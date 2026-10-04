@@ -145,6 +145,16 @@ public class Facsimile extends Monster {
     /** Set on a rare deep spawn: next tick a Mutant Facsimile takes its place. */
     private boolean becomeMutant;
     private final ArrayDeque<int[]> mimicQueue = new ArrayDeque<>(); // {delay, sound index, pitch*100}
+    /** A necromancer's thrall (rf58, summon.ThrallService): whose, from which relic, and how long it has left. */
+    @Nullable
+    private UUID thrallOwner;
+    private long thrallRelic, thrallRaisedAt;
+    private int thrallLeft;
+    private String thrallPerk = "";
+    private double thrallPerkPower;
+    @Nullable
+    private com.jams.relicforge.core.relic.RelicGenome thrallGenome;
+    private boolean thrallJoined;
 
     public Facsimile(EntityType<? extends Facsimile> type, Level level) {
         super(type, level);
@@ -182,6 +192,7 @@ public class Facsimile extends Monster {
             }
         });
         goalSelector.addGoal(0, new HoldStillGoal());
+        goalSelector.addGoal(1, new FollowOwnerGoal());
         goalSelector.addGoal(2, new StalkGoal());
         goalSelector.addGoal(2, combat().goal());
         goalSelector.addGoal(3, new HandsMeleeGoal());
@@ -200,8 +211,14 @@ public class Facsimile extends Monster {
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16f));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(0, new DefendOwnerGoal());
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true) {
+            @Override
+            public boolean canUse() {
+                return !isThrall() && super.canUse();   // a thrall hunts what its owner fights, not players
+            }
+        });
     }
 
     // --- the body ---------------------------------------------------------------------------------
@@ -454,6 +471,17 @@ public class Facsimile extends Monster {
         tag.putBoolean("UnseenBroken", hold != null ? hold.unseenBroken() : savedUnseenBroken);
         entityData.get(FACE).ifPresent(id -> tag.putUUID("Face", id));
         combat().save(tag);
+        if (thrallOwner != null) {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("Owner", thrallOwner);
+            t.putLong("Relic", thrallRelic);
+            t.putLong("RaisedAt", thrallRaisedAt);
+            t.putInt("Left", thrallLeft);
+            t.putString("Perk", thrallPerk);
+            t.putDouble("PerkPower", thrallPerkPower);
+            if (thrallGenome != null) t.put("Genome", com.jams.relicforge.item.RelicNbt.write(thrallGenome));
+            tag.put("Thrall", t);
+        }
         if (minion) {
             tag.putBoolean("Minion", true);
             tag.putInt("Lifetime", lifetime);
@@ -478,6 +506,16 @@ public class Facsimile extends Monster {
         lifetime = tag.getInt("Lifetime");
         shed = tag.getBoolean("Shed");
         parentId = tag.hasUUID("Parent") ? tag.getUUID("Parent") : null;
+        CompoundTag thrall = tag.getCompound("Thrall");
+        if (thrall.hasUUID("Owner")) {
+            thrallOwner = thrall.getUUID("Owner");
+            thrallRelic = thrall.getLong("Relic");
+            thrallRaisedAt = thrall.getLong("RaisedAt");
+            thrallLeft = thrall.getInt("Left");
+            thrallPerk = thrall.getString("Perk");
+            thrallPerkPower = thrall.getDouble("PerkPower");
+            thrallGenome = thrall.contains("Genome") ? com.jams.relicforge.item.RelicNbt.read(thrall.getCompound("Genome")).orElse(null) : null;
+        }
         if (hold != null) {
             hold.setCommitted(savedCommitted);
             hold.setUnseenBroken(savedUnseenBroken);
@@ -732,6 +770,7 @@ public class Facsimile extends Monster {
         tickMobility();
         faceWhileFighting();
         if (minion) tickMinion();
+        if (thrallOwner != null) tickThrall();
         tickMimic();
     }
 
@@ -1111,6 +1150,212 @@ public class Facsimile extends Monster {
         return Math.max(0, Math.min(1, t));
     }
 
+    // --- thralls (rf58) ----------------------------------------------------------------------------
+
+    /** A body to show off (client side, a screen's preview of a thrall-to-be): no stats, no AI. */
+    public void previewBody(BodyGenome g) {
+        setBody(g);
+        refreshDimensions();
+    }
+
+    public boolean isThrall() {
+        return thrallOwner != null;
+    }
+
+    @Nullable
+    public UUID thrallOwner() {
+        return thrallOwner;
+    }
+
+    public long thrallRelic() {
+        return thrallRelic;
+    }
+
+    public long thrallRaisedAt() {
+        return thrallRaisedAt;
+    }
+
+    public String thrallPerk() {
+        return thrallPerk;
+    }
+
+    public double thrallPerkPower() {
+        return thrallPerkPower;
+    }
+
+    @Nullable
+    public com.jams.relicforge.core.relic.RelicGenome thrallGenome() {
+        return thrallGenome;
+    }
+
+    /**
+     * Rises as {@code owner}'s thrall, wearing {@code body} (core.summon.ThrallBodies, Grafting):
+     * its parts set its speed and moves, the rite sets its health and attack. It carries no relics,
+     * drops nothing, never despawns and crumbles when its time is up.
+     */
+    public void becomeThrall(LivingEntity owner, com.jams.relicforge.core.relic.RelicGenome relic,
+                             com.jams.relicforge.core.summon.ThrallSpec spec, com.jams.relicforge.core.summon.Remains remains,
+                             BodyGenome body, double health, double attack) {
+        thrallOwner = owner.getUUID();
+        thrallRelic = relic.seed();
+        thrallRaisedAt = level().getGameTime();
+        thrallLeft = spec.lifetimeTicks();
+        thrallPerk = spec.perk();
+        thrallPerkPower = spec.perkPower();
+        thrallGenome = relic;
+        thrallJoined = true;
+        setBody(body);
+        BodyStats s = stats();
+        if (s != null) applyStats(s);
+        base(Attributes.MAX_HEALTH, health);
+        base(Attributes.ATTACK_DAMAGE, attack);
+        setHealth(getMaxHealth());
+        RelicBearer.get(this).ifPresent(b -> {
+            b.clear();
+            b.markRolled();
+        });
+        setPersistenceRequired();
+        setCustomName(net.minecraft.network.chat.Component.translatable("entity.relicforge.thrall",
+                net.minecraft.network.chat.Component.translatable(remains.name())));
+        refreshDimensions();
+    }
+
+    @Nullable
+    private LivingEntity owner() {
+        if (thrallOwner == null || !(level() instanceof ServerLevel sl)) return null;
+        return sl.getEntity(thrallOwner) instanceof LivingEntity l ? l : null;
+    }
+
+    /** Its owner and the owner's other thralls are its allies. */
+    @Override
+    public boolean isAlliedTo(Entity other) {
+        if (thrallOwner != null) {
+            if (other.getUUID().equals(thrallOwner)) return true;
+            if (other instanceof Facsimile f && thrallOwner.equals(f.thrallOwner)) return true;
+        } else if (other instanceof Facsimile f && f.thrallOwner != null) {
+            return false;   // wild ones and thralls are not one pack
+        }
+        return super.isAlliedTo(other);
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return !(thrallOwner != null && isAlliedTo(target)) && super.canAttack(target);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return thrallOwner == null && super.removeWhenFarAway(distance);
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit && thrallOwner != null && target instanceof LivingEntity t) {
+            LivingEntity o = owner();
+            if (o != null) com.jams.relicforge.summon.ThrallService.onThrallHit(this, o, t);
+        }
+        return hit;
+    }
+
+    private static final UUID FRENZY_ID = UUID.fromString("5b0f3e2c-7a51-4f0b-9a57-2f6c1d1e5a01");
+
+    /** Its time runs down; it keeps its hands off its own side; frenzy follows its owner's health. */
+    private void tickThrall() {
+        if (!thrallJoined) {
+            thrallJoined = true;
+            com.jams.relicforge.summon.ThrallService.rejoin(this);
+        }
+        if (--thrallLeft <= 0) {
+            com.jams.relicforge.summon.ThrallService.crumble(this);
+            return;
+        }
+        if (tickCount % 10 != 0) return;
+        LivingEntity t = getTarget();
+        if (t != null && isAlliedTo(t)) setTarget(null);
+        LivingEntity o = owner();
+        AttributeInstance attack = getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null && thrallPerk.equals("frenzy")) {
+            boolean on = o != null && o.getHealth() < o.getMaxHealth() * 0.5f;
+            boolean has = attack.getModifier(FRENZY_ID) != null;
+            if (on && !has) attack.addTransientModifier(new AttributeModifier(FRENZY_ID, "Thrall frenzy", thrallPerkPower,
+                    AttributeModifier.Operation.MULTIPLY_BASE));
+            else if (!on && has) attack.removeModifier(FRENZY_ID);
+        }
+        if (level() instanceof ServerLevel sl && tickCount % 20 == 0) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, getX(), getY() + getBbHeight() * 0.9, getZ(), 1,
+                    getBbWidth() * 0.3, 0.1, getBbWidth() * 0.3, 0.005);
+        }
+    }
+
+    /** Stays near its owner when it has nothing to fight; catches up by stepping out of the dark beside them. */
+    private final class FollowOwnerGoal extends Goal {
+        FollowOwnerGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (thrallOwner == null || (getTarget() != null && getTarget().isAlive())) return false;
+            LivingEntity o = owner();
+            return o != null && distanceToSqr(o) > 36;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            LivingEntity o = owner();
+            return thrallOwner != null && o != null && (getTarget() == null || !getTarget().isAlive()) && distanceToSqr(o) > 9;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity o = owner();
+            if (o == null) return;
+            if (distanceToSqr(o) > 24 * 24) {
+                Vec3 behind = o.position().subtract(o.getLookAngle().multiply(2, 0, 2));
+                moveTo(behind.x, o.getY(), behind.z, getYRot(), getXRot());
+                getNavigation().stop();
+                return;
+            }
+            getLookControl().setLookAt(o, 30f, 30f);
+            if (tickCount % 10 == 0) getNavigation().moveTo(o, 1.15);
+        }
+
+        @Override
+        public void stop() {
+            getNavigation().stop();
+        }
+    }
+
+    /** Fights what its owner fights: whatever hurt them, or whatever they last hit. */
+    private final class DefendOwnerGoal extends net.minecraft.world.entity.ai.goal.target.TargetGoal {
+        @Nullable
+        private LivingEntity picked;
+
+        DefendOwnerGoal() {
+            super(Facsimile.this, false);
+            setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity o = owner();
+            if (o == null) return false;
+            LivingEntity attacker = o.getLastHurtByMob();
+            LivingEntity victim = o.getLastHurtMob();
+            picked = attacker != null && attacker.isAlive() && !isAlliedTo(attacker) ? attacker
+                    : victim != null && victim.isAlive() && !isAlliedTo(victim) ? victim : null;
+            return picked != null && picked != getTarget()
+                    && canAttack(picked, net.minecraft.world.entity.ai.targeting.TargetingConditions.DEFAULT);
+        }
+
+        @Override
+        public void start() {
+            mob.setTarget(picked);
+            super.start();
+        }
+    }
+
     // --- brood ------------------------------------------------------------------------------------
 
     public boolean isMinion() {
@@ -1230,6 +1475,7 @@ public class Facsimile extends Monster {
         if (!level().isClientSide() && !wasDead) sounds().play(deathCue(), getSoundVolume());
         if (!level().isClientSide()) combat().onDeath();
         if (!level().isClientSide() && !wasDead && traits().blistered() && !minion) burst(true);
+        if (!level().isClientSide() && !wasDead && thrallOwner != null) com.jams.relicforge.summon.ThrallService.onThrallDeath(this, owner());
         setNoGravity(false);   // a dead flier falls
     }
 
@@ -1242,7 +1488,7 @@ public class Facsimile extends Monster {
     protected void dropFromLootTable(DamageSource source, boolean byPlayer) {
         super.dropFromLootTable(source, byPlayer);
         BodyGenome g = genome();
-        if (minion || g == null || !(level() instanceof ServerLevel sl)) return;
+        if (minion || thrallOwner != null || g == null || !(level() instanceof ServerLevel sl)) return;
         net.minecraft.world.level.storage.loot.LootParams.Builder b = new net.minecraft.world.level.storage.loot.LootParams.Builder(sl)
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, this)
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, position())
@@ -1276,7 +1522,7 @@ public class Facsimile extends Monster {
 
     @Override
     public net.minecraft.resources.ResourceLocation getDefaultLootTable() {
-        if (minion) return net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY;
+        if (minion || thrallOwner != null) return net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY;
         // The sunken and winged kinds drop what any Facsimile does (their own parts add the rest).
         if (!variant().isEmpty()) return ModEntities.FACSIMILE.get().getDefaultLootTable();
         return super.getDefaultLootTable();
@@ -1284,6 +1530,7 @@ public class Facsimile extends Monster {
 
     @Override
     public int getExperienceReward() {
+        if (thrallOwner != null) return 0;
         if (minion) return 1;
         BodyGenome g = genome();
         // A great fish is worth more, a megalodon a lot more.

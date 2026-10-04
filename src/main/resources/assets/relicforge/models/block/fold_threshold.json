@@ -1,0 +1,29 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "relicforge:block/fold_threshold",
+    "rune": "relicforge:block/fold_threshold"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 1, 16],
+      "shade": false,
+      "faces": {
+        "up": { "uv": [0, 0, 16, 16], "texture": "#rune" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#rune", "cullface": "down" }
+      }
+    },
+    {
+      "from": [-4, 6, -4],
+      "to": [20, 6, 20],
+      "shade": false,
+      "faces": {
+        "up": { "uv": [0, 0, 16, 16], "texture": "#rune" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#rune" }
+      }
+    }
+  ]
+}

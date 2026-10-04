@@ -15,7 +15,7 @@ import java.util.Set;
  * Tag vocabulary used for compatibility:
  *   projectile, channel, area, zone, ground, touch, construct, multi  (delivery shape)
  *   dash, blink, trap, arc, summon   movement and conjuring deliveries (see cast.Movement, cast.Conjuring)
- *   rite_cast  casting performs the relic's signature rite (rf57): fold (a pocket realm), raise_dead (necromancy)
+ *   rite_cast  casting performs the relic's signature rite (rf58): fold (a pocket realm), raise_dead (necromancy)
  *   realm      a pocket realm relic (gates the spacious modifier)
  *   rite:<kind>  binds the relic's signature to that rite kind (core.rite.Rites): always rolled when it fits
  *   centered   the effect is anchored on the caster but hits others (auras, orbits)
@@ -61,7 +61,7 @@ public final class DefaultAxisPool {
         delivery(pool, "conjured_armament", 8, Rarity.COMMON, tags("conjured", "wielded", "physical"), "Armament", "Arsenal");
         delivery(pool, "conjured_trap", 5, Rarity.COMMON, tags("conjured", "placed", "trap", "ground", "area", "construct"), "Device", "Contraption");
         delivery(pool, "conjured_structure", 4, Rarity.UNCOMMON, tags("conjured", "placeable", "ground", "terrain", "construct"), "Edifice", "Works");
-        // Rite deliveries (rf57): the cast performs the signature's rite. Self payloads land as you step in.
+        // Rite deliveries (rf58): the cast performs the signature's rite. Self payloads land as you step in.
         delivery(pool, "fold", 3, Rarity.RARE, tags("rite_cast", "realm", "self_only", "rite:pocket_realm"), "Fort", "Fold", "Hideaway");
         delivery(pool, "raise_dead", 4, Rarity.UNCOMMON, tags("rite_cast", "summon", "ground", "area", "rite:necromancy"),
                 "Wake", "Rising", "Exhumation");
@@ -139,7 +139,7 @@ public final class DefaultAxisPool {
         composed(pool, "swap", 3, tags("mobility", "exotic"), tags("projectile", "channel", "touch"),
                 tags("area", "zone", "centered", "self_only", "multi"), fx("swap"));
         composed(pool, "time_slow", 4, tags("control", "exotic"), none(), tags("self_only"), fx("time_slow", "seconds", 5));
-        // Necromancy and space (rf57).
+        // Necromancy and space (rf58).
         composed(pool, "reanimate", 4, tags("summon", "exotic", "rite:necromancy"), none(), tags("self_only"), fx("grave_mark", "seconds", 8));
         composed(pool, "banish", 3, tags("control", "exotic"), none(), tags("self_only", "centered", "zone"), fx("banish", "seconds", 3));
 
@@ -189,7 +189,7 @@ public final class DefaultAxisPool {
                 MotifRule.of("cast", Map.of(), fx("mob_effect", "effect", "relicforge:mirrored", "seconds", 3, "amplifier", 0, "target", "self")));
         rule(pool, "rewind", 4, none(), tags("toggle", "channel", "realm"), new String[]{"of Rewinding", "of Returns"},
                 MotifRule.of("cast", Map.of(), fx("rewind", "delay", 60)));
-        // Necromancy and space (rf57).
+        // Necromancy and space (rf58).
         ruleProviding(pool, "legion", 4, tags("summon", "rite:necromancy"), tags("damage", "summon"), none(),
                 new String[]{"of the Legion", "of the Risen"}, MotifRule.of("hit", Map.of(), fx("command_thralls")));
         rule(pool, "grave_tithe", 4, tags("summon"), none(), new String[]{"of the Tithe", "of Offerings"},
@@ -225,7 +225,7 @@ public final class DefaultAxisPool {
         modifier(pool, "shared_conjuring", 5, none(), tags("conjured"));
         modifier(pool, "stockpiled", 6, none(), tags("throwable", "placed", "placeable"));
         modifier(pool, "honed", 6, none(), tags("wielded"));
-        // Rites (rf57): read when the signature's rite is composed.
+        // Rites (rf58): read when the signature's rite is composed.
         modifier(pool, "spacious", 6, none(), tags("realm"));
         modifier(pool, "mass_grave", 6, none(), tags("summon"));
 

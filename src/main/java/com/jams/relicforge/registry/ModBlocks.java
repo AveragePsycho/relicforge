@@ -58,6 +58,30 @@ public final class ModBlocks {
                 INSCRIPTION_TABLE.get(), QUENCH_TROUGH.get());
     }
 
+    /** The rune a fold realm leaves where its space was taken (rf58): use it to step in. Unbreakable; no item. */
+    public static final RegistryObject<com.jams.relicforge.block.FoldThresholdBlock> FOLD_THRESHOLD = BLOCKS.register("fold_threshold",
+            () -> new com.jams.relicforge.block.FoldThresholdBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.AMETHYST)
+                    .noOcclusion()
+                    .noLootTable()
+                    .lightLevel(state -> 9)
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /** The wall of folded space around a pocket realm (rf58): use it to step out. Unbreakable; no item. */
+    public static final RegistryObject<com.jams.relicforge.block.FoldMembraneBlock> FOLD_MEMBRANE = BLOCKS.register("fold_membrane",
+            () -> new com.jams.relicforge.block.FoldMembraneBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.AMETHYST)
+                    .noOcclusion()
+                    .noLootTable()
+                    .lightLevel(state -> 5)
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .isViewBlocking((state, level, pos) -> false)
+                    .pushReaction(PushReaction.BLOCK)));
+
     /** Conjured spike. No item form and no drops: it only exists because a relic made it. */
     public static final RegistryObject<RelicSpikeBlock> RELIC_SPIKE = BLOCKS.register("relic_spike",
             () -> new RelicSpikeBlock(BlockBehaviour.Properties.of()

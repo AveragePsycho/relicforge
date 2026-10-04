@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "relicforge:block/fold_threshold" }
+  }
+}

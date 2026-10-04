@@ -201,7 +201,7 @@ public final class PowerExplainer {
             case "sentinel" -> out.add(Line.of(Section.DELIVERY, "delivery.sentinel", secs(DeliveryRules.SENTINEL_TICKS * dur),
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
-            // Rite deliveries (rf57): the signature's rite is what the cast does (its lines follow under the signature).
+            // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
             case "fold" -> out.add(Line.of(Section.DELIVERY, "delivery.fold"));
             case "raise_dead" -> out.add(Line.of(Section.DELIVERY, "delivery.raise_dead", range, num(DeliveryRules.RAISE_RADIUS)));
             default -> out.add(Line.of(Section.DELIVERY, "delivery.generic", range));

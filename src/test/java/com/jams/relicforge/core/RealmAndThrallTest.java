@@ -26,7 +26,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf57: the pocket realm's layout rules and the necromancer's ossuary, grafting and roster. */
+/** rf58: the pocket realm's layout rules and the necromancer's ossuary, grafting and roster. */
 class RealmAndThrallTest {
 
     private static RealmSpec spec(int w, int h, int d, String shape) {

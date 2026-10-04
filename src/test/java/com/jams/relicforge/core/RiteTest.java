@@ -29,7 +29,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf57 rites: which relics get which, how they're composed, explained, loaded from data and bound by tags. */
+/** rf58 rites: which relics get which, how they're composed, explained, loaded from data and bound by tags. */
 class RiteTest {
     private final AxisPool pool = DefaultAxisPool.create();
 

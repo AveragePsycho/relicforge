@@ -37,7 +37,7 @@ import java.util.Set;
  *   burst         [radius, share]               a blast of share of the relic's damage around the target
  *   amplify       [seconds, multiplier]         the target takes multiplier damage from everything (Sunder)
  *   cast_relic    [power]                       the caster's selected relic fires at the target for free
- * Necromancy and space (rf57; numbers come from the relic's necromancy rite, or the defaults in core.summon.ThrallSpec):
+ * Necromancy and space (rf58; numbers come from the relic's necromancy rite, or the defaults in core.summon.ThrallSpec):
  *   raise_thrall  []                            if the target is dead (this hit killed it), it rises as the caster's thrall
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target

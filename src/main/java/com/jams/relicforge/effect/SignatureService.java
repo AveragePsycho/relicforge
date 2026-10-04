@@ -73,6 +73,7 @@ public final class SignatureService {
                     Visuals.rupture(ctx, target.getBoundingBox().getCenter(), 1.2);
                     sound(target, SoundEvents.TRIDENT_HIT, 0.6f);
                     tell(ctx.caster(), "reap", sig);
+                    com.jams.relicforge.rite.RiteRuntime.onConsume(ctx, target);
                 }
                 return;
             }
@@ -127,6 +128,7 @@ public final class SignatureService {
                 return;
             }
         }
+        com.jams.relicforge.rite.RiteRuntime.onConsume(ctx, target);
         tell(ctx.caster(), sig.consume(), sig);
     }
 
@@ -142,6 +144,12 @@ public final class SignatureService {
     /** Contagion: a creature dies and passes its stacks on. */
     public static void onDeath(LivingEntity dead, Afflictions a) {
         if (!(dead.level() instanceof ServerLevel level)) return;
+        // Marked deaths (rf58): dying with full stacks sets off the signature's rite.
+        for (Afflictions.SignatureStacks s : List.copyOf(a.marks.values())) {
+            if (s.sig == null || s.genome == null || !s.sig.hasRite() || !s.state.full(s.sig)) continue;
+            LivingEntity owner = entity(level, s.owner);
+            if (owner != null) com.jams.relicforge.rite.RiteRuntime.onMarkedDeath(owner, s.genome, dead);
+        }
         for (Afflictions.SignatureStacks s : List.copyOf(a.marks.values())) {
             if (!s.sig.consume().equals("contagion") || s.state.stacks() <= 0) continue;
             LivingEntity owner = entity(level, s.owner);

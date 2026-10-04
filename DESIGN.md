@@ -445,6 +445,63 @@ spent to protect them), built from modular parts so powers feel unique.
 - **Shown:** a line on the relic ("Signature affliction: Creeping Frost"), its rules with real numbers under Shift
   (`SignatureText`, keys `signature.relicforge.*`), action-bar notes when one pays off, and a Smith's Guide chapter.
 
+## Signature rites (built in rf58)
+
+User's ask: let signatures cover complex effects, such as Corvo's Blanket Fort (real space taken into a pocket
+dimension you can enter) and necromancy (customisable summons raised from the dead as Facsimiles), with the
+deliveries, payloads, elements and motifs they need, built modular and expandable.
+
+- **What a rite is.** A signature's 14th part (`core.rite.Rite`): a kind, a trigger (cast, kill, marked,
+  consume) and a bag of numbers and strings the kind interprets. Saved whole with the signature (`Rite` compound
+  under `Signature`), so it never changes under a relic. A new kind needs no new fields, NBT or sync code.
+- **Kinds** (`core.rite.RiteKind`, registry `Rites`): built in `PocketRealmRite` and `NecromancyRite`; datapack
+  kinds are `ComposedRiteKind`s from `data/<ns>/relicforge/rite/<id>.json` (params as numbers, `[lo, hi]` or
+  `{base, per_tier, spread}`; per-trigger effect lists in the composed effect language with `$param` filled in;
+  tooltip lines with `$param` and `$signature`). Shipped examples: `sundering_rift` (spatial) and `grave_bloom`
+  (necrotic). A pack can disable one with `"disabled": true`; it can't replace a built-in kind.
+- **Which relics get one.**
+  - *Bound:* an axis entry tagged `rite:<kind>` binds that kind. A delivery so tagged performs it on cast
+    (`fold` performs pocket_realm, `raise_dead` performs necromancy); other bound entries (the `reanimate`
+    payload, the `legion` motif) make the relic roll it on its triggers.
+  - *Affinity:* from Rare up, an unbound relic rolls a kind it leans toward (its elements and parts) with chance
+    0.2 x min(1, lean / 4), so a necrotic relic often becomes a necromancer and a blood one rarely.
+  - A rite takes its kind's share of the signature budget (`cost`, 0.3 by default) and names the signature
+    ("the Blanket Hideaway", "the Hollow Choir").
+  - Generation is on its own seed fork: relics with no rite roll exactly what they did before.
+- **Pocket realm** (`core.realm`, runtime `realm.RealmService`):
+  - Shapes tent, box and dome (`CaptureVolume`), sized by tier from Rare (half width 3/5/7, height 5/7/9),
+    x1.5 with the `spacious` modifier. Rooms 1-3, guests 0-4, sanctuary healing, cooldown 60/45/30 s; Mythic
+    folds can be entered from anywhere.
+  - Fold: the shape around the caster (turned to their facing) is copied into a grid cell of the
+    `relicforge:pocket` dimension (`RealmGrid`, 512 apart), block entities and contents included, then taken out
+    of the world top down with no drops. Permissions: `mayBuild`, spawn protection and a `BreakEvent` per block,
+    so claim mods can refuse. Never taken: bedrock, portals, command blocks and the realm's own blocks
+    (`CaptureRules`). A membrane closes it in; a threshold rune marks the spot; the caster steps in.
+  - Enter by casting beside the threshold or using it (guests up to the limit); leave by casting inside or using
+    the membrane; sneak-cast beside the threshold to unfold. Unfolding puts everything in the box back (what was
+    built inside too); a spot built over since keeps what's there and the pocket's block drops.
+  - Capture mode `copy` exists for datapacks (the world keeps its blocks); the default is `move`.
+- **Necromancy** (`core.summon`, runtime `summon.ThrallService`):
+  - Triggers: cast (raise_dead: the ground erupts where you aim, then fresh corpses there rise, else the
+    ossuary's next thrall), kill (a chance per kill), marked (dying with full stacks).
+  - Thralls are Facsimiles of the dead: a Facsimile comes back in its own body; anything else grows a body sized to
+    it (winged if it flew, a fish if it swam) (`ThrallBodies`). Health and attack are the original's times the
+    rite's power (about 0.4-0.8, capped at 0.85), scaled by level and potency, within 4-160 health and 1-20 attack (`ThrallSpec`).
+    1-4 stand at once (+1 `mass_grave`), the oldest crumbles past that; each lasts 45-115 s.
+  - The ossuary (on the relic stack) keeps the last 2-10 kills' remains. Sneak and use the relic to shape the next
+    thrall: pick the body, graft head, arms, legs, hide and growths from other remains, up to 0-3 grafts
+    (`Grafting` checks every graft against the body's tags), with a 3D preview.
+  - Perks at Fabled and up: tithe (heal when a thrall falls), kin (thralls' blows lay the relic's stacks),
+    frenzy (thralls hit harder while you're below half health).
+- **New entries.** Deliveries `fold` (Rare) and `raise_dead`. Payloads `reanimate` (grave mark) and `banish` (out
+  of the world for a few seconds, into a limbo cell). Motifs `legion` (thralls turn on what you hit),
+  `grave_tithe` (a thrall crumbles to power a cast) and `displacement` (sometimes swap places with what you hit).
+  Modifiers `spacious` and `mass_grave`. Elements `spatial` and `necrotic`, with synergies, looks, damage types
+  and death messages. Primitives `raise_thrall`, `grave_mark`, `command_thralls`, `banish`, `sacrifice_thrall`.
+- **Adding a kind.** Data only: a `rite/<id>.json` (and `rite:<id>` tags on entries to bind it). In code: a
+  `RiteKind` registered in `Rites` (numbers, explanation, name) plus a `rite.RiteHandler` registered in
+  `RiteRuntime` (what it does on cast or trigger). Dimension travel is shared: `dimension.DimensionTravel`.
+
 ## Datapacks (built)
 
 Every axis entry lives in JSON. The mod ships its whole pool as its own datapack

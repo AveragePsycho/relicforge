@@ -42,6 +42,18 @@ public class RelicItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (RelicNbt.fromStack(stack).isEmpty()) return InteractionResultHolder.pass(stack);
+        // Sneak and use a necromancer relic: shape its next thrall at the ossuary (rf58).
+        com.jams.relicforge.core.relic.RelicGenome held = RelicNbt.fromStack(stack).get();
+        if (player.isShiftKeyDown() && held.signature().rite().kind().equals(com.jams.relicforge.core.rite.NecromancyRite.ID)) {
+            if (com.jams.relicforge.summon.ThrallService.ossuary(stack).isEmpty()) {
+                if (!level.isClientSide()) player.displayClientMessage(Component.translatable("message.relicforge.ossuary.empty")
+                        .withStyle(ChatFormatting.GRAY), true);
+            } else if (level.isClientSide()) {
+                boolean offhand = hand == InteractionHand.OFF_HAND;
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.necro.OssuaryScreen.open(offhand));
+            }
+            return InteractionResultHolder.success(stack);
+        }
         if (level.isClientSide()) return InteractionResultHolder.success(stack);
         return SpatialCore.get(player).map(core -> {
             int slot = core.firstEmpty();
@@ -228,8 +240,16 @@ public class RelicItem extends Item {
         } else if (g.hasForm()) {
             tooltip.add(Component.translatable("tooltip.relicforge.conjure_hint." + com.jams.relicforge.item.ConjuredItem.kindKey(g))
                     .withStyle(ChatFormatting.DARK_AQUA));
-        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel").contains(delivery)) {
+        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead").contains(delivery)) {
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
+        }
+
+        // A necromancer's ossuary (rf58): what it holds, and the body its next thrall wears.
+        com.jams.relicforge.core.summon.Ossuary ossuary = com.jams.relicforge.summon.ThrallService.ossuary(stack);
+        if (!ossuary.isEmpty()) {
+            com.jams.relicforge.core.summon.Remains base = ossuary.remains().get(ossuary.recipe().baseIn(ossuary.remains().size()));
+            tooltip.add(Component.translatable("tooltip.relicforge.ossuary", ossuary.remains().size(), Component.translatable(base.name()),
+                    ossuary.recipe().grafts().size()).withStyle(ChatFormatting.DARK_GREEN));
         }
 
         for (Mutation m : g.dormant()) {

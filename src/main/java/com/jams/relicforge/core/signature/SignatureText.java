@@ -16,7 +16,7 @@ public final class SignatureText {
             return new Line("signature.relicforge." + key, List.of(args));
         }
 
-        /** A rite's line (rf57): key under {@code rite.relicforge.}. */
+        /** A rite's line (rf58): key under {@code rite.relicforge.}. */
         public static Line rite(String key, Object... args) {
             return new Line("rite.relicforge." + key, List.of(args));
         }

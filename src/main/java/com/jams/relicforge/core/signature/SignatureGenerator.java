@@ -21,7 +21,7 @@ import java.util.function.ToIntFunction;
  * depend on datapacks, so a reloaded pool never changes one.
  *
  * <p>Depth grows with rarity: Common has one stack effect; Uncommon adds a consume rule; Rare unlocks
- * scalings other than steady; Fabled has two stack effects; Mythic adds a twist. Since rf57 a signature
+ * scalings other than steady; Fabled has two stack effects; Mythic adds a twist. Since rf58 a signature
  * may also carry a {@link Rite}, a complex effect (a pocket realm, necromancy...), which takes a share of
  * the budget ({@link RiteKind#cost}) and usually names the whole signature.
  */
@@ -40,7 +40,7 @@ public final class SignatureGenerator {
 
     /**
      * @param delivery   the relic's delivery id ("" for none): a rite delivery (fold, raise_dead) makes its rite certain
-     * @param components every axis entry id on the relic: entries tagged {@code rite:<kind>} bind that rite (rf57)
+     * @param components every axis entry id on the relic: entries tagged {@code rite:<kind>} bind that rite (rf58)
      */
     public static Signature generate(long seed, Rarity rarity, List<String> roles, List<String> elements, String delivery,
                                      Collection<String> components) {
@@ -84,7 +84,7 @@ public final class SignatureGenerator {
         if (decay.equals(SignatureParts.DRIP)) duration = (int) Math.round(duration * 0.6);
         String twist = rarity == Rarity.MYTHIC ? root.fork("twist").pick(SignatureParts.TWISTS) : "";
 
-        // A complex effect at its heart (rf57): its own stream, so a relic without one rolls exactly as before.
+        // A complex effect at its heart (rf58): its own stream, so a relic without one rolls exactly as before.
         RiteContext riteCtx = Rites.context(seed, rarity, roles, elements, side, delivery, components);
         Rite rite = Rites.roll(riteCtx, root.fork("rite"), SignatureParts.BUDGET[tier]);
 

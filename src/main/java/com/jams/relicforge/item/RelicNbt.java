@@ -6,6 +6,7 @@ import com.jams.relicforge.core.relic.Leveling;
 import com.jams.relicforge.core.relic.Mutation;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.rite.Rite;
 import com.jams.relicforge.core.signature.Signature;
 import com.jams.relicforge.registry.ModItems;
 import net.minecraft.nbt.CompoundTag;
@@ -133,7 +134,34 @@ public final class RelicNbt {
         t.putInt("MaxStacks", s.maxStacks());
         t.putInt("Duration", s.durationTicks());
         if (!s.twist().isEmpty()) t.putString("Twist", s.twist());
+        if (s.hasRite()) t.put("Rite", writeRite(s.rite()));
         return t;
+    }
+
+    /** A rite (rf58) is a kind, a trigger and its numbers and strings, saved as they are. */
+    public static CompoundTag writeRite(Rite r) {
+        CompoundTag t = new CompoundTag();
+        t.putString("Kind", r.kind());
+        t.putString("Trigger", r.trigger());
+        CompoundTag params = new CompoundTag();
+        for (var e : r.params().entrySet()) {
+            if (e.getValue() instanceof Double d) params.putDouble(e.getKey(), d);
+            else if (e.getValue() instanceof String str) params.putString(e.getKey(), str);
+        }
+        t.put("Params", params);
+        return t;
+    }
+
+    public static Rite readRite(CompoundTag sig) {
+        if (!sig.contains("Rite", Tag.TAG_COMPOUND)) return Rite.NONE;
+        CompoundTag t = sig.getCompound("Rite");
+        CompoundTag p = t.getCompound("Params");
+        java.util.Map<String, Object> params = new java.util.LinkedHashMap<>();
+        for (String key : p.getAllKeys()) {
+            if (p.contains(key, Tag.TAG_STRING)) params.put(key, p.getString(key));
+            else if (p.contains(key, Tag.TAG_ANY_NUMERIC)) params.put(key, p.getDouble(key));
+        }
+        return new Rite(t.getString("Kind"), t.getString("Trigger"), params);
     }
 
     /** A saved signature, or null (relics from before rf50, or one that can't be read) to compose it from the seed. */
@@ -150,7 +178,7 @@ public final class RelicNbt {
             }
             return new Signature(t.getInt("Version"), t.getString("Name"), Signature.Side.byId(t.getString("Side")),
                     t.getString("Element"), t.getString("Trigger"), facets, t.getString("Consume"), t.getDouble("ConsumePower"),
-                    t.getString("Scaling"), t.getString("Decay"), t.getInt("MaxStacks"), t.getInt("Duration"), t.getString("Twist"));
+                    t.getString("Scaling"), t.getString("Decay"), t.getInt("MaxStacks"), t.getInt("Duration"), t.getString("Twist"), readRite(t));
         } catch (IllegalArgumentException e) {
             return null;
         }

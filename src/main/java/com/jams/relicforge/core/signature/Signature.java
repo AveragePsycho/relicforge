@@ -29,14 +29,14 @@ import java.util.Objects;
  * @param maxStacks     the most it can hold
  * @param durationTicks how long stacks last after the last one was gained
  * @param twist         a Mythic twist ("" for none): spread, linger or surge
- * @param rite          a complex effect at its heart (rf57, {@link Rite}): a pocket realm, necromancy, or
+ * @param rite          a complex effect at its heart (rf58, {@link Rite}): a pocket realm, necromancy, or
  *                      any kind registered in {@link com.jams.relicforge.core.rite.Rites}; {@link Rite#NONE} for none
  */
 public record Signature(int version, String name, Side side, String element, String trigger, List<Facet> facets,
                         String consume, double consumePower, String scaling, String decay, int maxStacks,
                         int durationTicks, String twist, Rite rite) {
 
-    /** A signature without a rite (as every one was before rf57). */
+    /** A signature without a rite (as every one was before rf58). */
     public Signature(int version, String name, Side side, String element, String trigger, List<Facet> facets, String consume,
                      double consumePower, String scaling, String decay, int maxStacks, int durationTicks, String twist) {
         this(version, name, side, element, trigger, facets, consume, consumePower, scaling, decay, maxStacks, durationTicks, twist,

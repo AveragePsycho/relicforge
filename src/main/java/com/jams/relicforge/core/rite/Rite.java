@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * A signature's complex effect (rf57): something bigger than stacks and numbers, such as folding a
+ * A signature's complex effect (rf58): something bigger than stacks and numbers, such as folding a
  * piece of the world into a pocket you can step into (a {@link PocketRealmRite}) or raising what the
  * relic kills as Facsimile thralls (a {@link NecromancyRite}). It is composed with the signature by a
  * {@link RiteKind} and saved with it, so it never changes under the relic.
