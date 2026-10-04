@@ -56,6 +56,8 @@ public interface ArtifactItem {
             add(b, Attributes.ARMOR, key + "/armor", p.number("armor"));
             add(b, Attributes.ARMOR_TOUGHNESS, key + "/toughness", p.number("toughness"));
             add(b, Attributes.KNOCKBACK_RESISTANCE, key + "/knockback_resistance", p.number("knockback_resistance"));
+            // A heavy class's burden: fixed costs on the stats it names, apart from the piece's own stat lines.
+            for (String burden : ArtifactProfile.BURDENS) ArtifactStats.modifier(burden, p.number(burden), key + "/burden", b::put);
         } else if (kind != ArtifactKind.BOW) {
             // As vanilla: the tooltip's damage includes the player's 1, attack speed is set from 4.
             b.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_DAMAGE, "Artifact base", p.number("damage") - 1, AttributeModifier.Operation.ADDITION));

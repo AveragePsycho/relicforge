@@ -42,12 +42,13 @@ public class AnvilScreen extends WorkshopScreen {
         boolean relic = open.job() != com.jams.relicforge.core.workshop.JobKind.ARTIFACT.ordinal();
         List<String> opts = new ArrayList<>(open.options());
         if (relic) opts.add("");
-        int cols = 3, bw = 76, bh = 16;
+        // Three wide while they fit; the full armoury (iron makes 22 kinds) packs four to a row.
+        int cols = opts.size() > 15 ? 4 : 3, bw = cols == 4 ? 58 : 76, bh = 16, gap = cols == 4 ? 2 : 4;
         for (int i = 0; i < opts.size(); i++) {
             String id = opts.get(i);
             Component label = id.isEmpty() ? Component.translatable("workshop.relicforge.family.none")
                     : relic ? Component.translatable("workshop.relicforge.family." + id) : Component.translatable("artifact.relicforge.kind." + id);
-            int bx = px + 10 + (i % cols) * (bw + 4), by = py + 40 + (i / cols) * (bh + 4);
+            int bx = px + 10 + (i % cols) * (bw + gap), by = py + 40 + (i / cols) * (bh + gap);
             Button b = button(label, btn -> choose(id), bx, by, bw, bh);
             patternButtons.add(addRenderableWidget(b));
         }

@@ -1,7 +1,9 @@
 package com.jams.relicforge.artifact;
 
 import com.google.common.collect.Multimap;
+import com.jams.relicforge.core.artifact.ArmorClass;
 import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.artifact.ArtifactProfile;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -20,8 +22,9 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Artifact armour. Worn, it renders as a 3D model per slot (client.armor.ArtifactArmorModels), its
- * greyscale texture tinted by its material (dyeable-leather style, so the armour layer takes
+ * Artifact armour. Worn, plated classes render as a 3D model per slot (client.armor.ArtifactArmorModels)
+ * and the light ones (cloth, leather, chain) close-fitting on vanilla's shape, its greyscale texture
+ * tinted by its material (dyeable-leather style, so the armour layer takes
  * {@link #getColor}; a dye still overrides it), with an untinted overlay of trim in its rank's colour.
  */
 public class ArtifactArmorItem extends ArmorItem implements DyeableLeatherItem, ArtifactItem {
@@ -51,12 +54,21 @@ public class ArtifactArmorItem extends ArmorItem implements DyeableLeatherItem, 
             case FEET -> "feet";
             default -> "chest";
         };
-        String path = "relicforge:textures/models/armor/artifact_" + part;
+        // The light classes have their own close-fitting textures (64x32, vanilla's layout) for vanilla's model.
+        ArmorClass cls = armorClass(stack);
+        String path = "relicforge:textures/models/armor/artifact_" + part + (cls == null || cls.plated() ? "" : "_" + cls.id());
         if ("overlay".equals(type)) {
             String rank = ArtifactNbt.fromStack(stack).map(g -> g.rarity().id()).orElse("common");
             return path + "_overlay_" + rank + ".png";
         }
         return path + ".png";
+    }
+
+    /** The piece's armour class, or null (unmade, or a base a pack left unclassed). */
+    @Nullable
+    public static ArmorClass armorClass(ItemStack stack) {
+        ArtifactProfile p = ArtifactNbt.profile(stack);
+        return p == null ? null : p.armorClass();
     }
 
     @Override

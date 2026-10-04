@@ -1053,8 +1053,9 @@ A second item family with the same five ranks, built on the same axis machinery:
 data-driven, rolled from a seed and saved in NBT.
 - **Categories:**
   - **Armour:** helmet, chest, legs and boots, worn in the vanilla armour slots.
-  - **Weapons:** blade, axe, hammer, spear and bow. They are held and fight normally (Better Combat
-    weapon attributes, as conjured weapons have).
+  - **Weapons:** blade, axe, hammer, spear and bow, plus the Better Combat archetypes (dagger,
+    greatsword, katana, rapier, scythe, mace, polearm, staff, claws). They are held and fight
+    normally (Better Combat weapon attributes, as conjured weapons have).
   - **Tools:** pickaxe, shovel, axe and hoe. They mine normally.
   - **Trinkets:** rings, an amulet and a charm, in new trinket slots in the Spatial Core screen, or in
     Curios slots when Curios is installed.
@@ -1126,6 +1127,40 @@ vanilla shapes (proper models in step 5).
     Facsimiles 30%), the `relicforge:roll_artifact` loot function filling the Mutant's table, and new
     part items (Facsimile plate, sinew, tooth, eye; Mutant carapace and heart).
   - Test tab "Relic Forge: Artifacts" and `/relicforge artifact [rarity] [kind|any] [material|any] [quality]`.
+
+**Armoury (Better Combat parity).** Asked for: parity with Better Combat, armour types like chain
+mail, heavy plate, cloth and leather with fitting stats. Read as Better Combat's weapon archetypes
+plus armour classes.
+- **Armour classes** (`core/artifact/ArmorClass`, named by a base's `"class:<id>"` tag): cloth,
+  leather, chain, scale, plate, heavy. Every class has a base for each slot. Full sets at iron
+  (Fine): cloth 5.5 armour, leather 8.5, chain 12, scale 14, plate 17, heavy plate 17.
+  - Cloth leans on casting (Intellect, Spirit, Mana regen, max Mana, cooldown recovery), leather on
+    movement (Finesse, move speed, Stamina, crit), chain on Vitality and Resolve. Light classes carry
+    two implicit lines a piece where plate carries one.
+  - Heavy plate can't carry more armour than plate: a Mythic Masterwork netherite plate set already
+    nears vanilla's cap of 30 (ArtifactTest guards it). It stands apart by +5 toughness a set, 0.15
+    knockback resistance, a share of damage resisted, and a **burden**: base numbers `move_speed`
+    and `stamina_regen` (negative, per piece; -10% and -15% for the set). The burden doesn't grow with
+    rank or material, and better work sits lighter (x(2 - quality scale): Flawed 1.15, Perfect 0.85).
+  - Base numbers for armour may now also carry `toughness` and `knockback` (resistance), added to the
+    material's.
+  - Looks: icons per class (cloth hood, robe, trousers, slippers; leather cap, jerkin, breeches,
+    treads; mail coif, shirt, leggings, boots; heavy greathelm, warplate, cuisses, solerets) chosen by
+    the `relicforge:armor_class` item property (0 unmade, then class order from 1;
+    `tools/gen_artifact_models.py`). Worn, the plated classes keep the 3D plate model; cloth, leather
+    and mail sit close on vanilla's own armour model with their own 64x32 textures and rank overlays
+    (`tools/gen_armor_classes.py`). Leather's material colour is blended with a hide brown.
+- **Weapon archetypes**, each its own item with a Better Combat moveset
+  (`data/relicforge/weapon_attributes/artifact_<kind>.json`): dagger (`bettercombat:dagger`), greatsword
+  (`claymore`), katana (`katana`), rapier (`rapier`), scythe (`scythe`), mace (`mace`), polearm
+  (`glaive`), staff (`battlestaff`), claws (`claw`). Two bases each (dirk, stiletto; claymore,
+  zweihander; katana, odachi; rapier, estoc; war scythe, reaper; flanged mace, morningstar; halberd,
+  bardiche; quarterstaff, battlestaff; katars, tiger claws). Damage times attacks a second stays in
+  6.5 to 10 for every melee base (ArmouryTest); daggers and claws are fastest, greatswords hit
+  hardest, polearms and scythes reach. Without Better Combat the greatsword, katana and scythe sweep
+  like the blade; reach comes from the base as before.
+- `ArtifactGenerator.Request.base(id)` asks for one base (the creative tab shows one of every armour
+  base); the anvil's pattern buttons go four to a row when there are more than 15.
 
 ### 5. The forge workshop: one process for relics and artifacts
 

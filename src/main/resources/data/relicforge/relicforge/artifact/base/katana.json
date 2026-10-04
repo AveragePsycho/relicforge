@@ -1,0 +1,9 @@
+{
+  "kind": "katana",
+  "weight": 5,
+  "numbers": {"damage": 6, "durability": 240, "speed": 1.6},
+  "implicits": [
+    {"stat": "crit_damage", "min": 0.05, "max": 0.1}
+  ],
+  "words": ["Katana", "Uchigatana"]
+}

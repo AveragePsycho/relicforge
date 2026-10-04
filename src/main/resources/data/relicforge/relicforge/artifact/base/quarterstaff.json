@@ -1,0 +1,9 @@
+{
+  "kind": "staff",
+  "weight": 5,
+  "numbers": {"damage": 5, "durability": 220, "reach": 0.5, "speed": 1.5},
+  "implicits": [
+    {"stat": "finesse", "min": 1, "max": 2}
+  ],
+  "words": ["Quarterstaff", "Staff"]
+}
