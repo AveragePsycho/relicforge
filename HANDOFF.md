@@ -1040,3 +1040,29 @@ with appropriate stats". Full description in DESIGN.md ("Armoury (Better Combat 
   the character sheet; the anvil's four-column pattern grid; first-person and third-person holds of
   the new weapons (they reuse the long-weapon display transforms; katars are held upright like a blade).
 
+
+## rf58: the Mimic Facsimile
+
+Jams asked for a Facsimile that mimics its surroundings, then chose: its own entity, subtle tells,
+ore, door, pillar and wall first, disguises before camouflage. Plan and later ideas:
+`/mnt/project-files/mimic/mimic-plan.md` in the project.
+
+- **Core** (`core/facsimile/Disguise`, `Surroundings`, test `DisguiseTest`, 10): reads the blocks 6 out
+  and 3 up and down, scores where each form belongs and copies the materials it sees (deepslate ore in
+  deepslate, a door of the wall's wood or one it saw, a pillar of the other pillars' block, the wall's
+  own blocks across a gap). One flaw each: breathes, turns (doors face you when you look away),
+  mismatch (one block of the wrong thing, ore in the wrong rock), flipped (a door hung on the wrong
+  side). Chair, barrel and tree forms are written and tested but the entity doesn't use them yet.
+- **Entity** (`entity/MimicFacsimile`, `relicforge:mimic_facsimile`, extends Facsimile): an ordinary
+  ground body without the freezing quirks. Spawns already settled (natural spawns only out of the sky's
+  sight, weight 3 Overworld). Disguised it's pinned to its block, solid (`canBeCollidedWith`), silent,
+  no shadow or name. It comes out when its target is within 2.5 blocks, within 5 with its back turned,
+  right-clicks it, or hits it: each block's break event (sound and dust), the unmask shriek, 16 ticks
+  of unfolding, then a 1.5x ambush blow. After 10 s with no target and nobody watching, it walks to a
+  new spot and settles. Saved disguised (`Disguise`, `Home`).
+- **Client** (`client/facsimile/MimicDisguiseRender`, hook in `FacsimileRenderer.render`): real block
+  models via `renderSingleBlock`, lit per block; the body grows from 20% as the blocks tumble away.
+- Also: spawn egg, lang, biome modifier `mimic_facsimile_spawns`.
+- **Not verified in game (all of it):** door models and facing, block lighting and the lack of
+  ambient occlusion next to real blocks, the collision feel (standing on it, bumping it), the step-out
+  when its body doesn't fit the nook, settling paths, the reveal timing and the ambush damage.

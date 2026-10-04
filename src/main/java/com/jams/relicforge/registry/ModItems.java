@@ -71,6 +71,8 @@ public final class ModItems {
     public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> WINGED_FACSIMILE_SPAWN_EGG = ITEMS.register("winged_facsimile_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.WINGED_FACSIMILE, 0xD9CDB4, 0x7A5450, new Item.Properties()));
 
+    public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> MIMIC_FACSIMILE_SPAWN_EGG = ITEMS.register("mimic_facsimile_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.MIMIC_FACSIMILE, 0x7F7F7F, 0x4AEDD9, new Item.Properties()));
     public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> MUTANT_FACSIMILE_SPAWN_EGG = ITEMS.register("mutant_facsimile_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.MUTANT_FACSIMILE, 0x7A2A2A, 0x1A0A0C, new Item.Properties()));
 
