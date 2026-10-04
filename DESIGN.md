@@ -724,7 +724,7 @@ relic is rolled from axes, so no two match.
   (swinging, winding up, rushing, dying, swimming) let go. Wherever a swinging hand is, its
   lowest corner and fingertips stay above the ground under them, with the elbow kept bent the way
   the animation had it.
-- Climbing (rf62; server `FacsimileClimbing`, client `SurfaceFrame`): anything with arms, and every
+- Climbing (rf61; server `FacsimileClimbing`, client `SurfaceFrame`): anything with arms, and every
   centipede, goes up a wall it is pressed against on its way somewhere (Minecraft's spider climbing,
   with `WallClimberNavigation`); wings, fins and Mutants don't climb. A biped hauls itself up hand
   over hand in heaves (a quick pull, a slow reach): each hand grips high on the face, a little out to
@@ -817,7 +817,7 @@ relic is rolled from axes, so no two match.
   the path, banked into turns), turning a few degrees a tick so they sweep in arcs; their legs and
   arms hang still in the air; their wings are sized to the body (wings, broad, vast). Only ground
   Facsimiles freeze under your gaze (unseen, stalker never roll on winged or sunken ones).
-  rf62: their wings work as hard as the flight needs: hard and fast hovering, taking off or climbing,
+  rf61: their wings work as hard as the flight needs: hard and fast hovering, taking off or climbing,
   steady cruising, held out still gliding down or diving, and now and then resting a while to soar
   on a level cruise. The body heaves up with each downstroke; in a turn the outer wing beats harder
   and the inner one tucks; the head stays level as the body pitches and banks and looks into turns;
