@@ -24,6 +24,10 @@ import java.util.List;
  * A long body that bends between its segments (a centipede) gets a height for each segment as well
  * as for the whole, so each part of it can follow the ground its own feet are on.
  *
+ * The ground needn't be the floor: given a surface's up (a wall's face, a ceiling's underside) the
+ * feet plant on that instead, stepping across it the way the body moves over it (see
+ * {@link SurfaceFrame}). On the floor, up is straight up and everything is as it always was.
+ *
  * Client side only: nothing here is synced or saved.
  */
 public final class LimbRig {
@@ -39,6 +43,21 @@ public final class LimbRig {
          */
         default double[] cast(double x0, double y0, double z0, double x1, double y1, double z1) {
             return null;
+        }
+
+        /**
+         * The surface under {@code p} looking down {@code up} (from a little above it to three blocks
+         * below), or null if there's none in reach. Straight up, that's {@link #surface}; any other way
+         * (a foot on a wall or a ceiling), a {@link #cast} along it.
+         */
+        default double[] onto(double[] p, double[] up) {
+            if (up[1] > 0.999) {
+                double y = surface(p[0], p[2], p[1]);
+                return Double.isNaN(y) ? null : new double[]{p[0], y, p[2]};
+            }
+            double[] hit = cast(p[0] + up[0] * 1.1, p[1] + up[1] * 1.1, p[2] + up[2] * 1.1,
+                    p[0] - up[0] * 3, p[1] - up[1] * 3, p[2] - up[2] * 3);
+            return hit == null ? null : new double[]{hit[0], hit[1], hit[2]};
         }
     }
 
@@ -68,6 +87,12 @@ public final class LimbRig {
     private final double[] bend, prevBend;
     private final double[] arcScale;
     private long stepCount;
+    /** The way off the surface the feet are on (straight up on the floor), in the world. */
+    private double[] up = {0, 1, 0};
+    /** How far up the body its feet's home spots are drawn, body pixels (a climber's feet tucked up on a wall). */
+    private double raise;
+    /** How far it presses itself down to what it's on, past where its legs would hold it, body pixels (hugging a wall). */
+    private double hug;
 
     public LimbRig(List<BodyLimbs.Limb> limbs, String family) {
         this(limbs, family, family.equals("many"));
@@ -159,10 +184,35 @@ public final class LimbRig {
     /** The limb's home spot on the ground under the body now, in the world. */
     private double[] home(int i, BodyFrame f, Ground g) {
         double[] h = limbs.get(i).home();
-        double[] w = f.toWorld(h[0], 0, h[2]);
-        double y = g.surface(w[0], w[2], f.y());
-        w[1] = Double.isNaN(y) ? f.y() : y;
-        return w;
+        double[] w = f.toWorld(h[0], raise, h[2]);
+        double[] on = g.onto(w, up);
+        return on == null ? w : on;
+    }
+
+    /** How high a point stands off the surface's plane through the world origin, along its up. */
+    private double height(double[] p) {
+        return p[0] * up[0] + p[1] * up[1] + p[2] * up[2];
+    }
+
+    /** {@code p} moved along up to stand at height {@code h}. */
+    private double[] atHeight(double[] p, double h) {
+        double d = h - height(p);
+        return new double[]{p[0] + up[0] * d, p[1] + up[1] * d, p[2] + up[2] * d};
+    }
+
+    /**
+     * How a climber holds itself on what it's on, body pixels: its feet's home spots drawn up the body by
+     * {@code raise} (a standing climber's knees), and the body pressed in to the surface by {@code hug}
+     * (a crawler flattening itself to a wall). Both 0 on the floor.
+     */
+    public void hold(double raise, double hug) {
+        this.raise = raise;
+        this.hug = hug;
+    }
+
+    /** The way off the surface the feet are on, in the world. */
+    public double[] up() {
+        return up.clone();
     }
 
     private double stride(int i, BodyFrame f) {
@@ -178,6 +228,26 @@ public final class LimbRig {
      * @param frozen    a quirk holds it still: no new steps (a step under way still lands)
      */
     public void tick(BodyFrame f, double vx, double vz, boolean grounded, boolean frozen, String gait, Ground g) {
+        tick(f, new double[]{vx, 0, vz}, null, grounded, frozen, gait, g);
+    }
+
+    /**
+     * One tick, on any surface.
+     *
+     * @param v         how far the body moved this tick (blocks, world): what of it runs along the surface counts
+     * @param surfaceUp the way off the surface its feet are on (a wall's face, down from a ceiling), or null
+     *                  for the floor. A new surface puts the feet down afresh on it.
+     */
+    public void tick(BodyFrame f, double[] v, double[] surfaceUp, boolean grounded, boolean frozen, String gait, Ground g) {
+        double[] wantUp = surfaceUp == null ? new double[]{0, 1, 0} : LimbIK.norm(surfaceUp);
+        if (LimbIK.dot(wantUp, up) < 0.98) {
+            up = wantUp;
+            placed = false;
+            fitted = false;
+        }
+        double along = LimbIK.dot(v, up);
+        double vx = v[0] - up[0] * along, vy = v[1] - up[1] * along, vz = v[2] - up[2] * along;
+        double[] origin = f.toWorld(0, 0, 0);
         int n = limbs.size();
         prevWeight = weight;
         prevHeight = height;
@@ -198,11 +268,11 @@ public final class LimbRig {
                 placed = true;
             }
             if (!grounded) {
-                settle(f.y(), 0, 0, f);
+                settle(height(origin), 0, 0, f);
                 return;
             }
         }
-        double speed = Math.sqrt(vx * vx + vz * vz);
+        double speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
         stillTicks = speed < 0.01 ? stillTicks + 1 : 0;
 
         // First move the steps already under way, and measure how far every planted foot has been left behind.
@@ -221,7 +291,7 @@ public final class LimbRig {
             homes[i] = home(i, f, g);
             if (stepping[i]) {
                 // Keep aiming at where the foot should land as the body keeps moving.
-                to[i] = lead(homes[i], vx, vz, duration[i], strides[i] * 0.6, g, f);
+                to[i] = lead(homes[i], vx, vy, vz, duration[i], strides[i] * 0.6, g, origin);
                 t[i] += 1.0 / duration[i];
                 if (t[i] >= 1) {
                     stepping[i] = false;
@@ -229,10 +299,10 @@ public final class LimbRig {
                     cur[i] = planted[i].clone();
                 } else {
                     double[] p = LimbIK.lerp(from[i], to[i], t[i]);
-                    p[1] += arc(gait, strides[i], limbs.get(i)) * arcScale[i] * Math.sin(Math.PI * t[i]);
+                    p = LimbIK.add(p, LimbIK.scale(up, arc(gait, strides[i], limbs.get(i)) * arcScale[i] * Math.sin(Math.PI * t[i])));
                     // Never through the ground on the way: over the lip of a step, along it when sliding.
-                    double under = g.surface(p[0], p[2], Math.max(from[i][1], to[i][1]));
-                    if (!Double.isNaN(under) && p[1] < under) p[1] = under;
+                    double[] under = g.onto(atHeight(p, Math.max(height(from[i]), height(to[i]))), up);
+                    if (under != null && height(p) < height(under)) p = atHeight(p, height(under));
                     cur[i] = p;
                 }
                 continue;
@@ -290,7 +360,7 @@ public final class LimbRig {
                 if (wave && speed > 0.01 && duration[i] > 2) duration[i] = Math.max(2, Math.min(duration[i], (int) (0.4 * waveTicks)));
                 arcScale[i] = gait.equals("offbeat") ? 0.5 + 1.1 * unit(Seeds.mix(roll)) : 1;
                 from[i] = planted[i];
-                to[i] = lead(homes[i], vx, vz, duration[i], strides[i] * 0.6, g, f);
+                to[i] = lead(homes[i], vx, vy, vz, duration[i], strides[i] * 0.6, g, origin);
                 if (duration[i] <= 1) {
                     // Stutter: the foot is simply somewhere else now.
                     stepping[i] = false;
@@ -308,7 +378,7 @@ public final class LimbRig {
             ankles[i][1] += limbs.get(i).drop();
         }
         BodyFit.Fit fit = BodyFit.fit(limbs, ankles, pivot, flex ? bentAway() : null);
-        settle(f.y() + fit.dy() * f.scale() / 16.0, fit.pitch(), fit.roll(), f);
+        settle(height(origin) + (fit.dy() - hug) * f.scale() / 16.0, fit.pitch(), fit.roll(), f);
         if (flex) bendSegments(fit, ankles);
     }
 
@@ -358,7 +428,7 @@ public final class LimbRig {
         if (!fitted) return BodyFit.Fit.NONE;
         double w = weight(partial);
         double h = prevHeight + (height - prevHeight) * partial;
-        double dy = (h - f.y()) / (f.scale() / 16.0);
+        double dy = (h - height(f.toWorld(0, 0, 0))) / (f.scale() / 16.0);
         return new BodyFit.Fit(dy * w, (prevPitch + (pitch - prevPitch) * partial) * w, (prevRoll + (roll - prevRoll) * partial) * w);
     }
 
@@ -411,21 +481,25 @@ public final class LimbRig {
      * Where to step to: the home spot carried on by the body's motion for the step's length (but
      * never more than {@code maxLead}, so short legs don't overreach), on the ground.
      */
-    private static double[] lead(double[] home, double vx, double vz, int duration, double maxLead, Ground g, BodyFrame f) {
+    private double[] lead(double[] home, double vx, double vy, double vz, int duration, double maxLead, Ground g, double[] origin) {
         double k = duration + 2;
-        double lx = vx * k, lz = vz * k, l = Math.sqrt(lx * lx + lz * lz);
+        double lx = vx * k, ly = vy * k, lz = vz * k, l = Math.sqrt(lx * lx + ly * ly + lz * lz);
         if (l > maxLead) {
             lx *= maxLead / l;
+            ly *= maxLead / l;
             lz *= maxLead / l;
         }
-        double x = home[0] + lx, z = home[2] + lz;
-        double y = g.surface(x, z, f.y());
-        return new double[]{x, Double.isNaN(y) ? home[1] : y, z};
+        double[] spot = {home[0] + lx, home[1] + ly, home[2] + lz};
+        double[] on = g.onto(atHeight(spot, height(origin)), up);
+        return on != null ? on : atHeight(spot, height(home));
     }
 
-    private static double flat(double[] a, double[] b) {
-        double dx = a[0] - b[0], dz = a[2] - b[2], dy = (a[1] - b[1]) * 0.5;
-        return Math.sqrt(dx * dx + dz * dz + dy * dy);
+    /** How far apart two spots are across the surface, with half of any height between them. */
+    private double flat(double[] a, double[] b) {
+        double[] d = LimbIK.sub(a, b);
+        double h = LimbIK.dot(d, up);
+        double[] across = LimbIK.sub(d, LimbIK.scale(up, h));
+        return Math.sqrt(LimbIK.dot(across, across) + h * h * 0.25);
     }
 
     /** The foot's position this frame, between the last tick and this one. */
@@ -435,7 +509,7 @@ public final class LimbRig {
         double[] out = LimbIK.lerp(p, cur[i], partial);
         // Between ticks a moving foot keeps to the higher of its two heights (up first, down last), so it
         // can't cut through the lip of a step on the way.
-        if (partial > 0 && partial < 1) out[1] = Math.max(p[1], cur[i][1]);
+        if (partial > 0 && partial < 1) out = atHeight(out, Math.max(height(p), height(cur[i])));
         return out;
     }
 

@@ -337,21 +337,32 @@ public class MimicFacsimile extends Facsimile {
         home = null;
         calm = 0;
         refreshDimensions();
-        if (!level().noCollision(this) && d != null) {
-            net.minecraft.core.Direction out = net.minecraft.core.Direction.byName(d.facing());
-            List<BlockPos> tries = new ArrayList<>();
-            if (out != null) {
-                tries.add(at.relative(out));
-                tries.add(at.relative(out.getOpposite()));
-                tries.add(at.relative(out, 2));
-            }
-            for (BlockPos p : tries) {
-                Vec3 c = Vec3.atBottomCenterOf(p);
-                if (level().noCollision(this, getBoundingBox().move(c.x - getX(), c.y - getY(), c.z - getZ()))) {
+        // Out where it sat if it fits, standing or squeezed down to its torso (a nook in the rock is
+        // a tight spot: it crawls out); else a step out the way it faced, or back.
+        net.minecraft.core.Direction out = d == null ? null : net.minecraft.core.Direction.byName(d.facing());
+        List<BlockPos> spots = new ArrayList<>();
+        spots.add(at);
+        if (out != null) {
+            spots.add(at.relative(out));
+            spots.add(at.relative(out, 2));
+            spots.add(at.relative(out.getOpposite()));
+        }
+        place:
+        for (BlockPos p : spots) {
+            Vec3 c = Vec3.atBottomCenterOf(p);
+            for (Pose pose : new Pose[]{Pose.STANDING, Pose.SWIMMING}) {
+                if (pose == Pose.SWIMMING && squeeze() == null) continue;
+                if (fitsAs(pose, c)) {
                     setPos(c.x, c.y, c.z);
-                    break;
+                    if (pose == Pose.SWIMMING) setSqueezed(true);
+                    break place;
                 }
             }
+        }
+        if (out != null) {
+            // Facing out of where it hid, so it crawls out head first.
+            setYRot(out.toYRot());
+            yBodyRot = yHeadRot = out.toYRot();
         }
         LivingEntity t = getTarget();
         if (t != null && t.isAlive() && edgeDistance(t) < NEAR + 0.5 && hasLineOfSight(t)) {
@@ -443,10 +454,13 @@ public class MimicFacsimile extends Facsimile {
         return true;
     }
 
-    /** The disguise it takes from {@code at}: only its forms, and only of blocks that exist here. */
-    private static Optional<Disguise> pick(LevelReader level, BlockPos at, long seed) {
+    /** The disguise it takes from {@code at}: only its forms, only of blocks that exist here, and only where it can get out again. */
+    private Optional<Disguise> pick(LevelReader level, BlockPos at, long seed) {
+        // A nook is one block: it hides in one only if it can squeeze its torso out of it again.
+        com.jams.relicforge.core.facsimile.Squeeze q = squeeze();
+        boolean nooks = q != null && q.fits(0.98, 0.98);
         return Disguise.pick(new LevelSurroundings(level, at), seed, FORMS,
-                d -> d.blocks().stream().allMatch(b -> state(b.state()).isPresent()));
+                d -> (nooks || d.form() != Disguise.Form.ORE_VEIN) && d.blocks().stream().allMatch(b -> state(b.state()).isPresent()));
     }
 
     private static final Map<String, Optional<BlockState>> STATES = new ConcurrentHashMap<>();

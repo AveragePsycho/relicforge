@@ -1157,3 +1157,63 @@ artifact, ran off the bottom of the screen.
 name stays, the markers count right, the last line is reachable; the creative tab list still scrolls when the
 tooltip fits; workshop and Smith's Guide screens. **Known gap:** if Forge also wraps a very wide line (tooltip
 squeezed against the screen edge), the window can be a line or two taller than the screen.
+
+## rf61: climbing walls, clinging to ceilings, fliers that fly with effort
+
+Branch `claude/project-thread-axm3qz` (draft PR), not master.
+**Bodies off the floor.** `BodyFrame` gained an optional whole turn `rot` (3x3, body to world, yaw
+included) and an origin offset `off`; null keeps the exact old maths. `core.facsimile.SurfaceFrame`
+(client, one per entity) eases the body onto GROUND, WALL or CEILING by quaternion slerp (EASE 0.22),
+and snaps back to null within 0.4 degrees on the floor. On a wall a lying body (plan pitch >= 45:
+crawler, dragger, centipede) runs spine-up with its belly in, hugs in by 0.45 of its leg length
+(`hug`) and keeps its head under any ceiling (`headroom`); a standing one stands chest-in, leans back
+8 degrees, backs off by its hull and raises its feet's homes 0.4 of a leg (`homeRaise`) so the knees
+bend. Ceiling: turned 180 about its spine, origin `reach` up. `FacsimileRenderer#setupRotations`
+applies it (yaw undone, then the tilt as a quaternion), and the head's yaw and pitch mirror upside down.
+**Feet on any surface.** `LimbRig.tick(frame, v, surfaceUp, ...)`: everything that was "Y" is now
+"along up" (`Ground.onto` casts along it). The 7-arg tick is unchanged on the floor (all old tests pass).
+**Hands climb.** `HandRig.tick(..., wall)`: hand over hand (`climb`, `wallGrip`): grips 0.72 of reach
+above the shoulder, 0.15 reach out to its side; regrips when left below the shoulder, only while no
+other hand moves; first grips staggered; over a lip it grips the top.
+**Server.** `entity.FacsimileClimbing`: `tickWall` sets STATE bit 5 CLIMBING (canClimb: has ARM bones or
+family many, not winged, fish or mutant; against a wall; horizontal collision or still climbing in
+the air); `Facsimile#onClimbable` reads it; `travel` multiplies the climb by `haul()` (centipede 1.15,
+others 0.3 to 1.75 in heaves). `tickCeiling`: a centipede climbing into a ceiling (or within its
+`wallLength` of one) clings (bit 6 CLINGING, noGravity), crawls at half speed along the ceiling only
+where it continues, drops onto prey under it, after 50 stuck ticks, after 300 to 700 lurking ticks,
+on 35% of hits, or when the ceiling ends. A saved noGravity on a non-flier is cleared.
+**Flight.** `BodyAnimator.Flight(phase, power, lean, bank, turn, speed, climb)` via `Input#withFlight`.
+`Facsimile#tickWingbeat` keeps a wing phase that accumulates at `flapRate(power)`, power eased to
+`effort(speed, climb, cruise, drift)` (hover/climb 1, cruise 0.5, glide/dive 0, soar drift lowers it;
+swoop windup forces 1). Wings: arc by power, outside wing harder in a bank, inside tucks. Body heaves
+with the downstroke (`heave`, translated in `FacsimileModel`). Head counter-rotates lean and bank
+and leads into turns; legs trail back by speed and lie, dangle slow, talons forward late in a swoop;
+torso rocks and ripples; cords and sway growths flutter.
+**Tests:** `ClimbAndFlightTest` (turn on and off wall and ceiling, centipede feet on the wall face,
+hands grip above the shoulders, effort). 240/240. **Real compile:** the whole of `src/main/java`
+compiled cleanly with javac against the user's mapped Forge 47.4.23 jar, Lodestone and the Forge and
+Mojang libraries from their Gradle cache (staged from the device), so the MC API names are right.
+Offline sim renders (`$S/sim/ClimbSim.java`, `render.py`) in `/mnt/project-files/facsimile-movement/`.
+**Not verified in game:** climb speed and heave feel; wall detection (`findWall` rays) and the
+wall/ground hand-off at the top of a ledge; ceiling cling, crawl and drop on real ceilings; renderer
+turn signs on a wall facing each direction; the head mirrored upside down; head stabilisation and
+bank signs in flight; wing asymmetry in turns; whether `WallClimberNavigation` makes ground pathing
+odd for climbers; old saves with noGravity.
+Review fixes: the flight pose only runs with a real `Flight` (falling or jumping bodies keep their own
+pose; climbing or clinging ones don't count as airborne); a clinging centipede only uses its long
+ceiling reach for its first 30 ticks (`rising`), then 0.35; it drops at its prey after 240 ticks
+hunting or once as close as it gets; noGravity is cleared only for one saved while clinging (NBT
+`Clinging`); hands' lift goes along the body's up; the head flips with the eased turn; `wallLength`
+cached. Known, not fixed: the death tip-over and the Dinnerbone flip are drawn in the wrong frame
+while the body is still turned on a wall (`FacsimileRenderer#setupRotations`).
+rf61b (Jams: "they attempt to jump up small ledges instead of climbing or walking"): every walking
+Facsimile now steps straight up a block (`setMaxUpStep(stepHeight())`: 1.05, or half its height up to
+1.6 for big ones), so vanilla's `MoveControl` (which jumps only above `getStepHeight()`) no longer hops
+it up one-block ledges. Higher than that, a climber doesn't jump at all: `WalkControl` turns the
+JUMPING operation back into MOVE_TO and `StepJumpControl` drops the jump (not in water or lava, so
+`FloatGoal` still swims it up), so it walks into the wall and climbs. Non-climbers still hop what
+they can't step. Client: `tickStep` lets the drawn body trail a step it just took (`stepLag`, eased
+0.72 a tick, also in `bodyFrame` so the feet match), so a step reads as a stride, not a pop.
+**Not verified in game:** step-ups look like strides; climbers no longer stall at 1.5-block ledges;
+big bodies stepping 1.6 doesn't let them walk over fences or path oddly.
+
