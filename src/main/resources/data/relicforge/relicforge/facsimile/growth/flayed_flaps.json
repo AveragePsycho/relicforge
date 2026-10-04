@@ -1,0 +1,148 @@
+{
+ "weight": 14,
+ "provides": [
+  "remnant"
+ ],
+ "requires_any": [
+  "sea"
+ ],
+ "stats": {
+  "health": -1
+ },
+ "affinity": [
+  "damage_over_time",
+  "element:blood"
+ ],
+ "attach": [
+  "side_l",
+  "side_r",
+  "side2_l",
+  "side2_r",
+  "back",
+  "back2",
+  "belly",
+  "belly2"
+ ],
+ "bones": [
+  {
+   "name": "raw",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -2.4,
+      -0.1,
+      -2.6
+     ],
+     "to": [
+      2.4,
+      0.3,
+      2.6
+     ],
+     "mat": "muscle"
+    }
+   ]
+  },
+  {
+   "name": "flap0",
+   "pivot": [
+    -1.6,
+    0.3,
+    -2.4
+   ],
+   "rot": [
+    -18,
+    0,
+    -12
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.8,
+      0,
+      0
+     ],
+     "to": [
+      0.8,
+      0.25,
+      4.5
+     ],
+     "mat": "skin",
+     "faces": {
+      "down": "muscle"
+     }
+    }
+   ]
+  },
+  {
+   "name": "flap1",
+   "pivot": [
+    0.2,
+    0.3,
+    -1.8
+   ],
+   "rot": [
+    -18,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.8,
+      0,
+      0
+     ],
+     "to": [
+      0.8,
+      0.25,
+      5.5
+     ],
+     "mat": "skin",
+     "faces": {
+      "down": "muscle"
+     }
+    }
+   ]
+  },
+  {
+   "name": "flap2",
+   "pivot": [
+    1.8,
+    0.3,
+    -2.2
+   ],
+   "rot": [
+    -18,
+    0,
+    12
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.8,
+      0,
+      0
+     ],
+     "to": [
+      0.8,
+      0.25,
+      3.8
+     ],
+     "mat": "skin",
+     "faces": {
+      "down": "muscle"
+     }
+    }
+   ]
+  }
+ ]
+}

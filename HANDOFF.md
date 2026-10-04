@@ -928,3 +928,31 @@ land roll. Drops: `facsimile_parts/<part>` for each sea head, plan and growth, `
 `size_megalodon`; new items and materials fang, scale, fluke, lure, barbel, megalodon jaw. `FishTest`.
 **Not verified in game:** swim feel and speed, megalodon hitbox and pathing, flop distance, drying rate.
 
+## rf55: mangled fish, bigger fish, fliers that keep to the sky, slower animation
+
+**Animation speed.** `BodyAnimator.tempo(scale)` (1 at scale 1 and under, 1/sqrt(scale) above, never
+under 0.4) scales every clock, so big bodies move slower. The fish swim wave's phase is now
+`age * 0.16 + limbSwing * tempo * SWIM_STRIDE`: it used to be `age * rate` with a rate that followed
+pace, so any change of speed spun the whole wave (the "sometimes too fast"). Pec sculling rides the
+wave; land flops, ram coils, thrash shakes, jaw and the swoop windup all slowed. `FLAP_RATE` 0.62 to 0.36.
+**Wings** also sweep (socket Z, forward on the downstroke) and twist (socket X), and now and then
+soar with the wings held out (`wing`).
+**Fliers** (`Facsimile#flier`): `SkyGoal` replaces the random flying goal, melee and stalking for
+them: roams 12 to 22 over the ground; hunting, circles 8+scale up and 6+scale/2 out (lower and
+tighter under a roof), facing where it flies (it only turns to face you within 6 blocks or during
+a move). `tickWings` keeps it off the ground (no gravity, takes off again). SWOOP: weight 8,
+windup 14, cooldown 90; from above (3+ blocks) it skips the big climb and dives at once.
+`tickLean` (client) gives `leanPitch`/`bank`; `FacsimileRenderer#setupRotations` tilts the whole
+body about its middle.
+**Mangled fish:** remnant growths (provide `remnant`; `BodyGenerator.sea` always grows 1 to 3):
+flank_face, rib_breach, belly_mouth (devour), reaching_arms, trailing_legs, eye_crust,
+spine_breach, sunken_head, flayed_flaps; pec options arm_fin and stump; pecs match 45%, differ 40%,
+one is a stump 15%. Torsos mauled, fused, lopsided (new side2_l/r sockets on every fish torso);
+heads face_in_maw, skull_snout; skins torn_hide, patchwork (atlas y 320). Fish growth roles
+`grasp`, `limp`, `twitch`. Waterlogged skin no longer rolls on fish. Loot tables for each.
+**Sizes:** small 0.9-1.25, common 1.4-1.9 (room 3), great 2.1-2.8 (6), megalodon 3.2-4.2 (12); fish
+health scales with size^1.6 (cap 420), attack x(0.5+0.4 size), hitbox caps 8 x 5.
+**Determinism fix:** `freeSockets` sorts socket names: parts' sockets are immutable maps whose
+order changes per JVM run, so a seed grew different bodies from one launch to the next.
+**Not verified in game:** flight feel (orbit, dive, lean signs), swim tempo, big fish pathing.
+

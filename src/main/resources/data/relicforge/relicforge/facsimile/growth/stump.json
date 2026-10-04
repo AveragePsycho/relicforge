@@ -1,0 +1,83 @@
+{
+ "weight": 6,
+ "requires_any": [
+  "sea"
+ ],
+ "stats": {
+  "health": -1
+ },
+ "affinity": [
+  "lifesteal"
+ ],
+ "attach": [
+  "pec_l"
+ ],
+ "bones": [
+  {
+   "name": "pec_root",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": []
+  },
+  {
+   "name": "pec",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -1.1,
+      0,
+      -1.1
+     ],
+     "to": [
+      1.1,
+      2,
+      1.1
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -1,
+      2,
+      -1
+     ],
+     "to": [
+      1,
+      2.4,
+      1
+     ],
+     "mat": "muscle"
+    },
+    {
+     "from": [
+      -0.3,
+      2,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      3.8,
+      0.3
+     ],
+     "mat": "bone"
+    }
+   ],
+   "parent": "pec_root",
+   "rot": [
+    0,
+    0,
+    30
+   ]
+  }
+ ]
+}

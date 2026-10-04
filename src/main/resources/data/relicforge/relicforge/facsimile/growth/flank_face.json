@@ -1,0 +1,133 @@
+{
+ "weight": 16,
+ "provides": [
+  "remnant",
+  "face"
+ ],
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "confuse",
+  "puppet",
+  "element:psychic"
+ ],
+ "attach": [
+  "side_l",
+  "side_r",
+  "side2_l",
+  "side2_r",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "face",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -2.3,
+      0,
+      -1.9
+     ],
+     "to": [
+      2.3,
+      0.9,
+      1.9
+     ],
+     "mat": "skin_drowned_flesh",
+     "faces": {
+      "up": "face_human"
+     }
+    },
+    {
+     "from": [
+      -2.9,
+      0,
+      -2.5
+     ],
+     "to": [
+      2.9,
+      0.6,
+      -1.9
+     ],
+     "mat": "gum"
+    },
+    {
+     "from": [
+      -2.9,
+      0,
+      1.9
+     ],
+     "to": [
+      2.9,
+      0.6,
+      2.4
+     ],
+     "mat": "gum"
+    },
+    {
+     "from": [
+      -2.9,
+      0,
+      -1.9
+     ],
+     "to": [
+      -2.3,
+      0.5,
+      1.9
+     ],
+     "mat": "gum"
+    },
+    {
+     "from": [
+      2.3,
+      0,
+      -1.9
+     ],
+     "to": [
+      2.7,
+      0.5,
+      1.9
+     ],
+     "mat": "gum"
+    }
+   ]
+  },
+  {
+   "name": "flap",
+   "parent": "face",
+   "pivot": [
+    -1.2,
+    0.6,
+    2.4
+   ],
+   "rot": [
+    -30,
+    0,
+    15
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -1.5,
+      0,
+      0
+     ],
+     "to": [
+      1.5,
+      0.25,
+      3.2
+     ],
+     "mat": "skin"
+    }
+   ]
+  }
+ ]
+}

@@ -55,7 +55,8 @@ public final class BodyGenerator {
      * water ({@code room}, blocks of it top to bottom where it spawns), and an eel never grows past great.
      */
     public enum Size {
-        SMALL(0.55, 0.8, 28, 0), COMMON(0.9, 1.2, 44, 0), GREAT(1.45, 2.0, 20, 5), MEGALODON(2.8, 3.6, 8, 12);
+        // (rf55: all of them bigger; a common one is half again a person's size.)
+        SMALL(0.9, 1.25, 12, 0), COMMON(1.4, 1.9, 46, 3), GREAT(2.1, 2.8, 30, 6), MEGALODON(3.2, 4.2, 12, 12);
 
         public final double min, max, room;
         public final int weight;
@@ -69,19 +70,22 @@ public final class BodyGenerator {
 
         /** Which size a body of this scale counts as. */
         public static Size of(double scale) {
-            if (scale >= 2.5) return MEGALODON;
-            if (scale >= 1.4) return GREAT;
-            if (scale < 0.85) return SMALL;
+            if (scale >= 3.0) return MEGALODON;
+            if (scale >= 2.0) return GREAT;
+            if (scale < 1.3) return SMALL;
             return COMMON;
         }
     }
 
-    private static final int[] SEA_GROWTH_WEIGHTS = {15, 35, 35, 15}; // none, one, two, three besides fins and tail
+    private static final int[] SEA_GROWTH_WEIGHTS = {25, 40, 25, 10}; // none, one, two, three besides fins, tail and remnants
+    /** How often a fish's fins match, differ, or one is torn off. */
+    private static final double PECS_MATCH = 0.45, PECS_DIFFER = 0.4;
 
     /**
      * A Sunken Facsimile: a fish or an eel, from sea parts only (the "sea" tag every land part
-     * excludes). Always a pair of pectoral fins (the right the left's mirror) and a tail on the end of
-     * the body, then up to three more growths; a size from {@link Size}, as deep water allows.
+     * excludes). Always pectoral fins (as often mismatched, or one torn to a stump, as a pair) and a
+     * tail on the end of the body; one to three remnants of the people it took (a face, an arm, a
+     * wound...); then up to three more growths; a size from {@link Size}, as deep water allows.
      */
     public static BodyGenome sea(BodyPool pool, long seed, double room) {
         SeededRandom rng = new SeededRandom(seed ^ 0x5EA5EA5EAL);
@@ -95,11 +99,19 @@ public final class BodyGenerator {
 
         List<BodyGenome.Growth> growths = new ArrayList<>();
         List<String[]> free = freeSockets(pool, torso, head, segments);
+        // Its fins: a pair, or (more often than not) two that don't match, or one torn away to a stump.
         BodyPart pec = pickGrowth(pool, tags, rng, "pec_l");
         if (pec != null) {
-            growths.add(new BodyGenome.Growth(pec.id(), 0, "pec_l"));
-            growths.add(new BodyGenome.Growth(pec.id(), 0, "pec_r"));
+            BodyPart right = pec;
+            double r = rng.nextDouble();
+            if (r >= PECS_MATCH + PECS_DIFFER) right = pool.get(BodyPart.Slot.GROWTH, "stump").filter(g -> g.fits(tags)).orElse(pec);
+            else if (r >= PECS_MATCH) right = pickGrowth(pool, tags, rng, "pec_l");
+            if (right == null) right = pec;
+            boolean flip = rng.chance(0.5);   // (whichever side)
+            growths.add(new BodyGenome.Growth((flip ? right : pec).id(), 0, "pec_l"));
+            growths.add(new BodyGenome.Growth((flip ? pec : right).id(), 0, "pec_r"));
             tags.addAll(pec.provides());
+            tags.addAll(right.provides());
         }
         BodyPart tail = pickGrowth(pool, tags, rng, "fluke");
         if (tail != null) {
@@ -107,14 +119,18 @@ public final class BodyGenerator {
             tags.addAll(tail.provides());
         }
         free.removeIf(s -> s[1].equals("pec_l") || s[1].equals("pec_r") || s[1].equals("fluke"));
+        // What's left of the people it took: always one, often two, now and then three.
+        int remnants = 1 + (rng.chance(0.55) ? 1 : 0) + (rng.chance(0.2) ? 1 : 0);
         int wanted = rng.pickWeighted(List.of(0, 1, 2, 3), c -> SEA_GROWTH_WEIGHTS[c]);
-        for (int i = 0; i < wanted && !free.isEmpty(); i++) {
+        for (int i = 0; i < remnants + wanted && !free.isEmpty(); i++) {
+            boolean remnant = i < remnants;
             List<BodyPart> options = new ArrayList<>();
             for (BodyPart g : pool.parts(BodyPart.Slot.GROWTH)) {
                 if (g.weight() > 0 && g.fits(tags) && !g.attach().contains("pec_l") && !g.attach().contains("fluke")
+                        && (!remnant || g.provides().contains("remnant"))
                         && free.stream().anyMatch(s -> g.attach().contains(s[1]))) options.add(g);
             }
-            if (options.isEmpty()) break;
+            if (options.isEmpty()) continue;
             BodyPart g = rng.pickWeighted(options, BodyPart::weight);
             List<String[]> spots = free.stream().filter(s -> g.attach().contains(s[1])).toList();
             String[] spot = rng.pick(spots);
@@ -236,11 +252,15 @@ public final class BodyGenerator {
 
     /** Growth sockets on every torso and on the head, as (segment, name); the head is segment -1. */
     private static List<String[]> freeSockets(BodyPool pool, BodyPart torso, BodyPart head, int segments) {
+        // (In name order: a part's sockets are an immutable map, whose order changes from one run of the
+        // game to the next, and a seed has to grow the same body every time.)
         List<String[]> out = new ArrayList<>();
         for (int s = 0; s < segments; s++) {
-            for (String name : torso.sockets().keySet()) if (BodyAssembly.isGrowthSocket(name)) out.add(new String[]{Integer.toString(s), name});
+            for (String name : new java.util.TreeSet<>(torso.sockets().keySet())) {
+                if (BodyAssembly.isGrowthSocket(name)) out.add(new String[]{Integer.toString(s), name});
+            }
         }
-        for (String name : head.sockets().keySet()) if (BodyAssembly.isGrowthSocket(name)) out.add(new String[]{"-1", name});
+        for (String name : new java.util.TreeSet<>(head.sockets().keySet())) if (BodyAssembly.isGrowthSocket(name)) out.add(new String[]{"-1", name});
         return out;
     }
 

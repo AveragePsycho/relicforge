@@ -69,8 +69,9 @@ public final class BodyAnimator {
         String gait = in.gait();
         String family = body.family();
         boolean stutter = gait.equals("stutter");
-        double age = stutter ? Math.floor(in.age() / 3) * 3 : in.age();
-        double swing = in.limbSwing();
+        double tempo = tempo(body.scale());
+        double age = (stutter ? Math.floor(in.age() / 3) * 3 : in.age()) * tempo;
+        double swing = in.limbSwing() * tempo;
         if (stutter) {
             // Poses snap from one to the next, and now and then hold a beat too long.
             swing = Math.floor(swing * 1.5) / 1.5;
@@ -106,7 +107,7 @@ public final class BodyAnimator {
                     double a = amp * (gait.equals("limp") && s < 0 ? 0.35 : 1);
                     if (b.chain() == 0) o[0] += a * Math.cos(phi) * DEG;
                     else if (b.chain() == 1) o[0] -= a * Math.max(0, Math.sin(phi)) * 0.9 * DEG;
-                    if (in.swimming() && b.chain() == 0) o[0] += Math.sin(age * 0.45 + (s < 0 ? 0 : Math.PI)) * 22;   // kicking
+                    if (in.swimming() && b.chain() == 0) o[0] += Math.sin(age * 0.28 + (s < 0 ? 0 : Math.PI)) * 22;   // kicking
                 }
                 case ARM -> {
                     double phi = switch (family) {
@@ -190,7 +191,7 @@ public final class BodyAnimator {
                             o[2] += Math.cos(age * 0.08 - b.chain() * 0.6 + i) * 7;
                         }
                         case "wing_l", "wing_r", "wingf_l", "wingf_r" -> wing(o, b.role(), age, in);
-                        case "fin" -> o[2] += Math.sin(age * (in.swimming() ? 0.55 : 0.08) + i) * (in.swimming() ? 14 : 3);
+                        case "fin" -> o[2] += Math.sin(age * 0.3 + i) * (in.swimming() ? 14 : 3);
                         case "gill" -> {
                             // The flaps lift as it breathes: deep and quick in water, a slow gasp out of it.
                             double breath = in.swimming() ? 0.5 + 0.5 * Math.sin(age * 0.35 + i) : Math.max(0, Math.sin(age * 0.06 + i));
@@ -217,7 +218,9 @@ public final class BodyAnimator {
     private static void wing(double[] o, String role, double age, Input in) {
         double side = role.endsWith("_l") ? 1 : -1;
         boolean finger = role.startsWith("wingf");
-        double open, beat;
+        // Besides the beat (about the socket's Y: tips up and down) a real wing also sweeps forward and
+        // back (about its Z) and twists along its length (about its X), so the tip draws a loop.
+        double open, beat, sweep = 0, twist = 0;
         if (in.in(FacsimileKit.Move.SWOOP)) {
             double p = in.progress();
             open = switch (in.phase()) {
@@ -225,15 +228,25 @@ public final class BodyAnimator {
                 case ACTIVE -> 0.85;
                 default -> 1 - p;
             };
-            beat = in.phase() == FacsimileKit.Phase.WINDUP ? Math.sin(age * 1.3) * 40 * Math.min(1, p * 2) : 0;
-            if (in.phase() == FacsimileKit.Phase.ACTIVE) beat = 25;   // swept down and back to dive
+            beat = in.phase() == FacsimileKit.Phase.WINDUP ? Math.sin(age * 0.7) * 40 * Math.min(1, p * 2) : 0;
+            if (in.phase() == FacsimileKit.Phase.ACTIVE) {
+                beat = 25;      // swept down and back to dive, like a stooping hawk
+                sweep = -38;
+                twist = 12;
+            }
         } else if (in.airborne()) {
             // Flying: full, heavy wingbeats, a hard downstroke and a slower recovery, the wings half
-            // folding in on the upstroke and the fingers trailing the arm.
+            // folding in on the upstroke and the fingers trailing the arm. Every so often it stops
+            // beating and soars a while on its wings held out.
             double ph = age * FLAP_RATE + (in.seed() & 15) * 0.4;
-            beat = -flap(ph) * FLAP_ARC - 18;   // (beat turns the tips down; centred a little above level)
-            open = 0.82 + 0.18 * Math.max(0, -flap(ph - 0.6));
-            if (finger) beat = -flap(ph - 0.9) * FLAP_ARC * 0.55;
+            double flapping = -flap(ph) * FLAP_ARC - 18;   // (beat turns the tips down; centred a little above level)
+            double g = Math.sin(age * 0.018 + (in.seed() & 63));
+            double soar = Math.max(0, Math.min(1, (g - 0.35) / 0.3));
+            beat = flapping * (1 - soar) + (-6 + Math.sin(age * 0.09) * 4) * soar;
+            open = 0.82 + 0.18 * Math.max(soar, Math.max(0, -flap(ph - 0.6)));
+            sweep = (-flap(ph - 1.4) * 16 + 4) * (1 - soar);    // forward through the downstroke, back on the way up
+            twist = flap(ph - 0.4) * 14 * (1 - soar) + Math.sin(age * 0.05) * 4 * soar;
+            if (finger) beat = -flap(ph - 0.9) * FLAP_ARC * 0.55 * (1 - soar);
         } else {
             // Every so often it half opens them, holds a moment, and folds them back.
             double w = Math.sin(age * 0.021 + (in.seed() & 31));
@@ -244,14 +257,28 @@ public final class BodyAnimator {
         if (finger) {
             o[1] -= side * FINGER_FOLD * open;
             if (in.airborne() && !in.in(FacsimileKit.Move.SWOOP)) o[1] += side * beat * open;
+            o[2] += side * sweep * 0.4 * open;
         } else {
             o[1] -= side * (WING_FOLD * open + 12 * open);   // and a little above level when open
             o[1] += side * beat * open;
+            o[2] += side * sweep * open;
+            o[0] += twist * open;
         }
     }
 
     /** A flying wingbeat: radians per tick, and the swing either side of level, degrees. */
-    public static final double FLAP_RATE = 0.62, FLAP_ARC = 46;
+    public static final double FLAP_RATE = 0.36, FLAP_ARC = 46;
+
+    /** How much of a swim beat each block swum adds, radians. */
+    public static final double SWIM_STRIDE = 0.3;
+
+    /**
+     * How fast a body this size moves through its animations: 1 at a person's size and below, slower
+     * the bigger it is (a whale's tail doesn't beat like a minnow's), never under 0.4.
+     */
+    public static double tempo(double scale) {
+        return Math.max(0.4, Math.min(1, 1 / Math.sqrt(Math.max(0.1, scale))));
+    }
 
     /**
      * One wingbeat, -1 (tips down) to 1 (tips up), by phase: the downstroke takes a third of the beat,
@@ -275,27 +302,24 @@ public final class BodyAnimator {
      */
     private static void fish(BodyAssembly.Assembled body, Input in, double[][] out) {
         List<BodyAssembly.Placed> bones = body.bones();
-        double age = in.age();
-        double pace = Math.min(1, in.amount() * 3);
+        double tempo = tempo(body.scale());
+        double age = in.age() * tempo;
+        double pace = Math.min(1, in.amount() * 2);
         boolean water = in.swimming();
         boolean ramming = in.in(FacsimileKit.Move.RAM), thrashing = in.in(FacsimileKit.Move.THRASH);
         boolean coiled = ramming && in.phase() == FacsimileKit.Phase.WINDUP;
         boolean driving = ramming && in.phase() == FacsimileKit.Phase.ACTIVE;
-        double rate = water ? 0.22 + 0.5 * pace : 0.9;
-        double amp = water ? 5 + 13 * pace : 16;
-        if (driving) {
-            rate = 1.3;
-            amp = 20;
-        }
-        if (in.holding()) {
-            rate = 0.12;
-            amp = 2.5;
-        }
-        // Its own clock for the wave (so the wave keeps its shape as the rate changes, roughly).
-        double w = age * rate + (in.seed() & 31) * 0.7;
+        double amp = water ? 6 + 12 * pace : 16;
+        if (driving) amp = 20;
+        if (in.holding()) amp = 2.5;
+        // The wave's clock: a slow idle beat plus however far it has swum (vanilla's walk position, which
+        // only ever adds up), so going faster beats it faster without the phase ever jumping, and a
+        // bigger body beats slower. (Multiplying the age by a rate that changed with its pace sent the
+        // whole wave spinning whenever it sped up or slowed down.)
+        double w = age * 0.16 + in.limbSwing() * tempo * SWIM_STRIDE + (in.seed() & 31) * 0.7;
         // On land: on its side, curling one way and the other as it flops.
         double flop = water ? 0 : 1;
-        double curl = flop * (Math.sin(age * 0.45 + (in.seed() & 7)) * 0.6 + Math.sin(age * 1.7) * 0.4);
+        double curl = flop * (Math.sin(age * 0.4 + (in.seed() & 7)) * 0.6 + Math.sin(age * 0.9) * 0.4);
         for (int i = 0; i < bones.size(); i++) {
             BodyAssembly.Placed b = bones.get(i);
             double[] o = out[i];
@@ -312,8 +336,8 @@ public final class BodyAnimator {
                     if (root && seg == 0 && b.parent() < 0) along = 0;
                     double gain = along <= 0 ? 0.25 : 0.55 + along * 0.4;
                     double turn = Math.sin(w - along * 1.0) * amp * gain;
-                    if (coiled) turn = Math.sin(age * 2.2) * 2 + (along > 0 ? 28 : -10) * Math.min(1, in.progress() * 2);
-                    if (thrashing) turn += Math.sin(age * 2.4) * 22 * (along <= 0 ? 1.2 : 0.6);
+                    if (coiled) turn = Math.sin(age * 1.3) * 2 + (along > 0 ? 28 : -10) * Math.min(1, in.progress() * 2);
+                    if (thrashing) turn += Math.sin(age * 1.2) * 22 * (along <= 0 ? 1.2 : 0.6);
                     turn += curl * 24 * gain;
                     if (root) {
                         o[1] += turn;
@@ -343,14 +367,14 @@ public final class BodyAnimator {
                     switch (b.role()) {
                         case "tail" -> {
                             double t = Math.sin(w - 3.0) * amp * 1.5 + curl * 34;
-                            if (coiled) t = 30 * Math.min(1, in.progress() * 2) + Math.sin(age * 2.6) * 6;
-                            if (thrashing) t += Math.sin(age * 2.4 + 1) * 25;
+                            if (coiled) t = 30 * Math.min(1, in.progress() * 2) + Math.sin(age * 1.4) * 6;
+                            if (thrashing) t += Math.sin(age * 1.2 + 1) * 25;
                             o[2] += t;
                         }
                         case "pec" -> {
                             // Sculling, a little out of step with each other; tucked back when it drives; flapping on land.
-                            double scull = water ? Math.sin(age * (0.18 + 0.25 * pace) + (b.side() < 0 ? 0 : 1.1)) * (10 + 8 * pace)
-                                    : Math.sin(age * 1.4 + b.side()) * 22;
+                            double scull = water ? Math.sin(w * 0.6 + (b.side() < 0 ? 0 : 1.1)) * (10 + 8 * pace)
+                                    : Math.sin(age * 0.8 + b.side()) * 22;
                             if (driving) scull = -25;
                             o[2] += -b.side() * scull;
                             o[0] += water ? Math.sin(age * 0.13 + b.side()) * 6 : 0;
@@ -368,6 +392,15 @@ public final class BodyAnimator {
                             o[0] += Math.sin(age * 0.17 + i) * 12;
                             o[2] += Math.sin(age * 0.23 + i * 2) * 10;
                         }
+                        // What's left of the people in it: fingers that clench and open, limbs that
+                        // trail and now and then jerk.
+                        case "grasp" -> o[0] += (Math.sin(age * 0.09 + i * 1.7) * 0.5 + 0.5) * 55;
+                        case "limp" -> {
+                            o[0] += Math.sin(w - 2.0 - i * 0.3) * (water ? 14 : 4) + (water ? 0 : 20);
+                            o[2] += Math.cos(age * 0.07 + i) * 6;
+                            twitch(o, age, in.seed(), i);
+                        }
+                        case "twitch" -> twitch(o, age, in.seed(), i);
                         default -> {}
                     }
                 }
@@ -378,10 +411,10 @@ public final class BodyAnimator {
 
     /** A fish's jaw: working slowly as it breathes, wide for the bite it winds up to, snapping on it; gaping on land. */
     private static double fishJaw(double age, Input in, boolean water) {
-        double j = water ? (Math.sin(age * 0.12) + 1) * 4 : Math.max(0, Math.sin(age * 0.35)) * 26;
+        double j = water ? (Math.sin(age * 0.12) + 1) * 4 : Math.max(0, Math.sin(age * 0.25)) * 26;
         if (in.move() != null && in.phase() == FacsimileKit.Phase.WINDUP) j = Math.max(j, 40 * Math.min(1, in.progress() * 1.6));
         if (in.move() != null && in.phase() == FacsimileKit.Phase.ACTIVE) j = in.in(FacsimileKit.Move.RAM) ? 18 : Math.max(0, 40 - in.progress() * 400);
-        if (in.in(FacsimileKit.Move.THRASH) && in.phase() == FacsimileKit.Phase.ACTIVE) j = 4 + Math.abs(Math.sin(age * 1.2)) * 4;
+        if (in.in(FacsimileKit.Move.THRASH) && in.phase() == FacsimileKit.Phase.ACTIVE) j = 4 + Math.abs(Math.sin(age * 0.6)) * 4;
         return j + Math.sin(in.attack() * Math.PI) * 40;
     }
 

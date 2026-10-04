@@ -32,7 +32,7 @@ class FishTest {
     @Test
     void aSeaBodyIsAllSeaPartsWithFinsAndATail() throws IOException {
         BodyPool pool = FacsimileTest.pool();
-        int eels = 0;
+        int eels = 0, matched = 0, stumps = 0;
         for (long seed = 0; seed < 500; seed++) {
             BodyGenome g = BodyGenerator.sea(pool, seed, 99);
             assertTrue(g.plan().equals("fish") || g.plan().equals("eel"), g.toJson());
@@ -44,7 +44,10 @@ class FishTest {
             }
             List<BodyGenome.Growth> pecs = g.growths().stream().filter(gr -> gr.socket().startsWith("pec_")).toList();
             assertEquals(2, pecs.size(), g.toJson());
-            assertEquals(pecs.get(0).part(), pecs.get(1).part(), "a matched pair");
+            if (pecs.get(0).part().equals(pecs.get(1).part())) matched++;
+            if (pecs.stream().anyMatch(gr -> gr.part().equals("stump"))) stumps++;
+            // Mangled: always something of the people it took.
+            assertTrue(BodyStats.parts(pool, g).stream().anyMatch(p -> p.provides().contains("remnant")), "a remnant: " + g.toJson());
             assertTrue(g.growths().stream().anyMatch(gr -> gr.socket().equals("fluke") && gr.segment() == g.segments() - 1), "a tail on the end");
             BodyTraits t = BodyTraits.of(pool, g);
             assertTrue(t.fish() && t.aquatic() && !t.winged(), g.toJson());
@@ -55,6 +58,8 @@ class FishTest {
             if (g.plan().equals("eel")) eels++;
         }
         assertTrue(eels > 50 && eels < 250, "eels " + eels);
+        assertTrue(matched > 100 && matched < 400, "fins as often mismatched as matched: " + matched);
+        assertTrue(stumps > 20, "now and then one torn off: " + stumps);
     }
 
     @Test
@@ -82,6 +87,10 @@ class FishTest {
             if (g.plan().equals("eel")) assertNotEquals(BodyGenerator.Size.MEGALODON, size);
         }
         for (BodyGenerator.Size s : BodyGenerator.Size.values()) assertTrue(deep.getOrDefault(s, 0) > 40, s + ": " + deep);
+        // Big on average: most are bigger than a person.
+        double mean = 0;
+        for (long seed = 0; seed < 500; seed++) mean += BodyGenerator.sea(pool, seed, 99).scale() / 500;
+        assertTrue(mean > 1.7, "average size " + mean);
         assertTrue(deep.get(BodyGenerator.Size.COMMON) > deep.get(BodyGenerator.Size.MEGALODON) * 3, deep.toString());
     }
 
@@ -92,7 +101,7 @@ class FishTest {
         for (long seed = 0; seed < 1500; seed++) {
             BodyGenome g = BodyGenerator.sea(pool, seed, 99);
             BodyStats s = BodyStats.of(pool, g, BodyAssembly.assemble(pool, g));
-            assertTrue(s.width() <= 7.5 && s.height() <= 4.5, s.width() + " x " + s.height());
+            assertTrue(s.width() <= 8 && s.height() <= 5, s.width() + " x " + s.height());
             switch (BodyGenerator.Size.of(g.scale())) {
                 case MEGALODON -> {
                     megaHealth = Math.max(megaHealth, s.health());
@@ -158,7 +167,7 @@ class FishTest {
     }
 
     private static BodyAnimator.Input input(boolean swimming, float age, float amount, FacsimileKit.Move move, FacsimileKit.Phase phase) {
-        return new BodyAnimator.Input(0, amount, age, 0, 0, false, false, false, false, 0, 7, "swim", false, 0,
+        return new BodyAnimator.Input(age * amount * 2, amount, age, 0, 0, false, false, false, false, 0, 7, "swim", false, 0,
                 false, swimming, move, phase, 1);
     }
 }

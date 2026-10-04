@@ -1,0 +1,192 @@
+{
+ "weight": 10,
+ "provides": [
+  "remnant"
+ ],
+ "requires_any": [
+  "sea"
+ ],
+ "stats": {
+  "speed": -0.01
+ },
+ "affinity": [
+  "drain_stamina",
+  "element:water"
+ ],
+ "attach": [
+  "belly",
+  "belly2"
+ ],
+ "bones": [
+  {
+   "name": "thighl",
+   "pivot": [
+    -1.2,
+    0,
+    0
+   ],
+   "rot": [
+    47,
+    0,
+    -6
+   ],
+   "role": "limp",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      0,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      6,
+      0.9
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      -1.05,
+      0.5,
+      -1.05
+     ],
+     "to": [
+      1.05,
+      3.5,
+      1.05
+     ],
+     "mat": "cloth"
+    }
+   ]
+  },
+  {
+   "name": "shinl",
+   "parent": "thighl",
+   "pivot": [
+    0,
+    6,
+    0
+   ],
+   "rot": [
+    20,
+    0,
+    0
+   ],
+   "role": "limp",
+   "cubes": [
+    {
+     "from": [
+      -0.75,
+      0,
+      -0.75
+     ],
+     "to": [
+      0.75,
+      5.5,
+      0.75
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      -0.8,
+      5.5,
+      -1.8
+     ],
+     "to": [
+      0.8,
+      6.4,
+      0.75
+     ],
+     "mat": "skin_drowned_flesh"
+    }
+   ]
+  },
+  {
+   "name": "thighr",
+   "pivot": [
+    1.2,
+    0,
+    0
+   ],
+   "rot": [
+    63,
+    0,
+    6
+   ],
+   "role": "limp",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      0,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      6,
+      0.9
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      -1.05,
+      0.5,
+      -1.05
+     ],
+     "to": [
+      1.05,
+      3.5,
+      1.05
+     ],
+     "mat": "cloth"
+    }
+   ]
+  },
+  {
+   "name": "shinr",
+   "parent": "thighr",
+   "pivot": [
+    0,
+    6,
+    0
+   ],
+   "rot": [
+    20,
+    0,
+    0
+   ],
+   "role": "limp",
+   "cubes": [
+    {
+     "from": [
+      -0.75,
+      0,
+      -0.75
+     ],
+     "to": [
+      0.75,
+      5.5,
+      0.75
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      -0.8,
+      5.5,
+      -1.8
+     ],
+     "to": [
+      0.8,
+      6.4,
+      0.75
+     ],
+     "mat": "skin_drowned_flesh"
+    }
+   ]
+  }
+ ]
+}

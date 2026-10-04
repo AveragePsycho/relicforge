@@ -1,0 +1,19 @@
+{
+ "weight": 18,
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "puppet",
+  "confuse"
+ ],
+ "skin": {
+  "material": "skin_patchwork",
+  "tints": [
+   "#ffffff",
+   "#e6efe0",
+   "#d8d0e8",
+   "#f0dcc8"
+  ]
+ }
+}

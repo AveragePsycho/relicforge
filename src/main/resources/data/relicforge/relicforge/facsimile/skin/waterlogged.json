@@ -3,6 +3,9 @@
  "requires_any": [
   "aquatic"
  ],
+ "excludes": [
+  "family:fish"
+ ],
  "affinity": [
   "element:water"
  ],

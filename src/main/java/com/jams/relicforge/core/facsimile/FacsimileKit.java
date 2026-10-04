@@ -71,7 +71,7 @@ public final class FacsimileKit {
         THROW("throw", 0, 2.2, 12, 20, 16, 220, true, 3),
         ROAR("roar", 0, 7, 16, 10, 20, 320, false, 2),
         // rf49 (parts again). The synced MOVE byte holds ordinals up to 14.
-        SWOOP("swoop", 4, 14, 18, 40, 16, 160, true, 4),
+        SWOOP("swoop", 4, 14, 14, 40, 16, 90, true, 8),
         DROWN("drown", 0, 2.6, 10, 60, 14, 180, true, 5),
         DEVOUR("devour", 0, 2.0, 14, 6, 16, 140, true, 4),
         TETHER("tether", 4, 12, 14, 24, 14, 150, true, 3),

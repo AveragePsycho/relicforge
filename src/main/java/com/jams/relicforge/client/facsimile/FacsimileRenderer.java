@@ -25,6 +25,19 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
         super.render(entity, yaw, partialTicks, pose, buffers, light);
     }
 
+    /** A flier leans into its flight: pitched forward (nose down to dive), rolled into its turns, about its middle. */
+    @Override
+    protected void setupRotations(Facsimile entity, PoseStack pose, float ageInTicks, float yaw, float partialTicks) {
+        super.setupRotations(entity, pose, ageInTicks, yaw, partialTicks);
+        float pitch = entity.leanPitch(partialTicks), bank = entity.bank(partialTicks);
+        if (Math.abs(pitch) < 0.01f && Math.abs(bank) < 0.01f) return;
+        float mid = entity.getBbHeight() * 0.5f;
+        pose.translate(0, mid, 0);
+        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-bank));
+        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-pitch));
+        pose.translate(0, -mid, 0);
+    }
+
     @Override
     public ResourceLocation getTextureLocation(Facsimile entity) {
         return TEXTURE;

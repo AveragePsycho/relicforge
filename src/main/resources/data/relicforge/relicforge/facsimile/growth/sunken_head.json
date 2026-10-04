@@ -1,0 +1,101 @@
+{
+ "weight": 10,
+ "provides": [
+  "remnant",
+  "face"
+ ],
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "puppet",
+  "summon",
+  "element:void"
+ ],
+ "attach": [
+  "side_l",
+  "side_r",
+  "side2_l",
+  "side2_r",
+  "back",
+  "belly"
+ ],
+ "bones": [
+  {
+   "name": "skull",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -2,
+      -2,
+      -2.2
+     ],
+     "to": [
+      2,
+      1.8,
+      2.2
+     ],
+     "mat": "skin_drowned_flesh",
+     "faces": {
+      "up": "face_human"
+     }
+    },
+    {
+     "from": [
+      -2.1,
+      -0.5,
+      -2.3
+     ],
+     "to": [
+      2.1,
+      1.9,
+      2.3
+     ],
+     "mat": "cloth",
+     "faces": {
+      "up": "skin_drowned_flesh"
+     }
+    }
+   ]
+  },
+  {
+   "name": "jawflap",
+   "parent": "skull",
+   "pivot": [
+    0,
+    1.6,
+    1.4
+   ],
+   "rot": [
+    -35,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -1.6,
+      -0.4,
+      0
+     ],
+     "to": [
+      1.6,
+      0.4,
+      2.4
+     ],
+     "mat": "skin_drowned_flesh",
+     "faces": {
+      "up": "dark"
+     }
+    }
+   ]
+  }
+ ]
+}

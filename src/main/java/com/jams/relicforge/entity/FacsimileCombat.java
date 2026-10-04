@@ -331,7 +331,9 @@ final class FacsimileCombat {
                     if (victim == null || !f.getSensing().hasLineOfSight(victim)) return false;
                     Vec3 to = flat(victim.position().subtract(f.position()));
                     double rise = Math.max(0, victim.getY() - f.getY());
-                    f.setDeltaMovement(to.x * 0.25, Math.min(1.25, 0.85 + rise * 0.08), to.z * 0.25);
+                    // Already high over you (where it circles): a quick lift, a fold of the wings, and down.
+                    boolean high = f.getY() - victim.getY() >= 3;
+                    f.setDeltaMovement(to.x * 0.25, high ? 0.25 : Math.min(1.25, 0.85 + rise * 0.08), to.z * 0.25);
                     f.hasImpulse = true;
                     f.getNavigation().stop();
                     f.sounds().play(FacsimileSounds.Cue.WINGBEAT);
@@ -447,7 +449,7 @@ final class FacsimileCombat {
                     LivingEntity v = victim;
                     if (v == null || !v.isAlive() || ticks >= move.active - 1 || (ticks > 4 && (f.onGround() || f.isInWater()))) return false;
                     Vec3 vel = f.getDeltaMovement();
-                    if (ticks > 3 && (vel.y < 0.05 || ticks > 12)) {
+                    if (ticks > 3 && (vel.y < 0.08 || ticks > 10)) {
                         Vec3 to = v.position().add(0, v.getBbHeight() * 0.5, 0).subtract(f.position().add(0, f.getBbHeight() * 0.5, 0));
                         double len = to.length();
                         if (len > 1e-3) {

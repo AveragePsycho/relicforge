@@ -691,9 +691,11 @@ def fish_torso(pid, weight, mid, fore, aft, aft2, extra=None, stats=None, affini
         "belly2": sock("aft2", (0, bL * 0.3, blo), BELLY_A),
         "pec_l": sock("fore", (-fw, fL * 0.3, flo + (fhi - flo) * 0.3), SIDE_L),
         "side_l": sock("mid", (-w, L * 0.5, (lo + hi) / 2), SIDE_L),
+        "side2_l": sock("mid", (-w, L * 0.12, (lo + hi) / 2 + 0.5), SIDE_L),
     }
     sockets["pec_r"] = mirror_socket(sockets["pec_l"])
     sockets["side_r"] = mirror_socket(sockets["side_l"])
+    sockets["side2_r"] = mirror_socket(sockets["side2_l"])
     part("torso", pid, weight, sea=True, requires_any=["fish_body"], provides=provides, stats=stats, affinity=affinity,
          bones=bones, sockets=sockets)
 
@@ -709,10 +711,10 @@ part("plan", "eel", 4, sea=True, requires_any=SEA, provides=["family:fish", "eel
            "limbs": {"shoulder": LIMB("none"), "hip": LIMB("none")}, "extra_limbs": {"shoulder": LIMB("none"), "hip": LIMB("none")}})
 
 # A shark's body: long, deep at the shoulders, tapering hard to the tail.
-fish_torso("torpedo", 30, (4.5, -4, 4.6, 10), (4.1, -3.6, 4.2, 6), (3.7, -3.2, 4, 8), (2.4, -2.2, 2.8, 7),
+fish_torso("torpedo", 16, (4.5, -4, 4.6, 10), (4.1, -3.6, 4.2, 6), (3.7, -3.2, 4, 8), (2.4, -2.2, 2.8, 7),
            stats={"speed": 0.01}, affinity=["dash_strike", "element:water"])
 # Deep-sea: a round, swollen body on a thin tail, its skin stretched shiny over the gut.
-fish_torso("bulb", 14, (5.8, -5.4, 5.6, 8), (5, -4.6, 5, 4), (3.4, -3, 3.6, 5), (1.8, -1.6, 2, 6),
+fish_torso("bulb", 10, (5.8, -5.4, 5.6, 8), (5, -4.6, 5, 4), (3.4, -3, 3.6, 5), (1.8, -1.6, 2, 6),
            extra={"mid": [cube((-4, -2, -5.7), (4, 6, -5.3), "gum")]},
            stats={"health": 6, "speed": -0.02}, affinity=["drain_mana", "element:void"])
 # Armoured: bony plates over the head end and down the back, like something very old.
@@ -732,6 +734,34 @@ fish_torso("ribbed", 12, (3.8, -3.4, 3.9, 11), (3.6, -3.2, 3.8, 5), (3, -2.6, 3.
 fish_torso("humped", 10, (5, -4.4, 5, 11), (4.4, -3.8, 4.6, 5), (3.8, -3.2, 4, 8), (2.4, -2.2, 2.8, 7),
            extra={"mid": [cube((-4.2, 2, 5), (4.2, 9, 8.5)), cube((-3, 3.5, 8.5), (3, 7.5, 10))]},
            provides=["heavy"], stats={"health": 10, "speed": -0.025, "knockback": 0.3}, affinity=["knockback", "element:force"])
+
+
+# --- rf55: they were people once, some of them, and it shows. ------------------------------------
+FLESH = "skin_drowned_flesh"   # a person's skin, grey from the water, wherever it comes through the hide
+
+# Mauled: something took a bite out of its left flank and it healed wrong: raw muscle, the ribs
+# showing through, and on the other side a swelling as big as a head.
+mauled_mid = [cube((-4.8, 1, -2.5), (-4.3, 8.5, 3), "muscle"), cube((-4.9, 2.5, -1), (-4.6, 7, 1.5), "dark")]
+mauled_mid += [cube((-5.1, y, -2.2), (-4.6, y + 0.6, 2.8), "bone") for y in (2, 3.8, 5.6, 7.2)]
+mauled_mid += [cube((4.3, 2, -2.6), (7.2, 7.5, 3.2)), cube((6.6, 3.2, -1.5), (7.6, 5.8, 1.8), "pustule")]
+fish_torso("mauled", 16, (4.5, -4, 4.6, 10), (4.1, -3.6, 4.2, 6), (3.7, -3.2, 4, 8), (2.4, -2.2, 2.8, 7),
+           extra={"mid": mauled_mid, "aft": [cube((3.6, 1, -1), (4.1, 5, 2.5), "muscle"), cube((3.7, 1.5, -0.4), (4.2, 4.5, 0.4), "bone")]},
+           stats={"health": 2}, affinity=["lifesteal", "element:blood"])
+# Fused: a person's chest grown into its throat, ribs and all, and their shoulder blades
+# standing out of its back where the dorsal fin should be.
+fused_fore = [cube((-3.2, 0.5, -4.5), (3.2, 5.5, -3.2), FLESH), cube((-0.6, 2.2, -4.7), (0.6, 3, -4.4), "dark")]
+fused_fore += [cube((-3, y, -4.75), (3, y + 0.45, -4.45), "bone") for y in (0.9, 2.0, 4.0, 5.0)]
+fused_mid = [cube((-3.4, 1, 4.4), (-0.6, 4.5, 5.6), FLESH), cube((0.6, 1.4, 4.4), (3.2, 4.8, 5.5), FLESH)]
+fused_mid += [cube((-0.35, y, 4.5), (0.35, y + 0.8, 5.3), "bone") for y in (0.5, 2, 3.5, 5, 6.5, 8)]
+fish_torso("fused", 12, (4.4, -4, 4.4, 10), (4.0, -3.6, 4.0, 6), (3.6, -3.2, 3.8, 8), (2.3, -2.1, 2.6, 7),
+           extra={"fore": fused_fore, "mid": fused_mid}, provides=["face"],
+           stats={"health": 3}, affinity=["puppet", "confuse", "element:psychic"])
+# Lopsided: one side grown out far past the other, the swelling blistered and veined.
+lop_mid = [cube((-6.4, 0.8, -3.2), (-4.4, 9, 3.6)), cube((-7.4, 2.5, -2), (-6.2, 7, 2.4)),
+           cube((-7.6, 3.5, -0.8), (-7.2, 5, 0.6), "pustule"), cube((-6.6, 7.5, 1.5), (-6.2, 8.6, 2.6), "pustule")]
+fish_torso("lopsided", 12, (4.4, -4, 4.4, 10), (4.0, -3.6, 4.2, 6), (3.6, -3.2, 3.8, 8), (2.3, -2.1, 2.6, 7),
+           extra={"mid": lop_mid, "aft2": [cube((2.2, 1, -1.5), (3.6, 5, 2.2))]},
+           stats={"health": 5, "speed": -0.01}, affinity=["damage_over_time", "element:corrosive"])
 
 
 def eel_torso(pid, weight, extra, stats=None, affinity=None):
@@ -802,7 +832,7 @@ shark = [cube((-4.1, -1, -8), (4.1, 4.2, 0.5), "skin", {"down": "fish_belly"}),
          cube((-2, 0.2, -12.6), (2, 2.6, -11), "skin", {"down": "fish_belly"})]
 shark += fish_eyes(3.5, 2.2, -6.8, 1.1) + gill_marks(4.1, -2.4, 2.2, (-2.6, -1.6, -0.6))
 shark += row(u_shape(3.4, -1.5, -8.5, 4), -1, -2.1, 0.3, "fang")
-head_part("shark_jaws", 30, [bone("head", shark, role="head"), jaw_bone(3.6, 2.8, 9, 4)],
+head_part("shark_jaws", 16, [bone("head", shark, role="head"), jaw_bone(3.6, 2.8, 9, 4)],
           ["jaws"], ["thrash", "drown"], ["shred", "lifesteal", "element:blood"], stats={"attack": 2},
           sockets={"crown": sock("head", (0, 4.2, -4)), "chin": sock("jaw", (0, -2.8, -6), (180, 0, 0))})
 
@@ -848,7 +878,7 @@ head_part("gulper", 10, [bone("head", gulper, role="head"), pouch],
 pressed = [cube((-4.2, -3, -6), (4.2, 4.6, 0.5), "skin", {"north": "face_human", "down": "fish_belly"}),
            cube((-3.4, -3.4, -6.4), (3.4, -2.8, -5.6), "teeth")]
 pressed += fish_eyes(4.2, 2.5, -2.5, 1.2)
-head_part("pressed_face", 12, [bone("head", pressed, role="head"), jaw_bone(3.8, 1.8, 6, 3, pivot_y=-3, mat_teeth="teeth")],
+head_part("pressed_face", 18, [bone("head", pressed, role="head"), jaw_bone(3.8, 1.8, 6, 3, pivot_y=-3, mat_teeth="teeth")],
           ["face", "jaws"], ["devour"], ["confuse", "puppet", "element:psychic"],
           sockets={"crown": sock("head", (0, 4.6, -3)), "chin": sock("jaw", (0, -1.8, -4), (180, 0, 0))})
 
@@ -882,6 +912,36 @@ for k in range(10):
 disc.append(cube((-0.8, -0.4, -3.1), (0.8, 1.2, -2.9), "dark"))
 head_part("lamprey_disc", 10, [bone("head", disc, role="head")], ["mouth"], ["devour"], ["lifesteal", "drain_stamina", "element:blood"],
           eel=True)
+
+# A face in the maw: a shark's head with someone inside it. Their face looks out from the back of
+# its throat between the teeth, and their fingers grip its lips from the inside.
+maw = [cube((-4.1, 0, -8), (4.1, 4.2, 0.5), "skin", {"down": "gum"}),
+       cube((-3.1, 0.4, -11), (3.1, 3.4, -8), "skin", {"down": "gum"}), cube((-2, 0.6, -12.6), (2, 2.6, -11), "skin"),
+       cube((-3.6, -2.8, -6), (3.6, 0, 0.5), "dark"), cube((-1.9, -2.4, -6.3), (1.9, 0.6, -5.9), FLESH, {"north": "face_human"})]
+maw += fish_eyes(3.5, 2.6, -6.8, 1.1) + gill_marks(4.1, -2.4, 2.2, (-2.6, -1.6, -0.6))
+maw += row(u_shape(3.4, -1.5, -8.5, 4), 0, -1.1, 0.3, "fang")
+maw_jaw = jaw_bone(3.6, 2.8, 9, 4)
+maw_jaw["rot"] = [-12, 0, 0]
+for side in (-1, 1):
+    maw_jaw["cubes"] += [cube((side * 1.6 + k * 0.5 - 0.2, 0, -8.2), (side * 1.6 + k * 0.5 + 0.2, 1.4, -7.6), FLESH) for k in (-1, 0, 1)]
+head_part("face_in_maw", 18, [bone("head", maw, role="head"), maw_jaw],
+          ["jaws", "face"], ["thrash", "devour"], ["puppet", "lifesteal", "element:blood"], stats={"attack": 1, "health": 2},
+          sockets={"crown": sock("head", (0, 4.2, -4)), "chin": sock("jaw", (0, -2.8, -6), (180, 0, 0))})
+
+# A skull for a snout: a person's skull drawn out long and narrow, bare bone, people's teeth all
+# down its length, small dull eyes far back in the sockets, the skin hanging off it in strips.
+skull = [cube((-3.4, 0, -4), (3.4, 5.2, 1), "bone"), cube((-2.4, 0, -10.5), (2.4, 2.8, -4), "bone"),
+         cube((-2.9, 2.6, -4.25), (-0.7, 4.4, -3.95), "dark"), cube((0.7, 2.6, -4.25), (2.9, 4.4, -3.95), "dark"),
+         cube((-2.1, 3.1, -4.1), (-1.5, 3.7, -3.9), "eye"), cube((1.5, 3.1, -4.1), (2.1, 3.7, -3.9), "eye"),
+         cube((-0.6, 1.2, -10.7), (0.6, 2.2, -10.4), "dark"), cube((-3.5, -1, -2), (3.5, 0, 1), "skin")]
+skull += row(u_shape(2.1, -4.2, -10, 5), 0, -0.9, 0.24, "teeth")
+skull_jaw = bone("jaw", [cube((-2.3, -1.8, -10), (2.3, 0, 0.5), "bone")] + row(u_shape(1.9, -4, -9.6, 5), 0, 0.8, 0.22, "teeth"),
+                 parent="head", pivot=(0, -0.2, 0), role="jaw")
+strips = [bone(f"strip{i}", [cube((-0.6, -4.5, -0.1), (0.6, 0, 0.15), "skin")], parent="head", pivot=(x, 5.2, z),
+               rot=(rx, 0, rz), role="sway") for i, (x, z, rx, rz) in enumerate(((-3, 0.5, 70, -20), (2.4, -1, 80, 25), (0.3, 0.8, 95, 5)))]
+head_part("skull_snout", 14, [bone("head", skull, role="head"), skull_jaw] + strips,
+          ["jaws", "skull"], ["thrash"], ["shred", "element:void", "drain_mana"], stats={"attack": 2, "health": -2},
+          sockets={"crown": sock("head", (0, 5.2, -1.5))})
 
 # --- sea growths ------------------------------------------------------------------------------------
 
@@ -941,6 +1001,20 @@ sea_growth("lobe_fin", 10, ["pec_l"], pec([bone("lobe", [cube((-0.8, 0, -1.2), (
                                             bone("pec", fin_plate([(0, -1.2, 2), (3, -0.2, 3.5), (5, 1.4, 3.6)]), parent="lobe",
                                                  pivot=(0, 3.5, 0), role="pec")], 20),
            stats={"health": 1}, affinity=["shield"])
+
+# A person's arm for a fin, grey and swollen, rowing with it; the hand opens and clenches.
+arm_hand = [cube((-1.1, 0, -0.45), (1.1, 2.2, 0.45), "palm")]
+arm_hand += [cube((x - 0.22, 2.2, -0.22), (x + 0.22, 2.2 + ln, 0.22), FLESH) for x, ln in ((-0.8, 2), (-0.27, 2.5), (0.27, 2.4), (0.8, 1.9))]
+arm_hand += [cube((1.1, 0.4, -0.2), (2.4, 0.9, 0.2), FLESH)]
+sea_growth("arm_fin", 20, ["pec_l"], pec([bone("pec", [cube((-0.95, 0, -0.95), (0.95, 5.5, 0.95), FLESH)], role="pec"),
+                                          bone("forearm", [cube((-0.8, 0, -0.8), (0.8, 5, 0.8), FLESH)], parent="pec", pivot=(0, 5.5, 0),
+                                               rot=(35, 0, 0), role="twitch"),
+                                          bone("hand", arm_hand, parent="forearm", pivot=(0, 5, 0), rot=(10, 0, 0), role="grasp")], 18),
+           affinity=["touch", "puppet"], provides=["hand_fins"])
+# Torn off: a ragged stump where a fin was, bone through the meat.
+sea_growth("stump", 6, ["pec_l"], pec([bone("pec", [cube((-1.1, 0, -1.1), (1.1, 2, 1.1)), cube((-1, 2, -1), (1, 2.4, 1), "muscle"),
+                                                    cube((-0.3, 2, -0.3), (0.3, 3.8, 0.3), "bone")], role="twitch")], 30),
+           stats={"health": -1}, affinity=["lifesteal"])
 
 # Tails, on the end of the body. A shark's crescent, the top lobe longer; it rams with it.
 sea_growth("crescent_tail", 26, ["fluke"], [bone("tail", fin_plate([(0, -1.3, 1.3), (2, -3, 3.6), (4, -4.5, 6.5), (6, -5, 9),
@@ -1020,13 +1094,98 @@ for i, (x, z) in enumerate(((-1.2, -1), (1, 0.5), (0, 2))):
                       rot=(110, 0, 0), stretch=(1.0, 1.5), role="sway"))
 sea_growth("hooks", 6, ["back", "side_l", "side_r", "back2"], hooks, affinity=["pull", "tether"])
 
-for sid, w, tints, aff in [("shark_hide", 30, ["#ffffff", "#c6d3e0", "#d8cdb6", "#aab7ae"], ["element:water"]),
-                           ("scaled", 22, ["#ffffff", "#ffd27a", "#a9d9a0", "#ff9d8c", "#b8c7ff"], ["shield"]),
-                           ("tiger", 12, ["#ffffff", "#ffe2b8", "#cfd7c0"], ["dash_strike"]),
-                           ("spotted", 12, ["#ffffff", "#c9d8ff", "#d7d0e8"], ["element:psychic"]),
-                           ("abyss", 14, ["#ffffff", "#c9b8ff", "#b8e8ff"], ["element:void", "drain_mana"]),
-                           ("pallid", 10, ["#ffffff", "#ffe0e6", "#f0f0ff"], ["element:blood", "element:psychic"]),
-                           ("drowned_flesh", 10, ["#ffffff", "#e6efe0", "#efe2da"], ["puppet", "element:water"])]:
+# What's left of the people in it (each provides "remnant": the generator always grows one or more).
+FLANKS = ["side_l", "side_r", "side2_l", "side2_r"]
+
+
+def remnant(pid, weight, attach, bones, **kw):
+    kw["provides"] = ["remnant"] + kw.get("provides", [])
+    sea_growth(pid, weight, attach, bones, **kw)
+
+
+# A face pushed out through the hide from inside, the skin torn back round it.
+face_out = [cube((-2.3, 0, -1.9), (2.3, 0.9, 1.9), FLESH, {"up": "face_human"})]
+face_out += [cube((-2.9, 0, -2.5), (2.9, 0.6, -1.9), "gum"), cube((-2.9, 0, 1.9), (2.9, 0.6, 2.4), "gum"),
+             cube((-2.9, 0, -1.9), (-2.3, 0.5, 1.9), "gum"), cube((2.3, 0, -1.9), (2.7, 0.5, 1.9), "gum")]
+remnant("flank_face", 16, FLANKS + ["back"], [bone("face", face_out, role="twitch"),
+                                              bone("flap", [cube((-1.5, 0, 0), (1.5, 0.25, 3.2), "skin")], parent="face",
+                                                   pivot=(-1.2, 0.6, 2.4), rot=(-30, 0, 15), role="sway")],
+        affinity=["confuse", "puppet", "element:psychic"], provides=["face"])
+# Torn open down the side: dark inside, the ribs standing out of the wound, ragged skin hanging.
+breach = [cube((-2.4, -0.2, -3), (2.4, 0.25, 3), "dark"), cube((-2.8, 0, -3.4), (2.8, 0.5, -3), "gum"),
+          cube((-2.8, 0, 3), (2.8, 0.5, 3.4), "gum"), cube((-1, 0, -1), (1, 0.6, 1.5), "muscle")]
+ribs = [bone(f"rib{i}", [cube((-0.25, 0, -0.25), (0.25, ln, 0.25), "bone")], pivot=(x, 0.2, z), rot=(0, 0, rz), role="growth")
+        for i, (x, z, ln, rz) in enumerate(((2.2, -2.2, 3.2, 38), (2.2, -0.6, 3.6, 34), (2.2, 1, 3.4, 40), (-2.2, -1.4, 3, -36),
+                                            (-2.2, 0.4, 3.4, -32), (-2.2, 2.2, 2.6, -40)))]
+remnant("rib_breach", 16, FLANKS + ["belly"], [bone("wound", breach, role="growth")] + ribs
+        + [bone("tatter", [cube((-0.9, -3.5, -0.1), (0.9, 0, 0.15), "skin")], pivot=(-2.4, 0.4, 2.6), rot=(70, 0, 0), role="sway")],
+        stats={"health": -1}, affinity=["lifesteal", "element:blood"])
+# A person's mouth split open across its belly, lips and all, too many of their teeth, and a tongue.
+mouth = [cube((-2.2, -0.2, -1.2), (2.2, 0.2, 1.2), "dark"), cube((-2.6, 0, -1.8), (2.6, 0.9, -1.1), "gum"),
+         cube((-2.6, 0, 1.1), (2.6, 0.9, 1.8), "gum")]
+mouth += row([(x, -1.05) for x in (-1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8)], 0.3, 1.2, 0.25, "teeth")
+mouth += row([(x, 1.05) for x in (-1.5, -0.9, -0.3, 0.3, 0.9, 1.5)], 0.3, 1.1, 0.25, "teeth")
+remnant("belly_mouth", 14, ["belly", "belly2"] + FLANKS, [bone("lips", mouth, role="growth"),
+                                                          bone("tongue", [cube((-0.8, 0, -0.4), (0.8, 4, 0.4), "gum")], pivot=(0, 0.3, 0.3),
+                                                               rot=(40, 0, 0), stretch=(1.0, 1.3), role="sway")],
+        attacks=["devour"], affinity=["lifesteal", "element:void"], provides=["mouth"])
+# Arms reaching up out of its back where a fin should be, hands open, clutching at the water.
+
+
+def reaching(i, x, z, ln, rx, rz):
+    hand_ = [cube((-0.9, 0, -0.35), (0.9, 1.8, 0.35), "palm")]
+    hand_ += [cube((fx - 0.18, 1.8, -0.18), (fx + 0.18, 3.6, 0.18), FLESH) for fx in (-0.66, -0.22, 0.22, 0.66)]
+    return [bone(f"arm{i}", [cube((-0.7, 0, -0.7), (0.7, ln, 0.7), FLESH)], pivot=(x, 0, z), rot=(rx, 0, rz), role="dorsal"),
+            bone(f"hand{i}", hand_, parent=f"arm{i}", pivot=(0, ln, 0), role="grasp")]
+
+
+remnant("reaching_arms", 14, ["back", "back2"], reaching(0, -1, -1.5, 7, 15, 12) + reaching(1, 0.8, 1, 5.5, 30, -10)
+        + reaching(2, 0.2, 3, 3.5, 45, 4), affinity=["pull", "puppet"], provides=["hand_fins"])
+# A person's legs, still in the rags of their trousers, hanging from its belly and trailing behind it.
+legs = []
+for side in (-1, 1):
+    n = "l" if side < 0 else "r"
+    legs += [bone(f"thigh{n}", [cube((-0.9, 0, -0.9), (0.9, 6, 0.9), FLESH), cube((-1.05, 0.5, -1.05), (1.05, 3.5, 1.05), "cloth")],
+                  pivot=(side * 1.2, 0, 0), rot=(55 + side * 8, 0, side * 6), role="limp"),
+             bone(f"shin{n}", [cube((-0.75, 0, -0.75), (0.75, 5.5, 0.75), FLESH), cube((-0.8, 5.5, -1.8), (0.8, 6.4, 0.75), FLESH)],
+                  parent=f"thigh{n}", pivot=(0, 6, 0), rot=(20, 0, 0), role="limp")]
+remnant("trailing_legs", 10, ["belly", "belly2"], legs, stats={"speed": -0.01}, affinity=["drain_stamina", "element:water"])
+# Eyes: people's, too many, all sizes, bedded in raw gum, looking every way.
+eyes_ = []
+for i, (x, z, sz) in enumerate(((-1.4, -1.5, 1.4), (1.2, -0.8, 1.0), (0.1, 1.2, 1.7), (-1.6, 2, 0.8), (1.7, 2.2, 0.7))):
+    eyes_.append(bone(f"eye{i}", [cube((-sz / 2 - 0.3, 0, -sz / 2 - 0.3), (sz / 2 + 0.3, 0.3, sz / 2 + 0.3), "gum"),
+                                  cube((-sz / 2, 0.2, -sz / 2), (sz / 2, 0.2 + sz * 0.7, sz / 2), "eye")],
+                      pivot=(x, 0, z), role="twitch"))
+remnant("eye_crust", 12, FLANKS + ["back", "crown"], eyes_, affinity=["confuse", "element:psychic"], provides=["eyes"])
+# A person's spine broken out through its back, the knuckled bones in a row, meat still on them.
+spine = [cube((-1.1, -0.2, -4.5), (1.1, 0.5, 4.5), "muscle")]
+for k, z in enumerate((-3.8, -2.3, -0.8, 0.7, 2.2, 3.7)):
+    spine += [cube((-0.7, 0, z - 0.55), (0.7, 1.4, z + 0.55), "bone"), cube((-0.2, 1.4, z - 0.3), (0.2, 2.6 - (k % 2) * 0.6, z + 0.3), "bone")]
+remnant("spine_breach", 12, ["back", "back2"], [bone("spine", spine, role="growth")], stats={"armor": 1},
+        affinity=["terrain_spikes", "element:blood"])
+# A head, a person's, half sunk into it, its jaw hanging open as if it's still trying to scream.
+head_ = [cube((-2, -2, -2.2), (2, 1.8, 2.2), FLESH, {"up": "face_human"}), cube((-2.1, -0.5, -2.3), (2.1, 1.9, 2.3), "cloth", {"up": FLESH})]
+remnant("sunken_head", 10, FLANKS + ["back", "belly"], [bone("skull", head_, role="twitch"),
+                                                       bone("jawflap", [cube((-1.6, -0.4, 0), (1.6, 0.4, 2.4), FLESH, {"up": "dark"})],
+                                                            parent="skull", pivot=(0, 1.6, 1.4), rot=(-35, 0, 0), role="sway")],
+        affinity=["puppet", "summon", "element:void"], provides=["face"])
+# Flayed: the hide hanging off it in flaps over the raw meat, trailing as it swims.
+flaps = [bone("raw", [cube((-2.4, -0.1, -2.6), (2.4, 0.3, 2.6), "muscle")], role="growth")]
+for i, (x, z, ln) in enumerate(((-1.6, -2.4, 4.5), (0.2, -1.8, 5.5), (1.8, -2.2, 3.8))):
+    flaps.append(bone(f"flap{i}", [cube((-0.8, 0, 0), (0.8, 0.25, ln), "skin", {"down": "muscle"})], pivot=(x, 0.3, z),
+                      rot=(-18, 0, (i - 1) * 12), role="sway"))
+remnant("flayed_flaps", 14, FLANKS + ["back", "back2", "belly", "belly2"], flaps, stats={"health": -1},
+        affinity=["damage_over_time", "element:blood"])
+
+for sid, w, tints, aff in [("shark_hide", 18, ["#ffffff", "#c6d3e0", "#d8cdb6", "#aab7ae"], ["element:water"]),
+                           ("scaled", 10, ["#ffffff", "#ffd27a", "#a9d9a0", "#ff9d8c", "#b8c7ff"], ["shield"]),
+                           ("tiger", 8, ["#ffffff", "#ffe2b8", "#cfd7c0"], ["dash_strike"]),
+                           ("spotted", 8, ["#ffffff", "#c9d8ff", "#d7d0e8"], ["element:psychic"]),
+                           ("abyss", 10, ["#ffffff", "#c9b8ff", "#b8e8ff"], ["element:void", "drain_mana"]),
+                           ("pallid", 12, ["#ffffff", "#ffe0e6", "#f0f0ff"], ["element:blood", "element:psychic"]),
+                           ("drowned_flesh", 18, ["#ffffff", "#e6efe0", "#efe2da"], ["puppet", "element:water"]),
+                           ("torn_hide", 22, ["#ffffff", "#c6d3e0", "#d8cdb6", "#e0c8c8"], ["lifesteal", "element:blood"]),
+                           ("patchwork", 18, ["#ffffff", "#e6efe0", "#d8d0e8", "#f0dcc8"], ["puppet", "confuse"])]:
     part("skin", sid, w, sea=True, requires_any=SEA, affinity=aff, skin={"material": "skin_" + sid, "tints": tints})
 
 part("gait", "swim", 30, sea=True, requires_any=SEA, mode="swim")
@@ -1045,7 +1204,7 @@ for sid, w, tints, aff in [("waxy", 20, ["#ffffff", "#f4ebe3", "#efe9dc", "#e9ef
     part("skin", sid, w, affinity=aff, skin={"material": "skin_" + sid, "tints": tints})
 
 # Drowned and swollen with it: only on a body that breathes water.
-part("skin", "waterlogged", 60, shared=True, requires_any=["aquatic"], affinity=["element:water"],
+part("skin", "waterlogged", 60, shared=True, requires_any=["aquatic"], excludes=["family:fish"], affinity=["element:water"],
      skin={"material": "skin_waterlogged", "tints": ["#ffffff", "#e2ebee", "#dde6dc"]})
 
 part("gait", "stutter", 30, mode="stutter")
@@ -1081,6 +1240,8 @@ REGIONS = {
     "skin_spotted": (192, 256, 64, 64), "skin_abyss": (256, 256, 64, 64), "skin_pallid": (320, 256, 64, 64),
     "skin_drowned_flesh": (384, 256, 64, 64), "fish_belly": (448, 256, 32, 32), "fin_ray": (448, 288, 32, 32),
     "glow": (480, 256, 16, 16), "eye_fish": (480, 272, 16, 16), "fang": (480, 288, 32, 8),
+    # rf55: hides that have been through something.
+    "skin_torn_hide": (0, 320, 64, 64), "skin_patchwork": (64, 320, 64, 64),
 }
 # Materials drawn from somewhere other than the atlas (a player's skin), by the renderer.
 SPECIAL = ("player_head", "player_hat")
@@ -1088,7 +1249,7 @@ SPECIAL = ("player_head", "player_hat")
 TILED = {"skin_waxy", "skin_mannequin", "skin_flayed", "skin_mottled", "skin_wallpaper", "skin_ashen", "bone", "dark", "gum",
          "cloth", "muscle", "teeth", "skin_waterlogged", "membrane", "pustule",
          "skin_shark_hide", "skin_scaled", "skin_tiger", "skin_spotted", "skin_abyss", "skin_pallid", "skin_drowned_flesh",
-         "fish_belly", "fin_ray", "glow", "fang"}
+         "fish_belly", "fin_ray", "glow", "fang", "skin_torn_hide", "skin_patchwork"}
 
 rng = random.Random(1307)
 
@@ -1428,6 +1589,36 @@ def paint_atlas():
     for name, fn in [("skin_shark_hide", shark_hide), ("skin_scaled", scaled), ("skin_tiger", tiger), ("skin_spotted", spotted),
                      ("skin_abyss", abyss), ("skin_pallid", pallid), ("skin_drowned_flesh", drowned_flesh)]:
         fill(img, REGIONS[name], fn)
+
+    def torn_hide(x, y):
+        # A shark's grey hide torn and healed over and torn again: raw patches, ragged pale scar
+        # tissue round them, crude stitches across the worst.
+        c = shark_hide(x, y)[:3]
+        k = s3(x * 1.2 + 9, y * 1.2 + 4)
+        if k > 0.68:
+            c = blend((150, 34, 38), (196, 70, 64), math.sin(x * 1.1 + s1(x, y) * 5) * 0.5 + 0.5)   # raw meat
+        elif k > 0.62:
+            c = blend((226, 196, 190), (200, 150, 150), s2(x * 2, y * 2))                          # scar tissue
+        if (x + 2 * y) % 23 == 0 and k > 0.55:
+            c = (40, 30, 28)                                                                       # stitches
+        return c + (255,)
+
+    def patchwork(x, y):
+        # Scales and a person's skin in patches, sewn together along the seams.
+        cell = (int(s3(x * 0.9 + 30, y * 0.9) * 3) + (x // 21) + (y // 17)) % 3
+        if cell == 0:
+            c = scaled(x, y)[:3]
+        elif cell == 1:
+            c = drowned_flesh(x, y)[:3]
+        else:
+            c = blend(pallid(x, y)[:3], (204, 170, 160), 0.3)
+        edge = abs(s3(x * 0.9 + 30, y * 0.9) * 3 % 1 - 0.5) > 0.46 or x % 21 == 0 or y % 17 == 0
+        if edge:
+            c = (66, 44, 40) if (x + y) % 2 == 0 else blend(c, (120, 70, 66), 0.5)                # the seams
+        return c + (255,)
+
+    fill(img, REGIONS["skin_torn_hide"], torn_hide)
+    fill(img, REGIONS["skin_patchwork"], patchwork)
 
     fill(img, REGIONS["fish_belly"], lambda x, y: blend((232, 230, 222), (214, 212, 204), s1(x * 2, y * 2)) + (255,))
 

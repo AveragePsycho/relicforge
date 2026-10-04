@@ -185,16 +185,11 @@ public class Facsimile extends Monster {
         goalSelector.addGoal(2, new StalkGoal());
         goalSelector.addGoal(2, combat().goal());
         goalSelector.addGoal(3, new HandsMeleeGoal());
+        goalSelector.addGoal(3, new SkyGoal());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
                 return !traits().winged() && !traits().fish() && !(traits().aquatic() && isInWater()) && super.canUse();
-            }
-        });
-        goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal(this, 0.8) {
-            @Override
-            public boolean canUse() {
-                return traits().winged() && !(traits().aquatic() && isInWater()) && super.canUse();
             }
         });
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.RandomSwimmingGoal(this, 1.0, 40) {
@@ -543,8 +538,47 @@ public class Facsimile extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide()) tickFooting();
-        else sounds().tick();
+        if (level().isClientSide()) {
+            tickFooting();
+            tickLean();
+        } else sounds().tick();
+    }
+
+    // --- a flier's lean (client side, for the renderer) ---------------------------------------------
+
+    private float leanPitch, leanPitchO, bank, bankO;
+
+    /**
+     * In the air a winged one flies like something that flies: tipped forward into its speed, nose
+     * down into a dive and up as it climbs, and rolled into its turns.
+     */
+    private void tickLean() {
+        leanPitchO = leanPitch;
+        bankO = bank;
+        float pitch = 0, roll = 0;
+        if (traits().winged() && !onGround() && !isInWater() && isAlive() && !holding()) {
+            double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
+            double flat = Math.sqrt(dx * dx + dz * dz);
+            pitch = (float) Mth.clamp(Math.min(1, flat / 0.35) * 50 - dy * 160, -35, 85);
+            roll = (float) Mth.clamp(Mth.wrapDegrees(yBodyRot - yBodyRotO) * 3.5, -55, 55);
+            if (move() == FacsimileKit.Move.SWOOP && movePhase() == FacsimileKit.Phase.ACTIVE) pitch = Math.max(pitch, 70);
+        }
+        leanPitch += (pitch - leanPitch) * 0.12f;
+        bank += (roll - bank) * 0.1f;
+    }
+
+    /** Degrees nose-down (into its flight) and rolled right-wing-down, this frame. */
+    public float leanPitch(float partial) {
+        return Mth.lerp(partial, leanPitchO, leanPitch);
+    }
+
+    public float bank(float partial) {
+        return Mth.lerp(partial, bankO, bank);
+    }
+
+    /** A winged one, out of the water: it lives on the wing. */
+    boolean flier() {
+        return traits().winged() && !traits().aquatic() && !isInWater();
     }
 
     /**
@@ -824,9 +858,16 @@ public class Facsimile extends Monster {
         return best;
     }
 
-    /** In the air: no fall to hurt it, and the beat of its wings. */
+    /** In the air: no fall to hurt it, and the beat of its wings. It never stays down: on the ground it takes off again. */
     private void tickWings() {
         fallDistance = 0;
+        if (flier() && isAlive()) {
+            setNoGravity(true);
+            if (onGround() && !holding() && !stilled() && move() == null) {
+                setDeltaMovement(getDeltaMovement().x, 0.5, getDeltaMovement().z);
+                hasImpulse = true;
+            }
+        }
         if (onGround() || isInWater() || holding() || stilled()) return;
         if (--wingCooldown <= 0) {
             wingCooldown = 14 + getRandom().nextInt(6);
@@ -848,7 +889,7 @@ public class Facsimile extends Monster {
         if (!traits().winged() || holding() || stilled()) return;
         LivingEntity target = getTarget();
         if (target == null || !target.isAlive()) return;
-        if (move() == null && distanceToSqr(target) > 14 * 14) return;
+        if (move() == null && distanceToSqr(target) > 6 * 6) return;   // (cruising, it faces where it flies)
         double dx = target.getX() - getX(), dz = target.getZ() - getZ();
         if (dx * dx + dz * dz < 1e-4) return;
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
@@ -1357,12 +1398,100 @@ public class Facsimile extends Monster {
         }
 
         @Override
+        public boolean canUse() {
+            return !flier() && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return !flier() && super.canContinueToUse();
+        }
+
+        @Override
         protected void checkAndPerformAttack(LivingEntity enemy, double distToEnemySqr) {
             if (distToEnemySqr <= getAttackReachSqr(enemy) && isTimeToAttack() && canStrike(enemy)) {
                 resetAttackCooldown();
                 mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 mob.doHurtTarget(enemy);
             }
+        }
+    }
+
+    /**
+     * A flier keeps to the sky. Hunting, it circles high over its prey (about 9 blocks up, 6 or 7 out),
+     * dropping lower only when there's a roof between them, and dives on it from there (its swoop,
+     * see FacsimileCombat), climbing straight back up after. With nothing to hunt it roams high over
+     * the land, 12 to 22 blocks above the ground.
+     */
+    private final class SkyGoal extends Goal {
+        private int retarget;
+        private double orbit;
+        @Nullable
+        private Vec3 roam;
+
+        SkyGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return flier() && !holding() && !stilled();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            orbit = getRandom().nextDouble() * Math.PI * 2;
+            roam = null;
+            retarget = 0;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity t = getTarget();
+            double scale = body() == null ? 1 : body().scale();
+            if (t != null && t.isAlive()) {
+                roam = null;
+                double up = 8 + scale, out = 6 + scale * 0.5;
+                // A roof over its prey: it comes down under it to hunt.
+                BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+                for (int dy = 1; dy <= up; dy++) {
+                    p.set(t.getBlockX(), t.getBlockY() + dy, t.getBlockZ());
+                    if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) {
+                        up = Math.max(1.5, dy - 1 - getBbHeight());
+                        out = 3;
+                        break;
+                    }
+                }
+                orbit += 0.035 * (getId() % 2 == 0 ? 1 : -1);
+                Vec3 at = new Vec3(t.getX() + Math.cos(orbit) * out, t.getY() + up, t.getZ() + Math.sin(orbit) * out);
+                getMoveControl().setWantedPosition(at.x, clear(at), at.z, 1.0);
+                return;
+            }
+            if (roam == null || --retarget <= 0 || position().distanceToSqr(roam) < 4) {
+                retarget = 80 + getRandom().nextInt(80);
+                double a = getRandom().nextDouble() * Math.PI * 2, r = 6 + getRandom().nextDouble() * 14;
+                int x = Mth.floor(getX() + Math.cos(a) * r), z = Mth.floor(getZ() + Math.sin(a) * r);
+                int ground = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+                roam = new Vec3(x + 0.5, ground + 12 + getRandom().nextInt(11), z + 0.5);
+            }
+            getMoveControl().setWantedPosition(roam.x, Math.min(roam.y, level().getMaxBuildHeight() - 4), roam.z, 0.7);
+        }
+
+        /** The height to fly at over a spot: raised out of anything solid there. */
+        private double clear(Vec3 at) {
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(at.x, at.y, at.z);
+            for (int i = 0; i < 8 && !level().getBlockState(p).getCollisionShape(level(), p).isEmpty(); i++) p.move(0, 1, 0);
+            return Math.max(at.y, p.getY());
         }
     }
 
@@ -1375,7 +1504,7 @@ public class Facsimile extends Monster {
         @Override
         public boolean canUse() {
             Hold h = holdState();
-            return has("stalker") && h != null && !h.committed() && getTarget() != null && getTarget().isAlive();
+            return has("stalker") && !flier() && h != null && !h.committed() && getTarget() != null && getTarget().isAlive();
         }
 
         @Override

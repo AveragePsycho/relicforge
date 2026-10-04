@@ -699,9 +699,16 @@ relic is rolled from axes, so no two match.
 - **Sunken and Winged Facsimiles:** the same creature grown for a place. Sunken ones are fish (below)
   and spawn in deep, dark water in oceans and rivers; winged ones always have wings and
   spawn high (y 80+) under the open sky on mountains and over the badlands.
-  Winged ones fly for good once they take off (hovering, chasing in the air) and always turn to
-  face what they're fighting.
-- **Sunken Facsimiles are fish:** a fish or eel plan with sea-only heads (shark jaws, hammerhead,
+  Winged ones never land (knocked down, they take straight off again): they roam 12 to 22 blocks
+  over the ground, circle high over their prey (about 9 up, 6 or 7 out), dive-bomb it from there
+  and climb back; under a roof they come down to hunt. They lean into their flight (pitched forward,
+  nose down to dive, banked into turns) and their wings sweep and twist as they beat, and soar.
+- **Sunken Facsimiles are mangled fish:** every one carries one to three remnants of people (a face
+  through the flank, a sunken head, arms for fins or reaching from the back, trailing legs, a belly
+  mouth, eyes, rib and spine breaches, flayed flaps); its fins are as often mismatched or torn to a
+  stump as paired; mauled, lopsided and fused torsos; face-in-the-maw and skull-snout heads; torn and
+  patchwork hides. They're big: common 1.4 to 1.9 scale, great 2.1 to 2.8, megalodon 3.2 to 4.2.
+- **Sunken Facsimiles are fish (rf54):** a fish or eel plan with sea-only heads (shark jaws, hammerhead,
   angler, gulper, pressed face, barbelled, moray, lamprey disc), pec fins, a tail, dorsals, sails,
   spines, gill slits, photophores, a lure, barbels, barnacles and hooks, and seven tintable hides. No
   land part rolls on them and no sea part rolls on land. Sizes: small, common, great, and a rare

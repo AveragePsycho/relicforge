@@ -27,7 +27,7 @@ public final class ModEntities {
                     .sized(0.7f, 2.2f)
                     .clientTrackingRange(10)
                     .build(RelicForge.id("facsimile").toString()));
-
+    /** A Facsimile of the deep water: a fish built from the sea's own mangled parts (Facsimile#variant). Spawns in the sea and rivers. */
     /** A Facsimile of the deep water: always grown gills, often a fin (Facsimile#variant). Spawns in the sea and rivers. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.Facsimile>> SUNKEN_FACSIMILE = ENTITIES.register("sunken_facsimile",
             () -> EntityType.Builder.<com.jams.relicforge.entity.Facsimile>of(com.jams.relicforge.entity.Facsimile::new, MobCategory.MONSTER)

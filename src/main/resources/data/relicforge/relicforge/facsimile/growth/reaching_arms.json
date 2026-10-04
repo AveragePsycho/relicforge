@@ -1,0 +1,338 @@
+{
+ "weight": 14,
+ "provides": [
+  "remnant",
+  "hand_fins"
+ ],
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "pull",
+  "puppet"
+ ],
+ "attach": [
+  "back",
+  "back2"
+ ],
+ "bones": [
+  {
+   "name": "arm0",
+   "pivot": [
+    -1,
+    0,
+    -1.5
+   ],
+   "rot": [
+    15,
+    0,
+    12
+   ],
+   "role": "dorsal",
+   "cubes": [
+    {
+     "from": [
+      -0.7,
+      0,
+      -0.7
+     ],
+     "to": [
+      0.7,
+      7,
+      0.7
+     ],
+     "mat": "skin_drowned_flesh"
+    }
+   ]
+  },
+  {
+   "name": "hand0",
+   "parent": "arm0",
+   "pivot": [
+    0,
+    7,
+    0
+   ],
+   "role": "grasp",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      0,
+      -0.35
+     ],
+     "to": [
+      0.9,
+      1.8,
+      0.35
+     ],
+     "mat": "palm"
+    },
+    {
+     "from": [
+      -0.84,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      -0.48,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      -0.4,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      -0.04,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      0.04,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      0.4,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      0.48,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      0.84,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    }
+   ]
+  },
+  {
+   "name": "arm1",
+   "pivot": [
+    0.8,
+    0,
+    1
+   ],
+   "rot": [
+    30,
+    0,
+    -10
+   ],
+   "role": "dorsal",
+   "cubes": [
+    {
+     "from": [
+      -0.7,
+      0,
+      -0.7
+     ],
+     "to": [
+      0.7,
+      5.5,
+      0.7
+     ],
+     "mat": "skin_drowned_flesh"
+    }
+   ]
+  },
+  {
+   "name": "hand1",
+   "parent": "arm1",
+   "pivot": [
+    0,
+    5.5,
+    0
+   ],
+   "role": "grasp",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      0,
+      -0.35
+     ],
+     "to": [
+      0.9,
+      1.8,
+      0.35
+     ],
+     "mat": "palm"
+    },
+    {
+     "from": [
+      -0.84,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      -0.48,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      -0.4,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      -0.04,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      0.04,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      0.4,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      0.48,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      0.84,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    }
+   ]
+  },
+  {
+   "name": "arm2",
+   "pivot": [
+    0.2,
+    0,
+    3
+   ],
+   "rot": [
+    45,
+    0,
+    4
+   ],
+   "role": "dorsal",
+   "cubes": [
+    {
+     "from": [
+      -0.7,
+      0,
+      -0.7
+     ],
+     "to": [
+      0.7,
+      3.5,
+      0.7
+     ],
+     "mat": "skin_drowned_flesh"
+    }
+   ]
+  },
+  {
+   "name": "hand2",
+   "parent": "arm2",
+   "pivot": [
+    0,
+    3.5,
+    0
+   ],
+   "role": "grasp",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      0,
+      -0.35
+     ],
+     "to": [
+      0.9,
+      1.8,
+      0.35
+     ],
+     "mat": "palm"
+    },
+    {
+     "from": [
+      -0.84,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      -0.48,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      -0.4,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      -0.04,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      0.04,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      0.4,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    },
+    {
+     "from": [
+      0.48,
+      1.8,
+      -0.18
+     ],
+     "to": [
+      0.84,
+      3.6,
+      0.18
+     ],
+     "mat": "skin_drowned_flesh"
+    }
+   ]
+  }
+ ]
+}

@@ -63,6 +63,8 @@ public final class FacsimileAtlas {
         r("glow", 480, 256, 16, 16, true);
         r("eye_fish", 480, 272, 16, 16, false);
         r("fang", 480, 288, 32, 8, true);
+        r("skin_torn_hide", 0, 320, 64, 64, true);
+        r("skin_patchwork", 64, 320, 64, 64, true);
     }
 
     public static Region get(String name) {

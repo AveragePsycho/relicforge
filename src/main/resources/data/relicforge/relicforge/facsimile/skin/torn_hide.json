@@ -1,0 +1,19 @@
+{
+ "weight": 22,
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "lifesteal",
+  "element:blood"
+ ],
+ "skin": {
+  "material": "skin_torn_hide",
+  "tints": [
+   "#ffffff",
+   "#c6d3e0",
+   "#d8cdb6",
+   "#e0c8c8"
+  ]
+ }
+}

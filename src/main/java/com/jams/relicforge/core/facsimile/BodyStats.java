@@ -34,17 +34,19 @@ public record BodyStats(double health, double speed, double armor, double attack
             attacks.addAll(p.attacks());
         }
         double size = g.scale();
-        health *= size * size;
         if (body.family().equals("fish")) {
+            // (Its health grows a little slower than its bulk: a common one is bigger than a person.)
+            health *= Math.pow(size, 1.6);
             // A fish's numbers grow with it much further: a megalodon is a boss in all but name. Its hitbox is
             // the box round most of its length (its tail sweeps out of it), and its bite is its whole weight.
-            double width = clamp(body.widthBlocks() * 0.75, 0.4, 7.5);
-            double height = clamp(body.heightBlocks(), 0.3, 4.5);
+            double width = clamp(body.widthBlocks() * 0.75, 0.4, 8);
+            double height = clamp(body.heightBlocks(), 0.3, 5);
             double eye = clamp(body.eyeY() * body.scale() / 16.0, 0.2, height - 0.05);
             return new BodyStats(clamp(health, 6, 420), clamp(speed, 0.14, 0.42), clamp(armor, 0, 20),
-                    clamp(attack * (0.55 + 0.45 * size), 1, 30), clamp(kb + Math.max(0, size - 1) * 0.25, 0, 1), FISH_FOLLOW, affinity,
+                    clamp(attack * (0.5 + 0.4 * size), 1, 30), clamp(kb + Math.max(0, size - 1) * 0.25, 0, 1), FISH_FOLLOW, affinity,
                     width, height, eye, FacsimileKit.kit(attacks));
         }
+        health *= size * size;
         double width = clamp(body.widthBlocks(), 0.5, 2.4);
         double height = clamp(body.heightBlocks(), 0.5, 3.4);
         double eye = clamp(body.eyeY() * body.scale() / 16.0, 0.3, height - 0.05);
