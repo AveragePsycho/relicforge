@@ -814,3 +814,10 @@ full-bright; within 7 blocks it turns to face the player, further off it slowly 
 (`client/workshop/StationGemRenderer`, `ItemRenderer.renderStatic` FIXED at half size). The gem models,
 textures and `StationGemSpots` were removed. The other four stations keep their emblems.
 The Smith's Guide "Upgrades" chapter (`guide.relicforge.text.upgrades`) describes the tier looks.
+## Guide catch-up (after station tiers round 3)
+
+Aidan's standing rule from now on: every change updates the Smith's Guide in the same push. Catch-up:
+the Relics chapter
+explains keepsakes (no despawn, no burning, void rescue; shards still despawn; core relics stay on
+death); the Heat chapter says a dropped workpiece is safe. Quench (rf43), Rare-shard asks (rf45),
+flux, blaze, mastery and the heat timer were already current.
