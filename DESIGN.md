@@ -1111,6 +1111,86 @@ vanilla shapes (proper models in step 5).
 - **Accessibility:** a config option widens the windows, or lets a player skip the minigames for a
   fixed "Plain" result.
 
+**Built (rf37).** User's ask: "do the armour texture fix, all 3d, fully complete step 4".
+- **The workshop.** The Relic Forge block is now the **Hearth** (id `relic_forge` kept, so worlds keep
+  theirs; its mana dial is gone, and old contents move into the new slots). Five new station blocks:
+  `bellows_furnace`, `forge_anvil`, `resonance_altar`, `inscription_table`, `quench_trough`. All six face
+  their placer (`facing`) and have a `tier` (crude, tempered, resonant), shown by tinting their metal
+  trim (block colour tint 0). Upgrades happen in place: a diamond plus two relic shards (any rank)
+  tempers a Crude block; a netherite ingot plus a Fabled or Mythic shard makes a Tempered one Resonant.
+  Broken blocks keep their tier (`copy_state` loot).
+- **Tiers** (`core.workshop.WorkshopTier`): Crude makes up to Uncommon, Tempered up to Fabled,
+  Resonant up to Mythic; windows widen x1, x1.25, x1.5. A workshop works at the tier of its weakest
+  needed block (the altar only counts when the work has two or more elements). The Hearth refuses a
+  work its tier can't make, and says which tier it needs.
+- **The Hearth** (ten inputs, one output) reads its contents as a `workshop.HearthPlan`:
+  - 2 to 5 relics, no more than two ranks apart: a fusion (rarity as before);
+  - exactly ten shards of one rank: a relic from shards (the old hold-to-fuse on shards still works);
+  - 3+ of one artifact material (by the material's repair item): an artifact. Relic shards beside it
+    raise its rank: three or more of a rank make it that rank (never below the material's minimum).
+  - Elements (the altar's rings, at most five): the relics' elements, or the shards' `element:`
+    affinities and an elemental material's.
+  - It scans 6 blocks around itself every two seconds; the screen lists the stations found, the tier,
+    what the contents make, and what's missing. "Begin" hands out the **workpiece**.
+- **The workpiece** (`item/WorkpieceItem`, NBT `Work`, `workshop.WorkpieceNbt`): its `WorkState` (kind,
+  rarity, seed, elements, tier, stage scores, pattern, picks, strengths, medium, hardness,
+  brittleness, synergies, reheats), its inputs (for the finish or the shatter), the artifact material,
+  and when it was heated. It cools over two minutes (`COOL_TICKS`); below 30% the anvil and trough
+  won't take it, and the furnace reheats it for a fuel item and 5% of its purity. While hot (30%+) it
+  burns a player (1 a second) unless they hold **forge tongs** in either hand. Its tooltip shows every
+  score, the next station and its heat; its billet glows in its heat's colour, its rune in its rank's.
+- **Stages** (`core.workshop.Stage`): heat, shape, resonance (only with 2+ elements), inscribe, quench,
+  in order, each at its station within 6 blocks of a Hearth, with the workpiece in either hand. The
+  server opens the stage (`StageOpenPacket`); the client plays it and reports (`StageResultPacket`); the
+  server checks it opened that stage at that station for that player, clamps the scores and records
+  them. Hits, pumps, rings and runes are sent as `ForgeFxPacket`s so everyone nearby sees sparks and
+  hears the work. Network protocol 9.
+  1. **Heat** (`HeatGame`, 15 s, costs one coal or charcoal): each pump adds 0.04 over a few ticks; the
+     fire cools by 0.002 + 0.006 x temperature a tick, so about three pumps a second hold the band at
+     0.62 (half-width 0.09 x window, narrower by up to 45% for volatile elements, which also flare up).
+     Purity is time in the band (70% of the run is full). Two seconds above 1.0 is a meltdown.
+  2. **Shape** (`AnvilGame`): pick the pattern first (an artifact's kind among those its material and
+     rank allow; a fusion's delivery family among those its inputs bring, or none; nothing for shards),
+     then eight strikes on a sweeping marker, quickening 7% a strike; inner third perfect, rest of the
+     window good. Form is the mean strike times 0.85 + 0.15 x the longest streak's share. The lean
+     makes deliveries in that family eight times likelier (`Fusion.Options`).
+  3. **Resonance** (`ResonanceGame`, 20 s or sealed early): a ring per element; clashing pairs (negative
+     synergy) drift each other; lined-up synergy pairs drift at half speed. Stability is the mean
+     alignment plus 5% per lined-up synergy pair. Clashing rings left out of line build strain; full
+     strain collapses the altar (the work shatters). A Fabled or Mythic work sealed under 45% stability
+     forms one rank lower (the old "partial formation").
+  4. **Inscribe** (`Rune`): one rune per affix slot up to three (an artifact), or two runes (a relic).
+     Precision is accuracy times coverage squared. 80%+ offers three candidates, 55%+ two, else the
+     roll: an artifact's affix for that slot (`ArtifactGenerator.choices`), or for a relic one of three
+     whole-relic variants (seed salted 0, 1, 2) shown by name, delivery, payloads and elements.
+     Strength pulls the slot's affix rolls up (to a third of the way to the top) or down (by up to a
+     fifth) (`ArtifactGenerator.inscribe`).
+  5. **Quench** (`QuenchGame`): water (mark 0.55), oil (0.62; never brittle, 0.9 hardness, 97% potency) or
+     essence (0.5; uses a relic shard; 105% hardness, 104% potency, infuses the work's leading element,
+     which an artifact takes as its element; the most brittle). The work cools from its heat; plunging
+     hotter than the mark is harder and more brittle. The score is closeness to the mark.
+- **Outcome** (`core.workshop.Grading`): quality from the weighted mean (purity 1, form 1, stability 1,
+  strength 0.8, quench 1.2): Perfect 0.93, Masterwork 0.82, Fine 0.64, Plain 0.42, else Flawed. Perfect
+  promotes the rarity if the tier allows. Flaws: one for Flawed, one each for brittleness 0.5 and 0.8,
+  two at most. Artifacts get the quality, the picked affixes, the inscription and flaw affixes
+  (`flaw_cracked|warped|dull|clouded|brittle`: -1..-3 to an attribute; never rolled otherwise). Relics
+  get potency x quality x (0.96 + 0.08 hardness) x medium x (1 + 2% per synergy) x (1 - 4% per flaw),
+  kept in 0.6..1.45. Assimilation XP: 25 x 2^rank x quality. A shattered work leaves half its inputs
+  as shards of its lowest input rank (relics), or half its materials back (artifacts).
+- **Accessibility** (client config): `forgeWindow` (1 to 2) widens every window; `forgeSkip` adds a Skip
+  button that finishes the work at once as Plain (no flaws, no promotion).
+- **3D worn armour:** `tools/gen_armor_model.py` writes `client/armor/ArtifactArmorMesh` (vanilla's armour
+  shell per slot plus plates: a crested great helm with visor and cheek guards; a cuirass with
+  breastplate, belt and two-step pauldrons and bracers; cuisses with tassets and knee cops; sabatons
+  with toe caps and cuffs) and 64x64 textures `textures/models/armor/artifact_<slot>.png` (greyscale,
+  tinted by material) with `artifact_<slot>_overlay_<rarity>.png` (rank trim). `ArtifactArmorItem`
+  returns them from `getArmorTexture` and the model from `IClientItemExtensions.getHumanoidArmorModel`
+  (`client/armor/ArtifactArmorModels`, layers registered in `ClientRegistration`).
+- **3D items and blocks:** `tools/gen_item_models.py` builds the relic (a gem in a claw mount), the
+  shard cluster, the Facsimile plate, sinew, tooth and eye, the Mutant carapace and heart, the
+  workpiece and the tongs, and the six workshop blocks (textures in `textures/item/model/` and
+  `textures/block/workshop/`). The spawn eggs keep the vanilla template. Previews in `tools/preview/`.
+
 ### 6. Build order (proposed)
 
 1. **Effect rules (core):** triggers, scopes, actions and profile modifiers; payoffs as recipes; the
@@ -1120,7 +1200,7 @@ vanilla shapes (proper models in step 5).
 3. **Artifacts:** genome and axes (base, material, affix), items for all four categories, trinket
    slots and Curios support, sets, Facsimile remains, and loot hooks.
 4. **The forge workshop:** the stations, the workpiece, the five minigames, and moving relic forging
-   onto it (the mana dial retires).
+   onto it (the mana dial retires). Built in rf37.
 5. **Models and polish:** 3D item models from a generator, plus balance. (Started out of order in
    rf36, before the workshop: see below.)
 
@@ -1152,7 +1232,7 @@ vanilla shapes (proper models in step 5).
 
 ## Open questions and known gaps
 
-- Stats, player level, artifacts and the forge workshop: designed ("Depth pass" above), not built.
+- Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.
 - Player-authored graphs (Runic Glyph Array) need hard limits on size and executions per tick.
 - Custom set pieces: Neural Slip Stream noclip (needs mixins), Corvo's Blanket Fort (pocket
   dimension; see Compact Machines for prior art).

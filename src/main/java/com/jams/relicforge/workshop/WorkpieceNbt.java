@@ -1,0 +1,153 @@
+package com.jams.relicforge.workshop;
+
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.workshop.JobKind;
+import com.jams.relicforge.core.workshop.Medium;
+import com.jams.relicforge.core.workshop.Stage;
+import com.jams.relicforge.core.workshop.WorkState;
+import com.jams.relicforge.core.workshop.WorkshopTier;
+import com.jams.relicforge.registry.ModItems;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The workpiece's NBT: its {@link WorkState} field by field, plus what only the item layer needs:
+ * the inputs it was made from (for the finish, or the shards if it shatters), the artifact
+ * material, and when it was last heated (it cools over {@link #COOL_TICKS}).
+ */
+public final class WorkpieceNbt {
+    private WorkpieceNbt() {}
+
+    public static final String ROOT = "Work";
+    /** From white-hot to cold: two minutes. */
+    public static final int COOL_TICKS = 2400;
+    /** Below this the anvil and the trough won't take it. */
+    public static final double WORKABLE = 0.3;
+
+    public static ItemStack create(WorkState w, String material, List<ItemStack> inputs, long gameTime) {
+        ItemStack stack = new ItemStack(ModItems.WORKPIECE.get());
+        write(stack, w);
+        CompoundTag t = stack.getOrCreateTagElement(ROOT);
+        t.putString("Material", material == null ? "" : material);
+        ListTag in = new ListTag();
+        for (ItemStack s : inputs) in.add(s.save(new CompoundTag()));
+        t.put("Inputs", in);
+        t.putLong("HeatedAt", gameTime);
+        return stack;
+    }
+
+    public static boolean is(ItemStack stack) {
+        return stack.getItem() == ModItems.WORKPIECE.get() && stack.getTagElement(ROOT) != null;
+    }
+
+    public static WorkState read(ItemStack stack) {
+        WorkState w = new WorkState();
+        CompoundTag t = stack.getTagElement(ROOT);
+        if (t == null) return w;
+        w.kind = JobKind.byId(t.getString("Kind"));
+        try {
+            w.rarity = Rarity.byId(t.getString("Rarity"));
+        } catch (IllegalArgumentException e) {
+            w.rarity = Rarity.COMMON;
+        }
+        w.seed = t.getLong("Seed");
+        w.elements = strings(t.getList("Elements", Tag.TAG_STRING));
+        w.tier = WorkshopTier.byId(t.getString("Tier"));
+        CompoundTag scores = t.getCompound("Scores");
+        for (Stage s : Stage.values()) if (scores.contains(s.id())) w.scores.put(s, scores.getDouble(s.id()));
+        w.lean = t.getString("Lean");
+        w.picks = strings(t.getList("Picks", Tag.TAG_STRING));
+        ListTag str = t.getList("Strengths", Tag.TAG_DOUBLE);
+        for (int i = 0; i < str.size(); i++) w.strengths.add(str.getDouble(i));
+        w.medium = Medium.byId(t.getString("Medium"));
+        w.hardness = t.getDouble("Hardness");
+        w.brittleness = t.getDouble("Brittleness");
+        w.synergies = t.getInt("Synergies");
+        w.reheats = t.getInt("Reheats");
+        w.skipped = t.getBoolean("Skipped");
+        return w;
+    }
+
+    public static void write(ItemStack stack, WorkState w) {
+        CompoundTag t = stack.getOrCreateTagElement(ROOT);
+        t.putString("Kind", w.kind.id());
+        t.putString("Rarity", w.rarity.id());
+        t.putLong("Seed", w.seed);
+        t.put("Elements", strings(w.elements));
+        t.putString("Tier", w.tier.id());
+        CompoundTag scores = new CompoundTag();
+        w.scores.forEach((s, v) -> scores.putDouble(s.id(), v));
+        t.put("Scores", scores);
+        t.putString("Lean", w.lean);
+        t.put("Picks", strings(w.picks));
+        ListTag str = new ListTag();
+        for (double d : w.strengths) str.add(DoubleTag.valueOf(d));
+        t.put("Strengths", str);
+        t.putString("Medium", w.medium.id());
+        t.putDouble("Hardness", w.hardness);
+        t.putDouble("Brittleness", w.brittleness);
+        t.putInt("Synergies", w.synergies);
+        t.putInt("Reheats", w.reheats);
+        t.putBoolean("Skipped", w.skipped);
+    }
+
+    public static String material(ItemStack stack) {
+        CompoundTag t = stack.getTagElement(ROOT);
+        return t == null ? "" : t.getString("Material");
+    }
+
+    public static List<ItemStack> inputs(ItemStack stack) {
+        List<ItemStack> out = new ArrayList<>();
+        CompoundTag t = stack.getTagElement(ROOT);
+        if (t == null) return out;
+        ListTag in = t.getList("Inputs", Tag.TAG_COMPOUND);
+        for (int i = 0; i < in.size(); i++) {
+            ItemStack s = ItemStack.of(in.getCompound(i));
+            if (!s.isEmpty()) out.add(s);
+        }
+        return out;
+    }
+
+    /** 1 just out of the furnace, falling to 0 over {@link #COOL_TICKS}. Never heated: 0. */
+    public static double heat(ItemStack stack, long gameTime) {
+        CompoundTag t = stack.getTagElement(ROOT);
+        if (t == null || !t.contains("HeatedAt")) return 0;
+        long since = Math.max(0, gameTime - t.getLong("HeatedAt"));
+        return Math.max(0, 1 - since / (double) COOL_TICKS);
+    }
+
+    public static void heatNow(ItemStack stack, long gameTime) {
+        stack.getOrCreateTagElement(ROOT).putLong("HeatedAt", gameTime);
+    }
+
+    /** A colour for the glowing billet: white-yellow when hot, through orange, to a dull red. */
+    public static int heatColor(double heat) {
+        int[][] stops = {{0x6A, 0x2A, 0x1E}, {0xA8, 0x28, 0x10}, {0xFF, 0xB0, 0x40}, {0xFF, 0xF4, 0xC8}};
+        double x = Math.max(0, Math.min(1, heat)) * (stops.length - 1);
+        int i = Math.min(stops.length - 2, (int) x);
+        double f = x - i;
+        int r = (int) Math.round(stops[i][0] + (stops[i + 1][0] - stops[i][0]) * f);
+        int g = (int) Math.round(stops[i][1] + (stops[i + 1][1] - stops[i][1]) * f);
+        int b = (int) Math.round(stops[i][2] + (stops[i + 1][2] - stops[i][2]) * f);
+        return r << 16 | g << 8 | b;
+    }
+
+    private static List<String> strings(ListTag l) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < l.size(); i++) out.add(l.getString(i));
+        return out;
+    }
+
+    private static ListTag strings(List<String> l) {
+        ListTag out = new ListTag();
+        for (String s : l) out.add(StringTag.valueOf(s));
+        return out;
+    }
+}

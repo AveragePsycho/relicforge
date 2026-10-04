@@ -1,0 +1,778 @@
+#!/usr/bin/env python3
+"""3D cuboid models for the relic / harvest items, the forge workpiece and tongs, and the six forge
+workshop blocks. Run from the repo root: python3 tools/gen_item_models.py
+
+Same cuboid style as tools/gen_conjured_models.py and tools/gen_artifact_models.py. It owns only:
+  textures/item/model/*.png            item materials
+  textures/block/workshop/*.png        workshop block materials
+  models/item/{relic,relic_shard,facsimile_plate,facsimile_sinew,facsimile_tooth,facsimile_eye,
+               mutant_carapace,mutant_heart,workpiece,forge_tongs}.json
+  models/block/<station>.json, models/item/<station>.json, blockstates/<station>.json
+for the stations relic_forge (the Hearth), bellows_furnace, forge_anvil, resonance_altar,
+inscription_table, quench_trough.
+
+Tint indices:
+  relic, relic_shard   0 = the gem / crystal (relic: genome colour, shard: rank colour), as before
+  workpiece            0 = the billet (heat colour), 1 = the rune line (rank colour)
+  stations (block)     0 = the metal trim (tier colour)
+everything else is untinted. Glowing parts are full-bright (forge_data light 15, shade false).
+
+Item models face south (+z) like the artifact objects; block models face north (-z, vanilla's
+default), and the blockstates turn them with y = 0/90/180/270 for north/east/south/west.
+Deterministic: rerunning rewrites the same files.
+"""
+import json, math, os, random
+from PIL import Image
+
+ROOT = 'src/main/resources/assets/relicforge'
+ITEX = f'{ROOT}/textures/item/model'
+BTEX = f'{ROOT}/textures/block/workshop'
+IMOD = f'{ROOT}/models/item'
+BMOD = f'{ROOT}/models/block'
+BST = f'{ROOT}/blockstates'
+for d in (ITEX, BTEX, IMOD, BMOD, BST): os.makedirs(d, exist_ok=True)
+
+# --- textures -----------------------------------------------------------------------------------
+
+def clamp(v): return max(0, min(255, int(round(v))))
+
+def paint(folder, name, fn):
+    rng = random.Random(name)
+    n = lambda a: rng.uniform(-a, a)
+    im = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            c = fn(x, y, n)
+            im.putpixel((x, y), tuple(clamp(v) for v in c[:3]) + (255,))
+    im.save(f'{folder}/{name}.png')
+
+def mix(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+def grey(v): return (v, v, v)
+
+# item materials
+def gem(x, y, n):
+    # Four facets meeting at a bright table, edged with dark lines: reads through a flat tint.
+    dx, dy = x - 7.5, y - 7.5
+    if max(abs(dx), abs(dy)) < 3: return grey(255)
+    if abs(abs(dx) - abs(dy)) < 0.8: return grey(150)
+    facet = {(True, True): 245, (False, False): 215, (True, False): 190, (False, True): 170}[(dx > 0, dy > 0)]
+    return grey(facet + n(4))
+
+def crystal(x, y, n):
+    # Long facets down the shard: bright and dark bands with a lit edge.
+    band = [235, 200, 172, 214][(x // 4) % 4]
+    edge = 20 if x % 4 == 0 else 0
+    return grey(band + edge + n(4))
+
+def crystal_tip(x, y, n): return grey(246 + n(6))
+
+def brass(x, y, n):
+    hi = 30 if (x + y) % 6 == 0 else 0
+    edge = -30 if x in (0, 15) or y in (0, 15) else 0
+    v = n(8)
+    return 222 + hi + edge + v, 178 + hi + edge + v, 74 + edge + v
+
+def rock(x, y, n):
+    c = 92 + (14 if (x * 7 + y * 3) % 9 < 3 else 0) + n(10)
+    return c, c - 3, c - 8
+
+def bone(x, y, n):
+    pit = (x * 5 + y * 11) % 17 == 0
+    base = mix((182, 177, 162), (142, 138, 126), 0.5 + 0.5 * math.sin(x * 0.9 + y * 0.5))
+    if pit: base = (101, 98, 90)
+    return tuple(c + n(5) for c in base)
+
+def bone_dark(x, y, n): return tuple(c + n(5) for c in (101, 98, 90))
+
+def sinew(x, y, n):
+    t = (x + y * 2) % 5
+    base = [(232, 132, 115), (181, 103, 90), (181, 103, 90), (129, 73, 64), (200, 115, 100)][t]
+    return tuple(c + n(6) for c in base)
+
+def enamel(x, y, n):
+    hi = 18 if x in (3, 4) else 0
+    return 233 + hi + n(5), 226 + hi + n(5), 200 + hi + n(5)
+
+def root(x, y, n):
+    return tuple(c + n(7) for c in mix((166, 161, 142), (120, 104, 82), y / 15))
+
+def eye_white(x, y, n):
+    vein = (x * 3 + y * 5) % 41 == 0 and y > 3
+    if vein: return 205, 120, 120
+    return 190 + n(5), 245 + n(5), 228 + n(5)
+
+def iris(x, y, n):
+    d = math.hypot(x - 7.5, y - 7.5)
+    if d < 2.3: return 18, 34, 30
+    if d < 4.2: return 120 + n(8), 235 + n(8), 205 + n(8)
+    if d < 6.6: return mix((127, 220, 190), (60, 140, 120), (d - 4.2) / 2.4)
+    if d < 7.6: return 40, 80, 72
+    return 190, 245, 228
+
+def stalk(x, y, n):
+    t = (y + (x // 3)) % 4
+    return tuple(c + n(6) for c in [(129, 73, 64), (100, 55, 48), (72, 41, 36), (110, 62, 54)][t])
+
+def carapace(x, y, n):
+    m = math.sin(x * 0.8) * math.cos(y * 0.6)
+    return tuple(c + n(6) for c in mix((66, 87, 41), (93, 122, 58), 0.5 + 0.5 * m))
+
+def carapace_ridge(x, y, n):
+    return tuple(c + n(6) for c in mix((119, 156, 74), (93, 122, 58), y / 15))
+
+def carapace_dark(x, y, n): return tuple(c + n(4) for c in (37, 48, 23))
+
+def moss(x, y, n):
+    return (140, 175, 80) if (x * 3 + y * 7) % 5 < 2 else (104, 140, 60)
+
+def heart(x, y, n):
+    m = math.sin(x * 0.7 + 1) * math.sin(y * 0.9)
+    return tuple(c + n(6) for c in mix((163, 36, 59), (209, 46, 75), 0.5 + 0.5 * m))
+
+def heart_dark(x, y, n): return tuple(c + n(6) for c in mix((116, 25, 42), (65, 14, 23), y / 15))
+
+def vein(x, y, n): return 88 + n(6), 22 + n(4), 60 + n(6)
+
+def heart_core(x, y, n):
+    d = math.hypot(x - 7.5, y - 7.5)
+    return mix((255, 236, 214), (255, 92, 120), min(1, d / 8))
+
+def hot(x, y, n):
+    scale = 8 * math.sin(x * 0.9 + y * 0.4)
+    return grey(232 + scale + n(5))
+
+def hammered(x, y, n):
+    # Overlapping round dents, each darker in its centre.
+    v = 238
+    for cx, cy in ((3, 3), (10, 2), (6, 8), (13, 9), (2, 12), (9, 13)):
+        d = math.hypot(x - cx, y - cy)
+        if d < 2.6: v -= 34 * (1 - d / 2.6)
+    return grey(v + n(4))
+
+def rune(x, y, n):
+    # A bright glyph band: a centre line with short ticks.
+    on = y in (7, 8) or (x % 4 == 1 and y in (5, 6, 9, 10)) or (x % 8 == 3 and y in (4, 11))
+    return grey(255 if on else 150 + n(6))
+
+def iron(x, y, n):
+    scratch = 12 if (x * 3 + y * 7) % 11 == 0 else 0
+    edge = 16 if x in (0, 15) or y in (0, 15) else 0
+    v = 74 + scratch + edge + n(5)
+    return v, v, v + 6
+
+# block materials
+def stone(x, y, n):
+    row = y // 4
+    off = 4 if row % 2 else 0
+    mortar = y % 4 == 3 or (x + off) % 8 == 7
+    v = (78 if mortar else 122 + 10 * math.sin(((x + off) // 8) * 2.1 + row) ) + n(8)
+    return v, v - 2, v - 6
+
+def stone_dark(x, y, n):
+    v = 82 + (16 if (x * 5 + y * 3) % 7 < 2 else 0) + (-18 if (x + y * 3) % 11 == 0 else 0) + n(8)
+    return v, v - 2, v - 4
+
+def trim(x, y, n):
+    # Light greyscale plate (tinted per tier) with rivets and a bevel.
+    bevel = 22 if y == 0 or x == 0 else (-26 if y == 15 or x == 15 else 0)
+    rivet = (x % 8 == 3 and y % 8 == 3)
+    v = 200 + bevel + 6 * math.sin(y * 2.1) + n(5)
+    if rivet: v = 250
+    if (x % 8 == 4 and y % 8 == 4): v = 140
+    return grey(v)
+
+def anvil(x, y, n):
+    v = 186 + (-24 if (x * 5 + y * 3) % 9 == 0 else 0) + 6 * math.sin(x * 1.1) + n(6)
+    return grey(v)
+
+def anvil_face(x, y, n):
+    v = 228 - 3 * abs(y - 7.5) + n(4)
+    return grey(v)
+
+def embers(x, y, n):
+    t = 0.5 + 0.5 * math.sin(x * 1.3 + math.sin(y * 0.8) * 2) * math.cos(y * 1.1 - x * 0.4)
+    if (x * 7 + y * 5) % 13 < 2: return 60 + n(8), 40, 34          # dark coal flecks
+    return mix((210, 60, 18), (255, 220, 110), t)
+
+def coal(x, y, n):
+    if (x * 3 + y * 7) % 11 == 0: return 240, 110, 40
+    v = 36 + n(8)
+    return v, v - 4, v - 6
+
+def fire(x, y, n):
+    t = y / 15
+    flick = 0.15 * math.sin(x * 1.7 + y)
+    return mix((255, 236, 150), (220, 70, 20), max(0, min(1, 1 - t + flick)))
+
+def rune_plate(x, y, n):
+    on = (x in (3, 12) and 2 <= y <= 13) or (y in (2, 13) and 3 <= x <= 12) or \
+         (x == 7 and 4 <= y <= 11) or (y == 7 and 5 <= x <= 10) or (x + y == 14 and 5 <= x <= 9)
+    if on: return 236, 196, 255
+    return mix((92, 54, 140), (130, 80, 190), 0.5 + 0.4 * math.sin(x * 0.9 + y * 0.6) + n(0.1))
+
+def planks(x, y, n):
+    board = y // 4
+    seam = y % 4 == 3
+    grain = 9 * math.sin(x * 0.9 + board * 2.3) + n(6)
+    v = (-30 if seam else 0) + (-14 if (x + board * 5) % 9 == 0 else 0)
+    return 128 + grain + v, 90 + grain * 0.8 + v, 56 + grain * 0.5 + v
+
+def log_side(x, y, n):
+    furrow = -28 if (x * 2 + (y // 3)) % 5 == 0 else 0
+    v = n(8)
+    return 92 + furrow + v, 66 + furrow + v, 42 + furrow * 0.6 + v
+
+def log_top(x, y, n):
+    d = math.hypot(x - 7.5, y - 7.5)
+    if d > 7: return log_side(x, y, n)
+    ring = -18 if int(d * 1.2) % 2 else 0
+    return 176 + ring + n(5), 136 + ring + n(5), 84 + ring + n(4)
+
+def leather(x, y, n):
+    fold = -34 if x % 3 == 0 else (14 if x % 3 == 1 else 0)
+    v = n(5)
+    return 120 + fold + v, 52 + fold * 0.6 + v, 38 + fold * 0.5 + v
+
+def water(x, y, n):
+    rip = 0.5 + 0.5 * math.sin(x * 0.8 + y * 0.35) * math.sin(y * 0.9 - x * 0.2)
+    return mix((30, 70, 150), (70, 130, 205), rip)
+
+def paper(x, y, n):
+    glyph = (y % 4 == 1 and 2 <= x <= 13 and (x * 7 + y) % 5 != 0) or \
+            (y % 4 == 2 and (x * 3 + y) % 4 == 0 and 2 <= x <= 13)
+    if glyph: return 255, 176, 60
+    edge = -24 if x in (0, 15) or y in (0, 15) else 0
+    return 236 + edge + n(4), 222 + edge + n(4), 182 + edge + n(4)
+
+def amethyst(x, y, n):
+    dx, dy = x - 7.5, y - 7.5
+    facet = 30 if (dx > 0) == (dy > 0) else 0
+    return mix((150, 90, 220), (240, 210, 255), min(1, (facet + 140 - 4 * max(abs(dx), abs(dy))) / 170))
+
+def ink(x, y, n):
+    hi = 50 if (x, y) in ((4, 4), (5, 4), (4, 5)) else 0
+    return 24 + hi + n(4), 26 + hi + n(4), 44 + hi + n(4)
+
+ITEM_TEX = dict(gem=gem, crystal=crystal, crystal_tip=crystal_tip, brass=brass, rock=rock, bone=bone,
+                bone_dark=bone_dark, sinew=sinew, enamel=enamel, root=root, eye_white=eye_white, iris=iris,
+                stalk=stalk, carapace=carapace, carapace_ridge=carapace_ridge, carapace_dark=carapace_dark,
+                moss=moss, heart=heart, heart_dark=heart_dark, vein=vein, heart_core=heart_core, hot=hot,
+                hammered=hammered, rune=rune, iron=iron)
+BLOCK_TEX = dict(stone=stone, stone_dark=stone_dark, trim=trim, anvil=anvil, anvil_face=anvil_face,
+                 embers=embers, coal=coal, fire=fire, rune_plate=rune_plate, planks=planks, log_side=log_side,
+                 log_top=log_top, leather=leather, water=water, paper=paper, amethyst=amethyst, ink=ink,
+                 iron=iron, brass=brass)
+
+for name, fn in ITEM_TEX.items(): paint(ITEX, name, fn)
+for name, fn in BLOCK_TEX.items(): paint(BTEX, name, fn)
+
+# --- model building -----------------------------------------------------------------------------
+
+FACE_SIZES = lambda dx, dy, dz: {'north': (dx, dy), 'south': (dx, dy), 'east': (dz, dy), 'west': (dz, dy),
+                                 'up': (dx, dz), 'down': (dx, dz)}
+
+class Model:
+    """Cuboids textured from materials. tints maps material -> tintindex; glow is the set of
+    full-bright materials (an element is full-bright when its main material is)."""
+
+    def __init__(self, tex_ns, tints=None, glow=(), credit='tools/gen_item_models.py'):
+        self.ns = tex_ns
+        self.tints = tints or {}
+        self.glow = set(glow)
+        self.elements = []
+        self.used = set()
+
+    def box(self, frm, to, mat, rot=None, faces=None, face_mat=None, full=(), shade=None):
+        frm = [round(v, 3) for v in frm]; to = [round(v, 3) for v in to]
+        dx, dy, dz = (round(to[i] - frm[i], 3) for i in range(3))
+        assert dx > 0 and dy > 0 and dz > 0, (frm, to)
+        assert all(-16 <= v <= 32 for v in frm + to), (frm, to)
+        el = {'from': frm, 'to': to, 'faces': {}}
+        if rot:
+            axis, angle, origin = rot
+            assert angle in (-45, -22.5, 0, 22.5, 45), angle
+            el['rotation'] = {'angle': angle, 'axis': axis, 'origin': [round(v, 3) for v in origin]}
+        for face, (w, h) in FACE_SIZES(dx, dy, dz).items():
+            if faces and face not in faces: continue
+            m = (face_mat or {}).get(face, mat)
+            self.used.add(m)
+            if face in full:
+                uv = [0, 0, 16, 16]
+            else:
+                w, h = max(0.5, min(16, w)), max(0.5, min(16, h))
+                u0 = (frm[0] * 3 + frm[2] * 5) % max(0.01, 16 - w) if w < 16 else 0
+                v0 = (frm[1] * 7) % max(0.01, 16 - h) if h < 16 else 0
+                uv = [round(u0, 2), round(v0, 2), round(u0 + w, 2), round(v0 + h, 2)]
+            assert all(0 <= v <= 16 for v in uv), uv
+            f = {'uv': uv, 'texture': '#' + m}
+            if m in self.tints: f['tintindex'] = self.tints[m]
+            el['faces'][face] = f
+        if mat in self.glow:
+            el['shade'] = False
+            el['forge_data'] = {'block_light': 15, 'sky_light': 15}
+        elif shade is False:
+            el['shade'] = False
+        self.elements.append(el)
+        return el
+
+    def textures(self, particle):
+        t = {m: f'relicforge:{self.ns}/{m}' for m in sorted(self.used)}
+        t['particle'] = f'relicforge:{self.ns}/{particle}'
+        return t
+
+def copy(d): return json.loads(json.dumps(d))
+
+# --- display transforms -------------------------------------------------------------------------
+
+# A small object seen three-quarter on, its front (south, +z) toward you (as the artifact objects).
+OBJECT = {
+    'gui': {'rotation': [20, -30, 0], 'translation': [0, 0, 0], 'scale': [0.8, 0.8, 0.8]},
+    'ground': {'rotation': [0, 0, 0], 'translation': [0, 3, 0], 'scale': [0.35, 0.35, 0.35]},
+    'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [0.75, 0.75, 0.75]},
+    'head': {'rotation': [0, 180, 0], 'translation': [0, 13, 7], 'scale': [1, 1, 1]},
+    'thirdperson_righthand': {'rotation': [75, 225, 0], 'translation': [0, 2.5, 0], 'scale': [0.45, 0.45, 0.45]},
+    'thirdperson_lefthand': {'rotation': [75, 225, 0], 'translation': [0, 2.5, 0], 'scale': [0.45, 0.45, 0.45]},
+    'firstperson_righthand': {'rotation': [0, 225, 0], 'translation': [0, 1, 0], 'scale': [0.45, 0.45, 0.45]},
+    'firstperson_lefthand': {'rotation': [0, 45, 0], 'translation': [0, 1, 0], 'scale': [0.45, 0.45, 0.45]},
+}
+
+def object_display(gui=0.8, rot=(20, -30, 0), ty=0):
+    d = copy(OBJECT)
+    d['gui'] = {'rotation': list(rot), 'translation': [0, ty, 0], 'scale': [gui] * 3}
+    return d
+
+# Vanilla handheld (as the conjured weapons): the upright tool laid on the sword diagonal.
+HANDHELD = {
+    'thirdperson_righthand': {'rotation': [0, -90, 55], 'translation': [0, 4, 0.5], 'scale': [0.85, 0.85, 0.85]},
+    'thirdperson_lefthand': {'rotation': [0, 90, -55], 'translation': [0, 4, 0.5], 'scale': [0.85, 0.85, 0.85]},
+    'firstperson_righthand': {'rotation': [0, -90, 25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]},
+    'firstperson_lefthand': {'rotation': [0, 90, -25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]},
+    'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.5, 0.5, 0.5]},
+    'head': {'rotation': [0, 180, 0], 'translation': [0, 13, 7], 'scale': [1, 1, 1]},
+    'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
+}
+
+def tool_display(gui_scale=0.72, gui_tilt=(15, 30)):
+    d = {}
+    for k, v in HANDHELD.items():
+        v = copy(v); v['rotation'][2] += -45; d[k] = v
+    d['gui'] = {'rotation': [gui_tilt[0], gui_tilt[1], -45], 'translation': [0, 0, 0], 'scale': [gui_scale] * 3}
+    return d
+
+def item_json(m, display, particle):
+    return {'credit': 'Relic Forge, generated by tools/gen_item_models.py',
+            'textures': m.textures(particle), 'elements': m.elements, 'display': display}
+
+def rounded(m, cx, cy, cz, rx, ry, rz, mat, steps=((0, 0.55), (0.15, 0.85), (0.32, 1), (0.68, 1), (0.85, 0.85), (1, 0.55))):
+    """A rounded lump: crossing slabs, widest in the middle (y from cy - ry to cy + ry)."""
+    y0, h = cy - ry, 2 * ry
+    for (a, wa), (b, wb) in zip(steps, steps[1:]):
+        w = min(wa, wb)
+        ya, yb = y0 + a * h, y0 + b * h
+        m.box([cx - rx * w, ya, cz - rz * w * 0.7], [cx + rx * w, yb, cz + rz * w * 0.7], mat)
+        m.box([cx - rx * w * 0.7, ya, cz - rz * w], [cx + rx * w * 0.7, yb, cz + rz * w], mat)
+
+# --- items --------------------------------------------------------------------------------------
+
+def relic():
+    m = Model('item/model', tints={'gem': 0}, glow={'gem'})
+    # Claw mount: foot, stem, cup and four prongs gripping the gem's faces.
+    m.box([5, 0, 5], [11, 0.75, 11], 'brass')
+    m.box([6.75, 0.75, 6.75], [9.25, 2, 9.25], 'brass')
+    m.box([5, 2, 5], [11, 3.25, 11], 'brass')
+    m.box([5.75, 3.25, 5.75], [10.25, 3.75, 10.25], 'brass')
+    for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        px, pz = 8 + sx * 3.1, 8 + sz * 3.1
+        m.box([px - 0.5, 2.5, pz - 0.5], [px + 0.5, 8, pz + 0.5], 'brass')
+        tx, tz = 8 + sx * 2.5, 8 + sz * 2.5
+        m.box([tx - 0.5, 7.5, tz - 0.5], [tx + 0.5, 9, tz + 0.5], 'brass')
+    # The faceted gem, turned 45 degrees: crown, girdle, pavilion.
+    r = ('y', 45, [8, 8, 8])
+    m.box([6.75, 2.75, 6.75], [9.25, 4, 9.25], 'gem', r)
+    m.box([5.5, 4, 5.5], [10.5, 5.5, 10.5], 'gem', r)
+    m.box([4.6, 5.5, 4.6], [11.4, 9, 11.4], 'gem', r)
+    m.box([5.5, 9, 5.5], [10.5, 10.5, 10.5], 'gem', r)
+    m.box([6.5, 10.5, 6.5], [9.5, 11.5, 9.5], 'gem', r)
+    m.box([5.4, 6, 5.4], [10.6, 8.5, 10.6], 'gem')          # unturned girdle: the facets between
+    return item_json(m, object_display(1.0, (25, -30, 0), 0.5), 'gem')
+
+def relic_shard():
+    m = Model('item/model', tints={'crystal': 0, 'crystal_tip': 0}, glow={'crystal_tip'})
+    m.box([3.5, 0, 5], [12.5, 1.5, 11], 'rock')
+    m.box([4.5, 1.5, 6], [11, 2.25, 10], 'rock')
+    # The big shard, leaning left.
+    r1 = ('z', 22.5, [8, 1, 8])
+    m.box([6.5, 1, 6.5], [9.5, 10, 9.5], 'crystal', r1)
+    m.box([7, 10, 7], [9, 12.5, 9], 'crystal_tip', r1)
+    m.box([7.5, 12.5, 7.5], [8.5, 14, 8.5], 'crystal_tip', r1)
+    # A smaller one leaning right.
+    r2 = ('z', -22.5, [10, 1, 8])
+    m.box([9, 1, 7], [11.25, 7, 9.25], 'crystal', r2)
+    m.box([9.5, 7, 7.5], [10.75, 8.75, 8.75], 'crystal_tip', r2)
+    # A stub leaning forward.
+    r3 = ('x', 22.5, [7, 1, 9])
+    m.box([5.75, 1, 8.25], [7.75, 5, 10.25], 'crystal', r3)
+    m.box([6.25, 5, 8.75], [7.25, 6.5, 9.75], 'crystal_tip', r3)
+    return item_json(m, object_display(0.95, (20, -30, 0), 0.5), 'crystal')
+
+def facsimile_plate():
+    """A domed oval of bone, its rim curving down all round, pitted with holes; lies flat."""
+    m = Model('item/model')
+    m.box([4.75, 3, 3.5], [11.25, 4.5, 12.5], 'bone')                  # crown
+    m.box([1.9, 3, 4.5], [4.9, 4.5, 11.5], 'bone', ('z', 22.5, [4.9, 3.75, 8]),
+          face_mat={'down': 'bone_dark'})                              # sides, curving down
+    m.box([11.1, 3, 4.5], [14.1, 4.5, 11.5], 'bone', ('z', -22.5, [11.1, 3.75, 8]),
+          face_mat={'down': 'bone_dark'})
+    m.box([5.5, 3, 12.4], [10.5, 4.5, 15], 'bone', ('x', 22.5, [8, 3.75, 12.4]),
+          face_mat={'down': 'bone_dark'})                              # ends, curving down
+    m.box([5.5, 3, 1], [10.5, 4.5, 3.6], 'bone', ('x', -22.5, [8, 3.75, 3.6]),
+          face_mat={'down': 'bone_dark'})
+    m.box([5.75, 4.5, 4.5], [10.25, 5.25, 11.5], 'bone')               # raised boss
+    for x, z in ((6.25, 5.25), (8.75, 7.5), (6.5, 9.75)):
+        m.box([x, 5.15, z], [x + 1, 5.35, z + 1], 'bone_dark', faces=('up',))   # holes
+    return item_json(m, object_display(0.95, (40, -30, 0), 0), 'bone')
+
+def facsimile_sinew():
+    """A coil of sinew cord: eight-sided loops stacked two and a half turns high, a loose end
+    trailing off to the front."""
+    m = Model('item/model')
+    c, t = 8, 1.5               # centre, cord thickness
+    for i in range(20):
+        a = 4.75 if i < 16 else 4.75 - 1.5   # the last half turn coils inside the top loop
+        half = a * math.tan(math.radians(22.5)) + 0.45
+        yy = 0.5 + i * (t / 8) + (t * 0.6 if i >= 16 else 0)
+        side, diag = (i % 8) // 2, i % 2
+        if side in (0, 2):
+            z0 = c + a - t if side == 0 else c - a
+            frm, to = [c - half, yy, z0], [c + half, yy + t, z0 + t]
+        else:
+            x0 = c + a - t if side == 1 else c - a
+            frm, to = [x0, yy, c - half], [x0 + t, yy + t, c + half]
+        m.box(frm, to, 'sinew', ('y', 45, [c, yy, c]) if diag else None)
+    # The loose end leaves the bottom loop and trails out to the front.
+    m.box([c - 3, 0, c + 3.25], [c - 1.2, 1.5, c + 7.5], 'sinew', ('y', -22.5, [c - 2, 0, c + 3.25]))
+    m.box([c - 5, 0, c + 6.5], [c - 3.6, 1.2, c + 8], 'stalk', ('y', -22.5, [c - 2, 0, c + 3.25]))
+    return item_json(m, object_display(0.88, (35, -30, 0), 0), 'sinew')
+
+def facsimile_tooth():
+    """A big fang with a forked root, curving toward +x as it tapers to a point; front faces +z."""
+    m = Model('item/model')
+    m.box([5.25, 0, 7], [7.25, 3, 9], 'root')                           # forked root
+    m.box([8.75, 0, 7], [10.75, 3, 9], 'root')
+    m.box([5, 2.5, 6.75], [11, 4.75, 9.25], 'root')
+    m.box([4.75, 4.5, 6.5], [11.25, 5.5, 9.5], 'enamel')                # collar at the gum line
+    m.box([5, 5.5, 6.6], [11, 9, 9.4], 'enamel')                        # crown, straight
+    # Bending: each segment hangs off the top centre of the last.
+    m.box([5.6, 8.75, 6.85], [10.4, 12.5, 9.15], 'enamel', ('z', -22.5, [8, 9, 8]))
+    tx, ty = 8 + 3.5 * math.sin(math.radians(22.5)), 9 + 3.5 * math.cos(math.radians(22.5))
+    m.box([tx - 1.75, ty - 0.25, 7.15], [tx + 1.75, ty + 2.75, 8.85], 'enamel', ('z', -45, [tx, ty, 8]))
+    ux, uy = tx + 2.5 * math.sin(math.radians(45)), ty + 2.5 * math.cos(math.radians(45))
+    m.box([ux - 1, uy - 0.25, 7.45], [ux + 1, uy + 2, 8.55], 'enamel', ('z', -45, [ux, uy, 8]))
+    vx, vy = ux + 1.75 * math.sin(math.radians(45)), uy + 1.75 * math.cos(math.radians(45))
+    m.box([vx - 0.4, vy - 0.25, 7.7], [vx + 0.4, vy + 1.25, 8.3], 'enamel', ('z', -45, [vx, vy, 8]))
+    return item_json(m, object_display(0.9, (10, -25, 0), -0.5), 'enamel')
+
+def facsimile_eye():
+    """An eyeball on a stalk of flesh, the iris looking out of the front (+z) and glowing."""
+    m = Model('item/model', glow={'iris'})
+    m.box([7, 0, 6.5], [9.5, 1, 9], 'stalk')                    # stalk, curling up behind
+    m.box([7.25, 1, 7.5], [9.25, 4, 9.5], 'stalk', ('x', -22.5, [8, 1, 8.5]))
+    rounded(m, 8, 8.5, 8, 4.5, 4.5, 4.5, 'eye_white')
+    m.box([5.25, 6, 12.25], [10.75, 11.5, 12.75], 'iris', faces=('south',), full=('south',))
+    m.box([5.25, 6, 12.25], [10.75, 11.5, 12.75], 'eye_white', faces=('east', 'west', 'up', 'down'))
+    return item_json(m, object_display(0.9, (15, -30, 0), 0), 'eye_white')
+
+def mutant_carapace():
+    """A ridged shell segment: three overlapping arched bands, mossy on top; front edge +z."""
+    m = Model('item/model')
+    for i, (z0, z1, y0) in enumerate(((1.5, 6.5, 2.5), (5.5, 10.5, 3.25), (9.5, 14.5, 2.75))):
+        h = 1.5
+        m.box([5, y0, z0], [11, y0 + h, z1], 'carapace', face_mat={'down': 'carapace_dark'})
+        m.box([2, y0, z0 + 0.25], [5.2, y0 + h, z1 - 0.25], 'carapace', ('z', 22.5, [5.2, y0 + h / 2, 8]),
+              face_mat={'down': 'carapace_dark'})
+        m.box([10.8, y0, z0 + 0.25], [14, y0 + h, z1 - 0.25], 'carapace', ('z', -22.5, [10.8, y0 + h / 2, 8]),
+              face_mat={'down': 'carapace_dark'})
+        # The raised ridge along each band's back edge.
+        m.box([5, y0 + h, z1 - 1.25], [11, y0 + h + 0.75, z1 - 0.25], 'carapace_ridge')
+        m.box([2.6, y0 + h - 0.3, z1 - 1.25], [5.2, y0 + h + 0.45, z1 - 0.25], 'carapace_ridge', ('z', 22.5, [5.2, y0 + h, 8]))
+        m.box([10.8, y0 + h - 0.3, z1 - 1.25], [13.4, y0 + h + 0.45, z1 - 0.25], 'carapace_ridge', ('z', -22.5, [10.8, y0 + h, 8]))
+    for x, z, y in ((6, 3, 4), (9, 8, 4.75), (7, 12, 4.25)):
+        m.box([x, y, z], [x + 1.5, y + 0.6, z + 1.5], 'moss')
+    return item_json(m, object_display(0.95, (35, -30, 0), 0), 'carapace')
+
+def mutant_heart():
+    """A lumpy heart: two lobes, vessels on top, dark veins, a glowing core showing at the front."""
+    m = Model('item/model', glow={'heart_core'})
+    m.box([7.25, 0.5, 7], [8.75, 2, 9], 'heart')                 # point
+    m.box([6, 1.5, 6], [10, 4, 10], 'heart')
+    rounded(m, 8, 6.75, 8, 4.5, 3.5, 3.75, 'heart')
+    rounded(m, 5.75, 9.75, 8, 2.5, 2.25, 2.75, 'heart')         # lobes
+    rounded(m, 10.25, 9.75, 8, 2.5, 2.25, 2.75, 'heart')
+    m.box([6.75, 10.5, 8], [8.75, 14.5, 10], 'heart_dark')       # aorta and vessels
+    m.box([8.75, 13, 8.25], [10.75, 14.25, 9.75], 'heart_dark')
+    m.box([9.25, 11, 6], [10.75, 13.5, 7.5], 'heart_dark')
+    m.box([5, 11, 6.5], [6.5, 12.75, 8], 'heart_dark')
+    # Veins over the front.
+    m.box([6.5, 4, 11.35], [7.25, 9.5, 11.6], 'vein')
+    m.box([8.5, 6, 11.35], [9.25, 11, 11.6], 'vein')
+    m.box([9.25, 5.5, 11.35], [11, 6.25, 11.6], 'vein')
+    m.box([3.3, 6, 7], [3.55, 9, 7.75], 'vein')
+    # The glowing core, bulging through the front of the heart.
+    m.box([6.75, 5.25, 10.75], [9.25, 8.25, 11.75], 'heart_core', faces=('south', 'east', 'west', 'up', 'down'),
+          full=('south',))
+    return item_json(m, object_display(0.9, (15, -30, 0), 0), 'heart')
+
+def workpiece():
+    """A hot billet: the whole bar glows (tint 0, heat), a hammered top and a rune line (tint 1, rank)."""
+    m = Model('item/model', tints={'hot': 0, 'hammered': 0, 'rune': 1}, glow={'hot', 'rune'})
+    m.box([3.5, 0, 5], [12.5, 3, 11], 'hot', face_mat={'up': 'hammered'}, full=('up',))
+    m.box([2.25, 0.25, 5.5], [3.5, 2.5, 10.5], 'hot')            # drawn-out ends
+    m.box([12.5, 0.25, 5.5], [13.75, 2.5, 10.5], 'hot')
+    m.box([1.5, 0.5, 6.5], [2.25, 2, 9.5], 'hot')
+    m.box([13.75, 0.5, 6.5], [14.5, 2, 9.5], 'hot')
+    m.box([4.5, 3, 7.6], [11.5, 3.25, 8.4], 'rune', faces=('up', 'north', 'south', 'east', 'west'))
+    m.box([5, 0.75, 10.95], [11, 2.25, 11.2], 'rune', faces=('south', 'up', 'down', 'east', 'west'),
+          full=('south',))
+    return item_json(m, object_display(1.0, (30, -30, 0), 1), 'hot')
+
+def forge_tongs():
+    """Blacksmith tongs, upright on the x = 8, z = 8 axis: long handles below a rivet, curved jaws above."""
+    m = Model('item/model')
+    # Handles, flaring slightly apart toward the ends.
+    m.box([6.1, -5, 7.5], [7.1, 6, 8.5], 'iron')
+    m.box([8.9, -5, 7.5], [9.9, 6, 8.5], 'iron')
+    m.box([5.6, -6.5, 7.4], [6.9, -5, 8.6], 'iron')                # end knobs
+    m.box([9.1, -6.5, 7.4], [10.4, -5, 8.6], 'iron')
+    m.box([6.6, 5.5, 7.5], [7.6, 8, 8.5], 'iron')                  # converging to the joint
+    m.box([8.4, 5.5, 7.5], [9.4, 8, 8.5], 'iron')
+    m.box([6.6, 7.5, 7.25], [9.4, 10.5, 8.75], 'iron')             # the joint
+    m.box([7.4, 8.4, 6.9], [8.6, 9.6, 9.1], 'brass')               # rivet head through both arms
+    # Jaws: bowed out, then turned back in to grip.
+    m.box([6.4, 10.5, 7.5], [7.4, 12, 8.5], 'iron')
+    m.box([8.6, 10.5, 7.5], [9.6, 12, 8.5], 'iron')
+    m.box([5.6, 11.75, 7.5], [6.6, 15, 8.5], 'iron')
+    m.box([9.4, 11.75, 7.5], [10.4, 15, 8.5], 'iron')
+    m.box([6.4, 14.75, 7.4], [7.6, 16.25, 8.6], 'iron')
+    m.box([8.4, 14.75, 7.4], [9.6, 16.25, 8.6], 'iron')
+    m.box([7.2, 15.25, 7.4], [7.75, 16.25, 8.6], 'iron')
+    return item_json(m, tool_display(0.72), 'iron')
+
+ITEMS = {
+    'relic': relic, 'relic_shard': relic_shard, 'facsimile_plate': facsimile_plate,
+    'facsimile_sinew': facsimile_sinew, 'facsimile_tooth': facsimile_tooth, 'facsimile_eye': facsimile_eye,
+    'mutant_carapace': mutant_carapace, 'mutant_heart': mutant_heart, 'workpiece': workpiece,
+    'forge_tongs': forge_tongs,
+}
+
+# --- workshop blocks (front = north, -z) --------------------------------------------------------
+
+BLOCK_TINTS = {'trim': 0, 'anvil': 0, 'anvil_face': 0}
+BLOCK_GLOW = {'embers', 'fire', 'rune_plate', 'paper', 'amethyst'}
+
+def block_model():
+    return Model('block/workshop', tints=BLOCK_TINTS, glow=BLOCK_GLOW)
+
+def block_json(m, particle, ao=True):
+    j = {'credit': 'Relic Forge, generated by tools/gen_item_models.py',
+         'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout'}
+    if not ao: j['ambientocclusion'] = False
+    j['textures'] = m.textures(particle)
+    j['elements'] = m.elements
+    return j
+
+def hearth():
+    """The Hearth: a banded stone hearth, a bed of live coals in its basin, a rune plate in front."""
+    m = block_model()
+    m.box([1, 0, 1], [15, 3, 15], 'stone_dark')                         # plinth
+    m.box([5, 0.75, 0.75], [11, 2.25, 1], 'embers', faces=('north',))     # ash-pit glow
+    m.box([2, 3, 2], [14, 10, 14], 'stone')                             # body
+    m.box([1.75, 3, 1.75], [14.25, 4, 14.25], 'trim')                   # bands
+    m.box([1.75, 9, 1.75], [14.25, 10, 14.25], 'trim')
+    for x0 in (1.75, 13.25):                                            # corner straps
+        for z0 in (1.75, 13.25):
+            m.box([x0, 4, z0], [x0 + 1, 9, z0 + 1], 'trim')
+    # Rim around the basin.
+    m.box([1, 10, 1], [15, 12, 3], 'stone')
+    m.box([1, 10, 13], [15, 12, 15], 'stone')
+    m.box([1, 10, 3], [3, 12, 13], 'stone')
+    m.box([13, 10, 3], [15, 12, 13], 'stone')
+    for x0 in (0.75, 12.75):                                            # corner caps
+        for z0 in (0.75, 12.75):
+            m.box([x0, 11.25, z0], [x0 + 2.5, 12.5, z0 + 2.5], 'trim')
+    m.box([3, 10, 3], [13, 11.25, 13], 'embers', faces=('up',))         # coal bed
+    m.box([4, 11, 4.5], [6.5, 12.25, 7], 'coal')
+    m.box([8, 11, 8], [10.5, 12.5, 10.5], 'embers')
+    m.box([10, 11, 4], [12, 12, 6], 'embers')
+    m.box([5, 11, 9.5], [7.5, 12, 12], 'coal')
+    m.box([7, 11, 5.5], [8.75, 11.75, 7.25], 'embers')
+    m.box([10.75, 11, 10.25], [12.25, 11.75, 11.75], 'coal')
+    # Rune plate on the front, framed in trim.
+    m.box([4.5, 4.5, 1.5], [11.5, 8.5, 2], 'trim')
+    m.box([5, 5, 1.25], [11, 8, 1.5], 'rune_plate', faces=('north',), full=('north',))
+    return block_json(m, 'stone')
+
+def bellows_furnace():
+    """A squat banded furnace with a glowing mouth, a chimney stub, and a bellows on its east side."""
+    m = block_model()
+    m.box([1, 0, 2], [12, 9, 14], 'stone')                              # body
+    m.box([2, 9, 3], [11, 11, 13], 'stone')                             # shoulder
+    m.box([4, 11, 5.5], [9, 15, 10.5], 'stone_dark')                    # chimney
+    m.box([3.5, 14.25, 5], [9.5, 15.25, 11], 'trim')
+    m.box([4.75, 14.5, 6.25], [8.25, 15.5, 9.75], 'coal', faces=('up',))
+    m.box([0.75, 8, 1.75], [12.25, 9, 14.25], 'trim')                   # band
+    for x0 in (0.75, 11.25):
+        for z0 in (1.75, 13.25):
+            m.box([x0, 0, z0], [x0 + 1, 8, z0 + 1], 'trim')
+    # The mouth: trim frame, a recessed glowing fire.
+    m.box([3, 1, 1.25], [10, 2, 2], 'stone_dark')
+    m.box([3, 2, 1.25], [4, 6.5, 2], 'trim')
+    m.box([9, 2, 1.25], [10, 6.5, 2], 'trim')
+    m.box([3, 6.5, 1.25], [10, 7.5, 2], 'trim')
+    m.box([4, 2, 1.9], [9, 6.5, 2.5], 'fire', faces=('north',), full=('north',))
+    # Bellows on the east: boards hinged at the nozzle end (north), the bag between, a handle.
+    m.box([12.75, 0, 4.75], [13.75, 2, 5.75], 'planks')                 # legs
+    m.box([14.25, 0, 11.25], [15.25, 2, 12.25], 'planks')
+    m.box([12.5, 2, 4], [15.5, 2.75, 13.5], 'planks')                   # bottom board
+    m.box([12.75, 2.75, 4.75], [15.25, 4, 7.5], 'leather')              # bag, opening toward the back
+    m.box([12.75, 2.75, 7.5], [15.25, 5, 10.5], 'leather')
+    m.box([12.75, 2.75, 10.5], [15.25, 6, 13], 'leather')
+    hinge = ('x', -22.5, [14, 4, 4])
+    m.box([12.5, 3.75, 4], [15.5, 4.5, 13.5], 'planks', hinge)          # top board
+    m.box([13.5, 4.5, 11.5], [14.5, 5.25, 15.5], 'planks', hinge)       # handle
+    m.box([13.25, 4.4, 15], [14.75, 5.4, 16], 'planks', hinge)
+    m.box([11.5, 2.5, 3], [13.25, 3.75, 4.5], 'trim')                   # nozzle into the furnace
+    m.box([12.5, 2, 3.25], [13.25, 4, 4.25], 'trim')
+    return block_json(m, 'stone', ao=False)
+
+def forge_anvil():
+    """A blacksmith anvil (tinted) on a wooden stump, a hammer laid at its foot."""
+    m = block_model()
+    m.box([3, 0, 3], [13, 6, 13], 'log_side', face_mat={'up': 'log_top', 'down': 'log_top'}, full=('up', 'down'))
+    m.box([4, 6, 5], [12, 7.25, 11], 'anvil')                           # feet
+    m.box([5, 7.25, 5.75], [11, 8.5, 10.25], 'anvil')
+    m.box([6, 8.5, 6.5], [10, 10.5, 9.5], 'anvil')                      # waist
+    m.box([4.5, 10.5, 6], [11.5, 11.25, 10], 'anvil')
+    m.box([3, 11.25, 5.5], [13, 14, 10.5], 'anvil', face_mat={'up': 'anvil_face'})   # body and face
+    m.box([1.25, 11.75, 6.25], [3, 14, 9.75], 'anvil', face_mat={'up': 'anvil_face'})  # horn
+    m.box([0.25, 12.5, 7], [1.25, 13.75, 9], 'anvil')
+    m.box([13, 12.25, 6.5], [14.75, 14, 9.5], 'anvil', face_mat={'up': 'anvil_face'})  # heel
+    m.box([11, 13.9, 7.5], [12, 14.05, 8.5], 'iron', faces=('up',))     # hardy hole
+    # Hammer on the stump, in front of the anvil.
+    m.box([6.5, 6, 3.4], [12.5, 6.75, 4.1], 'planks')
+    m.box([4.5, 6, 3], [6.5, 7.5, 4.6], 'iron')
+    return block_json(m, 'anvil')
+
+def ring_bars(m, plane, centre, a, t, mat, offset=False):
+    """An eight-sided ring in the given plane ('xy' faces north/south, 'zy' faces east/west):
+    bars of thickness t whose outer edge sits a from the centre. offset turns it 22.5 degrees."""
+    cx, cy, cz = centre
+    half = a * math.tan(math.radians(22.5)) + t * 0.25
+    axis = 'z' if plane == 'xy' else 'x'
+    def bar(kind, ang):
+        if kind in ('top', 'bottom'):
+            y0 = cy + a - t if kind == 'top' else cy - a
+            if plane == 'xy': frm, to = [cx - half, y0, cz - t / 2], [cx + half, y0 + t, cz + t / 2]
+            else: frm, to = [cx - t / 2, y0, cz - half], [cx + t / 2, y0 + t, cz + half]
+        else:
+            if plane == 'xy':
+                x0 = cx + a - t if kind == 'right' else cx - a
+                frm, to = [x0, cy - half, cz - t / 2], [x0 + t, cy + half, cz + t / 2]
+            else:
+                z0 = cz + a - t if kind == 'right' else cz - a
+                frm, to = [cx - t / 2, cy - half, z0], [cx + t / 2, cy + half, z0 + t]
+        m.box(frm, to, mat, ('%s' % axis, ang, [cx, cy, cz]) if ang else None)
+    if offset:
+        for kind in ('top', 'bottom', 'left', 'right'):
+            bar(kind, 22.5); bar(kind, -22.5)
+    else:
+        for kind in ('top', 'bottom', 'left', 'right'): bar(kind, 0)
+        bar('top', 45); bar('top', -45); bar('bottom', 45); bar('bottom', -45)
+
+def resonance_altar():
+    """A stone plinth carrying three concentric upright rings around a glowing crystal."""
+    m = block_model()
+    m.box([1.5, 0, 1.5], [14.5, 2.5, 14.5], 'stone_dark')
+    m.box([2.5, 2.5, 2.5], [13.5, 4, 13.5], 'stone')
+    m.box([2.25, 2, 2.25], [13.75, 2.75, 13.75], 'trim')
+    m.box([6.5, 4, 6.5], [9.5, 6, 9.5], 'stone_dark')                   # post
+    m.box([7.5, 6, 7.5], [8.5, 8.5, 8.5], 'trim')                       # spindle
+    c = (8, 9.75, 8)
+    ring_bars(m, 'xy', c, 5.75, 1.0, 'trim')                            # outer, facing front
+    ring_bars(m, 'zy', c, 4.25, 0.9, 'trim')                            # middle, crossing it
+    ring_bars(m, 'xy', c, 2.9, 0.75, 'trim', offset=True)               # inner, turned 22.5
+    m.box([6.75, 8.25, 6.75], [9.25, 11.25, 9.25], 'amethyst', ('y', 45, [8, 9.75, 8]))
+    m.box([7.25, 7.5, 7.25], [8.75, 12, 8.75], 'amethyst', ('y', 45, [8, 9.75, 8]))
+    for x, z in ((2.5, 2.5), (12.5, 2.5), (2.5, 12.5), (12.5, 12.5)):  # little corner studs
+        m.box([x, 4, z], [x + 1, 4.75, z + 1], 'trim')
+    return block_json(m, 'stone', ao=False)
+
+def inscription_table():
+    """A writing desk with a sloped board, a glowing rune sheet, an inkwell and a stylus."""
+    m = block_model()
+    for x0 in (1.25, 13.25):                                            # legs
+        for z0 in (2.25, 12.25):
+            m.box([x0, 0, z0], [x0 + 1.5, 8, z0 + 1.5], 'planks')
+    m.box([1.75, 2, 3], [14.25, 3, 13], 'planks')                       # shelf
+    m.box([1, 7, 2], [15, 9, 14], 'planks')                             # apron
+    m.box([0.5, 9, 1.5], [15.5, 10, 14.5], 'planks')                    # top
+    for x0 in (0.25, 13.75):                                            # metal corner caps
+        for z0 in (1.25, 12.75):
+            m.box([x0, 8.75, z0], [x0 + 2, 10.25, z0 + 2], 'trim')
+    # Sloped writing board, hinged at its front edge, propped up behind.
+    m.box([3, 10, 10.5], [12, 12.75, 12], 'planks')
+    slope = ('x', -22.5, [8, 10, 3])
+    m.box([2.5, 10, 3], [12.5, 11, 13], 'planks', slope)
+    m.box([2.25, 10, 2.5], [12.75, 11.5, 3.25], 'trim', slope)          # lip that holds the sheet
+    m.box([3.75, 11, 4], [11.25, 11.25, 12], 'paper', slope, faces=('up', 'north', 'east', 'west'), full=('up',))
+    # Inkwell on the right, a stylus standing in it.
+    m.box([12.75, 10, 4], [14.75, 11.75, 6], 'ink')
+    m.box([13.25, 11.75, 4.5], [14.25, 12.25, 5.5], 'brass')
+    m.box([13.55, 11.5, 4.8], [13.95, 16, 5.2], 'brass', ('z', 22.5, [13.75, 12, 5]))
+    return block_json(m, 'planks', ao=False)
+
+def quench_trough():
+    """A banded wooden trough of water on two stone footings."""
+    m = block_model()
+    m.box([2, 0, 3.5], [4.5, 1.5, 12.5], 'stone_dark')                  # footings
+    m.box([11.5, 0, 3.5], [14, 1.5, 12.5], 'stone_dark')
+    m.box([1, 1.5, 3], [15, 2.5, 13], 'planks')                         # floor
+    m.box([1, 2.5, 3], [15, 9, 4.5], 'planks')                          # walls
+    m.box([1, 2.5, 11.5], [15, 9, 13], 'planks')
+    m.box([1, 2.5, 4.5], [2.5, 9, 11.5], 'planks')
+    m.box([13.5, 2.5, 4.5], [15, 9, 11.5], 'planks')
+    m.box([2.5, 2.5, 4.5], [13.5, 8, 11.5], 'water', faces=('up',))
+    for y0 in (3, 7):                                                   # bands
+        m.box([0.75, y0, 2.75], [15.25, y0 + 1, 13.25], 'trim')
+    return block_json(m, 'planks')
+
+STATIONS = {
+    'relic_forge': hearth, 'bellows_furnace': bellows_furnace, 'forge_anvil': forge_anvil,
+    'resonance_altar': resonance_altar, 'inscription_table': inscription_table, 'quench_trough': quench_trough,
+}
+
+FACING_Y = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+TIERS = ('crude', 'tempered', 'resonant')
+
+def blockstate(name):
+    v = {}
+    for facing, y in FACING_Y.items():
+        for tier in TIERS:
+            e = {'model': f'relicforge:block/{name}'}
+            if y: e['y'] = y
+            v[f'facing={facing},tier={tier}'] = e
+    return {'variants': v}
+
+STATION_GUI = {'gui': {'rotation': [30, 225, 0], 'translation': [0, 0, 0], 'scale': [0.625, 0.625, 0.625]}}
+
+def write(path, data):
+    with open(path, 'w') as f:
+        f.write(json.dumps(data, indent=1) + '\n')
+
+if __name__ == '__main__':
+    for name, fn in ITEMS.items():
+        write(f'{IMOD}/{name}.json', fn())
+    for name, fn in STATIONS.items():
+        write(f'{BMOD}/{name}.json', fn())
+        write(f'{BST}/{name}.json', blockstate(name))
+        write(f'{IMOD}/{name}.json', {'parent': f'relicforge:block/{name}', 'display': copy(STATION_GUI)})
+    print('ok')

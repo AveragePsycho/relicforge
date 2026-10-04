@@ -1,0 +1,71 @@
+package com.jams.relicforge.core.workshop;
+
+import com.jams.relicforge.core.relic.Rarity;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Where a forging stands: what it is, what it will be, and every stage's score so far. The
+ * workpiece item carries one (the item layer writes it to NBT field by field). Scores are 0..1.
+ */
+public final class WorkState {
+    public JobKind kind = JobKind.ARTIFACT;
+    /** The rarity the inputs make, before the outcome promotes or demotes it. */
+    public Rarity rarity = Rarity.COMMON;
+    public long seed;
+    /** The work's elements, leading one first: these are the altar's rings and the essence's element. */
+    public List<String> elements = new ArrayList<>();
+    /** The workshop tier the work was started at; it can't be made rarer than this allows. */
+    public WorkshopTier tier = WorkshopTier.CRUDE;
+    public final Map<Stage, Double> scores = new EnumMap<>(Stage.class);
+
+    /** The anvil's pattern: an artifact kind id, or the delivery family a relic leans to ("" for none). */
+    public String lean = "";
+    /** Per inscribed slot: the chosen affix id (artifacts) or relic variant number as text ("0" for the plain one). */
+    public List<String> picks = new ArrayList<>();
+    /** Per inscribed slot, the trace's precision. */
+    public List<Double> strengths = new ArrayList<>();
+    public Medium medium = Medium.WATER;
+    public double hardness, brittleness;
+    /** Synergy pairs lined up at the altar. */
+    public int synergies;
+    public int reheats;
+    /** The player skipped the minigames (accessibility): a fixed Plain result. */
+    public boolean skipped;
+
+    public boolean done(Stage s) {
+        return scores.containsKey(s);
+    }
+
+    /** The next stage to run, or null once quenched. */
+    public Stage next() {
+        Stage s = Stage.HEAT;
+        while (s != null && done(s)) s = s.next(elements.size());
+        return s;
+    }
+
+    public boolean finished() {
+        return next() == null;
+    }
+
+    public double score(Stage s) {
+        return scores.getOrDefault(s, 0.0);
+    }
+
+    /** Average inscription strength, or 0.5 (neutral) with none. */
+    public double strength() {
+        if (strengths.isEmpty()) return 0.5;
+        double sum = 0;
+        for (double d : strengths) sum += d;
+        return sum / strengths.size();
+    }
+
+    /** Reheating costs a twentieth of the purity each time. */
+    public void reheat() {
+        reheats++;
+        if (done(Stage.HEAT)) scores.put(Stage.HEAT, score(Stage.HEAT) * 0.95);
+    }
+}

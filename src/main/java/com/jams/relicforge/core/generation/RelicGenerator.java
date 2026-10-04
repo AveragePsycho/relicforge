@@ -101,6 +101,15 @@ public final class RelicGenerator {
      * most common across the shards, so farming one creature type steers the result.
      */
     public RelicGenome fromShards(Collection<Shard> shards) {
+        return fromShards(shards, null, 0);
+    }
+
+    /**
+     * As {@link #fromShards(Collection)}, for the forge workshop: {@code rarity} replaces the shards'
+     * (a Perfect forging promotes it, the tier caps it; null keeps it), and {@code variant} (0 for
+     * the plain result) salts the seed, so the inscription table can offer a few candidates.
+     */
+    public RelicGenome fromShards(Collection<Shard> shards, Rarity rarityOverride, int variant) {
         if (shards.size() != SHARDS_PER_RELIC) {
             throw new IllegalArgumentException("need exactly " + SHARDS_PER_RELIC + " shards, got " + shards.size());
         }
@@ -118,7 +127,9 @@ public final class RelicGenerator {
         Set<String> affinity = new LinkedHashSet<>();
         for (int i = 0; i < Math.min(3, ranked.size()); i++) affinity.add(ranked.get(i).getKey());
 
-        return generate(rarity, Seeds.combineUnordered(seeds), affinity);
+        long seed = Seeds.combineUnordered(seeds);
+        if (variant != 0) seed = Seeds.combine(seed, variant);
+        return generate(rarityOverride != null ? rarityOverride : rarity, seed, affinity);
     }
 
     private static boolean matches(AxisEntry e, Set<String> affinity) {

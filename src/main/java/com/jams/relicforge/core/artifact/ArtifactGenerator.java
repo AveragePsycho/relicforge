@@ -35,25 +35,35 @@ public final class ArtifactGenerator {
     /**
      * What to roll. Null fields are rolled.
      */
-    public record Request(Rarity rarity, Source source, ArtifactCategory category, ArtifactKind kind, Quality quality, String material) {
+    public record Request(Rarity rarity, Source source, ArtifactCategory category, ArtifactKind kind, Quality quality, String material,
+                          String element) {
         public static Request of(Rarity rarity, Source source) {
-            return new Request(rarity, source, null, null, null, null);
+            return new Request(rarity, source, null, null, null, null, null);
         }
 
         public Request kind(ArtifactKind k) {
-            return new Request(rarity, source, category, k, quality, material);
+            return new Request(rarity, source, category, k, quality, material, element);
         }
 
         public Request category(ArtifactCategory c) {
-            return new Request(rarity, source, c, kind, quality, material);
+            return new Request(rarity, source, c, kind, quality, material, element);
         }
 
         public Request quality(Quality q) {
-            return new Request(rarity, source, category, kind, q, material);
+            return new Request(rarity, source, category, kind, q, material, element);
         }
 
         public Request material(String m) {
-            return new Request(rarity, source, category, kind, quality, m);
+            return new Request(rarity, source, category, kind, quality, m, element);
+        }
+
+        /** The piece's element (the quench's essence infuses one), whatever its material. */
+        public Request element(String e) {
+            return new Request(rarity, source, category, kind, quality, material, e);
+        }
+
+        public Request rarity(Rarity r) {
+            return new Request(r, source, category, kind, quality, material, element);
         }
     }
 
@@ -79,7 +89,9 @@ public final class ArtifactGenerator {
         if (base == null || material == null) return Optional.empty();
 
         String element = "";
-        if (material.elemental()) {
+        if (req.element() != null && !req.element().isEmpty()) {
+            element = req.element();
+        } else if (material.elemental()) {
             SeededRandom er = root.fork("element");
             List<String> options = material.elements().contains("*") ? Stats.ELEMENTS : material.elements();
             element = er.pick(options);
@@ -98,7 +110,7 @@ public final class ArtifactGenerator {
     }
 
     private List<ArtifactGenome.Affix> affixes(SeededRandom r, ArtifactKind kind, Rarity rarity, int slots, String element) {
-        List<ArtifactAffix> open = new ArrayList<>(pool.affixes().stream().filter(a -> a.fits(kind, rarity)).toList());
+        List<ArtifactAffix> open = new ArrayList<>(pool.affixes().stream().filter(a -> !a.flaw() && a.fits(kind, rarity)).toList());
         List<ArtifactGenome.Affix> out = new ArrayList<>();
         Set<String> taken = new HashSet<>();
         for (int i = 0; i < slots && !open.isEmpty(); i++) {
@@ -110,6 +122,82 @@ public final class ArtifactGenerator {
             out.add(new ArtifactGenome.Affix(a.id(), e, rolls(r, a.stats().size())));
         }
         return out;
+    }
+
+    /**
+     * What the inscription table offers for affix slot {@code slot}: the affix the piece rolled
+     * there, then up to {@code n - 1} others that fit it and it doesn't already carry, picked from
+     * their own stream so the offer is the same every time for the same piece.
+     */
+    public List<ArtifactGenome.Affix> choices(ArtifactGenome g, int slot, int n) {
+        List<ArtifactGenome.Affix> out = new ArrayList<>();
+        if (slot < 0 || slot >= g.affixes().size()) return out;
+        out.add(g.affixes().get(slot));
+        Set<String> carried = new HashSet<>();
+        for (ArtifactGenome.Affix a : g.affixes()) carried.add(a.id());
+        List<ArtifactAffix> open = new ArrayList<>(pool.affixes().stream()
+                .filter(a -> !a.flaw() && a.fits(g.kind(), g.rarity()) && !carried.contains(a.id())).toList());
+        SeededRandom r = new SeededRandom(g.seed()).fork("choice:" + slot);
+        while (out.size() < n && !open.isEmpty()) {
+            ArtifactAffix a = r.pickWeighted(open, ArtifactAffix::weight);
+            if (a == null) break;
+            open.remove(a);
+            String e = a.elemental() ? (g.element().isEmpty() ? r.pick(Stats.ELEMENTS) : g.element()) : "";
+            out.add(new ArtifactGenome.Affix(a.id(), e, rolls(r, a.stats().size())));
+        }
+        return out;
+    }
+
+    /**
+     * A finished forging: the piece with its chosen affixes swapped into their slots (a choice that
+     * no longer fits, or the piece already carries, is skipped), every affix roll pulled towards
+     * its slot's inscription strength, and {@code flaws} flaw affixes added.
+     *
+     * @param picks     affix id per slot ("" or a missing entry keeps the rolled one)
+     * @param strengths 0..1 per slot; slots past the list take the last entry (none: unchanged)
+     */
+    public ArtifactGenome forge(ArtifactGenome g, List<String> picks, List<Double> strengths, int flaws) {
+        List<ArtifactGenome.Affix> affixes = new ArrayList<>(g.affixes());
+        for (int i = 0; i < Math.min(picks.size(), affixes.size()); i++) {
+            String want = picks.get(i);
+            if (want == null || want.isEmpty() || want.equals(affixes.get(i).id())) continue;
+            if (affixes.stream().anyMatch(a -> a.id().equals(want))) continue;
+            ArtifactAffix a = pool.affixes().stream().filter(x -> x.id().equals(want)).findFirst().orElse(null);
+            if (a == null || a.flaw() || !a.fits(g.kind(), g.rarity())) continue;
+            SeededRandom r = new SeededRandom(g.seed()).fork("pick:" + i);
+            String e = a.elemental() ? (g.element().isEmpty() ? r.pick(Stats.ELEMENTS) : g.element()) : "";
+            affixes.set(i, new ArtifactGenome.Affix(a.id(), e, rolls(r, a.stats().size())));
+        }
+        if (!strengths.isEmpty()) {
+            for (int i = 0; i < affixes.size(); i++) {
+                double s = strengths.get(Math.min(i, strengths.size() - 1));
+                ArtifactGenome.Affix a = affixes.get(i);
+                List<Double> rolls = new ArrayList<>();
+                for (double r : a.rolls()) rolls.add(inscribe(r, s));
+                affixes.set(i, new ArtifactGenome.Affix(a.id(), a.element(), rolls));
+            }
+        }
+        if (flaws > 0) {
+            List<ArtifactAffix> open = new ArrayList<>(pool.affixes().stream().filter(a -> a.flaw() && a.categories().contains(g.category())).toList());
+            SeededRandom r = new SeededRandom(g.seed()).fork("flaws");
+            for (int i = 0; i < flaws && !open.isEmpty(); i++) {
+                ArtifactAffix a = r.pick(open);
+                open.remove(a);
+                affixes.add(new ArtifactGenome.Affix(a.id(), "", rolls(r, a.stats().size())));
+            }
+        }
+        return new ArtifactGenome(g.seed(), g.rarity(), g.quality(), g.kind(), g.base(), g.material(), g.element(),
+                g.baseRolls(), g.materialRolls(), affixes, g.name());
+    }
+
+    /**
+     * A roll after inscription: a clean rune (strength 1) lifts it a third of the way to the top of
+     * its range, a sloppy one (0) drops it by a fifth; 0.5 leaves it nearly where it was.
+     */
+    public static double inscribe(double roll, double strength) {
+        double s = Math.max(0, Math.min(1, strength));
+        double out = s >= 0.5 ? roll + (1 - roll) * (s - 0.5) * 2 / 3 : roll - roll * (0.5 - s) * 2 / 5;
+        return Math.round(Math.max(0, Math.min(1, out)) * 1000) / 1000.0;
     }
 
     private static List<Double> rolls(SeededRandom r, int n) {

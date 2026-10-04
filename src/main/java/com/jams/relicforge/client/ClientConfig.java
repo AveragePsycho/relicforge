@@ -17,7 +17,31 @@ public final class ClientConfig {
             .comment("Strength of camera shake and screen flashes from relic powers. 0 turns them off.")
             .defineInRange("screenEffects", 1.0, 0.0, 2.0);
 
+    public static final ForgeConfigSpec.DoubleValue FORGE_WINDOW = BUILDER
+            .comment("Accessibility: widens every forge workshop minigame's timing window and target (1 = as designed, 2 = twice as forgiving).")
+            .defineInRange("forgeWindow", 1.0, 1.0, 2.0);
+
+    public static final ForgeConfigSpec.BooleanValue FORGE_SKIP = BUILDER
+            .comment("Accessibility: show a Skip button on the forge workshop's minigames. Skipping finishes the work at once with a fixed Plain result.")
+            .define("forgeSkip", false);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    public static double forgeWindow() {
+        try {
+            return FORGE_WINDOW.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return 1.0;
+        }
+    }
+
+    public static boolean forgeSkip() {
+        try {
+            return FORGE_SKIP.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return false;
+        }
+    }
 
     public static double screenEffects() {
         try {

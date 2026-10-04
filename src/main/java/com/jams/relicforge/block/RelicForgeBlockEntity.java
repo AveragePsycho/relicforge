@@ -1,27 +1,17 @@
 package com.jams.relicforge.block;
 
 import com.jams.relicforge.RelicContent;
-import com.jams.relicforge.cast.Visuals;
-import com.jams.relicforge.core.cast.ResourceKind;
-import com.jams.relicforge.core.fusion.ForgeEvaluator;
-import com.jams.relicforge.core.fusion.ForgeHint;
-import com.jams.relicforge.core.fusion.ForgeOutcome;
-import com.jams.relicforge.core.relic.RelicGenome;
-import com.jams.relicforge.item.RelicItem;
-import com.jams.relicforge.item.RelicNbt;
+import com.jams.relicforge.core.workshop.WorkshopTier;
 import com.jams.relicforge.menu.RelicForgeMenu;
-import com.jams.relicforge.network.VfxPacket;
 import com.jams.relicforge.registry.ModBlockEntities;
-import com.jams.relicforge.spatial.SpatialCore;
-import net.minecraft.ChatFormatting;
+import com.jams.relicforge.workshop.HearthPlan;
+import com.jams.relicforge.workshop.Workshop;
+import com.jams.relicforge.workshop.WorkshopService;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -32,69 +22,49 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.items.ItemStackHandler;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
- * The forge station. Holds two to five input relics and one output, plus the mana infused so far.
- *
- * How forging works:
- *  - The dial sets how fast mana flows (a trickle for fine work, a flood to get close quickly).
- *  - "Infuse" channels mana from the player's own pool into the forge while they stay at it.
- *    Infusion is kept between sessions, so large forges can be filled across several pools of mana.
- *  - The forge reports the book's smells as it fills; the target itself is never shown.
- *  - "Seal" commits. In the sweet spot the relics fuse; otherwise the infused mana is lost and the
- *    relics stay put. Changing the inputs spills whatever was infused.
+ * The Hearth (depth pass, step 4; it was the forge station, whose mana dial retired with it).
+ * Ten input slots and one output. It reads its contents as a {@link HearthPlan}, scans the
+ * workshop around it every two seconds, and syncs both to the open screen; "Begin forging" turns
+ * the contents into a workpiece in the output slot ({@link WorkshopService#start}).
  */
 public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
-    public static final int INPUTS = 5;
-    public static final int OUTPUT = 5;
-    public static final int SLOTS = 6;
+    public static final int INPUTS = 10;
+    public static final int OUTPUT = 10;
+    public static final int SLOTS = 11;
 
-    // ContainerData indices (synced to the open menu as shorts).
-    public static final int DATA_INFUSION_TENTHS = 0;
-    public static final int DATA_DIAL = 1;
-    public static final int DATA_INFUSING = 2;
-    public static final int DATA_HINT = 3;
-    public static final int DATA_RESULT_RARITY = 4;
-    public static final int DATA_INPUT_COUNT = 5;
-    public static final int DATA_COUNT = 6;
+    // ContainerData indices.
+    public static final int DATA_TIER = 0;
+    public static final int DATA_STATIONS = 1;
+    /** 0 ready; 1 + a {@link HearthPlan.Problem}'s index; or one of the codes below. */
+    public static final int DATA_STATUS = 2;
+    public static final int DATA_NEED_TIER = 3;
+    public static final int DATA_COUNT = 4;
+    public static final int STATUS_MISSING = 50, STATUS_TIER = 51, STATUS_OUTPUT = 52;
 
-    // Menu button ids.
-    public static final int BUTTON_TOGGLE_INFUSE = 0;
-    public static final int BUTTON_SEAL = 1;
-    public static final int BUTTON_DIAL_BASE = 1000;
+    public static final int BUTTON_START = 0;
 
-    private static final double MAX_INFUSION = 3000; // fits the short-sized sync (x10)
-    private static final double MAX_REACH_SQR = 8 * 8;
+    private static final int SCAN_TICKS = 40;
 
     private final ItemStackHandler items = createHandler(this::onSlotChanged);
-
-    private double infusion;
-    private int dial = 30;
-    private boolean infusing;
-    @Nullable private UUID infuser;
-
-    // Derived, recomputed when inputs change.
-    @Nullable private List<RelicGenome> cachedInputs;
-    private ForgeHint hint = ForgeHint.EMPTY;
-    private int resultRarity = -1;
+    @Nullable private Workshop.Scan scan;
+    private int status = 1 + HearthPlan.Problem.EMPTY.ordinal();
+    private int needTier, tier;
 
     private final ContainerData data = new ContainerData() {
         @Override
         public int get(int index) {
             return switch (index) {
-                case DATA_INFUSION_TENTHS -> (int) Math.round(infusion * 10);
-                case DATA_DIAL -> dial;
-                case DATA_INFUSING -> infusing ? 1 : 0;
-                case DATA_HINT -> hint.ordinal();
-                case DATA_RESULT_RARITY -> resultRarity;
-                case DATA_INPUT_COUNT -> inputs().size();
+                case DATA_TIER -> tier;
+                case DATA_STATIONS -> scan == null ? 0 : scan.mask();
+                case DATA_STATUS -> status;
+                case DATA_NEED_TIER -> needTier;
                 default -> 0;
             };
         }
@@ -124,191 +94,90 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return slot < INPUTS && stack.getItem() instanceof RelicItem && RelicNbt.fromStack(stack).isPresent();
-            }
-
-            @Override
-            public int getSlotLimit(int slot) {
-                return 1;
+                return slot < INPUTS && HearthPlan.accepts(stack);
             }
         };
     }
 
-    public ItemStackHandler items() { return items; }
+    public ItemStackHandler items() {
+        return items;
+    }
 
-    public ContainerData data() { return data; }
+    public ContainerData data() {
+        return data;
+    }
 
-    // --- inputs -------------------------------------------------------------------------------
+    public List<ItemStack> inputs() {
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < INPUTS; i++) if (!items.getStackInSlot(i).isEmpty()) out.add(items.getStackInSlot(i));
+        return out;
+    }
 
     private void onSlotChanged() {
         setChanged();
-        cachedInputs = null;
-        // New inputs, new rune: whatever was infused spills out.
-        if (infusion > 0 || infusing) {
-            infusion = 0;
-            infusing = false;
-        }
-        refreshHint();
+        refresh(false);
     }
 
-    public List<RelicGenome> inputs() {
-        if (cachedInputs == null) {
-            List<RelicGenome> list = new ArrayList<>();
-            for (int i = 0; i < INPUTS; i++) RelicNbt.fromStack(items.getStackInSlot(i)).ifPresent(list::add);
-            cachedInputs = list;
-        }
-        return cachedInputs;
+    /** Re-reads the contents (and, with {@code rescan}, the workshop around it) into the synced status. */
+    private void refresh(boolean rescan) {
+        if (!(level instanceof ServerLevel server)) return;
+        if (rescan || scan == null) scan = Workshop.scan(server, worldPosition);
+        HearthPlan plan = HearthPlan.of(inputs(), RelicContent.worldSalt(server.getServer()));
+        needTier = WorkshopTier.forRarity(plan.rarity()).ordinal();
+        // The altar only counts towards the tier when the work will use it.
+        tier = scan.tier(!plan.ok() || plan.elements().size() >= 2).ordinal();
+        if (!plan.ok()) status = 1 + plan.problem().ordinal();
+        else if (!scan.complete(plan.elements().size() >= 2)) status = STATUS_MISSING;
+        else if (!scan.tier(plan.elements().size() >= 2).makes(plan.rarity())) status = STATUS_TIER;
+        else if (!items.getStackInSlot(OUTPUT).isEmpty()) status = STATUS_OUTPUT;
+        else status = 0;
     }
-
-    private void refreshHint() {
-        List<RelicGenome> in = inputs();
-        if (in.size() < 2) {
-            hint = ForgeHint.EMPTY;
-            resultRarity = -1;
-            return;
-        }
-        ForgeEvaluator.Report report = RelicContent.evaluator().evaluate(in, infusion);
-        hint = ForgeHint.of(report);
-        resultRarity = report.resultRarity().ordinal();
-    }
-
-    // --- buttons (from the menu, server side) ------------------------------------------------
 
     public void handleButton(ServerPlayer player, int id) {
-        if (id >= BUTTON_DIAL_BASE && id <= BUTTON_DIAL_BASE + ForgeHint.DIAL_MAX) {
-            dial = id - BUTTON_DIAL_BASE;
-            setChanged();
-        } else if (id == BUTTON_TOGGLE_INFUSE) {
-            if (infusing) stopInfusing(null);
-            else startInfusing(player);
-        } else if (id == BUTTON_SEAL) {
-            seal(player);
-        }
-    }
-
-    private void startInfusing(ServerPlayer player) {
-        refreshHint();
+        if (id != BUTTON_START || !(level instanceof ServerLevel server)) return;
         if (!items.getStackInSlot(OUTPUT).isEmpty()) {
-            tell(player, Component.translatable("message.relicforge.forge.take_output"), ChatFormatting.YELLOW);
+            player.displayClientMessage(Component.translatable("message.relicforge.forge.take_output"), true);
             return;
         }
-        if (inputs().size() < 2) {
-            tell(player, Component.translatable("message.relicforge.forge.need_two"), ChatFormatting.YELLOW);
-            return;
-        }
-        if (!hint.infusable) {
-            tell(player, Component.translatable("hint.relicforge.forge." + hint.id()), ChatFormatting.RED);
-            return;
-        }
-        infusing = true;
-        infuser = player.getUUID();
-        level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.6f, 1.6f);
+        ItemStack piece = WorkshopService.start(player, server, worldPosition, inputs());
+        if (piece == null) return;
+        for (int i = 0; i < INPUTS; i++) items.setStackInSlot(i, ItemStack.EMPTY);
+        items.setStackInSlot(OUTPUT, piece);
+        refresh(true);
     }
-
-    private void stopInfusing(@Nullable Component reason) {
-        if (!infusing) return;
-        infusing = false;
-        if (reason != null && infuser != null && level.getPlayerByUUID(infuser) instanceof ServerPlayer p) {
-            tell(p, reason, ChatFormatting.YELLOW);
-        }
-        level.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.5f, 1.6f);
-    }
-
-    private void seal(ServerPlayer player) {
-        if (!(level instanceof ServerLevel serverLevel)) return;
-        infusing = false;
-        List<RelicGenome> in = inputs();
-        if (in.size() < 2 || !items.getStackInSlot(OUTPUT).isEmpty()) return;
-        ForgeEvaluator.Report report = RelicContent.evaluator().evaluate(in, infusion);
-        Vec3 top = Vec3.atCenterOf(worldPosition).add(0, 0.8, 0);
-
-        if (report.outcome().success) {
-            RelicGenome result = RelicContent.fusion().fuse(in, RelicContent.worldSalt(serverLevel.getServer()));
-            for (int i = 0; i < INPUTS; i++) items.setStackInSlot(i, ItemStack.EMPTY); // also spills infusion to 0
-            items.setStackInSlot(OUTPUT, RelicNbt.toStack(result));
-            serverLevel.playSound(null, worldPosition, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.8f, 1.4f);
-            serverLevel.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.2f, 0.8f);
-            Visuals.send(serverLevel, VfxPacket.Kind.RUPTURE, result, top, top, 1.5f, 1);
-            tell(player, Component.translatable("message.relicforge.forge.success", Component.literal(result.name())
-                    .withStyle(RelicItem.color(result.rarity()))), ChatFormatting.GOLD);
-        } else {
-            infusion = 0;
-            serverLevel.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1f, 0.7f);
-            serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, top.x, top.y, top.z, 25, 0.3, 0.2, 0.3, 0.02);
-            ForgeOutcome o = report.outcome();
-            tell(player, Component.translatable("message.relicforge.forge.failure", o.smell,
-                    Component.translatable("outcome.relicforge." + o.id())), ChatFormatting.RED);
-        }
-        refreshHint();
-        setChanged();
-    }
-
-    // --- ticking -------------------------------------------------------------------------------
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, RelicForgeBlockEntity be) {
-        if (!be.infusing || !(level instanceof ServerLevel serverLevel)) return;
-        Player p = be.infuser == null ? null : level.getPlayerByUUID(be.infuser);
-        if (!(p instanceof ServerPlayer player) || !player.isAlive()
-                || !(player.containerMenu instanceof RelicForgeMenu menu) || !menu.isFor(pos)
-                || player.distanceToSqr(Vec3.atCenterOf(pos)) > MAX_REACH_SQR) {
-            be.stopInfusing(null);
-            return;
-        }
-        SpatialCore core = SpatialCore.get(player).orElse(null);
-        if (core == null) {
-            be.stopInfusing(null);
-            return;
-        }
-        double want = ForgeHint.flowPerSecond(be.dial) / 20.0;
-        double taken = core.pool(ResourceKind.MANA).drain(Math.min(want, MAX_INFUSION - be.infusion));
-        core.markStateDirty();
-        if (taken <= 0) {
-            be.stopInfusing(Component.translatable("message.relicforge.forge.out_of_mana"));
-            return;
-        }
-        be.infusion += taken;
-        be.refreshHint();
-        be.setChanged();
-
-        if (level.getGameTime() % 5 == 0 && !be.inputs().isEmpty()) {
-            Vec3 top = Vec3.atCenterOf(pos).add(0, 0.9, 0);
-            float glow = switch (be.hint) {
-                case READY -> 1.0f;
-                case UNDER, OVER -> 0.6f;
-                default -> 0.3f;
-            };
-            Visuals.send(serverLevel, VfxPacket.Kind.CHARGE, be.inputs().get(0), top, top, 1.2f, glow);
-        }
-        if (level.getGameTime() % 30 == 0) {
-            level.playSound(null, pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.6f,
-                    be.hint == ForgeHint.READY ? 1.4f : 0.9f);
-        }
+        if (be.scan == null || (level.getGameTime() + pos.asLong()) % SCAN_TICKS == 0) be.refresh(true);
     }
-
-    // --- persistence, menu, drops ------------------------------------------------------------
 
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put("Items", items.serializeNBT());
-        tag.putDouble("Infusion", infusion);
-        tag.putInt("Dial", dial);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        items.deserializeNBT(tag.getCompound("Items"));
-        infusion = tag.getDouble("Infusion");
-        dial = tag.contains("Dial") ? tag.getInt("Dial") : 30;
-        infusing = false;
-        cachedInputs = null;
+        // Forges from before the workshop held five relics and an output: move them into the new layout.
+        ItemStackHandler saved = new ItemStackHandler();
+        saved.deserializeNBT(tag.getCompound("Items"));
+        for (int i = 0; i < SLOTS; i++) items.setStackInSlot(i, ItemStack.EMPTY);
+        if (saved.getSlots() == SLOTS) {
+            for (int i = 0; i < SLOTS; i++) items.setStackInSlot(i, saved.getStackInSlot(i));
+        } else {
+            int old = saved.getSlots();
+            for (int i = 0; i < old - 1 && i < INPUTS; i++) items.setStackInSlot(i, saved.getStackInSlot(i));
+            if (old > 0) items.setStackInSlot(OUTPUT, saved.getStackInSlot(old - 1));
+        }
+        scan = null;
     }
 
     @Override
     public void onLoad() {
         super.onLoad();
-        refreshHint();
+        // The first tick scans: scanning here could pull in chunks at the edge of the loaded area.
+        scan = null;
     }
 
     public void dropContents() {
@@ -327,11 +196,7 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
-        refreshHint();
+        refresh(true);
         return new RelicForgeMenu(containerId, inventory, this);
-    }
-
-    private static void tell(ServerPlayer player, Component message, ChatFormatting color) {
-        player.displayClientMessage(message.copy().withStyle(color), true);
     }
 }

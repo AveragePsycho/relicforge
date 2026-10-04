@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "relicforge:relic_forge"
+    "relicforge:relic_forge",
+    "relicforge:bellows_furnace",
+    "relicforge:forge_anvil",
+    "relicforge:resonance_altar"
   ]
 }

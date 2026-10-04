@@ -1,0 +1,653 @@
+package com.jams.relicforge.workshop;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.artifact.ArtifactNbt;
+import com.jams.relicforge.artifact.ArtifactTooltip;
+import com.jams.relicforge.block.Station;
+import com.jams.relicforge.block.StationTier;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.artifact.ArtifactAffix;
+import com.jams.relicforge.core.artifact.ArtifactGenerator;
+import com.jams.relicforge.core.artifact.ArtifactGenome;
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.artifact.ArtifactNames;
+import com.jams.relicforge.core.artifact.Quality;
+import com.jams.relicforge.core.artifact.StatLine;
+import com.jams.relicforge.core.axis.AxisType;
+import com.jams.relicforge.core.fusion.Fusion;
+import com.jams.relicforge.core.generation.RelicGenerator;
+import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.stats.StatFormat;
+import com.jams.relicforge.core.stats.Stats;
+import com.jams.relicforge.core.workshop.Grading;
+import com.jams.relicforge.core.workshop.HeatGame;
+import com.jams.relicforge.core.workshop.JobKind;
+import com.jams.relicforge.core.workshop.Medium;
+import com.jams.relicforge.core.workshop.QuenchGame;
+import com.jams.relicforge.core.workshop.Rune;
+import com.jams.relicforge.core.workshop.Stage;
+import com.jams.relicforge.core.workshop.Volatility;
+import com.jams.relicforge.core.workshop.WorkState;
+import com.jams.relicforge.core.workshop.WorkshopTier;
+import com.jams.relicforge.item.RelicItem;
+import com.jams.relicforge.item.RelicNbt;
+import com.jams.relicforge.item.RelicShardItem;
+import com.jams.relicforge.network.ForgeFxPacket;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.network.StageOpenPacket;
+import com.jams.relicforge.network.StageResultPacket;
+import com.jams.relicforge.network.VfxPacket;
+import com.jams.relicforge.stats.StatService;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PacketDistributor;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
+
+/**
+ * The forge workshop, server side (depth pass, step 4). A forging runs like this:
+ * <ol>
+ *   <li>The Hearth takes relics, ten shards, or an artifact material (see {@link HearthPlan}) and,
+ *       if every station the work needs is within six blocks and the workshop's tier makes its
+ *       rarity, hands back a workpiece ({@link #start}).</li>
+ *   <li>The player carries it (with tongs while it's hot) to each station in turn and uses the
+ *       station with it in hand: {@link #useStation} checks the order, fuel and heat, then opens
+ *       that stage's minigame on the client ({@link StageOpenPacket}).</li>
+ *   <li>The client plays it and reports back ({@link StageResultPacket}); {@link #result} records
+ *       the score on the workpiece, or shatters it on a disaster. After the quench,
+ *       {@link #finish} turns it into the relic or artifact.</li>
+ * </ol>
+ * Scores come from the client, as everything a player does in a menu does; the server checks the
+ * stage was the one it opened, at the right station, by the right player, and clamps them.
+ */
+public final class WorkshopService {
+    private WorkshopService() {}
+
+    private static final double REACH_SQR = 8 * 8;
+
+    /** The stage each player has open, so only results for it are taken. */
+    private record Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt) {}
+
+    private static final Map<UUID, Pending> PENDING = new HashMap<>();
+    private static final Map<UUID, Long> LAST_FX = new HashMap<>();
+
+    // --- the Hearth ---------------------------------------------------------------------------
+
+    /** Why the Hearth can't start, as a message, or null when it can. */
+    @Nullable
+    public static Component blocker(HearthPlan plan, Workshop.Scan scan) {
+        if (!plan.ok()) return Component.translatable("workshop.relicforge.problem." + plan.problem().id());
+        boolean res = plan.elements().size() >= 2;
+        List<Component> missing = new ArrayList<>();
+        for (Station s : Station.values()) {
+            if (s == Station.HEARTH || (s == Station.RESONANCE_ALTAR && !res)) continue;
+            if (!scan.has(s)) missing.add(Component.translatable("block.relicforge." + s.id()));
+        }
+        if (!missing.isEmpty()) {
+            MutableComponent list = Component.empty();
+            for (int i = 0; i < missing.size(); i++) list.append(i == 0 ? Component.empty() : Component.literal(", ")).append(missing.get(i));
+            return Component.translatable("workshop.relicforge.problem.missing", list);
+        }
+        WorkshopTier tier = scan.tier(res);
+        if (!tier.makes(plan.rarity())) {
+            return Component.translatable("workshop.relicforge.problem.tier", Component.translatable("rarity.relicforge." + plan.rarity().id()),
+                    Component.translatable("workshop.relicforge.tier." + WorkshopTier.forRarity(plan.rarity()).id()));
+        }
+        return null;
+    }
+
+    /** Builds the workpiece for the Hearth's contents, or null (with the reason told) if it can't. */
+    @Nullable
+    public static ItemStack start(ServerPlayer player, ServerLevel level, BlockPos hearth, List<ItemStack> inputs) {
+        HearthPlan plan = HearthPlan.of(inputs, RelicContent.worldSalt(level.getServer()));
+        Workshop.Scan scan = Workshop.scan(level, hearth);
+        Component why = blocker(plan, scan);
+        if (why != null) {
+            tell(player, why, ChatFormatting.YELLOW);
+            return null;
+        }
+        WorkState w = new WorkState();
+        w.kind = plan.kind();
+        w.rarity = plan.rarity();
+        w.elements = new ArrayList<>(plan.elements());
+        w.tier = scan.tier(w.elements.size() >= 2);
+        w.seed = plan.kind() == JobKind.FUSION ? plan.seed()
+                : Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
+        List<ItemStack> copies = new ArrayList<>();
+        for (ItemStack s : inputs) if (!s.isEmpty()) copies.add(s.copy());
+        ItemStack piece = WorkpieceNbt.create(w, plan.material(), copies, level.getGameTime());
+        // It leaves the Hearth warm, not hot: the furnace brings it up to working heat.
+        piece.getOrCreateTagElement(WorkpieceNbt.ROOT).remove("HeatedAt");
+        Vec3 top = Vec3.atCenterOf(hearth).add(0, 0.7, 0);
+        level.playSound(null, hearth, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.8f);
+        level.playSound(null, hearth, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1f, 0.7f);
+        level.sendParticles(ParticleTypes.FLAME, top.x, top.y, top.z, 20, 0.25, 0.15, 0.25, 0.02);
+        tell(player, Component.translatable("message.relicforge.workshop.started",
+                Component.translatable("block.relicforge." + Station.BELLOWS_FURNACE.id())), ChatFormatting.GOLD);
+        return piece;
+    }
+
+    // --- upgrades -----------------------------------------------------------------------------
+
+    /**
+     * A diamond (with two relic shards from the inventory) tempers a Crude block; a netherite ingot
+     * (with a Fabled or Mythic shard) makes a Tempered one Resonant. True if the held item was one
+     * of those, whether or not the upgrade went through.
+     */
+    public static boolean tryUpgrade(ServerPlayer player, BlockPos pos, BlockState state) {
+        ItemStack held = player.getMainHandItem();
+        boolean diamond = held.is(Items.DIAMOND), netherite = held.is(Items.NETHERITE_INGOT);
+        if ((!diamond && !netherite) || !state.hasProperty(StationTier.PROPERTY)) return false;
+        StationTier tier = state.getValue(StationTier.PROPERTY);
+        ServerLevel level = player.serverLevel();
+        if (diamond && tier != StationTier.CRUDE || netherite && tier != StationTier.TEMPERED) {
+            tell(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.diamond_tier"
+                    : "message.relicforge.workshop.upgrade.netherite_tier"), ChatFormatting.YELLOW);
+            return true;
+        }
+        Predicate<ItemStack> shard = diamond ? s -> RelicShardItem.rarity(s).isPresent()
+                : s -> RelicShardItem.rarity(s).filter(r -> r.atLeast(Rarity.FABLED)).isPresent();
+        int need = diamond ? 2 : 1;
+        if (!player.isCreative() && count(player.getInventory(), shard) < need) {
+            tell(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.need_shards"
+                    : "message.relicforge.workshop.upgrade.need_fabled"), ChatFormatting.YELLOW);
+            return true;
+        }
+        if (!player.isCreative()) {
+            held.shrink(1);
+            take(player.getInventory(), shard, need);
+        }
+        StationTier next = diamond ? StationTier.TEMPERED : StationTier.RESONANT;
+        level.setBlock(pos, state.setValue(StationTier.PROPERTY, next), 3);
+        Vec3 c = Vec3.atCenterOf(pos);
+        level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
+        level.playSound(null, pos, diamond ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1f, 1f);
+        level.sendParticles(diamond ? ParticleTypes.GLOW : ParticleTypes.REVERSE_PORTAL, c.x, c.y + 0.4, c.z, 30, 0.4, 0.4, 0.4, 0.05);
+        tell(player, Component.translatable("message.relicforge.workshop.upgraded", Component.translatable("workshop.relicforge.tier." + next.tier.id())),
+                ChatFormatting.AQUA);
+        return true;
+    }
+
+    // --- stations -----------------------------------------------------------------------------
+
+    public static void useStation(ServerPlayer player, BlockPos pos, BlockState state, Station station) {
+        if (tryUpgrade(player, pos, state)) return;
+        InteractionHand hand = WorkpieceNbt.is(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
+                : WorkpieceNbt.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
+        WorkshopTier tier = Workshop.tierAt(player.level(), pos);
+        if (hand == null) {
+            tell(player, Component.translatable("workshop.relicforge.station." + station.id() + ".info",
+                    Component.translatable("workshop.relicforge.tier." + tier.id())), ChatFormatting.GRAY);
+            return;
+        }
+        if (Workshop.hearthNear(player.level(), pos) == null) {
+            tell(player, Component.translatable("message.relicforge.workshop.no_hearth"), ChatFormatting.YELLOW);
+            return;
+        }
+        ItemStack stack = player.getItemInHand(hand);
+        WorkState w = WorkpieceNbt.read(stack);
+        Stage next = w.next();
+        long now = player.level().getGameTime();
+        double heat = WorkpieceNbt.heat(stack, now);
+
+        // The furnace also reheats a work that's past its heat stage.
+        if (station == Station.BELLOWS_FURNACE && w.done(Stage.HEAT)) {
+            if (heat >= 0.6) {
+                tell(player, Component.translatable("message.relicforge.workshop.still_hot"), ChatFormatting.YELLOW);
+                return;
+            }
+            if (!fuel(player)) return;
+            w.reheat();
+            WorkpieceNbt.write(stack, w);
+            WorkpieceNbt.heatNow(stack, now);
+            ServerLevel level = player.serverLevel();
+            Vec3 c = Vec3.atCenterOf(pos);
+            level.playSound(null, pos, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 0.6f, 0.7f);
+            level.sendParticles(ParticleTypes.FLAME, c.x, c.y + 0.3, c.z, 16, 0.3, 0.3, 0.3, 0.03);
+            tell(player, Component.translatable("message.relicforge.workshop.reheated"), ChatFormatting.GOLD);
+            return;
+        }
+        if (next == null || station.stage != next) {
+            tell(player, Component.translatable("message.relicforge.workshop.wrong_station",
+                    Component.translatable("block.relicforge." + Station.of(next == null ? Stage.QUENCH : next).id())), ChatFormatting.YELLOW);
+            return;
+        }
+        if (next.needsHeat() && heat < WorkpieceNbt.WORKABLE) {
+            tell(player, Component.translatable("message.relicforge.workshop.too_cold"), ChatFormatting.BLUE);
+            return;
+        }
+        if (next == Stage.HEAT && !fuel(player)) return;
+        open(player, pos, hand, stack, w, next, tier, heat);
+    }
+
+    private static boolean fuel(ServerPlayer player) {
+        if (player.isCreative()) return true;
+        if (take(player.getInventory(), s -> s.is(ItemTags.COALS), 1)) return true;
+        tell(player, Component.translatable("message.relicforge.workshop.no_fuel"), ChatFormatting.YELLOW);
+        return false;
+    }
+
+    private static void open(ServerPlayer player, BlockPos pos, InteractionHand hand, ItemStack stack, WorkState w, Stage stage,
+                             WorkshopTier tier, double heat) {
+        List<String> options = new ArrayList<>();
+        List<List<StageOpenPacket.Choice>> choices = new ArrayList<>();
+        switch (stage) {
+            case SHAPE -> options.addAll(patterns(stack, w));
+            case INSCRIBE -> choices.addAll(candidates(player, stack, w));
+            case QUENCH -> {
+                options.add(Medium.WATER.id());
+                options.add(Medium.OIL.id());
+                if (player.isCreative() || count(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent()) > 0) options.add(Medium.ESSENCE.id());
+            }
+            default -> {
+            }
+        }
+        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime()));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, hand == InteractionHand.OFF_HAND,
+                tier.window, w.seed, Volatility.of(w.elements), w.elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal()));
+    }
+
+    /** The anvil's patterns: artifact kinds the material and rank allow, or the delivery families the inputs bring. */
+    static List<String> patterns(ItemStack stack, WorkState w) {
+        if (w.kind == JobKind.ARTIFACT) {
+            List<String> out = new ArrayList<>();
+            var material = RelicContent.artifacts().material(WorkpieceNbt.material(stack)).orElse(null);
+            if (material == null) return out;
+            for (ArtifactKind k : ArtifactKind.values()) {
+                if (material.fits(k) && RelicContent.artifacts().bases(k).stream().anyMatch(b -> w.rarity.atLeast(b.minRarity()))) out.add(k.id());
+            }
+            return out;
+        }
+        if (w.kind == JobKind.FUSION) return HearthPlan.of(WorkpieceNbt.inputs(stack), 0).patterns();
+        return List.of();
+    }
+
+    /** The inscription table's runes and what each can offer (computed the same way when the pick comes back). */
+    static List<List<StageOpenPacket.Choice>> candidates(ServerPlayer player, ItemStack stack, WorkState w) {
+        List<List<StageOpenPacket.Choice>> out = new ArrayList<>();
+        if (w.kind == JobKind.ARTIFACT) {
+            ArtifactGenome planned = planned(stack, w);
+            if (planned == null) return out;
+            ArtifactGenerator gen = RelicContent.artifactGenerator();
+            for (int i = 0; i < Math.min(3, planned.affixes().size()); i++) {
+                List<StageOpenPacket.Choice> slot = new ArrayList<>();
+                for (ArtifactGenome.Affix a : gen.choices(planned, i, 3)) slot.add(new StageOpenPacket.Choice(a.id(), affixLabel(a)));
+                out.add(slot);
+            }
+            return out;
+        }
+        List<StageOpenPacket.Choice> variants = new ArrayList<>();
+        for (int v = 0; v < 3; v++) {
+            RelicGenome g = relic(player.serverLevel(), stack, w, w.rarity, v);
+            if (g == null) break;
+            variants.add(new StageOpenPacket.Choice(String.valueOf(v), relicLabel(g)));
+        }
+        out.add(variants);
+        out.add(List.of());
+        return out;
+    }
+
+    /** The artifact as the inscription table sees it: at the work's rank, Fine, with the anvil's pattern. */
+    @Nullable
+    private static ArtifactGenome planned(ItemStack stack, WorkState w) {
+        ArtifactGenerator.Request req = ArtifactGenerator.Request.of(w.rarity, ArtifactGenerator.Source.FORGE)
+                .material(WorkpieceNbt.material(stack)).quality(Quality.FINE);
+        ArtifactKind kind = ArtifactKind.byId(w.lean);
+        if (kind != null) req = req.kind(kind);
+        return RelicContent.artifactGenerator().generate(w.seed, req).orElse(null);
+    }
+
+    /** The relic this work makes at {@code rarity}, as variant {@code v} (0 is the plain one). */
+    @Nullable
+    private static RelicGenome relic(ServerLevel level, ItemStack stack, WorkState w, Rarity rarity, int v) {
+        List<ItemStack> inputs = WorkpieceNbt.inputs(stack);
+        try {
+            if (w.kind == JobKind.FUSION) {
+                List<RelicGenome> relics = new ArrayList<>();
+                for (ItemStack s : inputs) RelicNbt.fromStack(s).ifPresent(relics::add);
+                long salt = RelicContent.worldSalt(level.getServer());
+                if (v != 0) salt = Seeds.combine(salt, v);
+                return RelicContent.fusion().fuse(relics, salt, new Fusion.Options(rarity, w.lean));
+            }
+            List<RelicGenerator.Shard> shards = new ArrayList<>();
+            for (ItemStack s : inputs) {
+                Optional<Rarity> r = RelicShardItem.rarity(s);
+                if (r.isEmpty()) continue;
+                Set<String> affinity = RelicShardItem.affinity(s);
+                for (int k = 0; k < s.getCount(); k++) shards.add(new RelicGenerator.Shard(Seeds.combine(w.seed, shards.size()), r.get(), affinity));
+            }
+            return RelicContent.generator().fromShards(shards, rarity, v);
+        } catch (RuntimeException e) {
+            com.jams.relicforge.RelicForge.LOGGER.warn("Workshop couldn't form a relic from its inputs", e);
+            return null;
+        }
+    }
+
+    private static Component affixLabel(ArtifactGenome.Affix a) {
+        ArtifactAffix affix = RelicContent.artifacts().affixes().stream().filter(x -> x.id().equals(a.id())).findFirst().orElse(null);
+        if (affix == null) return Component.literal(RelicItem.pretty(a.id()));
+        String word = !affix.prefix().isEmpty() ? affix.prefix() : !affix.suffix().isEmpty() ? affix.suffix() : RelicItem.pretty(affix.id());
+        MutableComponent out = Component.literal(ArtifactNames.fill(word, a.element())).withStyle(ChatFormatting.GOLD);
+        if (!affix.stats().isEmpty()) {
+            for (StatLine l : affix.stats()) {
+                String stat = l.resolve(a.element());
+                String range = l.min() == l.max() ? StatFormat.amount(stat, l.min())
+                        : StatFormat.amount(stat, l.min()) + ".." + StatFormat.amount(stat, l.max()).replace("+", "");
+                out.append(Component.literal("  " + range + " ").withStyle(ChatFormatting.AQUA)).append(ArtifactTooltip.statName(stat));
+            }
+        } else {
+            out.append(Component.literal("  ")).append(Component.translatable("workshop.relicforge.affix." + affix.kind().id())
+                    .withStyle(affix.kind() == ArtifactAffix.Kind.GEAR ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.YELLOW));
+        }
+        return out;
+    }
+
+    private static Component relicLabel(RelicGenome g) {
+        MutableComponent out = Component.literal(g.name()).withStyle(RelicItem.color(g.rarity()));
+        if (g.hasDelivery()) out.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY)).append(RelicItem.entry(AxisType.DELIVERY, g.delivery()).withStyle(ChatFormatting.GRAY));
+        for (String p : g.payloads()) out.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY)).append(RelicItem.entry(AxisType.PAYLOAD, p).withStyle(ChatFormatting.GRAY));
+        if (!g.boon().isEmpty()) out.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY)).append(Component.literal(RelicItem.pretty(g.boon())).withStyle(ChatFormatting.GRAY));
+        for (String e : g.elements()) out.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY)).append(RelicItem.entry(AxisType.ELEMENT, e).withStyle(ChatFormatting.DARK_AQUA));
+        return out;
+    }
+
+    // --- results ------------------------------------------------------------------------------
+
+    public static void result(ServerPlayer player, StageResultPacket msg) {
+        Pending p = PENDING.get(player.getUUID());
+        if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
+        InteractionHand hand = msg.offhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        if (hand != p.hand) return;
+        if (player.distanceToSqr(Vec3.atCenterOf(msg.pos())) > REACH_SQR) return;
+        if (!(player.level().getBlockState(msg.pos()).getBlock() instanceof com.jams.relicforge.block.WorkshopStationBlock b) || b.station().stage != msg.stage()) return;
+        ItemStack stack = player.getItemInHand(hand);
+        if (!WorkpieceNbt.is(stack)) return;
+        WorkState w = WorkpieceNbt.read(stack);
+        if (w.next() != msg.stage()) return;
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        // A full furnace run is fifteen seconds; one reported in under a quarter of that can't be one
+        // (a quarter, so a server running slow doesn't throw away an honest result).
+        if (msg.stage() == Stage.HEAT && !msg.skip() && !msg.disaster() && now - p.openedAt < HeatGame.DURATION / 4) {
+            tell(player, Component.translatable("message.relicforge.workshop.rejected"), ChatFormatting.YELLOW);
+            return;
+        }
+        PENDING.remove(player.getUUID());
+
+        if (msg.skip()) {
+            w.skipped = true;
+            for (Stage s : Stage.values()) w.scores.putIfAbsent(s, Grading.PLAIN);
+            finish(player, hand, stack, w, msg.pos());
+            return;
+        }
+        if (msg.disaster() && (msg.stage() == Stage.HEAT || msg.stage() == Stage.RESONANCE)) {
+            shatter(player, hand, stack, w, msg.pos());
+            return;
+        }
+        double score = clamp(msg.score());
+        switch (msg.stage()) {
+            case HEAT -> {
+                w.scores.put(Stage.HEAT, score);
+                WorkpieceNbt.heatNow(stack, now);
+            }
+            case SHAPE -> {
+                List<String> options = patterns(stack, w);
+                String lean = msg.lean();
+                if (!options.isEmpty() && !options.contains(lean)) lean = w.kind == JobKind.ARTIFACT ? options.get(0) : "";
+                if (options.isEmpty()) lean = "";
+                w.lean = lean;
+                w.scores.put(Stage.SHAPE, score);
+            }
+            case RESONANCE -> {
+                w.scores.put(Stage.RESONANCE, score);
+                w.synergies = Math.max(0, Math.min(10, (int) Math.round(msg.aux())));
+            }
+            case INSCRIBE -> inscribe(player, stack, w, msg);
+            case QUENCH -> {
+                Medium m = Medium.byIndex(msg.medium());
+                if (m == Medium.ESSENCE && !player.isCreative() && !take(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent(), 1)) m = Medium.WATER;
+                double heat = WorkpieceNbt.heat(stack, now);
+                // The client says when it went in; it can't have been hotter than the work is now.
+                double t = Math.max(0, Math.min(heat, msg.aux()));
+                double window = Math.min(0.5, 0.2 * Workshop.tierAt(level, msg.pos()).window);
+                w.medium = m;
+                w.hardness = QuenchGame.hardness(m, t);
+                w.brittleness = QuenchGame.brittleness(m, t);
+                w.scores.put(Stage.QUENCH, Math.max(QuenchGame.score(m, t, window), Math.min(score, QuenchGame.score(m, t, window * 2))));
+                WorkpieceNbt.write(stack, w);
+                finish(player, hand, stack, w, msg.pos());
+                return;
+            }
+        }
+        WorkpieceNbt.write(stack, w);
+        Stage next = w.next();
+        int pct = (int) Math.round(w.score(msg.stage()) * 100);
+        tell(player, Component.translatable("message.relicforge.workshop.stage_done",
+                Component.translatable("workshop.relicforge.measure." + msg.stage().id()), pct + "%",
+                Component.translatable("block.relicforge." + Station.of(next == null ? Stage.QUENCH : next).id())), ChatFormatting.GOLD);
+    }
+
+    private static void inscribe(ServerPlayer player, ItemStack stack, WorkState w, StageResultPacket msg) {
+        List<List<StageOpenPacket.Choice>> offered = candidates(player, stack, w);
+        List<Double> strengths = new ArrayList<>();
+        for (int i = 0; i < Math.min(offered.size(), msg.strengths().size()); i++) strengths.add(clamp(msg.strengths().get(i)));
+        while (strengths.size() < offered.size()) strengths.add(0.0);
+        List<String> picks = new ArrayList<>();
+        for (int i = 0; i < offered.size(); i++) {
+            List<StageOpenPacket.Choice> slot = offered.get(i);
+            String want = i < msg.picks().size() ? msg.picks().get(i) : "";
+            int allowed = Rune.choices(strengths.get(i));
+            String pick = slot.isEmpty() ? "" : slot.get(0).id();
+            for (int k = 0; k < Math.min(allowed, slot.size()); k++) if (slot.get(k).id().equals(want)) pick = want;
+            picks.add(pick);
+        }
+        w.strengths = strengths;
+        w.picks = picks;
+        double sum = 0;
+        for (double d : strengths) sum += d;
+        w.scores.put(Stage.INSCRIBE, strengths.isEmpty() ? 0.5 : sum / strengths.size());
+    }
+
+    // --- the end of a forging -------------------------------------------------------------------
+
+    static void finish(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, BlockPos at) {
+        ServerLevel level = player.serverLevel();
+        Grading.Outcome o = Grading.grade(w);
+        ItemStack result = ItemStack.EMPTY;
+        Component name = null;
+        RelicGenome relic = null;
+        if (w.kind.relic()) {
+            int variant = 0;
+            if (!w.picks.isEmpty()) {
+                try {
+                    variant = Math.max(0, Math.min(2, Integer.parseInt(w.picks.get(0))));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            relic = relic(level, stack, w, o.rarity(), variant);
+            if (relic != null) {
+                relic = relic.withPotency(Grading.potency(relic.potency(), o));
+                result = RelicNbt.toStack(relic);
+                name = Component.literal(relic.name()).withStyle(RelicItem.color(relic.rarity()));
+            }
+        } else {
+            String element = null;
+            if (w.medium == Medium.ESSENCE) {
+                element = w.elements.isEmpty() ? new SeededRandom(w.seed).fork("essence").pick(Stats.ELEMENTS) : w.elements.get(0);
+            }
+            ArtifactGenerator gen = RelicContent.artifactGenerator();
+            // Rolled the way the inscription table rolled it (no forced element), so its affix slots
+            // line up with the ones the player was shown; the essence's element goes on afterwards.
+            ArtifactGenerator.Request req = ArtifactGenerator.Request.of(o.rarity(), ArtifactGenerator.Source.FORGE)
+                    .material(WorkpieceNbt.material(stack)).quality(o.quality());
+            ArtifactKind kind = ArtifactKind.byId(w.lean);
+            Optional<ArtifactGenome> g = kind == null ? Optional.empty() : gen.generate(w.seed, req.kind(kind));
+            if (g.isEmpty()) g = gen.generate(w.seed, req);
+            if (g.isPresent()) {
+                ArtifactGenome a = g.get();
+                if (element != null) {
+                    a = new ArtifactGenome(a.seed(), a.rarity(), a.quality(), a.kind(), a.base(), a.material(), element,
+                            a.baseRolls(), a.materialRolls(), a.affixes(), a.name());
+                }
+                a = gen.forge(a, w.picks, w.strengths, o.flaws());
+                result = ArtifactNbt.toStack(a);
+                name = result.getHoverName();
+            }
+        }
+        if (result.isEmpty()) {
+            // Nothing could be made (a datapack removed what the work needed): give the inputs back.
+            player.setItemInHand(hand, ItemStack.EMPTY);
+            for (ItemStack s : WorkpieceNbt.inputs(stack)) give(player, s);
+            tell(player, Component.translatable("message.relicforge.workshop.refunded"), ChatFormatting.YELLOW);
+            return;
+        }
+        player.setItemInHand(hand, result);
+        StatService.award(player, Grading.xp(o.rarity(), o.quality()));
+
+        Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
+        level.playSound(null, at, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1f, 1f);
+        level.playSound(null, at, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.6f, 1.3f);
+        level.playSound(null, at, o.quality().ordinal() >= Quality.MASTERWORK.ordinal() ? SoundEvents.PLAYER_LEVELUP : SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.PLAYERS, 0.8f, 1.1f);
+        level.sendParticles(ParticleTypes.CLOUD, c.x, c.y, c.z, 30, 0.35, 0.2, 0.35, 0.05);
+        if (o.quality() == Quality.PERFECT) level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, c.x, c.y + 0.4, c.z, 40, 0.4, 0.4, 0.4, 0.3);
+        if (relic != null) Visuals.send(level, VfxPacket.Kind.RUPTURE, relic, c, c, 1.4f, 1);
+
+        MutableComponent msg = Component.translatable("message.relicforge.workshop.finished", name,
+                Component.translatable("artifact.relicforge.quality." + o.quality().id()));
+        if (o.flaws() > 0) msg.append(" ").append(Component.translatable("message.relicforge.workshop.flaws", o.flaws()).withStyle(ChatFormatting.RED));
+        if (o.rarity() != w.rarity) {
+            msg.append(" ").append(Component.translatable(o.rarity().ordinal() > w.rarity.ordinal()
+                    ? "message.relicforge.workshop.promoted" : "message.relicforge.workshop.partial",
+                    Component.translatable("rarity.relicforge." + o.rarity().id())));
+        }
+        player.sendSystemMessage(msg.withStyle(ChatFormatting.GOLD));
+    }
+
+    /** A meltdown or a collapse: the work is gone, and leaves shards behind (half what went in). */
+    static void shatter(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, BlockPos at) {
+        ServerLevel level = player.serverLevel();
+        List<ItemStack> inputs = WorkpieceNbt.inputs(stack);
+        player.setItemInHand(hand, ItemStack.EMPTY);
+        if (w.kind == JobKind.ARTIFACT) {
+            for (ItemStack s : inputs) {
+                ItemStack half = s.copyWithCount(s.getCount() / 2);
+                if (!half.isEmpty()) give(player, half);
+            }
+        } else {
+            int n = 0;
+            Rarity lowest = w.rarity;
+            for (ItemStack s : inputs) {
+                n += s.getCount();
+                Optional<RelicGenome> g = RelicNbt.fromStack(s);
+                if (g.isPresent() && !g.get().rarity().atLeast(lowest)) lowest = g.get().rarity();
+            }
+            give(player, RelicShardItem.create(lowest, Set.of(), Grading.shatterShards(n)));
+        }
+        Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
+        level.playSound(null, at, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.8f, 1.3f);
+        level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
+        level.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 2, 0.2, 0.2, 0.2, 0);
+        level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 14, 0.3, 0.2, 0.3, 0.1);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 20, 0.3, 0.3, 0.3, 0.02);
+        player.hurt(level.damageSources().inFire(), 2.0f);
+        player.sendSystemMessage(Component.translatable(w.next() == Stage.HEAT ? "message.relicforge.workshop.meltdown"
+                : "message.relicforge.workshop.collapse").withStyle(ChatFormatting.RED));
+    }
+
+    // --- shared effects -------------------------------------------------------------------------
+
+    public static void fx(ServerPlayer player, ForgeFxPacket msg) {
+        Pending p = PENDING.get(player.getUUID());
+        if (p == null || !p.pos.equals(msg.pos())) return;
+        long now = player.level().getGameTime();
+        Long last = LAST_FX.get(player.getUUID());
+        if (last != null && now - last < 2) return;
+        LAST_FX.put(player.getUUID(), now);
+        ServerLevel level = player.serverLevel();
+        Vec3 c = Vec3.atCenterOf(msg.pos()).add(0, 0.55, 0);
+        switch (msg.kind()) {
+            case PUMP -> burst(level, msg.pos(), c, SoundEvents.FIRECHARGE_USE, 0.25f, 1.6f, ParticleTypes.FLAME, 6, 0.04);
+            case STRIKE_PERFECT -> {
+                burst(level, msg.pos(), c, SoundEvents.ANVIL_USE, 0.7f, 1.4f, ParticleTypes.CRIT, 14, 0.4);
+                level.sendParticles(ParticleTypes.LAVA, c.x, c.y + 0.2, c.z, 2, 0.1, 0.1, 0.1, 0);
+            }
+            case STRIKE_GOOD -> burst(level, msg.pos(), c, SoundEvents.ANVIL_LAND, 0.35f, 1.7f, ParticleTypes.CRIT, 6, 0.3);
+            case STRIKE_MISS -> burst(level, msg.pos(), c, SoundEvents.ANVIL_PLACE, 0.3f, 0.6f, ParticleTypes.SMOKE, 4, 0.02);
+            case RING -> burst(level, msg.pos(), c.add(0, 0.5, 0), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.2f, ParticleTypes.ENCHANT, 10, 0.5);
+            case RUNE -> burst(level, msg.pos(), c.add(0, 0.4, 0), SoundEvents.ENCHANTMENT_TABLE_USE, 0.7f, 1.3f, ParticleTypes.ENCHANT, 16, 0.6);
+            case OVERHEAT -> burst(level, msg.pos(), c, SoundEvents.LAVA_POP, 0.7f, 0.9f, ParticleTypes.LARGE_SMOKE, 5, 0.02);
+        }
+    }
+
+    private static void burst(ServerLevel level, BlockPos pos, Vec3 c, SoundEvent sound, float volume, float pitch,
+                              ParticleOptions particle, int count, double speed) {
+        level.playSound(null, pos, sound, SoundSource.BLOCKS, volume, pitch);
+        level.sendParticles(particle, c.x, c.y, c.z, count, 0.2, 0.15, 0.2, speed);
+    }
+
+    public static void forget(UUID player) {
+        PENDING.remove(player);
+        LAST_FX.remove(player);
+    }
+
+    // --- helpers --------------------------------------------------------------------------------
+
+    private static double clamp(double v) {
+        return Double.isNaN(v) ? 0 : Math.max(0, Math.min(1, v));
+    }
+
+    private static int count(Inventory inv, Predicate<ItemStack> p) {
+        int n = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) if (p.test(inv.getItem(i))) n += inv.getItem(i).getCount();
+        return n;
+    }
+
+    private static boolean take(Inventory inv, Predicate<ItemStack> p, int n) {
+        if (count(inv, p) < n) return false;
+        for (int i = 0; i < inv.getContainerSize() && n > 0; i++) {
+            ItemStack s = inv.getItem(i);
+            if (!p.test(s)) continue;
+            int k = Math.min(n, s.getCount());
+            s.shrink(k);
+            n -= k;
+        }
+        inv.setChanged();
+        return true;
+    }
+
+    private static void give(ServerPlayer player, ItemStack s) {
+        if (!player.getInventory().add(s)) player.drop(s, false);
+    }
+
+    private static void tell(ServerPlayer player, Component message, ChatFormatting color) {
+        player.displayClientMessage(message.copy().withStyle(color), true);
+    }
+}

@@ -86,6 +86,12 @@ public record RelicGenome(
                 elements, dormant, lineage, name, roles, trigger, boon);
     }
 
+    /** The same relic with another potency (the forge workshop's quality and quench set it). */
+    public RelicGenome withPotency(double newPotency) {
+        return new RelicGenome(seed, rarity, level, newPotency, delivery, form, payloads, motifs, modifiers,
+                elements, dormant, lineage, name, roles, trigger, boon);
+    }
+
     /** Cast by its owner (the radial menu and the cast key work on it). */
     public boolean isActive() {
         return roles.contains(com.jams.relicforge.core.role.Roles.ACTIVE);

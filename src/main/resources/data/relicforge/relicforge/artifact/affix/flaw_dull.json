@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 1,
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "prefix": "Dull",
+  "stats": [
+    {"stat": "might", "min": -3, "max": -1}
+  ]
+}

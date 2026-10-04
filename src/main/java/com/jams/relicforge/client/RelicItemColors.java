@@ -43,6 +43,28 @@ public final class RelicItemColors {
                         : com.jams.relicforge.item.ConjuredItem.genome(stack).map(RelicItemColors::colorOf).orElse(0xFFFFFF),
                 ModItems.CONJURED.values().stream().map(r -> (net.minecraft.world.level.ItemLike) r.get())
                         .toArray(net.minecraft.world.level.ItemLike[]::new));
+        // The workpiece: layer 0 glows with its heat, layer 1 (the rune) in its rank's colour.
+        event.register((stack, tintIndex) -> {
+            if (tintIndex == 0) {
+                var level = net.minecraft.client.Minecraft.getInstance().level;
+                return com.jams.relicforge.workshop.WorkpieceNbt.heatColor(level == null ? 0.5
+                        : Math.max(0.12, com.jams.relicforge.workshop.WorkpieceNbt.heat(stack, level.getGameTime())));
+            }
+            if (tintIndex != 1) return -1;
+            Integer c = RelicItem.color(com.jams.relicforge.workshop.WorkpieceNbt.read(stack).rarity).getColor();
+            return c == null ? 0xFFFFFF : c;
+        }, ModItems.WORKPIECE.get());
+        // Workshop blocks in hand: the trim in the tier's colour (crude unless the item carries a tier).
+        event.register((stack, tintIndex) -> {
+            if (tintIndex != 0) return -1;
+            var tag = stack.getTagElement("BlockStateTag");
+            String tier = tag == null ? "" : tag.getString("tier");
+            for (com.jams.relicforge.block.StationTier t : com.jams.relicforge.block.StationTier.values()) {
+                if (t.getSerializedName().equals(tier)) return t.color();
+            }
+            return com.jams.relicforge.block.StationTier.CRUDE.color();
+        }, com.jams.relicforge.registry.ModBlocks.workshop().stream().map(b -> (net.minecraft.world.level.ItemLike) b)
+                .toArray(net.minecraft.world.level.ItemLike[]::new));
         // Artifacts: layer 0 in the material's colour, layer 1 (the accent) in the rank's.
         event.register(com.jams.relicforge.artifact.ArtifactColors::tint,
                 ModItems.ARTIFACTS.values().stream().map(r -> (net.minecraft.world.level.ItemLike) r.get())

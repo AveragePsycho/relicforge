@@ -1,0 +1,49 @@
+{
+ "variants": {
+  "facing=north,tier=crude": {
+   "model": "relicforge:block/forge_anvil"
+  },
+  "facing=north,tier=tempered": {
+   "model": "relicforge:block/forge_anvil"
+  },
+  "facing=north,tier=resonant": {
+   "model": "relicforge:block/forge_anvil"
+  },
+  "facing=east,tier=crude": {
+   "model": "relicforge:block/forge_anvil",
+   "y": 90
+  },
+  "facing=east,tier=tempered": {
+   "model": "relicforge:block/forge_anvil",
+   "y": 90
+  },
+  "facing=east,tier=resonant": {
+   "model": "relicforge:block/forge_anvil",
+   "y": 90
+  },
+  "facing=south,tier=crude": {
+   "model": "relicforge:block/forge_anvil",
+   "y": 180
+  },
+  "facing=south,tier=tempered": {
+   "model": "relicforge:block/forge_anvil",
+   "y": 180
+  },
+  "facing=south,tier=resonant": {
+   "model": "relicforge:block/forge_anvil",
+   "y": 180
+  },
+  "facing=west,tier=crude": {
+   "model": "relicforge:block/forge_anvil",
+   "y": 270
+  },
+  "facing=west,tier=tempered": {
+   "model": "relicforge:block/forge_anvil",
+   "y": 270
+  },
+  "facing=west,tier=resonant": {
+   "model": "relicforge:block/forge_anvil",
+   "y": 270
+  }
+ }
+}

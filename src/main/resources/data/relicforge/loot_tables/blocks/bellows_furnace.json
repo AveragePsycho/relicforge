@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:bellows_furnace",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "relicforge:bellows_furnace",
+              "properties": [
+                "tier"
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

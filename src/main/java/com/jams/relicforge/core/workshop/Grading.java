@@ -1,0 +1,84 @@
+package com.jams.relicforge.core.workshop;
+
+import com.jams.relicforge.core.artifact.Quality;
+import com.jams.relicforge.core.relic.Rarity;
+
+/**
+ * How a finished forging turns out. The seed stays the inputs' (salted per world); the stage
+ * scores decide the rest:
+ * <ul>
+ *   <li>Quality from the weighted average of the stages run (purity 1, form 1, stability 1,
+ *       strength 0.8, the quench 1.2): Perfect from 0.93, Masterwork 0.82, Fine 0.64, Plain 0.42,
+ *       Flawed below.</li>
+ *   <li>Rarity: the inputs' rarity, one down if a Fabled or Mythic work came off the altar barely
+ *       stable (under 0.45: the old "partial formation"), one up for a Perfect forging if the
+ *       workshop's tier makes it.</li>
+ *   <li>Flaws: one for a Flawed forging, one more each for a quench left brittle (0.5, 0.8); two at
+ *       most.</li>
+ *   <li>A relic's potency: its rolled potency times quality, hardness (0.96 to 1.04), the medium,
+ *       2% per lined-up synergy, less 4% per flaw.</li>
+ * </ul>
+ * Skipping the minigames gives a fixed Plain, unflawed result at the inputs' rarity.
+ */
+public final class Grading {
+    private Grading() {}
+
+    public static final double PERFECT = 0.93, MASTERWORK = 0.82, FINE = 0.64, PLAIN = 0.42;
+    public static final double PARTIAL_FORMATION = 0.45;
+
+    public record Outcome(Quality quality, Rarity rarity, int flaws, double potencyScale, double score) {}
+
+    public static double score(WorkState w) {
+        double sum = 0, weight = 0;
+        for (Stage s : Stage.values()) {
+            if (!w.done(s)) continue;
+            double wt = switch (s) {
+                case INSCRIBE -> 0.8;
+                case QUENCH -> 1.2;
+                default -> 1.0;
+            };
+            sum += wt * w.score(s);
+            weight += wt;
+        }
+        return weight == 0 ? 0 : sum / weight;
+    }
+
+    public static Quality quality(double score) {
+        if (score >= PERFECT) return Quality.PERFECT;
+        if (score >= MASTERWORK) return Quality.MASTERWORK;
+        if (score >= FINE) return Quality.FINE;
+        if (score >= PLAIN) return Quality.PLAIN;
+        return Quality.FLAWED;
+    }
+
+    public static Outcome grade(WorkState w) {
+        if (w.skipped) return new Outcome(Quality.PLAIN, w.rarity, 0, Quality.PLAIN.scale(), PLAIN);
+        double score = score(w);
+        Quality q = quality(score);
+        Rarity r = w.rarity;
+        if (w.done(Stage.RESONANCE) && r.atLeast(Rarity.FABLED) && w.score(Stage.RESONANCE) < PARTIAL_FORMATION) {
+            r = Rarity.values()[r.ordinal() - 1];
+        }
+        if (q == Quality.PERFECT && r != Rarity.MYTHIC && w.tier.makes(r.promoted())) r = r.promoted();
+        r = w.tier.cap(r);
+        int flaws = (q == Quality.FLAWED ? 1 : 0) + (w.brittleness >= 0.5 ? 1 : 0) + (w.brittleness >= 0.8 ? 1 : 0);
+        flaws = Math.min(2, flaws);
+        double potency = q.scale() * (0.96 + 0.08 * w.hardness) * w.medium.potency * (1 + 0.02 * w.synergies) * (1 - 0.04 * flaws);
+        return new Outcome(q, r, flaws, potency, score);
+    }
+
+    /** A relic's potency after forging, kept within 0.6..1.45. */
+    public static double potency(double rolled, Outcome o) {
+        return Math.max(0.6, Math.min(1.45, rolled * o.potencyScale()));
+    }
+
+    /** Assimilation XP for finishing a forging: 25, doubling per rank, times quality. */
+    public static long xp(Rarity r, Quality q) {
+        return Math.round(25 * Math.pow(2, r.ordinal()) * q.scale());
+    }
+
+    /** Shards a shattered work leaves: half of what went in, at least one, at its rank. */
+    public static int shatterShards(int inputs) {
+        return Math.max(1, inputs / 2);
+    }
+}

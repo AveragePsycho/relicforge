@@ -58,7 +58,25 @@ public final class Fusion {
         return Seeds.combine(Seeds.combineUnordered(seeds), worldSalt);
     }
 
+    /**
+     * What the forge workshop changes about a fusion: the rarity (a Perfect forging promotes it, the
+     * workshop's tier caps it; null keeps {@link #resultRarity}) and the delivery family the anvil
+     * leaned it towards (a tag such as "projectile"; deliveries the inputs bring that provide it
+     * are eight times likelier; "" for no lean).
+     */
+    public record Options(Rarity rarity, String deliveryLean) {
+        public static final Options NONE = new Options(null, "");
+
+        public Options {
+            deliveryLean = deliveryLean == null ? "" : deliveryLean;
+        }
+    }
+
     public RelicGenome fuse(List<RelicGenome> unsortedInputs, long worldSalt) {
+        return fuse(unsortedInputs, worldSalt, Options.NONE);
+    }
+
+    public RelicGenome fuse(List<RelicGenome> unsortedInputs, long worldSalt, Options options) {
         if (unsortedInputs.size() < MIN_INPUTS || unsortedInputs.size() > MAX_INPUTS) {
             throw new IllegalArgumentException("forging takes " + MIN_INPUTS + " to " + MAX_INPUTS + " relics");
         }
@@ -69,7 +87,7 @@ public final class Fusion {
         AxisPool pool = composer.pool();
         long seed = resultSeed(inputs, worldSalt);
         SeededRandom rng = new SeededRandom(seed);
-        Rarity rarity = resultRarity(inputs);
+        Rarity rarity = options.rarity() != null ? options.rarity() : resultRarity(inputs);
         List<Integer> levels = new ArrayList<>();
         for (RelicGenome g : inputs) levels.add(g.level());
         int level = Leveling.fusedLevel(levels);
@@ -91,7 +109,9 @@ public final class Fusion {
             for (String id : deliveryCounts.keySet()) {
                 pool.get(AxisType.DELIVERY, id).filter(e -> RelicComposer.deliveryFitsRoles(e, roles)).ifPresent(deliveryCandidates::add);
             }
-            AxisEntry delivery = rng.fork("delivery").pickWeighted(deliveryCandidates, e -> deliveryCounts.get(e.id()));
+            String lean = options.deliveryLean();
+            AxisEntry delivery = rng.fork("delivery").pickWeighted(deliveryCandidates,
+                    e -> deliveryCounts.get(e.id()) * (!lean.isEmpty() && e.provides().contains(lean) ? 8 : 1));
             if (delivery == null) {
                 // No input brings one the roles allow (passives forged into something reactive): roll one.
                 List<AxisEntry> fresh = new ArrayList<>();

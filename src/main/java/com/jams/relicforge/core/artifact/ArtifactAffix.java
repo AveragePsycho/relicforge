@@ -53,6 +53,13 @@ public record ArtifactAffix(String id, Kind kind, int weight, Rarity minRarity, 
         return r.atLeast(minRarity) && categories.contains(k.category) && (kinds.isEmpty() || kinds.contains(k));
     }
 
+    /** Flaw ids start "flaw_": the forge workshop adds them for poor work; they never roll on their own. */
+    public static final String FLAW_PREFIX = "flaw_";
+
+    public boolean flaw() {
+        return id.startsWith(FLAW_PREFIX);
+    }
+
     /** Whether "{element}" appears anywhere, so it needs an element. */
     public boolean elemental() {
         for (StatLine s : stats) if (s.elemental()) return true;

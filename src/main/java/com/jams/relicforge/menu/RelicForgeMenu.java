@@ -20,12 +20,16 @@ import net.minecraftforge.items.SlotItemHandler;
 import javax.annotation.Nullable;
 
 /**
- * Forge station menu: five input slots down the left, the output on the right, the player's
- * inventory below. Buttons (infuse, seal, dial) travel as vanilla menu button clicks.
+ * The Hearth's menu: ten input slots in two rows, the output (the workpiece) on the right, the
+ * workshop's status between them and the inventory. "Begin forging" travels as a menu button click.
  */
 public class RelicForgeMenu extends AbstractContainerMenu {
-    public static final int[][] INPUT_POS = {{12, 20}, {12, 41}, {12, 62}, {12, 83}, {12, 104}};
-    public static final int OUTPUT_X = 150, OUTPUT_Y = 52;
+    public static final int[][] INPUT_POS = new int[RelicForgeBlockEntity.INPUTS][];
+    public static final int OUTPUT_X = 148, OUTPUT_Y = 28;
+
+    static {
+        for (int i = 0; i < RelicForgeBlockEntity.INPUTS; i++) INPUT_POS[i] = new int[]{12 + (i % 5) * 20, 18 + (i / 5) * 20};
+    }
     public static final int INVENTORY_Y = 140;
 
     private final ContainerLevelAccess access;

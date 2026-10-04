@@ -1,5 +1,8 @@
 package com.jams.relicforge.registry;
 
+import com.jams.relicforge.block.Station;
+import com.jams.relicforge.block.WorkshopStationBlock;
+
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.block.RelicForgeBlock;
 import com.jams.relicforge.block.RelicSpikeBlock;
@@ -18,14 +21,44 @@ public final class ModBlocks {
 
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, RelicForge.MODID);
 
-    /** The forge station, where relics are fused with a hand-tuned mana infusion. */
+    /** The Hearth: starts every forging in the workshop around it (once the forge station, hence the id). */
     public static final RegistryObject<RelicForgeBlock> RELIC_FORGE = BLOCKS.register("relic_forge",
             () -> new RelicForgeBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PURPLE)
                     .strength(3.5f)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.AMETHYST)
-                    .lightLevel(state -> 7)));
+                    .noOcclusion()
+                    .lightLevel(state -> 12),
+                    new double[][]{{1, 0, 1, 15, 3, 15}, {1.75, 3, 1.25, 14.25, 10, 14.25}, {0.75, 10, 0.75, 15.25, 12.5, 15.25}}));
+
+    // The forge workshop's stations (depth pass, step 4). Shapes face north; the block turns them.
+    public static final RegistryObject<WorkshopStationBlock> BELLOWS_FURNACE = station(Station.BELLOWS_FURNACE, SoundType.STONE, 3.5f, 13,
+            new double[][]{{0.75, 0, 1.25, 12.25, 9, 14.25}, {2, 9, 3, 11, 11, 13}, {3.5, 11, 5, 9.5, 15.5, 11}, {12.5, 0, 3, 15.5, 10, 15}});
+    public static final RegistryObject<WorkshopStationBlock> FORGE_ANVIL = station(Station.FORGE_ANVIL, SoundType.ANVIL, 5f, 0,
+            new double[][]{{3, 0, 3, 13, 6, 13}, {4, 6, 5, 12, 8.5, 11}, {6, 8.5, 6, 10, 11.25, 10}, {0.25, 11.25, 5.5, 14.75, 14, 10.5}});
+    public static final RegistryObject<WorkshopStationBlock> RESONANCE_ALTAR = station(Station.RESONANCE_ALTAR, SoundType.AMETHYST, 3.5f, 7,
+            new double[][]{{1.5, 0, 1.5, 14.5, 4, 14.5}, {2.25, 4, 3.75, 13.75, 15.5, 12.25}});
+    public static final RegistryObject<WorkshopStationBlock> INSCRIPTION_TABLE = station(Station.INSCRIPTION_TABLE, SoundType.WOOD, 2.5f, 4,
+            new double[][]{{0.25, 0, 1.25, 15.75, 10.25, 14.75}, {2.25, 10, 2.5, 12.75, 15, 12.5}, {12.75, 10, 4, 14.75, 12.5, 6}});
+    public static final RegistryObject<WorkshopStationBlock> QUENCH_TROUGH = station(Station.QUENCH_TROUGH, SoundType.WOOD, 2.5f, 0,
+            new double[][]{{1, 0, 3, 15, 2.5, 13}, {1, 2.5, 3, 15, 9, 4.5}, {1, 2.5, 11.5, 15, 9, 13}, {1, 2.5, 4.5, 2.5, 9, 11.5}, {13.5, 2.5, 4.5, 15, 9, 11.5}});
+
+    private static RegistryObject<WorkshopStationBlock> station(Station station, SoundType sound, float strength, int light, double[][] shape) {
+        return BLOCKS.register(station.id(), () -> new WorkshopStationBlock(station, BlockBehaviour.Properties.of()
+                .mapColor(sound == SoundType.WOOD ? MapColor.WOOD : MapColor.STONE)
+                .strength(strength)
+                .requiresCorrectToolForDrops()
+                .sound(sound)
+                .noOcclusion()
+                .lightLevel(state -> light), shape));
+    }
+
+    /** Every workshop block, the Hearth first. */
+    public static java.util.List<net.minecraft.world.level.block.Block> workshop() {
+        return java.util.List.of(RELIC_FORGE.get(), BELLOWS_FURNACE.get(), FORGE_ANVIL.get(), RESONANCE_ALTAR.get(),
+                INSCRIPTION_TABLE.get(), QUENCH_TROUGH.get());
+    }
 
     /** Conjured spike. No item form and no drops: it only exists because a relic made it. */
     public static final RegistryObject<RelicSpikeBlock> RELIC_SPIKE = BLOCKS.register("relic_spike",

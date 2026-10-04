@@ -1,0 +1,98 @@
+package com.jams.relicforge.item;
+
+import com.jams.relicforge.block.Station;
+import com.jams.relicforge.core.workshop.Stage;
+import com.jams.relicforge.core.workshop.WorkState;
+import com.jams.relicforge.registry.ModItems;
+import com.jams.relicforge.workshop.WorkpieceNbt;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The forging in progress. It says what it will become, every stage's score so far, which station
+ * is next and how hot it is. It cools over two minutes (reheat it at the Bellows Furnace), and
+ * while it's hot it burns a player who carries it without tongs in hand.
+ */
+public class WorkpieceItem extends Item {
+    public WorkpieceItem(Properties properties) {
+        super(properties);
+    }
+
+    public static boolean holdingTongs(Player p) {
+        return p.getMainHandItem().is(ModItems.FORGE_TONGS.get()) || p.getOffhandItem().is(ModItems.FORGE_TONGS.get());
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (level.isClientSide() || !(entity instanceof ServerPlayer p) || p.isCreative() || p.isSpectator()) return;
+        if (level.getGameTime() % 20 != 0 || WorkpieceNbt.heat(stack, level.getGameTime()) < WorkpieceNbt.WORKABLE) return;
+        if (holdingTongs(p) || p.fireImmune()) return;
+        p.hurt(level.damageSources().hotFloor(), 1.0f);
+        p.displayClientMessage(Component.translatable("message.relicforge.workshop.burn").withStyle(ChatFormatting.RED), true);
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return false;
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        if (!WorkpieceNbt.is(stack)) return super.getName(stack);
+        WorkState w = WorkpieceNbt.read(stack);
+        return Component.translatable("item.relicforge.workpiece.of", Component.translatable("rarity.relicforge." + w.rarity.id()),
+                Component.translatable("workshop.relicforge.job." + w.kind.id())).withStyle(RelicItem.color(w.rarity));
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        if (!WorkpieceNbt.is(stack)) {
+            tooltip.add(Component.translatable("tooltip.relicforge.workpiece.blank").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+        WorkState w = WorkpieceNbt.read(stack);
+        tooltip.add(Component.translatable("tooltip.relicforge.workpiece.tier", Component.translatable("workshop.relicforge.tier." + w.tier.id()))
+                .withStyle(ChatFormatting.GRAY));
+        if (!w.lean.isEmpty()) {
+            Component lean = w.kind.relic() ? Component.translatable("workshop.relicforge.family." + w.lean)
+                    : Component.translatable("artifact.relicforge.kind." + w.lean);
+            tooltip.add(Component.translatable("tooltip.relicforge.workpiece.pattern", lean).withStyle(ChatFormatting.GRAY));
+        }
+        for (Stage s : Stage.values()) {
+            if (!w.done(s)) continue;
+            int pct = (int) Math.round(w.score(s) * 100);
+            ChatFormatting c = pct >= 82 ? ChatFormatting.GREEN : pct >= 42 ? ChatFormatting.YELLOW : ChatFormatting.RED;
+            MutableComponent line = Component.translatable("tooltip.relicforge.workpiece.score",
+                    Component.translatable("workshop.relicforge.measure." + s.id()), pct + "%");
+            if (s == Stage.QUENCH) line.append(Component.literal(String.format(Locale.ROOT, " (%s)", w.medium.id())));
+            tooltip.add(line.withStyle(c));
+        }
+        Stage next = w.next();
+        if (next != null) {
+            tooltip.add(Component.translatable("tooltip.relicforge.workpiece.next",
+                    Component.translatable("block.relicforge." + Station.of(next).id())).withStyle(ChatFormatting.GOLD));
+        }
+        if (level != null) {
+            double heat = WorkpieceNbt.heat(stack, level.getGameTime());
+            int pct = (int) Math.round(heat * 100);
+            if (heat >= WorkpieceNbt.WORKABLE) {
+                tooltip.add(Component.translatable("tooltip.relicforge.workpiece.hot", pct + "%").withStyle(ChatFormatting.RED));
+            } else if (w.done(Stage.HEAT)) {
+                tooltip.add(Component.translatable("tooltip.relicforge.workpiece.cold").withStyle(ChatFormatting.BLUE));
+            }
+        }
+        if (w.reheats > 0) tooltip.add(Component.translatable("tooltip.relicforge.workpiece.reheats", w.reheats).withStyle(ChatFormatting.DARK_GRAY));
+    }
+}

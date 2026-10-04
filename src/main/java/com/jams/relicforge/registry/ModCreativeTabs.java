@@ -27,6 +27,12 @@ public final class ModCreativeTabs {
             .icon(() -> RelicNbt.toStack(RelicContent.generator().generate(Rarity.FABLED, 1L, Set.of())))
             .displayItems((parameters, output) -> {
                 output.accept(ModItems.RELIC_FORGE.get());
+                output.accept(ModItems.BELLOWS_FURNACE.get());
+                output.accept(ModItems.FORGE_ANVIL.get());
+                output.accept(ModItems.RESONANCE_ALTAR.get());
+                output.accept(ModItems.INSCRIPTION_TABLE.get());
+                output.accept(ModItems.QUENCH_TROUGH.get());
+                output.accept(ModItems.FORGE_TONGS.get());
                 output.accept(ModItems.FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.MUTANT_FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.FACSIMILE_REMAINS.get());

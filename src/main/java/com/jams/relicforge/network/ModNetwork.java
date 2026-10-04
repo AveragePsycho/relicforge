@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "8";
+    private static final String PROTOCOL = "9";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -65,6 +65,16 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(SpendPointPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(SpendPointPacket::encode).decoder(SpendPointPacket::decode)
                 .consumerMainThread(SpendPointPacket::handle).add();
+        // The forge workshop (protocol 9).
+        CHANNEL.messageBuilder(StageOpenPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(StageOpenPacket::encode).decoder(StageOpenPacket::decode)
+                .consumerMainThread(StageOpenPacket::handle).add();
+        CHANNEL.messageBuilder(StageResultPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(StageResultPacket::encode).decoder(StageResultPacket::decode)
+                .consumerMainThread(StageResultPacket::handle).add();
+        CHANNEL.messageBuilder(ForgeFxPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ForgeFxPacket::encode).decoder(ForgeFxPacket::decode)
+                .consumerMainThread(ForgeFxPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

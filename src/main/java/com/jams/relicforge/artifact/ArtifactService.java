@@ -53,6 +53,7 @@ public final class ArtifactService {
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         LOADOUTS.remove(event.getEntity().getUUID());
         ArtifactRules.forget(event.getEntity().getUUID());
+        com.jams.relicforge.workshop.WorkshopService.forget(event.getEntity().getUUID());
     }
 
     public static void clear() {

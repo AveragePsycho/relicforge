@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 1,
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "prefix": "Warped",
+  "stats": [
+    {"stat": "finesse", "min": -3, "max": -1}
+  ]
+}

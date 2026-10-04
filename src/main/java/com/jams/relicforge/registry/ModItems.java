@@ -126,4 +126,20 @@ public final class ModItems {
 
     public static final RegistryObject<BlockItem> RELIC_FORGE = ITEMS.register("relic_forge",
             () -> new BlockItem(ModBlocks.RELIC_FORGE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BELLOWS_FURNACE = ITEMS.register("bellows_furnace",
+            () -> new BlockItem(ModBlocks.BELLOWS_FURNACE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> FORGE_ANVIL = ITEMS.register("forge_anvil",
+            () -> new BlockItem(ModBlocks.FORGE_ANVIL.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> RESONANCE_ALTAR = ITEMS.register("resonance_altar",
+            () -> new BlockItem(ModBlocks.RESONANCE_ALTAR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> INSCRIPTION_TABLE = ITEMS.register("inscription_table",
+            () -> new BlockItem(ModBlocks.INSCRIPTION_TABLE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> QUENCH_TROUGH = ITEMS.register("quench_trough",
+            () -> new BlockItem(ModBlocks.QUENCH_TROUGH.get(), new Item.Properties()));
+    /** The forging in progress: hot, glowing, carried between the workshop's stations with tongs. */
+    public static final RegistryObject<com.jams.relicforge.item.WorkpieceItem> WORKPIECE = ITEMS.register("workpiece",
+            () -> new com.jams.relicforge.item.WorkpieceItem(new Item.Properties().stacksTo(1).fireResistant()));
+    /** Hold them to carry a hot workpiece without burning your hands. */
+    public static final RegistryObject<Item> FORGE_TONGS = ITEMS.register("forge_tongs",
+            () -> new com.jams.relicforge.item.TongsItem(new Item.Properties().stacksTo(1)));
 }

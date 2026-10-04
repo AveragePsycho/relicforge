@@ -531,7 +531,7 @@ def main():
                     k = BODY[c] / 175.0
                     img.putpixel((x, y), tuple(min(255, int(v * k)) for v in rgb) + (255,))
         save(img, f'{ROOT}/textures/item/{name}.png')
-        model(name, 'minecraft:item/generated', [f'relicforge:item/{name}'])
+        flat_model(name, 'minecraft:item/generated', [f'relicforge:item/{name}'])
     for name, text in EMPTY.items():
         rows = lines(text)
         img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))

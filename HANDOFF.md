@@ -526,6 +526,38 @@ DESIGN.md ("Built (rf36)").
   client): equip a ring in a Curios slot and see its stats apply, and that a third ring adds nothing;
   the Mutant's health bar with two players.
 
+## rf37: depth pass, step 4 (the forge workshop), 3D worn armour, 3D for the remaining items
+
+Asked for by the user ("do the armour texture fix, all 3d, fully complete step 4"), from a cloud
+session; delivered as one full project zip in the project files. Full description in DESIGN.md
+("Built (rf37)").
+- **New core:** `core/workshop/` (WorkshopTier, Stage, JobKind, Medium, Volatility, HeatGame, AnvilGame,
+  ResonanceGame, Rune, QuenchGame, WorkState, Grading); `ArtifactGenerator` gained `Request.element/rarity`,
+  `choices`, `forge`, `inscribe` and skips flaw affixes; `Fusion.Options` (rarity, delivery lean);
+  `RelicGenerator.fromShards(shards, rarity, variant)`; `RelicGenome.withPotency`; five `flaw_*` affixes
+  in `DefaultArtifactPool` (shipped data re-exported). Tests: `WorkshopTest` (13).
+- **New game layer:** `block/{StationTier,Station,WorkshopStationBlock}`, `workshop/{Workshop,HearthPlan,
+  WorkpieceNbt,WorkshopService}`, `item/{WorkpieceItem,TongsItem}`, `network/{StageOpenPacket,
+  StageResultPacket,ForgeFxPacket}` (protocol 9), `client/workshop/` (five minigame screens),
+  `client/armor/{ArtifactArmorModels,ArtifactArmorMesh}`.
+- **Rewritten:** `RelicForgeBlock` (facing, tier, shape, upgrades), `RelicForgeBlockEntity` (ten inputs,
+  the plan and the scan; the mana dial and `ForgeEvaluator` outcomes are retired from play, though the
+  classes and their tests stay; old saves' relics move into the new slots), `RelicForgeMenu`,
+  `RelicForgeScreen`. Changed: `ArtifactArmorItem` (3D model and textures), `ClientRegistration`,
+  `RelicItemColors`, `ClientConfig` (`forgeWindow`, `forgeSkip`), `ModBlocks`, `ModItems`,
+  `ModCreativeTabs`, `ModNetwork`, `ArtifactService` (logout cleanup).
+- **Assets:** `tools/gen_armor_model.py`, `tools/gen_item_models.py`, `tools/preview_models.py`;
+  `gen_artifacts.py` no longer writes the Facsimile and Mutant part models (now 3D). Six blockstates,
+  block and item models, recipes (stations and tongs), loot tables keeping the tier, mineable tags.
+- **Verified here:** the core suite (204 tests, all passing); offline previews of every new model and
+  the worn armour (`tools/preview/`); a javac pass shows no unresolved mod symbols; a review pass over
+  the Minecraft-facing code (findings fixed, see below).
+- **Not verified:** the Forge build and anything in game. Check in game: build a workshop round a
+  Hearth and run a fusion, a shard relic and an artifact through all five stations; the minigames'
+  feel and difficulty (tune in `core/workshop/*`); upgrades and the tier tints; tongs and burning;
+  reheating; a meltdown and an altar collapse; the worn armour on a player (all four pieces, every
+  rank's trim, with a dye); the 3D items in hand and on the ground.
+
 ## Next tasks
 
 1. **In-game testing of rf21 to rf25 (first).** IK is verified; the rest below still applies.
@@ -545,7 +577,7 @@ DESIGN.md ("Built (rf36)").
    four groups (movement, senses and survival, work, combat stances); Rare and up can be hybrids with
    two roles. Build in three phases: core, runtime, then visuals, bearers and UI.
 3. **Depth pass (approved; step 1, the effect language, built in rf33; step 2, stats and level, in
-   rf34; step 3, artifacts, in rf35; next is step 4, the forge workshop):** stats, player level, artifacts and the forge workshop. The full design is in DESIGN.md
+   rf34; step 3, artifacts, in rf35; step 4, the forge workshop, in rf37; next is step 5's polish and playtesting):** stats, player level, artifacts and the forge workshop. The full design is in DESIGN.md
    ("Depth pass").
    - User's answers:
      - six attributes feed derived stats;

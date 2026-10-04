@@ -159,6 +159,12 @@ public final class DefaultArtifactPool {
         stat(a, "of_renewal", 4, ARMOR_TRINKET, "", "of Renewal", StatLine.of("health_regen", 0.2, 0.5));
         stat(a, "of_reflex", 5, ARMOR_TRINKET, "", "of Reflex", StatLine.of("reactive_recovery", 0.04, 0.08));
         stat(a, "of_grace", 5, ARMOR_TRINKET, "", "of Grace", StatLine.of("boon_efficiency", 0.04, 0.08));
+        // Flaws: never rolled, only added by the forge workshop for poor work (a sloppy forging or a brittle quench).
+        stat(a, "flaw_cracked", 1, ALL, "Cracked", "", StatLine.of("vitality", -3, -1));
+        stat(a, "flaw_warped", 1, ALL, "Warped", "", StatLine.of("finesse", -3, -1));
+        stat(a, "flaw_dull", 1, ALL, "Dull", "", StatLine.of("might", -3, -1));
+        stat(a, "flaw_clouded", 1, ALL, "Clouded", "", StatLine.of("intellect", -3, -1));
+        stat(a, "flaw_brittle", 1, ALL, "Brittle", "", StatLine.of("resolve", -3, -1));
         affix(a, "of_striding", ArtifactAffix.Kind.STAT, 6, Rarity.COMMON, ARMOR_TRINKET, EnumSet.of(ArtifactKind.BOOTS, ArtifactKind.CHARM), "",
                 "of Striding", lines(StatLine.of("move_speed", 0.03, 0.06)), List.of(), List.of());
 

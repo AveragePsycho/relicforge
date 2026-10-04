@@ -37,6 +37,22 @@ public final class ClientRegistration {
     public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tintIndex) -> ElementStyle.ofIndex(state.getValue(RelicSpikeBlock.ELEMENT)).color(),
                 ModBlocks.RELIC_SPIKE.get(), ModBlocks.RELIC_WALL.get(), ModBlocks.RELIC_RAMPART.get());
+        // The forge workshop: metal trim in the tier's colour.
+        event.register((state, level, pos, tintIndex) -> tintIndex != 0 || !state.hasProperty(com.jams.relicforge.block.StationTier.PROPERTY) ? -1
+                        : state.getValue(com.jams.relicforge.block.StationTier.PROPERTY).color(),
+                ModBlocks.workshop().toArray(net.minecraft.world.level.block.Block[]::new));
+    }
+
+    /** Worn artifact armour's 3D models. */
+    @SubscribeEvent
+    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        com.jams.relicforge.client.armor.ArtifactArmorModels.registerLayers(event);
+    }
+
+    @SubscribeEvent
+    public static void registerReloadListeners(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager ->
+                com.jams.relicforge.client.armor.ArtifactArmorModels.clear());
     }
 
     /** Our sprites use Lodestone's particle class, so they take its colour, scale and render-type data. */

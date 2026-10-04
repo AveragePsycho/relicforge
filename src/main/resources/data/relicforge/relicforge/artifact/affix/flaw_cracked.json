@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 1,
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "prefix": "Cracked",
+  "stats": [
+    {"stat": "vitality", "min": -3, "max": -1}
+  ]
+}
