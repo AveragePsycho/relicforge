@@ -1,0 +1,163 @@
+package com.jams.relicforge.artifact;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.axis.AxisType;
+import com.jams.relicforge.core.artifact.ArtifactAffix;
+import com.jams.relicforge.core.artifact.ArtifactGenome;
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.artifact.ArtifactNames;
+import com.jams.relicforge.core.artifact.ArtifactProfile;
+import com.jams.relicforge.core.compose.MotifRule;
+import com.jams.relicforge.core.compose.ProfileModifier;
+import com.jams.relicforge.core.compose.Scope;
+import com.jams.relicforge.core.explain.PowerExplainer;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.stats.StatFormat;
+import com.jams.relicforge.item.RelicItem;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * What an artifact says about itself: rank, kind and how well it was made; its base numbers;
+ * every stat (implicits first, then affixes); relic affixes as "your fire relics: +15% damage";
+ * gear affixes and set rules in the same words relic motifs use; then its set, with how many
+ * pieces the holder wears.
+ */
+public final class ArtifactTooltip {
+    private ArtifactTooltip() {}
+
+    public static void append(ItemStack stack, List<Component> tooltip, TooltipFlag flag) {
+        ArtifactGenome g = ArtifactNbt.fromStack(stack).orElse(null);
+        ArtifactProfile p = g == null ? null : ArtifactNbt.profile(g);
+        if (g == null || p == null) {
+            tooltip.add(Component.translatable("tooltip.relicforge.artifact.blank").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+        tooltip.add(Component.translatable("tooltip.relicforge.artifact.rank",
+                Component.translatable("rarity.relicforge." + g.rarity().id()),
+                Component.translatable("artifact.relicforge.kind." + g.kind().id()),
+                Component.translatable("artifact.relicforge.quality." + g.quality().id())).withStyle(RelicItem.color(g.rarity())));
+        MutableComponent made = Component.translatable("tooltip.relicforge.artifact.material", materialName(p));
+        if (!g.element().isEmpty()) made.append(Component.literal(" (")).append(RelicItem.entry(AxisType.ELEMENT, g.element())).append(")");
+        tooltip.add(made.withStyle(ChatFormatting.GRAY));
+
+        numbers(g.kind(), p, tooltip);
+        for (ArtifactProfile.Line l : p.implicits()) tooltip.add(stat(l).withStyle(ChatFormatting.BLUE));
+
+        RelicGenome relic = p.relic();
+        for (ArtifactProfile.Rolled r : p.affixes()) {
+            for (ArtifactProfile.Line l : r.stats()) tooltip.add(stat(l).withStyle(ChatFormatting.AQUA));
+            for (ProfileModifier m : r.modifiers()) tooltip.add(modifier(m).withStyle(ChatFormatting.GOLD));
+            ChatFormatting colour = r.affix().kind() == ArtifactAffix.Kind.GEAR ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD;
+            for (MotifRule rule : r.rules()) rule(rule, relic, r.affix().kind() == ArtifactAffix.Kind.RELIC, colour, tooltip);
+        }
+
+        if (!p.setKey().isEmpty()) set(stack, p, relic, tooltip);
+        if (flag.isAdvanced()) {
+            tooltip.add(Component.literal(String.format(Locale.ROOT, "seed %016x  %s/%s", g.seed(), g.base(), g.material()))
+                    .withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    public static Component materialName(ArtifactProfile p) {
+        String fallback = p.material().words().isEmpty() ? RelicItem.pretty(p.material().id())
+                : ArtifactNames.fill(p.material().words().get(0), p.genome().element());
+        return Component.translatableWithFallback("artifact.relicforge.material." + p.material().id().replace(':', '.'), fallback);
+    }
+
+    private static void numbers(ArtifactKind kind, ArtifactProfile p, List<Component> tooltip) {
+        if (kind.armor()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.artifact.armor", StatFormat.num(p.number("armor")),
+                    StatFormat.num(p.number("toughness"))).withStyle(ChatFormatting.DARK_GREEN));
+        } else if (kind == ArtifactKind.BOW) {
+            tooltip.add(Component.translatable("tooltip.relicforge.artifact.bow", StatFormat.num(p.number("damage") * 100))
+                    .withStyle(ChatFormatting.DARK_GREEN));
+        } else if (!kind.trinket()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.artifact.weapon", StatFormat.num(p.number("damage")),
+                    StatFormat.num(p.number("speed"))).withStyle(ChatFormatting.DARK_GREEN));
+            if (p.number("reach") > 0) tooltip.add(Component.translatable("tooltip.relicforge.artifact.reach",
+                    StatFormat.num(p.number("reach"))).withStyle(ChatFormatting.DARK_GREEN));
+            if (p.number("mining_speed") > 0) tooltip.add(Component.translatable("tooltip.relicforge.artifact.mining",
+                    StatFormat.num(p.number("mining_speed")), Component.translatable("artifact.relicforge.tier." + (int) p.number("tier")))
+                    .withStyle(ChatFormatting.DARK_GREEN));
+        }
+        if (kind.trinket()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.artifact.trinket_slot").withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    private static MutableComponent stat(ArtifactProfile.Line l) {
+        return Component.literal(StatFormat.amount(l.stat(), l.value()) + " ").append(statName(l.stat()));
+    }
+
+    public static Component statName(String stat) {
+        if (StatFormat.isAttribute(stat)) return Component.translatable("attribute.name.relicforge." + stat);
+        return Component.translatableWithFallback("stat.relicforge." + stat, RelicItem.pretty(stat));
+    }
+
+    /** "Your fire relics: damage +15%". */
+    public static MutableComponent modifier(ProfileModifier m) {
+        String amount;
+        if (m.multiply() != 1) {
+            double pct = (m.multiply() - 1) * 100;
+            amount = (pct >= 0 ? "+" : "") + StatFormat.num(pct) + "%";
+        } else {
+            amount = (m.add() >= 0 ? "+" : "") + StatFormat.num(m.add());
+        }
+        return Component.translatable("tooltip.relicforge.artifact.relic_modifier", scope(m.scope()),
+                Component.translatable("artifact.relicforge.pstat." + m.stat()), amount);
+    }
+
+    /** Who a scope means: "your relics", "your fire relics", "your projectile relics". */
+    public static Component scope(Scope s) {
+        List<String> words = new ArrayList<>();
+        for (String t : s.any()) words.add(tagWord(t));
+        for (String t : s.all()) words.add(tagWord(t));
+        words.removeIf(String::isEmpty);
+        if (words.isEmpty()) return Component.translatable("tooltip.relicforge.artifact.scope.all");
+        return Component.translatable("tooltip.relicforge.artifact.scope", String.join(" / ", words));
+    }
+
+    private static String tagWord(String tag) {
+        if (tag.equals("relic")) return "";
+        int colon = tag.indexOf(':');
+        String word = colon < 0 ? tag : tag.substring(colon + 1);
+        if (tag.startsWith("element:")) return RelicItem.entry(AxisType.ELEMENT, word).getString();
+        return RelicItem.pretty(word).toLowerCase(Locale.ROOT);
+    }
+
+    private static void rule(MotifRule rule, RelicGenome relic, boolean forRelics, ChatFormatting colour, List<Component> tooltip) {
+        for (PowerExplainer.Line line : PowerExplainer.ruleLines(List.of(rule), relic, RelicContent.pool())) {
+            Object[] args = line.args().stream().map(RelicItem::argument).toArray();
+            String text = Component.translatable(line.key(), args).getString();
+            if (forRelics) text = Component.translatable("tooltip.relicforge.artifact.through_relic", scope(rule.scope()), text).getString();
+            RelicItem.wrap(tooltip, text, "", colour);
+        }
+    }
+
+    private static void set(ItemStack stack, ArtifactProfile p, RelicGenome relic, List<Component> tooltip) {
+        int worn = ArtifactLoadout.clientSetCount(p.setKey());
+        tooltip.add(Component.translatable("tooltip.relicforge.artifact.set", ArtifactProfile.setName(RelicContent.artifacts(), p.setKey()),
+                worn).withStyle(ChatFormatting.DARK_AQUA));
+        for (ArtifactProfile.SetBonus b : ArtifactProfile.setBonuses(RelicContent.artifacts(), p.setKey(), worn)) {
+            ChatFormatting colour = b.active() ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY;
+            for (ArtifactProfile.Line l : b.stats()) {
+                tooltip.add(Component.literal("(" + b.pieces() + ") ").append(stat(l)).withStyle(colour));
+            }
+            for (ProfileModifier m : b.modifiers()) tooltip.add(Component.literal("(" + b.pieces() + ") ").append(modifier(m)).withStyle(colour));
+            for (MotifRule r : b.rules()) {
+                for (PowerExplainer.Line line : PowerExplainer.ruleLines(List.of(r), relic, RelicContent.pool())) {
+                    Object[] args = line.args().stream().map(RelicItem::argument).toArray();
+                    RelicItem.wrap(tooltip, "(" + b.pieces() + ") " + Component.translatable(line.key(), args).getString(), "", colour);
+                }
+            }
+        }
+    }
+}

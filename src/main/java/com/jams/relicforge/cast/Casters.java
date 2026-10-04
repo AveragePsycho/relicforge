@@ -1,0 +1,89 @@
+package com.jams.relicforge.cast;
+
+import com.jams.relicforge.bearer.RelicBearer;
+import com.jams.relicforge.core.cast.ResourceKind;
+import com.jams.relicforge.core.cast.ResourcePool;
+import com.jams.relicforge.spatial.SpatialCore;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+
+/**
+ * What casting needs to know about whoever cast: players keep their Mana and Stamina in the
+ * Spatial Core, relic-bearing mobs in their {@link RelicBearer}. Everything else in the runtime
+ * treats the caster as any living creature.
+ */
+public final class Casters {
+    private Casters() {}
+
+    /** The pool a caster pays {@code kind} from, or null if it has none (an ordinary mob). */
+    @Nullable
+    public static ResourcePool pool(LivingEntity e, ResourceKind kind) {
+        if (e instanceof Player p) return SpatialCore.get(p).map(core -> core.pool(kind)).orElse(null);
+        return RelicBearer.get(e).filter(RelicBearer::bears).map(b -> b.pool(kind)).orElse(null);
+    }
+
+    /** Takes up to {@code amount} of a resource; returns what was actually taken. */
+    public static double drain(LivingEntity e, ResourceKind kind, double amount) {
+        ResourcePool pool = pool(e, kind);
+        if (pool == null) return 0;
+        double taken = pool.drain(amount);
+        dirty(e);
+        return taken;
+    }
+
+    /** Gives back a resource, clamped to the caster's maximum. */
+    public static void restore(LivingEntity e, ResourceKind kind, double amount) {
+        ResourcePool pool = pool(e, kind);
+        if (pool == null || amount <= 0) return;
+        pool.set(pool.current() + amount, max(e, kind));
+        dirty(e);
+    }
+
+    public static double max(LivingEntity e, ResourceKind kind) {
+        if (e instanceof Player p) return SpatialCore.max(p, kind);
+        return RelicBearer.max(kind);
+    }
+
+    private static void dirty(LivingEntity e) {
+        if (e instanceof Player p) SpatialCore.get(p).ifPresent(SpatialCore::markStateDirty);
+    }
+
+    /** Players' powers always shape terrain; a mob's only when the mobGriefing rule (and other mods) allow it. */
+    public static boolean mayAlterTerrain(CastContext ctx) {
+        return ctx.player() != null || net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(ctx.level(), ctx.caster());
+    }
+
+    /** Still around to keep a lingering effect going. */
+    public static boolean gone(LivingEntity e) {
+        return e.isRemoved() || !e.isAlive();
+    }
+
+    /** Where the casting hand is: in front of the eyes, a little low. */
+    public static Vec3 hand(LivingEntity e) {
+        return e.getEyePosition().add(0, -0.35, 0).add(e.getLookAngle().scale(0.4));
+    }
+
+    /**
+     * Who a mob's powers leave alone. Players' powers are indiscriminate, as the book's are
+     * (unless enemies_only), but a monster's area effects would start fights between monsters
+     * and pull them off the player, so monsters spare other monsters that aren't fighting them,
+     * and every mob spares its own team and whoever owns it.
+     */
+    public static boolean spares(LivingEntity caster, LivingEntity other) {
+        if (caster instanceof Player) return false;
+        if (caster.isAlliedTo(other)) return true;
+        if (caster instanceof OwnableEntity owned && owned.getOwner() == other) return true;
+        if (caster instanceof Enemy && other instanceof Enemy) {
+            boolean feuding = (other instanceof Mob m && m.getTarget() == caster)
+                    || (caster instanceof Mob c && c.getTarget() == other);
+            return !feuding;
+        }
+        return false;
+    }
+}

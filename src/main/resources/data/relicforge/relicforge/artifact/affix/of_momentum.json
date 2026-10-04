@@ -1,0 +1,15 @@
+{
+  "kind": "gear",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "suffix": "of Momentum",
+  "rules": [
+    {
+      "when": "boon_used",
+      "do": [
+        {"type": "restore", "resource": "stamina", "share": 0.2}
+      ]
+    }
+  ]
+}

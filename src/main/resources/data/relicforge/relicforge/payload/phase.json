@@ -1,0 +1,6 @@
+{
+  "order": 37,
+  "weight": 3,
+  "provides": ["defense", "mobility"],
+  "requires_any": ["self_only"]
+}

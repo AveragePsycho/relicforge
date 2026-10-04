@@ -1,0 +1,19 @@
+{
+  "kind": "relic",
+  "weight": 3,
+  "min_rarity": "rare",
+  "categories": ["armor"],
+  "suffix": "of Retaliation",
+  "rules": [
+    {
+      "when": "struck",
+      "if": {"chance": 0.25},
+      "do": [
+        {"type": "cast_relic", "power": 0.5}
+      ],
+      "for": {
+        "any": ["relic"]
+      }
+    }
+  ]
+}

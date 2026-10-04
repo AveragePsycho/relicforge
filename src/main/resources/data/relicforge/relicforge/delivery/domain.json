@@ -1,0 +1,7 @@
+{
+  "order": 12,
+  "weight": 2,
+  "min_rarity": "mythic",
+  "provides": ["area", "centered", "toggle", "zone"],
+  "words": ["Domain", "Sanctum", "Dominion"]
+}

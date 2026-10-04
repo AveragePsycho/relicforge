@@ -1,0 +1,9 @@
+{
+  "order": 40,
+  "weight": 5,
+  "provides": ["control"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "root", "seconds": 3}
+  ]
+}

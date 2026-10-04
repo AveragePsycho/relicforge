@@ -1,0 +1,15 @@
+{
+  "kind": "gear",
+  "weight": 4,
+  "categories": ["armor"],
+  "suffix": "of the Sprinter",
+  "rules": [
+    {
+      "when": "sprint_start",
+      "if": {"cooldown": 10},
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 4, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ]
+}

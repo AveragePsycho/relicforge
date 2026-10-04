@@ -1,0 +1,7 @@
+{
+  "order": 161,
+  "weight": 6,
+  "min_rarity": "uncommon",
+  "provides": ["trigger:low_health"],
+  "words": ["Desperate", "Last-Gasp", "Cornered"]
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 7,
+  "categories": ["trinket", "weapon"],
+  "prefix": "Keen",
+  "stats": [
+    {"stat": "crit_chance", "min": 0.02, "max": 0.05}
+  ]
+}

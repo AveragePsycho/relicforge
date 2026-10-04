@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 6,
+  "categories": ["trinket", "weapon"],
+  "prefix": "Cruel",
+  "stats": [
+    {"stat": "crit_damage", "min": 0.08, "max": 0.2}
+  ]
+}

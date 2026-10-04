@@ -1,0 +1,21 @@
+{
+  "name": "Verdant",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "spirit", "value": 3},
+        {"stat": "health_regen", "value": 0.3}
+      ]
+    },
+    "4": {
+      "rules": [
+        {
+          "when": "kill",
+          "do": [
+            {"type": "heal", "share": 0.2, "target": "self"}
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,65 @@
+package com.jams.relicforge;
+
+import com.jams.relicforge.client.ClientConfig;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.registry.ModAttributes;
+import com.jams.relicforge.registry.ModBlockEntities;
+import com.jams.relicforge.registry.ModBlocks;
+import com.jams.relicforge.registry.ModCreativeTabs;
+import com.jams.relicforge.registry.ModEntities;
+import com.jams.relicforge.registry.ModItems;
+import com.jams.relicforge.registry.ModLootModifiers;
+import com.jams.relicforge.registry.ModMenus;
+import com.jams.relicforge.registry.ModParticles;
+import com.mojang.logging.LogUtils;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.slf4j.Logger;
+
+/**
+ * Entry point. Layout:
+ *  core/      pure Java, no Minecraft: genomes, generation, fusion, forge evaluation (unit tested)
+ *  registry/  DeferredRegisters and data keys
+ *  item/      the Relic and Shard items and their NBT forms
+ *  loot/      the global loot modifier that drops relics and shards
+ *  variant/   the variant health layer
+ *  spatial/   the Spatial Core capability: ten slots, Mana, Stamina, casting state
+ *  cast/      server-side casting: targeting, payloads, placeholder visuals
+ *  effect/    the effect runtime: afflictions, motifs, terrain, the task scheduler
+ *  entity/    relic projectiles and the Facsimile
+ *  bearer/    relic-bearing mobs: the capability, spawning, the casting goal
+ *  block/     conjured terrain and the forge station
+ *  menu/      container menus (forge station)
+ *  network/   packets between client and server
+ *  command/   /relicforge debug commands
+ *  client/    client-only rendering
+ */
+@Mod(RelicForge.MODID)
+public class RelicForge {
+    public static final String MODID = "relicforge";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public RelicForge(FMLJavaModLoadingContext context) {
+        IEventBus modBus = context.getModEventBus();
+        ModBlocks.BLOCKS.register(modBus);
+        ModItems.ITEMS.register(modBus);
+        ModEntities.ENTITIES.register(modBus);
+        ModBlockEntities.BLOCK_ENTITIES.register(modBus);
+        ModMenus.MENUS.register(modBus);
+        ModLootModifiers.LOOT_MODIFIERS.register(modBus);
+        ModLootModifiers.LOOT_FUNCTIONS.register(modBus);
+        ModParticles.PARTICLES.register(modBus);
+        ModAttributes.ATTRIBUTES.register(modBus);
+        com.jams.relicforge.registry.ModEffects.EFFECTS.register(modBus);
+        ModCreativeTabs.TABS.register(modBus);
+        ModNetwork.register();
+        context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+    }
+
+    public static ResourceLocation id(String path) {
+        return new ResourceLocation(MODID, path);
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "order": 74,
+  "weight": 5,
+  "excludes": ["channel", "toggle"],
+  "words": ["of Crescendo", "of Rising Tides"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "crescendo", "per": 0.15, "max": 0.6, "window": 80}
+      ]
+    }
+  ]
+}

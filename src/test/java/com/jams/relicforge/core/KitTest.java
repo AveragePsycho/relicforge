@@ -1,0 +1,117 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.facsimile.BodyAssembly;
+import com.jams.relicforge.core.facsimile.BodyGenerator;
+import com.jams.relicforge.core.facsimile.BodyGenome;
+import com.jams.relicforge.core.facsimile.BodyPool;
+import com.jams.relicforge.core.facsimile.BodyStats;
+import com.jams.relicforge.core.facsimile.FacsimileKit;
+import com.jams.relicforge.core.facsimile.FacsimileKit.Fight;
+import com.jams.relicforge.core.facsimile.FacsimileKit.Move;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Fighting parts: which moves a body gets, which it goes for, and its brood. */
+class KitTest {
+    private static BodyStats stats(BodyPool pool, BodyGenome g) {
+        return BodyStats.of(pool, g, BodyAssembly.assemble(pool, g));
+    }
+
+    private static BodyGenome body(String head, String armL, String armR, List<BodyGenome.Growth> growths) {
+        return new BodyGenome(3, "upright", "slender", 1, head, armL, armR, "human", "human", growths, "waxy", "offbeat",
+                List.of("stare"), 1.0, 0xFFFFFF);
+    }
+
+    @Test
+    void partsGiveTheirMoves() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        assertEquals(EnumSet.noneOf(Move.class), stats(pool, body("blank", "gaunt", "gaunt", List.of())).moves());
+        assertEquals(EnumSet.of(Move.BLADE), stats(pool, body("blank", "blade", "gaunt", List.of())).moves());
+        assertEquals(EnumSet.of(Move.GRAB, Move.LUNGE), stats(pool, body("lamprey", "grasping", "grasping", List.of())).moves());
+        assertEquals(EnumSet.of(Move.LUNGE), stats(pool, body("long_neck", "gaunt", "gaunt", List.of())).moves());
+        BodyStats sacs = stats(pool, body("blank", "gaunt", "gaunt",
+                List.of(new BodyGenome.Growth("brood_sac", 0, "back"), new BodyGenome.Growth("spit_gland", 0, "chest"))));
+        assertEquals(EnumSet.of(Move.BROOD, Move.SPIT), sacs.moves());
+    }
+
+    @Test
+    void itPicksOnlyMovesThatFitTheFight() {
+        // The moves parts give (a mutant's own are tested in MutantTest).
+        Set<Move> all = EnumSet.allOf(Move.class);
+        all.removeAll(FacsimileKit.BOSS);
+        Map<Move, Integer> none = new EnumMap<>(Move.class);
+        for (int i = 0; i < 200; i++) {
+            double roll = i / 200.0;
+            Move close = FacsimileKit.choose(all, new Fight(1.5, true, 3, false), none, roll).orElseThrow();
+            assertTrue(close == Move.BLADE || close == Move.GRAB, "close in: " + close);
+            Move far = FacsimileKit.choose(all, new Fight(12, true, 3, false), none, roll).orElseThrow();
+            assertEquals(Move.SPIT, far, "far off, with a full brood");
+            Move mid = FacsimileKit.choose(all, new Fight(5, true, 3, false), none, roll).orElseThrow();
+            assertTrue(mid == Move.LUNGE || mid == Move.SPIT, "a few blocks off: " + mid);
+        }
+        // Out of sight: only the brood (which needs none).
+        assertEquals(Move.BROOD, FacsimileKit.choose(all, new Fight(10, false, 0, false), none, 0.3).orElseThrow());
+        assertTrue(FacsimileKit.choose(all, new Fight(10, false, FacsimileKit.MAX_MINIONS, false), none, 0.3).isEmpty());
+        // Not twice on a held victim, nor on cooldown.
+        Map<Move, Integer> bladeCooling = new EnumMap<>(Move.class);
+        bladeCooling.put(Move.BLADE, 10);
+        for (int i = 0; i < 50; i++) {
+            assertTrue(FacsimileKit.choose(EnumSet.of(Move.BLADE, Move.GRAB), new Fight(1.5, true, 0, true), bladeCooling, i / 50.0).isEmpty());
+        }
+    }
+
+    @Test
+    void spittingIsLikelierTheFurtherOffYouAre() {
+        Set<Move> kit = EnumSet.of(Move.SPIT, Move.LUNGE);
+        Map<Move, Integer> none = new EnumMap<>(Move.class);
+        int nearSpits = 0, farSpits = 0;
+        for (int i = 0; i < 1000; i++) {
+            if (FacsimileKit.choose(kit, new Fight(5, true, 0, false), none, i / 1000.0).orElseThrow() == Move.SPIT) nearSpits++;
+            if (FacsimileKit.choose(kit, new Fight(7.4, true, 0, false), none, i / 1000.0).orElseThrow() == Move.SPIT) farSpits++;
+        }
+        assertTrue(farSpits > nearSpits, nearSpits + " vs " + farSpits);
+    }
+
+    @Test
+    void everyFightingPartTurnsUpAndBroodSpawnAreSmallFrailAndNeverBreed() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        Set<Move> seen = new HashSet<>();
+        for (long seed = 0; seed < 600; seed++) seen.addAll(stats(pool, BodyGenerator.generate(pool, seed)).moves());
+        Set<Move> fromParts = EnumSet.allOf(Move.class);
+        fromParts.removeAll(FacsimileKit.BOSS);
+        assertEquals(fromParts, seen, "every move rolls on some body, and no body rolls a mutant's own");
+        for (long seed = 0; seed < 300; seed++) {
+            BodyGenome m = BodyGenerator.minion(pool, seed);
+            assertTrue(m.scale() >= 0.45 && m.scale() <= 0.55, "small: " + m.scale());
+            assertTrue(m.quirks().isEmpty(), "no quirks");
+            assertTrue(m.growths().size() <= 1);
+            assertTrue(m.growths().stream().noneMatch(g -> g.part().equals("brood_sac")), "a spawn never births more");
+            BodyStats s = stats(pool, m);
+            assertFalse(s.moves().contains(Move.BROOD));
+            assertTrue(s.health() <= 30, "frail (the entity caps a spawn lower still): " + s.health());
+        }
+    }
+
+    @Test
+    void aFacsimileIsAMiniBoss() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        double health = 0, attack = 0;
+        int n = 0;
+        for (long seed = 0; seed < 200; seed++, n++) {
+            BodyStats s = stats(pool, BodyGenerator.generate(pool, seed));
+            health += s.health();
+            attack += s.attack();
+        }
+        assertTrue(health / n >= 40 && health / n <= 70, "about a vindicator's health or more: " + health / n);
+        assertTrue(attack / n >= 6, "hits hard: " + attack / n);
+    }
+}

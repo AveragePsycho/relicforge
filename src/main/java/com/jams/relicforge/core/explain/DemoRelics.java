@@ -1,0 +1,252 @@
+package com.jams.relicforge.core.explain;
+
+import com.jams.relicforge.core.axis.AxisPool;
+import com.jams.relicforge.core.effect.EffectProfile;
+import com.jams.relicforge.core.effect.SecondaryKind;
+import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.relic.RelicGenome;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+
+/**
+ * The test suite: hand-built relics that each isolate one delivery, payload, motif or modifier,
+ * so what a power should do can be checked against what it does. Each has a short test note
+ * (lang key {@code demo.relicforge.<id>}) on top of the generated explanation.
+ *
+ * Seeds are fixed, except where a seeded roll matters (stack payoffs, secondary kinds): then the
+ * first seed that rolls the wanted outcome is used, so the demo always shows that outcome.
+ */
+public final class DemoRelics {
+    private DemoRelics() {}
+
+    public record Demo(String id, RelicGenome genome) {}
+
+    private record Spec(String id, Rarity rarity, String delivery, String form, List<String> payloads, List<String> motifs,
+                        List<String> modifiers, List<String> elements, Predicate<EffectProfile> wanted, List<String> roles,
+                        String trigger, String boon) {
+        Spec(String id, Rarity rarity, String delivery, String form, List<String> payloads, List<String> motifs,
+             List<String> modifiers, List<String> elements, Predicate<EffectProfile> wanted) {
+            this(id, rarity, delivery, form, payloads, motifs, modifiers, elements, wanted, List.of("active"), "", "");
+        }
+    }
+
+    private static final List<Spec> SPECS = List.of(
+            // --- deliveries ---------------------------------------------------------------------
+            spec("bolt", Rarity.UNCOMMON, "bolt", p("burst_damage"), none(), none(), e("fire")),
+            spec("beam", Rarity.UNCOMMON, "beam", p("burst_damage"), none(), none(), e("lightning")),
+            spec("eruption", Rarity.RARE, "ground_eruption", p("burst_damage", "terrain_spikes"), none(), none(), e("earth", "ice")),
+            spec("rain", Rarity.RARE, "rain_zone", p("burst_damage", "slow"), none(), none(), e("water")),
+            spec("aura", Rarity.UNCOMMON, "aura", p("damage_over_time"), none(), none(), e("fire")),
+            spec("touch", Rarity.UNCOMMON, "touch", p("burst_damage", "knockback"), none(), none(), e("force")),
+            spec("orbit", Rarity.RARE, "orbiting_constructs", p("burst_damage"), none(), none(), e("ice")),
+            spec("cone", Rarity.UNCOMMON, "cone", p("burst_damage", "freeze"), none(), none(), e("ice")),
+            spec("chain", Rarity.RARE, "chain", p("burst_damage"), none(), none(), e("lightning")),
+            spec("self", Rarity.RARE, "self_transform", p("haste", "barrier"), none(), none(), e("psychic")),
+            spec("domain", Rarity.MYTHIC, "domain", p("burst_damage", "drain_mana"), none(), m("enemies_only"), e("void", "psychic")),
+            spec("dash", Rarity.UNCOMMON, "dash_strike", p("burst_damage"), none(), none(), e("force")),
+            spec("dash_far", Rarity.UNCOMMON, "dash_strike", p("burst_damage"), none(), m("extended_range"), e("lightning")),
+            spec("blink", Rarity.UNCOMMON, "blink", p("burst_damage"), none(), none(), e("void")),
+            spec("wall", Rarity.RARE, "wall", p("knockback"), none(), none(), e("ice")),
+            spec("rampart", Rarity.RARE, "rampart", p("knockback"), none(), none(), e("earth")),
+            spec("trap", Rarity.UNCOMMON, "ground_trap", p("burst_damage", "freeze"), none(), none(), e("ice")),
+            spec("arc", Rarity.UNCOMMON, "sweeping_arc", p("burst_damage"), none(), m("lifesteal"), e("blood")),
+            spec("sentinel", Rarity.RARE, "sentinel", p("burst_damage"), none(), m("homing"), e("lightning")),
+            // --- afflictions and payoffs -------------------------------------------------------------
+            stacks("cascade", "beam", e("water"), "cascade"),
+            stacks("prison", "bolt", e("ice"), "prison"),
+            stacks("rupture", "bolt", e("fire"), "rupture"),
+            stacks("sunder", "bolt", e("earth"), "sunder"),
+            // --- motifs ---------------------------------------------------------------------------
+            spec("delayed", Rarity.UNCOMMON, "bolt", p("burst_damage"), mo("delayed_detonation"), none(), e("fire")),
+            spec("echo", Rarity.UNCOMMON, "bolt", p("burst_damage"), mo("echo_recast"), none(), e("psychic")),
+            spec("split", Rarity.UNCOMMON, "bolt", p("burst_damage"), mo("split_cast"), none(), e("water")),
+            spec("overcharge", Rarity.UNCOMMON, "bolt", p("burst_damage"), mo("overcharge"), none(), e("lightning")),
+            spec("chain_reaction", Rarity.RARE, "bolt", p("burst_damage", "stacking_affliction"), mo("chain_reaction"), none(), e("fire")),
+            spec("execute", Rarity.UNCOMMON, "bolt", p("burst_damage"), mo("execute_threshold"), none(), e("blood")),
+            spec("shatter", Rarity.RARE, "ground_eruption", p("terrain_spikes"), mo("on_shatter_trigger"), none(), e("ice")),
+            spec("residue", Rarity.UNCOMMON, "ground_eruption", p("burst_damage", "damage_over_time"), mo("lingering_residue"), none(), e("corrosive")),
+            spec("convert", Rarity.RARE, "cone", p("burst_damage"), mo("damage_to_healing"), none(), e("water")),
+            new Spec("secondary_convert", Rarity.RARE, "beam", "", p("burst_damage"), mo("secondary_activation"), none(), e("corrosive"),
+                    fx -> fx.secondary() == SecondaryKind.CONVERT),
+            new Spec("secondary_detonate", Rarity.RARE, "beam", "", p("stacking_affliction"), mo("secondary_activation"), none(), e("lightning"),
+                    fx -> fx.secondary() == SecondaryKind.DETONATE),
+            // --- conjured forms: wielded ---------------------------------------------------------
+            conj("blade", Rarity.UNCOMMON, "conjured_armament", "blade", p("burst_damage"), none(), none(), e("fire")),
+            conj("greataxe", Rarity.UNCOMMON, "conjured_armament", "greataxe", p("burst_damage"), none(), none(), e("ice")),
+            conj("hammer", Rarity.UNCOMMON, "conjured_armament", "hammer", p("burst_damage"), none(), none(), e("earth")),
+            conj("spear", Rarity.UNCOMMON, "conjured_armament", "spear", p("burst_damage"), none(), none(), e("lightning")),
+            conj("bow", Rarity.UNCOMMON, "conjured_armament", "bow", p("burst_damage"), none(), none(), e("lightning")),
+            conj("chakram", Rarity.UNCOMMON, "conjured_armament", "chakram", p("burst_damage"), none(), none(), e("water")),
+            conj("shield", Rarity.UNCOMMON, "conjured_armament", "shield", p("knockback"), none(), none(), e("force")),
+            conj("gauntlet", Rarity.UNCOMMON, "conjured_armament", "gauntlet", p("burst_damage"), none(), none(), e("force")),
+            // --- conjured forms: throwables ------------------------------------------------------
+            conj("javelin", Rarity.UNCOMMON, "thrown_spear", "javelin", p("burst_damage"), none(), m("armor_piercing"), e("earth")),
+            conj("harpoon", Rarity.UNCOMMON, "thrown_spear", "harpoon", p("burst_damage"), none(), none(), e("blood")),
+            conj("flask", Rarity.UNCOMMON, "lobbed_flask", "flask", p("damage_over_time"), none(), none(), e("corrosive")),
+            conj("grenade", Rarity.UNCOMMON, "lobbed_flask", "grenade", p("burst_damage"), none(), none(), e("fire")),
+            // --- conjured forms: traps -----------------------------------------------------------
+            conj("glyph", Rarity.UNCOMMON, "conjured_trap", "glyph", p("freeze"), none(), none(), e("ice")),
+            conj("mine", Rarity.UNCOMMON, "conjured_trap", "mine", p("burst_damage"), none(), none(), e("fire")),
+            conj("totem", Rarity.UNCOMMON, "conjured_trap", "totem", p("burst_damage"), none(), none(), e("lightning")),
+            conj("snare", Rarity.UNCOMMON, "conjured_trap", "snare", p("burst_damage"), none(), none(), e("void")),
+            // --- conjured forms: structures ------------------------------------------------------
+            conj("pillar", Rarity.UNCOMMON, "conjured_structure", "pillar", p("burst_damage"), none(), none(), e("earth")),
+            conj("barricade", Rarity.UNCOMMON, "conjured_structure", "barricade", p("knockback"), none(), none(), e("earth")),
+            conj("bridge", Rarity.UNCOMMON, "conjured_structure", "bridge", p("slow"), none(), none(), e("ice")),
+            conj("dome", Rarity.UNCOMMON, "conjured_structure", "dome", p("barrier"), none(), none(), e("psychic")),
+            // --- form motifs and conjuring modifiers ---------------------------------------------
+            conj("momentum", Rarity.RARE, "conjured_armament", "greataxe", p("burst_damage"), mo("momentum"), none(), e("blood")),
+            conj("riposte", Rarity.RARE, "conjured_armament", "shield", p("burst_damage"), mo("riposte"), none(), e("force")),
+            conj("ricochet", Rarity.RARE, "conjured_armament", "chakram", p("burst_damage"), mo("ricochet"), none(), e("lightning")),
+            conj("volley", Rarity.RARE, "conjured_armament", "bow", p("burst_damage"), mo("volley"), none(), e("fire")),
+            conj("aftershock", Rarity.RARE, "conjured_armament", "hammer", p("burst_damage"), mo("aftershock"), none(), e("earth")),
+            conj("tether", Rarity.RARE, "thrown_spear", "harpoon", p("burst_damage"), mo("tether"), none(), e("void")),
+            conj("resonance", Rarity.RARE, "conjured_structure", "pillar", p("burst_damage"), mo("resonance"), none(), e("lightning")),
+            conj("last_rites", Rarity.RARE, "conjured_armament", "blade", p("burst_damage"), mo("last_rites"), none(), e("fire")),
+            conj("tripwire", Rarity.RARE, "conjured_trap", "glyph", p("burst_damage"), mo("tripwire"), none(), e("lightning")),
+            conj("shared", Rarity.UNCOMMON, "conjured_armament", "blade", p("burst_damage"), none(), m("shared_conjuring"), e("water")),
+            conj("stockpiled", Rarity.UNCOMMON, "thrown_spear", "javelin", p("burst_damage"), none(), m("stockpiled"), e("ice")),
+            conj("honed", Rarity.UNCOMMON, "conjured_armament", "blade", p("burst_damage"), none(), m("honed"), e("blood")),
+            // --- composed payloads: control, debuffs, support, exotic ----------------------------
+            spec("root", Rarity.UNCOMMON, "bolt", p("burst_damage", "root"), none(), none(), e("earth")),
+            spec("fear", Rarity.UNCOMMON, "cone", p("fear"), none(), none(), e("psychic")),
+            spec("levitate", Rarity.UNCOMMON, "bolt", p("levitate"), none(), none(), e("force")),
+            spec("disarm", Rarity.UNCOMMON, "bolt", p("disarm"), none(), none(), e("force")),
+            spec("confuse", Rarity.UNCOMMON, "ground_eruption", p("confuse"), none(), none(), e("psychic")),
+            spec("vulnerability", Rarity.UNCOMMON, "bolt", p("vulnerability"), none(), none(), e("void")),
+            spec("weaken", Rarity.UNCOMMON, "bolt", p("weaken"), none(), none(), e("corrosive")),
+            spec("shred", Rarity.UNCOMMON, "bolt", p("burst_damage", "shred"), none(), none(), e("corrosive")),
+            spec("mark", Rarity.UNCOMMON, "bolt", p("mark"), none(), none(), e("lightning")),
+            spec("ward", Rarity.UNCOMMON, "aura", p("ward"), none(), none(), e("water")),
+            spec("rally", Rarity.UNCOMMON, "self_transform", p("rally"), none(), none(), e("fire")),
+            spec("cleanse", Rarity.UNCOMMON, "self_transform", p("cleanse"), none(), none(), e("water")),
+            spec("puppet", Rarity.RARE, "bolt", p("puppet"), none(), none(), e("psychic")),
+            spec("gravity_well", Rarity.RARE, "lobbed_flask", p("burst_damage", "gravity_well"), none(), none(), e("void")),
+            spec("swap", Rarity.UNCOMMON, "bolt", p("swap"), none(), none(), e("void")),
+            spec("time_slow", Rarity.UNCOMMON, "bolt", p("time_slow"), none(), none(), e("ice")),
+            // --- composed motifs: triggers, costs, rhythm, echoes ------------------------------
+            spec("reaping", Rarity.RARE, "bolt", p("burst_damage"), mo("reaping"), none(), e("blood")),
+            spec("last_stand", Rarity.RARE, "bolt", p("burst_damage"), mo("last_stand"), none(), e("fire")),
+            spec("triad", Rarity.RARE, "bolt", p("burst_damage"), mo("triad"), none(), e("lightning")),
+            spec("precision", Rarity.RARE, "bolt", p("burst_damage"), mo("precision"), none(), e("earth")),
+            spec("blood_pact", Rarity.RARE, "bolt", p("burst_damage"), mo("blood_pact"), none(), e("blood")),
+            spec("glass_cannon", Rarity.RARE, "bolt", p("burst_damage"), mo("glass_cannon"), none(), e("ice")),
+            spec("conservation", Rarity.RARE, "bolt", p("burst_damage"), mo("conservation"), none(), e("water")),
+            spec("crescendo", Rarity.RARE, "bolt", p("burst_damage"), mo("crescendo"), none(), e("lightning")),
+            spec("attunement", Rarity.RARE, "bolt", p("burst_damage"), mo("attunement"), none(), e("fire", "ice")),
+            spec("focus", Rarity.RARE, "beam", p("burst_damage"), mo("focus"), none(), e("psychic")),
+            spec("afterimage", Rarity.RARE, "bolt", p("burst_damage"), mo("afterimage"), none(), e("void")),
+            spec("mirror", Rarity.RARE, "self_transform", p("barrier"), mo("mirror"), none(), e("psychic")),
+            spec("rewind", Rarity.RARE, "dash_strike", p("burst_damage"), mo("rewind"), none(), e("void")),
+            // --- passive relics: one per boon ------------------------------------------------------
+            passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
+            passive("glide", Rarity.UNCOMMON, "glide", e("fire")),
+            passive("wall_cling", Rarity.UNCOMMON, "wall_cling", e("earth")),
+            passive("dash", Rarity.UNCOMMON, "dash", e("void")),
+            passive("slow_fall", Rarity.COMMON, "slow_fall", e("force")),
+            passive("stride", Rarity.COMMON, "stride", e("earth")),
+            passive("swiftness", Rarity.UNCOMMON, "swiftness", e("lightning")),
+            passive("water_walk", Rarity.UNCOMMON, "water_walk", e("ice")),
+            passive("night_sight", Rarity.COMMON, "night_sight", e("psychic")),
+            passive("gills", Rarity.COMMON, "gills", e("water")),
+            passive("fireproof", Rarity.UNCOMMON, "fireproof", e("fire")),
+            passive("ore_sense", Rarity.UNCOMMON, "ore_sense", e("earth")),
+            passive("life_sense", Rarity.UNCOMMON, "life_sense", e("psychic")),
+            passive("lantern", Rarity.COMMON, "lantern", e("fire")),
+            passive("quarry", Rarity.UNCOMMON, "quarry", e("earth")),
+            passive("magnetism", Rarity.UNCOMMON, "magnetism", e("force")),
+            passive("long_reach", Rarity.UNCOMMON, "long_reach", e("void")),
+            passive("smelting_touch", Rarity.RARE, "smelting_touch", e("fire")),
+            passive("thorns", Rarity.UNCOMMON, "thorns", e("corrosive")),
+            passive("bloodthirst", Rarity.UNCOMMON, "bloodthirst", e("blood")),
+            passive("bulwark", Rarity.UNCOMMON, "bulwark", e("earth")),
+            passive("evasion", Rarity.UNCOMMON, "evasion", e("void")),
+            // --- reactive relics: one per trigger --------------------------------------------------
+            reactive("when_struck", Rarity.UNCOMMON, "struck", "bolt", p("burst_damage"), e("fire")),
+            reactive("when_low", Rarity.RARE, "low_health", "self_transform", p("heal", "barrier"), e("water")),
+            reactive("on_kill", Rarity.UNCOMMON, "kill", "ground_eruption", p("burst_damage"), e("blood")),
+            reactive("on_block", Rarity.UNCOMMON, "block", "sweeping_arc", p("knockback"), e("force")),
+            reactive("on_landing", Rarity.UNCOMMON, "landing", "ground_eruption", p("burst_damage"), e("earth")),
+            reactive("on_sprint", Rarity.UNCOMMON, "sprint_start", "cone", p("burst_damage"), e("lightning")),
+            reactive("element_hit", Rarity.UNCOMMON, "element_hit", "cone", p("burst_damage"), e("fire")),
+            // --- hybrids: two roles on one relic -----------------------------------------------------
+            new Spec("hybrid_cast_struck", Rarity.RARE, "bolt", "", p("burst_damage"), none(), none(), e("ice"), null,
+                    List.of("active", "reactive"), "struck", ""),
+            new Spec("hybrid_glide_landing", Rarity.RARE, "ground_eruption", "", p("burst_damage"), none(), none(), e("fire"), null,
+                    List.of("passive", "reactive"), "landing", "glide")
+    );
+
+    private static Spec passive(String id, Rarity r, String boon, List<String> elements) {
+        return new Spec("boon_" + id, r, "", "", none(), none(), none(), elements, null, List.of("passive"), "", boon);
+    }
+
+    private static Spec reactive(String id, Rarity r, String trigger, String delivery, List<String> payloads, List<String> elements) {
+        return new Spec(id, r, delivery, "", payloads, none(), none(), elements, null, List.of("reactive"), trigger, "");
+    }
+
+    public static List<Demo> all(AxisPool pool) {
+        List<Demo> out = new ArrayList<>();
+        for (Spec s : SPECS) out.add(new Demo(s.id(), build(s, pool)));
+        return out;
+    }
+
+    public static List<String> ids() {
+        return SPECS.stream().map(Spec::id).toList();
+    }
+
+    private static RelicGenome build(Spec s, AxisPool pool) {
+        long base = Seeds.ofString("relicforge:demo:" + s.id());
+        for (int i = 0; i < 10_000; i++) {
+            RelicGenome g = genome(s, Seeds.combine(base, i));
+            if (s.wanted() == null || s.wanted().test(EffectProfile.of(g, pool))) return g;
+        }
+        throw new IllegalStateException("no seed gives demo " + s.id() + " its wanted outcome");
+    }
+
+    private static RelicGenome genome(Spec s, long seed) {
+        return new RelicGenome(seed, s.rarity(), 1, 1.0, s.delivery(), s.form(), s.payloads(), s.motifs(), s.modifiers(),
+                s.elements(), List.of(), List.of(), "Test: " + title(s.id()), s.roles(), s.trigger(), s.boon());
+    }
+
+    private static String title(String id) {
+        StringBuilder sb = new StringBuilder();
+        for (String w : id.split("_")) {
+            if (!sb.isEmpty()) sb.append(' ');
+            sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        return sb.toString();
+    }
+
+    private static Spec spec(String id, Rarity r, String delivery, List<String> payloads, List<String> motifs,
+                             List<String> modifiers, List<String> elements) {
+        return new Spec(id, r, delivery, defaultForm(delivery), payloads, motifs, modifiers, elements, null);
+    }
+
+    private static Spec conj(String id, Rarity r, String delivery, String form, List<String> payloads, List<String> motifs,
+                             List<String> modifiers, List<String> elements) {
+        return new Spec(id, r, delivery, form, payloads, motifs, modifiers, elements, null);
+    }
+
+    /** The original spear and flask demos keep their classic forms now that both are conjured. */
+    private static String defaultForm(String delivery) {
+        return switch (delivery) {
+            case "thrown_spear" -> "javelin";
+            case "lobbed_flask" -> "flask";
+            default -> "";
+        };
+    }
+
+    private static Spec stacks(String id, String delivery, List<String> elements, String payoff) {
+        return new Spec(id, Rarity.RARE, delivery, "", p("stacking_affliction"), mo("stack_threshold_payoff"), none(), elements,
+                fx -> fx.payoff().equals(payoff));
+    }
+
+    private static List<String> p(String... ids) { return List.of(ids); }
+    private static List<String> mo(String... ids) { return List.of(ids); }
+    private static List<String> m(String... ids) { return List.of(ids); }
+    private static List<String> e(String... ids) { return List.of(ids); }
+    private static List<String> none() { return List.of(); }
+}

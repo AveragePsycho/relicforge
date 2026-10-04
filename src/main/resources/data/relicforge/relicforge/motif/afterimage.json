@@ -1,0 +1,14 @@
+{
+  "order": 77,
+  "weight": 4,
+  "excludes": ["blink", "channel", "conjured", "dash", "self_only", "toggle", "touch"],
+  "words": ["of Afterimages", "of Shadows"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "afterimage", "delay": 30, "power": 0.6}
+      ]
+    }
+  ]
+}

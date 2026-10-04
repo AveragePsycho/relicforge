@@ -1,0 +1,74 @@
+package com.jams.relicforge;
+
+import com.jams.relicforge.core.axis.AxisPool;
+import com.jams.relicforge.core.axis.DefaultAxisPool;
+import com.jams.relicforge.core.axis.SynergyTable;
+import com.jams.relicforge.core.fusion.ForgeEvaluator;
+import com.jams.relicforge.core.fusion.Fusion;
+import com.jams.relicforge.core.generation.RelicGenerator;
+import com.jams.relicforge.core.random.Seeds;
+import net.minecraft.server.MinecraftServer;
+
+/**
+ * The live content the game uses. Starts as the built-in default pool; data.AxisDataLoader
+ * installs the datapack pool (the mod's shipped JSON plus any packs) on every (re)load, and the
+ * client installs the same pool from the server's files.
+ */
+public final class RelicContent {
+    private RelicContent() {}
+
+    private static volatile AxisPool pool = DefaultAxisPool.create();
+    private static volatile SynergyTable synergies = DefaultAxisPool.synergies();
+    private static volatile RelicGenerator generator = new RelicGenerator(pool);
+    private static volatile Fusion fusion = new Fusion(pool);
+    private static volatile ForgeEvaluator evaluator = new ForgeEvaluator(synergies);
+
+    /** Swaps in a new pool (after a datapack load or a sync from the server). */
+    public static synchronized void install(AxisPool newPool, SynergyTable newSynergies) {
+        pool = newPool;
+        synergies = newSynergies;
+        generator = new RelicGenerator(newPool);
+        fusion = new Fusion(newPool);
+        evaluator = new ForgeEvaluator(newSynergies);
+    }
+
+    /** The Facsimile's parts (empty until the datapack loads: there are no built-in defaults). */
+    private static volatile com.jams.relicforge.core.facsimile.BodyPool bodies = new com.jams.relicforge.core.facsimile.BodyPool();
+
+    public static void installBodies(com.jams.relicforge.core.facsimile.BodyPool newBodies) {
+        bodies = newBodies;
+    }
+
+    public static com.jams.relicforge.core.facsimile.BodyPool bodies() { return bodies; }
+
+    /** Artifact bases, materials, affixes and sets (depth pass, step 3); the datapack's replace these on load. */
+    private static volatile com.jams.relicforge.core.artifact.ArtifactPool artifacts = com.jams.relicforge.core.artifact.DefaultArtifactPool.create();
+    private static volatile com.jams.relicforge.core.artifact.ArtifactGenerator artifactGenerator =
+            new com.jams.relicforge.core.artifact.ArtifactGenerator(artifacts);
+    /** Bumped on every artifact install, so cached profiles are worked out again. */
+    private static volatile int artifactVersion;
+
+    public static synchronized void installArtifacts(com.jams.relicforge.core.artifact.ArtifactPool newPool) {
+        artifacts = newPool;
+        artifactGenerator = new com.jams.relicforge.core.artifact.ArtifactGenerator(newPool);
+        artifactVersion++;
+    }
+
+    public static com.jams.relicforge.core.artifact.ArtifactPool artifacts() { return artifacts; }
+    public static com.jams.relicforge.core.artifact.ArtifactGenerator artifactGenerator() { return artifactGenerator; }
+    public static int artifactVersion() { return artifactVersion; }
+
+    public static AxisPool pool() { return pool; }
+    public static SynergyTable synergies() { return synergies; }
+    public static RelicGenerator generator() { return generator; }
+    public static Fusion fusion() { return fusion; }
+    public static ForgeEvaluator evaluator() { return evaluator; }
+
+    /**
+     * Per-world salt for forging, so the same inputs give the same result within a world but
+     * recipes can't be looked up online and reused in every world.
+     */
+    public static long worldSalt(MinecraftServer server) {
+        return Seeds.combine(server.overworld().getSeed(), Seeds.ofString("relicforge:forging"));
+    }
+}

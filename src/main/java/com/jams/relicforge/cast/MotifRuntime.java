@@ -1,0 +1,317 @@
+package com.jams.relicforge.cast;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.MotifRule;
+import com.jams.relicforge.core.effect.EffectProfile;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.effect.RelicScheduler;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Runs the rules of composed motifs (core.compose.MotifRule): on each cast, each hit and each
+ * kill, checks the conditions and applies the actions. Per-relic bookkeeping (casts made, the
+ * crescendo's build-up) and how long each caster has stood still live here, in memory.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class MotifRuntime {
+    private MotifRuntime() {}
+
+    private static final class Tally {
+        int casts;
+        long lastCast = Long.MIN_VALUE / 2;
+        int crescendo;
+        /** What the latest cast cost in its resource, refundable once (nothing for a blood-pact cast). */
+        double refundable;
+    }
+
+    private record Key(UUID caster, long seed) {}
+
+    private static final Map<Key, Tally> TALLIES = new HashMap<>();
+    private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
+    private static final Map<UUID, Long> STILL_SINCE = new HashMap<>();
+
+    /** Casters with at least one tally, so unloading a mob doesn't scan every tally. */
+    private static final java.util.Set<UUID> TALLIED = new java.util.HashSet<>();
+
+    private static Tally tally(LivingEntity p, RelicGenome g) {
+        TALLIED.add(p.getUUID());
+        return TALLIES.computeIfAbsent(new Key(p.getUUID(), g.seed()), k -> new Tally());
+    }
+
+    private static MotifRule.Situation situation(LivingEntity p, int casts) {
+        long now = p.level().getGameTime();
+        int still = (int) Math.min(Integer.MAX_VALUE, now - STILL_SINCE.getOrDefault(p.getUUID(), now));
+        return new MotifRule.Situation(p.getRandom().nextDouble(), casts, p.getHealth() / Math.max(1f, p.getMaxHealth()), still);
+    }
+
+    // --- casting --------------------------------------------------------------------------------
+
+    /**
+     * A cast (not a pulse, echo or chain hop) is about to fire: count it, then apply every "cast"
+     * rule that holds. Returns the firing as it should go out (harder, attuned...).
+     */
+    public static CastContext onCast(CastContext ctx) {
+        List<MotifRule> rules = ctx.effects().rules();
+        if (rules.isEmpty()) return ctx;
+        LivingEntity p = ctx.caster();
+        long now = ctx.level().getGameTime();
+        Tally t = tally(p, ctx.genome());
+        t.casts++;
+        MotifRule.Situation s = situation(p, t.casts);
+        t.refundable = costToHealth(ctx.effects()) > 0 ? 0 : ctx.profile().cost();
+
+        double power = 1;
+        CastContext out = ctx;
+        for (MotifRule r : rules) {
+            if (!r.when().equals("cast") || !r.passes(s)) continue;
+            for (EffectSpec a : r.actions()) {
+                switch (a.type()) {
+                    case "power" -> power *= a.num("multiplier", 1);
+                    case "crescendo" -> {
+                        double per = a.num("per", 0.15), max = a.num("max", 0.6);
+                        int cap = (int) Math.round(max / Math.max(0.01, per));
+                        t.crescendo = now - t.lastCast <= a.num("window", 80) ? Math.min(cap, t.crescendo + 1) : 0;
+                        power *= 1 + per * t.crescendo;
+                        if (t.crescendo > 0 && ctx.player() != null) {
+                            ctx.player().displayClientMessage(Component.translatable("message.relicforge.crescendo",
+                                    Math.round(per * t.crescendo * 100)).withStyle(ChatFormatting.GOLD), true);
+                        }
+                    }
+                    case "cycle_element" -> out = out.withGenome(attuned(out.genome(), t.casts));
+                    case "afterimage" -> afterimage(ctx, (int) a.num("delay", 30), a.num("power", 0.6));
+                    case "rewind" -> rewind(ctx, (int) a.num("delay", 60));
+                    case "refund" -> refund(ctx, t, a.num("share", 0.5));
+                    case "cost_to_health", "hit_power" -> {} // paid in CastingService / applied per hit
+                    default -> EffectPrimitives.apply(ctx, a, null, ctx.feet());
+                }
+            }
+        }
+        t.lastCast = now;
+        if (power > 1.001) {
+            Visuals.charge(ctx, ctx.hand(), (float) Math.min(1, power - 1));
+            ctx.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 0.7f);
+        }
+        return power == 1 ? out : out.withIntensity(out.intensity() * power);
+    }
+
+    /** Channel and toggle pulses take the rules that need no bookkeeping (focus, last stand...). */
+    public static CastContext onPulse(CastContext ctx) {
+        List<MotifRule> rules = ctx.effects().rules();
+        if (rules.isEmpty()) return ctx;
+        MotifRule.Situation s = situation(ctx.caster(), 0);
+        double power = 1;
+        for (MotifRule r : rules) {
+            if (!r.appliesToPulses() || !r.passes(s)) continue;
+            for (EffectSpec a : r.actions()) power *= a.num("multiplier", 1);
+        }
+        return power == 1 ? ctx : ctx.withIntensity(ctx.intensity() * power);
+    }
+
+    /** Elements in turn: the nth cast leads with element n (wrapping). */
+    static RelicGenome attuned(RelicGenome g, int casts) {
+        List<String> e = g.elements();
+        if (e.size() < 2) return g;
+        int shift = Math.floorMod(casts - 1, e.size());
+        List<String> rotated = new ArrayList<>(e.subList(shift, e.size()));
+        rotated.addAll(e.subList(0, shift));
+        return new RelicGenome(g.seed(), g.rarity(), g.level(), g.potency(), g.delivery(), g.form(), g.payloads(), g.motifs(),
+                g.modifiers(), rotated, g.dormant(), g.lineage(), g.name());
+    }
+
+    /**
+     * The share of max health a blood-pact cast costs instead of its resource (0 for none). Cost
+     * rules are unconditional: a cost can't depend on a roll that happens after paying.
+     */
+    public static double costToHealth(EffectProfile fx) {
+        double share = 0;
+        for (MotifRule r : fx.rules()) {
+            if (!r.when().equals("cast") || !r.conditions().isEmpty()) continue;
+            for (EffectSpec a : r.actions()) if (a.type().equals("cost_to_health")) share += a.num("share", 0.05);
+        }
+        return share;
+    }
+
+    /** Refunds a share of what the latest cast actually cost, once per cast (never on pulses). */
+    private static void refund(CastContext ctx, Tally t, double share) {
+        if (ctx.sustained() || t.refundable <= 0) return;
+        EffectPrimitives.restore(ctx.caster(), ctx.profile().resource(), t.refundable * share);
+        t.refundable = 0;
+        Visuals.heal(ctx, ctx.caster());
+    }
+
+    /** Pays a health cost if the caster can survive it. */
+    public static boolean payHealth(LivingEntity p, double share) {
+        float cost = (float) (p.getMaxHealth() * share);
+        boolean free = p instanceof ServerPlayer sp && sp.isCreative();
+        if (p.getHealth() <= cost + 1f && !free) return false;
+        if (!free) p.setHealth(p.getHealth() - cost);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, SoundSource.PLAYERS, 0.6f, 0.6f);
+        return true;
+    }
+
+    // --- hits and kills -------------------------------------------------------------------------
+
+    /** Which "hit" rules passed for the hit being resolved, so a critical and its riders roll together. */
+    private static final java.util.IdentityHashMap<MotifRule, Boolean> HIT_ROLLS = new java.util.IdentityHashMap<>();
+    private static LivingEntity rolledFor;
+
+    private static boolean hitPasses(CastContext ctx, MotifRule r, LivingEntity target) {
+        if (rolledFor != target) {
+            HIT_ROLLS.clear();
+            rolledFor = target;
+        }
+        return HIT_ROLLS.computeIfAbsent(r, k -> k.passes(situation(ctx.caster(), 0)));
+    }
+
+    /** Multiplier for this hit from "hit" rules with hit_power (precision's criticals). */
+    public static double hitMultiplier(CastContext ctx, LivingEntity target) {
+        double mult = 1;
+        rolledFor = null; // a fresh hit: roll anew
+        for (MotifRule r : ctx.effects().rules()) {
+            if (!r.when().equals("hit") || r.actions().stream().noneMatch(a -> a.type().equals("hit_power"))) continue;
+            if (!hitPasses(ctx, r, target)) continue;
+            for (EffectSpec a : r.actions()) if (a.type().equals("hit_power")) mult *= a.num("multiplier", 1);
+        }
+        if (mult > 1) {
+            Visuals.burst(ctx, target.getBoundingBox().getCenter(), 10);
+            ctx.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.2f);
+            onCrit(ctx, target);
+        }
+        return mult;
+    }
+
+    /** "crit" rules (rf33): whatever rides on a critical hit, a motif's or a stat crit's (rf34). */
+    public static void onCrit(CastContext ctx, LivingEntity target) {
+        for (MotifRule r : ctx.effects().rules()) {
+            if (!r.when().equals("crit") || !r.passes(situation(ctx.caster(), 0))) continue;
+            for (EffectSpec a : r.actions()) {
+                if (MOTIF_ONLY.contains(a.type())) continue;
+                EffectPrimitives.apply(ctx, a, target, target.position());
+            }
+        }
+    }
+
+    /** Actions that only mean something to the motif runtime itself (never applied to a target). */
+    private static final java.util.Set<String> MOTIF_ONLY = java.util.Set.of("hit_power", "power", "crescendo", "cycle_element",
+            "afterimage", "rewind", "cost_to_health", "refund");
+
+    /** After a hit lands: the other "hit" actions, and the "kill" rules if it died. */
+    public static void afterHit(CastContext ctx, LivingEntity target, boolean killed) {
+        List<MotifRule> rules = ctx.effects().rules();
+        if (rules.isEmpty()) return;
+        Tally t = tally(ctx.caster(), ctx.genome());
+        for (MotifRule r : rules) {
+            boolean passes;
+            if (r.when().equals("hit")) passes = hitPasses(ctx, r, target);
+            else if (killed && r.when().equals("kill")) passes = r.passes(situation(ctx.caster(), 0));
+            else continue;
+            if (!passes) continue;
+            for (EffectSpec a : r.actions()) {
+                switch (a.type()) {
+                    case "hit_power", "power", "crescendo", "cycle_element", "afterimage", "rewind", "cost_to_health" -> {}
+                    case "refund" -> refund(ctx, t, a.num("share", 0.5));
+                    default -> EffectPrimitives.apply(ctx, a, target, target.position());
+                }
+            }
+        }
+    }
+
+    // --- echoes and copies ----------------------------------------------------------------------
+
+    /** An afterimage stays where you stood and casts the power again from there, weaker. */
+    private static void afterimage(CastContext ctx, int delay, double power) {
+        ServerLevel level = ctx.level();
+        Vec3 feet = ctx.feet(), look = ctx.look();
+        Vec3 shade = feet.add(0, 1.2, 0);
+        Visuals.summon(level, ctx.genome(), shade, true);
+        CastContext later = ctx.from(feet, look).asEcho().withIntensity(ctx.intensity() * power);
+        RelicScheduler.repeat(5, Math.max(1, (delay + 4) / 5), 5, i -> {
+            if (ctx.caster().isRemoved() || ctx.caster().level() != level) return;
+            Visuals.summon(level, ctx.genome(), shade, false);
+            if ((i + 1) * 5 >= delay) {
+                Visuals.summon(level, ctx.genome(), shade, true);
+                level.playSound(null, feet.x, feet.y, feet.z, SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7f, 1.3f);
+                EffectRunner.fire(later);
+            }
+        });
+    }
+
+    /** A while after casting, the caster snaps back to where they cast it. */
+    private static void rewind(CastContext ctx, int delay) {
+        LivingEntity p = ctx.caster();
+        ServerLevel level = ctx.level();
+        Vec3 from = p.position();
+        float yRot = p.getYRot(), xRot = p.getXRot();
+        Visuals.summon(level, ctx.genome(), from.add(0, 0.2, 0), true);
+        RelicScheduler.repeat(10, Math.max(1, (delay + 9) / 10), 10, i -> {
+            if (p.isRemoved() || !p.isAlive() || p.level() != level) return;
+            Visuals.summon(level, ctx.genome(), from.add(0, 0.2, 0), false);
+            if ((i + 1) * 10 >= delay) {
+                Visuals.blink(ctx, p.position(), from, 1.0);
+                Movement.place(p, level, from, yRot, xRot);
+                p.fallDistance = 0;
+                level.playSound(null, from.x, from.y, from.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.7f);
+            }
+        });
+    }
+
+    // --- bookkeeping ----------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
+        track(p);
+    }
+
+    /** Notes whether a caster moved this tick (for focus and other stand-still rules). Bearers call it too. */
+    public static void track(LivingEntity e) {
+        Vec3 pos = e.position();
+        Vec3 last = LAST_POS.put(e.getUUID(), pos);
+        if (last == null || last.distanceToSqr(pos) > 0.0004) STILL_SINCE.put(e.getUUID(), e.level().getGameTime());
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        forget(event.getEntity().getUUID());
+    }
+
+    /** A mob caster unloading or dying takes its bookkeeping with it. */
+    @SubscribeEvent
+    public static void onLeave(EntityLeaveLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity e && !(e instanceof ServerPlayer)) {
+            if (LAST_POS.containsKey(e.getUUID()) || TALLIED.contains(e.getUUID())) forget(e.getUUID());
+        }
+    }
+
+    private static void forget(UUID id) {
+        LAST_POS.remove(id);
+        STILL_SINCE.remove(id);
+        if (TALLIED.remove(id)) TALLIES.keySet().removeIf(k -> k.caster().equals(id));
+    }
+
+    public static void clear() {
+        TALLIES.clear();
+        TALLIED.clear();
+        LAST_POS.clear();
+        STILL_SINCE.clear();
+    }
+}

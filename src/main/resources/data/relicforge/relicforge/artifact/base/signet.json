@@ -1,0 +1,9 @@
+{
+  "kind": "ring",
+  "weight": 5,
+  "numbers": {},
+  "implicits": [
+    {"stat": "intellect", "min": 2, "max": 4}
+  ],
+  "words": ["Signet", "Seal"]
+}

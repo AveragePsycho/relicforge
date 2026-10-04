@@ -1,0 +1,7 @@
+{
+  "order": 122,
+  "weight": 7,
+  "provides": ["combo", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Gauntlet", "Fist", "Knuckles"]
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 8,
+  "categories": ["armor", "trinket", "weapon"],
+  "prefix": "{Element}-touched",
+  "stats": [
+    {"stat": "{element}_power", "min": 0.06, "max": 0.12}
+  ]
+}

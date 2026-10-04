@@ -1,0 +1,6 @@
+{
+  "order": 3,
+  "weight": 8,
+  "provides": ["area", "ground"],
+  "words": ["Spire", "Upheaval", "Fang"]
+}

@@ -1,0 +1,106 @@
+package com.jams.relicforge.cast;
+
+import com.jams.relicforge.core.effect.EffectProfile;
+import com.jams.relicforge.effect.LingeringZone;
+import com.jams.relicforge.effect.RelicScheduler;
+import com.jams.relicforge.effect.TerrainSpikes;
+import com.jams.relicforge.spatial.SpatialCore;
+import com.jams.relicforge.variant.VariantHealth;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/**
+ * Runs a firing end to end:
+ *   self payloads -> targeting -> per-target payloads -> ground effects -> healing -> echo.
+ * Projectiles skip straight to {@link #resolve} when they land.
+ */
+public final class EffectRunner {
+    private EffectRunner() {}
+
+    private static final double ALLY_HEAL_RADIUS = 8;
+
+    public static void fire(CastContext ctx) {
+        // Composed motifs: a real cast is counted and may be empowered; pulses take the simple rules.
+        if (ctx.sustained()) ctx = MotifRuntime.onPulse(ctx);
+        else if (!ctx.echo() && ctx.depth() == 0) ctx = MotifRuntime.onCast(ctx);
+        // The muzzle: element flash and cast sound at the hand. Touch draws its own infusion instead.
+        boolean conjures = Conjured.conjures(ctx);
+        if (!ctx.sustained() && !conjures && Targeting.shapeOf(ctx.genome().delivery()) != Targeting.Shape.TOUCH) {
+            Visuals.cast(ctx, ctx.hand(), ctx.look());
+        }
+        if (!ctx.fromAfar()) PayloadApplier.applySelf(ctx); // an afterimage doesn't buff or heal you again
+        Targeting.Hit hit = Targeting.find(ctx);
+        CastContext scaled = hit.intensityScale() == 1.0 ? ctx : ctx.withIntensity(ctx.intensity() * hit.intensityScale());
+        resolve(scaled, hit.targets(), hit.point(), hit.avoidCenter());
+
+        // echo_recast: the power repeats itself once, weaker, a moment later, wherever you're aiming then.
+        if (ctx.effects().echo() && !ctx.echo() && !ctx.sustained() && !conjures) {
+            final CastContext cast = ctx;
+            CastContext echo = cast.asEcho();
+            RelicScheduler.later(EffectProfile.ECHO_DELAY_TICKS, () -> {
+                LivingEntity caster = echo.caster();
+                if (caster.isRemoved() || !caster.isAlive() || caster.level() != echo.level()) return;
+                caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                        SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.5f, 1.8f);
+                fire(com.jams.relicforge.bearer.BearerService.reaim(echo)); // a mob aims at its target again
+            });
+        }
+    }
+
+    public static void resolve(CastContext ctx, List<LivingEntity> targets, @Nullable Vec3 point) {
+        resolve(ctx, targets, point, false);
+    }
+
+    public static void resolve(CastContext ctx, List<LivingEntity> targets, @Nullable Vec3 point, boolean avoidCenter) {
+        double dealt = 0;
+        for (LivingEntity target : targets) dealt += PayloadApplier.applyTo(ctx, target);
+
+        if (point != null && ctx.depth() == 0) {
+            // Sustained effects raise spikes every few seconds rather than every pulse.
+            boolean spikesNow = !ctx.sustained() || ctx.caster().tickCount % 60 == 0;
+            if (ctx.hasPayload("terrain_spikes") && spikesNow) TerrainSpikes.erupt(ctx, point, avoidCenter);
+            if (spikesNow) EffectPrimitives.applyAtPoint(ctx, EffectPrimitives.payloadEffects(ctx.genome()), point);
+            if (!ctx.sustained()) {
+                EffectProfile fx = ctx.effects();
+                if (fx.lingeringZone()) {
+                    // Rain keeps falling and flasks leave a puddle (lingering_residue makes it last longer).
+                    boolean rain = ctx.genome().delivery().equals("rain_zone");
+                    double radius = rain ? ctx.profile().radius() : Math.min(3.0, ctx.profile().radius());
+                    LingeringZone.start(ctx, point, radius, fx.zoneTicks(), fx.zoneIntensity(), rain);
+                } else if (fx.residue()) {
+                    LingeringZone.start(ctx, point, Math.min(3.0, ctx.profile().radius()), fx.residueTicks(), 0.15, false);
+                }
+            }
+        }
+        heal(ctx, dealt);
+    }
+
+    /** Lifesteal, damage_to_healing and an active secondary conversion all turn damage into health. */
+    public static void heal(CastContext ctx, double dealt) {
+        if (dealt <= 0) return;
+        LivingEntity caster = ctx.caster();
+        boolean converting = caster instanceof Player p && SpatialCore.get(p)
+                .map(core -> core.conversionActive(ctx.genome().seed(), ctx.level().getGameTime())).orElse(false);
+        double share = ctx.profile().lifestealFraction()
+                + (ctx.effects().damageToHealing() ? EffectProfile.HEALING_SHARE : 0)
+                + (converting ? EffectProfile.HEALING_SHARE : 0);
+        if (share <= 0) return;
+        double amount = dealt * share * com.jams.relicforge.stats.StatEffects.healing(caster);
+        VariantHealth.heal(caster, amount);
+        if (!ctx.sustained() || caster.tickCount % 20 == 0) Visuals.heal(ctx, caster);
+        if (ctx.effects().damageToHealing() || converting) {
+            AABB near = caster.getBoundingBox().inflate(ALLY_HEAL_RADIUS);
+            List<? extends LivingEntity> allies = caster instanceof Player
+                    ? ctx.level().getEntitiesOfClass(Player.class, near, p -> p != caster && p.isAlive() && caster.isAlliedTo(p))
+                    : ctx.level().getEntitiesOfClass(LivingEntity.class, near, o -> o != caster && o.isAlive() && Casters.spares(caster, o));
+            for (LivingEntity ally : allies) VariantHealth.heal(ally, amount);
+        }
+    }
+}

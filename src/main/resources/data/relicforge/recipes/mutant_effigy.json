@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RRR",
+    "RSR",
+    "RRR"
+  ],
+  "key": {
+    "R": {
+      "item": "relicforge:facsimile_remains"
+    },
+    "S": {
+      "type": "forge:partial_nbt",
+      "item": "relicforge:relic_shard",
+      "nbt": {
+        "ShardRarity": "rare"
+      }
+    }
+  },
+  "result": {
+    "item": "relicforge:mutant_effigy"
+  }
+}

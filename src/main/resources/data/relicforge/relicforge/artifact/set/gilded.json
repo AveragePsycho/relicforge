@@ -1,0 +1,18 @@
+{
+  "name": "Gilded",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "spirit", "value": 4}
+      ]
+    },
+    "4": {
+      "stats": [
+        {"stat": "healing_power", "value": 0.15}
+      ],
+      "modifiers": [
+        {"stat": "reserve", "multiply": 0.85}
+      ]
+    }
+  }
+}

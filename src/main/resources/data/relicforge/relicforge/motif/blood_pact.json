@@ -1,0 +1,15 @@
+{
+  "order": 71,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Pact", "of Bloodprice"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "cost_to_health", "share": 0.06},
+        {"type": "power", "multiplier": 1.25}
+      ]
+    }
+  ]
+}

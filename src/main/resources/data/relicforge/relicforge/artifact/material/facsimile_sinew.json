@@ -1,0 +1,13 @@
+{
+  "weight": 7,
+  "categories": ["trinket", "weapon"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"power": 1.1, "tool_durability": 4},
+  "leanings": [
+    {"stat": "finesse", "min": 2, "max": 4}
+  ],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_sinew",
+  "tint": "#B5675A",
+  "words": ["Sinew", "Corded"]
+}

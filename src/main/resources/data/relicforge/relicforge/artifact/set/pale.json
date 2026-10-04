@@ -1,0 +1,16 @@
+{
+  "name": "Pale",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "finesse", "value": 4}
+      ]
+    },
+    "4": {
+      "stats": [
+        {"stat": "crit_chance", "value": 0.05},
+        {"stat": "crit_damage", "value": 0.15}
+      ]
+    }
+  }
+}

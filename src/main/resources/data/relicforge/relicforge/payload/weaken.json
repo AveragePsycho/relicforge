@@ -1,0 +1,9 @@
+{
+  "order": 46,
+  "weight": 5,
+  "provides": ["debuff"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:weakness", "seconds": 6, "amplifier": 1}
+  ]
+}

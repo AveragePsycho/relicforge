@@ -1,0 +1,6 @@
+{
+  "order": 36,
+  "weight": 4,
+  "provides": ["control"],
+  "excludes": ["self_only"]
+}

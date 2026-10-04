@@ -1,0 +1,9 @@
+{
+  "order": 41,
+  "weight": 5,
+  "provides": ["control"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "fear", "seconds": 4}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "order": 78,
+  "weight": 4,
+  "words": ["of Mirrors", "of Reflection"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "mob_effect", "effect": "relicforge:mirrored", "seconds": 3, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ]
+}

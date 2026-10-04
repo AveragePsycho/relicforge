@@ -1,0 +1,129 @@
+package com.jams.relicforge.registry;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.item.ConjuredBowItem;
+import com.jams.relicforge.item.ConjuredDeviceItem;
+import com.jams.relicforge.item.ConjuredItem;
+import com.jams.relicforge.item.ConjuredThrowableItem;
+import com.jams.relicforge.item.ConjuredWeaponItem;
+import com.jams.relicforge.item.RelicItem;
+import com.jams.relicforge.item.RelicShardItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import javax.annotation.Nullable;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class ModItems {
+    private ModItems() {}
+
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, RelicForge.MODID);
+
+    /** One item type for every relic; what it does lives in its NBT genome. */
+    public static final RegistryObject<RelicItem> RELIC = ITEMS.register("relic",
+            () -> new RelicItem(new Item.Properties().stacksTo(1)));
+
+    /** Shards stack per rarity and creature affinity; ten of a rarity fuse into a relic. */
+    public static final RegistryObject<RelicShardItem> RELIC_SHARD = ITEMS.register("relic_shard",
+            () -> new RelicShardItem(new Item.Properties()));
+
+    /**
+     * Conjured forms, one item each so every form has its own look (the genome in NBT decides the
+     * rest). Wielded forms hold one; throwables, traps and structures stack as charges.
+     */
+    public static final Map<String, RegistryObject<? extends ConjuredItem>> CONJURED = new LinkedHashMap<>();
+
+    static {
+        for (String f : List.of("blade", "greataxe", "hammer", "spear", "chakram", "shield", "gauntlet")) {
+            CONJURED.put(f, ITEMS.register("conjured_" + f, () -> new ConjuredWeaponItem(conjured(1), f)));
+        }
+        CONJURED.put("bow", ITEMS.register("conjured_bow", () -> new ConjuredBowItem(conjured(1), "bow")));
+        for (String f : List.of("javelin", "harpoon", "flask", "grenade")) {
+            CONJURED.put(f, ITEMS.register("conjured_" + f, () -> new ConjuredThrowableItem(conjured(16), f)));
+        }
+        for (String f : List.of("glyph", "mine", "totem", "snare", "pillar", "barricade", "bridge", "dome")) {
+            CONJURED.put(f, ITEMS.register("conjured_" + f, () -> new ConjuredDeviceItem(conjured(16), f)));
+        }
+    }
+
+    private static Item.Properties conjured(int stack) {
+        return new Item.Properties().stacksTo(stack).fireResistant().rarity(net.minecraft.world.item.Rarity.UNCOMMON);
+    }
+
+    /** The item for a form, or null for an unknown form. */
+    @Nullable
+    public static Item conjured(String form) {
+        RegistryObject<? extends ConjuredItem> ro = CONJURED.get(form);
+        return ro == null ? null : ro.get();
+    }
+
+    public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> FACSIMILE_SPAWN_EGG = ITEMS.register("facsimile_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.FACSIMILE, 0xD9CDB4, 0x5A1E22, new Item.Properties()));
+
+    public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> MUTANT_FACSIMILE_SPAWN_EGG = ITEMS.register("mutant_facsimile_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.MUTANT_FACSIMILE, 0x7A2A2A, 0x1A0A0C, new Item.Properties()));
+
+    /** What's left of a Facsimile: the stuff of an effigy. */
+    public static final RegistryObject<Item> FACSIMILE_REMAINS = ITEMS.register("facsimile_remains",
+            () -> new Item(new Item.Properties()));
+
+    /** Summons a Mutant Facsimile, set down in the dark. */
+    public static final RegistryObject<com.jams.relicforge.item.MutantEffigyItem> MUTANT_EFFIGY = ITEMS.register("mutant_effigy",
+            () -> new com.jams.relicforge.item.MutantEffigyItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    /** Takes back every attribute point to spend again. */
+    public static final RegistryObject<com.jams.relicforge.item.AssimilationTonicItem> ASSIMILATION_TONIC = ITEMS.register("assimilation_tonic",
+            () -> new com.jams.relicforge.item.AssimilationTonicItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE)));
+
+    /**
+     * Artifacts (depth pass, step 3): one item per kind, the genome in NBT says the rest. Armour is
+     * vanilla-shaped and tinted per piece; weapons and tools take their numbers from the genome.
+     */
+    public static final Map<com.jams.relicforge.core.artifact.ArtifactKind, RegistryObject<Item>> ARTIFACTS =
+            new java.util.EnumMap<>(com.jams.relicforge.core.artifact.ArtifactKind.class);
+
+    static {
+        for (com.jams.relicforge.core.artifact.ArtifactKind k : com.jams.relicforge.core.artifact.ArtifactKind.values()) {
+            ARTIFACTS.put(k, ITEMS.register("artifact_" + k.id(), () -> artifactItem(k)));
+        }
+    }
+
+    private static Item artifactItem(com.jams.relicforge.core.artifact.ArtifactKind k) {
+        Item.Properties wears = new Item.Properties().durability(500);
+        return switch (k) {
+            case HELMET -> new com.jams.relicforge.artifact.ArtifactArmorItem(k, net.minecraft.world.item.ArmorItem.Type.HELMET, wears);
+            case CHESTPLATE -> new com.jams.relicforge.artifact.ArtifactArmorItem(k, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE, wears);
+            case LEGGINGS -> new com.jams.relicforge.artifact.ArtifactArmorItem(k, net.minecraft.world.item.ArmorItem.Type.LEGGINGS, wears);
+            case BOOTS -> new com.jams.relicforge.artifact.ArtifactArmorItem(k, net.minecraft.world.item.ArmorItem.Type.BOOTS, wears);
+            case BLADE, HAMMER, SPEAR -> new com.jams.relicforge.artifact.ArtifactMeleeItem(k, wears);
+            case BATTLEAXE, HATCHET -> new com.jams.relicforge.artifact.ArtifactAxeItem(k, wears);
+            case PICKAXE -> new com.jams.relicforge.artifact.ArtifactPickaxeItem(k, wears);
+            case SHOVEL -> new com.jams.relicforge.artifact.ArtifactShovelItem(k, wears);
+            case HOE -> new com.jams.relicforge.artifact.ArtifactHoeItem(k, wears);
+            case BOW -> new com.jams.relicforge.artifact.ArtifactBowItem(wears);
+            case RING, AMULET, CHARM -> new com.jams.relicforge.artifact.ArtifactTrinketItem(k, new Item.Properties().stacksTo(1));
+        };
+    }
+
+    public static Item artifact(com.jams.relicforge.core.artifact.ArtifactKind kind) {
+        return ARTIFACTS.get(kind).get();
+    }
+
+    /** What Facsimiles and the Mutant leave behind besides remains: the stuff of artifacts. */
+    public static final RegistryObject<Item> FACSIMILE_PLATE = ITEMS.register("facsimile_plate", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_SINEW = ITEMS.register("facsimile_sinew", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_TOOTH = ITEMS.register("facsimile_tooth", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_EYE = ITEMS.register("facsimile_eye", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> MUTANT_CARAPACE = ITEMS.register("mutant_carapace",
+            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> MUTANT_HEART = ITEMS.register("mutant_heart",
+            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+
+    public static final RegistryObject<BlockItem> RELIC_FORGE = ITEMS.register("relic_forge",
+            () -> new BlockItem(ModBlocks.RELIC_FORGE.get(), new Item.Properties()));
+}

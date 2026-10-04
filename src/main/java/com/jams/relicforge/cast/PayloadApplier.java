@@ -1,0 +1,157 @@
+package com.jams.relicforge.cast;
+
+import com.jams.relicforge.core.cast.ResourceKind;
+import com.jams.relicforge.core.effect.EffectProfile;
+import com.jams.relicforge.effect.AfflictionService;
+import com.jams.relicforge.effect.MotifEffects;
+import com.jams.relicforge.variant.VariantHealth;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * Applies payloads to the caster and to each target, with every damage modifier and the
+ * per-hit motifs (execute, shatter, delayed detonation, chain reaction).
+ */
+public final class PayloadApplier {
+    private PayloadApplier() {}
+
+    private static boolean isSelfPayload(String payload) {
+        return switch (payload) {
+            case "heal", "haste", "invisibility", "phase", "barrier" -> true;
+            default -> false;
+        };
+    }
+
+    /** Payloads that act on the caster. Runs once per firing. */
+    public static void applySelf(CastContext ctx) {
+        LivingEntity caster = ctx.caster();
+        int duration = ctx.sustained() ? 40 : 100;
+        for (String payload : ctx.genome().payloads()) {
+            if (!isSelfPayload(payload)) continue;
+            switch (payload) {
+                case "heal" -> VariantHealth.heal(caster, ctx.profile().damage() * 0.4 * ctx.intensity()
+                        * com.jams.relicforge.stats.StatEffects.healing(caster));
+                case "haste" -> effect(caster, MobEffects.MOVEMENT_SPEED, duration, 1);
+                case "invisibility" -> effect(caster, MobEffects.INVISIBILITY, duration, 0);
+                case "phase" -> {                // true intangibility is a later set piece (needs mixins)
+                    effect(caster, MobEffects.INVISIBILITY, duration, 0);
+                    effect(caster, MobEffects.DAMAGE_RESISTANCE, duration, 2);
+                }
+                case "barrier" -> effect(caster, MobEffects.ABSORPTION, ctx.sustained() ? 60 : 200, 1);
+                default -> {}
+            }
+        }
+        EffectPrimitives.applyToSelf(ctx, EffectPrimitives.payloadEffects(ctx.genome()));
+    }
+
+    /** Payloads that act on one target. Returns the variant damage dealt, for healing effects. */
+    public static double applyTo(CastContext ctx, LivingEntity target) {
+        LivingEntity caster = ctx.caster();
+        EffectProfile fx = ctx.effects();
+        List<String> payloads = ctx.genome().payloads();
+        boolean resisted = fx.touchStatCheck() && resists(ctx, target);
+        int stacksBefore = AfflictionService.stacksFrom(target, ctx.genome().seed());
+
+        // --- the hit ---------------------------------------------------------------------
+        double share = EffectProfile.hitShare(payloads, com.jams.relicforge.RelicContent.pool());
+        double dealt = 0;
+        if (share > 0) {
+            double amount = ctx.profile().damage() * share * ctx.intensity();
+            amount *= MotifRuntime.hitMultiplier(ctx, target);
+            amount *= com.jams.relicforge.stats.StatEffects.relicHit(ctx, target); // stat crits and armour penetration
+            amount *= AfflictionService.cascadeMultiplier(ctx, target);
+            if (fx.execute() && target.getHealth() < target.getMaxHealth() * EffectProfile.EXECUTE_HEALTH_FRACTION) amount *= 2;
+            if (fx.armorPiercing()) amount *= Math.min(1.8, 1 + 0.04 * target.getArmorValue());
+            if (fx.shatter() && AfflictionService.imprisoned(target)) amount *= 2;
+            if (AfflictionService.damage(ctx, target, amount)) dealt = amount;
+        }
+
+        if (dealt > 0 && target.isDeadOrDying()) {
+            if (fx.chainReaction()) MotifEffects.chainReaction(ctx, target, stacksBefore);
+            MotifRuntime.afterHit(ctx, target, true);
+            return dealt;
+        }
+        if (!target.isAlive()) return dealt;
+
+        // --- afflictions -----------------------------------------------------------------
+        if (fx.stacking()) {
+            // Beams, auras and lingering zones build stacks by continued exposure; single hits add one.
+            if (ctx.sustained() && ctx.pulseTicks() > 0) AfflictionService.expose(ctx, target, ctx.pulseTicks());
+            else AfflictionService.addStacks(ctx, target, ctx.effects().stacksPerHit());
+        }
+        AfflictionService.applyDot(ctx, target);
+
+        // --- control and drains (a successful stat check shrugs these off) ----------------
+        if (resisted) {
+            ctx.level().sendParticles(ParticleTypes.ENCHANTED_HIT, target.getX(), target.getY() + target.getBbHeight(), target.getZ(),
+                    8, 0.3, 0.2, 0.3, 0.1);
+        } else {
+            int duration = ctx.sustained() ? 30 : 80;
+            for (String p : payloads) {
+                switch (p) {
+                    case "ignite" -> target.setSecondsOnFire(4);
+                    case "slow" -> effect(target, MobEffects.MOVEMENT_SLOWDOWN, duration, 1);
+                    case "freeze" -> {
+                        effect(target, MobEffects.MOVEMENT_SLOWDOWN, duration, 4);
+                        target.setTicksFrozen(Math.max(target.getTicksFrozen(), 150));
+                    }
+                    case "blind" -> effect(target, MobEffects.BLINDNESS, duration, 0);
+                    case "knockback" -> target.knockback(0.8 * Math.min(1, ctx.intensity()) + 0.2,
+                            caster.getX() - target.getX(), caster.getZ() - target.getZ());
+                    case "pull" -> {
+                        Vec3 dir = caster.position().subtract(target.position()).normalize().scale(0.7 * Math.min(1, ctx.intensity()) + 0.2);
+                        target.setDeltaMovement(target.getDeltaMovement().add(dir.x, 0.25, dir.z));
+                        target.hurtMarked = true;
+                    }
+                    case "drain_mana" -> drain(ctx, target, ResourceKind.MANA);
+                    case "drain_stamina" -> drain(ctx, target, ResourceKind.STAMINA);
+                    default -> {}
+                }
+            }
+        }
+
+        // --- composed payloads (written as data) -----------------------------------------
+        if (!resisted) EffectPrimitives.applyToTarget(ctx, EffectPrimitives.payloadEffects(ctx.genome()), target);
+        MotifRuntime.afterHit(ctx, target, !target.isAlive());
+
+        // --- per-hit motifs --------------------------------------------------------------
+        if (fx.delayedDetonation() && ctx.depth() == 0) MotifEffects.fuse(ctx, target);
+        String delivery = ctx.genome().delivery();
+        if (fx.shatter() && ctx.depth() == 0 && (delivery.equals("orbiting_constructs") || delivery.equals("thrown_spear"))) {
+            // Conjured blades and spears burst on impact.
+            MotifEffects.shatter(ctx, target.getBoundingBox().getCenter(), 2.0, target);
+        }
+        return dealt;
+    }
+
+    /**
+     * touch_stat_check: a creature tougher than the caster may resist. Toughness is the variant
+     * pool (max health x variant density, which Vitality raises): the bigger theirs is next to
+     * yours, the likelier it resists; a player's status resistance adds to that.
+     */
+    private static boolean resists(CastContext ctx, LivingEntity target) {
+        double theirs = VariantHealth.max(target);
+        double mine = VariantHealth.max(ctx.caster());
+        double chance = theirs <= mine ? 0 : Math.min(0.75, (theirs - mine) / theirs);
+        if (target instanceof net.minecraft.world.entity.player.Player p) {
+            chance = 1 - (1 - chance) * (1 - com.jams.relicforge.stats.StatValues.effective(p, com.jams.relicforge.core.stats.Stats.STATUS_RESIST));
+        }
+        return chance > 0 && ctx.level().random.nextDouble() < chance;
+    }
+
+    /** Drains players' Spatial Cores and relic-bearing mobs; ordinary mobs have nothing to drain. */
+    private static void drain(CastContext ctx, LivingEntity target, ResourceKind kind) {
+        Casters.drain(target, kind, ctx.profile().damage() * 0.3 * ctx.intensity());
+    }
+
+    private static void effect(LivingEntity target, MobEffect effect, int ticks, int amplifier) {
+        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, ticks);
+        target.addEffect(new MobEffectInstance(effect, ticks, amplifier, false, true));
+    }
+}

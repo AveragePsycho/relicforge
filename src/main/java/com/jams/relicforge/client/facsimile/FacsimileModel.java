@@ -1,0 +1,245 @@
+package com.jams.relicforge.client.facsimile;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.facsimile.BodyAnimator;
+import com.jams.relicforge.core.facsimile.BodyAssembly;
+import com.jams.relicforge.core.facsimile.BodyFrame;
+import com.jams.relicforge.core.facsimile.BodyPose;
+import com.jams.relicforge.core.facsimile.Mat4;
+import com.jams.relicforge.core.facsimile.BodyGenome;
+import com.jams.relicforge.core.facsimile.BodyPart;
+import com.jams.relicforge.core.facsimile.FacsimileAtlas;
+import com.jams.relicforge.entity.Facsimile;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+
+import java.util.List;
+
+/**
+ * Draws a Facsimile from its assembled body: no baked model parts, just each bone's cubes in
+ * place with this frame's animation (core.facsimile.BodyAnimator) on top, its walking limbs
+ * reaching for their footholds and its free hands for whatever they're braced on
+ * (core.facsimile.BodyPose, LimbRig, HandRig). Skin faces sample a
+ * window of the body's skin pattern one texel per pixel; pictures (an eye, a face, a mouth) are
+ * fitted to the face they sit on.
+ */
+public class FacsimileModel extends EntityModel<Facsimile> {
+    private BodyAssembly.Assembled body;
+    private BodyGenome genome;
+    private String skinMaterial = "skin_waxy";
+    private double[][] anim;
+    /** Every bone's frame this render, in body space: the animation with the walking limbs on their footholds. */
+    private Mat4[] frames;
+    /** A mutant rising out of the ground (blocks still under it) or convulsing as it mutates (its age). */
+    private float sink, shudder = -1;
+    /** Whether a borrowed head has a face to wear this frame (drawn by FacsimileFaceLayer); if not, it's bare skin. */
+    private boolean wearing;
+
+    public FacsimileModel() {
+        super(RenderType::entityCutoutNoCull);
+    }
+
+    @Override
+    public void setupAnim(Facsimile entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+        body = entity.body();
+        genome = entity.genome();
+        if (body == null || genome == null) return;
+        skinMaterial = RelicContent.bodies().get(BodyPart.Slot.SKIN, genome.skin())
+                .map(p -> p.skin().material()).orElse("skin_waxy");
+        boolean holding = entity.holding();
+        BodyAnimator.Input in = new BodyAnimator.Input(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch,
+                holding, holding && genome.has("unseen"), entity.windingUp(), entity.rushing(), attackTime,
+                entity.getId() * 0x9E3779B97F4A7C15L, genome.gait(), genome.has("owl"),
+                entity.rigging() == null || entity.rigging().reach() == null ? 0
+                        : entity.rigging().reach().steady(ageInTicks - entity.tickCount));
+        anim = BodyAnimator.pose(body, in);
+        // Where the renderer is drawing the body this frame, so world footholds land on the right spot.
+        float partial = ageInTicks - entity.tickCount;
+        BodyFrame frame = new BodyFrame(Mth.lerp(partial, entity.xOld, entity.getX()), Mth.lerp(partial, entity.yOld, entity.getY()),
+                Mth.lerp(partial, entity.zOld, entity.getZ()), Mth.rotLerp(partial, entity.yBodyRotO, entity.yBodyRot), body.scale());
+        frames = BodyPose.pose(body, anim, entity.rigging(), frame, partial);
+        sink = entity.sunk(partial) * (float) (body.heightBlocks() + 0.3);
+        shudder = entity.mutating() ? ageInTicks : -1;
+        wearing = entity.borrowedFace().isPresent();
+    }
+
+    @Override
+    public void renderToBuffer(PoseStack pose, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a) {
+        draw(pose, vc, light, overlay, r, g, b, a, false);
+    }
+
+    /** Draws only the borrowed head's cubes, with a player's skin bound (FacsimileFaceLayer). */
+    public void renderBorrowed(PoseStack pose, VertexConsumer vc, int light, int overlay) {
+        if (wearing) draw(pose, vc, light, overlay, 1, 1, 1, 1, true);
+    }
+
+    /** @param borrowed draw only the cubes worn with a player's skin (else everything but them) */
+    private void draw(PoseStack pose, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a, boolean borrowed) {
+        if (body == null || genome == null || frames == null || frames.length != body.bones().size()) return;
+        pose.pushPose();
+        // (The renderer's space is upside down here: +y is down.) Still rising from the ground; or convulsing.
+        if (sink > 0) pose.translate(0, sink, 0);
+        if (shudder >= 0) {
+            float j = (float) (0.06 * body.scale());
+            pose.translate(Mth.sin(shudder * 2.9f) * j, Mth.sin(shudder * 4.1f) * j * 0.5f, Mth.cos(shudder * 3.7f) * j);
+            float swell = 1 + 0.04f * Mth.sin(shudder * 0.9f);
+            pose.scale(swell, 1 / swell, swell);
+        }
+        // Undo the living-entity renderer's flip so the body draws in its own space: Y up, front -Z.
+        pose.translate(0, 1.501, 0);
+        pose.scale(-1, -1, 1);
+        float s = (float) (body.scale() / 16.0);
+        pose.scale(s, s, s);
+
+        List<BodyAssembly.Placed> bones = body.bones();
+        Matrix4f base = pose.last().pose();
+        Matrix3f baseNormal = pose.last().normal();
+        int tint = genome.tint();
+        float tr = ((tint >> 16) & 255) / 255f, tg = ((tint >> 8) & 255) / 255f, tb = (tint & 255) / 255f;
+        long seed = genome.seed();
+        for (int i = 0; i < bones.size(); i++) {
+            BodyAssembly.Placed p = bones.get(i);
+            if (p.cubes().isEmpty()) continue;
+            Mat4 f = frames[i];
+            Matrix3f n = new Matrix3f(baseNormal).mul(rotation(f));
+            Matrix4f cm = new Matrix4f(base).mul(matrix(f)).scale(1, (float) p.stretch(), 1);
+            int c = 0;
+            for (BodyPart.Cube cube : p.cubes()) {
+                boolean special = FacsimileAtlas.special(cube.mat());
+                if (borrowed) {
+                    if (special) playerCube(vc, cm, n, cube, p.stretch(), light, overlay);
+                } else if (!special || (!wearing && cube.mat().equals("player_head"))) {
+                    // (Bare, a borrowed head is skin; its hat layer only ever comes with a face.)
+                    cube(vc, cm, n, cube, p.stretch(), light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + i * 977L + c * 131L);
+                }
+                c++;
+            }
+        }
+        pose.popPose();
+    }
+
+    /** A core frame (row major) as a JOML matrix (column major). */
+    private static Matrix4f matrix(Mat4 f) {
+        return new Matrix4f(
+                (float) f.get(0, 0), (float) f.get(1, 0), (float) f.get(2, 0), 0f,
+                (float) f.get(0, 1), (float) f.get(1, 1), (float) f.get(2, 1), 0f,
+                (float) f.get(0, 2), (float) f.get(1, 2), (float) f.get(2, 2), 0f,
+                (float) f.get(0, 3), (float) f.get(1, 3), (float) f.get(2, 3), 1f);
+    }
+
+    /** The turn part of a frame, for normals: a frame may be stretched or swollen, so each axis is scaled back to unit length. */
+    private static Matrix3f rotation(Mat4 f) {
+        float[] c = new float[9];
+        for (int col = 0; col < 3; col++) {
+            double x = f.get(0, col), y = f.get(1, col), z = f.get(2, col);
+            double l = Math.sqrt(x * x + y * y + z * z);
+            if (l < 1e-9) l = 1;
+            c[col * 3] = (float) (x / l);
+            c[col * 3 + 1] = (float) (y / l);
+            c[col * 3 + 2] = (float) (z / l);
+        }
+        return new Matrix3f(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]);
+    }
+
+    private static final String[] FACES = {"north", "south", "west", "east", "up", "down"};
+
+    private void cube(VertexConsumer vc, Matrix4f m, Matrix3f n, BodyPart.Cube c, double stretch, int light, int overlay,
+                      float sr, float sg, float sb, float r, float g, float b, float a, long salt) {
+        float x0 = (float) c.from()[0], y0 = (float) c.from()[1], z0 = (float) c.from()[2];
+        float x1 = (float) c.to()[0], y1 = (float) c.to()[1], z1 = (float) c.to()[2];
+        float dx = x1 - x0, dy = (float) ((y1 - y0) * stretch), dz = z1 - z0;
+        for (int f = 0; f < 6; f++) {
+            String face = FACES[f];
+            String mat = c.faces().getOrDefault(face, c.mat());
+            boolean skin = mat.equals("skin") || !FacsimileAtlas.has(mat);
+            FacsimileAtlas.Region reg = FacsimileAtlas.get(skin ? skinMaterial : mat);
+            if (reg == null) reg = FacsimileAtlas.get("skin_waxy");
+            float w, h;
+            switch (f) {
+                case 0, 1 -> { w = dx; h = dy; }
+                case 2, 3 -> { w = dz; h = dy; }
+                default -> { w = dx; h = dz; }
+            }
+            float u0, v0, u1, v1;
+            if (reg.tiled()) {
+                int tw = Math.max(1, Math.min(reg.w(), Math.round(w))), th = Math.max(1, Math.min(reg.h(), Math.round(h)));
+                long hsh = com.jams.relicforge.core.random.Seeds.mix(salt * 7 + f);
+                int ox = (int) Math.floorMod(hsh, (long) (reg.w() - tw + 1));
+                int oy = (int) Math.floorMod(hsh >>> 20, (long) (reg.h() - th + 1));
+                u0 = reg.x() + ox;
+                v0 = reg.y() + oy;
+                u1 = u0 + tw;
+                v1 = v0 + th;
+            } else {
+                u0 = reg.x();
+                v0 = reg.y();
+                u1 = reg.x() + reg.w();
+                v1 = reg.y() + reg.h();
+            }
+            float inv = 1f / FacsimileAtlas.SIZE;
+            u0 *= inv;
+            v0 *= inv;
+            u1 *= inv;
+            v1 *= inv;
+            float cr = skin ? sr : r, cg = skin ? sg : g, cb = skin ? sb : b;
+            // Corners TL, TR, BR, BL as seen from outside the face (texture top-left first).
+            switch (f) {
+                case 0 -> quad(vc, m, n, 0, 0, -1, x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0, u0, v0, u1, v1, cr, cg, cb, a, light, overlay);
+                case 1 -> quad(vc, m, n, 0, 0, 1, x0, y1, z1, x1, y1, z1, x1, y0, z1, x0, y0, z1, u0, v0, u1, v1, cr, cg, cb, a, light, overlay);
+                case 2 -> quad(vc, m, n, -1, 0, 0, x0, y1, z0, x0, y1, z1, x0, y0, z1, x0, y0, z0, u0, v0, u1, v1, cr, cg, cb, a, light, overlay);
+                case 3 -> quad(vc, m, n, 1, 0, 0, x1, y1, z1, x1, y1, z0, x1, y0, z0, x1, y0, z1, u0, v0, u1, v1, cr, cg, cb, a, light, overlay);
+                case 4 -> quad(vc, m, n, 0, 1, 0, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, u0, v0, u1, v1, cr, cg, cb, a, light, overlay);
+                default -> quad(vc, m, n, 0, -1, 0, x1, y0, z0, x0, y0, z0, x0, y0, z1, x1, y0, z1, u0, v0, u1, v1, cr, cg, cb, a, light, overlay);
+            }
+        }
+    }
+
+    /**
+     * A cube drawn with a player's skin (64 by 64): a head from its head, a hat from its hat layer.
+     * Faces as on a player: front ahead (-Z), its left on -X.
+     */
+    private static void playerCube(VertexConsumer vc, Matrix4f m, Matrix3f n, BodyPart.Cube c, double stretch, int light, int overlay) {
+        float x0 = (float) c.from()[0], y0 = (float) c.from()[1], z0 = (float) c.from()[2];
+        float x1 = (float) c.to()[0], y1 = (float) c.to()[1], z1 = (float) c.to()[2];
+        float du = c.mat().equals("player_hat") ? 32 : 0;
+        // {u, v} of each face's 8 by 8 square on the skin: front, back, left (-X), right (+X), top, bottom.
+        float[][] at = {{8, 8}, {24, 8}, {16, 8}, {0, 8}, {8, 0}, {16, 0}};
+        for (int f = 0; f < 6; f++) {
+            float u0 = (at[f][0] + du) / 64f, v0 = at[f][1] / 64f, u1 = u0 + 8 / 64f, v1 = v0 + 8 / 64f;
+            if (f == 5) {
+                // A skin's bottom square is stored upside down.
+                float t = v0;
+                v0 = v1;
+                v1 = t;
+            }
+            switch (f) {
+                case 0 -> quad(vc, m, n, 0, 0, -1, x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0, u0, v0, u1, v1, 1, 1, 1, 1, light, overlay);
+                case 1 -> quad(vc, m, n, 0, 0, 1, x0, y1, z1, x1, y1, z1, x1, y0, z1, x0, y0, z1, u0, v0, u1, v1, 1, 1, 1, 1, light, overlay);
+                case 2 -> quad(vc, m, n, -1, 0, 0, x0, y1, z0, x0, y1, z1, x0, y0, z1, x0, y0, z0, u0, v0, u1, v1, 1, 1, 1, 1, light, overlay);
+                case 3 -> quad(vc, m, n, 1, 0, 0, x1, y1, z1, x1, y1, z0, x1, y0, z0, x1, y0, z1, u0, v0, u1, v1, 1, 1, 1, 1, light, overlay);
+                case 4 -> quad(vc, m, n, 0, 1, 0, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, u0, v0, u1, v1, 1, 1, 1, 1, light, overlay);
+                default -> quad(vc, m, n, 0, -1, 0, x1, y0, z0, x0, y0, z0, x0, y0, z1, x1, y0, z1, u0, v0, u1, v1, 1, 1, 1, 1, light, overlay);
+            }
+        }
+    }
+
+    private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, float nx, float ny, float nz,
+                             float ax, float ay, float az, float bx, float by, float bz,
+                             float cx, float cy, float cz, float dx, float dy, float dz,
+                             float u0, float v0, float u1, float v1, float r, float g, float b, float a, int light, int overlay) {
+        vertex(vc, m, n, ax, ay, az, u0, v0, nx, ny, nz, r, g, b, a, light, overlay);
+        vertex(vc, m, n, dx, dy, dz, u0, v1, nx, ny, nz, r, g, b, a, light, overlay);
+        vertex(vc, m, n, cx, cy, cz, u1, v1, nx, ny, nz, r, g, b, a, light, overlay);
+        vertex(vc, m, n, bx, by, bz, u1, v0, nx, ny, nz, r, g, b, a, light, overlay);
+    }
+
+    private static void vertex(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, float u, float v,
+                               float nx, float ny, float nz, float r, float g, float b, float a, int light, int overlay) {
+        vc.vertex(m, x, y, z).color(r, g, b, a).uv(u, v).overlayCoords(overlay).uv2(light).normal(n, nx, ny, nz).endVertex();
+    }
+}

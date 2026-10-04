@@ -1,0 +1,274 @@
+package com.jams.relicforge.cast;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.cast.CastMode;
+import com.jams.relicforge.core.cast.CastProfile;
+import com.jams.relicforge.core.cast.ResourceKind;
+import com.jams.relicforge.core.cast.ResourcePool;
+import com.jams.relicforge.core.effect.EffectProfile;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.effect.AfflictionService;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.spatial.SpatialCore;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Locale;
+
+/**
+ * Server-side casting. Three modes (see {@link CastMode}):
+ *  - INSTANT: pay the cost, fire once, start the cooldown.
+ *  - CHANNEL: hold the cast key. Drains per tick and pulses every 5 ticks until released,
+ *             out of resource, or the relic leaves its slot.
+ *  - TOGGLE:  press to switch on, press again to switch off. Drains per tick and pulses every
+ *             second (orbits every half second) until switched off or out of resource.
+ * Sustained effects start their cooldown when they end.
+ *
+ * Motif hooks: overcharge turns an instant cast into press-to-charge, release-to-fire;
+ * secondary activation is sneak + cast.
+ */
+public final class CastingService {
+    private CastingService() {}
+
+    private static final int CHANNEL_PULSE = 5;
+    private static final int TOGGLE_PULSE = 20;
+    private static final int ORBIT_PULSE = 10;
+    private static final int STATE_SYNC_INTERVAL = 4;
+    private static final int SECONDARY_COOLDOWN = com.jams.relicforge.core.cast.DeliveryRules.SECONDARY_COOLDOWN_TICKS;
+    private static final double SECONDARY_RADIUS = 24;
+
+    public static void press(ServerPlayer player, SpatialCore core, int slot) {
+        RelicGenome genome = core.genome(slot);
+        CastProfile profile = core.profile(slot);
+        if (genome == null || profile == null) {
+            actionBar(player, Component.translatable("message.relicforge.empty_slot", slot + 1));
+            return;
+        }
+        if (!genome.isActive()) {
+            // Reactive and passive relics work by themselves while they sit in the core (core.role.Roles).
+            actionBar(player, Component.translatable("message.relicforge.not_cast").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        EffectProfile fx = EffectProfile.of(genome, RelicContent.pool(), core.book());
+        // Sneak + cast triggers a secondary activation, available even while the relic recharges.
+        if (player.isShiftKeyDown() && fx.secondary() != null) {
+            // A detonation with nothing to detonate would waste the press: cast normally instead,
+            // so holding sneak can't silently stop you building stacks.
+            boolean nothingToDetonate = fx.secondary() == com.jams.relicforge.core.effect.SecondaryKind.DETONATE
+                    && AfflictionService.carriersNear(player.serverLevel(), player.position(), SECONDARY_RADIUS, genome.seed(), player) == 0;
+            if (!nothingToDetonate) {
+                secondary(player, core, slot, genome, profile, fx);
+                return;
+            }
+            actionBar(player, Component.translatable("message.relicforge.secondary_nothing", fx.stackName()).withStyle(ChatFormatting.GRAY));
+        }
+        // Switching a toggle off is always allowed, even on cooldown.
+        if (profile.mode() == CastMode.TOGGLE && core.isToggled(slot)) {
+            endSustained(player, core, slot, profile, null);
+            return;
+        }
+        if (core.cooldown(slot) > 0) {
+            actionBar(player, Component.translatable("message.relicforge.cooldown",
+                    genome.name(), String.format(Locale.ROOT, "%.1f", core.cooldown(slot) / 20.0)));
+            return;
+        }
+        ResourcePool pool = core.pool(profile.resource());
+        // blood_pact (and any composed cost_to_health): instant casts are paid in health instead.
+        double bloodShare = profile.mode() == CastMode.INSTANT ? MotifRuntime.costToHealth(fx) : 0;
+        // Overcharge: pressing starts charging; the cast fires on release (see releaseCharge).
+        if (profile.mode() == CastMode.INSTANT && fx.overcharge()) {
+            if (bloodShare <= 0 && !pool.canAfford(profile.cost())) {
+                actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+                return;
+            }
+            core.startCharging(slot, player.level().getGameTime());
+            sound(player, SoundEvents.EVOKER_PREPARE_ATTACK, 1.2f);
+            actionBar(player, Component.translatable("message.relicforge.charging", genome.name()).withStyle(ChatFormatting.YELLOW));
+            return;
+        }
+        if (bloodShare > 0) {
+            if (!MotifRuntime.payHealth(player, bloodShare)) {
+                actionBar(player, Component.translatable("message.relicforge.not_enough_health"));
+                return;
+            }
+        } else if (!pool.trySpend(profile.cost())) {
+            actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+            return;
+        }
+        core.markStateDirty();
+
+        switch (profile.mode()) {
+            case INSTANT -> {
+                EffectRunner.fire(CastContext.of(player, genome, profile, 1.0, false, 0)); // the cast visual carries its sound
+                core.setCooldown(slot, profile.cooldownTicks());
+            }
+            case CHANNEL -> {
+                int previous = core.channeling();
+                if (previous >= 0 && previous != slot) endSustained(player, core, previous, core.profile(previous), null);
+                core.setChanneling(slot);
+                sound(player, SoundEvents.BEACON_POWER_SELECT, 1.6f);
+            }
+            case TOGGLE -> {
+                core.setToggled(slot, true);
+                sound(player, SoundEvents.BEACON_ACTIVATE, 1.4f);
+                actionBar(player, Component.translatable("message.relicforge.toggled_on", genome.name())
+                        .withStyle(ChatFormatting.GREEN));
+            }
+        }
+    }
+
+    public static void release(ServerPlayer player, SpatialCore core, int slot) {
+        if (core.channeling() == slot) endSustained(player, core, slot, core.profile(slot), null);
+        if (core.chargingSlot() == slot) releaseCharge(player, core, slot);
+    }
+
+    /** Fires an overcharged instant cast: up to double damage for up to double cost. */
+    private static void releaseCharge(ServerPlayer player, SpatialCore core, int slot) {
+        core.stopCharging();
+        RelicGenome genome = core.genome(slot);
+        CastProfile profile = core.profile(slot);
+        if (genome == null || profile == null) return;
+        long held = player.level().getGameTime() - core.chargeStart();
+        double factor = 1 + Math.min(1.0, held / (double) EffectProfile.OVERCHARGE_MAX_TICKS);
+        ResourcePool pool = core.pool(profile.resource());
+        double bloodShare = MotifRuntime.costToHealth(EffectProfile.of(genome, RelicContent.pool(), core.book()));
+        if (bloodShare > 0) {
+            // Paid in health, scaled by the charge, but never more than you can survive.
+            double affordable = (player.getHealth() - 1.01) / Math.max(1e-6, player.getMaxHealth() * bloodShare);
+            factor = Math.min(factor, affordable);
+            if (factor < 1 || !MotifRuntime.payHealth(player, bloodShare * factor)) {
+                actionBar(player, Component.translatable("message.relicforge.not_enough_health"));
+                return;
+            }
+        } else {
+            factor = Math.min(factor, pool.current() / profile.cost());   // charge only as far as you can pay
+            if (factor < 1 || !pool.trySpend(profile.cost() * factor)) {
+                actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+                return;
+            }
+        }
+        core.markStateDirty();
+        EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
+        core.setCooldown(slot, profile.cooldownTicks());
+        sound(player, SoundEvents.WARDEN_SONIC_BOOM, (float) (2.0 - 0.4 * factor)); // overcharged release: a deep crack
+    }
+
+    private static void secondary(ServerPlayer player, SpatialCore core, int slot, RelicGenome genome,
+                                  CastProfile profile, EffectProfile fx) {
+        if (core.secondaryCooldown(slot) > 0) {
+            actionBar(player, Component.translatable("message.relicforge.secondary_cooldown", genome.name()));
+            return;
+        }
+        double cost = Math.max(2, profile.cost() * 0.25);
+        if (!core.pool(profile.resource()).trySpend(cost)) {
+            actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
+            return;
+        }
+        core.markStateDirty();
+        core.setSecondaryCooldown(slot, SECONDARY_COOLDOWN);
+        long now = player.level().getGameTime();
+        switch (fx.secondary()) {
+            case CONVERT -> {
+                core.startConversion(genome.seed(), now + EffectProfile.SECONDARY_WINDOW_TICKS);
+                Visuals.heal(CastContext.of(player, genome, 1.0), player);
+                sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f);
+                actionBar(player, Component.translatable("message.relicforge.secondary_convert", genome.name(),
+                        EffectProfile.SECONDARY_WINDOW_TICKS / 20).withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
+            case DETONATE -> {
+                CastContext ctx = CastContext.of(player, genome, profile, 1.0, false, 0);
+                AfflictionService.Detonation d = AfflictionService.detonateAll(ctx, SECONDARY_RADIUS);
+                Visuals.ring(ctx, player.position().add(0, 0.2, 0), 3.0);
+                sound(player, SoundEvents.EVOKER_CAST_SPELL, 0.6f);
+                actionBar(player, Component.translatable("message.relicforge.secondary_detonate", genome.name(), d.stacks(), d.creatures())
+                        .withStyle(ChatFormatting.GOLD));
+            }
+        }
+    }
+
+    public static void tick(ServerPlayer player, SpatialCore core) {
+        for (ResourceKind kind : ResourceKind.values()) {
+            core.pool(kind).regen(SpatialCore.regen(player, kind), SpatialCore.max(player, kind));
+        }
+        core.tickCooldowns();
+        tickCharging(player, core);
+
+        for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
+            boolean active = core.isToggled(slot) || core.channeling() == slot;
+            if (!active) continue;
+            RelicGenome genome = core.genome(slot);
+            CastProfile profile = core.profile(slot);
+            if (genome == null || profile == null || !player.isAlive()) {
+                core.setToggled(slot, false);
+                if (core.channeling() == slot) core.setChanneling(-1);
+                continue;
+            }
+            ResourcePool pool = core.pool(profile.resource());
+            if (!pool.trySpend(profile.costPerSecond() / 20.0)) {
+                endSustained(player, core, slot, profile,
+                        Component.translatable("message.relicforge.ran_dry", genome.name(), resourceName(profile.resource())));
+                continue;
+            }
+            int interval = profile.mode() == CastMode.CHANNEL ? CHANNEL_PULSE
+                    : genome.delivery().equals("orbiting_constructs") ? ORBIT_PULSE : TOGGLE_PULSE;
+            if (player.tickCount % interval == 0) {
+                EffectRunner.fire(CastContext.of(player, genome, profile, interval / 20.0, true, interval));
+            }
+        }
+
+        if (core.consumeContentsDirty()) ModNetwork.sendContents(player, core);
+        // Resources change every tick while regenerating; a few ticks of lag on the bars is fine.
+        boolean urgent = core.consumeStateDirty();
+        if (urgent || player.tickCount % STATE_SYNC_INTERVAL == 0) ModNetwork.sendState(player, core);
+    }
+
+    /** Charging sparks while an overcharge builds; fires on its own if the key is held too long. */
+    private static void tickCharging(ServerPlayer player, SpatialCore core) {
+        int slot = core.chargingSlot();
+        if (slot < 0) return;
+        if (!player.isAlive() || core.genome(slot) == null) {
+            core.stopCharging();
+            return;
+        }
+        long held = player.level().getGameTime() - core.chargeStart();
+        if (held > EffectProfile.OVERCHARGE_MAX_TICKS + 20) {
+            releaseCharge(player, core, slot);
+            return;
+        }
+        if (held % 3 == 0) {
+            CastContext ctx = CastContext.of(player, core.genome(slot), 1.0);
+            Vec3 hand = player.getEyePosition().add(0, -0.3, 0).add(player.getLookAngle().scale(0.6));
+            Visuals.charge(ctx, hand, (float) Math.min(1.0, held / (double) EffectProfile.OVERCHARGE_MAX_TICKS));
+        }
+    }
+
+    private static void endSustained(ServerPlayer player, SpatialCore core, int slot, CastProfile profile, Component reason) {
+        boolean wasToggle = core.isToggled(slot);
+        core.setToggled(slot, false);
+        if (core.channeling() == slot) core.setChanneling(-1);
+        if (profile != null) core.setCooldown(slot, profile.cooldownTicks());
+        if (wasToggle) sound(player, SoundEvents.BEACON_DEACTIVATE, 1.4f);
+        RelicGenome genome = core.genome(slot);
+        if (reason != null) actionBar(player, reason.copy().withStyle(ChatFormatting.RED));
+        else if (wasToggle && genome != null) {
+            actionBar(player, Component.translatable("message.relicforge.toggled_off", genome.name()).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static Component resourceName(ResourceKind kind) {
+        return Component.translatable("resource.relicforge." + kind.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static void actionBar(ServerPlayer player, Component message) {
+        player.displayClientMessage(message, true);
+    }
+
+    private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.7f, pitch);
+    }
+}

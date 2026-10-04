@@ -1,0 +1,15 @@
+{
+  "kind": "gear",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["armor", "trinket"],
+  "suffix": "of the Wind",
+  "rules": [
+    {
+      "when": "dodge",
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:invisibility", "seconds": 2, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ]
+}

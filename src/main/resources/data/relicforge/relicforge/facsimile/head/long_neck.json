@@ -1,0 +1,163 @@
+{
+ "weight": 12,
+ "provides": [
+  "long_neck"
+ ],
+ "affinity": [
+  "beam"
+ ],
+ "attacks": [
+  "lunge"
+ ],
+ "bones": [
+  {
+   "name": "neck1",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -10,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.4
+   ],
+   "role": "neck",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      0,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      6,
+      0.9
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "neck2",
+   "parent": "neck1",
+   "pivot": [
+    0,
+    6,
+    0
+   ],
+   "rot": [
+    16,
+    0,
+    6
+   ],
+   "stretch": [
+    1.0,
+    1.4
+   ],
+   "role": "neck",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      0,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      6,
+      0.9
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "neck3",
+   "parent": "neck2",
+   "pivot": [
+    0,
+    6,
+    0
+   ],
+   "rot": [
+    -8,
+    0,
+    -10
+   ],
+   "stretch": [
+    1.0,
+    1.4
+   ],
+   "role": "neck",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      0,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      6,
+      0.9
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck3",
+   "pivot": [
+    0,
+    6,
+    0
+   ],
+   "rot": [
+    2,
+    0,
+    4
+   ],
+   "role": "head",
+   "cubes": [
+    {
+     "from": [
+      -2.8,
+      0,
+      -3
+     ],
+     "to": [
+      2.8,
+      6.5,
+      3
+     ],
+     "mat": "skin",
+     "faces": {
+      "north": "face_human"
+     }
+    }
+   ]
+  }
+ ],
+ "sockets": {
+  "crown": {
+   "bone": "head",
+   "pos": [
+    0,
+    6.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

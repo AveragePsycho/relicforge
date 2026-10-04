@@ -1,0 +1,584 @@
+# Relic Forge: handoff
+
+How things stand, what's next, and what you need to know to pick it up. The full design
+reference is `DESIGN.md`, in the repo root and in the project as `claude/relicforge-design.md`.
+
+## The project
+
+- A Minecraft 1.20.1 Forge mod (Forge 47.4.23, Mojang mappings, Lodestone 1.20.1-1.6.4.1.257 for
+  particles). Mod id `relicforge`, package `com.jams.relicforge`, author Jams.
+- It recreates the relic power system from the book *Discount Dan's Backroom Bargains*.
+  - Relics drop from slain creatures and grant powers.
+  - They can be forged together into new relics, and they level up by sacrificing other relics.
+- Everything is as procedural as possible. Canon powers from the book should emerge from the
+  rules as easter eggs; they are not hard-coded.
+- The user cares about two things above all:
+  - polish, with every power feeling visually distinct;
+  - 3D models over 2D sprites.
+- The latest commit is **rf35**: about 260 main sources and 29 test classes (core suite 188 passing). The core tests for the
+  Facsimile (Hold, HeadMount, Facsimile, Kit, Strike, Reach, LimbIK, MeleeReach, Mutant) are 60 passing.
+
+## Where the code lives
+
+**On the user's machine** (desktop app linked):
+- Mod root: `C:\Users\newor\Desktop\forge-1.20.1-47.4.23-mdk\`.
+- This copy is the source of truth. The user compiles and plays there.
+
+**In the cloud sandbox:**
+- Working copy: `/home/claude/relicforge`.
+- Scratchpad (tools, renders): `/tmp/claude-0/-home-claude/98df8b09-c094-527a-a735-12c5da6c6645/scratchpad` (`$S` below).
+- A new session won't have the sandbox copy. Stage the files you need from the device, or work on
+  the device directly.
+
+**Layout:**
+- `core/` is pure Java with no Minecraft imports. It holds everything that decides what something
+  *is*: relic genomes, axes, fusion, bearer rules, and the Facsimile's body, pose and AI decisions.
+  This is the part the unit tests cover.
+- Everything else is the Minecraft layer: registration, entities, NBT, networking and rendering.
+- Randomness always comes from `SeededRandom` and `Seeds`, never `java.util.Random` or
+  `hashCode`, so client and server agree.
+  - Exception: `Hold` takes a `java.util.Random` seeded per entity. It runs on the server only.
+- Data-driven pools live in `src/main/resources/data/relicforge/relicforge/`: `delivery`,
+  `element`, `form`, `modifier`, `motif`, `payload`, `synergies`, and `facsimile/<slot>/`.
+- Generator scripts live in `tools/`.
+  - `gen_facsimile.py` writes every Facsimile part JSON, the atlas
+    `textures/entity/facsimile.png` and `FacsimileAtlas.java`. Edit parts there, never in the JSON.
+    It is deterministic: rerunning it leaves the atlas byte-identical unless materials change.
+  - Also: `gen_conjured_models.py`, `gen_particles.py`, `gen_effect_icons.py`.
+
+## How verification works (no Minecraft classpath in the sandbox)
+
+1. **Core tests:** `bash $S/rt.sh` from the repo root. It compiles `core` and the tests against a
+   JUnit stub and prints any failures plus a count.
+2. **Minecraft-facing code:**
+   - Run a full javac into `/tmp/jfull.txt`:
+     `javac -nowarn -Xmaxerrs 100000 -d /tmp/jfo $(find src/main/java -name '*.java') > /tmp/jfull.txt 2>&1`
+   - Then run `python3 $S/scan.py`. It reports only errors that involve the mod's own symbols;
+     Minecraft symbols are expected to be missing.
+   - The full run sometimes drops files. For a new file, compile it alone with
+     `-sourcepath src/main/java` and grep for unresolved mod symbols.
+   - Minecraft API names and signatures can't be compiled here. Check them by knowledge, and have a
+     review subagent double-check them.
+   - The sandbox javac does not attribute method bodies once Minecraft types are missing, so it
+     can't catch body-level errors. In particular, when you add an enum constant (for example
+     `PowerExplainer.Section.ROLE` in rf29, which broke the build), grep every `switch` over that
+     enum on the device. A switch expression must cover every constant.
+3. **Review subagent:** run one after each big step. It has caught real bugs every time: compile
+   errors, goal-tick gating, and exploits.
+4. **Visual checks:** offline renders.
+   - `$S/body/Walk2.java` simulates a body walking through a voxel world (tunnel, cave, stairs, flat)
+     with hands, reach and attack moves. Options: `-Dworld`, `-Dmove=BLADE|GRAB|LUNGE|SPIT|BROOD`,
+     `-Daim`, `-DaimDist`, `-Dticks`, `-Devery`.
+   - `still.py` and `gif2.py` in `$S/body` turn the output into PNGs and GIFs.
+   - `$S/flex/Stress.java` measures the "hung foot" rate over 400 random bodies.
+5. **The user's own build:** the user compiles and plays. Nothing since the IK work has been tested
+   in-game yet.
+
+## Commit workflow (rfN)
+
+1. Check device file times with `device_list_dir` to catch edits the user made.
+2. Copy the changed files to `/mnt/user-data/outputs/rfN/<repo path>`.
+3. Run `device_commit_files`, at most 50 files per batch.
+4. `project_write` `DESIGN.md` to `claude/relicforge-design.md`.
+5. Send a GIF if visuals changed.
+
+Keep `DESIGN.md` updated with every feature: it's the user's reference.
+
+## What's built (by area)
+
+1. **Relic core:** genome made of axes (delivery, payload, motif, modifier, element, form, all
+   tag-gated), rarities, generation, forging/fusion with a per-world salt, and failure smells.
+2. **Spatial Core:** ten relic slots, Mana and Stamina, a radial menu, casting (toggles and
+   channels), and the equip screen with its sacrifice altar.
+3. **Effect runtime:** afflictions and payoffs, projectiles, terrain, motifs, composed payloads
+   and motifs, and datapack axis pools.
+4. **Visuals:** Lodestone particles derived from the genome, element sprites, solid geometry,
+   sounds, screen shake and flashes.
+5. **Forge station:** the block, with a player-controlled mana dial.
+6. **Progression:** sacrifice levelling, shard drops (a global loot modifier), shard combination,
+   and variant health (a separate pool that maps back to vanilla HP).
+7. **Deeper systems:**
+   - touch powers as charged strikes;
+   - six more deliveries;
+   - conjuration (the form axis: weapons, throwables, traps, structures);
+   - relic bearers: any mob can carry and cast relics, with control effects in player-safe
+     versions.
+8. **The Facsimile:** a body-horror mob rolled from datapack "chunks". Details below.
+- **Debug commands:** see the end of `DESIGN.md` (`/relicforge generate|relic|fuse|bearer|inspect|…`).
+
+## The Facsimile in detail (recent work: rf20 to rf24)
+
+**Body** (`BodyGenome`, `BodyGenerator`, `BodyAssembly`, `BodyStats`):
+- Parts come in slots: plan, torso, head, arm, leg, growth, skin, gait, quirk. They're tag-gated
+  like relic axes, and left and right limbs can mismatch.
+- Parts carry stats, relic affinities and attacks.
+- Stats are mini-boss level (base 44 health, 6 attack, 2 armour). Health scales with size squared.
+
+**Rendering** (`FacsimileModel`):
+- Each bone's cubes are drawn from `Mat4` frames in body space.
+- Body space: pixels, Y up, the body faces -Z, its left is -X. Rotations are applied in the order
+  Rz·Ry·Rx, in degrees. 3×3 rotations are row-major `double[9]`.
+- `BodyFrame` converts between world and body space using `R_y(180-yaw)`.
+
+**Inverse kinematics** (client only; everything on the client goes through
+`BodyPose.Rigging.build(body)`):
+- `LimbRig`: feet planted in the world.
+  - Group stepping, with a tail-to-head wave for centipedes.
+  - Per-gait character: glide skates, limp scrapes its bad leg, offbeat varies every step.
+  - A foot in the air never passes through the ground.
+  - Limbs can be held up off the ground.
+- `BodyFit`: the body's height, pitch and roll come from its feet, with a reach band so no
+  planted foot hangs. Mismatched legs make it sink and lean.
+- Segment flex: a centipede bends at each joint, up to 50°.
+- `LimbIK`: exact two-bone and three-bone (zigzag) solves; FABRIK for longer chains.
+- `HandRig`: a biped's free hands brace on walls and ceilings in tight spaces, and never go
+  through the floor.
+- `Reach`:
+  - hands go for prey that's just out of reach;
+  - rushing throws the arms out straight; winding up a relic spreads them wide;
+  - each blow uses the other hand, and the body leans in behind it;
+  - crawlers and centipedes rear up and claw.
+- **Attack tells:** blade raise and sweep, grab spread and close, lamprey neck coil and stretched
+  lunge, spit head-rear with the gland swelling, brood sac heaving.
+
+**AI** (server):
+- `Hold` (in core) is the freeze state machine for quirks:
+  - unseen: holds while watched, with no cap;
+  - stare: 3 to 6 s;
+  - mirror: windowed movement via `Trail`, caps at 5 s, then lurches;
+  - stalker: caps at 4 s, then slinks off, and eventually commits with a scream.
+  - Being hurt breaks every hold except unseen's. Every hold is capped at 10 s.
+  - Each freeze has a sound tell.
+- `FacsimileKit` (in core) chooses moves; `FacsimileCombat` (in the entity package) runs them as a
+  goal with wind-up, active and recover phases. Moves: blade, grab, lunge, spit, brood.
+  - Grab uses a shared registry so only one Facsimile holds you, with grace afterwards.
+  - Brood: at most 3 spawn alive and 8 in total per parent. Spawn are frail, drop nothing, and die
+    with the parent.
+- New entity `facsimile_spit`, an acid glob rendered with `ThrownItemRenderer`.
+- Synced state: `BODY` (genome JSON), `STATE` (hold, wind-up and rush flags), `TARGET` (the id of
+  what it's after) and `MOVE`/`MOVE_AT` (current move and phase). The client times a move's phase
+  from when it received it.
+
+**Quirks:** unseen, stare, owl, mimic, stalker, mirror.
+
+**Spawning:** in the dark Overworld and deep underground.
+
+**Gotchas:**
+- `registerGoals` runs from the Mob constructor before field initializers. Fields the goals need
+  have to be created lazily; see `combat()`.
+- Goals' `canUse` isn't called every tick (only every other tick, based on entity id). Use
+  countdowns, not `tickCount % N`.
+
+## rf25 (after the first combat playtest)
+
+The user fought the Facsimiles and the IK is verified. Three fixes:
+- **Melee reach** (`core.facsimile.MeleeReach`, `Facsimile.HandsMeleeGoal`, test `MeleeReachTest`):
+  the plain blow lands only where its hands reach, measured from the shoulders; never further
+  than vanilla's rule. Tune `MeleeReach.SLACK`, `TOUCH`, `HAND` and the 0.97 arm factor.
+- **Sounds** (`entity.FacsimileSounds`): the user chose layered vanilla (no new assets). Every cue
+  is an enum entry of layers; tune them there. Other options offered and not chosen (yet): custom
+  synthesized .ogg files from a `tools/gen_sounds.py`, voices derived from body parts, and a
+  silence-and-dread soundscape.
+- **Unseen at 3/4 health** (`Hold.breakUnseen`, `UNSEEN_HEALTH`, NBT `UnseenBroken`): only unseen,
+  permanent once broken; below 3/4 it fights normally (no freeze, no unseen rush). Two new tests in
+  `HoldTest`.
+- Not yet tested in game: all three. Check the reach on crawlers and long-armed hunched bodies
+  (up to about 2.5 blocks past the hitbox), and how the cues sit in the mix.
+
+**Sandbox note:** this session's device shell would not start, and files more than 7 folders
+below a connected folder can't be staged. The user connected `src` itself so `core/facsimile` was
+reachable. A JUnit stub runner lives in the scratchpad (`rt.sh`), as before.
+
+## rf26: the upside-down head
+
+Reported in game: the upside-down head floated off its neck and turned the wrong way. Its head
+bone was rotated 180 degrees about Z, so the look yaw and pitch ran backwards, and its pivot sat 11 px
+up the neck (scaled by the neck's stretch, so a stretched neck left a gap of up to 5 px). Fixed in
+`tools/gen_facsimile.py`: an upright `head` bone at the neck top plus a turned `face` child (role
+`face`, not animated). `backwards` had the same flaw for pitch and got the same fix. The atlas is
+unchanged. Test: `HeadMountTest` (fails on the old parts, passes on the new). Core tests: 53 passing.
+
+## rf27: the Mutant Facsimile (boss)
+
+Design agreed with the user: rare deep spawn plus an effigy ritual; about 2x size; mutates between
+stages, has boss-only moves, sheds lesser Facsimiles, a boss bar and presence; drops shards and an
+artifact loot-table hook, never its relics. Full description in DESIGN.md.
+- Core: `Mutant` (numbers, body, mutations, loot), `FacsimileKit.BOSS` moves (SLAM, LEAP, THROW, ROAR;
+  the MOVE byte still fits), `Reach` and `BodyPose` tells for them (arms, lean, a leap's crouch, roar
+  head-back). Tests: `MutantTest`; `KitTest` now excludes the boss moves from what parts give.
+- Entity: `MutantFacsimile extends Facsimile`. Facsimile gained hooks for it: `computeStats`,
+  `rollBody`, `applyStats`, `arm` (protected), `rangeScale`, `castPower`, `castCooldownScale`,
+  `isMutant`, `stilled`/`mutating`/`emerging` (STATE bits 3 and 4), `sunk`, `onMoveSeen` (client),
+  cue hooks, `loudness`, `becomeShed`. `BearerService.power`/`cooldown` read the cast scales.
+- Data: entity tag `keeps_relics`, block tag `roar_breakable`, loot tables `entities/mutant_facsimile`
+  and `gameplay/mutant_artifacts` (empty), recipe `mutant_effigy` (uses `forge:partial_nbt` for the
+  Rare shard), Facsimile loot now drops remains.
+- Not tested in game. Watch for: the leap's arc (`MutantMoves.leap`), shockwave ranges, how often it
+  slams, pathing for a 3-wide body, the roar's block breaking, and whether 300 to 420 health is right
+  for the gear players have at that depth.
+
+## rf28: three new heads
+
+split, rent and borrowed (see DESIGN.md). In `tools/gen_facsimile.py` (atlas gained `face_half_l`/`_r`;
+`FacsimileAtlas.special` names the two player-skin materials). New animator roles `split_l`,
+`split_r`, `hinge`; `tongue` and `teeth` bones don't animate. Borrowed faces: `Facsimile.FACE`,
+`borrowFace()`, `FacsimileFaceLayer`, `FacsimileModel.renderBorrowed`. Tests: `HeadMountTest` covers the
+new heads (seated, turning right, halves parting, lid lifting). Still to check in game: the player-skin
+UVs on the side, top and bottom faces (front is the one that matters) and how the split halves read.
+
+## rf29: role axis, phase 1 (core)
+
+- Axes `ROLE`, `BOON`, `TRIGGER` (appended to `AxisType`, so shipped data orders didn't move); entries
+  in `DefaultAxisPool` (3 roles weighted 70/15/15, 22 boons, 7 triggers) and shipped as
+  `data/relicforge/relicforge/{role,boon,trigger}/`.
+- `core.role`: `Roles` (rules: second-role chance 0/0/20/40/60%, compatible pairs, reactive delivery
+  exclusions, passive modifiers), `Boons` (each boon's usage, price, magnitude curve and cap), `Triggers`
+  (aim, minimum cooldown, low-health and landing thresholds), `RoleProfile` (a relic's reserve share,
+  per-use or per-second cost, boon magnitude, trigger cost and cooldown).
+- `RelicGenome` gained `roles`, `trigger`, `boon` (old constructors default to active; NBT keys
+  `Roles`, `Trigger`, `Boon`, absent on old relics). A pure passive has delivery "" and no payloads or
+  motifs; `hasDelivery()`, `isActive()`, `isReactive()`, `isPassive()`, `isHybrid()`.
+- Generation rolls roles first (`RelicComposer.rollRoles`, its own seed fork, so active relics roll
+  exactly as before), then delivery (filtered for reactives), trigger, boon. Pure passives only take
+  modifiers relevant to their boon, and their level shifts are potency or efficiency.
+- Fusion: the inputs' most common role leads; from Rare up a compatible second role among the inputs
+  joins (hybrids by forging); triggers and boons inherit like other axes.
+- Explainer: boon, price and element-rider lines; the reactive line; no cast line for a relic that
+  isn't cast. Tooltips show use, boon and trigger. 31 new demo relics (every boon, every trigger, two
+  hybrids) with notes describing the phase 2 behaviour.
+- Until phase 2: reactive and passive relics roll, drop, forge and explain, but do nothing in play;
+  casting one says it isn't cast (`message.relicforge.not_cast`), and bearer mobs never get them.
+- Tests: `RoleTest` (7). Core suite: 153 passing (all core test classes now run in the sandbox).
+
+## rf30: role axis, phase 2 (runtime)
+
+User's answers (design questions at the start of phase 2): every movement boon on jump; ore and life
+sense as outlines through walls; the lantern as vanilla invisible light blocks.
+
+- **Core (tested, `BoonRuntimeTest`, 7):**
+  - `core.role.BoonMotion`: movement numbers (air jump 0.5, dash over 5 ticks, glide fall
+    0.08 + 0.5 x (1 - share) blocks a tick, cling slide 0.04, kick-off, 3 clings per airtime).
+  - `DashInput`: the double-tap detector and yaw-to-direction.
+  - `RoleLoadout`: what a core's ten slots add up to. Working boons (the strongest copy of a
+    duplicate works and reserves; the others idle and cost nothing), the combined reserve per pool
+    (multiplicative, capped at 75%), the riders, and the reactive slots.
+- **Spatial Core:** keeps a `RoleLoadout` (rebuilt in `setSlot`, and on `/reload` through
+  `AxisDataLoader.onSync`), per-slot reactive cooldowns (separate from cast cooldowns),
+  glide and cling flags, and sprint, landing and movement trackers. `ClientCoreState` keeps its own
+  loadout (rebuilt from contents and on axis sync).
+- **Server, package `role`:**
+  - `BoonService` (ticked from `SpatialCoreEvents`): transient attribute modifiers for the reserves
+    (`MULTIPLY_TOTAL` on max Mana and max Stamina) and the stat boons (swiftness, stride, long reach,
+    bulwark, and the earth and lightning riders).
+  - It also gives quiet effects topped up every second and removed when unequipped (night sight;
+    gills and the water rider; fireproof and the fire rider), magnetism (sneak to pause), the ice rider
+    (Frost Walker I), the psychic rider (hunters glow), and Stamina for glide and cling, paid each tick
+    before the fall is forgiven.
+  - `Lantern`: a light block at your head; only ever placed in air, and only its own block is removed.
+    Its position is kept in the player's persistent data, so a crash still gets it cleaned up at the
+    next login.
+  - `BoonEvents`: slow fall and the force rider (`LivingFallEvent`), quarry (`BreakSpeed`, both sides),
+    evasion (`LivingAttackEvent`, while moving), thorns, the corrosive rider (real blows only),
+    bloodthirst (`PLAYER_ATTACK` only), the blood rider (kills), the void rider (visibility 0.7),
+    water walking (both sides, sneak to sink), and clean-up on logout, death and dimension change.
+  - `ReactiveService`: the triggers.
+    - Struck and element hit come from `LivingDamageEvent` at lowest priority. Element hit means the
+      relic's own damage type, or the matching vanilla tag.
+    - Block from `ShieldBlockEvent`, and kill from `LivingDeathEvent`.
+    - Low health, sprint start and landing are checked in the tick. Landing measures the drop from
+      the highest point, so a glide still counts.
+    - A firing pays the trigger's cost and starts that slot's cooldown, then fires a tick later
+      through `EffectRunner`. The trigger's `Aim` sets the direction: aimed at the source, down at
+      your feet, flat ahead, or from the victim. An action-bar line says what answered.
+  - `loot/SmeltingTouchModifier`: a global loot modifier that smelts block drops in the item tag
+    `relicforge:smelting_touch` (raw metals, ores, sand, cobble...) and gives the furnace's XP.
+- **Client:**
+  - `BoonInput` (local player tick):
+    - Double jump is a fresh press of jump in the air.
+    - Glide: hold jump while falling, drifting where you look.
+    - Cling: hold jump while coming down against a wall; it slides slowly for a set run. Let go to
+      kick off, steered by your look. A cling that ran out needs jump released before the next one.
+    - Dash: double-tap back, left or right (forward only in the air, because on the ground that's
+      sprint), or the new `key.relicforge.dash` (unbound).
+    - The client checks its synced Stamina, spends it locally, and sends `BoonPacket`. The server
+      charges the cost and forgives the fall only when it was paid.
+  - `SenseRenderer`: see-through outlines (`RelicRenderTypes.SEE_THROUGH_LINES`, no depth test).
+    Ores are scanned every half second (closest 320) and tinted by name; creatures are drawn each
+    frame (red hostile, green passive, white players).
+- **rf31 fix:** the sense outlines were hidden by walls.
+  - `NO_DEPTH_TEST` in a render type only skips turning the depth test on, and the level renderer
+    leaves it on. `SenseRenderer` now switches it off itself around its own buffer.
+  - It also draws at `AFTER_LEVEL`, after Fabulous graphics' layer merge.
+  - At `AFTER_LEVEL` the event's pose stack has lost the camera rotation, which left the outlines out
+    of place. `SenseRenderer` now builds the view itself from the camera (X rotation, then Y + 180),
+    draws camera-relative boxes, and pins the model-view to identity while it draws.
+- **Network protocol** is now 5 (`BoonPacket` added).
+- **Reviewed** by a subagent (two passes). Fixed:
+  - glide that never ran dry;
+  - a free fall-damage cancel;
+  - the corrosive ping-pong;
+  - lanterns left in unloaded chunks;
+  - stale loadouts after `/reload`;
+  - effects lingering after unequip;
+  - smelting touch charring logs.
+- **Not yet:** visuals and sounds per boon and trigger (only small vanilla sounds so far), bearers
+  carrying reactives and passives, and radial-menu muting. Those are phase 3.
+
+## rf32: role axis, phase 3 (visuals, bearers, menu)
+
+User's answers:
+- **Visuals:** a burst on use plus a faint idle shimmer, seen by everyone.
+- **Muting:** both reactive and passive relics can be switched off from the radial menu.
+- **Bearers:** reactive relics, plus the passives that suit mobs; Facsimiles lean by body.
+- **Triggers:** a flash and a sound, with no text.
+
+- **Visuals:**
+  - `core.role.BoonCue` lists every moment: DOUBLE_JUMP, DASH, GLIDE, CLING, KICK, EVADE, THORNS,
+    BLOODTHIRST, MAGNET, EMBERS, FROST, LANTERN and TRIGGER.
+  - It travels as `VfxPacket.Kind.BOON`: strength is the cue; radius is the magnitude, or for TRIGGER
+    the trigger's index.
+  - The server sends it with `Visuals.boon(level, genome, cue, a, b, r, except)`. Idle cues reach 32
+    blocks; the rest reach 72.
+  - The client draws it with `client.vfx.BoonVfx`, in the colours of the relic it comes from.
+  - Movement cues show at once on the mover's own client (`BoonVfx.local` from `BoonInput`). The
+    server sends them to everyone else, excluding the mover; `BoonPacket` now carries a direction for
+    this.
+  - Glide and cling are sent to others every 4 ticks. Idle cues go out every 10 ticks
+    (`BoonService.idle`), and magnet ones only while something is being pulled.
+  - Invisible creatures send none.
+- **Muting:**
+  - `SpatialCore` keeps a muted mask, saved as `Muted` and cleared per slot when that slot's relic
+    changes. `RoleLoadout.of(slots, pool, mutedMask)` leaves muted slots out entirely.
+  - The mask is synced in `CoreStatePacket`, and `ClientCoreState` rebuilds its loadout when it
+    changes. `MutePacket` carries the toggle. The network protocol is now 6.
+  - Radial menu: right-click mutes a reactive or passive relic (a cast relic is unequipped instead);
+    Shift + right-click always unequips. Muted slots are greyed with a slash. The info line shows
+    the boon or trigger and On, Off or Idle.
+- **Bearers:**
+  - `BearerRules.MOB_BOONS`, and `rolesSuitMob`, which also rules out reactives on sprint or block
+    for mobs. `BearerService.usable` allows reactive and passive relics; `option()` won't cast a
+    relic that isn't active.
+  - `RelicBearer.loadout()` is rebuilt after a datapack reload, and reactive slots have their own
+    cooldowns.
+  - `bearer.MobRoles` is ticked from `BearerService.tick`. It applies swiftness and bulwark as
+    modifiers, fireproof as an effect, glide for non-flyers, and the low-health and landing
+    triggers. `fire()` pays the cost × `COST_SCALE`, fires at the bearer's power with the cooldown ×
+    `COOLDOWN_SCALE`, and aims the way players' reactives do.
+  - Struck, element hit and kill for mobs are dispatched in `ReactiveService`.
+  - `BoonEvents` now works for any creature with a loadout: slow fall, evasion (mobs use their own
+    motion), thorns, and bloodthirst (`PLAYER_ATTACK` or `MOB_ATTACK`).
+  - `MobRoles.clear` takes the modifiers off when a mob is disarmed or re-armed.
+  - `Facsimile.arm` adds `BearerRules.facsimileBoonLean(...)` to its affinity.
+- **Tests:** `BoonRuntimeTest` has 9 (muting, mob boons, the body lean). Core suite: 162 passing.
+- **Reviewed** by a subagent. Fixed: modifiers left on disarmed mobs, mob reactives that could never
+  fire, visuals from invisible creatures, NaN directions from clients, flying mobs "landing", and the
+  hint wording.
+
+## rf33: depth pass, step 1: one effect language
+
+- **New in `core.compose`:**
+  - `Scope`: which relics a rule or modifier applies to, by tag; JSON `"for"`.
+  - `RelicTags.of(genome, pool)`: entry ids and their provides, plus `element:`, `role:`,
+    `trigger:` and `rarity:` tags, and `relic`.
+  - `ProfileModifier`: add or multiply a stat, for cost, cooldown, damage, range, radius, targets,
+    stack_duration, stacks_per_hit, threshold, trigger_cooldown, trigger_cost, boon_magnitude and
+    reserve.
+  - `RuleBook`: rules plus modifiers, `EMPTY` for now.
+- **`MotifRule`:** gained a scope (the 3-argument constructor still works), `reachedBy(before,
+  after)` and `threshold()`. `Situation` gained `stacks`. `Primitives.WHEN` covers every trigger;
+  `LIVE_WHEN` lists the ones the relic runtime fires today.
+- **Profile overloads:** `CastProfile.of`, `RoleProfile.of` and `EffectProfile.of` take a
+  `(genome, pool, book)` overload. The 2-argument versions use `EMPTY`.
+- **Payoffs as data:**
+  - `AxisType.PAYOFF` was appended. `DefaultAxisPool` has four payoff entries (one
+    stacks_reached rule each), exported to `data/relicforge/relicforge/payoff/`.
+  - `core.effect.Payoff` is deleted. The file is still on the device, unused: delete it there.
+  - `EffectProfile.payoff()` is now a String id (`hasPayoff()`), with `payoffRules`,
+    `cascadeBase`, `cascadeMultiplier(stacks)` and `stacksPerHit` added. `rollPayoff` picks over
+    the PAYOFF entries with the same weights and order as before (`payoffsAsRecipesRollExactlyAsBefore`).
+  - `AxisJson.problem` requires a payoff to be exactly one stacks_reached rule.
+- **Runtime:**
+  - `AfflictionService.addStacks` runs the payoff rules on crossing, then the stack rules (three
+    deep at most), and keeps the cascade note at the cap.
+  - The payoff actions are `consumeStacks`, `cascade`, `freeze`, `rupture` and `amplify`.
+    `Afflictions` gained `prisonThaw` and `sunderMultiplier`.
+  - `EffectPrimitives` has the new action cases plus `castSelected` (the cast_relic relay).
+  - `MotifRuntime.hitMultiplier` runs crit rules. They run before the hit's damage; move them into
+    `afterHit` if the order ever matters.
+- **Explainer:** reads payoffs from their rules, keeping the old sentences for the classic four, and
+  has new when/effect phrases.
+- **Tests:** `RuleLanguageTest` (8) and `EffectProfileTest.payoffsAsRecipesRollExactlyAsBefore`.
+  Core suite: 171 passing.
+- **Reviewed:** the four payoffs behave as before. Fixed:
+  - the cascade note at the cap;
+  - the stack recursion cap swallowing a payoff;
+  - the relay firing conjured, dash, blink and touch relics;
+  - the relay map never being cleared;
+  - rolling the dice only when a stack rule exists;
+  - stacks_per_hit was listed but never applied.
+
+## rf34: depth pass, step 2: stats and level
+
+- **`core.stats`, pure and tested (`StatsTest`, 5):**
+  - `Attribute`: the six core attributes.
+  - `Stats`: every derived stat, by id. Each has a kind (share, flat, or multiplier on an existing
+    attribute), a soft cap and a base; there's a power and a resistance per element.
+  - `StatRules`: what each point feeds.
+  - `Assimilation`: the XP curve, points and rewards.
+  - `StatBook`: stat values become a `RuleBook` of profile modifiers, so relics scale with stats in
+    the rf33 language.
+  - `StatSheet`: the sheet's lines and where each comes from.
+- **Registration:** `ModAttributes.CORE` and `DERIVED` register an attribute per core attribute and
+  per own stat. `statAttribute(id)` resolves stats that live on existing attributes.
+- **Package `stats`:**
+  - `PlayerStats`: XP, spent points and discoveries. It lives in the Spatial Core capability, saved
+    as `Stats`, and survives death.
+  - `StatValues`: reads stats off attributes on either side.
+  - `StatService`, ticked before boons:
+    - points become transient modifiers on the core attributes, which feed modifiers on the derived
+      stats;
+    - the derived stats become `SpatialCore.setStatBook`, which recomputes cast profiles and the
+      loadout;
+    - health regeneration (out of combat);
+    - discoveries;
+    - `award()` with level-up flourishes;
+    - `sync()`.
+  - `StatEffects`: relic crits and armour penetration, healing power, status resistance and
+    element resistance.
+  - `StatEvents`: kill XP, melee crits (not for conjured weapons, whose blow is a relic hit),
+    resistance, tracking when you were last hurt, and sync on login and respawn.
+- **Client:**
+  - `ClientStats` holds the synced XP and spent points.
+  - `ClientCoreState.setStatBook` makes the radial menu show scaled numbers; `ClientInput` rebuilds
+    it once a second.
+  - `CharacterScreen` (key J): attributes with +, a scrolling stat list, and tooltips.
+  - The Spatial Core screen has a Character button.
+  - Packets: `StatsPacket` and `SpendPointPacket`. The network protocol is now 7.
+- **Hooks elsewhere:**
+  - `PayloadApplier`: stat crit and penetration on hits; healing power on the heal payload; status
+    resistance on its statuses; touch checks use toughness.
+  - `EffectRunner.heal` and `EffectPrimitives` heal and ward: healing power.
+  - `EffectPrimitives.status`: status resistance.
+  - `MotifRuntime.onCrit` is shared by motif crits and stat crits.
+  - `Sacrifice.perform` awards XP for altar levels.
+- **Assimilation Tonic:** the respec item. Its 3D model comes from `tools/gen_tonic.py` (render type
+  translucent). It has a recipe, and refuses to be drunk with nothing spent.
+- **Reviewed.** Fixed:
+  - element-less relic damage counting as force for resistance;
+  - double crits with conjured weapons;
+  - the tonic being wasted when nothing was spent;
+  - balance: health regen was too strong and now works only out of combat; toughness, armour,
+    knockback and movement speed were lowered.
+  - Facsimile kills pay their flat bonus plus their relics; that's intended.
+- **Not yet:** forging XP (comes with the workshop), and gear that rolls stats (comes with
+  artifacts).
+
+## rf35: depth pass, step 3: artifacts
+
+- Full description in DESIGN.md ("4. Artifacts", "Built (rf35)").
+- **New:** `core/artifact/*` (pure), `artifact/*` (items, NBT, tooltip, loadout, service, rules),
+  `loot/ArtifactDropModifier`, `loot/RollArtifactFunction`, `spatial/TrinketHandler`,
+  `core/stats/StatFormat`, `tools/gen_artifacts.py` (icons, bow frames, part items, empty trinket
+  slot icons, armour layers, item models; rerun after editing sprites).
+- **Changed:** SpatialCore (trinkets, artifact book, `book()`), CoreMenu (trinket slots appended after
+  the inventory: `TRINKET_FIRST`), CoreScreen, CoreContentsPacket (slots then trinkets), ModNetwork
+  protocol "8", ClientCoreState and ClientInput (client loadout every 10 ticks), CastContext
+  (`book(caster)`), CastingService, StatEvents (melee blows feed `ArtifactRules.blow`), StatValues
+  (artifact modifiers on vanilla-mapped stats show on the sheet), ReactiveService, BoonEvents,
+  BoonPacket (trigger hooks), AxisDataLoader, RelicContent, ModItems, ModCreativeTabs,
+  ModLootModifiers (+ `LOOT_FUNCTIONS`, registered in RelicForge), RelicCommand, RelicItemColors,
+  ClientRegistration, PowerExplainer (`ruleLines`), AxisJson (`writeRules`, `readRules`).
+- **Modifier names:** stat modifiers from artifacts are named "Artifact" (StatValues sums them for
+  vanilla-mapped stats); base numbers are "Artifact base". UUIDs are name-based per slot and stat;
+  base numbers use a "base/" prefix so they never collide with a stat line on the same attribute.
+- **Not reviewed by a subagent** (the user skipped it this round). Watch in game for: the bow's
+  `customArrow` damage, armour layer tint and overlay, the GLM codec, the loot function, trinket
+  shift-clicks, and gear rules ping-ponging between two players (bounded by cooldowns).
+- **Not yet:** Curios support, proper 3D models (step 5), forging artifacts (step 4).
+- **Status (in progress):** code, data, art, lang and docs are done; core suite 188 passing; the
+  full-javac scan shows no mod-symbol errors (only the expected Minecraft `Attribute` noise). The
+  review subagent was skipped at the user's request. Committing to the device: 269 files, copied to
+  `/mnt/user-data/outputs/rf35/<repo path>` and split into six batches of at most 50
+  (`/tmp/batch0.json` .. `/tmp/batch5.json`, stagedPath/devicePath pairs). If a session ends
+  mid-commit, check which device files are older than rf35 and commit the rest. After the commit the
+  user builds and tests rf32 to rf35 in game. (The commit finished: all rf35 files were on the device
+  by Oct 3.)
+
+## rf36: step 5 first pass (3D artifact models, Curios, balance)
+
+Asked for by the user ahead of step 4 (the workshop), from a cloud session with no device link: the
+changes were delivered as a zip in the project files, not committed to the device. Full description in
+DESIGN.md ("Built (rf36)").
+- **New:** `tools/gen_artifact_models.py` (16 kinds plus bow draw frames; textures in
+  `textures/item/artifact/model/`), `compat/CuriosCompat.java`, `data/curios/tags/items/{ring,necklace,charm}.json`,
+  `data/relicforge/curios/entities/relicforge.json`.
+- **Changed:** the 19 `models/item/artifact_*.json` (now 3D), `tools/gen_artifacts.py`
+  (`WRITE_FLAT_MODELS = False`), `ArtifactLoadout.of` (adds Curios-worn trinkets), `core/facsimile/Mutant`
+  (party constants and `partyHealthScale`), `entity/MutantFacsimile` (`countParty`, NBT `Party`, a saved
+  MULTIPLY_TOTAL modifier on max health), `build.gradle` (a commented Curios runtime line for testing),
+  tests `MutantTest.aPartyFacesMoreHealthButNoMoreThanItCounts` and two `ArtifactTest` balance guards.
+- **Verified here:** core suite 191 passing (real JUnit 5.10.2 from Maven Central; the Forge build
+  can't run in the cloud sandbox, its mavens are blocked). Model previews rendered offline. The
+  changed Minecraft-facing files show no unresolved mod symbols.
+- **Not verified:** the Forge build itself, and anything in game. Check in game: the 3D artifacts in
+  the GUI, in hand (first and third person) and on the ground; the bow's draw frames; that tints land
+  (metal by material, trim and gems by rank); Curios (needs the commented build.gradle line for the dev
+  client): equip a ring in a Curios slot and see its stats apply, and that a third ring adds nothing;
+  the Mutant's health bar with two players.
+
+## Next tasks
+
+1. **In-game testing of rf21 to rf25 (first).** IK is verified; the rest below still applies.
+   - The user plans to fight the new Facsimiles. Expect tuning and bugs in:
+     - the attack moves: damage, ranges and cooldowns are all in `FacsimileKit.Move`;
+     - the grab's feel, since it pulls the player's velocity on the server;
+     - the 3-tick blade sweep tell over network lag;
+     - the brood spawn's position.
+   - Also expect IK oddities when the body tilts or a neck stretches, and freezes that still seem
+     wrong.
+   - After that, the IK work is considered wrapped up.
+2. **The role axis is built (rf29 core, rf30 runtime, rf31 sense fixes, rf32 visuals, bearers and
+   menu).** Next: the user tests rf32 in game. Expect tuning of the visual density, the trigger
+   sounds, and mob reactive balance.
+   User's answers: passives reserve max Mana or Stamina while equipped, movement boons spend Stamina
+   per use; reactives fire automatically with a cooldown (mutable); the first batch of boons covers all
+   four groups (movement, senses and survival, work, combat stances); Rare and up can be hybrids with
+   two roles. Build in three phases: core, runtime, then visuals, bearers and UI.
+3. **Depth pass (approved; step 1, the effect language, built in rf33; step 2, stats and level, in
+   rf34; step 3, artifacts, in rf35; next is step 4, the forge workshop):** stats, player level, artifacts and the forge workshop. The full design is in DESIGN.md
+   ("Depth pass").
+   - User's answers:
+     - six attributes feed derived stats;
+     - artifact armour, weapons and tools are real gear, and trinkets get their own slots (Curios
+       when installed);
+     - Assimilation XP is its own track;
+     - all four minigames (heat and hammer, inscription, resonance, quench);
+     - build hooks: relic-modifying affixes, set bonuses and stat scaling;
+     - the payload and payoff rework uses composable effect primitives;
+     - a multi-block forge workshop;
+     - poor play costs quality, and only rarely the item.
+   - Proposed build order:
+     1. effect rules;
+     2. stats and level;
+     3. artifacts;
+     4. the workshop, which retires the mana dial and replaces `ForgeEvaluator`'s outcomes;
+     5. models and polish.
+   - The earlier TODO to rework forging together with artifacts is covered by this.
+4. **Set pieces.**
+   - Corvo's Blanket Fort: a pocket dimension; Compact Machines is prior art.
+   - Neural Slip Stream: noclip phasing, which needs mixins.
+   - A Backrooms-like structure as the Facsimile's home.
+5. **Later:** canon fingerprinting (recognising when a rolled relic matches a book power).
+
+## The user's established preferences
+
+- **Working style:**
+  - Discuss the design first and ask a few multiple-choice questions, then build.
+  - Report progress concisely.
+  - Show GIFs or stills of anything visual.
+- **Facsimile direction:**
+  - Uncanny and body horror, but readable and fair: every dangerous move has a tell.
+  - A challenge on the level of a mini-boss.
+- **Compatibility:** stay compatible with other mods. No huge vanilla heart counts; the variant
+  health pool handles that.
+- **Interface:** all UI should match the polish of the sacrifice animation.

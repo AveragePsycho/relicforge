@@ -1,0 +1,7 @@
+{
+  "order": 123,
+  "weight": 10,
+  "provides": ["reach"],
+  "requires_any": ["hurled"],
+  "words": ["Javelin", "Pilum", "Spear"]
+}

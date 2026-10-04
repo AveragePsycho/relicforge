@@ -1,0 +1,7 @@
+{
+  "order": 166,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["trigger:element_hit"],
+  "words": ["Kindred", "Answering", "Echoing"]
+}

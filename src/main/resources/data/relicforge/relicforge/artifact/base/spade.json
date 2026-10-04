@@ -1,0 +1,6 @@
+{
+  "kind": "shovel",
+  "weight": 5,
+  "numbers": {"damage": 4.5, "durability": 250, "speed": 1},
+  "words": ["Shovel", "Spade"]
+}

@@ -1,0 +1,10 @@
+{
+  "order": 54,
+  "weight": 3,
+  "provides": ["exotic", "mobility"],
+  "requires_any": ["channel", "projectile", "touch"],
+  "excludes": ["area", "centered", "multi", "self_only", "zone"],
+  "effects": [
+    {"type": "swap"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Ironclad",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "resolve", "value": 3}
+      ]
+    },
+    "4": {
+      "stats": [
+        {"stat": "resistance", "value": 0.06},
+        {"stat": "armor", "value": 2}
+      ]
+    }
+  }
+}

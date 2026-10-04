@@ -1,0 +1,45 @@
+{
+ "weight": 12,
+ "affinity": [
+  "drain_stamina",
+  "lifesteal",
+  "element:blood"
+ ],
+ "attach": [
+  "back",
+  "chest",
+  "side_l",
+  "side_r",
+  "belly",
+  "cavity"
+ ],
+ "bones": [
+  {
+   "name": "lips",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "jaw",
+   "cubes": [
+    {
+     "from": [
+      -2.5,
+      0,
+      -1.2
+     ],
+     "to": [
+      2.5,
+      0.8,
+      1.2
+     ],
+     "mat": "skin",
+     "faces": {
+      "up": "mouth_teeth"
+     }
+    }
+   ]
+  }
+ ]
+}

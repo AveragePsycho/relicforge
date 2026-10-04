@@ -1,0 +1,9 @@
+{
+  "kind": "blade",
+  "weight": 5,
+  "numbers": {"damage": 6, "durability": 250, "speed": 1.6},
+  "implicits": [
+    {"stat": "might", "min": 1, "max": 2}
+  ],
+  "words": ["Longsword", "Blade"]
+}

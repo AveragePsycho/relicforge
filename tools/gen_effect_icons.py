@@ -1,0 +1,81 @@
+"""Status effect icons for Relic Forge's effects (18x18). Run from the repo root: python tools/gen_effect_icons.py"""
+import os
+from PIL import Image, ImageDraw
+
+OUT = 'src/main/resources/assets/relicforge/textures/mob_effect'
+os.makedirs(OUT, exist_ok=True)
+S = 8  # supersample
+
+def icon(name, color, draw_fn):
+    im = Image.new('RGBA', (18 * S, 18 * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    dark = tuple(max(0, int(c * 0.35)) for c in color) + (255,)
+    draw_fn(d, color + (255,), dark)
+    im = im.resize((18, 18), Image.LANCZOS)
+    im.save(f'{OUT}/{name}.png')
+
+def P(*pts): return [(x * S, y * S) for x, y in pts]
+
+def vulnerable(d, c, k):   # cracked shield
+    d.polygon(P((3, 2), (15, 2), (15, 9), (9, 16), (3, 9)), fill=k)
+    d.polygon(P((4, 3), (14, 3), (14, 8.6), (9, 14.6), (4, 8.6)), fill=c)
+    d.line(P((9, 3), (7.5, 7), (10, 9), (8, 14)), fill=k, width=int(1.4 * S))
+
+def marked(d, c, k):       # crosshair
+    d.ellipse(P((2.5, 2.5), (15.5, 15.5)), outline=c, width=int(1.6 * S))
+    for a, b in [((9, 1), (9, 6)), ((9, 12), (9, 17)), ((1, 9), (6, 9)), ((12, 9), (17, 9))]:
+        d.line(P(a, b), fill=c, width=int(1.6 * S))
+    d.ellipse(P((7.5, 7.5), (10.5, 10.5)), fill=c)
+
+def shredded(d, c, k):     # torn plate
+    d.polygon(P((3, 3), (15, 3), (15, 15), (3, 15)), fill=k)
+    d.polygon(P((4, 4), (14, 4), (14, 7), (11, 9), (14, 11), (14, 14), (4, 14), (4, 11), (7, 9), (4, 7)), fill=c)
+
+def rooted(d, c, k):       # roots grasping
+    d.rectangle(P((2, 13), (16, 16)), fill=k)
+    for x in (5, 9, 13):
+        d.line(P((x, 13), (x - 1.5, 9), (x + 0.5, 5), (x - 0.5, 2.5)), fill=c, width=int(1.5 * S))
+
+def disarmed(d, c, k):     # broken blade
+    d.line(P((3, 15), (8, 10)), fill=c, width=int(2.2 * S))
+    d.line(P((10, 8), (15, 3)), fill=c, width=int(2.2 * S))
+    d.line(P((4, 10), (8, 14)), fill=k, width=int(1.6 * S))
+
+def time_slowed(d, c, k):  # hourglass
+    d.polygon(P((4, 2), (14, 2), (9, 9), (14, 16), (4, 16), (9, 9)), fill=c)
+    d.polygon(P((6, 3.5), (12, 3.5), (9, 7.5)), fill=k)
+    d.polygon(P((9, 12), (12.5, 14.8), (5.5, 14.8)), fill=k)
+
+def feared(d, c, k):       # wide eye
+    d.ellipse(P((1.5, 4.5), (16.5, 13.5)), fill=c)
+    d.ellipse(P((6.5, 6.5), (11.5, 11.5)), fill=k)
+    d.ellipse(P((8, 7.5), (9.5, 9)), fill=(255, 255, 255, 255))
+
+def confused(d, c, k):     # spiral
+    d.arc(P((2, 2), (16, 16)), 0, 300, fill=c, width=int(1.6 * S))
+    d.arc(P((5, 5), (13, 13)), 120, 420, fill=c, width=int(1.6 * S))
+    d.ellipse(P((8, 8), (10, 10)), fill=c)
+
+def puppeted(d, c, k):     # strings
+    d.line(P((2, 2), (16, 2)), fill=k, width=int(1.6 * S))
+    for x0, x1, y in [(5, 6, 11), (9, 9, 7), (13, 12, 11)]:
+        d.line(P((x0, 2), (x1, y)), fill=c, width=int(1 * S))
+    d.ellipse(P((7, 6), (11, 10)), fill=c)
+    d.line(P((9, 10), (9, 14)), fill=c, width=int(1.6 * S))
+    d.line(P((9, 14), (6.5, 17)), fill=c, width=int(1.4 * S)); d.line(P((9, 14), (11.5, 17)), fill=c, width=int(1.4 * S))
+    d.line(P((6, 11), (12, 11)), fill=c, width=int(1.4 * S))
+
+def mirrored(d, c, k):     # mirror with glint
+    d.ellipse(P((3, 1.5), (15, 16.5)), fill=k)
+    d.ellipse(P((4.2, 2.7), (13.8, 15.3)), fill=c)
+    d.line(P((6.5, 6), (9, 3.8)), fill=(255, 255, 255, 255), width=int(1.3 * S))
+    d.line(P((6.5, 9), (11.5, 4.5)), fill=(255, 255, 255, 200), width=int(1 * S))
+
+for name, col, fn in [
+    ('vulnerable', (0x9A, 0x3C, 0xFF), vulnerable), ('marked', (0xFF, 0xD0, 0x40), marked),
+    ('shredded', (0xB0, 0x8A, 0x5A), shredded), ('rooted', (0x7B, 0x5A, 0x3A), rooted),
+    ('disarmed', (0xA8, 0xA8, 0xB0), disarmed), ('time_slowed', (0x55, 0xAA, 0xFF), time_slowed),
+    ('feared', (0xC8, 0xB8, 0xE0), feared), ('confused', (0xC0, 0x80, 0xFF), confused),
+    ('puppeted', (0xE0, 0x40, 0x80), puppeted), ('mirrored', (0xD0, 0xF0, 0xFF), mirrored)]:
+    icon(name, col, fn)
+print('ok')

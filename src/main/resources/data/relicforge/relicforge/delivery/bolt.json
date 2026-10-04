@@ -1,0 +1,6 @@
+{
+  "order": 1,
+  "weight": 12,
+  "provides": ["projectile"],
+  "words": ["Bolt", "Shot", "Orb"]
+}

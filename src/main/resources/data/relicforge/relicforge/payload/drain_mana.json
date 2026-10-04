@@ -1,0 +1,6 @@
+{
+  "order": 26,
+  "weight": 5,
+  "provides": ["drain"],
+  "excludes": ["self_only"]
+}

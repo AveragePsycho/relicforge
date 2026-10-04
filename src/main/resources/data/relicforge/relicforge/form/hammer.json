@@ -1,0 +1,7 @@
+{
+  "order": 117,
+  "weight": 8,
+  "provides": ["area", "heavy", "melee", "shockwave"],
+  "requires_any": ["wielded"],
+  "words": ["Hammer", "Maul", "Warhammer"]
+}

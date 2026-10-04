@@ -1,0 +1,9 @@
+{
+  "order": 50,
+  "weight": 4,
+  "provides": ["support"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 8, "amplifier": 0, "target": "allies"},
+    {"type": "mob_effect", "effect": "minecraft:strength", "seconds": 8, "amplifier": 0, "target": "allies"}
+  ]
+}

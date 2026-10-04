@@ -1,0 +1,141 @@
+package com.jams.relicforge.stats;
+
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.stats.Assimilation;
+import com.jams.relicforge.core.stats.Attribute;
+import com.jams.relicforge.core.stats.StatBook;
+import com.jams.relicforge.core.stats.StatRules;
+import com.jams.relicforge.core.stats.Stats;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.network.StatsPacket;
+import com.jams.relicforge.registry.ModAttributes;
+import com.jams.relicforge.spatial.SpatialCore;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Keeps a player's stats live (server side, ticked with the Spatial Core): spent points become
+ * modifiers on the core attributes, the core attributes feed the derived stats (more modifiers),
+ * and the derived stats become the rule book that scales their relics. Also pays out Assimilation
+ * XP, levels up, regenerates health, and pays for discoveries.
+ *
+ * <p>Every modifier is transient and rebuilt from the saved points, so nothing piles up in the save
+ * and gear from other mods simply adds on top.
+ */
+public final class StatService {
+    private StatService() {}
+
+    public static void tick(ServerPlayer player, SpatialCore core) {
+        PlayerStats st = core.stats();
+        boolean dirty = st.consumeDirty();
+        boolean second = player.tickCount % 20 == 0;
+        if (!dirty && !second) return;
+
+        // Points onto the core attributes.
+        for (Attribute a : Attribute.values()) {
+            modifier(player, ModAttributes.CORE.get(a).get(), uuid("points/" + a.id()), "assimilation", st.spent(a),
+                    AttributeModifier.Operation.ADDITION);
+        }
+        // Core attributes onto the derived stats.
+        Map<String, Double> fed = StatRules.fromAttributes(StatValues.attributes(player));
+        for (Stats.Def d : Stats.all()) {
+            net.minecraft.world.entity.ai.attributes.Attribute target = ModAttributes.statAttribute(d.id());
+            if (target == null) continue;
+            AttributeModifier.Operation op = d.kind() == Stats.Kind.MULTIPLIER
+                    ? AttributeModifier.Operation.MULTIPLY_BASE : AttributeModifier.Operation.ADDITION;
+            modifier(player, target, uuid("feed/" + d.id()), "attributes", fed.getOrDefault(d.id(), 0.0), op);
+        }
+        // Derived stats onto the relics.
+        core.setStatBook(StatBook.of(StatValues.derived(player)));
+
+        if (second) {
+            double regen = StatValues.raw(player, Stats.HEALTH_REGEN);
+            // Out of the fight only: five seconds unhurt.
+            if (regen > 0 && player.isAlive() && player.getHealth() < player.getMaxHealth()
+                    && st.outOfCombat(player.level().getGameTime())) player.heal((float) regen);
+            discover(player, core);
+        }
+        if (dirty) sync(player, core);
+    }
+
+    /** XP for something done; levels up with a flourish. */
+    public static void award(ServerPlayer player, long xp) {
+        if (xp <= 0) return;
+        SpatialCore.get(player).ifPresent(core -> {
+            PlayerStats st = core.stats();
+            int gained = st.addXp(xp);
+            player.displayClientMessage(Component.translatable("message.relicforge.assimilation_xp", xp).withStyle(ChatFormatting.DARK_AQUA), true);
+            if (gained > 0) levelUp(player, st);
+            sync(player, core);
+        });
+    }
+
+    private static void levelUp(ServerPlayer player, PlayerStats st) {
+        player.sendSystemMessage(Component.translatable("message.relicforge.assimilation_level", st.level(), st.unspent())
+                .withStyle(ChatFormatting.LIGHT_PURPLE));
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1f, 0.7f);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.2f);
+        player.serverLevel().sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.3);
+    }
+
+    /** Each new axis entry in the core pays out once. */
+    private static void discover(ServerPlayer player, SpatialCore core) {
+        PlayerStats st = core.stats();
+        List<String> found = new ArrayList<>();
+        for (int i = 0; i < SpatialCore.SLOTS; i++) {
+            RelicGenome g = core.genome(i);
+            if (g == null) continue;
+            for (String key : entries(g)) if (st.discover(key)) found.add(key);
+        }
+        if (found.isEmpty()) return;
+        player.sendSystemMessage(Component.translatable("message.relicforge.discovered", found.size(),
+                found.size() * Assimilation.DISCOVERY).withStyle(ChatFormatting.AQUA));
+        award(player, (long) found.size() * Assimilation.DISCOVERY);
+    }
+
+    static List<String> entries(RelicGenome g) {
+        List<String> out = new ArrayList<>();
+        if (!g.delivery().isEmpty()) out.add("delivery:" + g.delivery());
+        if (g.hasForm()) out.add("form:" + g.form());
+        for (String p : g.payloads()) out.add("payload:" + p);
+        for (String m : g.motifs()) out.add("motif:" + m);
+        for (String m : g.modifiers()) out.add("modifier:" + m);
+        for (String e : g.elements()) out.add("element:" + e);
+        for (String r : g.roles()) out.add("role:" + r);
+        if (!g.boon().isEmpty()) out.add("boon:" + g.boon());
+        if (!g.trigger().isEmpty()) out.add("trigger:" + g.trigger());
+        return out;
+    }
+
+    public static void sync(ServerPlayer player, SpatialCore core) {
+        PlayerStats st = core.stats();
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StatsPacket(st.xp(), st.spentArray()));
+    }
+
+    static UUID uuid(String name) {
+        return UUID.nameUUIDFromBytes(("relicforge:" + name).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void modifier(ServerPlayer player, net.minecraft.world.entity.ai.attributes.Attribute attribute, UUID id, String name,
+                                 double amount, AttributeModifier.Operation op) {
+        AttributeInstance inst = player.getAttribute(attribute);
+        if (inst == null) return;
+        AttributeModifier current = inst.getModifier(id);
+        if (current != null && Math.abs(current.getAmount() - amount) < 1e-9 && current.getOperation() == op) return;
+        if (current != null) inst.removeModifier(id);
+        if (Math.abs(amount) > 1e-9) inst.addTransientModifier(new AttributeModifier(id, name, amount, op));
+    }
+}

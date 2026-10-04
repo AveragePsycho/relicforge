@@ -1,0 +1,16 @@
+{
+  "kind": "relic",
+  "weight": 6,
+  "min_rarity": "uncommon",
+  "categories": ["armor", "trinket", "weapon"],
+  "prefix": "Kindling",
+  "modifiers": [
+    {
+      "stat": "damage",
+      "multiply": 1.15,
+      "for": {
+        "any": ["element:{element}"]
+      }
+    }
+  ]
+}

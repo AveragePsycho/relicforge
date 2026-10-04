@@ -1,0 +1,48 @@
+package com.jams.relicforge.client;
+
+import com.jams.relicforge.RelicForge;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
+
+/** Rebindable in Controls under "Relic Forge". */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class ModKeys {
+    private ModKeys() {}
+
+    public static final String CATEGORY = "key.categories.relicforge";
+
+    /** Hold to open the radial menu; release to select the hovered relic. */
+    public static final KeyMapping RADIAL = new KeyMapping("key.relicforge.radial",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
+
+    /** Cast the selected relic. Tap for instant casts and toggles; hold for channels. */
+    public static final KeyMapping CAST = new KeyMapping("key.relicforge.cast",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
+
+    /** Open the Spatial Core screen: equip relics and feed them at the altar. */
+    public static final KeyMapping CORE = new KeyMapping("key.relicforge.core",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+
+    /** Dash with the dash boon, in the direction you're moving. Unbound by default: a double-tap also dashes. */
+    public static final KeyMapping DASH = new KeyMapping("key.relicforge.dash",
+            KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
+
+    /** Open the character sheet: Assimilation level, attributes and derived stats. */
+    public static final KeyMapping CHARACTER = new KeyMapping("key.relicforge.character",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
+
+    @SubscribeEvent
+    public static void register(RegisterKeyMappingsEvent event) {
+        event.register(CHARACTER);
+        event.register(DASH);
+        event.register(RADIAL);
+        event.register(CAST);
+        event.register(CORE);
+    }
+}

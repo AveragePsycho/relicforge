@@ -1,0 +1,30 @@
+{
+ "weight": 18,
+ "provides": [
+  "family:crawler"
+ ],
+ "plan": {
+  "pitch": 82,
+  "family": "crawler",
+  "limbs": {
+   "shoulder": {
+    "kind": "arm",
+    "upright": true,
+    "rot": [
+     -6,
+     18,
+     0
+    ]
+   },
+   "hip": {
+    "kind": "leg",
+    "upright": true,
+    "rot": [
+     8,
+     14,
+     0
+    ]
+   }
+  }
+ }
+}

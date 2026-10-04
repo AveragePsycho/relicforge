@@ -1,0 +1,13 @@
+{
+  "weight": 10,
+  "categories": ["armor", "tool", "weapon"],
+  "sources": ["bearer"],
+  "numbers": {"durability": 0.8, "mining_speed": 5, "power": 0.85, "tier": 1, "tool_durability": 0.7},
+  "leanings": [
+    {"stat": "finesse", "min": 1, "max": 2}
+  ],
+  "set": "verdigris",
+  "repair": "minecraft:copper_ingot",
+  "tint": "#C8734A",
+  "words": ["Copper"]
+}

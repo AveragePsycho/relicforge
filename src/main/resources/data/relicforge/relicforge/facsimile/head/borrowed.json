@@ -1,0 +1,94 @@
+{
+ "weight": 6,
+ "provides": [
+  "borrowed",
+  "face"
+ ],
+ "affinity": [
+  "puppet",
+  "swap"
+ ],
+ "bones": [
+  {
+   "name": "neck",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.6
+   ],
+   "role": "neck",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      0,
+      -1
+     ],
+     "to": [
+      1,
+      3,
+      1
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [
+    0,
+    3,
+    0
+   ],
+   "role": "head",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      0,
+      -4
+     ],
+     "to": [
+      4,
+      8,
+      4
+     ],
+     "mat": "player_head"
+    },
+    {
+     "from": [
+      -4.5,
+      -0.5,
+      -4.5
+     ],
+     "to": [
+      4.5,
+      8.5,
+      4.5
+     ],
+     "mat": "player_hat"
+    }
+   ]
+  }
+ ],
+ "sockets": {
+  "crown": {
+   "bone": "head",
+   "pos": [
+    0,
+    8.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

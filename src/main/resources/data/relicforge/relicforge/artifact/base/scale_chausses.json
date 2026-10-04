@@ -1,0 +1,9 @@
+{
+  "kind": "leggings",
+  "weight": 5,
+  "numbers": {"armor": 4.5, "durability": 210},
+  "implicits": [
+    {"stat": "finesse", "min": 1, "max": 2}
+  ],
+  "words": ["Chausses", "Leggings"]
+}

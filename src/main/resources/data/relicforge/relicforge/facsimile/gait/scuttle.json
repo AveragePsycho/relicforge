@@ -1,0 +1,8 @@
+{
+ "weight": 25,
+ "requires_any": [
+  "family:crawler",
+  "family:many"
+ ],
+ "mode": "scuttle"
+}

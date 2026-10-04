@@ -1,0 +1,6 @@
+{
+  "order": 13,
+  "weight": 6,
+  "provides": ["dash", "physical"],
+  "words": ["Lunge", "Rush", "Pounce"]
+}

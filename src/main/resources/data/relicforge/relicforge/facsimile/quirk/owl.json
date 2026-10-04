@@ -1,0 +1,7 @@
+{
+ "weight": 18,
+ "excludes": [
+  "hand_head"
+ ],
+ "mode": "owl"
+}

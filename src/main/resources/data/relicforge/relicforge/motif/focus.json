@@ -1,0 +1,14 @@
+{
+  "order": 76,
+  "weight": 5,
+  "words": ["of Focus", "of Stillness"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"still_for": 40},
+      "do": [
+        {"type": "power", "multiplier": 1.4}
+      ]
+    }
+  ]
+}

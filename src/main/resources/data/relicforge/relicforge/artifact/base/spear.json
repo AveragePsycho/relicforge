@@ -1,0 +1,9 @@
+{
+  "kind": "spear",
+  "weight": 5,
+  "numbers": {"damage": 5.5, "durability": 240, "reach": 1, "speed": 1.3},
+  "implicits": [
+    {"stat": "finesse", "min": 1, "max": 2}
+  ],
+  "words": ["Spear", "Pike"]
+}

@@ -1,0 +1,15 @@
+{
+  "order": 70,
+  "weight": 5,
+  "requires_any": ["damage"],
+  "words": ["of Precision", "of the Keen Eye"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.15},
+      "do": [
+        {"type": "hit_power", "multiplier": 2}
+      ]
+    }
+  ]
+}

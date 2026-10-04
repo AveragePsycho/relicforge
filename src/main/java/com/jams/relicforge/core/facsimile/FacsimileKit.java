@@ -1,0 +1,158 @@
+package com.jams.relicforge.core.facsimile;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * What a Facsimile's parts let it do in a fight, beyond a plain blow: its moves, how each one
+ * goes (a wind-up you can read and get out of the way of, the move itself, a recovery you can
+ * punish), and which one it goes for given where you are.
+ *
+ * <ul>
+ *   <li><b>blade</b> (blade arms): the blade goes up, then sweeps an arc in front, hitting everything
+ *       in it, and what it cuts bleeds;</li>
+ *   <li><b>grab</b> (grasping hands): both hands come in and pin you, squeezing, until you hurt it
+ *       enough to break free or it lets go;</li>
+ *   <li><b>lunge</b> (a lamprey or a long neck): the head draws back, then shoots out on its neck to
+ *       bite from several blocks off and drag you in;</li>
+ *   <li><b>spit</b> (a spit gland): the gland swells, then lobs a glob of acid at range;</li>
+ *   <li><b>brood</b> (a brood sac): the sac swells and heaves, and births a small Facsimile.</li>
+ * </ul>
+ * A Mutant Facsimile has four more of its own ({@link #BOSS}), whatever its parts:
+ * <ul>
+ *   <li><b>slam</b>: both arms go up over its head, then come down on the ground in front, sending a
+ *       shockwave out along the ground that throws whatever is standing on it (jump it);</li>
+ *   <li><b>leap</b>: it crouches low, growling, then jumps at you and crushes what's under it where it
+ *       lands;</li>
+ *   <li><b>throw</b>: its hands come in either side of you like a grab, and after a moment it hurls you;</li>
+ *   <li><b>roar</b>: head back and arms flung wide, then a roar that knocks you back, cracks your shield
+ *       and shatters glass and leaves.</li>
+ * </ul>
+ * Ranges are for an ordinary body; a bigger one scales them (see {@code Fight.distance}).
+ */
+public final class FacsimileKit {
+    private FacsimileKit() {}
+
+    /** At most this many of its brood alive at once. */
+    public static final int MAX_MINIONS = 3;
+
+    /**
+     * @param minRange, maxRange how far off the target can be, blocks
+     * @param windup             the tell, ticks
+     * @param active             how long the move itself lasts (for a grab: the longest it holds on)
+     * @param recover            how long it's open afterwards
+     * @param cooldown           before it can do this again, from the end of the move
+     * @param weight             how keen it is on this move when it can do it
+     */
+    public enum Move {
+        BLADE("blade", 0, 3.4, 12, 3, 12, 50, true, 5),
+        GRAB("grab", 0, 2.6, 10, 50, 14, 160, true, 3),
+        LUNGE("lunge", 2.5, 7.5, 16, 8, 14, 90, true, 4),
+        SPIT("spit", 4.5, 16, 16, 2, 10, 80, true, 3),
+        BROOD("brood", 0, 24, 40, 2, 16, 360, false, 4),
+        // A mutant's own (never from parts).
+        SLAM("slam", 0, 3.2, 18, 4, 18, 120, false, 5),
+        LEAP("leap", 4, 12, 22, 40, 22, 200, true, 4),
+        THROW("throw", 0, 2.2, 12, 20, 16, 220, true, 3),
+        ROAR("roar", 0, 7, 16, 10, 20, 320, false, 2);
+
+        public final String id;
+        public final double minRange, maxRange;
+        public final int windup, active, recover, cooldown;
+        public final boolean needsSight;
+        public final int weight;
+
+        Move(String id, double minRange, double maxRange, int windup, int active, int recover, int cooldown, boolean needsSight,
+             int weight) {
+            this.id = id;
+            this.minRange = minRange;
+            this.maxRange = maxRange;
+            this.windup = windup;
+            this.active = active;
+            this.recover = recover;
+            this.cooldown = cooldown;
+            this.needsSight = needsSight;
+            this.weight = weight;
+        }
+
+        public static Optional<Move> byId(String id) {
+            for (Move m : values()) if (m.id.equals(id)) return Optional.of(m);
+            return Optional.empty();
+        }
+
+        public int length(Phase p) {
+            return switch (p) {
+                case WINDUP -> windup;
+                case ACTIVE -> active;
+                case RECOVER -> recover;
+                case NONE -> 0;
+            };
+        }
+    }
+
+    public enum Phase { NONE, WINDUP, ACTIVE, RECOVER }
+
+    /** A mutant's own moves, on top of whatever its parts give it. */
+    public static final Set<Move> BOSS = java.util.Collections.unmodifiableSet(EnumSet.of(Move.SLAM, Move.LEAP, Move.THROW, Move.ROAR));
+
+    /** Whether the move holds on to its victim (grab and throw both pin you). */
+    public static boolean pins(Move m) {
+        return m == Move.GRAB || m == Move.THROW;
+    }
+
+    /**
+     * Where the fight stands.
+     *
+     * @param distance      to the target's near side, in an ordinary body's blocks (divided by its range scale)
+     * @param minions       how many of its brood are alive
+     * @param targetPinned  its prey is already held (by it or another)
+     */
+    public record Fight(double distance, boolean sight, int minions, boolean targetPinned) {}
+
+    /** The moves a body's parts give it. */
+    public static Set<Move> kit(Collection<String> attacks) {
+        Set<Move> out = EnumSet.noneOf(Move.class);
+        for (String a : attacks) Move.byId(a).ifPresent(out::add);
+        return out;
+    }
+
+    public static boolean usable(Move m, Fight f) {
+        if (f.distance() < m.minRange || f.distance() > m.maxRange) return false;
+        if (m.needsSight && !f.sight()) return false;
+        if (m == Move.BROOD && f.minions() >= MAX_MINIONS) return false;
+        if (pins(m) && f.targetPinned()) return false;
+        return true;
+    }
+
+    /**
+     * Picks a move to make now, or none: among the moves it has that are off cooldown and fit the
+     * fight, weighted (spitting is likelier the further off you are, birthing likelier with no brood
+     * about). {@code roll} is uniform in [0, 1).
+     */
+    public static Optional<Move> choose(Set<Move> kit, Fight f, Map<Move, Integer> cooldowns, double roll) {
+        List<Move> options = new ArrayList<>();
+        List<Double> weights = new ArrayList<>();
+        double total = 0;
+        for (Move m : kit) {
+            if (cooldowns.getOrDefault(m, 0) > 0 || !usable(m, f)) continue;
+            double w = m.weight;
+            if (m == Move.SPIT) w *= 0.5 + f.distance() / 8;
+            if (m == Move.BROOD) w *= f.minions() == 0 ? 1.5 : 0.6;
+            options.add(m);
+            weights.add(w);
+            total += w;
+        }
+        if (options.isEmpty()) return Optional.empty();
+        double at = roll * total;
+        for (int i = 0; i < options.size(); i++) {
+            at -= weights.get(i);
+            if (at < 0) return Optional.of(options.get(i));
+        }
+        return Optional.of(options.get(options.size() - 1));
+    }
+}

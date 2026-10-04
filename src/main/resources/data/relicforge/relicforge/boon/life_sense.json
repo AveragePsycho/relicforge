@@ -1,0 +1,7 @@
+{
+  "order": 150,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["boon", "boon:senses"],
+  "words": ["Pulse", "Sense", "Heartbeat"]
+}

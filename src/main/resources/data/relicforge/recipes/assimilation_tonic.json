@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {"item": "minecraft:glass_bottle"},
+    {"item": "minecraft:amethyst_shard"},
+    {"item": "minecraft:amethyst_shard"},
+    {"item": "minecraft:ghast_tear"},
+    {"item": "minecraft:golden_carrot"}
+  ],
+  "result": {"item": "relicforge:assimilation_tonic"}
+}

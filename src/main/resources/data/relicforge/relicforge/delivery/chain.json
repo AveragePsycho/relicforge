@@ -1,0 +1,7 @@
+{
+  "order": 10,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["multi", "projectile"],
+  "words": ["Arc", "Chain", "Relay"]
+}

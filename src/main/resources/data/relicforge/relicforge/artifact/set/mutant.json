@@ -1,0 +1,24 @@
+{
+  "name": "Mutant Hide",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "might", "value": 4},
+        {"stat": "vitality", "value": 4}
+      ]
+    },
+    "4": {
+      "stats": [
+        {"stat": "toughness", "value": 0.2}
+      ],
+      "rules": [
+        {
+          "when": "kill",
+          "do": [
+            {"type": "heal", "share": 0.4, "target": "self"}
+          ]
+        }
+      ]
+    }
+  }
+}

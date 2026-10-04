@@ -1,0 +1,6 @@
+{
+  "order": 66,
+  "weight": 4,
+  "excludes": ["conjured"],
+  "words": ["of Echoes", "of Encores"]
+}

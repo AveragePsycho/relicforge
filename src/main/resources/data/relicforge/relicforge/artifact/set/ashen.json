@@ -1,0 +1,24 @@
+{
+  "name": "Ashen",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "might", "value": 5}
+      ]
+    },
+    "4": {
+      "stats": [
+        {"stat": "melee_damage", "value": 0.12}
+      ],
+      "rules": [
+        {
+          "when": "struck",
+          "if": {"chance": 0.3},
+          "do": [
+            {"type": "ignite", "seconds": 4}
+          ]
+        }
+      ]
+    }
+  }
+}

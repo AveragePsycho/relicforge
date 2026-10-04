@@ -1,0 +1,195 @@
+package com.jams.relicforge.cast;
+
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.network.VfxPacket;
+import com.jams.relicforge.network.VfxPacket.Kind;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PacketDistributor;
+
+/**
+ * Server-side visual triggers. Each call sends one small packet to players nearby; the client
+ * draws it with Lodestone particles, styled from the relic's genome (see client.vfx.RelicVfx).
+ */
+public final class Visuals {
+    private Visuals() {}
+
+    private static final double VIEW_RANGE = 72;
+
+    public static void send(ServerLevel level, Kind kind, RelicGenome genome, Vec3 a, Vec3 b, float radius, float strength) {
+        VfxPacket packet = new VfxPacket(kind, genome.seed(), genome.rarity().ordinal(), genome.delivery(), genome.elements(),
+                a, b, radius, strength);
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(a.x, a.y, a.z, VIEW_RANGE, level.dimension())),
+                packet);
+    }
+
+    private static void send(CastContext ctx, Kind kind, Vec3 a, Vec3 b, float radius, float strength) {
+        send(ctx.level(), kind, ctx.genome(), a, b, radius, strength);
+    }
+
+    /** Muzzle flash and the element's cast sound at the hand. */
+    public static void cast(CastContext ctx, Vec3 hand, Vec3 look) {
+        send(ctx, Kind.CAST, hand, look, 0, (float) ctx.intensity());
+    }
+
+    /** A projectile landing; {@code splash} is its area radius (0 for a direct hit). */
+    public static void impact(CastContext ctx, Vec3 at, Vec3 motion, double splash) {
+        send(ctx, Kind.IMPACT, at, motion, (float) splash, 1);
+    }
+
+    public static void infuse(CastContext ctx, Vec3 hand, Vec3 look) {
+        send(ctx, Kind.INFUSE, hand, look, 0, 1);
+    }
+
+    /** A charged touch strike landing on {@code target}, swung from {@code from}. */
+    public static void strike(CastContext ctx, LivingEntity target, Vec3 from) {
+        send(ctx, Kind.STRIKE, target.getBoundingBox().getCenter(), from, target.getBbWidth(), 1);
+    }
+
+    public static void dash(CastContext ctx, Vec3 from, Vec3 to) {
+        send(ctx, Kind.DASH, from, to, 1, 1);
+    }
+
+    public static void blink(CastContext ctx, Vec3 from, Vec3 to, double radius) {
+        send(ctx, Kind.BLINK, from, to, (float) radius, 1);
+    }
+
+    /** {@code along} is the wall's direction, {@code halfLength} half its length. */
+    public static void wall(CastContext ctx, Vec3 center, Vec3 along, double halfLength) {
+        send(ctx, Kind.WALL, center, along, (float) halfLength, 1);
+    }
+
+    public static void trap(ServerLevel level, RelicGenome genome, Vec3 at, double radius, boolean triggered) {
+        send(level, triggered ? Kind.TRAP_TRIGGER : Kind.TRAP, genome, at, at, (float) radius, 1);
+    }
+
+    public static void sweep(CastContext ctx, Vec3 origin, Vec3 look, double radius) {
+        send(ctx, Kind.SWEEP, origin, look, (float) radius, 1);
+    }
+
+    /** A sentinel arriving or leaving ({@code burst}), or its idle shimmer every half second. */
+    public static void summon(ServerLevel level, RelicGenome genome, Vec3 at, boolean burst) {
+        send(level, Kind.SUMMON, genome, at, at, 1, burst ? 1 : 0);
+    }
+
+    /** Density 3 or more draws a beam (thicker, continuous between pulses). */
+    public static void line(CastContext ctx, Vec3 from, Vec3 to, int density) {
+        send(ctx, density >= 3 ? Kind.BEAM : Kind.LINE, from, to, 0, density);
+    }
+
+    public static void burst(CastContext ctx, Vec3 at, int count) {
+        send(ctx, Kind.BURST, at, at, 0.4f, count);
+    }
+
+    public static void ring(CastContext ctx, Vec3 center, double radius) {
+        send(ctx, Kind.RING, center, center, (float) radius, 1);
+    }
+
+    public static void cone(CastContext ctx, Vec3 eye, Vec3 look, double range) {
+        send(ctx, Kind.CONE, eye, look, (float) range, 1);
+    }
+
+    public static void rain(CastContext ctx, Vec3 center, double radius) {
+        send(ctx, Kind.RAIN, center, center, (float) radius, 1);
+    }
+
+    public static void eruption(CastContext ctx, Vec3 center, double radius) {
+        send(ctx, Kind.ERUPTION, center, center, (float) radius, 1);
+    }
+
+    public static void orbit(CastContext ctx, Vec3 center, double radius) {
+        send(ctx, Kind.ORBIT, center, center, (float) radius, ctx.caster().tickCount * 0.25f);
+    }
+
+    public static void swirl(CastContext ctx, Vec3 feet) {
+        send(ctx, Kind.SWIRL, feet, feet, 0.8f, 1);
+    }
+
+    public static void shatter(CastContext ctx, Vec3 at, double radius) {
+        send(ctx, Kind.SHATTER, at, at, (float) radius, 1);
+    }
+
+    public static void rupture(CastContext ctx, Vec3 at, double radius) {
+        send(ctx, Kind.RUPTURE, at, at, (float) radius, 1);
+    }
+
+    public static void charge(CastContext ctx, Vec3 hand, float fraction) {
+        send(ctx, Kind.CHARGE, hand, hand, 1.2f, fraction);
+    }
+
+    public static void heal(CastContext ctx, LivingEntity who) {
+        send(ctx, Kind.HEAL, who.position(), who.position(), who.getBbWidth(), who.getBbHeight());
+    }
+
+    // --- conjuration ----------------------------------------------------------------------------
+
+    /** The form gathering in the hand. */
+    public static void conjure(ServerLevel level, RelicGenome genome, Vec3 hand, Vec3 look) {
+        send(level, Kind.CONJURE, genome, hand, look, 1, 1);
+    }
+
+    /** A conjured item coming apart. */
+    public static void dissolve(ServerLevel level, RelicGenome genome, Vec3 at) {
+        send(level, Kind.DISSOLVE, genome, at, at, 0.6f, 1);
+    }
+
+    /** The chakram in flight, one frame: where it is, which way it's moving, how far through its spin. */
+    public static void chakram(ServerLevel level, RelicGenome genome, Vec3 at, Vec3 motion, int tick) {
+        send(level, Kind.CHAKRAM, genome, at, motion, 0.55f, tick);
+    }
+
+    /** A ground shockwave: hammer blows, mines, aftershocks, last rites. */
+    public static void shockwave(CastContext ctx, Vec3 at, double radius) {
+        send(ctx, Kind.SHOCKWAVE, at, at, (float) radius, 1);
+    }
+
+    /** A conjured structure rising out of the ground. */
+    public static void rise(CastContext ctx, Vec3 base, double height) {
+        send(ctx, Kind.RISE, base, base, 1, (float) height);
+    }
+
+    /** Binding lines: harpoon pulls, snares, tethers. */
+    public static void tether(CastContext ctx, Vec3 from, Vec3 to) {
+        send(ctx, Kind.TETHER, from, to, 0, 1);
+    }
+
+    // --- boons and triggers (core.role.BoonCue) ---------------------------------------------
+
+    /**
+     * A boon or trigger moment, drawn in the colours of the relic it comes from. {@code except} is a
+     * player whose own client already drew it (movement boons are shown at once on the mover's screen).
+     */
+    public static void boon(ServerLevel level, RelicGenome genome, com.jams.relicforge.core.role.BoonCue cue, Vec3 a, Vec3 b,
+                            float r, @javax.annotation.Nullable net.minecraft.server.level.ServerPlayer except) {
+        // The faint idle cues only matter up close.
+        double range = cue.ordinal() >= com.jams.relicforge.core.role.BoonCue.MAGNET.ordinal()
+                && cue != com.jams.relicforge.core.role.BoonCue.TRIGGER ? 32 : VIEW_RANGE;
+        VfxPacket packet = new VfxPacket(Kind.BOON, genome.seed(), genome.rarity().ordinal(), genome.delivery(), genome.elements(),
+                a, b, r, cue.ordinal());
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(
+                () -> new PacketDistributor.TargetPoint(except, a.x, a.y, a.z, range, level.dimension())), packet);
+    }
+
+        // --- visuals without a live cast (afflictions, zones) ---------------------------------
+
+    public static void zone(ServerLevel level, RelicGenome genome, Vec3 center, double radius, boolean rain) {
+        send(level, rain ? Kind.ZONE_RAIN : Kind.ZONE_PUDDLE, genome, center, center, (float) radius, 1);
+    }
+
+    /** Stack markers above a creature's head. */
+    public static void marks(ServerLevel level, RelicGenome genome, LivingEntity target, int stacks) {
+        Vec3 head = target.position().add(0, target.getBbHeight() + 0.35, 0);
+        send(level, Kind.MARKS, genome, head, head, target.getBbWidth(), stacks);
+    }
+
+    public static void prison(ServerLevel level, RelicGenome genome, LivingEntity target) {
+        send(level, Kind.PRISON, genome, target.position(), target.position(), target.getBbWidth(), target.getBbHeight());
+    }
+
+    public static void sunder(ServerLevel level, RelicGenome genome, LivingEntity target) {
+        Vec3 mid = target.getBoundingBox().getCenter();
+        send(level, Kind.SUNDER, genome, mid, mid, target.getBbWidth(), target.getBbHeight());
+    }
+}

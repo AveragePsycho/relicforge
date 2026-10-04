@@ -1,0 +1,6 @@
+{
+  "order": 34,
+  "weight": 4,
+  "provides": ["construct", "defense"],
+  "requires_any": ["centered", "ground", "self_only", "zone"]
+}

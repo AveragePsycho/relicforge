@@ -1,0 +1,10 @@
+{
+  "order": 53,
+  "weight": 3,
+  "provides": ["control", "exotic"],
+  "requires_any": ["area", "ground", "projectile", "zone"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "gravity_well", "radius": 5, "seconds": 3, "strength": 1, "target": "point"}
+  ]
+}

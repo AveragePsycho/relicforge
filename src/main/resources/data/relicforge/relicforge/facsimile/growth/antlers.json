@@ -1,0 +1,156 @@
+{
+ "weight": 8,
+ "affinity": [
+  "knockback",
+  "element:force"
+ ],
+ "attach": [
+  "crown"
+ ],
+ "bones": [
+  {
+   "name": "root",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.5,
+      0,
+      -0.5
+     ],
+     "to": [
+      0.5,
+      1,
+      0.5
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "left",
+   "parent": "root",
+   "pivot": [
+    -0.5,
+    1,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    35
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      7,
+      0.4
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "left_tine",
+   "parent": "left",
+   "pivot": [
+    0,
+    4,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -50
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      0,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      3.5,
+      0.3
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "right",
+   "parent": "root",
+   "pivot": [
+    0.5,
+    1,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -30
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      6,
+      0.4
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "right_tine",
+   "parent": "right",
+   "pivot": [
+    0,
+    3.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    45
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      0,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      3,
+      0.3
+     ],
+     "mat": "bone"
+    }
+   ]
+  }
+ ]
+}

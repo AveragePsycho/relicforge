@@ -1,0 +1,16 @@
+{
+  "name": "Adamant",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "vitality", "value": 4}
+      ]
+    },
+    "4": {
+      "stats": [
+        {"stat": "toughness", "value": 0.15},
+        {"stat": "status_resist", "value": 0.1}
+      ]
+    }
+  }
+}

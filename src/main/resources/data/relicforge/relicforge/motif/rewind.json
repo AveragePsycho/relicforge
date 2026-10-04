@@ -1,0 +1,14 @@
+{
+  "order": 79,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of Rewinding", "of Returns"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "rewind", "delay": 60}
+      ]
+    }
+  ]
+}

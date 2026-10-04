@@ -1,0 +1,6 @@
+{
+  "order": 93,
+  "weight": 6,
+  "provides": ["cost_up"],
+  "excludes": ["cost_down"]
+}

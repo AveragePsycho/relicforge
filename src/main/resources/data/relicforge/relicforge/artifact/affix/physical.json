@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 5,
+  "categories": ["trinket", "weapon"],
+  "prefix": "Heavy",
+  "stats": [
+    {"stat": "physical_power", "min": 0.05, "max": 0.1}
+  ]
+}

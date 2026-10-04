@@ -1,0 +1,38 @@
+{
+ "weight": 7,
+ "provides": [
+  "family:biped",
+  "stacked"
+ ],
+ "plan": {
+  "pitch": 0,
+  "family": "biped",
+  "chain": "stack",
+  "segments": [
+   2,
+   2
+  ],
+  "limbs": {
+   "shoulder": {
+    "kind": "arm"
+   },
+   "hip": {
+    "kind": "leg"
+   }
+  },
+  "extra_limbs": {
+   "shoulder": {
+    "kind": "arm",
+    "upright": false,
+    "rot": [
+     -50,
+     0,
+     -10
+    ]
+   },
+   "hip": {
+    "kind": "none"
+   }
+  }
+ }
+}

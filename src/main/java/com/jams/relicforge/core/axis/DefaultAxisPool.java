@@ -1,0 +1,379 @@
+package com.jams.relicforge.core.axis;
+
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.MotifRule;
+import com.jams.relicforge.core.relic.Rarity;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Starter content so the generator has something to roll. These ids are placeholders for the
+ * effect primitives that come next; once the datapack loader exists this becomes the fallback.
+ *
+ * Tag vocabulary used for compatibility:
+ *   projectile, channel, area, zone, ground, touch, construct, multi  (delivery shape)
+ *   dash, blink, trap, arc, summon   movement and conjuring deliveries (see cast.Movement, cast.Conjuring)
+ *   centered   the effect is anchored on the caster but hits others (auras, orbits)
+ *   self_only  the power acts on the caster alone (transformations)
+ *   toggle     cast mode: switched on and off, drains its resource continuously
+ *   physical   paid with Stamina instead of Mana
+ *   lingers    leaves a zone behind that keeps applying the relic for a while (rain, flask puddles)
+ *   conjured   casting hands you an item (see core.conjure.ConjuredSpec); the relic rolls a form:
+ *     wielded (weapons), throwable (hurled spears, lobbed flasks), placed (traps), placeable (structures)
+ *   form tags: melee, heavy, cleave, flurry, shockwave, reach, ranged, returning, guard, combo,
+ *     tether, volatile, pulsing, sigil, pillar (gate the form motifs below)
+ * Deliveries tagged "channel" are held down and also drain continuously.
+ *   damage, stacks, terrain, control, drain, heal, defense, debuff, support, exotic  (what payloads contribute)
+ */
+public final class DefaultAxisPool {
+    private DefaultAxisPool() {}
+
+    public static AxisPool create() {
+        AxisPool pool = new AxisPool();
+
+        // --- Deliveries -------------------------------------------------------------------
+        delivery(pool, "beam", 10, Rarity.COMMON, tags("channel"), "Stream", "Jet", "Lance");
+        delivery(pool, "bolt", 12, Rarity.COMMON, tags("projectile"), "Bolt", "Shot", "Orb");
+        delivery(pool, "lobbed_flask", 8, Rarity.COMMON, tags("projectile", "area", "lingers", "conjured", "throwable", "lobbed"), "Flask", "Grenade", "Cocktail");
+        delivery(pool, "ground_eruption", 8, Rarity.COMMON, tags("ground", "area"), "Spire", "Upheaval", "Fang");
+        delivery(pool, "rain_zone", 6, Rarity.UNCOMMON, tags("zone", "area", "lingers"), "Deluge", "Downpour", "Maelstrom");
+        delivery(pool, "aura", 7, Rarity.COMMON, tags("zone", "centered", "toggle"), "Aura", "Halo", "Mantle");
+        delivery(pool, "touch", 8, Rarity.COMMON, tags("touch", "physical"), "Grasp", "Palm", "Touch");
+        delivery(pool, "orbiting_constructs", 5, Rarity.UNCOMMON, tags("centered", "construct", "toggle"), "Cyclone", "Orbit", "Carousel");
+        delivery(pool, "thrown_spear", 7, Rarity.COMMON, tags("projectile", "construct", "physical", "conjured", "throwable", "hurled"), "Javelin", "Spear", "Harpoon");
+        delivery(pool, "cone", 8, Rarity.COMMON, tags("area"), "Spray", "Gust", "Blast");
+        delivery(pool, "chain", 5, Rarity.UNCOMMON, tags("projectile", "multi"), "Arc", "Chain", "Relay");
+        delivery(pool, "self_transform", 4, Rarity.RARE, tags("self_only"), "Form", "Shift", "Aspect");
+        delivery(pool, "domain", 2, Rarity.MYTHIC, tags("zone", "area", "centered", "toggle"), "Domain", "Sanctum", "Dominion");
+        delivery(pool, "dash_strike", 6, Rarity.COMMON, tags("dash", "physical"), "Lunge", "Rush", "Pounce");
+        delivery(pool, "blink", 4, Rarity.UNCOMMON, tags("blink", "area", "mobility"), "Blink", "Step", "Flicker");
+        delivery(pool, "wall", 5, Rarity.UNCOMMON, tags("ground", "terrain", "construct"), "Wall", "Prism", "Pane");
+        delivery(pool, "rampart", 4, Rarity.UNCOMMON, tags("ground", "terrain", "construct"), "Rampart", "Bulwark", "Barricade");
+        delivery(pool, "ground_trap", 5, Rarity.COMMON, tags("ground", "area", "construct", "trap"), "Snare", "Mine", "Sigil");
+        delivery(pool, "sweeping_arc", 7, Rarity.COMMON, tags("area", "arc"), "Sweep", "Crescent", "Scythe");
+        delivery(pool, "sentinel", 3, Rarity.RARE, tags("construct", "summon", "projectile"), "Sentinel", "Turret", "Totem");
+        // Conjuration: the cast hands you the power as an item; its form decides what the item is.
+        delivery(pool, "conjured_armament", 8, Rarity.COMMON, tags("conjured", "wielded", "physical"), "Armament", "Arsenal");
+        delivery(pool, "conjured_trap", 5, Rarity.COMMON, tags("conjured", "placed", "trap", "ground", "area", "construct"), "Device", "Contraption");
+        delivery(pool, "conjured_structure", 4, Rarity.UNCOMMON, tags("conjured", "placeable", "ground", "terrain", "construct"), "Edifice", "Works");
+
+        // --- Forms (conjured deliveries only) ---------------------------------------------------
+        // Wielded: weapons held for 20 to 30 seconds; every hit delivers the relic.
+        form(pool, "blade", 10, tags("wielded"), tags("melee", "flurry"), "Blade", "Saber", "Edge");
+        form(pool, "greataxe", 8, tags("wielded"), tags("melee", "heavy", "cleave"), "Greataxe", "Cleaver", "Headsman");
+        form(pool, "hammer", 8, tags("wielded"), tags("melee", "heavy", "shockwave", "area"), "Hammer", "Maul", "Warhammer");
+        form(pool, "spear", 8, tags("wielded"), tags("melee", "reach"), "Spear", "Glaive", "Pike");
+        form(pool, "bow", 8, tags("wielded"), tags("ranged", "projectile"), "Bow", "Longbow", "Recurve");
+        form(pool, "chakram", 6, tags("wielded"), tags("returning", "projectile"), "Chakram", "Disc", "Wheel");
+        form(pool, "shield", 6, tags("wielded"), tags("melee", "guard", "defense"), "Shield", "Aegis", "Buckler");
+        form(pool, "gauntlet", 7, tags("wielded"), tags("melee", "combo"), "Gauntlet", "Fist", "Knuckles");
+        // Throwable: a handful hurled or lobbed by hand, hold to throw harder.
+        form(pool, "javelin", 10, tags("hurled"), tags("reach"), "Javelin", "Pilum", "Spear");
+        form(pool, "harpoon", 7, tags("hurled"), tags("tether", "control"), "Harpoon", "Gaff");
+        form(pool, "flask", 10, tags("lobbed"), tags("lingering"), "Flask", "Cocktail", "Vial");
+        form(pool, "grenade", 7, tags("lobbed"), tags("volatile"), "Grenade", "Bomb", "Petard");
+        // Traps: devices set by hand, each charge one device.
+        form(pool, "glyph", 10, tags("placed"), tags("sigil"), "Glyph", "Sigil", "Rune");
+        form(pool, "mine", 8, tags("placed"), tags("volatile"), "Mine", "Blastcap");
+        form(pool, "totem", 6, tags("placed"), tags("pulsing", "centered"), "Totem", "Idol", "Effigy");
+        form(pool, "snare", 8, tags("placed"), tags("tether", "control"), "Snare", "Gin", "Noose");
+        // Placeables: structures raised by hand, each charge one structure.
+        form(pool, "pillar", 10, tags("placeable"), tags("pillar"), "Pillar", "Obelisk", "Column");
+        form(pool, "barricade", 9, tags("placeable"), tags("bulwark"), "Barricade", "Palisade", "Bulwark");
+        form(pool, "bridge", 6, tags("placeable"), tags("mobility"), "Bridge", "Causeway", "Span");
+        form(pool, "dome", 6, tags("placeable"), tags("bulwark", "centered"), "Dome", "Cupola", "Shelter");
+
+        // --- Payloads ---------------------------------------------------------------------
+        payload(pool, "burst_damage", 14, tags("damage"), none(), none());
+        payload(pool, "damage_over_time", 12, tags("damage", "lingering"), none(), none());
+        payload(pool, "stacking_affliction", 10, tags("stacks", "damage"), none(), none());
+        payload(pool, "drain_mana", 5, tags("drain"), none(), tags("self_only"));
+        payload(pool, "drain_stamina", 5, tags("drain"), none(), tags("self_only"));
+        payload(pool, "freeze", 5, tags("control"), none(), tags("self_only"));
+        payload(pool, "knockback", 7, tags("control"), none(), none());
+        payload(pool, "pull", 5, tags("control"), none(), none());
+        payload(pool, "slow", 7, tags("control"), none(), none());
+        payload(pool, "ignite", 6, tags("damage", "lingering"), none(), none());
+        payload(pool, "terrain_spikes", 5, tags("terrain", "damage"), tags("ground", "area", "projectile"), none());
+        payload(pool, "barrier", 4, tags("defense", "construct"), tags("centered", "self_only", "zone", "ground"), none());
+        payload(pool, "heal", 4, tags("heal"), tags("centered", "self_only", "zone", "touch"), none());
+        payload(pool, "blind", 4, tags("control"), none(), tags("self_only"));
+        payload(pool, "phase", 3, tags("defense", "mobility"), tags("self_only"), none());
+        payload(pool, "invisibility", 3, tags("defense"), tags("self_only"), none());
+        payload(pool, "haste", 4, tags("mobility"), tags("self_only", "centered"), none());
+        // Composed payloads: built from effect primitives, exactly as a datapack would write them.
+        // Control.
+        composed(pool, "root", 5, tags("control"), none(), tags("self_only"), fx("root", "seconds", 3));
+        composed(pool, "fear", 5, tags("control"), none(), tags("self_only"), fx("fear", "seconds", 4));
+        composed(pool, "levitate", 4, tags("control"), none(), tags("self_only"),
+                fx("mob_effect", "effect", "minecraft:levitation", "seconds", 3, "amplifier", 1));
+        composed(pool, "disarm", 4, tags("control", "debuff"), none(), tags("self_only"), fx("disarm", "seconds", 4));
+        composed(pool, "confuse", 4, tags("control"), none(), tags("self_only"), fx("confuse", "seconds", 5));
+        // Debuffs.
+        composed(pool, "vulnerability", 5, tags("debuff"), none(), tags("self_only"), fx("vulnerable", "seconds", 6, "amplifier", 0));
+        composed(pool, "weaken", 5, tags("debuff"), none(), tags("self_only"),
+                fx("mob_effect", "effect", "minecraft:weakness", "seconds", 6, "amplifier", 1));
+        composed(pool, "shred", 5, tags("debuff"), none(), tags("self_only"), fx("shred", "seconds", 8, "amplifier", 1));
+        composed(pool, "mark", 5, tags("debuff"), none(), tags("self_only"), fx("mark", "seconds", 8));
+        // Support: lands on you and allies within 8 blocks, whatever the power hits.
+        composed(pool, "ward", 4, tags("support", "defense"), none(), none(),
+                fx("ward", "share", 0.3, "seconds", 10, "target", "allies"));
+        composed(pool, "rally", 4, tags("support"), none(), none(),
+                fx("mob_effect", "effect", "minecraft:speed", "seconds", 8, "amplifier", 0, "target", "allies"),
+                fx("mob_effect", "effect", "minecraft:strength", "seconds", 8, "amplifier", 0, "target", "allies"));
+        composed(pool, "cleanse", 4, tags("support", "heal"), none(), none(),
+                fx("cleanse", "target", "allies"), fx("heal", "share", 0.1, "target", "allies"));
+        // Exotic.
+        composed(pool, "puppet", 3, tags("control", "exotic"), none(), tags("self_only"), fx("puppet", "seconds", 6));
+        composed(pool, "gravity_well", 3, tags("control", "exotic"), tags("area", "zone", "projectile", "ground"), tags("self_only"),
+                fx("gravity_well", "radius", 5, "seconds", 3, "strength", 1, "target", "point"));
+        composed(pool, "swap", 3, tags("mobility", "exotic"), tags("projectile", "channel", "touch"),
+                tags("area", "zone", "centered", "self_only", "multi"), fx("swap"));
+        composed(pool, "time_slow", 4, tags("control", "exotic"), none(), tags("self_only"), fx("time_slow", "seconds", 5));
+
+        // --- Motifs -----------------------------------------------------------------------
+        motif(pool, "stack_threshold_payoff", 10, tags("stacks"), none(), "of Erosion", "of Accumulation");
+        motif(pool, "secondary_activation", 7, none(), tags("zone", "channel", "construct", "terrain"), "of Two Minds", "of Afterthought");
+        motif(pool, "on_shatter_trigger", 6, none(), tags("construct", "terrain"), "of Shattering", "of Splinters");
+        motif(pool, "split_cast", 6, none(), tags("projectile", "channel"), "of Forking", "of Division");
+        motif(pool, "damage_to_healing", 5, none(), tags("damage"), "of Balance", "of Tithes");
+        motif(pool, "chain_reaction", 5, none(), tags("damage"), "of Cascades", "of Dominoes");
+        motif(pool, "delayed_detonation", 6, none(), tags("projectile", "ground", "construct"), "of Patience", "of Fuses");
+        motif(pool, "lingering_residue", 6, none(), tags("area", "lingering"), "of Stains", "of Residue");
+        motif(pool, "execute_threshold", 4, none(), tags("damage"), "of Mercy", "of Endings");
+        motif(pool, "overcharge", 5, none(), tags("projectile", "channel", "area"), "of Overload", "of Excess");
+        // Echoes repeat a cast; a conjured cast would only re-conjure the same item, so they never roll there.
+        pool.add(new AxisEntry("echo_recast", AxisType.MOTIF, 4, Rarity.COMMON, none(), none(), tags("conjured"), List.of("of Echoes", "of Encores")));
+        // Composed motifs: rules built from triggers, conditions and actions, as a datapack would write them.
+        // Triggers.
+        rule(pool, "reaping", 5, tags("damage"), none(), new String[]{"of Reaping", "of the Harvest"},
+                MotifRule.of("kill", Map.of(), fx("area", "radius", 3, "effects", List.of(fx("damage", "share", 0.5)))));
+        rule(pool, "last_stand", 5, none(), none(), new String[]{"of Last Stands", "of Defiance"},
+                MotifRule.of("cast", Map.of("health_below", 0.35), fx("power", "multiplier", 1.5)));
+        rule(pool, "triad", 5, none(), tags("toggle", "channel"), new String[]{"of Threes", "of the Triad"},
+                MotifRule.of("cast", Map.of("every", 3), fx("power", "multiplier", 2.0)));
+        rule(pool, "precision", 5, tags("damage"), none(), new String[]{"of Precision", "of the Keen Eye"},
+                MotifRule.of("hit", Map.of("chance", 0.15), fx("hit_power", "multiplier", 2.0)));
+        // Costs and trades.
+        rule(pool, "blood_pact", 4, none(), tags("toggle", "channel"), new String[]{"of the Pact", "of Bloodprice"},
+                MotifRule.of("cast", Map.of(), fx("cost_to_health", "share", 0.06), fx("power", "multiplier", 1.25)));
+        rule(pool, "glass_cannon", 4, tags("damage"), none(), new String[]{"of Glass", "of Brittle Might"},
+                MotifRule.of("cast", Map.of(), fx("power", "multiplier", 1.4),
+                        fx("mob_effect", "effect", "relicforge:vulnerable", "seconds", 6, "amplifier", 0, "target", "self")));
+        rule(pool, "conservation", 5, none(), none(), new String[]{"of Thrift", "of Conservation"},
+                MotifRule.of("kill", Map.of(), fx("refund", "share", 0.5)));
+        // Rhythm and build-up.
+        rule(pool, "crescendo", 5, none(), tags("toggle", "channel"), new String[]{"of Crescendo", "of Rising Tides"},
+                MotifRule.of("cast", Map.of(), fx("crescendo", "per", 0.15, "max", 0.6, "window", 80)));
+        rule(pool, "attunement", 4, none(), tags("toggle", "channel"), new String[]{"of Attunement", "of the Prism"},
+                MotifRule.of("cast", Map.of(), fx("cycle_element")));
+        rule(pool, "focus", 5, none(), none(), new String[]{"of Focus", "of Stillness"},
+                MotifRule.of("cast", Map.of("still_for", 40), fx("power", "multiplier", 1.4)));
+        // Echoes and copies.
+        rule(pool, "afterimage", 4, none(), tags("toggle", "channel", "touch", "self_only", "conjured", "dash", "blink"),
+                new String[]{"of Afterimages", "of Shadows"},
+                MotifRule.of("cast", Map.of(), fx("afterimage", "delay", 30, "power", 0.6)));
+        rule(pool, "mirror", 4, none(), none(), new String[]{"of Mirrors", "of Reflection"},
+                MotifRule.of("cast", Map.of(), fx("mob_effect", "effect", "relicforge:mirrored", "seconds", 3, "amplifier", 0, "target", "self")));
+        rule(pool, "rewind", 4, none(), tags("toggle", "channel"), new String[]{"of Rewinding", "of Returns"},
+                MotifRule.of("cast", Map.of(), fx("rewind", "delay", 60)));
+
+        // Form motifs: only conjured relics of the right form can roll these.
+        motif(pool, "momentum", 6, none(), tags("melee"), "of Momentum", "of the Avalanche");
+        motif(pool, "riposte", 6, none(), tags("guard"), "of Reprisal", "of Retorts");
+        motif(pool, "ricochet", 6, none(), tags("returning", "hurled", "ranged"), "of Ricochets", "of Rebounds");
+        motif(pool, "volley", 6, none(), tags("ranged"), "of Volleys", "of the Quiver");
+        motif(pool, "aftershock", 6, none(), tags("shockwave", "volatile", "heavy"), "of Aftershocks", "of Tremors");
+        motif(pool, "tether", 6, none(), tags("tether"), "of Binding", "of Tethers");
+        motif(pool, "resonance", 6, none(), tags("placeable", "pulsing"), "of Resonance", "of the Hum");
+        motif(pool, "last_rites", 5, none(), tags("conjured"), "of Last Rites", "of Farewells");
+        motif(pool, "tripwire", 6, none(), tags("placed"), "of Tripwires", "of Snares");
+
+        // --- Modifiers --------------------------------------------------------------------
+        modifier(pool, "armor_piercing", 8, none(), tags("damage"));
+        modifier(pool, "enemies_only", 6, none(), tags("area", "zone", "dash", "terrain"));
+        modifier(pool, "permanent_terrain", 4, none(), tags("terrain"));
+        modifier(pool, "touch_stat_check", 4, none(), tags("touch"));
+        modifier(pool, "costly_amplify", 6, tags("cost_up"), none(), tags("cost_down"));
+        modifier(pool, "reduced_cost", 7, tags("cost_down"), none(), tags("cost_up"));
+        modifier(pool, "extended_range", 7, none(), tags("projectile", "channel", "area", "dash", "blink", "ground", "summon"));
+        modifier(pool, "extended_duration", 7, none(), tags("lingering", "zone", "control", "construct", "touch", "conjured"));
+        modifier(pool, "extra_target", 5, none(), tags("projectile", "touch", "channel"));
+        modifier(pool, "homing", 5, none(), tags("projectile"));
+        modifier(pool, "widened", 6, none(), tags("area", "zone", "terrain"));
+        modifier(pool, "quick_cast", 7, none(), none());
+        modifier(pool, "lifesteal", 4, none(), tags("damage"));
+        modifier(pool, "shared_conjuring", 5, none(), tags("conjured"));
+        modifier(pool, "stockpiled", 6, none(), tags("throwable", "placed", "placeable"));
+        modifier(pool, "honed", 6, none(), tags("wielded"));
+
+        // --- Elements ---------------------------------------------------------------------
+        element(pool, "water", "Pressurised", "Tidal", "Drenching");
+        element(pool, "fire", "Scalding", "Searing", "Blazing");
+        element(pool, "ice", "Frostfang", "Glacial", "Rimebound");
+        element(pool, "earth", "Faultline", "Quarried", "Bedrock");
+        element(pool, "corrosive", "Caustic", "Bleaching", "Dissolving");
+        element(pool, "force", "Concussive", "Kinetic", "Shoving");
+        element(pool, "psychic", "Neural", "Dreaming", "Whispering");
+        element(pool, "lightning", "Crackling", "Galvanic", "Arcing");
+        element(pool, "blood", "Sanguine", "Crimson", "Veinbound");
+        element(pool, "void", "Hollow", "Vacuum", "Unlit");
+
+        // --- Roles (core.role.Roles) -------------------------------------------------------------
+        // Rolled first: how the relic is used. Most are cast, as ever.
+        role(pool, "active", 70);
+        role(pool, "reactive", 15);
+        role(pool, "passive", 15);
+
+        // --- Boons (passive relics; behaviour in core.role.Boons) ----------------------------------
+        // Movement.
+        boon(pool, "double_jump", 8, Rarity.COMMON, "movement", true, "Leap", "Bound", "Vault");
+        boon(pool, "glide", 8, Rarity.COMMON, "movement", true, "Glide", "Wings", "Drift");
+        boon(pool, "wall_cling", 6, Rarity.UNCOMMON, "movement", true, "Climb", "Cling", "Scale");
+        boon(pool, "dash", 7, Rarity.COMMON, "movement", true, "Dash", "Flit", "Dart");
+        boon(pool, "slow_fall", 7, Rarity.COMMON, "movement", false, "Feather", "Descent", "Drift");
+        boon(pool, "stride", 7, Rarity.COMMON, "movement", true, "Stride", "Step", "Gait");
+        boon(pool, "swiftness", 8, Rarity.COMMON, "movement", true, "Haste", "Swiftness", "Pace");
+        boon(pool, "water_walk", 5, Rarity.UNCOMMON, "movement", false, "Skimming", "Wading", "Surface");
+        // Senses and survival.
+        boon(pool, "night_sight", 8, Rarity.COMMON, "senses", false, "Sight", "Eyes", "Gaze");
+        boon(pool, "gills", 7, Rarity.COMMON, "senses", false, "Gills", "Lungs", "Breath");
+        boon(pool, "fireproof", 5, Rarity.UNCOMMON, "senses", false, "Hide", "Skin", "Ward");
+        boon(pool, "ore_sense", 5, Rarity.UNCOMMON, "senses", false, "Dowsing", "Divining", "Lode");
+        boon(pool, "life_sense", 5, Rarity.UNCOMMON, "senses", false, "Pulse", "Sense", "Heartbeat");
+        boon(pool, "lantern", 7, Rarity.COMMON, "senses", false, "Lantern", "Glow", "Wick");
+        // Work and gathering.
+        boon(pool, "quarry", 7, Rarity.COMMON, "work", true, "Pick", "Delve", "Quarry");
+        boon(pool, "magnetism", 7, Rarity.COMMON, "work", false, "Lodestone", "Pull", "Tide");
+        boon(pool, "long_reach", 6, Rarity.COMMON, "work", false, "Reach", "Arm", "Grasp");
+        boon(pool, "smelting_touch", 4, Rarity.RARE, "work", false, "Crucible", "Forge", "Kiln");
+        // Combat stances.
+        boon(pool, "thorns", 7, Rarity.COMMON, "stance", false, "Thorns", "Barbs", "Briar");
+        boon(pool, "bloodthirst", 6, Rarity.COMMON, "stance", true, "Thirst", "Fang", "Leech");
+        boon(pool, "bulwark", 7, Rarity.COMMON, "stance", true, "Bulwark", "Stance", "Anchor");
+        boon(pool, "evasion", 5, Rarity.UNCOMMON, "stance", true, "Evasion", "Blur", "Sidestep");
+
+        // --- Triggers (reactive relics; behaviour in core.role.Triggers) -------------------------------
+        trigger(pool, "struck", 10, Rarity.COMMON, "Vengeful", "Spiteful", "Retaliating");
+        trigger(pool, "low_health", 6, Rarity.UNCOMMON, "Desperate", "Last-Gasp", "Cornered");
+        trigger(pool, "kill", 7, Rarity.COMMON, "Reaping", "Gloating", "Victor's");
+        trigger(pool, "block", 5, Rarity.COMMON, "Answering", "Parrying", "Riposting");
+        trigger(pool, "landing", 5, Rarity.COMMON, "Meteoric", "Falling", "Plummeting");
+        trigger(pool, "sprint_start", 5, Rarity.COMMON, "Racing", "Bolting", "Headlong");
+        trigger(pool, "element_hit", 4, Rarity.UNCOMMON, "Kindred", "Answering", "Echoing");
+
+        // --- Payoffs (what a stacking affliction does at its threshold), written as rules -----------
+        // Order and weights match the old built-in roll, so every existing relic keeps its payoff.
+        payoff(pool, "cascade", "Cascade", tags("suits:water", "suits:corrosive", "suits:blood"),
+                fx("cascade", "base", 3, "extra_stacks", 2));
+        payoff(pool, "prison", "Prison", tags("suits:ice", "suits:void"),
+                fx("consume_stacks"), fx("freeze", "seconds", 6, "thaw", 50));
+        payoff(pool, "rupture", "Rupture", tags("suits:fire", "suits:lightning"),
+                fx("consume_stacks"), fx("burst", "radius", 3, "share", 1.5));
+        payoff(pool, "sunder", "Sunder", tags("suits:earth", "suits:force", "suits:psychic"),
+                fx("consume_stacks"), fx("amplify", "seconds", 8, "multiplier", 1.5));
+
+        return pool;
+    }
+
+    /** Pairwise element relationships used by the forge: positive is synergy, negative is conflict. */
+    public static SynergyTable synergies() {
+        return new SynergyTable()
+                .set("water", "ice", 2)
+                .set("water", "fire", 1)        // Hydro Fracking Blast says this works
+                .set("water", "lightning", 2)
+                .set("fire", "corrosive", 2)    // Bleach Blaze
+                .set("fire", "void", 2)         // zero-oxygen backdraft
+                .set("fire", "ice", -3)
+                .set("earth", "ice", 1)         // Frostfang Spire
+                .set("earth", "force", 2)
+                .set("corrosive", "void", 1)
+                .set("blood", "water", 2)
+                .set("blood", "psychic", 1)
+                .set("psychic", "force", 1)
+                .set("psychic", "earth", -2)
+                .set("lightning", "earth", -2)
+                .set("void", "earth", -1);
+    }
+
+    // --- helpers ----------------------------------------------------------------------------
+
+    private static Set<String> tags(String... t) {
+        return Set.of(t);
+    }
+
+    private static Set<String> none() {
+        return Set.of();
+    }
+
+    private static void delivery(AxisPool p, String id, int w, Rarity min, Set<String> provides, String... nouns) {
+        p.add(new AxisEntry(id, AxisType.DELIVERY, w, min, provides, none(), none(), List.of(nouns)));
+    }
+
+    private static void payload(AxisPool p, String id, int w, Set<String> provides, Set<String> requiresAny, Set<String> excludes) {
+        p.add(new AxisEntry(id, AxisType.PAYLOAD, w, Rarity.COMMON, provides, requiresAny, excludes, List.of()));
+    }
+
+    private static void motif(AxisPool p, String id, int w, Set<String> provides, Set<String> requiresAny, String... phrases) {
+        p.add(new AxisEntry(id, AxisType.MOTIF, w, Rarity.COMMON, provides, requiresAny, none(), List.of(phrases)));
+    }
+
+    private static void modifier(AxisPool p, String id, int w, Set<String> provides, Set<String> requiresAny) {
+        modifier(p, id, w, provides, requiresAny, none());
+    }
+
+    private static void modifier(AxisPool p, String id, int w, Set<String> provides, Set<String> requiresAny, Set<String> excludes) {
+        p.add(new AxisEntry(id, AxisType.MODIFIER, w, Rarity.COMMON, provides, requiresAny, excludes, List.of()));
+    }
+
+    /** A payload built from effect primitives (see core.compose.Primitives). */
+    private static void composed(AxisPool p, String id, int w, Set<String> provides, Set<String> requiresAny, Set<String> excludes,
+                                 EffectSpec... effects) {
+        p.add(new AxisEntry(id, AxisType.PAYLOAD, w, Rarity.COMMON, provides, requiresAny, excludes, List.of(),
+                List.of(effects), List.of(), ""));
+    }
+
+    /** A motif built from rules (see core.compose.MotifRule). */
+    private static void rule(AxisPool p, String id, int w, Set<String> requiresAny, Set<String> excludes, String[] phrases,
+                             MotifRule... rules) {
+        p.add(new AxisEntry(id, AxisType.MOTIF, w, Rarity.COMMON, none(), requiresAny, excludes, List.of(phrases),
+                List.of(), List.of(rules), ""));
+    }
+
+    /** A payoff: one rule, fired when the stacks reach the threshold (5). Its word is its display name. */
+    private static void payoff(AxisPool p, String id, String name, Set<String> suits, EffectSpec... actions) {
+        p.add(new AxisEntry(id, AxisType.PAYOFF, 1, Rarity.COMMON, suits, none(), none(), List.of(name), List.of(),
+                List.of(MotifRule.of("stacks_reached", Map.of("stacks", 5), actions)), ""));
+    }
+
+    private static EffectSpec fx(String type, Object... params) {
+        return EffectSpec.of(type, params);
+    }
+
+    /** Forms require the delivery's kind tag (wielded, hurled, lobbed, placed, placeable). */
+    private static void form(AxisPool p, String id, int w, Set<String> requiresAny, Set<String> provides, String... nouns) {
+        p.add(new AxisEntry(id, AxisType.FORM, w, Rarity.COMMON, provides, requiresAny, none(), List.of(nouns)));
+    }
+
+    /** Roles carry their tag ("role:active"...) and nothing else; they're rolled first. */
+    private static void role(AxisPool p, String id, int w) {
+        p.add(new AxisEntry(id, AxisType.ROLE, w, Rarity.COMMON, tags("role:" + id), none(), none(), List.of()));
+    }
+
+    /** A boon: tagged boon, its group, and physical when it's paid with Stamina. */
+    private static void boon(AxisPool p, String id, int w, Rarity min, String group, boolean physical, String... nouns) {
+        Set<String> provides = physical ? tags("boon", "boon:" + group, "physical_boon") : tags("boon", "boon:" + group);
+        p.add(new AxisEntry(id, AxisType.BOON, w, min, provides, none(), none(), List.of(nouns)));
+    }
+
+    /** A trigger: tagged with its id; its words are the adjective a reactive relic is named with. */
+    private static void trigger(AxisPool p, String id, int w, Rarity min, String... adjectives) {
+        p.add(new AxisEntry(id, AxisType.TRIGGER, w, min, tags("trigger:" + id), none(), none(), List.of(adjectives)));
+    }
+
+    private static void element(AxisPool p, String id, String... adjectives) {
+        p.add(new AxisEntry(id, AxisType.ELEMENT, 10, Rarity.COMMON, tags("element:" + id), none(), none(), List.of(adjectives)));
+    }
+}

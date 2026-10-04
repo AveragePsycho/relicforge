@@ -1,0 +1,11 @@
+-nowarn
+-Xmaxerrs
+100000
+-proc:none
+-d
+/tmp/claude-0/-home-claude/d50c0881-2d60-56e8-aaf4-2624b02bac02/scratchpad/jfo
+-sourcepath
+src/main/java
+src/main/java/com/jams/relicforge/compat/CuriosCompat.java
+src/main/java/com/jams/relicforge/artifact/ArtifactLoadout.java
+src/main/java/com/jams/relicforge/entity/MutantFacsimile.java

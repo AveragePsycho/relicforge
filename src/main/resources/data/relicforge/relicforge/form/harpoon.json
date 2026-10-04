@@ -1,0 +1,7 @@
+{
+  "order": 124,
+  "weight": 7,
+  "provides": ["control", "tether"],
+  "requires_any": ["hurled"],
+  "words": ["Harpoon", "Gaff"]
+}

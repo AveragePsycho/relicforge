@@ -1,0 +1,9 @@
+{
+  "order": 48,
+  "weight": 5,
+  "provides": ["debuff"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "mark", "seconds": 8}
+  ]
+}

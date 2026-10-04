@@ -1,0 +1,9 @@
+{
+  "kind": "spear",
+  "weight": 5,
+  "numbers": {"damage": 6.5, "durability": 250, "reach": 0.75, "speed": 1.1},
+  "implicits": [
+    {"stat": "might", "min": 1, "max": 2}
+  ],
+  "words": ["Glaive", "Halberd"]
+}

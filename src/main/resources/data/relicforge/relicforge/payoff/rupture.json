@@ -1,0 +1,16 @@
+{
+  "order": 169,
+  "weight": 1,
+  "provides": ["suits:fire", "suits:lightning"],
+  "words": ["Rupture"],
+  "rules": [
+    {
+      "when": "stacks_reached",
+      "if": {"stacks": 5},
+      "do": [
+        {"type": "consume_stacks"},
+        {"type": "burst", "radius": 3, "share": 1.5}
+      ]
+    }
+  ]
+}

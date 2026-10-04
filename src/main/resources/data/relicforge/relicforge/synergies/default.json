@@ -1,0 +1,19 @@
+{
+  "pairs": [
+    {"a": "blood", "b": "psychic", "score": 1},
+    {"a": "blood", "b": "water", "score": 2},
+    {"a": "corrosive", "b": "fire", "score": 2},
+    {"a": "corrosive", "b": "void", "score": 1},
+    {"a": "earth", "b": "force", "score": 2},
+    {"a": "earth", "b": "ice", "score": 1},
+    {"a": "earth", "b": "lightning", "score": -2},
+    {"a": "earth", "b": "psychic", "score": -2},
+    {"a": "earth", "b": "void", "score": -1},
+    {"a": "fire", "b": "ice", "score": -3},
+    {"a": "fire", "b": "void", "score": 2},
+    {"a": "fire", "b": "water", "score": 1},
+    {"a": "force", "b": "psychic", "score": 1},
+    {"a": "ice", "b": "water", "score": 2},
+    {"a": "lightning", "b": "water", "score": 2}
+  ]
+}

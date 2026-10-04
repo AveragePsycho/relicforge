@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 10,
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "prefix": "Spirited",
+  "stats": [
+    {"stat": "spirit", "min": 2, "max": 5}
+  ]
+}

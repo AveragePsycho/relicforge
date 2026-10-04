@@ -1,0 +1,52 @@
+package com.jams.relicforge.client;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.client.vfx.ScreenFx;
+import com.jams.relicforge.registry.ModEffects;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.Input;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * The player's side of control effects (the server side is in ControlEffects):
+ * confused, left and right swap; puppeted, your own movement keys do nothing while the strings
+ * pull you; afraid, you can back away but not step forward, and your view shudders with your
+ * heartbeat.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
+public final class ClientControlFx {
+    private ClientControlFx() {}
+
+    @SubscribeEvent
+    public static void onInput(MovementInputUpdateEvent event) {
+        var player = event.getEntity();
+        if (player.isCreative() || player.isSpectator()) return;
+        Input in = event.getInput();
+        if (player.hasEffect(ModEffects.PUPPETED.get())) {
+            in.forwardImpulse = 0;
+            in.leftImpulse = 0;
+            in.jumping = false;
+            in.shiftKeyDown = false;
+            return;
+        }
+        if (player.hasEffect(ModEffects.FEARED.get())) in.forwardImpulse = Math.min(0, in.forwardImpulse);
+        if (player.hasEffect(ModEffects.CONFUSED.get())) in.leftImpulse = -in.leftImpulse;
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        var player = mc.player;
+        if (player == null || mc.isPaused() || !player.hasEffect(ModEffects.FEARED.get())) return;
+        if (player.tickCount % 18 == 0) {
+            ScreenFx.shake(0.35f, 8);
+            player.playSound(SoundEvents.WARDEN_HEARTBEAT, 0.8f, 1.3f);
+        }
+    }
+}

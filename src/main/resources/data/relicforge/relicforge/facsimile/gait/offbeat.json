@@ -1,0 +1,8 @@
+{
+ "weight": 15,
+ "requires_any": [
+  "family:biped",
+  "family:crawler"
+ ],
+ "mode": "offbeat"
+}

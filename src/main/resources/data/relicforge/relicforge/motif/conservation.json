@@ -1,0 +1,13 @@
+{
+  "order": 73,
+  "weight": 5,
+  "words": ["of Thrift", "of Conservation"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "refund", "share": 0.5}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "weight": 9,
+  "categories": ["armor", "tool", "weapon"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {
+    "durability": 2,
+    "mining_speed": 8,
+    "power": 1.2,
+    "tier": 3,
+    "tool_durability": 5,
+    "toughness": 1.5
+  },
+  "leanings": [
+    {"stat": "vitality", "min": 2, "max": 3}
+  ],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_plate",
+  "tint": "#8E8A7E",
+  "words": ["Plated", "Facsimile"]
+}

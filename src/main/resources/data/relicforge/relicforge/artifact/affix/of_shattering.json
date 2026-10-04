@@ -1,0 +1,21 @@
+{
+  "kind": "gear",
+  "weight": 3,
+  "min_rarity": "rare",
+  "categories": ["weapon"],
+  "suffix": "of Shattering",
+  "rules": [
+    {
+      "when": "crit",
+      "do": [
+        {
+          "type": "area",
+          "radius": 2.5,
+          "effects": [
+            {"type": "damage", "share": 0.5}
+          ]
+        }
+      ]
+    }
+  ]
+}

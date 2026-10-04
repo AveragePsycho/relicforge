@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "entries": [
+    "relicforge:relic_drops",
+    "relicforge:smelting_touch",
+    "relicforge:artifact_drops"
+  ]
+}

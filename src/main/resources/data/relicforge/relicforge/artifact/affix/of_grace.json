@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 5,
+  "categories": ["armor", "trinket"],
+  "suffix": "of Grace",
+  "stats": [
+    {"stat": "boon_efficiency", "min": 0.04, "max": 0.08}
+  ]
+}

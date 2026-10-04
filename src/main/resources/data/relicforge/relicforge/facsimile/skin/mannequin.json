@@ -1,0 +1,14 @@
+{
+ "weight": 14,
+ "affinity": [
+  "element:force"
+ ],
+ "skin": {
+  "material": "skin_mannequin",
+  "tints": [
+   "#ffffff",
+   "#f6eee6",
+   "#e8e2da"
+  ]
+ }
+}

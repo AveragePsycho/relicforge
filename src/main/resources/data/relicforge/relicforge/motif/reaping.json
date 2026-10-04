@@ -1,0 +1,20 @@
+{
+  "order": 67,
+  "weight": 5,
+  "requires_any": ["damage"],
+  "words": ["of Reaping", "of the Harvest"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {
+          "type": "area",
+          "radius": 3,
+          "effects": [
+            {"type": "damage", "share": 0.5}
+          ]
+        }
+      ]
+    }
+  ]
+}

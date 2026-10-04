@@ -1,0 +1,15 @@
+{
+ "weight": 20,
+ "affinity": [
+  "element:ice"
+ ],
+ "skin": {
+  "material": "skin_waxy",
+  "tints": [
+   "#ffffff",
+   "#f4ebe3",
+   "#efe9dc",
+   "#e9efe0"
+  ]
+ }
+}

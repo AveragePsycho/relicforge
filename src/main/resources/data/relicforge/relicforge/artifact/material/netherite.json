@@ -1,0 +1,22 @@
+{
+  "weight": 2,
+  "min_rarity": "rare",
+  "categories": ["armor", "tool", "weapon"],
+  "sources": ["bearer", "mutant"],
+  "numbers": {
+    "durability": 2.47,
+    "knockback": 0.1,
+    "mining_speed": 9,
+    "power": 1.33,
+    "tier": 4,
+    "tool_durability": 8.1,
+    "toughness": 3
+  },
+  "leanings": [
+    {"stat": "might", "min": 2, "max": 3}
+  ],
+  "set": "ashen",
+  "repair": "minecraft:netherite_ingot",
+  "tint": "#4A3F44",
+  "words": ["Netherite", "Ashen"]
+}

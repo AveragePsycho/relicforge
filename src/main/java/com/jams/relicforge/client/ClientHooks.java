@@ -1,0 +1,17 @@
+package com.jams.relicforge.client;
+
+import net.minecraft.client.gui.screens.Screen;
+
+/** Client-only queries for common code, reached through DistExecutor so servers never load this. */
+public final class ClientHooks {
+    private ClientHooks() {}
+
+    public static boolean shiftDown() {
+        return Screen.hasShiftDown();
+    }
+
+    /** A Mutant Facsimile's weight landing near the local player: the camera jolts, falling off with distance. */
+    public static void mutantImpact(net.minecraft.world.entity.Entity mutant, float power, double range) {
+        com.jams.relicforge.client.vfx.ScreenFx.impact(mutant.position(), 0x3A0E10, power, range);
+    }
+}

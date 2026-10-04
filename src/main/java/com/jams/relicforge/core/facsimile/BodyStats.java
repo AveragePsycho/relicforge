@@ -1,0 +1,72 @@
+package com.jams.relicforge.core.facsimile;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * A Facsimile's numbers, added up from its parts. Base values make it a mini-boss, about a
+ * vindicator: rarer than the common monsters and a real fight for iron gear. Parts move them (a
+ * bloated torso is tougher and slower, stilt legs faster, swollen arms hit harder), lean its relics
+ * towards their affinities, and give it its moves ({@link FacsimileKit}).
+ */
+public record BodyStats(double health, double speed, double armor, double attack, double knockbackResistance,
+                        double followRange, Set<String> affinity, double width, double height, double eyeHeight,
+                        Set<FacsimileKit.Move> moves) {
+
+    public static final double BASE_HEALTH = 44, BASE_SPEED = 0.24, BASE_ATTACK = 6, BASE_ARMOR = 2, BASE_FOLLOW = 40;
+
+    public static BodyStats of(BodyPool pool, BodyGenome g, BodyAssembly.Assembled body) {
+        List<BodyPart> parts = parts(pool, g);
+        double health = BASE_HEALTH, speed = BASE_SPEED, armor = BASE_ARMOR, attack = BASE_ATTACK, kb = 0;
+        Set<String> affinity = new TreeSet<>();
+        List<String> attacks = new ArrayList<>();
+        for (BodyPart p : parts) {
+            health += p.stat("health");
+            speed += p.stat("speed");
+            armor += p.stat("armor");
+            attack += p.stat("attack");
+            kb += p.stat("knockback");
+            affinity.addAll(p.affinity());
+            attacks.addAll(p.attacks());
+        }
+        double size = g.scale();
+        health *= size * size;
+        double width = clamp(body.widthBlocks(), 0.5, 2.4);
+        double height = clamp(body.heightBlocks(), 0.5, 3.4);
+        double eye = clamp(body.eyeY() * body.scale() / 16.0, 0.3, height - 0.05);
+        // (A small body is frail: health goes with its size squared, so a brood's spawn has a fraction of it.)
+        return new BodyStats(clamp(health, 6, 160), clamp(speed, 0.14, 0.38), clamp(armor, 0, 16), clamp(attack, 1, 16),
+                clamp(kb, 0, 1), BASE_FOLLOW, affinity, width, height, eye, FacsimileKit.kit(attacks));
+    }
+
+    /** Every part the genome names that the pool still has (arms and legs counted once per side). */
+    public static List<BodyPart> parts(BodyPool pool, BodyGenome g) {
+        List<BodyPart> out = new ArrayList<>();
+        pool.get(BodyPart.Slot.PLAN, g.plan()).ifPresent(out::add);
+        for (int i = 0; i < Math.max(1, g.segments()); i++) pool.get(BodyPart.Slot.TORSO, g.torso()).ifPresent(out::add);
+        pool.get(BodyPart.Slot.HEAD, g.head()).ifPresent(out::add);
+        if (g.armL() != null) pool.get(BodyPart.Slot.ARM, g.armL()).ifPresent(out::add);
+        if (g.armR() != null) pool.get(BodyPart.Slot.ARM, g.armR()).ifPresent(out::add);
+        if (g.legL() != null) pool.get(BodyPart.Slot.LEG, g.legL()).ifPresent(out::add);
+        if (g.legR() != null) pool.get(BodyPart.Slot.LEG, g.legR()).ifPresent(out::add);
+        for (BodyGenome.Growth gr : g.growths()) pool.get(BodyPart.Slot.GROWTH, gr.part()).ifPresent(out::add);
+        pool.get(BodyPart.Slot.SKIN, g.skin()).ifPresent(out::add);
+        for (BodyPart q : pool.parts(BodyPart.Slot.GAIT)) if (q.mode().equals(g.gait())) {
+            out.add(q);
+            break;
+        }
+        for (String quirk : g.quirks()) {
+            for (BodyPart q : pool.parts(BodyPart.Slot.QUIRK)) if (q.mode().equals(quirk)) {
+                out.add(q);
+                break;
+            }
+        }
+        return out;
+    }
+
+    private static double clamp(double v, double lo, double hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+}

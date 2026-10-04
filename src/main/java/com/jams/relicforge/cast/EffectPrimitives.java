@@ -1,0 +1,365 @@
+package com.jams.relicforge.cast;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.role.Roles;
+import com.jams.relicforge.core.cast.ResourceKind;
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.Primitives;
+import com.jams.relicforge.effect.AfflictionService;
+import com.jams.relicforge.effect.ControlEffects;
+import com.jams.relicforge.effect.RelicScheduler;
+import com.jams.relicforge.registry.ModEffects;
+import com.jams.relicforge.variant.VariantHealth;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The runtime of every effect primitive (see core.compose.Primitives for the vocabulary).
+ * Payloads written as data are lists of these; motif rules use them as actions.
+ *
+ * Who an effect lands on comes from its "target": the creature hit ("target", the default), the
+ * caster ("self"), the caster and allied players nearby ("allies"), or the point the power landed
+ * ("point", for gravity wells).
+ */
+public final class EffectPrimitives {
+    private EffectPrimitives() {}
+
+    /** The effect primitives of a relic's payloads that are written as data (built-in payloads have none). */
+    public static List<EffectSpec> payloadEffects(com.jams.relicforge.core.relic.RelicGenome g) {
+        List<EffectSpec> out = new ArrayList<>();
+        var pool = com.jams.relicforge.RelicContent.pool();
+        for (String p : g.payloads()) pool.get(com.jams.relicforge.core.axis.AxisType.PAYLOAD, p).ifPresent(e -> out.addAll(e.effects()));
+        return out;
+    }
+
+    private static final java.util.Map<java.util.UUID, Long> LAST_SWAP = new java.util.HashMap<>();
+
+    /** A caster leaving the world. */
+    public static void forget(java.util.UUID id) {
+        LAST_SWAP.remove(id);
+        LAST_RELAY.remove(id);
+    }
+
+    /** Effects aimed at the creature hit (and areas around it). Damage is part of the hit itself, so skipped here. */
+    public static void applyToTarget(CastContext ctx, List<EffectSpec> effects, LivingEntity target) {
+        for (EffectSpec e : effects) {
+            String t = e.target();
+            if (!t.equals("target") && !t.equals("area")) continue;
+            if (e.type().equals("damage")) continue;
+            apply(ctx, e, target, target.position());
+        }
+    }
+
+    /** Effects on the caster and allies: once per firing, whatever (and whether anything) was hit. */
+    public static void applyToSelf(CastContext ctx, List<EffectSpec> effects) {
+        for (EffectSpec e : effects) {
+            String t = e.target();
+            if (t.equals("self") || t.equals("allies")) apply(ctx, e, null, ctx.feet());
+        }
+    }
+
+    /** Effects anchored where the power landed: once per firing. */
+    public static void applyAtPoint(CastContext ctx, List<EffectSpec> effects, Vec3 point) {
+        for (EffectSpec e : effects) if (e.target().equals("point")) apply(ctx, e, null, point);
+    }
+
+    /** Whoever an effect lands on: the target, the caster, or the caster and allies. */
+    private static List<LivingEntity> recipients(CastContext ctx, EffectSpec e, @Nullable LivingEntity target) {
+        LivingEntity caster = ctx.caster();
+        return switch (e.target()) {
+            case "self" -> List.of(caster);
+            case "allies" -> {
+                List<LivingEntity> out = new ArrayList<>();
+                out.add(caster);
+                AABB near = caster.getBoundingBox().inflate(Primitives.ALLY_RADIUS);
+                if (caster instanceof Player) {
+                    for (Player p : ctx.level().getEntitiesOfClass(Player.class, near,
+                            p -> p != caster && p.isAlive() && caster.isAlliedTo(p))) out.add(p);
+                } else {
+                    // A mob's allies are whoever its powers spare: its team, and fellow monsters.
+                    out.addAll(ctx.level().getEntitiesOfClass(LivingEntity.class, near,
+                            o -> o != caster && o.isAlive() && Casters.spares(caster, o)));
+                }
+                yield out;
+            }
+            default -> target == null ? List.of() : List.of(target);
+        };
+    }
+
+    private static int ticks(CastContext ctx, EffectSpec e, double fallbackSeconds) {
+        return (int) Math.round(Primitives.seconds(e, fallbackSeconds, ctx.sustained()) * 20);
+    }
+
+    /** Bosses shrug off the effects that would take them over or move them about. */
+    private static boolean boss(LivingEntity e) {
+        return e.getType().is(Tags.EntityTypes.BOSSES);
+    }
+
+    public static void apply(CastContext ctx, EffectSpec e, @Nullable LivingEntity target, Vec3 point) {
+        LivingEntity caster = ctx.caster();
+        ServerLevel level = ctx.level();
+        double power = ctx.intensity();
+        switch (e.type()) {
+            case "damage" -> {
+                if (target != null && target != caster) AfflictionService.damage(ctx, target, ctx.profile().damage() * e.num("share", 0) * power);
+            }
+            case "mob_effect" -> {
+                ResourceLocation id = ResourceLocation.tryParse(e.str("effect", "minecraft:slowness"));
+                MobEffect effect = id == null ? null : ForgeRegistries.MOB_EFFECTS.getValue(id);
+                if (effect == null) {
+                    RelicForge.LOGGER.warn("Unknown mob effect {} in a relic effect", e.str("effect", ""));
+                    return;
+                }
+                int ticks = ticks(ctx, e, 5);
+                for (LivingEntity r : recipients(ctx, e, target)) {
+                    r.addEffect(new MobEffectInstance(effect, ticks, e.integer("amplifier", 0), false, true), caster);
+                }
+            }
+            case "knockback" -> {
+                if (target != null) {
+                    target.knockback(0.8 * e.num("strength", 1) * Math.min(1, power) + 0.2,
+                            ctx.feet().x - target.getX(), ctx.feet().z - target.getZ());
+                    target.hurtMarked = true;
+                }
+            }
+            case "pull" -> {
+                if (target != null) {
+                    Vec3 dir = ctx.feet().subtract(target.position()).normalize().scale(0.7 * e.num("strength", 1) * Math.min(1, power) + 0.2);
+                    target.setDeltaMovement(target.getDeltaMovement().add(dir.x, 0.25, dir.z));
+                    target.hurtMarked = true;
+                }
+            }
+            case "launch" -> {
+                if (target != null && !boss(target)) {
+                    target.setDeltaMovement(target.getDeltaMovement().add(0, 0.6 * e.num("strength", 1), 0));
+                    target.hurtMarked = true;
+                }
+            }
+            case "ignite" -> {
+                for (LivingEntity r : recipients(ctx, e, target)) r.setSecondsOnFire((int) Math.ceil(ticks(ctx, e, 4) / 20.0));
+            }
+            case "heal" -> {
+                double amount = ctx.profile().damage() * e.num("share", 0.2) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
+                for (LivingEntity r : recipients(ctx, e, target)) {
+                    VariantHealth.heal(r, amount);
+                    Visuals.heal(ctx, r);
+                }
+            }
+            case "ward" -> {
+                // Absorption worth share of the relic's damage, as the vanilla effect (4 points a level), so it fades on time.
+                double amount = ctx.profile().damage() * e.num("share", 0.3) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
+                int ticks = ticks(ctx, e, 10);
+                for (LivingEntity r : recipients(ctx, e, target)) {
+                    int levels = Math.max(1, (int) Math.round(VariantHealth.toVanilla(r, amount) / 4.0));
+                    r.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ticks, Math.min(9, levels - 1), false, true), caster);
+                    Visuals.heal(ctx, r);
+                }
+            }
+            case "cleanse" -> {
+                boolean helpful = e.target().equals("target"); // on an enemy it strips their boons instead
+                for (LivingEntity r : recipients(ctx, e, target)) {
+                    List<MobEffect> remove = new ArrayList<>();
+                    for (MobEffectInstance i : r.getActiveEffects()) {
+                        MobEffectCategory cat = i.getEffect().getCategory();
+                        if (helpful ? cat == MobEffectCategory.BENEFICIAL : cat == MobEffectCategory.HARMFUL) remove.add(i.getEffect());
+                    }
+                    remove.forEach(r::removeEffect);
+                    if (!helpful) r.clearFire();
+                }
+            }
+            case "drain" -> {
+                if (target != null) Casters.drain(target, resource(e), ctx.profile().damage() * e.num("share", 0.3) * power);
+            }
+            case "restore" -> restore(caster, resource(e), ctx.profile().damage() * e.num("share", 0.3) * power);
+            case "root" -> status(target, ModEffects.ROOTED.get(), ticks(ctx, e, 3), 0, caster);
+            case "disarm" -> status(target, ModEffects.DISARMED.get(), ticks(ctx, e, 4), 0, caster);
+            case "vulnerable" -> status(target, ModEffects.VULNERABLE.get(), ticks(ctx, e, 6), e.integer("amplifier", 0), caster);
+            case "mark" -> status(target, ModEffects.MARKED.get(), ticks(ctx, e, 8), 0, caster);
+            case "shred" -> status(target, ModEffects.SHREDDED.get(), ticks(ctx, e, 8), Math.min(3, e.integer("amplifier", 0)), caster);
+            case "time_slow" -> {
+                status(target, ModEffects.TIME_SLOWED.get(), ticks(ctx, e, 5), 0, caster);
+                if (target != null) Visuals.swirl(ctx, target.position());
+            }
+            case "fear" -> {
+                if (target != null && !boss(target)) {
+                    ControlEffects.remember(target, caster);
+                    status(target, ModEffects.FEARED.get(), ticks(ctx, e, 4), 0, caster);
+                }
+            }
+            case "confuse" -> {
+                if (target != null && !boss(target)) {
+                    ControlEffects.remember(target, caster);
+                    status(target, ModEffects.CONFUSED.get(), ticks(ctx, e, 5), 0, caster);
+                    if (target instanceof Player) target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, Math.min(ticks(ctx, e, 5), 60) + 40, 0));
+                }
+            }
+            case "puppet" -> {
+                // Players are puppeted too, in a player-safe form: a short forced walk (see ControlEffects).
+                if ((target instanceof Mob || target instanceof Player) && !boss(target)) {
+                    ControlEffects.remember(target, caster);
+                    status(target, ModEffects.PUPPETED.get(), ticks(ctx, e, 6), 0, caster);
+                    Visuals.tether(ctx, ctx.hand(), target.getBoundingBox().getCenter());
+                }
+            }
+            case "gravity_well" -> gravityWell(ctx, point, e.num("radius", 5), ticks(ctx, e, 3), e.num("strength", 1));
+            case "swap" -> {
+                // Once per firing: a power that hits several creatures swaps with the first.
+                long now = level.getGameTime();
+                if (target != null && !boss(target) && target.level() == caster.level() && !ctx.fromAfar()
+                        && LAST_SWAP.getOrDefault(caster.getUUID(), Long.MIN_VALUE) != now) {
+                    LAST_SWAP.put(caster.getUUID(), now);
+                    swap(ctx, target);
+                }
+            }
+            case "area" -> {
+                double radius = e.num("radius", 3);
+                Visuals.shockwave(ctx, point, radius);
+                List<LivingEntity> inside = Targeting.around(ctx, point.add(0, 0.5, 0), radius);
+                for (LivingEntity r : inside) {
+                    if (!r.isAlive()) continue;
+                    r.invulnerableTime = 0;
+                    for (EffectSpec child : e.children()) apply(ctx, child, r, r.position());
+                }
+            }
+            case "self_damage" -> {
+                float cost = (float) (caster.getMaxHealth() * e.num("share", 0.05));
+                caster.setHealth(Math.max(1f, caster.getHealth() - cost));
+                caster.hurtMarked = true;
+            }
+            // Stack actions: this relic's affliction on the target (payoffs and stack rules).
+            case "add_stacks" -> {
+                if (target != null && target != caster) AfflictionService.addStacks(ctx, target, Math.max(1, e.integer("amount", 1)));
+            }
+            case "consume_stacks" -> {
+                if (target != null) AfflictionService.consumeStacks(ctx, target);
+            }
+            case "cascade" -> {
+                if (target != null) AfflictionService.cascade(ctx, target);
+            }
+            case "freeze" -> {
+                if (target != null && target != caster) AfflictionService.freeze(ctx, target,
+                        (int) Math.round(Math.max(0.5, e.num("seconds", 6)) * 20), e.num("thaw", 50));
+            }
+            case "burst" -> {
+                if (target != null) AfflictionService.rupture(ctx, target, e.num("radius", 3), e.num("share", 1.5));
+            }
+            case "amplify" -> {
+                if (target != null && target != caster) AfflictionService.amplify(ctx, target,
+                        (int) Math.round(Math.max(0.5, e.num("seconds", 8)) * 20), e.num("multiplier", 1.5));
+            }
+            case "cast_relic" -> castSelected(ctx, target, e.num("power", 1));
+            default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
+        }
+    }
+
+    private static final java.util.Map<java.util.UUID, Long> LAST_RELAY = new java.util.HashMap<>();
+
+    /**
+     * cast_relic: the caster's selected relic fires at the target for free, at {@code power}. Players
+     * only (a bearer has no selection), cast relics only, and never more than once a second per
+     * caster, so a relic whose own hits relay can't loop.
+     */
+    private static void castSelected(CastContext ctx, @Nullable LivingEntity target, double power) {
+        if (!(ctx.caster() instanceof net.minecraft.server.level.ServerPlayer player) || ctx.echo() || ctx.depth() > 0) return;
+        long now = ctx.level().getGameTime();
+        Long last = LAST_RELAY.get(player.getUUID());
+        if (last != null && now - last < 20) return;
+        com.jams.relicforge.spatial.SpatialCore.get(player).ifPresent(core -> {
+            int slot = core.selected();
+            com.jams.relicforge.core.relic.RelicGenome g = core.genome(slot);
+            com.jams.relicforge.core.cast.CastProfile p = core.profile(slot);
+            if (g == null || p == null || !g.isActive() || p.sustained()) return;
+            // Only powers that leave the hand: no free conjured weapons, no dashes or blinks moving you, no touch.
+            Targeting.Shape shape = Targeting.shapeOf(g.delivery());
+            if (shape == Targeting.Shape.DASH || shape == Targeting.Shape.BLINK || shape == Targeting.Shape.TOUCH) return;
+            if (g.hasForm() || Roles.REACTIVE_EXCLUDES.stream().anyMatch(t -> RelicContent.pool().get(
+                    com.jams.relicforge.core.axis.AxisType.DELIVERY, g.delivery()).map(e -> e.provides().contains(t)).orElse(false))) return;
+            LAST_RELAY.put(player.getUUID(), now);
+            CastContext relay = CastContext.of(player, g, p, Math.max(0.05, power), false, 0);
+            if (target != null && target.isAlive()) relay = relay.aimed(target.getBoundingBox().getCenter().subtract(player.getEyePosition()));
+            EffectRunner.fire(relay);
+        });
+    }
+
+    private static void status(@Nullable LivingEntity target, MobEffect effect, int ticks, int amplifier, LivingEntity source) {
+        if (target == null || !target.isAlive()) return;
+        if (target instanceof Player) ticks = Math.min(ticks, playerCap(effect));
+        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, ticks);
+        target.addEffect(new MobEffectInstance(effect, ticks, amplifier, false, true), source);
+    }
+
+    /**
+     * Players get control effects in short bursts: losing your controls for six seconds to a
+     * zombie's relic isn't fun, a couple of seconds is a scare.
+     */
+    private static int playerCap(MobEffect effect) {
+        if (effect == ModEffects.PUPPETED.get()) return 40;
+        if (effect == ModEffects.FEARED.get() || effect == ModEffects.CONFUSED.get()) return 60;
+        if (effect == ModEffects.ROOTED.get() || effect == ModEffects.TIME_SLOWED.get() || effect == ModEffects.DISARMED.get()) return 50;
+        return Integer.MAX_VALUE;
+    }
+
+    private static ResourceKind resource(EffectSpec e) {
+        return e.str("resource", "mana").equals("stamina") ? ResourceKind.STAMINA : ResourceKind.MANA;
+    }
+
+    /** Puts mana or stamina back into the caster's pool, up to its maximum. */
+    public static void restore(LivingEntity caster, ResourceKind kind, double amount) {
+        Casters.restore(caster, kind, amount);
+    }
+
+    /** Everything within the radius (but the caster) is dragged toward the centre, harder the further out. */
+    private static void gravityWell(CastContext ctx, Vec3 center, double radius, int ticks, double strength) {
+        ServerLevel level = ctx.level();
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.5f, 1.8f);
+        RelicScheduler.repeat(1, ticks, 1, i -> {
+            if (Casters.gone(ctx.caster())) return;
+            if (i % 6 == 0) {
+                Visuals.ring(ctx, center.add(0, 0.1, 0), radius * (1 - (i % 18) / 18.0));
+                Visuals.burst(ctx, center.add(0, 0.6, 0), 4);
+            }
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
+                    e -> e != ctx.caster() && e.isAlive() && !e.isSpectator() && !boss(e) && !Casters.spares(ctx.caster(), e))) {
+                Vec3 to = center.subtract(e.position());
+                double d = to.length();
+                if (d < 0.6 || d > radius) continue;
+                Vec3 pull = to.normalize().scale(0.09 * strength * Math.min(1.5, d / 2));
+                e.setDeltaMovement(e.getDeltaMovement().scale(0.85).add(pull.x, pull.y * 0.3 + 0.01, pull.z));
+                e.hurtMarked = true;
+                e.fallDistance = 0;
+            }
+        });
+    }
+
+    /** Caster and target trade places, keeping where each was facing. */
+    private static void swap(CastContext ctx, LivingEntity target) {
+        LivingEntity caster = ctx.caster();
+        caster.stopRiding();
+        target.stopRiding();
+        Vec3 a = caster.position(), b = target.position();
+        Visuals.blink(ctx, a, b, 1.0);
+        caster.teleportTo(b.x, b.y, b.z);
+        target.teleportTo(a.x, a.y, a.z);
+        target.hurtMarked = true;
+        ctx.level().playSound(null, a.x, a.y, a.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 1.3f);
+        ctx.level().playSound(null, b.x, b.y, b.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.9f);
+    }
+}

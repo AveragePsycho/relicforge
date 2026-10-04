@@ -1,0 +1,13 @@
+{
+  "weight": 6,
+  "categories": ["trinket"],
+  "sources": ["bearer"],
+  "numbers": {"power": 1},
+  "leanings": [
+    {"stat": "finesse", "min": 2, "max": 3}
+  ],
+  "set": "pale",
+  "repair": "minecraft:quartz",
+  "tint": "#EDE6DD",
+  "words": ["Quartz", "Pale"]
+}

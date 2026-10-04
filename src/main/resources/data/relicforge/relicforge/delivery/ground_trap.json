@@ -1,0 +1,6 @@
+{
+  "order": 17,
+  "weight": 5,
+  "provides": ["area", "construct", "ground", "trap"],
+  "words": ["Snare", "Mine", "Sigil"]
+}

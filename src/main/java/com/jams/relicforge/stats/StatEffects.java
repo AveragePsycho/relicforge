@@ -1,0 +1,92 @@
+package com.jams.relicforge.stats;
+
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.ElementStyle;
+import com.jams.relicforge.core.stats.StatBook;
+import com.jams.relicforge.core.stats.Stats;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+
+/**
+ * The stats that act at the moment they matter rather than through a relic's profile: crits and
+ * armour penetration on relic hits, healing power, element resistance, status resistance. Only
+ * players have stats; everything here is a no-op (x1) for other creatures.
+ */
+public final class StatEffects {
+    private StatEffects() {}
+
+    /**
+     * A relic hit's stat multiplier: a crit (by crit chance, for crit damage) and armour
+     * penetration. Returns 1 for creatures without stats.
+     */
+    public static double relicHit(CastContext ctx, LivingEntity target) {
+        if (!(ctx.caster() instanceof Player p)) return 1;
+        double mult = 1;
+        double pen = StatValues.effective(p, Stats.ARMOR_PEN);
+        if (pen > 0) mult *= 1 + Math.min(0.8, 0.04 * target.getArmorValue()) * pen;
+        if (crit(p)) {
+            mult *= StatBook.critMultiplier(StatValues.derived(p));
+            critFlourish(ctx.level(), target);
+            com.jams.relicforge.cast.MotifRuntime.onCrit(ctx, target);
+        }
+        return mult;
+    }
+
+    /** Rolls a player's crit chance. */
+    public static boolean crit(Player p) {
+        double chance = StatValues.effective(p, Stats.CRIT_CHANCE);
+        return chance > 0 && p.getRandom().nextDouble() < chance;
+    }
+
+    public static void critFlourish(ServerLevel level, LivingEntity target) {
+        level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 12, 0.3, 0.3, 0.3, 0.3);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9f, 1.1f);
+    }
+
+    /** What a healer's heals and wards are worth: 1 + healing power. */
+    public static double healing(LivingEntity healer) {
+        return healer instanceof Player p ? Math.max(0, 1 + StatValues.raw(p, Stats.HEALING_POWER)) : 1;
+    }
+
+    /** A harmful status's duration on this creature, after its status resistance. */
+    public static int statusTicks(LivingEntity target, int ticks) {
+        if (!(target instanceof Player p)) return ticks;
+        return (int) Math.max(1, Math.round(ticks * (1 - StatValues.effective(p, Stats.STATUS_RESIST))));
+    }
+
+    /**
+     * The element this damage belongs to, for resistance: a relic damage type's element, or the
+     * vanilla kind that matches; "" for physical damage (which resistance doesn't touch).
+     */
+    public static String elementOf(DamageSource source) {
+        for (String e : ElementStyle.INDEXED) {
+            // Force shares its damage type with element-less relics: that's physical, so only explosions count as force.
+            if (e.isEmpty() || e.equals("force")) continue;
+            if (source.is(ElementStyle.of(e).damage())) return e;
+        }
+        if (source.is(DamageTypeTags.IS_FIRE)) return "fire";
+        if (source.is(DamageTypeTags.IS_FREEZING)) return "ice";
+        if (source.is(DamageTypeTags.IS_LIGHTNING)) return "lightning";
+        if (source.is(DamageTypeTags.IS_DROWNING)) return "water";
+        if (source.is(DamageTypeTags.IS_EXPLOSION)) return "force";
+        if (source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC)) return "corrosive";
+        if (source.is(DamageTypes.WITHER)) return "blood";
+        if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) return "";  // the void kills regardless
+        return "";
+    }
+
+    /** Damage after the victim's resistance to its element (players only; physical damage unchanged). */
+    public static float resisted(LivingEntity victim, DamageSource source, float amount) {
+        if (!(victim instanceof Player p) || amount <= 0) return amount;
+        String element = elementOf(source);
+        if (element.isEmpty()) return amount;
+        return (float) StatBook.resisted(StatValues.derived(p), element, amount);
+    }
+}

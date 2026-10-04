@@ -1,0 +1,33 @@
+package com.jams.relicforge.registry;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.loot.RelicDropModifier;
+import com.mojang.serialization.Codec;
+import net.minecraftforge.common.loot.IGlobalLootModifier;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModLootModifiers {
+    private ModLootModifiers() {}
+
+    public static final DeferredRegister<Codec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
+            DeferredRegister.create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, RelicForge.MODID);
+
+    public static final RegistryObject<Codec<RelicDropModifier>> RELIC_DROPS =
+            LOOT_MODIFIERS.register("relic_drops", RelicDropModifier.CODEC);
+
+    public static final RegistryObject<Codec<com.jams.relicforge.loot.ArtifactDropModifier>> ARTIFACT_DROPS =
+            LOOT_MODIFIERS.register("artifact_drops", com.jams.relicforge.loot.ArtifactDropModifier.CODEC);
+
+    /** Loot functions: {@code relicforge:roll_artifact} (loot.RollArtifactFunction). Registered with the loot modifiers. */
+    public static final DeferredRegister<net.minecraft.world.level.storage.loot.functions.LootItemFunctionType> LOOT_FUNCTIONS =
+            DeferredRegister.create(net.minecraft.core.registries.Registries.LOOT_FUNCTION_TYPE, RelicForge.MODID);
+
+    public static final RegistryObject<net.minecraft.world.level.storage.loot.functions.LootItemFunctionType> ROLL_ARTIFACT =
+            LOOT_FUNCTIONS.register("roll_artifact", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
+                    new com.jams.relicforge.loot.RollArtifactFunction.Serializer()));
+
+    public static final RegistryObject<Codec<com.jams.relicforge.loot.SmeltingTouchModifier>> SMELTING_TOUCH =
+            LOOT_MODIFIERS.register("smelting_touch", com.jams.relicforge.loot.SmeltingTouchModifier.CODEC);
+}

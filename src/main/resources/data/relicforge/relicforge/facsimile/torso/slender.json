@@ -1,0 +1,206 @@
+{
+ "weight": 22,
+ "provides": [
+  "torso:plain"
+ ],
+ "bones": [
+  {
+   "name": "pelvis",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -3.5,
+      0,
+      -2
+     ],
+     "to": [
+      3.5,
+      3,
+      2
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "pelvis",
+   "pivot": [
+    0,
+    3,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.12
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      0,
+      -2
+     ],
+     "to": [
+      4,
+      9.5,
+      2
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -4.6,
+      7.5,
+      -2.2
+     ],
+     "to": [
+      4.6,
+      9.8,
+      2.2
+     ],
+     "mat": "skin"
+    }
+   ]
+  }
+ ],
+ "sockets": {
+  "neck": {
+   "bone": "chest",
+   "pos": [
+    0,
+    9.8,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "shoulder_l": {
+   "bone": "chest",
+   "pos": [
+    -4.6,
+    9.3,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "hip_l": {
+   "bone": "pelvis",
+   "pos": [
+    -2,
+    0.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "tail": {
+   "bone": "pelvis",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "back": {
+   "bone": "chest",
+   "pos": [
+    0,
+    5,
+    2
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  "chest": {
+   "bone": "chest",
+   "pos": [
+    0,
+    5.5,
+    -2
+   ],
+   "rot": [
+    -90,
+    0,
+    0
+   ]
+  },
+  "side_l": {
+   "bone": "chest",
+   "pos": [
+    -4,
+    4.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ]
+  },
+  "shoulder_r": {
+   "bone": "chest",
+   "pos": [
+    4.6,
+    9.3,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "hip_r": {
+   "bone": "pelvis",
+   "pos": [
+    2,
+    0.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "side_r": {
+   "bone": "chest",
+   "pos": [
+    4,
+    4.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -90
+   ]
+  }
+ }
+}

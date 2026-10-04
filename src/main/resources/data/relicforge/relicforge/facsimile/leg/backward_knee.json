@@ -1,0 +1,120 @@
+{
+ "weight": 14,
+ "provides": [
+  "digitigrade"
+ ],
+ "stats": {
+  "speed": 0.02
+ },
+ "affinity": [
+  "dash_strike"
+ ],
+ "bones": [
+  {
+   "name": "upper",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    35,
+    0,
+    0
+   ],
+   "role": "upper",
+   "cubes": [
+    {
+     "from": [
+      -1.6,
+      -10,
+      -1.6
+     ],
+     "to": [
+      1.6,
+      0,
+      1.6
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "upper",
+   "pivot": [
+    0,
+    -10,
+    0
+   ],
+   "rot": [
+    -78,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.2
+   ],
+   "role": "lower",
+   "cubes": [
+    {
+     "from": [
+      -1.1,
+      -10,
+      -1.1
+     ],
+     "to": [
+      1.1,
+      0,
+      1.1
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "foot",
+   "parent": "lower",
+   "pivot": [
+    0,
+    -10,
+    0
+   ],
+   "rot": [
+    43,
+    0,
+    0
+   ],
+   "role": "end",
+   "cubes": [
+    {
+     "from": [
+      -1.0,
+      -6,
+      -1.0
+     ],
+     "to": [
+      1.0,
+      0,
+      1.0
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -1.6,
+      -6.8,
+      -2.6
+     ],
+     "to": [
+      1.6,
+      -6,
+      0.8
+     ],
+     "mat": "skin"
+    }
+   ]
+  }
+ ]
+}

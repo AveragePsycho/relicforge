@@ -1,0 +1,7 @@
+{
+  "order": 19,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["construct", "projectile", "summon"],
+  "words": ["Sentinel", "Turret", "Totem"]
+}

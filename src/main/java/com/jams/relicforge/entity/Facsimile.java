@@ -1,0 +1,1081 @@
+package com.jams.relicforge.entity;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.bearer.BearerData;
+import com.jams.relicforge.bearer.BearerEvents;
+import com.jams.relicforge.bearer.RelicBearer;
+import com.jams.relicforge.core.facsimile.BodyAssembly;
+import com.jams.relicforge.core.facsimile.BodyFrame;
+import com.jams.relicforge.core.facsimile.BodyPose;
+import com.jams.relicforge.core.facsimile.FacsimileKit;
+import com.jams.relicforge.core.facsimile.HandRig;
+import com.jams.relicforge.registry.ModEntities;
+import com.jams.relicforge.core.facsimile.Hold;
+import com.jams.relicforge.core.facsimile.Trail;
+import com.jams.relicforge.core.facsimile.Reach;
+import com.jams.relicforge.core.facsimile.LimbRig;
+import com.jams.relicforge.core.facsimile.MeleeReach;
+import com.jams.relicforge.core.facsimile.BodyGenerator;
+import com.jams.relicforge.core.facsimile.BodyGenome;
+import com.jams.relicforge.core.facsimile.BodyPool;
+import com.jams.relicforge.core.facsimile.BodyStats;
+import com.jams.relicforge.core.random.SeededRandom;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.ArrayDeque;
+import java.util.EnumSet;
+import net.minecraft.core.Direction;
+import java.util.UUID;
+
+/**
+ * The Facsimile: something trying to be a person and getting it wrong. Its body is rolled from
+ * datapack parts (core.facsimile) like a relic is rolled from axes, so no two match; its numbers
+ * come from those parts, and it always carries relics leaning the way its body does (eyes towards
+ * beams, mouths towards drains).
+ *
+ * Quirks (one or two per body) shape how it hunts:
+ *   unseen   only moves while nobody is looking at it, and quickly when nobody is
+ *   stare    stops dead and stares when it first sees you, then rushes
+ *   owl      its head turns all the way round to keep you in view
+ *   mimic    plays your sounds back from out of sight: footsteps, eating, doors, chests
+ *   stalker  keeps its distance and follows, freezing when caught, until it decides to commit
+ *   mirror   moves when you move and stops when you stop
+ */
+public class Facsimile extends Monster {
+    private static final EntityDataAccessor<String> BODY = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.STRING);
+    /** Bit 0: holding still (a quirk froze it). Bit 1: winding up a relic. Bit 2: rushing. */
+    private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.BYTE);
+    /** The entity id of what it's after (-1: nothing), so clients can have it reach for it. */
+    private static final EntityDataAccessor<Integer> TARGET = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.INT);
+    /** The move under way (FacsimileKit.Move ordinal + 1, 0 for none) and its phase (ordinal) * 16; and when that phase began (game time). */
+    private static final EntityDataAccessor<Byte> MOVE = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> MOVE_AT = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.INT);
+    /** Whose face a borrowed head wears (a player's id), if any. */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> FACE = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final UUID RUSH_ID = UUID.fromString("5f0c3c2e-6c1d-4b0e-9a49-2b1f6c0de4a1");
+
+    private BodyGenome genome;
+    private BodyAssembly.Assembled assembled;
+    private BodyStats stats;
+    private BodyPool builtFrom;
+    private String lastJson = "";
+
+    // Server-side quirk state.
+    /** Its quirks' freezing and rushing (core.facsimile.Hold); built from the body's quirks on first use. */
+    @Nullable
+    private Hold hold;
+    private boolean savedCommitted;
+    /** Where its prey has been, the last few ticks: whether it's moving, judged over a stretch, not one tick. */
+    private final Trail trail = new Trail();
+    @Nullable
+    private LivingEntity trailOf;
+    /** Client side: when (by its own clock) the current phase of a move was heard of. */
+    private long moveHeard;
+    private boolean hurtSinceTick, slinking, staring;
+    private int mimicCooldown = 200;
+    /** Its fighting moves and what they leave behind (no initializer: goals are registered before field initializers run). */
+    private FacsimileCombat combat;
+    /** Its voice (layered cues); made on first use, like {@link #combat}. */
+    private FacsimileSounds sounds;
+    /** Unseen's act dropped for good (wounded past three quarters), kept for {@link Hold} until it's built. */
+    private boolean savedUnseenBroken;
+    /** How far its plain blow reaches, from its arms (core.facsimile.MeleeReach); rebuilt with the body. */
+    @Nullable
+    private MeleeReach meleeReach;
+    @Nullable
+    private BodyAssembly.Assembled meleeBody;
+    /** A brood sac's spawn: whose, and how long it's been about. */
+    private boolean minion;
+    /** A mutant's shed: full size, but still its parent's (dies with it, drops nothing). */
+    private boolean shed;
+    @Nullable
+    private UUID parentId;
+    private int lifetime;
+    /** Ticks until a borrowed head looks for a face again. */
+    private int faceCheck;
+    /** Set on a rare deep spawn: next tick a Mutant Facsimile takes its place. */
+    private boolean becomeMutant;
+    private final ArrayDeque<int[]> mimicQueue = new ArrayDeque<>(); // {delay, sound index, pitch*100}
+
+    public Facsimile(EntityType<? extends Facsimile> type, Level level) {
+        super(type, level);
+        xpReward = 12;
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, BodyStats.BASE_HEALTH)
+                .add(Attributes.MOVEMENT_SPEED, BodyStats.BASE_SPEED)
+                .add(Attributes.ATTACK_DAMAGE, BodyStats.BASE_ATTACK)
+                .add(Attributes.FOLLOW_RANGE, BodyStats.BASE_FOLLOW)
+                .add(Attributes.ARMOR, 0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(BODY, "");
+        entityData.define(STATE, (byte) 0);
+        entityData.define(TARGET, -1);
+        entityData.define(MOVE, (byte) 0);
+        entityData.define(MOVE_AT, 0);
+        entityData.define(FACE, java.util.Optional.empty());
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new HoldStillGoal());
+        goalSelector.addGoal(2, new StalkGoal());
+        goalSelector.addGoal(2, combat().goal());
+        goalSelector.addGoal(3, new HandsMeleeGoal());
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16f));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    // --- the body ---------------------------------------------------------------------------------
+
+    @Nullable
+    public BodyGenome genome() {
+        body();
+        return genome;
+    }
+
+    /** The assembled rest pose, rebuilt if the body or the part pool changed; null if it can't be built. */
+    @Nullable
+    public BodyAssembly.Assembled body() {
+        BodyPool pool = RelicContent.bodies();
+        String json = entityData.get(BODY);
+        if (json.isEmpty()) {
+            genome = null;
+            assembled = null;
+            stats = null;
+            return null;
+        }
+        if (assembled == null || builtFrom != pool || genome == null || !json.equals(lastJson)) {
+            lastJson = json;
+            builtFrom = pool;
+            try {
+                genome = BodyGenome.fromJson(json);
+                assembled = BodyAssembly.assemble(pool, genome);
+                stats = computeStats(pool, genome, assembled);
+            } catch (RuntimeException e) {
+                // A part this body needs is missing (a datapack removed it, or the client hasn't the parts yet).
+                assembled = null;
+                stats = null;
+            }
+        }
+        return assembled;
+    }
+
+    @Nullable
+    public BodyStats stats() {
+        body();
+        return stats;
+    }
+
+    public boolean has(String quirk) {
+        BodyGenome g = genome();
+        return g != null && g.has(quirk);
+    }
+
+    /** Its numbers from its body (a mutant's are a boss's). */
+    protected BodyStats computeStats(BodyPool pool, BodyGenome g, BodyAssembly.Assembled a) {
+        return BodyStats.of(pool, g, a);
+    }
+
+    /** Rolls a new body from a seed (a mutant rolls a boss's). */
+    protected BodyGenome rollBody(BodyPool pool, long seed) {
+        return BodyGenerator.generate(pool, seed);
+    }
+
+    /** How much further its moves reach than an ordinary body's (core.facsimile.Mutant#rangeScale). */
+    public double rangeScale() {
+        return 1;
+    }
+
+    /** Relic casting: how hard (times a bearer's usual power) and how often (times its usual cooldown). */
+    public double castPower() {
+        return 1;
+    }
+
+    public double castCooldownScale() {
+        return 1;
+    }
+
+    /** Whether it's a mutant's own body, with its boss moves. */
+    public boolean isMutant() {
+        return false;
+    }
+
+    void setBody(BodyGenome g) {
+        entityData.set(BODY, g.toJson());
+        body();
+        refreshDimensions();
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (BODY.equals(key)) {
+            body();
+            refreshDimensions();
+        }
+        if (MOVE.equals(key) || MOVE_AT.equals(key)) moveHeard = level().getGameTime();
+        if (MOVE.equals(key) && level().isClientSide()) onMoveSeen(move(), movePhase());
+    }
+
+    /** Client side: a move's phase has just begun (a mutant shakes the ground with some). */
+    protected void onMoveSeen(@Nullable FacsimileKit.Move move, FacsimileKit.Phase phase) {
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        BodyStats s = assembledReady() ? stats() : null;
+        if (s == null) return super.getDimensions(pose);
+        return EntityDimensions.scalable((float) s.width(), (float) s.height());
+    }
+
+    private boolean assembledReady() {
+        try {
+            return !entityData.get(BODY).isEmpty();
+        } catch (RuntimeException e) {
+            return false; // still constructing
+        }
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dims) {
+        BodyStats s = stats;
+        return s == null ? dims.height * 0.85f : (float) Math.min(dims.height - 0.05, s.eyeHeight());
+    }
+
+    /** Rolls a body (if it has none) and sets its numbers from its parts. */
+    private boolean ensureBody(RandomSource random) {
+        if (!entityData.get(BODY).isEmpty() && body() != null) return true;
+        BodyPool pool = RelicContent.bodies();
+        if (!pool.complete()) return false;
+        BodyGenome g = rollBody(pool, random.nextLong() ^ getUUID().getLeastSignificantBits());
+        setBody(g);
+        BodyStats s = stats();
+        if (s == null) return false;
+        applyStats(s);
+        setHealth(getMaxHealth());
+        return true;
+    }
+
+    /** Sets its attributes from its numbers. */
+    protected void applyStats(BodyStats s) {
+        base(Attributes.MAX_HEALTH, s.health());
+        base(Attributes.MOVEMENT_SPEED, s.speed());
+        base(Attributes.ATTACK_DAMAGE, s.attack());
+        base(Attributes.ARMOR, s.armor());
+        base(Attributes.KNOCKBACK_RESISTANCE, s.knockbackResistance());
+        base(Attributes.FOLLOW_RANGE, s.followRange());
+    }
+
+    void base(net.minecraft.world.entity.ai.attributes.Attribute attribute, double value) {
+        AttributeInstance a = getAttribute(attribute);
+        if (a != null) a.setBaseValue(value);
+    }
+
+    /** A Facsimile always carries relics, leaning the way its body does. */
+    protected void arm(ServerLevel level, RandomSource random) {
+        RelicBearer b = RelicBearer.get(this).orElse(null);
+        BodyStats s = stats();
+        if (b == null || s == null) return;
+        com.jams.relicforge.bearer.MobRoles.clear(this);
+        b.clear();
+        b.markRolled();
+        BlockPos spawn = level.getSharedSpawnPos();
+        double distance = Math.sqrt(spawn.distSqr(blockPosition()));
+        // Its body also leans it towards boons that suit it (crawlers run, giants stand firm).
+        java.util.Set<String> affinity = new java.util.TreeSet<>(s.affinity());
+        affinity.addAll(com.jams.relicforge.core.bearer.BearerRules.facsimileBoonLean(s.speed() / BodyStats.BASE_SPEED, s.height(),
+                s.knockbackResistance(), s.attack() / BodyStats.BASE_ATTACK));
+        BearerEvents.arm(this, b, new SeededRandom(random.nextLong()), BearerData.config().settings(), distance, affinity, null);
+    }
+
+    @Nullable
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
+                                        @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
+        SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        if (ensureBody(level.getRandom())) {
+            // The spawn check measured an average body; if this one doesn't fit the space, roll another.
+            for (int i = 0; i < 6 && !level.noCollision(this); i++) {
+                entityData.set(BODY, "");
+                assembled = null;
+                ensureBody(level.getRandom());
+            }
+            arm(level.getLevel(), level.getRandom());
+        }
+        // Deep down, very rarely, what spawns is something much worse (it takes this one's place next tick).
+        if (getType() == ModEntities.FACSIMILE.get() && reason == MobSpawnType.NATURAL && getY() < com.jams.relicforge.core.facsimile.Mutant.SPAWN_BELOW_Y
+                && level.getRandom().nextDouble() < com.jams.relicforge.core.facsimile.Mutant.SPAWN_CHANCE) {
+            becomeMutant = true;
+        }
+        return out;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("Body", entityData.get(BODY));
+        tag.putBoolean("Committed", hold != null ? hold.committed() : savedCommitted);
+        tag.putBoolean("UnseenBroken", hold != null ? hold.unseenBroken() : savedUnseenBroken);
+        entityData.get(FACE).ifPresent(id -> tag.putUUID("Face", id));
+        combat().save(tag);
+        if (minion) {
+            tag.putBoolean("Minion", true);
+            tag.putInt("Lifetime", lifetime);
+            tag.putBoolean("Shed", shed);
+            if (parentId != null) tag.putUUID("Parent", parentId);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Body")) {
+            entityData.set(BODY, tag.getString("Body"));
+            body();
+            refreshDimensions();
+        }
+        savedCommitted = tag.getBoolean("Committed");
+        savedUnseenBroken = tag.getBoolean("UnseenBroken");
+        entityData.set(FACE, tag.hasUUID("Face") ? java.util.Optional.of(tag.getUUID("Face")) : java.util.Optional.empty());
+        combat().load(tag);
+        minion = tag.getBoolean("Minion");
+        lifetime = tag.getInt("Lifetime");
+        shed = tag.getBoolean("Shed");
+        parentId = tag.hasUUID("Parent") ? tag.getUUID("Parent") : null;
+        if (hold != null) {
+            hold.setCommitted(savedCommitted);
+            hold.setUnseenBroken(savedUnseenBroken);
+        }
+    }
+
+    // --- state flags (synced for the animation) ---------------------------------------------------
+
+    void flag(int bit, boolean on) {
+        byte s = entityData.get(STATE);
+        byte n = (byte) (on ? s | (1 << bit) : s & ~(1 << bit));
+        if (n != s) entityData.set(STATE, n);
+    }
+
+    boolean flag(int bit) {
+        return (entityData.get(STATE) & (1 << bit)) != 0;
+    }
+
+    public boolean holding() {
+        return flag(0);
+    }
+
+    public boolean windingUp() {
+        return flag(1);
+    }
+
+    public boolean rushing() {
+        return flag(2);
+    }
+
+    /** Convulsing as it mutates (a mutant): still, and taking half damage. */
+    public boolean mutating() {
+        return flag(3);
+    }
+
+    /** Rising out of the ground (a mutant): still and untouchable. */
+    public boolean emerging() {
+        return flag(4);
+    }
+
+    /** Held still by something other than a quirk: mutating or emerging. */
+    public boolean stilled() {
+        return mutating() || emerging();
+    }
+
+    /** Client: how far it is still sunk in the ground, 0 (out) to 1 (under), this frame. */
+    public float sunk(float partial) {
+        return 0;
+    }
+
+    // --- footing (client side) --------------------------------------------------------------------
+
+    /** Where its feet are planted and its hands braced, and which limbs do what. Client only: built and ticked there, never synced. */
+    @Nullable
+    private BodyPose.Rigging rigging;
+    @Nullable
+    private BodyAssembly.Assembled rigBody;
+
+    @Nullable
+    public BodyPose.Rigging rigging() {
+        return rigging;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide()) tickFooting();
+        else sounds().tick();
+    }
+
+    /**
+     * Moves the footholds on: planted feet stay put while the body passes over them, and step
+     * when it has moved on far enough (core.facsimile.LimbRig). Off the ground, in water or dying,
+     * the feet let go and the animation takes the limbs back. Free hands feel for walls and
+     * ceilings to brace on (core.facsimile.HandRig).
+     */
+    private void tickFooting() {
+        BodyAssembly.Assembled body = body();
+        BodyGenome g = genome();
+        if (body == null || g == null) {
+            rigging = null;
+            return;
+        }
+        if (body != rigBody) {
+            rigBody = body;
+            rigging = BodyPose.Rigging.build(body);
+            if (rigging.reach() != null) rigging.reach().armMoves(armMoves(g.armL()), armMoves(g.armR()));
+        }
+        BodyFrame frame = new BodyFrame(getX(), getY(), getZ(), yBodyRot, body.scale());
+        double lift = 0;
+        LimbRig rig = rigging.rig();
+        if (rig != null) {
+            // The client's on-ground flag for mobs comes from the server's movement packets; the feet
+            // trust the blocks as well, so a missed packet doesn't make them let go.
+            double below = groundAt(getX(), getZ(), getY());
+            boolean standing = onGround() || (!Double.isNaN(below) && Math.abs(below - getY()) < 0.3);
+            boolean grounded = standing && !isInWater() && !isInLava() && deathTime == 0 && !isPassenger();
+            rig.tick(frame, getX() - xo, getZ() - zo, grounded, holding(), g.gait(), terrain);
+            lift = rig.fit(1f, frame).dy() * body.scale() / 16.0;
+        }
+        HandRig hands = rigging.hands();
+        if (hands != null) {
+            boolean busy = swinging || windingUp() || rushing() || deathTime > 0 || isInWater() || isPassenger();
+            hands.tick(frame, lift, getX() - xo, getZ() - zo, busy, holding(), terrain);
+        }
+        Reach reach = rigging.reach();
+        if (reach != null) {
+            // Going for its prey: hands out, a crawler rearing up, leaning into a blow (core.facsimile.Reach).
+            int id = entityData.get(TARGET);
+            Entity prey = id < 0 || deathTime > 0 ? null : level().getEntity(id);
+            double[] at = prey == null || !prey.isAlive() || distanceToSqr(prey) > 24 * 24 ? null
+                    : new double[]{prey.getX(), prey.getY(0.6), prey.getZ()};
+            reach.tick(frame, lift, new Reach.Aim(at, windingUp(), rushing(), swinging, holding(), move(), movePhase(), moveProgress(0)), rig);
+        }
+    }
+
+    private static java.util.Set<FacsimileKit.Move> armMoves(@Nullable String arm) {
+        if (arm == null) return java.util.Set.of();
+        return RelicContent.bodies().get(com.jams.relicforge.core.facsimile.BodyPart.Slot.ARM, arm)
+                .map(p -> FacsimileKit.kit(p.attacks())).orElse(java.util.Set.of());
+    }
+
+    /** The world as the rigs feel it: the ground under a spot, and the first solid face along a line. */
+    private final LimbRig.Ground terrain = new LimbRig.Ground() {
+        @Override
+        public double surface(double x, double z, double nearY) {
+            return groundAt(x, z, nearY);
+        }
+
+        @Override
+        public double[] cast(double x0, double y0, double z0, double x1, double y1, double z1) {
+            BlockHitResult hit = level().clip(new ClipContext(new Vec3(x0, y0, z0), new Vec3(x1, y1, z1),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, Facsimile.this));
+            if (hit.getType() == HitResult.Type.MISS || hit.isInside()) return null;
+            Vec3 at = hit.getLocation();
+            Direction face = hit.getDirection();
+            return new double[]{at.x, at.y, at.z, face.getStepX(), face.getStepY(), face.getStepZ()};
+        }
+    };
+
+    /** The top of whatever solid is under (x, z), looking from a block above {@code nearY} to three below. */
+    private double groundAt(double x, double z, double nearY) {
+        BlockHitResult hit = level().clip(new ClipContext(new Vec3(x, nearY + 1.1, z), new Vec3(x, nearY - 3, z),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        // Starting inside something (beside a wall, under a low roof) finds nothing: not the inside of the block.
+        return hit.getType() == HitResult.Type.MISS || hit.isInside() ? Double.NaN : hit.getLocation().y;
+    }
+
+    // --- behaviour --------------------------------------------------------------------------------
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide()) return;
+        if (entityData.get(BODY).isEmpty() || body() == null) {
+            // Summoned with data, made by a spawner with data, or its parts went missing: roll it now. Whatever
+            // it was doing, it isn't now (no stuck freeze while it has no body).
+            flag(0, false);
+            flag(2, false);
+            setRush(false);
+            if (tickCount % 20 == 0 && ensureBody(getRandom()) && level() instanceof ServerLevel sl) arm(sl, getRandom());
+            return;
+        }
+        if (becomeMutant) {
+            becomeMutant = false;
+            if (level() instanceof ServerLevel sl && MutantFacsimile.replace(this, sl)) return;
+        }
+        LivingEntity target = getTarget();
+        entityData.set(TARGET, target == null || !target.isAlive() ? -1 : target.getId());
+        Hold h = holdState();
+        if (target == null || !target.isAlive()) {
+            trailOf = null;
+            trail.clear();
+        }
+        if (h != null) {
+            // Wounded past three quarters, unseen drops its act for good and just fights.
+            if (h.unseenActive() && Hold.woundedPastUnseen(getHealth(), getMaxHealth()) && h.breakUnseen()) {
+                sounds().play(FacsimileSounds.Cue.UNMASK);
+            }
+            boolean alive = target != null && target.isAlive();
+            double distance = alive ? distanceTo(target) : Double.MAX_VALUE;
+            boolean watched = h.unseenActive() && watchedByAnyone(48);
+            boolean targetWatching = alive && target instanceof Player p && watchedBy(p);
+            Hold.Result r = h.tick(new Hold.Sense(alive, distance, alive && getSensing().hasLineOfSight(target), watched,
+                    targetWatching, alive && moving(target), hurtSinceTick));
+            hurtSinceTick = false;
+            flag(0, r.hold());
+            setRush(r.rush());
+            flag(2, r.rush());
+            slinking = r.slinking();
+            // Frozen by anything but being watched, it watches you back.
+            staring = r.hold() && !watched;
+            switch (r.event()) {
+                case FREEZE -> sounds().play(FacsimileSounds.Cue.FREEZE);   // a creak: it chose to stop
+                case STARE -> sounds().play(FacsimileSounds.Cue.STARE);
+                case LURCH -> sounds().play(FacsimileSounds.Cue.LURCH);
+                case SCREAM -> sounds().play(FacsimileSounds.Cue.SCREAM);
+                default -> {}
+            }
+        }
+        flag(1, RelicBearer.get(this).map(RelicBearer::windingUp).orElse(false));
+        if (--faceCheck <= 0) {
+            faceCheck = 20;
+            borrowFace();
+        }
+        combat().tick();
+        if (minion) tickMinion();
+        tickMimic();
+    }
+
+    // --- a borrowed face ----------------------------------------------------------------------------
+
+    /** Whose face its head wears (a borrowed head only), by player id. */
+    public java.util.Optional<UUID> borrowedFace() {
+        return entityData.get(FACE);
+    }
+
+    /** Whether its head takes faces (a head part that provides "borrowed"). */
+    public boolean borrowsFaces() {
+        BodyGenome g = genome();
+        return g != null && RelicContent.bodies().get(com.jams.relicforge.core.facsimile.BodyPart.Slot.HEAD, g.head())
+                .map(p -> p.provides().contains("borrowed")).orElse(false);
+    }
+
+    /**
+     * A borrowed head takes the face of what it hunts (a player), or failing that the nearest player
+     * within 24 blocks; it keeps a face until it hunts someone else. Taking one is not quiet.
+     */
+    private void borrowFace() {
+        if (!borrowsFaces() || !(level() instanceof ServerLevel sl)) return;
+        Player from = getTarget() instanceof Player p && !p.isSpectator() ? p : null;
+        java.util.Optional<UUID> wearing = entityData.get(FACE);
+        if (from == null && wearing.isEmpty()) {
+            Player near = level().getNearestPlayer(this, 24);
+            if (near != null && !near.isSpectator()) from = near;
+        }
+        if (from == null) return;
+        UUID id = from.getUUID();
+        if (wearing.isPresent() && wearing.get().equals(id)) return;
+        entityData.set(FACE, java.util.Optional.of(id));
+        sounds().play(FacsimileSounds.Cue.BORROW);
+        sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.55f, 0.04f, 0.06f), 1.2f),
+                getX(), getEyeY(), getZ(), 24, getBbWidth() * 0.3, 0.25, getBbWidth() * 0.3, 0);
+    }
+
+    FacsimileCombat combat() {
+        if (combat == null) combat = new FacsimileCombat(this);
+        return combat;
+    }
+
+    FacsimileSounds sounds() {
+        if (sounds == null) sounds = new FacsimileSounds(this);
+        return sounds;
+    }
+
+    // --- its plain blow -----------------------------------------------------------------------------
+
+    @Nullable
+    private MeleeReach meleeReach() {
+        BodyAssembly.Assembled body = body();
+        if (body == null) return null;
+        if (body != meleeBody) {
+            meleeBody = body;
+            meleeReach = MeleeReach.of(body);
+        }
+        return meleeReach;
+    }
+
+    /**
+     * Whether its hands (or, armless, its jaws) get to {@code e} from where it stands: measured
+     * from its shoulders, as long as its arms, never further than vanilla's hitbox-based reach.
+     * Whatever is pressed right up against it can always be hit.
+     */
+    boolean canStrike(LivingEntity e) {
+        MeleeReach m = meleeReach();
+        if (m == null) return true; // no body yet: leave it to vanilla's rule
+        net.minecraft.world.phys.AABB box = e.getBoundingBox(), own = getBoundingBox();
+        double[] min = {box.minX, box.minY, box.minZ}, max = {box.maxX, box.maxY, box.maxZ};
+        if (MeleeReach.touching(new double[]{own.minX, own.minY, own.minZ}, new double[]{own.maxX, own.maxY, own.maxZ},
+                min, max, MeleeReach.TOUCH)) return true;
+        BodyAssembly.Assembled body = body();
+        BodyFrame frame = new BodyFrame(getX(), getY(), getZ(), yBodyRot, body == null ? 1 : body.scale());
+        return m.reaches(frame, min, max, MeleeReach.SLACK);
+    }
+
+    // --- moves (synced so the client can show the tells) ---------------------------------------------
+
+    void setMove(@Nullable FacsimileKit.Move move, FacsimileKit.Phase phase) {
+        entityData.set(MOVE, (byte) (move == null ? 0 : (move.ordinal() + 1) | phase.ordinal() << 4));
+        entityData.set(MOVE_AT, (int) level().getGameTime());
+    }
+
+    /** The move it's making, or null. */
+    @Nullable
+    public FacsimileKit.Move move() {
+        int m = (entityData.get(MOVE) & 15) - 1;
+        return m < 0 || m >= FacsimileKit.Move.values().length ? null : FacsimileKit.Move.values()[m];
+    }
+
+    public FacsimileKit.Phase movePhase() {
+        if (move() == null) return FacsimileKit.Phase.NONE;
+        int p = (entityData.get(MOVE) >> 4) & 15;
+        return p < FacsimileKit.Phase.values().length ? FacsimileKit.Phase.values()[p] : FacsimileKit.Phase.NONE;
+    }
+
+    /**
+     * How far through the current phase of its move it is, 0 to 1. On a client, timed from when the
+     * phase was heard of, by the client's own clock (the server's clock and the packet's lag would
+     * otherwise eat into a short tell).
+     */
+    public float moveProgress(float partial) {
+        FacsimileKit.Move m = move();
+        if (m == null) return 0;
+        int length = Math.max(1, m.length(movePhase()));
+        long start = level().isClientSide() ? moveHeard : entityData.get(MOVE_AT);
+        float t = (level().getGameTime() - start + partial) / length;
+        return Math.max(0, Math.min(1, t));
+    }
+
+    // --- brood ------------------------------------------------------------------------------------
+
+    public boolean isMinion() {
+        return minion;
+    }
+
+    /** Births a small Facsimile from its brood sac (server side), or null if it can't. */
+    @Nullable
+    Facsimile birth() {
+        if (minion || !(level() instanceof ServerLevel sl)) return null; // a spawn never births more
+        BodyPool pool = RelicContent.bodies();
+        BodyGenome g = genome();
+        if (!pool.complete() || g == null) return null;
+        Facsimile child = ModEntities.FACSIMILE.get().create(sl);
+        if (child == null) return null;
+        // Out of the sac: behind it, in front of it, or at a side, at about mid-height.
+        String socket = g.growths().stream().filter(gr -> gr.part().equals("brood_sac")).map(BodyGenome.Growth::socket)
+                .findFirst().orElse("back");
+        Vec3 ahead = Vec3.directionFromRotation(0, yBodyRot);
+        Vec3 out = switch (socket) {
+            case "belly", "chest", "cavity" -> ahead;
+            case "side_l" -> new Vec3(ahead.z, 0, -ahead.x);
+            case "side_r" -> new Vec3(-ahead.z, 0, ahead.x);
+            default -> ahead.scale(-1);
+        };
+        Vec3 at = position().add(out.scale(getBbWidth() * 0.5 + 0.3)).add(0, getBbHeight() * 0.45, 0);
+        child.becomeMinion(this, BodyGenerator.minion(pool, getRandom().nextLong()));
+        child.moveTo(at.x, at.y, at.z, yBodyRot, 0);
+        if (!sl.noCollision(child)) child.moveTo(getX(), getY(), getZ(), yBodyRot, 0);
+        child.setDeltaMovement(out.x * 0.3, 0.25, out.z * 0.3);
+        sl.addFreshEntity(child);
+        return child;
+    }
+
+    private void becomeMinion(Facsimile parent, BodyGenome g) {
+        minion = true;
+        parentId = parent.getUUID();
+        setBody(g);
+        BodyStats s = stats();
+        if (s == null) return;
+        base(Attributes.MAX_HEALTH, Math.min(14, s.health()));   // frail
+        base(Attributes.MOVEMENT_SPEED, s.speed() + 0.05);   // small and quick
+        base(Attributes.ATTACK_DAMAGE, s.attack() * 0.5);
+        base(Attributes.ARMOR, 0);
+        base(Attributes.FOLLOW_RANGE, s.followRange());
+        setHealth(getMaxHealth());
+    }
+
+    /**
+     * Shed by a mutant as it mutates: a full-size Facsimile (no freezing quirks, no relics, no loot)
+     * with half an ordinary one's health, that hunts with it and dies with it.
+     */
+    void becomeShed(Facsimile parent, BodyGenome g) {
+        minion = true;
+        shed = true;
+        parentId = parent.getUUID();
+        setBody(g);
+        BodyStats s = stats();
+        if (s == null) return;
+        applyStats(s);
+        base(Attributes.MAX_HEALTH, Math.max(8, s.health() * com.jams.relicforge.core.facsimile.Mutant.SHED_HEALTH));
+        setHealth(getMaxHealth());
+    }
+
+    /** A spawn hunts what its parent hunts, and doesn't outlive it for long. */
+    private void tickMinion() {
+        lifetime++;
+        if (tickCount % 20 != 0 || !(level() instanceof ServerLevel sl)) return;
+        Entity parent = parentId == null ? null : sl.getEntity(parentId);
+        if ((parent == null || !parent.isAlive()) && lifetime > 200 || (!shed && lifetime > 2400)) {
+            kill();
+            return;
+        }
+        if (parent instanceof Facsimile p && getTarget() == null && p.getTarget() != null) setTarget(p.getTarget());
+    }
+
+    @Nullable
+    private Hold holdState() {
+        BodyGenome g = genome();
+        if (g == null) return null;
+        if (hold == null) {
+            hold = new Hold(g.quirks(), getUUID().getLeastSignificantBits());
+            hold.setCommitted(savedCommitted);
+            hold.setUnseenBroken(savedUnseenBroken);
+        }
+        return hold;
+    }
+
+    /** Whether its prey has moved more than a little over the last few ticks (core.facsimile.Trail). */
+    private boolean moving(LivingEntity target) {
+        if (target != trailOf) {
+            trailOf = target;
+            trail.clear();
+        }
+        return trail.push(target.getX(), target.getY(), target.getZ());
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide()) {
+            hurtSinceTick = true;
+            combat().onHurt(amount);
+        }
+        return hit;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        boolean wasDead = dead;
+        super.die(source);
+        if (!level().isClientSide() && !wasDead) sounds().play(deathCue(), getSoundVolume());
+        if (!level().isClientSide()) combat().onDeath();
+    }
+
+    @Override
+    public net.minecraft.resources.ResourceLocation getDefaultLootTable() {
+        return minion ? net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY : super.getDefaultLootTable();
+    }
+
+    @Override
+    public int getExperienceReward() {
+        return minion ? 1 : super.getExperienceReward();
+    }
+
+    private void setRush(boolean on) {
+        AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        boolean has = speed.getModifier(RUSH_ID) != null;
+        if (on && !has) speed.addTransientModifier(new AttributeModifier(RUSH_ID, "Facsimile rush", 0.45, AttributeModifier.Operation.MULTIPLY_BASE));
+        else if (!on && has) speed.removeModifier(RUSH_ID);
+    }
+
+    /** A player has it in view: looking roughly at it, with nothing in between. */
+    public boolean watchedBy(Player p) {
+        if (p.isSpectator()) return false;
+        Vec3 look = p.getViewVector(1f).normalize();
+        Vec3 to = new Vec3(getX() - p.getX(), getY(0.5) - p.getEyeY(), getZ() - p.getZ());
+        double d = to.length();
+        if (d < 1e-3) return true;
+        double needed = 0.85 - 0.25 / Math.max(1, d / 2); // a bigger cone when it's close
+        return look.dot(to.scale(1 / d)) > needed && p.hasLineOfSight(this);
+    }
+
+    private boolean watchedByAnyone(double range) {
+        for (Player p : level().players()) {
+            if (p.isSpectator() || p.distanceToSqr(this) > range * range) continue;
+            if (watchedBy(p)) return true;
+        }
+        return false;
+    }
+
+    // --- mimicry ------------------------------------------------------------------------------------
+
+    private static final SoundEvent[] MIMIC = {
+            SoundEvents.GENERIC_EAT, SoundEvents.PLAYER_BURP, SoundEvents.WOODEN_DOOR_OPEN, SoundEvents.WOODEN_DOOR_CLOSE,
+            SoundEvents.CHEST_OPEN, SoundEvents.CHEST_CLOSE, SoundEvents.STONE_HIT, SoundEvents.STONE_BREAK,
+            SoundEvents.PLAYER_HURT, SoundEvents.ARROW_SHOOT, SoundEvents.PLAYER_ATTACK_SWEEP};
+    private static final int STEP = -1;
+
+    /** Plays a player's sounds back from where it lurks, when nobody can see it doing it. */
+    private void tickMimic() {
+        if (!mimicQueue.isEmpty()) {
+            int[] next = mimicQueue.peek();
+            if (--next[0] <= 0) {
+                mimicQueue.poll();
+                SoundEvent sound;
+                if (next[1] == STEP) {
+                    BlockState below = level().getBlockState(blockPosition().below());
+                    sound = below.getSoundType(level(), blockPosition().below(), this).getStepSound();
+                } else {
+                    sound = MIMIC[next[1]];
+                }
+                level().playSound(null, getX(), getY(), getZ(), sound, SoundSource.PLAYERS, 0.9f, next[2] / 100f);
+            }
+            return;
+        }
+        if (!has("mimic") || --mimicCooldown > 0) return;
+        mimicCooldown = 200 + getRandom().nextInt(400);
+        Player near = level().getNearestPlayer(this, 24);
+        if (near == null || near.isCreative() || near.isSpectator() || (near.hasLineOfSight(this) && watchedBy(near))) return;
+        RandomSource r = getRandom();
+        int pitch = 95 + r.nextInt(10);
+        switch (r.nextInt(6)) {
+            case 0 -> { for (int i = 0; i < 4 + r.nextInt(4); i++) mimicQueue.add(new int[]{i == 0 ? 1 : 6, STEP, pitch}); }
+            case 1 -> {
+                for (int i = 0; i < 3; i++) mimicQueue.add(new int[]{i == 0 ? 1 : 4, 0, 80 + r.nextInt(40)});
+                mimicQueue.add(new int[]{8, 1, pitch});
+            }
+            case 2 -> {
+                mimicQueue.add(new int[]{1, 2, pitch});
+                mimicQueue.add(new int[]{30 + r.nextInt(30), 3, pitch});
+            }
+            case 3 -> {
+                mimicQueue.add(new int[]{1, 4, pitch});
+                mimicQueue.add(new int[]{40 + r.nextInt(40), 5, pitch});
+            }
+            case 4 -> {
+                for (int i = 0; i < 4; i++) mimicQueue.add(new int[]{i == 0 ? 1 : 5, 6, pitch});
+                mimicQueue.add(new int[]{5, 7, pitch});
+            }
+            default -> mimicQueue.add(new int[]{1, 8 + r.nextInt(3), pitch});
+        }
+    }
+
+    // --- goals --------------------------------------------------------------------------------------
+
+    /** Holds perfectly still while a quirk says so. A statue doesn't breathe, turn or strike. */
+    private final class HoldStillGoal extends Goal {
+        HoldStillGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return holding() || stilled();
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            getNavigation().stop();
+            // Stopped by a quirk of its own (not by your eyes on it), it stares straight back at you.
+            LivingEntity t = getTarget();
+            if (staring && t != null) getLookControl().setLookAt(t, 360f, 360f);
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(0, Math.min(0, v.y), 0);
+        }
+    }
+
+    /**
+     * Its plain blow: vanilla's chase-and-hit, but a blow only lands when its hands get to you
+     * ({@link #canStrike}), not wherever twice its hitbox width says.
+     */
+    private final class HandsMeleeGoal extends MeleeAttackGoal {
+        HandsMeleeGoal() {
+            super(Facsimile.this, 1.0, false);
+        }
+
+        @Override
+        protected void checkAndPerformAttack(LivingEntity enemy, double distToEnemySqr) {
+            if (distToEnemySqr <= getAttackReachSqr(enemy) && isTimeToAttack() && canStrike(enemy)) {
+                resetAttackCooldown();
+                mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                mob.doHurtTarget(enemy);
+            }
+        }
+    }
+
+    /** Stalker: follow at a distance (12 to 16 blocks), never quite closing, until it commits. */
+    private final class StalkGoal extends Goal {
+        StalkGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            Hold h = holdState();
+            return has("stalker") && h != null && !h.committed() && getTarget() != null && getTarget().isAlive();
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity t = getTarget();
+            if (t == null) return;
+            getLookControl().setLookAt(t, 30f, 30f);
+            double d = distanceTo(t);
+            if (slinking) {
+                // Held its pose too long under your eyes: it slips away sideways, out of sight, and comes back.
+                Vec3 to = t.position().subtract(position()).normalize();
+                Vec3 side = new Vec3(-to.z, 0, to.x).scale((getId() & 1) == 0 ? 5 : -5).add(to.scale(-3)).add(position());
+                getNavigation().moveTo(side.x, side.y, side.z, 1.0);
+            } else if (d > 16) getNavigation().moveTo(t, 0.9);
+            else if (d < 11) {
+                Vec3 away = position().subtract(t.position()).normalize().scale(4).add(position());
+                getNavigation().moveTo(away.x, away.y, away.z, 0.8);
+            } else getNavigation().stop();
+        }
+    }
+
+    // --- looks, sounds ------------------------------------------------------------------------------
+
+    @Override
+    public int getMaxHeadYRot() {
+        return has("owl") ? 180 : 75;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 240;
+    }
+
+    /** Its sounds are layered cues (FacsimileSounds), so vanilla's single-sound hooks stay quiet. */
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return null;
+    }
+
+    @Override
+    public void playAmbientSound() {
+        if (!holding() && !stilled()) sounds().play(ambientCue(), getSoundVolume());
+    }
+
+    protected FacsimileSounds.Cue ambientCue() {
+        return FacsimileSounds.Cue.AMBIENT;
+    }
+
+    protected FacsimileSounds.Cue hurtCue() {
+        return FacsimileSounds.Cue.HURT;
+    }
+
+    protected FacsimileSounds.Cue deathCue() {
+        return FacsimileSounds.Cue.DEATH;
+    }
+
+    /** How far its voice carries (a mutant's carries much further). */
+    float loudness() {
+        return 1;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return null;
+    }
+
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        sounds().play(hurtCue(), getSoundVolume());
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return null;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 0.5f + getRandom().nextFloat() * 0.12f;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.7f;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        BodyGenome g = genome();
+        if (g != null && g.gait().equals("glide")) return; // nothing touches the ground
+        playSound(state.getSoundType(level(), pos, this).getStepSound(), 0.12f, 0.8f + getRandom().nextFloat() * 0.3f);
+    }
+
+    /** Surface spawns are a third as common as deep ones; otherwise the usual monster rules. */
+    public static boolean checkSpawnRules(EntityType<Facsimile> type, ServerLevelAccessor level, MobSpawnType reason,
+                                          BlockPos pos, RandomSource random) {
+        if (!Monster.checkMonsterSpawnRules(type, level, reason, pos, random)) return false;
+        if (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION) return true;
+        return pos.getY() < 40 || random.nextInt(3) == 0;
+    }
+
+
+}

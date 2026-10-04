@@ -1,0 +1,15 @@
+{
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "sources": ["mutant"],
+  "numbers": {"power": 1.4},
+  "leanings": [
+    {"stat": "vitality", "min": 3, "max": 5},
+    {"stat": "health_regen", "min": 0.2, "max": 0.4}
+  ],
+  "set": "mutant",
+  "repair": "relicforge:mutant_heart",
+  "tint": "#A3243B",
+  "words": ["Heartbound", "Throbbing"]
+}

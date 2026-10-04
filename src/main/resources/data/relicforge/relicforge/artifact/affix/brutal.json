@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 7,
+  "categories": ["weapon"],
+  "prefix": "Brutal",
+  "stats": [
+    {"stat": "melee_damage", "min": 0.05, "max": 0.1}
+  ]
+}

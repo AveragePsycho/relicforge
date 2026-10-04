@@ -1,0 +1,6 @@
+{
+  "order": 141,
+  "weight": 7,
+  "provides": ["boon", "boon:movement", "physical_boon"],
+  "words": ["Dash", "Flit", "Dart"]
+}

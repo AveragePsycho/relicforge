@@ -1,0 +1,9 @@
+{
+  "order": 47,
+  "weight": 5,
+  "provides": ["debuff"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "shred", "seconds": 8, "amplifier": 1}
+  ]
+}

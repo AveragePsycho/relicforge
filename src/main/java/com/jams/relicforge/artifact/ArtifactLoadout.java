@@ -1,0 +1,103 @@
+package com.jams.relicforge.artifact;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.artifact.ArtifactProfile;
+import com.jams.relicforge.core.compose.MotifRule;
+import com.jams.relicforge.core.compose.RuleBook;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Everything a creature's artifacts add up to (either side; the client works it out for its own
+ * tooltips and numbers): the pieces that count (armour in its slots, a weapon or tool in the main
+ * hand, the Spatial Core's trinkets and any worn in Curios slots), how many of each set, the rule book they lend relics (relic
+ * affixes and set modifiers), the rules they run themselves (gear affixes and set rules), and the
+ * stats that don't come through the item's own attribute modifiers (trinkets and set bonuses).
+ */
+public record ArtifactLoadout(List<Piece> pieces, Map<String, Integer> setCounts, RuleBook book, List<GearRule> gearRules,
+                              Map<String, Double> extraStats) {
+    public static final ArtifactLoadout EMPTY = new ArtifactLoadout(List.of(), Map.of(), RuleBook.EMPTY, List.of(), Map.of());
+
+    /**
+     * A piece that counts, and where: "head", "chest", "legs", "feet", "mainhand", or "trinket0".."trinket3"
+     * for the core's slots and "trinket4" on for pieces worn in Curios slots.
+     */
+    public record Piece(ArtifactProfile profile, String where) {}
+
+    /**
+     * A rule a piece (or a set) runs for its wearer.
+     *
+     * @param source the piece whose rank and element the rule's numbers come from
+     * @param key    stable per rule, for its cooldown
+     */
+    public record GearRule(MotifRule rule, ArtifactProfile source, String key) {}
+
+    private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
+
+    public static ArtifactLoadout of(LivingEntity e, List<ItemStack> trinkets) {
+        trinkets = com.jams.relicforge.compat.CuriosCompat.withCurios(e, trinkets);
+        List<Piece> pieces = new ArrayList<>();
+        for (EquipmentSlot slot : WORN) {
+            ItemStack stack = e.getItemBySlot(slot);
+            if (!(stack.getItem() instanceof ArtifactItem item) || ArtifactItem.slotOf(item.kind()) != slot) continue;
+            ArtifactProfile p = ArtifactNbt.profile(stack);
+            if (p != null) pieces.add(new Piece(p, slot.getName()));
+        }
+        for (int i = 0; i < trinkets.size(); i++) {
+            ItemStack stack = trinkets.get(i);
+            if (!(stack.getItem() instanceof ArtifactItem item) || !item.kind().trinket()) continue;
+            ArtifactProfile p = ArtifactNbt.profile(stack);
+            if (p != null) pieces.add(new Piece(p, "trinket" + i));
+        }
+        if (pieces.isEmpty()) return EMPTY;
+
+        Map<String, Integer> sets = new LinkedHashMap<>();
+        Map<String, ArtifactProfile> setSource = new HashMap<>();
+        RuleBook book = RuleBook.EMPTY;
+        List<GearRule> rules = new ArrayList<>();
+        Map<String, Double> extra = new LinkedHashMap<>();
+        for (Piece piece : pieces) {
+            ArtifactProfile p = piece.profile();
+            book = book.plus(p.relicBook());
+            for (int i = 0; i < p.gearRules().size(); i++) rules.add(new GearRule(p.gearRules().get(i), p, piece.where() + "/" + i));
+            if (p.genome().kind().trinket()) p.stats().forEach((k, v) -> extra.merge(k, v, Double::sum));
+            if (!p.setKey().isEmpty()) {
+                sets.merge(p.setKey(), 1, Integer::sum);
+                setSource.merge(p.setKey(), p, (a, b) -> a.genome().rarity().ordinal() >= b.genome().rarity().ordinal() ? a : b);
+            }
+        }
+        for (Map.Entry<String, Integer> s : sets.entrySet()) {
+            for (ArtifactProfile.SetBonus b : ArtifactProfile.setBonuses(RelicContent.artifacts(), s.getKey(), s.getValue())) {
+                if (!b.active()) continue;
+                for (ArtifactProfile.Line l : b.stats()) extra.merge(l.stat(), l.value(), Double::sum);
+                book = book.plus(b.book());
+                for (int i = 0; i < b.rules().size(); i++) {
+                    rules.add(new GearRule(b.rules().get(i), setSource.get(s.getKey()), "set/" + s.getKey() + "/" + b.pieces() + "/" + i));
+                }
+            }
+        }
+        return new ArtifactLoadout(List.copyOf(pieces), Map.copyOf(sets), book, List.copyOf(rules), Map.copyOf(extra));
+    }
+
+    public int setCount(String key) {
+        return setCounts.getOrDefault(key, 0);
+    }
+
+    /** How many pieces of a set the local player has on (0 off the client). */
+    public static int clientSetCount(String key) {
+        return com.jams.relicforge.client.ClientCoreState.artifacts().setCount(key);
+    }
+
+    public boolean has(ArtifactKind kind) {
+        for (Piece p : pieces) if (p.profile().genome().kind() == kind) return true;
+        return false;
+    }
+}

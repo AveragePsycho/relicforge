@@ -1,0 +1,7 @@
+{
+  "order": 125,
+  "weight": 10,
+  "provides": ["lingering"],
+  "requires_any": ["lobbed"],
+  "words": ["Flask", "Cocktail", "Vial"]
+}

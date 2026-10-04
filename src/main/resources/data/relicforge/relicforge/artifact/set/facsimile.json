@@ -1,0 +1,28 @@
+{
+  "name": "Facsimile's Mantle",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "vitality", "value": 3},
+        {"stat": "might", "value": 3}
+      ]
+    },
+    "4": {
+      "rules": [
+        {
+          "when": "struck",
+          "if": {"chance": 0.25},
+          "do": [
+            {
+              "type": "area",
+              "radius": 3,
+              "effects": [
+                {"type": "damage", "share": 0.6}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

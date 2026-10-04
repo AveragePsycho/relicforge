@@ -1,0 +1,86 @@
+package com.jams.relicforge.core.compose;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A rule written as data, the one language of relic motifs, threshold payoffs, artifact affixes and
+ * set bonuses: when something happens (and the conditions hold), to what (the scope), do these actions.
+ *
+ * @param when       a trigger from {@link Primitives#WHEN}: cast, hit, crit, kill, stacks_applied,
+ *                   stacks_reached, and the reactive triggers (struck, block, ...)
+ * @param conditions any of: "chance" (0..1), "every" (every Nth cast of this relic),
+ *                   "health_below" (caster's health fraction), "still_for" (ticks the caster has
+ *                   stood still), "stacks" (for stacks_reached: the count it fires at; for
+ *                   stacks_applied: at least this many)
+ * @param actions    effect primitives and motif actions (see {@link Primitives})
+ * @param scope      which relics or attacks it applies to; a relic's own rules always apply to it
+ */
+public record MotifRule(String when, Map<String, Object> conditions, List<EffectSpec> actions, Scope scope) {
+    public MotifRule {
+        conditions = Collections.unmodifiableMap(new LinkedHashMap<>(conditions));
+        actions = List.copyOf(actions);
+        scope = scope == null ? Scope.ALL : scope;
+    }
+
+    public MotifRule(String when, Map<String, Object> conditions, List<EffectSpec> actions) {
+        this(when, conditions, actions, Scope.ALL);
+    }
+
+    public static MotifRule of(String when, Map<String, Object> conditions, EffectSpec... actions) {
+        return new MotifRule(when, conditions, List.of(actions));
+    }
+
+    public double cond(String key, double fallback) {
+        Object v = conditions.get(key);
+        return v instanceof Number n ? n.doubleValue() : fallback;
+    }
+
+    public boolean has(String key) {
+        return conditions.containsKey(key);
+    }
+
+    /** What the caster's situation was when the rule was checked; {@code stacks} for stack triggers. */
+    public record Situation(double roll, int castCount, double healthFraction, int stillTicks, int stacks) {
+        public Situation(double roll, int castCount, double healthFraction, int stillTicks) {
+            this(roll, castCount, healthFraction, stillTicks, 0);
+        }
+    }
+
+    /** Whether the conditions hold. {@code castCount} counts this cast (the first cast is 1). */
+    public boolean passes(Situation s) {
+        if (has("chance") && s.roll() >= cond("chance", 1)) return false;
+        if (has("every")) {
+            int n = Math.max(1, (int) Math.round(cond("every", 1)));
+            if (s.castCount() <= 0 || s.castCount() % n != 0) return false;
+        }
+        if (has("health_below") && s.healthFraction() >= cond("health_below", 1)) return false;
+        if (has("still_for") && s.stillTicks() < cond("still_for", 0)) return false;
+        if (has("stacks") && when.equals("stacks_applied") && s.stacks() < cond("stacks", 0)) return false;
+        return true;
+    }
+
+    /**
+     * For a stacks_reached rule: whether going from {@code before} to {@code after} stacks reaches its
+     * count (default {@link #DEFAULT_THRESHOLD}). It fires once per crossing, not on every stack after.
+     */
+    public boolean reachedBy(int before, int after) {
+        int at = Math.max(1, (int) Math.round(cond("stacks", DEFAULT_THRESHOLD)));
+        return before < at && after >= at;
+    }
+
+    /** The stack count a stacks_reached rule fires at. */
+    public int threshold() {
+        return Math.max(1, (int) Math.round(cond("stacks", DEFAULT_THRESHOLD)));
+    }
+
+    public static final int DEFAULT_THRESHOLD = 5;
+
+    /** Only rules with no per-cast bookkeeping also apply to channel and toggle pulses. */
+    public boolean appliesToPulses() {
+        return when.equals("cast") && !has("every") && !has("chance")
+                && actions.stream().allMatch(a -> a.type().equals("power"));
+    }
+}

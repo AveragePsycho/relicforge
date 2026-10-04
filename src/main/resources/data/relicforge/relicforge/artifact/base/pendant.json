@@ -1,0 +1,9 @@
+{
+  "kind": "amulet",
+  "weight": 5,
+  "numbers": {},
+  "implicits": [
+    {"stat": "spirit", "min": 2, "max": 4}
+  ],
+  "words": ["Pendant", "Locket"]
+}

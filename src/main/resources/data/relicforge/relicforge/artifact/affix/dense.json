@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 5,
+  "categories": ["armor"],
+  "prefix": "Dense",
+  "stats": [
+    {"stat": "toughness", "min": 0.05, "max": 0.1}
+  ]
+}

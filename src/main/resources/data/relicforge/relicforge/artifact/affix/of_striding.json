@@ -1,0 +1,10 @@
+{
+  "kind": "stat",
+  "weight": 6,
+  "categories": ["armor", "trinket"],
+  "kinds": ["boots", "charm"],
+  "suffix": "of Striding",
+  "stats": [
+    {"stat": "move_speed", "min": 0.03, "max": 0.06}
+  ]
+}

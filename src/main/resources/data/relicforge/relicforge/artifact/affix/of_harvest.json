@@ -1,0 +1,18 @@
+{
+  "kind": "relic",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["trinket", "weapon"],
+  "suffix": "of Harvest",
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "restore", "resource": "mana", "share": 0.1}
+      ],
+      "for": {
+        "any": ["relic"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "order": 106,
+  "weight": 10,
+  "provides": ["element:fire"],
+  "words": ["Scalding", "Searing", "Blazing"]
+}

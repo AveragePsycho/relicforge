@@ -1,0 +1,155 @@
+{
+ "weight": 12,
+ "provides": [
+  "mouth"
+ ],
+ "affinity": [
+  "drain_stamina",
+  "lifesteal"
+ ],
+ "bones": [
+  {
+   "name": "neck",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.6
+   ],
+   "role": "neck",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      0,
+      -1
+     ],
+     "to": [
+      1,
+      3,
+      1
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [
+    0,
+    3,
+    0
+   ],
+   "role": "head",
+   "cubes": [
+    {
+     "from": [
+      -3.5,
+      3,
+      -3.5
+     ],
+     "to": [
+      3.5,
+      9,
+      3.5
+     ],
+     "mat": "skin",
+     "faces": {
+      "north": "eyes_only"
+     }
+    },
+    {
+     "from": [
+      -3,
+      1.5,
+      -3.2
+     ],
+     "to": [
+      3,
+      3,
+      1
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -3,
+      2.2,
+      -3.6
+     ],
+     "to": [
+      3,
+      3,
+      -3.2
+     ],
+     "mat": "teeth"
+    }
+   ]
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot": [
+    0,
+    3,
+    1
+   ],
+   "rot": [
+    42,
+    0,
+    0
+   ],
+   "role": "jaw",
+   "cubes": [
+    {
+     "from": [
+      -3,
+      -1.5,
+      -4.5
+     ],
+     "to": [
+      3,
+      0,
+      0
+     ],
+     "mat": "skin",
+     "faces": {
+      "up": "gum"
+     }
+    },
+    {
+     "from": [
+      -2.8,
+      0,
+      -4.4
+     ],
+     "to": [
+      2.8,
+      0.8,
+      -3.8
+     ],
+     "mat": "teeth"
+    }
+   ]
+  }
+ ],
+ "sockets": {
+  "crown": {
+   "bone": "head",
+   "pos": [
+    0,
+    9,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

@@ -1,0 +1,66 @@
+package com.jams.relicforge.core.artifact;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Every shape an artifact can take. Each is one registered item; the genome says which base,
+ * material and affixes it carries. {@link #slot} is where it's worn or held: the vanilla armour
+ * slots, the main hand, or one of the Spatial Core's trinket slots (ring, amulet, charm).
+ */
+public enum ArtifactKind {
+    HELMET(ArtifactCategory.ARMOR, "head"),
+    CHESTPLATE(ArtifactCategory.ARMOR, "chest"),
+    LEGGINGS(ArtifactCategory.ARMOR, "legs"),
+    BOOTS(ArtifactCategory.ARMOR, "feet"),
+    BLADE(ArtifactCategory.WEAPON, "mainhand"),
+    BATTLEAXE(ArtifactCategory.WEAPON, "mainhand"),
+    HAMMER(ArtifactCategory.WEAPON, "mainhand"),
+    SPEAR(ArtifactCategory.WEAPON, "mainhand"),
+    BOW(ArtifactCategory.WEAPON, "mainhand"),
+    PICKAXE(ArtifactCategory.TOOL, "mainhand"),
+    SHOVEL(ArtifactCategory.TOOL, "mainhand"),
+    HATCHET(ArtifactCategory.TOOL, "mainhand"),
+    HOE(ArtifactCategory.TOOL, "mainhand"),
+    RING(ArtifactCategory.TRINKET, "ring"),
+    AMULET(ArtifactCategory.TRINKET, "amulet"),
+    CHARM(ArtifactCategory.TRINKET, "charm");
+
+    public final ArtifactCategory category;
+    public final String slot;
+
+    ArtifactKind(ArtifactCategory category, String slot) {
+        this.category = category;
+        this.slot = slot;
+    }
+
+    public String id() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    public boolean melee() {
+        return category == ArtifactCategory.WEAPON && this != BOW || category == ArtifactCategory.TOOL;
+    }
+
+    public boolean trinket() {
+        return category == ArtifactCategory.TRINKET;
+    }
+
+    public boolean armor() {
+        return category == ArtifactCategory.ARMOR;
+    }
+
+    /** Takes durability (everything but trinkets). */
+    public boolean wears() {
+        return category != ArtifactCategory.TRINKET;
+    }
+
+    public static ArtifactKind byId(String id) {
+        for (ArtifactKind k : values()) if (k.id().equals(id)) return k;
+        return null;
+    }
+
+    public static List<ArtifactKind> of(ArtifactCategory c) {
+        return java.util.Arrays.stream(values()).filter(k -> k.category == c).toList();
+    }
+}

@@ -1,0 +1,388 @@
+package com.jams.relicforge.bearer;
+
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.Casters;
+import com.jams.relicforge.cast.EffectRunner;
+import com.jams.relicforge.cast.Infusions;
+import com.jams.relicforge.cast.MotifRuntime;
+import com.jams.relicforge.cast.Targeting;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.bearer.BearerRules;
+import com.jams.relicforge.core.cast.CastMode;
+import com.jams.relicforge.core.cast.CastProfile;
+import com.jams.relicforge.core.cast.ResourcePool;
+import com.jams.relicforge.core.conjure.ConjuredSpec;
+import com.jams.relicforge.core.effect.EffectProfile;
+import com.jams.relicforge.core.effect.SecondaryKind;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.effect.AfflictionService;
+import com.jams.relicforge.network.BearerPacket;
+import com.jams.relicforge.network.ModNetwork;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * How a relic-bearing mob casts. The casting AI goal ({@link CastRelicGoal}) picks a relic with
+ * {@link BearerRules#choose} and calls {@link #begin}; from then on this ticks the wind-up (the
+ * telegraph: the mob stops, gathers light in the relic's colours and makes a rising sound), fires
+ * through the same runtime players use, and keeps channels and toggles going.
+ */
+public final class BearerService {
+    private BearerService() {}
+
+    private static final int CHANNEL_PULSE = 5;
+    private static final int TOGGLE_PULSE = 20;
+    private static final int ORBIT_PULSE = 10;
+    private static final double FIGHT_RANGE = 32;
+    private static final Set<String> SUPPORT = Set.of("heal", "barrier", "ward", "haste", "invisibility", "phase", "cleanse", "rally");
+
+    // --- choosing -------------------------------------------------------------------------------
+
+    /**
+     * Whether the mob fights hand to hand: it has a melee goal (zombies, spiders, endermen, the
+     * Facsimile) or melee brain AI (piglins, hoglins). Every monster has an attack-damage
+     * attribute, so that alone would hand blades to creepers and witches.
+     */
+    public static boolean canMelee(Mob mob) {
+        if (mob instanceof net.minecraft.world.entity.monster.RangedAttackMob || mob instanceof net.minecraft.world.entity.monster.Creeper) return false;
+        if (mob instanceof net.minecraft.world.entity.monster.piglin.AbstractPiglin
+                || mob instanceof net.minecraft.world.entity.monster.hoglin.HoglinBase) return true;
+        return mob.goalSelector.getAvailableGoals().stream()
+                .anyMatch(w -> w.getGoal() instanceof net.minecraft.world.entity.ai.goal.MeleeAttackGoal);
+    }
+
+    /** Whether this mob could ever use the relic (a skeleton can't swing a conjured blade). */
+    public static boolean usable(Mob mob, RelicGenome g) {
+        // Reactive and passive relics (phase 3): only the boons a creature can use, and nothing
+        // that needs hands it doesn't have.
+        if (!BearerRules.rolesSuitMob(g)) return false;
+        if (!g.hasDelivery()) return true; // a pure passive
+        ConjuredSpec spec = BearerArms.spec(g);
+        if (spec != null) return !BearerArms.wields(spec) || canMelee(mob);
+        if (Targeting.shapeOf(g.delivery()) == Targeting.Shape.TOUCH) return canMelee(mob);
+        return true;
+    }
+
+    public static List<BearerRules.Option> options(Mob mob, RelicBearer b) {
+        List<BearerRules.Option> out = new ArrayList<>();
+        for (int i = 0; i < b.count(); i++) out.add(option(mob, b, i));
+        return out;
+    }
+
+    static BearerRules.Option option(Mob mob, RelicBearer b, int slot) {
+        RelicGenome g = b.genome(slot);
+        CastProfile p = b.profile(slot);
+        BearerRules.Reach reach;
+        double range;
+        boolean blocked = !usable(mob, g) || !g.isActive(); // reactive and passive relics aren't cast
+        ConjuredSpec spec = BearerArms.spec(g);
+        if (spec != null) {
+            switch (spec.kind()) {
+                case WIELDED -> {
+                    boolean wield = BearerArms.wields(spec);
+                    reach = wield ? BearerRules.Reach.CLOSE : BearerRules.Reach.RANGED;
+                    range = wield ? 3 : 18;
+                    if (wield && BearerArms.holdsOwn(mob)) blocked = true; // already armed
+                }
+                case THROWABLE -> {
+                    reach = BearerRules.Reach.RANGED;
+                    range = 16;
+                }
+                default -> {
+                    reach = BearerRules.Reach.PLACED;
+                    range = 8;
+                }
+            }
+        } else {
+            Targeting.Shape shape = Targeting.shapeOf(g.delivery());
+            switch (shape) {
+                case PROJECTILE, HITSCAN, BEAM, AREA_AT_POINT -> {
+                    reach = BearerRules.Reach.RANGED;
+                    range = p.range();
+                }
+                case CONE -> {
+                    reach = BearerRules.Reach.RANGED;
+                    range = Math.min(p.range(), 7);
+                }
+                case AROUND_SELF, ARC -> {
+                    reach = BearerRules.Reach.CLOSE;
+                    range = p.radius();
+                }
+                case TOUCH -> {
+                    reach = BearerRules.Reach.CLOSE;
+                    range = 3;
+                    if (Infusions.isInfused(mob)) blocked = true;
+                }
+                case DASH, BLINK -> {
+                    reach = BearerRules.Reach.GAP_CLOSER;
+                    range = p.range();
+                }
+                case SELF -> {
+                    reach = BearerRules.Reach.SELF;
+                    range = 0;
+                }
+                default -> {
+                    reach = BearerRules.Reach.PLACED;
+                    range = Math.min(p.range(), 10);
+                }
+            }
+        }
+        boolean ready = !blocked && b.cooldown(slot) == 0 && affordable(mob, b, g, p);
+        boolean on = b.toggled == slot || b.channeling == slot;
+        boolean supportive = reach == BearerRules.Reach.SELF
+                || (!g.payloads().isEmpty() && g.payloads().stream().allMatch(SUPPORT::contains));
+        return new BearerRules.Option(slot, reach, range, ready, p.mode() == CastMode.TOGGLE, on, supportive);
+    }
+
+    private static boolean affordable(Mob mob, RelicBearer b, RelicGenome g, CastProfile p) {
+        if (p.mode() == CastMode.INSTANT) {
+            double blood = MotifRuntime.costToHealth(EffectProfile.of(g, com.jams.relicforge.RelicContent.pool()));
+            if (blood > 0) return mob.getHealth() > mob.getMaxHealth() * blood + 1f;
+            return b.pool(p.resource()).canAfford(p.cost() * BearerRules.COST_SCALE);
+        }
+        return b.pool(p.resource()).canAfford(p.costPerSecond() * BearerRules.COST_SCALE); // at least a second of it
+    }
+
+    // --- the wind-up ------------------------------------------------------------------------------
+
+    /** Starts the telegraph for a relic. It fires when the wind-up completes, unless interrupted. */
+    public static void begin(Mob mob, RelicBearer b, int slot) {
+        RelicGenome g = b.genome(slot);
+        b.windupSlot = slot;
+        b.windupTicks = 0;
+        b.windupTotal = BearerRules.windupTicks(g.rarity(), b.profile(slot).sustained());
+        mob.getNavigation().stop();
+        mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_PREPARE_ATTACK, SoundSource.HOSTILE,
+                0.9f, 0.8f + 0.1f * g.rarity().ordinal());
+    }
+
+    /** A hard enough hit during the wind-up breaks it: the light gutters out and half the cooldown is spent. */
+    public static void interrupt(Mob mob, RelicBearer b) {
+        int slot = b.windupSlot;
+        if (slot < 0) return;
+        b.windupSlot = -1;
+        b.setCooldown(slot, (int) (b.profile(slot).cooldownTicks() * BearerRules.COOLDOWN_SCALE * BearerRules.INTERRUPTED_COOLDOWN));
+        if (mob.level() instanceof ServerLevel level) {
+            Vec3 hand = Casters.hand(mob);
+            level.sendParticles(ParticleTypes.SMOKE, hand.x, hand.y, hand.z, 12, 0.2, 0.2, 0.2, 0.02);
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.8f, 1.4f);
+        }
+    }
+
+    // --- ticking ----------------------------------------------------------------------------------
+
+    static void tick(Mob mob, RelicBearer b) {
+        b.tickResources();
+        MotifRuntime.track(mob);
+        Infusions.tick(mob);
+        BearerArms.tick(mob, b);
+        MobRoles.tick(mob, b);
+
+        LivingEntity target = mob.getTarget();
+        boolean fighting = target != null && target.isAlive() && !target.isSpectator() && mob.distanceToSqr(target) < FIGHT_RANGE * FIGHT_RANGE
+                && !(target instanceof ServerPlayer sp && sp.isCreative());
+
+        if (b.windupSlot >= 0) {
+            if (!fighting || b.windupSlot >= b.count()) {
+                b.windupSlot = -1; // nothing to aim at any more: let it go quietly
+            } else {
+                mob.getLookControl().setLookAt(target, 30f, 30f);
+                mob.getNavigation().stop();
+                b.windupTicks++;
+                if (b.windupTicks % 2 == 0) {
+                    CastContext ctx = CastContext.of(mob, b.genome(b.windupSlot), 1.0);
+                    Visuals.charge(ctx, Casters.hand(mob), Math.min(1f, b.windupTicks / (float) b.windupTotal));
+                }
+                if (b.windupTicks >= b.windupTotal) {
+                    int slot = b.windupSlot;
+                    b.windupSlot = -1;
+                    fire(mob, b, slot, target);
+                }
+            }
+        }
+        tickChannel(mob, b, target, fighting);
+        tickToggle(mob, b, fighting);
+    }
+
+    private static void tickChannel(Mob mob, RelicBearer b, LivingEntity target, boolean fighting) {
+        int slot = b.channeling;
+        if (slot < 0) return;
+        if (slot >= b.count()) {
+            b.channeling = -1;
+            return;
+        }
+        CastProfile p = b.profile(slot);
+        ResourcePool pool = b.pool(p.resource());
+        boolean keep = fighting && mob.getSensing().hasLineOfSight(target) && ++b.channelTicks <= BearerRules.CHANNEL_TICKS
+                && pool.trySpend(p.costPerSecond() * BearerRules.COST_SCALE / 20.0);
+        if (!keep) {
+            endSustained(mob, b, slot);
+            return;
+        }
+        mob.getLookControl().setLookAt(target, 30f, 30f);
+        mob.getNavigation().stop();
+        if (mob.tickCount % CHANNEL_PULSE == 0) {
+            CastContext ctx = CastContext.of(mob, b.genome(slot), p, power(mob) * CHANNEL_PULSE / 20.0, true, CHANNEL_PULSE);
+            EffectRunner.fire(ctx.aimed(aim(mob, target, b.genome(slot))));
+        }
+    }
+
+    private static void tickToggle(Mob mob, RelicBearer b, boolean fighting) {
+        int slot = b.toggled;
+        if (slot < 0) return;
+        if (slot >= b.count()) {
+            b.toggled = -1;
+            return;
+        }
+        b.toggleIdle = fighting ? 0 : b.toggleIdle + 1;
+        CastProfile p = b.profile(slot);
+        if (b.toggleIdle > BearerRules.TOGGLE_IDLE_TICKS || !b.pool(p.resource()).trySpend(p.costPerSecond() * BearerRules.COST_SCALE / 20.0)) {
+            endSustained(mob, b, slot);
+            return;
+        }
+        RelicGenome g = b.genome(slot);
+        int interval = g.delivery().equals("orbiting_constructs") ? ORBIT_PULSE : TOGGLE_PULSE;
+        if (mob.tickCount % interval == 0) {
+            EffectRunner.fire(CastContext.of(mob, g, p, power(mob) * interval / 20.0, true, interval));
+        }
+    }
+
+    private static void endSustained(Mob mob, RelicBearer b, int slot) {
+        boolean toggle = b.toggled == slot;
+        if (b.toggled == slot) b.toggled = -1;
+        if (b.channeling == slot) b.channeling = -1;
+        b.setCooldown(slot, cooldown(mob, b.profile(slot)));
+        if (toggle) mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.6f, 1.4f);
+    }
+
+    // --- firing -----------------------------------------------------------------------------------
+
+    private static void fire(Mob mob, RelicBearer b, int slot, LivingEntity target) {
+        RelicGenome g = b.genome(slot);
+        CastProfile p = b.profile(slot);
+        EffectProfile fx = EffectProfile.of(g, com.jams.relicforge.RelicContent.pool());
+        double power = power(mob) * (fx.overcharge() ? 1.3 : 1.0); // the wind-up doubles as the charge
+        b.lastCast = mob.level().getGameTime();
+
+        // A secondary detonation is worth it once a target is carrying a good few stacks.
+        if (fx.secondary() == SecondaryKind.DETONATE && AfflictionService.stacksFrom(target, g.seed()) >= 4) {
+            CastContext ctx = CastContext.of(mob, g, p, power, false, 0);
+            AfflictionService.detonateAll(ctx, 24);
+            Visuals.ring(ctx, mob.position().add(0, 0.2, 0), 3.0);
+            b.setCooldown(slot, cooldown(mob, p) / 2);
+            return;
+        }
+
+        if (p.mode() == CastMode.INSTANT) {
+            double blood = MotifRuntime.costToHealth(fx);
+            boolean paid = blood > 0 ? MotifRuntime.payHealth(mob, blood) : b.pool(p.resource()).trySpend(p.cost() * BearerRules.COST_SCALE);
+            if (!paid) {
+                b.setCooldown(slot, 20);
+                return;
+            }
+        }
+        CastContext ctx = CastContext.of(mob, g, p, power, false, 0).aimed(aim(mob, target, g));
+        switch (p.mode()) {
+            case INSTANT -> {
+                EffectRunner.fire(ctx);
+                b.setCooldown(slot, cooldown(mob, p));
+            }
+            case CHANNEL -> {
+                b.channeling = slot;
+                b.channelTicks = 0;
+                mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 0.7f, 1.6f);
+            }
+            case TOGGLE -> {
+                b.toggled = slot;
+                b.toggleIdle = 0;
+                mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.7f, 1.4f);
+            }
+        }
+    }
+
+    private static int cooldown(Mob mob, CastProfile p) {
+        double scale = mob instanceof com.jams.relicforge.entity.Facsimile f ? f.castCooldownScale() : BearerRules.COOLDOWN_SCALE;
+        return (int) (p.cooldownTicks() * scale) + mob.getRandom().nextInt(20);
+    }
+
+    static double power(Mob mob) {
+        double scale = mob instanceof com.jams.relicforge.entity.Facsimile f ? f.castPower() : 1;
+        return BearerRules.power(mob.level().getDifficulty().getId()) * scale;
+    }
+
+    // --- aiming -----------------------------------------------------------------------------------
+
+    /**
+     * Where a mob aims: at the body for shots and beams (leading a moving target a little), at the
+     * feet for anything that lands on the ground, and a touch high for lobbed flasks and grenades.
+     */
+    public static Vec3 aim(Mob mob, LivingEntity target, RelicGenome g) {
+        Vec3 eye = mob.getEyePosition();
+        ConjuredSpec spec = BearerArms.spec(g);
+        boolean ground;
+        boolean lobbed;
+        if (spec != null) {
+            ground = spec.kind() == ConjuredSpec.Kind.TRAP || spec.kind() == ConjuredSpec.Kind.PLACEABLE;
+            lobbed = spec.form().equals("flask") || spec.form().equals("grenade");
+        } else {
+            Targeting.Shape shape = Targeting.shapeOf(g.delivery());
+            ground = switch (shape) {
+                case AREA_AT_POINT, TRAP, WALL, SUMMON, BLINK -> true;
+                default -> false;
+            };
+            lobbed = g.delivery().equals("lobbed_flask");
+        }
+        Vec3 point = ground ? target.position().add(0, 0.1, 0) : target.getBoundingBox().getCenter();
+        double dist = eye.distanceTo(point);
+        if (!ground) {
+            Vec3 v = target.getDeltaMovement();
+            point = point.add(v.x * dist / 1.6, 0, v.z * dist / 1.6);
+        }
+        if (lobbed) point = point.add(0, dist * 0.08, 0);
+        Vec3 dir = point.subtract(eye);
+        return dir.lengthSqr() < 1e-6 ? mob.getLookAngle() : dir.normalize();
+    }
+
+    /** An echo a mob cast fires later: aim it at whatever the mob is fighting now. */
+    public static CastContext reaim(CastContext ctx) {
+        if (ctx.caster() instanceof Mob mob && mob.getTarget() != null && mob.getTarget().isAlive()) {
+            return ctx.aimed(aim(mob, mob.getTarget(), ctx.genome()));
+        }
+        return ctx;
+    }
+
+    // --- sync -------------------------------------------------------------------------------------
+
+    static BearerPacket packet(Mob mob, RelicBearer b) {
+        List<BearerPacket.Relic> relics = new ArrayList<>();
+        for (int i = 0; i < b.count(); i++) {
+            RelicGenome g = b.genome(i);
+            relics.add(new BearerPacket.Relic(g.seed(), g.rarity().ordinal(), g.delivery(), g.elements()));
+        }
+        return new BearerPacket(mob.getId(), b.elite(), relics);
+    }
+
+    static void sync(Mob mob, RelicBearer b) {
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> mob), packet(mob, b));
+    }
+
+    static void syncTo(ServerPlayer watcher, Mob mob, RelicBearer b) {
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), packet(mob, b));
+    }
+
+    static Optional<RelicBearer> bearer(LivingEntity e) {
+        return e instanceof Mob ? RelicBearer.get(e).filter(RelicBearer::bears) : Optional.empty();
+    }
+}

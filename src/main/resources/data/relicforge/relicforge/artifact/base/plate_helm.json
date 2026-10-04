@@ -1,0 +1,9 @@
+{
+  "kind": "helmet",
+  "weight": 5,
+  "numbers": {"armor": 2.5, "durability": 165},
+  "implicits": [
+    {"stat": "resolve", "min": 1, "max": 2}
+  ],
+  "words": ["Helm", "Barbute"]
+}

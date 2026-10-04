@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 6,
+  "categories": ["armor", "trinket"],
+  "suffix": "of Haste",
+  "stats": [
+    {"stat": "cooldown_recovery", "min": 0.03, "max": 0.06}
+  ]
+}

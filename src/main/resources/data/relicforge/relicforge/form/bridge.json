@@ -1,0 +1,7 @@
+{
+  "order": 133,
+  "weight": 6,
+  "provides": ["mobility"],
+  "requires_any": ["placeable"],
+  "words": ["Bridge", "Causeway", "Span"]
+}

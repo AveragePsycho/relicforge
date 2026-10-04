@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 5,
+  "categories": ["armor", "trinket"],
+  "suffix": "of Flow",
+  "stats": [
+    {"stat": "mana_regen", "min": 0.1, "max": 0.2}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "gear",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "suffix": "of the Aegis",
+  "rules": [
+    {
+      "when": "block",
+      "do": [
+        {"type": "ward", "share": 0.4, "seconds": 6, "target": "self"}
+      ]
+    }
+  ]
+}

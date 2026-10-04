@@ -1,0 +1,7 @@
+{
+  "order": 128,
+  "weight": 8,
+  "provides": ["volatile"],
+  "requires_any": ["placed"],
+  "words": ["Mine", "Blastcap"]
+}

@@ -1,0 +1,193 @@
+package com.jams.relicforge.core.fusion;
+
+import com.jams.relicforge.core.axis.AxisEntry;
+import com.jams.relicforge.core.axis.AxisPool;
+import com.jams.relicforge.core.axis.AxisType;
+import com.jams.relicforge.core.generation.RelicComposer;
+import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.core.relic.Leveling;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.relic.RelicGenome;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+
+/**
+ * Forges several relics into one. The result depends only on the multiset of inputs and the
+ * world salt, never on input order or on the dial: the dial decides whether forging succeeds
+ * (see {@link ForgeEvaluator}), not what comes out.
+ *
+ * Rules:
+ *  - Rarity: the highest input rarity, promoted one rank if two or more inputs share that highest
+ *    rarity. This matches the book: Uncommon + Uncommon gave a Rare (Bleach Blaze), and
+ *    Common + Uncommon + Rare + Rare gave a Fabled (Hydrokinesis).
+ *  - Level: average of the inputs, rounded down.
+ *  - Each axis inherits entries from the inputs, favouring ones several inputs share, and only
+ *    keeping entries that fit together. Slots left empty after promotion are rolled fresh.
+ *  - Conjured results keep an input's form when it suits the delivery (a greataxe stays a greataxe).
+ *  - Mutations already unlocked on an input count as inherited entries, so levelling pays off.
+ */
+public final class Fusion {
+    public static final int MIN_INPUTS = 2;
+    public static final int MAX_INPUTS = 5;
+
+    private final RelicComposer composer;
+
+    public Fusion(AxisPool pool) {
+        this.composer = new RelicComposer(pool);
+    }
+
+    public static Rarity resultRarity(List<RelicGenome> inputs) {
+        Rarity top = Rarity.COMMON;
+        for (RelicGenome g : inputs) if (g.rarity().atLeast(top)) top = g.rarity();
+        int atTop = 0;
+        for (RelicGenome g : inputs) if (g.rarity() == top) atTop++;
+        return atTop >= 2 ? top.promoted() : top;
+    }
+
+    public static long resultSeed(List<RelicGenome> inputs, long worldSalt) {
+        List<Long> seeds = new ArrayList<>();
+        for (RelicGenome g : inputs) seeds.add(g.seed());
+        return Seeds.combine(Seeds.combineUnordered(seeds), worldSalt);
+    }
+
+    public RelicGenome fuse(List<RelicGenome> unsortedInputs, long worldSalt) {
+        if (unsortedInputs.size() < MIN_INPUTS || unsortedInputs.size() > MAX_INPUTS) {
+            throw new IllegalArgumentException("forging takes " + MIN_INPUTS + " to " + MAX_INPUTS + " relics");
+        }
+        // Canonical order so the result never depends on slot order.
+        List<RelicGenome> inputs = new ArrayList<>(unsortedInputs);
+        inputs.sort(Comparator.comparingLong(RelicGenome::seed));
+
+        AxisPool pool = composer.pool();
+        long seed = resultSeed(inputs, worldSalt);
+        SeededRandom rng = new SeededRandom(seed);
+        Rarity rarity = resultRarity(inputs);
+        List<Integer> levels = new ArrayList<>();
+        for (RelicGenome g : inputs) levels.add(g.level());
+        int level = Leveling.fusedLevel(levels);
+
+        // Roles: the inputs' most common role leads; from Rare up, a second role among the inputs that can
+        // share a relic with it comes along too (mixing roles is how forging makes hybrids).
+        List<String> roles = inheritRoles(inputs, rarity);
+        boolean delivered = com.jams.relicforge.core.role.Roles.needsDelivery(roles);
+        Set<String> roleTags = new LinkedHashSet<>();
+        for (String r : roles) pool.get(AxisType.ROLE, r).ifPresent(e -> roleTags.addAll(e.provides()));
+
+        Set<String> tags = new LinkedHashSet<>();
+        String deliveryId = "";
+        String form = "";
+        if (delivered) {
+            // Delivery: one of the inputs', weighted by how many inputs share it (and fit for the roles).
+            Map<String, Integer> deliveryCounts = count(inputs, g -> g.hasDelivery() ? List.of(g.delivery()) : List.of());
+            List<AxisEntry> deliveryCandidates = new ArrayList<>();
+            for (String id : deliveryCounts.keySet()) {
+                pool.get(AxisType.DELIVERY, id).filter(e -> RelicComposer.deliveryFitsRoles(e, roles)).ifPresent(deliveryCandidates::add);
+            }
+            AxisEntry delivery = rng.fork("delivery").pickWeighted(deliveryCandidates, e -> deliveryCounts.get(e.id()));
+            if (delivery == null) {
+                // No input brings one the roles allow (passives forged into something reactive): roll one.
+                List<AxisEntry> fresh = new ArrayList<>();
+                for (AxisEntry e : pool.entries(AxisType.DELIVERY)) {
+                    if (e.fits(rarity, Set.of()) && RelicComposer.deliveryFitsRoles(e, roles)) fresh.add(e);
+                }
+                delivery = rng.fork("fresh_delivery").pickWeighted(fresh, AxisEntry::weight);
+            }
+            if (delivery == null) throw new IllegalStateException("inputs have no known delivery");
+            deliveryId = delivery.id();
+            tags.addAll(delivery.provides());
+            // Form: an input's form if it suits the delivery (shared forms favoured), otherwise a fresh one.
+            if (tags.contains("conjured")) {
+                List<String> forms = inherit(AxisType.FORM, count(inputs, g -> g.hasForm() ? List.of(g.form()) : List.of()),
+                        rarity, tags, 1, rng.fork("form"), true);
+                form = forms.isEmpty() ? "" : forms.get(0);
+            }
+        }
+        tags.addAll(roleTags);
+        String trigger = "", boon = "";
+        if (roles.contains(com.jams.relicforge.core.role.Roles.REACTIVE)) {
+            List<String> t = inherit(AxisType.TRIGGER, count(inputs, g -> g.trigger().isEmpty() ? List.of() : List.of(g.trigger())),
+                    rarity, tags, 1, rng.fork("trigger"), true);
+            trigger = t.isEmpty() ? "" : t.get(0);
+        }
+        if (roles.contains(com.jams.relicforge.core.role.Roles.PASSIVE)) {
+            List<String> b = inherit(AxisType.BOON, count(inputs, g -> g.boon().isEmpty() ? List.of() : List.of(g.boon())),
+                    rarity, tags, 1, rng.fork("boon"), true);
+            boon = b.isEmpty() ? "" : b.get(0);
+        }
+        List<String> payloads = List.of(), motifs = List.of(), modifiers;
+        if (delivered) {
+            payloads = inherit(AxisType.PAYLOAD, count(inputs, RelicGenome::payloads), rarity, tags, rarity.payloadSlots, rng.fork("payload"), true);
+            motifs = inherit(AxisType.MOTIF, count(inputs, RelicGenome::activeMotifs), rarity, tags, rarity.motifSlots, rng.fork("motif"), true);
+            modifiers = inherit(AxisType.MODIFIER, count(inputs, RelicGenome::activeModifiers), rarity, tags, rarity.modifierSlots, rng.fork("modifier"), true);
+        } else {
+            // A pure passive keeps only the modifiers that change its boon: the inputs' first, then fresh ones.
+            tags.add(com.jams.relicforge.core.role.Roles.PASSIVE_ONLY);
+            Map<String, Integer> counts = count(inputs, RelicGenome::activeModifiers);
+            List<AxisEntry> inherited = new ArrayList<>();
+            for (String id : counts.keySet()) pool.get(AxisType.MODIFIER, id).ifPresent(inherited::add);
+            modifiers = new ArrayList<>();
+            composer.fillPassiveModifiers(inherited, rarity, tags, modifiers, rarity.modifierSlots, boon, rng.fork("modifier"),
+                    e -> counts.get(e.id()) * counts.get(e.id()) * 10);
+            composer.fillPassiveModifiers(pool.entries(AxisType.MODIFIER), rarity, tags, modifiers, rarity.modifierSlots, boon,
+                    rng.fork("modifier_fresh"), AxisEntry::weight);
+        }
+        List<String> elements = inherit(AxisType.ELEMENT, count(inputs, RelicGenome::elements), rarity, tags, rarity.elementSlots, rng.fork("element"), false);
+
+        List<Long> lineage = new ArrayList<>();
+        for (RelicGenome g : inputs) lineage.add(g.seed());
+        return composer.build(seed, rarity, level, deliveryId, form, payloads, motifs, modifiers, elements, tags, lineage, rng,
+                roles, trigger, boon);
+    }
+
+    /**
+     * The roles a forged relic takes: the most common among the inputs (ties to the earliest in the
+     * canonical order) and, from Rare up, the most common other one that can share a relic with it.
+     */
+    static List<String> inheritRoles(List<RelicGenome> inputs, Rarity rarity) {
+        Map<String, Integer> counts = count(inputs, RelicGenome::roles);
+        String first = null;
+        for (Map.Entry<String, Integer> e : counts.entrySet()) if (first == null || e.getValue() > counts.get(first)) first = e.getKey();
+        if (first == null) return com.jams.relicforge.core.role.Roles.DEFAULT;
+        List<String> out = new ArrayList<>(List.of(first));
+        if (rarity.atLeast(Rarity.RARE)) {
+            String second = null;
+            for (Map.Entry<String, Integer> e : counts.entrySet()) {
+                if (!com.jams.relicforge.core.role.Roles.compatible(first, e.getKey())) continue;
+                if (second == null || e.getValue() > counts.get(second)) second = e.getKey();
+            }
+            if (second != null) out.add(second);
+        }
+        return List.copyOf(out);
+    }
+
+    private List<String> inherit(AxisType axis, Map<String, Integer> counts, Rarity rarity, Set<String> tags,
+                                 int slots, SeededRandom rng, boolean fillFresh) {
+        AxisPool pool = composer.pool();
+        List<AxisEntry> inherited = new ArrayList<>();
+        for (String id : counts.keySet()) pool.get(axis, id).ifPresent(inherited::add);
+
+        List<String> chosen = new ArrayList<>();
+        // Shared entries dominate: weight grows with the square of how many inputs carry it.
+        composer.fill(inherited, rarity, tags, chosen, slots, rng.fork("inherit"),
+                e -> counts.get(e.id()) * counts.get(e.id()) * 10);
+        if (fillFresh) {
+            composer.fill(pool.entries(axis), rarity, tags, chosen, slots, rng.fork("fresh"), AxisEntry::weight);
+        }
+        return chosen;
+    }
+
+    /** Occurrence counts in a stable order: first appearance across the canonically sorted inputs. */
+    private static Map<String, Integer> count(List<RelicGenome> inputs, Function<RelicGenome, List<String>> getter) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (RelicGenome g : inputs) for (String id : getter.apply(g)) counts.merge(id, 1, Integer::sum);
+        return counts;
+    }
+}

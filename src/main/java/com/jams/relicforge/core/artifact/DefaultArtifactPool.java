@@ -1,0 +1,322 @@
+package com.jams.relicforge.core.artifact;
+
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.MotifRule;
+import com.jams.relicforge.core.compose.ProfileModifier;
+import com.jams.relicforge.core.compose.Scope;
+import com.jams.relicforge.core.relic.Rarity;
+
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/**
+ * The artifacts the mod ships (depth pass, step 3). Written out as the mod's own datapack by
+ * ExportShippedData; DataPoolTest fails until the shipped files match. Numbers are at iron:
+ * a material's "power" scales damage, armour and its leanings.
+ */
+public final class DefaultArtifactPool {
+    private DefaultArtifactPool() {}
+
+    private static final Set<ArtifactCategory> ALL = EnumSet.allOf(ArtifactCategory.class);
+    private static final Set<ArtifactCategory> ARMOR = EnumSet.of(ArtifactCategory.ARMOR);
+    private static final Set<ArtifactCategory> WEAPON = EnumSet.of(ArtifactCategory.WEAPON);
+    private static final Set<ArtifactCategory> TRINKET = EnumSet.of(ArtifactCategory.TRINKET);
+    private static final Set<ArtifactCategory> GEAR = EnumSet.of(ArtifactCategory.ARMOR, ArtifactCategory.WEAPON, ArtifactCategory.TOOL);
+    private static final Set<ArtifactCategory> ARMOR_TRINKET = EnumSet.of(ArtifactCategory.ARMOR, ArtifactCategory.TRINKET);
+    private static final Set<ArtifactCategory> WEAPON_TRINKET = EnumSet.of(ArtifactCategory.WEAPON, ArtifactCategory.TRINKET);
+    private static final Set<ArtifactCategory> NOT_TOOL = EnumSet.of(ArtifactCategory.ARMOR, ArtifactCategory.WEAPON, ArtifactCategory.TRINKET);
+
+    public static ArtifactPool create() {
+        Map<String, ArtifactBase> bases = new TreeMap<>();
+        Map<String, ArtifactMaterial> materials = new TreeMap<>();
+        Map<String, ArtifactAffix> affixes = new TreeMap<>();
+        Map<String, ArtifactSet> sets = new TreeMap<>();
+        bases(bases);
+        materials(materials);
+        affixes(affixes);
+        sets(sets);
+        return new ArtifactPool(bases, materials, affixes, sets);
+    }
+
+    // --- bases ------------------------------------------------------------------------------
+
+    private static void bases(Map<String, ArtifactBase> b) {
+        // Armour: plate leans on Resolve, scale on Finesse.
+        base(b, "plate_helm", ArtifactKind.HELMET, nums("armor", 2.5, "durability", 165), lines(StatLine.of("resolve", 1, 2)), "Helm", "Barbute");
+        base(b, "scale_coif", ArtifactKind.HELMET, nums("armor", 2, "durability", 150), lines(StatLine.of("finesse", 1, 2)), "Coif", "Hood");
+        base(b, "plate_cuirass", ArtifactKind.CHESTPLATE, nums("armor", 6.5, "durability", 240), lines(StatLine.of("resolve", 1, 3)), "Cuirass", "Breastplate");
+        base(b, "scale_hauberk", ArtifactKind.CHESTPLATE, nums("armor", 5.5, "durability", 225), lines(StatLine.of("finesse", 1, 3)), "Hauberk", "Brigandine");
+        base(b, "plate_greaves", ArtifactKind.LEGGINGS, nums("armor", 5.5, "durability", 225), lines(StatLine.of("resolve", 1, 2)), "Greaves", "Tassets");
+        base(b, "scale_chausses", ArtifactKind.LEGGINGS, nums("armor", 4.5, "durability", 210), lines(StatLine.of("finesse", 1, 2)), "Chausses", "Leggings");
+        base(b, "plate_sabatons", ArtifactKind.BOOTS, nums("armor", 2.5, "durability", 195), lines(StatLine.of("resolve", 1, 2)), "Sabatons", "Stompers");
+        base(b, "scale_boots", ArtifactKind.BOOTS, nums("armor", 2, "durability", 180), lines(StatLine.of("move_speed", 0.02, 0.04)), "Boots", "Striders");
+        // Weapons. Damage is the tooltip's attack damage at iron; speed is attacks per second.
+        base(b, "longsword", ArtifactKind.BLADE, nums("damage", 6, "speed", 1.6, "durability", 250), lines(StatLine.of("might", 1, 2)), "Longsword", "Blade");
+        base(b, "sabre", ArtifactKind.BLADE, nums("damage", 5.5, "speed", 1.8, "durability", 230), lines(StatLine.of("crit_chance", 0.02, 0.04)), "Sabre", "Falchion");
+        base(b, "broadaxe", ArtifactKind.BATTLEAXE, nums("damage", 8.5, "speed", 0.95, "durability", 250), lines(StatLine.of("armor_pen", 0.04, 0.08)), "Broadaxe", "Battleaxe");
+        base(b, "bearded_axe", ArtifactKind.BATTLEAXE, nums("damage", 8, "speed", 1.0, "durability", 260), lines(StatLine.of("might", 1, 2)), "Bearded Axe", "Waraxe");
+        base(b, "warhammer", ArtifactKind.HAMMER, nums("damage", 9, "speed", 0.8, "knockback", 1, "durability", 300), lines(StatLine.of("resolve", 1, 2)), "Warhammer", "Hammer");
+        base(b, "maul", ArtifactKind.HAMMER, nums("damage", 10, "speed", 0.7, "knockback", 1.5, "durability", 320), lines(StatLine.of("might", 1, 3)), "Maul", "Sledge");
+        base(b, "spear", ArtifactKind.SPEAR, nums("damage", 5.5, "speed", 1.3, "reach", 1.0, "durability", 240), lines(StatLine.of("finesse", 1, 2)), "Spear", "Pike");
+        base(b, "glaive", ArtifactKind.SPEAR, nums("damage", 6.5, "speed", 1.1, "reach", 0.75, "durability", 250), lines(StatLine.of("might", 1, 2)), "Glaive", "Halberd");
+        base(b, "longbow", ArtifactKind.BOW, nums("damage", 1.15, "durability", 384), lines(StatLine.of("crit_chance", 0.02, 0.03)), "Longbow", "Warbow");
+        base(b, "recurve", ArtifactKind.BOW, nums("damage", 1.0, "durability", 384), lines(StatLine.of("finesse", 1, 3)), "Recurve", "Shortbow");
+        // Tools.
+        base(b, "pick", ArtifactKind.PICKAXE, nums("damage", 4, "speed", 1.2, "durability", 250), lines(), "Pickaxe", "Pick");
+        base(b, "spade", ArtifactKind.SHOVEL, nums("damage", 4.5, "speed", 1.0, "durability", 250), lines(), "Shovel", "Spade");
+        base(b, "hatchet", ArtifactKind.HATCHET, nums("damage", 8, "speed", 0.9, "durability", 250), lines(), "Hatchet", "Felling Axe");
+        base(b, "scythe_hoe", ArtifactKind.HOE, nums("damage", 1, "speed", 3, "durability", 250), lines(), "Hoe", "Sickle");
+        // Trinkets: each leans on one attribute.
+        base(b, "band", ArtifactKind.RING, nums(), lines(StatLine.of("finesse", 2, 4)), "Band", "Loop");
+        base(b, "signet", ArtifactKind.RING, nums(), lines(StatLine.of("intellect", 2, 4)), "Signet", "Seal");
+        base(b, "pendant", ArtifactKind.AMULET, nums(), lines(StatLine.of("spirit", 2, 4)), "Pendant", "Locket");
+        base(b, "torc", ArtifactKind.AMULET, nums(), lines(StatLine.of("vitality", 2, 4)), "Torc", "Gorget");
+        base(b, "talisman", ArtifactKind.CHARM, nums(), lines(StatLine.of("resolve", 2, 4)), "Talisman", "Ward");
+        base(b, "idol", ArtifactKind.CHARM, nums(), lines(StatLine.of("might", 2, 4)), "Idol", "Fetish");
+    }
+
+    // --- materials --------------------------------------------------------------------------
+
+    private static void materials(Map<String, ArtifactMaterial> m) {
+        Set<String> common = Set.of("bearer", "facsimile", "mutant");
+        material(m, "copper", 10, Rarity.COMMON, GEAR, Set.of("bearer"), "", "verdigris", "minecraft:copper_ingot", 0xC8734A,
+                nums("power", 0.85, "durability", 0.8, "tool_durability", 0.7, "mining_speed", 5, "tier", 1),
+                lines(StatLine.of("finesse", 1, 2)), "Copper");
+        material(m, "iron", 14, Rarity.COMMON, GEAR, common, "", "ironclad", "minecraft:iron_ingot", 0xD8D8D8,
+                nums("power", 1, "durability", 1, "tool_durability", 1, "mining_speed", 6, "tier", 2),
+                lines(StatLine.of("resolve", 1, 2)), "Iron");
+        material(m, "gold", 6, Rarity.COMMON, ALL, Set.of("bearer"), "", "gilded", "minecraft:gold_ingot", 0xF2C94C,
+                nums("power", 0.7, "durability", 0.47, "tool_durability", 0.3, "mining_speed", 12, "tier", 1),
+                lines(StatLine.of("spirit", 2, 3)), "Gilded", "Golden");
+        material(m, "diamond", 5, Rarity.UNCOMMON, GEAR, common, "", "adamant", "minecraft:diamond", 0x6FE3E0,
+                nums("power", 1.2, "durability", 2.2, "tool_durability", 6.24, "toughness", 2, "mining_speed", 8, "tier", 3),
+                lines(StatLine.of("vitality", 1, 3)), "Diamond", "Adamant");
+        material(m, "netherite", 2, Rarity.RARE, GEAR, Set.of("bearer", "mutant"), "", "ashen", "minecraft:netherite_ingot", 0x4A3F44,
+                nums("power", 1.33, "durability", 2.47, "tool_durability", 8.1, "toughness", 3, "knockback", 0.1, "mining_speed", 9, "tier", 4),
+                lines(StatLine.of("might", 2, 3)), "Netherite", "Ashen");
+        material(m, "amethyst", 7, Rarity.COMMON, TRINKET, Set.of("bearer"), "", "resonant", "minecraft:amethyst_shard", 0xA77BDB,
+                nums("power", 1), lines(StatLine.of("intellect", 2, 4)), "Amethyst", "Resonant");
+        material(m, "emerald", 5, Rarity.COMMON, TRINKET, Set.of("bearer"), "", "verdant", "minecraft:emerald", 0x3FCF6A,
+                nums("power", 1), lines(StatLine.of("spirit", 2, 3), StatLine.of("healing_power", 0.03, 0.06)), "Emerald", "Verdant");
+        material(m, "quartz", 6, Rarity.COMMON, TRINKET, Set.of("bearer"), "", "pale", "minecraft:quartz", 0xEDE6DD,
+                nums("power", 1), lines(StatLine.of("finesse", 2, 3)), "Quartz", "Pale");
+        material(m, "relic_shard", 6, Rarity.UNCOMMON, ALL, common, "*", "attuned", "relicforge:relic_shard", 0xB07CFF,
+                nums("power", 1.15, "durability", 1.8, "tool_durability", 4.5, "toughness", 1, "mining_speed", 8, "tier", 3),
+                lines(StatLine.of("{element}_power", 0.04, 0.08)), "{Element}-forged", "{Element}glass");
+        material(m, "facsimile_plate", 9, Rarity.COMMON, GEAR, Set.of("facsimile", "mutant"), "", "facsimile", "relicforge:facsimile_plate", 0x8E8A7E,
+                nums("power", 1.2, "durability", 2.0, "tool_durability", 5, "toughness", 1.5, "mining_speed", 8, "tier", 3),
+                lines(StatLine.of("vitality", 2, 3)), "Plated", "Facsimile");
+        material(m, "facsimile_sinew", 7, Rarity.COMMON, EnumSet.of(ArtifactCategory.WEAPON, ArtifactCategory.TRINKET), Set.of("facsimile", "mutant"), "",
+                "facsimile", "relicforge:facsimile_sinew", 0xB5675A,
+                nums("power", 1.1, "tool_durability", 4), lines(StatLine.of("finesse", 2, 4)), "Sinew", "Corded");
+        material(m, "facsimile_tooth", 7, Rarity.COMMON, WEAPON_TRINKET, Set.of("facsimile", "mutant"), "", "facsimile", "relicforge:facsimile_tooth", 0xE9E2C8,
+                nums("power", 1.2, "tool_durability", 4.5), lines(StatLine.of("crit_chance", 0.02, 0.04), StatLine.of("armor_pen", 0.03, 0.06)),
+                "Toothed", "Fanged");
+        material(m, "facsimile_eye", 5, Rarity.UNCOMMON, TRINKET, Set.of("facsimile", "mutant"), "", "facsimile", "relicforge:facsimile_eye", 0x7FC8B4,
+                nums("power", 1.15), lines(StatLine.of("crit_chance", 0.03, 0.05), StatLine.of("intellect", 1, 2)), "Watching", "Eyed");
+        material(m, "mutant_carapace", 6, Rarity.UNCOMMON, GEAR, Set.of("mutant"), "", "mutant", "relicforge:mutant_carapace", 0x5D7A3A,
+                nums("power", 1.4, "durability", 2.6, "tool_durability", 9, "toughness", 3, "knockback", 0.1, "mining_speed", 10, "tier", 4),
+                lines(StatLine.of("might", 2, 4)), "Mutant", "Carapace");
+        material(m, "mutant_heart", 4, Rarity.UNCOMMON, TRINKET, Set.of("mutant"), "", "mutant", "relicforge:mutant_heart", 0xA3243B,
+                nums("power", 1.4), lines(StatLine.of("vitality", 3, 5), StatLine.of("health_regen", 0.2, 0.4)), "Heartbound", "Throbbing");
+    }
+
+    // --- affixes ----------------------------------------------------------------------------
+
+    private static void affixes(Map<String, ArtifactAffix> a) {
+        // Stat affixes: the attributes.
+        stat(a, "mighty", 10, ALL, "Mighty", "", StatLine.of("might", 2, 5));
+        stat(a, "deft", 10, ALL, "Deft", "", StatLine.of("finesse", 2, 5));
+        stat(a, "hale", 10, ALL, "Hale", "", StatLine.of("vitality", 2, 5));
+        stat(a, "learned", 10, ALL, "Learned", "", StatLine.of("intellect", 2, 5));
+        stat(a, "spirited", 10, ALL, "Spirited", "", StatLine.of("spirit", 2, 5));
+        stat(a, "resolute", 10, ALL, "Resolute", "", StatLine.of("resolve", 2, 5));
+        // Offence.
+        stat(a, "keen", 7, WEAPON_TRINKET, "Keen", "", StatLine.of("crit_chance", 0.02, 0.05));
+        stat(a, "cruel", 6, WEAPON_TRINKET, "Cruel", "", StatLine.of("crit_damage", 0.08, 0.2));
+        stat(a, "piercing", 6, WEAPON, "Piercing", "", StatLine.of("armor_pen", 0.04, 0.09));
+        stat(a, "brutal", 7, WEAPON, "Brutal", "", StatLine.of("melee_damage", 0.05, 0.1));
+        stat(a, "quick", 6, WEAPON, "Quick", "", StatLine.of("attack_speed", 0.05, 0.1));
+        stat(a, "arcane", 6, ARMOR_TRINKET, "Arcane", "", StatLine.of("element_power", 0.04, 0.08));
+        stat(a, "elemental", 8, NOT_TOOL, "{Element}-touched", "", StatLine.of("{element}_power", 0.06, 0.12));
+        stat(a, "physical", 5, WEAPON_TRINKET, "Heavy", "", StatLine.of("physical_power", 0.05, 0.1));
+        // Defence.
+        stat(a, "warded", 7, ARMOR_TRINKET, "", "of {Element} Warding", StatLine.of("{element}_resistance", 0.08, 0.15));
+        stat(a, "bulwark", 6, ARMOR, "Bulwark", "", StatLine.of("resistance", 0.03, 0.06));
+        stat(a, "steadfast", 6, ARMOR_TRINKET, "Steadfast", "", StatLine.of("status_resist", 0.05, 0.1));
+        stat(a, "reinforced", 6, ARMOR, "Reinforced", "", StatLine.of("armor", 1, 2));
+        stat(a, "dense", 5, ARMOR, "Dense", "", StatLine.of("toughness", 0.05, 0.1));
+        // Recovery.
+        stat(a, "of_haste", 6, ARMOR_TRINKET, "", "of Haste", StatLine.of("cooldown_recovery", 0.03, 0.06));
+        stat(a, "of_mending", 5, ARMOR_TRINKET, "", "of Mending", StatLine.of("healing_power", 0.05, 0.1));
+        stat(a, "of_the_well", 6, ARMOR_TRINKET, "", "of the Well", StatLine.of("max_mana", 10, 25));
+        stat(a, "of_flow", 5, ARMOR_TRINKET, "", "of Flow", StatLine.of("mana_regen", 0.1, 0.2));
+        stat(a, "of_endurance", 6, ALL, "", "of Endurance", StatLine.of("max_stamina", 10, 20));
+        stat(a, "of_renewal", 4, ARMOR_TRINKET, "", "of Renewal", StatLine.of("health_regen", 0.2, 0.5));
+        stat(a, "of_reflex", 5, ARMOR_TRINKET, "", "of Reflex", StatLine.of("reactive_recovery", 0.04, 0.08));
+        stat(a, "of_grace", 5, ARMOR_TRINKET, "", "of Grace", StatLine.of("boon_efficiency", 0.04, 0.08));
+        affix(a, "of_striding", ArtifactAffix.Kind.STAT, 6, Rarity.COMMON, ARMOR_TRINKET, EnumSet.of(ArtifactKind.BOOTS, ArtifactKind.CHARM), "",
+                "of Striding", lines(StatLine.of("move_speed", 0.03, 0.06)), List.of(), List.of());
+
+        // Relic affixes: the wearer's relics, by tag.
+        relicMod(a, "kindling", 6, Rarity.UNCOMMON, NOT_TOOL, "Kindling", "", ProfileModifier.multiply("damage", 1.15, Scope.anyOf("element:{element}")));
+        relicMod(a, "of_recurrence", 5, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Recurrence", ProfileModifier.multiply("cooldown", 0.88, Scope.anyOf("relic")));
+        relicMod(a, "of_thrift", 5, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Thrift", ProfileModifier.multiply("cost", 0.85, Scope.anyOf("relic")));
+        relicMod(a, "of_volleys", 4, Rarity.RARE, WEAPON_TRINKET, "", "of Volleys", ProfileModifier.add("targets", 1, Scope.anyOf("projectile")));
+        relicMod(a, "of_reach", 5, Rarity.UNCOMMON, WEAPON_TRINKET, "", "of Reach", ProfileModifier.multiply("range", 1.25, Scope.anyOf("projectile", "channel")));
+        relicMod(a, "of_breadth", 5, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Breadth", ProfileModifier.multiply("radius", 1.25, Scope.anyOf("area", "zone", "ground")));
+        relicMod(a, "of_lingering", 5, Rarity.UNCOMMON, NOT_TOOL, "", "of Lingering", ProfileModifier.multiply("stack_duration", 1.4, Scope.ALL));
+        relicMod(a, "of_the_brink", 3, Rarity.RARE, NOT_TOOL, "", "of the Brink", ProfileModifier.add("threshold", -1, Scope.ALL));
+        relicMod(a, "of_ruin", 2, Rarity.FABLED, WEAPON_TRINKET, "", "of Ruin", ProfileModifier.add("stacks_per_hit", 1, Scope.anyOf("element:{element}")));
+        relicMod(a, "of_vigilance", 5, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Vigilance", ProfileModifier.multiply("trigger_cooldown", 0.8, Scope.anyOf("role:reactive")));
+        relicMod(a, "of_blessing", 5, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Blessing", ProfileModifier.multiply("boon_magnitude", 1.2, Scope.anyOf("role:passive")));
+        relicMod(a, "of_deep_wells", 4, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Deep Wells", ProfileModifier.multiply("reserve", 0.8, Scope.anyOf("role:passive")));
+        relicRule(a, "of_harvest", 4, Rarity.UNCOMMON, WEAPON_TRINKET, "", "of Harvest",
+                new MotifRule("kill", Map.of(), List.of(EffectSpec.of("restore", "resource", "mana", "share", 0.1)), Scope.anyOf("relic")));
+        relicRule(a, "festering", 4, Rarity.RARE, WEAPON_TRINKET, "Festering", "",
+                new MotifRule("crit", Map.of(), List.of(EffectSpec.of("add_stacks", "amount", 1)), Scope.anyOf("element:{element}")));
+        relicRule(a, "of_retaliation", 3, Rarity.RARE, ARMOR, "", "of Retaliation",
+                new MotifRule("struck", Map.of("chance", 0.25), List.of(EffectSpec.of("cast_relic", "power", 0.5)), Scope.anyOf("relic")));
+
+        // Gear affixes: the piece itself.
+        gear(a, "of_hindering", 6, Rarity.COMMON, WEAPON, "", "of Hindering",
+                rule("hit", Map.of("chance", 0.15), EffectSpec.of("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 1)));
+        gear(a, "of_cinders", 5, Rarity.COMMON, WEAPON, "", "of Cinders", rule("hit", Map.of("chance", 0.12), EffectSpec.of("ignite", "seconds", 3)));
+        gear(a, "of_affliction", 4, Rarity.UNCOMMON, WEAPON, "", "of {Element} Affliction",
+                rule("hit", Map.of("chance", 0.25), EffectSpec.of("add_stacks", "amount", 1)));
+        gear(a, "of_feasting", 5, Rarity.UNCOMMON, WEAPON, "", "of Feasting", rule("kill", Map.of(), EffectSpec.of("heal", "share", 0.3, "target", "self")));
+        gear(a, "of_shattering", 3, Rarity.RARE, WEAPON, "", "of Shattering",
+                rule("crit", Map.of(), EffectSpec.of("area", "radius", 2.5, "effects", List.of(EffectSpec.of("damage", "share", 0.5)))));
+        gear(a, "of_repulsion", 5, Rarity.COMMON, ARMOR, "", "of Repulsion", rule("struck", Map.of("chance", 0.2), EffectSpec.of("knockback", "strength", 1.5)));
+        gear(a, "of_snaring", 4, Rarity.UNCOMMON, ARMOR, "", "of Snaring", rule("struck", Map.of("chance", 0.15), EffectSpec.of("root", "seconds", 2)));
+        gear(a, "of_last_stand", 3, Rarity.RARE, ARMOR_TRINKET, "", "of Last Stand",
+                rule("low_health", Map.of("cooldown", 60), EffectSpec.of("ward", "share", 1.0, "seconds", 8, "target", "self")));
+        affix(a, "of_impact", ArtifactAffix.Kind.GEAR, 5, Rarity.UNCOMMON, ARMOR, EnumSet.of(ArtifactKind.BOOTS), "", "of Impact", lines(), List.of(),
+                List.of(rule("landing", Map.of(), EffectSpec.of("area", "radius", 3, "effects",
+                        List.of(EffectSpec.of("damage", "share", 0.5), EffectSpec.of("knockback", "strength", 1))))));
+        gear(a, "of_the_sprinter", 4, Rarity.COMMON, ARMOR, "", "of the Sprinter",
+                rule("sprint_start", Map.of("cooldown", 10), EffectSpec.of("mob_effect", "effect", "minecraft:speed", "seconds", 4, "amplifier", 0, "target", "self")));
+        gear(a, "of_vigor", 4, Rarity.UNCOMMON, TRINKET, "", "of Vigor", rule("interval", Map.of("seconds", 10), EffectSpec.of("heal", "share", 0.08, "target", "self")));
+        gear(a, "of_the_aegis", 4, Rarity.UNCOMMON, TRINKET, "", "of the Aegis", rule("block", Map.of(), EffectSpec.of("ward", "share", 0.4, "seconds", 6, "target", "self")));
+        gear(a, "of_momentum", 4, Rarity.UNCOMMON, TRINKET, "", "of Momentum", rule("boon_used", Map.of(), EffectSpec.of("restore", "resource", "stamina", "share", 0.2)));
+        gear(a, "of_the_wind", 4, Rarity.UNCOMMON, EnumSet.of(ArtifactCategory.ARMOR, ArtifactCategory.TRINKET), "", "of the Wind",
+                rule("dodge", Map.of(), EffectSpec.of("mob_effect", "effect", "minecraft:invisibility", "seconds", 2, "amplifier", 0, "target", "self")));
+    }
+
+    // --- sets -------------------------------------------------------------------------------
+
+    private static void sets(Map<String, ArtifactSet> s) {
+        set(s, "verdigris", "Verdigris",
+                bonus(lines(StatLine.fixed("finesse", 3))),
+                bonus(lines(StatLine.fixed("move_speed", 0.05)), mods(ProfileModifier.multiply("cooldown", 0.92, Scope.ALL))));
+        set(s, "ironclad", "Ironclad",
+                bonus(lines(StatLine.fixed("resolve", 3))),
+                bonus(lines(StatLine.fixed("resistance", 0.06), StatLine.fixed("armor", 2))));
+        set(s, "gilded", "Gilded",
+                bonus(lines(StatLine.fixed("spirit", 4))),
+                bonus(lines(StatLine.fixed("healing_power", 0.15)), mods(ProfileModifier.multiply("reserve", 0.85, Scope.ALL))));
+        set(s, "adamant", "Adamant",
+                bonus(lines(StatLine.fixed("vitality", 4))),
+                bonus(lines(StatLine.fixed("toughness", 0.15), StatLine.fixed("status_resist", 0.1))));
+        set(s, "ashen", "Ashen",
+                bonus(lines(StatLine.fixed("might", 5))),
+                new ArtifactSet.Bonus(lines(StatLine.fixed("melee_damage", 0.12)), List.of(),
+                        List.of(rule("struck", Map.of("chance", 0.3), EffectSpec.of("ignite", "seconds", 4)))));
+        set(s, "resonant", "Resonant",
+                bonus(lines(StatLine.fixed("intellect", 4))),
+                bonus(lines(StatLine.fixed("element_power", 0.1)), mods(ProfileModifier.multiply("cooldown", 0.9, Scope.ALL))));
+        set(s, "verdant", "Verdant",
+                bonus(lines(StatLine.fixed("spirit", 3), StatLine.fixed("health_regen", 0.3))),
+                new ArtifactSet.Bonus(List.of(), List.of(), List.of(rule("kill", Map.of(), EffectSpec.of("heal", "share", 0.2, "target", "self")))));
+        set(s, "pale", "Pale",
+                bonus(lines(StatLine.fixed("finesse", 4))),
+                bonus(lines(StatLine.fixed("crit_chance", 0.05), StatLine.fixed("crit_damage", 0.15))));
+        set(s, "attuned", "{Element}forged",
+                bonus(lines(StatLine.fixed("{element}_power", 0.1))),
+                bonus(lines(StatLine.fixed("{element}_resistance", 0.2)),
+                        mods(ProfileModifier.multiply("damage", 1.15, Scope.anyOf("element:{element}")),
+                                ProfileModifier.multiply("stack_duration", 1.3, Scope.anyOf("element:{element}")))));
+        set(s, "facsimile", "Facsimile's Mantle",
+                bonus(lines(StatLine.fixed("vitality", 3), StatLine.fixed("might", 3))),
+                new ArtifactSet.Bonus(List.of(), List.of(), List.of(rule("struck", Map.of("chance", 0.25),
+                        EffectSpec.of("area", "radius", 3, "effects", List.of(EffectSpec.of("damage", "share", 0.6)))))));
+        set(s, "mutant", "Mutant Hide",
+                bonus(lines(StatLine.fixed("might", 4), StatLine.fixed("vitality", 4))),
+                new ArtifactSet.Bonus(lines(StatLine.fixed("toughness", 0.2)), List.of(),
+                        List.of(rule("kill", Map.of(), EffectSpec.of("heal", "share", 0.4, "target", "self")))));
+    }
+
+    // --- builders ---------------------------------------------------------------------------
+
+    private static Map<String, Double> nums(Object... kv) {
+        Map<String, Double> m = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < kv.length; i += 2) m.put((String) kv[i], ((Number) kv[i + 1]).doubleValue());
+        return m;
+    }
+
+    private static List<StatLine> lines(StatLine... l) {
+        return List.of(l);
+    }
+
+    private static List<ProfileModifier> mods(ProfileModifier... m) {
+        return List.of(m);
+    }
+
+    private static MotifRule rule(String when, Map<String, Object> conds, EffectSpec... actions) {
+        return new MotifRule(when, conds, List.of(actions));
+    }
+
+    private static void base(Map<String, ArtifactBase> b, String id, ArtifactKind kind, Map<String, Double> numbers, List<StatLine> implicits,
+                             String... words) {
+        b.put(id, new ArtifactBase(id, kind, 5, Rarity.COMMON, numbers, implicits, List.of(words), Set.of()));
+    }
+
+    private static void material(Map<String, ArtifactMaterial> m, String id, int weight, Rarity min, Set<ArtifactCategory> cats,
+                                 Set<String> sources, String elements, String set, String repair, int tint, Map<String, Double> numbers,
+                                 List<StatLine> leanings, String... words) {
+        m.put(id, new ArtifactMaterial(id, weight, min, numbers, leanings, cats, sources, elements.isEmpty() ? List.of() : List.of(elements),
+                set, repair, tint, List.of(words)));
+    }
+
+    private static void affix(Map<String, ArtifactAffix> a, String id, ArtifactAffix.Kind kind, int weight, Rarity min, Set<ArtifactCategory> cats,
+                              Set<ArtifactKind> kinds, String prefix, String suffix, List<StatLine> stats, List<ProfileModifier> mods,
+                              List<MotifRule> rules) {
+        a.put(id, new ArtifactAffix(id, kind, weight, min, cats, kinds, stats, mods, rules, prefix, suffix));
+    }
+
+    private static void stat(Map<String, ArtifactAffix> a, String id, int weight, Set<ArtifactCategory> cats, String prefix, String suffix,
+                             StatLine... stats) {
+        affix(a, id, ArtifactAffix.Kind.STAT, weight, Rarity.COMMON, cats, Set.of(), prefix, suffix, List.of(stats), List.of(), List.of());
+    }
+
+    private static void relicMod(Map<String, ArtifactAffix> a, String id, int weight, Rarity min, Set<ArtifactCategory> cats, String prefix,
+                                 String suffix, ProfileModifier... mods) {
+        affix(a, id, ArtifactAffix.Kind.RELIC, weight, min, cats, Set.of(), prefix, suffix, List.of(), List.of(mods), List.of());
+    }
+
+    private static void relicRule(Map<String, ArtifactAffix> a, String id, int weight, Rarity min, Set<ArtifactCategory> cats, String prefix,
+                                  String suffix, MotifRule... rules) {
+        affix(a, id, ArtifactAffix.Kind.RELIC, weight, min, cats, Set.of(), prefix, suffix, List.of(), List.of(), List.of(rules));
+    }
+
+    private static void gear(Map<String, ArtifactAffix> a, String id, int weight, Rarity min, Set<ArtifactCategory> cats, String prefix,
+                             String suffix, MotifRule... rules) {
+        affix(a, id, ArtifactAffix.Kind.GEAR, weight, min, cats, Set.of(), prefix, suffix, List.of(), List.of(), List.of(rules));
+    }
+
+    private static ArtifactSet.Bonus bonus(List<StatLine> stats) {
+        return new ArtifactSet.Bonus(stats, List.of(), List.of());
+    }
+
+    private static ArtifactSet.Bonus bonus(List<StatLine> stats, List<ProfileModifier> mods) {
+        return new ArtifactSet.Bonus(stats, mods, List.of());
+    }
+
+    private static void set(Map<String, ArtifactSet> s, String id, String name, ArtifactSet.Bonus two, ArtifactSet.Bonus four) {
+        s.put(id, new ArtifactSet(id, name, Map.of(2, two, 4, four)));
+    }
+}

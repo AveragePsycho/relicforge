@@ -1,0 +1,25 @@
+{
+ "weight": 10,
+ "provides": [
+  "family:dragger",
+  "legless"
+ ],
+ "plan": {
+  "pitch": 78,
+  "family": "dragger",
+  "limbs": {
+   "shoulder": {
+    "kind": "arm",
+    "upright": true,
+    "rot": [
+     72,
+     0,
+     -10
+    ]
+   },
+   "hip": {
+    "kind": "none"
+   }
+  }
+ }
+}

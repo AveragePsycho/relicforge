@@ -1,0 +1,7 @@
+{
+  "order": 7,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["centered", "construct", "toggle"],
+  "words": ["Cyclone", "Orbit", "Carousel"]
+}

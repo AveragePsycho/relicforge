@@ -1,0 +1,218 @@
+package com.jams.relicforge.artifact;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.EffectPrimitives;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.cast.CastProfile;
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.MotifRule;
+import com.jams.relicforge.core.compose.Primitives;
+import com.jams.relicforge.core.compose.RelicTags;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.effect.RelicScheduler;
+import com.jams.relicforge.item.ConjuredItem;
+import com.jams.relicforge.spatial.SpatialCore;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.ShieldBlockEvent;
+import net.minecraftforge.event.entity.player.CriticalHitEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Runs the rules artifacts carry for their wearer: gear affixes and set rules (a blade that roots
+ * on hit, a cuirass that throws attackers back), and relic affixes with a reactive trigger (when
+ * struck, your relic answers). The reactive triggers (struck, block, dodge, low_health, landing,
+ * sprint_start, interval, boon_used) go live here; hit and crit are the wearer's weapon blows
+ * (melee and arrows), kill is any kill.
+ *
+ * <p>A gear rule fires as the piece it came from: a relic of the piece's rank and element, so a
+ * "damage" share is a share of what such a relic would deal. Each rule has its own cooldown (its
+ * "cooldown" condition in seconds, or a default per trigger), and fires a tick later, never inside
+ * the damage that set it off.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class ArtifactRules {
+    private ArtifactRules() {}
+
+    private static final Map<UUID, Map<String, Long>> READY = new HashMap<>();
+    /** A vanilla (jump) critical about to land: attacker to target entity id. */
+    private static final Map<UUID, Integer> PENDING_CRIT = new HashMap<>();
+
+    /** Seconds between firings of one rule when it doesn't say. */
+    static double defaultCooldown(MotifRule r) {
+        if (r.has("cooldown")) return r.cond("cooldown", 0);
+        return switch (r.when()) {
+            case "interval" -> r.cond("seconds", 5);
+            case "low_health" -> 30;
+            case "sprint_start" -> 3;
+            case "landing", "dodge", "boon_used" -> 1;
+            case "struck", "block" -> 0.5;
+            default -> 0;
+        };
+    }
+
+    /** Every second: interval rules. */
+    static void tick(ServerPlayer player, SpatialCore core) {
+        if (player.tickCount % 20 == 0 && player.isAlive()) fire(player, "interval", null, null);
+    }
+
+    /**
+     * Something happened to or by the wearer: every gear rule (and reactive relic affix) for it.
+     *
+     * @param target who it's aimed at (the attacker for struck and block, the victim for hit, crit and kill)
+     * @param at     where it happened, if there's no target
+     */
+    public static void fire(ServerPlayer player, String when, @Nullable LivingEntity target, @Nullable Vec3 at) {
+        ArtifactLoadout l = ArtifactService.loadout(player);
+        if (l.gearRules().isEmpty() && l.book().rules().isEmpty()) return;
+        long now = player.level().getGameTime();
+        for (ArtifactLoadout.GearRule g : l.gearRules()) {
+            if (!g.rule().when().equals(when)) continue;
+            RelicGenome relic = g.source().relic();
+            run(player, g.rule(), g.key(), relic, CastProfile.of(relic, RelicContent.pool()), target, at, now);
+        }
+        // Relic affixes on a trigger relics don't have themselves fire through a relic they name.
+        if (Primitives.LIVE_WHEN.contains(when)) return;
+        SpatialCore core = SpatialCore.get(player).orElse(null);
+        if (core == null) return;
+        List<MotifRule> rules = l.book().rules();
+        for (int i = 0; i < rules.size(); i++) {
+            MotifRule r = rules.get(i);
+            if (!r.when().equals(when)) continue;
+            int slot = relicFor(core, r);
+            if (slot < 0) continue;
+            run(player, r, "relic/" + i, core.genome(slot), core.profile(slot), target, at, now);
+        }
+    }
+
+    /** The selected relic if the rule's scope takes it, else the first that it does; -1 for none. */
+    private static int relicFor(SpatialCore core, MotifRule r) {
+        int sel = core.selected();
+        if (matches(core, sel, r)) return sel;
+        for (int i = 0; i < SpatialCore.SLOTS; i++) if (matches(core, i, r)) return i;
+        return -1;
+    }
+
+    private static boolean matches(SpatialCore core, int slot, MotifRule r) {
+        RelicGenome g = core.genome(slot);
+        return g != null && core.profile(slot) != null && r.scope().matches(RelicTags.of(g, RelicContent.pool()));
+    }
+
+    private static final Set<String> MOTIF_ONLY = Set.of("hit_power", "power", "crescendo", "cycle_element", "afterimage", "rewind",
+            "cost_to_health", "refund");
+
+    private static void run(ServerPlayer player, MotifRule r, String key, RelicGenome relic, @Nullable CastProfile profile,
+                            @Nullable LivingEntity target, @Nullable Vec3 at, long now) {
+        if (profile == null) return;
+        Map<String, Long> ready = READY.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
+        if (ready.getOrDefault(key, Long.MIN_VALUE) > now) return;
+        MotifRule.Situation s = new MotifRule.Situation(player.getRandom().nextDouble(), 0,
+                player.getHealth() / Math.max(1f, player.getMaxHealth()), 0);
+        if (!r.passes(s)) return;
+        double cd = defaultCooldown(r);
+        if (cd > 0) ready.put(key, now + Math.round(cd * 20));
+
+        CastContext ctx = CastContext.of(player, relic, profile, 1.0, false, 0);
+        if (target != null && target != player) ctx = ctx.aimed(target.getBoundingBox().getCenter().subtract(player.getEyePosition()));
+        final CastContext firing = ctx;
+        RelicScheduler.later(1, () -> {
+            if (!player.isAlive() || player.isRemoved() || player.level() != firing.level()) return;
+            LivingEntity t = target != null && target.isAlive() && target.level() == player.level() ? target : null;
+            Vec3 point = t != null ? t.position() : target != null ? target.position() : at != null ? at : player.position();
+            boolean any = false;
+            for (EffectSpec a : r.actions()) {
+                if (MOTIF_ONLY.contains(a.type())) continue;
+                EffectPrimitives.apply(firing, a, t, point);
+                any = true;
+            }
+            if (any) {
+                Vec3 where = t != null ? t.getBoundingBox().getCenter() : player.position().add(0, 1, 0);
+                Visuals.burst(firing, where, 6);
+                player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                        SoundSource.PLAYERS, 0.5f, 1.3f);
+            }
+        });
+    }
+
+    // --- events -----------------------------------------------------------------------------
+
+    /** Vanilla's jump criticals count as crits for "crit" rules. */
+    @SubscribeEvent
+    public static void critical(CriticalHitEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getTarget() == null) return;
+        boolean crit = event.getResult() == Event.Result.ALLOW || (event.getResult() == Event.Result.DEFAULT && event.isVanillaCritical());
+        if (crit) PENDING_CRIT.put(p.getUUID(), event.getTarget().getId());
+        else PENDING_CRIT.remove(p.getUUID());
+    }
+
+    /**
+     * A weapon blow by the wearer landed (melee, or an arrow they loosed): hit rules, and crit rules
+     * for a critical (a stat crit, a jump crit, or a fully drawn arrow). Called by StatEvents, which
+     * rolls the stat crit; arrows are seen here.
+     */
+    public static void blow(ServerPlayer attacker, LivingEntity victim, boolean crit) {
+        Integer pending = PENDING_CRIT.remove(attacker.getUUID());
+        if (pending != null && pending == victim.getId()) crit = true;
+        fire(attacker, "hit", victim, null);
+        if (crit) fire(attacker, "crit", victim, null);
+    }
+
+    /** Whether a blow is a weapon's own (not a relic's, a conjured weapon's, thorns or the like). */
+    public static boolean meleeBlow(DamageSource source, ServerPlayer attacker) {
+        return source.is(DamageTypes.PLAYER_ATTACK) && source.getDirectEntity() == attacker
+                && !(attacker.getMainHandItem().getItem() instanceof ConjuredItem);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void arrowHit(LivingHurtEvent event) {
+        if (event.getAmount() <= 0 || event.getEntity().level().isClientSide()) return;
+        DamageSource source = event.getSource();
+        if (source.getDirectEntity() instanceof AbstractArrow arrow && arrow.getOwner() instanceof ServerPlayer p
+                && event.getEntity() != p) {
+            blow(p, event.getEntity(), arrow.isCritArrow());
+        }
+    }
+
+    @SubscribeEvent
+    public static void kill(LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (event.getSource().getEntity() instanceof ServerPlayer p && p != event.getEntity()) fire(p, "kill", event.getEntity(), null);
+    }
+
+    @SubscribeEvent
+    public static void blocked(ShieldBlockEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && event.getDamageSource().getEntity() instanceof LivingEntity attacker) {
+            fire(p, "block", attacker, null);
+        }
+    }
+
+    static void forget(UUID id) {
+        READY.remove(id);
+        PENDING_CRIT.remove(id);
+    }
+
+    public static void clear() {
+        READY.clear();
+        PENDING_CRIT.clear();
+    }
+}

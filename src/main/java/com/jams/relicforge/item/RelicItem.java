@@ -1,0 +1,262 @@
+package com.jams.relicforge.item;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.axis.AxisType;
+import com.jams.relicforge.client.ClientHooks;
+import com.jams.relicforge.core.effect.EffectProfile;
+import com.jams.relicforge.core.explain.PowerExplainer;
+import com.jams.relicforge.core.relic.Leveling;
+import com.jams.relicforge.core.relic.Mutation;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.spatial.SpatialCore;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Every relic is this item; the genome in its NBT says what it is. Right-click to equip it into
+ * the Spatial Core. Levelling happens at the altar in the Spatial Core screen.
+ */
+public class RelicItem extends Item {
+
+    public RelicItem(Properties properties) {
+        super(properties);
+    }
+
+    /** Right-click equips the relic into the first free Spatial Core slot. */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (RelicNbt.fromStack(stack).isEmpty()) return InteractionResultHolder.pass(stack);
+        if (level.isClientSide()) return InteractionResultHolder.success(stack);
+        return SpatialCore.get(player).map(core -> {
+            int slot = core.firstEmpty();
+            if (slot < 0) {
+                player.displayClientMessage(Component.translatable("message.relicforge.core_full").withStyle(ChatFormatting.RED), true);
+                return InteractionResultHolder.fail(stack);
+            }
+            core.setSlot(slot, stack.copy());
+            player.displayClientMessage(Component.translatable("message.relicforge.equipped", getName(stack), slot + 1), true);
+            return InteractionResultHolder.consume(ItemStack.EMPTY);
+        }).orElse(InteractionResultHolder.pass(stack));
+    }
+
+    // --- sacrifice levelling (fed at the Spatial Core screen's altar, see Sacrifice) -------
+
+    /** Progress towards the next level shows as the item bar, in the rarity's colour. */
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return RelicNbt.fromStack(stack).map(g -> RelicNbt.progress(stack, g).sacrificed() > 0).orElse(false);
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return RelicNbt.fromStack(stack).map(g -> {
+            Leveling.Progress p = RelicNbt.progress(stack, g);
+            return p.needed() == 0 ? 13 : Math.round(13f * p.sacrificed() / p.needed());
+        }).orElse(0);
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return RelicNbt.fromStack(stack).map(g -> {
+            Integer c = color(g.rarity()).getColor();
+            return c == null ? 0xFFFFFF : c;
+        }).orElse(0xFFFFFF);
+    }
+
+    public static ChatFormatting color(Rarity rarity) {
+        return switch (rarity) {
+            case COMMON -> ChatFormatting.WHITE;
+            case UNCOMMON -> ChatFormatting.GREEN;
+            case RARE -> ChatFormatting.AQUA;
+            case FABLED -> ChatFormatting.LIGHT_PURPLE;
+            case MYTHIC -> ChatFormatting.GOLD;
+        };
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        return RelicNbt.fromStack(stack)
+                .<Component>map(g -> Component.literal(g.name()).withStyle(color(g.rarity())))
+                .orElseGet(() -> super.getName(stack));
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return RelicNbt.fromStack(stack).map(g -> g.rarity().atLeast(Rarity.FABLED)).orElse(false);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        RelicNbt.fromStack(stack).ifPresentOrElse(g -> {
+                    String demo = RelicNbt.demoId(stack);
+                    if (demo != null) {
+                        wrap(tooltip, Component.translatable("tooltip.relicforge.demo",
+                                Component.translatable("demo.relicforge." + demo)).getString(), "", ChatFormatting.GOLD);
+                    }
+                    describe(stack, g, tooltip, flag.isAdvanced());
+                    explain(g, tooltip);
+                },
+                () -> tooltip.add(Component.translatable("tooltip.relicforge.blank").withStyle(ChatFormatting.DARK_GRAY)));
+    }
+
+    // --- plain-language explanation (the translation layer) -------------------------------
+
+    private static final int WRAP = 46;
+
+    /** Shift shows what the relic actually does, with its real numbers; otherwise a hint. */
+    public static void explain(RelicGenome g, List<Component> tooltip) {
+        Boolean shift = DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> ClientHooks::shiftDown);
+        if (shift == null || !shift) {
+            tooltip.add(Component.translatable("tooltip.relicforge.explain_hint").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            return;
+        }
+        tooltip.add(Component.translatable("tooltip.relicforge.explain_header").withStyle(ChatFormatting.WHITE, ChatFormatting.UNDERLINE));
+        for (PowerExplainer.Line line : PowerExplainer.explain(g, RelicContent.pool())) {
+            Object[] args = line.args().stream().map(RelicItem::argument).toArray();
+            wrap(tooltip, Component.translatable(line.key(), args).getString(), "• ", colour(line.section()));
+        }
+    }
+
+    public static Object argument(Object arg) {
+        if (arg instanceof PowerExplainer.Key k) return Component.translatable(k.key(), k.args().stream().map(RelicItem::argument).toArray());
+        if (arg instanceof PowerExplainer.Literal l) return Component.literal(l.text());
+        return String.valueOf(arg);
+    }
+
+    private static ChatFormatting colour(PowerExplainer.Section section) {
+        return switch (section) {
+            case ROLE -> ChatFormatting.GOLD;
+            case CAST -> ChatFormatting.YELLOW;
+            case DELIVERY -> ChatFormatting.WHITE;
+            case DAMAGE -> ChatFormatting.RED;
+            case EFFECT -> ChatFormatting.AQUA;
+            case AFFLICTION -> ChatFormatting.DARK_AQUA;
+            case MOTIF -> ChatFormatting.LIGHT_PURPLE;
+            case MODIFIER -> ChatFormatting.GRAY;
+        };
+    }
+
+    /** Tooltips don't wrap on their own: break long lines at word boundaries, indenting the rest. */
+    public static void wrap(List<Component> tooltip, String text, String bullet, ChatFormatting colour) {
+        String prefix = bullet;
+        String indent = " ".repeat(bullet.length() * 2);
+        StringBuilder line = new StringBuilder();
+        for (String word : text.split(" ")) {
+            if (line.length() > 0 && prefix.length() + line.length() + 1 + word.length() > WRAP) {
+                tooltip.add(Component.literal(prefix + line).withStyle(colour));
+                prefix = indent;
+                line = new StringBuilder();
+            }
+            if (line.length() > 0) line.append(' ');
+            line.append(word);
+        }
+        if (line.length() > 0) tooltip.add(Component.literal(prefix + line).withStyle(colour));
+    }
+
+    private static void describe(ItemStack stack, RelicGenome g, List<Component> tooltip, boolean advanced) {
+        tooltip.add(Component.translatable("tooltip.relicforge.rank",
+                        Component.translatable("rarity.relicforge." + g.rarity().id()), g.level())
+                .withStyle(color(g.rarity())));
+        Leveling.Progress progress = RelicNbt.progress(stack, g);
+        tooltip.add(progress.maxed()
+                ? Component.translatable("tooltip.relicforge.max_level").withStyle(ChatFormatting.DARK_GRAY)
+                : Component.translatable("tooltip.relicforge.progress", progress.sacrificed(), progress.needed())
+                        .withStyle(ChatFormatting.DARK_GRAY));
+        if (!g.roles().equals(com.jams.relicforge.core.role.Roles.DEFAULT)) tooltip.add(line("roles", AxisType.ROLE, g.roles()));
+        if (!g.boon().isEmpty()) tooltip.add(line("boon", AxisType.BOON, List.of(g.boon())));
+        if (!g.trigger().isEmpty()) tooltip.add(line("trigger", AxisType.TRIGGER, List.of(g.trigger())));
+        if (g.hasDelivery()) {
+            tooltip.add(line("delivery", AxisType.DELIVERY, List.of(g.delivery())));
+            if (g.hasForm()) tooltip.add(line("form", AxisType.FORM, List.of(g.form())));
+            tooltip.add(line("payloads", AxisType.PAYLOAD, g.payloads()));
+        }
+        if (!g.activeMotifs().isEmpty()) tooltip.add(line("motifs", AxisType.MOTIF, g.activeMotifs()));
+        if (!g.activeModifiers().isEmpty()) tooltip.add(line("modifiers", AxisType.MODIFIER, g.activeModifiers()));
+        tooltip.add(line("elements", AxisType.ELEMENT, g.elements()));
+
+        EffectProfile fx = EffectProfile.of(g, RelicContent.pool());
+        if (fx.stacking()) {
+            tooltip.add(!fx.hasPayoff()
+                    ? Component.translatable("tooltip.relicforge.affliction", fx.stackName()).withStyle(ChatFormatting.DARK_AQUA)
+                    : Component.translatable("tooltip.relicforge.affliction_payoff", fx.stackName(), fx.threshold(), fx.payoffName())
+                            .withStyle(ChatFormatting.DARK_AQUA));
+        }
+        if (fx.secondary() != null) {
+            tooltip.add(Component.translatable("tooltip.relicforge.secondary." + fx.secondary().name().toLowerCase(Locale.ROOT))
+                    .withStyle(ChatFormatting.DARK_AQUA));
+        }
+        if (fx.overcharge()) tooltip.add(Component.translatable("tooltip.relicforge.overcharge").withStyle(ChatFormatting.DARK_AQUA));
+        String delivery = g.delivery();
+        if (delivery.equals("touch")) {
+            int strikes = com.jams.relicforge.cast.Infusions.BASE_STRIKES
+                    + com.jams.relicforge.core.cast.CastProfile.of(g, RelicContent.pool()).extraTargets();
+            tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint.touch", strikes).withStyle(ChatFormatting.DARK_AQUA));
+        } else if (g.hasForm()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.conjure_hint." + com.jams.relicforge.item.ConjuredItem.kindKey(g))
+                    .withStyle(ChatFormatting.DARK_AQUA));
+        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel").contains(delivery)) {
+            tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
+        }
+
+        for (Mutation m : g.dormant()) {
+            if (m.isActiveAt(g.level())) {
+                tooltip.add(Component.translatable("tooltip.relicforge.shift", m.unlockLevel(), mutationText(m)).withStyle(ChatFormatting.GOLD));
+            } else {
+                tooltip.add(Component.translatable("tooltip.relicforge.shift_hidden", m.unlockLevel()).withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
+        if (g.isForged()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.forged", g.lineage().size()).withStyle(ChatFormatting.DARK_PURPLE));
+        }
+        if (advanced) {
+            tooltip.add(Component.literal(String.format(Locale.ROOT, "seed %016x  potency %.2f", g.seed(), g.potency()))
+                    .withStyle(ChatFormatting.DARK_GRAY));
+        }
+    }
+
+    public static Component mutationText(Mutation m) {
+        return m.kind() == Mutation.Kind.ADD_ENTRY
+                ? entry(m.axis(), m.entryId())
+                : Component.translatable("mutation.relicforge." + m.kind().id());
+    }
+
+    private static Component line(String label, AxisType axis, List<String> ids) {
+        MutableComponent values = Component.empty();
+        for (int i = 0; i < ids.size(); i++) {
+            if (i > 0) values.append(", ");
+            values.append(entry(axis, ids.get(i)));
+        }
+        return Component.translatable("tooltip.relicforge." + label, values).withStyle(ChatFormatting.GRAY);
+    }
+
+    /** Translation key per entry, falling back to a prettified id so new entries never show raw keys. */
+    public static MutableComponent entry(AxisType axis, String id) {
+        return Component.translatableWithFallback("relicforge." + axis.id() + "." + id, pretty(id));
+    }
+
+    public static String pretty(String id) {
+        StringBuilder sb = new StringBuilder();
+        for (String word : id.split("_")) {
+            if (word.isEmpty()) continue;
+            if (!sb.isEmpty()) sb.append(' ');
+            sb.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return sb.toString();
+    }
+}

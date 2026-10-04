@@ -1,0 +1,14 @@
+{
+  "order": 68,
+  "weight": 5,
+  "words": ["of Last Stands", "of Defiance"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"health_below": 0.35},
+      "do": [
+        {"type": "power", "multiplier": 1.5}
+      ]
+    }
+  ]
+}

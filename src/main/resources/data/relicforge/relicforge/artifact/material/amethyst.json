@@ -1,0 +1,13 @@
+{
+  "weight": 7,
+  "categories": ["trinket"],
+  "sources": ["bearer"],
+  "numbers": {"power": 1},
+  "leanings": [
+    {"stat": "intellect", "min": 2, "max": 4}
+  ],
+  "set": "resonant",
+  "repair": "minecraft:amethyst_shard",
+  "tint": "#A77BDB",
+  "words": ["Amethyst", "Resonant"]
+}

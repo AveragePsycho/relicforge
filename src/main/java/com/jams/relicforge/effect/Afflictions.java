@@ -1,0 +1,78 @@
+package com.jams.relicforge.effect;
+
+import com.jams.relicforge.cast.ElementStyle;
+import com.jams.relicforge.core.cast.CastProfile;
+import com.jams.relicforge.core.effect.AfflictionState;
+import com.jams.relicforge.core.effect.EffectProfile;
+import com.jams.relicforge.core.relic.RelicGenome;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.CapabilityManager;
+import net.minecraftforge.common.capabilities.CapabilityToken;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Everything relics have done to one creature: stacks per relic, damage over time, and the
+ * Prison and Sunder states. Attached to every living entity. Not saved: afflictions are
+ * short-lived and simply end if the world is reloaded.
+ */
+public final class Afflictions {
+    public static final Capability<Afflictions> CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {});
+
+    /** One relic's stacks on this creature. Keyed by relic seed so different relics stack separately. */
+    public static final class RelicStacks {
+        public final AfflictionState state = new AfflictionState();
+        public RelicGenome genome;
+        public CastProfile profile;
+        public EffectProfile effects;
+        public ElementStyle style;
+        public UUID caster;
+        /** Game time of the last beam exposure, to tell continuous exposure from a new one. */
+    }
+
+    /** One relic's damage over time on this creature. */
+    public static final class Dot {
+        public RelicGenome genome;
+        public double variantDps;
+        public int ticksLeft;
+        public ElementStyle style;
+        public UUID caster;
+    }
+
+    public final Map<Long, RelicStacks> stacks = new HashMap<>();
+    public final Map<Long, Dot> dots = new HashMap<>();
+    /** Relics with a delayed detonation already ticking on this creature. */
+    public final Set<Long> pendingFuses = new HashSet<>();
+
+    public int prisonTicks;
+    public double prisonFireTaken;
+    public RelicGenome prisonGenome;
+    public int sunderTicks;
+    public RelicGenome sunderGenome;
+    /** Set by the payoff that froze or sundered it (rf33: payoffs are rules with parameters). */
+    public double prisonThaw = 50;
+    public double sunderMultiplier = 1.5;
+
+    public boolean isEmpty() {
+        return stacks.isEmpty() && dots.isEmpty() && prisonTicks <= 0 && sunderTicks <= 0;
+    }
+
+    public boolean imprisoned() {
+        return prisonTicks > 0;
+    }
+
+    public int stacksFrom(long relicSeed) {
+        RelicStacks s = stacks.get(relicSeed);
+        return s == null ? 0 : s.state.stacks();
+    }
+
+    public static Optional<Afflictions> get(LivingEntity entity) {
+        return entity.getCapability(CAPABILITY).resolve();
+    }
+}

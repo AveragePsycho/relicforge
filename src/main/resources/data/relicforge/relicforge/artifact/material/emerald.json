@@ -1,0 +1,14 @@
+{
+  "weight": 5,
+  "categories": ["trinket"],
+  "sources": ["bearer"],
+  "numbers": {"power": 1},
+  "leanings": [
+    {"stat": "spirit", "min": 2, "max": 3},
+    {"stat": "healing_power", "min": 0.03, "max": 0.06}
+  ],
+  "set": "verdant",
+  "repair": "minecraft:emerald",
+  "tint": "#3FCF6A",
+  "words": ["Emerald", "Verdant"]
+}

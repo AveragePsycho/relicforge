@@ -1,0 +1,7 @@
+{
+  "order": 127,
+  "weight": 10,
+  "provides": ["sigil"],
+  "requires_any": ["placed"],
+  "words": ["Glyph", "Sigil", "Rune"]
+}

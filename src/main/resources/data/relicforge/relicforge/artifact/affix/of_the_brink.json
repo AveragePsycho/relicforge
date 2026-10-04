@@ -1,0 +1,10 @@
+{
+  "kind": "relic",
+  "weight": 3,
+  "min_rarity": "rare",
+  "categories": ["armor", "trinket", "weapon"],
+  "suffix": "of the Brink",
+  "modifiers": [
+    {"stat": "threshold", "add": -1}
+  ]
+}

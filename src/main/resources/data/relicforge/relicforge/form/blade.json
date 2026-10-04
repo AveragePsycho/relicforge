@@ -1,0 +1,7 @@
+{
+  "order": 115,
+  "weight": 10,
+  "provides": ["flurry", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Blade", "Saber", "Edge"]
+}

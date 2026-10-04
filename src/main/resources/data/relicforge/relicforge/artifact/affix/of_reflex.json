@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 5,
+  "categories": ["armor", "trinket"],
+  "suffix": "of Reflex",
+  "stats": [
+    {"stat": "reactive_recovery", "min": 0.04, "max": 0.08}
+  ]
+}

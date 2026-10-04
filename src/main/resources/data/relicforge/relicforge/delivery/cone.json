@@ -1,0 +1,6 @@
+{
+  "order": 9,
+  "weight": 8,
+  "provides": ["area"],
+  "words": ["Spray", "Gust", "Blast"]
+}

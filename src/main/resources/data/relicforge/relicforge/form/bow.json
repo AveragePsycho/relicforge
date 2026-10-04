@@ -1,0 +1,7 @@
+{
+  "order": 119,
+  "weight": 8,
+  "provides": ["projectile", "ranged"],
+  "requires_any": ["wielded"],
+  "words": ["Bow", "Longbow", "Recurve"]
+}

@@ -1,0 +1,7 @@
+{
+ "weight": 30,
+ "requires_any": [
+  "family:dragger"
+ ],
+ "mode": "drag"
+}

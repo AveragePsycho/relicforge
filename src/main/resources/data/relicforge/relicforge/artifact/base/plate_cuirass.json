@@ -1,0 +1,9 @@
+{
+  "kind": "chestplate",
+  "weight": 5,
+  "numbers": {"armor": 6.5, "durability": 240},
+  "implicits": [
+    {"stat": "resolve", "min": 1, "max": 3}
+  ],
+  "words": ["Cuirass", "Breastplate"]
+}

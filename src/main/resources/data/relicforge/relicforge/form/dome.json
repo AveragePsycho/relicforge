@@ -1,0 +1,7 @@
+{
+  "order": 134,
+  "weight": 6,
+  "provides": ["bulwark", "centered"],
+  "requires_any": ["placeable"],
+  "words": ["Dome", "Cupola", "Shelter"]
+}

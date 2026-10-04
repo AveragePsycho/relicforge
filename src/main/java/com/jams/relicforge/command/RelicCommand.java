@@ -1,0 +1,430 @@
+package com.jams.relicforge.command;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.fusion.ForgeEvaluator;
+import com.jams.relicforge.core.fusion.Fusion;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.item.RelicNbt;
+import com.jams.relicforge.registry.ModDamageTypes;
+import com.jams.relicforge.spatial.SpatialCore;
+import com.jams.relicforge.variant.VariantHealth;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Developer commands, op level 2:
+ *   /relicforge generate <rarity> [seed]   roll a relic into your inventory
+ *   /relicforge relic <delivery|form> [element] [rarity]   roll until a relic with that delivery or form (and element) comes up
+ *   /relicforge fuse [dialMana]            forge the relics in your hotbar (perfect dial if omitted)
+ *   /relicforge forgecheck                 show the forge reading for your hotbar relics
+ *   /relicforge setlevel <level>           set the held relic's level (to see shifts unlock)
+ *   /relicforge hurt <amount> [type]       take book-scale damage, to test the variant health layer
+ *   /relicforge refill                     refill Mana and Stamina and clear cooldowns
+ *   /relicforge inspect                    list the afflictions on the creature you're looking at
+ *   /relicforge bearer [rarity]            give the mob you're looking at a rolled set of relics
+ *   /relicforge bearer held                give the mob you're looking at a copy of your held relic
+ *   /relicforge bearer clear               take a mob's relics away
+ *   /relicforge artifact [rarity] [kind|any] [material|any] [quality]   roll an artifact into your inventory
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class RelicCommand {
+    private RelicCommand() {}
+
+    @SubscribeEvent
+    public static void register(RegisterCommandsEvent event) {
+        CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
+        d.register(Commands.literal("relicforge").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("generate")
+                        .then(Commands.argument("rarity", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Rarity.values()).map(Rarity::id), b))
+                                .executes(c -> generate(c, c.getSource().getLevel().getRandom().nextLong()))
+                                .then(Commands.argument("seed", LongArgumentType.longArg())
+                                        .executes(c -> generate(c, LongArgumentType.getLong(c, "seed"))))))
+                .then(Commands.literal("relic")
+                        .then(Commands.argument("delivery", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(
+                                        RelicContent.pool().entries(com.jams.relicforge.core.axis.AxisType.DELIVERY).stream(),
+                                        RelicContent.pool().entries(com.jams.relicforge.core.axis.AxisType.FORM).stream()).map(e -> e.id()), b))
+                                .executes(c -> relic(c, "", null))
+                                .then(Commands.argument("element", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(RelicContent.pool()
+                                                .entries(com.jams.relicforge.core.axis.AxisType.ELEMENT).stream().map(e -> e.id()), b))
+                                        .executes(c -> relic(c, StringArgumentType.getString(c, "element"), null))
+                                        .then(Commands.argument("rarity", StringArgumentType.word())
+                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Rarity.values()).map(Rarity::id), b))
+                                                .executes(c -> relic(c, StringArgumentType.getString(c, "element"),
+                                                        StringArgumentType.getString(c, "rarity")))))))
+                .then(Commands.literal("fuse")
+                        .executes(c -> fuse(c, Double.NaN))
+                        .then(Commands.argument("dialMana", DoubleArgumentType.doubleArg(0))
+                                .executes(c -> fuse(c, DoubleArgumentType.getDouble(c, "dialMana")))))
+                .then(Commands.literal("forgecheck").executes(RelicCommand::forgeCheck))
+                .then(Commands.literal("inspect").executes(RelicCommand::inspect))
+                .then(Commands.literal("bearer")
+                        .executes(c -> bearer(c, null))
+                        .then(Commands.literal("held").executes(RelicCommand::bearerHeld))
+                        .then(Commands.literal("clear").executes(RelicCommand::bearerClear))
+                        .then(Commands.argument("rarity", StringArgumentType.word())
+                                .executes(c -> bearer(c, StringArgumentType.getString(c, "rarity")))))
+                .then(Commands.literal("artifact")
+                        .executes(c -> artifact(c, null, null, null, null))
+                        .then(Commands.argument("rarity", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Rarity.values()).map(Rarity::id), b))
+                                .executes(c -> artifact(c, StringArgumentType.getString(c, "rarity"), null, null, null))
+                                .then(Commands.argument("kind", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(java.util.stream.Stream.of("any"),
+                                                Arrays.stream(com.jams.relicforge.core.artifact.ArtifactKind.values()).map(k -> k.id())), b))
+                                        .executes(c -> artifact(c, StringArgumentType.getString(c, "rarity"), StringArgumentType.getString(c, "kind"), null, null))
+                                        .then(Commands.argument("material", StringArgumentType.string())
+                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(java.util.stream.Stream.of("any"),
+                                                        RelicContent.artifacts().materials().stream().map(m -> m.id())), b))
+                                                .executes(c -> artifact(c, StringArgumentType.getString(c, "rarity"), StringArgumentType.getString(c, "kind"),
+                                                        StringArgumentType.getString(c, "material"), null))
+                                                .then(Commands.argument("quality", StringArgumentType.word())
+                                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(
+                                                                com.jams.relicforge.core.artifact.Quality.values()).map(q -> q.id()), b))
+                                                        .executes(c -> artifact(c, StringArgumentType.getString(c, "rarity"),
+                                                                StringArgumentType.getString(c, "kind"), StringArgumentType.getString(c, "material"),
+                                                                StringArgumentType.getString(c, "quality"))))))))
+                .then(Commands.literal("refill").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    SpatialCore.get(player).ifPresent(core -> {
+                        core.refill(player);
+                        for (int i = 0; i < SpatialCore.SLOTS; i++) core.setCooldown(i, 0);
+                    });
+                    c.getSource().sendSuccess(() -> Component.literal("Mana, Stamina and cooldowns reset"), false);
+                    return 1;
+                }))
+                .then(Commands.literal("setlevel")
+                        .then(Commands.argument("level", IntegerArgumentType.integer(1, 100))
+                                .executes(RelicCommand::setLevel)))
+                .then(Commands.literal("hurt")
+                        .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0))
+                                .executes(c -> hurt(c, "corrosive"))
+                                .then(Commands.argument("type", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                ModDamageTypes.ALL.stream().map(k -> k.location().getPath()), b))
+                                        .executes(c -> hurt(c, StringArgumentType.getString(c, "type")))))));
+    }
+
+    /** Rolls an artifact (depth pass, step 3) as the forge would: any material, the given rank, kind and quality. */
+    private static int artifact(CommandContext<CommandSourceStack> c, String rarityId, String kindId, String material, String qualityId)
+            throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        Rarity rarity;
+        try {
+            rarity = rarityId == null ? Rarity.values()[player.getRandom().nextInt(Rarity.values().length)] : Rarity.byId(rarityId);
+        } catch (IllegalArgumentException e) {
+            c.getSource().sendFailure(Component.literal("Unknown rarity " + rarityId));
+            return 0;
+        }
+        var req = com.jams.relicforge.core.artifact.ArtifactGenerator.Request.of(rarity, com.jams.relicforge.core.artifact.ArtifactGenerator.Source.FORGE);
+        if (kindId != null && !kindId.equals("any")) {
+            var kind = com.jams.relicforge.core.artifact.ArtifactKind.byId(kindId);
+            if (kind == null) {
+                c.getSource().sendFailure(Component.literal("Unknown artifact kind " + kindId));
+                return 0;
+            }
+            req = req.kind(kind);
+        }
+        if (material != null && !material.equals("any")) req = req.material(material);
+        if (qualityId != null) req = req.quality(com.jams.relicforge.core.artifact.Quality.byId(qualityId));
+        var genome = RelicContent.artifactGenerator().generate(player.getRandom().nextLong(), req);
+        if (genome.isEmpty()) {
+            c.getSource().sendFailure(Component.literal("No artifact fits that (does the material come in that kind at that rank?)"));
+            return 0;
+        }
+        ItemStack stack = com.jams.relicforge.artifact.ArtifactNbt.toStack(genome.get());
+        Component name = stack.getHoverName();
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
+        c.getSource().sendSuccess(() -> Component.literal("Rolled ").append(name), false);
+        return 1;
+    }
+
+    /** Rolls seeds (steered by affinity) until the delivery and element match, for testing a specific power. */
+    private static int relic(CommandContext<CommandSourceStack> c, String element, String rarityId) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        String delivery = StringArgumentType.getString(c, "delivery");
+        var entry = RelicContent.pool().get(com.jams.relicforge.core.axis.AxisType.DELIVERY, delivery);
+        // A form id works too (/relicforge relic greataxe): roll its conjured delivery until the form comes up.
+        String form = "";
+        if (entry.isEmpty()) {
+            var formEntry = RelicContent.pool().get(com.jams.relicforge.core.axis.AxisType.FORM, delivery);
+            if (formEntry.isPresent()) {
+                form = delivery;
+                String kind = formEntry.get().requiresAny().iterator().next();
+                delivery = switch (kind) {
+                    case "wielded" -> "conjured_armament";
+                    case "hurled" -> "thrown_spear";
+                    case "lobbed" -> "lobbed_flask";
+                    case "placed" -> "conjured_trap";
+                    default -> "conjured_structure";
+                };
+                entry = RelicContent.pool().get(com.jams.relicforge.core.axis.AxisType.DELIVERY, delivery);
+            }
+        }
+        if (entry.isEmpty()) {
+            c.getSource().sendFailure(Component.literal("Unknown delivery or form " + delivery));
+            return 0;
+        }
+        Rarity rarity;
+        try {
+            rarity = rarityId == null ? Rarity.values()[Math.max(entry.get().minRarity().ordinal(), Rarity.RARE.ordinal())] : Rarity.byId(rarityId);
+        } catch (IllegalArgumentException e) {
+            c.getSource().sendFailure(Component.literal("Unknown rarity " + rarityId));
+            return 0;
+        }
+        final String wantedDelivery = delivery, wantedForm = form;
+        Set<String> affinity = new java.util.HashSet<>(Set.of(delivery));
+        if (!element.isEmpty()) affinity.add("element:" + element);
+        if (!form.isEmpty()) affinity.add(form);
+        long start = player.getRandom().nextLong();
+        for (int i = 0; i < 5000; i++) {
+            RelicGenome g = RelicContent.generator().generate(rarity, start + i, affinity);
+            if (g.delivery().equals(wantedDelivery) && (wantedForm.isEmpty() || g.form().equals(wantedForm))
+                    && (element.isEmpty() || g.elements().contains(element))) {
+                ItemStack stack = RelicNbt.toStack(g);
+                if (!player.getInventory().add(stack)) player.drop(stack, false);
+                c.getSource().sendSuccess(() -> Component.literal("Rolled " + g.name()), false);
+                return 1;
+            }
+        }
+        c.getSource().sendFailure(Component.literal("No " + rarity.id() + " " + delivery + " relic came up; try another rarity"));
+        return 0;
+    }
+
+    /** The creature under the crosshair within 32 blocks, or null. */
+    private static net.minecraft.world.entity.LivingEntity looked(ServerPlayer player) {
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        net.minecraft.world.phys.Vec3 end = eye.add(player.getLookAngle().scale(32));
+        return player.serverLevel().getEntitiesOfClass(
+                        net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(eye, end).inflate(1),
+                        e -> e != player && e.getBoundingBox().inflate(0.3).clip(eye, end).isPresent())
+                .stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(player))).orElse(null);
+    }
+
+    private static net.minecraft.world.entity.Mob lookedMob(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        if (looked(c.getSource().getPlayerOrException()) instanceof net.minecraft.world.entity.Mob mob) return mob;
+        c.getSource().sendFailure(Component.literal("Look at a mob within 32 blocks"));
+        return null;
+    }
+
+    private static int bearer(CommandContext<CommandSourceStack> c, String rarityId) throws CommandSyntaxException {
+        var mob = lookedMob(c);
+        if (mob == null) return 0;
+        Rarity rarity = null;
+        if (rarityId != null) {
+            try {
+                rarity = Rarity.byId(rarityId);
+            } catch (IllegalArgumentException e) {
+                rarity = null;
+            }
+            if (rarity == null) {
+                c.getSource().sendFailure(Component.literal("Unknown rarity " + rarityId));
+                return 0;
+            }
+        }
+        var b = com.jams.relicforge.bearer.RelicBearer.get(mob).orElse(null);
+        if (b == null) return 0;
+        com.jams.relicforge.bearer.BearerEvents.disarm(mob, b);
+        b.markRolled();
+        var cfg = com.jams.relicforge.bearer.BearerData.config();
+        var match = com.jams.relicforge.bearer.BearerData.matcher(mob.getType());
+        com.jams.relicforge.bearer.BearerEvents.arm(mob, b, new com.jams.relicforge.core.random.SeededRandom(mob.getRandom().nextLong()),
+                cfg.settings(), 0, cfg.affinityOf(match), rarity);
+        report(c, mob, b);
+        return b.count();
+    }
+
+    private static int bearerHeld(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var mob = lookedMob(c);
+        if (mob == null) return 0;
+        var b = com.jams.relicforge.bearer.RelicBearer.get(mob).orElse(null);
+        if (b == null) return 0;
+        b.markRolled();
+        if (!b.add(player.getMainHandItem())) {
+            c.getSource().sendFailure(Component.literal("Hold a relic (a mob carries at most three)"));
+            return 0;
+        }
+        com.jams.relicforge.bearer.BearerEvents.armed(mob, b);
+        report(c, mob, b);
+        return 1;
+    }
+
+    private static int bearerClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        var mob = lookedMob(c);
+        if (mob == null) return 0;
+        com.jams.relicforge.bearer.RelicBearer.get(mob).ifPresent(b -> com.jams.relicforge.bearer.BearerEvents.disarm(mob, b));
+        c.getSource().sendSuccess(() -> Component.literal("Cleared ").append(mob.getDisplayName()), false);
+        return 1;
+    }
+
+    private static void report(CommandContext<CommandSourceStack> c, net.minecraft.world.entity.Mob mob,
+                               com.jams.relicforge.bearer.RelicBearer b) {
+        c.getSource().sendSuccess(() -> Component.literal("").append(mob.getDisplayName()).append(" carries:"), false);
+        for (int i = 0; i < b.count(); i++) {
+            var g = b.genome(i);
+            c.getSource().sendSuccess(() -> Component.literal("  " + g.name() + " (" + g.rarity().id() + ", " + g.delivery()
+                    + (g.hasForm() ? " " + g.form() : "") + ")"), false);
+        }
+    }
+
+    /** Lists every relic affliction on the creature under the crosshair (within 32 blocks). */
+    private static int inspect(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        net.minecraft.world.entity.LivingEntity target = looked(player);
+        if (target == null) {
+            c.getSource().sendFailure(Component.literal("Look at a creature within 32 blocks"));
+            return 0;
+        }
+        var afflictions = com.jams.relicforge.effect.Afflictions.get(target).orElse(null);
+        c.getSource().sendSuccess(() -> Component.literal("Afflictions on ").append(target.getDisplayName()).append(":"), false);
+        if (afflictions == null || afflictions.isEmpty()) {
+            c.getSource().sendSuccess(() -> Component.literal("  none"), false);
+            return 1;
+        }
+        afflictions.stacks.forEach((seed, s) -> c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "  %s: %d stacks (%.1fs left) from %s", s.effects == null ? "?" : s.effects.stackName(), s.state.stacks(),
+                s.state.ticksLeft() / 20.0, s.genome == null ? "?" : s.genome.name())), false));
+        afflictions.dots.forEach((seed, d) -> c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "  burning: %.1f damage/s (%.1fs left) from %s", d.variantDps, d.ticksLeft / 20.0,
+                d.genome == null ? "?" : d.genome.name())), false));
+        if (afflictions.prisonTicks > 0) c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "  imprisoned (%.1fs left)", afflictions.prisonTicks / 20.0)), false);
+        if (afflictions.sunderTicks > 0) c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "  sundered (%.1fs left)", afflictions.sunderTicks / 20.0)), false);
+        return 1;
+    }
+
+    private static int generate(CommandContext<CommandSourceStack> c, long seed) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        Rarity rarity;
+        try {
+            rarity = Rarity.byId(StringArgumentType.getString(c, "rarity"));
+        } catch (IllegalArgumentException e) {
+            c.getSource().sendFailure(Component.literal("Unknown rarity"));
+            return 0;
+        }
+        RelicGenome g = RelicContent.generator().generate(rarity, seed, Set.of());
+        give(player, RelicNbt.toStack(g));
+        c.getSource().sendSuccess(() -> Component.literal("Generated " + g.name() + " (seed " + seed + ")"), false);
+        return 1;
+    }
+
+    /** Relics in hotbar slots, with their slot numbers, capped at the forge's max inputs. */
+    private record HotbarRelics(List<Integer> slots, List<RelicGenome> genomes) {}
+
+    private static HotbarRelics hotbarRelics(ServerPlayer player) {
+        List<Integer> slots = new ArrayList<>();
+        List<RelicGenome> genomes = new ArrayList<>();
+        for (int i = 0; i < 9 && genomes.size() < Fusion.MAX_INPUTS; i++) {
+            final int slot = i;
+            RelicNbt.fromStack(player.getInventory().getItem(i)).ifPresent(g -> {
+                slots.add(slot);
+                genomes.add(g);
+            });
+        }
+        return new HotbarRelics(slots, genomes);
+    }
+
+    private static int forgeCheck(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        HotbarRelics h = hotbarRelics(c.getSource().getPlayerOrException());
+        if (h.genomes().size() < 2) {
+            c.getSource().sendFailure(Component.literal("Put at least two relics in your hotbar"));
+            return 0;
+        }
+        ForgeEvaluator.Report r = RelicContent.evaluator().evaluate(h.genomes(), 0);
+        c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "%d inputs -> %s. Sweet spot %.1f mana (+/-%.0f%%). Synergy %d, conflict %d. At a perfect dial: %s",
+                h.genomes().size(), r.resultRarity().id(), r.targetMana(), r.tolerance() * 100, r.synergy(), r.conflict(),
+                RelicContent.evaluator().evaluate(h.genomes(), r.targetMana()).outcome().id())), false);
+        return 1;
+    }
+
+    private static int fuse(CommandContext<CommandSourceStack> c, double dial) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        HotbarRelics h = hotbarRelics(player);
+        if (h.genomes().size() < 2) {
+            c.getSource().sendFailure(Component.literal("Put at least two relics in your hotbar"));
+            return 0;
+        }
+        ForgeEvaluator evaluator = RelicContent.evaluator();
+        double mana = Double.isNaN(dial) ? evaluator.targetMana(h.genomes()) : dial;
+        ForgeEvaluator.Report report = evaluator.evaluate(h.genomes(), mana);
+        if (!report.outcome().success) {
+            // Lenient for now: failures cost nothing. Failure penalties are a tuning decision for later.
+            c.getSource().sendFailure(Component.literal(String.format(Locale.ROOT,
+                    "The forge reeks of %s (%s). Nothing was consumed.", report.outcome().smell, report.outcome().id())));
+            return 0;
+        }
+        RelicGenome result = RelicContent.fusion().fuse(h.genomes(), RelicContent.worldSalt(c.getSource().getServer()));
+        for (int slot : h.slots()) player.getInventory().setItem(slot, ItemStack.EMPTY);
+        give(player, RelicNbt.toStack(result));
+        c.getSource().sendSuccess(() -> Component.literal("Forged " + result.name() + " (" + result.rarity().id()
+                + ", level " + result.level() + ")"), false);
+        return 1;
+    }
+
+    private static int setLevel(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        ItemStack held = player.getMainHandItem();
+        int level = IntegerArgumentType.getInteger(c, "level");
+        return RelicNbt.fromStack(held).map(g -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, RelicNbt.toStack(g.withLevel(level)));
+            c.getSource().sendSuccess(() -> Component.literal(g.name() + " is now level " + level), false);
+            return 1;
+        }).orElseGet(() -> {
+            c.getSource().sendFailure(Component.literal("Hold a relic"));
+            return 0;
+        });
+    }
+
+    private static int hurt(CommandContext<CommandSourceStack> c, String typeName) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        ResourceKey<DamageType> type = ModDamageTypes.ALL.stream()
+                .filter(k -> k.location().getPath().equals(typeName)).findFirst().orElse(null);
+        if (type == null) {
+            c.getSource().sendFailure(Component.literal("Unknown damage type " + typeName));
+            return 0;
+        }
+        double amount = DoubleArgumentType.getDouble(c, "amount");
+        double before = VariantHealth.current(player);
+        VariantHealth.hurt(player, ModDamageTypes.source(player.level(), type, null), amount);
+        double after = VariantHealth.current(player);
+        c.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "%.1f %s damage: variant %.1f -> %.1f of %.1f (density %.1f, vanilla %.2f HP lost)",
+                amount, typeName, before, after, VariantHealth.max(player), VariantHealth.density(player),
+                (before - after) / VariantHealth.density(player))), false);
+        return 1;
+    }
+
+    private static void give(ServerPlayer player, ItemStack stack) {
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
+    }
+}

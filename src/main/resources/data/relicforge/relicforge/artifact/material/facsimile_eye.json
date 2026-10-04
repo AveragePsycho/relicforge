@@ -1,0 +1,15 @@
+{
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"power": 1.15},
+  "leanings": [
+    {"stat": "crit_chance", "min": 0.03, "max": 0.05},
+    {"stat": "intellect", "min": 1, "max": 2}
+  ],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_eye",
+  "tint": "#7FC8B4",
+  "words": ["Watching", "Eyed"]
+}

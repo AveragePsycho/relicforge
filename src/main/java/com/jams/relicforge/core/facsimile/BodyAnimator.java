@@ -1,0 +1,189 @@
+package com.jams.relicforge.core.facsimile;
+
+import com.jams.relicforge.core.random.Seeds;
+
+import java.util.List;
+
+/**
+ * Procedural animation for a Facsimile: how far each bone turns from its rest pose this frame.
+ * Nothing is keyframed. The wrongness comes from the rules: arms that swing with the leg on the
+ * same side, limbs that jump between poses instead of moving through them, a body that glides
+ * without its legs keeping up, a head that tilts as if curious, fingers that twitch, a jaw that
+ * hangs, and, when a quirk holds it still, no breathing at all.
+ */
+public final class BodyAnimator {
+    private BodyAnimator() {}
+
+    /**
+     * @param limbSwing  how far it has walked (vanilla's walk animation position)
+     * @param amount     how fast it is walking, 0 to 1
+     * @param age        ticks alive plus partial tick
+     * @param headYaw    head turn from the body, degrees
+     * @param headPitch  head tilt, degrees
+     * @param holding    a quirk is holding it still
+     * @param statue     holding still because it is being watched (not even the head moves)
+     * @param windup     winding up a relic
+     * @param rushing    sprinting at its prey
+     * @param attack     the melee swing, 0 to 1
+     * @param seed       per-entity, so a crowd doesn't move in step
+     * @param steady     how firmly its free arms are held (reaching for something), 0 to 1: they swing that much less
+     */
+    public record Input(float limbSwing, float amount, float age, float headYaw, float headPitch, boolean holding,
+                        boolean statue, boolean windup, boolean rushing, float attack, long seed, String gait, boolean owl,
+                        double steady) {
+        public Input(float limbSwing, float amount, float age, float headYaw, float headPitch, boolean holding,
+                     boolean statue, boolean windup, boolean rushing, float attack, long seed, String gait, boolean owl) {
+            this(limbSwing, amount, age, headYaw, headPitch, holding, statue, windup, rushing, attack, seed, gait, owl, 0);
+        }
+    }
+
+    private static final double DEG = 180 / Math.PI;
+
+    public static double[][] pose(BodyAssembly.Assembled body, Input in) {
+        List<BodyAssembly.Placed> bones = body.bones();
+        double[][] out = new double[bones.size()][3];
+        if (in.statue()) return out; // perfectly, unnaturally still
+
+        String gait = in.gait();
+        String family = body.family();
+        boolean stutter = gait.equals("stutter");
+        double age = stutter ? Math.floor(in.age() / 3) * 3 : in.age();
+        double swing = in.limbSwing();
+        if (stutter) {
+            // Poses snap from one to the next, and now and then hold a beat too long.
+            swing = Math.floor(swing * 1.5) / 1.5;
+            if (unit(Seeds.mix(in.seed() ^ (long) Math.floor(in.age() / 23))) < 0.25) swing = Math.floor(swing);
+        }
+        double speed = switch (gait) {
+            case "scuttle" -> 1.9;
+            case "drag" -> 0.55;
+            default -> 1.0;
+        };
+        double phase = swing * 0.6662 * speed;
+        double amp = Math.min(1, in.amount() * 1.4) * 0.9 * switch (gait) {
+            case "glide" -> 0.12;      // it moves; its legs barely do
+            case "scuttle" -> 0.55;
+            case "drag" -> 1.3;
+            default -> 1.0;
+        };
+        if (in.holding()) amp = 0;
+        // A neck turns with the head: a share of the look goes down it, so a long neck sweeps round
+        // after you instead of the head swivelling on a stiff post.
+        int necks = 0;
+        for (BodyAssembly.Placed b : bones) if (isNeck(b)) necks++;
+        double yawLook = in.owl() ? in.headYaw() : Math.max(-80, Math.min(80, in.headYaw()));
+        double neckShare = necks == 0 ? 0 : Math.min(0.6, 0.25 * necks);
+
+        for (int i = 0; i < bones.size(); i++) {
+            BodyAssembly.Placed b = bones.get(i);
+            double[] o = out[i];
+            int s = b.side();
+            switch (b.kind()) {
+                case LEG -> {
+                    double phi = phase + (s < 0 ? 0 : Math.PI);
+                    double a = amp * (gait.equals("limp") && s < 0 ? 0.35 : 1);
+                    if (b.chain() == 0) o[0] += a * Math.cos(phi) * DEG;
+                    else if (b.chain() == 1) o[0] -= a * Math.max(0, Math.sin(phi)) * 0.9 * DEG;
+                }
+                case ARM -> {
+                    double phi = switch (family) {
+                        case "crawler" -> phase + (s < 0 ? Math.PI : 0);
+                        case "many" -> phase + (s < 0 ? 0 : Math.PI) + b.segment() * Math.PI / 2;
+                        case "dragger" -> phase + (s < 0 ? 0 : Math.PI);
+                        default -> gait.equals("offbeat") ? phase + (s < 0 ? 0 : Math.PI)   // same side as the leg: wrong
+                                : phase + (s < 0 ? Math.PI : 0);
+                    };
+                    boolean walksOnIt = !family.equals("biped");
+                    double a = amp * (walksOnIt ? 1 : 0.6 * (1 - Math.max(0, Math.min(1, in.steady()))));
+                    if (b.chain() == 0) {
+                        o[0] += a * Math.cos(phi) * DEG;
+                        if (!walksOnIt) {
+                            if (in.rushing()) o[0] += 75;                        // reaching for you
+                            o[0] += Math.sin(in.attack() * Math.PI) * 95;        // the blow
+                            if (in.windup()) {
+                                o[0] += 20;
+                                o[2] += s * 65;                                  // arms flung wide
+                            }
+                        }
+                    } else if (b.chain() == 1) {
+                        o[0] += a * Math.max(0, Math.sin(phi)) * (walksOnIt ? -0.9 : 0.6) * DEG;
+                    }
+                }
+                case TORSO -> {
+                    if (!in.holding()) o[0] += Math.sin(age * 0.08 + (in.seed() & 7)) * 1.2;   // breathing
+                    if (family.equals("many")) o[1] += Math.sin(phase * 0.5 + b.segment()) * 7 * Math.min(1, in.amount() * 2);
+                    if (gait.equals("limp") && b.parent() < 0) o[2] += Math.sin(phase) * 7 * Math.min(1, in.amount() * 2);
+                    if (gait.equals("drag") && b.parent() < 0) o[0] += Math.sin(phase * 2) * 4 * Math.min(1, in.amount() * 2);
+                }
+                case NECK -> {
+                    o[0] -= in.headPitch() * 0.15;
+                    if (!in.holding()) o[2] += Math.sin(age * 0.05 + i) * 3;
+                }
+                case HEAD -> {
+                    if (i == body.head()) {
+                        // Minecraft's pitch is positive looking down and its model space is upside down
+                        // from ours, so both turns change sign here.
+                        o[1] -= yawLook * (1 - neckShare);
+                        o[0] += -in.headPitch() * 0.85 + (in.windup() ? 25 : 0);
+                        // A slow tilt, as if puzzling over you.
+                        double tilt = Math.sin(age * 0.013 + (in.seed() & 63));
+                        o[2] += tilt * tilt * tilt * 16;
+                    } else if (isNeck(b)) {
+                        o[1] -= yawLook * neckShare / necks;
+                        o[0] -= in.headPitch() * 0.15 / necks;
+                    } else if (b.role().equals("jaw")) {
+                        o[0] += jaw(age, in);
+                    } else if (b.role().equals("split_l") || b.role().equals("split_r")) {
+                        // A head split down the middle: its halves part sideways, like jaws.
+                        o[2] += (b.role().equals("split_l") ? 1 : -1) * jaw(age, in) * 0.6;
+                    } else if (b.role().equals("hinge")) {
+                        // A head split on the slant: its top lifts away from the cut.
+                        o[2] -= jaw(age, in) * 0.7;
+                    } else if (b.role().equals("twitch")) {
+                        twitch(o, age, in.seed(), i);
+                    }
+                }
+                case JAW -> o[0] += jaw(age, in);
+                case GROWTH -> {
+                    switch (b.role()) {
+                        case "jaw" -> o[0] += jaw(age, in) * 0.5;
+                        case "twitch" -> twitch(o, age, in.seed(), i);
+                        case "sway" -> {
+                            o[0] += Math.sin(age * 0.12 + i) * 12;
+                            o[2] += Math.cos(age * 0.09 + i) * 10;
+                        }
+                        default -> o[0] += Math.sin(age * 0.05 + i) * 2;
+                    }
+                }
+            }
+            if ((b.kind() == BodyAssembly.Kind.ARM || b.kind() == BodyAssembly.Kind.LEG) && b.role().equals("twitch")) {
+                twitch(o, age, in.seed(), i);
+            }
+        }
+        return out;
+    }
+
+    /** A neck bone of a head part (a long neck's links). */
+    private static boolean isNeck(BodyAssembly.Placed b) {
+        return (b.kind() == BodyAssembly.Kind.HEAD || b.kind() == BodyAssembly.Kind.NECK) && b.role().equals("neck");
+    }
+
+    private static double jaw(double age, Input in) {
+        return (Math.sin(age * 0.21) + 1) * 5 + Math.sin(in.attack() * Math.PI) * 35 + (in.windup() ? 22 : 0);
+    }
+
+    /** Every so often a bone jerks to one side and eases back. */
+    private static void twitch(double[] o, double age, long seed, int bone) {
+        long window = (long) Math.floor((age + bone * 3) / 7);
+        double h = unit(Seeds.mix(seed ^ window * 31 ^ bone));
+        if (h >= 0.14) return;
+        double frac = ((age + bone * 3) / 7) - window;
+        double ease = 1 - frac * frac;
+        double angle = (unit(Seeds.mix(seed + window + bone)) - 0.5) * 50 * ease;
+        o[(int) (h * 100) % 3] += angle;
+    }
+
+    private static double unit(long h) {
+        return (h >>> 11) * 0x1.0p-53;
+    }
+}

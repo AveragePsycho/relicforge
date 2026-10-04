@@ -1,0 +1,34 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#forge:raw_materials",
+      "required": false
+    },
+    {
+      "id": "#forge:ores",
+      "required": false
+    },
+    {
+      "id": "#forge:sand",
+      "required": false
+    },
+    {
+      "id": "#forge:cobblestone",
+      "required": false
+    },
+    {
+      "id": "#minecraft:sand",
+      "required": false
+    },
+    "minecraft:stone",
+    "minecraft:cobbled_deepslate",
+    "minecraft:clay_ball",
+    "minecraft:clay",
+    "minecraft:netherrack",
+    "minecraft:wet_sponge",
+    "minecraft:ancient_debris",
+    "minecraft:cactus",
+    "minecraft:sea_pickle"
+  ]
+}

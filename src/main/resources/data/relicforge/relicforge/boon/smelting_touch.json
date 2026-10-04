@@ -1,0 +1,7 @@
+{
+  "order": 155,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["boon", "boon:work"],
+  "words": ["Crucible", "Forge", "Kiln"]
+}

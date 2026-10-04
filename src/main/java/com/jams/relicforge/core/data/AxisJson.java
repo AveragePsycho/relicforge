@@ -1,0 +1,216 @@
+package com.jams.relicforge.core.data;
+
+import com.jams.relicforge.core.axis.AxisEntry;
+import com.jams.relicforge.core.axis.AxisType;
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.MotifRule;
+import com.jams.relicforge.core.relic.Rarity;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Axis entries to and from their datapack JSON. One file per entry, named by its id:
+ * {@code data/<namespace>/relicforge/<axis>/<id>.json}. Example (a payload):
+ * <pre>
+ * {
+ *   "weight": 5,
+ *   "provides": ["control"],
+ *   "excludes": ["self_only"],
+ *   "effects": [{"type": "root", "seconds": 3}]
+ * }
+ * </pre>
+ * and a motif:
+ * <pre>
+ * {
+ *   "weight": 5,
+ *   "words": ["of Harvests"],
+ *   "rules": [{"when": "kill", "do": [{"type": "area", "radius": 3, "effects": [{"type": "damage", "share": 0.5}]}]}]
+ * }
+ * </pre>
+ * Every field is optional; "disabled": true removes an entry another pack (or the mod) added.
+ */
+public final class AxisJson {
+    private AxisJson() {}
+
+    public static String folder(AxisType axis) {
+        return axis.id();
+    }
+
+    public static AxisType axisOfFolder(String folder) {
+        for (AxisType t : AxisType.values()) if (t.id().equals(folder)) return t;
+        return null;
+    }
+
+    // --- reading ----------------------------------------------------------------------------
+
+    public static AxisEntry read(AxisType axis, String id, Map<String, Object> j) {
+        int weight = (int) Math.round(num(j, "weight", axis == AxisType.ELEMENT ? 10 : 5));
+        Rarity min = Rarity.byId(str(j, "min_rarity", "common"));
+        return new AxisEntry(id, axis, weight, min,
+                strings(j, "provides"), strings(j, "requires_any"), strings(j, "excludes"),
+                new ArrayList<>(strings(j, "words")),
+                effects(j.get("effects")), rules(j.get("rules")), str(j, "description", ""));
+    }
+
+    public static boolean disabled(Map<String, Object> j) {
+        return Boolean.TRUE.equals(j.get("disabled"));
+    }
+
+    public static double order(Map<String, Object> j) {
+        return num(j, "order", Double.MAX_VALUE);
+    }
+
+    @SuppressWarnings("unchecked")
+    static List<EffectSpec> effects(Object v) {
+        List<EffectSpec> out = new ArrayList<>();
+        if (!(v instanceof List<?> list)) return out;
+        for (Object o : list) {
+            if (!(o instanceof Map<?, ?> m)) continue;
+            Map<String, Object> params = new LinkedHashMap<>();
+            String type = "";
+            for (Map.Entry<?, ?> e : m.entrySet()) {
+                String k = String.valueOf(e.getKey());
+                if (k.equals("type")) type = String.valueOf(e.getValue());
+                else if (k.equals("effects")) params.put(k, effects(e.getValue()));
+                else params.put(k, e.getValue());
+            }
+            if (!type.isEmpty()) out.add(new EffectSpec(type, params));
+        }
+        return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    static List<MotifRule> rules(Object v) {
+        List<MotifRule> out = new ArrayList<>();
+        if (!(v instanceof List<?> list)) return out;
+        for (Object o : list) {
+            if (!(o instanceof Map<?, ?> m)) continue;
+            String when = String.valueOf(m.get("when") == null ? "cast" : m.get("when"));
+            Map<String, Object> conds = m.get("if") instanceof Map<?, ?> c ? (Map<String, Object>) c : Map.of();
+            out.add(new MotifRule(when, conds, effects(m.get("do")), com.jams.relicforge.core.compose.Scope.read(m.get("for"))));
+        }
+        return out;
+    }
+
+    // --- validation -------------------------------------------------------------------------
+
+    private static final java.util.regex.Pattern ID = java.util.regex.Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+|[a-z0-9_./-]+");
+
+    /** Why an entry can't be used (a malformed status effect id, an unknown "when"), or null if it's fine. */
+    public static String problem(AxisEntry e) {
+        for (EffectSpec fx : e.effects()) {
+            String p = problem(fx);
+            if (p != null) return p;
+        }
+        if (e.axis() == com.jams.relicforge.core.axis.AxisType.PAYOFF) {
+            long reached = e.rules().stream().filter(r -> r.when().equals("stacks_reached")).count();
+            if (reached != 1 || e.rules().size() != 1) return "a payoff is exactly one rule, \"when\": \"stacks_reached\"";
+        }
+        for (MotifRule r : e.rules()) {
+            if (!com.jams.relicforge.core.compose.Primitives.WHEN.contains(r.when())) return "unknown \"when\": " + r.when();
+            for (EffectSpec fx : r.actions()) {
+                String p = problem(fx);
+                if (p != null) return p;
+            }
+        }
+        return null;
+    }
+
+    private static String problem(EffectSpec fx) {
+        if (fx.type().equals("mob_effect") && !ID.matcher(fx.str("effect", "")).matches()) {
+            return "bad status effect id \"" + fx.str("effect", "") + "\" (ids are lower case, like minecraft:slowness)";
+        }
+        for (EffectSpec child : fx.children()) {
+            String p = problem(child);
+            if (p != null) return p;
+        }
+        return null;
+    }
+
+    // --- writing ----------------------------------------------------------------------------
+
+    public static Map<String, Object> write(AxisEntry e, int order) {
+        Map<String, Object> j = new LinkedHashMap<>();
+        j.put("order", order);
+        j.put("weight", e.weight());
+        if (e.minRarity() != Rarity.COMMON) j.put("min_rarity", e.minRarity().id());
+        if (!e.provides().isEmpty()) j.put("provides", sorted(e.provides()));
+        if (!e.requiresAny().isEmpty()) j.put("requires_any", sorted(e.requiresAny()));
+        if (!e.excludes().isEmpty()) j.put("excludes", sorted(e.excludes()));
+        if (!e.words().isEmpty()) j.put("words", e.words());
+        if (!e.effects().isEmpty()) j.put("effects", writeEffects(e.effects()));
+        if (!e.rules().isEmpty()) j.put("rules", writeRules(e.rules()));
+        if (!e.description().isEmpty()) j.put("description", e.description());
+        return j;
+    }
+
+    /** Rules as datapack JSON (artifact affixes and sets write theirs the same way). */
+    public static List<Object> writeRules(List<MotifRule> rules) {
+        List<Object> out = new ArrayList<>();
+        for (MotifRule r : rules) {
+            Map<String, Object> rj = new LinkedHashMap<>();
+            rj.put("when", r.when());
+            if (!r.conditions().isEmpty()) rj.put("if", r.conditions());
+            rj.put("do", writeEffects(r.actions()));
+            if (!r.scope().isAll()) rj.put("for", r.scope().write());
+            out.add(rj);
+        }
+        return out;
+    }
+
+    /** Rules from datapack JSON, as a motif writes them. */
+    public static List<MotifRule> readRules(Object v) {
+        return rules(v);
+    }
+
+    /** Why a rule can't be used (unknown "when", malformed status effect), or null. */
+    public static String problem(MotifRule r) {
+        if (!com.jams.relicforge.core.compose.Primitives.WHEN.contains(r.when())) return "unknown \"when\": " + r.when();
+        for (EffectSpec fx : r.actions()) {
+            String p = problem(fx);
+            if (p != null) return p;
+        }
+        return null;
+    }
+
+    static List<Object> writeEffects(List<EffectSpec> effects) {
+        List<Object> out = new ArrayList<>();
+        for (EffectSpec e : effects) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("type", e.type());
+            for (Map.Entry<String, Object> p : e.params().entrySet()) {
+                if (p.getKey().equals("effects")) m.put("effects", writeEffects(e.children()));
+                else m.put(p.getKey(), p.getValue());
+            }
+            out.add(m);
+        }
+        return out;
+    }
+
+    // --- helpers ----------------------------------------------------------------------------
+
+    private static List<String> sorted(Set<String> s) {
+        List<String> l = new ArrayList<>(s);
+        l.sort(String::compareTo);
+        return l;
+    }
+
+    static double num(Map<String, Object> j, String k, double fallback) {
+        return j.get(k) instanceof Number n ? n.doubleValue() : fallback;
+    }
+
+    static String str(Map<String, Object> j, String k, String fallback) {
+        return j.get(k) instanceof String s ? s : fallback;
+    }
+
+    static Set<String> strings(Map<String, Object> j, String k) {
+        Set<String> out = new LinkedHashSet<>();
+        if (j.get(k) instanceof List<?> l) for (Object o : l) if (o != null) out.add(String.valueOf(o));
+        return out;
+    }
+}

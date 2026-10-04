@@ -1,0 +1,44 @@
+{
+ "weight": 8,
+ "provides": [
+  "family:many",
+  "legless"
+ ],
+ "plan": {
+  "pitch": 90,
+  "family": "many",
+  "chain": "line",
+  "segments": [
+   3,
+   5
+  ],
+  "limbs": {
+   "shoulder": {
+    "kind": "arm",
+    "upright": true,
+    "rot": [
+     0,
+     55,
+     0
+    ]
+   },
+   "hip": {
+    "kind": "none"
+   }
+  },
+  "extra_limbs": {
+   "shoulder": {
+    "kind": "arm",
+    "upright": true,
+    "rot": [
+     0,
+     55,
+     0
+    ]
+   },
+   "hip": {
+    "kind": "none"
+   }
+  }
+ }
+}

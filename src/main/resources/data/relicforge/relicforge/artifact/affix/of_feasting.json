@@ -1,0 +1,15 @@
+{
+  "kind": "gear",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["weapon"],
+  "suffix": "of Feasting",
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "heal", "share": 0.3, "target": "self"}
+      ]
+    }
+  ]
+}

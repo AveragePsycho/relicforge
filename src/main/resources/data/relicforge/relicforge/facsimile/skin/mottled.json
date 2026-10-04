@@ -1,0 +1,15 @@
+{
+ "weight": 16,
+ "affinity": [
+  "element:corrosive",
+  "damage_over_time"
+ ],
+ "skin": {
+  "material": "skin_mottled",
+  "tints": [
+   "#ffffff",
+   "#e6e6ee",
+   "#eef0e4"
+  ]
+ }
+}

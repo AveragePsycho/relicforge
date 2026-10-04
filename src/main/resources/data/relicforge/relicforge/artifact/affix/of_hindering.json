@@ -1,0 +1,15 @@
+{
+  "kind": "gear",
+  "weight": 6,
+  "categories": ["weapon"],
+  "suffix": "of Hindering",
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.15},
+      "do": [
+        {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 1}
+      ]
+    }
+  ]
+}

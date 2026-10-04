@@ -1,0 +1,7 @@
+{
+  "order": 4,
+  "weight": 6,
+  "min_rarity": "uncommon",
+  "provides": ["area", "lingers", "zone"],
+  "words": ["Deluge", "Downpour", "Maelstrom"]
+}

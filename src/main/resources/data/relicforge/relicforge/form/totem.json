@@ -1,0 +1,7 @@
+{
+  "order": 129,
+  "weight": 6,
+  "provides": ["centered", "pulsing"],
+  "requires_any": ["placed"],
+  "words": ["Totem", "Idol", "Effigy"]
+}

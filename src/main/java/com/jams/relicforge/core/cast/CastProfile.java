@@ -1,0 +1,142 @@
+package com.jams.relicforge.core.cast;
+
+import com.jams.relicforge.core.axis.AxisEntry;
+import com.jams.relicforge.core.axis.AxisPool;
+import com.jams.relicforge.core.axis.AxisType;
+import com.jams.relicforge.core.relic.Mutation;
+import com.jams.relicforge.core.relic.RelicGenome;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Everything the runtime needs to know about casting a relic, derived from its genome.
+ * All numbers are in book scale (variant units). Pure function of genome + pool, so it's
+ * unit tested and identical on client (for the radial menu) and server (for the real cast).
+ *
+ * @param mode             instant, channel (hold to sustain) or toggle (switch on/off)
+ * @param resource         Mana or Stamina
+ * @param cost             paid up front: the full cost for instant casts, one second's worth to start a sustained one
+ * @param costPerSecond    continuous drain while a channel or toggle is active (0 for instant)
+ * @param cooldownTicks    lockout after an instant cast, or after a sustained effect ends
+ * @param damage           damage per full hit; sustained effects deal this per second, split across pulses
+ * @param range            reach in blocks for aimed deliveries
+ * @param radius           area radius in blocks for area and zone deliveries
+ * @param extraTargets     additional targets beyond the first for single-target deliveries
+ * @param enemiesOnly      area effects skip allies
+ * @param lifestealFraction fraction of damage dealt returned to the caster as health
+ */
+public record CastProfile(
+        CastMode mode,
+        ResourceKind resource,
+        double cost,
+        double costPerSecond,
+        int cooldownTicks,
+        double damage,
+        double range,
+        double radius,
+        int extraTargets,
+        boolean enemiesOnly,
+        double lifestealFraction
+) {
+    private static final double[] BASE_COST = {5, 10, 15, 25, 40};
+    private static final double[] BASE_DAMAGE = {15, 25, 40, 70, 110};
+
+    public boolean sustained() {
+        return mode != CastMode.INSTANT;
+    }
+
+    public static CastProfile of(RelicGenome g, AxisPool pool) {
+        return of(g, pool, com.jams.relicforge.core.compose.RuleBook.EMPTY);
+    }
+
+    /**
+     * As {@link #of(RelicGenome, AxisPool)}, then the profile modifiers in {@code book} whose scope
+     * matches the relic (artifact affixes, set bonuses, stats): cost, cooldown, damage, range, radius
+     * and targets.
+     */
+    public static CastProfile of(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book) {
+        CastProfile base = base(g, pool);
+        if (book.modifiers().isEmpty()) return base;
+        Set<String> t = com.jams.relicforge.core.compose.RelicTags.of(g, pool);
+        double costScale = Math.max(0, book.apply("cost", 1, t));
+        return new CastProfile(base.mode, base.resource, base.cost * costScale, base.costPerSecond * costScale,
+                (int) Math.max(0, Math.round(book.apply("cooldown", base.cooldownTicks, t))),
+                Math.max(0, book.apply("damage", base.damage, t)),
+                Math.max(0, book.apply("range", base.range, t)),
+                Math.max(0, book.apply("radius", base.radius, t)),
+                (int) Math.max(0, Math.round(book.apply("targets", base.extraTargets, t))),
+                base.enemiesOnly, base.lifestealFraction);
+    }
+
+    private static CastProfile base(RelicGenome g, AxisPool pool) {
+        Set<String> tags = new HashSet<>();
+        pool.get(AxisType.DELIVERY, g.delivery()).ifPresent(e -> tags.addAll(e.provides()));
+        if (g.hasForm()) pool.get(AxisType.FORM, g.form()).ifPresent(e -> tags.addAll(e.provides()));
+        addTags(pool, AxisType.PAYLOAD, g.payloads(), tags);
+        List<String> motifs = g.activeMotifs();
+        List<String> modifiers = g.activeModifiers();
+        addTags(pool, AxisType.MOTIF, motifs, tags);
+        addTags(pool, AxisType.MODIFIER, modifiers, tags);
+
+        CastMode mode = tags.contains("toggle") ? CastMode.TOGGLE
+                : tags.contains("channel") ? CastMode.CHANNEL
+                : CastMode.INSTANT;
+        ResourceKind resource = tags.contains("physical") ? ResourceKind.STAMINA : ResourceKind.MANA;
+
+        int tier = g.rarity().ordinal();
+        int complexity = g.payloads().size() + motifs.size() + modifiers.size();
+        double costScale = 1 + 0.1 * Math.max(0, complexity - 1);
+        if (modifiers.contains("costly_amplify")) costScale *= 1.5;
+        if (modifiers.contains("reduced_cost")) costScale *= 0.7;
+        costScale *= Math.pow(0.85, g.activeCount(Mutation.Kind.EFFICIENCY));
+        double baseCost = BASE_COST[tier] * costScale;
+
+        double damage = BASE_DAMAGE[tier] * g.potency() * (1 + 0.1 * (g.level() - 1))
+                * Math.pow(1.25, g.activeCount(Mutation.Kind.POTENCY));
+        if (modifiers.contains("costly_amplify")) damage *= 1.4;
+
+        double cost;
+        double perSecond;
+        int cooldown;
+        if (mode == CastMode.INSTANT) {
+            cost = baseCost;
+            perSecond = 0;
+            cooldown = (int) Math.round(20 * (1.0 + baseCost * 0.08));
+        } else {
+            perSecond = baseCost * 0.5;
+            cost = perSecond;
+            cooldown = mode == CastMode.TOGGLE ? 40 : 20;
+        }
+        if (modifiers.contains("quick_cast")) cooldown = (int) Math.round(cooldown * 0.7);
+
+        double range = tags.contains("channel") ? 16
+                : tags.contains("touch") ? 3.5
+                : tags.contains("dash") ? 9
+                : tags.contains("blink") ? 14
+                : 24;
+        if (modifiers.contains("extended_range")) range *= 1.5;
+
+        double radius;
+        if (g.delivery().equals("domain")) radius = 10;
+        else if (g.delivery().equals("orbiting_constructs")) radius = 2.5;
+        else if (tags.contains("zone")) radius = 5;
+        else if (tags.contains("arc")) radius = 4.5;
+        else if (g.delivery().equals("wall") || g.delivery().equals("rampart")) radius = 3; // half the wall's length
+        else if (tags.contains("trap")) radius = 2.5;
+        else radius = 4;
+        if (modifiers.contains("widened")) radius *= 1.5;
+
+        int extraTargets = (int) modifiers.stream().filter("extra_target"::equals).count()
+                + g.activeCount(Mutation.Kind.EXTRA_TARGET)
+                + (tags.contains("multi") ? 2 : 0);
+
+        return new CastProfile(mode, resource, cost, perSecond, cooldown, damage, range, radius, extraTargets,
+                modifiers.contains("enemies_only"), modifiers.contains("lifesteal") ? 0.15 : 0.0);
+    }
+
+    private static void addTags(AxisPool pool, AxisType axis, List<String> ids, Set<String> into) {
+        for (String id : ids) pool.get(axis, id).map(AxisEntry::provides).ifPresent(into::addAll);
+    }
+}

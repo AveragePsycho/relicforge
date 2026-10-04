@@ -1,0 +1,14 @@
+{
+ "weight": 10,
+ "affinity": [
+  "domain",
+  "element:void"
+ ],
+ "skin": {
+  "material": "skin_wallpaper",
+  "tints": [
+   "#ffffff",
+   "#f3eccf"
+  ]
+ }
+}

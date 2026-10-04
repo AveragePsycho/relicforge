@@ -1,0 +1,12 @@
+{
+  "type": "relicforge:artifact_drops",
+  "conditions": [
+    {
+      "condition": "minecraft:killed_by_player"
+    }
+  ],
+  "bearer_chance": 0.12,
+  "elite_bonus": 0.15,
+  "facsimile_chance": 0.3,
+  "looting_bonus": 0.03
+}

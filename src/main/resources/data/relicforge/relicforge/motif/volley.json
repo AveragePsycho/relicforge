@@ -1,0 +1,6 @@
+{
+  "order": 83,
+  "weight": 6,
+  "requires_any": ["ranged"],
+  "words": ["of Volleys", "of the Quiver"]
+}

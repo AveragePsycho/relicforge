@@ -1,0 +1,108 @@
+package com.jams.relicforge.item;
+
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.relic.Leveling;
+import com.jams.relicforge.core.relic.Mutation;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.network.VfxPacket;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Sacrifice levelling: relics fed to a target relic count towards its next level. Used by the
+ * Spatial Core screen's altar; the screen previews with {@link #preview} so what it shows and
+ * what the server does come from the same rules.
+ */
+public final class Sacrifice {
+    private Sacrifice() {}
+
+    /**
+     * What a relic is worth as a sacrifice: one, plus half the sacrifices already poured into it,
+     * so feeding a levelled relic to another isn't a total loss.
+     */
+    public static int value(ItemStack stack, RelicGenome genome) {
+        Leveling.Progress p = RelicNbt.progress(stack, genome);
+        return 1 + (Leveling.totalToReach(genome.level()) + p.sacrificed()) / 2;
+    }
+
+    /** Outcome of feeding {@code fodder} (in order) to {@code target}: progress after, and how many get used. */
+    public record Plan(Leveling.Progress before, Leveling.Progress after, int used) {
+        public boolean levelled() {
+            return after.level() > before.level();
+        }
+    }
+
+    public static Optional<Plan> preview(ItemStack target, List<ItemStack> fodder) {
+        Optional<RelicGenome> genome = RelicNbt.fromStack(target);
+        if (genome.isEmpty()) return Optional.empty();
+        Leveling.Progress before = RelicNbt.progress(target, genome.get());
+        Leveling.Progress p = before;
+        int used = 0;
+        for (ItemStack f : fodder) {
+            if (p.maxed()) break;
+            Optional<RelicGenome> fg = RelicNbt.fromStack(f);
+            if (fg.isEmpty()) continue;
+            p = Leveling.sacrifice(p, Leveling.accepted(p, value(f, fg.get())));
+            used++;
+        }
+        return Optional.of(new Plan(before, p, used));
+    }
+
+    /**
+     * Server side: applies the plan to the target stack and empties the fodder that was used.
+     * Fodder past the level cap is left where it is. Returns the plan, or empty if nothing happened.
+     */
+    public static Optional<Plan> perform(ServerPlayer player, ItemStack target, List<ItemStack> fodder,
+                                         java.util.function.IntConsumer clearFodder) {
+        Optional<RelicGenome> genome = RelicNbt.fromStack(target);
+        Optional<Plan> plan = preview(target, fodder);
+        if (genome.isEmpty() || plan.isEmpty() || plan.get().used() == 0) return Optional.empty();
+        int cleared = 0;
+        for (int i = 0; i < fodder.size() && cleared < plan.get().used(); i++) {
+            if (RelicNbt.fromStack(fodder.get(i)).isPresent()) {
+                clearFodder.accept(i);
+                cleared++;
+            }
+        }
+        RelicNbt.setProgress(target, genome.get(), plan.get().after());
+        // Feeding relics at the altar is assimilation too (depth pass, step 2).
+        int levels = plan.get().after().level() - plan.get().before().level();
+        if (levels > 0) com.jams.relicforge.stats.StatService.award(player, (long) levels * com.jams.relicforge.core.stats.Assimilation.PER_ALTAR_LEVEL);
+        if (player.level() instanceof ServerLevel level) feedback(player, level, genome.get(), plan.get());
+        return plan;
+    }
+
+    private static void feedback(ServerPlayer player, ServerLevel level, RelicGenome genome, Plan plan) {
+        RelicGenome now = genome.withLevel(plan.after().level());
+        Vec3 chest = player.position().add(0, player.getBbHeight() * 0.6, 0);
+        level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1f, 0.9f);
+        Visuals.send(level, VfxPacket.Kind.CHARGE, now, chest, chest, 0.8f, 1);
+        if (!plan.levelled()) return;
+
+        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.2f);
+        Visuals.send(level, VfxPacket.Kind.RUPTURE, now, chest, chest, 1.2f, 1);
+        player.sendSystemMessage(Component.translatable("message.relicforge.level_up", name(genome), plan.after().level())
+                .withStyle(ChatFormatting.GOLD));
+        for (Mutation m : genome.dormant()) {
+            if (m.unlockLevel() > plan.before().level() && m.unlockLevel() <= plan.after().level()) {
+                level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.6f, 1.4f);
+                Visuals.send(level, VfxPacket.Kind.RUPTURE, now, chest, chest, 2.5f, 1);
+                player.sendSystemMessage(Component.translatable("message.relicforge.shift_awakened", name(genome),
+                        m.unlockLevel(), RelicItem.mutationText(m)).withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
+        }
+    }
+
+    private static Component name(RelicGenome g) {
+        return Component.literal(g.name()).withStyle(RelicItem.color(g.rarity()));
+    }
+}

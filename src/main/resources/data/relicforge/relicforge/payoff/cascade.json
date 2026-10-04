@@ -1,0 +1,15 @@
+{
+  "order": 167,
+  "weight": 1,
+  "provides": ["suits:blood", "suits:corrosive", "suits:water"],
+  "words": ["Cascade"],
+  "rules": [
+    {
+      "when": "stacks_reached",
+      "if": {"stacks": 5},
+      "do": [
+        {"type": "cascade", "base": 3, "extra_stacks": 2}
+      ]
+    }
+  ]
+}

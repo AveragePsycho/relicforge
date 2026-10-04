@@ -1,0 +1,16 @@
+{
+  "kind": "gear",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "suffix": "of Vigor",
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 10},
+      "do": [
+        {"type": "heal", "share": 0.08, "target": "self"}
+      ]
+    }
+  ]
+}

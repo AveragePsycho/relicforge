@@ -1,0 +1,9 @@
+{
+  "order": 52,
+  "weight": 3,
+  "provides": ["control", "exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "puppet", "seconds": 6}
+  ]
+}

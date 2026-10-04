@@ -1,0 +1,6 @@
+{
+  "kind": "hoe",
+  "weight": 5,
+  "numbers": {"damage": 1, "durability": 250, "speed": 3},
+  "words": ["Hoe", "Sickle"]
+}

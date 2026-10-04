@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 6,
+  "categories": ["weapon"],
+  "prefix": "Piercing",
+  "stats": [
+    {"stat": "armor_pen", "min": 0.04, "max": 0.09}
+  ]
+}

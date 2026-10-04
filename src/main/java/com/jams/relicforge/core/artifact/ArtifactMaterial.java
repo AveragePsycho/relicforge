@@ -1,0 +1,51 @@
+package com.jams.relicforge.core.artifact;
+
+import com.jams.relicforge.core.relic.Rarity;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What a piece is made of: iron, diamond, a relic shard, a Facsimile's plate. It scales the base's
+ * numbers ({@link #numbers}: "power" for damage, armour and the material's own stat leanings,
+ * "durability" for armour and "tool_durability" for weapons and tools against iron,
+ * "toughness", "knockback" for armour, "mining_speed", "tier" for what it can mine), leans the
+ * piece's stats ({@link #leanings}), may carry an element, names the set its pieces belong to,
+ * and is what an anvil repairs it with. File: {@code relicforge/artifact/material/<id>.json}.
+ *
+ * @param categories which kinds of artifact can be made of it
+ * @param sources    where it turns up: "bearer", "facsimile", "mutant" (drops; the forge takes anything)
+ * @param elements   elements a piece of it may carry; "*" for any; empty for none
+ * @param set        the set its pieces belong to ("" for none); an elemental material's set is per element
+ * @param repair     the item id an anvil repairs it with
+ * @param tint       its colour (0xRRGGBB); elemental materials take their element's colour instead
+ */
+public record ArtifactMaterial(String id, int weight, Rarity minRarity, Map<String, Double> numbers, List<StatLine> leanings,
+                               Set<ArtifactCategory> categories, Set<String> sources, List<String> elements, String set,
+                               String repair, int tint, List<String> words) {
+    public ArtifactMaterial {
+        numbers = Map.copyOf(numbers);
+        leanings = List.copyOf(leanings);
+        categories = Set.copyOf(categories);
+        sources = Set.copyOf(sources);
+        elements = List.copyOf(elements);
+        words = List.copyOf(words);
+    }
+
+    public double number(String key, double fallback) {
+        return numbers.getOrDefault(key, fallback);
+    }
+
+    public int tier() {
+        return (int) Math.round(number("tier", 2));
+    }
+
+    public boolean elemental() {
+        return !elements.isEmpty();
+    }
+
+    public boolean fits(ArtifactKind kind) {
+        return categories.contains(kind.category);
+    }
+}

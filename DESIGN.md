@@ -1,0 +1,1194 @@
+# Relic Forge: design notes
+
+A Minecraft 1.20.1 Forge mod inspired by the Relic system in *Discount Dan's Backroom Bargains*.
+Relics drop from slain creatures, grant powers, and can be forged together into new relics that
+merge their effects. As much as possible is procedural. Canon powers from the book are easter
+eggs that the procedural rules may reproduce on their own, not hard-coded recipes.
+
+## Architecture
+
+- `core/` is pure Java with no Minecraft imports, covered by unit tests (`gradlew test`).
+  Everything that decides *what a relic is* lives here.
+- Everything else is the Minecraft layer: registration, NBT, gameplay, rendering.
+- Randomness always comes from `SeededRandom` and `Seeds`, never `java.util.Random` or
+  `hashCode`. Results must match on client and server and across versions.
+- Rendering library: Lodestone for particles (see Visuals). Veil is not needed for any power
+  reviewed so far; add it only if a specific effect demands it.
+
+## A relic is a composition of axes
+
+| Axis | Decides | Examples |
+|---|---|---|
+| Delivery | How it reaches the world | beam, bolt, ground eruption, rain zone, touch, orbiting constructs, dash, blink, wall, trap, sentinel |
+| Payload | What it does on contact | burst damage, DoT, drains, stacking affliction, freeze, terrain spikes |
+| Motif | Its signature rule | stack threshold payoff, secondary activation, on-shatter trigger, split cast |
+| Modifier | Twists and tuning | armor piercing, enemies only, permanent terrain, reduced cost |
+| Element | Flavour, visuals, synergy | water, fire, ice, corrosive, psychic, void |
+| Form | What a conjured relic becomes (conjured deliveries only) | greataxe, bow, chakram, glyph, totem, pillar, bridge |
+
+Entries carry tags. An entry can only join a relic if its `requiresAny` / `excludes` rules fit
+the tags already on the relic, so every roll is coherent. Variety comes mostly from deliveries
+and motifs (they change how a power plays), so design effort goes there; numbers are tuning.
+
+Rarity sets slot counts (see `Rarity`): Common has one payload and one element; Uncommon adds a
+modifier; Rare adds a motif; Fabled has two of most things; Mythic unlocks Mythic-only entries.
+
+## Rules taken from the book
+
+- Ranks: Common, Uncommon, Rare, Fabled, Mythic. Fabled and Mythic never drop, only forged.
+- Ten shards of one rarity combine into a random relic of that rarity.
+- Levelling: sacrifice 5 relics per level below 5, 10 per level from 5, 20 per level from 10.
+- Qualitative shifts at levels 5 and 10. Implemented as two dormant mutations rolled from the
+  relic's seed at creation, so they can't be rerolled.
+- Fused level is the floored average of the inputs (matches the wiki's Bleach Bolt examples).
+- Ten relics can be equipped to the Spatial Core at once.
+- Relics keep their levels when the player dies.
+
+## Forging
+
+- Result depends only on the multiset of inputs plus a per-world salt: same inputs give the same
+  relic within a world, but recipes can't be looked up and reused across worlds.
+- Result rarity: highest input rarity, promoted one rank if two or more inputs share it. Derived
+  from canon (U+U gave Rare; C+U+R+R gave Fabled).
+- Axes inherit from inputs, favouring entries several inputs share; empty slots after promotion
+  are rolled fresh. Mutations already unlocked on inputs count as inherited.
+- Failures and their smells: over-infused (burnt rubber), under-infused (manure), element
+  conflict (asparagus pee), tier spread too wide (body odor), promotion to Fabled/Mythic without
+  enough synergy (rancid dairy).
+
+## Forge station (built)
+
+- Block `relicforge:relic_forge` (obsidian, lodestone, amethyst and a diamond to craft). Five
+  input slots, one output slot. Only relics go in, one per slot.
+- The dial sets a flow rate, not a total: 2 to 40 mana per second. Infuse starts pouring mana
+  from the player's own Mana pool into the forge; Stop pauses it. Infusion accumulates across
+  sessions and survives closing the screen or reloading the world, so a large forging can span
+  several refills. This closes the old gap where the target could exceed any player's pool.
+- The target is never shown. The screen shows total infused mana, the flow, the rarity the
+  result would take, and a smell line graded from the same evaluator the seal uses:
+  far under (faint manure), under (earthy), ready (clean ozone), over (a hint of burning),
+  far over (burnt rubber). The "under" band starts at three tolerance-widths below the target so
+  the player gets warned in time to switch to a trickle.
+- Structural failures (asparagus pee, body odor, rancid dairy) show as soon as the relics are
+  placed and block infusing, so no mana is spent on a brew that cannot work.
+- Seal commits. Success consumes the inputs and puts the new relic in the output. Failure keeps
+  the inputs and loses only the infused mana (lenient for now; tighten after playtesting).
+- Changing the inputs spills the infusion. Infusing stops if the player walks away (8 blocks),
+  closes the screen or runs dry. Charge particles and hum while infusing, glow coloured by band;
+  a rupture burst on success, smoke on failure.
+
+## Drops, shards and sacrifice levelling (built)
+
+- Drops come from a global loot modifier (`data/relicforge/loot_modifiers/relic_drops.json`),
+  only on player kills and, by default, only from hostile creatures. At most one drop per kill:
+  a relic (2% for a 20 HP creature) or else shards (12%). Both scale with the square root of the
+  creature's max health (clamped 0.25x to 10x a zombie), +25% per Looting level, capped at 50%
+  and 90%. Tougher creatures tilt the rarity towards Uncommon and Rare (zombie about 70/25/5,
+  a 300 HP boss mostly Uncommon/Rare). Fabled and Mythic never drop.
+- Creature affinity: the same JSON maps entity ids or `#tags` to affinity tags (elements,
+  deliveries, payloads). A blaze leans fire bolts, a guardian water beams, an evoker psychic
+  spikes. Affinity makes matching entries 3x as likely. Other mods' creatures can be added there.
+- Shards store only rarity and affinity, so shards from the same kind of creature stack (this
+  settles the old stacking question). Hold use with ten shards of a rank anywhere in the
+  inventory to fuse them into a relic of that rank. Each shard's seed comes from the world salt,
+  the player and a saved per-player fusion counter; the three most common affinity tags steer
+  the result, so farming one creature steers what you get.
+- Sacrifice happens at the altar in the Spatial Core screen (see below), never by clicking
+  items together, so nothing gets fed by accident. Each offering counts towards the target's
+  next level (5 per level below 5, 10 from 5, 20 from 10). A levelled relic is worth 1 plus half
+  the sacrifices already poured into it. Progress lives in the stack NBT beside the genome and
+  shows as the item bar in the rank's colour and in the tooltip. Level ups and the level 5 and 10
+  shifts get their own sound, burst and chat line naming what awakened.
+- Level cap 15 (not from the book; 170 sacrifices from level 1). Offerings beyond the cap are left
+  on the pyre and the Sacrifice button's tooltip says how many.
+
+## Spatial Core screen (built)
+
+- K (rebindable) opens it. Left: the ten core slots in a ring around a glowing orb in the
+  selected relic's colour; the selected slot is framed gold, active toggles blue. Drag relics in
+  and out to equip and unequip. The radial menu still selects and unbinds as before.
+- Right: the altar. One target relic on the altar, up to eight offerings on the pyre beneath.
+  Shift-clicking a relic from the inventory puts it on the pyre. A bar and a line preview the
+  result ("Lv 3 · 4/5", or "Lv 3 → 5" when it will level) with the gain blinking.
+- Sacrifice plays the animation first and asks the server only when the last offering lands:
+  each offering lifts out of its slot, spirals on an alternating arc into the altar, spinning and
+  shrinking with a trail in its own colour, and bursts into sparks with a rising chime. The altar
+  glows brighter as they land. Clicks are blocked while offerings are in flight; Escape cancels
+  and nothing is consumed.
+- The level-up flare (rings, sparks, a floating "Level N", an extra ring and "Something awakens"
+  at levels 5 and 10) is triggered by the synced altar stack changing, so it always matches what
+  the server actually did.
+- Altar and pyre are scratch slots: anything left there returns to the inventory on close.
+
+## Variant health
+
+Keeps compatibility: no inflated heart counts.
+
+- Vanilla health is the only stored value. Each living entity has the `relicforge:variant_density`
+  attribute (default 10): variant HP per vanilla HP. Variant pool = vanilla health x density.
+- Relic damage is written in book numbers and converted by `VariantHealth.hurt` before calling
+  `hurt`, so armour, enchantments, iframes and other mods all see vanilla-scale numbers.
+- Only relic damage converts. Vanilla and other mods' damage is untouched, so progression
+  (raising density with attribute modifiers) makes players tougher against Backrooms powers only.
+- Damage types from the book are data-driven (`data/relicforge/damage_type`) and tagged
+  `#relicforge:variant`. Psychic bypasses armour.
+- The HUD shows variant HP beside the vanilla hearts.
+
+## Spatial Core and casting
+
+- A player capability holds ten relic slots, Mana, Stamina, the selected slot, cooldowns,
+  active toggles and the channel being held. Slots and resources are saved and survive death;
+  toggles and channels end on logout and death.
+- Max Mana, Mana regen, Max Stamina and Stamina regen are player attributes (defaults 100, 3/s,
+  100, 8/s), so gear and other mods can modify them.
+- Right-click a relic to bind it to the first free core slot. In the radial menu, right-click a
+  slot to unbind it back to the inventory.
+- Controls: hold R for the radial menu, release on a relic to select it (or click, or press 1-0).
+  V casts the selected relic. Both rebindable under "Relic Forge".
+- Cast modes come from delivery tags (see `CastProfile`):
+  - Instant: pay, fire, cool down.
+  - Channel (`channel` tag, beams): hold V; drains per tick, pulses every 5 ticks.
+  - Toggle (`toggle` tag: aura, orbiting constructs, domain): press V to switch on and again to
+    switch off; drains per tick, pulses every second (orbits every half second). Ends when the
+    resource runs dry. Switching off is allowed during cooldown; cooldown starts when it ends.
+- Deliveries tagged `physical` (touch, thrown spear) cost Stamina; everything else costs Mana.
+- Costs, damage, cooldowns, ranges and radii are derived from rarity, complexity, level,
+  potency, modifiers and unlocked mutations in `CastProfile` (pure Java, unit tested).
+- Elements map to damage types (water slashing, fire scalding, ice cold, earth piercing,
+  corrosive, force kinetic, psychic, lightning shock, blood hemorrhage, void).
+- Visuals are still vanilla particles in element colours until the visuals milestone.
+
+## Effect runtime
+
+A firing runs: self payloads, targeting, per-target payloads, ground effects, healing, echo
+(`EffectRunner`). Behaviour beyond raw numbers is described by `EffectProfile` (pure Java,
+unit tested), derived from the genome.
+
+- Deliveries: bolt, thrown spear and lobbed flask are real projectiles (`RelicProjectile`);
+  flasks arc and splash. Beams and chains are instant rays; touch charges the hands (see below). Extra targets on
+  projectiles become a small fan of projectiles.
+- Continuous contact (beams, auras, zones) earns a stack on first contact, then one per 3 s of unbroken
+  contact (`AfflictionState.contact`, unit tested). Fixed a bug where the first contact never counted, so
+  sustained deliveries built no stacks at all.
+- Sneak + cast with the detonate secondary and no stacks nearby casts normally instead, with a note.
+- Afflictions (`Afflictions` capability on every living entity, not saved):
+  - stacking_affliction: +1 stack per contact; beams add one on contact and one more per 3
+    seconds of unbroken exposure (the Pressure Washer rule). Stacks deal damage over time.
+  - damage_over_time: a separate DoT per relic.
+  - With the stack_threshold_payoff motif, reaching 5 stacks triggers a payoff rolled from
+    the seed and weighted by element: Cascade (damage triples per stack past 5, like Water
+    Erosion; stacks to 7), Prison (flash-frozen for 6s, knockback immune, 50 fire damage
+    thaws it, shatter hits do double, like Cryo-Prison), Rupture (stacks burst and splash),
+    Sunder (+50% damage taken for 8s).
+  - Names follow the book: "Water Erosion", "Frostbite Rime", "Water Cascade".
+- Terrain: terrain_spikes raises tinted spike blocks. Temporary spikes melt after ~10s;
+  permanent_terrain makes them stay. Breaking one (by hand, explosion, or projectile) with the
+  on_shatter_trigger motif releases a blast: flat 25 damage and a stack (Arctic Feedback Loop).
+  Spike ownership is in memory only, so after a restart permanent spikes no longer blast.
+- Motifs: stack payoff (above); secondary activation on sneak + cast (Convert: 10s of damage
+  healing you and allies, like pH Balance; or Detonate: consume this relic's stacks on
+  everything within 24 blocks); on-shatter (spikes, orbiting blades and spears burst on hit);
+  split cast (two targets or projectiles at half damage each); damage to healing (25%, allies
+  too); chain reaction (kills burst and pass half their stacks on, up to 3 hops); delayed
+  detonation (targets burst 2s later); lingering residue (impact point hurts for 5s); execute
+  (double damage under 30% health); overcharge (instant casts charge while held, up to double
+  damage for double cost); echo recast (repeats at half power 1.5s later).
+- Modifiers: armor piercing (scales with target armour), extended duration (afflictions and
+  residue x1.5), homing (projectiles steer), touch stat check (tougher targets may resist
+  control effects; max health stands in for Toughness until stats exist), permanent terrain.
+- Lingering zones: deliveries tagged `lingers` leave a zone at the impact point. Rain zones keep
+  raining and flasks leave a puddle; once a second everything inside takes the relic's payloads at
+  25% strength, so stacks, damage over time, drains and control keep building (StainSlayer's Splash
+  Zone). Zones last 4s at Common up to 16s at Mythic; lingering_residue doubles that, and on other
+  deliveries creates a smaller 15% residue zone. Beams, auras and zones all build stacks by
+  continued exposure (one on contact, one more every 3 seconds).
+- Still placeholders: phase (true wall-phasing needs mixins, a set piece for later) and
+  barrier (vanilla absorption).
+
+## Visuals (overhauled: substance, shape, punch)
+
+Every effect is built from three layers, all derived on the client from the relic's identity
+(the server only sends a small `VfxPacket`: kind, relic seed, rarity, delivery, elements, positions).
+
+- **Substance: element sprites.** 13 custom Lodestone particle types (`ModParticles`), white
+  sprites tinted at spawn, generated by `tools/gen_particles.py`: droplet, flame (animated),
+  ember, frost, shard, rock, bubble, arc, glyph, rift, splatter, ripple, crack. `ElementLook`
+  gives each element a body, debris, accent and ground-decal sprite, whether it glows (additive)
+  or is solid (rock, blood, void), debris gravity, drift, and its cast and impact sounds. Fire is
+  flickering flames shedding rising embers and leaving scorch marks; water droplets and ripples;
+  ice frost crystals and glass shards with white cracks; earth tumbling rubble and dust; corrosive
+  bubbles and acid splatter; force wisps and shockwave ripples; psychic spinning glyphs; lightning
+  jagged arcs; blood heavy drops and splatter; void dark rifts that pull inward. Dual-element relics
+  alternate both looks.
+- **Shape: solid geometry.** `WorldFx` draws glowing textured geometry with an additive full-bright
+  render type (`RelicRenderTypes`): beam ribbons with scrolling cores (jagged and re-rolling for
+  lightning and chains), expanding shockwave rings, steady edge rings that mark an area's exact
+  radius, noise-textured domes (auras, domains) and spheres (frost prisons), sweeping crescents
+  (arcs, orbit blades, strikes), pillars (eruptions, blinks, summons), flat fans (cones) and ground
+  glows. Projectiles have a renderer: a pulsing white-hot core in the relic's colours and a tapering
+  ribbon trail (spears add a shaft).
+- **Punch: sound and screen.** Every cast plays its element's cast sound with a muzzle flash; every
+  impact its element's impact sound. `ScreenFx` adds camera shake and a tinted vignette flash for
+  big moments (eruptions, ruptures, overcharged releases, strikes, nearby impacts), falling off with
+  distance; overcharged releases also crack like a sonic boom.
+- Only our own sprites have real transparency; Lodestone's are white on solid black and are always
+  drawn additive (drawn solid they showed as black squares). Smoke and dust use our soft `puff` sprite.
+- `VisualProfile` (pure Java, unit tested) still rolls the palette, motion, size, lifetime, spin,
+  density, sparkle and glow from the seed; rarity scales particle counts, shape sizes and screen
+  punch.
+- Readability kept: every area shows its exact radius on the ground (steady ring for lasting areas,
+  shockwave for instant ones); cones show as a fan at the true hit angle; area hits use a cylinder
+  so ring and hits agree.
+- Density: rarity multiplier (x1.8 Common to x4.5 Mythic), times the client `vfxDensity` setting and
+  the vanilla Particles option. New client setting `screenEffects` (0 to 2) scales shake and flashes.
+- Relic item icons are tinted with the relic's own procedural primary colour.
+- Not yet: distortion shaders (would need Veil), procedurally generated item textures.
+
+## Touch: charged strikes (built)
+
+- Casting a touch relic charges the hands for 8 seconds or 3 strikes (+1 per extra target, x1.5
+  duration with extended_duration). Each melee hit then delivers the relic's payloads at 60% of a
+  full hit on top of the punch (about 1.8 casts' worth over three strikes). Payload damage lands
+  a tick later, past the punch's invulnerability frames.
+- The hands glow: in third person both hands, found from the body's facing (the main hand pushes
+  forward as you swing); in first person at the view model's hands. Synced to watchers with
+  `InfusionPacket`. Each strike draws a crescent swipe, a burst and a shockwave, with a small shake.
+
+## New deliveries (built)
+
+| Delivery | Rarity | Tags | What it does |
+| --- | --- | --- | --- |
+| dash_strike | Common | dash, physical | Dash up to 9 blocks along your aim (kept mostly level), stopping at walls, hitting everything your body passes through. |
+| blink | Uncommon | blink, area, mobility | Teleport up to 14 blocks to where you look (as near as your body fits) and burst in a 3 block radius on arrival. |
+| wall | Uncommon | ground, terrain, construct | Raise a see-through wall across your aim, about 7 wide and 2 to 3 high, of tinted crystal blocks that melt like spikes (permanent_terrain keeps them). Whatever it rises under is thrown back. Projectiles stop against it. |
+| rampart | Uncommon | ground, terrain, construct | The opaque variant: tinted masonry that blocks sight as well as movement, tougher to break. Same size and timing as the wall. |
+| ground_trap | Common | ground, area, construct, trap | Set a glyph that waits up to 30 s and erupts on the first valid creature to step in. Up to 3 per player; the oldest fizzles. |
+| sweeping_arc | Common | area, arc | Cut 140 degrees in front of you out to 4.5 blocks. |
+| sentinel | Rare | construct, summon, projectile | Summon a floating sentinel for 12 s that fires the relic's bolt at the nearest valid target in sight every 1.5 s. Up to 2 per player. |
+
+Walls, traps and sentinels are server-side (blocks and timers), not saved across restarts, like
+lingering zones. Fall damage is forgiven after dashes and blinks.
+
+Modifiers on the new deliveries: extended_range lengthens dashes (9 to 13.5), blinks, trap and wall
+placement and sentinel sight; widened grows blink bursts, arcs, trap triggers and walls (7 to 11 wide);
+extended_duration lengthens touch charges, walls, traps and sentinels; extra_target adds touch strikes
+and sentinel targets; split_cast forks sentinel bolts; homing steers sentinel bolts; enemies_only can
+roll on dashes and walls.
+
+## Spikes
+
+- Spikes stand two blocks tall like a stalagmite: a thick base with a pointed tip. With no headroom a
+  short spike (just the tip) stands on the ground. The tip needs its base: break the base and the tip
+  loses its footing and shatters a tick later (pointed dripstone in reverse), each break able to set off
+  the relic's on-shatter blast. Breaking the tip leaves the base. Melting takes base and tip together,
+  quietly.
+
+## Explanations and the test suite (built)
+
+- **Translation layer.** Hold Shift on any relic to see what it actually does, in plain language with
+  its real numbers: how to cast it and what it costs, what the delivery does (range, radius, targets,
+  durations), damage per hit or per second and its damage type, every payload, the affliction and its
+  payoff, every motif and modifier. `core.explain.PowerExplainer` builds the lines from the same
+  profiles the runtime uses (`CastProfile`, `EffectProfile`, and `DeliveryRules`, which now holds every
+  fixed delivery number), so the explanation can't drift from the behaviour. A unit test explains a few
+  thousand generated relics and checks every line has a lang string with the right argument count.
+- **Test tab.** The "Relic Forge: Test Powers" creative tab holds 95 hand-built relics
+  (`core.explain.DemoRelics`), each isolating one delivery, form, payoff, motif or modifier, with a gold
+  "Test:" note saying what to do and what should happen. Where a seeded roll matters (which payoff a
+  stack relic gets, which secondary), the first seed that rolls the wanted outcome is used.
+
+## Conjuration (built)
+
+Some relics hand you the power as an item instead of firing it. A sixth axis, the **form**, says
+what the item is; only conjured deliveries roll one, and it is named for it ("Frostfang Greataxe").
+
+| Delivery (tag) | Kind | Forms |
+|---|---|---|
+| conjured_armament (`wielded`) | weapon held 20 to 30 s by rarity, unlimited hits | blade, greataxe, hammer, spear, bow, chakram, shield, gauntlet |
+| thrown_spear (`hurled`), lobbed_flask (`lobbed`) | 3 throws (4 from Rare), hold to wind up | javelin, harpoon / flask, grenade |
+| conjured_trap (`placed`) | 2 traps (3 from Rare), set by hand | glyph, mine, totem, snare |
+| conjured_structure (`placeable`) | 2 structures (3 from Rare), raised by hand | pillar, barricade, bridge, dome |
+
+The instant wall, rampart and ground trap deliveries stay as they were, alongside the hand-placed versions.
+
+- **Forms are axis entries** (`AxisType.FORM`, `requiresAny` = the delivery's kind tag). They add
+  tags (melee, heavy, shockwave, ranged, returning, guard, combo, tether, volatile, pulsing...) that
+  gate the form motifs, and they are inherited in fusion like every other axis. `RelicGenome.form`
+  is "" for everything else; NBT reads old relics as formless, and a formless thrown spear or flask
+  still fires the old way.
+- **Behaviour per form** (numbers in `core.conjure.ConjuredSpec`, shared with the explanation):
+  blade sweeps every third hit in a row; greataxe cleaves beside the target; hammer hits send a
+  ground shockwave; spear has +1.5 reach; bow draws and looses relic bolts; chakram is thrown and
+  flies back, cutting both ways; shield blocks and bashes the attacker; gauntlet's fourth punch in a
+  row is a finisher. Javelins fly flat, harpoons drag their victim to you, flasks leave a puddle,
+  grenades burst wider. Glyphs wait; mines are small, hit at 130% and launch; totems pulse every 2 s;
+  snares root. Pillars hurl what stands beside them, barricades rise across your facing, bridges
+  stretch level from the edge you click, domes close a crystal shell.
+- **Weapon numbers:** weapon-like attack damage and speed per form (greataxe 9 at 0.8/s, blade 5 at
+  1.6/s...). Each hit delivers 0.4 x 1.6 / speed of a relic hit, so relic damage per second is even
+  across forms and slow weapons land bigger blows. Spammed swings deliver little (vanilla's
+  0.2 + 0.8 x charge^2).
+- **Form motifs:** momentum (+15% per hit in a row, up to +60%), riposte (shield blocks bash for a
+  full hit), ricochet (hits leap on), volley (full draw looses three), aftershock (a second ring a
+  second later), tether (root; on snares, drags in from further), resonance (structures hum; totems
+  pulse twice as often), last rites (bursts when it runs out of time), tripwire (one trap sets off
+  the rest). **Modifiers:** shared_conjuring, stockpiled (+2 charges), honed (+3 damage, a quarter less time).
+  Echo recast never rolls on conjured relics.
+- **Lifecycle:** the item carries genome, owner, expiry and cast power (an overcharged conjure makes
+  stronger items). It dissolves when time runs out (in an inventory or on the ground), when anyone
+  but its conjurer holds it (allies too, with shared_conjuring), when tossed (unless shared), when
+  left in a container as it closes, or when a mob picks it up; it never drops on death. Structures
+  respect build permissions (spawn protection, claims) block by block. Recasting replaces what that relic conjured before. The item goes to
+  your main hand; what was there moves to a free slot (or the conjured item does, or it drops at your
+  feet when the inventory is full). The item bar counts down and flickers in the last 3 s.
+- **Look:** every form is a 3D model built from cuboids (tools/gen_conjured_models.py), textured
+  from a small set of materials: wood, leather, iron, gold, stone, and the conjured glow, which is
+  tinted with the relic's own colour (tintindex 1) and full-bright (forge_data light 15), so the
+  conjured part glows in the dark. Long weapons are modelled upright and laid on the sword diagonal
+  by their display transforms, so they sit in the hand exactly like vanilla swords; the bow uses
+  vanilla's bow poses with drawn frames (limbs flex, string pulls back, a glowing bolt nocks); the
+  shield turns its face outward and raises when blocking; devices and structures are block-like
+  miniatures. Held items wisp the relic's element (client.vfx.ConjuredFx, no packets needed).
+  New VFX: conjure (the element rushes into the hand), dissolve, chakram frames, ground shockwaves,
+  rising structures, tethers.
+- **Hand poses.** Third person, an item sits in the forearm's frame (+y ahead of the fist, +z back
+  up the arm, +x away from the body), which is what the shield (strapped on the forearm, face out)
+  and the gauntlet (worn over the fist, palm in) are posed against. Blocking raises the forearm about
+  54 degrees and turns it inward, so the blocking shield is turned half round, tipped 36 degrees and
+  swung 15 degrees back out to face the front, held at the fist.
+  Vanilla's bow poses are built for a sprite whose arrow points up and to the left, so the bow
+  model (arrow along +x, grip centred on the pivot) is turned 135 degrees into them: drawn, the
+  arrow runs down the extended arm in both views. At rest in first person it stands upright with
+  the arrow ahead; in third person it's shifted forward and in so the grip sits in the hand. The spear is a long two-grip war spear.
+- **Better Combat (optional).** Melee forms ship Better Combat weapon_attributes
+  (data/relicforge/weapon_attributes): blade = sword, greataxe = double_axe, hammer = hammer,
+  spear = spear, gauntlet = fist, chakram = cutlass. Data only, so nothing changes without Better
+  Combat. With it installed (compat.BetterCombatCompat): its movesets supply reach, so ours is
+  dropped; its sweeps replace the greataxe's cleave; every creature a swing hits gets the relic,
+  but a swing counts once towards streaks and fires its form effect once. Shield, bow and
+  throwables keep vanilla handling.
+- Still to do: conjured blocks remember their relic in memory only (a BlockEntity would let
+  permanent ones shatter after a restart); thrown items render as the existing glowing projectile
+  rather than the item itself.
+
+## Composed payloads and motifs (built)
+
+New payloads and motifs are written as data: payloads as lists of effect primitives, motifs as
+rules (when, if, do). Built-in content and datapack content use exactly the same format, so the
+sixteen new payloads and thirteen new motifs double as worked examples for pack authors.
+
+**Payloads**
+- *Control:* root, fear (flees from you), levitate, disarm (its attacks deal nothing), confuse
+  (attacks whatever is nearest).
+- *Debuffs:* vulnerability (+25% damage taken per level), weaken, armour shred (-25% armour per
+  level), mark (the next hit it takes deals +50%).
+- *Support* (on you and allied players within 8 blocks, whatever the power hits): ward
+  (absorption), rally (Speed and Strength), cleanse (clears harmful effects and heals a little).
+- *Exotic:* puppet (fights the nearest other monster for you and won't attack you), gravity well
+  (drags everything near where it lands to the centre), swap (trade places with the first creature
+  hit), time slow (half speed). Bosses resist puppet, fear, confuse, swap and being moved.
+
+**Motifs**
+- *Triggers:* reaping (kills burst for half a hit around the corpse), last stand (+50% below 35%
+  health), triad (every third cast deals double), precision (15% of hits are critical, x2).
+- *Costs and trades:* blood pact (instant casts cost 6% of max health instead of mana or stamina,
+  +25%), glass cannon (+40%, but you're Vulnerable for 6 s), conservation (a kill refunds half the
+  cast's cost, once per cast).
+- *Rhythm:* crescendo (each cast within 4 s of the last +15%, up to +60%), attunement (each cast
+  leads with the next of its elements: look and damage type follow; its affliction doesn't),
+  focus (+40% after standing still for 2 s; works on channels and toggles too).
+- *Echoes:* afterimage (an afterimage casts it again from where you stood 1.5 s later at 60%;
+  it repeats only what leaves your hand), mirror (for 3 s melee hits rebound on the attacker and
+  arrows bounce back), rewind (3 s later you snap back to where you cast it).
+
+New status effects (registry.ModEffects, behaviour in effect.ControlEffects): Vulnerable, Marked,
+Shredded, Rooted, Disarmed, Time-Slowed, Terrified, Confused, Puppeted, Mirrored. They show on
+the HUD, milk clears them, and a pack can hand any of them out with "mob_effect".
+
+## Datapacks (built)
+
+Every axis entry lives in JSON. The mod ships its whole pool as its own datapack
+(`data/relicforge/relicforge/...`, written from DefaultAxisPool by ExportShippedData; a unit test
+fails if the two ever differ). data.AxisDataLoader loads all packs on every (re)load and sends
+the files to clients, who rebuild the same pool; a pack that leaves no deliveries, payloads or
+elements is refused and the previous pool kept. Errors (bad JSON, malformed effect ids) are
+logged and that file skipped.
+
+**Layout.** `data/<namespace>/relicforge/<axis>/<name>.json`, axis one of `delivery`, `payload`,
+`motif`, `modifier`, `element`, `form`; plus `data/<namespace>/relicforge/synergies/<name>.json`
+(`{"pairs": [{"a": "water", "b": "ice", "score": 2}]}`). An entry's id is its file name, prefixed
+`namespace:` outside the relicforge namespace. Override a shipped entry by writing the same path
+in your pack; remove one with `{"disabled": true}`.
+
+**Entry fields** (all optional): `weight`, `min_rarity`, `provides`, `requires_any`, `excludes`
+(tag lists; see DefaultAxisPool's tag vocabulary), `words` (name fragments), `order` (roll order;
+overrides keep the original's), `description` (replaces the generated explanation), and:
+- payloads: `effects`, a list of primitives;
+- motifs: `rules`, a list of `{"when": "cast" | "hit" | "kill", "if": {...}, "do": [...]}`.
+  Conditions: `chance`, `every` (every Nth cast; casts only), `health_below`, `still_for` (ticks).
+  Cost rules (`cost_to_health`) can't have conditions.
+
+Built-in deliveries, modifiers and older payloads and motifs keep their behaviour in code (found
+by id); a pack can still reweight, retag, rename or disable them.
+
+**Effect primitives** (core.compose.Primitives; runtime in cast.EffectPrimitives):
+`damage` [share], `mob_effect` [effect, seconds, amplifier, target], `knockback` / `pull` /
+`launch` [strength], `ignite` [seconds], `heal` [share, target], `ward` [share, seconds, target],
+`cleanse` [target], `drain` / `restore` [resource, share], `root` / `fear` / `confuse` / `disarm`
+/ `time_slow` / `puppet` / `mark` [seconds], `vulnerable` / `shred` [seconds, amplifier],
+`gravity_well` [radius, seconds, strength], `swap`, `area` [radius, effects], `self_damage`
+[share]. Motif actions: `power` [multiplier], `hit_power` [multiplier], `crescendo` [per, max,
+window], `cost_to_health` [share], `refund` [share], `cycle_element`, `afterimage` [delay, power],
+`rewind` [delay]. `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
+relic's damage; seconds shrink to 40% on channel and toggle pulses. Unknown types load but do
+nothing, so newer packs still load on older versions.
+
+Example payload (`data/mypack/relicforge/payload/hex.json`):
+
+    {"weight": 4, "provides": ["debuff"], "excludes": ["self_only"],
+     "effects": [{"type": "vulnerable", "seconds": 5}, {"type": "damage", "share": 0.4}]}
+
+Example motif (`data/mypack/relicforge/motif/harvest.json`):
+
+    {"weight": 5, "words": ["of the Harvest"],
+     "rules": [{"when": "kill", "if": {"chance": 0.5}, "do": [{"type": "refund", "share": 1}]}]}
+
+## Relic bearers (built)
+
+Any mob can carry relics and use them the way a player does.
+
+- Casters: a firing's caster is any living creature (`CastContext.caster()`); `ctx.player()` is
+  the player or null. `cast.Casters` holds what differs: players pay from the Spatial Core,
+  bearers from their own small pool; a mob's area effects spare other monsters (unless they are
+  fighting each other), its team and its owner.
+- `bearer.RelicBearer` (capability on every `Mob`): up to three relic stacks, Mana 100 (4/s),
+  Stamina 100 (8/s), a cooldown per relic, the spawn roll flag, the elite flag, and the live
+  wind-up, channel, toggle and conjured weapon. Relics, resources and cooldowns are saved.
+- Spawning (`data/<ns>/relicforge_bearers/*.json`, merged in load order, `"replace": true` to take
+  over; format in `core.bearer.BearerConfig`): once per mob, on its first spawn. Chance =
+  base 4% x difficulty (easy 0.5, normal 1, hard 1.6) x (1 + local difficulty) x (1 + 0.25 per
+  1000 blocks from spawn, up to +2) x (1 + 0.08 per 16 blocks below sea level) x entity and
+  dimension multipliers, capped at 40%. Never on Peaceful, never from spawners. Bosses, the
+  warden, slimes, silverfish, endermites and vexes never carry; raiders, piglin brutes and
+  wither skeletons are 1.5x; the Nether 1.4x, the End 1.8x.
+- Loadout: rarity from the drop strength curve with distance counting as extra toughness;
+  one relic, or an elite (10%): two or three, a rank up (never past Rare), a level or two up,
+  named "<Mob>, Bearer of <relic>". Relics the mob can't use are re-rolled (no touch or blades
+  for a mob without a melee attack). Affinities as for drops (a blaze leans fire bolts).
+- The casting goal (`CastRelicGoal`, priority 1) weighs relics every 5 ticks
+  (`BearerRules.choose`): close powers when close, ranged ones with line of sight at range, gap
+  closers (blink, dash) from afar, placed ones (walls, traps, sentinels) in range, toggles when
+  the fight is near, heals and wards when below half health. At least 1.5 s between casts.
+- The telegraph: the mob stops, faces its target and gathers its relic's light for 0.7 to 1.5 s
+  (longer for higher rarity) with a rising evoker sound. A hit for 15% of its max health breaks
+  it (smoke, half the cooldown spent).
+- Mobs cast at 45/60/80% power (easy/normal/hard), wait 1.8x the cooldown, and pay 60% of the
+  cost. Beams are held up to 3 s; toggles switch off after 5 s without a fight. Aim leads a
+  moving target; ground effects aim at the feet; lobbed things aim a little high.
+- Conjuring, mob style (`BearerArms`): blades, axes, hammers, spears, gauntlets and shields go
+  into the mob's hand for their lifetime (its blows deliver the relic); bows and throwables are
+  loosed at once; traps are set at the target's feet; structures rise in front of it.
+- The tell: watchers see motes in the relic's colours drift off a bearer (more for elites).
+- Drops: when a player kills a bearer, its first relic drops 85% of the time, any others 35%.
+- Control effects on players are short (fear, confusion 3 s; puppet 2 s; root, time slow and
+  disarm 2.5 s) and player-shaped: fear shoves you back and won't let you step forward, with a
+  heartbeat and a shaking view; confusion swaps left and right; a puppet's strings take your
+  movement keys and pull you towards its master.
+- Debug: `/relicforge bearer [rarity]` arms the mob you're looking at, `/relicforge bearer held`
+  gives it a copy of your held relic, `/relicforge bearer clear` takes them away.
+
+## The Facsimile (built)
+
+Something trying to be a person and getting it wrong. Its body is rolled from parts the way a
+relic is rolled from axes, so no two match.
+
+- Parts are datapack files under `data/<ns>/relicforge/facsimile/<slot>/<id>.json`, loaded and
+  synced with the relic axes. Slots: plan, torso, head, arm, leg, growth, skin, gait, quirk.
+  Format in `core.facsimile.BodyJson`: weight, provides / requires_any / excludes tags (as for
+  axes), stats, relic affinity, and geometry as cubes on a small bone tree in pixels (Y up, the
+  body facing -Z, left on -X; limbs are written for the left side and mirrored). Sockets say
+  where other parts attach; growth sockets point out of the surface.
+- The mod's own parts and the texture atlas come from `tools/gen_facsimile.py` (which also writes
+  `core.facsimile.FacsimileAtlas`). 6 plans (upright, hunched, crawler, dragger, stacked,
+  centipede), 6 torsos, 10 heads (blank, many eyes, vertical mouth, backwards, upside down, long
+  neck, a hand for a head, a grin, a mask, a slack jaw), 6 arms, 5 legs, 8 growths (eye
+  clusters, mouths, extra hands, bone spurs, teeth, antlers, a face on the body, an eye stalk, a
+  brood sac, a spit gland; plus blade and grasping arms and a lamprey head),
+  6 skins (waxy, mannequin, flayed, mottled, wallpaper, ashen), 6 gaits, 6 quirks.
+  A head that's on wrong (backwards, upside down) keeps an upright `head` bone sat on the neck and
+  hangs its turned-round face on a child `face` bone, so it looks and nods the right way and stays on
+  a stretched neck. (Turning the head bone itself flipped its look axes and let its pivot ride the
+  neck's stretch: an upside-down head floated up to 5 px clear and turned away from you.)
+  `HeadMountTest` checks every head sits on its neck and turns like a plain one.
+  Three more heads (13 in all):
+  - **split**: cut down the middle, its two halves hinged apart at the neck with a dark gullet between
+    them, teeth along both cut edges and a tongue lolling out; the halves part wider as its jaws work
+    (roles `split_l`/`split_r`). Each half carries its half of the face.
+  - **rent**: cut on the slant from one lower corner to the opposite upper one, in pixel steps; the
+    top lifts away on a hinge at the high end (role `hinge`), gums along both sides of the cut, an eye
+    on each piece, and jagged teeth spilling out of the cut every which way.
+  - **borrowed**: a person's head and hat layer, cube for cube, wearing the face of a player: whoever
+    it hunts, or else the nearest player within 24 blocks; it keeps a face until it hunts someone else
+    (synced as `FACE`, saved). Taking a face is a wet crack and then, a little wrong, your own hurt sound.
+    The renderer draws its `player_head`/`player_hat` cubes with that player's skin
+    (`FacsimileFaceLayer`); until it has one the head is bare skin and the hat isn't drawn.
+- Rolling (`BodyGenerator`): plan, torso, head, then arms and legs if the plan uses them (25%
+  of bodies have a mismatched right limb), 0 to 3 growths on free sockets, skin, gait, one quirk
+  and sometimes a second. Bone lengths stretch a little per body; overall scale 0.92 to 1.12.
+- Assembly (`BodyAssembly`) builds the rest pose, stands it on its lowest point and measures it:
+  the server sizes the hitbox from it, the client draws it. Stats add up from the parts
+  (`BodyStats`): it's a mini-boss, about a vindicator: base 44 health, 0.24 speed, 6 attack, 2
+  armour; a bloated torso is tougher and slower, stilts faster, swollen arms hit harder. Health
+  goes with size squared, so a brood's half-size spawn is frail.
+- It always carries relics, leaning the way its body does: eyes towards beams and psychic,
+  mouths towards drains and blood, hands towards touch, bone towards spikes.
+- Animation is procedural (`BodyAnimator`): stuttering gaits snap between poses and hold some a
+  beat too long; gliders move without their legs keeping up; an offbeat gait swings each arm
+  with the leg on the same side; crawlers and centipedes walk on their arms; heads tilt slowly as
+  if puzzling over you; fingers and extra hands twitch; jaws hang and work. A rushing biped
+  reaches for you; a wind-up flings its arms wide and its head back. Held still by a quirk, it
+  doesn't so much as breathe.
+- Footing (inverse kinematics, client only; `LimbRig`, `LimbIK`, `BodyPose`): the limbs it walks on
+  (legs; arms too for crawlers, draggers and centipedes) are planted in the world and stay put while
+  the body moves over them. When the body has carried a limb's home spot about half a leg-length
+  away, the limb steps: it lifts, arcs to a foothold a little ahead (found by a downward ray against
+  the real blocks, so feet land on steps and ledges) and plants. Limbs step in two alternating
+  groups (left/right; diagonal pairs for crawlers); a centipede's steps instead run in a wave up
+  its body, tail to head, left and right out of step, with short quick steps so most feet stay
+  down. Two-segment limbs are solved exactly with the knee or elbow bending the way the rest pose
+  does; three-segment ones (the extra-jointed arm) are solved exactly too, in a zigzag like an
+  insect's leg (no iteration, so no flicker); anything longer uses FABRIK; feet stay flat. A foot
+  in the air never passes through the ground (it rises over the lip of a step, and between ticks
+  keeps to the higher of its two heights). Gaits shape the stepping: stutter teleports feet, glide
+  never lifts them (they skate), scuttle takes quick low steps, limp scrapes its bad leg along the
+  ground, drag hauls on long arm-pulls, offbeat steps a little wrong every time (too quick, too
+  slow, too high). In the air, in water or dying, the feet let go and the animation takes over.
+- Sitting on its feet (`BodyFit`): each walking limb votes for a height (where its ankle must be
+  against where it is at rest); a gentle plane through the votes across the hips gives the body's
+  height, pitch (up to 28 degrees) and roll (up to 18). Then the body moves just enough that every
+  planted foot is within reach (no further than 94% of the limb, no closer than it can fold), so a
+  body with mismatched legs (a stilt and a stump) sinks onto the short one, leans towards it and
+  folds the long one rather than hanging a foot in the air. The fit is eased in world height, so
+  the entity's own step-up snaps on stairs don't jolt it, and re-checked every frame so the easing
+  never leaves a foot short. Feet step as a group (a group goes once one of its feet is a stride
+  behind, taking all its drifted feet along); a foot left far behind steps out of turn; strides are
+  capped by limb length; splayed limbs (centipede, crawler arms) keep their footholds within half
+  a limb of the hip.
+- Bending to the ground (`BodyLimbs.flexJoints`, `BodyPose.bend`): a body laid out in segments (a
+  centipede) bends between them. Each segment's feet vote for its own height on top of the whole
+  body's fit; front to back, each segment turns (up to 50 degrees) about its joint with the one in
+  front, as far as keeps its planted feet in reach, checking again after each turn since a turn
+  also swings its hips along the body. Whatever the bends can't do, the whole body takes up with
+  the smallest shift that puts every planted foot back in reach. On stairs it drapes over the
+  steps instead of hanging rigid above them.
+- Hands (`HandRig`, client only): a biped's free hands swing as animated in the open, but in a
+  tight spot (a tunnel, a low cave) they feel for walls and ceilings in reach with a fan of ray
+  casts from the shoulder every few ticks and brace there, flat against the surface with the
+  fingers along it (ceilings slightly preferred, and when moving, spots ahead). A braced hand stays
+  put as the body passes, then lets go and grabs further on, lifting off the surface on the way.
+  The tops of raised things (a ledge, a table) count; the floor under its feet doesn't. Busy hands
+  (swinging, winding up, rushing, dying, swimming) let go. Wherever a swinging hand is, its
+  lowest corner and fingertips stay above the ground under them, with the elbow kept bent the way
+  the animation had it.
+- Reaching (`Reach`, client only; the server syncs what it's after): just out of arm's reach a
+  biped's hands go up towards you, fingers first, held firm (the walk's arm swing damped while
+  they do); inside its reach it strikes instead. Rushing, both arms are thrown out at you, held
+  straight; winding up a relic they spread wide either side of you; striking, one hand (each blow
+  the next) drives at you and the body leans in behind it, feet planted. Crawlers rear up on
+  their legs and claw with their arms, centipedes with their front pair, the body tipping back.
+  Held still by a quirk, a reach freezes where it is. A long neck turns with the head.
+- Quirks (`Hold`, a state machine that can't get stuck): unseen (holds perfectly still while
+  anyone looks at it, however long, and rushes while no one does; once it drops below three
+  quarters of its health it drops the act for good with a shriek and fights like any other
+  Facsimile, neither freezing nor rushing; saved, so a reload doesn't restore it), stare (stops dead on first
+  sight and stares 3 to 6 s, then rushes; not again for 20 s), mirror (moves only while you move,
+  judged over the last 8 ticks since a player's position reaches the server in fits and starts;
+  never holds more than 5 s, then lurches at you), stalker (follows at 11 to 16 blocks and
+  freezes when you look at it, at most 4 s at a time before it slinks off out of sight; sooner or
+  later it commits with a scream), owl (the head turns all the way round), mimic (plays player
+  sounds from out of sight). Hurting it breaks any hold but unseen's; no hold but unseen's lasts
+  over 10 s whatever the reason; a freeze starts with a creak, so it reads as deliberate; frozen
+  by its own choice it stares straight back at you.
+- Its plain blow (`MeleeReach`, `Facsimile.HandsMeleeGoal`): vanilla's melee goal hits anything within
+  twice the hitbox width of its middle, which on a broad body meant blows landing 2.5 blocks past
+  its edge on average (3.4 at worst). A blow now lands only where its hands get to: from each
+  shoulder, as long as the arm held straight (97% of it, as `Reach` draws a strike) plus 3 pixels of
+  hand, with 0.15 blocks for leaning in, and never further than vanilla's rule. Bipeds strike with
+  their free arms, crawlers, draggers and centipedes (front pair) with the arms they walk on, an
+  armless body bites from its head; anything within 0.15 blocks of touching its hitbox can always be
+  hit (a tall body stoops). Over 600 bodies the reach past its edge fell from 2.5 to 1.3 blocks on
+  average; an upright body now hits about a block past its edge with its long arms.
+- Fighting moves (`FacsimileKit`, `FacsimileCombat`), given by parts, each with a wind-up tell,
+  the move, and a recovery to punish; chosen by range and sight, with cooldowns, and seen through
+  once begun (a relic waits):
+  - blade (blade arms): the blade goes up and back, then sweeps an arc in front at up to about 3.4
+    blocks, hitting everything in it (in sight, at its own level) for 1.25x and making it bleed
+    (1 a second for 5 s);
+  - grab (grasping hands): both hands spread either side of you, then close and pin you up in
+    front of it (slowed to a crawl, squeezed for a third of its attack a second) until you hurt it
+    for an eighth of its health, get pulled over 4.5 blocks off, or 2.5 s pass; one Facsimile holds
+    you at a time, and you get 4 s grace after;
+  - lunge (a lamprey head or a long neck): the head coils back on its neck, then shoots out 2.5 to
+    7.5 blocks, the neck stretching to get there, bites (1.15x) and drags you in;
+  - spit (a spit gland): the head rears back as the gland swells, then a glob of acid arcs at you
+    from 4.5 to 16 blocks: poison 4 s and blindness 1.5 s (the `facsimile_spit` projectile);
+  - brood (a brood sac): the sac swells and heaves to a heartbeat while the body shudders, then
+    births a half-size Facsimile (rolled from the same parts, never with a brood sac of its own,
+    no quirks, at most 14 health, quick, half damage, no relics, no loot). At most 3 alive and 8 in
+    all per parent; they hunt what it hunts and die with it (or soon after it's gone).
+- Sounds (`FacsimileSounds`): never one vanilla sound on its own. Every cue is two to four vanilla
+  layers pitched low (warden, sculk, ravager, ghast, zoglin, bone, honey and a person's hurt and death
+  underneath), each layer's pitch and volume jittered, some landing a few ticks after the others.
+  Each body has its own voice (a fixed pitch offset from its id; a brood's spawn speaks higher).
+  Cues: ambient, hurt, death, freeze, stare, lurch, scream, unmask (unseen dropping its act), and a
+  tell and a hit for every move (blade, grab hold/squeeze/let go, lunge strike/bite, spit, brood
+  heartbeat that swells through the wind-up, birth). The spit's splat hisses. Quiet footsteps (none
+  for gliders); the mimic quirk still plays the player's own sounds, unlayered, on purpose.
+- Spawns in the dark in the Overworld (`forge/biome_modifier/facsimile_spawns.json`, weight 6),
+  a third as often above y 40. A Backrooms structure of its own is a later milestone.
+
+## The Mutant Facsimile (built): a boss
+
+A Facsimile grown to boss size. Numbers and body rules live in `core.facsimile.Mutant` (unit tested in
+`MutantTest`); the entity is `entity.MutantFacsimile` (`relicforge:mutant_facsimile`), its moves'
+effects `entity.MutantMoves`.
+
+- **Body:** rolled like any Facsimile, then scaled 1.6 to 1.8 (4 to 5.6 blocks tall, hitbox capped at
+  3 wide and 5.6 tall). Only upright, hunched, stacked and crawler plans (a centipede or dragger that
+  size can't get through the world). No freezing quirks (owl and mimic stay); always at least one
+  growth. A deeper, further-carrying voice (its own cue set), heavy footfalls you feel as camera jolts.
+- **Numbers:** 300 health plus four times its parts' health bonuses (up to 420), attack 1.8 times its
+  parts' (up to 24), +8 armour, 0.9 knockback resistance, follows from 64 blocks, no fall damage,
+  never despawns, 150 XP. Its moves reach further with its size (`Mutant.rangeScale`, about 1.45x).
+- **Its own moves** (`FacsimileKit.BOSS`, on top of any its parts give it), each with a tell:
+  slam (both arms raised overhead and leaning back, then brought down in front: a shockwave along the
+  ground, 1.4x damage, throws and slows whatever's standing on it; jump it); leap (crouches low, growling,
+  then jumps at you from 4 to 12 blocks off and crushes what's under it on landing, 1.6x); throw (hands
+  close either side of you like a grab, then it hurls you); roar (head thrown back, arms flung wide: shoves
+  everything back, knocks a raised shield aside and locks it for a few seconds, Weakness and a moment of
+  darkness, and with mob griefing on, shatters glass, panes, leaves and lights near it:
+  `#relicforge:roar_breakable`).
+- **Stages:** at two thirds and one third of its health it convulses for 2.5 s (taking half damage),
+  then mutates (`Mutant.mutate`): a new part grows, preferring one that gives a move it lacks (blade or
+  grasping arms, a lamprey or long-neck head, a spit gland or brood sac), else any new growth. 293 of 300
+  test mutants gained a move over their two mutations. It then roars, sheds lesser Facsimiles (1, then 2:
+  full size, no freezing quirks, half health, no relics, no loot, die with it), and hits harder and moves
+  faster (attack x1.15 then x1.3, speed x1.06 then x1.12). Health keeps its share across the change.
+- **Relics:** two Rares at level 3 from the start; its Fabled relic awakens at the first mutation; at the
+  second all of them gain three levels. It casts at 1.3x a bearer's power with shorter cooldowns. It never
+  drops them (`#relicforge:keeps_relics` also keeps the global relic and shard drop off it).
+- **Presence:** a purple boss bar (notched in sixths, so the stages fall on notches) that darkens the sky;
+  a pulse of Darkness on players within 32 blocks when it finds a target and when it mutates; the ground
+  jolts under its slams, landings and roars.
+- **Arrival:** it rises out of the ground over 3.5 s, untouchable and still, then roars. Very rarely
+  (2%) a natural Facsimile spawn below Y 0 becomes one instead, never within 160 blocks of another; every
+  player within 96 blocks hears a roar and a heartbeat from its direction. Or it's summoned with a
+  **Mutant Effigy** (eight Facsimile Remains around a Rare shard), set on the ground somewhere dark
+  (light 7 or less) with room above it. Facsimiles drop Facsimile Remains (35% on a player kill, +10% per
+  Looting level).
+- **Loot:** 18 to 24 Uncommon and 8 to 12 Rare shards (more with Looting), carrying its body's
+  affinities, 4 to 8 remains and some bone. On a player kill it also rolls the loot table
+  `relicforge:gameplay/mutant_artifacts`, empty for now: artifacts plug in there.
+- **Items:** remains and effigy are 3D cuboid models (`tools/gen_mutant_items.py`, deterministic), and
+  there is a spawn egg.
+
+## The role axis (built: core, runtime, visuals, bearers and menu)
+
+Agreed with the user (design pass after rf28). Today every relic is cast. The **role** decides how a
+relic is used:
+
+| Role | How | Example |
+|---|---|---|
+| active | cast, as now (stays the most common) | Frost Bolt |
+| reactive | fires by itself on a **trigger**, through the usual delivery, payload and element | when struck: ice spikes erupt around you |
+| passive | always on while equipped; rolls a **boon** instead of a delivery | glide, night vision, magnetism |
+
+**Hybrids.** Rare and up can roll a second role (more often at Fabled and Mythic): a bolt you cast that
+also fires when you're struck; a glide that bursts in fire when you land. Common and Uncommon have one.
+
+**New axes.** `ROLE` (active, reactive, passive), `BOON` (passive effects) and `TRIGGER` (what sets a
+reactive off), tag-gated like every axis, inherited in forging (mixed inputs are a route to hybrids), and
+datapack-driven: built-in boons and triggers keep their behaviour in code by id, packs can reweight,
+retag, rename or disable them, like built-in deliveries. Old relics read as active only.
+
+**Boons (first batch, all four groups):**
+- movement: double jump, glide, wall cling and wall run, dash (double-tap a direction), slow fall, stride
+  (step height), swiftness, water walking;
+- senses and survival: night sight, gills (water breathing), fireproof, ore sense, life sense, a lantern
+  light that follows you;
+- work: quarry (mining speed), magnetism (pulls items and XP), long reach, smelting touch;
+- combat stances: thorns, bloodthirst (lifesteal on melee hits), bulwark (knockback resistance and a
+  little armour), evasion (sometimes slip a hit while moving).
+- The element flavours a boon with a small rider: a fire glide trails embers and can't burn; water
+  boons breathe water too; a void dash is a blink; ice water-walking freezes the water under you.
+
+**Costs.**
+- Always-on boons **reserve** a share of max Mana (or Stamina, for physical ones) while equipped: an
+  attribute modifier per relic, so other mods see the lower max. The share grows with strength and
+  falls with rarity's efficiency.
+- Movement boons spend Stamina **per use** (a jump, a dash) or per second (gliding, clinging).
+
+**Reactives** fire **automatically**: when the trigger happens they pay their cost and fire, then wait
+out a cooldown (longer than casting it would be); if you can't afford it, nothing happens. A reactive can
+be muted from the radial menu.
+- Triggers: struck (aimed at the attacker), low health (below 35%, once per cooldown; with a heal or ward
+  payload it's a last-stand save), kill (at the victim), block (with a shield, at the attacker), landing
+  (a fall of 4+ blocks, at your feet), sprint start (ahead of you), element hit (when damage of its own
+  element lands on you).
+
+**Everything else it touches.**
+- Spatial Core: passives and reactives take slots; the ten-slot limit is the trade-off. Shown
+  differently in the radial menu.
+- Bearers: mobs roll reactives and the passives that make sense for them (glide, slow fall, swiftness,
+  fireproof, thorns, bulwark, evasion, bloodthirst); Facsimiles lean towards boons that suit their bodies.
+- Explainer: role, trigger and boon lines ("When struck: ...", "Reserves 15% of max Mana").
+- Visuals per boon (ember trails, glide wisps, magnet shimmer, ore-sense outlines) and per trigger
+  (a flash as it goes off).
+- Test tab: a demo relic for every boon and trigger, and a few hybrids.
+
+**Built so far (phase 1).** Everything above except play: relics roll, forge, save and explain their
+roles, boons and triggers (core.role: `Roles`, `Boons`, `Triggers`, `RoleProfile`), with demo relics for
+every boon and trigger in the test tab. Numbers: roles weigh 70/15/15 (active, reactive, passive); a
+second role at Rare 20%, Fabled 40%, Mythic 60%. Always-on boons reserve 6 to 20% of the pool at Common,
+falling to 60% of that at Mythic (30% less with reduced cost; never over 40%). A reactive relic's
+cooldown is 1.5 times its cast cooldown and at least 3 s (30 s for low health; 5 s for sprinting); it
+fires below 35% health or after a fall of 4 blocks. Casting a passive or reactive relic says it
+works by itself; mobs don't carry them yet.
+
+**Built in phase 2 (runtime).** Passive and reactive relics now work in play.
+- **Controls** (user's choice: everything on jump):
+  - press jump in the air to double jump;
+  - hold jump while falling to glide, drifting where you look;
+  - hold jump while coming down against a wall to cling, slide slowly and run along it for the
+    boon's distance; let go to kick off the wall (three clings before you have to land);
+  - double-tap back, left or right to dash. Forward dashes only in the air, because on the ground a
+    double-tap forward is vanilla's sprint. There's also an optional Dash key, unbound by default.
+- **Costs:** double jumps and dashes cost Stamina each time; gliding and clinging cost Stamina every
+  moment, and stop when it runs out.
+- **Senses** (user's choice): ore sense and life sense outline what they find through walls, seen
+  only by you. Ores are tinted by metal; creatures are red if hostile, green if not, white for players.
+- **Lantern** (user's choice): an invisible vanilla light block follows your head. It only ever fills
+  air and is always taken away again (unequip, logout, death, a crash).
+- **Smelting touch:** it smelts ores, raw metals, sand, cobble and the like (a data tag packs can
+  extend) and gives the furnace's experience. Logs and crops drop as usual.
+- **Reserves:** they are real attribute modifiers on max Mana and max Stamina, so other mods see the
+  lower maximum. Several reserves multiply together, and all of them never hold back more than 75%
+  of a pool.
+- **Duplicates:** the same boon twice doesn't stack. The strongest copy works and reserves; the other
+  one idles and costs nothing.
+- **Other always-on boons** work as described above:
+  - effects (night sight, gills, fireproof) are quiet and go away when the relic comes out;
+  - swiftness, stride, reach and bulwark are attribute modifiers;
+  - slow fall, quarry, thorns, bloodthirst (melee blows only), evasion (only while moving) and
+    magnetism hook into game events (sneak to pause magnetism);
+  - water walking: sneak to sink in.
+- **Element riders** all apply, except the fire rider's ember trail, which comes with the visuals.
+- **Reactive relics** fire by themselves:
+  - They pay their cost, fire a moment later through their own delivery, and say so on the action bar.
+  - Each slot has its own reactive cooldown, separate from a hybrid's cast cooldown.
+  - Aim: struck and block aim at the attacker. Landing aims at your feet; it counts from the top of
+    the fall, so a glide that ends on the ground still sets it off. Sprint start fires ahead of you.
+    A kill fires from the victim.
+  - Element hit fires on damage of the relic's own element: relic damage of that type, or the
+    vanilla kind (fire, freezing, lightning, drowning, explosions, falling blocks, the void, magic for
+    corrosive, wither for blood).
+
+**Built in phase 3 (visuals, bearers, menu).** User's choices:
+- **Look and sound:** a burst when a boon is used, plus a faint idle shimmer, all in the relic's own colours and seen by everyone nearby.
+  - **Movement boons:** a ring under a double jump, speed lines on a dash, wisps while gliding, grit while clinging, a burst off the wall on a kick. Your own client draws these at once; everyone else gets them from the server.
+  - **Combat boons:** a blur when evasion slips a hit, barbs lashing back for thorns, a thread drawn back to you for bloodthirst.
+  - **Idle, every half second:** embers where a fire relic walks, frost under an ice relic, a shimmer towards things a magnet is pulling, and a mote of light for the lantern.
+  - Invisible creatures show none of these.
+- **Reactive relics:** a flash and ring on the bearer, and a chime. A second sound on top tells you which trigger it was (an anvil for struck, a soul for a kill, a shield for a block, and so on). The action-bar line is gone.
+- **Muting:** right-click a reactive or passive relic in the radial menu to switch it off or back on.
+  - A muted reactive won't fire.
+  - A passive that's switched off gives no boon, rider or reserve. That's handy for leaving water walking or magnetism off.
+  - A cast relic has nothing to switch, so right-click still unequips it; Shift + right-click always unequips.
+  - Muted slots are greyed out with a slash, and the setting is saved. A new relic in a slot starts switched on.
+  - The menu says what a relic that isn't cast does, and whether it's on, off, or idle (a stronger copy of the same boon is working).
+- **Mobs** now carry reactive relics and passives that suit a creature: glide, slow fall, swiftness, fireproof, thorns, bulwark, evasion and bloodthirst.
+  - They don't get reactives that fire on sprinting or blocking, since mobs never do either.
+  - A mob's boons are free and come without element riders.
+  - Its reactives fire on struck, low health, kill, landing and element hit, at a mob's power and from its pool, with a longer cooldown than a player's.
+  - Flying mobs don't glide or count as landing.
+  - Facsimiles lean towards boons that suit their bodies: fast bodies towards swiftness and evasion, big or heavy ones towards bulwark and thorns, hard hitters towards bloodthirst, and small ones towards slow fall.
+
+**Build plan.** (1) Core: axes, genome fields, generation and fusion, costs and reserves in
+`CastProfile`, explainer, demo relics, shipped datapack, tests. (2) Runtime: boon behaviours (client
+input for double jump, dash, glide and wall cling, with packets), reserve modifiers, trigger events.
+(3) Visuals and sounds, bearers, radial menu muting.
+
+## Depth pass: stats, level, artifacts and the forging workshop (design, not built)
+
+The goal is deeper systems so players can pursue real builds: artifacts that change how relics behave, MMORPG-style stats
+that feel impactful, a player level that pays out stat points, and a hands-on forge shared by relics and artifacts.
+
+User's choices, from the design questions after rf32:
+- **Stats:** six core attributes feed derived stats.
+- **Gear:** artifact armour, weapons and tools are real gear. Trinkets get their own slots.
+- **Levelling:** its own Assimilation XP.
+- **Minigames:** all four kinds (heat and hammer, inscription, resonance, quench).
+- **Build hooks:** relic-modifying affixes, set bonuses, and stat scaling.
+- **Effect rework:** composable effect primitives.
+- **Stations:** a forge workshop of several blocks.
+- **Failure:** poor play costs quality, and only rarely the item.
+
+### 1. One effect language for everything (the payload and payoff rework): built in rf33
+
+Payloads, motifs and threshold payoffs are hand-written today; the compose layer (`core.compose`) already
+describes many of them as data. That layer becomes the single language spoken by relics, artifact affixes,
+set bonuses and the stat sheet, so any of them can hook into any other.
+
+- **Rules:** when (a trigger) + if (conditions) + to what (a scope) + do (actions). This extends `MotifRule`.
+  - **Triggers:**
+    - Cast and hit triggers: cast, hit, crit, kill.
+    - Defensive triggers: struck, block, dodge.
+    - Affliction triggers: `stacks_applied`, and `stacks_reached` with a threshold.
+    - The rest: low_health, landing, sprint_start, an interval, and when a boon is used.
+    - These are the same triggers reactive relics already use.
+  - **Scopes:** a rule applies to a filter: tags on the relic or attack. Examples: `element:fire`,
+    `delivery` tags like `projectile`, `role:reactive`, `weapon:melee`, `boon:movement`.
+  - **Actions:** today's primitives, plus new ones:
+    - `add_stacks` and `consume_stacks`;
+    - `freeze` (the Prison effect);
+    - `burst` (Rupture);
+    - `amplify` (Sunder);
+    - `cascade` (damage grows per stack);
+    - `cast_relic` (fire one of your relics).
+- **Profile modifiers:** number changes rather than events, filtered by scope, applied when a
+  `CastProfile` or `RoleProfile` is built.
+  - They cover cost, cooldown, radius, range, projectiles, pierce, chain hops, duration, stacks per
+    hit, the trigger cooldown, and a boon's magnitude.
+  - Examples: "bolts fire +1 projectile", "reactive cooldowns -20%".
+- **Payoffs become recipes:** Cascade, Prison, Rupture and Sunder become shipped rules. For example,
+  "when stacks reach 5, consume them and burst". Packs and affixes can then add new payoffs, or move
+  the threshold.
+- **Compatibility:** existing payload and motif ids keep their behaviour, because they are translated
+  into the shipped recipes. Old relics don't change. The explainer reads rules, so tooltips describe
+  affixes and set bonuses the same way.
+
+**Built (rf33).**
+- **The language:** scopes (`core.compose.Scope`: any/all/none tag lists, written `"for"`),
+  `RelicTags`, `ProfileModifier`, and `RuleBook` (rules plus modifiers from outside a relic).
+  - `MotifRule` gained a scope and the new triggers: crit, stacks_applied and stacks_reached (with
+    `"stacks"`), and the reactive triggers.
+  - `CastProfile`, `RoleProfile` and `EffectProfile` take a `RuleBook`. It is empty until artifacts,
+    sets and stats fill it.
+- **Payoffs are data:** the new `payoff` datapack folder, one rule each.
+  - The shipped Cascade, Prison, Rupture and Sunder are exactly the old behaviour, with the same roll
+    for every existing relic (tested).
+  - A pack can add payoffs, move the threshold, or write new ones: `suits:<element>` makes a payoff
+    four times likelier for that element.
+- **New actions:** add_stacks, consume_stacks, cascade, freeze, burst, amplify and cast_relic. These
+  are the payoffs' parts, and are open to any rule.
+- **Runtime:** stack rules run when stacks are added (three deep at most).
+  - Crit rules ride on precision's critical hits.
+  - cast_relic fires the player's selected relic, if it's a cast relic that leaves the hand, at most
+    once a second.
+- **Live now:** the triggers cast, hit, crit, kill, stacks_applied and stacks_reached. The reactive
+  triggers go live for rule books when artifacts arrive.
+
+### 2. Attributes and derived stats: built in rf34
+
+- **Six attributes.** Players spend level points on these.
+  - **Might:** melee damage, max Stamina, and the strength of physical boons.
+  - **Finesse:** attack speed, crit chance, cooldown recovery, and a little movement speed.
+  - **Vitality:** toughness (variant density, so hearts never change), health regeneration, and
+    Stamina regeneration.
+  - **Intellect:** element power (relic damage) and max Mana.
+  - **Spirit:** Mana regeneration, healing and ward power, reactive cooldowns, and boon efficiency
+    (smaller reserves).
+  - **Resolve:** resistance to statuses and control, element resistances, a little armour, and
+    knockback resistance.
+- **Derived stats.** Each is a registered attribute, so gear, effects and other mods can change them,
+  and they are what gear rolls. Points go into attributes; gear rolls both.
+  - Offence: crit chance, crit damage, attack speed (vanilla), melee damage (vanilla), element power
+    (overall and per element), armour penetration.
+  - Recovery: cooldown recovery, max Mana and Stamina and their regeneration (existing), healing power.
+  - Defence: status resistance, resistance per element, toughness.
+- **Impact without runaway numbers:**
+  - Every point is felt: about 2% of its main stat.
+  - Percentage stats ease off towards caps: crit chance 60%, cooldown recovery 40%, resistances 75%.
+  - Vanilla hearts never grow (compatibility rule).
+- **Relics scale with stats:**
+  - Element power multiplies relic damage.
+  - Cooldown recovery shortens cast and reactive cooldowns.
+  - Healing power scales heals and wards.
+  - Might and Finesse scale physical boons and touch strikes.
+  - Crit applies to relic hits too.
+- **The character sheet** is a tab in the Spatial Core screen. It shows the attributes with + buttons
+  and a derived-stat sheet, where each line explains where its value comes from.
+
+**Built (rf34), stats and level together.** The tuning differs from the sketch above:
+- **Per point:**
+  - Might: +1.5% melee damage, +2 max Stamina, +1.5% physical power.
+  - Finesse: +1% attack speed, +0.4% crit chance, +0.5% cooldown recovery, +0.2% movement speed.
+  - Vitality: +2% toughness, +0.005 health a second (once five seconds unhurt), +2% Stamina
+    regeneration.
+  - Intellect: +1.5% element power, +3 max Mana.
+  - Spirit: +2% Mana regeneration, +1.5% healing power, +0.5% reactive recovery, +0.5% boon
+    efficiency.
+  - Resolve: +1% status resistance, +0.75% element resistance, +0.15 armour, +0.3% knockback
+    resistance.
+- **Soft caps:** crit chance 60%, armour penetration 60%, cooldown and reactive recovery 40%, boon
+  efficiency 50%, resistances 75%. Crit damage starts at +50%.
+- **Relics, through the effect language:**
+  - Element power, per-element power and physical power (touch, conjured, physical boons) raise
+    damage.
+  - Cooldown and reactive recovery shorten cooldowns; boon efficiency shrinks reserves.
+  - Crits and armour penetration act on each relic hit and set off "crit" rules. Players' melee blows
+    crit too.
+  - Healing power scales heals, wards and lifesteal.
+  - Element resistance applies to relic and natural elemental damage; physical damage is untouched.
+  - Status resistance shortens harmful statuses and makes touch powers fail more often. Touch powers
+    now measure toughness as the variant pool.
+- **Every stat is an attribute:** `relicforge:<id>`, plus one power and one resistance per element,
+  so gear and other mods can add to them. Stats that already exist (attack damage, max Mana,
+  variant density...) are fed through their own attributes.
+- **XP:**
+  - a relic bearer gives 20 per relic, doubling per rarity step, and elites ×1.5;
+  - a Facsimile gives 120 plus its relics;
+  - the Mutant gives 2500 plus its relics;
+  - each relic level gained at the altar gives 15;
+  - each new axis entry seen in your core gives 15.
+  - Total XP for a level is 50 × (level − 1)^1.8. That's 3 points a level, to level 60 (177 points).
+  - Dying costs nothing.
+- **The character sheet:** press J, or the Character button above the Spatial Core. It shows the
+  level, the XP bar and points to spend; the six attributes with + (Shift spends five) and what a
+  point buys; and every stat, with its sources on hover.
+- **The Assimilation Tonic** takes back all your points. It's crafted shapelessly from a glass
+  bottle, 2 amethyst shards, a ghast tear and a golden carrot, and is a 3D bottle model.
+
+### 3. Player level: Variant Assimilation (built in rf34, see above)
+
+- **A separate XP track.** Vanilla XP stays for enchanting.
+  - Combat: killing relic bearers (more for rarer and elite ones), Facsimiles, and the Mutant (a lot).
+  - Forging: finishing a forging, scaled by its quality.
+  - Feeding relics at the altar.
+  - Discovery: the first time you see or forge each axis entry, through a codex.
+- **Points:** 3 attribute points per level up to level 60. The XP curve is roughly 100 × level^1.6.
+  Milestone levels (every 10) might later add perk choices.
+- **Respec:** a craftable Assimilation Tonic.
+- **Death:** costs nothing, unless the user wants otherwise.
+
+### 4. Artifacts
+
+A second item family with the same five ranks, built on the same axis machinery: `ArtifactGenome`,
+data-driven, rolled from a seed and saved in NBT.
+- **Categories:**
+  - **Armour:** helmet, chest, legs and boots, worn in the vanilla armour slots.
+  - **Weapons:** blade, axe, hammer, spear and bow. They are held and fight normally (Better Combat
+    weapon attributes, as conjured weapons have).
+  - **Tools:** pickaxe, shovel, axe and hoe. They mine normally.
+  - **Trinkets:** rings, an amulet and a charm, in new trinket slots in the Spatial Core screen, or in
+    Curios slots when Curios is installed.
+- **Axes:**
+  - **BASE:** what the item is. It sets the implicit stats, like armour, damage, speed or mining
+    tier.
+  - **MATERIAL:** what it's made from. It leans the item towards elements and stats, and decides its
+    set.
+  - **AFFIX:** the rolled properties. Affix slots by rarity: 1/2/3/4/5, plus one from a Masterwork
+    or Perfect forging.
+- **Materials:**
+  - vanilla metals and gems;
+  - relic shards, which give an element and rarity;
+  - Facsimile remains, a new drop from their body parts: plates, sinew, teeth, eyes;
+  - Mutant parts.
+  - The Mutant's artifact loot table finally gets filled.
+- **Affixes, three kinds:**
+  - **stat affixes:** "+12 Intellect", "+8% crit chance", "+15% fire power";
+  - **relic affixes:** profile modifiers and rules scoped to relic tags, for example:
+    - "fire relics apply +1 Burn stack";
+    - "bolts fire a second projectile";
+    - "when struck, your selected relic casts itself (30 s)";
+    - "reactive relics cool down 20% faster";
+  - **gear affixes:** on-hit and on-struck rules for the item itself, for example:
+    - "this blade's hits add Frostbite stacks";
+    - "this chestplate rebounds 20% to attackers".
+- **Sets:** materials belong to sets, by element and by source, for example "Emberforged" or "Hollow
+  Bone". Two or four pieces of a set unlock bonuses written as rules and modifiers.
+- **Durability and repair:** artifacts use vanilla durability and are repaired at the anvil with their
+  material. Artifacts don't level for now.
+
+**Built (rf35).** User's answers: drops plus a test tab; own trinket slots now, Curios later; tinted
+vanilla shapes (proper models in step 5).
+- **Core (`core/artifact`, pure, tested in ArtifactTest):**
+  - `ArtifactKind`: 16 kinds in four categories, one registered item each (`artifact_<kind>`).
+  - Data: `ArtifactBase` (numbers at iron, implicit stats, nouns), `ArtifactMaterial` (power,
+    durability, toughness, mining speed and tier, stat leanings, elements, set, repair item, tint,
+    where it drops), `ArtifactAffix` (STAT, RELIC or GEAR; categories, kinds, min rarity, stat lines,
+    profile modifiers, rules, a prefix or suffix), `ArtifactSet` (2- and 4-piece bonuses).
+    `{element}` / `{Element}` stand for the piece's element (an elemental material's) or an element
+    the affix rolls for itself.
+  - Files under `relicforge/artifact/<base|material|affix|set>/<id>.json`, loaded by `ArtifactPool`
+    beside the axes and synced the same way. The defaults are `DefaultArtifactPool`, exported by
+    ExportShippedData (28 bases, 15 materials, 57 affixes, 11 sets).
+  - `ArtifactGenome` keeps ids and rolls (0..1 per stat line), so retuning a pack retunes every piece.
+    `ArtifactGenerator` rolls kind, base, material (by source: bearer, facsimile, mutant, forge),
+    element, quality (drops: Flawed 25, Plain 45, Fine 25, Masterwork 5) and affixes (rarity + 1,
+    +1 at Masterwork and Perfect), each from its own forked stream.
+  - `ArtifactProfile`: numbers (material power x quality x 4% per rank), stats (implicits, leanings,
+    affixes; scaled by rank 1/1.2/1.45/1.75/2.1 and quality 0.85..1.15), the relic rule book, the gear
+    rules, the set key, and `relic()`: the pseudo-relic gear rules fire as.
+- **Game:**
+  - Armour renders with greyscale vanilla-layout layers tinted per piece (dyeable-leather style; a dye
+    still overrides it). Icons have a body layer tinted by material and an accent tinted by rank
+    (`tools/gen_artifacts.py`).
+  - Numbers and stats arrive as the item's own attribute modifiers in its slot (vanilla's lines are
+    hidden; the tooltip lists everything). Durability per stack; anvil repair with the material.
+  - Trinkets: four Spatial Core slots under the ring (ring, ring, amulet, charm), saved with the core.
+  - `ArtifactService` works out the loadout on equipment change and every second: trinket stats and
+    active set bonuses as transient modifiers, and the relic book into the Spatial Core
+    (`SpatialCore.book()` = stat book + artifact book). Cast contexts now use the player's book, so
+    relic-scoped rules and modifiers are live.
+  - `ArtifactRules`: gear affixes and set rules fire on hit and crit (the wearer's weapon blows:
+    melee and arrows; jump crits and full-draw arrows count), kill (any kill), struck, block, dodge
+    (an evasion or a dash), low_health, landing, sprint_start, interval and boon_used, a tick later,
+    with per-rule cooldowns ("cooldown" in seconds; defaults per trigger). Relic affixes with a
+    reactive trigger fire through the selected relic, or the first relic their scope takes.
+  - Drops: `relicforge:artifact_drops` (bearers 12% + 15% elite, of their best relic's rank;
+    Facsimiles 30%), the `relicforge:roll_artifact` loot function filling the Mutant's table, and new
+    part items (Facsimile plate, sinew, tooth, eye; Mutant carapace and heart).
+  - Test tab "Relic Forge: Artifacts" and `/relicforge artifact [rarity] [kind|any] [material|any] [quality]`.
+
+### 5. The forge workshop: one process for relics and artifacts
+
+- **The workshop:**
+  - The existing Relic Forge becomes the **Hearth**. Stations within 6 blocks of it work as one
+    workshop.
+  - The stations are the **Bellows Furnace**, the **Anvil**, the **Resonance Altar**, the
+    **Inscription Table** and the **Quench Trough**.
+  - **Tiers:** Crude (iron and stone), Tempered (diamond and relic shards), and Resonant (netherite
+    and Fabled shards). A higher tier widens the timing windows and raises the top rarity: Crude
+    makes up to Uncommon, Tempered up to Fabled, Resonant up to Mythic.
+- **The workpiece is physical:**
+  - The forging in progress is an item, a glowing **workpiece**, carried between stations with tongs.
+  - It cools over time and can be reheated.
+  - It records each stage's score, and shows them in its tooltip.
+- **Stages.** Relic fusion, forming a relic from shards, and artifact smithing all run through the
+  same stages:
+  1. **Heat (Bellows Furnace):**
+     - Load the materials: relics to fuse, shards, metals and remains.
+     - Pump the bellows to keep the temperature in a band; the band is narrower for volatile
+       elements.
+     - Time spent in the band gives **purity**.
+     - Overheating far past the band is one of the two ways to lose the item.
+  2. **Shape (Anvil):**
+     - Strike on the beat as a marker sweeps a timing bar; streaks build **form**.
+     - For an artifact, the pattern chosen at the anvil sets its base: blade, helmet and so on.
+     - For a relic, it leans the delivery family (projectile, area, touch...) within what its inputs
+       allow.
+  3. **Resonance (Resonance Altar):**
+     - Rotate one ring per component element so their notches align.
+     - Aligned pairs from the synergy table give **stability** and synergies. Clashing pairs, like
+       fire and ice, make the rings fight back.
+     - This replaces the mana dial and `ForgeEvaluator`'s outcomes. The sweet-spot idea lives on as
+       the alignment.
+     - A collapse here is the other way to lose the item, shattering it into shards.
+  4. **Inscribe (Inscription Table):**
+     - Trace each rune with the mouse; precision sets that slot's **strength**.
+     - Precision also earns a **choice**: a clean trace offers two or three candidate affixes (or
+       inherited motifs and modifiers for a relic) to pick from. A sloppy one gets the roll as it
+       comes.
+  5. **Quench (Quench Trough):**
+     - Pick a medium:
+       - water is balanced;
+       - oil is tougher but less potent;
+       - essence infuses an element.
+     - Pick the moment to quench. It trades **hardness** (armour, durability, a relic's potency)
+       against **brittleness** (flaws).
+- **Outcome:**
+  - The seed stays deterministic, salted per world as now. The stage scores decide everything else.
+  - A **quality** grade (Flawed, Plain, Fine, Masterwork, Perfect) scales the stat rolls by up to
+    ±15%.
+  - Masterwork and Perfect add an affix slot. A Perfect run can bump the rarity by one.
+  - Poor play costs quality and can add a negative **flaw** affix. Only a disaster at the furnace or
+    the altar shatters the work into shards.
+- **Physical feel:**
+  - Sparks, sounds and the glowing workpiece show in the world, so others can watch.
+  - Each minigame has its own screen with the timing bar, bellows gauge, rings or rune.
+  - Hits shake the camera.
+- **Accessibility:** a config option widens the windows, or lets a player skip the minigames for a
+  fixed "Plain" result.
+
+### 6. Build order (proposed)
+
+1. **Effect rules (core):** triggers, scopes, actions and profile modifiers; payoffs as recipes; the
+   explainer reads rules. Existing behaviour is unchanged and tested.
+2. **Stats and level:** attributes, derived stats, Assimilation XP, the character sheet, and relic
+   scaling.
+3. **Artifacts:** genome and axes (base, material, affix), items for all four categories, trinket
+   slots and Curios support, sets, Facsimile remains, and loot hooks.
+4. **The forge workshop:** the stations, the workpiece, the five minigames, and moving relic forging
+   onto it (the mana dial retires).
+5. **Models and polish:** 3D item models from a generator, plus balance. (Started out of order in
+   rf36, before the workshop: see below.)
+
+**Built (rf36), step 5, first pass** (asked for ahead of step 4):
+- **3D artifact models:** `tools/gen_artifact_models.py` builds every artifact kind from cuboids, as
+  `gen_conjured_models.py` does for conjured forms: longsword, war axe, warhammer, winged spear,
+  recurve bow (rest plus three draw frames with a nocked arrow), pick, spade, hatchet, hoe, great helm,
+  cuirass with pauldrons, cuisses, sabatons, signet ring, medallion amulet and diamond talisman.
+  Textures are in `textures/item/artifact/model/`: `metal` and `dark` take tintindex 0 (the material's
+  colour), `trim` and `gem` tintindex 1 (the rank's), gems are full-bright; wood, leather, string and
+  fletching are untinted. `ArtifactColors.tint` is unchanged. Weapons and tools use the conjured
+  forms' handheld transforms; armour and trinkets are shown three-quarter on, front toward you.
+  `gen_artifacts.py` still draws the flat sprites but no longer writes the `artifact_<kind>` models
+  (`WRITE_FLAT_MODELS`). Worn armour still renders with the tinted vanilla-layout layers.
+- **Curios:** data plus reflection, no build dependency. Rings, amulets and charms are tagged
+  `curios:ring`, `curios:necklace` and `curios:charm`; `data/relicforge/curios/entities/relicforge.json`
+  gives players those slots. `compat.CuriosCompat.withCurios` adds artifacts worn in Curios slots to
+  the trinkets `ArtifactLoadout` counts (both sides), never more of a kind than the core's own slots
+  hold (two rings, an amulet, a charm), so wearing both ways adds nothing. The Spatial Core's own
+  trinket slots stay.
+- **Balance:** an audit of every kind, material and rank against vanilla found the numbers well
+  calibrated: a Fine (quality scale 1) piece matches its vanilla tier (iron, gold, diamond and
+  netherite swords, plate sets, durability). Pinned by `ArtifactTest.finePiecesTrackTheirVanillaTier`
+  and `droppedArmourNeverPassesTheArmourCap`. Observations left for playtesting: drops average about
+  7% under vanilla parity before rank and affixes (70% roll Flawed or Plain); gold tools last 75 uses
+  against vanilla's 32; artifact bows scale durability with material (a netherite bow lasts ~3,000
+  shots); a Mythic Masterwork carapace set reaches about 30 armour (vanilla's cap) with 12 toughness.
+  The Mutant's health now scales with its party (below).
+
+## Open questions and known gaps
+
+- Stats, player level, artifacts and the forge workshop: designed ("Depth pass" above), not built.
+- Player-authored graphs (Runic Glyph Array) need hard limits on size and executions per tick.
+- Custom set pieces: Neural Slip Stream noclip (needs mixins), Corvo's Blanket Fort (pocket
+  dimension; see Compact Machines for prior art).
+- Facsimile: a Backrooms-like structure as its home; body parts as artifact materials.
+- Mutant Facsimile: a 3-wide body needs 3-wide passages to path. (Its health scales with its party
+  since rf36: `Mutant.partyHealthScale`, +50% per player past the first, counting up to four
+  within 48 blocks, checked every 2 s, share of health kept.)
+
+## Build order
+
+1. Genome, axes, generation, fusion, forge evaluation, variant health (done).
+2. Spatial Core capability: ten slots, Mana and Stamina, radial menu, casting with toggles and
+   channels, placeholder effects (done).
+3. Effect runtime: afflictions and payoffs, projectiles, terrain, all motifs (done).
+4. Visuals through Lodestone, derived from the genome (done).
+5. Forge station block with the dial (done).
+6. Sacrifice levelling, together with shard drops (global loot modifier) and shard combination (done).
+7. Core equip screen with the sacrifice altar (done).
+8. Deepen the systems. Done: VFX overhaul (element sprites, solid geometry, sounds, shake and
+   flashes), touch as charged strikes, six new deliveries, conjuration (the form axis: wielded,
+   throwable, trap and structure forms with their own motifs), composed payloads and motifs,
+   datapack-driven axis pools, relic bearers (any mob casts), the Facsimile (a rolled body-horror
+   mob). Next: the role axis with passive and reactive powers (movement, utility), player level
+   and stats, artifacts.
+9. The role axis (designed: active, reactive and passive relics; see above). Then player level and stats,
+   artifacts.
+10. Canon fingerprinting; custom set pieces (Slip Stream phasing, Blanket Fort).
+
+## Debug commands (op)
+
+- `/relicforge generate <rarity> [seed]`
+- `/relicforge relic <delivery|form> [element] [rarity]` rolls until a relic with that delivery or form (and element) comes up, e.g. `/relicforge relic greataxe ice`
+- `/relicforge forgecheck` and `/relicforge fuse [dialMana]` (uses relics in the hotbar)
+- `/relicforge setlevel <level>` on the held relic
+- `/relicforge hurt <amount> [type]` to test variant health
+- `/relicforge refill` to refill Mana and Stamina and clear cooldowns
+- `/relicforge inspect` lists the afflictions (stacks, burns, prison, sunder) on the creature you're looking at
+- `/relicforge bearer [rarity]`, `/relicforge bearer held`, `/relicforge bearer clear` arm the mob you're looking at
+- `/relicforge artifact [rarity] [kind|any] [material|any] [quality]` rolls an artifact into your inventory

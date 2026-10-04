@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 7,
+  "categories": ["armor", "trinket"],
+  "suffix": "of {Element} Warding",
+  "stats": [
+    {"stat": "{element}_resistance", "min": 0.08, "max": 0.15}
+  ]
+}

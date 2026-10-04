@@ -1,0 +1,9 @@
+{
+  "kind": "hammer",
+  "weight": 5,
+  "numbers": {"damage": 9, "durability": 300, "knockback": 1, "speed": 0.8},
+  "implicits": [
+    {"stat": "resolve", "min": 1, "max": 2}
+  ],
+  "words": ["Warhammer", "Hammer"]
+}

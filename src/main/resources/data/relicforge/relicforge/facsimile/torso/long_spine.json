@@ -1,0 +1,321 @@
+{
+ "weight": 14,
+ "provides": [
+  "tall"
+ ],
+ "stats": {
+  "speed": 0.01
+ },
+ "affinity": [
+  "chain",
+  "element:lightning"
+ ],
+ "bones": [
+  {
+   "name": "pelvis",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -3,
+      0,
+      -1.5
+     ],
+     "to": [
+      3,
+      2.5,
+      1.5
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "spine1",
+   "parent": "pelvis",
+   "pivot": [
+    0,
+    2.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    5
+   ],
+   "stretch": [
+    1.0,
+    1.2
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      0,
+      -1
+     ],
+     "to": [
+      1,
+      6,
+      1
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -0.5,
+      1,
+      1
+     ],
+     "to": [
+      0.5,
+      2,
+      1.6
+     ],
+     "mat": "bone"
+    },
+    {
+     "from": [
+      -0.5,
+      4,
+      1
+     ],
+     "to": [
+      0.5,
+      5,
+      1.6
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "spine2",
+   "parent": "spine1",
+   "pivot": [
+    0,
+    6,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -9
+   ],
+   "stretch": [
+    1.0,
+    1.2
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      0,
+      -1
+     ],
+     "to": [
+      1,
+      6,
+      1
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -0.5,
+      1,
+      1
+     ],
+     "to": [
+      0.5,
+      2,
+      1.6
+     ],
+     "mat": "bone"
+    },
+    {
+     "from": [
+      -0.5,
+      4,
+      1
+     ],
+     "to": [
+      0.5,
+      5,
+      1.6
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "spine2",
+   "pivot": [
+    0,
+    6,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    4
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      0,
+      -1.8
+     ],
+     "to": [
+      4,
+      5,
+      1.8
+     ],
+     "mat": "skin"
+    }
+   ]
+  }
+ ],
+ "sockets": {
+  "neck": {
+   "bone": "chest",
+   "pos": [
+    0,
+    5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "shoulder_l": {
+   "bone": "chest",
+   "pos": [
+    -4.5,
+    4.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "hip_l": {
+   "bone": "pelvis",
+   "pos": [
+    -2,
+    0.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "tail": {
+   "bone": "pelvis",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "back": {
+   "bone": "chest",
+   "pos": [
+    0,
+    2.5,
+    1.8
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  "chest": {
+   "bone": "chest",
+   "pos": [
+    0,
+    2.5,
+    -1.8
+   ],
+   "rot": [
+    -90,
+    0,
+    0
+   ]
+  },
+  "side_l": {
+   "bone": "spine2",
+   "pos": [
+    -1,
+    3,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ]
+  },
+  "shoulder_r": {
+   "bone": "chest",
+   "pos": [
+    4.5,
+    4.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "hip_r": {
+   "bone": "pelvis",
+   "pos": [
+    2,
+    0.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "side_r": {
+   "bone": "spine2",
+   "pos": [
+    1,
+    3,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -90
+   ]
+  }
+ }
+}

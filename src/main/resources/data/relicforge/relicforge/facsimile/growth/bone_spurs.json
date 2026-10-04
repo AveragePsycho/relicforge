@@ -1,0 +1,134 @@
+{
+ "weight": 12,
+ "stats": {
+  "armor": 2
+ },
+ "affinity": [
+  "terrain_spikes",
+  "element:earth"
+ ],
+ "attach": [
+  "back",
+  "side_l",
+  "side_r",
+  "crown"
+ ],
+ "bones": [
+  {
+   "name": "spur0",
+   "pivot": [
+    -1,
+    0,
+    0
+   ],
+   "rot": [
+    25,
+    0,
+    20
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      5,
+      0.4
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "spur1",
+   "pivot": [
+    1,
+    0,
+    0.5
+   ],
+   "rot": [
+    -20,
+    0,
+    -25
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      6,
+      0.4
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "spur2",
+   "pivot": [
+    0,
+    0,
+    -1
+   ],
+   "rot": [
+    30,
+    0,
+    -5
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      4,
+      0.4
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "spur3",
+   "pivot": [
+    0.5,
+    0,
+    1
+   ],
+   "rot": [
+    -35,
+    0,
+    10
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      3.5,
+      0.4
+     ],
+     "mat": "bone"
+    }
+   ]
+  }
+ ]
+}

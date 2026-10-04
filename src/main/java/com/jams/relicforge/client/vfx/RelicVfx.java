@@ -1,0 +1,752 @@
+package com.jams.relicforge.client.vfx;
+
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.visual.ColorMath;
+import com.jams.relicforge.network.VfxPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.phys.Vec3;
+import team.lodestar.lodestone.systems.particle.builder.WorldParticleBuilder;
+
+import static com.jams.relicforge.client.vfx.Fx.RANDOM;
+import static com.jams.relicforge.client.vfx.Fx.jitter;
+import static com.jams.relicforge.client.vfx.Fx.perpendiculars;
+import static com.jams.relicforge.client.vfx.Fx.randomDir;
+import static com.jams.relicforge.client.vfx.Fx.upward;
+
+/**
+ * Relic visuals, client side. Every recipe is built from three layers:
+ *  - substance: element sprites (flames, droplets, frost, rubble, glyphs, arcs...) from
+ *    {@link ElementLook}, coloured by the relic's own {@link com.jams.relicforge.core.visual.VisualProfile};
+ *  - shape: solid glowing geometry from {@link WorldFx} (beams, shockwaves, domes, crescents,
+ *    pillars) that gives each delivery a silhouette you can recognise at a glance;
+ *  - punch: element sounds, and for big moments camera shake and a screen flash ({@link ScreenFx}).
+ * Rarity scales all three: more particles, wider shapes, louder impacts.
+ *
+ * Readability rule kept from before: every area effect shows its exact radius on the ground,
+ * as a steady ring for lasting areas and an expanding shockwave for instant ones.
+ */
+public final class RelicVfx {
+    private RelicVfx() {}
+
+    /** Cones hit anything within about 41 degrees of the aim (dot product 0.75 in Targeting). */
+    private static final float CONE_HALF_ANGLE = (float) Math.acos(0.75);
+
+    public static void play(VfxPacket p) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        Fx f = new Fx(level, p.seed(), p.elements(), p.delivery(), p.rarity());
+        Vec3 a = p.a(), b = p.b();
+        float r = p.radius(), s = p.strength();
+        switch (p.kind()) {
+            case CAST -> cast(f, a, b, s);
+            case LINE -> line(f, a, b, false);
+            case BEAM -> line(f, a, b, true);
+            case BURST -> burst(f, a, (int) s, r);
+            case IMPACT -> impact(f, a, b, r);
+            case RING -> area(f, a, r);
+            case CONE -> cone(f, a, b, r);
+            case RAIN -> rain(f, a, r, 1.0f, true);
+            case ERUPTION -> eruption(f, a, r);
+            case ORBIT -> orbit(f, a, r, s);
+            case SWIRL -> swirl(f, a);
+            case ZONE_RAIN -> zone(f, a, r, true);
+            case ZONE_PUDDLE -> zone(f, a, r, false);
+            case MARKS -> marks(f, a, r, (int) s);
+            case PRISON -> prison(f, a, r, s);
+            case SUNDER -> sunder(f, a, r, s);
+            case RUPTURE -> rupture(f, a, r);
+            case SHATTER -> shatter(f, a, r);
+            case CHARGE -> charge(f, a, s);
+            case HEAL -> heal(f, a, r, s);
+            case INFUSE -> infuse(f, a, b);
+            case STRIKE -> strike(f, a, b, r);
+            case DASH -> dash(f, a, b, r);
+            case BLINK -> blink(f, a, b, r);
+            case WALL -> wall(f, a, b, r);
+            case TRAP -> trap(f, a, r, false);
+            case TRAP_TRIGGER -> trap(f, a, r, true);
+            case SWEEP -> sweep(f, a, b, r);
+            case SUMMON -> {
+                if (s >= 0.5f) summon(f, a, r);
+                else sentinelIdle(f, a);
+            }
+            case CONJURE -> conjure(f, a, b);
+            case DISSOLVE -> dissolve(f, a, r);
+            case CHAKRAM -> chakram(f, a, b, r, s);
+            case SHOCKWAVE -> shockwave(f, a, r);
+            case RISE -> rise(f, a, s);
+            case TETHER -> tether(f, a, b);
+            case BOON -> BoonVfx.play(f, com.jams.relicforge.core.role.BoonCue.of((int) s), a, b, r);
+        }
+    }
+
+    // --- conjuration ----------------------------------------------------------------------------
+
+    /** The form condenses in the hand: the element rushes in from all sides, then a bright flash and a ring. */
+    private static void conjure(Fx f, Vec3 hand, Vec3 look) {
+        int n = f.count(14);
+        for (int i = 0; i < n; i++) {
+            Vec3 start = hand.add(randomDir().scale(1.4 + RANDOM.nextDouble() * 0.6));
+            f.body(f.look(i), 0.8f, 9).setMotion(hand.subtract(start).scale(1 / 9.0)).spawn(f.level, start.x, start.y, start.z);
+        }
+        for (int i = 0; i < f.count(5); i++) {
+            Vec3 start = hand.add(randomDir().scale(1.2));
+            f.streak(0.3f, 0.4f, 7).setMotion(hand.subtract(start).scale(0.14)).spawn(f.level, start.x, start.y, start.z);
+        }
+        WorldFx.flash(hand, 1.1f + 0.2f * f.grandeur(), f.highlight(), 10);
+        WorldFx.flash(hand, 0.5f, 0xFFFFFF, 5);
+        Vec3 dir = look.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : look.normalize();
+        WorldFx.crescent(hand.subtract(dir.scale(0.4)), dir, 0.8f, 6.2f, 0.12f, f.primary(), 10);
+        f.castSound(hand, 0.6f);
+        ScreenFx.impact(hand, f.primary(), 0.12f + 0.06f * f.grandeur(), 3);
+    }
+
+    /** A conjured item coming apart: shards scatter and fade. */
+    private static void dissolve(Fx f, Vec3 at, float spread) {
+        for (int i = 0; i < f.count(10); i++) {
+            f.debris(f.look(i), 0.7f, 16 + RANDOM.nextInt(10)).setMotion(randomDir().scale(0.05 + RANDOM.nextDouble() * 0.08).add(0, 0.03, 0))
+                    .spawn(f.level, at.x + jitter(spread), at.y + jitter(spread), at.z + jitter(spread));
+        }
+        for (int i = 0; i < f.count(4); i++) {
+            f.accent(f.anyLook()).setMotion(jitter(0.03), 0.04, jitter(0.03)).spawn(f.level, at.x, at.y, at.z);
+        }
+        WorldFx.flash(at, 0.6f, f.highlight(), 6);
+    }
+
+    /** The chakram, one frame: a spinning ring of light with sparks thrown off its rim. */
+    private static void chakram(Fx f, Vec3 at, Vec3 motion, float size, float tick) {
+        Vec3 dir = motion.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : new Vec3(motion.x, 0, motion.z).normalize();
+        if (dir.lengthSqr() < 1e-6) dir = new Vec3(1, 0, 0);
+        double spin = tick * 1.3;
+        Vec3 blade = new Vec3(Math.cos(spin), 0, Math.sin(spin));
+        WorldFx.crescent(at, blade, size, 3.4f, 0.16f, f.primary(), 3);
+        WorldFx.crescent(at, blade.scale(-1), size, 3.4f, 0.16f, f.highlight(), 3);
+        WorldFx.flash(at, 0.35f, f.highlight(), 3);
+        for (int i = 0; i < f.count(1.5); i++) {
+            double a = RANDOM.nextDouble() * Math.PI * 2;
+            Vec3 rim = at.add(Math.cos(a) * size, 0, Math.sin(a) * size);
+            f.body(f.look(i), 0.6f, 8).setMotion(new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(0.12).subtract(dir.scale(0.05)))
+                    .spawn(f.level, rim.x, rim.y, rim.z);
+        }
+        if (((int) tick) % 4 == 0) f.sound(() -> net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, at, 0.25f, 1.8f);
+    }
+
+    /** Ground shockwave: a hard ring racing out, rubble kicked up along it, the camera jolts. */
+    private static void shockwave(Fx f, Vec3 at, float radius) {
+        Vec3 ground = f.onGround(at);
+        WorldFx.shockwave(ground, radius, f.highlight(), 12);
+        WorldFx.shockwave(ground, radius * 0.6f, f.primary(), 9);
+        WorldFx.flash(ground.add(0, 0.3, 0), 0.9f + 0.1f * radius, f.primary(), 6);
+        int n = f.count(radius * 4);
+        for (int i = 0; i < n; i++) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2;
+            double rr = radius * (0.5 + RANDOM.nextDouble() * 0.5);
+            double x = ground.x + Math.cos(ang) * rr, z = ground.z + Math.sin(ang) * rr;
+            f.debris(f.look(i), 0.9f, 16 + RANDOM.nextInt(8)).setMotion(Math.cos(ang) * 0.08, 0.18 + RANDOM.nextDouble() * 0.15, Math.sin(ang) * 0.08)
+                    .spawn(f.level, x, f.groundY(x, ground.y, z) + 0.1, z);
+        }
+        f.decal(f.look(), ground, Math.min(2.5f, radius * 0.6f), 50);
+        f.impactSound(at, 0.8f);
+        ScreenFx.impact(ground, f.primary(), 0.3f + 0.05f * radius, radius + 8);
+    }
+
+    /** A structure rising: a pillar of light the height of the piece and debris shoved out of the ground. */
+    private static void rise(Fx f, Vec3 base, float height) {
+        Vec3 ground = f.onGround(base);
+        WorldFx.pillar(ground, height + 0.5f, 0.9f, f.primary(), 12);
+        WorldFx.shockwave(ground, 1.8f, f.highlight(), 10);
+        for (int i = 0; i < f.count(10); i++) {
+            f.debris(f.look(i), 1.0f, 20).setMotion(jitter(0.12), 0.2 + RANDOM.nextDouble() * 0.2, jitter(0.12))
+                    .spawn(f.level, ground.x + jitter(0.8), ground.y + 0.1, ground.z + jitter(0.8));
+            if (i % 3 == 0) f.smoke(ColorMath.mix(f.secondary(), 0x6B5A48, 0.5f), 3f, 0.35f, 26).setMotion(jitter(0.02), 0.02, jitter(0.02))
+                    .spawn(f.level, ground.x + jitter(1.0), ground.y + 0.2, ground.z + jitter(1.0));
+        }
+        ScreenFx.impact(ground, f.primary(), 0.2f, 8);
+    }
+
+    /** Binding lines: a taut, glowing cord with beads of the element running along it. */
+    private static void tether(Fx f, Vec3 from, Vec3 to) {
+        WorldFx.beam(from, to, 0.05f, f.highlight(), f.primary(), 14, false);
+        Vec3 d = to.subtract(from);
+        int beads = Math.max(3, (int) (d.length() * 2));
+        for (int i = 0; i <= beads; i++) {
+            Vec3 p = from.add(d.scale(i / (double) beads));
+            f.accent(f.anyLook()).setMotion(jitter(0.01), 0.01, jitter(0.01)).spawn(f.level, p.x, p.y, p.z);
+        }
+        WorldFx.flash(to, 0.5f, f.primary(), 6);
+        f.sound(() -> net.minecraft.sounds.SoundEvents.CHAIN_PLACE, to, 0.8f, 0.8f);
+    }
+
+    // --- casting ----------------------------------------------------------------------------
+
+    /** Muzzle: a flash at the hand, a puff of the element thrown forward, the element's cast sound. */
+    private static void cast(Fx f, Vec3 hand, Vec3 look, float intensity) {
+        Vec3 dir = look.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : look.normalize();
+        boolean overcharged = intensity > 1.3f;
+        WorldFx.flash(hand, (0.45f + 0.15f * f.grandeur()) * (overcharged ? 2.2f : 1f), f.primary(), overcharged ? 10 : 6);
+        if (overcharged) {
+            WorldFx.shockwave(hand.add(dir.scale(0.5)).subtract(0, 1.2, 0), 2.5f * intensity, f.highlight(), 12);
+            ScreenFx.impact(hand, f.primary(), 0.35f * intensity, 10);
+        }
+        Vec3[] basis = perpendiculars(dir);
+        int n = f.count(4);
+        for (int i = 0; i < n; i++) {
+            ElementLook l = f.look(i);
+            Vec3 spread = basis[0].scale(jitter(0.35)).add(basis[1].scale(jitter(0.35)));
+            f.body(l, 0.8f, 8 + RANDOM.nextInt(5)).setMotion(dir.add(spread).normalize().scale(0.08 + RANDOM.nextDouble() * 0.08))
+                    .spawn(f.level, hand.x, hand.y, hand.z);
+        }
+        f.castSound(hand, 0.55f + 0.1f * f.grandeur());
+        if (f.rarity >= 3) ScreenFx.impact(hand, f.primary(), 0.15f + 0.1f * f.grandeur(), 4);
+    }
+
+    /** Overcharge and shard fusing: element stuff converges on the hand, which glows brighter as it fills. */
+    private static void charge(Fx f, Vec3 hand, float fraction) {
+        int n = f.count(1.5 + fraction * 4);
+        for (int i = 0; i < n; i++) {
+            ElementLook l = f.anyLook();
+            Vec3 start = hand.add(randomDir().scale(1.0 + RANDOM.nextDouble() * 0.5));
+            f.body(l, 0.5f + fraction * 0.5f, 10).setMotion(hand.subtract(start).scale(1 / 10.0)).spawn(f.level, start.x, start.y, start.z);
+        }
+        WorldFx.flash(hand, 0.3f + fraction * 0.6f, f.primary(), 4);
+        if (fraction > 0.95f && RANDOM.nextFloat() < 0.3f) WorldFx.shockwave(hand.subtract(0, 0.5, 0), 0.9f, f.highlight(), 8);
+    }
+
+    // --- projectiles ------------------------------------------------------------------------
+
+    /** Called every client tick by a projectile in flight. The renderer draws its core and ribbon; this adds substance. */
+    public static void trail(RelicGenome genome, Vec3 pos, Vec3 motion) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        Fx f = new Fx(level, genome.seed(), genome.elements(), genome.delivery(), genome.rarity().ordinal());
+        int steps = f.count(1.2);
+        Vec3 back = motion.lengthSqr() < 1e-6 ? Vec3.ZERO : motion.normalize().scale(-1);
+        for (int i = 0; i < steps; i++) {
+            ElementLook l = f.look(i);
+            Vec3 at = pos.subtract(motion.scale(i / (double) steps)).add(jitter(0.08), jitter(0.08), jitter(0.08));
+            Vec3 drift = back.scale(0.02).add(0, l.bodyRise(), 0).add(jitter(0.01), jitter(0.01), jitter(0.01));
+            f.body(l, 0.85f, 10 + RANDOM.nextInt(6)).setMotion(drift).spawn(level, at.x, at.y, at.z);
+        }
+        // Flasks drip, spears shed sparks; everything glints.
+        if (genome.delivery().equals("lobbed_flask") && !genome.form().equals("grenade") && RANDOM.nextFloat() < 0.6f) {
+            f.debris(f.anyLook(), 0.6f, 16).setMotion(jitter(0.02), -0.05, jitter(0.02)).spawn(level, pos.x, pos.y, pos.z);
+        }
+        if (genome.delivery().equals("thrown_spear") && RANDOM.nextFloat() < 0.5f) {
+            f.streak(0.4f, 0.5f, 6).setMotion(back.scale(0.15).add(jitter(0.05), jitter(0.05), jitter(0.05))).spawn(level, pos.x, pos.y, pos.z);
+        }
+        if (RANDOM.nextFloat() < f.v.sparkle() * 0.6f) {
+            f.accent(f.anyLook()).setMotion(jitter(0.03), jitter(0.03), jitter(0.03)).spawn(level, pos.x, pos.y, pos.z);
+        }
+    }
+
+    /** A projectile lands: flash, shockwave, debris flung off the surface, a scorch or splash, the impact sound. */
+    private static void impact(Fx f, Vec3 at, Vec3 motion, float splash) {
+        float size = 1.0f + 0.25f * f.grandeur() + splash * 0.25f;
+        WorldFx.flash(at, size, f.primary(), 8);
+        Vec3 ground = f.onGround(at);
+        boolean nearGround = at.y - ground.y < 1.2;
+        float ring = splash > 0 ? splash : 1.4f + f.grandeur();
+        WorldFx.shockwave(nearGround ? ground : at, ring, f.highlight(), splash > 0 ? 14 : 10);
+        Vec3 back = motion.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : motion.normalize().scale(-1);
+        int n = f.count(9 + splash * 4);
+        for (int i = 0; i < n; i++) {
+            ElementLook l = f.look(i);
+            Vec3 dir = back.add(upward(0.6)).add(randomDir().scale(0.6)).normalize();
+            f.debris(l, 0.9f, 18 + RANDOM.nextInt(10)).setMotion(dir.scale(0.12 + RANDOM.nextDouble() * 0.18)).spawn(f.level, at.x, at.y, at.z);
+        }
+        for (int i = 0; i < f.count(4); i++) {
+            ElementLook l = f.anyLook();
+            f.body(l, 1.3f, 12).setMotion(randomDir().scale(0.05).add(0, l.bodyRise(), 0)).spawn(f.level, at.x, at.y, at.z);
+        }
+        if (nearGround) {
+            f.decal(f.look(), ground, 0.9f + splash * 0.35f, 60 + 20 * f.rarity);
+            if (splash > 0) for (int i = 1; i < f.looks.size(); i++) f.decal(f.look(i), ground.add(jitter(0.6), 0, jitter(0.6)), 0.7f, 50);
+        }
+        f.impactSound(at, 0.7f + 0.1f * f.grandeur() + splash * 0.08f);
+        ScreenFx.impact(at, f.primary(), 0.18f + 0.08f * f.grandeur() + splash * 0.05f, 9);
+    }
+
+    /** A hit landing on one creature (hitscan, chains, payoffs): a smaller impact without the ground mark. */
+    private static void burst(Fx f, Vec3 at, int base, float spread) {
+        int n = Math.max(4, f.count(base * 0.6));
+        for (int i = 0; i < n; i++) {
+            ElementLook l = f.look(i);
+            f.debris(l, 0.8f, 14 + RANDOM.nextInt(8)).setMotion(randomDir().scale(0.08 + RANDOM.nextDouble() * 0.12))
+                    .spawn(f.level, at.x + jitter(spread), at.y + jitter(spread), at.z + jitter(spread));
+        }
+        for (int i = 0; i < f.count(2); i++) {
+            f.body(f.anyLook(), 1.1f, 10).setMotion(randomDir().scale(0.03)).spawn(f.level, at.x, at.y, at.z);
+        }
+        WorldFx.flash(at, 0.6f + 0.15f * f.grandeur(), f.primary(), 6);
+    }
+
+    // --- rays -------------------------------------------------------------------------------
+
+    /**
+     * Hitscan lines and channelled beams: a solid ribbon with a scrolling core (jagged for
+     * lightning and chains), element stuff streaming along it, and a sputtering contact point.
+     */
+    private static void line(Fx f, Vec3 from, Vec3 to, boolean beam) {
+        Vec3 delta = to.subtract(from);
+        double length = delta.length();
+        if (length < 1e-3) return;
+        Vec3 dir = delta.scale(1 / length);
+        boolean jagged = f.is("lightning") || f.delivery.equals("chain");
+        float width = beam ? 0.32f + 0.06f * f.rarity : 0.16f + 0.03f * f.rarity;
+        WorldFx.beam(from, to, width, f.highlight(), f.primary(), beam ? 7 : 9, jagged);
+        if (jagged && f.looks.size() > 1) WorldFx.beam(from, to, width * 0.6f, f.secondary(), f.secondary(), beam ? 7 : 9, true);
+
+        int steps = Math.max(3, f.count(length * (beam ? 0.9 : 0.6)));
+        for (int i = 0; i < steps; i++) {
+            ElementLook l = f.look(i);
+            double t = RANDOM.nextDouble();
+            Vec3 p = from.add(delta.scale(t));
+            Vec3 motion = dir.scale(beam ? 0.12 : 0.03).add(jitter(0.02), l.bodyRise() + jitter(0.02), jitter(0.02));
+            f.body(l, 0.7f, beam ? 6 : 10).setMotion(motion).spawn(f.level, p.x, p.y, p.z);
+        }
+        // Contact: debris spat back off whatever the ray touches.
+        int n = f.count(beam ? 2 : 3);
+        for (int i = 0; i < n; i++) {
+            Vec3 back = dir.scale(-1).add(randomDir().scale(0.8)).normalize();
+            f.debris(f.anyLook(), 0.7f, 12).setMotion(back.scale(0.1 + RANDOM.nextDouble() * 0.1)).spawn(f.level, to.x, to.y, to.z);
+        }
+        if (beam) {
+            if (RANDOM.nextFloat() < 0.5f) f.impactSound(to, 0.18f);
+            if (f.rarity >= 2) ScreenFx.impact(to, f.primary(), 0.06f, 6);
+        } else {
+            WorldFx.flash(to, 0.5f, f.primary(), 6);
+        }
+    }
+
+    // --- areas ------------------------------------------------------------------------------
+
+    /**
+     * Generic area pulse. Auras and domains are anchored on the caster: a steady edge, a faint
+     * dome (a solid one for domains), and the element drifting inside. Areas at a point get a
+     * shockwave instead of a dome.
+     */
+    private static void area(Fx f, Vec3 c, float radius) {
+        boolean anchored = f.delivery.equals("aura") || f.delivery.equals("domain");
+        Vec3 ground = f.onGround(c);
+        WorldFx.edge(ground, radius, f.highlight(), 24);
+        if (f.delivery.equals("domain")) {
+            WorldFx.dome(ground, radius, f.primary(), 24, 0.2f + 0.05f * f.grandeur(), false);
+            WorldFx.groundGlow(ground, radius, f.secondary(), 24);
+            floaters(f, ground, radius, f.count(radius * 2.2), 2.5);
+        } else if (anchored) {
+            WorldFx.dome(ground, radius, f.primary(), 24, 0.08f + 0.04f * f.grandeur(), false);
+            floaters(f, ground, radius, f.count(radius * 1.4), 1.6);
+        } else {
+            WorldFx.shockwave(ground, radius, f.primary(), 14);
+            WorldFx.groundGlow(ground, radius * 0.9f, f.primary(), 16);
+            floaters(f, ground, radius, f.count(radius * 2), 1.2);
+            f.impactSound(c, 0.5f);
+        }
+    }
+
+    /** Element stuff scattered over an area, moving the way the element moves. */
+    private static void floaters(Fx f, Vec3 ground, float radius, int n, double height) {
+        for (int i = 0; i < n; i++) {
+            ElementLook l = f.look(i);
+            double ang = RANDOM.nextDouble() * Math.PI * 2, rr = Math.sqrt(RANDOM.nextDouble()) * radius * 0.95;
+            double x = ground.x + Math.cos(ang) * rr, z = ground.z + Math.sin(ang) * rr;
+            double y = f.groundY(x, ground.y, z) + 0.1 + RANDOM.nextDouble() * height;
+            Vec3 motion;
+            if (l.pull()) {
+                motion = new Vec3(ground.x - x, 0, ground.z - z).scale(0.03);
+            } else {
+                Vec3 tangent = new Vec3(-Math.sin(ang), 0, Math.cos(ang));
+                motion = tangent.scale(0.02).add(0, 0.015 + l.bodyRise(), 0);
+            }
+            f.body(l, 0.8f, 18 + RANDOM.nextInt(10)).setMotion(motion).spawn(f.level, x, y, z);
+        }
+    }
+
+    /** A flat fan of light out to the exact reach, with the element blasting through it. */
+    private static void cone(Fx f, Vec3 eye, Vec3 look, float range) {
+        Vec3 dir = look.normalize();
+        Vec3 origin = eye.add(0, -0.3, 0).add(dir.scale(0.5));
+        WorldFx.fan(origin, dir, range, CONE_HALF_ANGLE, f.primary(), 12);
+        Vec3[] basis = perpendiculars(dir);
+        int n = f.count(14);
+        for (int i = 0; i < n; i++) {
+            ElementLook l = f.look(i);
+            Vec3 spread = basis[0].scale(jitter(0.7)).add(basis[1].scale(jitter(0.45)));
+            Vec3 motion = dir.add(spread).normalize().scale(range / 12.0 * (0.6 + RANDOM.nextDouble() * 0.5));
+            f.body(l, 1.1f, 12).setMotion(motion).spawn(f.level, origin.x, origin.y, origin.z);
+        }
+        for (int i = 0; i < f.count(5); i++) {
+            Vec3 motion = dir.add(basis[0].scale(jitter(0.6))).normalize().scale(0.6 + RANDOM.nextDouble() * 0.3);
+            f.streak(0.5f, 0.5f, 8).setMotion(motion).spawn(f.level, origin.x, origin.y, origin.z);
+        }
+        f.castSound(origin, 0.6f);
+    }
+
+    /**
+     * Rain: the element falls from a dark cloud (fire rains flames, earth rains rubble, psychic
+     * rains glyphs), splashing marks on the ground inside a steady edge.
+     */
+    private static void rain(Fx f, Vec3 c, float radius, float amount, boolean withEdge) {
+        Vec3 ground = f.onGround(c);
+        double top = ground.y + 6;
+        int drops = f.count(radius * 2.4 * amount);
+        for (int i = 0; i < drops; i++) {
+            ElementLook l = f.look(i);
+            double ang = RANDOM.nextDouble() * Math.PI * 2, rr = Math.sqrt(RANDOM.nextDouble()) * radius;
+            double x = ground.x + Math.cos(ang) * rr, z = ground.z + Math.sin(ang) * rr;
+            f.debris(l, 0.8f, 22).setGravityStrength(0)
+                    .setMotion(jitter(0.01), -0.3 - RANDOM.nextDouble() * 0.12, jitter(0.01))
+                    .spawn(f.level, x, top + RANDOM.nextDouble() * 1.5, z);
+            if (i % 2 == 0) {
+                f.streak(0.9f, 0.4f, 10).setMotion(0, -0.8, 0).spawn(f.level, x + jitter(0.3), top, z + jitter(0.3));
+            }
+        }
+        // The cloud.
+        int cloud = f.count(radius * 1.2 * amount);
+        int dark = ColorMath.mix(f.secondary(), 0x101018, 0.6f);
+        for (int i = 0; i < cloud; i++) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2, rr = Math.sqrt(RANDOM.nextDouble()) * radius;
+            f.smoke(dark, 6f, 0.35f, 30).setMotion(jitter(0.01), 0, jitter(0.01))
+                    .spawn(f.level, ground.x + Math.cos(ang) * rr, top + 1 + jitter(0.4), ground.z + Math.sin(ang) * rr);
+        }
+        // Splashes.
+        int marks = Math.max(1, f.count(radius * 0.3 * amount));
+        for (int i = 0; i < marks; i++) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2, rr = Math.sqrt(RANDOM.nextDouble()) * radius;
+            f.decal(f.anyLook(), new Vec3(ground.x + Math.cos(ang) * rr, ground.y, ground.z + Math.sin(ang) * rr), 0.5f, 14);
+        }
+        if (withEdge) {
+            WorldFx.edge(ground, radius, f.highlight(), 26);
+            WorldFx.pillar(ground, 6, radius * 0.5f, f.secondary(), 10);
+            f.castSound(c, 0.6f);
+        }
+    }
+
+    /** A lingering zone's once-a-second refresh: steady edge and ground glow, plus rain or bubbling. */
+    private static void zone(Fx f, Vec3 c, float radius, boolean rain) {
+        Vec3 ground = f.onGround(c);
+        WorldFx.edge(ground, radius, f.highlight(), 26);
+        WorldFx.groundGlow(ground, radius, f.primary(), 26);
+        if (rain) {
+            rain(f, c, radius, 0.6f, false);
+        } else {
+            int n = f.count(radius * radius * 0.5);
+            for (int i = 0; i < n; i++) {
+                ElementLook l = f.look(i);
+                double ang = RANDOM.nextDouble() * Math.PI * 2, rr = Math.sqrt(RANDOM.nextDouble()) * radius;
+                double x = ground.x + Math.cos(ang) * rr, z = ground.z + Math.sin(ang) * rr;
+                f.accent(l).setMotion(0, 0.03 + RANDOM.nextDouble() * 0.03, 0).spawn(f.level, x, f.groundY(x, ground.y, z) + 0.1, z);
+                if (i % 3 == 0) f.body(l, 0.7f, 20).setMotion(0, 0.02 + l.bodyRise(), 0).spawn(f.level, x, f.groundY(x, ground.y, z) + 0.15, z);
+            }
+            if (RANDOM.nextFloat() < 0.5f) f.decal(f.anyLook(), ground.add(jitter(radius * 0.6), 0, jitter(radius * 0.6)), 0.6f, 30);
+        }
+    }
+
+    /** The ground breaks: a pillar of the element, a shockwave, debris hurled up, cracks and dust. */
+    private static void eruption(Fx f, Vec3 c, float radius) {
+        Vec3 ground = f.onGround(c);
+        WorldFx.shockwave(ground, radius, f.highlight(), 16);
+        WorldFx.edge(ground, radius, f.primary(), 20);
+        WorldFx.pillar(ground, 2.5f + f.grandeur() * 2, 0.9f + f.grandeur() * 0.6f, f.primary(), 12);
+        int n = f.count(radius * 5);
+        for (int i = 0; i < n; i++) {
+            ElementLook l = f.look(i);
+            double ang = RANDOM.nextDouble() * Math.PI * 2, rr = Math.sqrt(RANDOM.nextDouble()) * radius;
+            double x = ground.x + Math.cos(ang) * rr, z = ground.z + Math.sin(ang) * rr;
+            double y = f.groundY(x, ground.y, z);
+            f.debris(l, 1.1f, 24 + RANDOM.nextInt(10)).setMotion(jitter(0.06), 0.3 + RANDOM.nextDouble() * 0.3, jitter(0.06)).spawn(f.level, x, y + 0.1, z);
+            if (i % 3 == 0) f.smoke(ColorMath.mix(f.secondary(), 0x6B5A48, 0.5f), 3f, 0.4f, 30)
+                    .setMotion(jitter(0.02), 0.03, jitter(0.02)).spawn(f.level, x, y + 0.3, z);
+        }
+        f.decal(f.look(), ground, Math.min(3.5f, radius * 0.8f), 80);
+        for (int i = 0; i < Math.min(5, (int) radius); i++) {
+            f.decal(f.anyLook(), ground.add(jitter(radius * 0.7), 0, jitter(radius * 0.7)), 1.0f, 60);
+        }
+        f.impactSound(c, 1.0f);
+        ScreenFx.impact(ground, f.primary(), 0.4f + 0.2f * f.grandeur(), radius + 10);
+    }
+
+    /** Orbiting constructs: each blade cuts a bright crescent through its part of the orbit. */
+    private static void orbit(Fx f, Vec3 c, float radius, float phase) {
+        int blades = 3 + (f.rarity >= 3 ? 1 : 0);
+        for (int i = 0; i < blades; i++) {
+            double ang = phase + i * Math.PI * 2 / blades;
+            Vec3 dir = new Vec3(Math.cos(ang + Math.PI / 2), 0, Math.sin(ang + Math.PI / 2));
+            Vec3 tip = c.add(Math.cos(ang) * radius, Math.sin(phase * 0.7 + i) * 0.25, Math.sin(ang) * radius);
+            WorldFx.crescent(c.add(0, tip.y - c.y, 0), new Vec3(Math.cos(ang + 0.6), 0, Math.sin(ang + 0.6)), radius, 1.2f, 0.18f, f.primary(), 10);
+            WorldFx.flash(tip, 0.35f, f.highlight(), 4);
+            f.body(f.look(i), 1.0f, 8).setMotion(dir.scale(0.05)).spawn(f.level, tip.x, tip.y, tip.z);
+        }
+        WorldFx.edge(f.onGround(c.subtract(0, 1, 0)), radius, f.highlight(), 12);
+    }
+
+    /** Self transformations: the element spirals up the body inside a column of light. */
+    private static void swirl(Fx f, Vec3 feet) {
+        WorldFx.pillar(feet, 2.4f, 1.2f, f.primary(), 14);
+        WorldFx.shockwave(feet, 1.6f, f.highlight(), 12);
+        int n = f.count(14);
+        double phase = RANDOM.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < n; i++) {
+            double t = i / (double) n, ang = phase + t * Math.PI * 6, r = 0.75 - t * 0.3;
+            f.body(f.look(i), 0.9f, 16).setMotion(-Math.sin(ang) * 0.05, 0.04, Math.cos(ang) * 0.05)
+                    .spawn(f.level, feet.x + Math.cos(ang) * r, feet.y + t * 2.2, feet.z + Math.sin(ang) * r);
+        }
+        f.castSound(feet, 0.8f);
+    }
+
+    // --- afflictions and payoffs -------------------------------------------------------------
+
+    /** Stack markers: one element sprite per stack circling above the head, flaring at the threshold. */
+    private static void marks(Fx f, Vec3 head, float width, int stacks) {
+        int shown = Math.min(8, stacks);
+        double phase = (f.level.getGameTime() % 360) * 0.2;
+        double r = Math.max(0.3, width * 0.6);
+        for (int i = 0; i < shown; i++) {
+            double ang = phase + i * Math.PI * 2 / shown;
+            Vec3 mark = new Vec3(head.x + Math.cos(ang) * r, head.y, head.z + Math.sin(ang) * r);
+            f.body(f.look(i), stacks >= 5 ? 0.9f : 0.6f, 12).setGravityStrength(0)
+                    .setMotion(0, 0, 0).spawn(f.level, mark.x, mark.y, mark.z);
+            // A solid glowing bead per stack, so stacks read clearly whatever the element's sprite.
+            WorldFx.flash(mark, stacks >= 5 ? 0.2f : 0.14f, f.primary(), 11);
+        }
+        if (stacks >= 5) WorldFx.flash(head, 0.35f, f.highlight(), 6);
+    }
+
+    /** A frost shell: a glassy sphere and frost crystals around the prisoner. */
+    private static void prison(Fx f, Vec3 feet, float width, float height) {
+        Vec3 mid = feet.add(0, height / 2, 0);
+        WorldFx.dome(mid, Math.max(width, height) * 0.7f, ColorMath.mix(f.highlight(), 0xCFF4FF, 0.5f), 16, 0.3f, true);
+        ElementLook ice = ElementLook.of("ice");
+        double r = width * 0.75 + 0.2;
+        for (int i = 0; i < f.count(5); i++) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2;
+            f.body(ice, 0.8f, 14).setMotion(0, 0, 0).spawn(f.level, feet.x + Math.cos(ang) * r, feet.y + RANDOM.nextDouble() * height, feet.z + Math.sin(ang) * r);
+        }
+    }
+
+    private static void sunder(Fx f, Vec3 mid, float width, float height) {
+        for (int i = 0; i < f.count(3); i++) {
+            f.debris(f.anyLook(), 0.8f, 16).setMotion(randomDir().multiply(1, 0.3, 1).scale(0.12))
+                    .spawn(f.level, mid.x + jitter(width * 0.5), mid.y + jitter(height * 0.4), mid.z + jitter(width * 0.5));
+        }
+        WorldFx.flash(mid, 0.5f, f.secondary(), 5);
+    }
+
+    /** The big one: payoffs, delayed detonations, forging. Double shockwave, a bright core, a storm of debris. */
+    private static void rupture(Fx f, Vec3 at, float radius) {
+        WorldFx.flash(at, 1.6f + radius * 0.3f, f.primary(), 12);
+        WorldFx.dome(at, radius * 0.6f, f.highlight(), 10, 0.35f, true);
+        Vec3 ground = f.onGround(at);
+        boolean nearGround = at.y - ground.y < 2;
+        WorldFx.shockwave(nearGround ? ground : at, radius, f.highlight(), 14);
+        WorldFx.shockwave(nearGround ? ground : at, radius * 1.4f, f.primary(), 22);
+        int n = f.count(14);
+        for (int i = 0; i < n; i++) {
+            f.debris(f.look(i), 1.1f, 20 + RANDOM.nextInt(10)).setMotion(randomDir().scale(0.18 + RANDOM.nextDouble() * 0.2)).spawn(f.level, at.x, at.y, at.z);
+        }
+        for (int i = 0; i < f.count(6); i++) {
+            f.streak(0.7f, 0.6f, 10).setMotion(randomDir().scale(0.5)).spawn(f.level, at.x, at.y, at.z);
+        }
+        if (nearGround) f.decal(f.look(), ground, Math.min(3f, radius), 70);
+        f.impactSound(at, 1.1f);
+        ScreenFx.impact(at, f.primary(), 0.45f + 0.15f * f.grandeur(), 14);
+    }
+
+    /** Frozen targets shattering, broken constructs: glass shards and a sharp ring. */
+    private static void shatter(Fx f, Vec3 at, float radius) {
+        ElementLook ice = ElementLook.of("ice");
+        for (int i = 0; i < f.count(10); i++) {
+            f.debris(ice, 1.0f, 18).setMotion(randomDir().scale(0.2 + RANDOM.nextDouble() * 0.25)).spawn(f.level, at.x, at.y, at.z);
+        }
+        WorldFx.flash(at, 1.0f, ColorMath.mix(f.highlight(), 0xFFFFFF, 0.5f), 8);
+        WorldFx.shockwave(f.onGround(at), radius, f.highlight(), 12);
+        f.sound(ice.impactSound(), at, 0.9f, 1.1f);
+        ScreenFx.impact(at, f.highlight(), 0.25f, 8);
+    }
+
+    private static void heal(Fx f, Vec3 feet, float width, float height) {
+        int soft = ColorMath.mix(f.highlight(), 0x9CFFB0, 0.5f);
+        WorldParticleBuilder motes = f.glow(0.9f, 20).setColorData(Fx.color(soft, f.highlight()));
+        for (int i = 0; i < f.count(4); i++) {
+            motes.setMotion(0, 0.04 + RANDOM.nextDouble() * 0.03, 0)
+                    .spawn(f.level, feet.x + jitter(width), feet.y + RANDOM.nextDouble() * height, feet.z + jitter(width));
+        }
+        WorldFx.pillar(feet, height + 0.4f, width + 0.4f, soft, 10);
+    }
+
+    // --- touch: charged strikes ----------------------------------------------------------------
+
+    /** Touch cast: the element pours into the hand. */
+    private static void infuse(Fx f, Vec3 hand, Vec3 look) {
+        WorldFx.flash(hand, 0.8f, f.primary(), 10);
+        int n = f.count(8);
+        for (int i = 0; i < n; i++) {
+            Vec3 start = hand.add(randomDir().scale(0.9 + RANDOM.nextDouble() * 0.4));
+            f.body(f.look(i), 0.7f, 10).setMotion(hand.subtract(start).scale(0.1)).spawn(f.level, start.x, start.y, start.z);
+        }
+        f.castSound(hand, 0.7f);
+    }
+
+    /** A charged strike lands: a crescent swipe, a burst at the contact point, a shockwave at the feet. */
+    private static void strike(Fx f, Vec3 at, Vec3 from, float targetWidth) {
+        Vec3 dir = at.subtract(from);
+        if (dir.lengthSqr() < 1e-6) dir = new Vec3(1, 0, 0);
+        dir = dir.normalize();
+        WorldFx.crescent(at.subtract(dir.scale(0.8)), dir, 0.9f + targetWidth * 0.5f, 2.2f, 0.35f, f.primary(), 9);
+        WorldFx.flash(at, 1.1f + 0.2f * f.grandeur(), f.highlight(), 8);
+        WorldFx.shockwave(f.onGround(at), 1.6f + 0.4f * f.grandeur(), f.primary(), 10);
+        int n = f.count(10);
+        for (int i = 0; i < n; i++) {
+            Vec3 d = dir.add(randomDir().scale(0.9)).normalize();
+            f.debris(f.look(i), 1.0f, 16 + RANDOM.nextInt(8)).setMotion(d.scale(0.15 + RANDOM.nextDouble() * 0.15)).spawn(f.level, at.x, at.y, at.z);
+        }
+        for (int i = 0; i < f.count(4); i++) {
+            f.streak(0.5f, 0.5f, 7).setMotion(dir.add(randomDir().scale(0.5)).normalize().scale(0.6)).spawn(f.level, at.x, at.y, at.z);
+        }
+        f.impactSound(at, 0.9f);
+        ScreenFx.impact(at, f.primary(), 0.3f + 0.1f * f.grandeur(), 6);
+    }
+
+    /** Called every client tick for each player whose hands are infused (see InfusionFx). */
+    static void handGlow(Fx f, Vec3 hand, Vec3 velocity, boolean firstPerson) {
+        int n = Math.max(1, f.count(firstPerson ? 0.5 : 0.8));
+        for (int i = 0; i < n; i++) {
+            ElementLook l = f.look(i);
+            Vec3 p = hand.add(jitter(0.12), jitter(0.12), jitter(0.12));
+            f.body(l, firstPerson ? 0.4f : 0.6f, firstPerson ? 4 + RANDOM.nextInt(3) : 8 + RANDOM.nextInt(5))
+                    .setMotion(velocity.scale(0.8).add(jitter(0.01), 0.01 + l.bodyRise(), jitter(0.01)))
+                    .spawn(f.level, p.x, p.y, p.z);
+        }
+        if (!firstPerson && RANDOM.nextFloat() < 0.25f) {
+            f.debris(f.anyLook(), 0.4f, 10).setMotion(jitter(0.02), 0, jitter(0.02)).spawn(f.level, hand.x, hand.y, hand.z);
+        }
+    }
+
+    // --- new deliveries -----------------------------------------------------------------------
+
+    /** Dash strike: a streak of afterimage along the path, speed lines, a shockwave where it ends. */
+    private static void dash(Fx f, Vec3 from, Vec3 to, float width) {
+        Vec3 delta = to.subtract(from);
+        double length = delta.length();
+        if (length < 1e-3) return;
+        Vec3 dir = delta.scale(1 / length);
+        WorldFx.beam(from, to, 0.9f + 0.2f * f.grandeur(), f.highlight(), f.primary(), 12, f.is("lightning"));
+        WorldFx.beam(from.add(0, 0.9, 0), to.add(0, 0.9, 0), 0.5f, f.highlight(), f.secondary(), 10, false);
+        int n = f.count(length * 1.5);
+        for (int i = 0; i < n; i++) {
+            Vec3 p = from.add(delta.scale(RANDOM.nextDouble())).add(jitter(0.3), RANDOM.nextDouble() * 1.6, jitter(0.3));
+            f.body(f.look(i), 0.9f, 14).setMotion(dir.scale(-0.05).add(0, f.look(i).bodyRise(), 0)).spawn(f.level, p.x, p.y, p.z);
+            if (i % 2 == 0) f.streak(0.8f, 0.5f, 8).setMotion(dir.scale(0.6)).spawn(f.level, p.x, p.y, p.z);
+        }
+        WorldFx.shockwave(f.onGround(to), 2.2f, f.primary(), 12);
+        WorldFx.flash(to.add(0, 1, 0), 1.2f, f.highlight(), 8);
+        f.castSound(from, 0.7f);
+        f.impactSound(to, 0.8f);
+        ScreenFx.impact(to, f.primary(), 0.3f, 8);
+    }
+
+    /** Blink: an implosion where you were, an explosion where you land, a thread of light between. */
+    private static void blink(Fx f, Vec3 from, Vec3 to, float radius) {
+        for (Vec3 p : new Vec3[]{from, to}) WorldFx.pillar(p, 2.4f, 1.1f, f.primary(), 12);
+        int n = f.count(10);
+        for (int i = 0; i < n; i++) {
+            Vec3 start = from.add(0, 1, 0).add(randomDir().scale(1.4));
+            f.body(f.look(i), 0.8f, 10).setMotion(from.add(0, 1, 0).subtract(start).scale(0.1)).spawn(f.level, start.x, start.y, start.z);
+            f.debris(f.look(i), 0.9f, 18).setMotion(upward(0.3).scale(0.15 + RANDOM.nextDouble() * 0.15)).spawn(f.level, to.x, to.y + 0.5, to.z);
+        }
+        WorldFx.beam(from.add(0, 1, 0), to.add(0, 1, 0), 0.12f, f.highlight(), f.primary(), 8, f.is("lightning") || f.is("void"));
+        WorldFx.flash(to.add(0, 1, 0), 1.5f, f.highlight(), 10);
+        WorldFx.shockwave(f.onGround(to), radius, f.primary(), 14);
+        f.decal(f.look(), f.onGround(to), Math.min(2.5f, radius * 0.7f), 60);
+        f.sound(() -> net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT, from, 0.6f, 1.4f);
+        f.impactSound(to, 0.9f);
+        ScreenFx.impact(to, f.primary(), 0.35f, radius + 8);
+    }
+
+    /** A wall rises: dust and debris along its base, cracks in the ground. b is along the wall, r its half-length. */
+    private static void wall(Fx f, Vec3 center, Vec3 along, float halfLength) {
+        Vec3 dir = along.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : along.normalize();
+        int n = f.count(halfLength * 4);
+        for (int i = 0; i < n; i++) {
+            Vec3 p = f.onGround(center.add(dir.scale(jitter(halfLength))));
+            f.debris(f.look(i), 1.0f, 22).setMotion(jitter(0.05), 0.25 + RANDOM.nextDouble() * 0.2, jitter(0.05)).spawn(f.level, p.x, p.y + 0.1, p.z);
+            if (i % 2 == 0) f.smoke(ColorMath.mix(f.secondary(), 0x6B5A48, 0.5f), 3f, 0.35f, 26).setMotion(jitter(0.02), 0.02, jitter(0.02)).spawn(f.level, p.x, p.y + 0.3, p.z);
+        }
+        for (int k = -1; k <= 1; k++) {
+            Vec3 p = f.onGround(center.add(dir.scale(k * halfLength * 0.7)));
+            f.decal(f.look(), p, 1.2f, 80);
+            WorldFx.pillar(p, 3f, 0.8f, f.primary(), 10);
+        }
+        f.impactSound(center, 1.0f);
+        ScreenFx.impact(center, f.primary(), 0.3f, 12);
+    }
+
+    /** A trap glyph: armed it pulses quietly on the ground; triggered it erupts. */
+    private static void trap(Fx f, Vec3 at, float radius, boolean triggered) {
+        Vec3 ground = f.onGround(at);
+        if (!triggered) {
+            WorldFx.edge(ground, radius, f.primary(), 22);
+            WorldFx.groundGlow(ground, radius * 0.5f, f.secondary(), 22);
+            for (int i = 0; i < f.count(1.5); i++) {
+                double ang = RANDOM.nextDouble() * Math.PI * 2;
+                f.accent(f.anyLook()).setMotion(0, 0.02, 0).spawn(f.level, ground.x + Math.cos(ang) * radius * 0.8, ground.y + 0.1, ground.z + Math.sin(ang) * radius * 0.8);
+            }
+            return;
+        }
+        eruption(f, at, radius);
+        WorldFx.dome(ground, radius, f.primary(), 12, 0.3f, false);
+    }
+
+    /** A sweeping arc: twin crescents fanning out in front, the element flung along the cut. */
+    private static void sweep(Fx f, Vec3 origin, Vec3 look, float radius) {
+        Vec3 dir = new Vec3(look.x, 0, look.z);
+        if (dir.lengthSqr() < 1e-6) dir = new Vec3(1, 0, 0);
+        dir = dir.normalize();
+        float arc = (float) Math.toRadians(140);
+        WorldFx.crescent(origin, dir, radius, arc, 0.55f + 0.1f * f.grandeur(), f.primary(), 11);
+        WorldFx.crescent(origin.add(0, 0.25, 0), dir, radius * 0.75f, arc * 0.9f, 0.3f, f.secondary(), 9);
+        int n = f.count(12);
+        double yaw = Math.atan2(dir.z, dir.x);
+        for (int i = 0; i < n; i++) {
+            double a = yaw - arc / 2 + arc * RANDOM.nextDouble();
+            Vec3 p = origin.add(Math.cos(a) * radius, jitter(0.2), Math.sin(a) * radius);
+            Vec3 tangent = new Vec3(-Math.sin(a), 0, Math.cos(a));
+            f.body(f.look(i), 0.9f, 12).setMotion(tangent.scale(0.12).add(Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05)).spawn(f.level, p.x, p.y, p.z);
+        }
+        f.castSound(origin, 0.8f);
+        f.sound(() -> net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, origin, 0.8f, 0.8f);
+    }
+
+    /**
+     * A sentinel hanging in the air: a pulsing core with the element orbiting it, and a faint
+     * thread of light down to the ground so you can see where it stands.
+     */
+    private static void sentinelIdle(Fx f, Vec3 at) {
+        float t = (f.level.getGameTime() % 40) / 40f;
+        WorldFx.flash(at, 0.55f + 0.1f * (float) Math.sin(t * Math.PI * 2), f.primary(), 11);
+        WorldFx.flash(at, 0.25f, f.highlight(), 11);
+        Vec3 ground = f.onGround(at);
+        WorldFx.beam(ground, at, 0.08f, f.highlight(), f.primary(), 11, false);
+        WorldFx.edge(ground, 0.6f, f.primary(), 11);
+        for (int i = 0; i < f.count(1.5); i++) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2;
+            Vec3 p = at.add(Math.cos(ang) * 0.6, jitter(0.3), Math.sin(ang) * 0.6);
+            f.body(f.look(i), 0.6f, 12).setMotion(-Math.sin(ang) * 0.05, 0, Math.cos(ang) * 0.05).spawn(f.level, p.x, p.y, p.z);
+        }
+    }
+
+    /** A construct is summoned: it condenses out of the element in a column of light. */
+    private static void summon(Fx f, Vec3 at, float size) {
+        WorldFx.pillar(f.onGround(at), 3f, 1.2f, f.primary(), 16);
+        WorldFx.shockwave(f.onGround(at), 2.5f, f.highlight(), 14);
+        WorldFx.flash(at, 1.4f, f.highlight(), 10);
+        int n = f.count(12);
+        for (int i = 0; i < n; i++) {
+            Vec3 start = at.add(randomDir().scale(1.6));
+            f.body(f.look(i), 0.9f, 12).setMotion(at.subtract(start).scale(0.08)).spawn(f.level, start.x, start.y, start.z);
+        }
+        f.castSound(at, 0.9f);
+        f.sound(() -> net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, at, 0.6f, 1.6f);
+    }
+}

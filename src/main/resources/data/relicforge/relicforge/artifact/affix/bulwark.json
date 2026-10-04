@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 6,
+  "categories": ["armor"],
+  "prefix": "Bulwark",
+  "stats": [
+    {"stat": "resistance", "min": 0.03, "max": 0.06}
+  ]
+}

@@ -1,0 +1,94 @@
+package com.jams.relicforge.registry;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.item.RelicNbt;
+import com.jams.relicforge.item.RelicShardItem;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.Set;
+
+public final class ModCreativeTabs {
+    private ModCreativeTabs() {}
+
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, RelicForge.MODID);
+
+    /** A few sample relics of each rarity from fixed seeds, handy while developing. */
+    public static final RegistryObject<CreativeModeTab> RELICS = TABS.register("relics", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.relicforge"))
+            .withTabsBefore(CreativeModeTabs.COMBAT)
+            .icon(() -> RelicNbt.toStack(RelicContent.generator().generate(Rarity.FABLED, 1L, Set.of())))
+            .displayItems((parameters, output) -> {
+                output.accept(ModItems.RELIC_FORGE.get());
+                output.accept(ModItems.FACSIMILE_SPAWN_EGG.get());
+                output.accept(ModItems.MUTANT_FACSIMILE_SPAWN_EGG.get());
+                output.accept(ModItems.FACSIMILE_REMAINS.get());
+                output.accept(ModItems.MUTANT_EFFIGY.get());
+                output.accept(ModItems.ASSIMILATION_TONIC.get());
+                for (Rarity rarity : new Rarity[]{Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
+                    output.accept(RelicShardItem.create(rarity, Set.of(), 1));
+                }
+                for (Rarity rarity : Rarity.values()) {
+                    for (int i = 0; i < 4; i++) {
+                        long seed = Seeds.combine(rarity.ordinal(), i);
+                        output.accept(RelicNbt.toStack(RelicContent.generator().generate(rarity, seed, Set.of())));
+                    }
+                }
+            })
+            .build());
+
+    /**
+     * The test suite: one hand-built relic per delivery, payoff, motif and key modifier, each with
+     * a "Test:" note saying what to do and what should happen. Shift on any relic explains it.
+     */
+    public static final RegistryObject<CreativeModeTab> DEMO = TABS.register("demo", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.relicforge.demo"))
+            .withTabsBefore(RELICS.getId())
+            .icon(() -> RelicNbt.toStack(com.jams.relicforge.core.explain.DemoRelics.all(RelicContent.pool()).get(0).genome()))
+            .displayItems((parameters, output) -> {
+                for (var demo : com.jams.relicforge.core.explain.DemoRelics.all(RelicContent.pool())) {
+                    output.accept(RelicNbt.demoStack(demo.genome(), demo.id()));
+                }
+            })
+            .build());
+
+    /**
+     * Artifacts (depth pass, step 3), for testing: every kind at every rank from fixed seeds, then a
+     * chestplate or ring in each material, then the parts they're made of.
+     */
+    public static final RegistryObject<CreativeModeTab> ARTIFACTS = TABS.register("artifacts", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.relicforge.artifacts"))
+            .withTabsBefore(DEMO.getId())
+            .icon(() -> new net.minecraft.world.item.ItemStack(ModItems.artifact(com.jams.relicforge.core.artifact.ArtifactKind.BLADE)))
+            .displayItems((parameters, output) -> {
+                var gen = RelicContent.artifactGenerator();
+                for (var part : java.util.List.of(ModItems.FACSIMILE_PLATE, ModItems.FACSIMILE_SINEW, ModItems.FACSIMILE_TOOTH,
+                        ModItems.FACSIMILE_EYE, ModItems.MUTANT_CARAPACE, ModItems.MUTANT_HEART)) {
+                    output.accept(part.get());
+                }
+                for (com.jams.relicforge.core.artifact.ArtifactKind kind : com.jams.relicforge.core.artifact.ArtifactKind.values()) {
+                    for (Rarity rarity : Rarity.values()) {
+                        long seed = Seeds.combine(kind.ordinal() * 31L + rarity.ordinal(), 7);
+                        gen.generate(seed, com.jams.relicforge.core.artifact.ArtifactGenerator.Request.of(rarity,
+                                        com.jams.relicforge.core.artifact.ArtifactGenerator.Source.FORGE).kind(kind))
+                                .ifPresent(g -> output.accept(com.jams.relicforge.artifact.ArtifactNbt.toStack(g)));
+                    }
+                }
+                for (var m : RelicContent.artifacts().materials()) {
+                    var kind = m.fits(com.jams.relicforge.core.artifact.ArtifactKind.CHESTPLATE)
+                            ? com.jams.relicforge.core.artifact.ArtifactKind.CHESTPLATE : com.jams.relicforge.core.artifact.ArtifactKind.RING;
+                    gen.generate(Seeds.ofString(m.id()), com.jams.relicforge.core.artifact.ArtifactGenerator.Request.of(Rarity.RARE,
+                                    com.jams.relicforge.core.artifact.ArtifactGenerator.Source.FORGE).kind(kind).material(m.id())
+                                    .quality(com.jams.relicforge.core.artifact.Quality.FINE))
+                            .ifPresent(g -> output.accept(com.jams.relicforge.artifact.ArtifactNbt.toStack(g)));
+                }
+            })
+            .build());
+}

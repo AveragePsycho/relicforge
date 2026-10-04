@@ -1,0 +1,6 @@
+{
+  "order": 82,
+  "weight": 6,
+  "requires_any": ["hurled", "ranged", "returning"],
+  "words": ["of Ricochets", "of Rebounds"]
+}

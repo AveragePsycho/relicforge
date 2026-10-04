@@ -1,0 +1,23 @@
+{
+  "kind": "gear",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["armor"],
+  "kinds": ["boots"],
+  "suffix": "of Impact",
+  "rules": [
+    {
+      "when": "landing",
+      "do": [
+        {
+          "type": "area",
+          "radius": 3,
+          "effects": [
+            {"type": "damage", "share": 0.5},
+            {"type": "knockback", "strength": 1}
+          ]
+        }
+      ]
+    }
+  ]
+}

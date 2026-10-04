@@ -1,0 +1,97 @@
+{
+ "weight": 10,
+ "provides": [
+  "tall"
+ ],
+ "stats": {
+  "speed": 0.04,
+  "health": -4
+ },
+ "affinity": [
+  "blink"
+ ],
+ "bones": [
+  {
+   "name": "upper",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.25
+   ],
+   "role": "upper",
+   "cubes": [
+    {
+     "from": [
+      -0.8,
+      -16,
+      -0.8
+     ],
+     "to": [
+      0.8,
+      0,
+      0.8
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "upper",
+   "pivot": [
+    0,
+    -16,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.25
+   ],
+   "role": "lower",
+   "cubes": [
+    {
+     "from": [
+      -0.7,
+      -17,
+      -0.7
+     ],
+     "to": [
+      0.7,
+      0,
+      0.7
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "foot",
+   "parent": "lower",
+   "pivot": [
+    0,
+    -17,
+    0
+   ],
+   "role": "end",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      -1,
+      -1.5
+     ],
+     "to": [
+      0.9,
+      0,
+      0.9
+     ],
+     "mat": "skin"
+    }
+   ]
+  }
+ ]
+}

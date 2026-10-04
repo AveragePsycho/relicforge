@@ -1,0 +1,7 @@
+{
+  "order": 11,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["self_only"],
+  "words": ["Form", "Shift", "Aspect"]
+}

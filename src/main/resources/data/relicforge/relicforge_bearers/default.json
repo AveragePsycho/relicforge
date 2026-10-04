@@ -1,0 +1,291 @@
+{
+  "base_chance": 0.04,
+  "max_chance": 0.4,
+  "elite_chance": 0.1,
+  "local_difficulty_weight": 1.0,
+  "distance_step": 1000,
+  "distance_bonus": 0.25,
+  "max_distance_bonus": 2.0,
+  "depth_bonus": 0.08,
+  "drop_chance": 0.85,
+  "extra_drop_chance": 0.35,
+  "hostile_only": true,
+  "spawn_reasons": [
+    "natural",
+    "structure",
+    "patrol",
+    "event",
+    "reinforcement",
+    "jockey",
+    "chunk_generation",
+    "mob_summoned"
+  ],
+  "dimensions": {
+    "minecraft:the_nether": 1.4,
+    "minecraft:the_end": 1.8
+  },
+  "entities": [
+    {
+      "entities": [
+        "#forge:bosses",
+        "minecraft:warden",
+        "minecraft:elder_guardian"
+      ],
+      "multiplier": 0
+    },
+    {
+      "entities": [
+        "minecraft:silverfish",
+        "minecraft:endermite",
+        "minecraft:vex",
+        "minecraft:slime",
+        "minecraft:magma_cube"
+      ],
+      "multiplier": 0
+    },
+    {
+      "entities": [
+        "minecraft:creeper",
+        "minecraft:phantom"
+      ],
+      "multiplier": 0.5
+    },
+    {
+      "entities": [
+        "#minecraft:raiders",
+        "minecraft:piglin_brute",
+        "minecraft:wither_skeleton"
+      ],
+      "multiplier": 1.5
+    },
+    {
+      "entities": [
+        "relicforge:facsimile"
+      ],
+      "multiplier": 0
+    }
+  ],
+  "affinities": [
+    {
+      "entities": [
+        "minecraft:blaze"
+      ],
+      "affinity": [
+        "element:fire",
+        "bolt"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:magma_cube"
+      ],
+      "affinity": [
+        "element:fire",
+        "ground_eruption"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:ghast"
+      ],
+      "affinity": [
+        "element:fire",
+        "lobbed_flask",
+        "burst_damage"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:wither_skeleton",
+        "minecraft:wither"
+      ],
+      "affinity": [
+        "element:void",
+        "damage_over_time"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:stray"
+      ],
+      "affinity": [
+        "element:ice",
+        "slow"
+      ]
+    },
+    {
+      "entities": [
+        "#minecraft:skeletons",
+        "minecraft:pillager"
+      ],
+      "affinity": [
+        "bolt"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:drowned"
+      ],
+      "affinity": [
+        "element:water",
+        "thrown_spear"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:guardian",
+        "minecraft:elder_guardian"
+      ],
+      "affinity": [
+        "element:water",
+        "beam"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:enderman",
+        "minecraft:endermite",
+        "minecraft:ender_dragon"
+      ],
+      "affinity": [
+        "element:void",
+        "phase"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:shulker"
+      ],
+      "affinity": [
+        "element:void",
+        "homing"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:spider",
+        "minecraft:cave_spider"
+      ],
+      "affinity": [
+        "element:corrosive",
+        "stacking_affliction"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:witch"
+      ],
+      "affinity": [
+        "element:corrosive",
+        "lobbed_flask"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:slime"
+      ],
+      "affinity": [
+        "element:corrosive",
+        "knockback"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:creeper"
+      ],
+      "affinity": [
+        "element:force",
+        "burst_damage",
+        "delayed_detonation"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:warden"
+      ],
+      "affinity": [
+        "element:force",
+        "cone",
+        "blind"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:evoker"
+      ],
+      "affinity": [
+        "element:psychic",
+        "terrain_spikes"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:vex",
+        "minecraft:phantom"
+      ],
+      "affinity": [
+        "element:psychic",
+        "phase"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:illusioner"
+      ],
+      "affinity": [
+        "element:psychic",
+        "invisibility"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:vindicator",
+        "minecraft:piglin_brute"
+      ],
+      "affinity": [
+        "element:blood",
+        "touch"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:ravager",
+        "minecraft:hoglin",
+        "minecraft:zoglin"
+      ],
+      "affinity": [
+        "element:earth",
+        "knockback"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:husk",
+        "minecraft:silverfish"
+      ],
+      "affinity": [
+        "element:earth"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:zombie",
+        "minecraft:zombie_villager",
+        "minecraft:zombified_piglin"
+      ],
+      "affinity": [
+        "element:blood",
+        "lifesteal"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:piglin"
+      ],
+      "affinity": [
+        "element:fire",
+        "thrown_spear"
+      ]
+    }
+  ]
+}

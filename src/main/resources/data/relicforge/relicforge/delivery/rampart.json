@@ -1,0 +1,7 @@
+{
+  "order": 16,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["construct", "ground", "terrain"],
+  "words": ["Rampart", "Bulwark", "Barricade"]
+}

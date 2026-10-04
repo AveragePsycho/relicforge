@@ -1,0 +1,6 @@
+{
+  "order": 39,
+  "weight": 4,
+  "provides": ["mobility"],
+  "requires_any": ["centered", "self_only"]
+}

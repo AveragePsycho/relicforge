@@ -1,0 +1,7 @@
+{
+  "order": 120,
+  "weight": 6,
+  "provides": ["projectile", "returning"],
+  "requires_any": ["wielded"],
+  "words": ["Chakram", "Disc", "Wheel"]
+}

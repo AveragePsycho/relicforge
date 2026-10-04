@@ -1,0 +1,9 @@
+{
+  "kind": "blade",
+  "weight": 5,
+  "numbers": {"damage": 5.5, "durability": 230, "speed": 1.8},
+  "implicits": [
+    {"stat": "crit_chance", "min": 0.02, "max": 0.04}
+  ],
+  "words": ["Sabre", "Falchion"]
+}

@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "relicforge:slashing",
+    "relicforge:piercing",
+    "relicforge:scalding",
+    "relicforge:cold",
+    "relicforge:corrosive",
+    "relicforge:chemical_burn",
+    "relicforge:psychic",
+    "relicforge:kinetic",
+    "relicforge:shock",
+    "relicforge:void",
+    "relicforge:hemorrhage"
+  ]
+}

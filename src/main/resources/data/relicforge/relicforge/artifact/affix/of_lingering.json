@@ -1,0 +1,10 @@
+{
+  "kind": "relic",
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "categories": ["armor", "trinket", "weapon"],
+  "suffix": "of Lingering",
+  "modifiers": [
+    {"stat": "stack_duration", "multiply": 1.4}
+  ]
+}

@@ -1,0 +1,198 @@
+package com.jams.relicforge.role;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.EffectRunner;
+import com.jams.relicforge.cast.ElementStyle;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.role.BoonCue;
+import com.jams.relicforge.core.cast.CastProfile;
+import com.jams.relicforge.core.cast.ResourcePool;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.role.RoleLoadout;
+import com.jams.relicforge.core.role.RoleProfile;
+import com.jams.relicforge.core.role.Triggers;
+import com.jams.relicforge.effect.RelicScheduler;
+import com.jams.relicforge.spatial.SpatialCore;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.ShieldBlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import javax.annotation.Nullable;
+
+/**
+ * Reactive relics: when a slot's trigger happens it pays its cost and fires through its own delivery,
+ * payloads and elements, aimed by the trigger (at the attacker, at your feet, ahead of you, from the
+ * victim), then waits out its own cooldown. If you can't pay, nothing happens. The firing is put off
+ * by a tick so it never runs inside the damage that set it off.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class ReactiveService {
+    private ReactiveService() {}
+
+    /** Called every server tick: low health, sprinting and landing are noticed here. */
+    public static void tick(ServerPlayer player, SpatialCore core) {
+        RoleLoadout l = core.loadout();
+        boolean sprintStarted = core.sprintStarted(player.isSprinting());
+        double fell = core.landing(player.onGround(), player.isInWater() || player.isInLava() || player.isPassenger()
+                || player.getAbilities().flying || player.isFallFlying(), player.getY());
+        boolean low = player.getHealth() < player.getMaxHealth() * Triggers.LOW_HEALTH && player.hurtTime > 0;
+        // Artifacts answer the same triggers (depth pass, step 3).
+        if (player.isAlive()) {
+            if (low) com.jams.relicforge.artifact.ArtifactRules.fire(player, "low_health", null, null);
+            if (sprintStarted) com.jams.relicforge.artifact.ArtifactRules.fire(player, "sprint_start", null, null);
+            if (fell >= Triggers.LANDING_FALL) com.jams.relicforge.artifact.ArtifactRules.fire(player, "landing", null, player.position());
+        }
+        if (l.reactives().isEmpty() || !player.isAlive()) return;
+        for (RoleLoadout.Reactive r : l.reactives()) {
+            switch (r.trigger()) {
+                case "low_health" -> { if (low) fire(player, core, r, null, null); }
+                case "sprint_start" -> { if (sprintStarted) fire(player, core, r, null, null); }
+                case "landing" -> { if (fell >= Triggers.LANDING_FALL) fire(player, core, r, null, null); }
+                default -> { }
+            }
+        }
+    }
+
+    /** Struck, and struck by your own element. Damage that actually landed, after armour. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void damaged(LivingDamageEvent event) {
+        if (event.getAmount() <= 0) return;
+        if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob && !mob.level().isClientSide()) {
+            mobDamaged(mob, event.getSource());
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        DamageSource source = event.getSource();
+        Entity attacker = source.getEntity();
+        boolean struck = attacker instanceof LivingEntity && attacker != player && !source.is(DamageTypes.THORNS);
+        if (struck) com.jams.relicforge.artifact.ArtifactRules.fire(player, "struck", (LivingEntity) attacker, null);
+        SpatialCore.get(player).ifPresent(core -> {
+            for (RoleLoadout.Reactive r : core.loadout().reactives()) {
+                if (r.trigger().equals("struck") && struck) fire(player, core, r, attacker, null);
+                if (r.trigger().equals("element_hit") && ofElement(source, core.genome(r.slot()))) {
+                    fire(player, core, r, attacker != player ? attacker : null, source.getSourcePosition());
+                }
+            }
+        });
+    }
+
+    @SubscribeEvent
+    public static void blocked(ShieldBlockEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Entity attacker = event.getDamageSource().getEntity();
+        SpatialCore.get(player).ifPresent(core -> {
+            for (RoleLoadout.Reactive r : core.loadout().reactives()) {
+                if (r.trigger().equals("block")) fire(player, core, r, attacker, null);
+            }
+        });
+    }
+
+    /** A relic-bearing mob struck: its reactive relics answer like a player's. */
+    private static void mobDamaged(net.minecraft.world.entity.Mob mob, DamageSource source) {
+        com.jams.relicforge.bearer.RelicBearer.get(mob).filter(com.jams.relicforge.bearer.RelicBearer::bears).ifPresent(b -> {
+            Entity attacker = source.getEntity();
+            boolean struck = attacker instanceof LivingEntity && attacker != mob && !source.is(DamageTypes.THORNS);
+            for (RoleLoadout.Reactive r : b.loadout().reactives()) {
+                if (r.trigger().equals("struck") && struck) com.jams.relicforge.bearer.MobRoles.fire(mob, b, r, attacker, null);
+                if (r.trigger().equals("element_hit") && r.slot() < b.count() && ofElement(source, b.genome(r.slot()))) {
+                    com.jams.relicforge.bearer.MobRoles.fire(mob, b, r, attacker != mob ? attacker : null, source.getSourcePosition());
+                }
+            }
+        });
+    }
+
+    @SubscribeEvent
+    public static void killed(LivingDeathEvent event) {
+        if (event.getSource().getEntity() instanceof net.minecraft.world.entity.Mob mob && mob != event.getEntity()
+                && !mob.level().isClientSide()) {
+            Vec3 where = event.getEntity().position();
+            com.jams.relicforge.bearer.RelicBearer.get(mob).filter(com.jams.relicforge.bearer.RelicBearer::bears).ifPresent(b -> {
+                for (RoleLoadout.Reactive r : b.loadout().reactives()) {
+                    if (r.trigger().equals("kill")) com.jams.relicforge.bearer.MobRoles.fire(mob, b, r, null, where);
+                }
+            });
+            return;
+        }
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player == event.getEntity()) return;
+        Vec3 where = event.getEntity().position();
+        SpatialCore.get(player).ifPresent(core -> {
+            for (RoleLoadout.Reactive r : core.loadout().reactives()) {
+                if (r.trigger().equals("kill")) fire(player, core, r, null, where);
+            }
+        });
+    }
+
+    /** Whether this damage is one of the relic's own elements: a relic's damage type, or the vanilla kind that matches. */
+    static boolean ofElement(DamageSource source, @Nullable RelicGenome genome) {
+        if (genome == null) return false;
+        for (String e : genome.elements()) {
+            if (source.is(ElementStyle.of(e).damage()) && !e.isEmpty() && ElementStyle.of(e) != ElementStyle.NEUTRAL) return true;
+            boolean vanilla = switch (e) {
+                case "fire" -> source.is(DamageTypeTags.IS_FIRE);
+                case "ice" -> source.is(DamageTypeTags.IS_FREEZING);
+                case "lightning" -> source.is(DamageTypeTags.IS_LIGHTNING);
+                case "water" -> source.is(DamageTypeTags.IS_DROWNING);
+                case "force" -> source.is(DamageTypeTags.IS_EXPLOSION);
+                case "earth" -> source.is(DamageTypes.FALLING_BLOCK) || source.is(DamageTypes.FALLING_STALACTITE)
+                        || source.is(DamageTypes.FALLING_ANVIL) || source.is(DamageTypes.STALAGMITE);
+                case "void" -> source.is(DamageTypes.FELL_OUT_OF_WORLD);
+                case "corrosive" -> source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC);
+                case "blood" -> source.is(DamageTypes.WITHER);
+                default -> false;
+            };
+            if (vanilla) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Fires a reactive slot if it's ready and affordable.
+     *
+     * @param source who set it off (aimed at, for struck, block and element hits)
+     * @param at     where it happened (the victim of a kill; where elemental damage came from)
+     */
+    public static void fire(ServerPlayer player, SpatialCore core, RoleLoadout.Reactive r, @Nullable Entity source, @Nullable Vec3 at) {
+        int slot = r.slot();
+        RelicGenome genome = core.genome(slot);
+        CastProfile profile = core.profile(slot);
+        RoleProfile rp = r.profile();
+        if (genome == null || profile == null || core.reactiveCooldown(slot) > 0) return;
+        ResourcePool pool = core.pool(rp.triggerResource());
+        if (!pool.trySpend(rp.triggerCost())) return;
+        core.setReactiveCooldown(slot, rp.triggerCooldownTicks());
+        core.markStateDirty();
+
+        CastContext ctx = CastContext.of(player, genome, profile, 1.0, false, 0);
+        Vec3 look = player.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z).lengthSqr() < 1e-6 ? look : new Vec3(look.x, 0, look.z).normalize();
+        Triggers.Aim aim = Triggers.get(r.trigger()).orElse(Triggers.fallback(r.trigger())).aim();
+        switch (aim) {
+            case SOURCE -> {
+                if (source != null && source.isAlive()) ctx = ctx.aimed(source.getBoundingBox().getCenter().subtract(player.getEyePosition()));
+                else if (at != null && at.distanceToSqr(player.getEyePosition()) > 0.25) ctx = ctx.aimed(at.subtract(player.getEyePosition()));
+            }
+            case SELF -> ctx = ctx.aimed(new Vec3(0, -1, 0));
+            case AHEAD -> ctx = ctx.aimed(flat);
+            case VICTIM -> { if (at != null) ctx = ctx.from(at, flat); }
+        }
+        final CastContext firing = ctx;
+        RelicScheduler.later(1, () -> {
+            if (!player.isAlive() || player.isRemoved() || player.level() != firing.level()) return;
+            EffectRunner.fire(firing);
+        });
+        // A flash on the bearer and the trigger's own chime (user's choice: no action-bar text).
+        Visuals.boon(player.serverLevel(), genome, BoonCue.TRIGGER, player.position(), Vec3.ZERO,
+                Triggers.ids().indexOf(r.trigger()), null);
+    }
+}

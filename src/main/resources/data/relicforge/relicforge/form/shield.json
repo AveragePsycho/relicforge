@@ -1,0 +1,7 @@
+{
+  "order": 121,
+  "weight": 6,
+  "provides": ["defense", "guard", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Shield", "Aegis", "Buckler"]
+}

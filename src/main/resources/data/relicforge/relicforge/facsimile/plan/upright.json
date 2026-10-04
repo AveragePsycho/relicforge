@@ -1,0 +1,19 @@
+{
+ "weight": 30,
+ "provides": [
+  "family:biped",
+  "upright"
+ ],
+ "plan": {
+  "pitch": 0,
+  "family": "biped",
+  "limbs": {
+   "shoulder": {
+    "kind": "arm"
+   },
+   "hip": {
+    "kind": "leg"
+   }
+  }
+ }
+}

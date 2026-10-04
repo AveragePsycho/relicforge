@@ -1,0 +1,9 @@
+{
+  "kind": "charm",
+  "weight": 5,
+  "numbers": {},
+  "implicits": [
+    {"stat": "might", "min": 2, "max": 4}
+  ],
+  "words": ["Idol", "Fetish"]
+}

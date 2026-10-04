@@ -1,0 +1,13 @@
+{
+  "weight": 6,
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "sources": ["bearer"],
+  "numbers": {"durability": 0.47, "mining_speed": 12, "power": 0.7, "tier": 1, "tool_durability": 0.3},
+  "leanings": [
+    {"stat": "spirit", "min": 2, "max": 3}
+  ],
+  "set": "gilded",
+  "repair": "minecraft:gold_ingot",
+  "tint": "#F2C94C",
+  "words": ["Gilded", "Golden"]
+}

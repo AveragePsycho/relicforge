@@ -1,0 +1,14 @@
+{
+  "weight": 7,
+  "categories": ["trinket", "weapon"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"power": 1.2, "tool_durability": 4.5},
+  "leanings": [
+    {"stat": "crit_chance", "min": 0.02, "max": 0.04},
+    {"stat": "armor_pen", "min": 0.03, "max": 0.06}
+  ],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_tooth",
+  "tint": "#E9E2C8",
+  "words": ["Toothed", "Fanged"]
+}

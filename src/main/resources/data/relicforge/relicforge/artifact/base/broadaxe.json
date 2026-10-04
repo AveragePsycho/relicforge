@@ -1,0 +1,9 @@
+{
+  "kind": "battleaxe",
+  "weight": 5,
+  "numbers": {"damage": 8.5, "durability": 250, "speed": 0.95},
+  "implicits": [
+    {"stat": "armor_pen", "min": 0.04, "max": 0.08}
+  ],
+  "words": ["Broadaxe", "Battleaxe"]
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "battleaxe",
+  "weight": 5,
+  "numbers": {"damage": 8, "durability": 260, "speed": 1},
+  "implicits": [
+    {"stat": "might", "min": 1, "max": 2}
+  ],
+  "words": ["Bearded Axe", "Waraxe"]
+}

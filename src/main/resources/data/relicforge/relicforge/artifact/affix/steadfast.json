@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 6,
+  "categories": ["armor", "trinket"],
+  "prefix": "Steadfast",
+  "stats": [
+    {"stat": "status_resist", "min": 0.05, "max": 0.1}
+  ]
+}

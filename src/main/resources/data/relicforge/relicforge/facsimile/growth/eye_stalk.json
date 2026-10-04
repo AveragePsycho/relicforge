@@ -1,0 +1,68 @@
+{
+ "weight": 10,
+ "affinity": [
+  "sentinel",
+  "beam"
+ ],
+ "attach": [
+  "back",
+  "crown",
+  "side_l",
+  "side_r"
+ ],
+ "bones": [
+  {
+   "name": "stalk",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.5
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.4,
+      0,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      6,
+      0.4
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "eye",
+   "parent": "stalk",
+   "pivot": [
+    0,
+    6,
+    0
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      0,
+      -1
+     ],
+     "to": [
+      1,
+      2,
+      1
+     ],
+     "mat": "eye"
+    }
+   ]
+  }
+ ]
+}

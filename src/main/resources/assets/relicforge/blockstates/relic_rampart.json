@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "relicforge:block/relic_rampart"
+      }
+    }
+  ]
+}

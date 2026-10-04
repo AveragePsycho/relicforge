@@ -1,0 +1,7 @@
+{
+  "order": 15,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["construct", "ground", "terrain"],
+  "words": ["Wall", "Prism", "Pane"]
+}

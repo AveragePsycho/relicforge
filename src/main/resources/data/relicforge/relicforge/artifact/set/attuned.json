@@ -1,0 +1,31 @@
+{
+  "name": "{Element}forged",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "{element}_power", "value": 0.1}
+      ]
+    },
+    "4": {
+      "stats": [
+        {"stat": "{element}_resistance", "value": 0.2}
+      ],
+      "modifiers": [
+        {
+          "stat": "damage",
+          "multiply": 1.15,
+          "for": {
+            "any": ["element:{element}"]
+          }
+        },
+        {
+          "stat": "stack_duration",
+          "multiply": 1.3,
+          "for": {
+            "any": ["element:{element}"]
+          }
+        }
+      ]
+    }
+  }
+}

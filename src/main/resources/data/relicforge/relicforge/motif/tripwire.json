@@ -1,0 +1,6 @@
+{
+  "order": 88,
+  "weight": 6,
+  "requires_any": ["placed"],
+  "words": ["of Tripwires", "of Snares"]
+}

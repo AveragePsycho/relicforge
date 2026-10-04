@@ -1,0 +1,70 @@
+package com.jams.relicforge.client;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.block.RelicSpikeBlock;
+import com.jams.relicforge.cast.ElementStyle;
+import com.jams.relicforge.registry.ModBlocks;
+import com.jams.relicforge.registry.ModEntities;
+import com.jams.relicforge.registry.ModMenus;
+import com.jams.relicforge.registry.ModParticles;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import team.lodestar.lodestone.systems.particle.world.type.LodestoneWorldParticleType;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+/** Client-side registration: renderers, colours and the forge station screen. */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class ClientRegistration {
+    private ClientRegistration() {}
+
+    /** Projectiles get a glowing core and ribbon trail; their particles come from RelicVfx.trail. */
+    @SubscribeEvent
+    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.RELIC_PROJECTILE.get(), com.jams.relicforge.client.vfx.RelicProjectileRenderer::new);
+        event.registerEntityRenderer(ModEntities.FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
+        event.registerEntityRenderer(ModEntities.MUTANT_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
+        event.registerEntityRenderer(ModEntities.FACSIMILE_SPIT.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+    }
+
+    /** Spikes take the colour of the element that raised them. */
+    @SubscribeEvent
+    public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tintIndex) -> ElementStyle.ofIndex(state.getValue(RelicSpikeBlock.ELEMENT)).color(),
+                ModBlocks.RELIC_SPIKE.get(), ModBlocks.RELIC_WALL.get(), ModBlocks.RELIC_RAMPART.get());
+    }
+
+    /** Our sprites use Lodestone's particle class, so they take its colour, scale and render-type data. */
+    @SubscribeEvent
+    public static void registerParticles(RegisterParticleProvidersEvent event) {
+        for (var type : ModParticles.ALL) event.registerSpriteSet(type.get(), LodestoneWorldParticleType.Factory::new);
+    }
+
+    @SubscribeEvent
+    public static void clientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            MenuScreens.register(ModMenus.RELIC_FORGE.get(), RelicForgeScreen::new);
+            MenuScreens.register(ModMenus.CORE.get(), CoreScreen::new);
+            // The conjured bow draws back as you pull (frames from its model overrides); the shield raises when blocking.
+            var bow = com.jams.relicforge.registry.ModItems.conjured("bow");
+            net.minecraft.client.renderer.item.ItemProperties.register(bow, new net.minecraft.resources.ResourceLocation("pull"),
+                    (stack, level, entity, seed) -> com.jams.relicforge.item.ConjuredBowItem.pull(stack, entity));
+            net.minecraft.client.renderer.item.ItemProperties.register(bow, new net.minecraft.resources.ResourceLocation("pulling"),
+                    (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);
+            // Artifact bows draw back like vanilla's.
+            var artifactBow = com.jams.relicforge.registry.ModItems.artifact(com.jams.relicforge.core.artifact.ArtifactKind.BOW);
+            net.minecraft.client.renderer.item.ItemProperties.register(artifactBow, new net.minecraft.resources.ResourceLocation("pull"),
+                    (stack, level, entity, seed) -> com.jams.relicforge.artifact.ArtifactBowItem.pull(stack, entity));
+            net.minecraft.client.renderer.item.ItemProperties.register(artifactBow, new net.minecraft.resources.ResourceLocation("pulling"),
+                    (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);
+            net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.conjured("shield"),
+                    new net.minecraft.resources.ResourceLocation("blocking"),
+                    (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);
+        });
+    }
+}

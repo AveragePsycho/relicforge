@@ -1,0 +1,46 @@
+{
+ "weight": 10,
+ "affinity": [
+  "confuse",
+  "element:psychic"
+ ],
+ "attach": [
+  "chest",
+  "back",
+  "belly"
+ ],
+ "bones": [
+  {
+   "name": "face",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    180,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -2.8,
+      0,
+      -2.8
+     ],
+     "to": [
+      2.8,
+      0.5,
+      2.8
+     ],
+     "mat": "skin",
+     "faces": {
+      "up": "face_human"
+     }
+    }
+   ]
+  }
+ ]
+}

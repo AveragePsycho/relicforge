@@ -1,0 +1,9 @@
+{
+  "order": 42,
+  "weight": 4,
+  "provides": ["control"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:levitation", "seconds": 3, "amplifier": 1}
+  ]
+}

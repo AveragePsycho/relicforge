@@ -1,0 +1,22 @@
+{
+  "weight": 6,
+  "min_rarity": "uncommon",
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "sources": ["bearer", "facsimile", "mutant"],
+  "numbers": {
+    "durability": 1.8,
+    "mining_speed": 8,
+    "power": 1.15,
+    "tier": 3,
+    "tool_durability": 4.5,
+    "toughness": 1
+  },
+  "leanings": [
+    {"stat": "{element}_power", "min": 0.04, "max": 0.08}
+  ],
+  "elements": ["*"],
+  "set": "attuned",
+  "repair": "relicforge:relic_shard",
+  "tint": "#B07CFF",
+  "words": ["{Element}-forged", "{Element}glass"]
+}

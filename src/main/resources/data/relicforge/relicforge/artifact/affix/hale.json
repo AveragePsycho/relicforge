@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 10,
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "prefix": "Hale",
+  "stats": [
+    {"stat": "vitality", "min": 2, "max": 5}
+  ]
+}

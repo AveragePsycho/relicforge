@@ -1,0 +1,14 @@
+{
+ "weight": 12,
+ "affinity": [
+  "element:fire",
+  "element:earth"
+ ],
+ "skin": {
+  "material": "skin_ashen",
+  "tints": [
+   "#ffffff",
+   "#e6e2dc"
+  ]
+ }
+}

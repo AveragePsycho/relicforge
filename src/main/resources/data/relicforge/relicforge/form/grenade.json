@@ -1,0 +1,7 @@
+{
+  "order": 126,
+  "weight": 7,
+  "provides": ["volatile"],
+  "requires_any": ["lobbed"],
+  "words": ["Grenade", "Bomb", "Petard"]
+}

@@ -1,0 +1,6 @@
+{
+  "order": 0,
+  "weight": 10,
+  "provides": ["channel"],
+  "words": ["Stream", "Jet", "Lance"]
+}

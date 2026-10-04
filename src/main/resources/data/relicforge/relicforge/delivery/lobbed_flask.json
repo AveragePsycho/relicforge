@@ -1,0 +1,6 @@
+{
+  "order": 2,
+  "weight": 8,
+  "provides": ["area", "conjured", "lingers", "lobbed", "projectile", "throwable"],
+  "words": ["Flask", "Grenade", "Cocktail"]
+}

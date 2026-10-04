@@ -1,0 +1,618 @@
+package com.jams.relicforge.core.explain;
+
+import com.jams.relicforge.core.axis.AxisEntry;
+import com.jams.relicforge.core.axis.AxisPool;
+import com.jams.relicforge.core.axis.AxisType;
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.MotifRule;
+import com.jams.relicforge.core.compose.Primitives;
+import com.jams.relicforge.core.cast.CastMode;
+import com.jams.relicforge.core.cast.CastProfile;
+import com.jams.relicforge.core.cast.DeliveryRules;
+import com.jams.relicforge.core.cast.ResourceKind;
+import com.jams.relicforge.core.conjure.ConjuredSpec;
+import com.jams.relicforge.core.effect.EffectProfile;
+import com.jams.relicforge.core.effect.SecondaryKind;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.role.Boons;
+import com.jams.relicforge.core.role.RoleProfile;
+import com.jams.relicforge.core.role.Triggers;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The translation layer: what a relic actually does, in plain language with its real numbers.
+ * Every figure comes from the same profiles the runtime uses (CastProfile, EffectProfile,
+ * DeliveryRules), so the explanation can't drift from the behaviour.
+ *
+ * Output is a list of lines, each a translation key plus arguments, so the item layer renders
+ * them with the game's language files. Numbers arrive pre-formatted; {@link Key} arguments are
+ * themselves translated (resource names, damage types, stack names).
+ */
+public final class PowerExplainer {
+    private PowerExplainer() {}
+
+    /** How a line is shown: the cast line, what it does, its affliction, its motifs and modifiers. */
+    public enum Section { ROLE, CAST, DELIVERY, DAMAGE, EFFECT, AFFLICTION, MOTIF, MODIFIER }
+
+    public record Line(Section section, String key, List<Object> args) {
+        static Line of(Section section, String key, Object... args) {
+            return new Line(section, "explain.relicforge." + key, Arrays.asList(args));
+        }
+    }
+
+    /** An argument that is itself a translation key, possibly with arguments of its own. */
+    public record Key(String key, List<Object> args) {
+        public Key(String key) {
+            this(key, List.of());
+        }
+
+        static Key of(String key, Object... args) {
+            return new Key("explain.relicforge." + key, Arrays.asList(args));
+        }
+    }
+
+    /** An argument that is shown as-is (generated names). */
+    public record Literal(String text) {}
+
+    /** The pool of the explanation in progress, for the helpers below (explanations run one at a time per thread). */
+    private static final ThreadLocal<AxisPool> POOL = new ThreadLocal<>();
+
+    public static List<Line> explain(RelicGenome g, AxisPool pool) {
+        POOL.set(pool);
+        try {
+            return explainWith(g, pool);
+        } finally {
+            POOL.remove();
+        }
+    }
+
+    private static List<Line> explainWith(RelicGenome g, AxisPool pool) {
+        List<Line> out = new ArrayList<>();
+        RoleProfile rp = RoleProfile.of(g, pool);
+        boonLines(g, rp, out);
+        if (!g.hasDelivery()) {
+            // A pure passive: its boon, its price, and the modifiers that change it.
+            passiveModifierLines(g, out);
+            return out;
+        }
+        CastProfile cp = CastProfile.of(g, pool);
+        EffectProfile fx = EffectProfile.of(g, pool);
+        reactiveLine(g, rp, out);
+        if (g.isActive()) castLine(g, cp, fx, out);
+        deliveryLine(g, cp, fx, out);
+        damageLine(g, cp, out);
+        payloadLines(g, cp, fx, out);
+        afflictionLines(g, cp, fx, out);
+        motifLines(g, cp, fx, out);
+        modifierLines(g, out);
+        return out;
+    }
+
+    // --- roles ---------------------------------------------------------------------------------
+
+    /** A passive relic's boon: what it does, its price, and what its elements add. */
+    private static void boonLines(RelicGenome g, RoleProfile rp, List<Line> out) {
+        if (!g.isPassive() || rp.boon().isEmpty()) return;
+        Key resource = new Key(resourceKey(rp.boonResource()));
+        switch (rp.usage()) {
+            case ALWAYS -> out.add(Line.of(Section.ROLE, "role.passive.always", pct(rp.reserveShare()), resource));
+            case PER_USE -> out.add(Line.of(Section.ROLE, "role.passive.per_use", num(rp.useCost()), resource));
+            case SUSTAINED -> out.add(Line.of(Section.ROLE, "role.passive.sustained", num(rp.costPerSecond()), resource));
+        }
+        String b = rp.boon();
+        double m = rp.magnitude();
+        if (!Boons.ids().contains(b)) {
+            out.add(Line.of(Section.ROLE, "boon.generic"));
+        } else switch (b) {
+            case "double_jump", "lantern" -> out.add(Line.of(Section.ROLE, "boon." + b, String.valueOf((int) m)));
+            case "glide", "slow_fall", "swiftness", "quarry", "thorns", "bloodthirst", "evasion" -> out.add(Line.of(Section.ROLE, "boon." + b, pct(m)));
+            case "bulwark" -> out.add(Line.of(Section.ROLE, "boon.bulwark", pct(m), num(rp.bulwarkArmor(g.rarity()))));
+            case "wall_cling", "dash", "stride", "ore_sense", "life_sense", "magnetism", "long_reach" -> out.add(Line.of(Section.ROLE, "boon." + b, num(m)));
+            default -> out.add(Line.of(Section.ROLE, "boon." + b));
+        }
+        for (String e : g.elements()) {
+            if (RIDERS.contains(e)) out.add(Line.of(Section.ROLE, "rider." + e));
+        }
+    }
+
+    /** Elements with a rider for boons (the line "rider.<element>"). */
+    public static final List<String> RIDERS = List.of("water", "fire", "ice", "earth", "corrosive", "force", "psychic",
+            "lightning", "blood", "void");
+
+    /** A reactive relic: what sets it off, what it costs and how soon it can go again. */
+    private static void reactiveLine(RelicGenome g, RoleProfile rp, List<Line> out) {
+        if (!g.isReactive() || rp.trigger().isEmpty()) return;
+        String t = rp.trigger();
+        Key when = switch (t) {
+            case "low_health" -> Key.of("trigger.low_health", pct(Triggers.LOW_HEALTH));
+            case "landing" -> Key.of("trigger.landing", num(Triggers.LANDING_FALL));
+            default -> Triggers.ids().contains(t) ? Key.of("trigger." + t) : Key.of("trigger.generic");
+        };
+        out.add(Line.of(Section.ROLE, "role.reactive", when, num(rp.triggerCost()), new Key(resourceKey(rp.triggerResource())),
+                secs(rp.triggerCooldownTicks())));
+        if (g.isActive()) out.add(Line.of(Section.ROLE, "role.also_cast"));
+    }
+
+    private static void passiveModifierLines(RelicGenome g, List<Line> out) {
+        List<String> seen = new ArrayList<>();
+        for (String m : g.activeModifiers()) {
+            if (seen.contains(m) || !com.jams.relicforge.core.role.Roles.PASSIVE_MODIFIERS.contains(m)) continue;
+            seen.add(m);
+            out.add(Line.of(Section.MODIFIER, "modifier.passive." + m));
+        }
+    }
+
+    // --- casting -----------------------------------------------------------------------------
+
+    private static void castLine(RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
+        Key resource = new Key("resource.relicforge." + cp.resource().name().toLowerCase(Locale.ROOT));
+        String cooldown = secs(cp.cooldownTicks());
+        switch (cp.mode()) {
+            case INSTANT -> out.add(Line.of(Section.CAST, "cast.instant", num(cp.cost()), resource, cooldown));
+            case CHANNEL -> out.add(Line.of(Section.CAST, "cast.channel", num(cp.costPerSecond()), resource, cooldown));
+            case TOGGLE -> out.add(Line.of(Section.CAST, "cast.toggle", num(cp.costPerSecond()), resource, cooldown));
+        }
+        if (fx.overcharge() && cp.mode() == CastMode.INSTANT) {
+            out.add(Line.of(Section.CAST, "cast.overcharge", secs(EffectProfile.OVERCHARGE_MAX_TICKS)));
+        }
+    }
+
+    // --- delivery ----------------------------------------------------------------------------
+
+    private static void deliveryLine(RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
+        ConjuredSpec spec = ConjuredSpec.of(g, POOL.get());
+        if (spec != null) {
+            conjuredLines(g, cp, fx, spec, out);
+            return;
+        }
+        String range = num(cp.range());
+        String radius = num(cp.radius());
+        int shots = 1 + cp.extraTargets();
+        double dur = DeliveryRules.durationScale(g);
+        String d = g.delivery();
+        switch (d) {
+            case "beam" -> out.add(Line.of(Section.DELIVERY, "delivery.beam", range, String.valueOf(shots)));
+            case "bolt", "thrown_spear" -> out.add(Line.of(Section.DELIVERY, "delivery." + d,
+                    String.valueOf(fx.split() ? 2 : shots), range));
+            case "lobbed_flask" -> out.add(Line.of(Section.DELIVERY, "delivery.lobbed_flask", num(3.0), secs(fx.zoneTicks())));
+            case "ground_eruption" -> out.add(Line.of(Section.DELIVERY, "delivery.ground_eruption", range, radius));
+            case "rain_zone" -> out.add(Line.of(Section.DELIVERY, "delivery.rain_zone", range, radius, secs(fx.zoneTicks())));
+            case "aura" -> out.add(Line.of(Section.DELIVERY, "delivery.aura", radius));
+            case "domain" -> out.add(Line.of(Section.DELIVERY, "delivery.domain", radius));
+            case "orbiting_constructs" -> out.add(Line.of(Section.DELIVERY, "delivery.orbiting_constructs", radius));
+            case "touch" -> out.add(Line.of(Section.DELIVERY, "delivery.touch",
+                    String.valueOf(DeliveryRules.TOUCH_BASE_STRIKES + cp.extraTargets()),
+                    secs(DeliveryRules.TOUCH_DURATION_TICKS * dur), pct(DeliveryRules.STRIKE_INTENSITY)));
+            case "cone" -> out.add(Line.of(Section.DELIVERY, "delivery.cone", num(Math.min(cp.range(), 7))));
+            case "chain" -> out.add(Line.of(Section.DELIVERY, "delivery.chain", range, String.valueOf(shots - 1), num(DeliveryRules.CHAIN_HOP)));
+            case "self_transform" -> out.add(Line.of(Section.DELIVERY, "delivery.self_transform"));
+            case "dash_strike" -> out.add(Line.of(Section.DELIVERY, "delivery.dash_strike", range));
+            case "blink" -> out.add(Line.of(Section.DELIVERY, "delivery.blink", range, num(cp.radius() * DeliveryRules.BLINK_BURST_SHARE)));
+            case "wall", "rampart" -> out.add(Line.of(Section.DELIVERY, "delivery." + d,
+                    String.valueOf(2 * (int) Math.round(cp.radius()) + 1), String.valueOf(DeliveryRules.wallHeight(g)), range,
+                    fx.permanentTerrain() ? new Key("explain.relicforge.never") : secs(DeliveryRules.TERRAIN_TICKS * dur)));
+            case "ground_trap" -> out.add(Line.of(Section.DELIVERY, "delivery.ground_trap", range, radius,
+                    secs(DeliveryRules.TRAP_TICKS * dur), String.valueOf(DeliveryRules.MAX_TRAPS)));
+            case "sweeping_arc" -> out.add(Line.of(Section.DELIVERY, "delivery.sweeping_arc", radius));
+            case "sentinel" -> out.add(Line.of(Section.DELIVERY, "delivery.sentinel", secs(DeliveryRules.SENTINEL_TICKS * dur),
+                    num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
+                    String.valueOf(DeliveryRules.MAX_SENTINELS)));
+            default -> out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
+        }
+    }
+
+    /** Conjured relics: what the cast hands you, then what its form does. */
+    private static void conjuredLines(RelicGenome g, CastProfile cp, EffectProfile fx, ConjuredSpec spec, List<Line> out) {
+        Key form = new Key("relicforge.form." + spec.form());
+        String life = secs(spec.lifetimeTicks());
+        String charges = String.valueOf(spec.charges());
+        switch (spec.kind()) {
+            case WIELDED -> out.add(Line.of(Section.DELIVERY, "conjured.wielded", form, life));
+            case THROWABLE -> out.add(Line.of(Section.DELIVERY, "conjured.throwable", charges, form, life));
+            case TRAP -> out.add(Line.of(Section.DELIVERY, "conjured.trap", charges, form, life, String.valueOf(spec.maxDevices())));
+            case PLACEABLE -> {
+                if (fx.permanentTerrain()) out.add(Line.of(Section.DELIVERY, "conjured.placeable.permanent", charges, form, life));
+                else out.add(Line.of(Section.DELIVERY, "conjured.placeable", charges, form, life, secs(spec.deviceTicks())));
+            }
+        }
+        if (spec.shared()) out.add(Line.of(Section.DELIVERY, "conjured.shared"));
+        else out.add(Line.of(Section.DELIVERY, "conjured.bound"));
+
+        String dmg = num(spec.weaponDamage() + 1);
+        String speed = num(spec.attackSpeed());
+        double widen = cp.radius() / 2.5;
+        switch (spec.form()) {
+            case "blade" -> out.add(Line.of(Section.DELIVERY, "form.blade", dmg, speed, String.valueOf(ConjuredSpec.FLURRY_EVERY),
+                    num(ConjuredSpec.FLURRY_RADIUS), pct(ConjuredSpec.FLURRY_SHARE)));
+            case "greataxe" -> out.add(Line.of(Section.DELIVERY, "form.greataxe", dmg, speed, num(ConjuredSpec.CLEAVE_RADIUS + spec.reachBonus()),
+                    pct(ConjuredSpec.CLEAVE_SHARE)));
+            case "hammer" -> out.add(Line.of(Section.DELIVERY, "form.hammer", dmg, speed, num(ConjuredSpec.SHOCKWAVE_RADIUS),
+                    pct(ConjuredSpec.SHOCKWAVE_SHARE)));
+            case "spear" -> out.add(Line.of(Section.DELIVERY, "form.spear", dmg, speed, num(spec.reachBonus())));
+            case "bow" -> out.add(Line.of(Section.DELIVERY, "form.bow", secs(ConjuredSpec.BOW_DRAW_TICKS)));
+            case "chakram" -> out.add(Line.of(Section.DELIVERY, "form.chakram", dmg, speed,
+                    num(ConjuredSpec.CHAKRAM_RANGE * cp.range() / 24.0), secs(ConjuredSpec.CHAKRAM_COOLDOWN)));
+            case "shield" -> out.add(Line.of(Section.DELIVERY, "form.shield", dmg, pct(ConjuredSpec.BASH_SHARE)));
+            case "gauntlet" -> out.add(Line.of(Section.DELIVERY, "form.gauntlet", dmg, speed, String.valueOf(ConjuredSpec.COMBO_HITS),
+                    num(ConjuredSpec.COMBO_MULTIPLIER)));
+            case "javelin" -> out.add(Line.of(Section.DELIVERY, "form.javelin", secs(ConjuredSpec.THROW_CHARGE_TICKS)));
+            case "harpoon" -> out.add(Line.of(Section.DELIVERY, "form.harpoon", secs(ConjuredSpec.THROW_CHARGE_TICKS)));
+            case "flask" -> out.add(Line.of(Section.DELIVERY, "form.flask", num(ConjuredSpec.FLASK_RADIUS), secs(fx.zoneTicks())));
+            case "grenade" -> out.add(Line.of(Section.DELIVERY, "form.grenade", num(ConjuredSpec.GRENADE_RADIUS)));
+            case "glyph" -> out.add(Line.of(Section.DELIVERY, "form.glyph", num(cp.radius()), secs(spec.deviceTicks())));
+            case "mine" -> out.add(Line.of(Section.DELIVERY, "form.mine", num(ConjuredSpec.MINE_RADIUS * widen), secs(spec.deviceTicks())));
+            case "totem" -> out.add(Line.of(Section.DELIVERY, "form.totem", num(ConjuredSpec.TOTEM_RADIUS * widen),
+                    secs(g.activeMotifs().contains("resonance") ? ConjuredSpec.TOTEM_INTERVAL / 2.0 : ConjuredSpec.TOTEM_INTERVAL),
+                    secs(spec.deviceTicks())));
+            case "snare" -> out.add(Line.of(Section.DELIVERY, "form.snare", num(1.5 * widen), secs(ConjuredSpec.SNARE_ROOT_TICKS),
+                    secs(spec.deviceTicks())));
+            case "pillar" -> out.add(Line.of(Section.DELIVERY, "form.pillar",
+                    String.valueOf(ConjuredSpec.PILLAR_HEIGHT + (g.activeModifiers().contains("widened") ? 1 : 0))));
+            case "barricade" -> out.add(Line.of(Section.DELIVERY, "form.barricade",
+                    String.valueOf(5 + (g.activeModifiers().contains("widened") ? 2 : 0)), String.valueOf(DeliveryRules.wallHeight(g))));
+            case "bridge" -> out.add(Line.of(Section.DELIVERY, "form.bridge",
+                    String.valueOf(ConjuredSpec.BRIDGE_LENGTH + (g.activeModifiers().contains("extended_range") ? 4 : 0))));
+            case "dome" -> out.add(Line.of(Section.DELIVERY, "form.dome",
+                    String.valueOf(ConjuredSpec.DOME_RADIUS + (g.activeModifiers().contains("widened") ? 1 : 0))));
+            default -> {}
+        }
+    }
+
+    // --- damage ------------------------------------------------------------------------------
+
+    private static void damageLine(RelicGenome g, CastProfile cp, List<Line> out) {
+        Key type = new Key("explain.relicforge.damage_type." + damageType(g.elements().isEmpty() ? "" : g.elements().get(0)));
+        double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get());
+        if (share <= 0) {
+            if (!g.delivery().equals("self_transform")) out.add(Line.of(Section.DAMAGE, "damage.none"));
+            return;
+        }
+        double perHit = cp.damage() * share;
+        ConjuredSpec spec = ConjuredSpec.of(g, POOL.get());
+        if (spec != null) {
+            String key = switch (spec.kind()) {
+                case WIELDED -> switch (spec.form()) {
+                    case "bow" -> "damage.per_shot";
+                    case "chakram" -> "damage.per_pass";
+                    default -> "damage.per_weapon_hit";
+                };
+                case THROWABLE -> "damage.per_throw";
+                case TRAP -> spec.form().equals("totem") ? "damage.per_pulse" : "damage.per_trigger";
+                case PLACEABLE -> spec.form().equals("pillar") || spec.form().equals("barricade") ? "damage.per_rise" : null;
+            };
+            if (key != null) out.add(Line.of(Section.DAMAGE, key, num(perHit * spec.hitIntensity()), type));
+            return;
+        }
+        if (g.delivery().equals("touch")) perHit *= DeliveryRules.STRIKE_INTENSITY;
+        if (cp.sustained()) {
+            // Pulses carry their share of a second (intensity = pulse length in seconds).
+            out.add(Line.of(Section.DAMAGE, "damage.per_second", num(perHit), type));
+        } else {
+            out.add(Line.of(Section.DAMAGE, g.delivery().equals("touch") ? "damage.per_strike" : "damage.per_hit", num(perHit), type));
+        }
+    }
+
+    /** The damage type each element deals (see ElementStyle in the runtime). */
+    public static String damageType(String element) {
+        return switch (element) {
+            case "water" -> "slashing";
+            case "fire" -> "scalding";
+            case "ice" -> "cold";
+            case "earth" -> "piercing";
+            case "corrosive" -> "corrosive";
+            case "psychic" -> "psychic";
+            case "lightning" -> "shock";
+            case "blood" -> "hemorrhage";
+            case "void" -> "void";
+            default -> "kinetic";
+        };
+    }
+
+    // --- payloads ----------------------------------------------------------------------------
+
+    private static void payloadLines(RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
+        String control = secs(cp.sustained() ? 30 : 80);
+        String selfBuff = secs(cp.sustained() ? 40 : 100);
+        for (String p : g.payloads()) {
+            AxisEntry entry = POOL.get() == null ? null : POOL.get().get(AxisType.PAYLOAD, p).orElse(null);
+            if (entry != null && entry.composed()) {
+                composedPayloadLines(entry, g, cp, fx, out);
+                continue;
+            }
+            switch (p) {
+                case "damage_over_time" -> out.add(Line.of(Section.EFFECT, "payload.damage_over_time",
+                        num(cp.damage() * fx.dotDpsFraction()), secs(fx.dotDurationTicks())));
+                case "ignite" -> out.add(Line.of(Section.EFFECT, "payload.ignite", "4"));
+                case "slow", "freeze", "blind" -> out.add(Line.of(Section.EFFECT, "payload." + p, control));
+                case "knockback", "pull" -> out.add(Line.of(Section.EFFECT, "payload." + p));
+                case "drain_mana", "drain_stamina" -> out.add(Line.of(Section.EFFECT, "payload." + p, num(cp.damage() * 0.3)));
+                case "terrain_spikes" -> out.add(Line.of(Section.EFFECT, "payload.terrain_spikes", String.valueOf(fx.spikeCount()),
+                        fx.permanentTerrain() ? new Key("explain.relicforge.never") : secs(DeliveryRules.TERRAIN_TICKS)));
+                case "barrier" -> out.add(Line.of(Section.EFFECT, "payload.barrier", secs(cp.sustained() ? 60 : 200)));
+                case "heal" -> out.add(Line.of(Section.EFFECT, "payload.heal", num(cp.damage() * 0.4)));
+                case "haste", "invisibility", "phase" -> out.add(Line.of(Section.EFFECT, "payload." + p, selfBuff));
+                default -> {} // burst_damage and stacking_affliction are covered by the damage and affliction lines
+            }
+        }
+    }
+
+    // --- composed payloads and motifs (written as data) --------------------------------------
+
+    private static void composedPayloadLines(AxisEntry entry, RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
+        if (!entry.description().isEmpty()) {
+            out.add(Line.of(Section.EFFECT, "custom", new Literal(entry.description())));
+            return;
+        }
+        for (EffectSpec e : entry.effects()) {
+            if (e.type().equals("damage") && e.target().equals("target")) continue; // in the damage line
+            Key k = effectPhrase(e, g, cp, fx);
+            out.add(new Line(Section.EFFECT, k.key(), k.args()));
+        }
+    }
+
+    private static void ruleLines(RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
+        AxisPool pool = POOL.get();
+        if (pool == null) return;
+        for (String m : g.activeMotifs()) {
+            AxisEntry entry = pool.get(AxisType.MOTIF, m).orElse(null);
+            if (entry == null || !entry.composed()) continue;
+            if (!entry.description().isEmpty()) {
+                out.add(Line.of(Section.MOTIF, "custom", new Literal(entry.description())));
+                continue;
+            }
+            for (MotifRule r : entry.rules()) {
+                Key when = whenPhrase(r);
+                for (EffectSpec a : r.actions()) out.add(Line.of(Section.MOTIF, "rule", when, actionPhrase(a, g, cp, fx)));
+            }
+        }
+    }
+
+    /**
+     * Rules from outside a relic (artifact affixes, set bonuses) in plain words, with the numbers a
+     * given relic would deal them at: one line per action.
+     */
+    public static List<Line> ruleLines(List<MotifRule> rules, RelicGenome g, AxisPool pool) {
+        List<Line> out = new ArrayList<>();
+        if (rules.isEmpty()) return out;
+        CastProfile cp = CastProfile.of(g, pool);
+        EffectProfile fx = EffectProfile.of(g, pool);
+        for (MotifRule r : rules) {
+            Key when = whenPhrase(r);
+            for (EffectSpec a : r.actions()) out.add(Line.of(Section.MOTIF, "rule", when, actionPhrase(a, g, cp, fx)));
+        }
+        return out;
+    }
+
+    private static Key whenPhrase(MotifRule r) {
+        String w = Primitives.WHEN.contains(r.when()) ? r.when() : "cast";
+        if (w.equals("interval")) return Key.of("when.interval.every", secs(r.cond("seconds", 5) * 20));
+        if (w.equals("stacks_reached")) return Key.of("when.stacks_reached", String.valueOf(r.threshold()));
+        if (w.equals("stacks_applied") && r.has("stacks")) return Key.of("when.stacks_applied.at_least", String.valueOf((int) Math.round(r.cond("stacks", 1))));
+        if (w.equals("cast") && r.has("every")) return Key.of("when.cast.every", String.valueOf((int) Math.round(r.cond("every", 1))));
+        if (w.equals("cast") && r.has("health_below")) return Key.of("when.cast.health_below", pct(r.cond("health_below", 1)));
+        if (w.equals("cast") && r.has("still_for")) return Key.of("when.cast.still_for", secs(r.cond("still_for", 0)));
+        if (r.has("chance")) return Key.of("when." + w + ".chance", pct(r.cond("chance", 1)));
+        return Key.of("when." + w);
+    }
+
+    private static Key actionPhrase(EffectSpec a, RelicGenome g, CastProfile cp, EffectProfile fx) {
+        return switch (a.type()) {
+            case "power" -> Key.of("do.power", pct(a.num("multiplier", 1) - 1));
+            case "hit_power" -> Key.of("do.hit_power", num(a.num("multiplier", 1)));
+            case "crescendo" -> Key.of("do.crescendo", secs(a.num("window", 80)), pct(a.num("per", 0.15)), pct(a.num("max", 0.6)));
+            case "cost_to_health" -> Key.of("do.cost_to_health", pct(a.num("share", 0.05)),
+                    new Key("resource.relicforge." + cp.resource().name().toLowerCase(Locale.ROOT)));
+            case "refund" -> Key.of("do.refund", pct(a.num("share", 0.5)));
+            case "cycle_element" -> Key.of("do.cycle_element", new Literal(String.join(" > ", g.elements())));
+            case "afterimage" -> Key.of("do.afterimage", secs(a.num("delay", 30)), pct(a.num("power", 0.6)));
+            case "rewind" -> Key.of("do.rewind", secs(a.num("delay", 60)));
+            default -> effectPhrase(a, g, cp, fx);
+        };
+    }
+
+    /** One effect primitive in plain words. */
+    static Key effectPhrase(EffectSpec e, RelicGenome g, CastProfile cp, EffectProfile fx) {
+        boolean sus = cp.sustained();
+        String t = e.target();
+        String allies = num(Primitives.ALLY_RADIUS);
+        return switch (e.type()) {
+            case "damage" -> Key.of("effect.damage", num(cp.damage() * e.num("share", 0)), new Key("explain.relicforge.damage_type." + damageType(g.elements().isEmpty() ? "" : g.elements().get(0))));
+            case "mob_effect" -> {
+                String id = e.str("effect", "minecraft:slowness");
+                String[] parts = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
+                Key name = new Key("effect." + parts[0] + "." + parts[1]);
+                Literal level = new Literal(roman(e.integer("amplifier", 0) + 1));
+                String dur = secs(Primitives.seconds(e, 5, sus) * 20);
+                yield switch (t) {
+                    case "self" -> Key.of("effect.mob_effect.self", name, level, dur);
+                    case "allies" -> Key.of("effect.mob_effect.allies", allies, name, level, dur);
+                    default -> Key.of("effect.mob_effect", name, level, dur);
+                };
+            }
+            case "knockback", "pull", "launch", "swap" -> Key.of("effect." + e.type());
+            case "ignite" -> Key.of("effect.ignite", secs(Primitives.seconds(e, 4, sus) * 20));
+            case "heal" -> {
+                String amount = num(cp.damage() * e.num("share", 0.2));
+                yield t.equals("self") ? Key.of("effect.heal.self", amount)
+                        : t.equals("allies") ? Key.of("effect.heal.allies", allies, amount) : Key.of("effect.heal", amount);
+            }
+            case "ward" -> t.equals("allies")
+                    ? Key.of("effect.ward.allies", allies, num(cp.damage() * e.num("share", 0.3)), secs(Primitives.seconds(e, 10, sus) * 20))
+                    : Key.of("effect.ward.self", num(cp.damage() * e.num("share", 0.3)), secs(Primitives.seconds(e, 10, sus) * 20));
+            case "cleanse" -> t.equals("allies") ? Key.of("effect.cleanse.allies", allies)
+                    : t.equals("self") ? Key.of("effect.cleanse.self") : Key.of("effect.cleanse");
+            case "drain", "restore" -> Key.of("effect." + e.type(), num(cp.damage() * e.num("share", 0.3)),
+                    new Key("resource.relicforge." + e.str("resource", "mana")));
+            case "root", "fear", "confuse", "disarm", "time_slow", "puppet", "mark" ->
+                    Key.of("effect." + e.type(), secs(Primitives.seconds(e, 4, sus) * 20));
+            case "vulnerable" -> Key.of("effect.vulnerable", secs(Primitives.seconds(e, 6, sus) * 20),
+                    pct(0.25 * (e.integer("amplifier", 0) + 1)));
+            case "shred" -> Key.of("effect.shred", pct(Math.min(1, 0.25 * (e.integer("amplifier", 0) + 1))),
+                    secs(Primitives.seconds(e, 8, sus) * 20));
+            case "gravity_well" -> Key.of("effect.gravity_well", num(e.num("radius", 5)), secs(e.num("seconds", 3) * 20));
+            case "area" -> {
+                List<EffectSpec> kids = e.children();
+                Key first = kids.isEmpty() ? Key.of("effect.nothing") : effectPhrase(kids.get(0), g, cp, fx);
+                yield Key.of("effect.area", num(e.num("radius", 3)), first);
+            }
+            case "self_damage" -> Key.of("effect.self_damage", pct(e.num("share", 0.05)));
+            case "add_stacks" -> Key.of("effect.add_stacks", String.valueOf(e.integer("amount", 1)), new Literal(fx.stackName()));
+            case "consume_stacks" -> Key.of("effect.consume_stacks", new Literal(fx.stackName()));
+            case "cascade" -> Key.of("effect.cascade", num(e.num("base", 3)), String.valueOf(e.integer("extra_stacks", 2)));
+            case "freeze" -> Key.of("effect.freeze", secs(e.num("seconds", 6) * 20), num(e.num("thaw", 50)));
+            case "burst" -> Key.of("effect.burst", num(cp.damage() * e.num("share", 1.5)), num(e.num("radius", 3)));
+            case "amplify" -> Key.of("effect.amplify", pct(e.num("multiplier", 1.5) - 1), secs(e.num("seconds", 8) * 20));
+            case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
+            default -> Key.of("effect.unknown", new Literal(e.type()));
+        };
+    }
+
+    static String roman(int n) {
+        return switch (n) {
+            case 1 -> "I"; case 2 -> "II"; case 3 -> "III"; case 4 -> "IV"; case 5 -> "V";
+            default -> String.valueOf(n);
+        };
+    }
+
+    // --- afflictions -------------------------------------------------------------------------
+
+    private static void afflictionLines(RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
+        if (!fx.stacking()) return;
+        Literal name = new Literal(fx.stackName());
+        out.add(Line.of(Section.AFFLICTION, "affliction.stacks", name, num(cp.damage() * fx.stackDpsFraction()),
+                String.valueOf(fx.maxStacks()), secs(fx.stackDurationTicks())));
+        if (cp.sustained()) out.add(Line.of(Section.AFFLICTION, "affliction.exposure", secs(fx.exposureTicksPerStack())));
+        if (fx.hasPayoff()) payoffLines(g, cp, fx, out);
+    }
+
+    /**
+     * The payoff, read from its rules. The four classic recipes keep their own sentences (the payoff's
+     * signature action decides which); anything else a pack writes is described action by action.
+     */
+    private static void payoffLines(RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
+        Literal payoff = new Literal(fx.payoffName());
+        String at = String.valueOf(fx.threshold());
+        for (MotifRule r : fx.payoffRules()) {
+            EffectSpec signature = null;
+            for (EffectSpec a : r.actions()) {
+                if (java.util.Set.of("cascade", "freeze", "burst", "amplify").contains(a.type())) {
+                    signature = a;
+                    break;
+                }
+            }
+            if (signature != null) {
+                switch (signature.type()) {
+                    case "cascade" -> {
+                        if (Math.abs(signature.num("base", 3) - 3) < 1e-9) {
+                            out.add(Line.of(Section.AFFLICTION, "payoff.cascade", at, payoff, String.valueOf(fx.maxStacks())));
+                        } else {
+                            out.add(Line.of(Section.AFFLICTION, "rule", Key.of("when.stacks_reached", at), actionPhrase(signature, g, cp, fx)));
+                        }
+                    }
+                    case "freeze" -> out.add(Line.of(Section.AFFLICTION, "payoff.prison", at, payoff,
+                            secs(signature.num("seconds", 6) * 20), num(signature.num("thaw", 50))));
+                    case "burst" -> out.add(Line.of(Section.AFFLICTION, "payoff.rupture", at, payoff,
+                            num(cp.damage() * signature.num("share", 1.5)), num(signature.num("radius", 3))));
+                    case "amplify" -> out.add(Line.of(Section.AFFLICTION, "payoff.sunder", at, payoff,
+                            pct(signature.num("multiplier", 1.5) - 1), secs(signature.num("seconds", 8) * 20)));
+                    default -> { }
+                }
+                continue;
+            }
+            Key when = Key.of("when.stacks_reached", at);
+            for (EffectSpec a : r.actions()) out.add(Line.of(Section.AFFLICTION, "rule", when, actionPhrase(a, g, cp, fx)));
+        }
+    }
+
+    // --- motifs ------------------------------------------------------------------------------
+
+    private static void motifLines(RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
+        if (fx.secondary() == SecondaryKind.CONVERT) {
+            out.add(Line.of(Section.MOTIF, "motif.secondary.convert", secs(EffectProfile.SECONDARY_WINDOW_TICKS),
+                    pct(EffectProfile.HEALING_SHARE), num(DeliveryRules.ALLY_HEAL_RADIUS), secs(DeliveryRules.SECONDARY_COOLDOWN_TICKS)));
+        } else if (fx.secondary() == SecondaryKind.DETONATE) {
+            out.add(Line.of(Section.MOTIF, "motif.secondary.detonate", num(DeliveryRules.SECONDARY_RADIUS),
+                    num(cp.damage() * 0.4), secs(DeliveryRules.SECONDARY_COOLDOWN_TICKS)));
+        }
+        if (fx.split()) out.add(Line.of(Section.MOTIF, "motif.split_cast"));
+        if (fx.damageToHealing()) out.add(Line.of(Section.MOTIF, "motif.damage_to_healing", pct(EffectProfile.HEALING_SHARE),
+                num(DeliveryRules.ALLY_HEAL_RADIUS)));
+        if (fx.chainReaction()) out.add(Line.of(Section.MOTIF, "motif.chain_reaction", num(3.5)));
+        if (fx.delayedDetonation()) out.add(Line.of(Section.MOTIF, "motif.delayed_detonation",
+                secs(EffectProfile.DETONATION_DELAY_TICKS), num(cp.damage() * 0.6), num(2.5)));
+        if (fx.residue()) out.add(Line.of(Section.MOTIF, "motif.lingering_residue", secs(fx.residueTicks()), "15"));
+        if (fx.execute()) out.add(Line.of(Section.MOTIF, "motif.execute_threshold", pct(EffectProfile.EXECUTE_HEALTH_FRACTION)));
+        if (fx.echo()) out.add(Line.of(Section.MOTIF, "motif.echo_recast", secs(EffectProfile.ECHO_DELAY_TICKS), pct(EffectProfile.ECHO_POWER)));
+        if (fx.shatter()) out.add(Line.of(Section.MOTIF, "motif.on_shatter_trigger", num(Math.max(25, cp.damage() * 0.3)), num(3)));
+        formMotifLines(g, out);
+        ruleLines(g, cp, fx, out);
+    }
+
+    /** The motifs only conjured forms roll. */
+    private static void formMotifLines(RelicGenome g, List<Line> out) {
+        List<String> motifs = g.activeMotifs();
+        if (motifs.contains("momentum")) out.add(Line.of(Section.MOTIF, "motif.momentum", pct(ConjuredSpec.MOMENTUM_STEP),
+                pct(ConjuredSpec.MOMENTUM_MAX), secs(ConjuredSpec.STREAK_WINDOW)));
+        if (motifs.contains("riposte")) out.add(Line.of(Section.MOTIF, "motif.riposte"));
+        if (motifs.contains("ricochet")) out.add(Line.of(Section.MOTIF, "motif.ricochet", num(ConjuredSpec.RICOCHET_HOP),
+                pct(ConjuredSpec.RICOCHET_SHARE)));
+        if (motifs.contains("volley")) out.add(Line.of(Section.MOTIF, "motif.volley", String.valueOf(ConjuredSpec.VOLLEY_ARROWS)));
+        if (motifs.contains("aftershock")) out.add(Line.of(Section.MOTIF, "motif.aftershock", secs(ConjuredSpec.AFTERSHOCK_DELAY),
+                num(ConjuredSpec.AFTERSHOCK_RADIUS), pct(ConjuredSpec.AFTERSHOCK_SHARE)));
+        if (motifs.contains("tether")) {
+            if (g.form().equals("snare")) out.add(Line.of(Section.MOTIF, "motif.tether.snare", num(2.5)));
+            else out.add(Line.of(Section.MOTIF, "motif.tether", secs(ConjuredSpec.TETHER_TICKS)));
+        }
+        if (motifs.contains("resonance")) {
+            if (g.form().equals("totem")) out.add(Line.of(Section.MOTIF, "motif.resonance.totem"));
+            else out.add(Line.of(Section.MOTIF, "motif.resonance", secs(ConjuredSpec.RESONANCE_INTERVAL), pct(ConjuredSpec.RESONANCE_SHARE)));
+        }
+        if (motifs.contains("last_rites")) out.add(Line.of(Section.MOTIF, "motif.last_rites", num(ConjuredSpec.LAST_RITES_RADIUS)));
+        if (motifs.contains("tripwire")) out.add(Line.of(Section.MOTIF, "motif.tripwire", num(ConjuredSpec.TRIPWIRE_RADIUS)));
+    }
+
+    // --- modifiers ---------------------------------------------------------------------------
+
+    private static final List<String> EXPLAINED_MODIFIERS = List.of("armor_piercing", "enemies_only", "permanent_terrain",
+            "touch_stat_check", "costly_amplify", "reduced_cost", "extended_range", "extended_duration", "extra_target",
+            "homing", "widened", "quick_cast", "lifesteal", "shared_conjuring", "stockpiled", "honed");
+
+    private static void modifierLines(RelicGenome g, List<Line> out) {
+        List<String> seen = new ArrayList<>();
+        for (String m : g.activeModifiers()) {
+            if (seen.contains(m) || !EXPLAINED_MODIFIERS.contains(m)) continue;
+            seen.add(m);
+            out.add(Line.of(Section.MODIFIER, "modifier." + m));
+        }
+    }
+
+    // --- formatting --------------------------------------------------------------------------
+
+    static String num(double v) {
+        if (Math.abs(v - Math.round(v)) < 0.05) return String.valueOf(Math.round(v));
+        return String.format(Locale.ROOT, "%.1f", v);
+    }
+
+    static String secs(double ticks) {
+        return num(ticks / 20.0);
+    }
+
+    static String pct(double fraction) {
+        return String.valueOf(Math.round(fraction * 100));
+    }
+
+    /** Resource names, for callers that need them. */
+    public static String resourceKey(ResourceKind kind) {
+        return "resource.relicforge." + kind.name().toLowerCase(Locale.ROOT);
+    }
+
+    /** True when a payoff spends its stacks (its rules consume them). */
+    public static boolean consumes(EffectProfile fx) {
+        for (MotifRule r : fx.payoffRules()) for (EffectSpec a : r.actions()) if (a.type().equals("consume_stacks")) return true;
+        return false;
+    }
+}

@@ -1,0 +1,154 @@
+{
+ "weight": 9,
+ "provides": [
+  "blade"
+ ],
+ "stats": {
+  "attack": 2
+ },
+ "affinity": [
+  "sweeping_arc",
+  "shred"
+ ],
+ "attacks": [
+  "blade"
+ ],
+ "bones": [
+  {
+   "name": "upper",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -6
+   ],
+   "stretch": [
+    1.0,
+    1.15
+   ],
+   "role": "upper",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      -11,
+      -1
+     ],
+     "to": [
+      1,
+      0,
+      1
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "upper",
+   "pivot": [
+    0,
+    -11,
+    0
+   ],
+   "rot": [
+    8,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.2
+   ],
+   "role": "lower",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      -10,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      0,
+      0.9
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -1.2,
+      -10,
+      -1.2
+     ],
+     "to": [
+      1.2,
+      -8.5,
+      1.2
+     ],
+     "mat": "muscle"
+    }
+   ]
+  },
+  {
+   "name": "blade",
+   "parent": "lower",
+   "pivot": [
+    0,
+    -10,
+    0
+   ],
+   "rot": [
+    -6,
+    0,
+    0
+   ],
+   "role": "end",
+   "cubes": [
+    {
+     "from": [
+      -0.25,
+      -11,
+      -1.4
+     ],
+     "to": [
+      0.25,
+      0,
+      0.9
+     ],
+     "mat": "bone"
+    },
+    {
+     "from": [
+      -0.2,
+      -13,
+      -0.6
+     ],
+     "to": [
+      0.2,
+      -11,
+      0.6
+     ],
+     "mat": "bone"
+    },
+    {
+     "from": [
+      -0.3,
+      -2,
+      -1.6
+     ],
+     "to": [
+      0.3,
+      0,
+      1.1
+     ],
+     "mat": "muscle"
+    }
+   ]
+  }
+ ]
+}

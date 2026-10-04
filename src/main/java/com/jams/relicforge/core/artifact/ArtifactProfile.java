@@ -1,0 +1,223 @@
+package com.jams.relicforge.core.artifact;
+
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.MotifRule;
+import com.jams.relicforge.core.compose.ProfileModifier;
+import com.jams.relicforge.core.compose.RuleBook;
+import com.jams.relicforge.core.compose.Scope;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.relic.RelicGenome;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What one artifact does, worked out from its genome and the pool: its numbers (armour, damage,
+ * speed, durability, mining), every stat it grants (implicits, material leanings, stat affixes),
+ * the rule book it lends the wearer's relics (relic affixes), the rules it runs itself (gear
+ * affixes), and the set it counts towards. Pure, so the tooltip and the runtime can't disagree.
+ *
+ * @param numbers  "armor", "toughness", "knockback_resistance", "damage", "speed", "reach",
+ *                 "knockback", "durability", "mining_speed", "tier"
+ * @param stats    stat (or core attribute) id to total, "{element}" filled in
+ * @param affixes  each affix as rolled, in order, with its resolved stat values
+ * @param setKey   the set it counts towards ("id" or "id/element"), or ""
+ */
+public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, ArtifactMaterial material, Map<String, Double> numbers,
+                              Map<String, Double> stats, List<Line> implicits, List<Rolled> affixes, RuleBook relicBook,
+                              List<MotifRule> gearRules, String setKey) {
+
+    /** A stat the piece grants: the stat id (element filled in) and its value. */
+    public record Line(String stat, double value) {}
+
+    /** An affix as this piece carries it. */
+    public record Rolled(ArtifactAffix affix, String element, List<Line> stats, List<ProfileModifier> modifiers, List<MotifRule> rules) {}
+
+    private static final double[] RARITY_SCALE = {1.0, 1.2, 1.45, 1.75, 2.1};
+
+    public static double rarityScale(Rarity r) {
+        return RARITY_SCALE[r.ordinal()];
+    }
+
+    /** Null when the base or material is gone (a datapack removed it). */
+    public static ArtifactProfile of(ArtifactGenome g, ArtifactPool pool) {
+        ArtifactBase base = pool.base(g.base()).orElse(null);
+        ArtifactMaterial mat = pool.material(g.material()).orElse(null);
+        if (base == null || mat == null) return null;
+
+        double q = g.quality().scale();
+        double power = mat.number("power", 1) * q * (1 + 0.04 * g.rarity().ordinal());
+        double statScale = rarityScale(g.rarity()) * q;
+        Map<String, Double> n = new LinkedHashMap<>();
+        ArtifactKind k = g.kind();
+        if (k.armor()) {
+            n.put("armor", round(base.number("armor") * power));
+            n.put("toughness", round(mat.number("toughness", 0) * q));
+            n.put("knockback_resistance", round(mat.number("knockback", 0)));
+        }
+        if (k.category == ArtifactCategory.WEAPON || k.category == ArtifactCategory.TOOL) {
+            n.put("damage", round(base.number("damage") * power));
+            if (k != ArtifactKind.BOW) n.put("speed", base.number("speed"));
+            if (base.number("reach") != 0) n.put("reach", base.number("reach"));
+            if (base.number("knockback") != 0) n.put("knockback", base.number("knockback"));
+        }
+        if (k.category == ArtifactCategory.TOOL) {
+            n.put("mining_speed", round(mat.number("mining_speed", 6) * q));
+            n.put("tier", (double) mat.tier());
+        }
+        if (k.wears()) {
+            double dur = k.armor() ? mat.number("durability", 1) : mat.number("tool_durability", 1);
+            n.put("durability", (double) Math.max(1, Math.round(base.number("durability") * dur * q)));
+        }
+
+        Map<String, Double> stats = new LinkedHashMap<>();
+        List<Line> implicits = new ArrayList<>();
+        for (int i = 0; i < base.implicits().size(); i++) {
+            StatLine s = base.implicits().get(i);
+            implicits.add(add(stats, s.resolve(g.element()), s.value(ArtifactGenome.roll(g.baseRolls(), i), statScale)));
+        }
+        for (int i = 0; i < mat.leanings().size(); i++) {
+            StatLine s = mat.leanings().get(i);
+            implicits.add(add(stats, s.resolve(g.element()), s.value(ArtifactGenome.roll(g.materialRolls(), i), statScale)));
+        }
+
+        List<Rolled> rolled = new ArrayList<>();
+        List<ProfileModifier> mods = new ArrayList<>();
+        List<MotifRule> relicRules = new ArrayList<>();
+        List<MotifRule> gearRules = new ArrayList<>();
+        for (ArtifactGenome.Affix a : g.affixes()) {
+            ArtifactAffix def = pool.affix(a.id()).orElse(null);
+            if (def == null) continue;
+            String e = a.element().isEmpty() ? g.element() : a.element();
+            List<Line> lines = new ArrayList<>();
+            for (int i = 0; i < def.stats().size(); i++) {
+                StatLine s = def.stats().get(i);
+                lines.add(add(stats, s.resolve(e), s.value(ArtifactGenome.roll(a.rolls(), i), statScale)));
+            }
+            List<ProfileModifier> m = resolveModifiers(def.modifiers(), e);
+            List<MotifRule> r = resolveRules(def.rules(), e);
+            if (def.kind() == ArtifactAffix.Kind.GEAR) gearRules.addAll(r);
+            else relicRules.addAll(r);
+            mods.addAll(m);
+            rolled.add(new Rolled(def, e, lines, m, r));
+        }
+        String setKey = mat.set().isEmpty() ? "" : ArtifactSet.key(mat.set(), mat.elemental() ? g.element() : "");
+        RuleBook book = relicRules.isEmpty() && mods.isEmpty() ? RuleBook.EMPTY : new RuleBook(relicRules, mods);
+        return new ArtifactProfile(g, base, mat, n, stats, implicits, rolled, book, gearRules, setKey);
+    }
+
+    /** The set's bonuses active at this many pieces, element filled in. */
+    public static List<SetBonus> setBonuses(ArtifactPool pool, String setKey, int pieces) {
+        ArtifactSet set = pool.set(ArtifactSet.idOf(setKey)).orElse(null);
+        if (set == null) return List.of();
+        String e = ArtifactSet.elementOf(setKey);
+        List<SetBonus> out = new ArrayList<>();
+        for (Map.Entry<Integer, ArtifactSet.Bonus> b : set.bonuses().entrySet()) {
+            ArtifactSet.Bonus bonus = b.getValue();
+            List<Line> lines = new ArrayList<>();
+            for (StatLine s : bonus.stats()) lines.add(new Line(s.resolve(e), s.value(0.5, 1)));
+            out.add(new SetBonus(b.getKey(), pieces >= b.getKey(), lines, resolveModifiers(bonus.modifiers(), e),
+                    resolveRules(bonus.rules(), e)));
+        }
+        return out;
+    }
+
+    /** A set's display name, element filled in. */
+    public static String setName(ArtifactPool pool, String setKey) {
+        return pool.set(ArtifactSet.idOf(setKey)).map(s -> ArtifactNames.fill(s.name(), ArtifactSet.elementOf(setKey))).orElse(setKey);
+    }
+
+    /** One tier of a set's bonus: active once {@code pieces} are worn. Rules are gear rules (the wearer's own). */
+    public record SetBonus(int pieces, boolean active, List<Line> stats, List<ProfileModifier> modifiers, List<MotifRule> rules) {
+        public RuleBook book() {
+            return modifiers.isEmpty() ? RuleBook.EMPTY : new RuleBook(List.of(), modifiers);
+        }
+    }
+
+    /**
+     * The relic the piece's own rules fire as (gear rules need a firing to hang on): no delivery to
+     * speak of, the piece's element (or its first elemental affix's), its rarity. Rule damage is a share of what a relic of that rank
+     * deals.
+     */
+    public RelicGenome relic() {
+        String e = genome.element();
+        for (Rolled r : affixes) if (e.isEmpty() && !r.element().isEmpty()) e = r.element();
+        List<String> elements = e.isEmpty() ? List.of() : List.of(e);
+        return new RelicGenome(genome.seed(), genome.rarity(), 1, 1.0, "touch", "", List.of(), List.of(), List.of(), elements,
+                List.of(), List.of(), genome.name());
+    }
+
+    public double number(String key) {
+        return numbers.getOrDefault(key, 0.0);
+    }
+
+    public int durability() {
+        return (int) Math.round(number("durability"));
+    }
+
+    // --- helpers --------------------------------------------------------------------------------
+
+    private static Line add(Map<String, Double> into, String stat, double value) {
+        into.merge(stat, value, Double::sum);
+        return new Line(stat, value);
+    }
+
+    private static double round(double v) {
+        return Math.round(v * 100) / 100.0;
+    }
+
+    static boolean mentionsElement(Scope s) {
+        for (Set<String> set : List.of(s.any(), s.all(), s.none())) for (String t : set) if (t.contains("{element}")) return true;
+        return false;
+    }
+
+    static Scope resolve(Scope s, String element) {
+        if (!mentionsElement(s)) return s;
+        return new Scope(fill(s.any(), element), fill(s.all(), element), fill(s.none(), element));
+    }
+
+    private static Set<String> fill(Set<String> tags, String element) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String t : tags) out.add(ArtifactNames.fill(t, element));
+        return out;
+    }
+
+    static List<ProfileModifier> resolveModifiers(List<ProfileModifier> mods, String element) {
+        List<ProfileModifier> out = new ArrayList<>();
+        for (ProfileModifier m : mods) out.add(new ProfileModifier(m.stat(), m.add(), m.multiply(), resolve(m.scope(), element)));
+        return out;
+    }
+
+    static List<MotifRule> resolveRules(List<MotifRule> rules, String element) {
+        List<MotifRule> out = new ArrayList<>();
+        for (MotifRule r : rules) {
+            List<EffectSpec> actions = new ArrayList<>();
+            for (EffectSpec a : r.actions()) actions.add(fillSpec(a, element));
+            out.add(new MotifRule(r.when(), r.conditions(), actions, resolve(r.scope(), element)));
+        }
+        return out;
+    }
+
+    /** "{element}" in a string parameter (a status effect named for the element, say). */
+    private static EffectSpec fillSpec(EffectSpec a, String element) {
+        boolean any = false;
+        for (Object v : a.params().values()) if (v instanceof String s && s.contains("{element}")) any = true;
+        if (!any && a.children().isEmpty()) return a;
+        Map<String, Object> p = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : a.params().entrySet()) {
+            Object v = e.getValue();
+            if (v instanceof String s) v = ArtifactNames.fill(s, element);
+            else if (e.getKey().equals("effects")) {
+                List<EffectSpec> kids = new ArrayList<>();
+                for (EffectSpec c : a.children()) kids.add(fillSpec(c, element));
+                v = kids;
+            }
+            p.put(e.getKey(), v);
+        }
+        return new EffectSpec(a.type(), p);
+    }
+}

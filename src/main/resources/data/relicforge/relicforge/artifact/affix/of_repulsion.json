@@ -1,0 +1,15 @@
+{
+  "kind": "gear",
+  "weight": 5,
+  "categories": ["armor"],
+  "suffix": "of Repulsion",
+  "rules": [
+    {
+      "when": "struck",
+      "if": {"chance": 0.2},
+      "do": [
+        {"type": "knockback", "strength": 1.5}
+      ]
+    }
+  ]
+}

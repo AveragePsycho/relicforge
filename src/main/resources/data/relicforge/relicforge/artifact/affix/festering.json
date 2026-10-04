@@ -1,0 +1,18 @@
+{
+  "kind": "relic",
+  "weight": 4,
+  "min_rarity": "rare",
+  "categories": ["trinket", "weapon"],
+  "prefix": "Festering",
+  "rules": [
+    {
+      "when": "crit",
+      "do": [
+        {"type": "add_stacks", "amount": 1}
+      ],
+      "for": {
+        "any": ["element:{element}"]
+      }
+    }
+  ]
+}

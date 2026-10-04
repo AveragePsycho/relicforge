@@ -1,0 +1,305 @@
+{
+ "weight": 10,
+ "provides": [
+  "fingers"
+ ],
+ "affinity": [
+  "chain",
+  "split_cast"
+ ],
+ "bones": [
+  {
+   "name": "upper",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -5
+   ],
+   "stretch": [
+    1.0,
+    1.15
+   ],
+   "role": "upper",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      -12,
+      -1
+     ],
+     "to": [
+      1,
+      0,
+      1
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "upper",
+   "pivot": [
+    0,
+    -12,
+    0
+   ],
+   "rot": [
+    5,
+    0,
+    0
+   ],
+   "role": "lower",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      -12,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      0,
+      0.9
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "hand",
+   "parent": "lower",
+   "pivot": [
+    0,
+    -12,
+    0
+   ],
+   "role": "end",
+   "cubes": [
+    {
+     "from": [
+      -1.6,
+      -3.5,
+      -0.6
+     ],
+     "to": [
+      1.6,
+      0,
+      0.6
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "f0",
+   "parent": "hand",
+   "pivot": [
+    -1.5,
+    -3.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -30
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -5,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      0,
+      0.3
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "f1",
+   "parent": "hand",
+   "pivot": [
+    -1.0,
+    -3.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -20
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -6,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      0,
+      0.3
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "f2",
+   "parent": "hand",
+   "pivot": [
+    -0.5,
+    -3.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -10
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -7,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      0,
+      0.3
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "f3",
+   "parent": "hand",
+   "pivot": [
+    0.0,
+    -3.5,
+    0
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -5,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      0,
+      0.3
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "f4",
+   "parent": "hand",
+   "pivot": [
+    0.5,
+    -3.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    10
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -6,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      0,
+      0.3
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "f5",
+   "parent": "hand",
+   "pivot": [
+    1.0,
+    -3.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    20
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -7,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      0,
+      0.3
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "f6",
+   "parent": "hand",
+   "pivot": [
+    1.5,
+    -3.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    30
+   ],
+   "role": "twitch",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      -5,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      0,
+      0.3
+     ],
+     "mat": "skin"
+    }
+   ]
+  }
+ ]
+}

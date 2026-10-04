@@ -1,0 +1,18 @@
+{
+  "name": "Verdigris",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "finesse", "value": 3}
+      ]
+    },
+    "4": {
+      "stats": [
+        {"stat": "move_speed", "value": 0.05}
+      ],
+      "modifiers": [
+        {"stat": "cooldown", "multiply": 0.92}
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "stat",
+  "weight": 6,
+  "categories": ["armor", "trinket"],
+  "suffix": "of the Well",
+  "stats": [
+    {"stat": "max_mana", "min": 10, "max": 25}
+  ]
+}

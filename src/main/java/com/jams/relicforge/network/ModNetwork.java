@@ -1,0 +1,85 @@
+package com.jams.relicforge.network;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.cast.ResourceKind;
+import com.jams.relicforge.spatial.SpatialCore;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class ModNetwork {
+    private ModNetwork() {}
+
+    private static final String PROTOCOL = "8";
+
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+
+    public static void register() {
+        int id = 0;
+        CHANNEL.messageBuilder(SelectSlotPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SelectSlotPacket::encode).decoder(SelectSlotPacket::decode)
+                .consumerMainThread(SelectSlotPacket::handle).add();
+        CHANNEL.messageBuilder(CastPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CastPacket::encode).decoder(CastPacket::decode)
+                .consumerMainThread(CastPacket::handle).add();
+        CHANNEL.messageBuilder(UnequipPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(UnequipPacket::encode).decoder(UnequipPacket::decode)
+                .consumerMainThread(UnequipPacket::handle).add();
+        CHANNEL.messageBuilder(CoreContentsPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(CoreContentsPacket::encode).decoder(CoreContentsPacket::decode)
+                .consumerMainThread(CoreContentsPacket::handle).add();
+        CHANNEL.messageBuilder(CoreStatePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(CoreStatePacket::encode).decoder(CoreStatePacket::decode)
+                .consumerMainThread(CoreStatePacket::handle).add();
+        CHANNEL.messageBuilder(VfxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(VfxPacket::encode).decoder(VfxPacket::decode)
+                .consumerMainThread(VfxPacket::handle).add();
+        CHANNEL.messageBuilder(InfusionPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(InfusionPacket::encode).decoder(InfusionPacket::decode)
+                .consumerMainThread(InfusionPacket::handle).add();
+        CHANNEL.messageBuilder(OpenCorePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(OpenCorePacket::encode).decoder(OpenCorePacket::decode)
+                .consumerMainThread(OpenCorePacket::handle).add();
+        CHANNEL.messageBuilder(AxisSyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(AxisSyncPacket::encode).decoder(AxisSyncPacket::decode)
+                .consumerNetworkThread(AxisSyncPacket::handle).add();
+        CHANNEL.messageBuilder(BearerPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(BearerPacket::encode).decoder(BearerPacket::decode)
+                .consumerMainThread(BearerPacket::handle).add();
+        CHANNEL.messageBuilder(BoonPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BoonPacket::encode).decoder(BoonPacket::decode)
+                .consumerMainThread(BoonPacket::handle).add();
+        CHANNEL.messageBuilder(MutePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(MutePacket::encode).decoder(MutePacket::decode)
+                .consumerMainThread(MutePacket::handle).add();
+        CHANNEL.messageBuilder(StatsPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(StatsPacket::encode).decoder(StatsPacket::decode)
+                .consumerMainThread(StatsPacket::handle).add();
+        CHANNEL.messageBuilder(SpendPointPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SpendPointPacket::encode).decoder(SpendPointPacket::decode)
+                .consumerMainThread(SpendPointPacket::handle).add();
+    }
+
+    public static void sendContents(ServerPlayer player, SpatialCore core) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (int i = 0; i < SpatialCore.SLOTS; i++) stacks.add(core.getSlot(i));
+        for (int i = 0; i < SpatialCore.TRINKETS; i++) stacks.add(core.getTrinket(i));
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new CoreContentsPacket(stacks));
+    }
+
+    public static void sendState(ServerPlayer player, SpatialCore core) {
+        int[] cooldowns = new int[SpatialCore.SLOTS];
+        for (int i = 0; i < SpatialCore.SLOTS; i++) cooldowns[i] = core.cooldown(i);
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new CoreStatePacket(
+                (float) core.pool(ResourceKind.MANA).current(),
+                (float) core.pool(ResourceKind.STAMINA).current(),
+                core.selected(), cooldowns, core.toggledMask(), core.channeling(), core.mutedMask()));
+    }
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "gear",
+  "weight": 5,
+  "categories": ["weapon"],
+  "suffix": "of Cinders",
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.12},
+      "do": [
+        {"type": "ignite", "seconds": 3}
+      ]
+    }
+  ]
+}

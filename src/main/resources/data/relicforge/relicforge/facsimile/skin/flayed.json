@@ -1,0 +1,13 @@
+{
+ "weight": 10,
+ "affinity": [
+  "element:blood"
+ ],
+ "skin": {
+  "material": "skin_flayed",
+  "tints": [
+   "#ffffff",
+   "#f0d8d8"
+  ]
+ }
+}

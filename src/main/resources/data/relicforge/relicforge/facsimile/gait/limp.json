@@ -1,0 +1,7 @@
+{
+ "weight": 15,
+ "requires_any": [
+  "family:biped"
+ ],
+ "mode": "limp"
+}

@@ -1,0 +1,254 @@
+{
+ "weight": 12,
+ "provides": [
+  "heavy"
+ ],
+ "stats": {
+  "health": 12,
+  "speed": -0.03,
+  "armor": 2,
+  "knockback": 0.2
+ },
+ "affinity": [
+  "lobbed_flask",
+  "element:corrosive"
+ ],
+ "bones": [
+  {
+   "name": "pelvis",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      0,
+      -3
+     ],
+     "to": [
+      4,
+      4,
+      3
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "gut",
+   "parent": "pelvis",
+   "pivot": [
+    0,
+    3,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.1
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -5.5,
+      0,
+      -5
+     ],
+     "to": [
+      5.5,
+      8,
+      3.5
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -0.6,
+      3,
+      -5.25
+     ],
+     "to": [
+      0.6,
+      4.2,
+      -4.95
+     ],
+     "mat": "dark"
+    }
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "gut",
+   "pivot": [
+    0,
+    8,
+    0
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -4.5,
+      0,
+      -3
+     ],
+     "to": [
+      4.5,
+      4,
+      3
+     ],
+     "mat": "skin"
+    }
+   ]
+  }
+ ],
+ "sockets": {
+  "neck": {
+   "bone": "chest",
+   "pos": [
+    0,
+    4,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "shoulder_l": {
+   "bone": "chest",
+   "pos": [
+    -5,
+    3.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "hip_l": {
+   "bone": "pelvis",
+   "pos": [
+    -2.5,
+    0.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "tail": {
+   "bone": "pelvis",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "back": {
+   "bone": "gut",
+   "pos": [
+    0,
+    4,
+    3.5
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  "chest": {
+   "bone": "chest",
+   "pos": [
+    0,
+    2,
+    -3
+   ],
+   "rot": [
+    -90,
+    0,
+    0
+   ]
+  },
+  "side_l": {
+   "bone": "gut",
+   "pos": [
+    -5.5,
+    4,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    90
+   ]
+  },
+  "shoulder_r": {
+   "bone": "chest",
+   "pos": [
+    5,
+    3.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "hip_r": {
+   "bone": "pelvis",
+   "pos": [
+    2.5,
+    0.5,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "side_r": {
+   "bone": "gut",
+   "pos": [
+    5.5,
+    4,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -90
+   ]
+  },
+  "belly": {
+   "bone": "gut",
+   "pos": [
+    0,
+    3,
+    -5
+   ],
+   "rot": [
+    -90,
+    0,
+    0
+   ]
+  }
+ }
+}

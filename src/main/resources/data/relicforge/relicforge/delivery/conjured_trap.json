@@ -1,0 +1,6 @@
+{
+  "order": 21,
+  "weight": 5,
+  "provides": ["area", "conjured", "construct", "ground", "placed", "trap"],
+  "words": ["Device", "Contraption"]
+}

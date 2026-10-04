@@ -1,0 +1,7 @@
+{
+  "order": 22,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["conjured", "construct", "ground", "placeable", "terrain"],
+  "words": ["Edifice", "Works"]
+}

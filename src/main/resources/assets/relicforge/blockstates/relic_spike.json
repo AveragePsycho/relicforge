@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "tip": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/relic_spike"
+      }
+    },
+    {
+      "when": {
+        "tip": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/relic_spike_base"
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "order": 86,
+  "weight": 6,
+  "requires_any": ["placeable", "pulsing"],
+  "words": ["of Resonance", "of the Hum"]
+}

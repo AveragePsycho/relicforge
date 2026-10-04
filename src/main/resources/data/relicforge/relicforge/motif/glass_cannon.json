@@ -1,0 +1,15 @@
+{
+  "order": 72,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "words": ["of Glass", "of Brittle Might"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "power", "multiplier": 1.4},
+        {"type": "mob_effect", "effect": "relicforge:vulnerable", "seconds": 6, "amplifier": 0, "target": "self"}
+      ]
+    }
+  ]
+}
