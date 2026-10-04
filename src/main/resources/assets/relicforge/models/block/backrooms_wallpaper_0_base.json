@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "relicforge:block/backrooms_wallpaper_0_base",
+    "end": "relicforge:block/backrooms_wallpaper_0"
+  }
+}

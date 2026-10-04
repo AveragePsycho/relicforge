@@ -1307,5 +1307,18 @@
   "demo.relicforge.fold_mythic": "Fold a big space, step out, walk away and cast: Mythic folds let you in from anywhere, and you come back out where you left. Inside, you heal over time.",
   "demo.relicforge.raise_dead": "Kill a few mobs with anything, then cast where they fell: they claw out of the ground as your thralls and fight for you until they crumble. Sneak and use the relic to shape the next one.",
   "demo.relicforge.reanimate": "Shoot a mob: it's grave-marked, and if it dies before the mark fades it rises as your thrall. Hits also turn your thralls on what you hit.",
-  "demo.relicforge.banish": "Shoot a mob: it vanishes into a fold for a few seconds and comes back where it stood. Bosses refuse."
+  "demo.relicforge.banish": "Shoot a mob: it vanishes into a fold for a few seconds and comes back where it stood. Bosses refuse.",
+  "block.relicforge.backrooms_carpet": "Damp Carpet",
+  "block.relicforge.backrooms_ceiling": "Ceiling Tile",
+  "block.relicforge.backrooms_ledge": "Mono-Yellow Ledge",
+  "block.relicforge.backrooms_wallpaper": "Mono-Yellow Wallpaper",
+  "block.relicforge.backrooms_stairs": "Mono-Yellow Stairs",
+  "block.relicforge.fluorescent_panel": "Fluorescent Panel",
+  "block.relicforge.office_door": "Office Door",
+  "message.relicforge.backrooms.noclip": "You slip through the wall, and keep slipping",
+  "message.relicforge.backrooms.void": "You fall out of the world, and land on damp carpet",
+  "message.relicforge.backrooms.dragged": "It steps back through the wall, and takes you with it",
+  "message.relicforge.backrooms.command": "You noclip out of reality",
+  "message.relicforge.backrooms.exit": "The door opens onto somewhere you know",
+  "message.relicforge.backrooms.locked": "Locked"
 }

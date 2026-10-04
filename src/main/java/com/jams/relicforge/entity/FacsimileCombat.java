@@ -581,6 +581,12 @@ final class FacsimileCombat {
                         return false;
                     }
                     if (ticks % 20 == 10) {
+                        // Now and then it doesn't squeeze: it steps back through the wall, and takes you with it.
+                        if (move == Move.GRAB && v instanceof net.minecraft.server.level.ServerPlayer sp
+                                && com.jams.relicforge.backrooms.Backrooms.tryDrag(sp, f)) {
+                            f.sounds().play(FacsimileSounds.Cue.GRAB_LET_GO);
+                            return false;
+                        }
                         v.hurt(f.damageSources().mobAttack(f), (float) f.getAttributeValue(Attributes.ATTACK_DAMAGE) * (move == Move.DROWN ? 0.25f : 0.35f));
                         f.sounds().play(FacsimileSounds.Cue.GRAB_SQUEEZE);
                     }

@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0"
+    },
+    "pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base"
+    },
+    "pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown"
+    },
+    "pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1"
+    },
+    "pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base"
+    },
+    "pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown"
+    },
+    "pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2"
+    },
+    "pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base"
+    },
+    "pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown"
+    }
+  }
+}

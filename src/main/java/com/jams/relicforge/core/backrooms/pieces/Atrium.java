@@ -32,6 +32,11 @@ public final class Atrium implements Piece {
     }
 
     @Override
+    public int[] showcase(Ctx c) {
+        return new int[] {c.ix0 + 1, c.base(0) + 1, c.iz0 + c.depth / 2};
+    }
+
+    @Override
     public int tile(Ctx c, int x, int y, int z) {
         int b = c.base(0), rel = y - b, top = c.top() - b;
         int u = x - c.ix0, v = z - c.iz0, w = c.width, d = c.depth;

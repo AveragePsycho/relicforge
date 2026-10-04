@@ -275,6 +275,20 @@ class BackroomsTest {
     }
 
     @Test
+    void showcaseSpotsAreStandable() {
+        BackroomsLayout layout = new BackroomsLayout(11);
+        Set<String> seen = new java.util.TreeSet<>();
+        for (int rz = -6; rz < 6; rz++) for (int rx = -6; rx < 6; rx++) for (Placed p : layout.placements(rx, rz)) {
+            if (p == null) continue;
+            int[] a = p.piece().showcase(p.ctx());
+            assertTrue(Tile.open(layout.tile(a[0], a[1], a[2])) && Tile.open(layout.tile(a[0], a[1] + 1, a[2]))
+                    && !Tile.open(layout.tile(a[0], a[1] - 1, a[2])), p.piece().id() + " showcase " + java.util.Arrays.toString(a));
+            seen.add(p.piece().id());
+        }
+        assertEquals(Pieces.ALL.size(), seen.size());
+    }
+
+    @Test
     void arrivalIsOpenFloor() {
         BackroomsLayout layout = new BackroomsLayout(3);
         for (long salt = 0; salt < 40; salt++) {

@@ -1389,6 +1389,23 @@ craft. The server replays the dips. See HANDOFF.md, rf43.
   shots); a Mythic Masterwork carapace set reaches about 30 armour (vanilla's cap) with 12 toughness.
   The Mutant's health now scales with its party (below).
 
+## The Backrooms (built in rf59)
+
+The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicforge:backrooms`).
+- **Getting in:** a rare noclip (6% when suffocating in a wall, 10% when falling into the void), a Facsimile's grab
+  (6% per squeeze) or its killing blow (25%: you wake inside at 30% health). Your way home is saved where you left.
+- **Getting out:** rare EXIT office doors (every other office door is locked). Dying respawns you normally.
+- **Layout** (`core.backrooms.BackroomsLayout`, a pure function of the world seed): eight stacked floors, cells 4 to
+  9 blocks cut per 72-block region so no grid repeats, every floor connected, holes that drop to the floor below.
+  Each region and floor has a mood: halls, maze, open plan with pillars, dark (dead and flickering lights, more
+  Facsimiles) or cramped (low ceilings), and one of three wallpapers.
+- **Strangeness** (set pieces, about one region in five per floor): the Penrose stairwell that climbs forever, an
+  atrium of three flights where one hangs upside-down, a closet bigger on the inside, a hall that repeats however far
+  you walk, and an upside-down room. They use folds: invisible, seamless relative teleports, tested so nothing you
+  can see changes as you pass one.
+- **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
+- **Look:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker.
+
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.
@@ -1396,12 +1413,7 @@ craft. The server replays the dips. See HANDOFF.md, rf43.
 - Custom set pieces: Neural Slip Stream noclip (needs mixins), Corvo's Blanket Fort (pocket
   dimension; see Compact Machines for prior art).
 - Facsimile: a Backrooms-like structure as its home; body parts as artifact materials.
-  - Prototype (branch only, no Minecraft side yet): `core.backrooms.BackroomsLayout`, Level 0's floor
-    plan as a pure function of world seed and column. Irregular cells (4 to 9 blocks, cut per
-    72-block region), a spanning tree per region plus mood-based extra openings, at least one door on
-    every region border (so every floor block connects; `BackroomsTest`), two-wide doorways a block
-    under the ceiling, big rooms, and a ceiling light per cell (on, flickering or dead). Region moods:
-    halls, maze, open plan with pillars, dark.
+  - Built in rf59: see "The Backrooms".
 - Mutant Facsimile: a 3-wide body needs 3-wide passages to path. (Its health scales with its party
   since rf36: `Mutant.partyHealthScale`, +50% per player past the first, counting up to four
   within 48 blocks, checked every 2 s, share of health kept.)
@@ -1436,4 +1448,5 @@ craft. The server replays the dips. See HANDOFF.md, rf43.
 - `/relicforge refill` to refill Mana and Stamina and clear cooldowns
 - `/relicforge inspect` lists the afflictions (stacks, burns, prison, sunder) on the creature you're looking at
 - `/relicforge bearer [rarity]`, `/relicforge bearer held`, `/relicforge bearer clear` arm the mob you're looking at
+- `/relicforge backrooms` noclips you in; `backrooms leave` goes home; `backrooms piece <id>` jumps to the nearest set piece
 - `/relicforge artifact [rarity] [kind|any] [material|any] [quality]` rolls an artifact into your inventory

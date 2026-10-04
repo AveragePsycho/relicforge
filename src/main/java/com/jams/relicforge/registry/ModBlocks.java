@@ -113,4 +113,28 @@ public final class ModBlocks {
                     .sound(SoundType.DEEPSLATE_BRICKS)
                     .noLootTable()
                     .pushReaction(PushReaction.BLOCK), true));
+
+    // --- the Backrooms, Level 0 (backrooms/). Unbreakable, no items, no drops: the place itself. ---
+
+    private static BlockBehaviour.Properties backrooms(MapColor color, SoundType sound) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(-1.0f, 3600000.0f).sound(sound).noLootTable()
+                .isValidSpawn((state, level, pos, type) -> false).pushReaction(PushReaction.BLOCK);
+    }
+
+    public static final RegistryObject<Block> BACKROOMS_CARPET = BLOCKS.register("backrooms_carpet",
+            () -> new Block(backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
+    public static final RegistryObject<Block> BACKROOMS_CEILING = BLOCKS.register("backrooms_ceiling",
+            () -> new Block(backrooms(MapColor.SAND, SoundType.STONE)));
+    /** A floor hung in mid-air: carpet on top, ceiling tiles underneath. */
+    public static final RegistryObject<Block> BACKROOMS_LEDGE = BLOCKS.register("backrooms_ledge",
+            () -> new Block(backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.WallpaperBlock> BACKROOMS_WALLPAPER = BLOCKS.register("backrooms_wallpaper",
+            () -> new com.jams.relicforge.backrooms.WallpaperBlock(backrooms(MapColor.COLOR_YELLOW, SoundType.WOOD)));
+    public static final RegistryObject<net.minecraft.world.level.block.StairBlock> BACKROOMS_STAIRS = BLOCKS.register("backrooms_stairs",
+            () -> new net.minecraft.world.level.block.StairBlock(() -> BACKROOMS_LEDGE.get().defaultBlockState(),
+                    backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> FLUORESCENT_PANEL = BLOCKS.register("fluorescent_panel",
+            () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.SNOW, SoundType.GLASS)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> OFFICE_DOOR = BLOCKS.register("office_door",
+            () -> new com.jams.relicforge.backrooms.OfficeDoorBlock(backrooms(MapColor.WOOD, SoundType.WOOD)));
 }

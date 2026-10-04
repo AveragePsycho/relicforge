@@ -61,6 +61,7 @@ public class RelicForge {
         com.jams.relicforge.dimension.ModDimensions.CHUNK_GENERATORS.register(modBus);
         ModNetwork.register();
         com.jams.relicforge.realm.RealmService.init(); // registers the pocket dimension's keeper with DimensionTravel
+        com.jams.relicforge.backrooms.Backrooms.init(); // the Backrooms generator and keeper
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
     }
 

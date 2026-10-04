@@ -73,6 +73,11 @@ public final class PenroseStair implements Piece {
     }
 
     @Override
+    public int[] showcase(Ctx c) {
+        return new int[] {c.ix0, c.base(MIDDLE) + 1, c.iz0};
+    }
+
+    @Override
     public int tile(Ctx c, int x, int y, int z) {
         if (c.perimeter(x, z)) return c.shell(x, y, z);
         int u = x - c.ix0, v = z - c.iz0, rel = y - c.base(0);

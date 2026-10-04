@@ -33,6 +33,11 @@ public interface Piece {
     /** The tile at a block inside the piece's box (perimeter included) and span. */
     int tile(Ctx c, int x, int y, int z);
 
+    /** A spot to stand inside it (feet: x, y, z), for the debug command that takes you to one. */
+    default int[] showcase(Ctx c) {
+        return new int[] {c.ix0, c.base(0) + 1, c.iz0};
+    }
+
     /** Seamless jumps: walk into a trigger box and you're moved, with nothing in view changing. */
     default void folds(Ctx c, List<Fold> out) {}
 

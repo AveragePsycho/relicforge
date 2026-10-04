@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "relicforge:block/backrooms_carpet",
+        "y": 0
+      },
+      {
+        "model": "relicforge:block/backrooms_carpet",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/backrooms_carpet",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/backrooms_carpet",
+        "y": 270
+      }
+    ]
+  }
+}

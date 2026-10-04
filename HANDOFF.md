@@ -676,7 +676,7 @@ LazyOptional after invalidating; the clone logs an error if either core is ever 
 4. **Set pieces.**
    - Corvo's Blanket Fort: built in rf58 as the pocket_realm signature rite (see rf58 below); needs in-game testing.
    - Neural Slip Stream: noclip phasing, which needs mixins.
-   - A Backrooms-like structure as the Facsimile's home.
+   - A Backrooms-like structure as the Facsimile's home: built in rf59 (see below); needs in-game testing.
 5. **Later:** canon fingerprinting (recognising when a rolled relic matches a book power).
 
 ## The user's established preferences
@@ -1011,4 +1011,34 @@ player. **Known gaps:** entities inside a folded space stay in the world; a fold
 refused (no pre-check yet); sea thralls raised on land dry out; Smith's Guide pages for rites wait for the guide
 rebuild (PR #2), which uses `GuideBook.get().chapter(id).page(...)`. This work was numbered rf57 in its first
 commit; it is rf58 because the guide rebuild took rf57.
+
+## rf59: the Backrooms (Level 0, with impossible set pieces)
+
+The ask: a procedurally generated Backrooms as the Facsimiles' home. User's answers: players fall in by a rare
+noclip (suffocating in a wall, falling into the void) or when a Facsimile kills or grabs them and drags them in;
+Level 0 first, but "a larger assortment of strangeness, more MC Escher, less repeating". Design: DESIGN.md "The
+Backrooms". Plan and renders: project files `backrooms/` (`v2/` is this version).
+**Core** (`core/backrooms`, pure; `BackroomsTest`, 6 tests): `BackroomsLayout` is a pure function of world seed and
+block. Eight stacked floors (storey 6, dimension height 64), irregular cells cut per 72-block region, a spanning tree
+per region and floor plus mood braiding, guaranteed border doors, holes to the floor below. Moods: halls, maze, open,
+dark, cramped. Set pieces (`Piece`, `Pieces.ALL`) reserve a cell rectangle: `PenroseStair` (a stairwell that climbs
+forever), `Atrium` (three flights, one upside-down), `Closet` (bigger inside), `EndlessHall` (the same zigzag
+repeats), `UpsideDownRoom`. **Folds** are seamless relative teleports (trigger box + translation); the test casts
+exact voxel rays from every fold entry to prove nothing visible changes, and walks the whole graph to prove every
+floor connects and nothing traps you.
+**Runtime** (not verifiable here): package `backrooms/`:
+- `BackroomsChunkGenerator` (codec registered as `relicforge:backrooms` on `ModDimensions.CHUNK_GENERATORS`) writes
+  chunks through `BackroomsPalette`; data `dimension{_type}/backrooms.json`, `worldgen/biome/backrooms.json`.
+- Blocks (no items, unbreakable): carpet, ceiling tile, ledge, wallpaper (3 patterns, base and crown trim), stairs,
+  `FluorescentPanelBlock` (lit, flickers on scheduled ticks with a fizz and buzz), `OfficeDoorBlock` (locked, or a
+  rare EXIT that sends you home). Textures and models from `tools/gen_backrooms.py`.
+- `Backrooms`: drop (with a saved return point via `DimensionTravel`), drag, Keeper rescue. `BackroomsEvents`: noclip
+  on IN_WALL (6%) or void damage (10%), 25% of Facsimile kills drag you in at 30% health instead, folds each player
+  tick, no portals, keeps 2 Facsimiles (3 in dark regions) near each player, spawned out of sight.
+- `FacsimileCombat` GRAB: 6% per squeeze to drag the player in. `client/backrooms/BackroomsClient`: no sky, fog 2-44.
+- `/relicforge backrooms`, `backrooms leave`, `backrooms piece <id>` (nearest set piece's showcase spot).
+**Check in game first:** the dimension loads (JSON format, generator codec); walking across chunk and region borders;
+the folds (Penrose stairwell, closet, endless hall) feel seamless with no flicker; lights and flicker; exit doors;
+Facsimile spawns; noclip and void entry; the drag on grab and on death. **Known gaps:** folds move players only, not
+mobs or items; the hum is the beacon loop standing in for a custom sound; no levels past Level 0.
 

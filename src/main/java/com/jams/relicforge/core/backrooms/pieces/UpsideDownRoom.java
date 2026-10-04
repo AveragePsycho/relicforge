@@ -30,6 +30,11 @@ public final class UpsideDownRoom implements Piece {
     }
 
     @Override
+    public int[] showcase(Ctx c) {
+        return new int[] {c.ix0 + 2, c.base(0) + 1, c.iz0 + 2};
+    }
+
+    @Override
     public int tile(Ctx c, int x, int y, int z) {
         if (c.perimeter(x, z)) return c.shell(x, y, z);
         int u = x - c.ix0, v = z - c.iz0, ly = y - c.base(0), w = c.width, d = c.depth;

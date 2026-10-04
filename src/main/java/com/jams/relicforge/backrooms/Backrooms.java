@@ -1,0 +1,150 @@
+package com.jams.relicforge.backrooms;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.backrooms.BackroomsLayout;
+import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.dimension.DimensionTravel;
+import com.jams.relicforge.dimension.ModDimensions;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.server.ServerLifecycleHooks;
+
+import javax.annotation.Nullable;
+
+/**
+ * The Backrooms (Level 0): its dimension key, its layout, and the ways in.
+ *
+ * <ul>
+ *   <li><b>Noclip</b>: suffocating in a wall, each hurt has a small chance to slip you through it
+ *       instead; so does falling into the void.</li>
+ *   <li><b>Dragged</b>: a Facsimile that would kill you sometimes drags you in instead, and one holding
+ *       you in its grab can pull you through.</li>
+ *   <li><b>Out</b>: one of the office doors that actually opens takes you back where you were (a safe
+ *       spot near it); dying sends you to your respawn point as usual.</li>
+ * </ul>
+ * Travel and the return point go through the shared {@link DimensionTravel}.
+ */
+public final class Backrooms {
+    private Backrooms() {}
+
+    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, RelicForge.id("backrooms"));
+
+    public static final RegistryObject<Codec<? extends ChunkGenerator>> GENERATOR =
+            ModDimensions.CHUNK_GENERATORS.register("backrooms", () -> BackroomsChunkGenerator.CODEC);
+
+    /** Chance per suffocation hurt (every half second in a wall), per void hurt, per Facsimile kill, per grab squeeze. */
+    public static final double NOCLIP = 0.06, VOID = 0.1, DRAG_ON_KILL = 0.25, DRAG_ON_GRAB = 0.06;
+
+    public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND }
+
+    private static volatile BackroomsLayout layout;
+    private static volatile long layoutSeed;
+
+    static {
+        DimensionTravel.register(LEVEL, Backrooms::rescue);
+    }
+
+    /** Registers the generator and the dimension's keeper (class loading does it; this touches the class). */
+    public static void init() {}
+
+    /** The layout for the running server's world seed, or null with no server. */
+    @Nullable
+    public static BackroomsLayout layout() {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return null;
+        long seed = server.getWorldData().worldGenOptions().seed();
+        BackroomsLayout l = layout;
+        if (l == null || layoutSeed != seed) {
+            l = new BackroomsLayout(seed);
+            layoutSeed = seed;
+            layout = l;
+        }
+        return l;
+    }
+
+    public static boolean inside(Level level) {
+        return level.dimension().equals(LEVEL);
+    }
+
+    /** Logging in (or, somehow, below the floor) in here: stay put, or land somewhere new. */
+    @Nullable
+    private static Vec3 rescue(ServerPlayer player) {
+        if (player.getY() > 0) return player.position();
+        BackroomsLayout l = layout();
+        if (l == null) return null;
+        int[] a = l.arrival(player.getUUID().getLeastSignificantBits() ^ player.level().getGameTime());
+        return new Vec3(a[0] + 0.5, a[1], a[2] + 0.5);
+    }
+
+    /** Sends a player in. Returns false if they're already there, or the dimension is missing. */
+    public static boolean drop(ServerPlayer player, Cause cause) {
+        if (inside(player.level()) || player.isSpectator()) return false;
+        BackroomsLayout l = layout();
+        if (l == null || player.server.getLevel(LEVEL) == null) return false;
+        ServerLevel from = player.serverLevel();
+        Vec3 back = safeSpot(from, player.blockPosition(), cause);
+        float yaw = player.getYRot();
+        long salt = Seeds.combine(player.getUUID().getMostSignificantBits(), from.getGameTime());
+        int[] a = l.arrival(salt);
+        if (!DimensionTravel.send(player, LEVEL, new Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360))) return false;
+        // Where an exit puts you back: beside where you went through, not inside the wall (or the void).
+        // (From one of our own dimensions, the way home that was already saved stands.)
+        if (!DimensionTravel.ours(from.dimension())) {
+            if (back != null) DimensionTravel.setReturn(player, from.dimension(), back, yaw);
+            else DimensionTravel.clearReturn(player);
+        }
+        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0, false, false));
+        player.level().playSound(null, player.blockPosition(), SoundEvents.AMBIENT_CAVE.value(), SoundSource.AMBIENT, 1.0f, 0.6f);
+        player.displayClientMessage(Component.translatable("message.relicforge.backrooms." + cause.name().toLowerCase()), true);
+        return true;
+    }
+
+    /** A Facsimile's grab: now and then, it pulls its victim through the wall with it. */
+    public static boolean tryDrag(ServerPlayer player, net.minecraft.world.entity.Mob by) {
+        if (by instanceof com.jams.relicforge.entity.Facsimile f && f.isThrall()) return false;
+        if (player.getRandom().nextDouble() >= DRAG_ON_GRAB) return false;
+        return drop(player, Cause.DRAGGED);
+    }
+
+    /**
+     * The nearest spot near {@code pos} with two blocks of air over something solid, searching up
+     * then outward; the surface above it if none; null for the void (home is the respawn point then).
+     */
+    @Nullable
+    static Vec3 safeSpot(ServerLevel level, BlockPos pos, Cause cause) {
+        if (cause == Cause.VOID || pos.getY() < level.getMinBuildHeight()) return null;
+        for (int r = 0; r <= 4; r++) {
+            for (int dy = 0; dy <= 8; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                        BlockPos p = pos.offset(dx, dy, dz);
+                        if (level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                                && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                                && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) {
+                            return new Vec3(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+                        }
+                    }
+                }
+            }
+        }
+        BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos);
+        return new Vec3(top.getX() + 0.5, top.getY(), top.getZ() + 0.5);
+    }
+}
