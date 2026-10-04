@@ -1,0 +1,9 @@
+{
+  "kind": "polearm",
+  "weight": 5,
+  "numbers": {"damage": 8.5, "durability": 260, "reach": 0.75, "speed": 0.85},
+  "implicits": [
+    {"stat": "armor_pen", "min": 0.04, "max": 0.08}
+  ],
+  "words": ["Bardiche", "Voulge"]
+}

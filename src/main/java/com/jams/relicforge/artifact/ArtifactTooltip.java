@@ -2,6 +2,7 @@ package com.jams.relicforge.artifact;
 
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.axis.AxisType;
+import com.jams.relicforge.core.artifact.ArmorClass;
 import com.jams.relicforge.core.artifact.ArtifactAffix;
 import com.jams.relicforge.core.artifact.ArtifactGenome;
 import com.jams.relicforge.core.artifact.ArtifactKind;
@@ -13,6 +14,7 @@ import com.jams.relicforge.core.compose.Scope;
 import com.jams.relicforge.core.explain.PowerExplainer;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.stats.StatFormat;
+import com.jams.relicforge.core.stats.Stats;
 import com.jams.relicforge.item.RelicItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -40,10 +42,13 @@ public final class ArtifactTooltip {
             tooltip.add(Component.translatable("tooltip.relicforge.artifact.blank").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
-        tooltip.add(Component.translatable("tooltip.relicforge.artifact.rank",
-                Component.translatable("rarity.relicforge." + g.rarity().id()),
-                Component.translatable("artifact.relicforge.kind." + g.kind().id()),
-                Component.translatable("artifact.relicforge.quality." + g.quality().id())).withStyle(RelicItem.color(g.rarity())));
+        ArmorClass cls = p.armorClass();
+        Component rank = Component.translatable("rarity.relicforge." + g.rarity().id());
+        Component kind = Component.translatable("artifact.relicforge.kind." + g.kind().id());
+        Component quality = Component.translatable("artifact.relicforge.quality." + g.quality().id());
+        tooltip.add((cls == null ? Component.translatable("tooltip.relicforge.artifact.rank", rank, kind, quality)
+                : Component.translatable("tooltip.relicforge.artifact.rank_class", rank,
+                Component.translatable("artifact.relicforge.class." + cls.id()), kind, quality)).withStyle(RelicItem.color(g.rarity())));
         MutableComponent made = Component.translatable("tooltip.relicforge.artifact.material", materialName(p));
         if (!g.element().isEmpty()) made.append(Component.literal(" (")).append(RelicItem.entry(AxisType.ELEMENT, g.element())).append(")");
         tooltip.add(made.withStyle(ChatFormatting.GRAY));
@@ -76,6 +81,11 @@ public final class ArtifactTooltip {
         if (kind.armor()) {
             tooltip.add(Component.translatable("tooltip.relicforge.artifact.armor", StatFormat.num(p.number("armor")),
                     StatFormat.num(p.number("toughness"))).withStyle(ChatFormatting.DARK_GREEN));
+            if (p.number("knockback_resistance") > 0) tooltip.add(Component.translatable("tooltip.relicforge.artifact.steady",
+                    "+" + StatFormat.num(p.number("knockback_resistance") * 100) + "%").withStyle(ChatFormatting.DARK_GREEN));
+            if (p.number("move_speed") < 0 || p.number("stamina_regen") < 0) tooltip.add(Component.translatable("tooltip.relicforge.artifact.burden",
+                    StatFormat.amount(Stats.MOVE_SPEED, p.number("move_speed")),
+                    StatFormat.amount(Stats.STAMINA_REGEN, p.number("stamina_regen"))).withStyle(ChatFormatting.RED));
         } else if (kind == ArtifactKind.BOW) {
             tooltip.add(Component.translatable("tooltip.relicforge.artifact.bow", StatFormat.num(p.number("damage") * 100))
                     .withStyle(ChatFormatting.DARK_GREEN));

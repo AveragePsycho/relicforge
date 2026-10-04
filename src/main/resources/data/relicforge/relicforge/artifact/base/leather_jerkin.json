@@ -1,0 +1,11 @@
+{
+  "kind": "chestplate",
+  "weight": 5,
+  "numbers": {"armor": 3, "durability": 175},
+  "implicits": [
+    {"stat": "finesse", "min": 1, "max": 2},
+    {"stat": "crit_chance", "min": 0.01, "max": 0.02}
+  ],
+  "words": ["Jerkin", "Tunic"],
+  "tags": ["class:leather"]
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "greatsword",
+  "weight": 5,
+  "numbers": {"damage": 8.5, "durability": 290, "reach": 0.5, "speed": 1},
+  "implicits": [
+    {"stat": "resolve", "min": 1, "max": 2}
+  ],
+  "words": ["Zweihander", "Flamberge"]
+}

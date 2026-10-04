@@ -1,0 +1,9 @@
+{
+  "kind": "claws",
+  "weight": 5,
+  "numbers": {"damage": 4, "durability": 200, "speed": 2.2},
+  "implicits": [
+    {"stat": "crit_chance", "min": 0.02, "max": 0.04}
+  ],
+  "words": ["Claws", "Talons"]
+}

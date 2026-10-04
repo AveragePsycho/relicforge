@@ -1,0 +1,9 @@
+{
+  "kind": "rapier",
+  "weight": 5,
+  "numbers": {"damage": 4.5, "durability": 220, "reach": 0.5, "speed": 2},
+  "implicits": [
+    {"stat": "crit_chance", "min": 0.02, "max": 0.04}
+  ],
+  "words": ["Rapier", "Smallsword"]
+}

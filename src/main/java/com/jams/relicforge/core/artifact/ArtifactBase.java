@@ -14,7 +14,9 @@ import java.util.Set;
  *
  * <p>Numbers: "armor", "damage" (melee: the tooltip's attack damage; bow: arrow damage
  * multiplier), "speed" (attacks per second), "reach" (extra blocks), "knockback", "durability"
- * (iron-equivalent; trinkets have none).
+ * (iron-equivalent; trinkets have none). Armour also takes "toughness" and "knockback" (resistance),
+ * added to the material's, and a burden ("move_speed", "stamina_regen": negative, per piece; see
+ * {@link ArmorClass}), and names its class with a "class:&lt;id&gt;" tag.
  */
 public record ArtifactBase(String id, ArtifactKind kind, int weight, Rarity minRarity, Map<String, Double> numbers,
                            List<StatLine> implicits, List<String> words, Set<String> tags) {

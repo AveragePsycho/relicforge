@@ -979,3 +979,27 @@ rf56b: `BearerRules.NOT_FOR_SWIMMERS` (water_walk) and `wrongForSwimmer`; `Beare
 those relics for aquatic Facsimiles and water animals. (water_walk was already outside `MOB_BOONS`, so no
 mob could carry it as a passive; this makes the rule explicit and keeps it if the mob boons ever widen.)
 
+## Armoury: Better Combat archetypes and armour classes (branch claude/project-thread-gyxszm)
+
+Asked for: "parity with Better Combat, armour types like chain mail, heavy plate, cloth, leather, etc.
+with appropriate stats". Full description in DESIGN.md ("Armoury (Better Combat parity)").
+- **New:** `core/artifact/ArmorClass`, 16 armour bases (cloth, leather, chain, heavy for each slot;
+  scale and plate now tagged), nine weapon kinds (DAGGER, GREATSWORD, KATANA, RAPIER, SCYTHE, MACE,
+  POLEARM, STAFF, CLAWS, inserted after BOW) with 18 bases, their weapon_attributes, keepsake tags,
+  lang, 3D models; class icons and `armor_class` item property; `tools/gen_armor_classes.py` (light
+  classes' worn textures); `ArmouryTest` (7).
+- **Changed:** `ArtifactProfile` (base toughness and knockback for armour, burdens), `ArtifactGenerator`
+  (`Request.base`), `ArtifactItem` (burden modifiers, keyed `<slot>/burden/<stat>`), `ArtifactTooltip`
+  (class in the rank line, knockback resistance, burden in red), `ArtifactArmorItem` and
+  `ArtifactArmorModels` (light classes worn on vanilla's model with their own textures),
+  `ArtifactColors` (leather brown), `ArtifactMeleeItem` (`kind.sweeps()`), `ModItems`, `ModCreativeTabs`,
+  `ClientRegistration`, `AnvilScreen` (four columns past 15 patterns).
+- Test runner here: a JUnit stub in the scratchpad; 242 pass. `WorkshopTest.runesScoreCleanTracesHigh`
+  fails only under the stub (it resolves `assertEquals(0, 0.0, msg)` to the Object overload).
+- **Not verified in game:** the Forge build itself; the Better Combat preset names (`claymore`, `glaive`,
+  `battlestaff`, `claw` and the rest are from memory, so check each new weapon swings with a moveset and
+  the log has no weapon_attributes errors); the class icons switching in the inventory; light classes
+  worn on vanilla's model (texture orientation, the face opening of the hood and coif); the burden on
+  the character sheet; the anvil's four-column pattern grid; first-person and third-person holds of
+  the new weapons (they reuse the long-weapon display transforms; katars are held upright like a blade).
+
