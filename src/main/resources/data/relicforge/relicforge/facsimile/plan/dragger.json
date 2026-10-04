@@ -4,6 +4,9 @@
   "family:dragger",
   "legless"
  ],
+ "excludes": [
+  "sea"
+ ],
  "plan": {
   "pitch": 78,
   "family": "dragger",

@@ -82,6 +82,17 @@ final class FacsimileSounds {
         TETHER_REEL(l(SoundEvents.FISHING_BOBBER_RETRIEVE, 0.8f, 0.5f, 0), l(SoundEvents.HONEY_BLOCK_SLIDE, 0.6f, 0.5f, 0)),
         BLISTER(l(SoundEvents.SLIME_SQUISH, 0.9f, 0.5f, 0), l(SoundEvents.HONEY_BLOCK_BREAK, 0.8f, 0.6f, 0),
                 l(SoundEvents.PUFFER_FISH_BLOW_OUT, 0.7f, 0.5f, 1)),
+        // rf54: the sea's.
+        RAM_TELL(l(SoundEvents.DOLPHIN_ATTACK, 0.7f, 0.5f, 0), l(SoundEvents.WARDEN_SNIFF, 0.6f, 0.5f, 2),
+                l(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 0.7f, 0.6f, 4)),
+        RAM(l(SoundEvents.DOLPHIN_SPLASH, 0.9f, 0.5f, 0), l(SoundEvents.PLAYER_SWIM, 0.8f, 0.6f, 1)),
+        RAM_HIT(l(SoundEvents.RAVAGER_ATTACK, 0.9f, 0.6f, 0), l(SoundEvents.WARDEN_ATTACK_IMPACT, 0.7f, 0.6f, 0),
+                l(SoundEvents.GENERIC_SPLASH, 0.8f, 0.6f, 1)),
+        THRASH_TELL(l(SoundEvents.ZOGLIN_ANGRY, 0.6f, 0.5f, 0), l(SoundEvents.BONE_BLOCK_PLACE, 0.6f, 0.5f, 2)),
+        THRASH_BITE(l(SoundEvents.EVOKER_FANGS_ATTACK, 0.9f, 0.5f, 0), l(SoundEvents.WARDEN_ATTACK_IMPACT, 0.7f, 0.6f, 0)),
+        THRASH_SHAKE(l(SoundEvents.HONEY_BLOCK_BREAK, 0.7f, 0.5f, 0), l(SoundEvents.PLAYER_HURT, 0.4f, 0.5f, 0),
+                l(SoundEvents.GENERIC_SPLASH, 0.5f, 0.7f, 1)),
+        FLOP(l(SoundEvents.COD_FLOP, 0.9f, 0.5f, 0), l(SoundEvents.SLIME_SQUISH, 0.5f, 0.5f, 1)),
         // The Mutant Facsimile: heavier, deeper, further-carrying versions, and its own moves.
         MUTANT_AMBIENT(l(SoundEvents.WARDEN_AMBIENT, 0.8f, 0.5f, 0), l(SoundEvents.ZOMBIE_VILLAGER_AMBIENT, 0.6f, 0.5f, 2),
                 l(SoundEvents.RAVAGER_AMBIENT, 0.5f, 0.5f, 6)),

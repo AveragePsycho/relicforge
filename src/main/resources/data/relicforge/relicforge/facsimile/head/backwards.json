@@ -3,6 +3,9 @@
  "provides": [
   "backwards"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "blink"
  ],

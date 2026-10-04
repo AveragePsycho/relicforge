@@ -132,6 +132,23 @@ public final class DefaultArtifactPool {
                 nums("power", 1.1), lines(StatLine.of("corrosive_power", 0.05, 0.09), StatLine.of("status_resist", 0.03, 0.06)), "Bilious", "Bile");
         material(m, "facsimile_cord", 4, Rarity.COMMON, WEAPON_TRINKET, Set.of("facsimile", "mutant"), "", "facsimile", "relicforge:facsimile_cord", 0x9C3A44,
                 nums("power", 1.1, "tool_durability", 4), lines(StatLine.of("crit_damage", 0.06, 0.12), StatLine.of("spirit", 1, 2)), "Umbilical", "Tethered");
+        // rf54: the sea's (Sunken Facsimiles: fish and eels, up to a megalodon).
+        material(m, "facsimile_fang", 5, Rarity.COMMON, WEAPON_TRINKET, Set.of("facsimile", "mutant"), "", "facsimile", "relicforge:facsimile_fang", 0xF1ECDA,
+                nums("power", 1.2, "tool_durability", 4.5), lines(StatLine.of("crit_damage", 0.05, 0.1), StatLine.of("armor_pen", 0.04, 0.07)),
+                "Serrated", "Sharktooth");
+        material(m, "facsimile_scale", 5, Rarity.COMMON, ARMOR, Set.of("facsimile", "mutant"), "water", "facsimile", "relicforge:facsimile_scale", 0x9AA7B4,
+                nums("power", 1.15, "durability", 2.2, "toughness", 1.5), lines(StatLine.of("vitality", 1, 2), StatLine.of("water_power", 0.03, 0.06)),
+                "Scaled", "Sharkskin");
+        material(m, "facsimile_fluke", 4, Rarity.COMMON, WEAPON_TRINKET, Set.of("facsimile", "mutant"), "water", "facsimile", "relicforge:facsimile_fluke", 0x7E8C99,
+                nums("power", 1.1, "tool_durability", 4), lines(StatLine.of("move_speed", 0.04, 0.07), StatLine.of("stamina_regen", 0.08, 0.14)),
+                "Fluked", "Tailfin");
+        material(m, "facsimile_lure", 3, Rarity.UNCOMMON, TRINKET, Set.of("facsimile", "mutant"), "psychic", "facsimile", "relicforge:facsimile_lure", 0x9FF2DD,
+                nums("power", 1.2), lines(StatLine.of("intellect", 1, 3), StatLine.of("crit_chance", 0.02, 0.04)), "Luring", "Lantern");
+        material(m, "facsimile_barbel", 4, Rarity.COMMON, TRINKET, Set.of("facsimile", "mutant"), "earth", "facsimile", "relicforge:facsimile_barbel", 0x8F8466,
+                nums("power", 1.1), lines(StatLine.of("spirit", 1, 3), StatLine.of("status_resist", 0.03, 0.06)), "Whiskered", "Barbeled");
+        material(m, "megalodon_jaw", 2, Rarity.RARE, GEAR, Set.of("facsimile", "mutant"), "water", "facsimile", "relicforge:megalodon_jaw", 0xE4DCC0,
+                nums("power", 1.4, "durability", 2.6, "tool_durability", 9, "toughness", 2.5, "knockback", 0.1, "mining_speed", 10, "tier", 4),
+                lines(StatLine.of("might", 2, 4), StatLine.of("crit_damage", 0.1, 0.18)), "Megalodon", "Abyssal");
         material(m, "mutant_carapace", 6, Rarity.UNCOMMON, GEAR, Set.of("mutant"), "", "mutant", "relicforge:mutant_carapace", 0x5D7A3A,
                 nums("power", 1.4, "durability", 2.6, "tool_durability", 9, "toughness", 3, "knockback", 0.1, "mining_speed", 10, "tier", 4),
                 lines(StatLine.of("might", 2, 4)), "Mutant", "Carapace");

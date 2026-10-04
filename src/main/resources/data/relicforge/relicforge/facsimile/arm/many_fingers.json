@@ -3,6 +3,9 @@
  "provides": [
   "fingers"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "chain",
   "split_cast"

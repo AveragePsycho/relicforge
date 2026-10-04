@@ -121,7 +121,7 @@ class MutantTest {
         assertTrue(FacsimileKit.choose(boss, new Fight(10, false, 0, false), none, 0.5).isEmpty(), "no leaping blind");
         assertEquals(1.0, Mutant.rangeScale(1.0), 1e-9);
         assertTrue(Mutant.rangeScale(1.7) > 1.3 && Mutant.rangeScale(1.7) < 1.6);
-        assertTrue(Move.values().length + 1 < 16, "a move and its phase still pack into one synced byte");
+        assertTrue(Move.values().length <= 15, "a move (its ordinal + 1, in four bits) and its phase still pack into one synced byte");
     }
 
     @Test

@@ -16,6 +16,8 @@ public record BodyStats(double health, double speed, double armor, double attack
                         Set<FacsimileKit.Move> moves) {
 
     public static final double BASE_HEALTH = 44, BASE_SPEED = 0.24, BASE_ATTACK = 6, BASE_ARMOR = 2, BASE_FOLLOW = 40;
+    /** A fish smells blood further off. */
+    public static final double FISH_FOLLOW = 48;
 
     public static BodyStats of(BodyPool pool, BodyGenome g, BodyAssembly.Assembled body) {
         List<BodyPart> parts = parts(pool, g);
@@ -33,6 +35,16 @@ public record BodyStats(double health, double speed, double armor, double attack
         }
         double size = g.scale();
         health *= size * size;
+        if (body.family().equals("fish")) {
+            // A fish's numbers grow with it much further: a megalodon is a boss in all but name. Its hitbox is
+            // the box round most of its length (its tail sweeps out of it), and its bite is its whole weight.
+            double width = clamp(body.widthBlocks() * 0.75, 0.4, 7.5);
+            double height = clamp(body.heightBlocks(), 0.3, 4.5);
+            double eye = clamp(body.eyeY() * body.scale() / 16.0, 0.2, height - 0.05);
+            return new BodyStats(clamp(health, 6, 420), clamp(speed, 0.14, 0.42), clamp(armor, 0, 20),
+                    clamp(attack * (0.55 + 0.45 * size), 1, 30), clamp(kb + Math.max(0, size - 1) * 0.25, 0, 1), FISH_FOLLOW, affinity,
+                    width, height, eye, FacsimileKit.kit(attacks));
+        }
         double width = clamp(body.widthBlocks(), 0.5, 2.4);
         double height = clamp(body.heightBlocks(), 0.5, 3.4);
         double eye = clamp(body.eyeY() * body.scale() / 16.0, 0.3, height - 0.05);

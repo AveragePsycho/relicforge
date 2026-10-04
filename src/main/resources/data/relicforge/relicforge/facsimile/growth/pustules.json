@@ -3,6 +3,9 @@
  "provides": [
   "blistered"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "element:corrosive",
   "damage_over_time",

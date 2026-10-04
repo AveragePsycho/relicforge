@@ -3,6 +3,9 @@
  "provides": [
   "swollen"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "attack": 3,
   "health": 3,

@@ -4,6 +4,9 @@
   "mask",
   "faceless"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "phase",
   "invisibility"

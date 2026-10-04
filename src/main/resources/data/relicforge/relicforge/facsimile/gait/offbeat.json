@@ -4,5 +4,8 @@
   "family:biped",
   "family:crawler"
  ],
+ "excludes": [
+  "sea"
+ ],
  "mode": "offbeat"
 }

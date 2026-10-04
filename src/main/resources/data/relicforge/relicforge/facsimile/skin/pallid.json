@@ -1,0 +1,18 @@
+{
+ "weight": 10,
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "element:blood",
+  "element:psychic"
+ ],
+ "skin": {
+  "material": "skin_pallid",
+  "tints": [
+   "#ffffff",
+   "#ffe0e6",
+   "#f0f0ff"
+  ]
+ }
+}

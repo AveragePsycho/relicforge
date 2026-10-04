@@ -1,0 +1,24 @@
+{
+  "weight": 2,
+  "min_rarity": "rare",
+  "categories": ["armor", "tool", "weapon"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {
+    "durability": 2.6,
+    "knockback": 0.1,
+    "mining_speed": 10,
+    "power": 1.4,
+    "tier": 4,
+    "tool_durability": 9,
+    "toughness": 2.5
+  },
+  "leanings": [
+    {"stat": "might", "min": 2, "max": 4},
+    {"stat": "crit_damage", "min": 0.1, "max": 0.18}
+  ],
+  "elements": ["water"],
+  "set": "facsimile",
+  "repair": "relicforge:megalodon_jaw",
+  "tint": "#E4DCC0",
+  "words": ["Megalodon", "Abyssal"]
+}

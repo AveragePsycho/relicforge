@@ -3,6 +3,9 @@
  "provides": [
   "blade"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "attack": 2
  },

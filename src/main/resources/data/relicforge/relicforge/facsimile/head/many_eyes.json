@@ -3,6 +3,9 @@
  "provides": [
   "eyes"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "beam",
   "element:psychic"

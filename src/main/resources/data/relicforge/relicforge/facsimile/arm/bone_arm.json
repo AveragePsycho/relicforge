@@ -3,6 +3,9 @@
  "provides": [
   "bony"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "attack": 1,
   "health": -2

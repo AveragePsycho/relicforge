@@ -4,6 +4,9 @@
   "borrowed",
   "face"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "puppet",
   "swap"

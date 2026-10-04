@@ -4,5 +4,8 @@
   "family:crawler",
   "family:many"
  ],
+ "excludes": [
+  "sea"
+ ],
  "mode": "scuttle"
 }

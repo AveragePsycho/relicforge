@@ -3,6 +3,9 @@
  "provides": [
   "torso:plain"
  ],
+ "excludes": [
+  "sea"
+ ],
  "bones": [
   {
    "name": "pelvis",

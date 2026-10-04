@@ -1,5 +1,8 @@
 {
  "weight": 25,
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "attack": 0.5
  },

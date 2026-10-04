@@ -3,6 +3,9 @@
  "provides": [
   "twisted"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "sweeping_arc",
   "element:psychic"

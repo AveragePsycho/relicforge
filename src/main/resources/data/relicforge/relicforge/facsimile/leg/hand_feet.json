@@ -3,6 +3,9 @@
  "provides": [
   "hand_feet"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "touch"
  ],

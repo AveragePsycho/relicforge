@@ -3,6 +3,9 @@
  "provides": [
   "winged"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "health": -2,
   "speed": 0.01

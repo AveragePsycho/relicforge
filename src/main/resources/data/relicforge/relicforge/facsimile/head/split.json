@@ -4,6 +4,9 @@
   "mouth",
   "split"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "lifesteal",
   "element:blood"

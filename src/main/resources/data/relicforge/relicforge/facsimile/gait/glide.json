@@ -1,4 +1,7 @@
 {
  "weight": 14,
+ "excludes": [
+  "sea"
+ ],
  "mode": "glide"
 }

@@ -61,6 +61,10 @@ public final class BodyAnimator {
         List<BodyAssembly.Placed> bones = body.bones();
         double[][] out = new double[bones.size()][3];
         if (in.statue()) return out; // perfectly, unnaturally still
+        if (body.family().equals("fish")) {
+            fish(body, in, out);
+            return out;
+        }
 
         String gait = in.gait();
         String family = body.family();
@@ -257,6 +261,128 @@ public final class BodyAnimator {
         double t = phase / (2 * Math.PI);
         t -= Math.floor(t);
         return t < 1 / 3.0 ? Math.cos(t * 3 * Math.PI) : -Math.cos((t - 1 / 3.0) * 1.5 * Math.PI);
+    }
+
+    /**
+     * A fish (or eel) swims with its whole body: a wave runs from the head down to the tail, small at
+     * the front and widest at the tail, quicker and bigger the faster it goes; its fins scull and its
+     * gills work, and its body tilts with the way it's heading, nose up to rise. Out of the water it
+     * lies on its side and flops, curling and slapping its tail, its jaw gasping. A ram winds up with
+     * the body bent like a spring and drives with the tail beating hard; clamped on, it thrashes.
+     *
+     * Turning a bone side to side: the root (pitched over to lie along the ground) turns about the
+     * world's up through its Y; every bone below it about its own Z (the body's up).
+     */
+    private static void fish(BodyAssembly.Assembled body, Input in, double[][] out) {
+        List<BodyAssembly.Placed> bones = body.bones();
+        double age = in.age();
+        double pace = Math.min(1, in.amount() * 3);
+        boolean water = in.swimming();
+        boolean ramming = in.in(FacsimileKit.Move.RAM), thrashing = in.in(FacsimileKit.Move.THRASH);
+        boolean coiled = ramming && in.phase() == FacsimileKit.Phase.WINDUP;
+        boolean driving = ramming && in.phase() == FacsimileKit.Phase.ACTIVE;
+        double rate = water ? 0.22 + 0.5 * pace : 0.9;
+        double amp = water ? 5 + 13 * pace : 16;
+        if (driving) {
+            rate = 1.3;
+            amp = 20;
+        }
+        if (in.holding()) {
+            rate = 0.12;
+            amp = 2.5;
+        }
+        // Its own clock for the wave (so the wave keeps its shape as the rate changes, roughly).
+        double w = age * rate + (in.seed() & 31) * 0.7;
+        // On land: on its side, curling one way and the other as it flops.
+        double flop = water ? 0 : 1;
+        double curl = flop * (Math.sin(age * 0.45 + (in.seed() & 7)) * 0.6 + Math.sin(age * 1.7) * 0.4);
+        for (int i = 0; i < bones.size(); i++) {
+            BodyAssembly.Placed b = bones.get(i);
+            double[] o = out[i];
+            int seg = b.segment();
+            switch (b.kind()) {
+                case TORSO -> {
+                    boolean root = b.parent() < 0;
+                    // How far down the body: a fish's own bones (fore, mid, aft, aft2) or an eel's links.
+                    double along = switch (b.role()) {
+                        case "flex1" -> 1;
+                        case "flex2" -> 2;
+                        default -> b.role().equals("torso") && !root ? (seg > 0 ? seg * 0.7 : -0.6) : 0;
+                    };
+                    if (root && seg == 0 && b.parent() < 0) along = 0;
+                    double gain = along <= 0 ? 0.25 : 0.55 + along * 0.4;
+                    double turn = Math.sin(w - along * 1.0) * amp * gain;
+                    if (coiled) turn = Math.sin(age * 2.2) * 2 + (along > 0 ? 28 : -10) * Math.min(1, in.progress() * 2);
+                    if (thrashing) turn += Math.sin(age * 2.4) * 22 * (along <= 0 ? 1.2 : 0.6);
+                    turn += curl * 24 * gain;
+                    if (root) {
+                        o[1] += turn;
+                        // Nose up to climb, down to dive (Minecraft pitch is down-positive); on land, on its side.
+                        o[0] += water ? Math.max(-55, Math.min(55, -in.headPitch() * 0.85)) : 0;
+                        o[2] += flop * 78;
+                        o[0] += Math.sin(age * 0.07) * (water ? 1.5 : 0.5);   // breathing
+                    } else {
+                        o[2] += turn;
+                    }
+                }
+                case HEAD -> {
+                    if (i == body.head()) {
+                        // The body steers; the head only glances.
+                        o[1] -= Math.max(-25, Math.min(25, in.headYaw() * 0.2));
+                        o[2] += Math.sin(w + 0.8) * amp * 0.12;
+                    } else if (b.role().equals("jaw")) {
+                        o[0] -= fishJaw(age, in, water);   // (a turn down opens it)
+                    } else if (b.role().equals("sway")) {
+                        o[0] += Math.sin(age * 0.11 + i) * 9 + (water ? Math.sin(w - 1.5) * 6 : -10);
+                        o[2] += Math.cos(age * 0.09 + i) * 7;
+                    } else if (b.role().equals("teeth") || b.role().equals("twitch")) {
+                        twitch(o, age, in.seed(), i);
+                    }
+                }
+                case GROWTH -> {
+                    switch (b.role()) {
+                        case "tail" -> {
+                            double t = Math.sin(w - 3.0) * amp * 1.5 + curl * 34;
+                            if (coiled) t = 30 * Math.min(1, in.progress() * 2) + Math.sin(age * 2.6) * 6;
+                            if (thrashing) t += Math.sin(age * 2.4 + 1) * 25;
+                            o[2] += t;
+                        }
+                        case "pec" -> {
+                            // Sculling, a little out of step with each other; tucked back when it drives; flapping on land.
+                            double scull = water ? Math.sin(age * (0.18 + 0.25 * pace) + (b.side() < 0 ? 0 : 1.1)) * (10 + 8 * pace)
+                                    : Math.sin(age * 1.4 + b.side()) * 22;
+                            if (driving) scull = -25;
+                            o[2] += -b.side() * scull;
+                            o[0] += water ? Math.sin(age * 0.13 + b.side()) * 6 : 0;
+                        }
+                        case "dorsal" -> o[2] += Math.sin(w - 1.2) * amp * 0.25;
+                        case "gill" -> {
+                            double breath = water ? 0.5 + 0.5 * Math.sin(age * 0.3 + i) : Math.max(0, Math.sin(age * 0.5 + i));
+                            o[0] -= breath * (water ? 28 : 40);   // gasping, out of the water
+                        }
+                        case "sway" -> {
+                            o[0] += Math.sin(age * 0.11 + i) * 10 + (water ? Math.sin(w - 1.5) * 8 : 0);
+                            o[2] += Math.cos(age * 0.09 + i) * 8;
+                        }
+                        case "lure" -> {
+                            o[0] += Math.sin(age * 0.17 + i) * 12;
+                            o[2] += Math.sin(age * 0.23 + i * 2) * 10;
+                        }
+                        default -> {}
+                    }
+                }
+                default -> {}
+            }
+        }
+    }
+
+    /** A fish's jaw: working slowly as it breathes, wide for the bite it winds up to, snapping on it; gaping on land. */
+    private static double fishJaw(double age, Input in, boolean water) {
+        double j = water ? (Math.sin(age * 0.12) + 1) * 4 : Math.max(0, Math.sin(age * 0.35)) * 26;
+        if (in.move() != null && in.phase() == FacsimileKit.Phase.WINDUP) j = Math.max(j, 40 * Math.min(1, in.progress() * 1.6));
+        if (in.move() != null && in.phase() == FacsimileKit.Phase.ACTIVE) j = in.in(FacsimileKit.Move.RAM) ? 18 : Math.max(0, 40 - in.progress() * 400);
+        if (in.in(FacsimileKit.Move.THRASH) && in.phase() == FacsimileKit.Phase.ACTIVE) j = 4 + Math.abs(Math.sin(age * 1.2)) * 4;
+        return j + Math.sin(in.attack() * Math.PI) * 40;
     }
 
     /** How far a rib maw's ribs stand open, degrees: a slow working gape, wide as it winds up to feed, snapping shut. */

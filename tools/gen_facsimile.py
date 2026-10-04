@@ -84,7 +84,14 @@ def torso_sockets(chest, pelvis, neck_y, shoulder, hip_x, back, front, sides, ex
 PARTS = []
 
 
-def part(slot, pid, weight=10, **kw):
+# Slots whose land parts never go on a sea body (and vice versa): rf54's Sunken Facsimiles are fish,
+# built only from parts that require "sea" (the tag their generator starts from).
+SEA_SLOTS = {"plan", "torso", "head", "arm", "leg", "growth", "skin", "gait"}
+
+
+def part(slot, pid, weight=10, sea=False, shared=False, **kw):
+    if slot in SEA_SLOTS and not sea and not shared:
+        kw["excludes"] = list(kw.get("excludes") or []) + ["sea"]
     p = {"weight": weight}
     for key in ("provides", "requires_any", "excludes", "stats", "affinity", "attach", "mode", "plan", "skin", "attacks"):
         if key in kw and kw[key]:
@@ -159,7 +166,7 @@ part("torso", "bloated", 12, provides=["heavy"], stats={"health": 12, "speed": -
                            ("gut", 5.5, 4), extra={"belly": sock("gut", (0, 3, -5), FRONT)}))
 
 vert = lambda: [cube((-0.5, 1, 1), (0.5, 2, 1.6), "bone"), cube((-0.5, 4, 1), (0.5, 5, 1.6), "bone")]
-part("torso", "long_spine", 14, provides=["tall"], stats={"speed": 0.01}, affinity=["chain", "element:lightning"],
+part("torso", "long_spine", 14, provides=["tall"], stats={"speed": 0.01}, affinity=["chain", "element:psychicning"],
      bones=[bone("pelvis", [cube((-3, 0, -1.5), (3, 2.5, 1.5))], role="torso"),
             bone("spine1", [cube((-1, 0, -1), (1, 6, 1))] + vert(), parent="pelvis", pivot=(0, 2.5, 0), rot=(0, 0, 5),
                  stretch=(1.0, 1.2), role="torso"),
@@ -632,6 +639,401 @@ part("growth", "umbilical", 6, provides=["cord"], affinity=["pull", "tether", "e
 
 
 # ---------------------------------------------------------------------------------------------
+# rf54: the sea. A Sunken Facsimile is a fish (or an eel), built only from these parts: each requires
+# "sea", the tag its generator starts from, and every land part excludes it. Something that has seen
+# fish, and people, and can't keep them apart.
+#
+# A fish lies along the ground like a crawler (pitch 90): in its torso's own space +Y runs forward
+# (head end), +Z is its back and -Z its belly (north faces are the belly: pale), X is across. A fish
+# torso is one segment of four bones: "mid" (the root), "fore" (on to the head), and "aft" and "aft2"
+# turned half round so their +Y runs back to the tail (roles flex1, flex2: they swing as it swims).
+# Every sea socket turns a growth so its +Y grows out of the surface and its +Z runs back along the
+# body (fins sweep back); on the flanks its +X is up. Heads are upright (+Y up, -Z ahead), hung on
+# the neck at the middle of the body's front.
+
+SIDE_L = (0, -90, 90)         # out of the left flank, +Z back, +X up
+BACK_F = (90, 0, 0)           # out of the back, +Z back (on mid)
+BACK_A = (90, 0, 180)         # the same on a bone turned half round (aft)
+BELLY_F = (-90, 0, 180)       # out of the belly, +Z back (on mid)
+BELLY_A = (-90, 0, 0)         # the same on aft
+
+
+def belly(c):
+    c.setdefault("faces", {})["north"] = "fish_belly"
+    return c
+
+
+def slab(w, lo, hi, y0, y1, mat="skin"):
+    """A length of body across x -w..w, z lo..hi (lo the belly), from y0 to y1, pale underneath."""
+    return belly(cube((-w, y0, lo), (w, y1, hi), mat))
+
+
+def fish_torso(pid, weight, mid, fore, aft, aft2, extra=None, stats=None, affinity=None, provides=None):
+    """mid/fore/aft/aft2 = (half width, belly z, back z, length); extra = {bone: [cubes]}."""
+    extra = extra or {}
+    (w, lo, hi, L), (fw, flo, fhi, fL), (aw, alo, ahi, aL), (bw, blo, bhi, bL) = mid, fore, aft, aft2
+    pw = max(0.9, bw * 0.55)
+    pz = (blo + bhi) / 2
+    bones = [
+        bone("mid", [slab(w, lo, hi, 0, L)] + extra.get("mid", []), stretch=(1.0, 1.12), role="torso"),
+        bone("fore", [slab(fw, flo, fhi, 0, fL)] + extra.get("fore", []), parent="mid", pivot=(0, L, 0), role="torso"),
+        bone("aft", [slab(aw, alo, ahi, 0, aL)] + extra.get("aft", []), parent="mid", pivot=(0, 0, 0), rot=(0, 0, 180),
+             stretch=(1.0, 1.15), role="flex1"),
+        bone("aft2", [slab(bw, blo, bhi, 0, bL), slab(pw, pz - pw, pz + pw, bL, bL + 3)] + extra.get("aft2", []),
+             parent="aft", pivot=(0, aL, 0), stretch=(1.0, 1.2), role="flex2"),
+    ]
+    sockets = {
+        "neck": sock("fore", (0, fL, (flo + fhi) / 2)),
+        "fluke": sock("aft2", (0, bL + 3, pz)),
+        "back": sock("mid", (0, L * 0.45, hi), BACK_F),
+        "back2": sock("aft", (0, aL * 0.55, ahi), BACK_A),
+        "belly": sock("mid", (0, L * 0.5, lo), BELLY_F),
+        "belly2": sock("aft2", (0, bL * 0.3, blo), BELLY_A),
+        "pec_l": sock("fore", (-fw, fL * 0.3, flo + (fhi - flo) * 0.3), SIDE_L),
+        "side_l": sock("mid", (-w, L * 0.5, (lo + hi) / 2), SIDE_L),
+    }
+    sockets["pec_r"] = mirror_socket(sockets["pec_l"])
+    sockets["side_r"] = mirror_socket(sockets["side_l"])
+    part("torso", pid, weight, sea=True, requires_any=["fish_body"], provides=provides, stats=stats, affinity=affinity,
+         bones=bones, sockets=sockets)
+
+
+SEA = ["sea"]
+part("plan", "fish", 10, sea=True, requires_any=SEA, provides=["family:fish", "fish_body", "aquatic", "finned"],
+     stats={"health": -4, "speed": 0.02}, affinity=["element:water"],
+     plan={"pitch": 90, "family": "fish", "chain": "line", "segments": [1, 1],
+           "limbs": {"shoulder": LIMB("none"), "hip": LIMB("none")}})
+part("plan", "eel", 4, sea=True, requires_any=SEA, provides=["family:fish", "eel_body", "aquatic", "finned"],
+     stats={"health": -2, "speed": 0.03}, affinity=["element:water", "element:psychicning", "chain"],
+     plan={"pitch": 90, "family": "fish", "chain": "line", "segments": [4, 6],
+           "limbs": {"shoulder": LIMB("none"), "hip": LIMB("none")}, "extra_limbs": {"shoulder": LIMB("none"), "hip": LIMB("none")}})
+
+# A shark's body: long, deep at the shoulders, tapering hard to the tail.
+fish_torso("torpedo", 30, (4.5, -4, 4.6, 10), (4.1, -3.6, 4.2, 6), (3.7, -3.2, 4, 8), (2.4, -2.2, 2.8, 7),
+           stats={"speed": 0.01}, affinity=["dash_strike", "element:water"])
+# Deep-sea: a round, swollen body on a thin tail, its skin stretched shiny over the gut.
+fish_torso("bulb", 14, (5.8, -5.4, 5.6, 8), (5, -4.6, 5, 4), (3.4, -3, 3.6, 5), (1.8, -1.6, 2, 6),
+           extra={"mid": [cube((-4, -2, -5.7), (4, 6, -5.3), "gum")]},
+           stats={"health": 6, "speed": -0.02}, affinity=["drain_mana", "element:void"])
+# Armoured: bony plates over the head end and down the back, like something very old.
+plates = [cube((-4.9, y, 1.5), (4.9, y + 3.2, 5.2), "bone") for y in (0.4, 3.9, 7.4)]
+fish_torso("armored", 14, (4.6, -4, 4.6, 11), (4.3, -3.6, 4.4, 5), (3.6, -3, 3.8, 8), (2.2, -2, 2.6, 6),
+           extra={"mid": plates + [cube((-0.6, 0, 4.6), (0.6, 11, 5.6), "bone")],
+                  "fore": [cube((-4.6, 0, 1), (4.6, 5, 4.9), "bone")],
+                  "aft": [cube((-0.5, 0, 3.8), (0.5, 7, 4.5), "bone")]},
+           provides=["armored"], stats={"armor": 4, "health": 4, "speed": -0.015}, affinity=["shield", "element:earth"])
+# Starved: the skin sunk in between ribs that stand out along both flanks.
+ribs_l = [cube((-4.4, y, -3.2), (-3.6, y + 0.8, 3.6), "bone") for y in (1, 3, 5, 7, 9)]
+ribs_r = [cube((3.6, y, -3.2), (4.4, y + 0.8, 3.6), "bone") for y in (1, 3, 5, 7, 9)]
+fish_torso("ribbed", 12, (3.8, -3.4, 3.9, 11), (3.6, -3.2, 3.8, 5), (3, -2.6, 3.2, 8), (1.9, -1.7, 2.2, 7),
+           extra={"mid": ribs_l + ribs_r + [cube((-3.85, 0.5, -3), (3.85, 10.5, 3.5), "dark")]},
+           stats={"health": -4, "speed": 0.02}, affinity=["drain_stamina", "lifesteal", "element:blood"])
+# Humped: a great swelling over the shoulders, heavy and slow and hard to stop.
+fish_torso("humped", 10, (5, -4.4, 5, 11), (4.4, -3.8, 4.6, 5), (3.8, -3.2, 4, 8), (2.4, -2.2, 2.8, 7),
+           extra={"mid": [cube((-4.2, 2, 5), (4.2, 9, 8.5)), cube((-3, 3.5, 8.5), (3, 7.5, 10))]},
+           provides=["heavy"], stats={"health": 10, "speed": -0.025, "knockback": 0.3}, affinity=["knockback", "element:force"])
+
+
+def eel_torso(pid, weight, extra, stats=None, affinity=None):
+    """One link of an eel: a tube with a low fin ribbon along its back. Root at the tail end."""
+    bones = [bone("seg", [slab(2.4, -2.4, 2.8, 0, 9), cube((-0.2, 0, 2.8), (0.2, 9, 4.2), "fin_ray")] + extra,
+                  stretch=(1.0, 1.1), role="torso")]
+    sockets = {"neck": sock("seg", (0, 9, 0.2)), "tail": sock("seg", (0, 0, 0.2)), "fluke": sock("seg", (0, 9, 0.2)),
+               "pec_l": sock("seg", (-2.4, 7, -1), SIDE_L), "side_l": sock("seg", (-2.4, 4.5, 0.2), SIDE_L),
+               "belly": sock("seg", (0, 4.5, -2.4), BELLY_F)}
+    sockets["pec_r"] = mirror_socket(sockets["pec_l"])
+    sockets["side_r"] = mirror_socket(sockets["side_l"])
+    part("torso", pid, weight, sea=True, requires_any=["eel_body"], stats=stats, affinity=affinity, bones=bones, sockets=sockets)
+
+
+eel_torso("eel_link", 20, [], affinity=["chain", "element:psychicning"])
+eel_torso("banded_link", 12, [cube((-2.6, y, -2.6), (2.6, y + 1.2, 3), "muscle") for y in (1.5, 5.5)],
+          stats={"health": 2}, affinity=["drain_stamina", "element:blood"])
+
+# --- sea heads: upright, the snout out along -Z, centred on the neck -------------------------------
+
+EYE_F = "eye_fish"
+
+
+def fish_eyes(x, y, z, s=1.0):
+    return [cube((-x - 0.2, y - s / 2, z - s / 2), (-x + 0.05, y + s / 2, z + s / 2), EYE_F),
+            cube((x - 0.05, y - s / 2, z - s / 2), (x + 0.2, y + s / 2, z + s / 2), EYE_F)]
+
+
+def row(points, top, bottom, w=0.3, mat="teeth"):
+    """Teeth at (x, z) points, from y top down to bottom (or up, if bottom > top)."""
+    lo, hi = min(top, bottom), max(top, bottom)
+    return [cube((x - w, lo, z - w), (x + w, hi, z + w), mat) for x, z in points]
+
+
+def u_shape(half, back, front, n):
+    """Points along a U: down both sides from back to front, and across the front."""
+    pts = []
+    for i in range(n):
+        z = back + (front - back) * i / max(1, n - 1)
+        pts += [(-half, z), (half, z)]
+    for i in range(1, 4):
+        pts.append((-half + 2 * half * i / 4, front))
+    return pts
+
+
+def head_part(pid, weight, bones, provides, attacks, affinity, stats=None, sockets=None, eel=False):
+    part("head", pid, weight, sea=True, requires_any=["eel_body"] if eel else ["fish_body"], provides=provides, attacks=attacks,
+         affinity=affinity, stats=stats, bones=bones, sockets=sockets or {})
+
+
+def jaw_bone(half, depth, length, teeth_n, pivot_y=-1.0, mat_teeth="fang", parent="head", z0=0.5):
+    """A lower jaw hinged at the back of the mouth: a slab under the head with a row of teeth along its rim."""
+    cubes = [cube((-half, -depth, -length), (half, 0, z0), "skin", {"up": "gum", "down": "fish_belly"})]
+    cubes += row(u_shape(half - 0.5, -1, -length + 0.6, teeth_n), 0, 0.9, 0.28, mat_teeth)
+    return bone("jaw", cubes, parent=parent, pivot=(0, pivot_y, 0), role="jaw")
+
+
+def gill_marks(x, y0, y1, zs):
+    out = []
+    for z in zs:
+        out += [cube((-x - 0.1, y0, z), (-x + 0.05, y1, z + 0.35), "dark"), cube((x - 0.05, y0, z), (x + 0.1, y1, z + 0.35), "dark")]
+    return out
+
+
+# A shark's: a long pointed snout over an underslung jaw full of serrated teeth, flat black eyes.
+shark = [cube((-4.1, -1, -8), (4.1, 4.2, 0.5), "skin", {"down": "fish_belly"}),
+         cube((-3.1, -0.4, -11), (3.1, 3.4, -8), "skin", {"down": "fish_belly"}),
+         cube((-2, 0.2, -12.6), (2, 2.6, -11), "skin", {"down": "fish_belly"})]
+shark += fish_eyes(3.5, 2.2, -6.8, 1.1) + gill_marks(4.1, -2.4, 2.2, (-2.6, -1.6, -0.6))
+shark += row(u_shape(3.4, -1.5, -8.5, 4), -1, -2.1, 0.3, "fang")
+head_part("shark_jaws", 30, [bone("head", shark, role="head"), jaw_bone(3.6, 2.8, 9, 4)],
+          ["jaws"], ["thrash", "drown"], ["shred", "lifesteal", "element:blood"], stats={"attack": 2},
+          sockets={"crown": sock("head", (0, 4.2, -4)), "chin": sock("jaw", (0, -2.8, -6), (180, 0, 0))})
+
+# A hammerhead's: the head stretched out sideways into a flat blade, an eye at each end.
+hammer = [cube((-3.6, -0.8, -6), (3.6, 3.6, 0.5), "skin", {"down": "fish_belly"}),
+          cube((-10, 0, -9), (10, 2.6, -5), "skin", {"down": "fish_belly"}),
+          cube((-11, 0.3, -8.4), (-10, 2.3, -6), EYE_F), cube((10, 0.3, -8.4), (11, 2.3, -6), EYE_F)]
+hammer += row(u_shape(2.6, -1, -5.5, 3), -0.8, -1.7, 0.28, "fang") + gill_marks(3.6, -2, 2, (-2, -1, 0))
+head_part("hammer", 10, [bone("head", hammer, role="head"), jaw_bone(3, 2.4, 6, 3)],
+          ["jaws"], ["ram", "thrash"], ["knockback", "element:force"], stats={"attack": 1, "knockback": 0.2},
+          sockets={"crown": sock("head", (0, 2.6, -7))})
+
+# An angler's: a huge underbite, the lower jaw jutting past the upper, crammed with needles that
+# point every which way; tiny eyes. (A lure on its crown suits it.)
+angler = [cube((-4.6, 0, -6), (4.6, 5, 0.5), "skin"), cube((-3.8, 0.6, -7.5), (3.8, 3.6, -6), "skin")]
+angler += fish_eyes(4.2, 3.6, -3.5, 0.7)
+ar = random.Random(7731)
+needles = []
+for i in range(9):
+    x = -3.6 + i * 0.9
+    ln = ar.uniform(1.6, 3.6)
+    needles.append(bone(f"needle{i}", [cube((-0.18, 0, -0.18), (0.18, ln, 0.18), "fang")], parent="jaw",
+                        pivot=(x, 0, -9 + abs(x) * 0.3), rot=(ar.uniform(-35, 10), 0, ar.uniform(-25, 25)), role="teeth"))
+angler_jaw = bone("jaw", [cube((-4.8, -3.6, -9.5), (4.8, 0, 0.5), "skin", {"up": "gum", "down": "fish_belly"})],
+                  parent="head", pivot=(0, 0, 0), rot=(-8, 0, 0), role="jaw")
+head_part("angler", 14, [bone("head", angler, role="head"), angler_jaw] + needles,
+          ["jaws", "deep"], ["devour"], ["drain_mana", "summon", "element:void"],
+          sockets={"crown": sock("head", (0, 5, -4)), "chin": sock("jaw", (0, -3.6, -6), (180, 0, 0))})
+
+# A gulper's: almost all mouth. A little skull with pinhead eyes, and a jaw hinged far back that drops
+# open into a pouch big enough to take you in.
+gulper = [cube((-3, 0.5, -4), (3, 3.5, 0.5), "skin"), cube((-2.4, 0.6, -10), (2.4, 2.4, -4), "skin")]
+gulper += fish_eyes(2.4, 2.8, -3, 0.5) + row([(x, -9.5 + abs(x) * 0.2) for x in (-2, -1, 0, 1, 2)], 0.6, -0.4, 0.22, "fang")
+pouch = bone("jaw", [cube((-3.6, -5.5, -10), (3.6, 0, 0.5), "skin", {"up": "dark", "down": "fish_belly"}),
+                     cube((-3.8, -6.2, -7), (3.8, -5.5, -1), "gum")],
+             parent="head", pivot=(0, 0.5, 0.5), role="jaw")
+head_part("gulper", 10, [bone("head", gulper, role="head"), pouch],
+          ["jaws", "deep"], ["devour", "drown"], ["lifesteal", "element:void"], stats={"health": 3},
+          sockets={"crown": sock("head", (0, 3.5, -2))})
+
+# A pressed face: a fish's head with a person's face set flat into its front, too wide apart and too
+# still, and a person's teeth along its lips.
+pressed = [cube((-4.2, -3, -6), (4.2, 4.6, 0.5), "skin", {"north": "face_human", "down": "fish_belly"}),
+           cube((-3.4, -3.4, -6.4), (3.4, -2.8, -5.6), "teeth")]
+pressed += fish_eyes(4.2, 2.5, -2.5, 1.2)
+head_part("pressed_face", 12, [bone("head", pressed, role="head"), jaw_bone(3.8, 1.8, 6, 3, pivot_y=-3, mat_teeth="teeth")],
+          ["face", "jaws"], ["devour"], ["confuse", "puppet", "element:psychic"],
+          sockets={"crown": sock("head", (0, 4.6, -3)), "chin": sock("jaw", (0, -1.8, -4), (180, 0, 0))})
+
+# A catfish's: broad and flat, the mouth wide across the front, whiskers trailing from its lips.
+cat = [cube((-5, -1, -7), (5, 3, 0.5), "skin", {"down": "fish_belly"}), cube((-4, -0.6, -8.5), (4, 2, -7), "skin")]
+cat += fish_eyes(4.6, 2, -5.5, 0.8)
+whiskers = []
+for side in (-1, 1):
+    for k, (x, ln, rx) in enumerate([(3.8, 9, -20), (2.4, 6, -35)]):
+        whiskers.append(bone(f"whisker{k}{'l' if side < 0 else 'r'}", [cube((-0.2, -ln, -0.2), (0.2, 0, 0.2), "skin")],
+                             parent="head", pivot=(side * x, 0, -8.2), rot=(rx, 0, side * 20), stretch=(1.0, 1.3), role="sway"))
+head_part("barbel_head", 12, [bone("head", cat, role="head"), jaw_bone(4.2, 1.6, 8.3, 4, mat_teeth="teeth")] + whiskers,
+          ["jaws", "barbeled"], ["drown"], ["touch", "element:earth", "element:water"], stats={"health": 2},
+          sockets={"crown": sock("head", (0, 3, -3))})
+
+# An eel's: a moray's narrow head, its mouth always a little open, hooked teeth inside.
+moray = [cube((-2.5, -0.5, -7), (2.5, 3, 0.5), "skin", {"down": "fish_belly"})] + fish_eyes(2.4, 2, -5.2, 0.7)
+moray += row(u_shape(2, -1, -6.5, 4), -0.5, -1.3, 0.22, "fang")
+head_part("moray", 18, [bone("head", moray, role="head"),
+                        bone("jaw", [cube((-2.3, -1.6, -6.8), (2.3, 0, 0.5), "skin", {"up": "gum", "down": "fish_belly"})]
+                             + row(u_shape(1.8, -1, -6.2, 4), 0, 0.8, 0.22, "fang"),
+                             parent="head", pivot=(0, -0.5, 0), rot=(-14, 0, 0), role="jaw")],
+          ["jaws"], ["thrash", "drown"], ["shred", "element:psychicning"], eel=True,
+          sockets={"crown": sock("head", (0, 3, -3))})
+
+# A lamprey's: no jaw at all, a round sucking disc ringed with teeth, facing straight ahead.
+disc = [cube((-2.8, -2.4, -3), (2.8, 3.2, 0.5), "skin", {"north": "gum"})]
+for k in range(10):
+    a = k * math.pi / 5
+    disc.append(cube((1.9 * math.cos(a) - 0.25, 0.4 + 1.9 * math.sin(a) - 0.25, -4.4), (1.9 * math.cos(a) + 0.25, 0.4 + 1.9 * math.sin(a) + 0.25, -3), "fang"))
+disc.append(cube((-0.8, -0.4, -3.1), (0.8, 1.2, -2.9), "dark"))
+head_part("lamprey_disc", 10, [bone("head", disc, role="head")], ["mouth"], ["devour"], ["lifesteal", "drain_stamina", "element:blood"],
+          eel=True)
+
+# --- sea growths ------------------------------------------------------------------------------------
+
+
+def sea_growth(pid, weight, attach, bones, provides=None, attacks=None, affinity=None, stats=None):
+    part("growth", pid, weight, sea=True, requires_any=SEA, attach=attach, provides=provides, attacks=attacks,
+         affinity=affinity, stats=stats, bones=bones)
+
+
+def fin_plate(pts, base_y=0.0, thick=0.18, mat="fin_ray", step=0.8):
+    """A thin fin (in the YZ plane) outlined by (y, z) points from its root outwards, built as slices."""
+    cubes = []
+    for (y0, z0a, z0b), (y1, z1a, z1b) in zip(pts, pts[1:]):
+        n = max(1, int(abs(y1 - y0) / step))
+        for i in range(n):
+            t0, t1 = i / n, (i + 1) / n
+            ya, yb = y0 + (y1 - y0) * t0, y0 + (y1 - y0) * t1
+            za = min(z0a + (z1a - z0a) * t0, z0a + (z1a - z0a) * t1)
+            zb = max(z0b + (z1b - z0b) * t0, z0b + (z1b - z0b) * t1)
+            cubes.append(cube((-thick, base_y + ya, za), (thick, base_y + yb, zb), mat))
+    return cubes
+
+
+# Pectoral fins: always a pair, on the front flanks (the generator grows the right one as the left's mirror).
+# Each hangs from an empty root on the socket, so its own turn (the droop, and the animation's
+# sculling) is about the fin's own back-running axis rather than added to the socket's.
+
+
+def pec(bones, droop):
+    root = bone("pec_root", [], role="growth")
+    out = [root]
+    for b in bones:
+        b = dict(b)
+        if "parent" not in b:
+            b["parent"] = "pec_root"
+            r = b.get("rot", [0, 0, 0])
+            b["rot"] = [r[0], r[1], droop]
+        out.append(b)
+    return out
+
+
+sea_growth("pec_fin", 30, ["pec_l"], pec([bone("pec", fin_plate([(0, -1.5, 3), (4, 0.5, 5), (8, 3.5, 6.5), (10, 5.8, 6.8)], mat="skin"),
+                                               role="pec")], 22),
+           affinity=["dash_strike"])
+sea_growth("frill_fin", 14, ["pec_l"], pec([bone("pec", [c for i, y in enumerate((2, 4.5, 7, 9.5))
+                                                     for c in [cube((-0.15, 0, i * 1.6), (0.15, y + 1, i * 1.6 + 0.3), "bone")]]
+                                             + fin_plate([(0, -0.5, 5.5), (5, 0.5, 6), (9, 3.5, 6.5)]),
+                                             role="pec")], 18),
+           affinity=["damage_over_time", "element:corrosive"], provides=["venomous"])
+# A hand, webbed between the fingers and turned to row.
+hand_fin = [cube((-0.4, 0, -1.4), (0.4, 3, 1.4))]
+for k, z in enumerate((-1.1, -0.35, 0.4, 1.15)):
+    hand_fin.append(cube((-0.25, 3, z - 0.25), (0.25, 7 + (k % 2), z + 0.25)))
+hand_fin += fin_plate([(3, -1.2, 1.4), (6.5, -1, 1.3)], thick=0.12, mat="membrane")
+sea_growth("hand_fin", 8, ["pec_l"], pec([bone("pec", hand_fin, role="pec")], 25), affinity=["touch", "puppet"], provides=["hand_fins"])
+sea_growth("lobe_fin", 10, ["pec_l"], pec([bone("lobe", [cube((-0.8, 0, -1.2), (0.8, 3.5, 1.4))], role="pec"),
+                                            bone("pec", fin_plate([(0, -1.2, 2), (3, -0.2, 3.5), (5, 1.4, 3.6)]), parent="lobe",
+                                                 pivot=(0, 3.5, 0), role="pec")], 20),
+           stats={"health": 1}, affinity=["shield"])
+
+# Tails, on the end of the body. A shark's crescent, the top lobe longer; it rams with it.
+sea_growth("crescent_tail", 26, ["fluke"], [bone("tail", fin_plate([(0, -1.3, 1.3), (2, -3, 3.6), (4, -4.5, 6.5), (6, -5, 9),
+                                                             (7, -4.2, 10.5), (8, -2, 11)]), role="tail")],
+           attacks=["ram"], affinity=["dash_strike", "element:force"], stats={"speed": 0.01})
+sea_growth("fan_tail", 18, ["fluke"], [bone("tail", fin_plate([(0, -1.5, 1.5), (3, -4, 4), (6, -6, 6), (7, -5.6, 5.6)]), role="tail")],
+           affinity=["shield", "element:water"])
+whip = [bone("tail", [cube((-0.5, 0, -0.5), (0.5, 6, 0.5))], rot=(0, 0, 0), stretch=(1.0, 1.3), role="tail"),
+        bone("tail2", [cube((-0.35, 0, -0.35), (0.35, 6, 0.35))], parent="tail", pivot=(0, 6, 0), stretch=(1.0, 1.3), role="tail"),
+        bone("barb", [cube((-0.25, 0, -0.6), (0.25, 3, 0.6), "bone")], parent="tail2", pivot=(0, 6, 0), role="tail")]
+sea_growth("whip_tail", 10, ["fluke"], whip, attacks=["thrash"], affinity=["damage_over_time", "element:corrosive"],
+           provides=["venomous"])
+# Two feet, toes and all, grown together at the ankle, webbed: they kick for it.
+feet = []
+for side in (-1, 1):
+    feet.append(bone(f"foot{'l' if side < 0 else 'r'}", [cube((-0.5, 0, -1.4), (0.5, 5, 1.4))]
+                     + [cube((-0.3, 5, z - 0.3), (0.3, 6.6, z + 0.3)) for z in (-1.1, -0.37, 0.37, 1.1)]
+                     + fin_plate([(5, -1.1, 1.1), (6.4, -1.1, 1.1)], thick=0.1, mat="membrane"),
+                     pivot=(0, 0, 0), rot=(side * 32, 0, 0), role="tail"))
+sea_growth("foot_tail", 6, ["fluke"], [bone("ankle", [cube((-1, 0, -1), (1, 1.6, 1))], role="tail")]
+           + [dict(b, parent="ankle", pivot=[0, 1.6, 0]) for b in feet],
+           affinity=["blink", "element:psychic"], provides=["feet"])
+
+# On the back: a shark's triangle, a tall spined sail, or a row of spines.
+sea_growth("dorsal_fin", 22, ["back"], [bone("dorsal", fin_plate([(0, -2.5, 3.5), (3, -0.8, 4), (6, 1.5, 4.4), (8, 3.8, 4.6)], mat="skin"),
+                                             role="dorsal")],
+           affinity=["dash_strike"], provides=["dorsal"])
+sail = []
+for i, ln in enumerate((7, 9, 10, 9.5, 8, 6, 4)):
+    z = -3 + i * 1.3
+    sail.append(cube((-0.22, 0, z - 0.22), (0.22, ln, z + 0.22), "bone"))
+sail += fin_plate([(0, -3, 5), (6, -2.4, 4.6), (9, -1.5, 2.2)])
+sea_growth("sail_fin", 10, ["back"], [bone("sail", sail, role="dorsal")], affinity=["aura", "element:psychicning"], provides=["dorsal"])
+sea_growth("spine_row", 12, ["back", "back2"], [bone("spines", [cube((-0.25, 0, z - 0.25), (0.25, ln, z + 0.25), "bone")
+                                                                 for z, ln in ((-3, 3), (-1.5, 4.2), (0, 3.6), (1.5, 2.8), (3, 2))],
+                                                      rot=(25, 0, 0), role="dorsal")],
+           stats={"armor": 1}, affinity=["terrain_spikes", "element:earth"])
+sea_growth("second_dorsal", 14, ["back2"], [bone("dorsal2", fin_plate([(0, -1.2, 1.8), (2.5, 0, 2.2), (3.5, 1.2, 2.2)], mat="skin"),
+                                                 role="dorsal")])
+sea_growth("pelvic_fins", 14, ["belly", "belly2"], [bone("pelvic", [c for x in (-2, 2) for c in
+                                                                    [cube((x - 0.15, 0, -0.5), (x + 0.15, 2.4, 2.5), "fin_ray"),
+                                                                     cube((x - 0.15, 2.4, 1), (x + 0.15, 3.4, 3.2), "fin_ray")]],
+                                                          role="pec")])
+
+# Gill slits down the flank, each under a flap that lifts as it breathes.
+gill_s = [bone("slits", [cube((-0.1, -0.05, z), (2.2, 0.15, z + 0.3), "dark") for z in (-2, -1, 0, 1)], role="growth")]
+for i, z in enumerate((-2, -1, 0, 1)):
+    gill_s.append(bone(f"flap{i}", [cube((-0.1, 0, 0), (2.2, 0.25, 0.8))], parent="slits", pivot=(0, 0.15, z + 0.3), rot=(-4, 0, 0), role="gill"))
+sea_growth("gill_slits", 12, ["side_l", "side_r"], gill_s, provides=["gilled"], affinity=["element:water", "drain_stamina"])
+
+# Lights: rows of glowing spots along the flank or belly; a lure dangling on a rod from the crown.
+sea_growth("photophores", 10, ["side_l", "side_r", "belly"],
+           [bone("lights", [cube((x - 0.4, 0, z - 0.4), (x + 0.4, 0.3, z + 0.4), "glow") for x, z in
+                            ((-1.5, -3), (0.5, -2), (-0.8, -0.5), (1.2, 0.8), (-1, 2.2), (0.6, 3.5))], role="growth")],
+           provides=["glowing"], affinity=["confuse", "element:psychic"])
+lure = [bone("rod", [cube((-0.3, 0, -0.3), (0.3, 6, 0.3), "bone")], rot=(-38, 0, 0), stretch=(1.0, 1.4), role="sway"),
+        bone("rod2", [cube((-0.25, 0, -0.25), (0.25, 4, 0.25), "bone")], parent="rod", pivot=(0, 6, 0), rot=(-55, 0, 0), role="sway"),
+        bone("bulb", [cube((-0.9, -1.8, -0.9), (0.9, 0, 0.9), "glow"), cube((-0.3, -2.4, -0.3), (0.3, -1.8, 0.3), "glow")],
+             parent="rod2", pivot=(0, 4, 0), rot=(80, 0, 0), role="lure")]
+sea_growth("lure", 10, ["crown"], lure, provides=["glowing", "lure"], affinity=["confuse", "summon", "element:psychic"])
+sea_growth("barbels", 12, ["chin"], [bone(f"barbel{i}", [cube((-0.2, 0, -0.2), (0.2, ln, 0.2))], pivot=(x, 0, 0),
+                                          rot=(-15, 0, x * 6), stretch=(1.0, 1.4), role="sway")
+                                     for i, (x, ln) in enumerate(((-1.6, 6), (-0.5, 8), (0.5, 7.5), (1.6, 5.5)))],
+           provides=["barbeled"], affinity=["touch", "element:earth"])
+# Crusts and wounds of the deep: barnacles, and old hooks still in it, their lines trailing.
+sea_growth("barnacles", 10, ["back", "back2", "side_l", "side_r", "belly", "crown"],
+           [bone("crust", [cube((x - s, 0, z - s), (x + s, s * 1.2, z + s), "bone") for x, z, s in
+                           ((-1.5, -1.2, 0.9), (0.8, -1.8, 0.7), (0.2, 0.5, 1.1), (-1.2, 1.8, 0.6), (1.6, 1.4, 0.8))]
+                     + [cube((x - 0.3, s * 1.2, z - 0.3), (x + 0.3, s * 1.2 + 0.1, z + 0.3), "dark") for x, z, s in
+                        ((-1.5, -1.2, 0.9), (0.2, 0.5, 1.1), (1.6, 1.4, 0.8))], role="growth")],
+           stats={"armor": 1}, affinity=["shield", "element:earth"])
+hooks = []
+for i, (x, z) in enumerate(((-1.2, -1), (1, 0.5), (0, 2))):
+    hooks.append(bone(f"hook{i}", [cube((-0.15, 0, -0.15), (0.15, 1.6, 0.15), "cloth"), cube((-0.15, 1.6, -0.15), (0.15, 1.8, 0.8), "cloth")],
+                      pivot=(x, 0, z), rot=(20 - i * 15, 0, (i - 1) * 25), role="growth"))
+    hooks.append(bone(f"line{i}", [cube((-0.06, 0, -0.06), (0.06, 9, 0.06), "cloth")], parent=f"hook{i}", pivot=(0, 0.2, 0),
+                      rot=(110, 0, 0), stretch=(1.0, 1.5), role="sway"))
+sea_growth("hooks", 6, ["back", "side_l", "side_r", "back2"], hooks, affinity=["pull", "tether"])
+
+for sid, w, tints, aff in [("shark_hide", 30, ["#ffffff", "#c6d3e0", "#d8cdb6", "#aab7ae"], ["element:water"]),
+                           ("scaled", 22, ["#ffffff", "#ffd27a", "#a9d9a0", "#ff9d8c", "#b8c7ff"], ["shield"]),
+                           ("tiger", 12, ["#ffffff", "#ffe2b8", "#cfd7c0"], ["dash_strike"]),
+                           ("spotted", 12, ["#ffffff", "#c9d8ff", "#d7d0e8"], ["element:psychic"]),
+                           ("abyss", 14, ["#ffffff", "#c9b8ff", "#b8e8ff"], ["element:void", "drain_mana"]),
+                           ("pallid", 10, ["#ffffff", "#ffe0e6", "#f0f0ff"], ["element:blood", "element:psychic"]),
+                           ("drowned_flesh", 10, ["#ffffff", "#e6efe0", "#efe2da"], ["puppet", "element:water"])]:
+    part("skin", sid, w, sea=True, requires_any=SEA, affinity=aff, skin={"material": "skin_" + sid, "tints": tints})
+
+part("gait", "swim", 30, sea=True, requires_any=SEA, mode="swim")
+part("gait", "sway", 10, sea=True, requires_any=SEA, mode="sway")
+
+
+# ---------------------------------------------------------------------------------------------
 # skins, gaits, quirks
 
 for sid, w, tints, aff in [("waxy", 20, ["#ffffff", "#f4ebe3", "#efe9dc", "#e9efe0"], ["element:ice"]),
@@ -643,7 +1045,7 @@ for sid, w, tints, aff in [("waxy", 20, ["#ffffff", "#f4ebe3", "#efe9dc", "#e9ef
     part("skin", sid, w, affinity=aff, skin={"material": "skin_" + sid, "tints": tints})
 
 # Drowned and swollen with it: only on a body that breathes water.
-part("skin", "waterlogged", 60, requires_any=["aquatic"], affinity=["element:water"],
+part("skin", "waterlogged", 60, shared=True, requires_any=["aquatic"], affinity=["element:water"],
      skin={"material": "skin_waterlogged", "tints": ["#ffffff", "#e2ebee", "#dde6dc"]})
 
 part("gait", "stutter", 30, mode="stutter")
@@ -655,15 +1057,15 @@ part("gait", "drag", 30, mode="drag", requires_any=["family:dragger"])
 
 part("quirk", "unseen", 14, mode="unseen")
 part("quirk", "stare", 20, mode="stare")
-part("quirk", "owl", 18, mode="owl", excludes=["hand_head"])
+part("quirk", "owl", 18, mode="owl", excludes=["hand_head", "sea"])
 part("quirk", "mimic", 20, mode="mimic")
 part("quirk", "stalker", 25, mode="stalker")
-part("quirk", "mirror", 10, mode="mirror")
+part("quirk", "mirror", 10, mode="mirror", excludes=["sea"])
 
 # ---------------------------------------------------------------------------------------------
 # the atlas
 
-ATLAS = 256
+ATLAS = 512
 REGIONS = {
     "skin_waxy": (0, 0, 64, 64), "skin_mannequin": (64, 0, 64, 64), "skin_flayed": (128, 0, 64, 64),
     "skin_mottled": (192, 0, 64, 64), "skin_wallpaper": (0, 64, 64, 64), "skin_ashen": (64, 64, 64, 64),
@@ -674,12 +1076,19 @@ REGIONS = {
     "face_grin": (80, 128, 32, 32), "eyes_only": (112, 128, 32, 16),
     "face_half_r": (144, 128, 16, 32), "face_half_l": (160, 128, 16, 32),
     "skin_waterlogged": (0, 160, 64, 64), "membrane": (64, 160, 32, 32), "pustule": (96, 160, 16, 16),
+    # rf54: the sea (the atlas grew to 512 for these; everything above sits where it was).
+    "skin_shark_hide": (0, 256, 64, 64), "skin_scaled": (64, 256, 64, 64), "skin_tiger": (128, 256, 64, 64),
+    "skin_spotted": (192, 256, 64, 64), "skin_abyss": (256, 256, 64, 64), "skin_pallid": (320, 256, 64, 64),
+    "skin_drowned_flesh": (384, 256, 64, 64), "fish_belly": (448, 256, 32, 32), "fin_ray": (448, 288, 32, 32),
+    "glow": (480, 256, 16, 16), "eye_fish": (480, 272, 16, 16), "fang": (480, 288, 32, 8),
 }
 # Materials drawn from somewhere other than the atlas (a player's skin), by the renderer.
 SPECIAL = ("player_head", "player_hat")
 # Materials that are a pattern (sampled a window at a time, like skin) rather than a picture fitted to a face.
 TILED = {"skin_waxy", "skin_mannequin", "skin_flayed", "skin_mottled", "skin_wallpaper", "skin_ashen", "bone", "dark", "gum",
-         "cloth", "muscle", "teeth", "skin_waterlogged", "membrane", "pustule"}
+         "cloth", "muscle", "teeth", "skin_waterlogged", "membrane", "pustule",
+         "skin_shark_hide", "skin_scaled", "skin_tiger", "skin_spotted", "skin_abyss", "skin_pallid", "skin_drowned_flesh",
+         "fish_belly", "fin_ray", "glow", "fang"}
 
 rng = random.Random(1307)
 
@@ -943,6 +1352,108 @@ def paint_atlas():
             c = blend(c, (150, 80, 60), 0.5)
         return c + (255,)
     fill(img, REGIONS["pustule"], pustule)
+
+    # rf54: the sea. (Own streams again.)
+    s1, s2, s3 = noise_grid(64, 64, 7, 21), noise_grid(64, 64, 2, 22), noise_grid(64, 64, 14, 23)
+    sr = random.Random(5454)
+
+    def shark_hide(x, y):
+        # Grey, rough as sandpaper (fine speckle), darker and blotched in patches, old pale scars.
+        c = blend((150, 158, 166), (120, 128, 138), s1(x, y))
+        c = blend(c, (96, 102, 112), (s2(x * 2, y * 2) > 0.62) * 0.35)
+        if s3(x, y) > 0.74:
+            c = blend(c, (84, 90, 100), 0.4)
+        if abs(s1(x * 1.6, y * 0.4) - 0.5) < 0.02:
+            c = blend(c, (210, 212, 214), 0.6)       # a scar
+        return c + (255,)
+
+    def scaled(x, y):
+        # Overlapping scales: rows of arcs, each scale lighter at its edge, a sheen across them.
+        row_, col = y // 4, (x + (y // 4 % 2) * 2) // 4
+        u, v = (x + (y // 4 % 2) * 2) % 4, y % 4
+        c = blend((206, 210, 214), (170, 176, 184), s1(x, y))
+        if (u - 1.5) ** 2 + (v - 3.5) ** 2 > 5:
+            c = blend(c, (118, 122, 132), 0.55)      # the edge of the scale under it
+        if v == 0:
+            c = blend(c, (236, 238, 240), 0.4)
+        c = blend(c, (240, 244, 250), max(0, math.sin((x + y) * 0.12) - 0.6) * 0.8)
+        return c + (255,)
+
+    def tiger(x, y):
+        c = blend((204, 196, 176), (182, 172, 150), s1(x, y))
+        band = math.sin(x * 0.42 + s3(x, y) * 5.5 + math.sin(y * 0.2) * 1.5)
+        if band > 0.62:
+            c = blend(c, (70, 62, 52), min(1, (band - 0.62) * 4))   # stripes
+        return c + (255,)
+
+    def spotted(x, y):
+        c = blend((106, 116, 140), (86, 96, 120), s1(x, y))
+        cx, cy = (x // 8) * 8 + 4 + int(s2(x // 8 * 8, y // 8 * 8) * 3) - 1, (y // 8) * 8 + 4
+        d = math.hypot(x - cx, y - cy)
+        if d < 1.6 + s3(x, y):
+            c = blend(c, (232, 236, 240), 0.9)        # pale spots in a loose grid
+        if (x + y) % 16 == 0 and s2(x, y) > 0.5:
+            c = blend(c, (200, 206, 218), 0.35)
+        return c + (255,)
+
+    def abyss(x, y):
+        c = blend((34, 30, 44), (20, 18, 28), s1(x, y))
+        if s3(x, y) > 0.7:
+            c = blend(c, (58, 44, 70), 0.6)
+        if sr.random() < 0.012:
+            c = (170, 230, 240)                        # a glint of light in the skin
+        return c + (255,)
+
+    def pallid(x, y):
+        c = blend((236, 214, 214), (222, 196, 200), s1(x, y))
+        v = abs(s3(x * 1.8, y * 1.8) - 0.5)
+        if v < 0.03:
+            c = (170, 70, 96)                          # veins through skin you can almost see through
+        elif v < 0.06:
+            c = blend(c, (196, 120, 140), 0.5)
+        if s2(x, y) > 0.82:
+            c = blend(c, (250, 240, 236), 0.6)
+        return c + (255,)
+
+    def drowned_flesh(x, y):
+        # A person's skin, grey-green from the water, wrinkled, stitched across in places.
+        c = blend((196, 190, 168), (168, 172, 150), s1(x, y))
+        c = blend(c, (140, 150, 130), (math.sin(y * 0.9 + s3(x, y) * 6) * 0.5 + 0.5) * 0.25)
+        if y % 21 == 10 and x % 3 != 0:
+            c = (70, 50, 46)                            # stitches
+        if s2(x, y) > 0.85:
+            c = blend(c, (120, 90, 92), 0.4)
+        return c + (255,)
+
+    for name, fn in [("skin_shark_hide", shark_hide), ("skin_scaled", scaled), ("skin_tiger", tiger), ("skin_spotted", spotted),
+                     ("skin_abyss", abyss), ("skin_pallid", pallid), ("skin_drowned_flesh", drowned_flesh)]:
+        fill(img, REGIONS[name], fn)
+
+    fill(img, REGIONS["fish_belly"], lambda x, y: blend((232, 230, 222), (214, 212, 204), s1(x * 2, y * 2)) + (255,))
+
+    def fin_ray(x, y):
+        c = blend((176, 168, 160), (150, 140, 134), s1(x * 2, y * 2))
+        if x % 4 == 0:
+            c = blend(c, (226, 218, 200), 0.7)          # the rays
+        return c + (255,)
+    fill(img, REGIONS["fin_ray"], fin_ray)
+    fill(img, REGIONS["glow"], lambda x, y: blend((214, 255, 246), (150, 240, 222), s2(x * 3, y * 3) + math.hypot(x - 7.5, y - 7.5) / 20) + (255,))
+
+    def eye_fish(x, y):
+        d = math.hypot(x - 7.5, y - 7.5)
+        if d < 4.6:
+            c = (8, 8, 12) if (x - 5.5) ** 2 + (y - 5.5) ** 2 > 2 else (210, 220, 220)   # flat black, a glint
+            return c + (255,)
+        if d < 6.2:
+            return blend((150, 150, 120), (110, 110, 90), s2(x * 4, y * 4)) + (255,)
+        return (70, 70, 70, 255)
+    fill(img, REGIONS["eye_fish"], eye_fish)
+
+    def fang(x, y):
+        if x % 4 == 0:
+            return (96, 84, 70, 255)
+        return blend((250, 246, 230), (220, 210, 180), y / 8 + s2(x * 3, y * 3) * 0.3) + (255,)
+    fill(img, REGIONS["fang"], fang)
     return img
 
 

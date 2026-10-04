@@ -3,6 +3,9 @@
  "provides": [
   "grasping"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "health": 2
  },

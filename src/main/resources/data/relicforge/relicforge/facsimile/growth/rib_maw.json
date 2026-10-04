@@ -3,6 +3,9 @@
  "provides": [
   "maw"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "health": 2
  },

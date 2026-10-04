@@ -188,7 +188,7 @@ public class Facsimile extends Monster {
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
-                return !traits().winged() && !(traits().aquatic() && isInWater()) && super.canUse();
+                return !traits().winged() && !traits().fish() && !(traits().aquatic() && isInWater()) && super.canUse();
             }
         });
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal(this, 0.8) {
@@ -271,7 +271,36 @@ public class Facsimile extends Monster {
     /** Rolls a new body from a seed (a mutant rolls a boss's; the sunken and winged kinds grow their gills or wings). */
     protected BodyGenome rollBody(BodyPool pool, long seed) {
         String variant = variant();
+        if (variant.equals("aquatic")) return BodyGenerator.sea(pool, seed, seaRoom);
         return variant.isEmpty() ? BodyGenerator.generate(pool, seed) : BodyGenerator.generate(pool, seed, BodyGenerator.variantGrowths(variant, seed));
+    }
+
+    /** How much water (blocks, top to bottom) a Sunken Facsimile has where it's being rolled: the big ones need deep water. */
+    private double seaRoom = 99;
+
+    /** The water column through {@code pos}, counted up to 40 blocks. */
+    private static double waterRoom(ServerLevelAccessor level, BlockPos pos) {
+        int n = 0;
+        for (int dy = 0; dy < 40 && level.getFluidState(pos.above(dy)).is(net.minecraft.tags.FluidTags.WATER); dy++) n++;
+        for (int dy = 1; dy < 40 - n && level.getFluidState(pos.below(dy)).is(net.minecraft.tags.FluidTags.WATER); dy++) n++;
+        return n;
+    }
+
+    /** A Sunken Facsimile's size, by the scale it grew to (others: null). */
+    @Nullable
+    public BodyGenerator.Size seaSize() {
+        BodyGenome g = genome();
+        return g == null || !traits().fish() ? null : BodyGenerator.Size.of(g.scale());
+    }
+
+    /** A great one, or a megalodon, is named for it. */
+    @Override
+    protected net.minecraft.network.chat.Component getTypeName() {
+        BodyGenerator.Size size = seaSize();
+        if (size == BodyGenerator.Size.GREAT || size == BodyGenerator.Size.MEGALODON) {
+            return net.minecraft.network.chat.Component.translatable(getType().getDescriptionId() + "." + size.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        return super.getTypeName();
     }
 
     /** "aquatic" for a Sunken Facsimile, "aerial" for a Winged one, else "". */
@@ -283,7 +312,8 @@ public class Facsimile extends Monster {
 
     /** How much further its moves reach than an ordinary body's (core.facsimile.Mutant#rangeScale). */
     public double rangeScale() {
-        return 1;
+        BodyGenome g = genome();
+        return g != null && traits().fish() ? Math.max(1, g.scale() * 0.85) : 1;
     }
 
     /** Relic casting: how hard (times a bearer's usual power) and how often (times its usual cooldown). */
@@ -393,11 +423,16 @@ public class Facsimile extends Monster {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
                                         @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
         SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        if (variant().equals("aquatic") && reason != MobSpawnType.SPAWN_EGG && reason != MobSpawnType.COMMAND) {
+            seaRoom = waterRoom(level, blockPosition());
+        }
         if (ensureBody(level.getRandom())) {
-            // The spawn check measured an average body; if this one doesn't fit the space, roll another.
+            // The spawn check measured an average body; if this one doesn't fit the space, roll another
+            // (a sunken one, a smaller one each time).
             for (int i = 0; i < 6 && !level.noCollision(this); i++) {
                 entityData.set(BODY, "");
                 assembled = null;
+                seaRoom = seaRoom / 2;
                 ensureBody(level.getRandom());
             }
             arm(level.getLevel(), level.getRandom());
@@ -672,7 +707,12 @@ public class Facsimile extends Monster {
         if (body != mobilityFor) {
             mobilityFor = body;
             boolean swims = t.aquatic(), flies = t.winged() && !swims;
-            if (flies) {
+            if (t.fish()) {
+                // Water-bound: it can't plan a way over land at all (out of the water it flops, see tickFish).
+                navigation = new net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation(this, level());
+                moveControl = new SwimControl();
+                setNoGravity(false);
+            } else if (flies) {
                 net.minecraft.world.entity.ai.navigation.FlyingPathNavigation nav = new net.minecraft.world.entity.ai.navigation.FlyingPathNavigation(this, level());
                 nav.setCanOpenDoors(false);
                 nav.setCanFloat(true);
@@ -693,6 +733,95 @@ public class Facsimile extends Monster {
         }
         if (blisterCooldown > 0) blisterCooldown--;
         if (t.winged()) tickWings();
+        if (t.fish()) tickFish();
+    }
+
+    // --- a fish: fast in the water, floundering out of it ------------------------------------------------
+
+    private int dryTicks, flopCooldown, waterSearch;
+    @Nullable
+    private BlockPos waterAt;
+
+    /**
+     * In the water it points its body (and its nose, up or down) where it's going. Out of it, it dries
+     * (hurting after {@link BodyTraits#DRY_GRACE} ticks) and flops: short, heavy hops, each towards the
+     * nearest water it can find within 12 blocks, or anywhere if there's none.
+     */
+    private void tickFish() {
+        Vec3 v = getDeltaMovement();
+        if (isInWater()) {
+            dryTicks = 0;
+            waterAt = null;
+            double flat = v.horizontalDistance();
+            LivingEntity target = getTarget();
+            if (flat > 0.04) {
+                float yaw = (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90f;
+                setYRot(Mth.approachDegrees(getYRot(), yaw, 12f));
+                yBodyRot = getYRot();
+            } else if (move() != null && target != null) {
+                float yaw = (float) (Mth.atan2(target.getZ() - getZ(), target.getX() - getX()) * Mth.RAD_TO_DEG) - 90f;
+                setYRot(Mth.approachDegrees(getYRot(), yaw, 15f));
+                yBodyRot = getYRot();
+            }
+            float pitch = flat + Math.abs(v.y) < 0.02 ? 0 : (float) Math.max(-60, Math.min(60, -Mth.atan2(v.y, Math.max(flat, 0.05)) * Mth.RAD_TO_DEG));
+            setXRot(Mth.approachDegrees(getXRot(), pitch, 6f));
+            return;
+        }
+        if (isPassenger()) return;
+        setXRot(0);
+        dryTicks++;
+        if (dryTicks > BodyTraits.DRY_GRACE && dryTicks % BodyTraits.DRY_EVERY == 0 && !isInWaterRainOrBubble()) {
+            hurt(damageSources().dryOut(), 1);
+        }
+        getNavigation().stop();
+        if (--waterSearch <= 0) {
+            waterSearch = 20;
+            waterAt = nearestWater(12);
+        }
+        if (!onGround() || --flopCooldown > 0) return;
+        flopCooldown = 10 + getRandom().nextInt(10);
+        double[] hop = BodyTraits.flop(body() == null ? 1 : body().scale());
+        Vec3 dir;
+        if (waterAt != null) {
+            dir = new Vec3(waterAt.getX() + 0.5 - getX(), 0, waterAt.getZ() + 0.5 - getZ());
+            dir = dir.lengthSqr() < 1e-4 ? Vec3.ZERO : dir.normalize();
+            dir = dir.add((getRandom().nextDouble() - 0.5) * 0.5, 0, (getRandom().nextDouble() - 0.5) * 0.5);
+        } else {
+            double a = getRandom().nextDouble() * Math.PI * 2;
+            dir = new Vec3(Math.cos(a), 0, Math.sin(a)).scale(0.5);
+        }
+        setDeltaMovement(dir.x * hop[0], hop[1], dir.z * hop[0]);
+        if (dir.lengthSqr() > 1e-4) {
+            float yaw = (float) (Mth.atan2(dir.z, dir.x) * Mth.RAD_TO_DEG) - 90f;
+            setYRot(yaw);
+            yBodyRot = yaw;
+        }
+        hasImpulse = true;
+        sounds().play(FacsimileSounds.Cue.FLOP, 0.8f);
+    }
+
+    /** The nearest water block within {@code r} (a little up and down), its surface open to a fish; null if none. */
+    @Nullable
+    private BlockPos nearestWater(int r) {
+        BlockPos at = blockPosition();
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                double d = dx * dx + dz * dz;
+                if (d > r * r || d >= bestD) continue;
+                for (int dy = -3; dy <= 2; dy++) {
+                    p.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
+                    if (level().getFluidState(p).is(net.minecraft.tags.FluidTags.WATER)) {
+                        best = p.immutable();
+                        bestD = d;
+                        break;
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     /** In the air: no fall to hurt it, and the beat of its wings. */
@@ -746,7 +875,12 @@ public class Facsimile extends Monster {
 
     @Override
     public void travel(Vec3 input) {
-        if (isEffectiveAi() && isInWater() && traits().aquatic() && getTarget() != null) {
+        if (isEffectiveAi() && isInWater() && traits().fish()) {
+            // A fish always swims, hard: under its own power (the swim control steers).
+            moveRelative((float) traits().fishThrust(), input);
+            move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().scale(0.9));
+        } else if (isEffectiveAi() && isInWater() && traits().aquatic() && getTarget() != null) {
             // Swimming after its prey: under its own power, at its own pace (the swim control steers).
             moveRelative(0.02f * (float) traits().swimSpeed(), input);
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
@@ -1069,10 +1203,21 @@ public class Facsimile extends Monster {
         net.minecraft.world.level.storage.loot.LootParams params = b.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
         java.util.Set<String> parts = new java.util.LinkedHashSet<>();
         for (BodyGenome.Growth gr : g.growths()) parts.add(gr.part());
+        // (A sea body's head and plan drop too: fangs, scales. Tables that don't exist roll nothing.)
+        if (traits().fish()) {
+            parts.add(g.head());
+            parts.add(g.plan());
+        }
+        BodyGenerator.Size size = seaSize();
+        int rolls = size == BodyGenerator.Size.MEGALODON ? 3 : size == BodyGenerator.Size.GREAT ? 2 : 1;
         for (String part : parts) {
             net.minecraft.world.level.storage.loot.LootTable table = sl.getServer().getLootData()
                     .getLootTable(com.jams.relicforge.RelicForge.id("facsimile_parts/" + part));
-            table.getRandomItems(params, getRandom().nextLong(), this::spawnAtLocation);
+            for (int i = 0; i < rolls; i++) table.getRandomItems(params, getRandom().nextLong(), this::spawnAtLocation);
+        }
+        if (size == BodyGenerator.Size.GREAT || size == BodyGenerator.Size.MEGALODON) {
+            sl.getServer().getLootData().getLootTable(com.jams.relicforge.RelicForge.id("facsimile_parts/size_" + size.name().toLowerCase(java.util.Locale.ROOT)))
+                    .getRandomItems(params, getRandom().nextLong(), this::spawnAtLocation);
         }
     }
 
@@ -1086,7 +1231,11 @@ public class Facsimile extends Monster {
 
     @Override
     public int getExperienceReward() {
-        return minion ? 1 : super.getExperienceReward();
+        if (minion) return 1;
+        BodyGenome g = genome();
+        // A great fish is worth more, a megalodon a lot more.
+        return g != null && traits().fish() ? (int) Math.round(super.getExperienceReward() * Math.max(1, g.scale() * g.scale()))
+                : super.getExperienceReward();
     }
 
     private void setRush(boolean on) {

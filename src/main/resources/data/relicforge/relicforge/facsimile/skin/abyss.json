@@ -1,0 +1,18 @@
+{
+ "weight": 14,
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "element:void",
+  "drain_mana"
+ ],
+ "skin": {
+  "material": "skin_abyss",
+  "tints": [
+   "#ffffff",
+   "#c9b8ff",
+   "#b8e8ff"
+  ]
+ }
+}

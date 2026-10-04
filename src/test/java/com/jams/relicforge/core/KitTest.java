@@ -52,7 +52,7 @@ class KitTest {
         for (int i = 0; i < 200; i++) {
             double roll = i / 200.0;
             Move close = FacsimileKit.choose(all, new Fight(1.5, true, 3, false), none, roll).orElseThrow();
-            assertTrue(close == Move.BLADE || close == Move.GRAB || close == Move.DEVOUR, "close in: " + close);
+            assertTrue(close == Move.BLADE || close == Move.GRAB || close == Move.DEVOUR || close == Move.THRASH, "close in: " + close);
             Move far = FacsimileKit.choose(all, new Fight(12, true, 3, false), none, roll).orElseThrow();
             assertTrue(far == Move.SPIT || far == Move.SWOOP || far == Move.TETHER, "far off, with a full brood: " + far);
             Move mid = FacsimileKit.choose(all, new Fight(5, true, 3, false), none, roll).orElseThrow();
@@ -61,7 +61,7 @@ class KitTest {
             assertEquals(Move.SPIT, beyond, "past a swoop or a cord's reach");
             // Dragging under only happens in the water.
             Move wet = FacsimileKit.choose(all, new Fight(1.5, true, 3, false, true), none, roll).orElseThrow();
-            assertTrue(wet == Move.BLADE || wet == Move.GRAB || wet == Move.DEVOUR || wet == Move.DROWN, "close in, in the water: " + wet);
+            assertTrue(wet == Move.BLADE || wet == Move.GRAB || wet == Move.DEVOUR || wet == Move.DROWN || wet == Move.THRASH, "close in, in the water: " + wet);
         }
         assertTrue(FacsimileKit.choose(EnumSet.of(Move.DROWN), new Fight(1.5, true, 0, false), none, 0.5).isEmpty());
         assertEquals(Move.DROWN, FacsimileKit.choose(EnumSet.of(Move.DROWN), new Fight(1.5, true, 0, false, true), none, 0.5).orElseThrow());
@@ -95,7 +95,10 @@ class KitTest {
     void everyFightingPartTurnsUpAndBroodSpawnAreSmallFrailAndNeverBreed() throws IOException {
         BodyPool pool = FacsimileTest.pool();
         Set<Move> seen = new HashSet<>();
-        for (long seed = 0; seed < 600; seed++) seen.addAll(stats(pool, BodyGenerator.generate(pool, seed)).moves());
+        for (long seed = 0; seed < 600; seed++) {
+            seen.addAll(stats(pool, BodyGenerator.generate(pool, seed)).moves());
+            seen.addAll(stats(pool, BodyGenerator.sea(pool, seed, 99)).moves());   // the sea's own (ram, thrash)
+        }
         Set<Move> fromParts = EnumSet.allOf(Move.class);
         fromParts.removeAll(FacsimileKit.BOSS);
         assertEquals(fromParts, seen, "every move rolls on some body, and no body rolls a mutant's own");

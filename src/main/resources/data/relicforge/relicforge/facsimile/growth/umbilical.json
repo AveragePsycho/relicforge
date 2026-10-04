@@ -3,6 +3,9 @@
  "provides": [
   "cord"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "pull",
   "tether",

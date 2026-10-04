@@ -5,6 +5,9 @@
   "mouth",
   "faceless"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "attack": 1
  },

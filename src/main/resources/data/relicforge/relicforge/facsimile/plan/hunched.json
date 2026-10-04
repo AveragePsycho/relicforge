@@ -4,6 +4,9 @@
   "family:biped",
   "hunched"
  ],
+ "excludes": [
+  "sea"
+ ],
  "plan": {
   "pitch": 32,
   "family": "biped",

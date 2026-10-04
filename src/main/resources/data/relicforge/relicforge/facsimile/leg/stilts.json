@@ -3,6 +3,9 @@
  "provides": [
   "tall"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "speed": 0.04,
   "health": -4

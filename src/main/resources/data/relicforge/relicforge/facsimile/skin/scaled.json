@@ -1,0 +1,19 @@
+{
+ "weight": 22,
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "shield"
+ ],
+ "skin": {
+  "material": "skin_scaled",
+  "tints": [
+   "#ffffff",
+   "#ffd27a",
+   "#a9d9a0",
+   "#ff9d8c",
+   "#b8c7ff"
+  ]
+ }
+}

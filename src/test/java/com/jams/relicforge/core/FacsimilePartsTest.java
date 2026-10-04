@@ -19,7 +19,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf49's parts: wings, gills, a fin, a rib maw, blisters and a cord; and the sunken and winged kinds. */
+/** rf49's parts: wings, gills, a fin, a rib maw, blisters and a cord; and the winged kind (the sunken one is FishTest's). */
 class FacsimilePartsTest {
     private static BodyGenome body(List<BodyGenome.Growth> growths, String skin) {
         return new BodyGenome(3, "upright", "slender", 1, "blank", "gaunt", "gaunt", "human", "human", growths, skin, "offbeat",
@@ -45,23 +45,15 @@ class FacsimilePartsTest {
     }
 
     @Test
-    void theSunkenAndWingedKindsAlwaysGrowTheirParts() throws IOException {
+    void theWingedKindAlwaysGrowsWings() throws IOException {
         BodyPool pool = FacsimileTest.pool();
-        int fins = 0, drowned = 0;
         for (long seed = 0; seed < 400; seed++) {
-            BodyGenome sea = BodyGenerator.generate(pool, seed, BodyGenerator.variantGrowths("aquatic", seed));
-            assertTrue(sea.growths().stream().anyMatch(gr -> gr.part().equals("gills")), "no gills: " + sea.toJson());
-            assertTrue(BodyTraits.of(pool, sea).aquatic());
-            if (sea.growths().stream().anyMatch(gr -> gr.part().equals("fin"))) fins++;
-            if (sea.skin().equals("waterlogged")) drowned++;
             BodyGenome sky = BodyGenerator.generate(pool, seed, BodyGenerator.variantGrowths("aerial", seed));
             assertTrue(BodyTraits.of(pool, sky).winged(), "no wings: " + sky.toJson());
             assertTrue(sky.growths().size() <= 3);
             // Nothing required: exactly the body it always was.
             assertEquals(BodyGenerator.generate(pool, seed).toJson(), BodyGenerator.generate(pool, seed, List.of()).toJson());
         }
-        assertTrue(fins > 150 && fins < 330, "fins " + fins);
-        assertTrue(drowned > 80, "waterlogged " + drowned);
     }
 
     @Test

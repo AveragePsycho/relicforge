@@ -3,6 +3,9 @@
  "provides": [
   "family:crawler"
  ],
+ "excludes": [
+  "sea"
+ ],
  "plan": {
   "pitch": 82,
   "family": "crawler",

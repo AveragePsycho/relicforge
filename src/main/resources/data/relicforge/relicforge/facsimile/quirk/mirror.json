@@ -1,4 +1,7 @@
 {
  "weight": 10,
+ "excludes": [
+  "sea"
+ ],
  "mode": "mirror"
 }

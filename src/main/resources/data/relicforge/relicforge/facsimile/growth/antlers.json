@@ -1,5 +1,8 @@
 {
  "weight": 8,
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "knockback",
   "element:force"

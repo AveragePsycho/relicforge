@@ -1,0 +1,46 @@
+{
+ "weight": 4,
+ "provides": [
+  "family:fish",
+  "eel_body",
+  "aquatic",
+  "finned"
+ ],
+ "requires_any": [
+  "sea"
+ ],
+ "stats": {
+  "health": -2,
+  "speed": 0.03
+ },
+ "affinity": [
+  "element:water",
+  "element:psychicning",
+  "chain"
+ ],
+ "plan": {
+  "pitch": 90,
+  "family": "fish",
+  "chain": "line",
+  "segments": [
+   4,
+   6
+  ],
+  "limbs": {
+   "shoulder": {
+    "kind": "none"
+   },
+   "hip": {
+    "kind": "none"
+   }
+  },
+  "extra_limbs": {
+   "shoulder": {
+    "kind": "none"
+   },
+   "hip": {
+    "kind": "none"
+   }
+  }
+ }
+}

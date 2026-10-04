@@ -4,6 +4,9 @@
   "family:biped",
   "stacked"
  ],
+ "excludes": [
+  "sea"
+ ],
  "plan": {
   "pitch": 0,
   "family": "biped",

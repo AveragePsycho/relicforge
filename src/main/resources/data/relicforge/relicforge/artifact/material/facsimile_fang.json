@@ -1,0 +1,14 @@
+{
+  "weight": 5,
+  "categories": ["trinket", "weapon"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"power": 1.2, "tool_durability": 4.5},
+  "leanings": [
+    {"stat": "crit_damage", "min": 0.05, "max": 0.1},
+    {"stat": "armor_pen", "min": 0.04, "max": 0.07}
+  ],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_fang",
+  "tint": "#F1ECDA",
+  "words": ["Serrated", "Sharktooth"]
+}

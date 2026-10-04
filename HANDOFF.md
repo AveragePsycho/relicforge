@@ -909,3 +909,22 @@ tick while a move is under way or the target is within 14 blocks. Guide's wings 
 rf53: the flying wingbeat is a real flap now (`BodyAnimator.wing`, `flap`): 0.62 rad/tick, 46 degrees either
 side of a centre 18 degrees above level, a downstroke a third of the beat and a slower upstroke, the wings
 half folding on the upstroke and the fingers trailing the arm by 0.9 rad.
+
+## rf54: Sunken Facsimiles are fish
+
+`BodyGenerator.sea(pool, seed, room)` builds the Sunken kind from sea-only parts (`tools/gen_facsimile.py`:
+`part(..., sea=True)`; every non-shared part in a sea slot excludes `sea`). Plans `fish` (one segment) and
+`eel` (4 to 6); fish torsos with neck, fluke, back, belly, pec and side sockets; 8 heads; 18 growths; 7
+skins with tint sets; gaits swim and sway. The atlas is 512 now (`FacsimileAtlas.SIZE`), sea regions from
+y 256. `BodyGenerator.Size` (small, common, great, megalodon) needs `room` (from `Facsimile#waterRoom` at
+spawn, halved per collision reroll); eels never roll megalodon. `getTypeName` names great and megalodon
+ones. `BodyTraits.fish` gives `swimSpeed` 3.2, `fishThrust`, `flop`, and drying (300 tick grace, 1 damage
+every 30). `BodyStats` fish branch: width x0.75, health cap 420, attack scales with size, knockback
+resistance. `Facsimile#tickFish`: in water it faces its velocity and pitches with it; on land it dries and
+flops toward `nearestWater(12)`. New moves `RAM` (needs water) and `THRASH` (a hold that shakes and bites);
+the move enum is now exactly 15, the most the synced byte holds. `BodyAnimator.fish` does the swim wave
+down the body (rate and amplitude follow pace), ram coil, thrash shake, jaw, scull, gasping gills and the
+land roll. Drops: `facsimile_parts/<part>` for each sea head, plan and growth, `size_great`,
+`size_megalodon`; new items and materials fang, scale, fluke, lure, barbel, megalodon jaw. `FishTest`.
+**Not verified in game:** swim feel and speed, megalodon hitbox and pathing, flop distance, drying rate.
+

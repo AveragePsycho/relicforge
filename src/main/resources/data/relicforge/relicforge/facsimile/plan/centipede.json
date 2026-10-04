@@ -4,6 +4,9 @@
   "family:many",
   "legless"
  ],
+ "excludes": [
+  "sea"
+ ],
  "plan": {
   "pitch": 90,
   "family": "many",

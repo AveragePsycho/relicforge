@@ -1,5 +1,8 @@
 {
  "weight": 10,
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "shred",
   "element:blood"

@@ -6,7 +6,8 @@
  "excludes": [
   "family:crawler",
   "family:many",
-  "family:dragger"
+  "family:dragger",
+  "sea"
  ],
  "stats": {
   "attack": 1.5

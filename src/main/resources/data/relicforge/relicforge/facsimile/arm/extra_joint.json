@@ -3,6 +3,9 @@
  "provides": [
   "jointed"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "dash_strike"
  ],

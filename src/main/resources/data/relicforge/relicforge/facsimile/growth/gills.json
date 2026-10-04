@@ -4,6 +4,9 @@
   "gilled",
   "aquatic"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "health": 1
  },

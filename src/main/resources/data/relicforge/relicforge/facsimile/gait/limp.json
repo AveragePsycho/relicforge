@@ -3,5 +3,8 @@
  "requires_any": [
   "family:biped"
  ],
+ "excludes": [
+  "sea"
+ ],
  "mode": "limp"
 }

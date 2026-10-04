@@ -1,7 +1,8 @@
 {
  "weight": 7,
  "excludes": [
-  "minion"
+  "minion",
+  "sea"
  ],
  "stats": {
   "health": 4

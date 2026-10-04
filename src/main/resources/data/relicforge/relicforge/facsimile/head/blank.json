@@ -3,6 +3,9 @@
  "provides": [
   "faceless"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "invisibility"
  ],

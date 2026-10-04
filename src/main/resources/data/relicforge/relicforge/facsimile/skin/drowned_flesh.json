@@ -1,0 +1,18 @@
+{
+ "weight": 10,
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "puppet",
+  "element:water"
+ ],
+ "skin": {
+  "material": "skin_drowned_flesh",
+  "tints": [
+   "#ffffff",
+   "#e6efe0",
+   "#efe2da"
+  ]
+ }
+}

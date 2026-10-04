@@ -4,6 +4,9 @@
   "hand_head",
   "faceless"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "touch",
   "element:force"

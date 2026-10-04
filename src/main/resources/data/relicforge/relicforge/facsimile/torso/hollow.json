@@ -3,6 +3,9 @@
  "provides": [
   "hollow"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "health": -2
  },

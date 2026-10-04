@@ -7,6 +7,7 @@ Same cuboid style as tools/gen_conjured_models.py and tools/gen_artifact_models.
   textures/block/workshop/*.png        workshop block materials
   models/item/{relic,relic_shard,facsimile_plate,facsimile_sinew,facsimile_tooth,facsimile_eye,
                facsimile_membrane,facsimile_gill,facsimile_fin,facsimile_rib,facsimile_bile,facsimile_cord,
+               facsimile_fang,facsimile_scale,facsimile_fluke,facsimile_lure,facsimile_barbel,megalodon_jaw,
                mutant_carapace,mutant_heart,workpiece,forge_tongs,smiths_guide,forge_flux}.json
   models/block/<station>.json, models/item/<station>.json, blockstates/<station>.json
 for the stations relic_forge (the Hearth), bellows_furnace, forge_anvil, resonance_altar,
@@ -309,7 +310,34 @@ def cord(x, y, n):
     base = [(170, 52, 62), (150, 42, 52), (124, 32, 42), (150, 42, 52), (190, 70, 78), (170, 52, 62)][t]
     return tuple(c + n(6) for c in base)
 
-ITEM_TEX = dict(membrane=membrane, gill_flesh=gill_flesh, gill_red=gill_red, fin_web=fin_web, bile=bile, cord=cord, gem=gem, crystal=crystal, crystal_tip=crystal_tip, brass=brass, rock=rock, bone=bone,
+# rf54: the sea's.
+def sharkskin(x, y, n):
+    t = 0.5 + 0.5 * math.sin(x * 0.5 + y * 0.3)
+    return tuple(c + n(7) for c in mix((150, 160, 172), (112, 122, 136), t))
+
+def fish_scale(x, y, n):
+    u, v = (x + (y // 3 % 2) * 2) % 4, y % 3
+    base = (210, 216, 222) if (u - 1.5) ** 2 + (v - 2.5) ** 2 < 4 else (128, 136, 150)
+    return tuple(c + n(6) for c in base)
+
+def scale_rim(x, y, n): return tuple(c + n(5) for c in (236, 240, 244))
+
+def fluke_web(x, y, n):
+    t = 0.5 + 0.5 * math.sin(y * 1.2)
+    return tuple(c + n(5) for c in mix((138, 148, 160), (104, 114, 128), t))
+
+def glow(x, y, n):
+    d = math.hypot(x - 7.5, y - 7.5)
+    return tuple(clamp(c + n(4)) for c in mix((226, 255, 246), (120, 236, 214), min(1, d / 9)))
+
+def whisker(x, y, n): return tuple(c + n(6) for c in mix((150, 138, 110), (112, 100, 78), (x + y) % 4 / 4))
+
+def jawbone(x, y, n):
+    v = 224 + n(10) - (y % 5 == 0) * 14
+    return v, v - 4, v - 22
+
+ITEM_TEX = dict(sharkskin=sharkskin, fish_scale=fish_scale, scale_rim=scale_rim, fluke_web=fluke_web, glow=glow,
+                whisker=whisker, jawbone=jawbone, membrane=membrane, gill_flesh=gill_flesh, gill_red=gill_red, fin_web=fin_web, bile=bile, cord=cord, gem=gem, crystal=crystal, crystal_tip=crystal_tip, brass=brass, rock=rock, bone=bone,
                 bone_dark=bone_dark, sinew=sinew, enamel=enamel, root=root, eye_white=eye_white, iris=iris,
                 stalk=stalk, carapace=carapace, carapace_ridge=carapace_ridge, carapace_dark=carapace_dark,
                 moss=moss, heart=heart, heart_dark=heart_dark, vein=vein, heart_core=heart_core, hot=hot,
@@ -668,6 +696,74 @@ def facsimile_cord():
         m.box([x - 0.4, 4.75, 10.75], [x + 0.4, 5.5, 11.75], 'bone')
     return item_json(m, object_display(0.88, (35, -30, 0), 0), 'cord')
 
+def facsimile_fang():
+    """A shark's tooth: a broad serrated triangle on a dark root, the edge notched."""
+    m = Model('item/model')
+    m.box([4, 0, 7], [12, 2.5, 9], 'bone_dark')                                     # the root
+    for i, (x0, x1) in enumerate(((4.5, 11.5), (5.25, 10.75), (6, 10), (6.75, 9.25), (7.4, 8.6))):
+        y = 2.5 + i * 2
+        m.box([x0, y, 7.2], [x1, y + 2, 8.8], 'enamel')
+        m.box([x0 - 0.3, y + 0.5, 7.6], [x0, y + 1.2, 8.4], 'enamel')             # serrations
+        m.box([x1, y + 0.5, 7.6], [x1 + 0.3, y + 1.2, 8.4], 'enamel')
+    m.box([7.6, 12.5, 7.6], [8.4, 13.5, 8.4], 'enamel')
+    return item_json(m, object_display(0.95, (10, -30, 0), -1), 'enamel')
+
+def facsimile_scale():
+    """A torn patch of hide: overlapping scales on a dark backing, curled a little at one corner."""
+    m = Model('item/model')
+    m.box([2.5, 0, 2.5], [13.5, 1, 13.5], 'sharkskin')
+    for i, z in enumerate((3, 5.5, 8, 10.5)):
+        for x in ((3, 6, 9) if i % 2 else (4.5, 7.5, 10.5)):
+            m.box([x, 1, z], [x + 2.75, 1.6, z + 2.4], 'fish_scale', faces=('up', 'north', 'east', 'west', 'south'))
+            m.box([x, 1.6, z + 2], [x + 2.75, 1.8, z + 2.4], 'scale_rim', faces=('up', 'south'))
+    m.box([11.5, 1, 11.5], [13.5, 2.5, 13.5], 'sharkskin', ('y', 45, [12.5, 1, 12.5]))
+    return item_json(m, object_display(0.9, (45, -30, 0), 0), 'fish_scale')
+
+def facsimile_fluke():
+    """A tail fin cut off at the wrist of the tail: a crescent of webbing on bony rays."""
+    m = Model('item/model')
+    m.box([6.5, 0, 7], [9.5, 3, 9], 'sharkskin')                                    # the stump of the tail
+    for (x0, x1, y0, y1) in ((5.5, 10.5, 3, 5), (4.5, 11.5, 5, 7), (3.5, 6.5, 7, 9.5), (9.5, 12.5, 7, 9.5),
+                             (2.5, 5, 9.5, 12.5), (11, 13.5, 9.5, 12.5), (2, 3.75, 12.5, 14.5), (12.25, 14, 12.5, 14.5)):
+        m.box([x0, y0, 7.5], [x1, y1, 8.5], 'fluke_web')
+    for x, lean in ((4, 22.5), (12, -22.5)):
+        m.box([x - 0.4, 4, 7.4], [x + 0.4, 13.5, 8.6], 'bone', ('z', lean, [x, 4, 8]))
+    return item_json(m, object_display(0.95, (10, -30, 0), -1.5), 'fluke_web')
+
+def facsimile_lure():
+    """An angler's lure on a stub of its rod: a glowing bulb that still lights the dark."""
+    m = Model('item/model', glow={'glow'})
+    m.box([7.25, 0, 7.25], [8.75, 6, 8.75], 'bone')
+    m.box([7.5, 5.5, 7.5], [8.5, 9, 8.5], 'bone', ('z', -22.5, [8, 5.5, 8]))
+    rounded(m, 10.25, 10.5, 8, 2.5, 2.5, 2.5, 'glow')
+    m.box([9.75, 7.25, 7.5], [10.75, 8.25, 8.5], 'glow')
+    return item_json(m, object_display(0.95, (15, -30, 0), -1), 'glow')
+
+def facsimile_barbel():
+    """A pair of whiskers torn off at the lip, hanging limp and curling at the tips."""
+    m = Model('item/model')
+    m.box([5.5, 12, 6.5], [10.5, 14, 9.5], 'gill_flesh')                            # a scrap of lip
+    for x, ln in ((6.5, 9), (9.5, 7)):
+        m.box([x - 0.5, 12 - ln, 7.5], [x + 0.5, 12, 8.5], 'whisker')
+        m.box([x - 0.5, 11.5 - ln, 7.5], [x + 1.75, 12.5 - ln, 8.5], 'whisker', ('z', -22.5, [x, 12 - ln, 8]))
+    return item_json(m, object_display(0.95, (10, -30, 0), -1), 'whisker')
+
+def megalodon_jaw():
+    """A megalodon's jaw: a great arch of bone, rows of serrated teeth standing up all round it."""
+    m = Model('item/model')
+    # The arch, laid flat: two sides and the front, the hinge ends thick.
+    m.box([1, 0, 3], [3, 3, 13], 'jawbone')
+    m.box([13, 0, 3], [15, 3, 13], 'jawbone')
+    m.box([3, 0, 11], [13, 3, 13.5], 'jawbone')
+    m.box([0.5, 0, 2], [3.5, 4, 4.5], 'jawbone')
+    m.box([12.5, 0, 2], [15.5, 4, 4.5], 'jawbone')
+    teeth = [(2, z) for z in (5, 7, 9, 11)] + [(14, z) for z in (5, 7, 9, 11)] + [(x, 12.25) for x in (4.5, 6.5, 8.5, 10.5)]
+    for i, (x, z) in enumerate(teeth):
+        h = 3.5 if i % 2 else 2.75
+        m.box([x - 0.75, 3, z - 0.5], [x + 0.75, 3 + h, z + 0.5], 'enamel')
+        m.box([x - 0.35, 3 + h, z - 0.3], [x + 0.35, 4 + h, z + 0.3], 'enamel')
+    return item_json(m, object_display(0.85, (40, -30, 0), 0), 'jawbone')
+
 def workpiece():
     """A hot billet: the whole bar glows (tint 0, heat), a hammered top and a rune line (tint 1, rank)."""
     m = Model('item/model', tints={'hot': 0, 'hammered': 0, 'rune': 1}, glow={'hot', 'rune'})
@@ -740,6 +836,8 @@ ITEMS = {
     'facsimile_sinew': facsimile_sinew, 'facsimile_tooth': facsimile_tooth, 'facsimile_eye': facsimile_eye,
     'facsimile_membrane': facsimile_membrane, 'facsimile_gill': facsimile_gill, 'facsimile_fin': facsimile_fin,
     'facsimile_rib': facsimile_rib, 'facsimile_bile': facsimile_bile, 'facsimile_cord': facsimile_cord,
+    'facsimile_fang': facsimile_fang, 'facsimile_scale': facsimile_scale, 'facsimile_fluke': facsimile_fluke,
+    'facsimile_lure': facsimile_lure, 'facsimile_barbel': facsimile_barbel, 'megalodon_jaw': megalodon_jaw,
     'mutant_carapace': mutant_carapace, 'mutant_heart': mutant_heart, 'workpiece': workpiece,
     'forge_tongs': forge_tongs, 'smiths_guide': smiths_guide, 'forge_flux': forge_flux,
 }

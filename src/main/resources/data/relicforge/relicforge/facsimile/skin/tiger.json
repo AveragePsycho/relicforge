@@ -1,0 +1,17 @@
+{
+ "weight": 12,
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "dash_strike"
+ ],
+ "skin": {
+  "material": "skin_tiger",
+  "tints": [
+   "#ffffff",
+   "#ffe2b8",
+   "#cfd7c0"
+  ]
+ }
+}

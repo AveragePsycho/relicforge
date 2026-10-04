@@ -27,7 +27,11 @@ import java.util.Set;
  *       enough or it runs out of patience;</li>
  *   <li><b>devour</b> (a rib maw): its chest gapes, ribs wide, and snaps shut on you; it feeds on what it
  *       tears out;</li>
- *   <li><b>tether</b> (a cord): the cord's hooked hand whips out, catches you, and reels you in.</li>
+ *   <li><b>tether</b> (a cord): the cord's hooked hand whips out, catches you, and reels you in;</li>
+ *   <li><b>ram</b> (a shark's tail, a hammerhead): in the water, it draws back with its body bent, then
+ *       drives straight at you at speed, and what it hits is thrown;</li>
+ *   <li><b>thrash</b> (jaws): it clamps on, then shakes you side to side like a dog with a rag, and
+ *       won't let go until you hurt it enough.</li>
  * </ul>
  * A Mutant Facsimile has four more of its own ({@link #BOSS}), whatever its parts:
  * <ul>
@@ -70,7 +74,10 @@ public final class FacsimileKit {
         SWOOP("swoop", 4, 14, 18, 40, 16, 160, true, 4),
         DROWN("drown", 0, 2.6, 10, 60, 14, 180, true, 5),
         DEVOUR("devour", 0, 2.0, 14, 6, 16, 140, true, 4),
-        TETHER("tether", 4, 12, 14, 24, 14, 150, true, 3);
+        TETHER("tether", 4, 12, 14, 24, 14, 150, true, 3),
+        // rf54, the sea's. (That's fifteen: the MOVE byte is full.)
+        RAM("ram", 3, 14, 14, 22, 18, 120, true, 5),
+        THRASH("thrash", 0, 2.4, 9, 40, 14, 160, true, 4);
 
         public final String id;
         public final double minRange, maxRange;
@@ -111,9 +118,9 @@ public final class FacsimileKit {
     /** A mutant's own moves, on top of whatever its parts give it. */
     public static final Set<Move> BOSS = java.util.Collections.unmodifiableSet(EnumSet.of(Move.SLAM, Move.LEAP, Move.THROW, Move.ROAR));
 
-    /** Whether the move holds on to its victim (grab, throw and drown all pin you). */
+    /** Whether the move holds on to its victim (grab, throw, drown and thrash all pin you). */
     public static boolean pins(Move m) {
-        return m == Move.GRAB || m == Move.THROW || m == Move.DROWN;
+        return m == Move.GRAB || m == Move.THROW || m == Move.DROWN || m == Move.THRASH;
     }
 
     /**
@@ -123,10 +130,15 @@ public final class FacsimileKit {
      * @param minions       how many of its brood are alive
      * @param targetPinned  its prey is already held (by it or another)
      * @param submerged     it and its prey are both in water (drowning needs it)
+     * @param inWater       it is in water (ramming needs it)
      */
-    public record Fight(double distance, boolean sight, int minions, boolean targetPinned, boolean submerged) {
+    public record Fight(double distance, boolean sight, int minions, boolean targetPinned, boolean submerged, boolean inWater) {
         public Fight(double distance, boolean sight, int minions, boolean targetPinned) {
-            this(distance, sight, minions, targetPinned, false);
+            this(distance, sight, minions, targetPinned, false, false);
+        }
+
+        public Fight(double distance, boolean sight, int minions, boolean targetPinned, boolean submerged) {
+            this(distance, sight, minions, targetPinned, submerged, submerged);
         }
     }
 
@@ -143,6 +155,7 @@ public final class FacsimileKit {
         if (m == Move.BROOD && f.minions() >= MAX_MINIONS) return false;
         if (pins(m) && f.targetPinned()) return false;
         if (m == Move.DROWN && !f.submerged()) return false;
+        if (m == Move.RAM && !f.inWater()) return false;
         return true;
     }
 

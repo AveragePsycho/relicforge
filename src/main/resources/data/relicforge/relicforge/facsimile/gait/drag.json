@@ -3,5 +3,8 @@
  "requires_any": [
   "family:dragger"
  ],
+ "excludes": [
+  "sea"
+ ],
  "mode": "drag"
 }

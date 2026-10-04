@@ -3,6 +3,9 @@
  "provides": [
   "mouth"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "drain_mana",
   "element:blood"

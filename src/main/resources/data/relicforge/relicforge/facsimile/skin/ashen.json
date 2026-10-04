@@ -1,5 +1,8 @@
 {
  "weight": 12,
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "element:fire",
   "element:earth"

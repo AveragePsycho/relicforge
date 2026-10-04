@@ -3,6 +3,9 @@
  "provides": [
   "thin"
  ],
+ "excludes": [
+  "sea"
+ ],
  "stats": {
   "health": -4,
   "speed": 0.02

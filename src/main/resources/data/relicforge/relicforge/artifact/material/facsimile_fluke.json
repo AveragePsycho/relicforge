@@ -1,0 +1,15 @@
+{
+  "weight": 4,
+  "categories": ["trinket", "weapon"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"power": 1.1, "tool_durability": 4},
+  "leanings": [
+    {"stat": "move_speed", "min": 0.04, "max": 0.07},
+    {"stat": "stamina_regen", "min": 0.08, "max": 0.14}
+  ],
+  "elements": ["water"],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_fluke",
+  "tint": "#7E8C99",
+  "words": ["Fluked", "Tailfin"]
+}

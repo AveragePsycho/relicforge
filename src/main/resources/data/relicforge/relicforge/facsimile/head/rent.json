@@ -4,6 +4,9 @@
   "mouth",
   "rent"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "drain_stamina",
   "element:blood"

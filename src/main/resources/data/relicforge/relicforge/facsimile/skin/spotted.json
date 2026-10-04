@@ -1,0 +1,17 @@
+{
+ "weight": 12,
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "element:psychic"
+ ],
+ "skin": {
+  "material": "skin_spotted",
+  "tints": [
+   "#ffffff",
+   "#c9d8ff",
+   "#d7d0e8"
+  ]
+ }
+}

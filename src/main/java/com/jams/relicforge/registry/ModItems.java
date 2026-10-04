@@ -132,6 +132,14 @@ public final class ModItems {
     public static final RegistryObject<Item> FACSIMILE_RIB = ITEMS.register("facsimile_rib", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> FACSIMILE_BILE = ITEMS.register("facsimile_bile", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> FACSIMILE_CORD = ITEMS.register("facsimile_cord", () -> new Item(new Item.Properties()));
+    // rf54: the sea's (a Sunken Facsimile's fangs, scales, tail, lure and whiskers; a megalodon's jaw).
+    public static final RegistryObject<Item> FACSIMILE_FANG = ITEMS.register("facsimile_fang", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_SCALE = ITEMS.register("facsimile_scale", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_FLUKE = ITEMS.register("facsimile_fluke", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_LURE = ITEMS.register("facsimile_lure", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_BARBEL = ITEMS.register("facsimile_barbel", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> MEGALODON_JAW = ITEMS.register("megalodon_jaw",
+            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final RegistryObject<Item> MUTANT_CARAPACE = ITEMS.register("mutant_carapace",
             () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<Item> MUTANT_HEART = ITEMS.register("mutant_heart",

@@ -1,5 +1,8 @@
 {
  "weight": 16,
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "element:corrosive",
   "damage_over_time"

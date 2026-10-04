@@ -42,13 +42,112 @@ public final class BodyGenerator {
         return generate(pool, seed, false, required);
     }
 
-    /** What a variant grows: {@code "aquatic"} gills and, more often than not, a fin; {@code "aerial"} wings. */
+    /** What a variant grows: {@code "aerial"} wings. (The sunken kind is a fish now: see {@link #sea}.) */
     public static List<String> variantGrowths(String variant, long seed) {
         return switch (variant) {
-            case "aquatic" -> new SeededRandom(seed ^ 0x5EA).chance(0.6) ? List.of("gills", "fin") : List.of("gills");
             case "aerial" -> List.of("wings");
             default -> List.of();
         };
+    }
+
+    /**
+     * How big a sea body grows. Each has a range of scale and a weight; the bigger ones need deeper
+     * water ({@code room}, blocks of it top to bottom where it spawns), and an eel never grows past great.
+     */
+    public enum Size {
+        SMALL(0.55, 0.8, 28, 0), COMMON(0.9, 1.2, 44, 0), GREAT(1.45, 2.0, 20, 5), MEGALODON(2.8, 3.6, 8, 12);
+
+        public final double min, max, room;
+        public final int weight;
+
+        Size(double min, double max, int weight, double room) {
+            this.min = min;
+            this.max = max;
+            this.weight = weight;
+            this.room = room;
+        }
+
+        /** Which size a body of this scale counts as. */
+        public static Size of(double scale) {
+            if (scale >= 2.5) return MEGALODON;
+            if (scale >= 1.4) return GREAT;
+            if (scale < 0.85) return SMALL;
+            return COMMON;
+        }
+    }
+
+    private static final int[] SEA_GROWTH_WEIGHTS = {15, 35, 35, 15}; // none, one, two, three besides fins and tail
+
+    /**
+     * A Sunken Facsimile: a fish or an eel, from sea parts only (the "sea" tag every land part
+     * excludes). Always a pair of pectoral fins (the right the left's mirror) and a tail on the end of
+     * the body, then up to three more growths; a size from {@link Size}, as deep water allows.
+     */
+    public static BodyGenome sea(BodyPool pool, long seed, double room) {
+        SeededRandom rng = new SeededRandom(seed ^ 0x5EA5EA5EAL);
+        Set<String> tags = new HashSet<>();
+        tags.add("sea");
+        BodyPart plan = pick(pool, BodyPart.Slot.PLAN, tags, rng, null);
+        BodyPart torso = pick(pool, BodyPart.Slot.TORSO, tags, rng, null);
+        int[] range = plan.plan().segments();
+        int segments = range[0] + (range[1] > range[0] ? rng.nextInt(range[1] - range[0] + 1) : 0);
+        BodyPart head = pick(pool, BodyPart.Slot.HEAD, tags, rng, null);
+
+        List<BodyGenome.Growth> growths = new ArrayList<>();
+        List<String[]> free = freeSockets(pool, torso, head, segments);
+        BodyPart pec = pickGrowth(pool, tags, rng, "pec_l");
+        if (pec != null) {
+            growths.add(new BodyGenome.Growth(pec.id(), 0, "pec_l"));
+            growths.add(new BodyGenome.Growth(pec.id(), 0, "pec_r"));
+            tags.addAll(pec.provides());
+        }
+        BodyPart tail = pickGrowth(pool, tags, rng, "fluke");
+        if (tail != null) {
+            growths.add(new BodyGenome.Growth(tail.id(), segments - 1, "fluke"));
+            tags.addAll(tail.provides());
+        }
+        free.removeIf(s -> s[1].equals("pec_l") || s[1].equals("pec_r") || s[1].equals("fluke"));
+        int wanted = rng.pickWeighted(List.of(0, 1, 2, 3), c -> SEA_GROWTH_WEIGHTS[c]);
+        for (int i = 0; i < wanted && !free.isEmpty(); i++) {
+            List<BodyPart> options = new ArrayList<>();
+            for (BodyPart g : pool.parts(BodyPart.Slot.GROWTH)) {
+                if (g.weight() > 0 && g.fits(tags) && !g.attach().contains("pec_l") && !g.attach().contains("fluke")
+                        && free.stream().anyMatch(s -> g.attach().contains(s[1]))) options.add(g);
+            }
+            if (options.isEmpty()) break;
+            BodyPart g = rng.pickWeighted(options, BodyPart::weight);
+            List<String[]> spots = free.stream().filter(s -> g.attach().contains(s[1])).toList();
+            String[] spot = rng.pick(spots);
+            free.remove(spot);
+            growths.add(new BodyGenome.Growth(g.id(), Integer.parseInt(spot[0]), spot[1]));
+            tags.addAll(g.provides());
+        }
+
+        BodyPart skin = pick(pool, BodyPart.Slot.SKIN, tags, rng, null);
+        BodyPart gait = pick(pool, BodyPart.Slot.GAIT, tags, rng, null);
+        List<String> quirks = new ArrayList<>();
+        BodyPart q1 = pick(pool, BodyPart.Slot.QUIRK, tags, rng, null);
+        quirks.add(q1.mode());
+        if (rng.chance(SECOND_QUIRK_CHANCE)) {
+            BodyPart second = pool.get(BodyPart.Slot.QUIRK, pickOther(pool, BodyPart.Slot.QUIRK, tags, rng, q1)).orElse(q1);
+            if (!quirks.contains(second.mode())) quirks.add(second.mode());
+        }
+        List<Integer> tints = skin.skin().tints();
+        int tint = tints.get(rng.nextInt(tints.size()));
+        boolean eel = plan.provides().contains("eel_body");
+        List<Size> sizes = new ArrayList<>();
+        for (Size z : Size.values()) if (z.room <= room && !(eel && z == Size.MEGALODON)) sizes.add(z);
+        Size size = rng.pickWeighted(sizes, z -> z.weight);
+        double scale = rng.nextDouble(size.min, size.max);
+        return new BodyGenome(seed, plan.id(), torso.id(), segments, head.id(), null, null, null, null, List.copyOf(growths),
+                skin.id(), gait.mode(), List.copyOf(quirks), scale, tint);
+    }
+
+    /** A growth for a socket the sea generator fills itself (the fins' or the tail's), weighted; null if none fits. */
+    private static BodyPart pickGrowth(BodyPool pool, Set<String> tags, SeededRandom rng, String socket) {
+        List<BodyPart> options = new ArrayList<>();
+        for (BodyPart g : pool.parts(BodyPart.Slot.GROWTH)) if (g.weight() > 0 && g.fits(tags) && g.attach().contains(socket)) options.add(g);
+        return options.isEmpty() ? null : rng.pickWeighted(options, BodyPart::weight);
     }
 
     private static BodyGenome generate(BodyPool pool, long seed, boolean minion) {

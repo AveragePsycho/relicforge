@@ -146,6 +146,7 @@ def sheet(cells, cols, size, path, cell_bg=(198, 198, 198, 255), page_bg=(139, 1
 
 ITEMS = ['relic', 'relic_shard', 'facsimile_plate', 'facsimile_sinew', 'facsimile_tooth', 'facsimile_eye',
          'facsimile_membrane', 'facsimile_gill', 'facsimile_fin', 'facsimile_rib', 'facsimile_bile', 'facsimile_cord',
+         'facsimile_fang', 'facsimile_scale', 'facsimile_fluke', 'facsimile_lure', 'facsimile_barbel', 'megalodon_jaw',
          'mutant_carapace', 'mutant_heart', 'workpiece', 'forge_tongs']
 ITEM_TINTS = {
     'relic': {0: (90, 200, 255)}, 'relic_shard': {0: (255, 170, 60)},

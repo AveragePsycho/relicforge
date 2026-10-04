@@ -1,0 +1,15 @@
+{
+  "weight": 5,
+  "categories": ["armor"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"durability": 2.2, "power": 1.15, "toughness": 1.5},
+  "leanings": [
+    {"stat": "vitality", "min": 1, "max": 2},
+    {"stat": "water_power", "min": 0.03, "max": 0.06}
+  ],
+  "elements": ["water"],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_scale",
+  "tint": "#9AA7B4",
+  "words": ["Scaled", "Sharkskin"]
+}

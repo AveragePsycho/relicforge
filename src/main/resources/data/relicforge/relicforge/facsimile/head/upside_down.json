@@ -3,6 +3,9 @@
  "provides": [
   "inverted"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "confuse"
  ],

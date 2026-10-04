@@ -14,7 +14,7 @@ import java.util.Map;
 public final class FacsimileAtlas {
     private FacsimileAtlas() {}
 
-    public static final int SIZE = 256;
+    public static final int SIZE = 512;
 
     public record Region(int x, int y, int w, int h, boolean tiled) {}
 
@@ -51,6 +51,18 @@ public final class FacsimileAtlas {
         r("skin_waterlogged", 0, 160, 64, 64, true);
         r("membrane", 64, 160, 32, 32, true);
         r("pustule", 96, 160, 16, 16, true);
+        r("skin_shark_hide", 0, 256, 64, 64, true);
+        r("skin_scaled", 64, 256, 64, 64, true);
+        r("skin_tiger", 128, 256, 64, 64, true);
+        r("skin_spotted", 192, 256, 64, 64, true);
+        r("skin_abyss", 256, 256, 64, 64, true);
+        r("skin_pallid", 320, 256, 64, 64, true);
+        r("skin_drowned_flesh", 384, 256, 64, 64, true);
+        r("fish_belly", 448, 256, 32, 32, true);
+        r("fin_ray", 448, 288, 32, 32, true);
+        r("glow", 480, 256, 16, 16, true);
+        r("eye_fish", 480, 272, 16, 16, false);
+        r("fang", 480, 288, 32, 8, true);
     }
 
     public static Region get(String name) {

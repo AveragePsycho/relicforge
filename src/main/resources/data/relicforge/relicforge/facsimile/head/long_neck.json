@@ -3,6 +3,9 @@
  "provides": [
   "long_neck"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "beam"
  ],

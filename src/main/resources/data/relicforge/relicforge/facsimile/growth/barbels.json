@@ -1,0 +1,150 @@
+{
+ "weight": 12,
+ "provides": [
+  "barbeled"
+ ],
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "touch",
+  "element:earth"
+ ],
+ "attach": [
+  "chin"
+ ],
+ "bones": [
+  {
+   "name": "barbel0",
+   "pivot": [
+    -1.6,
+    0,
+    0
+   ],
+   "rot": [
+    -15,
+    0,
+    -9.6
+   ],
+   "stretch": [
+    1.0,
+    1.4
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.2,
+      0,
+      -0.2
+     ],
+     "to": [
+      0.2,
+      6,
+      0.2
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "barbel1",
+   "pivot": [
+    -0.5,
+    0,
+    0
+   ],
+   "rot": [
+    -15,
+    0,
+    -3.0
+   ],
+   "stretch": [
+    1.0,
+    1.4
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.2,
+      0,
+      -0.2
+     ],
+     "to": [
+      0.2,
+      8,
+      0.2
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "barbel2",
+   "pivot": [
+    0.5,
+    0,
+    0
+   ],
+   "rot": [
+    -15,
+    0,
+    3.0
+   ],
+   "stretch": [
+    1.0,
+    1.4
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.2,
+      0,
+      -0.2
+     ],
+     "to": [
+      0.2,
+      7.5,
+      0.2
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "barbel3",
+   "pivot": [
+    1.6,
+    0,
+    0
+   ],
+   "rot": [
+    -15,
+    0,
+    9.6
+   ],
+   "stretch": [
+    1.0,
+    1.4
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.2,
+      0,
+      -0.2
+     ],
+     "to": [
+      0.2,
+      5.5,
+      0.2
+     ],
+     "mat": "skin"
+    }
+   ]
+  }
+ ]
+}

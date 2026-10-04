@@ -696,11 +696,19 @@ relic is rolled from axes, so no two match.
   from its belly whips its hooked hand out to **tether** you from up to 12 blocks and reels you in.
   A waterlogged skin grows only on swimmers. These are `BodyTraits` (from the tags parts provide),
   so a datapack part providing `winged` or `aquatic` works the same.
-- **Sunken and Winged Facsimiles:** the same creature grown for a place. Sunken ones always have gills
-  (often a fin) and spawn in deep, dark water in oceans and rivers; winged ones always have wings and
+- **Sunken and Winged Facsimiles:** the same creature grown for a place. Sunken ones are fish (below)
+  and spawn in deep, dark water in oceans and rivers; winged ones always have wings and
   spawn high (y 80+) under the open sky on mountains and over the badlands.
   Winged ones fly for good once they take off (hovering, chasing in the air) and always turn to
   face what they're fighting.
+- **Sunken Facsimiles are fish:** a fish or eel plan with sea-only heads (shark jaws, hammerhead,
+  angler, gulper, pressed face, barbelled, moray, lamprey disc), pec fins, a tail, dorsals, sails,
+  spines, gill slits, photophores, a lure, barbels, barnacles and hooks, and seven tintable hides. No
+  land part rolls on them and no sea part rolls on land. Sizes: small, common, great, and a rare
+  megalodon (eels never), only where the water is wide and deep enough. Fast in water with a whole-body
+  swim wave; on land they flop slowly toward the nearest water and dry out. Their own moves: **ram** (a
+  steered charge from a crescent tail or hammerhead) and **thrash** (bite and shake). They drop fangs,
+  scales, flukes, lures and barbels (more the bigger they are); a megalodon always drops its jaw.
 - **Part drops:** each growth has its own loot table (`facsimile_parts/<part>`): wing membrane, gill,
   fin, rib, bile sac, cord, all artifact materials in the Facsimile set.
 

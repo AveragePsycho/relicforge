@@ -1,0 +1,18 @@
+{
+ "weight": 30,
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "element:water"
+ ],
+ "skin": {
+  "material": "skin_shark_hide",
+  "tints": [
+   "#ffffff",
+   "#c6d3e0",
+   "#d8cdb6",
+   "#aab7ae"
+  ]
+ }
+}

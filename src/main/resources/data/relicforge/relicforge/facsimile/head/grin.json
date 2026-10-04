@@ -3,6 +3,9 @@
  "provides": [
   "grin"
  ],
+ "excludes": [
+  "sea"
+ ],
  "affinity": [
   "cone",
   "element:fire"

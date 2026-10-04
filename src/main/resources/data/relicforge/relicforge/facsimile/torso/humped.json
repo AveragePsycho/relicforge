@@ -1,0 +1,322 @@
+{
+ "weight": 10,
+ "provides": [
+  "heavy"
+ ],
+ "requires_any": [
+  "fish_body"
+ ],
+ "stats": {
+  "health": 10,
+  "speed": -0.025,
+  "knockback": 0.3
+ },
+ "affinity": [
+  "knockback",
+  "element:force"
+ ],
+ "bones": [
+  {
+   "name": "mid",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.12
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -5,
+      0,
+      -4.4
+     ],
+     "to": [
+      5,
+      11,
+      5
+     ],
+     "mat": "skin",
+     "faces": {
+      "north": "fish_belly"
+     }
+    },
+    {
+     "from": [
+      -4.2,
+      2,
+      5
+     ],
+     "to": [
+      4.2,
+      9,
+      8.5
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -3,
+      3.5,
+      8.5
+     ],
+     "to": [
+      3,
+      7.5,
+      10
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "fore",
+   "parent": "mid",
+   "pivot": [
+    0,
+    11,
+    0
+   ],
+   "role": "torso",
+   "cubes": [
+    {
+     "from": [
+      -4.4,
+      0,
+      -3.8
+     ],
+     "to": [
+      4.4,
+      5,
+      4.6
+     ],
+     "mat": "skin",
+     "faces": {
+      "north": "fish_belly"
+     }
+    }
+   ]
+  },
+  {
+   "name": "aft",
+   "parent": "mid",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    180
+   ],
+   "stretch": [
+    1.0,
+    1.15
+   ],
+   "role": "flex1",
+   "cubes": [
+    {
+     "from": [
+      -3.8,
+      0,
+      -3.2
+     ],
+     "to": [
+      3.8,
+      8,
+      4
+     ],
+     "mat": "skin",
+     "faces": {
+      "north": "fish_belly"
+     }
+    }
+   ]
+  },
+  {
+   "name": "aft2",
+   "parent": "aft",
+   "pivot": [
+    0,
+    8,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.2
+   ],
+   "role": "flex2",
+   "cubes": [
+    {
+     "from": [
+      -2.4,
+      0,
+      -2.2
+     ],
+     "to": [
+      2.4,
+      7,
+      2.8
+     ],
+     "mat": "skin",
+     "faces": {
+      "north": "fish_belly"
+     }
+    },
+    {
+     "from": [
+      -1.32,
+      7,
+      -1.02
+     ],
+     "to": [
+      1.32,
+      10,
+      1.62
+     ],
+     "mat": "skin",
+     "faces": {
+      "north": "fish_belly"
+     }
+    }
+   ]
+  }
+ ],
+ "sockets": {
+  "neck": {
+   "bone": "fore",
+   "pos": [
+    0,
+    5,
+    0.4
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fluke": {
+   "bone": "aft2",
+   "pos": [
+    0,
+    10,
+    0.3
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  },
+  "back": {
+   "bone": "mid",
+   "pos": [
+    0,
+    4.95,
+    5
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  "back2": {
+   "bone": "aft",
+   "pos": [
+    0,
+    4.4,
+    4
+   ],
+   "rot": [
+    90,
+    0,
+    180
+   ]
+  },
+  "belly": {
+   "bone": "mid",
+   "pos": [
+    0,
+    5.5,
+    -4.4
+   ],
+   "rot": [
+    -90,
+    0,
+    180
+   ]
+  },
+  "belly2": {
+   "bone": "aft2",
+   "pos": [
+    0,
+    2.1,
+    -2.2
+   ],
+   "rot": [
+    -90,
+    0,
+    0
+   ]
+  },
+  "pec_l": {
+   "bone": "fore",
+   "pos": [
+    -4.4,
+    1.5,
+    -1.28
+   ],
+   "rot": [
+    0,
+    -90,
+    90
+   ]
+  },
+  "side_l": {
+   "bone": "mid",
+   "pos": [
+    -5,
+    5.5,
+    0.3
+   ],
+   "rot": [
+    0,
+    -90,
+    90
+   ]
+  },
+  "pec_r": {
+   "bone": "fore",
+   "pos": [
+    4.4,
+    1.5,
+    -1.28
+   ],
+   "rot": [
+    0,
+    90,
+    -90
+   ]
+  },
+  "side_r": {
+   "bone": "mid",
+   "pos": [
+    5,
+    5.5,
+    0.3
+   ],
+   "rot": [
+    0,
+    90,
+    -90
+   ]
+  }
+ }
+}

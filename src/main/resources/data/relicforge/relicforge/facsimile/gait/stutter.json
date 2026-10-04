@@ -1,4 +1,7 @@
 {
  "weight": 30,
+ "excludes": [
+  "sea"
+ ],
  "mode": "stutter"
 }

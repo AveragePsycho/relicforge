@@ -81,7 +81,8 @@ public final class ModCreativeTabs {
                 var gen = RelicContent.artifactGenerator();
                 for (var part : java.util.List.of(ModItems.FACSIMILE_PLATE, ModItems.FACSIMILE_SINEW, ModItems.FACSIMILE_TOOTH,
                         ModItems.FACSIMILE_EYE, ModItems.FACSIMILE_MEMBRANE, ModItems.FACSIMILE_GILL, ModItems.FACSIMILE_FIN,
-                        ModItems.FACSIMILE_RIB, ModItems.FACSIMILE_BILE, ModItems.FACSIMILE_CORD, ModItems.MUTANT_CARAPACE, ModItems.MUTANT_HEART)) {
+                        ModItems.FACSIMILE_RIB, ModItems.FACSIMILE_BILE, ModItems.FACSIMILE_CORD, ModItems.FACSIMILE_FANG, ModItems.FACSIMILE_SCALE,
+                        ModItems.FACSIMILE_FLUKE, ModItems.FACSIMILE_LURE, ModItems.FACSIMILE_BARBEL, ModItems.MEGALODON_JAW, ModItems.MUTANT_CARAPACE, ModItems.MUTANT_HEART)) {
                     output.accept(part.get());
                 }
                 for (com.jams.relicforge.core.artifact.ArtifactKind kind : com.jams.relicforge.core.artifact.ArtifactKind.values()) {

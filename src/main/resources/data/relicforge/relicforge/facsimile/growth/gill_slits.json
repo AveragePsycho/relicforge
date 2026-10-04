@@ -1,0 +1,202 @@
+{
+ "weight": 12,
+ "provides": [
+  "gilled"
+ ],
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "element:water",
+  "drain_stamina"
+ ],
+ "attach": [
+  "side_l",
+  "side_r"
+ ],
+ "bones": [
+  {
+   "name": "slits",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -0.1,
+      -0.05,
+      -2
+     ],
+     "to": [
+      2.2,
+      0.15,
+      -1.7
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -0.1,
+      -0.05,
+      -1
+     ],
+     "to": [
+      2.2,
+      0.15,
+      -0.7
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -0.1,
+      -0.05,
+      0
+     ],
+     "to": [
+      2.2,
+      0.15,
+      0.3
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      -0.1,
+      -0.05,
+      1
+     ],
+     "to": [
+      2.2,
+      0.15,
+      1.3
+     ],
+     "mat": "dark"
+    }
+   ]
+  },
+  {
+   "name": "flap0",
+   "parent": "slits",
+   "pivot": [
+    0,
+    0.15,
+    -1.7
+   ],
+   "rot": [
+    -4,
+    0,
+    0
+   ],
+   "role": "gill",
+   "cubes": [
+    {
+     "from": [
+      -0.1,
+      0,
+      0
+     ],
+     "to": [
+      2.2,
+      0.25,
+      0.8
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "flap1",
+   "parent": "slits",
+   "pivot": [
+    0,
+    0.15,
+    -0.7
+   ],
+   "rot": [
+    -4,
+    0,
+    0
+   ],
+   "role": "gill",
+   "cubes": [
+    {
+     "from": [
+      -0.1,
+      0,
+      0
+     ],
+     "to": [
+      2.2,
+      0.25,
+      0.8
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "flap2",
+   "parent": "slits",
+   "pivot": [
+    0,
+    0.15,
+    0.3
+   ],
+   "rot": [
+    -4,
+    0,
+    0
+   ],
+   "role": "gill",
+   "cubes": [
+    {
+     "from": [
+      -0.1,
+      0,
+      0
+     ],
+     "to": [
+      2.2,
+      0.25,
+      0.8
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "flap3",
+   "parent": "slits",
+   "pivot": [
+    0,
+    0.15,
+    1.3
+   ],
+   "rot": [
+    -4,
+    0,
+    0
+   ],
+   "role": "gill",
+   "cubes": [
+    {
+     "from": [
+      -0.1,
+      0,
+      0
+     ],
+     "to": [
+      2.2,
+      0.25,
+      0.8
+     ],
+     "mat": "skin"
+    }
+   ]
+  }
+ ]
+}

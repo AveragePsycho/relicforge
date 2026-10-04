@@ -1,0 +1,126 @@
+{
+ "weight": 10,
+ "provides": [
+  "glowing",
+  "lure"
+ ],
+ "requires_any": [
+  "sea"
+ ],
+ "affinity": [
+  "confuse",
+  "summon",
+  "element:psychic"
+ ],
+ "attach": [
+  "crown"
+ ],
+ "bones": [
+  {
+   "name": "rod",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    -38,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.4
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.3,
+      0,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      6,
+      0.3
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "rod2",
+   "parent": "rod",
+   "pivot": [
+    0,
+    6,
+    0
+   ],
+   "rot": [
+    -55,
+    0,
+    0
+   ],
+   "role": "sway",
+   "cubes": [
+    {
+     "from": [
+      -0.25,
+      0,
+      -0.25
+     ],
+     "to": [
+      0.25,
+      4,
+      0.25
+     ],
+     "mat": "bone"
+    }
+   ]
+  },
+  {
+   "name": "bulb",
+   "parent": "rod2",
+   "pivot": [
+    0,
+    4,
+    0
+   ],
+   "rot": [
+    80,
+    0,
+    0
+   ],
+   "role": "lure",
+   "cubes": [
+    {
+     "from": [
+      -0.9,
+      -1.8,
+      -0.9
+     ],
+     "to": [
+      0.9,
+      0,
+      0.9
+     ],
+     "mat": "glow"
+    },
+    {
+     "from": [
+      -0.3,
+      -2.4,
+      -0.3
+     ],
+     "to": [
+      0.3,
+      -1.8,
+      0.3
+     ],
+     "mat": "glow"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "weight": 10,
+ "provides": [
+  "family:fish",
+  "fish_body",
+  "aquatic",
+  "finned"
+ ],
+ "requires_any": [
+  "sea"
+ ],
+ "stats": {
+  "health": -4,
+  "speed": 0.02
+ },
+ "affinity": [
+  "element:water"
+ ],
+ "plan": {
+  "pitch": 90,
+  "family": "fish",
+  "chain": "line",
+  "segments": [
+   1,
+   1
+  ],
+  "limbs": {
+   "shoulder": {
+    "kind": "none"
+   },
+   "hip": {
+    "kind": "none"
+   }
+  }
+ }
+}
