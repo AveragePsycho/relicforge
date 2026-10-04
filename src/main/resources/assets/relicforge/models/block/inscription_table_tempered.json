@@ -9,17 +9,449 @@
   "paper": "relicforge:block/workshop/paper",
   "planks": "relicforge:block/workshop/planks",
   "particle": "relicforge:block/workshop/planks",
-  "trim_tempered": "relicforge:block/workshop/trim_tempered",
+  "band_tempered": "relicforge:block/workshop/band_tempered",
   "shadow": "relicforge:block/workshop/shadow",
-  "gem_diamond": "relicforge:block/workshop/gem_diamond",
-  "halo_tempered": "relicforge:block/workshop/halo_tempered",
-  "inlay_tempered": "relicforge:block/workshop/inlay_tempered"
+  "inlay_tempered": "relicforge:block/workshop/inlay_tempered",
+  "trim_tempered": "relicforge:block/workshop/trim_tempered"
  },
  "elements": [
   {
    "from": [
-    1.25,
+    0.25,
     0,
+    0.25
+   ],
+   "to": [
+    15.75,
+    1.25,
+    15.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#trim_tempered"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#trim_tempered"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#trim_tempered"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#trim_tempered"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      15.5
+     ],
+     "texture": "#trim_tempered"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      15.5
+     ],
+     "texture": "#trim_tempered"
+    }
+   }
+  },
+  {
+   "from": [
+    0.23,
+    -0.02,
+    0.23
+   ],
+   "to": [
+    15.77,
+    1.27,
+    15.77
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#inlay_tempered"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#inlay_tempered"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#inlay_tempered"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#inlay_tempered"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      15.5
+     ],
+     "texture": "#inlay_tempered"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      15.5
+     ],
+     "texture": "#inlay_tempered"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    0.15,
+    0.4,
+    0.15
+   ],
+   "to": [
+    15.85,
+    0.85,
+    0.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    0.15,
+    0.4,
+    15.75
+   ],
+   "to": [
+    15.85,
+    0.85,
+    15.85
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    0.15,
+    0.4,
+    0.25
+   ],
+   "to": [
+    0.25,
+    0.85,
+    15.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    15.75,
+    0.4,
+    0.25
+   ],
+   "to": [
+    15.85,
+    0.85,
+    15.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_tempered"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    1.25,
+    -0.1,
     2.25
    ],
    "to": [
@@ -87,7 +519,7 @@
   {
    "from": [
     1.25,
-    0,
+    -0.1,
     12.25
    ],
    "to": [
@@ -155,7 +587,7 @@
   {
    "from": [
     13.25,
-    0,
+    -0.1,
     2.25
    ],
    "to": [
@@ -223,7 +655,7 @@
   {
    "from": [
     13.25,
-    0,
+    -0.1,
     12.25
    ],
    "to": [
@@ -1639,262 +2071,6 @@
   },
   {
    "from": [
-    8.75,
-    14.925,
-    2.603
-   ],
-   "to": [
-    11.75,
-    16.575,
-    5.603
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     10.25,
-     15.75,
-     4.103
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    9.425,
-    13.725,
-    3.278
-   ],
-   "to": [
-    11.075,
-    17.1,
-    4.928
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     10.25,
-     15.75,
-     4.103
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.15,
-    13.65,
-    4.103
-   ],
-   "to": [
-    12.35,
-    17.85,
-    4.103
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     10.25,
-     15.75,
-     4.103
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.15,
-    13.65,
-    4.103
-   ],
-   "to": [
-    12.35,
-    17.85,
-    4.103
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    }
-   },
-   "rotation": {
-    "angle": -45,
-    "axis": "y",
-    "origin": [
-     10.25,
-     15.75,
-     4.103
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
     8.65,
     10.01,
     2.503
@@ -1918,262 +2094,6 @@
   },
   {
    "from": [
-    9.0,
-    15.925,
-    10.83
-   ],
-   "to": [
-    12.0,
-    17.575,
-    13.83
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     10.5,
-     16.75,
-     12.33
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    9.675,
-    14.725,
-    11.505
-   ],
-   "to": [
-    11.325,
-    18.1,
-    13.155
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     10.5,
-     16.75,
-     12.33
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.4,
-    14.65,
-    12.33
-   ],
-   "to": [
-    12.6,
-    18.85,
-    12.33
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     10.5,
-     16.75,
-     12.33
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.4,
-    14.65,
-    12.33
-   ],
-   "to": [
-    12.6,
-    18.85,
-    12.33
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    }
-   },
-   "rotation": {
-    "angle": -45,
-    "axis": "y",
-    "origin": [
-     10.5,
-     16.75,
-     12.33
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
     8.9,
     10.01,
     10.73
@@ -2193,262 +2113,6 @@
      ],
      "texture": "#shadow"
     }
-   }
-  },
-  {
-   "from": [
-    2.5,
-    15.425,
-    6.5
-   ],
-   "to": [
-    5.5,
-    17.075,
-    9.5
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     4.0,
-     16.25,
-     8.0
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    3.175,
-    14.225,
-    7.175
-   ],
-   "to": [
-    4.825,
-    17.6,
-    8.825
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_diamond"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     4.0,
-     16.25,
-     8.0
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    1.9,
-    14.15,
-    8.0
-   ],
-   "to": [
-    6.1,
-    18.35,
-    8.0
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     4.0,
-     16.25,
-     8.0
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    1.9,
-    14.15,
-    8.0
-   ],
-   "to": [
-    6.1,
-    18.35,
-    8.0
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    }
-   },
-   "rotation": {
-    "angle": -45,
-    "axis": "y",
-    "origin": [
-     4.0,
-     16.25,
-     8.0
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
    }
   },
   {

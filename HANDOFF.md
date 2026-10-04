@@ -704,3 +704,13 @@ and ends a cut label with "..."; every workshop screen, the Skip button and the 
 if no room), clamped to the screen, and a cut label shows in full there. Inscription choices are two
 lines tall. The Resonance pairs list goes into two columns and stops above the strain meter. Not
 verified in game.
+## rf42: a base under upgraded stations, bobbing gems
+
+Follow-up to rf39. Tempered and Resonant stations now stand on a low metal plinth ringed by a band glowing
+in the tier colour (`tools/gen_station_tiers.py`). The hovering gems left the block models: they are
+`models/block/workshop_gem_<tier>.json`, drawn by `client/workshop/StationGemRenderer` (bobbing, slowly
+turning, full-bright) at the spots in `client/workshop/StationGemSpots.java`, which the generator writes.
+The five stations got an empty block entity for this (`block/StationBlockEntity`, type
+`relicforge:workshop_station`); the Hearth's renderer hangs off `RelicForgeBlockEntity`. Not verified:
+the Forge build and in game. Stations placed before rf42 have no block entity until they are upgraded
+or replaced, so old upgraded stations show no gems until broken and put back.

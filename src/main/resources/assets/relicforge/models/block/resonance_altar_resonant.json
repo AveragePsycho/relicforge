@@ -8,18 +8,450 @@
   "stone": "relicforge:block/workshop/stone",
   "stone_dark": "relicforge:block/workshop/stone_dark",
   "particle": "relicforge:block/workshop/stone",
+  "band_resonant": "relicforge:block/workshop/band_resonant",
+  "veins_resonant": "relicforge:block/workshop/veins_resonant",
   "inlay_resonant": "relicforge:block/workshop/inlay_resonant",
   "trim_resonant": "relicforge:block/workshop/trim_resonant",
-  "veins_resonant": "relicforge:block/workshop/veins_resonant",
-  "gem_netherite": "relicforge:block/workshop/gem_netherite",
-  "shadow": "relicforge:block/workshop/shadow",
-  "halo_resonant": "relicforge:block/workshop/halo_resonant"
+  "shadow": "relicforge:block/workshop/shadow"
  },
  "elements": [
   {
    "from": [
-    1.5,
+    0.25,
     0,
+    0.25
+   ],
+   "to": [
+    15.75,
+    1.25,
+    15.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#trim_resonant"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#trim_resonant"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#trim_resonant"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#trim_resonant"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      15.5
+     ],
+     "texture": "#trim_resonant"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      15.5
+     ],
+     "texture": "#trim_resonant"
+    }
+   }
+  },
+  {
+   "from": [
+    0.23,
+    -0.02,
+    0.23
+   ],
+   "to": [
+    15.77,
+    1.27,
+    15.77
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#inlay_resonant"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#inlay_resonant"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#inlay_resonant"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      1.25
+     ],
+     "texture": "#inlay_resonant"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      15.5
+     ],
+     "texture": "#inlay_resonant"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      15.5,
+      15.5
+     ],
+     "texture": "#inlay_resonant"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    0.15,
+    0.4,
+    0.15
+   ],
+   "to": [
+    15.85,
+    0.85,
+    0.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    0.15,
+    0.4,
+    15.75
+   ],
+   "to": [
+    15.85,
+    0.85,
+    15.85
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    0.15,
+    0.4,
+    0.25
+   ],
+   "to": [
+    0.25,
+    0.85,
+    15.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    15.75,
+    0.4,
+    0.25
+   ],
+   "to": [
+    15.85,
+    0.85,
+    15.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band_resonant"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    1.5,
+    -0.1,
     1.5
    ],
    "to": [
@@ -87,7 +519,7 @@
   {
    "from": [
     1.48,
-    -0.02,
+    -0.12,
     1.48
    ],
    "to": [
@@ -5123,262 +5555,6 @@
   },
   {
    "from": [
-    8.225,
-    17.96,
-    3.023
-   ],
-   "to": [
-    12.275,
-    18.837,
-    5.183
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    }
-   },
-   "rotation": {
-    "angle": 22.5,
-    "axis": "y",
-    "origin": [
-     10.25,
-     18.5,
-     4.103
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.697,
-    18.837,
-    3.428
-   ],
-   "to": [
-    11.803,
-    19.31,
-    4.778
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    }
-   },
-   "rotation": {
-    "angle": 22.5,
-    "axis": "y",
-    "origin": [
-     10.25,
-     18.5,
-     4.103
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.15,
-    16.4,
-    4.103
-   ],
-   "to": [
-    12.35,
-    20.6,
-    4.103
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     10.25,
-     18.5,
-     4.103
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.15,
-    16.4,
-    4.103
-   ],
-   "to": [
-    12.35,
-    20.6,
-    4.103
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    }
-   },
-   "rotation": {
-    "angle": -45,
-    "axis": "y",
-    "origin": [
-     10.25,
-     18.5,
-     4.103
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
     8.65,
     4.01,
     2.503
@@ -5402,262 +5578,6 @@
   },
   {
    "from": [
-    8.475,
-    18.96,
-    11.25
-   ],
-   "to": [
-    12.525,
-    19.837,
-    13.41
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    }
-   },
-   "rotation": {
-    "angle": -22.5,
-    "axis": "y",
-    "origin": [
-     10.5,
-     19.5,
-     12.33
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.947,
-    19.837,
-    11.655
-   ],
-   "to": [
-    12.053,
-    20.31,
-    13.005
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    }
-   },
-   "rotation": {
-    "angle": -22.5,
-    "axis": "y",
-    "origin": [
-     10.5,
-     19.5,
-     12.33
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.4,
-    17.4,
-    12.33
-   ],
-   "to": [
-    12.6,
-    21.6,
-    12.33
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     10.5,
-     19.5,
-     12.33
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.4,
-    17.4,
-    12.33
-   ],
-   "to": [
-    12.6,
-    21.6,
-    12.33
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    }
-   },
-   "rotation": {
-    "angle": -45,
-    "axis": "y",
-    "origin": [
-     10.5,
-     19.5,
-     12.33
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
     8.9,
     4.01,
     10.73
@@ -5677,262 +5597,6 @@
      ],
      "texture": "#shadow"
     }
-   }
-  },
-  {
-   "from": [
-    1.975,
-    18.46,
-    6.92
-   ],
-   "to": [
-    6.025,
-    19.337,
-    9.08
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     4.0,
-     19.0,
-     8.0
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    2.447,
-    19.337,
-    7.325
-   ],
-   "to": [
-    5.553,
-    19.81,
-    8.675
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#gem_netherite"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     4.0,
-     19.0,
-     8.0
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    1.9,
-    16.9,
-    8.0
-   ],
-   "to": [
-    6.1,
-    21.1,
-    8.0
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     4.0,
-     19.0,
-     8.0
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    1.9,
-    16.9,
-    8.0
-   ],
-   "to": [
-    6.1,
-    21.1,
-    8.0
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_resonant"
-    }
-   },
-   "rotation": {
-    "angle": -45,
-    "axis": "y",
-    "origin": [
-     4.0,
-     19.0,
-     8.0
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
    }
   },
   {

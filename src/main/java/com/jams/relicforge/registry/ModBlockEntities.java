@@ -16,4 +16,11 @@ public final class ModBlockEntities {
     @SuppressWarnings("DataFlowIssue") // the type argument to build() is only used by datafixers; null is standard
     public static final RegistryObject<BlockEntityType<RelicForgeBlockEntity>> RELIC_FORGE = BLOCK_ENTITIES.register("relic_forge",
             () -> BlockEntityType.Builder.of(RelicForgeBlockEntity::new, ModBlocks.RELIC_FORGE.get()).build(null));
+
+    /** The five workshop stations: an empty block entity so the client can draw an upgraded one's gems. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.StationBlockEntity>> WORKSHOP_STATION =
+            BLOCK_ENTITIES.register("workshop_station", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.StationBlockEntity::new,
+                    ModBlocks.BELLOWS_FURNACE.get(), ModBlocks.FORGE_ANVIL.get(), ModBlocks.RESONANCE_ALTAR.get(),
+                    ModBlocks.INSCRIPTION_TABLE.get(), ModBlocks.QUENCH_TROUGH.get()).build(null));
 }

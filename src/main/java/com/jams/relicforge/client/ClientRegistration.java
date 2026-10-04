@@ -30,6 +30,16 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.MUTANT_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.FACSIMILE_SPIT.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        // Upgraded workshop stations: the gems hovering over them.
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.RELIC_FORGE.get(),
+                com.jams.relicforge.client.workshop.StationGemRenderer::new);
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.WORKSHOP_STATION.get(),
+                com.jams.relicforge.client.workshop.StationGemRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void registerModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
+        com.jams.relicforge.client.workshop.StationGemRenderer.registerModels(event);
     }
 
     /** Spikes take the colour of the element that raised them. */

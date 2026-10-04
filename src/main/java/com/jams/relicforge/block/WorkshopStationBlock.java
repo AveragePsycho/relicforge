@@ -30,7 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Quench Trough). It faces the player who placed it and has a tier. Using it with the workpiece
  * runs its stage; with a diamond or a netherite ingot it upgrades (see {@link WorkshopService}).
  */
-public class WorkshopStationBlock extends HorizontalDirectionalBlock {
+public class WorkshopStationBlock extends HorizontalDirectionalBlock implements net.minecraft.world.level.block.EntityBlock {
     private final Station station;
     private final VoxelShape[] shapes = new VoxelShape[4];
 
@@ -43,6 +43,12 @@ public class WorkshopStationBlock extends HorizontalDirectionalBlock {
 
     public Station station() {
         return station;
+    }
+
+    /** Only there so an upgraded station's hovering gems get drawn (StationBlockEntity). */
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new StationBlockEntity(pos, state);
     }
 
     /** Boxes in pixels for the block facing north, turned to face {@code facing}. */

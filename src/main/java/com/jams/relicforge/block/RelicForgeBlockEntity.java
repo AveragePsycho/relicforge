@@ -199,4 +199,10 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
         refresh(true);
         return new RelicForgeMenu(containerId, inventory, this);
     }
+
+    /** An upgraded Hearth's gems float up to a block above it (client/workshop/StationGemRenderer). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).expandTowards(0, 1, 0);
+    }
 }
