@@ -703,6 +703,10 @@ relic is rolled from axes, so no two match.
   over the ground, circle high over their prey (about 9 up, 6 or 7 out), dive-bomb it from there
   and climb back; under a roof they come down to hunt. They lean into their flight (pitched forward,
   nose down to dive, banked into turns) and their wings sweep and twist as they beat, and soar.
+  rf56: they glide like an elytra flier (an upright body is laid out flat along its way; nose follows
+  the path, banked into turns), turning a few degrees a tick so they sweep in arcs; their legs and
+  arms hang still in the air; their wings are sized to the body (wings, broad, vast). Only ground
+  Facsimiles freeze under your gaze (unseen, stalker never roll on winged or sunken ones).
 - **Sunken Facsimiles are mangled fish:** every one carries one to three remnants of people (a face
   through the flank, a sunken head, arms for fins or reaching from the back, trailing legs, a belly
   mouth, eyes, rib and spine breaches, flayed flaps); its fins are as often mismatched or torn to a

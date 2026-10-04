@@ -236,8 +236,38 @@ public final class BodyGenerator {
         List<Integer> tints = skin.skin().tints();
         int tint = tints.get(rng.nextInt(tints.size()));
         double scale = minion ? rng.nextDouble(0.45, 0.55) : rng.nextDouble(0.92, 1.12);
-        return new BodyGenome(seed, plan.id(), torso.id(), segments, head.id(), armL, armR, legL, legR, List.copyOf(growths),
+        BodyGenome body = new BodyGenome(seed, plan.id(), torso.id(), segments, head.id(), armL, armR, legL, legR, List.copyOf(growths),
                 skin.id(), gait.mode(), List.copyOf(quirks), scale, tint);
+        return sizeWings(pool, body);
+    }
+
+    /** Wing sizes, by how much bigger than the plain pair (see tools/gen_facsimile.py). */
+    private static final String[] WINGS = {"wings", "wings_broad", "wings_vast"};
+    private static final double[] WING_SIZE = {1.0, 1.3, 1.65};
+    /** How long one wing should be against the body it carries, and how long the plain one is (pixels). */
+    static final double WING_TO_BODY = 0.75, WING_LENGTH = 30;
+
+    /**
+     * Wings that suit the body: each one about three quarters of the body's length, so a long or tall
+     * one gets the broad or the vast pair instead of the plain one.
+     */
+    static BodyGenome sizeWings(BodyPool pool, BodyGenome g) {
+        int at = -1;
+        for (int i = 0; i < g.growths().size(); i++) if (java.util.Arrays.asList(WINGS).contains(g.growths().get(i).part())) at = i;
+        if (at < 0) return g;
+        List<BodyGenome.Growth> without = new ArrayList<>(g.growths());
+        BodyGenome.Growth wing = without.remove(at);
+        BodyAssembly.Assembled a = BodyAssembly.assemble(pool, new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(),
+                g.armL(), g.armR(), g.legL(), g.legR(), List.copyOf(without), g.skin(), g.gait(), g.quirks(), 1, g.tint()));
+        double length = Math.max(a.max()[1] - a.min()[1], Math.max(a.max()[0] - a.min()[0], a.max()[2] - a.min()[2]));
+        double want = length * WING_TO_BODY / WING_LENGTH;
+        int best = 0;
+        for (int i = 1; i < WINGS.length; i++) if (Math.abs(WING_SIZE[i] - want) < Math.abs(WING_SIZE[best] - want)) best = i;
+        if (pool.get(BodyPart.Slot.GROWTH, WINGS[best]).isEmpty()) return g;
+        List<BodyGenome.Growth> growths = new ArrayList<>(g.growths());
+        growths.set(at, new BodyGenome.Growth(WINGS[best], wing.segment(), wing.socket()));
+        return new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                List.copyOf(growths), g.skin(), g.gait(), g.quirks(), g.scale(), g.tint());
     }
 
     static boolean usesLimb(BodyPart plan, String kind) {

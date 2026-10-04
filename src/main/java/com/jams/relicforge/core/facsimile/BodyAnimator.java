@@ -90,6 +90,7 @@ public final class BodyAnimator {
             default -> 1.0;
         };
         if (in.holding()) amp = 0;
+        if (in.airborne()) amp = 0;   // gliding: legs trailing still, arms held to its sides, not walking on air
         // A neck turns with the head: a share of the look goes down it, so a long neck sweeps round
         // after you instead of the head swivelling on a stiff post.
         int necks = 0;

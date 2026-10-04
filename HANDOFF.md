@@ -956,3 +956,23 @@ health scales with size^1.6 (cap 420), attack x(0.5+0.4 size), hitbox caps 8 x 5
 order changes per JVM run, so a seed grew different bodies from one launch to the next.
 **Not verified in game:** flight feel (orbit, dive, lean signs), swim tempo, big fish pathing.
 
+## rf56: nothing floats, gliding fliers, ground-only gaze freezing
+
+**Floating parts fixed at the root.** `BodyAssembly.Builder#add`: a growth's root bones are now placed
+in their socket's frame (pivot carried round by the socket's turn, own turn composed with it via
+`Mat4#euler`), not added to it. Before, anything off the socket's centre on a turned socket (fish
+flanks, back, belly) floated off or sank in. Only growths changed (limbs, heads and torsos keep the
+old adding). Also: slack_jaw's head gets a back piece on the neck (it floated 1.5px over it), fish
+`side2` sockets moved to 0.3 of the body so what's on them stays on the mid bone, rib bases sunk in.
+**`ConnectedTest`** checks 1,200 land, sea and winged bodies, at rest, swimming and flying: every bone
+with cubes within 0.6px of what it hangs from (past empty bones, anything else hung there).
+**Fliers:** `GlideControl` replaces `FlyingMoveControl`: always moving forward, turns 7/sqrt(scale)
+degrees a tick, climbs and dives along the way. `tickLean` lays an upright body flat in flight
+(85 minus the plan's pitch, eased by speed) plus the flight path's angle; bank 5x the turn.
+`BodyAnimator`: no limb swing in the air. Faces its target only during a move.
+**Wing sizes:** wings (1.0, rolls by chance), wings_broad (1.3), wings_vast (1.65); every generated
+body with wings gets the one closest to 0.75 of its length / 30px (`BodyGenerator#sizeWings`).
+**Gaze freezing** (unseen, stalker) excludes "sea" and "winged" in the generator, and
+`Facsimile#has` ignores them on old saved winged or fish bodies.
+**Not verified in game:** lean signs, glide turn radius against the orbit, wing sizes on screen.
+

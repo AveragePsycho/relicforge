@@ -1,4 +1,8 @@
 {
  "weight": 25,
+ "excludes": [
+  "sea",
+  "winged"
+ ],
  "mode": "stalker"
 }

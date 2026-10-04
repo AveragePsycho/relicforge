@@ -286,6 +286,7 @@ part("head", "mask", 10, provides=["mask", "faceless"], affinity=["phase", "invi
 
 part("head", "slack_jaw", 12, provides=["mouth"], affinity=["drain_stamina", "lifesteal"],
      bones=[NECK(), bone("head", [cube((-3.5, 3, -3.5), (3.5, 9, 3.5), "skin", {"north": "eyes_only"}),
+                                  cube((-2.8, 0, 1), (2.8, 3, 3.2)),                     # the back of it, on the neck
                                   cube((-3, 1.5, -3.2), (3, 3, 1), "dark"),
                                   cube((-3, 2.2, -3.6), (3, 3, -3.2), "teeth")],
                          parent="neck", pivot=(0, 3, 0), role="head"),
@@ -557,19 +558,30 @@ def b_to(c):
 # don't widen the hitbox) and open to flap or glide (roles wing_l/_r for the arm, wingf_l/_r for
 # the fingers: the animation unfolds them). Gliding, wingbeats that carry it up to you, a swoop.
 WING_FOLD, FINGER_FOLD = 116, 130
-wing_l = [bone("wing_l", [cube((-8, -0.7, -0.8), (0, 0.7, 0.8)), cube((-15.6, -0.5, -0.55), (-7.8, 0.5, 0.55)),
-                          cube((-17, -0.4, -2.8), (-15.4, 0.4, -0.7), "bone"),          # the thumb, a hook
-                          cube((-10, 0.05, 0.6), (-0.6, 0.25, 8), "membrane")],          # skin under the arm
+def sc(c, k):
+    """A cube k times the size (about the bone's origin)."""
+    return dict(c, **{"from": [round(v * k, 3) for v in c["from"]], "to": [round(v * k, 3) for v in c["to"]]})
+
+
+def wing_bones(k):
+    """The pair, k times the size (the generator picks the size that suits the body: see BodyGenerator.sizeWings)."""
+    wl = [bone("wing_l", [sc(c, k) for c in [cube((-8, -0.7, -0.8), (0, 0.7, 0.8)), cube((-15.6, -0.5, -0.55), (-7.8, 0.5, 0.55)),
+                                             cube((-17, -0.4, -2.8), (-15.4, 0.4, -0.7), "bone"),          # the thumb, a hook
+                                             cube((-10, 0.05, 0.6), (-0.6, 0.25, 8), "membrane")]],         # skin under the arm
                parent="root", pivot=(-2, 1, -1), rot=(0, WING_FOLD, 0), role="wing_l")]
-for i, (at, open_, ln, w, lift) in enumerate([(-15.4, -40, 15, 6.4, 0.3), (-15.4, -13, 14, 7, 0.55), (-10, 12, 11, 8.6, 0.8)]):
-    wing_l.append(bone(f"finger{i}_l", [cube((-0.4, -0.35, 0), (0.4, 0.35, ln), "bone"),
-                                        cube((0.25, lift - 0.1, 0.4), (w, lift + 0.1, ln * 0.92), "membrane")],
-                       parent="wing_l", pivot=(at, 0, 0), rot=(0, open_ + FINGER_FOLD, 0), role="wingf_l"))
-wings = [bone("root", [cube((-3, 0, -1.6), (3, 1.4, 1.6)), cube((-2.6, 0.6, -1.2), (-1.4, 1.9, 0.2), "bone"),
-                       cube((1.4, 0.6, -1.2), (2.6, 1.9, 0.2), "bone")], role="wing_root")]
-wings += wing_l + mirror_bones(wing_l, lambda n: n[:-2] + "_r" if n.endswith("_l") else n)
-part("growth", "wings", 6, provides=["winged"], stats={"health": -2, "speed": 0.01}, affinity=["levitate", "dash_strike", "element:force"],
-     attacks=["swoop"], attach=["back"], bones=wings)
+    for i, (at, open_, ln, w, lift) in enumerate([(-15.4, -40, 15, 6.4, 0.3), (-15.4, -13, 14, 7, 0.55), (-10, 12, 11, 8.6, 0.8)]):
+        wl.append(bone(f"finger{i}_l", [sc(cube((-0.4, -0.35, 0), (0.4, 0.35, ln), "bone"), k),
+                                        sc(cube((0.25, lift - 0.1, 0.4), (w, lift + 0.1, ln * 0.92), "membrane"), k)],
+                       parent="wing_l", pivot=(at * k, 0, 0), rot=(0, open_ + FINGER_FOLD, 0), role="wingf_l"))
+    out = [bone("root", [cube((-3, 0, -1.6), (3, 1.4, 1.6)), cube((-2.6, 0.6, -1.2), (-1.4, 1.9, 0.2), "bone"),
+                         cube((1.4, 0.6, -1.2), (2.6, 1.9, 0.2), "bone")], role="wing_root")]
+    return out + wl + mirror_bones(wl, lambda n: n[:-2] + "_r" if n.endswith("_l") else n)
+
+
+# (Only "wings" rolls by chance; the bigger ones are swapped in for a body big enough to need them.)
+for wid, k, wt in (("wings", 1.0, 6), ("wings_broad", 1.3, 0), ("wings_vast", 1.65, 0)):
+    part("growth", wid, wt, provides=["winged"], stats={"health": -2, "speed": 0.01}, affinity=["levitate", "dash_strike", "element:force"],
+         attacks=["swoop"], attach=["back"], bones=wing_bones(k))
 
 # Gills: three slits cut across the flank, chest or belly, each under a flap of skin that lifts as it
 # breathes (role gill). It breathes water and swims after you.
@@ -691,7 +703,7 @@ def fish_torso(pid, weight, mid, fore, aft, aft2, extra=None, stats=None, affini
         "belly2": sock("aft2", (0, bL * 0.3, blo), BELLY_A),
         "pec_l": sock("fore", (-fw, fL * 0.3, flo + (fhi - flo) * 0.3), SIDE_L),
         "side_l": sock("mid", (-w, L * 0.5, (lo + hi) / 2), SIDE_L),
-        "side2_l": sock("mid", (-w, L * 0.12, (lo + hi) / 2 + 0.5), SIDE_L),
+        "side2_l": sock("mid", (-w, L * 0.3, (lo + hi) / 2 + 0.5), SIDE_L),
     }
     sockets["pec_r"] = mirror_socket(sockets["pec_l"])
     sockets["side_r"] = mirror_socket(sockets["side_l"])
@@ -1114,7 +1126,7 @@ remnant("flank_face", 16, FLANKS + ["back"], [bone("face", face_out, role="twitc
 # Torn open down the side: dark inside, the ribs standing out of the wound, ragged skin hanging.
 breach = [cube((-2.4, -0.2, -3), (2.4, 0.25, 3), "dark"), cube((-2.8, 0, -3.4), (2.8, 0.5, -3), "gum"),
           cube((-2.8, 0, 3), (2.8, 0.5, 3.4), "gum"), cube((-1, 0, -1), (1, 0.6, 1.5), "muscle")]
-ribs = [bone(f"rib{i}", [cube((-0.25, 0, -0.25), (0.25, ln, 0.25), "bone")], pivot=(x, 0.2, z), rot=(0, 0, rz), role="growth")
+ribs = [bone(f"rib{i}", [cube((-0.25, -0.6, -0.25), (0.25, ln, 0.25), "bone")], pivot=(x, 0.2, z), rot=(0, 0, rz), role="growth")
         for i, (x, z, ln, rz) in enumerate(((2.2, -2.2, 3.2, 38), (2.2, -0.6, 3.6, 34), (2.2, 1, 3.4, 40), (-2.2, -1.4, 3, -36),
                                             (-2.2, 0.4, 3.4, -32), (-2.2, 2.2, 2.6, -40)))]
 remnant("rib_breach", 16, FLANKS + ["belly"], [bone("wound", breach, role="growth")] + ribs
@@ -1214,11 +1226,11 @@ part("gait", "limp", 15, mode="limp", requires_any=["family:biped"])
 part("gait", "offbeat", 15, mode="offbeat", requires_any=["family:biped", "family:crawler"])
 part("gait", "drag", 30, mode="drag", requires_any=["family:dragger"])
 
-part("quirk", "unseen", 14, mode="unseen")
+part("quirk", "unseen", 14, mode="unseen", excludes=["sea", "winged"])     # (only ground ones freeze under your eyes)
 part("quirk", "stare", 20, mode="stare")
 part("quirk", "owl", 18, mode="owl", excludes=["hand_head", "sea"])
 part("quirk", "mimic", 20, mode="mimic")
-part("quirk", "stalker", 25, mode="stalker")
+part("quirk", "stalker", 25, mode="stalker", excludes=["sea", "winged"])
 part("quirk", "mirror", 10, mode="mirror", excludes=["sea"])
 
 # ---------------------------------------------------------------------------------------------

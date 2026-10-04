@@ -255,8 +255,14 @@ public class Facsimile extends Monster {
 
     public boolean has(String quirk) {
         BodyGenome g = genome();
-        return g != null && g.has(quirk);
+        if (g == null || !g.has(quirk)) return false;
+        // Only ground ones freeze under your eyes: never one on the wing or in the water (an older
+        // body that rolled one of those quirks before they were kept off these just doesn't use it).
+        return !(GAZE_QUIRKS.contains(quirk) && (traits().winged() || traits().fish()));
     }
+
+    /** The quirks that hold it still while it's watched. */
+    private static final java.util.Set<String> GAZE_QUIRKS = java.util.Set.of("unseen", "stalker");
 
     /** Its numbers from its body (a mutant's are a boss's). */
     protected BodyStats computeStats(BodyPool pool, BodyGenome g, BodyAssembly.Assembled a) {
@@ -556,15 +562,21 @@ public class Facsimile extends Monster {
         leanPitchO = leanPitch;
         bankO = bank;
         float pitch = 0, roll = 0;
-        if (traits().winged() && !onGround() && !isInWater() && isAlive() && !holding()) {
+        BodyAssembly.Assembled body = body();
+        if (traits().winged() && !onGround() && !isInWater() && isAlive() && !holding() && body != null) {
             double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
             double flat = Math.sqrt(dx * dx + dz * dz);
-            pitch = (float) Mth.clamp(Math.min(1, flat / 0.35) * 50 - dy * 160, -35, 85);
-            roll = (float) Mth.clamp(Mth.wrapDegrees(yBodyRot - yBodyRotO) * 3.5, -55, 55);
-            if (move() == FacsimileKit.Move.SWOOP && movePhase() == FacsimileKit.Phase.ACTIVE) pitch = Math.max(pitch, 70);
+            // Like an elytra flier: laid out flat along its way however upright it stands (a body
+            // that already lies along the ground needs less), easing back up as it slows to a hover;
+            // and like the dragon, nose down into a dive and up into a climb along its path.
+            double flatOut = Math.max(0, 85 - body.pitch()) * Math.min(1, flat / 0.12);
+            double path = Math.toDegrees(Math.atan2(-dy, Math.max(flat, 0.05)));
+            pitch = (float) Mth.clamp(flatOut + Mth.clamp(path, -50, 60), -40, 150);
+            roll = (float) Mth.clamp(Mth.wrapDegrees(yBodyRot - yBodyRotO) * 5, -60, 60);
+            if (move() == FacsimileKit.Move.SWOOP && movePhase() == FacsimileKit.Phase.ACTIVE) pitch = (float) Math.max(pitch, flatOut + 55);
         }
-        leanPitch += (pitch - leanPitch) * 0.12f;
-        bank += (roll - bank) * 0.1f;
+        leanPitch += (pitch - leanPitch) * 0.1f;
+        bank += (roll - bank) * 0.08f;
     }
 
     /** Degrees nose-down (into its flight) and rolled right-wing-down, this frame. */
@@ -752,7 +764,7 @@ public class Facsimile extends Monster {
                 nav.setCanFloat(true);
                 nav.setCanPassDoors(true);
                 navigation = nav;
-                moveControl = new net.minecraft.world.entity.ai.control.FlyingMoveControl(this, 20, true);
+                moveControl = new GlideControl();
             } else {
                 navigation = swims ? new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level()) : createNavigation(level());
                 moveControl = swims ? new SwimControl() : new net.minecraft.world.entity.ai.control.MoveControl(this);
@@ -889,7 +901,7 @@ public class Facsimile extends Monster {
         if (!traits().winged() || holding() || stilled()) return;
         LivingEntity target = getTarget();
         if (target == null || !target.isAlive()) return;
-        if (move() == null && distanceToSqr(target) > 6 * 6) return;   // (cruising, it faces where it flies)
+        if (move() == null) return;   // (gliding, it faces where it flies)
         double dx = target.getX() - getX(), dz = target.getZ() - getZ();
         if (dx * dx + dz * dz < 1e-4) return;
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
@@ -1180,7 +1192,7 @@ public class Facsimile extends Monster {
         BodyGenome g = genome();
         if (g == null) return null;
         if (hold == null) {
-            hold = new Hold(g.quirks(), getUUID().getLeastSignificantBits());
+            hold = new Hold(g.quirks().stream().filter(this::has).toList(), getUUID().getLeastSignificantBits());
             hold.setCommitted(savedCommitted);
             hold.setUnseenBroken(savedUnseenBroken);
         }
@@ -1413,6 +1425,42 @@ public class Facsimile extends Monster {
                 resetAttackCooldown();
                 mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 mob.doHurtTarget(enemy);
+            }
+        }
+    }
+
+    /**
+     * Flying like something that glides rather than hovers: it always carries on forward (it never stops
+     * dead in the air), turns only a few degrees a tick so it sweeps round in arcs (slower still the
+     * bigger it is), and climbs or dives along the way to where it's going.
+     */
+    private final class GlideControl extends net.minecraft.world.entity.ai.control.MoveControl {
+        GlideControl() {
+            super(Facsimile.this);
+        }
+
+        @Override
+        public void tick() {
+            setNoGravity(true);
+            double fly = getAttributeValue(Attributes.FLYING_SPEED);
+            if (operation == Operation.MOVE_TO) {
+                operation = Operation.WAIT;
+                double dx = wantedX - getX(), dy = wantedY - getY(), dz = wantedZ - getZ();
+                double flat = Math.sqrt(dx * dx + dz * dz);
+                double scale = body() == null ? 1 : body().scale();
+                float turn = (float) (7 / Math.max(1, Math.sqrt(scale)));
+                if (flat > 0.3) {
+                    float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
+                    setYRot(Mth.approachDegrees(getYRot(), yaw, turn));
+                    yBodyRot = getYRot();
+                }
+                float speed = (float) (speedModifier * fly);
+                setSpeed(speed);
+                setYya((float) (speed * Mth.clamp(dy / Math.max(2.0, flat), -1, 1)));
+            } else {
+                // Nowhere to be: it glides on, slowly, level.
+                setSpeed((float) (fly * 0.45));
+                setYya(0);
             }
         }
     }

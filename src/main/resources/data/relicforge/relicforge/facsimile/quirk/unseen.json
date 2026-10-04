@@ -1,4 +1,8 @@
 {
  "weight": 14,
+ "excludes": [
+  "sea",
+  "winged"
+ ],
  "mode": "unseen"
 }
