@@ -10,7 +10,7 @@ import javax.annotation.Nullable;
 
 public final class SpatialCoreProvider implements ICapabilitySerializable<CompoundTag> {
     private final SpatialCore core = new SpatialCore();
-    private final LazyOptional<SpatialCore> optional = LazyOptional.of(() -> core);
+    private LazyOptional<SpatialCore> optional = LazyOptional.of(() -> core);
 
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
@@ -27,7 +27,14 @@ public final class SpatialCoreProvider implements ICapabilitySerializable<Compou
         core.load(tag);
     }
 
+    /**
+     * Forge invalidates a dead player's capabilities before {@code PlayerEvent.Clone}, and
+     * {@code reviveCaps()} only flips a flag: a LazyOptional, once invalidated, stays empty for
+     * good. Handing out a fresh one afterwards is what lets the clone read the old core; without it
+     * every death wiped the core's relics, trinkets and stats.
+     */
     public void invalidate() {
         optional.invalidate();
+        optional = LazyOptional.of(() -> core);
     }
 }

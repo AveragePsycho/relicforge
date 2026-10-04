@@ -45,8 +45,11 @@ public final class SpatialCoreEvents {
     public static void clone(PlayerEvent.Clone event) {
         Player original = event.getOriginal();
         original.reviveCaps();
-        SpatialCore.get(original).ifPresent(old ->
-                SpatialCore.get(event.getEntity()).ifPresent(fresh -> fresh.copyFrom(old)));
+        SpatialCore old = SpatialCore.get(original).orElse(null);
+        SpatialCore fresh = SpatialCore.get(event.getEntity()).orElse(null);
+        if (old != null && fresh != null) fresh.copyFrom(old);
+        else RelicForge.LOGGER.error("Spatial Core of {} could not be carried over ({} -> {})",
+                original.getName().getString(), old != null, fresh != null);
         original.invalidateCaps();
     }
 

@@ -622,6 +622,17 @@ cactus and vanish in the void. Now:
 - **Verified here:** compile check clean, core suite incl. `KeepsakeTest`, resources 0 issues.
 - **Not verified in game:** die in lava, the End void and to a creeper while carrying relics.
 
+## rf46: the Spatial Core really survives death now
+
+The real cause of "relics vanish when I die" (still there after rf45, on a fall-damage death):
+`SpatialCoreProvider.invalidate` invalidated its LazyOptional, and Forge runs that listener when
+the dead player is removed, before `PlayerEvent.Clone`. `reviveCaps()` only flips a flag, and an
+invalidated LazyOptional stays empty forever, so the clone never found the old core and every
+death wiped the bound relics, trinkets, stats and Mana. The provider now hands out a fresh
+LazyOptional after invalidating; the clone logs an error if either core is ever missing.
+- **Verified here:** compile check clean; a real Forge `LazyOptional` shows invalidated = empty,
+  fresh = present. **Not verified in game:** die with relics bound and check the radial menu.
+
 ## Next tasks
 
 1. **In-game testing of rf21 to rf25 (first).** IK is verified; the rest below still applies.
