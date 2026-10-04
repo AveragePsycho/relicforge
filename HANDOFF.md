@@ -1028,12 +1028,11 @@ with appropriate stats". Full description in DESIGN.md ("Armoury (Better Combat 
 - **New:** `core/artifact/ArmorClass`, 16 armour bases (cloth, leather, chain, heavy for each slot;
   scale and plate now tagged), nine weapon kinds (DAGGER, GREATSWORD, KATANA, RAPIER, SCYTHE, MACE,
   POLEARM, STAFF, CLAWS, inserted after BOW) with 18 bases, their weapon_attributes, keepsake tags,
-  lang, 3D models; class icons and `armor_class` item property; `tools/gen_armor_classes.py` (light
-  classes' worn textures); `ArmouryTest` (7).
+  lang, 3D models; class icons and `armor_class` item property; `ArmouryTest` (7).
 - **Changed:** `ArtifactProfile` (base toughness and knockback for armour, burdens), `ArtifactGenerator`
   (`Request.base`), `ArtifactItem` (burden modifiers, keyed `<slot>/burden/<stat>`), `ArtifactTooltip`
   (class in the rank line, knockback resistance, burden in red), `ArtifactArmorItem` and
-  `ArtifactArmorModels` (light classes worn on vanilla's model with their own textures),
+  `ArtifactArmorModels` (a worn model per class, see below),
   `ArtifactColors` (leather brown), `ArtifactMeleeItem` (`kind.sweeps()`), `ModItems`, `ModCreativeTabs`,
   `ClientRegistration`, `AnvilScreen` (four columns past 15 patterns).
 - Test runner here: a JUnit stub in the scratchpad; 242 pass. `WorkshopTest.runesScoreCleanTracesHigh`
@@ -1041,7 +1040,16 @@ with appropriate stats". Full description in DESIGN.md ("Armoury (Better Combat 
 - **Not verified in game:** the Forge build itself; the Better Combat preset names (`claymore`, `glaive`,
   `battlestaff`, `claw` and the rest are from memory, so check each new weapon swings with a moveset and
   the log has no weapon_attributes errors); the class icons switching in the inventory; light classes
-  worn on vanilla's model (texture orientation, the face opening of the hood and coif); the burden on
+  the burden on
   the character sheet; the anvil's four-column pattern grid; first-person and third-person holds of
   the new weapons (they reuse the long-weapon display transforms; katars are held upright like a blade).
+- **Worn models per class** (asked for: "the added armor's on-player 3d models are rather bad, improve
+  them and make them more visually distinctive from one another"): every class now has its own 3D
+  set (DESIGN.md, "3D worn armour"), built by `tools/gen_armor_model.py` on `tools/armor_kit.py`;
+  `tools/gen_armor_classes.py` and the plate-only `artifact_<slot>.png` textures are gone (plate is
+  `artifact_<slot>_plate.png`). Preview: `tools/preview/armor_worn.png` (rows cloth, leather, chain,
+  scale, plate, heavy; columns iron front, gold three-quarter, diamond back, netherite walking).
+  Not verified in game: the 128x128 chest textures (vanilla's shell UVs scale with the layer size, so
+  they should land as on 64x64), mirrored left pieces, the face openings of the hood, coif and
+  lamellar helm, and how the robe skirt and tassets look with the legs swinging through them.
 

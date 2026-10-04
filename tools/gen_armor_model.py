@@ -1,656 +1,694 @@
 #!/usr/bin/env python3
-"""The worn artifact armour as a real 3D model. Run from anywhere: python3 tools/gen_armor_model.py
+"""The worn artifact armour as real 3D models, one style per armour class. Run from anywhere:
+python3 tools/gen_armor_model.py
 
-One data description (SLOTS below: cuboids per slot, as children of the vanilla armour parts)
-generates all of:
-- src/main/java/com/jams/relicforge/client/armor/ArtifactArmorMesh.java, the LayerDefinition per
-  slot: vanilla's HumanoidArmorModel shell (1.0 outer deformation, 0.5 for the legs slot) plus the
-  extra plates, which follow the pose and the part visibility Forge copies from the original model;
-- textures/models/armor/artifact_<slot>.png, 64x64 greyscale bases (the game multiplies them by the
-  material colour, the dyeable-leather path), vanilla UVs in the top half, the extras' UVs packed
-  into the free space;
-- textures/models/armor/artifact_<slot>_overlay_<rarity>.png, the rank trim, pre-coloured with the
-  rank colour (RelicItem.color(rarity)), richer for higher ranks;
-- tools/preview/armor_worn.png, an offline render of the set worn (z-buffered orthographic).
+Each style below is a set of cuboids per slot (children of the vanilla armour parts) with a material
+each, and a paint function per slot for the shell and the details. Together they generate:
+- src/main/java/com/jams/relicforge/client/armor/ArtifactArmorMesh.java, the LayerDefinition per style
+  and slot: vanilla's HumanoidArmorModel shell (1.0 outer deformation, 0.5 for the legs slot) plus the
+  style's pieces, which follow the pose and part visibility Forge copies from the original model;
+- textures/models/armor/artifact_<slot>_<style>.png, greyscale bases (the game multiplies them by the
+  material colour, the dyeable-leather path), vanilla UVs where vanilla has them, the pieces' UVs packed
+  into the free space (64x64, or 128x128 when a slot's pieces need the room);
+- textures/models/armor/artifact_<slot>_<style>_overlay_<rarity>.png: the rank trim, pre-coloured with
+  the rank colour (RelicItem.color(rarity)), richer for higher ranks, plus the details that keep their
+  own colour whatever the material (leather straps, brass buckles, fur, horn, and the heraldic tabard,
+  sash or plume in the rank's colour);
+- tools/preview/armor_worn.png, an offline render of every style worn (z-buffered orthographic).
 
-The item icons (tools/gen_artifact_models.py) are the design reference: a great helm with a crest,
-brow, eye slits and cheek guards; a cuirass with a keeled breastplate, sternum gem, belt and layered
-pauldrons; cuisses with tassets and knee cops; sabatons with toe caps and cuffs.
+The styles, light to heavy, each with its own silhouette:
+- cloth: a pointed hood with a falling tail, a robe with a cowl, bell sleeves, a sash and a skirt to
+  the knee; baggy trousers; slippers with curled toes;
+- leather: a cap with ear flaps and a feather, a jerkin with a fur collar, shoulder pads, a bandolier,
+  a belt with a pouch and a knife; breeches with thigh straps and pouches; cuffed boots;
+- chain: a conical nasal helm over a mail coif, mail under a tabard in the rank's colour, a belted
+  mail skirt; chausses with knee cops; shoes with spurs;
+- scale: a lamellar helm with a tassel and layered neck lames, a scale coat with stepped shoulder
+  lames, a rank-coloured sash and split skirt flaps; scale leggings; boots with shin plates;
+- plate: a knight's helm with a pointed visor, bevor and plume, a ridged breastplate with faulds,
+  stepped pauldrons, couters and vambraces; tassets and knee cops; sabatons;
+- heavy: a horned, crowned great helm with a cross slit, a gorget and boss, huge spiked three-tier
+  pauldrons, wide faulds and gauntlet flares; double tassets; big sabatons with greaves and spurs.
 
-Checks (asserted): every extra's UV footprint (2*(d+w) x (d+h) at texOffs) lies inside the texture,
-clear of all vanilla armour UVs and of every other extra in its slot; every extra overlaps its
-parent's shell or a sibling (nothing floats) and stays within ~2.5 px of the shell; no extra face is
-coplanar and overlapping with any other face of the worn set (no z-fighting). Deterministic.
+Checks (asserted, per style): every piece's UV footprint lies inside its texture, clear of all vanilla
+UVs and of every other piece in its slot; every piece overlaps its parent's shell or a sibling (nothing
+floats) and stays within 2.75 px of the shell; no piece's face is coplanar and overlapping with any
+other face of the style's worn set (no z-fighting). Deterministic.
 """
-import math, os, random, re
-import numpy as np
+import os, sys
 from PIL import Image
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-MOD = os.path.dirname(HERE)
-ARMOR = f'{MOD}/src/main/resources/assets/relicforge/textures/models/armor'
-JAVA = f'{MOD}/src/main/java/com/jams/relicforge/client/armor/ArtifactArmorMesh.java'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from armor_kit import (Cube, sym, Painter, rects, shell_rects, pack, check_uv, check_attach, check_zfight,
+                       java, render, IDLE, WALK, HERE, ARMOR, SIDES, FACES, STRAP, BRASS, STEEL, shade)  # noqa: E402
+
 PREVIEW = f'{HERE}/preview/armor_worn.png'
-TEX_W = TEX_H = 64
-RARITIES = ['common', 'uncommon', 'rare', 'fabled', 'mythic']
+BONE = (226, 212, 178)
+QUILL = (236, 230, 214)
+SOLE = (62, 44, 30)
 
-# --- vanilla armour shell (HumanoidArmorModel.createBodyLayer) ----------------------------------
+def face_open(f, i, j):
+    """The face left bare by a hood or coif: the front, below the brow, inside the cheeks."""
+    return f == 'north' and 2 <= j <= 6 and 1 <= i <= 6
 
-PIVOT = {'head': (0, 0, 0), 'hat': (0, 0, 0), 'body': (0, 0, 0), 'right_arm': (-5, 2, 0),
-         'left_arm': (5, 2, 0), 'right_leg': (-1.9, 12, 0), 'left_leg': (1.9, 12, 0)}
-# part: (texOffs, from, size, extra deformation, mirror)
-VANILLA = {
-    'head': ((0, 0), (-4, -8, -4), (8, 8, 8), 0.0, False),
-    'hat': ((32, 0), (-4, -8, -4), (8, 8, 8), 0.5, False),
-    'body': ((16, 16), (-4, 0, -2), (8, 12, 4), 0.0, False),
-    'right_arm': ((40, 16), (-3, -2, -2), (4, 12, 4), 0.0, False),
-    'left_arm': ((40, 16), (-1, -2, -2), (4, 12, 4), 0.0, True),
-    'right_leg': ((0, 16), (-2, 0, -2), (4, 12, 4), -0.1, False),
-    'left_leg': ((0, 16), (-2, 0, -2), (4, 12, 4), -0.1, True),
-}
-DEFORM = {'head': 1.0, 'chest': 1.0, 'legs': 0.5, 'feet': 1.0}
-VISIBLE = {'head': ['head', 'hat'], 'chest': ['body', 'right_arm', 'left_arm'],
-           'legs': ['body', 'right_leg', 'left_leg'], 'feet': ['right_leg', 'left_leg']}
-JVAR = {'head': 'head', 'body': 'body', 'right_arm': 'rightArm', 'left_arm': 'leftArm',
-        'right_leg': 'rightLeg', 'left_leg': 'leftLeg'}
+def open_below(row):
+    return lambda f, i, j: f == 'north' and j >= row and 1 <= i <= 6
 
-# --- the extras ----------------------------------------------------------------------------------
+# Small painting helpers: P is the Painter, R a face-rect dict (armor_kit.rects / shell_rects).
 
-class Cube:
-    def __init__(self, name, parent, frm, size, grow=(0, 0, 0), pose=(0, 0, 0, 0, 0, 0),
-                 mirror=False, note='', twin=None):
-        self.name, self.parent, self.frm, self.size = name, parent, frm, size
-        self.grow, self.pose, self.mirror, self.note, self.twin = grow, pose, mirror, note, twin
-        self.tex = None
+def edge(P, R, faces, side, k=0, every=1, kind='trim', inset=0):
+    """Rank trim along one side of each face: 'top', 'bottom', 'left' or 'right'."""
+    for f in faces:
+        r = R[f]
+        if side in ('top', 'bottom'):
+            j = inset if side == 'top' else r[3] - 1 - inset
+            for i in range(0, r[2], every): P.trim(r, i, j, k, kind)
+        else:
+            i = inset if side == 'left' else r[2] - 1 - inset
+            for j in range(0, r[3], every): P.trim(r, i, j, k, kind)
 
-    def bounds(self):
-        return [(self.frm[i] - self.grow[i], self.frm[i] + self.size[i] + self.grow[i]) for i in range(3)]
+def rivets(P, r, pts, v=236):
+    for i, j in pts:
+        if 0 <= i < r[2] and 0 <= j < r[3]: P.grey(r[0] + i, r[1] + j, v)
 
-def sym(name, parent, frm, size, grow=(0, 0, 0), pose=(0, 0, 0, 0, 0, 0), note=''):
-    """A right-side cube and its mirrored left twin (same texOffs, mirror()): part space reflected in x."""
-    r = Cube('right_' + name, parent, frm, size, grow, pose, False, note)
-    lp = parent.replace('right_', 'left_') if parent.startswith('right_') else parent
-    l = Cube('left_' + name, lp, (-(frm[0] + size[0]), frm[1], frm[2]), size, grow,
-             (-pose[0], pose[1], pose[2], pose[3], -pose[4], -pose[5]), True, note, twin=r)
-    return [r, l]
+def row(P, r, j, dv):
+    for i in range(r[2]): P.shade(r, i, j, dv)
 
-SLOTS = {
-    # Great helm. Shell: x, z in [-5, 5], y in [-9, 1]. The hat layer is left unpainted.
-    'head': [
-        Cube('crest', 'head', (-1, -11.2, -5.5), (2, 3, 11), note='crest ridge, front to back'),
-        Cube('crest_comb', 'head', (-0.5, -11.7, -3.5), (1, 1, 7), note='raised comb along the crest'),
-        Cube('brow', 'head', (-5, -8, -6), (10, 1, 2), (0.25, 0, 0), note='visor brow'),
-        Cube('visor', 'head', (-4, -6, -5.6), (8, 6, 1), note='face plate; the gap above it is the eye slit'),
-        Cube('nasal', 'head', (-0.5, -6.5, -6.1), (1, 6, 1), note='centre ridge dividing the eye slits'),
-        *sym('cheek', 'head', (-5.6, -5.5, -5.25), (1, 7, 6), note='cheek guard'),
-        Cube('neck_guard', 'head', (-4.5, -2.5, 4.6), (9, 4, 1), note='neck guard at the back'),
-    ],
-    # Cuirass. Body shell x [-5, 5], y [-1, 13], z [-3, 3]; arm shells x [-4, 2] (right), y [-3, 11].
-    'chest': [
-        Cube('breastplate', 'body', (-4, -0.5, -3.75), (8, 7, 1), note='breastplate'),
-        Cube('keel', 'body', (-0.5, 0.5, -4.25), (1, 5, 1), note='keel down the breastplate'),
-        Cube('plackart', 'body', (-3, 6, -3.6), (6, 3, 1), (-0.25, 0, 0), note='lower plate under the breastplate'),
-        Cube('belt', 'body', (-5, 11.25, -3.5), (10, 2, 7), (0.4, 0, 0), note='belt round the waist'),
-        *sym('pauldron', 'right_arm', (-4.75, -4, -3.5), (4, 3, 7), note='pauldron cap over the shoulder'),
-        *sym('pauldron_lame', 'right_arm', (-5.5, -1.5, -3), (2, 3, 6), (0, 0, 0.25), note='second, flared pauldron plate'),
-        *sym('bracer', 'right_arm', (-4, 5, -3), (6, 4, 6), (0.4, 0, 0.4), note='bracer on the forearm'),
-    ],
-    # Cuisses. Body shell (0.5) x [-4.5, 4.5], z [-2.5, 2.5]; leg shell (0.4) x, z [-2.4, 2.4].
-    'legs': [
-        *sym('tasset', 'body', (-4.25, 11.2, -3.3), (4, 5, 1), note='tasset hanging from the waist'),
-        Cube('culet', 'body', (-4, 11.2, 2.3), (8, 4, 1), note='culet over the seat'),
-        *sym('knee', 'right_leg', (-1.5, 4.25, -3.2), (3, 3, 1), note='knee cop'),
-        *sym('knee_wing', 'right_leg', (-3, 4.75, -2.5), (1, 2, 3), note='knee cop wing on the outside'),
-    ],
-    # Sabatons. Leg shell (0.9) x, z [-2.9, 2.9], y [-0.9, 12.9]; boot painted from y ~7.5 down.
-    'feet': [
-        *sym('toe', 'right_leg', (-1.5, 9.8, -4.5), (3, 3, 2), (0.25, 0, 0), note='armoured toe cap'),
-        *sym('instep', 'right_leg', (-1.25, 8.5, -3.6), (2, 2, 1), (0.25, 0, 0), note='instep plate'),
-        *sym('cuff', 'right_leg', (-3.15, 7.5, -3), (5, 2, 6), (0, -0.25, 0.25), note='cuff ring at the top of the boot'),
-    ],
+def strap_row(P, R, faces, j, col=STRAP):
+    for f in faces:
+        r = R[f]
+        for i in range(r[2]): P.paint(r, i, j, shade(col, 1.0 + (0.3 if i % 2 == 0 else 0)))
+
+# ==================================================================================================
+# cloth: a mage's hood and robe
+# ==================================================================================================
+
+CLOTH = {
+    'head': ('Cloth hood: a point falling back to a tail, a brim over the brow, drapes past the cheeks.', [
+        Cube('peak', 'head', (-3.5, -10.5, -2.5), (7, 2, 7), mat='cloth', note='the hood rising to a point'),
+        Cube('tip', 'head', (-2, -10.25, 3), (4, 3, 3), mat='cloth', note='the point, falling back'),
+        Cube('tail', 'head', (-1, -8, 5.25), (2, 4, 2), mat='cloth', note='its tail'),
+        Cube('brim', 'head', (-5, -9.6, -5.6), (10, 2, 2), (0.3, 0, 0), mat='cloth', note='the hood\'s edge over the brow'),
+        *sym('drape', 'head', (-5.6, -7.5, -5.6), (1, 9, 4), mat='cloth', note='the hood falling past the cheek'),
+    ]),
+    'chest': ('Cloth robe: a cowl and shoulder mantles, bell sleeves, a sash with a knot and tail, a skirt to the knee.', [
+        Cube('cowl', 'body', (-4.5, -1.6, -3.5), (9, 3, 7), (0.25, 0, 0), mat='cloth', note='the cowl round the neck'),
+        *sym('mantle', 'right_arm', (-4.5, -3.75, -3.5), (6, 3, 7), (0, 0, 0.1), mat='cloth', note='the mantle over the shoulder'),
+        *sym('sleeve', 'right_arm', (-4.6, 4.8, -3.5), (6, 4, 7), mat='cloth', note='the sleeve widening'),
+        *sym('cuff', 'right_arm', (-5.3, 8.75, -4.1), (7, 3, 8), mat='cloth', note='the bell of the sleeve'),
+        Cube('sash', 'body', (-5, 8, -3), (10, 2, 6), (0.35, 0, 0.45), mat='rank', note='the sash'),
+        Cube('knot', 'body', (1, 7.5, -4.2), (2, 3, 1), mat='rank', note='its knot'),
+        Cube('tail', 'body', (1.5, 10.3, -4.1), (1, 6, 1), mat='rank', note='its tail'),
+        Cube('skirt_front', 'body', (-4.5, 12, -3.6), (9, 7, 1), mat='cloth', note='the robe\'s skirt, front'),
+        Cube('skirt_back', 'body', (-4.5, 12, 2.6), (9, 7, 1), mat='cloth', note='the robe\'s skirt, back'),
+        *sym('skirt_side', 'body', (-5.1, 12.2, -2.5), (1, 6, 5), (0, 0, 0.2), mat='cloth', note='the robe\'s skirt, side'),
+    ]),
+    'legs': ('Cloth trousers: a sash with a knot, baggy legs gathered at the ankle.', [
+        Cube('sash', 'body', (-4.5, 9, -2.5), (9, 2, 5), (0.3, 0, 0.3), mat='rank', note='the sash'),
+        Cube('knot', 'body', (-2.8, 8.5, -3.6), (2, 3, 1), mat='rank', note='its knot'),
+        Cube('tail', 'body', (-2.3, 11.3, -3.3), (1, 4, 1), mat='rank', note='its tail'),
+        *sym('puff', 'right_leg', (-2.5, 3, -2.5), (4, 5, 5), (0.3, 0, 0.3), mat='cloth', note='the baggy leg'),
+        *sym('cuff', 'right_leg', (-2.5, 9, -2.5), (4, 2, 5), (0.2, 0, 0.2), mat='cloth', note='gathered at the ankle'),
+    ]),
+    'feet': ('Cloth slippers: curled toes and an ankle wrap.', [
+        *sym('toe', 'right_leg', (-1.5, 10.6, -4.5), (3, 2, 2), mat='cloth', note='the toe'),
+        *sym('curl', 'right_leg', (-1, 9.4, -5.3), (2, 2, 1), mat='cloth', note='curling up'),
+        *sym('wrap', 'right_leg', (-2.6, 8.5, -2.5), (4, 1, 5), (0.4, 0, 0.5), mat='cloth', note='the ankle wrap'),
+    ]),
 }
 
-# --- UV layout -----------------------------------------------------------------------------------
+def cloth_head(P, C):
+    P.shell('head', 'cloth', faces=SIDES + ('top',), skip=face_open)
+    H = shell_rects('head'); N = H['north']
+    for i in range(1, 7): P.trim(N, i, 1, 0); P.trim(N, i, 7, 1)          # hem round the face
+    for j in range(2, 7): P.trim(N, 0, j, 0); P.trim(N, 7, j, 0)
+    P.gem(N, 3, 0, 3, big=False); P.gem(N, 4, 0, 4)                         # a circlet stone
+    for f in ('west', 'east', 'south'): P.hline(H[f], 6, lambda r, i, j: P.trim(r, i, j, 3), every=2)
+    R = rects(C['brim']); edge(P, R, ['north'], 'bottom', 1)
+    R = rects(C['right_drape']); edge(P, R, ['west', 'north', 'south'], 'bottom', 2)
+    R = rects(C['tail']); edge(P, R, SIDES, 'bottom', 2); P.gem(R['bottom'], 0, 0, 4, big=True)
 
-def footprint(tex, size):
-    w, h, d = size
-    return (tex[0], tex[1], 2 * (d + w), d + h)
+def cloth_chest(P, C):
+    P.shell('body', 'cloth'); P.shell('arm', 'cloth')
+    B = shell_rects('body')
+    for j in range(1, 12): P.shade(B['north'], 3, j, -16); P.shade(B['north'], 4, j, -8)   # the front opening
+    for j in (2, 4, 6): P.trim(B['north'], 3, j, 2)                                   # its clasps
+    R = rects(C['cowl']); edge(P, R, SIDES, 'bottom', 2)
+    R = rects(C['right_mantle']); edge(P, R, SIDES, 'bottom', 1)
+    R = rects(C['right_cuff']); edge(P, R, SIDES, 'bottom', 0); edge(P, R, SIDES, 'bottom', 3, every=2, inset=1)
+    R = rects(C['tail']); edge(P, R, SIDES, 'bottom', 0, kind='gem_lo'); P.gem(R['north'], 0, 5, 4)
+    for side in ('skirt_front', 'skirt_back'):
+        R = rects(C[side]); F = R['north' if side == 'skirt_front' else 'south']
+        edge(P, R, ['north', 'south'], 'bottom', 0)
+        edge(P, {'f': F}, ['f'], 'left', 2); edge(P, {'f': F}, ['f'], 'right', 2)
+        P.trim(F, 4, 2, 3, 'gem'); P.trim(F, 3, 3, 3); P.trim(F, 5, 3, 3); P.trim(F, 4, 4, 3)   # an embroidered star
+        P.gem(F, 4, 3, 4)
+    R = rects(C['right_skirt_side']); edge(P, R, ['west', 'north', 'south'], 'bottom', 0)
 
-RESERVED = [footprint(t, s) for t, _, s, _, _ in VANILLA.values()]
-FREE = [(0, 32, 64, 32), (56, 16, 8, 16)]           # the bottom half, and the strip right of the arms
+def cloth_legs(P, C):
+    P.shell('body', 'cloth', faces=SIDES, rows=(8, 12)); P.shell('leg', 'cloth', faces=SIDES)
+    R = rects(C['right_puff'])
+    for f in ('north', 'south'): P.vline(R[f], 2, lambda r, i, j: P.trim(r, i, j, 3), every=2)
+    R = rects(C['right_cuff']); edge(P, R, SIDES, 'top', 1); edge(P, R, SIDES, 'bottom', 4, every=2)
+    R = rects(C['tail']); P.gem(R['north'], 0, 3, 3)
 
-def overlaps(a, b):
-    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+def cloth_feet(P, C):
+    P.shell('leg', 'cloth', faces=SIDES + ('bottom',), rows=(9, 12))
+    L = shell_rects('leg')
+    for f in SIDES: row(P, L[f], 11, -24)
+    R = rects(C['right_wrap']); edge(P, R, SIDES, 'top', 0, every=2)
+    R = rects(C['right_curl']); P.gem(R['north'], 0, 0, 2); P.gem(R['top'], 1, 0, 4)
 
-def pack(cubes):
-    """Shelf-pack the extras' UV boxes into the free areas (mirrored twins share their twin's box)."""
-    own = [c for c in cubes if c.twin is None]
-    placed = []
-    for c in sorted(own, key=lambda c: (-(c.size[2] + c.size[1]), -2 * (c.size[0] + c.size[2]))):
-        fw, fh = 2 * (c.size[0] + c.size[2]), c.size[2] + c.size[1]
-        done = False
-        for (ax, ay, aw, ah) in FREE:
-            for y in range(ay, ay + ah - fh + 1):
-                for x in range(ax, ax + aw - fw + 1):
-                    r = (x, y, fw, fh)
-                    if not any(overlaps(r, p) for p in placed) and not any(overlaps(r, q) for q in RESERVED):
-                        c.tex = (x, y); placed.append(r); done = True; break
-                if done: break
-            if done: break
-        assert done, f'no UV room for {c.name}'
-    for c in cubes:
-        if c.twin is not None: c.tex = c.twin.tex
+# ==================================================================================================
+# leather: a ranger's cap and jerkin
+# ==================================================================================================
 
-def check_uv(slot, cubes):
-    boxes = [(c.name, footprint(c.tex, c.size)) for c in cubes if c.twin is None]
-    for n, b in boxes:
-        assert b[0] >= 0 and b[1] >= 0 and b[0] + b[2] <= TEX_W and b[1] + b[3] <= TEX_H, f'{slot}/{n} off texture'
-        for q in RESERVED: assert not overlaps(b, q), f'{slot}/{n} overlaps a vanilla UV box {q}'
-    for i in range(len(boxes)):
-        for j in range(i + 1, len(boxes)):
-            assert not overlaps(boxes[i][1], boxes[j][1]), f'{slot}: {boxes[i][0]} overlaps {boxes[j][0]}'
-    return len(boxes)
+LEATHER = {
+    'head': ('Leather cap: a brim, a seam over the crown, ear flaps, a feather in the band.', [
+        Cube('brim', 'head', (-4.5, -6.4, -6.6), (9, 1, 2), mat='hide', note='the brim'),
+        Cube('seam', 'head', (-0.5, -9.5, -5.2), (1, 1, 10), mat='hide', note='the seam over the crown'),
+        *sym('flap', 'head', (-5.7, -6, -2.5), (1, 6, 4), mat='hide', note='the ear flap'),
+        Cube('quill', 'head', (4.6, -8.5, 1), (1, 3, 1), mat='hide', note='the quill in the band'),
+        Cube('feather', 'head', (4.8, -11.2, 1.6), (1, 4, 2), mat='rank', note='the feather'),
+        Cube('feather_tip', 'head', (4.9, -11.7, 3.4), (1, 2, 2), mat='rank', note='its tip, swept back'),
+    ]),
+    'chest': ('Leather jerkin: a fur collar, layered shoulder pads, a belt with a buckle, a pouch and a knife, bracers.', [
+        Cube('collar', 'body', (-5, -0.2, -3.5), (10, 3, 7), (0.3, 0, 0.2), mat='fur', note='the fur collar'),
+        *sym('pad', 'right_arm', (-4.6, -3.5, -3.5), (5, 3, 7), mat='hide', note='the shoulder pad'),
+        *sym('pad_lower', 'right_arm', (-4.9, -1, -3), (2, 3, 6), (0, 0, 0.25), mat='hide', note='a second pad below it'),
+        Cube('belt', 'body', (-5, 9.5, -3), (10, 2, 6), (0.35, 0, 0.35), mat='strap', note='the belt'),
+        Cube('buckle', 'body', (-1.5, 9.25, -3.7), (3, 2, 1), mat='metal', note='its buckle'),
+        Cube('pouch', 'body', (2, 10.5, -4.2), (2, 3, 1), mat='hide', note='a pouch on the belt'),
+        Cube('sheath', 'body', (-5.7, 9.3, -1.5), (1, 7, 2), mat='hide', note='a knife at the hip'),
+        *sym('bracer', 'right_arm', (-4, 6, -3), (6, 4, 6), (0.35, 0, 0.4), mat='hide', note='the laced bracer'),
+    ]),
+    'legs': ('Leather breeches: a belt, thigh straps with pouches, knee patches.', [
+        Cube('belt', 'body', (-4.5, 9, -2.5), (9, 2, 5), (0.3, 0, 0.3), mat='strap', note='the belt'),
+        *sym('strap', 'right_leg', (-2.5, 1.5, -2.5), (4, 1, 5), (0.15, 0, 0.15), mat='strap', note='the thigh strap'),
+        *sym('pouch', 'right_leg', (-3.3, 1.2, -1.6), (1, 3, 3), mat='hide', note='a pouch on it'),
+        *sym('knee', 'right_leg', (-1.5, 4.5, -3), (3, 3, 1), mat='hide', note='the knee patch'),
+    ]),
+    'feet': ('Leather boots: folded-over cuffs, laced fronts, round toes.', [
+        *sym('cuff', 'right_leg', (-3, 6.5, -3), (4, 2, 6), (0.2, 0, 0.2), mat='hide', note='the folded cuff'),
+        *sym('toe', 'right_leg', (-1.5, 10.4, -3.8), (3, 2, 1), mat='hide', note='the toe'),
+    ]),
+}
 
-# --- geometry ------------------------------------------------------------------------------------
+def leather_head(P, C):
+    P.shell('head', 'hide', faces=SIDES, rows=(0, 4)); P.shell('head', 'hide', faces=('top',))
+    H = shell_rects('head')
+    strap_row(P, H, SIDES, 3)                                                  # the band
+    for f in SIDES: P.hline(H[f], 3, lambda r, i, j: P.trim(r, i, j, 2), every=3)
+    for j in range(8): P.shade(H['top'], 3, j, -18)
+    R = rects(C['brim']); edge(P, R, ['north'], 'bottom', 1, every=2)
+    R = rects(C['right_flap']); edge(P, R, ['west', 'north', 'south'], 'bottom', 2)
+    R = rects(C['quill'])
+    for f in FACES: P.fill(R[f], 'metal', f, col=QUILL)
+    R = rects(C['feather'])
+    for f in ('west', 'east'): P.vline(R[f], 0, lambda r, i, j: P.trim(r, i, j, 0, 'dim'))   # the vane's spine
+    R = rects(C['feather_tip']); P.gem(R['west'], 1, 0, 4); P.gem(R['east'], 0, 0, 4)
 
-def rot(rx, ry, rz):
-    cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
-    Rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
-    Ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
-    Rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
-    return Rz @ Ry @ Rx                                  # Quaternionf.rotationZYX(z, y, x)
+def leather_chest(P, C):
+    P.shell('body', 'hide', stitch=True); P.shell('arm', 'hide', faces=SIDES, rows=(0, 7)); P.shell('arm', 'hide', faces=('top',))
+    B = shell_rects('body'); N, S = B['north'], B['south']
+    for j in range(1, 9): P.shade(N, 3, j, -30); P.shade(N, 4, j, -30)       # the laced front
+    for j in (2, 4, 6): P.trim(N, 3, j, 1); P.trim(N, 4, j + 1, 1)
+    for r in (N, S):                                                          # the bandolier, shoulder to hip
+        for j in range(0, 9):
+            i = 7 - (j * 7) // 8 if r is N else (j * 7) // 8
+            for di in (0, 1):
+                if 0 <= i + di < 8: P.paint(r, i + di, j, shade(STRAP, 1.15 if di == 0 else 0.85))
+    P.paint(N, 5, 2, BRASS); P.gem(N, 2, 6, 3)
+    A = shell_rects('arm')
+    for f in SIDES: P.hline(A[f], 6, lambda r, i, j: P.trim(r, i, j, 2), every=2)
+    R = rects(C['right_pad']); edge(P, R, ['west', 'north', 'south'], 'bottom', 2); P.gem(R['top'], 2, 3, 3)
+    R = rects(C['right_pad_lower']); edge(P, R, ['west'], 'bottom', 3)
+    R = rects(C['buckle']); P.fill(R['north'], 'metal', 'north', col=BRASS)
+    for j in (0, 1): P.paint(R['north'], 0 if j else 1, j, shade(BRASS, 0.6))
+    R = rects(C['pouch']); row(P, R['north'], 0, -20); P.gem(R['north'], 0, 1, 2); P.gem(R['north'], 1, 1, 2)
+    R = rects(C['sheath'])
+    for f in SIDES: P.paint(R[f], 0, R[f][3] - 1, STEEL); P.paint(R[f], R[f][2] - 1, R[f][3] - 1, STEEL)
+    for f in ('top',): P.fill(R[f], 'metal', f, col=BONE)                   # the knife's grip
+    R = rects(C['right_bracer'])
+    for j in range(R['west'][3]): P.shade(R['west'], 3, j, -36)
+    for j in (0, 2): P.trim(R['west'], 2, j, 1); P.trim(R['west'], 4, j + 1, 1)
+    edge(P, R, SIDES, 'bottom', 0, every=2)
 
-def faces_of(bounds, tex, size, mirror):
-    """Vanilla ModelPart.Cube faces: (name, origin, u edge, v edge, outward normal, texel rect)."""
-    (x0, x1), (y0, y1), (z0, z1) = bounds
-    u, v = tex; w, h, d = size
-    dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
-    F = [('top', (x0, y0, z1), (dx, 0, 0), (0, 0, -dz), (0, -1, 0), (u + d, v, w, d)),
-         ('bottom', (x0, y1, z1), (dx, 0, 0), (0, 0, -dz), (0, 1, 0), (u + d + w, v, w, d)),
-         ('west', (x0, y0, z1), (0, 0, -dz), (0, dy, 0), (-1, 0, 0), (u, v + d, d, h)),
-         ('north', (x0, y0, z0), (dx, 0, 0), (0, dy, 0), (0, 0, -1), (u + d, v + d, w, h)),
-         ('east', (x1, y0, z0), (0, 0, dz), (0, dy, 0), (1, 0, 0), (u + d + w, v + d, d, h)),
-         ('south', (x1, y0, z1), (-dx, 0, 0), (0, dy, 0), (0, 0, 1), (u + 2 * d + w, v + d, w, h))]
-    if mirror:  # the texture mapping reflected in x: x min and max swap
-        F = [(n, (x0 + x1 - o[0], o[1], o[2]), (-a[0], a[1], a[2]), (-b[0], b[1], b[2]), (-m[0], m[1], m[2]), r)
-             for n, o, a, b, m, r in F]
-    return F
+def leather_legs(P, C):
+    P.shell('body', 'hide', faces=SIDES, rows=(8, 12)); P.shell('leg', 'hide', faces=SIDES, rows=(0, 11))
+    L = shell_rects('leg')
+    for f in SIDES: P.hline(L[f], 10, lambda r, i, j: P.trim(r, i, j, 2), every=2)
+    R = rects(C['right_pouch']); row(P, R['west'], 0, -20); P.gem(R['west'], 1, 1, 3)
+    R = rects(C['right_knee']); P.fill(R['north'], 'hide', 'north', stitch=True, base=160)
+    P.gem(R['north'], 1, 1, 3)
 
-def face_rects(tex, size):
-    return {n: r for n, _, _, _, _, r in faces_of(((0, 1), (0, 1), (0, 1)), tex, size, False)}
+def leather_feet(P, C):
+    P.shell('leg', 'hide', faces=SIDES + ('bottom',), rows=(6, 12))
+    L = shell_rects('leg')
+    for f in SIDES: strap_row(P, L, [f], 11, SOLE)
+    for j in (7, 8, 9): P.shade(L['north'], 1, j, -30); P.shade(L['north'], 2, j, -30)   # laces
+    P.trim(L['north'], 1, 8, 1); P.trim(L['north'], 2, 7, 1); P.trim(L['north'], 2, 9, 1)
+    R = rects(C['right_cuff']); P.cube(C['right_cuff'], base=192, faces=('top',))
+    edge(P, R, SIDES, 'bottom', 0, every=2); P.gem(R['west'], 2, 0, 4); P.gem(R['north'], 2, 0, 3)
+    R = rects(C['right_toe']); strap_row(P, R, ['north', 'west', 'east'], 1, SOLE)
 
-def vanilla_bounds(part, deform):
-    _, frm, size, extra, _ = VANILLA[part]
-    g = deform + extra
-    return [(frm[i] - g, frm[i] + size[i] + g) for i in range(3)]
+# ==================================================================================================
+# chain: a man-at-arms in mail under a tabard
+# ==================================================================================================
 
-# --- rank colours ----------------------------------------------------------------------------------
+CHAIN = {
+    'head': ('Mail coif under a conical nasal helm: a rim, a stepped dome and spike, a mail curtain round the neck.', [
+        Cube('rim', 'head', (-5, -8.2, -5), (10, 1, 10), (0.35, 0, 0.35), mat='plate', note='the helm\'s rim'),
+        Cube('dome', 'head', (-4.5, -9.6, -4.5), (9, 1, 9), mat='plate', note='the dome'),
+        Cube('dome2', 'head', (-3, -10.4, -3), (6, 1, 6), mat='plate', note='narrowing'),
+        Cube('spike', 'head', (-1, -11.2, -1), (2, 1, 2), mat='plate', note='to a point'),
+        Cube('nasal', 'head', (-0.5, -7.6, -5.8), (1, 4, 1), mat='plate', note='the nasal'),
+        Cube('aventail', 'head', (-5, -4, 4.6), (10, 6, 1), (0.3, 0, 0), mat='mail', note='the mail curtain at the back'),
+        *sym('camail', 'head', (-5.6, -4.5, -3.2), (1, 6, 8), mat='mail', note='the mail curtain at the side'),
+    ]),
+    'chest': ('Mail shirt under a tabard in the rank\'s colour: a mail collar, a belt, a mail skirt, small spaulders.', [
+        Cube('collar', 'body', (-4, -1.7, -3.5), (8, 2, 7), mat='mail', note='the mail collar'),
+        Cube('tabard', 'body', (-3.5, -0.5, -3.6), (7, 17, 1), mat='rank', note='the tabard, front'),
+        Cube('tabard_back', 'body', (-3.5, -0.5, 2.6), (7, 17, 1), mat='rank', note='the tabard, back'),
+        Cube('belt', 'body', (-5, 10.4, -3), (10, 2, 6), (0.4, 0, 0.75), mat='strap', note='the belt over it'),
+        Cube('buckle', 'body', (-1, 10.25, -4.05), (2, 2, 1), mat='metal', note='its buckle'),
+        Cube('skirt', 'body', (-4.5, 12.1, -3), (9, 4, 6), (0.35, 0, 0.35), mat='mail', note='the mail skirt'),
+        *sym('spaulder', 'right_arm', (-4.5, -3.4, -3), (4, 2, 6), (0, 0, 0.25), mat='plate', note='the small spaulder'),
+        *sym('hem', 'right_arm', (-4, 6, -3), (6, 2, 6), (0.3, 0, 0.3), mat='mail', note='the sleeve\'s flared hem'),
+    ]),
+    'legs': ('Mail chausses: a belt, garters below the knee, knee cops with side wings.', [
+        Cube('belt', 'body', (-4.5, 9, -2.5), (9, 2, 5), (0.3, 0, 0.3), mat='strap', note='the belt'),
+        *sym('garter', 'right_leg', (-2.5, 7.5, -2.5), (4, 1, 5), (0.15, 0, 0.15), mat='strap', note='the garter'),
+        *sym('knee', 'right_leg', (-1.5, 4, -3.1), (3, 3, 1), mat='plate', note='the knee cop'),
+        *sym('knee_wing', 'right_leg', (-3, 4.5, -2.5), (1, 2, 2), mat='plate', note='its wing'),
+    ]),
+    'feet': ('Mail over leather shoes: an ankle strap, toe caps, spurs.', [
+        *sym('strap', 'right_leg', (-2.6, 9, -2.5), (4, 1, 5), (0.4, 0, 0.5), mat='strap', note='the ankle strap'),
+        *sym('toe', 'right_leg', (-1.5, 10.5, -3.8), (3, 2, 1), mat='plate', note='the toe cap'),
+        *sym('spur', 'right_leg', (-0.5, 10.2, 2.6), (1, 1, 2), mat='metal', note='the spur'),
+        *sym('rowel', 'right_leg', (-0.5, 9.7, 4.4), (1, 2, 1), (0.15, 0, 0), mat='metal', note='its rowel'),
+    ]),
+}
 
-FORMATTING = {'BLACK': 0x000000, 'DARK_BLUE': 0x0000AA, 'DARK_GREEN': 0x00AA00, 'DARK_AQUA': 0x00AAAA,
-              'DARK_RED': 0xAA0000, 'DARK_PURPLE': 0xAA00AA, 'GOLD': 0xFFAA00, 'GRAY': 0xAAAAAA,
-              'DARK_GRAY': 0x555555, 'BLUE': 0x5555FF, 'GREEN': 0x55FF55, 'AQUA': 0x55FFFF, 'RED': 0xFF5555,
-              'LIGHT_PURPLE': 0xFF55FF, 'YELLOW': 0xFFFF55, 'WHITE': 0xFFFFFF}
+def chain_head(P, C):
+    P.shell('head', 'mail', faces=SIDES + ('top',), skip=face_open)
+    H = shell_rects('head')
+    P.hline(H['north'], 7, lambda r, i, j: P.trim(r, i, j, 2), every=2)
+    R = rects(C['rim']); edge(P, R, SIDES, 'bottom', 1); P.gem(R['north'], 4, 0, 3); P.gem(R['north'], 5, 0, 3)
+    P.gem(R['west'], 4, 0, 4); P.gem(R['east'], 5, 0, 4)
+    R = rects(C['dome']); rivets(P, R['north'], [(1, 0), (4, 0), (7, 0)])
+    R = rects(C['spike']); P.gem(R['top'], 0, 0, 4, big=True)
+    R = rects(C['nasal']); P.trim(R['north'], 0, 3, 2)
+    for c in ('aventail', 'right_camail'):
+        R = rects(C[c]); edge(P, R, SIDES, 'bottom', 0, every=2)
 
-def rank_colours():
-    """RelicItem.color(rarity) maps each rank to a ChatFormatting; ArtifactColors.rarity uses its colour."""
-    src = open(f'{MOD}/src/main/java/com/jams/relicforge/item/RelicItem.java').read()
-    out = {}
-    for r in RARITIES:
-        m = re.search(r'case\s+%s\s*->\s*ChatFormatting\.(\w+)' % r.upper(), src)
-        c = FORMATTING[m.group(1)]
-        out[r] = ((c >> 16) & 255, (c >> 8) & 255, c & 255)
-    return out
+def chain_chest(P, C):
+    P.shell('body', 'mail'); P.shell('arm', 'mail', faces=SIDES, rows=(0, 9)); P.shell('arm', 'mail', faces=('top',))
+    for c in ('tabard', 'tabard_back'):
+        R = rects(C[c]); F = R['north' if c == 'tabard' else 'south']
+        for j in range(2, 10): P.trim(F, 3, j, 0, 'dim')                         # the cross
+        for i in range(1, 6): P.trim(F, i, 4, 0, 'dim')
+        edge(P, {'f': F}, ['f'], 'bottom', 0, kind='dim')
+        P.gem(F, 3, 4, 3)
+        for i in range(0, 7, 2): P.trim(F, i, F[3] - 2, 4, 'gem')
+    R = rects(C['buckle']); P.fill(R['north'], 'metal', 'north', col=BRASS); P.paint(R['north'], 0, 1, shade(BRASS, 0.6))
+    R = rects(C['skirt']); edge(P, R, SIDES, 'bottom', 1, every=2)
+    R = rects(C['right_spaulder']); edge(P, R, ['west', 'north', 'south'], 'bottom', 2); P.gem(R['top'], 2, 3, 3)
+    R = rects(C['right_hem']); edge(P, R, SIDES, 'bottom', 0, every=2)
+    R = rects(C['collar']); edge(P, R, ['north'], 'top', 3, every=2)
 
-# --- painting --------------------------------------------------------------------------------------
+def chain_legs(P, C):
+    P.shell('body', 'mail', faces=SIDES, rows=(8, 12)); P.shell('leg', 'mail', faces=SIDES)
+    R = rects(C['belt']); P.paint(R['north'], 4, 0, BRASS); P.paint(R['north'], 4, 1, shade(BRASS, 0.7))
+    R = rects(C['right_knee']); P.gem(R['north'], 1, 1, 3); edge(P, R, ['north'], 'bottom', 1)
+    R = rects(C['right_knee_wing']); P.gem(R['west'], 0, 0, 4)
 
-def clamp(v): return max(0, min(255, int(round(v))))
+def chain_feet(P, C):
+    P.shell('leg', 'mail', faces=SIDES, rows=(5, 12)); P.shell('leg', 'dark', faces=('bottom',))
+    L = shell_rects('leg')
+    for f in SIDES:
+        strap_row(P, L, [f], 10, SOLE); strap_row(P, L, [f], 11, SOLE)
+    R = rects(C['right_toe']); edge(P, R, ['north'], 'bottom', 1)
+    R = rects(C['right_strap']); P.paint(R['west'], 2, 0, BRASS)
+    for c in ('right_spur', 'right_rowel'):
+        for f in FACES: P.fill(rects(C[c])[f], 'metal', f, col=STEEL)
+    P.gem(rects(C['right_rowel'])['west'], 0, 0, 3)
 
-class Painter:
-    def __init__(self, seed):
-        self.base = Image.new('RGBA', (TEX_W, TEX_H), (0, 0, 0, 0))
-        self.over = {r: Image.new('RGBA', (TEX_W, TEX_H), (0, 0, 0, 0)) for r in RARITIES}
-        self.rnd = random.Random(seed)
+# ==================================================================================================
+# scale: lamellar and scale, with a rank-coloured sash
+# ==================================================================================================
 
-    def grey(self, x, y, v):
-        v = clamp(v); self.base.putpixel((x, y), (v, v, v, 255))
+SCALE = {
+    'head': ('Lamellar helm: a peak, a scaled dome with a finial and tassel, two tiers of neck lames.', [
+        Cube('peak', 'head', (-4.5, -7.6, -6.6), (9, 1, 2), mat='plate', note='the peak'),
+        Cube('dome', 'head', (-4, -9.75, -4), (8, 1, 8), mat='scale', note='the dome'),
+        Cube('finial', 'head', (-0.5, -11.6, -0.5), (1, 2, 1), mat='metal', note='the finial'),
+        Cube('tassel', 'head', (-1, -10.5, 0.4), (2, 2, 2), mat='rank', note='the tassel'),
+        *sym('lame', 'head', (-5.5, -5, -4.2), (1, 3, 9), mat='scale', note='the neck lame'),
+        *sym('lame_low', 'head', (-5.9, -2.4, -4.6), (1, 3, 10), mat='scale', note='the lower neck lame'),
+        Cube('lame_back', 'head', (-5, -5.2, 4.6), (10, 3, 1), (0.3, 0, 0), mat='scale', note='the back lame'),
+        Cube('lame_back_low', 'head', (-5, -2.6, 5.1), (10, 3, 1), (0.7, 0, 0), mat='scale', note='the lower back lame'),
+    ]),
+    'chest': ('Scale coat: a plate collar, three stepped shoulder lames, a sash, split skirt flaps, vambraces.', [
+        Cube('gorget', 'body', (-4, -1.8, -3.5), (8, 2, 7), mat='plate', note='the collar'),
+        *sym('pauldron', 'right_arm', (-4.6, -3.6, -3.5), (5, 2, 7), mat='scale', note='the first shoulder lame'),
+        *sym('pauldron2', 'right_arm', (-4.8, -2, -3.5), (3, 2, 7), (0, 0, 0.15), mat='scale', note='the second'),
+        *sym('pauldron3', 'right_arm', (-5.1, -0.5, -3.5), (3, 2, 7), (0, 0, 0.3), mat='scale', note='the third'),
+        Cube('sash', 'body', (-5, 9.5, -3), (10, 2, 6), (0.4, 0, 0.4), mat='rank', note='the sash'),
+        *sym('skirt', 'body', (-4.6, 11.25, -3.7), (4, 6, 1), mat='scale', note='the skirt flap, front'),
+        *sym('skirt_back', 'body', (-4.6, 11.25, 2.7), (4, 6, 1), mat='scale', note='the skirt flap, back'),
+        *sym('skirt_side', 'body', (-5.6, 11.25, -2.5), (1, 5, 5), (0, 0, 0.1), mat='scale', note='the skirt flap, side'),
+        *sym('vambrace', 'right_arm', (-4, 5.3, -3), (6, 4, 6), (0.3, 0, 0.3), mat='plate', note='the vambrace'),
+    ]),
+    'legs': ('Scale leggings: a belt, scaled side flaps, knee plates.', [
+        Cube('belt', 'body', (-4.5, 9, -2.5), (9, 2, 5), (0.3, 0, 0.3), mat='strap', note='the belt'),
+        *sym('flap', 'right_leg', (-3.2, 0, -2), (1, 6, 4), mat='scale', note='the side flap'),
+        *sym('knee', 'right_leg', (-1.5, 4.5, -3.1), (3, 3, 1), mat='plate', note='the knee plate'),
+    ]),
+    'feet': ('Scale boots: shin plates, a strapped cuff, toe caps.', [
+        *sym('shin', 'right_leg', (-1.5, 5, -3.6), (3, 5, 1), (0.2, 0, 0), mat='plate', note='the shin plate'),
+        *sym('cuff', 'right_leg', (-2.6, 9.5, -2.5), (4, 1, 5), (0.45, 0, 0.55), mat='strap', note='the ankle strap'),
+        *sym('toe', 'right_leg', (-1.5, 10.7, -3.8), (3, 2, 1), mat='plate', note='the toe cap'),
+    ]),
+}
 
-    def plate(self, rect, base=198, lines=(), rivets=False, rows=None, edge=True, ridge=None):
-        """A plate: noisy fill lighter at the top, a bevel highlight on the top edge, a darker rim,
-        dark gap lines (with a highlight under each), optional corner rivets and a ridge column."""
-        x0, y0, w, h = rect
-        for j in range(h):
-            if rows and not (rows[0] <= j < rows[1]): continue
-            for i in range(w):
-                v = base + self.rnd.randint(-6, 6) + (14 - 28 * j / (h - 1) if h > 1 else 0)
-                if edge and w > 1 and h > 1:
-                    if j == 0 or (rows and j == rows[0]): v = 232
-                    elif j == h - 1: v = 160
-                    elif i == 0 or i == w - 1: v = 172
-                if j in lines: v = 140
-                elif j - 1 in lines and 0 < j < h - 1: v = 226
-                if ridge is not None and i in ridge and not (j in lines): v = max(v, 228)
-                self.grey(x0 + i, y0 + j, v)
-        if rivets and w >= 5 and h >= 5:
-            for (i, j) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)):
-                if rows and not (rows[0] <= j < rows[1]): continue
-                self.grey(x0 + i, y0 + j, 240)
+def scale_head(P, C):
+    P.shell('head', 'scale', faces=('top', 'west', 'east', 'south', 'north'), skip=face_open)
+    P.shell('head', 'plate', faces=('north',), rows=(0, 2))
+    H = shell_rects('head'); P.gem(H['north'], 3, 0, 3, big=True)
+    R = rects(C['peak']); edge(P, R, ['north'], 'bottom', 1)
+    for f in FACES: P.fill(rects(C['finial'])[f], 'metal', f, col=BRASS)
+    for c in ('right_lame_low', 'lame_back_low'): edge(P, rects(C[c]), SIDES, 'bottom', 2)
+    for c in ('right_lame', 'lame_back'): edge(P, rects(C[c]), SIDES, 'bottom', 4, every=2)
 
-    def cube(self, tex, size, faces=('top', 'bottom', 'west', 'north', 'east', 'south'), **kw):
-        R = face_rects(tex, size)
-        for f in faces: self.plate(R[f], **kw)
+def scale_chest(P, C):
+    P.shell('body', 'scale'); P.shell('arm', 'scale', faces=SIDES, rows=(0, 8)); P.shell('arm', 'scale', faces=('top',))
+    B = shell_rects('body')
+    for r in (B['north'], B['south']):                                       # lacing up the middle
+        for j in range(1, 9, 2): P.trim(r, 3, j, 3); P.trim(r, 4, j + 1, 3)
+    R = rects(C['gorget']); edge(P, R, SIDES, 'bottom', 2); P.gem(R['north'], 3, 0, 4, big=True)
+    for c, k in (('right_pauldron', 1), ('right_pauldron2', 2), ('right_pauldron3', 0)):
+        edge(P, rects(C[c]), SIDES, 'bottom', k)
+    R = rects(C['sash']); P.trim(R['north'], 2, 0, 0, 'dim'); P.trim(R['north'], 2, 1, 0, 'dim')   # its knot
+    for c in ('right_skirt', 'right_skirt_back', 'right_skirt_side'):
+        R = rects(C[c]); edge(P, R, SIDES, 'bottom', 0)
+        for f in ('north', 'south'): P.vline(R[f], R[f][2] // 2, lambda r, i, j: P.trim(r, i, j, 3), every=2)
+    R = rects(C['right_vambrace']); edge(P, R, SIDES, 'top', 1); P.gem(R['west'], 2, 2, 3)
 
-    def dark(self, rect, i, j, v=70):
-        self.grey(rect[0] + i, rect[1] + j, v)
+def scale_legs(P, C):
+    P.shell('body', 'scale', faces=SIDES, rows=(8, 12)); P.shell('leg', 'scale', faces=SIDES)
+    R = rects(C['belt']); P.paint(R['north'], 4, 0, BRASS); P.paint(R['north'], 4, 1, shade(BRASS, 0.7))
+    R = rects(C['right_flap']); edge(P, R, SIDES, 'bottom', 2)
+    R = rects(C['right_knee']); P.gem(R['north'], 1, 1, 3); edge(P, R, ['north'], 'top', 1)
 
-    def trim(self, rect, i, j, rank_from=0, kind='trim'):
-        """Rank pixels at face-local (i, j) for every rank at or above rank_from. 'trim' is the rank
-        colour shaded; 'gem' is brighter, with a highlight on Fabled and Mythic; 'glow' is the eye slit."""
-        for k, r in enumerate(RARITIES):
-            if k < rank_from: continue
-            c = COLOURS[r]
-            if kind == 'trim': f = 0.80 + 0.04 * k
-            elif kind == 'gem': f = 1.0
-            elif kind == 'gem_hi': f = 1.0 if k < 3 else 1.35
-            elif kind == 'gem_lo': f = 0.62
-            elif kind == 'glow': f = 0.55 + 0.12 * k
-            else: f = 1.0
-            col = tuple(clamp(c[n] * f + (255 - c[n]) * max(0, f - 1) * 0.6) for n in range(3))
-            self.over[r].putpixel((rect[0] + i, rect[1] + j), col + (255,))
+def scale_feet(P, C):
+    P.shell('leg', 'scale', faces=SIDES, rows=(6, 12)); P.shell('leg', 'dark', faces=('bottom',))
+    L = shell_rects('leg')
+    for f in SIDES: strap_row(P, L, [f], 11, SOLE)
+    R = rects(C['right_shin']); edge(P, R, ['north'], 'top', 1); P.gem(R['north'], 1, 2, 3)
+    R = rects(C['right_cuff']); P.paint(R['west'], 2, 0, BRASS)
+    R = rects(C['right_toe']); edge(P, R, ['north'], 'bottom', 2)
 
-    def gem(self, rect, i, j, rank_from=0, big=False):
-        """A stud or gem: one pixel, or 2x2 with a highlight and shadow (bigger stones from Fabled)."""
-        self.trim(rect, i, j, rank_from, 'gem_hi')
-        if big:
-            self.trim(rect, i + 1, j, rank_from, 'gem'); self.trim(rect, i, j + 1, rank_from, 'gem')
-            self.trim(rect, i + 1, j + 1, rank_from, 'gem_lo')
+# ==================================================================================================
+# plate: a knight's harness
+# ==================================================================================================
 
-    def save(self, slot):
-        os.makedirs(ARMOR, exist_ok=True)
-        self.base.save(f'{ARMOR}/artifact_{slot}.png')
-        for r in RARITIES: self.over[r].save(f'{ARMOR}/artifact_{slot}_overlay_{r}.png')
+PLATE = {
+    'head': ('Knight\'s helm: a pointed visor with an eye slit, a bevor, rondels, a comb and a plume in the rank\'s colour.', [
+        Cube('visor', 'head', (-4, -7, -5.6), (8, 5, 1), mat='plate', note='the visor'),
+        Cube('snout', 'head', (-2, -5.7, -6.5), (4, 3, 1), mat='plate', note='its point'),
+        Cube('bevor', 'head', (-4.5, -2.5, -5.8), (9, 3, 2), mat='plate', note='the bevor over the chin'),
+        Cube('comb', 'head', (-0.5, -10.2, -4.5), (1, 1, 9), mat='plate', note='the comb'),
+        Cube('plume', 'head', (-0.5, -11.6, 0.5), (1, 3, 3), (0.1, 0, 0), mat='rank', note='the plume'),
+        Cube('plume_tail', 'head', (-0.5, -10.6, 3.2), (1, 3, 3), (0.2, 0, 0), mat='rank', note='falling back'),
+        *sym('rondel', 'head', (-5.6, -5, -1), (1, 2, 2), mat='plate', note='the visor\'s pivot'),
+    ]),
+    'chest': ('Cuirass: a ridged breastplate, three faulds, stepped pauldrons, couters and vambraces.', [
+        Cube('breastplate', 'body', (-4, -0.5, -3.7), (8, 8, 1), mat='plate', note='the breastplate'),
+        Cube('ridge', 'body', (-0.5, 0, -4.2), (1, 6, 1), mat='plate', note='its ridge'),
+        Cube('fauld', 'body', (-4.5, 8, -3), (9, 2, 6), (0.2, 0, 0.6), mat='plate', note='the first fauld'),
+        Cube('fauld2', 'body', (-4.5, 9.8, -3), (9, 2, 6), (0.4, 0, 0.7), mat='plate', note='the second'),
+        Cube('fauld3', 'body', (-4.5, 11.7, -3), (9, 2, 6), (0.6, 0, 0.8), mat='plate', note='the third'),
+        *sym('pauldron', 'right_arm', (-4.75, -4.1, -3.5), (5, 3, 7), mat='plate', note='the pauldron'),
+        *sym('pauldron_lame', 'right_arm', (-5.2, -1.4, -3.5), (3, 2, 7), (0, 0, 0.15), mat='plate', note='its lame'),
+        *sym('pauldron_lame2', 'right_arm', (-5.5, 0.4, -3.5), (2, 2, 7), (0, 0, 0.3), mat='plate', note='and a second'),
+        *sym('couter', 'right_arm', (-4.6, 4, -1.5), (1, 3, 3), mat='plate', note='the couter at the elbow'),
+        *sym('vambrace', 'right_arm', (-4, 6.4, -3), (6, 4, 6), (0.35, 0, 0.35), mat='plate', note='the vambrace'),
+    ]),
+    'legs': ('Cuisses: two-step tassets, a culet, thigh plates, knee cops with wings.', [
+        *sym('tasset', 'body', (-4.4, 11.4, -3.3), (4, 4, 1), mat='plate', note='the tasset'),
+        *sym('tasset2', 'body', (-4.6, 14.2, -3.5), (4, 3, 1), mat='plate', note='its lower lame'),
+        Cube('culet', 'body', (-4, 11.2, 2.3), (8, 4, 1), mat='plate', note='the culet'),
+        *sym('cuisse', 'right_leg', (-2, 0.7, -3.05), (3, 4, 1), (0.45, 0, 0), mat='plate', note='the thigh plate'),
+        *sym('knee', 'right_leg', (-1.5, 4.25, -3.3), (3, 3, 1), mat='plate', note='the knee cop'),
+        *sym('knee_wing', 'right_leg', (-3, 4.75, -2.3), (1, 2, 3), mat='plate', note='its wing'),
+    ]),
+    'feet': ('Sabatons: pointed toes with an instep lame, a cuff at the top.', [
+        *sym('toe', 'right_leg', (-1.5, 9.8, -4.5), (3, 3, 2), (0.25, 0, 0), mat='plate', note='the toe'),
+        *sym('instep', 'right_leg', (-1.5, 8.6, -3.7), (3, 2, 1), (0.35, 0, 0), mat='plate', note='the instep lame'),
+        *sym('cuff', 'right_leg', (-3, 7.5, -3), (4, 2, 6), (0.15, 0, 0.15), mat='plate', note='the cuff'),
+    ]),
+}
 
-def by_name(cubes): return {c.name: c for c in cubes}
+def plate_head(P, C):
+    P.shell('head', 'plate', faces=('top', 'west', 'east', 'south'))
+    P.shell('head', 'plate', faces=('north',))
+    H = shell_rects('head')
+    for f in ('west', 'east', 'south'): row(P, H[f], 5, -40); row(P, H[f], 6, 22)
+    R = rects(C['visor']); N = R['north']
+    for i in range(N[2]):                                                     # the eye slit
+        if i in (3, 4): continue
+        P.grey(N[0] + i, N[1] + 1, 46); P.trim(N, i, 1, 2, 'glow')
+    edge(P, R, ['north'], 'top', 1)
+    R = rects(C['snout']); N = R['north']
+    for (i, j) in ((0, 1), (3, 1), (1, 2), (2, 2)): P.grey(N[0] + i, N[1] + j, 92)   # breaths
+    R = rects(C['bevor']); edge(P, R, ['north', 'west', 'east'], 'bottom', 1); P.gem(R['north'], 4, 1, 3)
+    R = rects(C['comb']); edge(P, R, ['top'], 'left', 0)
+    R = rects(C['right_rondel']); P.gem(R['west'], 0, 0, 2, big=True)
 
-def paint_head(cubes):
-    P = Painter(51); C = by_name(cubes)
-    t, _, s, *_ = VANILLA['head']
-    H = face_rects(t, s)
-    for f in ('top', 'west', 'east', 'south'): P.plate(H[f], lines=(5,), rivets=True)
-    P.plate(H['north'], base=190)
-    for i in range(1, 7):                                  # the eye slit (seen between brow and visor)
-        for j in (1, 2):
-            P.dark(H['north'], i, j, 52 if j == 2 else 74)
-            if i not in (3, 4): P.trim(H['north'], i, j, 2, 'glow')
-    c = C['crest']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, faces=('west', 'east'), base=204)
-    P.cube(c.tex, c.size, faces=('north', 'south'), base=200)
-    P.plate(R['top'], base=226, edge=False)
-    for j in range(R['top'][3]):                           # crest edging, both sides of the ridge
-        P.trim(R['top'], 0, j, 0); P.trim(R['top'], 1, j, 1)
-    for f in ('west', 'east'):
-        for i in range(R[f][2]): P.trim(R[f], i, 0, 2)
-    P.gem(R['north'], 0, 0, 3, big=True)                   # a stone on the crest's prow from Fabled
-    c = C['crest_comb']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=214, edge=False)
-    for j in range(R['top'][3]): P.trim(R['top'], 0, j, 0)
-    for f in ('west', 'east'):
-        for i in range(R[f][2]): P.trim(R[f], i, 0, 3)
-    c = C['brow']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=180)
-    for i in range(R['north'][2]): P.trim(R['north'], i, 0, 1)
-    P.gem(R['north'], 4, 0, 0, big=False); P.gem(R['north'], 5, 0, 0)  # brow gem, as on the icon
-    c = C['visor']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=196)
-    for (i, j) in ((1, 4), (1, 5), (6, 4), (6, 5)):   # breaths: two grilles
-        P.dark(R['north'], i, j, 104)
-    for i in range(R['north'][2]): P.trim(R['north'], i, 5, 4)        # Mythic: a trimmed chin
-    c = C['nasal']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=222, edge=False)
-    P.trim(R['north'], 0, 5, 2)
-    c = C['right_cheek']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=192, rivets=True, lines=(4,))
-    for f in ('west', 'north'):
-        for j in range(R[f][3]): P.trim(R[f], 0 if f == 'north' else R[f][2] - 1, j, 1)
-    P.gem(R['west'], 2, 2, 3); P.gem(R['west'], 3, 5, 4)
-    c = C['neck_guard']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=190, lines=(1,))
-    for i in range(R['south'][2]): P.trim(R['south'], i, 3, 2)
-    return P
+def plate_chest(P, C):
+    P.shell('body', 'plate'); P.shell('arm', 'plate')
+    B = shell_rects('body'); S = B['south']
+    for j in range(12):                                                        # straps crossing the back
+        for i in (j * 7 // 11, 7 - j * 7 // 11): P.paint(S, i, j, shade(STRAP, 1.0 + 0.2 * (j % 2)))
+    P.paint(S, 3, 6, BRASS); P.paint(S, 4, 6, BRASS)
+    A = shell_rects('arm')
+    for f in SIDES: row(P, A[f], 7, -36)
+    R = rects(C['breastplate']); N = R['north']
+    edge(P, R, ['north'], 'top', 1); edge(P, R, ['north'], 'left', 2); edge(P, R, ['north'], 'right', 2)
+    P.gem(N, 1, 1, 3); P.gem(N, 6, 1, 3)
+    R = rects(C['ridge']); P.gem(R['north'], 0, 1, 0); P.trim(R['north'], 0, 3, 4, 'gem')
+    for c, k in (('fauld', 2), ('fauld2', 1), ('fauld3', 0)): edge(P, rects(C[c]), SIDES, 'bottom', k)
+    R = rects(C['fauld']); P.paint(R['north'], 4, 0, BRASS); P.paint(R['north'], 4, 1, shade(BRASS, 0.7))
+    R = rects(C['right_pauldron']); edge(P, R, ['west', 'north', 'south'], 'bottom', 0)
+    P.gem(R['west'], 3, 1, 1); P.gem(R['west'], 1, 1, 3); P.gem(R['west'], 5, 1, 3); P.gem(R['top'], 2, 3, 4, big=True)
+    for c in ('right_pauldron_lame', 'right_pauldron_lame2'): edge(P, rects(C[c]), ['west', 'north', 'south'], 'bottom', 2)
+    R = rects(C['right_couter']); P.gem(R['west'], 1, 1, 2)
+    R = rects(C['right_vambrace']); edge(P, R, SIDES, 'bottom', 1); P.gem(R['west'], 2, 2, 3); P.gem(R['west'], 3, 2, 3)
 
-def paint_chest(cubes):
-    P = Painter(52); C = by_name(cubes)
-    t, _, s, *_ = VANILLA['body']; B = face_rects(t, s)
-    P.plate(B['north'], lines=(5, 9))
-    P.plate(B['south'], lines=(4, 8), ridge=(3, 4), rivets=True)
-    for f in ('west', 'east', 'top', 'bottom'): P.plate(B[f], lines=(5, 9) if f in ('west', 'east') else ())
-    t, _, s, *_ = VANILLA['right_arm']; A = face_rects(t, s)
-    for f in ('west', 'north', 'east', 'south'): P.plate(A[f], lines=(4, 8))
-    P.plate(A['top'], base=210); P.plate(A['bottom'], base=170, edge=False)
-    c = C['breastplate']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=202, ridge=(3, 4))
-    N = R['north']
-    for i in range(N[2]): P.trim(N, i, 0, 1)                           # collar trim
-    for j in range(1, N[3]): P.trim(N, 0, j, 2); P.trim(N, N[2] - 1, j, 2)
-    P.gem(N, 1, 1, 3); P.gem(N, 6, 1, 3)                              # Fabled studs at the shoulders
-    P.gem(N, 1, 5, 4); P.gem(N, 6, 5, 4)
-    c = C['keel']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=228, edge=False)
-    P.gem(R['north'], 0, 2, 0); P.trim(R['north'], 0, 1, 1, 'gem_lo'); P.trim(R['north'], 0, 3, 1, 'gem_lo')
-    c = C['plackart']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=192, lines=())
-    for i in range(R['north'][2]): P.trim(R['north'], i, 2, 2)
-    c = C['belt']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=166, edge=False)
-    for f in ('north', 'south', 'west', 'east'):
-        r = R[f]
-        for i in range(r[2]): P.grey(r[0] + i, r[1], 190); P.grey(r[0] + i, r[1] + 1, 150)
-    N = R['north']
-    for (i, j) in ((4, 0), (5, 0), (4, 1), (5, 1)): P.grey(N[0] + i, N[1] + j, 232)   # buckle
-    P.trim(N, 4, 0, 0, 'gem'); P.trim(N, 5, 0, 0, 'gem'); P.trim(N, 4, 1, 0); P.trim(N, 5, 1, 0, 'gem_lo')
-    for i in (1, 8): P.gem(N, i, 0, 3)
-    for i in (1, 3, 6, 8): P.gem(R['south'], i, 0, 4)
-    c = C['right_pauldron']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=206, lines=())
-    P.plate(R['top'], base=214, ridge=(1,))
-    W = R['west']
-    for i in range(W[2]): P.trim(W, i, W[3] - 1, 0)                   # rim of the cap
-    P.gem(W, 3, 1, 1)                                                 # the stud, from Uncommon
-    P.gem(W, 1, 1, 3); P.gem(W, 5, 1, 3)
-    P.gem(R['top'], 1, 3, 4, big=True)                                # Mythic: a stone on top
-    for i in range(R['north'][2]): P.trim(R['north'], i, R['north'][3] - 1, 2)
-    for i in range(R['south'][2]): P.trim(R['south'], i, R['south'][3] - 1, 2)
-    c = C['right_pauldron_lame']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=196)
-    W = R['west']
-    for i in range(W[2]): P.trim(W, i, W[3] - 1, 2)
-    P.gem(W, 2, 1, 4); P.gem(W, 3, 1, 4)
-    c = C['right_bracer']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=194, lines=(1,))
-    for f in ('west', 'north', 'east', 'south'):
-        r = R[f]
-        for i in range(r[2]): P.trim(r, i, r[3] - 1, 1)
-    P.gem(R['west'], 2, 2, 3); P.gem(R['west'], 3, 2, 3)
-    return P
+def plate_legs(P, C):
+    P.shell('body', 'plate', faces=SIDES, rows=(8, 12)); P.shell('leg', 'plate', faces=SIDES)
+    L = shell_rects('leg')
+    for f in SIDES: row(P, L[f], 6, -36); row(P, L[f], 7, 20)
+    for c, k in (('right_tasset', 1), ('right_tasset2', 2), ('culet', 2)):
+        R = rects(C[c]); edge(P, R, ['north', 'south'], 'bottom', k)
+    P.gem(rects(C['right_tasset'])['north'], 1, 1, 3); P.gem(rects(C['right_tasset'])['north'], 2, 1, 4)
+    R = rects(C['right_knee']); P.gem(R['north'], 1, 1, 0)
+    for (i, j) in ((0, 0), (2, 0), (0, 2), (2, 2)): P.trim(R['north'], i, j, 4)
+    R = rects(C['right_knee_wing']); edge(P, R, ['west'], 'bottom', 2)
+    R = rects(C['right_cuisse']); edge(P, R, ['north'], 'top', 3)
 
-def paint_legs(cubes):
-    P = Painter(53); C = by_name(cubes)
-    t, _, s, *_ = VANILLA['body']; B = face_rects(t, s)
-    for f in ('west', 'north', 'east', 'south'): P.plate(B[f], rows=(8, 12), base=176)
-    P.plate(B['bottom'], base=170, edge=False)
-    t, _, s, *_ = VANILLA['right_leg']; L = face_rects(t, s)
-    for f in ('west', 'north', 'east', 'south'): P.plate(L[f], lines=(3, 8))
-    P.plate(L['top'], base=176, edge=False)
-    c = C['right_tasset']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=200, lines=(1, 3))
-    N = R['north']
-    for i in range(N[2]): P.trim(N, i, N[3] - 1, 1)
-    P.gem(N, 1, 0, 3); P.gem(N, 2, 0, 4)
-    c = C['culet']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=194, lines=(1,))
-    S = R['south']
-    for i in range(S[2]): P.trim(S, i, S[3] - 1, 2)
-    c = C['right_knee']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=206)
-    N = R['north']
-    P.grey(N[0] + 1, N[1] + 1, 236)
-    P.gem(N, 1, 1, 0)                                                  # the stud, every rank
-    for (i, j) in ((0, 0), (2, 0), (0, 2), (2, 2)): P.trim(N, i, j, 4)  # Mythic: a ring of trim
-    for (i, j) in ((1, 0), (1, 2)): P.trim(N, i, j, 3)
-    c = C['right_knee_wing']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=190)
-    for i in range(R['west'][2]): P.trim(R['west'], i, 1, 2)
-    return P
-
-def paint_feet(cubes):
-    P = Painter(54); C = by_name(cubes)
-    t, _, s, *_ = VANILLA['right_leg']; L = face_rects(t, s)
-    for f in ('west', 'north', 'east', 'south'): P.plate(L[f], rows=(7, 12), lines=(10,))
-    P.plate(L['bottom'], base=162, edge=False)
-    c = C['right_toe']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=204, lines=(1,))
-    P.plate(R['bottom'], base=160, edge=False)
-    for f in ('north', 'west', 'east'):
-        r = R[f]
-        for i in range(r[2]): P.trim(r, i, r[3] - 1, 0)                # toe cap rim
-    P.gem(R['north'], 1, 0, 3)
+def plate_feet(P, C):
+    P.shell('leg', 'plate', faces=SIDES, rows=(6, 12)); P.shell('leg', 'dark', faces=('bottom',))
+    R = rects(C['right_toe']); edge(P, R, ['north', 'west', 'east'], 'bottom', 0); P.gem(R['north'], 1, 0, 3)
     P.trim(R['top'], 1, R['top'][3] - 1, 4, 'gem')
-    c = C['right_instep']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=196)
-    c = C['right_cuff']; R = face_rects(c.tex, c.size)
-    P.cube(c.tex, c.size, base=200, edge=False)
-    for f in ('west', 'north', 'east', 'south'):
-        r = R[f]
-        for i in range(r[2]):
-            P.grey(r[0] + i, r[1], 232); P.grey(r[0] + i, r[1] + 1, 176)
-            P.trim(r, i, 0, 1)
-    P.gem(R['north'], 2, 1, 0)                                         # the cuff stud, every rank
+    R = rects(C['right_cuff']); edge(P, R, SIDES, 'top', 1); P.gem(R['north'], 2, 1, 0)
     P.gem(R['west'], 1, 1, 3); P.gem(R['west'], 4, 1, 3)
-    P.gem(R['north'], 0, 1, 4); P.gem(R['north'], 4, 1, 4)
-    return P
 
-PAINT = {'head': paint_head, 'chest': paint_chest, 'legs': paint_legs, 'feet': paint_feet}
+# ==================================================================================================
+# heavy: a juggernaut in blackened plate
+# ==================================================================================================
 
-# --- checks ---------------------------------------------------------------------------------------
+HB = 156   # heavy plate is darker, with brighter edges
 
-def world_faces(slot, cube_bounds, tex, size, mirror, parent, pose=(0, 0, 0, 0, 0, 0)):
-    out = []
-    piv = np.array(PIVOT[parent], float)
-    R = rot(*pose[3:]); off = np.array(pose[:3], float)
-    for n, o, a, b, m, r in faces_of(cube_bounds, tex, size, mirror):
-        O = R @ np.array(o, float) + off + piv
-        out.append((n, O, R @ np.array(a, float), R @ np.array(b, float), R @ np.array(m, float)))
-    return out
+HEAVY = {
+    'head': ('Horned great helm: a crown and cap, horns, a face plate with a cross slit and breath ridge, cheek plates.', [
+        Cube('crown', 'head', (-5, -10, -5), (10, 2, 10), (0.3, 0, 0.3), mat='plate', note='the crown'),
+        Cube('cap', 'head', (-3.5, -10.8, -3.5), (7, 1, 7), mat='plate', note='the cap'),
+        *sym('horn', 'head', (-7.2, -8.5, -1), (2, 2, 2), mat='plate', note='the horn\'s root'),
+        *sym('horn2', 'head', (-7.7, -10.3, -0.8), (2, 2, 2), mat='plate', note='curving up'),
+        *sym('horn3', 'head', (-7.6, -11.7, -0.4), (1, 2, 1), mat='plate', note='to its tip'),
+        Cube('faceplate', 'head', (-4.5, -7.5, -5.9), (9, 8, 1), mat='plate', note='the face plate'),
+        Cube('breath', 'head', (-0.5, -6, -6.6), (1, 6, 1), mat='plate', note='the breath ridge'),
+        *sym('cheek', 'head', (-5.8, -7.2, -5.2), (1, 8, 5), mat='plate', note='the cheek plate'),
+    ]),
+    'chest': ('War plate: a high gorget, a breastplate with a boss, huge three-tier spiked pauldrons, two wide faulds, flared vambraces.', [
+        Cube('gorget', 'body', (-4.5, -2.7, -3.5), (9, 3, 7), (0.2, 0, 0.3), mat='plate', note='the gorget'),
+        Cube('breastplate', 'body', (-4.5, -0.6, -3.9), (9, 9, 1), mat='plate', note='the breastplate'),
+        Cube('boss', 'body', (-1.5, 2, -4.6), (3, 3, 1), mat='plate', note='its boss'),
+        *sym('pauldron', 'right_arm', (-5.6, -4.5, -4), (6, 4, 8), mat='plate', note='the great pauldron'),
+        *sym('pauldron2', 'right_arm', (-6, -1, -3.5), (3, 2, 7), (0, 0, 0.25), mat='plate', note='its second tier'),
+        *sym('pauldron3', 'right_arm', (-6.3, 0.6, -3.5), (2, 2, 7), (0, 0, 0.1), mat='plate', note='its third tier'),
+        *sym('spike', 'right_arm', (-3.5, -5.7, -2.5), (1, 2, 1), mat='plate', note='a spike'),
+        *sym('spike_b', 'right_arm', (-3.5, -5.7, 1.5), (1, 2, 1), mat='plate', note='and another'),
+        Cube('fauld', 'body', (-4.5, 9, -3), (9, 2, 6), (0.6, 0, 0.9), mat='plate', note='the first fauld'),
+        Cube('fauld2', 'body', (-4.5, 10.8, -3), (9, 2, 6), (0.8, 0, 1.1), mat='plate', note='the second'),
+        *sym('vambrace', 'right_arm', (-4, 5, -3), (6, 5, 6), (0.5, 0, 0.55), mat='plate', note='the vambrace'),
+        *sym('flare', 'right_arm', (-4, 9.5, -3), (6, 2, 6), (0.8, 0, 0.8), mat='plate', note='the gauntlet\'s flare'),
+    ]),
+    'legs': ('Heavy cuisses: double tassets, a double culet, thigh plates, big knee cops with wings.', [
+        *sym('tasset', 'body', (-4.6, 11.2, -3.45), (4, 4, 1), mat='plate', note='the tasset'),
+        *sym('tasset2', 'body', (-4.9, 14, -3.8), (4, 3, 1), mat='plate', note='its lower lame'),
+        Cube('culet', 'body', (-4.5, 11.2, 2.3), (9, 4, 1), (0.15, 0, 0), mat='plate', note='the culet'),
+        Cube('culet2', 'body', (-4.5, 14, 2.6), (9, 3, 1), (0.4, 0, 0), mat='plate', note='its lower lame'),
+        *sym('cuisse', 'right_leg', (-2, 0.3, -3.1), (3, 4, 1), (0.45, 0, 0), mat='plate', note='the thigh plate'),
+        *sym('knee', 'right_leg', (-1.5, 4, -3.6), (3, 4, 1), (0.35, 0, 0), mat='plate', note='the knee cop'),
+        *sym('knee_wing', 'right_leg', (-3.3, 4.5, -2.5), (1, 3, 3), mat='plate', note='its wing'),
+    ]),
+    'feet': ('Heavy sabatons: broad toes with a toe lame, greaves, a thick cuff, spurs.', [
+        *sym('sabaton', 'right_leg', (-1.5, 9.6, -5), (3, 3, 3), (0.35, 0, 0), mat='plate', note='the sabaton'),
+        *sym('toe_lame', 'right_leg', (-1.5, 10.5, -5.6), (3, 2, 1), mat='plate', note='its toe lame'),
+        *sym('cuff', 'right_leg', (-3, 6.5, -3), (4, 2, 6), (0.35, 0, 0.4), mat='plate', note='the cuff'),
+        *sym('greave', 'right_leg', (-1.5, 1.7, -3.5), (3, 5, 1), (0.3, 0, 0), mat='plate', note='the greave'),
+        *sym('spur', 'right_leg', (-0.5, 10, 2.8), (1, 1, 2), mat='metal', note='the spur'),
+    ]),
+}
 
-def all_faces():
-    """Every face of the worn set at rest: (owner label, is_extra, face)."""
-    F = []
-    for slot, cubes in SLOTS.items():
-        for part in VISIBLE[slot]:
-            if part == 'hat': continue                       # left unpainted, never seen
-            t, _, s, _, mir = VANILLA[part]
-            for f in world_faces(slot, vanilla_bounds(part, DEFORM[slot]), t, s, mir, part):
-                F.append((f'{slot}:{part}', False, f))
-        for c in cubes:
-            for f in world_faces(slot, c.bounds(), c.tex, c.size, c.mirror, c.parent, c.pose):
-                F.append((f'{slot}:{c.name}', True, f))
-    return F
+def heavy_rivets(P, r):
+    pts = [(1, 1), (r[2] - 2, 1), (1, r[3] - 2), (r[2] - 2, r[3] - 2)] if r[2] >= 4 and r[3] >= 4 else []
+    rivets(P, r, pts, 238)
 
-def check_zfight():
-    F = all_faces(); bad = []
-    for i in range(len(F)):
-        for j in range(i + 1, len(F)):
-            la, ea, (na, oa, ua, va, ma) = F[i]; lb, eb, (nb, ob, ub, vb, mb) = F[j]
-            if la == lb or not (ea or eb): continue
-            if abs(abs(ma @ mb) - 1) > 1e-6 or abs(ma @ (ob - oa)) > 1e-4: continue
-            ax = [k for k in range(3) if abs(ma[k]) < 0.5]
-            def span(o, u, v, k): return sorted((o[k], o[k] + u[k] + v[k]))
-            ov = 1.0
-            for k in ax:
-                a0, a1 = span(oa, ua, va, k); b0, b1 = span(ob, ub, vb, k)
-                ov *= max(0.0, min(a1, b1) - max(a0, b0))
-            if ov > 1e-6: bad.append(f'{la}.{na} ~ {lb}.{nb} ({ov:.2f} px²)')
-    return bad
+def heavy_head(P, C):
+    P.shell('head', 'plate', base=HB)
+    H = shell_rects('head')
+    for f in ('west', 'east', 'south'): heavy_rivets(P, H[f])
+    for c in ('right_horn', 'right_horn2', 'right_horn3'):
+        R = rects(C[c])
+        for f in FACES: P.fill(R[f], 'metal', f, col=shade(BONE, {'right_horn': 0.8, 'right_horn2': 0.92, 'right_horn3': 1.05}[c]))
+    R = rects(C['crown']); edge(P, R, SIDES, 'bottom', 0)
+    for f in SIDES:
+        for i in range(1, R[f][2], 3): P.gem(R[f], i, 0, 3)
+    R = rects(C['cap']); P.gem(R['top'], 3, 3, 4)
+    R = rects(C['faceplate']); N = R['north']
+    for i in list(range(1, 4)) + list(range(5, 8)): P.grey(N[0] + i, N[1] + 2, 40); P.trim(N, i, 2, 1, 'glow')   # the cross slit
+    for j in (1, 3): P.grey(N[0] + 4, N[1] + j, 40)
+    for (i, j) in ((2, 5), (6, 5), (2, 6), (6, 6)): P.grey(N[0] + i, N[1] + j, 70)                           # breaths
+    edge(P, R, ['north'], 'bottom', 2); heavy_rivets(P, N)
+    R = rects(C['breath']); P.gem(R['north'], 0, 0, 3)
+    R = rects(C['right_cheek']); heavy_rivets(P, R['west']); edge(P, R, ['west'], 'bottom', 1)
 
-def check_attach(slot, cubes):
-    """Every extra overlaps its parent's shell or a sibling extra, and stays near the shell."""
-    shell = {p: vanilla_bounds(p, DEFORM[slot]) for p in PIVOT if p != 'hat'}
-    def inter(a, b): return all(min(a[k][1], b[k][1]) - max(a[k][0], b[k][0]) > 0.05 for k in range(3))
-    for c in cubes:
-        b = c.bounds()
-        sib = [d.bounds() for d in cubes if d is not c and d.parent == c.parent]
-        assert inter(b, shell[c.parent]) or any(inter(b, s) for s in sib), f'{slot}/{c.name} floats'
-        env = shell[c.parent]
-        if c.parent == 'body':        # pieces hanging from the waist are measured against the legs too
-            legs = [[(lo + PIVOT[p][k], hi + PIVOT[p][k]) for k, (lo, hi) in enumerate(shell[p])] for p in ('right_leg', 'left_leg')]
-            env = [(min(env[k][0], *(l[k][0] for l in legs)), max(env[k][1], *(l[k][1] for l in legs))) for k in range(3)]
-        out = max(max(env[k][0] - b[k][0], b[k][1] - env[k][1]) for k in range(3))
-        assert out <= 2.75, f'{slot}/{c.name} sticks out {out} px'
+def heavy_chest(P, C):
+    P.shell('body', 'plate', base=HB); P.shell('arm', 'plate', base=HB)
+    B = shell_rects('body'); heavy_rivets(P, B['south']); row(P, B['south'], 5, -40)
+    A = shell_rects('arm')
+    for f in SIDES: row(P, A[f], 4, -36); row(P, A[f], 8, -36)
+    R = rects(C['gorget']); edge(P, R, SIDES, 'top', 1); heavy_rivets(P, R['north'])
+    R = rects(C['breastplate']); N = R['north']; heavy_rivets(P, N)
+    edge(P, R, ['north'], 'top', 0); edge(P, R, ['north'], 'left', 3); edge(P, R, ['north'], 'right', 3)
+    R = rects(C['boss']); P.gem(R['north'], 1, 1, 0); P.trim(R['north'], 1, 0, 2); P.trim(R['north'], 1, 2, 2)
+    P.trim(R['north'], 0, 1, 2); P.trim(R['north'], 2, 1, 2)
+    R = rects(C['right_pauldron']); heavy_rivets(P, R['west']); edge(P, R, ['west', 'north', 'south'], 'bottom', 0)
+    P.gem(R['west'], 3, 2, 2, big=True); P.gem(R['top'], 3, 3, 4, big=True)
+    for c, k in (('right_pauldron2', 1), ('right_pauldron3', 2)): edge(P, rects(C[c]), ['west', 'north', 'south'], 'bottom', k)
+    for c in ('right_spike', 'right_spike_b'):
+        R = rects(C[c])
+        for f in FACES: P.fill(R[f], 'metal', f, col=STEEL)
+        P.trim(R['top'], 0, 0, 3, 'gem')
+    for c, k in (('fauld', 1), ('fauld2', 0)):
+        R = rects(C[c]); edge(P, R, SIDES, 'bottom', k)
+        for i in range(1, R['north'][2], 3): rivets(P, R['north'], [(i, 0)], 236)
+    R = rects(C['right_vambrace']); heavy_rivets(P, R['west'])
+    R = rects(C['right_flare']); edge(P, R, SIDES, 'bottom', 0); P.gem(R['west'], 3, 0, 3)
 
-# --- Java ----------------------------------------------------------------------------------------
+def heavy_legs(P, C):
+    P.shell('body', 'plate', faces=SIDES, rows=(8, 12), base=HB); P.shell('leg', 'plate', faces=SIDES, base=HB)
+    L = shell_rects('leg')
+    for f in SIDES: row(P, L[f], 4, -36); row(P, L[f], 8, -36)
+    for c, k in (('right_tasset', 0), ('right_tasset2', 1), ('culet', 0), ('culet2', 1)):
+        R = rects(C[c]); edge(P, R, ['north', 'south'], 'bottom', k); heavy_rivets(P, R['north']); heavy_rivets(P, R['south'])
+    R = rects(C['right_knee']); P.gem(R['north'], 1, 1, 0, big=True); heavy_rivets(P, R['north'])
+    R = rects(C['right_knee_wing']); edge(P, R, ['west'], 'bottom', 2)
+    R = rects(C['right_cuisse']); heavy_rivets(P, R['north'])
 
-def jf(x):
-    s = ('%.4f' % x).rstrip('0')
-    if s.endswith('.'): s += '0'
-    if s in ('-0.0',): s = '0.0'
-    return s + 'F'
+def heavy_feet(P, C):
+    P.shell('leg', 'plate', faces=SIDES, rows=(5, 12), base=HB); P.shell('leg', 'dark', faces=('bottom',))
+    R = rects(C['right_sabaton']); edge(P, R, ['north', 'west', 'east'], 'bottom', 0); P.gem(R['top'], 1, 1, 3)
+    R = rects(C['right_toe_lame']); edge(P, R, ['north'], 'top', 1)
+    R = rects(C['right_cuff']); edge(P, R, SIDES, 'top', 0); heavy_rivets(P, R['west']); P.gem(R['north'], 2, 1, 2)
+    R = rects(C['right_greave']); heavy_rivets(P, R['north']); P.gem(R['north'], 1, 2, 4, big=True)
+    for f in FACES: P.fill(rects(C['right_spur'])[f], 'metal', f, col=STEEL)
 
-def java():
-    L = ['// Generated by tools/gen_armor_model.py - do not edit; change the generator and re-run it.',
-         'package com.jams.relicforge.client.armor;', '',
-         'import net.minecraft.client.model.HumanoidArmorModel;',
-         'import net.minecraft.client.model.geom.PartPose;',
-         'import net.minecraft.client.model.geom.builders.CubeDeformation;',
-         'import net.minecraft.client.model.geom.builders.CubeListBuilder;',
-         'import net.minecraft.client.model.geom.builders.LayerDefinition;',
-         'import net.minecraft.client.model.geom.builders.MeshDefinition;',
-         'import net.minecraft.client.model.geom.builders.PartDefinition;',
-         'import net.minecraft.world.entity.EquipmentSlot;', '',
-         '/**',
-         ' * The worn artifact armour: vanilla\'s armour shell for each slot (the outer 1.0 deformation, 0.5',
-         ' * for the legs slot) plus plates shaped like the item icons. The plates are children of the',
-         ' * vanilla parts, so they follow the pose and part visibility copied from the original armour',
-         ' * model. Vanilla UVs stay in the top half of the 64x64 texture; the plates use the free space.',
-         ' * Textures: textures/models/armor/artifact_<slot>.png (greyscale, tinted by the material) and',
-         ' * artifact_<slot>_overlay_<rarity>.png (the rank trim, pre-coloured).',
-         ' */',
-         'public final class ArtifactArmorMesh {',
-         '    public static final int TEX_W = 64, TEX_H = 64;', '',
-         '    private ArtifactArmorMesh() {}', '',
-         '    /** The layer for one slot: head, chest, legs or feet. */',
-         '    public static LayerDefinition create(EquipmentSlot slot) {',
-         '        return switch (slot) {',
-         '            case HEAD -> head();', '            case LEGS -> legs();', '            case FEET -> feet();',
-         '            default -> chest();', '        };', '    }']
-    docs = {'head': 'Great helm: crest and comb, visor brow over an eye slit, face plate with a nasal, cheek guards, neck guard.',
-            'chest': 'Cuirass: keeled breastplate and lower plate, belt, two-step pauldrons and bracers.',
-            'legs': 'Cuisses: tassets and a culet hanging from the waist, knee cops with wings.',
-            'feet': 'Sabatons: toe caps with insteps, and a cuff ring at the top of each boot.'}
-    for slot, cubes in SLOTS.items():
-        L += ['', f'    /** {docs[slot]} */', f'    private static LayerDefinition {slot}() {{',
-              f'        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation({jf(DEFORM[slot])}));',
-              '        PartDefinition root = mesh.getRoot();']
-        for p in dict.fromkeys(c.parent for c in cubes):
-            L.append(f'        PartDefinition {JVAR[p]} = root.getChild("{p}");')
-        for c in cubes:
-            g = c.grow
-            dfm = f'new CubeDeformation({jf(g[0])}, {jf(g[1])}, {jf(g[2])})' if any(g) else 'CubeDeformation.NONE'
-            pose = 'PartPose.ZERO' if not any(c.pose) else 'PartPose.offsetAndRotation(' + ', '.join(jf(v) for v in c.pose) + ')'
-            box = ', '.join(jf(v) for v in (*c.frm, *c.size))
-            L.append(f'        {JVAR[c.parent]}.addOrReplaceChild("{c.name}", CubeListBuilder.create().texOffs({c.tex[0]}, {c.tex[1]})'
-                     f'{".mirror()" if c.mirror else ""}')
-            L.append(f'                .addBox({box}, {dfm}), {pose}); // {c.note}')
-        L += ['        return LayerDefinition.create(mesh, TEX_W, TEX_H);', '    }']
-    L += ['}', '']
-    os.makedirs(os.path.dirname(JAVA), exist_ok=True)
-    open(JAVA, 'w').write('\n'.join(L))
+# ==================================================================================================
 
-# --- preview -------------------------------------------------------------------------------------
+STYLES = [
+    ('cloth', CLOTH, {'head': cloth_head, 'chest': cloth_chest, 'legs': cloth_legs, 'feet': cloth_feet}, 186),
+    ('leather', LEATHER, {'head': leather_head, 'chest': leather_chest, 'legs': leather_legs, 'feet': leather_feet}, 176),
+    ('chain', CHAIN, {'head': chain_head, 'chest': chain_chest, 'legs': chain_legs, 'feet': chain_feet}, 176),
+    ('scale', SCALE, {'head': scale_head, 'chest': scale_chest, 'legs': scale_legs, 'feet': scale_feet}, 186),
+    ('plate', PLATE, {'head': plate_head, 'chest': plate_chest, 'legs': plate_legs, 'feet': plate_feet}, 196),
+    ('heavy', HEAVY, {'head': heavy_head, 'chest': heavy_chest, 'legs': heavy_legs, 'feet': heavy_feet}, HB),
+]
+PLATE_BASE = {'heavy': HB}
 
-SKIN = {'head': (198, 150, 110), 'body': (40, 150, 160), 'right_arm': (198, 150, 110), 'left_arm': (198, 150, 110),
-        'right_leg': (60, 60, 150), 'left_leg': (60, 60, 150)}
-PLAYER = {'head': ((-4, -8, -4), (8, 8, 8)), 'body': ((-4, 0, -2), (8, 12, 4)), 'right_arm': ((-3, -2, -2), (4, 12, 4)),
-          'left_arm': ((-1, -2, -2), (4, 12, 4)), 'right_leg': ((-2, 0, -2), (4, 12, 4)), 'left_leg': ((-2, 0, -2), (4, 12, 4))}
-POSE = {'right_arm': (0, 0, 0.06), 'left_arm': (0, 0, -0.06)}   # the idle arm bob, a little apart
+def tex_size(cubes):
+    for n in (64, 128):
+        try:
+            pack(cubes, n, n); return n
+        except AssertionError:
+            continue
+    raise AssertionError('no UV room even at 128x128')
 
-def render(textures, tint, overlay_rank, yaw, S=7, W=200, H=290):
-    img = np.zeros((H, W, 3), float); img[:] = (34, 36, 44)
-    for y in range(H): img[y] = np.array((34, 36, 44)) + y * 0.05
-    zb = np.full((H, W), np.inf)
-    Ry = rot(0, math.radians(yaw), 0)
-    light = np.array([-0.45, -0.75, -0.5]); light /= np.linalg.norm(light)
-    cx, cy = W / 2, 16 + 12 * S   # origin: the neck
-    def draw(faces, sampler, rect_of):
-        for (n, O, U, V, M) in faces:
-            O, U, V, M = Ry @ O, Ry @ U, Ry @ V, Ry @ M
-            P0 = np.array([cx + O[0] * S, cy + O[1] * S]); a = U[:2] * S; b = V[:2] * S
-            det = a[0] * b[1] - a[1] * b[0]
-            if abs(det) < 1e-6: continue
-            pts = [P0, P0 + a, P0 + b, P0 + a + b]
-            xs0 = max(0, int(math.floor(min(p[0] for p in pts)))); xs1 = min(W, int(math.ceil(max(p[0] for p in pts))))
-            ys0 = max(0, int(math.floor(min(p[1] for p in pts)))); ys1 = min(H, int(math.ceil(max(p[1] for p in pts))))
-            if xs0 >= xs1 or ys0 >= ys1: continue
-            X, Y = np.meshgrid(np.arange(xs0, xs1) + 0.5, np.arange(ys0, ys1) + 0.5)
-            dx, dy = X - P0[0], Y - P0[1]
-            s = (dx * b[1] - dy * b[0]) / det; t = (a[0] * dy - a[1] * dx) / det
-            ok = (s >= 0) & (s < 1) & (t >= 0) & (t < 1)
-            if not ok.any(): continue
-            depth = O[2] + s * U[2] + t * V[2]
-            col, alpha = sampler(n, s, t, rect_of(n))
-            ok &= alpha
-            facing = M[2] < 0
-            sh = 0.55 + 0.45 * max(0.0, float(M @ light)) if facing else 0.45
-            sl = (slice(ys0, ys1), slice(xs0, xs1))
-            win = ok & (depth < zb[sl] - 1e-5)
-            zb[sl] = np.where(win, depth, zb[sl])
-            img[sl] = np.where(win[..., None], col * sh, img[sl])
-    # the player
-    for part, (frm, size) in PLAYER.items():
-        bnd = [(frm[i], frm[i] + size[i]) for i in range(3)]
-        faces = posed(part, faces_of(bnd, (0, 0), size, False))
-        c = np.array(SKIN[part], float)
-        draw(faces, lambda n, s, t, r, c=c: (np.broadcast_to(c, s.shape + (3,)), np.ones(s.shape, bool)), lambda n: None)
-    tintv = np.array([(tint >> 16) & 255, (tint >> 8) & 255, tint & 255], float) / 255
-    for slot, cubes in SLOTS.items():
-        base, over = textures[slot][0], textures[slot][1][overlay_rank] if overlay_rank else None
-        bA = np.asarray(base, float); oA = np.asarray(over, float) if over else None
-        def sampler(n, s, t, rect, bA=bA, oA=oA):
-            u = np.clip((rect[0] + np.floor(s * rect[2])).astype(int), 0, TEX_W - 1)
-            v = np.clip((rect[1] + np.floor(t * rect[3])).astype(int), 0, TEX_H - 1)
-            px = bA[v, u]; col = px[..., :3] * tintv; alpha = px[..., 3] >= 26
-            if oA is not None:
-                op = oA[v, u]; m = op[..., 3] >= 26
-                col = np.where(m[..., None], op[..., :3], col); alpha = alpha | m
-            return col, alpha
-        for part in VISIBLE[slot]:
-            if part == 'hat': continue
-            t, _, s, _, mir = VANILLA[part]
-            rects = {n: r for n, *_, r in faces_of(((0, 1),) * 3, t, s, mir)}
-            faces = posed(part, faces_of(vanilla_bounds(part, DEFORM[slot]), t, s, mir))
-            draw(faces, sampler, rects.get)
-        for c in cubes:
-            rects = {n: r for n, *_, r in faces_of(((0, 1),) * 3, c.tex, c.size, c.mirror)}
-            fs = faces_of(c.bounds(), c.tex, c.size, c.mirror)
-            R = rot(*c.pose[3:]); off = np.array(c.pose[:3], float)
-            fs = [(n, R @ np.array(o, float) + off, R @ np.array(a, float), R @ np.array(b, float), R @ np.array(m, float), r)
-                  for n, o, a, b, m, r in fs]
-            draw(posed(c.parent, fs), sampler, rects.get)
-    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+LEATHER_TINT = 0x9A6640
 
-def posed(part, faces):
-    pr = POSE.get(part, (0, 0, 0)); R = rot(*pr); piv = np.array(PIVOT[part], float)
-    return [(n, R @ np.array(o, float) + piv, R @ np.array(a, float), R @ np.array(b, float), R @ np.array(m, float))
-            for n, o, a, b, m, *_ in faces]
+def blend(a, b, t):
+    return tuple(round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) for s in (16, 8, 0))
 
-def preview(textures):
-    views = [0, -35, 180]
-    rows = [(0xD8D8D8, None), (0x6FE3E0, 'fabled')]
-    tiles = [[render(textures, t, r, y) for y in views] for t, r in rows]
+def preview(built):
+    """Every style worn: front, three-quarter, back, and walking; iron, gold, diamond and netherite."""
+    views = [(0, 'uncommon', 0xD8D8D8, IDLE), (-35, 'rare', 0xF2C94C, IDLE), (180, 'fabled', 0x6FE3E0, IDLE),
+             (30, 'mythic', 0x4A3F44, WALK)]
+    tiles = []
+    for style, slots, textures in built:
+        row_ = []
+        for yaw, rank, tint, pose in views:
+            if style == 'leather':
+                r, g, b = blend(tint, LEATHER_TINT, 0.55); tint = r << 16 | g << 8 | b
+            row_.append(render(slots, textures, tint, rank, yaw, pose))
+        tiles.append(row_)
     w, h = tiles[0][0].size
-    out = Image.new('RGB', (w * 3, h * 2))
-    for j, row in enumerate(tiles):
-        for i, im in enumerate(row): out.paste(im, (i * w, j * h))
+    out = Image.new('RGB', (w * len(views), h * len(tiles)))
+    for j, r in enumerate(tiles):
+        for i, im in enumerate(r): out.paste(im, (i * w, j * h))
     os.makedirs(os.path.dirname(PREVIEW), exist_ok=True)
     out.save(PREVIEW)
-
-# --- main ----------------------------------------------------------------------------------------
-
-COLOURS = rank_colours()
+    return out
 
 def main():
-    report = []
-    for slot, cubes in SLOTS.items():
-        pack(cubes)
-        n = check_uv(slot, cubes)
-        check_attach(slot, cubes)
-        report.append(f'{slot}: {len(cubes)} extra cuboids, {n} UV boxes, no UV overlaps')
-    bad = check_zfight()
-    assert not bad, 'coplanar overlapping faces:\n  ' + '\n  '.join(bad)
-    textures = {}
-    for slot, cubes in SLOTS.items():
-        P = PAINT[slot](cubes); P.save(slot); textures[slot] = (P.base, P.over)
-    java()
-    preview(textures)
-    print('\n'.join(report)); print('z-fight check: no coplanar overlapping faces')
+    built, report = [], []
+    for n, (style, design, painters, base) in enumerate(STYLES):
+        slots = {slot: cubes for slot, (doc, cubes) in design.items()}
+        sizes = {}
+        for slot, cubes in slots.items():
+            sizes[slot] = tex_size(cubes)
+            check_uv(f'{style}/{slot}', cubes, sizes[slot], sizes[slot])
+            check_attach(f'{style}/{slot}', slot, cubes)
+        bad = check_zfight(slots)
+        assert not bad, f'{style}: coplanar overlapping faces:\n  ' + '\n  '.join(bad)
+        textures = {}
+        for m, (slot, cubes) in enumerate(slots.items()):
+            P = Painter(1000 + 10 * n + m, sizes[slot], sizes[slot])
+            for c in cubes: P.cube(c, **({'base': base} if c.mat == 'plate' and style == 'heavy' else {}))
+            painters[slot](P, {c.name: c for c in cubes})
+            P.save(f'{slot}_{style}')
+            textures[slot] = (P.base, P.over)
+        built.append((style, slots, textures))
+        report.append(f'{style}: ' + ', '.join(f'{s} {len(c)} pieces ({sizes[s]}px)' for s, c in slots.items()))
+    java([(style, design) for style, design, *_ in STYLES], sizes_of(built))
+    preview(built)
+    print('\n'.join(report)); print('checks passed: UVs, attachment, no z-fighting')
+
+def sizes_of(built):
+    return {(style, slot): textures[slot][0].size[0] for style, slots, textures in built for slot in slots}
 
 if __name__ == '__main__':
     main()

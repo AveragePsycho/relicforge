@@ -1147,9 +1147,8 @@ plus armour classes.
   - Looks: icons per class (cloth hood, robe, trousers, slippers; leather cap, jerkin, breeches,
     treads; mail coif, shirt, leggings, boots; heavy greathelm, warplate, cuisses, solerets) chosen by
     the `relicforge:armor_class` item property (0 unmade, then class order from 1;
-    `tools/gen_artifact_models.py`). Worn, the plated classes keep the 3D plate model; cloth, leather
-    and mail sit close on vanilla's own armour model with their own 64x32 textures and rank overlays
-    (`tools/gen_armor_classes.py`). Leather's material colour is blended with a hide brown.
+    `tools/gen_artifact_models.py`). Worn, every class is its own 3D model with its own silhouette
+    (see "3D worn armour" below). Leather's material colour is blended with a hide brown.
 - **Weapon archetypes**, each its own item with a Better Combat moveset
   (`data/relicforge/weapon_attributes/artifact_<kind>.json`): dagger (`bettercombat:dagger`), greatsword
   (`claymore`), katana (`katana`), rapier (`rapier`), scythe (`scythe`), mace (`mace`), polearm
@@ -1297,13 +1296,32 @@ plus armour classes.
   as shards of its lowest input rank (relics), or half its materials back (artifacts).
 - **Accessibility** (client config): `forgeWindow` (1 to 2) widens every window; `forgeSkip` adds a Skip
   button that finishes the work at once as Plain (no flaws, no promotion).
-- **3D worn armour:** `tools/gen_armor_model.py` writes `client/armor/ArtifactArmorMesh` (vanilla's armour
-  shell per slot plus plates: a crested great helm with visor and cheek guards; a cuirass with
-  breastplate, belt and two-step pauldrons and bracers; cuisses with tassets and knee cops; sabatons
-  with toe caps and cuffs) and 64x64 textures `textures/models/armor/artifact_<slot>.png` (greyscale,
-  tinted by material) with `artifact_<slot>_overlay_<rarity>.png` (rank trim). `ArtifactArmorItem`
-  returns them from `getArmorTexture` and the model from `IClientItemExtensions.getHumanoidArmorModel`
-  (`client/armor/ArtifactArmorModels`, layers registered in `ClientRegistration`).
+- **3D worn armour:** `tools/gen_armor_model.py` (with `tools/armor_kit.py`) writes
+  `client/armor/ArtifactArmorMesh`: one style per armour class, each vanilla's armour shell per slot
+  plus its own pieces, children of the vanilla parts so they follow the pose.
+  - cloth: a pointed hood with a falling tail, a robe with cowl, shoulder mantles, bell sleeves, a sash
+    and a skirt to the knee; baggy trousers; slippers with curled toes.
+  - leather: a cap with ear flaps and a feather, a jerkin with a fur collar, shoulder pads, a
+    bandolier, a belt with pouch and knife, laced bracers; breeches with thigh straps and pouches;
+    cuffed boots.
+  - chain: a conical nasal helm over a mail coif and curtain, mail under a tabard with a cross, a
+    belted mail skirt; chausses with garters and knee cops; shoes with spurs.
+  - scale: a lamellar helm with finial, tassel and two tiers of neck lames, a scale coat with stepped
+    shoulder lames, a sash and split skirt flaps; scale leggings; boots with shin plates.
+  - plate: a knight's helm with a pointed visor, bevor and plume, a ridged breastplate, three faulds,
+    stepped pauldrons, couters, vambraces, straps crossing the back; tassets and knee cops; sabatons.
+  - heavy: a horned, crowned great helm with a cross slit, a gorget, a bossed breastplate, huge
+    three-tier spiked pauldrons, wide faulds, flared gauntlets; double tassets; big sabatons, greaves
+    and spurs, in a darker, riveted steel.
+  Textures `textures/models/armor/artifact_<slot>_<class>.png` (greyscale, tinted by material; 64x64,
+  or 128x128 where a slot's pieces need the room) with `artifact_<slot>_<class>_overlay_<rarity>.png`:
+  the rank trim, plus details that keep their own colour on every rank (leather straps, brass buckles,
+  fur, horn, steel spurs) and pieces painted in the rank's colour (the cloth sash, the leather
+  feather, the tabard, the scale sash and tassel, the plume). `ArtifactArmorItem` returns them from
+  `getArmorTexture` and `client/armor/ArtifactArmorModels` the model (layers
+  `relicforge:artifact_armor_<class>`, registered in `ClientRegistration`); an unmade piece wears plate.
+  The generator asserts that every piece's UVs are clear, nothing floats or sticks out more than 2.75
+  px, and no two faces of a worn set are coplanar (no z-fighting). Preview: `tools/preview/armor_worn.png`.
 - **3D items and blocks:** `tools/gen_item_models.py` builds the relic (a gem in a claw mount), the
   shard cluster, the Facsimile plate, sinew, tooth and eye, the Mutant carapace and heart, the
   workpiece and the tongs, and the six workshop blocks (textures in `textures/item/model/` and
