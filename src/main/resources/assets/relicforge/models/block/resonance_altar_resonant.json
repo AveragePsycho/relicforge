@@ -9,10 +9,10 @@
   "stone_dark": "relicforge:block/workshop/stone_dark",
   "particle": "relicforge:block/workshop/stone",
   "band_resonant": "relicforge:block/workshop/band_resonant",
-  "veins_resonant": "relicforge:block/workshop/veins_resonant",
   "inlay_resonant": "relicforge:block/workshop/inlay_resonant",
+  "shadow": "relicforge:block/workshop/shadow",
   "trim_resonant": "relicforge:block/workshop/trim_resonant",
-  "shadow": "relicforge:block/workshop/shadow"
+  "veins_resonant": "relicforge:block/workshop/veins_resonant"
  },
  "elements": [
   {

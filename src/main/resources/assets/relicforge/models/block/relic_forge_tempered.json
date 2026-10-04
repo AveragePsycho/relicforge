@@ -10,10 +10,10 @@
   "stone_dark": "relicforge:block/workshop/stone_dark",
   "particle": "relicforge:block/workshop/stone",
   "band_tempered": "relicforge:block/workshop/band_tempered",
-  "shadow": "relicforge:block/workshop/shadow",
-  "veins_tempered": "relicforge:block/workshop/veins_tempered",
   "inlay_tempered": "relicforge:block/workshop/inlay_tempered",
-  "trim_tempered": "relicforge:block/workshop/trim_tempered"
+  "shadow": "relicforge:block/workshop/shadow",
+  "trim_tempered": "relicforge:block/workshop/trim_tempered",
+  "veins_tempered": "relicforge:block/workshop/veins_tempered"
  },
  "elements": [
   {

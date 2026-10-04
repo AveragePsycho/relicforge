@@ -8,12 +8,12 @@
   "log_top": "relicforge:block/workshop/log_top",
   "planks": "relicforge:block/workshop/planks",
   "particle": "relicforge:block/workshop/anvil",
-  "band_resonant": "relicforge:block/workshop/band_resonant",
   "anvil_face_resonant": "relicforge:block/workshop/anvil_face_resonant",
   "anvil_resonant": "relicforge:block/workshop/anvil_resonant",
+  "band_resonant": "relicforge:block/workshop/band_resonant",
   "inlay_resonant": "relicforge:block/workshop/inlay_resonant",
-  "trim_resonant": "relicforge:block/workshop/trim_resonant",
-  "shadow": "relicforge:block/workshop/shadow"
+  "shadow": "relicforge:block/workshop/shadow",
+  "trim_resonant": "relicforge:block/workshop/trim_resonant"
  },
  "elements": [
   {

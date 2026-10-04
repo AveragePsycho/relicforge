@@ -293,7 +293,7 @@ def tier_model(base, tier):
     m['elements'] = els
     tex = dict(base['textures'])
     used = {f['texture'][1:] for el in els for f in el['faces'].values()}
-    for t in used:
+    for t in sorted(used):
         tex.setdefault(t, f'relicforge:block/workshop/{t}')
     m['textures'] = {k: v for k, v in tex.items() if k in used or k == 'particle'}
     m['render_type'] = 'minecraft:cutout'

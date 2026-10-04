@@ -10,8 +10,8 @@
   "planks": "relicforge:block/workshop/planks",
   "particle": "relicforge:block/workshop/planks",
   "band_tempered": "relicforge:block/workshop/band_tempered",
-  "shadow": "relicforge:block/workshop/shadow",
   "inlay_tempered": "relicforge:block/workshop/inlay_tempered",
+  "shadow": "relicforge:block/workshop/shadow",
   "trim_tempered": "relicforge:block/workshop/trim_tempered"
  },
  "elements": [

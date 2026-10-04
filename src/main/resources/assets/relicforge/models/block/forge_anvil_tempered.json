@@ -8,11 +8,11 @@
   "log_top": "relicforge:block/workshop/log_top",
   "planks": "relicforge:block/workshop/planks",
   "particle": "relicforge:block/workshop/anvil",
-  "band_tempered": "relicforge:block/workshop/band_tempered",
   "anvil_face_tempered": "relicforge:block/workshop/anvil_face_tempered",
-  "shadow": "relicforge:block/workshop/shadow",
   "anvil_tempered": "relicforge:block/workshop/anvil_tempered",
+  "band_tempered": "relicforge:block/workshop/band_tempered",
   "inlay_tempered": "relicforge:block/workshop/inlay_tempered",
+  "shadow": "relicforge:block/workshop/shadow",
   "trim_tempered": "relicforge:block/workshop/trim_tempered"
  },
  "elements": [
