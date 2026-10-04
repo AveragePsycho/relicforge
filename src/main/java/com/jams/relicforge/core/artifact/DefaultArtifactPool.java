@@ -45,15 +45,58 @@ public final class DefaultArtifactPool {
     // --- bases ------------------------------------------------------------------------------
 
     private static void bases(Map<String, ArtifactBase> b) {
-        // Armour: plate leans on Resolve, scale on Finesse.
-        base(b, "plate_helm", ArtifactKind.HELMET, nums("armor", 2.5, "durability", 165), lines(StatLine.of("resolve", 1, 2)), "Helm", "Barbute");
-        base(b, "scale_coif", ArtifactKind.HELMET, nums("armor", 2, "durability", 150), lines(StatLine.of("finesse", 1, 2)), "Coif", "Hood");
-        base(b, "plate_cuirass", ArtifactKind.CHESTPLATE, nums("armor", 6.5, "durability", 240), lines(StatLine.of("resolve", 1, 3)), "Cuirass", "Breastplate");
-        base(b, "scale_hauberk", ArtifactKind.CHESTPLATE, nums("armor", 5.5, "durability", 225), lines(StatLine.of("finesse", 1, 3)), "Hauberk", "Brigandine");
-        base(b, "plate_greaves", ArtifactKind.LEGGINGS, nums("armor", 5.5, "durability", 225), lines(StatLine.of("resolve", 1, 2)), "Greaves", "Tassets");
-        base(b, "scale_chausses", ArtifactKind.LEGGINGS, nums("armor", 4.5, "durability", 210), lines(StatLine.of("finesse", 1, 2)), "Chausses", "Leggings");
-        base(b, "plate_sabatons", ArtifactKind.BOOTS, nums("armor", 2.5, "durability", 195), lines(StatLine.of("resolve", 1, 2)), "Sabatons", "Stompers");
-        base(b, "scale_boots", ArtifactKind.BOOTS, nums("armor", 2, "durability", 180), lines(StatLine.of("move_speed", 0.02, 0.04)), "Boots", "Striders");
+        // Armour, by class (ArmorClass, in its "class:" tag). Light classes trade armour for stats:
+        // cloth for casting, leather for movement; heavy plate is the toughest, for a burden.
+        // Full sets at iron: cloth 5.5, leather 8.5, chain 12, scale 14, plate 17, heavy plate 17 (+5 toughness).
+        armour(b, "cloth_hood", ArtifactKind.HELMET, ArmorClass.CLOTH, nums("armor", 1, "durability", 110),
+                lines(StatLine.of("intellect", 1, 2), StatLine.of("cooldown_recovery", 0.01, 0.02)), "Hood", "Cowl");
+        armour(b, "cloth_robe", ArtifactKind.CHESTPLATE, ArmorClass.CLOTH, nums("armor", 2, "durability", 160),
+                lines(StatLine.of("intellect", 1, 3), StatLine.of("mana_regen", 0.04, 0.08)), "Robe", "Vestments");
+        armour(b, "cloth_trousers", ArtifactKind.LEGGINGS, ArmorClass.CLOTH, nums("armor", 1.5, "durability", 150),
+                lines(StatLine.of("spirit", 1, 2), StatLine.of("max_mana", 4, 8)), "Trousers", "Wraps");
+        armour(b, "cloth_slippers", ArtifactKind.BOOTS, ArmorClass.CLOTH, nums("armor", 1, "durability", 130),
+                lines(StatLine.of("spirit", 1, 2), StatLine.of("move_speed", 0.01, 0.02)), "Slippers", "Shoes");
+        armour(b, "leather_cap", ArtifactKind.HELMET, ArmorClass.LEATHER, nums("armor", 1.5, "durability", 120),
+                lines(StatLine.of("finesse", 1, 2)), "Cap", "Skullcap");
+        armour(b, "leather_jerkin", ArtifactKind.CHESTPLATE, ArmorClass.LEATHER, nums("armor", 3, "durability", 175),
+                lines(StatLine.of("finesse", 1, 2), StatLine.of("crit_chance", 0.01, 0.02)), "Jerkin", "Tunic");
+        armour(b, "leather_breeches", ArtifactKind.LEGGINGS, ArmorClass.LEATHER, nums("armor", 2.5, "durability", 165),
+                lines(StatLine.of("finesse", 1, 2), StatLine.of("max_stamina", 4, 8)), "Breeches", "Trews");
+        armour(b, "leather_treads", ArtifactKind.BOOTS, ArmorClass.LEATHER, nums("armor", 1.5, "durability", 145),
+                lines(StatLine.of("move_speed", 0.02, 0.04), StatLine.of("stamina_regen", 0.03, 0.06)), "Treads", "Footwraps");
+        armour(b, "chain_coif", ArtifactKind.HELMET, ArmorClass.CHAIN, nums("armor", 2, "durability", 155),
+                lines(StatLine.of("vitality", 1, 2)), "Mail Coif", "Aventail");
+        armour(b, "chain_shirt", ArtifactKind.CHESTPLATE, ArmorClass.CHAIN, nums("armor", 5, "durability", 230),
+                lines(StatLine.of("vitality", 1, 2), StatLine.of("resolve", 1, 2)), "Mail Shirt", "Byrnie");
+        armour(b, "chain_leggings", ArtifactKind.LEGGINGS, ArmorClass.CHAIN, nums("armor", 3.5, "durability", 215),
+                lines(StatLine.of("vitality", 1, 2)), "Mail Leggings", "Mail Hose");
+        armour(b, "chain_boots", ArtifactKind.BOOTS, ArmorClass.CHAIN, nums("armor", 1.5, "durability", 190),
+                lines(StatLine.of("resolve", 1, 2)), "Mail Boots", "Mail Shoes");
+        // Scale leans on Finesse, plate on Resolve.
+        armour(b, "scale_coif", ArtifactKind.HELMET, ArmorClass.SCALE, nums("armor", 2, "durability", 150), lines(StatLine.of("finesse", 1, 2)), "Coif", "Hood");
+        armour(b, "scale_hauberk", ArtifactKind.CHESTPLATE, ArmorClass.SCALE, nums("armor", 5.5, "durability", 225), lines(StatLine.of("finesse", 1, 3)), "Hauberk", "Brigandine");
+        armour(b, "scale_chausses", ArtifactKind.LEGGINGS, ArmorClass.SCALE, nums("armor", 4.5, "durability", 210), lines(StatLine.of("finesse", 1, 2)), "Chausses", "Leggings");
+        armour(b, "scale_boots", ArtifactKind.BOOTS, ArmorClass.SCALE, nums("armor", 2, "durability", 180), lines(StatLine.of("move_speed", 0.02, 0.04)), "Boots", "Striders");
+        armour(b, "plate_helm", ArtifactKind.HELMET, ArmorClass.PLATE, nums("armor", 2.5, "durability", 165), lines(StatLine.of("resolve", 1, 2)), "Helm", "Barbute");
+        armour(b, "plate_cuirass", ArtifactKind.CHESTPLATE, ArmorClass.PLATE, nums("armor", 6.5, "durability", 240), lines(StatLine.of("resolve", 1, 3)), "Cuirass", "Breastplate");
+        armour(b, "plate_greaves", ArtifactKind.LEGGINGS, ArmorClass.PLATE, nums("armor", 5.5, "durability", 225), lines(StatLine.of("resolve", 1, 2)), "Greaves", "Tassets");
+        armour(b, "plate_sabatons", ArtifactKind.BOOTS, ArmorClass.PLATE, nums("armor", 2.5, "durability", 195), lines(StatLine.of("resolve", 1, 2)), "Sabatons", "Stompers");
+        // Heavy plate: as much armour as plate (vanilla caps armour at 30, and a Mythic netherite
+        // plate set already nears it) but far more toughness, knockback resistance and a share of
+        // damage resisted, for a burden: 10% slower and 15% slower Stamina for the full set
+        // (better work sits lighter).
+        armour(b, "heavy_greathelm", ArtifactKind.HELMET, ArmorClass.HEAVY,
+                nums("armor", 2.5, "toughness", 1, "knockback", 0.025, "move_speed", -0.02, "stamina_regen", -0.03, "durability", 190),
+                lines(StatLine.of("resolve", 1, 3)), "Greathelm", "Armet");
+        armour(b, "heavy_warplate", ArtifactKind.CHESTPLATE, ArmorClass.HEAVY,
+                nums("armor", 6.5, "toughness", 1.5, "knockback", 0.05, "move_speed", -0.03, "stamina_regen", -0.05, "durability", 280),
+                lines(StatLine.of("resolve", 1, 3), StatLine.of("resistance", 0.01, 0.02)), "Warplate", "Harness");
+        armour(b, "heavy_cuisses", ArtifactKind.LEGGINGS, ArmorClass.HEAVY,
+                nums("armor", 5.5, "toughness", 1.5, "knockback", 0.05, "move_speed", -0.03, "stamina_regen", -0.04, "durability", 265),
+                lines(StatLine.of("resolve", 1, 2), StatLine.of("resistance", 0.01, 0.02)), "Cuisses", "Legplates");
+        armour(b, "heavy_sabatons", ArtifactKind.BOOTS, ArmorClass.HEAVY,
+                nums("armor", 2.5, "toughness", 1, "knockback", 0.025, "move_speed", -0.02, "stamina_regen", -0.03, "durability", 220),
+                lines(StatLine.of("vitality", 1, 2)), "Warboots", "Solerets");
         // Weapons. Damage is the tooltip's attack damage at iron; speed is attacks per second.
         base(b, "longsword", ArtifactKind.BLADE, nums("damage", 6, "speed", 1.6, "durability", 250), lines(StatLine.of("might", 1, 2)), "Longsword", "Blade");
         base(b, "sabre", ArtifactKind.BLADE, nums("damage", 5.5, "speed", 1.8, "durability", 230), lines(StatLine.of("crit_chance", 0.02, 0.04)), "Sabre", "Falchion");
@@ -65,6 +108,26 @@ public final class DefaultArtifactPool {
         base(b, "glaive", ArtifactKind.SPEAR, nums("damage", 6.5, "speed", 1.1, "reach", 0.75, "durability", 250), lines(StatLine.of("might", 1, 2)), "Glaive", "Halberd");
         base(b, "longbow", ArtifactKind.BOW, nums("damage", 1.15, "durability", 384), lines(StatLine.of("crit_chance", 0.02, 0.03)), "Longbow", "Warbow");
         base(b, "recurve", ArtifactKind.BOW, nums("damage", 1.0, "durability", 384), lines(StatLine.of("finesse", 1, 3)), "Recurve", "Shortbow");
+        // The Better Combat archetypes. Their movesets (reach, arcs, two hands) come from Better
+        // Combat when it's installed; these numbers keep them distinct without it.
+        base(b, "dirk", ArtifactKind.DAGGER, nums("damage", 4, "speed", 2.2, "durability", 200), lines(StatLine.of("crit_chance", 0.02, 0.04)), "Dirk", "Dagger");
+        base(b, "stiletto", ArtifactKind.DAGGER, nums("damage", 3.5, "speed", 2.4, "durability", 180), lines(StatLine.of("armor_pen", 0.04, 0.08)), "Stiletto", "Kris");
+        base(b, "claymore", ArtifactKind.GREATSWORD, nums("damage", 9, "speed", 0.9, "knockback", 0.5, "durability", 300), lines(StatLine.of("might", 1, 3)), "Claymore", "Greatsword");
+        base(b, "zweihander", ArtifactKind.GREATSWORD, nums("damage", 8.5, "speed", 1.0, "reach", 0.5, "durability", 290), lines(StatLine.of("resolve", 1, 2)), "Zweihander", "Flamberge");
+        base(b, "katana", ArtifactKind.KATANA, nums("damage", 6, "speed", 1.6, "durability", 240), lines(StatLine.of("crit_damage", 0.05, 0.1)), "Katana", "Uchigatana");
+        base(b, "odachi", ArtifactKind.KATANA, nums("damage", 7.5, "speed", 1.3, "reach", 0.5, "durability", 250), lines(StatLine.of("finesse", 1, 2)), "Odachi", "Nodachi");
+        base(b, "rapier", ArtifactKind.RAPIER, nums("damage", 4.5, "speed", 2.0, "reach", 0.5, "durability", 220), lines(StatLine.of("crit_chance", 0.02, 0.04)), "Rapier", "Smallsword");
+        base(b, "estoc", ArtifactKind.RAPIER, nums("damage", 5, "speed", 1.8, "reach", 0.5, "durability", 230), lines(StatLine.of("armor_pen", 0.04, 0.08)), "Estoc", "Tuck");
+        base(b, "war_scythe", ArtifactKind.SCYTHE, nums("damage", 7.5, "speed", 1.0, "reach", 1.0, "durability", 260), lines(StatLine.of("might", 1, 2)), "War Scythe", "Scythe");
+        base(b, "reaper", ArtifactKind.SCYTHE, nums("damage", 7, "speed", 1.1, "reach", 1.0, "durability", 250), lines(StatLine.of("healing_power", 0.03, 0.06)), "Reaper", "Harvester");
+        base(b, "flanged_mace", ArtifactKind.MACE, nums("damage", 7, "speed", 1.2, "durability", 280), lines(StatLine.of("armor_pen", 0.04, 0.08)), "Mace", "Cudgel");
+        base(b, "morningstar", ArtifactKind.MACE, nums("damage", 7.5, "speed", 1.1, "knockback", 0.5, "durability", 270), lines(StatLine.of("crit_damage", 0.05, 0.1)), "Morningstar", "Spiked Mace");
+        base(b, "halberd", ArtifactKind.POLEARM, nums("damage", 8, "speed", 0.9, "reach", 1.0, "durability", 270), lines(StatLine.of("might", 1, 2)), "Halberd", "Poleaxe");
+        base(b, "bardiche", ArtifactKind.POLEARM, nums("damage", 8.5, "speed", 0.85, "reach", 0.75, "durability", 260), lines(StatLine.of("armor_pen", 0.04, 0.08)), "Bardiche", "Voulge");
+        base(b, "quarterstaff", ArtifactKind.STAFF, nums("damage", 5, "speed", 1.5, "reach", 0.5, "durability", 220), lines(StatLine.of("finesse", 1, 2)), "Quarterstaff", "Staff");
+        base(b, "warstaff", ArtifactKind.STAFF, nums("damage", 5.5, "speed", 1.3, "reach", 0.5, "durability", 230), lines(StatLine.of("intellect", 1, 2)), "Battlestaff", "Warstaff");
+        base(b, "katars", ArtifactKind.CLAWS, nums("damage", 4.5, "speed", 2.0, "durability", 210), lines(StatLine.of("attack_speed", 0.03, 0.06)), "Katars", "Punch Daggers");
+        base(b, "tiger_claws", ArtifactKind.CLAWS, nums("damage", 4, "speed", 2.2, "durability", 200), lines(StatLine.of("crit_chance", 0.02, 0.04)), "Claws", "Talons");
         // Tools.
         base(b, "pick", ArtifactKind.PICKAXE, nums("damage", 4, "speed", 1.2, "durability", 250), lines(), "Pickaxe", "Pick");
         base(b, "spade", ArtifactKind.SHOVEL, nums("damage", 4.5, "speed", 1.0, "durability", 250), lines(), "Shovel", "Spade");
@@ -310,6 +373,11 @@ public final class DefaultArtifactPool {
     private static void base(Map<String, ArtifactBase> b, String id, ArtifactKind kind, Map<String, Double> numbers, List<StatLine> implicits,
                              String... words) {
         b.put(id, new ArtifactBase(id, kind, 5, Rarity.COMMON, numbers, implicits, List.of(words), Set.of()));
+    }
+
+    private static void armour(Map<String, ArtifactBase> b, String id, ArtifactKind kind, ArmorClass cls, Map<String, Double> numbers,
+                               List<StatLine> implicits, String... words) {
+        b.put(id, new ArtifactBase(id, kind, 5, Rarity.COMMON, numbers, implicits, List.of(words), Set.of(cls.tag())));
     }
 
     private static void material(Map<String, ArtifactMaterial> m, String id, int weight, Rarity min, Set<ArtifactCategory> cats,

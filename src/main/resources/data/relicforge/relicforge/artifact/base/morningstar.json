@@ -1,0 +1,9 @@
+{
+  "kind": "mace",
+  "weight": 5,
+  "numbers": {"damage": 7.5, "durability": 270, "knockback": 0.5, "speed": 1.1},
+  "implicits": [
+    {"stat": "crit_damage", "min": 0.05, "max": 0.1}
+  ],
+  "words": ["Morningstar", "Spiked Mace"]
+}
