@@ -17,9 +17,13 @@ import java.util.List;
  * @param sanctuary share of max health healed a second inside
  * @param cooldownSeconds seconds between two folds
  * @param capture   move (the space leaves the world until folded back) or copy (the world keeps it)
+ * @param joined    (rf64, the Mythic quilted motif) each new fold joins the relic's earlier ones, side by
+ *                  side in one pocket with the walls between them gone, instead of a pocket of its own
+ * @param regrow    (rf64, on by default) a moved space grows back in the world after it's taken: the world
+ *                  heals, the pocket keeps what it took, and folding it back just closes the pocket
  */
 public record RealmSpec(int width, int height, int depth, String shape, int rooms, int guests, String entry,
-                        double sanctuary, int cooldownSeconds, String capture) {
+                        double sanctuary, int cooldownSeconds, String capture, boolean joined, boolean regrow) {
 
     public static final String TENT = "tent", BOX = "box", DOME = "dome";
     public static final List<String> SHAPES = List.of(TENT, BOX, DOME);
@@ -42,6 +46,12 @@ public record RealmSpec(int width, int height, int depth, String shape, int room
         if (!capture.equals(COPY)) capture = MOVE;
     }
 
+    /** A spec as rf58 knew it: its own pocket, and a moved space stays gone until folded back. */
+    public RealmSpec(int width, int height, int depth, String shape, int rooms, int guests, String entry,
+                     double sanctuary, int cooldownSeconds, String capture) {
+        this(width, height, depth, shape, rooms, guests, entry, sanctuary, cooldownSeconds, capture, false, false);
+    }
+
     private static int clampOdd(int v) {
         v = Math.max(3, Math.min(2 * MAX_HALF + 1, v));
         return v % 2 == 0 ? v - 1 : v;
@@ -50,7 +60,7 @@ public record RealmSpec(int width, int height, int depth, String shape, int room
     public static RealmSpec of(Rite r) {
         return new RealmSpec(r.integer("width", 7), r.integer("height", 5), r.integer("depth", 7), r.str("shape", TENT),
                 r.integer("rooms", 1), r.integer("guests", 0), r.str("entry", THRESHOLD), r.num("sanctuary", 0),
-                r.integer("cooldown", 60), r.str("capture", MOVE));
+                r.integer("cooldown", 60), r.str("capture", MOVE), r.integer("joined", 0) != 0, r.integer("regrow", 1) != 0);
     }
 
     public int halfWidth() {
@@ -67,5 +77,18 @@ public record RealmSpec(int width, int height, int depth, String shape, int room
 
     public boolean moves() {
         return capture.equals(MOVE);
+    }
+
+    /** Whether the world grows back over a moved space (only a moved space has anything to regrow). */
+    public boolean regrows() {
+        return moves() && regrow;
+    }
+
+    /**
+     * Whether folding it back returns the pocket's blocks to the world: only a moved space that didn't
+     * regrow (a copy, or a regrown spot, has the world's own blocks there again).
+     */
+    public boolean returns() {
+        return moves() && !regrow;
     }
 }

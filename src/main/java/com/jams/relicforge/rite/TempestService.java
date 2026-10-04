@@ -14,8 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
@@ -31,8 +29,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The tempest rite in play (core.rite.TempestRite, rf63): a storm over the bearer that strikes the
- * nearest enemy every so often, each strike a share of a relic hit in the relic's own damage type,
- * with harmless lightning for the look and sound. One storm per bearer and relic: calling it again
+ * nearest enemy every so often, each strike a share of a relic hit in the relic's own damage type.
+ * Since rf64 it is drawn as a small dark cloud with thin forks of the element (VfxPacket STORM_CLOUD and
+ * STORM_STRIKE), with no vanilla lightning: no sky flash, no thunderclap, no fire. One storm per bearer and relic: calling it again
  * while it rages draws it out (to {@link TempestRite#MAX_EXTEND} times its length). In memory only.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -40,7 +39,7 @@ public final class TempestService {
     private TempestService() {}
 
     /** Blocks above the bearer's head the cloud hangs. */
-    static final double CLOUD_HEIGHT = 3.5;
+    static final double CLOUD_HEIGHT = 2.4;
 
     static final class Storm {
         final CastContext ctx;
@@ -89,9 +88,9 @@ public final class TempestService {
             }
         }
         Vec3 cloud = cloud(bearer);
-        Visuals.send(ctx.level(), VfxPacket.Kind.BURST, ctx.genome(), cloud, cloud, 1.5f, 20);
-        ctx.level().playSound(null, bearer.getX(), bearer.getY(), bearer.getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER,
-                0.6f, 1.4f);
+        Visuals.send(ctx.level(), VfxPacket.Kind.STORM_CLOUD, ctx.genome(), cloud, cloud, 1.4f, 1);
+        ctx.level().playSound(null, bearer.getX(), bearer.getY(), bearer.getZ(), SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.PLAYERS,
+                0.35f, 0.8f);
     }
 
     private static Vec3 cloud(LivingEntity bearer) {
@@ -111,10 +110,7 @@ public final class TempestService {
                 continue;
             }
             Vec3 cloud = cloud(bearer);
-            if (now % 5 == 0) {
-                Visuals.send(s.ctx.level(), VfxPacket.Kind.ORBIT, s.ctx.genome(), cloud, cloud, 1.6f, bearer.tickCount * 0.25f);
-                Visuals.send(s.ctx.level(), VfxPacket.Kind.RAIN, s.ctx.genome(), bearer.position(), bearer.position(), 1.2f, 1);
-            }
+            if (now % 4 == 0) Visuals.send(s.ctx.level(), VfxPacket.Kind.STORM_CLOUD, s.ctx.genome(), cloud, cloud, 1.1f, 1);
             if (now >= s.nextStrike) {
                 s.nextStrike = now + Math.max(5, Math.round(s.rite.num("interval", 1.5) * 20));
                 LivingEntity target = target(s, bearer);
@@ -138,13 +134,7 @@ public final class TempestService {
     }
 
     private static void strike(Storm s, LivingEntity target, Vec3 cloud) {
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(s.ctx.level());
-        if (bolt != null) {
-            bolt.moveTo(target.getX(), target.getY(), target.getZ());
-            bolt.setVisualOnly(true);
-            s.ctx.level().addFreshEntity(bolt);
-        }
-        Visuals.send(s.ctx.level(), VfxPacket.Kind.BEAM, s.ctx.genome(), cloud, target.getBoundingBox().getCenter(), 0, 3);
+        Visuals.send(s.ctx.level(), VfxPacket.Kind.STORM_STRIKE, s.ctx.genome(), cloud, target.getBoundingBox().getCenter(), 0, 1);
         AfflictionService.damage(s.ctx, target, s.ctx.profile().damage() * s.rite.num("share", 0.6));
     }
 }

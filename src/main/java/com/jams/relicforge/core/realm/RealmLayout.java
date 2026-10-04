@@ -35,6 +35,20 @@ public final class RealmLayout {
     }
 
     /**
+     * The opening between two joined rooms (rf64): the stretch of a room's east wall (x = half width + 1)
+     * from the floor up to under the roof, which is the next room's west wall too. Taking it out makes
+     * the two one space; the floor seam under it and the roof over it stay.
+     */
+    public static List<int[]> seam(RealmSpec s) {
+        List<int[]> out = new ArrayList<>();
+        int x = s.halfWidth() + 1;
+        for (int y = 0; y <= s.height() - 2; y++) {
+            for (int z = -s.halfDepth(); z <= s.halfDepth(); z++) out.add(new int[]{x, y, z});
+        }
+        return out;
+    }
+
+    /**
      * Where to put someone stepping in: the standing spot (solid below, two free blocks) nearest the
      * centre, searching ring by ring outward and from the floor up; the centre above the floor if the
      * volume has nowhere to stand (a pocket of air: the membrane under the floor catches them).

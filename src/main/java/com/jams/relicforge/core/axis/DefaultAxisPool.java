@@ -303,8 +303,12 @@ public final class DefaultAxisPool {
         delivery(pool, "recall", 3, Rarity.RARE, tags("rite_cast", "self_only", "mobility", "rite:hourglass"), "Recall", "Rewind", "Hourglass");
         delivery(pool, "waygate", 3, Rarity.RARE, tags("rite_cast", "self_only", "mobility", "rite:waygate"), "Gate", "Way", "Portal");
         delivery(pool, "call_storm", 3, Rarity.RARE, tags("rite_cast", "zone", "centered", "rite:tempest"), "Storm", "Squall", "Thunderhead");
-        // A payload that binds the dominion rite: hits puppet briefly, and the rite takes some for good.
-        composed(pool, "dominate", 3, tags("control", "exotic", "rite:dominion"), none(), tags("self_only"), fx("puppet", "seconds", 3));
+        // A payload that binds the dominion rite: hits sap the will (weakness), and the rite takes the broken for good.
+        composed(pool, "dominate", 3, tags("control", "exotic", "rite:dominion"), none(), tags("self_only"),
+                fx("mob_effect", "effect", "minecraft:weakness", "seconds", 4, "amplifier", 0));
+        // rf64: the Blanket Fort's own trick, Mythic fold relics only: every fold joins one pocket (core.rite.PocketRealmRite).
+        pool.add(new AxisEntry("quilted", AxisType.MOTIF, 12, Rarity.MYTHIC, none(), tags("realm"), none(),
+                List.of("of Quilts", "of Patchwork")));
 
         return pool;
     }

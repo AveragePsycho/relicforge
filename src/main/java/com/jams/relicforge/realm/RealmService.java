@@ -40,7 +40,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Fold realms, the Minecraft half of {@link com.jams.relicforge.core.rite.PocketRealmRite} (rf58):
@@ -55,6 +57,12 @@ import java.util.List;
  *   <li><b>Leave</b>: cast inside, or use the membrane: back to the threshold (or wherever you went in).</li>
  *   <li><b>Unfold</b>: sneak-cast beside the threshold: the space goes back where it was, with
  *       whatever was built inside; what can't go back (something was built over its spot) drops.</li>
+ *   <li><b>Regrow</b> (rf64, on by default): a moved space grows back in the world, bottom up, a moment
+ *       after it's taken. The pocket keeps what it took; unfolding then just closes the pocket, and
+ *       whatever was stored in its containers drops at the threshold.</li>
+ *   <li><b>Joined</b> (rf64, the Mythic quilted motif): each new fold of the relic is sewn onto its
+ *       earlier ones, rooms side by side in one cell with the walls between them taken out. Unfolding
+ *       one room closes its walls up again.</li>
  * </ul>
  * Block placing and breaking in the world asks the usual permission ({@link BlockEvent.BreakEvent}),
  * so spawn protection and claim mods can keep a fold out of what isn't yours.
@@ -67,6 +75,30 @@ public final class RealmService {
     public static final double THRESHOLD_REACH = 5;
     /** Writes that neither drop items nor knock on neighbours while a realm moves; the move tidies up after. */
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+    /** Ticks after a fold before the world starts growing back, and how long the regrowth takes. */
+    static final int REGROW_DELAY = 20, REGROW_TICKS = 60;
+
+    /** One block to grow back: what was there, and its block entity's data (contents left out). */
+    private record Sprout(BlockPos pos, BlockState state, @Nullable CompoundTag tag) {}
+
+    /** A space growing back into the world (in memory: a restart mid-growth leaves the rest unregrown). */
+    private static final class Regrowth {
+        final ServerLevel level;
+        final List<Sprout> sprouts;
+        final BlockPos skip;
+        final long start;
+        final List<BlockPos> placed = new ArrayList<>();
+        int next;
+
+        Regrowth(ServerLevel level, List<Sprout> sprouts, BlockPos skip, long start) {
+            this.level = level;
+            this.sprouts = sprouts;
+            this.skip = skip;
+            this.start = start;
+        }
+    }
+
+    private static final List<Regrowth> REGROWING = new CopyOnWriteArrayList<>();
 
     static {
         DimensionTravel.register(ModDimensions.POCKET, RealmService::rescue);
@@ -142,18 +174,33 @@ public final class RealmService {
         }
         int quarter = player.getDirection().get2DDataValue(); // south 0, west 1, north 2, east 3: CaptureVolume#rotate
         BlockPos anchor = player.blockPosition();
-        int cell = data.allocate();
-        BlockPos home = cellAnchor(cell);
+        // Joined (quilted): sewn onto the relic's earlier pocket, in the next free room of its cell.
+        List<RealmSavedData.Realm> earlier = data.of(player.getUUID(), relic);
+        int cell, slot;
+        if (spec.joined() && !earlier.isEmpty()) {
+            cell = earlier.get(0).cell();
+            slot = data.freeSlot(cell);
+            if (slot >= RealmGrid.maxSlots(spec)) {
+                bar(player, Component.translatable("message.relicforge.fold.seam_full"));
+                return;
+            }
+        } else {
+            cell = data.allocate();
+            slot = 0;
+        }
+        BlockPos home = roomAnchor(cell, slot, spec);
         Rotation toLocal = rotation(4 - quarter), toWorld = rotation(quarter);
 
-        // Copy, bottom up, and note what was taken.
+        // Copy, bottom up, and note what was taken (and, if it regrows, what to grow back).
         List<int[]> taken = new ArrayList<>();
+        List<Sprout> sprouts = new ArrayList<>();
         for (int[] o : CaptureVolume.placementOrder(spec)) {
             BlockPos at = anchor.offset(vec(CaptureVolume.rotate(o, quarter)));
             BlockState state = world.getBlockState(at);
             BlockEntity be = world.getBlockEntity(at);
             CaptureRules.Verdict verdict = CaptureRules.judge(id(state), state.getDestroySpeed(world, at), be != null);
             if (verdict != CaptureRules.Verdict.TAKE || !mayTake(player, world, at, state)) continue;
+            if (spec.regrows()) sprouts.add(new Sprout(at, state, be == null ? null : be.saveWithoutMetadata()));
             place(pocket, home.offset(vec(o)), state.rotate(world, at, toLocal), be);
             taken.add(o);
         }
@@ -170,12 +217,17 @@ public final class RealmService {
             if (pocket.getBlockState(at).isAir()) pocket.setBlock(at, membrane, Block.UPDATE_CLIENTS);
         }
         RealmSavedData.Realm realm = new RealmSavedData.Realm(player.getUUID(), relic, cell, spec, world.dimension(), anchor, quarter,
-                world.getGameTime());
+                world.getGameTime(), slot);
         BlockPos threshold = realm.threshold();
         if (world.getBlockState(threshold).canBeReplaced()) {
             world.setBlock(threshold, ModBlocks.FOLD_THRESHOLD.get().defaultBlockState(), Block.UPDATE_ALL);
         }
         data.add(realm);
+        if (slot > 0 || data.inRoom(cell, slot + 1) != null) {
+            openSeams(pocket, data.allInCell(cell));
+            pocket.playSound(null, home, SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1.0f, 0.5f);
+        }
+        if (!sprouts.isEmpty()) REGROWING.add(new Regrowth(world, sprouts, threshold, world.getGameTime() + REGROW_DELAY));
         data.markFold(player.getUUID(), relic, player.server.overworld().getGameTime());
         fx(world, Vec3.atCenterOf(anchor), spec);
         world.playSound(null, anchor, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.2f, 0.6f);
@@ -186,7 +238,7 @@ public final class RealmService {
     private static void enter(ServerPlayer player, RealmSavedData.Realm realm, boolean throughThreshold) {
         ServerLevel pocket = player.server.getLevel(ModDimensions.POCKET);
         if (pocket == null) return;
-        BlockPos home = cellAnchor(realm.cell());
+        BlockPos home = roomAnchor(realm);
         int[] e = RealmLayout.entryPoint(realm.spec(), (x, y, z) -> solid(pocket, home.offset(x, y, z)));
         Vec3 to = Vec3.atBottomCenterOf(home.offset(e[0], e[1], e[2]));
         ServerLevel from = player.serverLevel();
@@ -218,7 +270,7 @@ public final class RealmService {
             if (p.level() == world) p.teleportTo(world, caster.getX(), caster.getY(), caster.getZ(), p.getYRot(), p.getXRot());
         }
         RealmSpec spec = realm.spec();
-        BlockPos home = cellAnchor(realm.cell());
+        BlockPos home = roomAnchor(realm);
         Rotation toWorld = rotation(realm.quarter());
         BlockPos threshold = realm.threshold();
         if (world.getBlockState(threshold).is(ModBlocks.FOLD_THRESHOLD.get())) world.setBlock(threshold, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -229,12 +281,18 @@ public final class RealmService {
             BlockState state = pocket.getBlockState(from);
             if (state.isAir() || state.is(ModBlocks.FOLD_MEMBRANE.get())) continue;
             BlockEntity be = pocket.getBlockEntity(from);
+            if (!spec.returns()) {
+                // The world has its own blocks there (a copy, or regrown): the pocket just closes, and what
+                // was stored in it comes out at the threshold rather than vanishing with it.
+                if (be instanceof Container c) Containers.dropContents(world, threshold, c);
+                continue;
+            }
             BlockPos to = realm.anchor().offset(vec(CaptureVolume.rotate(o, realm.quarter())));
             BlockState there = world.getBlockState(to);
-            if (spec.moves() && CaptureRules.canReturnOver(id(there), there.canBeReplaced()) && mayTake(caster, world, to, there)) {
+            if (CaptureRules.canReturnOver(id(there), there.canBeReplaced()) && mayTake(caster, world, to, there)) {
                 place(world, to, state.rotate(pocket, from, toWorld), be);
                 placed.add(to);
-            } else if (spec.moves()) {
+            } else {
                 // No room for it: it drops where it would have gone, contents and all.
                 Vec3 at = Vec3.atCenterOf(to);
                 for (ItemStack drop : Block.getDrops(state, pocket, from, be)) Containers.dropItemStack(world, at.x, at.y, at.z, drop);
@@ -242,17 +300,19 @@ public final class RealmService {
             }
         }
         for (BlockPos p : placed) world.blockUpdated(p, world.getBlockState(p).getBlock());
-        // Empty the cell for the next realm: contents first, so nothing drops in the void.
+        // Empty the room for the next realm: contents first, so nothing drops in the void. Only this room
+        // and its walls: joined rooms beside it stay, and get their walls back below.
         for (int y = spec.height(); y >= -2; y--) {
-            int hw = Math.max(spec.halfWidth(), spec.halfDepth()) + 1;
+            int hw = spec.halfWidth() + 1, hd = spec.halfDepth() + 1;
             for (int x = -hw; x <= hw; x++) {
-                for (int z = -hw; z <= hw; z++) {
+                for (int z = -hd; z <= hd; z++) {
                     BlockPos at = home.offset(x, y, z);
                     if (!pocket.getBlockState(at).isAir()) clear(pocket, at);
                 }
             }
         }
         data.remove(realm);
+        reseal(pocket, data.allInCell(realm.cell()));
         data.markFold(realm.owner(), realm.relic(), caster.server.overworld().getGameTime());
         fx(world, Vec3.atCenterOf(realm.anchor()), spec);
         world.playSound(null, realm.anchor(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.2f, 0.5f);
@@ -266,13 +326,16 @@ public final class RealmService {
     private static Vec3 rescue(ServerPlayer player) {
         int cell = RealmGrid.cellAt(player.getX(), player.getZ());
         if (cell < 0) return null;
-        RealmSavedData.Realm realm = RealmSavedData.get(player.server).inCell(cell);
+        RealmSavedData data = RealmSavedData.get(player.server);
+        RealmSavedData.Realm realm = data.inCell(cell);
         ServerLevel pocket = player.server.getLevel(ModDimensions.POCKET);
         if (realm == null || pocket == null) return null;
-        BlockPos home = cellAnchor(cell);
+        RealmSavedData.Realm room = data.inRoom(cell, RealmGrid.slotAt(cell, realm.spec(), player.getX()));
+        if (room != null) realm = room;
+        BlockPos home = roomAnchor(realm);
         BlockPos at = BlockPos.containing(player.position());
         // Logging back in where they stood is fine; only the void (or a gone realm) needs a rescue.
-        if (RealmGrid.inside(cell, realm.spec(), at.getX(), at.getY(), at.getZ()) && player.getY() > home.getY() - 3) {
+        if (RealmGrid.inside(cell, realm.slot(), realm.spec(), at.getX(), at.getY(), at.getZ()) && player.getY() > home.getY() - 3) {
             return player.position();
         }
         int[] e = RealmLayout.entryPoint(realm.spec(), (x, y, z) -> solid(pocket, home.offset(x, y, z)));
@@ -294,7 +357,75 @@ public final class RealmService {
     public static List<ServerPlayer> playersIn(net.minecraft.server.MinecraftServer server, RealmSavedData.Realm realm) {
         ServerLevel pocket = server.getLevel(ModDimensions.POCKET);
         if (pocket == null) return List.of();
-        return pocket.players().stream().filter(p -> RealmGrid.cellAt(p.getX(), p.getZ()) == realm.cell()).toList();
+        return pocket.players().stream().filter(p -> RealmGrid.cellAt(p.getX(), p.getZ()) == realm.cell()
+                && (!realm.spec().joined() || RealmGrid.slotAt(realm.cell(), realm.spec(), p.getX()) == realm.slot())).toList();
+    }
+
+    // --- regrowth and joined rooms (rf64) -------------------------------------------------------------
+
+    /** Grows taken spaces back, bottom up, over {@link #REGROW_TICKS}; never over what's been put there since. */
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || REGROWING.isEmpty()) return;
+        for (Regrowth g : REGROWING) {
+            long now = g.level.getGameTime();
+            if (now < g.start) continue;
+            int per = Math.max(1, (g.sprouts.size() + REGROW_TICKS - 1) / REGROW_TICKS);
+            for (int i = 0; i < per && g.next < g.sprouts.size(); i++) {
+                Sprout s = g.sprouts.get(g.next++);
+                BlockState there = g.level.getBlockState(s.pos());
+                if (s.pos().equals(g.skip) || !CaptureRules.canReturnOver(id(there), there.canBeReplaced())) continue;
+                g.level.setBlock(s.pos(), s.state(), QUIET);
+                if (s.tag() != null) {
+                    BlockEntity be = g.level.getBlockEntity(s.pos());
+                    if (be != null) {
+                        be.load(s.tag());
+                        Clearable.tryClear(be); // the contents went to the pocket; the world grows back the furniture
+                        be.setChanged();
+                    }
+                }
+                g.placed.add(s.pos());
+                if (g.level.getRandom().nextFloat() < 0.15f) {
+                    Vec3 c = Vec3.atCenterOf(s.pos());
+                    g.level.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.x, c.y + 0.4, c.z, 1, 0.3, 0.2, 0.3, 0);
+                }
+            }
+            if ((now - g.start) % 10 == 0 && g.next < g.sprouts.size()) {
+                BlockPos at = g.sprouts.get(g.next).pos();
+                g.level.playSound(null, at, SoundEvents.ROOTED_DIRT_PLACE, SoundSource.BLOCKS, 0.6f, 0.8f + 0.4f * g.next / g.sprouts.size());
+            }
+            if (g.next >= g.sprouts.size()) {
+                for (BlockPos p : g.placed) g.level.blockUpdated(p, g.level.getBlockState(p).getBlock());
+                REGROWING.remove(g);
+            }
+        }
+    }
+
+    /** Takes out the walls between neighbouring joined rooms, so they're one space. */
+    private static void openSeams(ServerLevel pocket, List<RealmSavedData.Realm> rooms) {
+        for (RealmSavedData.Realm r : rooms) {
+            boolean eastward = rooms.stream().anyMatch(o -> o.slot() == r.slot() + 1);
+            if (!eastward) continue;
+            BlockPos home = roomAnchor(r);
+            for (int[] o : RealmLayout.seam(r.spec())) {
+                BlockPos at = home.offset(vec(o));
+                if (pocket.getBlockState(at).is(ModBlocks.FOLD_MEMBRANE.get())) pocket.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** Closes the rooms left in a cell back in (a room beside them was unfolded), then reopens what still joins. */
+    private static void reseal(ServerLevel pocket, List<RealmSavedData.Realm> rooms) {
+        if (rooms.isEmpty()) return;
+        BlockState membrane = ModBlocks.FOLD_MEMBRANE.get().defaultBlockState();
+        for (RealmSavedData.Realm r : rooms) {
+            BlockPos home = roomAnchor(r);
+            for (int[] o : RealmLayout.membrane(r.spec())) {
+                BlockPos at = home.offset(vec(o));
+                if (pocket.getBlockState(at).isAir()) pocket.setBlock(at, membrane, Block.UPDATE_CLIENTS);
+            }
+        }
+        openSeams(pocket, rooms);
     }
 
     // --- helpers -------------------------------------------------------------------------------------
@@ -364,9 +495,13 @@ public final class RealmService {
         return out;
     }
 
-    static BlockPos cellAnchor(int cell) {
-        int[] a = RealmGrid.anchor(cell);
+    static BlockPos roomAnchor(int cell, int slot, RealmSpec spec) {
+        int[] a = RealmGrid.anchor(cell, slot, spec);
         return new BlockPos(a[0], a[1], a[2]);
+    }
+
+    static BlockPos roomAnchor(RealmSavedData.Realm r) {
+        return roomAnchor(r.cell(), r.slot(), r.spec());
     }
 
     private static BlockPos vec(int[] o) {

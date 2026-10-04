@@ -412,4 +412,32 @@ class RiteTest {
         assertEquals(r, new Rite(r.kind(), r.trigger(), r.params()));
         assertTrue(Rite.NONE.none());
     }
+
+    @Test
+    void dominionBreaksTheWeakFirst() {
+        double base = 0.1;
+        assertEquals(base, com.jams.relicforge.core.rite.DominionRite.hitChance(base, 1.0), 1e-9);
+        assertEquals(1.0, com.jams.relicforge.core.rite.DominionRite.hitChance(base, 0.2), 1e-9);
+        double prev = 0;
+        for (double f = 1.0; f >= 0; f -= 0.05) {
+            double c = com.jams.relicforge.core.rite.DominionRite.hitChance(base, f);
+            assertTrue(c >= prev - 1e-9, "the chance only climbs as health falls");
+            prev = c;
+        }
+    }
+
+    @Test
+    void quiltedFoldsJoinAndEveryFoldRegrows() {
+        for (long seed = 0; seed < 50; seed++) {
+            Rite quilted = relic(seed, Rarity.MYTHIC, "fold", List.of("haste"), List.of("quilted"), List.of(), List.of("spatial")).signature().rite();
+            Rite plain = relic(seed, Rarity.MYTHIC, "fold", List.of("haste"), List.of(), List.of(), List.of("spatial")).signature().rite();
+            var q = com.jams.relicforge.core.realm.RealmSpec.of(quilted);
+            assertTrue(q.joined(), quilted.describe());
+            assertFalse(com.jams.relicforge.core.realm.RealmSpec.of(plain).joined());
+            assertTrue(q.regrows());
+        }
+        var entry = com.jams.relicforge.core.axis.DefaultAxisPool.create().entries(com.jams.relicforge.core.axis.AxisType.MOTIF).stream()
+                .filter(e -> e.id().equals("quilted")).findFirst().orElseThrow();
+        assertEquals(Rarity.MYTHIC, entry.minRarity());
+    }
 }

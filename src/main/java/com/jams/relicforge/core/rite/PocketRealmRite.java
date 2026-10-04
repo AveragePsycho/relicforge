@@ -20,6 +20,8 @@ import java.util.Map;
  * can hold at once), guests (allies who may come in), entry (threshold, or anywhere at Mythic),
  * sanctuary (share of max health healed a second inside), cooldown (seconds), capture (move or copy).
  * Standing alone (rf63) it holds a room and two guests more, heals twice as fast and comes back sooner.
+ * joined (rf64, from the Mythic {@link #QUILTED} motif): each fold joins the earlier ones in one pocket.
+ * regrow (rf64, 1 by default, 0 to turn it off): the world grows back over a moved space.
  */
 public final class PocketRealmRite implements RiteKind {
     public static final String ID = "pocket_realm";
@@ -31,6 +33,8 @@ public final class PocketRealmRite implements RiteKind {
     static final int[] GUESTS = {0, 2, 4};
     static final double[] SANCTUARY = {0.005, 0.01, 0.02};
     static final int[] COOLDOWN = {60, 45, 30};
+    /** The Mythic motif that sews a fold relic's pockets into one (rf64): the Blanket Fort's own trick. */
+    public static final String QUILTED = "quilted";
     /** The spacious modifier makes it this much wider and taller. */
     public static final double SPACIOUS = 1.5;
 
@@ -80,7 +84,8 @@ public final class PocketRealmRite implements RiteKind {
                 "width", 2 * half + 1, "height", height, "depth", 2 * halfDepth + 1, "shape", shape,
                 "rooms", ROOMS[t] + (alone ? 1 : 0), "guests", GUESTS[t] + (alone ? 2 : 0), "entry", entry,
                 "sanctuary", SANCTUARY[t] * (alone ? 2 : 1),
-                "cooldown", alone ? Math.round(COOLDOWN[t] * 0.75) : COOLDOWN[t], "capture", RealmSpec.MOVE);
+                "cooldown", alone ? Math.round(COOLDOWN[t] * 0.75) : COOLDOWN[t], "capture", RealmSpec.MOVE,
+                "joined", ctx.has(QUILTED) ? 1 : 0, "regrow", 1);
     }
 
     @Override
@@ -88,8 +93,9 @@ public final class PocketRealmRite implements RiteKind {
         RealmSpec s = RealmSpec.of(rite);
         List<SignatureText.Line> out = new ArrayList<>();
         out.add(SignatureText.Line.rite(ID + ".cast." + s.shape(), s.width(), s.height(), s.depth()));
-        out.add(SignatureText.Line.rite(ID + ".return." + s.capture()));
+        out.add(SignatureText.Line.rite(ID + ".return." + (s.regrows() ? "regrow" : s.capture())));
         out.add(SignatureText.Line.rite(ID + ".rooms", s.rooms(), s.guests()));
+        if (s.joined() && s.rooms() > 1) out.add(SignatureText.Line.rite(ID + ".joined"));
         if (s.anywhere()) out.add(SignatureText.Line.rite(ID + ".anywhere"));
         if (s.sanctuary() > 0) out.add(SignatureText.Line.rite(ID + ".sanctuary", SignatureText.percent(s.sanctuary())));
         out.add(SignatureText.Line.rite(ID + ".cooldown", s.cooldownSeconds()));

@@ -30,7 +30,9 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         INFUSE, STRIKE, DASH, BLINK, WALL, TRAP, TRAP_TRIGGER, SWEEP, SUMMON,
         CONJURE, DISSOLVE, CHAKRAM, SHOCKWAVE, RISE, TETHER,
         /** Boons and triggers (core.role.BoonCue): strength is the cue, radius the boon's magnitude or the trigger index. */
-        BOON
+        BOON,
+        /** The tempest rite (rf63): the cloud over the bearer (radius its size) and a strike from it (a to b). */
+        STORM_CLOUD, STORM_STRIKE
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

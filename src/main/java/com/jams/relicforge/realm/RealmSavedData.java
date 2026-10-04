@@ -34,12 +34,16 @@ public final class RealmSavedData extends SavedData {
      * @param anchor  the block the caster stood in when it was taken
      * @param quarter the caster's facing then (core.realm.CaptureVolume#rotate)
      * @param foldedAt game time it was folded (for the rite's cooldown)
+     * @param slot    its room in the cell (rf64): 0, or further east for a fold joined onto earlier ones
      */
     public record Realm(UUID owner, long relic, int cell, RealmSpec spec, ResourceKey<Level> origin, BlockPos anchor, int quarter,
-                        long foldedAt) {
-        /** Where the threshold stands: in the floor layer under the anchor (the floor went with the realm). */
+                        long foldedAt, int slot) {
+        /**
+         * Where the threshold stands: in the floor layer under the anchor when the floor went with the
+         * realm and left a hole, else at the anchor (a copy, or a space the world regrew).
+         */
         public BlockPos threshold() {
-            return spec.moves() ? anchor.below() : anchor;
+            return spec.returns() ? anchor.below() : anchor;
         }
     }
 
@@ -68,6 +72,25 @@ public final class RealmSavedData extends SavedData {
         return null;
     }
 
+    /** Every realm in a cell (more than one when folds were joined, rf64), west to east. */
+    public List<Realm> allInCell(int cell) {
+        return realms.stream().filter(r -> r.cell() == cell).sorted(java.util.Comparator.comparingInt(Realm::slot)).toList();
+    }
+
+    /** The realm whose room in {@code cell} is {@code slot}, or null. */
+    @Nullable
+    public Realm inRoom(int cell, int slot) {
+        for (Realm r : realms) if (r.cell() == cell && r.slot() == slot) return r;
+        return null;
+    }
+
+    /** The lowest room of a cell no realm holds. */
+    public int freeSlot(int cell) {
+        int slot = 0;
+        while (inRoom(cell, slot) != null) slot++;
+        return slot;
+    }
+
     /** The realm whose threshold is at (or right by) a position. */
     @Nullable
     public Realm atThreshold(ResourceKey<Level> dimension, BlockPos pos) {
@@ -89,10 +112,10 @@ public final class RealmSavedData extends SavedData {
         setDirty();
     }
 
-    /** Forgets a realm and frees its cell (its blocks are already gone). */
+    /** Forgets a realm and frees its cell once no joined room is left in it (its blocks are already gone). */
     public void remove(Realm r) {
         if (realms.remove(r)) {
-            free.add(r.cell());
+            if (inCell(r.cell()) == null) free.add(r.cell());
             setDirty();
         }
     }
@@ -122,6 +145,7 @@ public final class RealmSavedData extends SavedData {
             t.put("Anchor", NbtUtils.writeBlockPos(r.anchor()));
             t.putInt("Quarter", r.quarter());
             t.putLong("FoldedAt", r.foldedAt());
+            t.putInt("Slot", r.slot());
             list.add(t);
         }
         tag.put("Realms", list);
@@ -140,7 +164,7 @@ public final class RealmSavedData extends SavedData {
             if (origin == null || !t.hasUUID("Owner")) continue;
             d.realms.add(new Realm(t.getUUID("Owner"), t.getLong("Relic"), t.getInt("Cell"), readSpec(t.getCompound("Spec")),
                     ResourceKey.create(Registries.DIMENSION, origin), NbtUtils.readBlockPos(t.getCompound("Anchor")),
-                    t.getInt("Quarter"), t.getLong("FoldedAt")));
+                    t.getInt("Quarter"), t.getLong("FoldedAt"), t.getInt("Slot")));
         }
         for (int c : tag.getIntArray("Free")) d.free.add(c);
         d.nextCell = tag.getInt("Next");
@@ -165,11 +189,15 @@ public final class RealmSavedData extends SavedData {
         t.putDouble("Sanctuary", s.sanctuary());
         t.putInt("Cooldown", s.cooldownSeconds());
         t.putString("Capture", s.capture());
+        t.putBoolean("Joined", s.joined());
+        t.putBoolean("Regrow", s.regrow());
         return t;
     }
 
     private static RealmSpec readSpec(CompoundTag t) {
         return new RealmSpec(t.getInt("Width"), t.getInt("Height"), t.getInt("Depth"), t.getString("Shape"), t.getInt("Rooms"),
-                t.getInt("Guests"), t.getString("Entry"), t.getDouble("Sanctuary"), t.getInt("Cooldown"), t.getString("Capture"));
+                t.getInt("Guests"), t.getString("Entry"), t.getDouble("Sanctuary"), t.getInt("Cooldown"), t.getString("Capture"),
+                // Realms saved before rf64 never regrew: their spaces are still out of the world, waiting to go back.
+                t.getBoolean("Joined"), t.getBoolean("Regrow"));
     }
 }

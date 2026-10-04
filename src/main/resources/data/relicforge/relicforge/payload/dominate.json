@@ -4,6 +4,6 @@
   "provides": ["control", "exotic", "rite:dominion"],
   "excludes": ["self_only"],
   "effects": [
-    {"type": "puppet", "seconds": 3}
+    {"type": "mob_effect", "effect": "minecraft:weakness", "seconds": 4, "amplifier": 0}
   ]
 }

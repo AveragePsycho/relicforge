@@ -144,12 +144,35 @@ public final class ThrallService {
 
     /** Files a kill's remains in the relic's ossuary, when the rite keeps one. */
     public static void keepRemains(CastContext ctx, Rite rite, LivingEntity dead) {
+        if (ctx.caster() instanceof Player p) keepRemains(p, ctx.genome(), rite, dead);
+    }
+
+    /**
+     * Files {@code dead}'s remains in {@code relic}'s ossuary, when its rite keeps one. The same death
+     * is never filed twice (a relic kill and a marked death can both report it).
+     */
+    public static void keepRemains(Player p, RelicGenome relic, Rite rite, LivingEntity dead) {
         ThrallSpec spec = ThrallSpec.of(rite);
-        if (spec.ossuary() <= 0 || !raisable(dead) || !(ctx.caster() instanceof Player p)) return;
-        ItemStack stack = relicStack(p, ctx.genome().seed());
+        if (spec.ossuary() <= 0 || !raisable(dead)) return;
+        ItemStack stack = relicStack(p, relic.seed());
         if (stack.isEmpty()) return;
-        setOssuary(stack, ossuary(stack).with(remainsOf(dead), spec.ossuary()));
+        Ossuary o = ossuary(stack);
+        Remains r = remainsOf(dead);
+        if (o.remains().stream().anyMatch(k -> k.seed() == r.seed() && k.source().equals(r.source()))) return;
+        setOssuary(stack, o.with(r, spec.ossuary()));
         SpatialCore.get(p).ifPresent(SpatialCore::markAllDirty);
+    }
+
+    /**
+     * rf64: whatever a player kills, by any means, goes into the ossuary of every necromancy relic they
+     * have equipped (before, only the relic's own kills did, so a raise_dead relic's ossuary stayed empty).
+     */
+    private static void fileKill(LivingEntity dead, net.minecraft.world.damagesource.DamageSource source) {
+        if (!(source.getEntity() instanceof Player killer) || killer == dead) return;
+        for (RelicGenome g : com.jams.relicforge.effect.SignatureService.equipped(killer)) {
+            Rite rite = g.signature().rite();
+            if (rite.kind().equals(NecromancyRite.ID)) keepRemains(killer, g, rite, dead);
+        }
     }
 
     public static Ossuary ossuary(ItemStack stack) {
@@ -236,14 +259,24 @@ public final class ThrallService {
                 if (raise(ctx.caster(), ctx.genome(), rite, c.remains(), null, level, c.at()) != null) raised++;
             }
             Ossuary o = ctx.caster() instanceof Player p ? ossuary(relicStack(p, ctx.genome().seed())) : Ossuary.EMPTY;
-            if (raised == 0 && !o.isEmpty()) {
-                // Nothing fresh: the ossuary's next thrall, built to its recipe.
+            // The ossuary's recipe fills the rest: up to the rite's count standing (rf64; before, it only
+            // answered when there were no fresh dead at all).
+            int standing = roster(ctx.caster().getUUID(), ctx.genome().seed()).entries().size();
+            int room = Math.max(raised == 0 ? 1 : 0, spec.thralls() - standing);
+            if (!o.isEmpty() && room > 0) {
                 Grafting.Result body = ThrallBodies.raise(RelicContent.bodies(), o, spec.grafts());
                 Remains base = o.remains().get(o.recipe().baseIn(o.remains().size()));
-                raise(ctx.caster(), ctx.genome(), rite, base, body.body(), level, point);
+                for (int i = 0; i < room; i++) {
+                    Vec3 at = point.add((i % 3 - 1) * 1.2, 0, (i / 3) * 1.2);
+                    if (raise(ctx.caster(), ctx.genome(), rite, base, body.body(), level, at) != null) raised++;
+                }
             } else if (raised == 0) {
                 // Nothing at all: the ground gives up something of its own.
                 raise(ctx.caster(), ctx.genome(), rite, GRAVE_DIRT, null, level, point);
+                if (ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp && spec.ossuary() > 0) {
+                    sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.relicforge.ossuary.empty")
+                            .withStyle(net.minecraft.ChatFormatting.GRAY), true);
+                }
             }
         });
         return new Targeting.Hit(hit, point, 1.0, false);
@@ -378,6 +411,7 @@ public final class ThrallService {
         if (event.isCanceled() || !(dead.level() instanceof ServerLevel level) || !raisable(dead)) return;
         CompoundTag mark = dead.getPersistentData().getCompound(GRAVE);
         if (mark.hasUUID("Owner") && level.getGameTime() <= mark.getLong("Until")) {
+            fileKill(dead, event.getSource());
             dead.getPersistentData().remove(GRAVE);
             dead.getPersistentData().putBoolean(RISEN, true);
             Entity owner = level.getEntity(mark.getUUID("Owner"));
@@ -389,6 +423,7 @@ public final class ThrallService {
                 return;
             }
         }
+        fileKill(dead, event.getSource());
         CORPSES.addLast(new Corpse(remainsOf(dead), level.dimension(), dead.position(), level.getGameTime()));
         while (CORPSES.size() > MAX_CORPSES) CORPSES.pollFirst();
     }

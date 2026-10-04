@@ -29,6 +29,14 @@ public interface RiteHandler {
     default void trigger(CastContext ctx, Rite rite, String trigger, LivingEntity subject) {}
 
     /**
+     * The chance that a hit on {@code target} sets off a {@link Rite#HIT} rite (rf64). By default the
+     * rite's own {@code chance}; a kind may weigh it by the target (dominion: the weaker, the likelier).
+     */
+    default double hitChance(Rite rite, LivingEntity target) {
+        return rite.num("chance", Rite.DEFAULT_HIT_CHANCE);
+    }
+
+    /**
      * A blow is about to kill the relic's bearer ({@code ctx.caster()}) and the rite fires on that
      * ({@link Rite#FATAL}, rf63). The bearer is still alive, at whatever health the blow left.
      *

@@ -22,6 +22,32 @@ public final class RealmGrid {
         return new int[]{col * SPACING + SPACING / 2, FLOOR_Y + 1, row * SPACING + SPACING / 2};
     }
 
+    /**
+     * Joined rooms (rf64): the anchor of room {@code slot} of a cell, slots running east from the cell's
+     * centre, each one room width and a shared membrane wall past the last ({@link #stride}).
+     */
+    public static int[] anchor(int index, int slot, RealmSpec s) {
+        int[] a = anchor(index);
+        a[0] += slot * stride(s);
+        return a;
+    }
+
+    /** Blocks between joined rooms' anchors: one room width plus the wall they share. */
+    public static int stride(RealmSpec s) {
+        return s.width() + 1;
+    }
+
+    /** How many joined rooms fit side by side in a cell without leaving it. */
+    public static int maxSlots(RealmSpec s) {
+        return (SPACING / 2 - 2 - s.halfWidth()) / stride(s) + 1;
+    }
+
+    /** The joined room of cell {@code index} an x position is in (the nearest, from 0). */
+    public static int slotAt(int index, RealmSpec s, double x) {
+        double from = anchor(index)[0];
+        return Math.max(0, (int) Math.round((x - from) / stride(s)));
+    }
+
     /** The cell a position in the pocket dimension is in, or -1 outside the grid. */
     public static int cellAt(double x, double z) {
         if (x < 0 || z < 0) return -1;
@@ -32,7 +58,12 @@ public final class RealmGrid {
 
     /** Whether a block position belongs to cell {@code index}'s realm or its membrane. */
     public static boolean inside(int index, RealmSpec s, int x, int y, int z) {
-        int[] a = anchor(index);
+        return inside(index, 0, s, x, y, z);
+    }
+
+    /** Whether a block position belongs to joined room {@code slot} of cell {@code index} or its membrane. */
+    public static boolean inside(int index, int slot, RealmSpec s, int x, int y, int z) {
+        int[] a = anchor(index, slot, s);
         return Math.abs(x - a[0]) <= Math.max(s.halfWidth(), s.halfDepth()) + 1
                 && Math.abs(z - a[2]) <= Math.max(s.halfWidth(), s.halfDepth()) + 1
                 && y >= a[1] - 2 && y <= a[1] + s.height();

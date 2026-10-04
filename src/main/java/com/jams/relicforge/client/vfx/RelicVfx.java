@@ -78,7 +78,45 @@ public final class RelicVfx {
             case RISE -> rise(f, a, s);
             case TETHER -> tether(f, a, b);
             case BOON -> BoonVfx.play(f, com.jams.relicforge.core.role.BoonCue.of((int) s), a, b, r);
+            case STORM_CLOUD -> stormCloud(f, a, r);
+            case STORM_STRIKE -> stormStrike(f, a, b);
         }
+    }
+
+    // --- the tempest rite (rf63) ----------------------------------------------------------------
+
+    /**
+     * A small thundercloud hanging over the bearer: slow dark puffs tinted by the element, a flicker
+     * of light inside now and then, a few drops. No sound and no ring on the ground: it's company,
+     * not a cast.
+     */
+    private static void stormCloud(Fx f, Vec3 c, float radius) {
+        int dark = ColorMath.mix(f.secondary(), 0x16161E, 0.7f);
+        int puffs = Math.max(2, f.count(radius * 2.5));
+        for (int i = 0; i < puffs; i++) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2, rr = Math.sqrt(RANDOM.nextDouble()) * radius;
+            f.smoke(dark, 4.5f + RANDOM.nextFloat() * 2f, 0.28f, 24 + RANDOM.nextInt(10))
+                    .setMotion(jitter(0.006), jitter(0.003), jitter(0.006))
+                    .spawn(f.level, c.x + Math.cos(ang) * rr, c.y + jitter(0.25), c.z + Math.sin(ang) * rr * 0.8);
+        }
+        if (RANDOM.nextFloat() < 0.12f) {
+            WorldFx.flash(c.add(jitter(radius * 0.6), jitter(0.2), jitter(radius * 0.6)), 0.9f, f.highlight(), 4);
+        }
+        if (RANDOM.nextFloat() < 0.6f) {
+            double x = c.x + jitter(radius * 0.8), z = c.z + jitter(radius * 0.8);
+            f.streak(0.5f, 0.25f, 9).setMotion(0, -0.55, 0).spawn(f.level, x, c.y - 0.3, z);
+        }
+    }
+
+    /** A thin fork of the element from the cloud to what it strikes, a small flash and a soft crack. */
+    private static void stormStrike(Fx f, Vec3 from, Vec3 to) {
+        WorldFx.beam(from, to, 0.1f + 0.02f * f.rarity, f.highlight(), f.primary(), 5, true);
+        WorldFx.flash(to, 0.45f, f.highlight(), 5);
+        int n = f.count(4);
+        for (int i = 0; i < n; i++) {
+            f.debris(f.anyLook(), 0.5f, 10).setMotion(randomDir().scale(0.08)).spawn(f.level, to.x, to.y, to.z);
+        }
+        f.impactSound(to, 0.3f);
     }
 
     // --- conjuration ----------------------------------------------------------------------------
