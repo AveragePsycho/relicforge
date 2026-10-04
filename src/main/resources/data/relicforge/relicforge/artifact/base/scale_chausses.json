@@ -5,5 +5,6 @@
   "implicits": [
     {"stat": "finesse", "min": 1, "max": 2}
   ],
-  "words": ["Chausses", "Leggings"]
+  "words": ["Chausses", "Leggings"],
+  "tags": ["class:scale"]
 }

@@ -1,0 +1,9 @@
+{
+  "kind": "polearm",
+  "weight": 5,
+  "numbers": {"damage": 8, "durability": 270, "reach": 1, "speed": 0.9},
+  "implicits": [
+    {"stat": "might", "min": 1, "max": 2}
+  ],
+  "words": ["Halberd", "Poleaxe"]
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "scythe",
+  "weight": 5,
+  "numbers": {"damage": 7, "durability": 250, "reach": 1, "speed": 1.1},
+  "implicits": [
+    {"stat": "healing_power", "min": 0.03, "max": 0.06}
+  ],
+  "words": ["Reaper", "Harvester"]
+}

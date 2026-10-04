@@ -106,7 +106,8 @@ public final class ModItems {
             case CHESTPLATE -> new com.jams.relicforge.artifact.ArtifactArmorItem(k, net.minecraft.world.item.ArmorItem.Type.CHESTPLATE, wears);
             case LEGGINGS -> new com.jams.relicforge.artifact.ArtifactArmorItem(k, net.minecraft.world.item.ArmorItem.Type.LEGGINGS, wears);
             case BOOTS -> new com.jams.relicforge.artifact.ArtifactArmorItem(k, net.minecraft.world.item.ArmorItem.Type.BOOTS, wears);
-            case BLADE, HAMMER, SPEAR -> new com.jams.relicforge.artifact.ArtifactMeleeItem(k, wears);
+            case BLADE, HAMMER, SPEAR, DAGGER, GREATSWORD, KATANA, RAPIER, SCYTHE, MACE, POLEARM, STAFF, CLAWS ->
+                    new com.jams.relicforge.artifact.ArtifactMeleeItem(k, wears);
             case BATTLEAXE, HATCHET -> new com.jams.relicforge.artifact.ArtifactAxeItem(k, wears);
             case PICKAXE -> new com.jams.relicforge.artifact.ArtifactPickaxeItem(k, wears);
             case SHOVEL -> new com.jams.relicforge.artifact.ArtifactShovelItem(k, wears);

@@ -22,7 +22,8 @@ import java.util.Set;
  * affixes), and the set it counts towards. Pure, so the tooltip and the runtime can't disagree.
  *
  * @param numbers  "armor", "toughness", "knockback_resistance", "damage", "speed", "reach",
- *                 "knockback", "durability", "mining_speed", "tier"
+ *                 "knockback", "durability", "mining_speed", "tier"; armour may add a burden
+ *                 ({@link #BURDENS}: "move_speed", "stamina_regen", negative)
  * @param stats    stat (or core attribute) id to total, "{element}" filled in
  * @param affixes  each affix as rolled, in order, with its resolved stat values
  * @param setKey   the set it counts towards ("id" or "id/element"), or ""
@@ -36,6 +37,9 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
 
     /** An affix as this piece carries it. */
     public record Rolled(ArtifactAffix affix, String element, List<Line> stats, List<ProfileModifier> modifiers, List<MotifRule> rules) {}
+
+    /** Base numbers an armour piece carries as a fixed cost, unscaled by rank or material: stat ids. */
+    public static final List<String> BURDENS = List.of("move_speed", "stamina_regen");
 
     private static final double[] RARITY_SCALE = {1.0, 1.2, 1.45, 1.75, 2.1};
 
@@ -56,8 +60,10 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
         ArtifactKind k = g.kind();
         if (k.armor()) {
             n.put("armor", round(base.number("armor") * power));
-            n.put("toughness", round(mat.number("toughness", 0) * q));
-            n.put("knockback_resistance", round(mat.number("knockback", 0)));
+            n.put("toughness", round((mat.number("toughness", 0) + base.number("toughness")) * q));
+            n.put("knockback_resistance", round(mat.number("knockback", 0) + base.number("knockback")));
+            // A heavy class's burden, per piece; better work sits lighter (Flawed x1.15 .. Perfect x0.85).
+            for (String b : BURDENS) if (base.number(b) != 0) n.put(b, Math.round(base.number(b) * (2 - q) * 1000) / 1000.0);
         }
         if (k.category == ArtifactCategory.WEAPON || k.category == ArtifactCategory.TOOL) {
             n.put("damage", round(base.number("damage") * power));
@@ -154,6 +160,11 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
 
     public double number(String key) {
         return numbers.getOrDefault(key, 0.0);
+    }
+
+    /** The armour class its base declares, or null. */
+    public ArmorClass armorClass() {
+        return ArmorClass.of(base);
     }
 
     public int durability() {
