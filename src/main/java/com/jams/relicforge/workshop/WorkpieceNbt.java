@@ -123,6 +123,12 @@ public final class WorkpieceNbt {
         return Math.max(0, 1 - since / (double) COOL_TICKS);
     }
 
+    /** How many ticks it stays hot enough to work ({@link #WORKABLE}), or 0 if it already isn't. */
+    public static int workableTicks(ItemStack stack, long gameTime) {
+        double heat = heat(stack, gameTime);
+        return heat < WORKABLE ? 0 : (int) Math.ceil((heat - WORKABLE) * COOL_TICKS);
+    }
+
     public static void heatNow(ItemStack stack, long gameTime) {
         stack.getOrCreateTagElement(ROOT).putLong("HeatedAt", gameTime);
     }

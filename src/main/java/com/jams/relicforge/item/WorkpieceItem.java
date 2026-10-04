@@ -30,6 +30,28 @@ public class WorkpieceItem extends Item {
         super(properties);
     }
 
+    /** The client's clock for the item bar (set by the client; -1 hides the bar on a server). */
+    public static java.util.function.LongSupplier clock = () -> -1;
+
+    /** The item bar shows the heat left, in the work's glow colour. */
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        long now = clock.getAsLong();
+        return now >= 0 && WorkpieceNbt.heat(stack, now) > 0;
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        long now = clock.getAsLong();
+        return now < 0 ? 0 : (int) Math.round(13 * WorkpieceNbt.heat(stack, now));
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        long now = clock.getAsLong();
+        return WorkpieceNbt.heatColor(now < 0 ? 0 : WorkpieceNbt.heat(stack, now));
+    }
+
     public static boolean holdingTongs(Player p) {
         return p.getMainHandItem().is(ModItems.FORGE_TONGS.get()) || p.getOffhandItem().is(ModItems.FORGE_TONGS.get());
     }
@@ -88,7 +110,9 @@ public class WorkpieceItem extends Item {
             double heat = WorkpieceNbt.heat(stack, level.getGameTime());
             int pct = (int) Math.round(heat * 100);
             if (heat >= WorkpieceNbt.WORKABLE) {
-                tooltip.add(Component.translatable("tooltip.relicforge.workpiece.hot", pct + "%").withStyle(ChatFormatting.RED));
+                int s = (WorkpieceNbt.workableTicks(stack, level.getGameTime()) + 19) / 20;
+                tooltip.add(Component.translatable("tooltip.relicforge.workpiece.hot", pct + "%", String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60))
+                        .withStyle(ChatFormatting.RED));
             } else if (w.done(Stage.HEAT)) {
                 tooltip.add(Component.translatable("tooltip.relicforge.workpiece.cold").withStyle(ChatFormatting.BLUE));
             }

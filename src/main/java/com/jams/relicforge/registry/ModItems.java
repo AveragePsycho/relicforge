@@ -142,4 +142,10 @@ public final class ModItems {
     /** Hold them to carry a hot workpiece without burning your hands. */
     public static final RegistryObject<Item> FORGE_TONGS = ITEMS.register("forge_tongs",
             () -> new com.jams.relicforge.item.TongsItem(new Item.Properties().stacksTo(1)));
+    /** Spent at a station to widen that stage's timing window (see WorkshopService). */
+    public static final RegistryObject<Item> FORGE_FLUX = ITEMS.register("forge_flux",
+            () -> new com.jams.relicforge.item.FluxItem(new Item.Properties()));
+    /** The Smith's Guide: every new player gets one; /relicforge guide gives another. */
+    public static final RegistryObject<Item> SMITHS_GUIDE = ITEMS.register("smiths_guide",
+            () -> new com.jams.relicforge.item.GuideItem(new Item.Properties().stacksTo(1)));
 }

@@ -58,6 +58,8 @@ public final class RelicCommand {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
+        // Anyone can ask for another copy of the Smith's Guide.
+        d.register(Commands.literal("relicguide").executes(RelicCommand::guide));
         d.register(Commands.literal("relicforge").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("generate")
                         .then(Commands.argument("rarity", StringArgumentType.word())
@@ -85,6 +87,7 @@ public final class RelicCommand {
                                 .executes(c -> fuse(c, DoubleArgumentType.getDouble(c, "dialMana")))))
                 .then(Commands.literal("forgecheck").executes(RelicCommand::forgeCheck))
                 .then(Commands.literal("inspect").executes(RelicCommand::inspect))
+                .then(Commands.literal("guide").executes(RelicCommand::guide))
                 .then(Commands.literal("bearer")
                         .executes(c -> bearer(c, null))
                         .then(Commands.literal("held").executes(RelicCommand::bearerHeld))
@@ -426,5 +429,17 @@ public final class RelicCommand {
 
     private static void give(ServerPlayer player, ItemStack stack) {
         if (!player.getInventory().add(stack)) player.drop(stack, false);
+    }
+
+    private static int guide(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        net.minecraft.server.level.ServerPlayer p = c.getSource().getPlayerOrException();
+        // One copy at a time, so the command can't be used to flood the world with books.
+        if (p.getInventory().contains(new net.minecraft.world.item.ItemStack(com.jams.relicforge.registry.ModItems.SMITHS_GUIDE.get()))) {
+            c.getSource().sendFailure(Component.translatable("message.relicforge.guide.have"));
+            return 0;
+        }
+        com.jams.relicforge.workshop.WorkshopEvents.giveGuide(p);
+        c.getSource().sendSuccess(() -> Component.translatable("message.relicforge.guide.given"), false);
+        return 1;
     }
 }

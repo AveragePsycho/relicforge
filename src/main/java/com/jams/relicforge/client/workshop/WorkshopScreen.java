@@ -26,6 +26,11 @@ import java.util.List;
  * Skip button, and sending the result. The game itself never pauses: the world goes on around
  * the smith. Walking away, or losing the workpiece from the hand, closes it with no result (the
  * stage can be tried again; the furnace's fuel is spent).
+ *
+ * The panel and the hint strip under it shrink to fit small windows and large GUI scales: the
+ * whole screen is drawn at {@link #uiScale} in a virtual space, and mouse input is mapped into it
+ * before the subclasses see it (they handle {@link #clicked}, {@link #dragged}, {@link #released}
+ * and {@link #scrolled}, never the raw mouse methods).
  */
 public abstract class WorkshopScreen extends Screen {
     protected static final int PANEL = 0xF01E1A26, PANEL_EDGE = 0xFF5B4A7A, TEXT = 0xFFD8CFEA, MUTED = 0xFF8E84A3;
@@ -34,7 +39,12 @@ public abstract class WorkshopScreen extends Screen {
     protected final StageOpenPacket open;
     /** The station tier's window times the accessibility setting. */
     protected final double window;
-    protected int panelW = 260, panelH = 200, px, py;
+    protected int panelW = 260, panelH = 210, px, py;
+    /** Room under the panel for the hint and the aids line. */
+    private static final int STRIP = 68;
+    /** Hover text for buttons, drawn inside the scaled space (vanilla Tooltips would land unscaled). */
+    private final java.util.Map<Button, Component> tips = new java.util.HashMap<>();
+    private float uiScale = 1;
     private float shake;
     private int ticks, closeIn = -1;
     protected Component outcome;
@@ -48,17 +58,29 @@ public abstract class WorkshopScreen extends Screen {
 
     @Override
     protected void init() {
+        tips.clear();
+        uiScale = Math.min(1f, Math.min((width - 8) / (float) panelW, (height - 8) / (float) (panelH + STRIP)));
+        if (uiScale < 1) {
+            width = (int) Math.ceil(width / uiScale);
+            height = (int) Math.ceil(height / uiScale);
+        }
         px = (width - panelW) / 2;
-        py = (height - panelH) / 2;
+        py = Math.max(4, (height - panelH - STRIP) / 2);
         if (ClientConfig.forgeSkip()) {
             addRenderableWidget(Button.builder(Component.translatable("screen.relicforge.workshop.skip"), b -> skip())
-                    .bounds(px + panelW - 64, py + 4, 58, 14).build());
+                    .bounds(px + panelW - 74, py + 4, 68, 14).build());
         }
     }
 
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    /** Shows {@code text} while the mouse is over {@code button}. */
+    protected Button tip(Button button, Component text) {
+        tips.put(button, text);
+        return button;
     }
 
     protected InteractionHand hand() {
@@ -130,8 +152,54 @@ public abstract class WorkshopScreen extends Screen {
 
     // --- drawing ------------------------------------------------------------------------------
 
+    // --- input, mapped into the scaled space -------------------------------------------------------
+
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public final boolean mouseClicked(double x, double y, int button) {
+        return clicked(x / uiScale, y / uiScale, button);
+    }
+
+    @Override
+    public final boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        return dragged(x / uiScale, y / uiScale, button, dx / uiScale, dy / uiScale);
+    }
+
+    @Override
+    public final boolean mouseReleased(double x, double y, int button) {
+        return released(x / uiScale, y / uiScale, button);
+    }
+
+    @Override
+    public final boolean mouseScrolled(double x, double y, double delta) {
+        return scrolled(x / uiScale, y / uiScale, delta);
+    }
+
+    @Override
+    public final void mouseMoved(double x, double y) {
+        super.mouseMoved(x / uiScale, y / uiScale);
+    }
+
+    protected boolean clicked(double x, double y, int button) {
+        return super.mouseClicked(x, y, button);
+    }
+
+    protected boolean dragged(double x, double y, int button, double dx, double dy) {
+        return super.mouseDragged(x, y, button, dx, dy);
+    }
+
+    protected boolean released(double x, double y, int button) {
+        return super.mouseReleased(x, y, button);
+    }
+
+    protected boolean scrolled(double x, double y, double delta) {
+        return super.mouseScrolled(x, y, delta);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int rawX, int rawY, float partialTick) {
+        g.pose().pushPose();
+        g.pose().scale(uiScale, uiScale, 1);
+        int mouseX = (int) (rawX / uiScale), mouseY = (int) (rawY / uiScale);
         renderBackground(g);
         int ox = shake > 0.3f ? (int) ((Math.random() - 0.5) * shake) : 0;
         int oy = shake > 0.3f ? (int) ((Math.random() - 0.5) * shake) : 0;
@@ -145,15 +213,37 @@ public abstract class WorkshopScreen extends Screen {
             int w = font.width(outcome);
             g.fill(px + panelW / 2 - w / 2 - 6, py + panelH - 30, px + panelW / 2 + w / 2 + 6, py + panelH - 14, 0xE0000000);
             g.drawString(font, outcome, px + panelW / 2 - w / 2, py + panelH - 26, 0xFFFFFFFF, false);
-        } else {
-            Component hint = Component.translatable("screen.relicforge.workshop.hint." + open.stage().id());
-            List<net.minecraft.util.FormattedCharSequence> lines = font.split(hint, panelW - 16);
-            for (int i = 0; i < Math.min(2, lines.size()); i++) {
-                g.drawString(font, lines.get(i), px + 8, py + panelH - 22 + i * 10, MUTED, false);
+        }
+        g.pose().popPose();
+        drawStrip(g);
+        super.render(g, mouseX, mouseY, partialTick);
+        for (var e : tips.entrySet()) {
+            Button b = e.getKey();
+            if (b.visible && renderables.contains(b) && b.isMouseOver(mouseX, mouseY)) {
+                g.renderTooltip(font, font.split(e.getValue(), 200), mouseX, mouseY);
+                break;
             }
         }
         g.pose().popPose();
-        super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    /** Under the panel: how to play (up to three lines), and what widened the window. */
+    private void drawStrip(GuiGraphics g) {
+        Component hint = Component.translatable("screen.relicforge.workshop.hint." + open.stage().id());
+        List<net.minecraft.util.FormattedCharSequence> lines = font.split(hint, panelW - 12);
+        int n = Math.min(4, lines.size());
+        boolean aids = !open.aids().isEmpty();
+        List<net.minecraft.util.FormattedCharSequence> al = List.of();
+        if (aids) {
+            net.minecraft.network.chat.MutableComponent line = Component.translatable("screen.relicforge.workshop.aids");
+            for (Component a : open.aids()) line.append(" ").append(a);
+            al = font.split(line, panelW - 12);
+        }
+        int na = Math.min(2, al.size());
+        int top = py + panelH + 3, h = (n + na) * 10 + 6;
+        g.fill(px - 1, top, px + panelW + 1, top + h, 0xC0000000);
+        for (int i = 0; i < n; i++) g.drawString(font, lines.get(i), px + 6, top + 4 + i * 10, MUTED, false);
+        for (int i = 0; i < na; i++) g.drawString(font, al.get(i), px + 6, top + 4 + (n + i) * 10, GOOD, false);
     }
 
     protected abstract void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick);

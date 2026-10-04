@@ -1191,6 +1191,14 @@ vanilla shapes (proper models in step 5).
   workpiece and the tongs, and the six workshop blocks (textures in `textures/item/model/` and
   `textures/block/workshop/`). The spawn eggs keep the vanilla template. Previews in `tools/preview/`.
 
+**Built (rf38).** Polish after the first playtest. The bellows band drifts and is narrower (harder);
+Forge Flux, blaze powder and mastery widen stage windows so a Crude workshop can still reach a
+Masterwork; the Forge Anvil repairs damaged gear with its material (25/34/50% by tier, no levels);
+a heat HUD and item bar show how long the work stays workable; the Smith's Guide explains the
+whole system and is given on first login; every workshop screen scales to fit and keeps its hint
+under the panel; long messages go to chat; the Hearth shows how to reach the next rank. See
+HANDOFF.md, rf38.
+
 ### 6. Build order (proposed)
 
 1. **Effect rules (core):** triggers, scopes, actions and profile modifiers; payoffs as recipes; the

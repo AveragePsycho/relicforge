@@ -6,7 +6,7 @@ Same cuboid style as tools/gen_conjured_models.py and tools/gen_artifact_models.
   textures/item/model/*.png            item materials
   textures/block/workshop/*.png        workshop block materials
   models/item/{relic,relic_shard,facsimile_plate,facsimile_sinew,facsimile_tooth,facsimile_eye,
-               mutant_carapace,mutant_heart,workpiece,forge_tongs}.json
+               mutant_carapace,mutant_heart,workpiece,forge_tongs,smiths_guide,forge_flux}.json
   models/block/<station>.json, models/item/<station>.json, blockstates/<station>.json
 for the stations relic_forge (the Hearth), bellows_furnace, forge_anvil, resonance_altar,
 inscription_table, quench_trough.
@@ -253,11 +253,36 @@ def ink(x, y, n):
     hi = 50 if (x, y) in ((4, 4), (5, 4), (4, 5)) else 0
     return 24 + hi + n(4), 26 + hi + n(4), 44 + hi + n(4)
 
+
+def cover(x, y, n):
+    # Dark oxblood leather with a tooled border.
+    border = x in (1, 14) or y in (1, 14)
+    base = (92, 30, 26) if not border else (128, 52, 34)
+    return tuple(c + n(5) for c in base)
+
+def page(x, y, n):
+    line = y % 3 == 0
+    v = (226, 214, 184) if not line else (196, 184, 156)
+    return tuple(c + n(4) for c in v)
+
+def cloth(x, y, n):
+    weave = 10 if (x + y) % 2 == 0 else -6
+    return tuple(c + weave + n(5) for c in (170, 146, 108))
+
+def flux(x, y, n):
+    # Pale borax grains with blue and red specks.
+    k = (x * 7 + y * 13) % 23
+    if k == 0: return 90, 130, 220
+    if k == 11: return 200, 70, 60
+    v = 222 + n(14)
+    return v, v, v - 6
+
 ITEM_TEX = dict(gem=gem, crystal=crystal, crystal_tip=crystal_tip, brass=brass, rock=rock, bone=bone,
                 bone_dark=bone_dark, sinew=sinew, enamel=enamel, root=root, eye_white=eye_white, iris=iris,
                 stalk=stalk, carapace=carapace, carapace_ridge=carapace_ridge, carapace_dark=carapace_dark,
                 moss=moss, heart=heart, heart_dark=heart_dark, vein=vein, heart_core=heart_core, hot=hot,
-                hammered=hammered, rune=rune, iron=iron)
+                hammered=hammered, rune=rune, iron=iron, cover=cover, page=page,
+                cloth=cloth, flux=flux)
 BLOCK_TEX = dict(stone=stone, stone_dark=stone_dark, trim=trim, anvil=anvil, anvil_face=anvil_face,
                  embers=embers, coal=coal, fire=fire, rune_plate=rune_plate, planks=planks, log_side=log_side,
                  log_top=log_top, leather=leather, water=water, paper=paper, amethyst=amethyst, ink=ink,
@@ -536,32 +561,64 @@ def workpiece():
     return item_json(m, object_display(1.0, (30, -30, 0), 1), 'hot')
 
 def forge_tongs():
-    """Blacksmith tongs, upright on the x = 8, z = 8 axis: long handles below a rivet, curved jaws above."""
+    """Blacksmith tongs, upright on the x = 8, z = 8 axis: long handles below a rivet, curved jaws above.
+    Raised so the handles (y 1 to 12), not the rivet, sit where the hand grips a held tool."""
     m = Model('item/model')
     # Handles, flaring slightly apart toward the ends.
-    m.box([6.1, -5, 7.5], [7.1, 6, 8.5], 'iron')
-    m.box([8.9, -5, 7.5], [9.9, 6, 8.5], 'iron')
-    m.box([5.6, -6.5, 7.4], [6.9, -5, 8.6], 'iron')                # end knobs
-    m.box([9.1, -6.5, 7.4], [10.4, -5, 8.6], 'iron')
-    m.box([6.6, 5.5, 7.5], [7.6, 8, 8.5], 'iron')                  # converging to the joint
-    m.box([8.4, 5.5, 7.5], [9.4, 8, 8.5], 'iron')
-    m.box([6.6, 7.5, 7.25], [9.4, 10.5, 8.75], 'iron')             # the joint
-    m.box([7.4, 8.4, 6.9], [8.6, 9.6, 9.1], 'brass')               # rivet head through both arms
+    m.box([6.1, 1, 7.5], [7.1, 12, 8.5], 'iron')
+    m.box([8.9, 1, 7.5], [9.9, 12, 8.5], 'iron')
+    m.box([5.6, -0.5, 7.4], [6.9, 1, 8.6], 'iron')                # end knobs
+    m.box([9.1, -0.5, 7.4], [10.4, 1, 8.6], 'iron')
+    m.box([6.6, 11.5, 7.5], [7.6, 14, 8.5], 'iron')                  # converging to the joint
+    m.box([8.4, 11.5, 7.5], [9.4, 14, 8.5], 'iron')
+    m.box([6.6, 13.5, 7.25], [9.4, 16.5, 8.75], 'iron')             # the joint
+    m.box([7.4, 14.4, 6.9], [8.6, 15.6, 9.1], 'brass')               # rivet head through both arms
     # Jaws: bowed out, then turned back in to grip.
-    m.box([6.4, 10.5, 7.5], [7.4, 12, 8.5], 'iron')
-    m.box([8.6, 10.5, 7.5], [9.6, 12, 8.5], 'iron')
-    m.box([5.6, 11.75, 7.5], [6.6, 15, 8.5], 'iron')
-    m.box([9.4, 11.75, 7.5], [10.4, 15, 8.5], 'iron')
-    m.box([6.4, 14.75, 7.4], [7.6, 16.25, 8.6], 'iron')
-    m.box([8.4, 14.75, 7.4], [9.6, 16.25, 8.6], 'iron')
-    m.box([7.2, 15.25, 7.4], [7.75, 16.25, 8.6], 'iron')
-    return item_json(m, tool_display(0.72), 'iron')
+    m.box([6.4, 16.5, 7.5], [7.4, 18, 8.5], 'iron')
+    m.box([8.6, 16.5, 7.5], [9.6, 18, 8.5], 'iron')
+    m.box([5.6, 17.75, 7.5], [6.6, 21, 8.5], 'iron')
+    m.box([9.4, 17.75, 7.5], [10.4, 21, 8.5], 'iron')
+    m.box([6.4, 20.75, 7.4], [7.6, 22.25, 8.6], 'iron')
+    m.box([8.4, 20.75, 7.4], [9.6, 22.25, 8.6], 'iron')
+    m.box([7.2, 21.25, 7.4], [7.75, 22.25, 8.6], 'iron')
+    d = tool_display(0.62)
+    d['gui']['translation'] = [-1.5, -1.5, 0]   # recentred for the raised geometry
+    return item_json(m, d, 'iron')
+
+def smiths_guide():
+    """The Smith's Guide: a thick leather-bound book lying flat, a brass anvil on its cover, brass corners."""
+    m = Model('item/model')
+    m.box([2.5, 0, 2], [13.5, 0.75, 14], 'cover')                   # back board
+    m.box([3, 0.75, 2.5], [13, 3.25, 13.5], 'page')                  # the block of pages
+    m.box([2.5, 3.25, 2], [13.5, 4, 14], 'cover')                    # front board
+    m.box([2, 0, 2], [2.75, 4, 14], 'cover')                         # spine
+    for x0, z0 in ((12.25, 2), (12.25, 12.75)):                      # corner caps
+        m.box([x0, 0, z0], [x0 + 1.5, 4.1, z0 + 1.25], 'brass')
+    # The anvil, inlaid on the cover: face, waist, foot, and the horn to the left.
+    m.box([6, 4, 5.5], [11, 4.4, 7.25], 'brass')
+    m.box([4.75, 4, 6], [6, 4.4, 6.75], 'brass')
+    m.box([7.5, 4, 7.25], [9.5, 4.4, 9], 'brass')
+    m.box([6.5, 4, 9], [10.5, 4.4, 10.5], 'brass')
+    m.box([8, 4, 11.25], [9, 4.25, 12.75], 'cover')                  # ribbon tail
+    return item_json(m, object_display(0.8, (30, -30, 0), 4), 'cover')
+
+def forge_flux():
+    """A tied cloth pouch of flux, with a little heap spilled beside it."""
+    m = Model('item/model')
+    rounded(m, 7, 4, 8, 3.6, 4, 3.6, 'cloth')
+    m.box([5.8, 8, 6.8], [8.2, 9.2, 9.2], 'cloth')                   # gathered neck
+    m.box([5.4, 8.3, 6.4], [8.6, 8.9, 9.6], 'brass')                 # the tie
+    m.box([5.2, 9.2, 6.2], [8.8, 10.4, 9.8], 'cloth')                # frilled top
+    m.box([6.2, 10.4, 7.2], [7.8, 11, 8.8], 'flux')                  # flux peeking out
+    m.box([10.5, 0, 9], [14, 0.8, 12.5], 'flux')                     # the spilled heap
+    m.box([11.25, 0.8, 9.75], [13.25, 1.5, 11.75], 'flux')
+    return item_json(m, object_display(0.85, (30, -30, 0), 2.5), 'cloth')
 
 ITEMS = {
     'relic': relic, 'relic_shard': relic_shard, 'facsimile_plate': facsimile_plate,
     'facsimile_sinew': facsimile_sinew, 'facsimile_tooth': facsimile_tooth, 'facsimile_eye': facsimile_eye,
     'mutant_carapace': mutant_carapace, 'mutant_heart': mutant_heart, 'workpiece': workpiece,
-    'forge_tongs': forge_tongs,
+    'forge_tongs': forge_tongs, 'smiths_guide': smiths_guide, 'forge_flux': forge_flux,
 }
 
 # --- workshop blocks (front = north, -z) --------------------------------------------------------

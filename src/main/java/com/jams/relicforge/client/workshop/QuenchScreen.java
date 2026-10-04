@@ -5,7 +5,6 @@ import com.jams.relicforge.core.workshop.QuenchGame;
 import com.jams.relicforge.network.StageOpenPacket;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import org.lwjgl.glfw.GLFW;
@@ -35,9 +34,8 @@ public class QuenchScreen extends WorkshopScreen {
         for (String id : open.options()) {
             Medium m = Medium.byId(id);
             Button b = Button.builder(Component.translatable("workshop.relicforge.medium." + id), btn -> start(m))
-                    .bounds(px + 14 + i * 80, py + 40, 74, 18)
-                    .tooltip(Tooltip.create(Component.translatable("workshop.relicforge.medium." + id + ".desc"))).build();
-            mediumButtons.add(addRenderableWidget(b));
+                    .bounds(px + 14 + i * 80, py + 40, 74, 18).build();
+            mediumButtons.add(addRenderableWidget(tip(b, Component.translatable("workshop.relicforge.medium." + id + ".desc"))));
             i++;
         }
     }
@@ -74,8 +72,8 @@ public class QuenchScreen extends WorkshopScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+    protected boolean clicked(double mouseX, double mouseY, int button) {
+        if (super.clicked(mouseX, mouseY, button)) return true;
         if (button == 0 && game != null) {
             quench();
             return true;

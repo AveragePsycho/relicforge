@@ -78,7 +78,7 @@ class WorkshopTest {
         HeatGame g = new HeatGame(volatility, window, 42);
         int last = -100;
         for (int t = 0; !g.done(); t++) {
-            boolean want = steer ? g.temperature() < (g.low + g.high) / 2 - 0.02 : true;
+            boolean want = steer ? g.temperature() < g.centre() : true;
             if (want && t - last >= gap) {
                 g.pump();
                 last = t;
@@ -92,7 +92,22 @@ class WorkshopTest {
     void theFurnaceRewardsHoldingTheBand() {
         HeatGame good = playHeat(0.3, 1.0, 4, true);
         assertFalse(good.disaster());
-        assertTrue(good.purity() > 0.85, "a steady hand holds the band: " + good.purity());
+        assertTrue(good.purity() > 0.7, "a steady hand follows the band: " + good.purity());
+        HeatGame lazy = new HeatGame(0.3, 1.0, 42);
+        for (int t = 0; !lazy.done(); t++) {
+            // A rhythm tuned to the band's middle, ignoring where the band has wandered to.
+            if (t % 9 == 0) lazy.pump();
+            lazy.tick();
+        }
+        assertTrue(lazy.purity() < good.purity() - 0.2, "the band wanders, so a fixed rhythm loses it: " + lazy.purity());
+        HeatGame drifting = new HeatGame(0.3, 1.0, 9);
+        double lo = 9, hi = -9;
+        for (int t = 0; t < HeatGame.DURATION; t++) {
+            lo = Math.min(lo, drifting.centreAt(t));
+            hi = Math.max(hi, drifting.centreAt(t));
+        }
+        assertTrue(hi - lo > 0.15, "the band moves: " + (hi - lo));
+        assertTrue(hi + drifting.half < HeatGame.MELT, "it never asks for a melt");
         HeatGame idle = new HeatGame(0.3, 1.0, 42);
         while (!idle.done()) idle.tick();
         assertEquals(0, idle.purity(), 1e-9, "an unpumped fire never reaches the band");
@@ -100,10 +115,10 @@ class WorkshopTest {
         assertTrue(spam.disaster(), "ten pumps a second melts the work");
         HeatGame volatileFire = new HeatGame(Volatility.of("lightning"), 1.0, 1);
         HeatGame steady = new HeatGame(Volatility.of("earth"), 1.0, 1);
-        assertTrue(volatileFire.high - volatileFire.low < steady.high - steady.low);
+        assertTrue(volatileFire.half < steady.half);
         HeatGame wide = new HeatGame(0.3, WorkshopTier.RESONANT.window, 1);
         HeatGame narrow = new HeatGame(0.3, WorkshopTier.CRUDE.window, 1);
-        assertTrue(wide.high - wide.low > narrow.high - narrow.low);
+        assertTrue(wide.half > narrow.half);
     }
 
     @Test

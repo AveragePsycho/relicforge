@@ -23,14 +23,18 @@ import java.util.List;
 
 /**
  * The Hearth. Load relics, ten shards, or an artifact material in the two rows; the panel says
- * what that makes, which of the five stations the workshop around it has, and its tier; "Begin
- * forging" hands the workpiece out on the right.
+ * what that makes, how to make it rarer, which of the five stations the workshop around it has,
+ * and its tier; "Begin" hands the workpiece out on the right. Hovering the "?" lists every recipe.
+ * Every line of text has the panel's full width and room for two lines, so nothing is cut off.
  */
 public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
     private static final int PANEL = 0xFF1E1A26, PANEL_EDGE = 0xFF5B4A7A, SLOT_BG = 0xFF0F0D14, SLOT_EDGE = 0xFF3A3150;
     private static final int TEXT = 0xFFD8CFEA, MUTED = 0xFF8E84A3, GOOD = 0xFF6BE08A, BAD = 0xFFE0524D, EMBER = 0xFFE89A3C;
 
     private Button start;
+    private final com.jams.relicforge.client.workshop.AnvilArt art = new com.jams.relicforge.client.workshop.AnvilArt();
+    private int artTicks;
+    private static final int TEXT_W = 160, STATIONS_W = 160;
 
     public RelicForgeScreen(RelicForgeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -46,7 +50,12 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
             if (minecraft != null && minecraft.gameMode != null) {
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, RelicForgeBlockEntity.BUTTON_START);
             }
-        }).bounds(leftPos + 112, topPos + 108, 58, 16).build());
+        }).bounds(leftPos + 124, topPos + 58, 46, 16).build());
+    }
+
+    private boolean overHelp(int mouseX, int mouseY) {
+        int hx = leftPos + imageWidth - 16, hy = topPos + 4;
+        return mouseX >= hx && mouseX < hx + 12 && mouseY >= hy && mouseY < hy + 11;
     }
 
     private int status() {
@@ -57,6 +66,9 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
     protected void containerTick() {
         super.containerTick();
         if (start != null) start.active = status() == 0;
+        artTicks++;
+        art.tick();
+        if (status() == 0 && artTicks % 40 == 0) art.strike(0.4f);
     }
 
     @Override
@@ -64,6 +76,14 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
         renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         renderTooltip(g, mouseX, mouseY);
+        if (overHelp(mouseX, mouseY)) {
+            List<FormattedCharSequence> lines = new ArrayList<>();
+            for (int i = 1; i <= 9; i++) {
+                String key = "screen.relicforge.hearth.help." + i;
+                lines.addAll(font.split(Component.translatable(key), 220));
+            }
+            g.renderTooltip(font, lines, mouseX, mouseY);
+        }
     }
 
     @Override
@@ -84,7 +104,7 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
         int glow = status() == 0 ? EMBER : 0xFF5A3A22;
         for (int i = 0; i < 24; i++) {
             int ex = x + 12 + (int) ((i * 37 + t / 3) % 98);
-            int ey = y + 58 + (int) ((i * 13) % 3);
+            int ey = y + 56 + (i * 13) % 2;
             g.fill(ex, ey, ex + 2, ey + 1, glow);
         }
         // Arrow to the output.
@@ -98,20 +118,25 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         g.drawString(font, title, 8, 6, TEXT, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, MUTED, false);
+        art.draw(g, 118, 7, 1, artTicks, status() == 0 ? 0xFFB040 : -1, false);
+        // The help mark.
+        int hx = imageWidth - 16;
+        g.fill(hx, 4, hx + 12, 15, 0xFF3A3150);
+        g.drawString(font, "?", hx + 4, 6, EMBER, false);
 
         // Tier and stations.
         WorkshopTier tier = WorkshopTier.byIndex(menu.get(RelicForgeBlockEntity.DATA_TIER));
         g.drawString(font, Component.translatable("screen.relicforge.hearth.tier", Component.translatable("workshop.relicforge.tier." + tier.id())),
-                8, 64, TEXT, false);
+                8, 60, TEXT, false);
         int mask = menu.get(RelicForgeBlockEntity.DATA_STATIONS);
-        int sx = 8, sy = 75;
+        int sx = 8, sy = 78;
         for (Station s : Station.values()) {
             if (s == Station.HEARTH) continue;
             boolean has = (mask & (1 << (s.ordinal() - 1))) != 0;
             Component name = Component.translatable("workshop.relicforge.short." + s.id());
             String mark = has ? "✔ " : "✘ ";
             int w = font.width(mark) + font.width(name) + 6;
-            if (sx + w > 170) {
+            if (sx + w > 8 + STATIONS_W) {
                 sx = 8;
                 sy += 10;
             }
@@ -143,7 +168,9 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
             line = Component.translatable("workshop.relicforge.problem." + plan.problem().id());
             colour = plan.problem() == HearthPlan.Problem.EMPTY ? MUTED : BAD;
         }
-        drawWrapped(g, line, 8, 96, 100, colour);
+        drawWrapped(g, line, 8, 99, TEXT_W, colour, 2);
+        Component tip = tip(plan, tier);
+        
         Component state = switch (status) {
             case 0 -> Component.translatable("screen.relicforge.hearth.ready").withStyle(ChatFormatting.GREEN);
             case RelicForgeBlockEntity.STATUS_MISSING -> Component.translatable("screen.relicforge.hearth.missing").withStyle(ChatFormatting.RED);
@@ -152,16 +179,40 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
             case RelicForgeBlockEntity.STATUS_OUTPUT -> Component.translatable("message.relicforge.forge.take_output").withStyle(ChatFormatting.YELLOW);
             default -> null;
         };
-        if (state != null) drawWrapped(g, state, 8, 116, 100, 0xFFFFFFFF);
+        // Below the plan: what's stopping it, or else how to take it further.
+        if (state != null && status != 0) drawWrapped(g, state, 8, 121, TEXT_W, 0xFFFFFFFF, 2);
+        else if (tip != null) drawWrapped(g, tip, 8, 121, TEXT_W, MUTED, 2);
         if (!menu.getSlot(RelicForgeBlockEntity.OUTPUT).hasItem() && plan.ok()) {
             Rarity r = plan.rarity();
             Component c = Component.translatable("rarity.relicforge." + r.id()).withStyle(RelicItem.color(r));
-            g.drawString(font, c, RelicForgeMenu.OUTPUT_X + 8 - font.width(c) / 2, RelicForgeMenu.OUTPUT_Y + 24, 0xFFFFFFFF, false);
+            g.drawString(font, c, 147 - font.width(c) / 2, 48, 0xFFFFFFFF, false);
         }
     }
 
-    private void drawWrapped(GuiGraphics g, Component text, int x, int y, int width, int colour) {
+    /** How to take what's loaded further: the next rank, and the workshop it would need. */
+    private static Component tip(HearthPlan plan, WorkshopTier tier) {
+        if (!plan.ok()) {
+            return plan.problem() == HearthPlan.Problem.EMPTY ? Component.translatable("screen.relicforge.hearth.tip.empty") : null;
+        }
+        return switch (plan.kind()) {
+            case FUSION -> Component.translatable("screen.relicforge.hearth.tip.fusion");
+            case SHARDS -> Component.translatable("screen.relicforge.hearth.tip.shards");
+            case ARTIFACT -> {
+                if (plan.rarity() == Rarity.MYTHIC) yield Component.translatable("screen.relicforge.hearth.tip.top");
+                Rarity next = plan.rarity().promoted();
+                Component name = Component.translatable("rarity.relicforge." + next.id()).withStyle(RelicItem.color(next));
+                MutableComponent t = Component.translatable("screen.relicforge.hearth.tip.artifact", HearthPlan.CATALYST_COUNT, name, name);
+                if (!tier.makes(next)) {
+                    t.append(" ").append(Component.translatable("screen.relicforge.hearth.tip.needs",
+                            Component.translatable("workshop.relicforge.tier." + WorkshopTier.forRarity(next).id())));
+                }
+                yield t;
+            }
+        };
+    }
+
+    private void drawWrapped(GuiGraphics g, Component text, int x, int y, int width, int colour, int maxLines) {
         List<FormattedCharSequence> lines = font.split(text, width);
-        for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(font, lines.get(i), x, y + i * 10, colour, false);
+        for (int i = 0; i < Math.min(maxLines, lines.size()); i++) g.drawString(font, lines.get(i), x, y + i * 10, colour, false);
     }
 }

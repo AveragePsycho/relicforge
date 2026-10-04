@@ -12,7 +12,8 @@ import java.util.List;
 
 /**
  * The Bellows Furnace: pump (click the bellows, or Space) to hold the needle in the glowing band.
- * The gauge runs to 1.2; past the red line the work starts to melt, and the meltdown meter fills.
+ * The band wanders up and down the gauge; follow it. The gauge runs to 1.2; past the red line the
+ * work starts to melt, and the meltdown meter fills.
  */
 public class HeatScreen extends WorkshopScreen {
     private static final double TOP = 1.2;
@@ -56,8 +57,8 @@ public class HeatScreen extends WorkshopScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+    protected boolean clicked(double mouseX, double mouseY, int button) {
+        if (super.clicked(mouseX, mouseY, button)) return true;
         if (button == 0) {
             pump();
             return true;
@@ -83,7 +84,7 @@ public class HeatScreen extends WorkshopScreen {
             double t = (gh - i) / (double) gh * TOP;
             g.fill(gx, gy + i, gx + gw, gy + i + 1, lerpColour(0x1A1420, 0x3A1A10, t));
         }
-        int bandTop = gy + (int) ((1 - game.high / TOP) * gh), bandBottom = gy + (int) ((1 - game.low / TOP) * gh);
+        int bandTop = gy + (int) ((1 - game.high() / TOP) * gh), bandBottom = gy + (int) ((1 - game.low() / TOP) * gh);
         g.fill(gx, bandTop, gx + gw, bandBottom, game.inBand() ? 0xC0F2C14E : 0x80B07A2E);
         int melt = gy + (int) ((1 - HeatGame.MELT / TOP) * gh);
         g.fill(gx - 4, melt, gx + gw + 4, melt + 1, BAD);

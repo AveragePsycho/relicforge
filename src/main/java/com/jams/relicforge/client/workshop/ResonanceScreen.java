@@ -84,8 +84,8 @@ public class ResonanceScreen extends WorkshopScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+    protected boolean clicked(double mouseX, double mouseY, int button) {
+        if (super.clicked(mouseX, mouseY, button)) return true;
         double d = Math.hypot(mouseX - cx(), mouseY - cy());
         for (int i = 0; i < game.rings(); i++) {
             if (Math.abs(d - radius(i)) <= 6) {
@@ -99,23 +99,23 @@ public class ResonanceScreen extends WorkshopScreen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+    protected boolean dragged(double mouseX, double mouseY, int button, double dx, double dy) {
         if (dragging && !finished()) {
             game.turn(selected, (mouseX - dragX) * 1.5);
             dragX = mouseX;
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dx, dy);
+        return super.dragged(mouseX, mouseY, button, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    protected boolean released(double mouseX, double mouseY, int button) {
         dragging = false;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.released(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    protected boolean scrolled(double mouseX, double mouseY, double delta) {
         if (!finished()) game.turn(selected, delta * 4);
         return true;
     }

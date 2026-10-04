@@ -30,7 +30,7 @@ public class RelicForgeMenu extends AbstractContainerMenu {
     static {
         for (int i = 0; i < RelicForgeBlockEntity.INPUTS; i++) INPUT_POS[i] = new int[]{12 + (i % 5) * 20, 18 + (i / 5) * 20};
     }
-    public static final int INVENTORY_Y = 140;
+    public static final int INVENTORY_Y = 154;
 
     private final ContainerLevelAccess access;
     private final ContainerData data;

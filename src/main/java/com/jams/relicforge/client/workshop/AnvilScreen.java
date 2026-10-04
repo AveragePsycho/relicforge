@@ -26,6 +26,7 @@ public class AnvilScreen extends WorkshopScreen {
     private final List<Button> patternButtons = new ArrayList<>();
     private double lastTime = -1;
     private int flash;
+    private final AnvilArt art = new AnvilArt();
 
     public AnvilScreen(StageOpenPacket open) {
         super(open);
@@ -74,17 +75,20 @@ public class AnvilScreen extends WorkshopScreen {
         hits.add(h);
         switch (h) {
             case PERFECT -> {
+                art.strike(1f);
                 sound(SoundEvents.ANVIL_USE, 1.5f, 0.6f);
                 hit(0.9f);
                 flash = 6;
                 fx(ForgeFxPacket.Kind.STRIKE_PERFECT);
             }
             case GOOD -> {
+                art.strike(0.55f);
                 sound(SoundEvents.ANVIL_LAND, 1.7f, 0.4f);
                 hit(0.5f);
                 fx(ForgeFxPacket.Kind.STRIKE_GOOD);
             }
             case MISS -> {
+                art.strike(0.15f);
                 sound(SoundEvents.ANVIL_PLACE, 0.6f, 0.3f);
                 hit(0.2f);
                 fx(ForgeFxPacket.Kind.STRIKE_MISS);
@@ -99,11 +103,12 @@ public class AnvilScreen extends WorkshopScreen {
     @Override
     protected void tickGame() {
         if (flash > 0) flash--;
+        art.tick();
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+    protected boolean clicked(double mouseX, double mouseY, int button) {
+        if (super.clicked(mouseX, mouseY, button)) return true;
         if (button == 0 && !choosing) {
             strike();
             return true;
@@ -125,6 +130,7 @@ public class AnvilScreen extends WorkshopScreen {
         if (choosing) {
             g.drawString(font, Component.translatable(open.job() == com.jams.relicforge.core.workshop.JobKind.ARTIFACT.ordinal()
                     ? "screen.relicforge.workshop.pattern" : "screen.relicforge.workshop.lean"), px + 10, py + 26, TEXT, false);
+            art.draw(g, px + panelW / 2 - AnvilArt.W, py + panelH - 34, 2, ticks() + partialTick, -1, false);
             return;
         }
         // Advance the clock every frame so the marker moves smoothly.
@@ -132,7 +138,11 @@ public class AnvilScreen extends WorkshopScreen {
         if (lastTime >= 0 && !finished() && Minecraft.getInstance().player != null) record(game.advance(Math.max(0, t - lastTime)));
         lastTime = t;
 
-        int bx = px + 20, by = py + 80, bw = panelW - 40, bh = 18;
+        // The anvil, struck with each hit; the work glows on its face, cooling as the strikes add up.
+        double glow = Math.max(0.3, open.heat() - hits.size() * 0.04);
+        art.draw(g, px + panelW / 2 - AnvilArt.W, py + 66, 2, (float) t, com.jams.relicforge.workshop.WorkpieceNbt.heatColor(glow), true);
+
+        int bx = px + 20, by = py + 104, bw = panelW - 40, bh = 18;
         g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, 0xFF3A3150);
         g.fill(bx, by, bx + bw, by + bh, 0xFF2A2230);
         double w = game.window;
@@ -143,13 +153,9 @@ public class AnvilScreen extends WorkshopScreen {
         int mx = bx + (int) (game.marker() * bw);
         g.fill(mx - 1, by - 6, mx + 2, by + bh + 6, 0xFFFFFFFF);
 
-        // The work on the anvil glows; each hit leaves a mark.
-        int ax = px + panelW / 2 - 40, ay = py + 40;
-        g.fill(ax, ay + 18, ax + 80, ay + 26, 0xFF4A4A52);
-        g.fill(ax + 10, ay + 8, ax + 70, ay + 18, lerpColour(0xFFA82810, 0xFFFFE08A, 0.4 + 0.6 * Math.max(0, 1 - hits.size() / 10.0)));
         // Strikes so far.
         for (int i = 0; i < AnvilGame.STRIKES; i++) {
-            int cx = px + panelW / 2 - AnvilGame.STRIKES * 9 + i * 18 + 4, cy = py + 122;
+            int cx = px + panelW / 2 - AnvilGame.STRIKES * 9 + i * 18 + 4, cy = py + 134;
             int c = i >= hits.size() ? 0xFF3A3150 : switch (hits.get(i)) {
                 case PERFECT -> GOOD;
                 case GOOD -> WARN;
@@ -157,12 +163,12 @@ public class AnvilScreen extends WorkshopScreen {
             };
             g.fill(cx, cy, cx + 10, cy + 10, c);
         }
-        g.drawString(font, Component.translatable("screen.relicforge.workshop.streak", game.streak()), px + 20, py + 140, MUTED, false);
-        g.drawString(font, Component.translatable("screen.relicforge.workshop.form", Math.round(game.form() * 100) + "%"), px + 20, py + 152, TEXT, false);
+        g.drawString(font, Component.translatable("screen.relicforge.workshop.streak", game.streak()), px + 20, py + 152, MUTED, false);
+        g.drawString(font, Component.translatable("screen.relicforge.workshop.form", Math.round(game.form() * 100) + "%"), px + 20, py + 164, TEXT, false);
         if (!lean.isEmpty()) {
             Component l = open.job() == com.jams.relicforge.core.workshop.JobKind.ARTIFACT.ordinal()
                     ? Component.translatable("artifact.relicforge.kind." + lean) : Component.translatable("workshop.relicforge.family." + lean);
-            g.drawString(font, l, px + panelW - 20 - font.width(l), py + 140, EMBER, false);
+            g.drawString(font, l, px + panelW - 20 - font.width(l), py + 152, EMBER, false);
         }
     }
 }

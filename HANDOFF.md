@@ -558,6 +558,51 @@ session; delivered as one full project zip in the project files. Full descriptio
   reheating; a meltdown and an altar collapse; the worn armour on a player (all four pieces, every
   rank's trim, with a dye); the 3D items in hand and on the ground.
 
+## rf38: workshop polish after the first playtest, the Smith's Guide, repairs
+
+Asked for by the user after building and playing rf37: the bellows prompt ran off screen and Hearth
+text was cut off; a time limit for hot work; a better explanation of combining and higher-rank
+artifacts; a much harder bellows; eye-catching animated anvil art (like the CurseForge logo); tongs
+held wrong; a guide book given at the start and by command; no cut-off text anywhere; ways to raise
+quality at Crude; and repairs for armour and tools. Delivered as one full project zip.
+- **Screens fit:** every workshop minigame scales to fit the window (`WorkshopScreen.uiScale`; the
+  subclasses handle `clicked/dragged/released/scrolled`, already mapped into the scaled space). The
+  how-to hint is a strip under the panel, up to three lines, with the window boosts on it.
+- **Messages:** anything long goes to chat (`WorkshopService.say`), not the action bar. Using a
+  station empty-handed prints its name, tier, what it does and how to upgrade it.
+- **Hearth screen:** relaid out (inventory at `INVENTORY_Y` 154, so the screen is 236 tall), full-width text, a tip line
+  saying how to reach the next rank ("Add 3 Rare shards to make it Rare", and the workshop it needs),
+  and a "?" tooltip listing every recipe. Animated anvil mark by the title.
+- **Heat timer:** `client/workshop/HeatHud` shows the work's heat and "Workable for 1:12" above the
+  hotbar while it's held (flashing in the last ten seconds); the item bar shows the heat; the tooltip
+  gives the time. `WorkpieceNbt.workableTicks`.
+- **Harder bellows** (`core/workshop/HeatGame`): the band is narrower (half-width 0.06 x window) and
+  drifts (two seeded swells, +/-0.17); pumps are coarser, flares stronger, meltdown after 30 ticks over,
+  full purity at 80% in band. Simulated: a perfect bot ~0.77 purity at Crude, a 3-tick-lag player ~0.58.
+- **Raising quality at Crude:** Forge Flux (new item, 4 from bone meal, sand, clay ball, redstone; one
+  spent per stage opened, window x1.3), blaze powder as furnace fuel (x1.25, used first if carried),
+  and mastery (+1% per finished forging, max 25%, kept in persisted player NBT by
+  `workshop/WorkshopEvents`). The window travels in `StageOpenPacket` with an `aids` list (protocol 10)
+  and is remembered in `Pending` for the quench check.
+- **Repairs:** using the Forge Anvil holding a damaged tool, weapon or armour piece repairs it with one
+  unit of its anvil repair material from the inventory: 25/34/50% by tier, no levels, and it leaves the
+  vanilla "prior work" cost alone (lowering it would let enchantments stack forever); skips items
+  that opt out of repair (`isRepairable`) (`WorkshopService.tryRepair`).
+- **The Smith's Guide** (`item/GuideItem`, `client/guide/GuideScreen`): ten chapters from lang
+  (`guide.relicforge.text.<id>`), auto-paged; given once on first login, `/relicguide` for anyone (only when they don't already carry one),
+  `/relicforge guide` for ops, and craftable (book + iron ingot).
+- **Anvil art** (`client/workshop/AnvilArt`): an orange pixel anvil with sliding heat streaks, a
+  breathing glow, a falling hammer and sparks on each strike; on the anvil minigame, the Hearth and the
+  guide.
+- **Tongs:** the model is raised so the hand grips the handles, not the rivet; GUI view recentred.
+  New 3D models for the guide and the flux (`tools/gen_item_models.py`).
+- **Verified here:** core suite 204/204; javac shows no unresolved mod symbols; real renders of the
+  anvil art (stub GuiGraphics) and offline renders of the new models.
+- **Not verified:** the Forge build and in game. Check: every workshop screen at GUI scale 3 and 4 and
+  in a small window; the Hearth layout; the heat HUD; flux and blaze use; repairs on vanilla and
+  artifact gear; the guide on a new world; how tongs look in first and third person.
+
+
 ## Next tasks
 
 1. **In-game testing of rf21 to rf25 (first).** IK is verified; the rest below still applies.

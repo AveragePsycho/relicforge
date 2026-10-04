@@ -18,10 +18,11 @@ import java.util.function.Supplier;
  * @param options  the anvil's patterns (artifact kinds or delivery families), or the quench media on offer
  * @param choices  per rune at the inscription table, the candidates a clean trace can pick from (first is the roll)
  * @param heat     the work's heat now (the quench starts from it)
+ * @param aids     what widened this stage's window (flux, blaze powder, the smith's mastery), to show the player
  */
 public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double window, long seed, double volatility,
                               List<String> elements, List<String> options, List<List<Choice>> choices, double heat,
-                              int job, int rarity) {
+                              int job, int rarity, List<Component> aids) {
     public record Choice(String id, Component label) {}
 
     public static void encode(StageOpenPacket p, FriendlyByteBuf buf) {
@@ -44,6 +45,7 @@ public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double
         buf.writeDouble(p.heat);
         buf.writeVarInt(p.job);
         buf.writeVarInt(p.rarity);
+        buf.writeCollection(p.aids, FriendlyByteBuf::writeComponent);
     }
 
     public static StageOpenPacket decode(FriendlyByteBuf buf) {
@@ -63,8 +65,12 @@ public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double
             for (int k = 0; k < m; k++) l.add(new Choice(buf.readUtf(), buf.readComponent()));
             choices.add(l);
         }
-        return new StageOpenPacket(pos, stage, offhand, window, seed, vol, elements, options, choices, buf.readDouble(),
-                buf.readVarInt(), buf.readVarInt());
+        double heat = buf.readDouble();
+        int job = buf.readVarInt(), rarity = buf.readVarInt();
+        int na = Math.min(8, buf.readVarInt());
+        List<Component> aids = new ArrayList<>();
+        for (int i = 0; i < na; i++) aids.add(buf.readComponent());
+        return new StageOpenPacket(pos, stage, offhand, window, seed, vol, elements, options, choices, heat, job, rarity, aids);
     }
 
     public static void handle(StageOpenPacket msg, Supplier<NetworkEvent.Context> ctx) {

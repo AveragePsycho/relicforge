@@ -33,6 +33,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.INSCRIPTION_TABLE.get());
                 output.accept(ModItems.QUENCH_TROUGH.get());
                 output.accept(ModItems.FORGE_TONGS.get());
+                output.accept(ModItems.FORGE_FLUX.get());
+                output.accept(ModItems.SMITHS_GUIDE.get());
                 output.accept(ModItems.FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.MUTANT_FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.FACSIMILE_REMAINS.get());

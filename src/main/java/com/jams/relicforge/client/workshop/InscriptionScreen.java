@@ -33,7 +33,7 @@ public class InscriptionScreen extends WorkshopScreen {
         super(open);
         int n = Math.max(1, open.choices().size());
         for (int i = 0; i < n; i++) runes.add(Rune.of(open.seed(), i, window));
-        panelW = 340;
+        panelW = 380;
         panelH = 230;
     }
 
@@ -62,8 +62,8 @@ public class InscriptionScreen extends WorkshopScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+    protected boolean clicked(double mouseX, double mouseY, int button) {
+        if (super.clicked(mouseX, mouseY, button)) return true;
         if (button == 0 && !choosing && !finished() && inCanvas(mouseX, mouseY)) {
             tracing = true;
             trace.clear();
@@ -88,16 +88,16 @@ public class InscriptionScreen extends WorkshopScreen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+    protected boolean dragged(double mouseX, double mouseY, int button, double dx, double dy) {
         if (tracing) {
             addSample(mouseX, mouseY);
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dx, dy);
+        return super.dragged(mouseX, mouseY, button, dx, dy);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    protected boolean released(double mouseX, double mouseY, int button) {
         if (tracing && button == 0) {
             tracing = false;
             if (trace.size() < 5) {
@@ -113,7 +113,7 @@ public class InscriptionScreen extends WorkshopScreen {
             offerChoices(p);
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.released(mouseX, mouseY, button);
     }
 
     private void offerChoices(double precision) {
@@ -135,9 +135,8 @@ public class InscriptionScreen extends WorkshopScreen {
         for (int i = 0; i < Math.min(offered, c.size()); i++) {
             StageOpenPacket.Choice choice = c.get(i);
             Button b = Button.builder(choice.label(), btn -> pick(choice.id()))
-                    .bounds(cx0() + CANVAS + 12, cy0() + 34 + i * 22, bw, 18)
-                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(choice.label())).build();
-            choiceButtons.add(addRenderableWidget(b));
+                    .bounds(cx0() + CANVAS + 12, cy0() + 34 + i * 22, bw, 18).build();
+            choiceButtons.add(addRenderableWidget(tip(b, choice.label())));
         }
     }
 
@@ -192,7 +191,8 @@ public class InscriptionScreen extends WorkshopScreen {
         }
         if (choosing) g.drawString(font, Component.translatable("screen.relicforge.workshop.choose"), rx, y0 + 24, EMBER, false);
         else if (!finished() && !candidates(shown).isEmpty()) {
-            g.drawString(font, Component.translatable("screen.relicforge.workshop.offered", candidates(shown).size()), rx, y0 + 24, MUTED, false);
+            g.drawWordWrap(font, Component.translatable("screen.relicforge.workshop.offered", candidates(shown).size()), rx, y0 + 24,
+                    panelW - CANVAS - 34, MUTED);
         }
     }
 }

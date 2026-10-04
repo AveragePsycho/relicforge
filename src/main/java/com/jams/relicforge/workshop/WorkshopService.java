@@ -40,6 +40,7 @@ import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.StageOpenPacket;
 import com.jams.relicforge.network.StageResultPacket;
 import com.jams.relicforge.network.VfxPacket;
+import com.jams.relicforge.registry.ModItems;
 import com.jams.relicforge.stats.StatService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -93,7 +94,7 @@ public final class WorkshopService {
     private static final double REACH_SQR = 8 * 8;
 
     /** The stage each player has open, so only results for it are taken. */
-    private record Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt) {}
+    private record Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt, double window) {}
 
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private static final Map<UUID, Long> LAST_FX = new HashMap<>();
@@ -130,7 +131,7 @@ public final class WorkshopService {
         Workshop.Scan scan = Workshop.scan(level, hearth);
         Component why = blocker(plan, scan);
         if (why != null) {
-            tell(player, why, ChatFormatting.YELLOW);
+            say(player, why, ChatFormatting.YELLOW);
             return null;
         }
         WorkState w = new WorkState();
@@ -176,7 +177,7 @@ public final class WorkshopService {
                 : s -> RelicShardItem.rarity(s).filter(r -> r.atLeast(Rarity.FABLED)).isPresent();
         int need = diamond ? 2 : 1;
         if (!player.isCreative() && count(player.getInventory(), shard) < need) {
-            tell(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.need_shards"
+            say(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.need_shards"
                     : "message.relicforge.workshop.upgrade.need_fabled"), ChatFormatting.YELLOW);
             return true;
         }
@@ -195,16 +196,70 @@ public final class WorkshopService {
         return true;
     }
 
+    // --- repairs ------------------------------------------------------------------------------
+
+    /** Of each repair, the share of the item's durability one unit of its material restores, by the anvil's tier. */
+    public static double repairShare(WorkshopTier tier) {
+        return switch (tier) {
+            case CRUDE -> 0.25;
+            case TEMPERED -> 0.34;
+            case RESONANT -> 0.5;
+        };
+    }
+
+    /**
+     * A damaged tool, weapon or piece of armour (any, vanilla or artifact) used on the Forge Anvil is
+     * hammered back into shape with one unit of whatever an anvil would repair it with, taken from
+     * the inventory. Unlike the vanilla anvil it costs no levels and doesn't add to the "prior work"
+     * penalty (nor lower it, which would let enchantments stack forever). True if the held item was
+     * damaged, whether or not it worked.
+     */
+    public static boolean tryRepair(ServerPlayer player, BlockPos pos, BlockState state) {
+        ItemStack held = player.getMainHandItem();
+        if (held.isEmpty() || !held.isDamageableItem() || !held.isDamaged() || !held.getItem().isRepairable(held)) return false;
+        // Mid-forging (a workpiece in the other hand) the anvil shapes, it doesn't repair.
+        if (WorkpieceNbt.is(player.getOffhandItem())) return false;
+        Inventory inv = player.getInventory();
+        int slot = -1;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (i != inv.selected && !s.isEmpty() && held.getItem().isValidRepairItem(held, s)) {
+                slot = i;
+                break;
+            }
+        }
+        if (slot < 0) {
+            tell(player, Component.translatable("message.relicforge.workshop.repair.no_material"), ChatFormatting.YELLOW);
+            return true;
+        }
+        ItemStack material = inv.getItem(slot);
+        Component name = material.getHoverName();
+        WorkshopTier tier = state.hasProperty(StationTier.PROPERTY) ? state.getValue(StationTier.PROPERTY).tier : WorkshopTier.CRUDE;
+        int restore = Math.max(1, (int) Math.ceil(held.getMaxDamage() * repairShare(tier)));
+        int before = held.getDamageValue();
+        held.setDamageValue(Math.max(0, before - restore));
+        if (!player.isCreative()) material.shrink(1);
+        inv.setChanged();
+        ServerLevel level = player.serverLevel();
+        Vec3 c = Vec3.atCenterOf(pos).add(0, 0.6, 0);
+        level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7f, 1.2f);
+        level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.8f, 1.0f);
+        level.sendParticles(ParticleTypes.CRIT, c.x, c.y, c.z, 12, 0.25, 0.1, 0.25, 0.3);
+        int pct = (int) Math.round(100.0 * (held.getMaxDamage() - held.getDamageValue()) / held.getMaxDamage());
+        tell(player, Component.translatable("message.relicforge.workshop.repaired", name, pct + "%"), ChatFormatting.GREEN);
+        return true;
+    }
+
     // --- stations -----------------------------------------------------------------------------
 
     public static void useStation(ServerPlayer player, BlockPos pos, BlockState state, Station station) {
         if (tryUpgrade(player, pos, state)) return;
+        if (station == Station.FORGE_ANVIL && tryRepair(player, pos, state)) return;
         InteractionHand hand = WorkpieceNbt.is(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
                 : WorkpieceNbt.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
         WorkshopTier tier = Workshop.tierAt(player.level(), pos);
         if (hand == null) {
-            tell(player, Component.translatable("workshop.relicforge.station." + station.id() + ".info",
-                    Component.translatable("workshop.relicforge.tier." + tier.id())), ChatFormatting.GRAY);
+            info(player, station, tier);
             return;
         }
         if (Workshop.hearthNear(player.level(), pos) == null) {
@@ -243,8 +298,17 @@ public final class WorkshopService {
             tell(player, Component.translatable("message.relicforge.workshop.too_cold"), ChatFormatting.BLUE);
             return;
         }
-        if (next == Stage.HEAT && !fuel(player)) return;
-        open(player, pos, hand, stack, w, next, tier, heat);
+        boolean blaze = false;
+        if (next == Stage.HEAT) {
+            blaze = blaze(player);
+            if (!blaze && !fuel(player)) return;
+        }
+        open(player, pos, hand, stack, w, next, tier, heat, blaze);
+    }
+
+    /** Blaze powder, when the smith carries some, burns hotter and steadier than coal: it's used first. */
+    private static boolean blaze(ServerPlayer player) {
+        return take(player.getInventory(), s -> s.is(Items.BLAZE_POWDER), 1);
     }
 
     private static boolean fuel(ServerPlayer player) {
@@ -254,8 +318,27 @@ public final class WorkshopService {
         return false;
     }
 
+    /** How much a flux widens a stage's window, and blaze powder the furnace's. */
+    public static final double FLUX = 1.3, BLAZE = 1.25;
+
     private static void open(ServerPlayer player, BlockPos pos, InteractionHand hand, ItemStack stack, WorkState w, Stage stage,
-                             WorkshopTier tier, double heat) {
+                             WorkshopTier tier, double heat, boolean blaze) {
+        // The window: the tier's, widened by a flux (spent now), blaze powder at the furnace, and mastery.
+        double window = tier.window;
+        List<Component> aids = new ArrayList<>();
+        if (take(player.getInventory(), s -> s.is(ModItems.FORGE_FLUX.get()), 1)) {
+            window *= FLUX;
+            aids.add(Component.translatable("screen.relicforge.workshop.aid.flux"));
+        }
+        if (blaze) {
+            window *= BLAZE;
+            aids.add(Component.translatable("screen.relicforge.workshop.aid.blaze"));
+        }
+        int mastery = WorkshopEvents.mastery(player);
+        if (mastery > 0) {
+            window *= 1 + mastery / 100.0;
+            aids.add(Component.translatable("screen.relicforge.workshop.aid.mastery", mastery));
+        }
         List<String> options = new ArrayList<>();
         List<List<StageOpenPacket.Choice>> choices = new ArrayList<>();
         switch (stage) {
@@ -269,9 +352,9 @@ public final class WorkshopService {
             default -> {
             }
         }
-        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime()));
+        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime(), window));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, hand == InteractionHand.OFF_HAND,
-                tier.window, w.seed, Volatility.of(w.elements), w.elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal()));
+                window, w.seed, Volatility.of(w.elements), w.elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal(), aids));
     }
 
     /** The anvil's patterns: artifact kinds the material and rank allow, or the delivery families the inputs bring. */
@@ -436,7 +519,7 @@ public final class WorkshopService {
                 double heat = WorkpieceNbt.heat(stack, now);
                 // The client says when it went in; it can't have been hotter than the work is now.
                 double t = Math.max(0, Math.min(heat, msg.aux()));
-                double window = Math.min(0.5, 0.2 * Workshop.tierAt(level, msg.pos()).window);
+                double window = Math.min(0.5, 0.2 * p.window);
                 w.medium = m;
                 w.hardness = QuenchGame.hardness(m, t);
                 w.brittleness = QuenchGame.brittleness(m, t);
@@ -530,6 +613,7 @@ public final class WorkshopService {
         }
         player.setItemInHand(hand, result);
         StatService.award(player, Grading.xp(o.rarity(), o.quality()));
+        if (!w.skipped) WorkshopEvents.forged(player);
 
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
         level.playSound(null, at, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1f, 1f);
@@ -647,7 +731,27 @@ public final class WorkshopService {
         if (!player.getInventory().add(s)) player.drop(s, false);
     }
 
+    /** A short status line, over the hotbar. */
     private static void tell(ServerPlayer player, Component message, ChatFormatting color) {
         player.displayClientMessage(message.copy().withStyle(color), true);
+    }
+
+    /** Anything longer goes to chat, where it wraps instead of running off the screen. */
+    private static void say(ServerPlayer player, Component message, ChatFormatting color) {
+        player.sendSystemMessage(message.copy().withStyle(color));
+    }
+
+    /** Using a station empty-handed: what it is, its tier, what it does and how to upgrade it, in chat. */
+    private static void info(ServerPlayer player, Station station, WorkshopTier tier) {
+        StationTier st = StationTier.of(tier);
+        player.sendSystemMessage(Component.translatable("block.relicforge." + station.id()).withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(" (").withStyle(ChatFormatting.DARK_GRAY))
+                .append(Component.translatable("workshop.relicforge.tier." + tier.id()).withStyle(ChatFormatting.AQUA))
+                .append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
+        player.sendSystemMessage(Component.translatable("workshop.relicforge.station." + station.id() + ".info").withStyle(ChatFormatting.GRAY));
+        if (st != StationTier.RESONANT) {
+            player.sendSystemMessage(Component.translatable(st == StationTier.CRUDE ? "workshop.relicforge.station.upgrade.crude"
+                    : "workshop.relicforge.station.upgrade.tempered").withStyle(ChatFormatting.DARK_AQUA));
+        }
     }
 }
