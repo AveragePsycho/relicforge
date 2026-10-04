@@ -173,7 +173,8 @@ if __name__ == '__main__':
             # The hovering gems are drawn by a block entity renderer in game; add them at rest here.
             import gen_station_tiers
             m = resolve(load(f'relicforge:block/{name}_{tier}'))
-            m['elements'] = m['elements'] + gen_station_tiers.gem_elements(load(f'relicforge:block/{name}'), tier)
+            if name in gen_station_tiers.GEM_STATIONS:
+                m['elements'] = m['elements'] + gen_station_tiers.gem_elements(load(f'relicforge:block/{name}'), tier)
             m['textures'].update(load(f'relicforge:block/workshop_gem_{tier}')['textures'])
             return m
         if tier: print(f'missing block/{name}_{tier}.json, using base model', file=sys.stderr)

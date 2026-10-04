@@ -8,10 +8,9 @@
   "water": "relicforge:block/workshop/water",
   "particle": "relicforge:block/workshop/planks",
   "band_resonant": "relicforge:block/workshop/band_resonant",
-  "inlay_resonant": "relicforge:block/workshop/inlay_resonant",
-  "shadow": "relicforge:block/workshop/shadow",
-  "trim_resonant": "relicforge:block/workshop/trim_resonant",
-  "veins_resonant": "relicforge:block/workshop/veins_resonant"
+  "emblem_resonant": "relicforge:block/workshop/emblem_resonant",
+  "neon_resonant": "relicforge:block/workshop/neon_resonant",
+  "trim_resonant": "relicforge:block/workshop/trim_resonant"
  },
  "elements": [
   {
@@ -80,79 +79,6 @@
      ],
      "texture": "#trim_resonant"
     }
-   }
-  },
-  {
-   "from": [
-    0.23,
-    -0.02,
-    0.23
-   ],
-   "to": [
-    15.77,
-    1.27,
-    15.77
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      15.5,
-      1.25
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      15.5,
-      1.25
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "east": {
-     "uv": [
-      0,
-      0,
-      15.5,
-      1.25
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "west": {
-     "uv": [
-      0,
-      0,
-      15.5,
-      1.25
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      15.5,
-      15.5
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      15.5,
-      15.5
-     ],
-     "texture": "#inlay_resonant"
-    }
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
    }
   },
   {
@@ -449,6 +375,102 @@
   },
   {
    "from": [
+    5.75,
+    3.0,
+    2.35
+   ],
+   "to": [
+    10.25,
+    8.0,
+    2.75
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      4.5,
+      5.0
+     ],
+     "texture": "#trim_resonant"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      4.5,
+      5.0
+     ],
+     "texture": "#trim_resonant"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      0.4,
+      5.0
+     ],
+     "texture": "#trim_resonant"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      0.4,
+      5.0
+     ],
+     "texture": "#trim_resonant"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      4.5,
+      0.4
+     ],
+     "texture": "#trim_resonant"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      4.5,
+      0.4
+     ],
+     "texture": "#trim_resonant"
+    }
+   }
+  },
+  {
+   "from": [
+    6,
+    3.25,
+    2.25
+   ],
+   "to": [
+    10,
+    7.75,
+    2.35
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#emblem_resonant"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
     2,
     -0.1,
     3.5
@@ -517,79 +539,6 @@
   },
   {
    "from": [
-    1.98,
-    -0.12,
-    3.48
-   ],
-   "to": [
-    4.52,
-    1.52,
-    12.52
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      10.0,
-      0.0,
-      12.5,
-      1.5
-     ],
-     "texture": "#veins_resonant"
-    },
-    "south": {
-     "uv": [
-      10.0,
-      0.0,
-      12.5,
-      1.5
-     ],
-     "texture": "#veins_resonant"
-    },
-    "east": {
-     "uv": [
-      2.5,
-      0.0,
-      11.5,
-      1.5
-     ],
-     "texture": "#veins_resonant"
-    },
-    "west": {
-     "uv": [
-      2.5,
-      0.0,
-      11.5,
-      1.5
-     ],
-     "texture": "#veins_resonant"
-    },
-    "up": {
-     "uv": [
-      10.0,
-      0.0,
-      12.5,
-      9.0
-     ],
-     "texture": "#veins_resonant"
-    },
-    "down": {
-     "uv": [
-      10.0,
-      0.0,
-      12.5,
-      9.0
-     ],
-     "texture": "#veins_resonant"
-    }
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
     11.5,
     -0.1,
     3.5
@@ -654,79 +603,6 @@
      ],
      "texture": "#stone_dark"
     }
-   }
-  },
-  {
-   "from": [
-    11.48,
-    -0.12,
-    3.48
-   ],
-   "to": [
-    14.02,
-    1.52,
-    12.52
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      11.5,
-      0.0,
-      14.0,
-      1.5
-     ],
-     "texture": "#veins_resonant"
-    },
-    "south": {
-     "uv": [
-      11.5,
-      0.0,
-      14.0,
-      1.5
-     ],
-     "texture": "#veins_resonant"
-    },
-    "east": {
-     "uv": [
-      3.0,
-      0.0,
-      12.0,
-      1.5
-     ],
-     "texture": "#veins_resonant"
-    },
-    "west": {
-     "uv": [
-      3.0,
-      0.0,
-      12.0,
-      1.5
-     ],
-     "texture": "#veins_resonant"
-    },
-    "up": {
-     "uv": [
-      11.5,
-      0.0,
-      14.0,
-      9.0
-     ],
-     "texture": "#veins_resonant"
-    },
-    "down": {
-     "uv": [
-      11.5,
-      0.0,
-      14.0,
-      9.0
-     ],
-     "texture": "#veins_resonant"
-    }
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
    }
   },
   {
@@ -1111,7 +987,7 @@
       15.5,
       7
      ],
-     "texture": "#trim_resonant"
+     "texture": "#neon_resonant"
     },
     "south": {
      "uv": [
@@ -1120,7 +996,7 @@
       15.5,
       7
      ],
-     "texture": "#trim_resonant"
+     "texture": "#neon_resonant"
     },
     "east": {
      "uv": [
@@ -1129,7 +1005,7 @@
       15.5,
       7
      ],
-     "texture": "#trim_resonant"
+     "texture": "#neon_resonant"
     },
     "west": {
      "uv": [
@@ -1138,7 +1014,7 @@
       15.5,
       7
      ],
-     "texture": "#trim_resonant"
+     "texture": "#neon_resonant"
     },
     "up": {
      "uv": [
@@ -1147,7 +1023,7 @@
       15.5,
       15.0
      ],
-     "texture": "#trim_resonant"
+     "texture": "#neon_resonant"
     },
     "down": {
      "uv": [
@@ -1156,75 +1032,7 @@
       15.5,
       15.0
      ],
-     "texture": "#trim_resonant"
-    }
-   }
-  },
-  {
-   "from": [
-    0.73,
-    2.98,
-    2.73
-   ],
-   "to": [
-    15.27,
-    4.02,
-    13.27
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      1.0,
-      6,
-      15.5,
-      7
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "south": {
-     "uv": [
-      1.0,
-      6,
-      15.5,
-      7
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "east": {
-     "uv": [
-      5.0,
-      6,
-      15.5,
-      7
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "west": {
-     "uv": [
-      5.0,
-      6,
-      15.5,
-      7
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "up": {
-     "uv": [
-      1.0,
-      4.5,
-      15.5,
-      15.0
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "down": {
-     "uv": [
-      1.0,
-      4.5,
-      15.5,
-      15.0
-     ],
-     "texture": "#inlay_resonant"
+     "texture": "#neon_resonant"
     }
    },
    "shade": false,
@@ -1252,7 +1060,7 @@
       15.5,
       5
      ],
-     "texture": "#trim_resonant"
+     "texture": "#neon_resonant"
     },
     "south": {
      "uv": [
@@ -1261,7 +1069,7 @@
       15.5,
       5
      ],
-     "texture": "#trim_resonant"
+     "texture": "#neon_resonant"
     },
     "east": {
      "uv": [
@@ -1270,7 +1078,7 @@
       15.5,
       5
      ],
-     "texture": "#trim_resonant"
+     "texture": "#neon_resonant"
     },
     "west": {
      "uv": [
@@ -1279,7 +1087,7 @@
       15.5,
       5
      ],
-     "texture": "#trim_resonant"
+     "texture": "#neon_resonant"
     },
     "up": {
      "uv": [
@@ -1288,7 +1096,7 @@
       15.5,
       15.5
      ],
-     "texture": "#trim_resonant"
+     "texture": "#neon_resonant"
     },
     "down": {
      "uv": [
@@ -1297,150 +1105,13 @@
       15.5,
       15.5
      ],
-     "texture": "#trim_resonant"
-    }
-   }
-  },
-  {
-   "from": [
-    0.73,
-    6.98,
-    2.73
-   ],
-   "to": [
-    15.27,
-    8.02,
-    13.27
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      1.0,
-      4,
-      15.5,
-      5
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "south": {
-     "uv": [
-      1.0,
-      4,
-      15.5,
-      5
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "east": {
-     "uv": [
-      5.0,
-      4,
-      15.5,
-      5
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "west": {
-     "uv": [
-      5.0,
-      4,
-      15.5,
-      5
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "up": {
-     "uv": [
-      1.0,
-      5.0,
-      15.5,
-      15.5
-     ],
-     "texture": "#inlay_resonant"
-    },
-    "down": {
-     "uv": [
-      1.0,
-      5.0,
-      15.5,
-      15.5
-     ],
-     "texture": "#inlay_resonant"
+     "texture": "#neon_resonant"
     }
    },
    "shade": false,
    "forge_data": {
     "block_light": 15,
     "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.65,
-    9.01,
-    2.503
-   ],
-   "to": [
-    11.85,
-    9.06,
-    5.703
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#shadow"
-    }
-   }
-  },
-  {
-   "from": [
-    8.9,
-    9.01,
-    10.73
-   ],
-   "to": [
-    12.1,
-    9.06,
-    13.93
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#shadow"
-    }
-   }
-  },
-  {
-   "from": [
-    2.4,
-    8.11,
-    6.4
-   ],
-   "to": [
-    5.6,
-    8.16,
-    9.6
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#shadow"
-    }
    }
   }
  ]

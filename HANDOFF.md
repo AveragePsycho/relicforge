@@ -784,3 +784,13 @@ the artifact rules/hints asked for 3 Fabled/Mythic shards. Kept the design, chan
   6+ Rare-or-better = Fabled; 9+ = Mythic. The Hearth hint asks for "6 Rare shards"/"9 Rare shards"
   (`ShardRanks.need`). Test `ShardRanksTest` checks every hint is satisfiable with droppable shards.
 - Lang (upgrade message, station info, guide welcome/artifacts/upgrades, Hearth help) updated.
+
+## Station tiers, round 3: neon trim, emblems, gems only where they fit
+
+From the user's feedback ("floating ingots don't make sense on some tables", "white speckles are weird,
+just make it glow neon"). `tools/gen_station_tiers.py`: the speckled inlay and stone-vein shells and the
+gem halos are gone; thin metal (bands, straps, rings, caps) is now full-bright neon in the tier colour,
+bulky metal stays tier metal (no rivets or white highlights). Gems hover only over the Hearth and the
+Resonance Altar (`GEM_STATIONS`); the Bellows Furnace (chimney), Forge Anvil (stump), Inscription Table
+(under the apron) and Quench Trough (front wall) wear a neon tier emblem on a metal plaque instead
+(`EMBLEMS`: a diamond for Tempered, an ingot for Resonant). Compile check: no mod errors, 210 core tests.

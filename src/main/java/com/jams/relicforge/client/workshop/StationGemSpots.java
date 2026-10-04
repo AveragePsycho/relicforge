@@ -11,11 +11,7 @@ public final class StationGemSpots {
     public static float[][] of(String station) {
         return switch (station) {
             case "relic_forge" -> new float[][]{{10.25f, 15.5f, 4.103f}, {10.5f, 16.5f, 12.33f}, {4.0f, 16.0f, 8.0f}};
-            case "bellows_furnace" -> new float[][]{{10.25f, 18.5f, 4.103f}, {10.5f, 19.5f, 12.33f}, {4.0f, 19.0f, 8.0f}};
-            case "forge_anvil" -> new float[][]{{10.25f, 17.05f, 4.103f}, {10.5f, 18.05f, 12.33f}, {4.0f, 17.55f, 8.0f}};
             case "resonance_altar" -> new float[][]{{10.25f, 18.5f, 4.103f}, {10.5f, 19.5f, 12.33f}, {4.0f, 19.0f, 8.0f}};
-            case "inscription_table" -> new float[][]{{10.25f, 19.0f, 4.103f}, {10.5f, 20.0f, 12.33f}, {4.0f, 19.5f, 8.0f}};
-            case "quench_trough" -> new float[][]{{10.25f, 12.0f, 4.103f}, {10.5f, 13.0f, 12.33f}, {4.0f, 12.5f, 8.0f}};
             default -> new float[0][];
         };
     }

@@ -5,7 +5,6 @@
  "ambientocclusion": false,
  "textures": {
   "gem_diamond": "relicforge:block/workshop/gem_diamond",
-  "halo_tempered": "relicforge:block/workshop/halo_tempered",
   "particle": "relicforge:block/workshop/gem_diamond"
  },
  "elements": [
@@ -160,98 +159,6 @@
    },
    "rotation": {
     "angle": 45,
-    "axis": "y",
-    "origin": [
-     8,
-     8,
-     8
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    5.9,
-    5.9,
-    8
-   ],
-   "to": [
-    10.1,
-    10.1,
-    8
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    }
-   },
-   "rotation": {
-    "angle": 45,
-    "axis": "y",
-    "origin": [
-     8,
-     8,
-     8
-    ]
-   },
-   "shade": false,
-   "forge_data": {
-    "block_light": 15,
-    "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    5.9,
-    5.9,
-    8
-   ],
-   "to": [
-    10.1,
-    10.1,
-    8
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    },
-    "south": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#halo_tempered"
-    }
-   },
-   "rotation": {
-    "angle": -45,
     "axis": "y",
     "origin": [
      8,

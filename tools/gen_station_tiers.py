@@ -5,16 +5,16 @@ python3 tools/gen_station_tiers.py
 
 For each station <name> it reads models/block/<name>.json and writes models/block/<name>_tempered.json
 and <name>_resonant.json:
-  - the metal (trim, anvil, anvil_face) swaps its flat tier tint for a real metal texture with a
-    bevel and edge shadows: polished steel for Tempered, dark netherite for Resonant;
-  - every metal and stone part gets a thin full-bright shell (cutout, mostly clear) carrying a
-    lattice of inlay lines (metal) or cracks (stone) that glow in the tier's colour;
-  - a low metal plinth under the station, ringed by a band glowing in the tier colour;
-  - three gems hover over the station: diamonds for Tempered, netherite ingots for Resonant. They live
-    in models/block/workshop_gem_<tier>.json and are drawn bobbing and turning by
-    client/workshop/StationGemRenderer at the spots in client/workshop/StationGemSpots.java (also
-    written here); the block model carries the dithered shadow under each.
-It owns textures/block/workshop/{trim,anvil,anvil_face,inlay,veins,halo,band}_<tier>.png,
+  - the bulky metal (anvil, plates) swaps its flat tier tint for a real metal texture with a bevel and
+    edge shadows: polished steel for Tempered, dark netherite for Resonant; the thin metal (bands,
+    straps, rings, caps) turns to full-bright neon in the tier colour;
+  - a low metal plinth under the station, ringed by a neon band;
+  - the Hearth and the Resonance Altar get three hovering gems: diamonds for Tempered, netherite ingots
+    for Resonant. They live in models/block/workshop_gem_<tier>.json and are drawn bobbing and turning
+    by client/workshop/StationGemRenderer at the spots in client/workshop/StationGemSpots.java (also
+    written here); the block model carries the dithered shadow under each;
+  - the other stations wear the tier's emblem instead, a neon diamond or ingot on a metal plaque.
+It owns textures/block/workshop/{trim,anvil,anvil_face,neon,emblem,band}_<tier>.png,
 gem_{diamond,netherite}.png and shadow.png.
 Deterministic: rerunning rewrites the same files.
 """
@@ -28,15 +28,14 @@ BTEX = f'{ROOT}/textures/block/workshop'
 BMOD = f'{ROOT}/models/block'
 STATIONS = ('relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inscription_table', 'quench_trough')
 METAL = ('trim', 'anvil', 'anvil_face')
-STONE = ('stone', 'stone_dark')
 FULL_BRIGHT = {'block_light': 15, 'sky_light': 15}
 
 # Tier looks: the metal's base colour ramp (shadow, mid, highlight) and the glow colour (edge, core).
 TIERS = {
-    'tempered': {'metal': ((70, 92, 108), (176, 200, 214), (236, 250, 255)),
-                 'glow': ((60, 210, 230), (200, 255, 255)), 'gem': 'diamond'},
+    'tempered': {'metal': ((62, 80, 94), (150, 170, 184), (196, 212, 222)),
+                 'glow': ((0, 190, 230), (80, 240, 255)), 'gem': 'diamond'},
     'resonant': {'metal': ((26, 20, 28), (78, 68, 80), (138, 124, 142)),
-                 'glow': ((150, 80, 255), (236, 196, 255)), 'gem': 'netherite'},
+                 'glow': ((130, 50, 255), (196, 120, 255)), 'gem': 'netherite'},
 }
 
 # --- textures -----------------------------------------------------------------------------------
@@ -55,10 +54,6 @@ def paint(name, fn):
             im.putpixel((x, y), tuple(clamp(v) for v in c[:3]) + (255,))
     im.save(f'{BTEX}/{name}.png')
 
-def inlay_at(x, y):
-    """The inlay: diagonal lines every 8 texels, so even a one-texel strip of it shows a dot."""
-    return (x + y) % 8 == 3
-
 def metal_fn(tier, kind):
     lo, mid, hi = TIERS[tier]['metal']
     def fn(x, y, n):
@@ -66,73 +61,59 @@ def metal_fn(tier, kind):
         t = 0.5 + 0.08 * math.sin(y * 2.1 + x * 0.3) + n(0.04)
         if kind == 'anvil_face': t = 0.72 - 0.02 * abs(y - 7.5) + n(0.02)
         if kind == 'anvil' and (x * 5 + y * 3) % 9 == 0: t -= 0.12
-        if x == 0 or y == 0: t = 0.92
+        if x == 0 or y == 0: t = 0.8
         elif x == 15 or y == 15: t = 0.06
         elif x == 14 or y == 14: t -= 0.16
-        if kind == 'trim' and x % 8 == 3 and y % 8 == 3: t = 1.0               # rivet head
-        if kind == 'trim' and x % 8 == 4 and y % 8 == 4: t = 0.1               # its shadow
-        if kind != 'anvil_face' and inlay_at(x, y) and 0 < x < 15 and 0 < y < 15: t = 0.02   # inlay groove
         c = mix(lo, mid, t / 0.5) if t < 0.5 else mix(mid, hi, (t - 0.5) / 0.5)
         return c
     return fn
 
-def inlay_fn(tier):
+def neon_fn(tier):
     edge, core = TIERS[tier]['glow']
     def fn(x, y, n):
-        if not (inlay_at(x, y) and 0 < x < 15 and 0 < y < 15): return None
-        return mix(edge, core, 0.35 + 0.35 * math.sin(x * 0.9 + y * 0.7) + n(0.1))
+        # Flat neon in the tier colour, a touch brighter down the middle: no specks.
+        return mix(edge, core, 0.45 + 0.3 * math.cos((y - 7.5) * 0.4))
     return fn
 
-def crack_set(seed):
-    """A few short random-walk cracks across a 16x16 tile."""
-    rng = random.Random(seed)
-    pts = set()
-    for _ in range(2):
-        x, y = rng.randrange(16), rng.randrange(16)
-        for _ in range(rng.randint(4, 6)):
-            pts.add((x % 16, y % 16))
-            x += rng.choice((-1, 0, 1)); y += rng.choice((1, 1, 0))
-    return pts
+def emblem_at(tier, x, y):
+    """The tier's mark, a neon outline: a cut diamond (Tempered) or a netherite ingot (Resonant)."""
+    if tier == 'tempered':
+        d = abs(x - 7.5) + abs(y - 7.5) * 1.15
+        return 5.2 <= d <= 7.0 or (abs(x - 7.5) < 1 and abs(y - 7.5) < 1)
+    # An ingot seen side on: a trapezoid outline with a line through it.
+    if y < 4 or y > 12: return False
+    half = 4.5 + (y - 4) * 0.4                                         # wider at the bottom
+    inside = abs(x - 7.5) <= half
+    edge = inside and (y in (4, 5, 11, 12) or abs(x - 7.5) > half - 1.6)
+    return edge or (y == 8 and abs(x - 7.5) < half - 2)
 
-def veins_fn(tier):
+def emblem_fn(tier):
     edge, core = TIERS[tier]['glow']
-    pts = crack_set('veins_' + tier)
     def fn(x, y, n):
-        if (x, y) not in pts: return None
-        return mix(edge, core, 0.2 + n(0.15) + 0.2)
+        return mix(edge, core, 0.6) if emblem_at(tier, x, y) else None
     return fn
 
 def diamond(x, y, n):
-    # Cut diamond: a white table, cyan facets, a dark teal girdle line.
+    # Cut diamond: a bright cyan table, cyan facets, a dark teal girdle line.
     dx, dy = x - 7.5, y - 7.5
-    if max(abs(dx), abs(dy)) < 2.5: return 236, 255, 255
+    if max(abs(dx), abs(dy)) < 2.5: return 120, 240, 255
     if abs(abs(dx) - abs(dy)) < 0.8: return 40, 150, 160
     facet = {(True, True): 1.0, (False, False): 0.75, (True, False): 0.55, (False, True): 0.35}[(dx > 0, dy > 0)]
-    return mix((50, 190, 205), (170, 250, 255), facet + n(0.05))
+    return mix((30, 170, 200), (100, 230, 250), facet)
 
 def netherite(x, y, n):
     # Netherite: near-black brown-violet metal, a bright top edge, glowing violet seams.
     if y == 8 and 2 < x < 13: return 190, 130, 255
-    if y == 0 or x == 0: return 120, 104, 122
+    if y == 0 or x == 0: return 96, 84, 100
     if y == 15 or x == 15: return 14, 10, 16
     v = n(6)
     return 66 + 8 * math.sin(x * 1.3) + v, 54 + v, 62 + v
-
-def halo_fn(tier):
-    edge, core = TIERS[tier]['glow']
-    def fn(x, y, n):
-        # A dithered ring of light: denser near the middle, a few sparks at the edge.
-        d = math.hypot(x - 7.5, y - 7.5)
-        if d > 7.5 or d < 3: return None
-        keep = (x + y) % 2 == 0 if d < 5.5 else (x * 3 + y * 5) % 7 == 0
-        return mix(core, edge, (d - 3) / 4.5) if keep else None
-    return fn
 
 def band_fn(tier):
     edge, core = TIERS[tier]['glow']
     def fn(x, y, n):
         # A bright strip of light, hottest along its middle.
-        return mix(edge, core, max(0, 1 - abs(y - 7.5) / 8) + n(0.08))
+        return mix(edge, core, max(0, 1 - abs(y - 7.5) / 8))
     return fn
 
 def shadow(x, y, n):
@@ -145,9 +126,8 @@ def shadow(x, y, n):
 def write_textures():
     for tier in TIERS:
         for kind in METAL: paint(f'{kind}_{tier}', metal_fn(tier, kind))
-        paint(f'inlay_{tier}', inlay_fn(tier))
-        paint(f'veins_{tier}', veins_fn(tier))
-        paint(f'halo_{tier}', halo_fn(tier))
+        paint(f'neon_{tier}', neon_fn(tier))
+        paint(f'emblem_{tier}', emblem_fn(tier))
         paint(f'band_{tier}', band_fn(tier))
     paint('gem_diamond', diamond)
     paint('gem_netherite', netherite)
@@ -157,18 +137,6 @@ def write_textures():
 
 def face_materials(el):
     return {f['texture'][1:] for f in el['faces'].values()}
-
-def shell(el, tex, pad=0.02):
-    """A full-bright copy of an element a hair larger, every face showing tex at the same UVs."""
-    s = json.loads(json.dumps(el))
-    s['from'] = [round(max(-16, v - pad), 3) for v in el['from']]
-    s['to'] = [round(min(32, v + pad), 3) for v in el['to']]
-    for f in s['faces'].values():
-        f['texture'] = '#' + tex
-        f.pop('tintindex', None)
-    s['shade'] = False
-    s['forge_data'] = dict(FULL_BRIGHT)
-    return s
 
 def top_at(elements, x, z):
     """The height of the highest unrotated part over (x, z), or 0."""
@@ -209,14 +177,6 @@ def gem_netherite(cx, cy, cz, s, turn):
     return [box([cx - s * 1.5, cy - s * 0.4, cz - s * 0.8], [cx + s * 1.5, cy + s * 0.25, cz + s * 0.8], 'gem_netherite', r, bright=True, full_uv=True),
             box([cx - s * 1.15, cy + s * 0.25, cz - s * 0.5], [cx + s * 1.15, cy + s * 0.6, cz + s * 0.5], 'gem_netherite', r, bright=True, full_uv=True)]
 
-def halo(cx, cy, cz, r, tier):
-    """Two crossed upright planes of glow behind a gem, so it reads lit from any side."""
-    out = []
-    for ang in (45, -45):
-        out.append(box([cx - r, cy - r, cz], [cx + r, cy + r, cz], f'halo_{tier}', ('y', ang, [cx, cy, cz]),
-                       faces=('north', 'south'), bright=True, full_uv=True))
-    return out
-
 # Where the three gems hover: angle round the block's centre (degrees, 0 = east), radius, extra lift.
 ORBIT = ((-60, 4.5, 0.0), (60, 5.0, 1.0), (180, 4.0, 0.5))
 PLINTH = ([0.25, 0, 0.25], [15.75, 1.25, 15.75])
@@ -224,13 +184,27 @@ PLINTH = ([0.25, 0, 0.25], [15.75, 1.25, 15.75])
 def plinth(tier):
     """A low metal plinth under the whole station, ringed by a glowing band in the tier colour."""
     (x0, y0, z0), (x1, y1, z1) = PLINTH
-    slab = box([x0, y0, z0], [x1, y1, z1], f'trim_{tier}')
-    els = [slab, shell(slab, f'inlay_{tier}')]
+    els = [box([x0, y0, z0], [x1, y1, z1], f'trim_{tier}')]
     o, b0, b1 = 0.1, 0.4, 0.85                                          # band: just proud of the sides
     for frm, to in (([x0 - o, b0, z0 - o], [x1 + o, b1, z0]), ([x0 - o, b0, z1], [x1 + o, b1, z1 + o]),
                     ([x0 - o, b0, z0], [x0, b1, z1]), ([x1, b0, z0], [x1 + o, b1, z1])):
         els.append(box(frm, to, f'band_{tier}', bright=True, full_uv=True))
     return els
+
+# Gems hover only where they suit the station (the Hearth's fire, the Altar's crystal); the others wear
+# the tier's emblem on a metal plaque instead: (x0, y0, x1, y1, z) of the plaque's front, block facing north.
+GEM_STATIONS = ('relic_forge', 'resonance_altar')
+EMBLEMS = {
+    'bellows_furnace': (4.5, 10.75, 8.5, 14.25, 5.1),     # on the chimney
+    'forge_anvil': (6, 1.5, 10, 5.5, 2.6),                # on the stump
+    'inscription_table': (6, 5, 10, 9, 1.6),              # hung under the desk's apron
+    'quench_trough': (6, 3.25, 10, 7.75, 2.35),           # on the front wall, over the bands
+}
+
+def emblem(spot, tier):
+    x0, y0, x1, y1, z = spot
+    return [box([x0 - 0.25, y0 - 0.25, z], [x1 + 0.25, y1 + 0.25, z + 0.4], f'trim_{tier}'),
+            box([x0, y0, z - 0.1], [x1, y1, z], f'emblem_{tier}', faces=('north',), bright=True, full_uv=True)]
 
 def gem_spots(base):
     """(x, y, z, surface) for each hovering gem: its centre in pixels (block facing north) and the
@@ -244,10 +218,9 @@ def gem_spots(base):
     return out
 
 def gem_model(tier):
-    """One hovering gem centred on (8, 8, 8) with its halo. The stations' block entity renderer
+    """One hovering gem centred on (8, 8, 8). The stations' block entity renderer
     (client/workshop/StationGemRenderer) draws it at each spot, bobbing and turning."""
     els = gem_diamond(8, 8, 8, 1.5) if TIERS[tier]['gem'] == 'diamond' else gem_netherite(8, 8, 8, 1.35, 22.5)
-    els += halo(8, 8, 8, 2.1, tier)
     used = sorted({f['texture'][1:] for el in els for f in el['faces'].values()})
     tex = {t: f'relicforge:block/workshop/{t}' for t in used}
     tex['particle'] = tex[used[0]]
@@ -267,27 +240,29 @@ def gem_elements(base, tier):
             out.append(el)
     return out
 
-def tier_model(base, tier):
+def tier_model(name, base, tier):
     m = json.loads(json.dumps(base))
     m['credit'] = 'Relic Forge, generated by tools/gen_station_tiers.py'
     els = plinth(tier)
+    if name in EMBLEMS: els += emblem(EMBLEMS[name], tier)
     for el in base['elements']:
         mats = face_materials(el)
         el = json.loads(json.dumps(el))
         if mats & set(METAL):
+            # Thin metal (bands, straps, rings, caps) turns to neon; the bulk stays tier metal.
+            thin = min(el['to'][i] - el['from'][i] for i in range(3)) <= 1.3
             for f in el['faces'].values():
                 if f['texture'][1:] in METAL:
-                    f['texture'] = f"#{f['texture'][1:]}_{tier}"
+                    f['texture'] = f"#neon_{tier}" if thin else f"#{f['texture'][1:]}_{tier}"
                     f.pop('tintindex', None)
+            if thin:
+                el['shade'] = False
+                el['forge_data'] = dict(FULL_BRIGHT)
             els.append(el)
-            els.append(shell(el, f'inlay_{tier}'))
-        elif mats & set(STONE):
-            els.append(el)
-            els.append(shell(el, f'veins_{tier}'))
         else:
             els.append(el)
     # The gems themselves are drawn by the renderer; their shadows are part of the block.
-    for x, _, z, top in gem_spots(base):
+    for x, _, z, top in (gem_spots(base) if name in GEM_STATIONS else ()):
         els.append(box([x - 1.6, top + 0.01, z - 1.6], [x + 1.6, top + 0.06, z + 1.6], 'shadow',
                        faces=('up',), full_uv=True))
     m['elements'] = els
@@ -334,9 +309,9 @@ def main():
             f.write(json.dumps(gem_model(tier), indent=1) + '\n')
     for name in STATIONS:
         base = json.load(open(f'{BMOD}/{name}.json'))
-        spots[name] = gem_spots(base)
+        if name in GEM_STATIONS: spots[name] = gem_spots(base)
         for tier in TIERS:
-            model = tier_model(base, tier)
+            model = tier_model(name, base, tier)
             resolve(model['elements'])
             with open(f'{BMOD}/{name}_{tier}.json', 'w') as f:
                 f.write(json.dumps(model, indent=1) + '\n')
