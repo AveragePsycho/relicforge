@@ -1,6 +1,8 @@
 package com.jams.relicforge.core.guide;
 
 import com.jams.relicforge.core.guide.visual.AidsDemo;
+import com.jams.relicforge.core.guide.visual.ArmourClasses;
+import com.jams.relicforge.core.guide.visual.WeaponRack;
 import com.jams.relicforge.core.guide.visual.AltarDemo;
 import com.jams.relicforge.core.guide.visual.AnvilDemo;
 import com.jams.relicforge.core.guide.visual.CoreHudDemo;
@@ -119,7 +121,9 @@ final class GuideContent {
                         step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "mythic"), "rarity.relicforge.mythic",
                                 with(iron(4), Icon.shard("rare", 9))))), cap("artifacts", "shards"))
                 .page(TierTable::new, cap("artifacts", "tiers"))
-                .page(RankFloors::new, cap("artifacts", "floors"));
+                .page(RankFloors::new, cap("artifacts", "floors"))
+                .page(ArmourClasses::new, cap("artifacts", "classes"))
+                .page(WeaponRack::new, cap("artifacts", "weapons"));
 
         book.addChapter("stages", Icon.workpiece(0.9))
                 .page(HeatDemo::new, cap("stages", "furnace"))
