@@ -1396,6 +1396,12 @@ craft. The server replays the dips. See HANDOFF.md, rf43.
 - Custom set pieces: Neural Slip Stream noclip (needs mixins), Corvo's Blanket Fort (pocket
   dimension; see Compact Machines for prior art).
 - Facsimile: a Backrooms-like structure as its home; body parts as artifact materials.
+  - Prototype (branch only, no Minecraft side yet): `core.backrooms.BackroomsLayout`, Level 0's floor
+    plan as a pure function of world seed and column. Irregular cells (4 to 9 blocks, cut per
+    72-block region), a spanning tree per region plus mood-based extra openings, at least one door on
+    every region border (so every floor block connects; `BackroomsTest`), two-wide doorways a block
+    under the ceiling, big rooms, and a ceiling light per cell (on, flickering or dead). Region moods:
+    halls, maze, open plan with pillars, dark.
 - Mutant Facsimile: a 3-wide body needs 3-wide passages to path. (Its health scales with its party
   since rf36: `Mutant.partyHealthScale`, +50% per player past the first, counting up to four
   within 48 blocks, checked every 2 s, share of health kept.)
