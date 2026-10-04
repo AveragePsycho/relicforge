@@ -851,8 +851,7 @@ then dives, 1.3x and slows), drown (in water only, `Fight.submerged`: a grab tha
 up to 1.2 s; breaks on lost sight or enough damage). Tells: wings spread and beat, ribs gape, the cord coils and
 then stretches to you (`BodyPose.tells`, `stretchTo` with a max stretch).
 
-Traits (`core.facsimile.BodyTraits`, from provided tags): winged (no fall damage, glides at 0.14 b/t, wingbeats
-up to prey above it or out of reach on foot, 6 in a row then 3 s rest), aquatic (breathes water, not pushed,
+Traits (`core.facsimile.BodyTraits`, from provided tags): winged (no fall damage; rf52: flies for good, see below), aquatic (breathes water, not pushed,
 amphibious navigation and a 3D `SwimControl`, Forge swim speed 1.7, finned 2.6), blistered.
 
 Variants: entity types `sunken_facsimile` (always gills, 60% a fin; IN_WATER placement, oceans weight 4, rivers 6,
@@ -896,3 +895,13 @@ pale trail shows what was just spent. The frame flashes red below 20%.
   the hotbar, hearts, hunger, armour, air, the variant health number and the heat timer.
 - Smith's Guide: the Relics chapter describes the panel. Preview: `/mnt/project-files/relicforge-hud/hud_preview.png`.
 - Not seen in game yet: check text contrast on the light trail and the corner fallback at GUI scale 4 on 1080p.
+
+## rf52: Winged Facsimiles fly for good and face what they fight
+
+Winged bodies (not aquatic ones) get a `FlyingPathNavigation` and a hovering `FlyingMoveControl` in
+`Facsimile#tickMobility`, a `WaterAvoidingRandomFlyingGoal` instead of the stroll, and `FLYING_SPEED`
+(walking speed x `Facsimile.FLIGHT` 2.6; `getFlyingSpeed` pushes 0.085 x that per tick). Once it moves it
+stays airborne (no gravity) until it dies. The old glide and 6-wingbeat stamina are gone (and their
+`BodyTraits` helpers). `Facsimile#faceWhileFighting` turns its body and head square to its target every
+tick while a move is under way or the target is within 14 blocks. Guide's wings paragraph updated.
+**Not verified in game:** flight speed and feel, how the swoop's climb reads without gravity.

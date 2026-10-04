@@ -699,6 +699,8 @@ relic is rolled from axes, so no two match.
 - **Sunken and Winged Facsimiles:** the same creature grown for a place. Sunken ones always have gills
   (often a fin) and spawn in deep, dark water in oceans and rivers; winged ones always have wings and
   spawn high (y 80+) under the open sky on mountains and over the badlands.
+  Winged ones fly for good once they take off (hovering, chasing in the air) and always turn to
+  face what they're fighting.
 - **Part drops:** each growth has its own loot table (`facsimile_parts/<part>`): wing membrane, gill,
   fin, rib, bile sac, cord, all artifact materials in the Facsimile set.
 

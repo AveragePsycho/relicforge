@@ -98,6 +98,8 @@ public class Facsimile extends Monster {
     private static final EntityDataAccessor<Integer> MOVE_AT = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.INT);
     /** Whose face a borrowed head wears (a player's id), if any. */
     private static final EntityDataAccessor<java.util.Optional<UUID>> FACE = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.OPTIONAL_UUID);
+    /** Its flying speed, times its walking speed (a winged one is quicker in the air than on its feet). */
+    static final double FLIGHT = 2.6;
     private static final UUID RUSH_ID = UUID.fromString("5f0c3c2e-6c1d-4b0e-9a49-2b1f6c0de4a1");
 
     private BodyGenome genome;
@@ -155,6 +157,7 @@ public class Facsimile extends Monster {
                 .add(Attributes.MOVEMENT_SPEED, BodyStats.BASE_SPEED)
                 .add(Attributes.ATTACK_DAMAGE, BodyStats.BASE_ATTACK)
                 .add(Attributes.FOLLOW_RANGE, BodyStats.BASE_FOLLOW)
+                .add(Attributes.FLYING_SPEED, BodyStats.BASE_SPEED * FLIGHT)
                 .add(Attributes.ARMOR, 0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0);
     }
@@ -185,7 +188,13 @@ public class Facsimile extends Monster {
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
-                return !(traits().aquatic() && isInWater()) && super.canUse();
+                return !traits().winged() && !(traits().aquatic() && isInWater()) && super.canUse();
+            }
+        });
+        goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal(this, 0.8) {
+            @Override
+            public boolean canUse() {
+                return traits().winged() && !(traits().aquatic() && isInWater()) && super.canUse();
             }
         });
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.RandomSwimmingGoal(this, 1.0, 40) {
@@ -640,6 +649,7 @@ public class Facsimile extends Monster {
         }
         combat().tick();
         tickMobility();
+        faceWhileFighting();
         if (minion) tickMinion();
         tickMimic();
     }
@@ -649,68 +659,74 @@ public class Facsimile extends Monster {
     /** The body its navigation and swimming were last set up for. */
     @Nullable
     private BodyAssembly.Assembled mobilityFor;
-    private int wingCooldown, wingbeats = BodyTraits.WINGBEATS, wingRest, blisterCooldown;
+    private int wingCooldown, blisterCooldown;
 
     /**
      * A swimmer paths through water as if it were open ground and swims in three dimensions after its
-     * prey; anything else walks (and floats). Wings: it glides instead of falling, and beats them to
-     * climb to prey above it or out of reach on foot, a few beats at a time before it must land and rest.
+     * prey. Wings: it flies for good, on a flying path and a hovering move control, and never needs to
+     * land; anything else walks (and floats).
      */
     private void tickMobility() {
         BodyAssembly.Assembled body = body();
         BodyTraits t = traits();
         if (body != mobilityFor) {
             mobilityFor = body;
-            boolean swims = t.aquatic();
-            navigation = swims ? new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level()) : createNavigation(level());
-            moveControl = swims ? new SwimControl() : new net.minecraft.world.entity.ai.control.MoveControl(this);
-            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER, swims ? 0 : 8);
-            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER_BORDER, swims ? 0 : 8);
+            boolean swims = t.aquatic(), flies = t.winged() && !swims;
+            if (flies) {
+                net.minecraft.world.entity.ai.navigation.FlyingPathNavigation nav = new net.minecraft.world.entity.ai.navigation.FlyingPathNavigation(this, level());
+                nav.setCanOpenDoors(false);
+                nav.setCanFloat(true);
+                nav.setCanPassDoors(true);
+                navigation = nav;
+                moveControl = new net.minecraft.world.entity.ai.control.FlyingMoveControl(this, 20, true);
+            } else {
+                navigation = swims ? new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level()) : createNavigation(level());
+                moveControl = swims ? new SwimControl() : new net.minecraft.world.entity.ai.control.MoveControl(this);
+                setNoGravity(false);
+            }
+            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER, swims ? 0 : flies ? -1 : 8);
+            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER_BORDER, swims || flies ? 0 : 8);
+            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.DANGER_FIRE, flies ? -1 : 8);
             base(net.minecraftforge.common.ForgeMod.SWIM_SPEED.get(), t.swimSpeed());
+            BodyStats s = stats();
+            if (s != null) base(Attributes.FLYING_SPEED, s.speed() * FLIGHT);
         }
         if (blisterCooldown > 0) blisterCooldown--;
         if (t.winged()) tickWings();
     }
 
+    /** In the air: no fall to hurt it, and the beat of its wings. */
     private void tickWings() {
-        if (onGround() || isInWater()) {
-            if (wingbeats < BodyTraits.WINGBEATS && --wingRest <= 0) wingbeats = BodyTraits.WINGBEATS;
+        fallDistance = 0;
+        if (onGround() || isInWater() || holding() || stilled()) return;
+        if (--wingCooldown <= 0) {
+            wingCooldown = 14 + getRandom().nextInt(6);
+            sounds().play(FacsimileSounds.Cue.WINGBEAT, 0.55f);
         }
-        if (isInWater() || isPassenger() || holding() || stilled()) return;
-        boolean diving = move() == FacsimileKit.Move.SWOOP;
-        Vec3 v = getDeltaMovement();
-        if (!onGround() && !diving) {
-            // Wings open: it comes down slowly, drifting towards whatever it's after.
-            fallDistance = 0;
-            if (v.y < -BodyTraits.GLIDE_FALL) {
-                LivingEntity target = getTarget();
-                Vec3 drift = target == null ? Vec3.ZERO : new Vec3(target.getX() - getX(), 0, target.getZ() - getZ());
-                if (drift.lengthSqr() > 1e-4) drift = drift.normalize().scale(0.03);
-                setDeltaMovement(Mth.clamp(v.x + drift.x, -0.45, 0.45), -BodyTraits.GLIDE_FALL, Mth.clamp(v.z + drift.z, -0.45, 0.45));
-            }
-        }
-        if (--wingCooldown > 0 || move() != null) return;
+    }
+
+    /** How hard it pushes itself through the air (vanilla's 0.02 is a bee's dawdle). */
+    @Override
+    protected float getFlyingSpeed() {
+        return traits().winged() && !isInWater() ? (float) (getAttributeValue(Attributes.FLYING_SPEED) * 0.085) : super.getFlyingSpeed();
+    }
+
+    /**
+     * A winged one keeps its face on what it's fighting: through every move and every blow, and while
+     * it closes in, it turns square to you rather than flying side-on.
+     */
+    private void faceWhileFighting() {
+        if (!traits().winged() || holding() || stilled()) return;
         LivingEntity target = getTarget();
-        if (target == null || !target.isAlive() || wingbeats <= 0) return;
-        double rise = target.getY() - getY();
-        double flat = Math.sqrt(Math.pow(target.getX() - getX(), 2) + Math.pow(target.getZ() - getZ(), 2));
-        net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
-        boolean blocked = onGround() && (path == null || !path.canReach()) && !canStrike(target);
-        boolean climbing = !onGround() && rise > 0.5 && getDeltaMovement().y < 0.15;
-        if (!(onGround() ? BodyTraits.wantsToFly(rise, flat, blocked) : climbing)) return;
-        // A wingbeat: up, and on towards it.
-        Vec3 to = flat < 1e-3 ? Vec3.ZERO : new Vec3((target.getX() - getX()) / flat, 0, (target.getZ() - getZ()) / flat);
-        double ahead = Math.min(0.45, 0.12 + flat * 0.03);
-        setDeltaMovement(v.x * 0.4 + to.x * ahead, BodyTraits.wingbeatLift(rise), v.z * 0.4 + to.z * ahead);
-        hasImpulse = true;
-        wingbeats--;
-        wingCooldown = onGround() ? 24 : 9;
-        if (wingbeats <= 0) wingRest = 60;
-        sounds().play(FacsimileSounds.Cue.WINGBEAT, 0.8f);
-        if (level() instanceof ServerLevel sl && onGround()) {
-            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY() + 0.1, getZ(), 10, getBbWidth() * 0.5, 0.05,
-                    getBbWidth() * 0.5, 0.03);
-        }
+        if (target == null || !target.isAlive()) return;
+        if (move() == null && distanceToSqr(target) > 14 * 14) return;
+        double dx = target.getX() - getX(), dz = target.getZ() - getZ();
+        if (dx * dx + dz * dz < 1e-4) return;
+        float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+        getLookControl().setLookAt(target, 60f, 60f);
     }
 
     @Override
@@ -1027,6 +1043,7 @@ public class Facsimile extends Monster {
         if (!level().isClientSide() && !wasDead) sounds().play(deathCue(), getSoundVolume());
         if (!level().isClientSide()) combat().onDeath();
         if (!level().isClientSide() && !wasDead && traits().blistered() && !minion) burst(true);
+        setNoGravity(false);   // a dead flier falls
     }
 
     /**
