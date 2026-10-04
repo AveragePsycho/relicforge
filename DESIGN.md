@@ -630,6 +630,19 @@ relic is rolled from axes, so no two match.
   (swinging, winding up, rushing, dying, swimming) let go. Wherever a swinging hand is, its
   lowest corner and fingertips stay above the ground under them, with the elbow kept bent the way
   the animation had it.
+- Climbing (rf57; server `FacsimileClimbing`, client `SurfaceFrame`): anything with arms, and every
+  centipede, goes up a wall it is pressed against on its way somewhere (Minecraft's spider climbing,
+  with `WallClimberNavigation`); wings, fins and Mutants don't climb. A biped hauls itself up hand
+  over hand in heaves (a quick pull, a slow reach): each hand grips high on the face, a little out to
+  its side, and lets go to reach up again once the body has climbed past it, only while the other
+  hands hold; where the wall ends the hands grip the top of the lip and it pulls itself over. Its
+  feet come up under it on the wall with the knees bent, chest to the wall, leaning back a little.
+  Crawlers and draggers lie flat along the wall, pressed in, and walk up it on all fours. The whole
+  body eases onto the wall (and back off) with a smooth turn, never a snap; on the floor it stands
+  exactly as before. A centipede crawls up the wall head first and, reaching a ceiling, rolls onto
+  it and clings upside down, crawling along after its prey wherever the ceiling goes; over its
+  prey (or stuck for a while) it drops on it; with no prey it lurks a while, then drops. A blow
+  knocks it off a third of the time.
 - Reaching (`Reach`, client only; the server syncs what it's after): just out of arm's reach a
   biped's hands go up towards you, fingers first, held firm (the walk's arm swing damped while
   they do); inside its reach it strikes instead. Rushing, both arms are thrown out at you, held
@@ -707,6 +720,12 @@ relic is rolled from axes, so no two match.
   the path, banked into turns), turning a few degrees a tick so they sweep in arcs; their legs and
   arms hang still in the air; their wings are sized to the body (wings, broad, vast). Only ground
   Facsimiles freeze under your gaze (unseen, stalker never roll on winged or sunken ones).
+  rf57: their wings work as hard as the flight needs: hard and fast hovering, taking off or climbing,
+  steady cruising, held out still gliding down or diving, and now and then resting a while to soar
+  on a level cruise. The body heaves up with each downstroke; in a turn the outer wing beats harder
+  and the inner one tucks; the head stays level as the body pitches and banks and looks into turns;
+  legs trail back, dangle when it's slow, and swing forward as talons at the end of a dive; the
+  body and tail ripple with the beat.
 - **Sunken Facsimiles are mangled fish:** every one carries one to three remnants of people (a face
   through the flank, a sunken head, arms for fins or reaching from the back, trailing legs, a belly
   mouth, eyes, rib and spine breaches, flayed flaps); its fins are as often mismatched or torn to a

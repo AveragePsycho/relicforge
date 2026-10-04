@@ -29,12 +29,26 @@ public final class BodyAnimator {
      * @param steady     how firmly its free arms are held (reaching for something), 0 to 1: they swing that much less
      * @param airborne   off the ground and out of the water (wings open and beat)
      * @param swimming   in water (fins and gills work, limbs paddle)
-     * @param move       the fighting move under way, or null; {@code phase} and {@code progress} (0 to 1) within it
+     * @param move     the fighting move under way, or null; {@code phase} and {@code progress} (0 to 1) within it
+     * @param flight   how it is flying (a winged one in the air), or null: then its wings keep their own steady clock
      */
     public record Input(float limbSwing, float amount, float age, float headYaw, float headPitch, boolean holding,
                         boolean statue, boolean windup, boolean rushing, float attack, long seed, String gait, boolean owl,
                         double steady, boolean airborne, boolean swimming, FacsimileKit.Move move, FacsimileKit.Phase phase,
-                        double progress) {
+                        double progress, Flight flight) {
+        public Input(float limbSwing, float amount, float age, float headYaw, float headPitch, boolean holding,
+                     boolean statue, boolean windup, boolean rushing, float attack, long seed, String gait, boolean owl,
+                     double steady, boolean airborne, boolean swimming, FacsimileKit.Move move, FacsimileKit.Phase phase,
+                     double progress) {
+            this(limbSwing, amount, age, headYaw, headPitch, holding, statue, windup, rushing, attack, seed, gait, owl, steady,
+                    airborne, swimming, move, phase, progress, null);
+        }
+
+        public Input withFlight(Flight f) {
+            return new Input(limbSwing, amount, age, headYaw, headPitch, holding, statue, windup, rushing, attack, seed, gait, owl,
+                    steady, airborne, swimming, move, phase, progress, f);
+        }
+
         public Input(float limbSwing, float amount, float age, float headYaw, float headPitch, boolean holding,
                      boolean statue, boolean windup, boolean rushing, float attack, long seed, String gait, boolean owl) {
             this(limbSwing, amount, age, headYaw, headPitch, holding, statue, windup, rushing, attack, seed, gait, owl, 0);
@@ -50,6 +64,56 @@ public final class BodyAnimator {
         boolean in(FacsimileKit.Move m) {
             return move == m && phase != FacsimileKit.Phase.NONE;
         }
+    }
+
+    /**
+     * How a flier is flying this frame, from how it is moving (worked out tick by tick on the client, see
+     * {@link #effort}).
+     *
+     * @param phase  its wingbeat's clock, radians (it only ever adds up, faster or slower with the effort, so
+     *               the beat never jumps)
+     * @param power  how hard it's working its wings, 0 (gliding, wings held out) to 1 (beating hard to hover or climb)
+     * @param lean   how far its body is tipped nose down into its flight, degrees (the renderer's lean)
+     * @param bank   how far it's rolled into a turn, degrees, right wing down +
+     * @param turn   how fast it's turning, degrees a tick (right +)
+     * @param speed  how fast it's going, blocks a tick
+     * @param climb  how fast it's rising (+) or sinking, blocks a tick
+     */
+    public record Flight(double phase, double power, double lean, double bank, double turn, double speed, double climb) {}
+
+    /**
+     * How hard a flier works its wings for how it's moving: hard to hang in the air or to climb, steadily
+     * to cruise, not at all to glide down or dive; and every so often, cruising level, it rests them and
+     * soars a while ({@code drift}, a slow wander between -1 and 1).
+     *
+     * @param cruise its usual speed, blocks a tick
+     */
+    public static double effort(double speed, double climb, double cruise, double drift) {
+        cruise = Math.max(0.06, cruise);
+        double hover = clamp01(1 - speed / (cruise * 0.55));
+        double lift = clamp01(climb / (cruise * 0.35));
+        double glide = clamp01(-climb / (cruise * 0.22));
+        double soar = clamp01((drift - 0.45) / 0.3) * (1 - lift) * (1 - hover);
+        double e = Math.max(0.5 + 0.5 * lift, hover) - 0.95 * glide - 0.85 * soar;
+        return clamp01(e);
+    }
+
+    /** How fast the wingbeat's clock runs at an effort, radians a tick (before the body's tempo). */
+    public static double flapRate(double power) {
+        return FLAP_RATE * (0.6 + 0.7 * power);
+    }
+
+    /**
+     * How far the body heaves up (+) with its wingbeat this frame, blocks: lifted on each downstroke,
+     * settling as the wings come up, as much as it's working them.
+     */
+    public static double heave(Flight f, double scale) {
+        if (f == null) return 0;
+        return -flap(f.phase() - 0.5) * 0.045 * f.power() * Math.max(0.6, Math.min(2.5, scale));
+    }
+
+    private static double clamp01(double v) {
+        return Math.max(0, Math.min(1, v));
     }
 
     /** How far its wings fold away when grounded (degrees about the socket's Y), and its wing fingers along them. */
@@ -97,6 +161,21 @@ public final class BodyAnimator {
         for (BodyAssembly.Placed b : bones) if (isNeck(b)) necks++;
         double yawLook = in.owl() ? in.headYaw() : Math.max(-80, Math.min(80, in.headYaw()));
         double neckShare = necks == 0 ? 0 : Math.min(0.6, 0.25 * necks);
+        // Flying: how fast and how hard, the beat's clock, and how the body is tipped and rolled.
+        Flight fl = in.airborne() ? in.flight() : null;
+        boolean flying = in.airborne() && !in.swimming();
+        double fast = fl == null ? (flying ? 1 : 0) : clamp01(fl.speed() / 0.3);
+        double power = fl == null ? (flying ? 0.7 : 0) : fl.power();
+        double beat = fl == null ? age * FLAP_RATE + (in.seed() & 15) * 0.4 : fl.phase();
+        // Lying along the ground already (a crawler), its limbs hang straight down in flight and fold back
+        // more to trail; an upright body laid flat by its lean has them trailing already.
+        double lies = clamp01(body.pitch() / 80);
+        boolean swooping = in.in(FacsimileKit.Move.SWOOP);
+        double talons = swooping && in.phase() == FacsimileKit.Phase.ACTIVE ? clamp01((in.progress() - 0.35) / 0.4) : 0;
+        if (fl != null) {
+            // The head leads into a turn.
+            yawLook += Math.max(-25, Math.min(25, fl.turn() * 3));
+        }
 
         for (int i = 0; i < bones.size(); i++) {
             BodyAssembly.Placed b = bones.get(i);
@@ -109,6 +188,7 @@ public final class BodyAnimator {
                     if (b.chain() == 0) o[0] += a * Math.cos(phi) * DEG;
                     else if (b.chain() == 1) o[0] -= a * Math.max(0, Math.sin(phi)) * 0.9 * DEG;
                     if (in.swimming() && b.chain() == 0) o[0] += Math.sin(age * 0.28 + (s < 0 ? 0 : Math.PI)) * 22;   // kicking
+                    if (flying) flyLeg(o, b, s, beat, fast, power, lies, talons, swooping ? in.phase() : null);
                 }
                 case ARM -> {
                     double phi = switch (family) {
@@ -133,6 +213,21 @@ public final class BodyAnimator {
                     } else if (b.chain() == 1) {
                         o[0] += a * Math.max(0, Math.sin(phi)) * (walksOnIt ? -0.9 : 0.6) * DEG;
                     }
+                    if (flying) {
+                        if (walksOnIt) {
+                            // Forelegs in flight: reached forward a little and folded, swaying with the beat.
+                            flyLeg(o, b, s, beat, fast, power, lies, talons, swooping ? in.phase() : null);
+                            if (b.chain() == 0) o[0] += 30 * fast * lies;
+                        } else if (!in.rushing() && in.attack() <= 0 && !in.windup()) {
+                            // Held back along its sides, trailing in the wind and jolted by each stroke.
+                            if (b.chain() == 0) {
+                                o[0] -= 22 * fast + flap(beat - 1.6) * 7 * power;
+                                o[2] -= s * (8 + 6 * fast);
+                            } else if (b.chain() == 1) {
+                                o[0] += 18 + 10 * (1 - fast) + flap(beat - 2.2) * 6 * power;
+                            }
+                        }
+                    }
                     if (in.swimming() && b.chain() == 0) {
                         // A stroke: both arms sweep round together, wrongly slow.
                         double st = Math.sin(age * 0.3);
@@ -148,6 +243,12 @@ public final class BodyAnimator {
                     // Swimming, an upright body lies down along its way, and undulates.
                     if (in.swimming() && b.parent() < 0 && family.equals("biped")) o[0] -= 65 * Math.min(1, in.amount() * 3);
                     if (in.swimming()) o[1] += Math.sin(age * 0.4 + b.segment()) * 6;
+                    if (flying) {
+                        // Each stroke rocks the body: nose up as the wings come down, a ripple running back
+                        // down a long one.
+                        o[0] += flap(beat - 0.6 - b.segment() * 0.5) * (b.parent() < 0 ? 3 : 2.2) * power;
+                        if (fl != null && b.parent() >= 0) o[1] -= Math.max(-6, Math.min(6, fl.turn() * 0.8));   // a long body curves into its turn
+                    }
                 }
                 case NECK -> {
                     o[0] -= in.headPitch() * 0.15;
@@ -162,9 +263,17 @@ public final class BodyAnimator {
                         // A slow tilt, as if puzzling over you.
                         double tilt = Math.sin(age * 0.013 + (in.seed() & 63));
                         o[2] += tilt * tilt * tilt * 16;
+                        if (fl != null) {
+                            // Held level in flight (as a bird's is): back against the body's tip as far as a neck
+                            // lets it, against its roll, and steady against each stroke's rock.
+                            double hold = necks > 0 ? 0.8 : 0.55;
+                            o[0] += Math.min(60, Math.max(-30, fl.lean())) * hold * (1 - neckShare) - flap(beat - 0.6) * 3 * power;
+                            o[2] += Math.max(-40, Math.min(40, fl.bank())) * hold;
+                        }
                     } else if (isNeck(b)) {
                         o[1] -= yawLook * neckShare / necks;
                         o[0] -= in.headPitch() * 0.15 / necks;
+                        if (fl != null) o[0] += Math.min(60, Math.max(-30, fl.lean())) * 0.8 * neckShare / necks;
                     } else if (b.role().equals("jaw")) {
                         o[0] += jaw(age, in);
                     } else if (b.role().equals("split_l") || b.role().equals("split_r")) {
@@ -185,11 +294,20 @@ public final class BodyAnimator {
                         case "sway" -> {
                             o[0] += Math.sin(age * 0.12 + i) * 12;
                             o[2] += Math.cos(age * 0.09 + i) * 10;
+                            if (flying) {
+                                // Streaming in the wind: a quick flutter, jolted by each stroke.
+                                o[0] += Math.sin(age * 0.9 + i * 1.3) * 7 * fast + flap(beat - 1.0 - i * 0.2) * 6 * power;
+                                o[2] += Math.sin(age * 0.7 + i) * 5 * fast;
+                            }
                         }
                         case "cord" -> {
                             // Hangs and swings, a little behind the link before it.
                             o[0] += Math.sin(age * 0.1 - b.chain() * 0.7 + i) * 9;
                             o[2] += Math.cos(age * 0.08 - b.chain() * 0.6 + i) * 7;
+                            if (flying) {
+                                // A wave down it as it whips along behind.
+                                o[0] += Math.sin(age * 0.6 - b.chain() * 0.9 + i) * 8 * fast + flap(beat - 1.2 - b.chain() * 0.6) * 5 * power;
+                            }
                         }
                         case "wing_l", "wing_r", "wingf_l", "wingf_r" -> wing(o, b.role(), age, in);
                         case "fin" -> o[2] += Math.sin(age * 0.3 + i) * (in.swimming() ? 14 : 3);
@@ -208,6 +326,29 @@ public final class BodyAnimator {
             }
         }
         return out;
+    }
+
+    /**
+     * A limb in flight: tucked up and trailing behind as it picks up speed, the knee folded, hanging down
+     * and kicking loosely when it hovers, each stroke jolting it a moment after the wings (it's carried, not
+     * walked). Winding up a swoop it draws them in tight; at the bottom of the dive it throws them out
+     * forward, talons first, at what it's diving on.
+     */
+    private static void flyLeg(double[] o, BodyAssembly.Placed b, int s, double beat, double fast, double power, double lies,
+                               double talons, FacsimileKit.Phase swoop) {
+        double tuck = swoop == FacsimileKit.Phase.WINDUP ? 1 : fast;
+        double lag = flap(beat - 1.3 + (s < 0 ? 0 : 0.35));
+        if (b.chain() == 0) {
+            o[0] -= (12 + 48 * lies) * tuck;                     // swept back
+            o[0] += (1 - fast) * 14 + lag * 9 * power;           // dangling forward when it hangs in the air, jolted by each stroke
+            o[2] -= s * 5 * (1 - tuck);                          // a loose splay, hovering
+            o[0] += talons * (75 + 48 * lies * tuck);            // thrown forward at its prey
+        } else if (b.chain() == 1) {
+            o[0] -= (25 + 30 * lies) * tuck + lag * 7 * power;   // knee folded up
+            o[0] += talons * (25 + 30 * lies) * tuck;            // straightened to strike
+        } else {
+            o[0] += 20 * tuck * (1 - talons) - talons * 25;      // toes curled in; spread to grab
+        }
     }
 
     /**
@@ -239,15 +380,32 @@ public final class BodyAnimator {
             // Flying: full, heavy wingbeats, a hard downstroke and a slower recovery, the wings half
             // folding in on the upstroke and the fingers trailing the arm. Every so often it stops
             // beating and soars a while on its wings held out.
-            double ph = age * FLAP_RATE + (in.seed() & 15) * 0.4;
-            double flapping = -flap(ph) * FLAP_ARC - 18;   // (beat turns the tips down; centred a little above level)
-            double g = Math.sin(age * 0.018 + (in.seed() & 63));
-            double soar = Math.max(0, Math.min(1, (g - 0.35) / 0.3));
-            beat = flapping * (1 - soar) + (-6 + Math.sin(age * 0.09) * 4) * soar;
-            open = 0.82 + 0.18 * Math.max(soar, Math.max(0, -flap(ph - 0.6)));
-            sweep = (-flap(ph - 1.4) * 16 + 4) * (1 - soar);    // forward through the downstroke, back on the way up
-            twist = flap(ph - 0.4) * 14 * (1 - soar) + Math.sin(age * 0.05) * 4 * soar;
-            if (finger) beat = -flap(ph - 0.9) * FLAP_ARC * 0.55 * (1 - soar);
+            Flight fl = in.flight();
+            double ph, soar, arc = FLAP_ARC, dive = 0, bank = 0;
+            if (fl == null) {
+                ph = age * FLAP_RATE + (in.seed() & 15) * 0.4;
+                double g = Math.sin(age * 0.018 + (in.seed() & 63));
+                soar = Math.max(0, Math.min(1, (g - 0.35) / 0.3));
+            } else {
+                // Its own clock and effort: beating hard and wide to hover or climb, easy to cruise, held out
+                // to glide; swept half back as it drops into a dive.
+                ph = fl.phase();
+                soar = 1 - fl.power();
+                arc = FLAP_ARC * (0.75 + 0.4 * fl.power());
+                dive = clamp01((-fl.climb() - 0.12) / 0.3) * (1 - fl.power());
+                bank = Math.max(-1, Math.min(1, fl.bank() / 50));
+            }
+            // In a turn the outside wing works harder and the inside one draws in a little.
+            double outside = bank * side;   // (+ for the outside wing: the left in a right-wing-down turn)
+            arc *= 1 + 0.3 * outside;
+            double flapping = -flap(ph) * arc - 18;   // (beat turns the tips down; centred a little above level)
+            // Held out to soar, the tips flex up a little and give to the air.
+            double held = -6 + Math.sin(age * 0.09) * 4 - 6 * outside + Math.sin(age * 0.37 + side) * 1.5;
+            beat = flapping * (1 - soar) + held * soar;
+            open = (0.82 + 0.18 * Math.max(soar, Math.max(0, -flap(ph - 0.6)))) * (1 - 0.1 * Math.max(0, -outside)) * (1 - 0.35 * dive);
+            sweep = (-flap(ph - 1.4) * 16 + 4) * (1 - soar) - 28 * dive;    // forward through the downstroke, back on the way up
+            twist = flap(ph - 0.4) * 14 * (1 - soar) + Math.sin(age * 0.05) * 4 * soar + 6 * dive;
+            if (finger) beat = -flap(ph - 0.9) * arc * 0.55 * (1 - soar) + 8 * dive;
         } else {
             // Every so often it half opens them, holds a moment, and folds them back.
             double w = Math.sin(age * 0.021 + (in.seed() & 31));

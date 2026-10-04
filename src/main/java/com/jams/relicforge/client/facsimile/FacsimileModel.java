@@ -37,6 +37,8 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     private Mat4[] frames;
     /** A mutant rising out of the ground (blocks still under it) or convulsing as it mutates (its age). */
     private float sink, shudder = -1;
+    /** How far a flier's body heaves up with its wingbeat this frame, blocks. */
+    private float heave;
     /** Whether a borrowed head has a face to wear this frame (drawn by FacsimileFaceLayer); if not, it's bare skin. */
     private boolean wearing;
 
@@ -52,6 +54,11 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         skinMaterial = RelicContent.bodies().get(BodyPart.Slot.SKIN, genome.skin())
                 .map(p -> p.skin().material()).orElse("skin_waxy");
         boolean holding = entity.holding();
+        if (entity.upsideDown()) {
+            // Hanging from a ceiling, its own left and up are the world's right and down.
+            netHeadYaw = -netHeadYaw;
+            headPitch = -headPitch;
+        }
         BodyAnimator.Input in = new BodyAnimator.Input(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch,
                 holding, holding && genome.has("unseen"), entity.windingUp(), entity.rushing(), attackTime,
                 entity.getId() * 0x9E3779B97F4A7C15L, genome.gait(), genome.has("owl"),
@@ -59,11 +66,14 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                         : entity.rigging().reach().steady(ageInTicks - entity.tickCount),
                 !entity.onGround() && !entity.isInWater() && !entity.isPassenger(), entity.isInWater(),
                 entity.move(), entity.movePhase(), entity.moveProgress(ageInTicks - entity.tickCount));
+        BodyAnimator.Flight flight = in.airborne() ? entity.flight(ageInTicks - entity.tickCount) : null;
+        if (flight != null) in = in.withFlight(flight);
+        heave = (float) BodyAnimator.heave(flight, body.scale());
         anim = BodyAnimator.pose(body, in);
-        // Where the renderer is drawing the body this frame, so world footholds land on the right spot.
+        // Where the renderer is drawing the body this frame (turned onto a wall or a ceiling if it's on
+        // one), so world footholds land on the right spot.
         float partial = ageInTicks - entity.tickCount;
-        BodyFrame frame = new BodyFrame(Mth.lerp(partial, entity.xOld, entity.getX()), Mth.lerp(partial, entity.yOld, entity.getY()),
-                Mth.lerp(partial, entity.zOld, entity.getZ()), Mth.rotLerp(partial, entity.yBodyRotO, entity.yBodyRot), body.scale());
+        BodyFrame frame = entity.bodyFrame(partial);
         frames = BodyPose.pose(body, anim, entity.rigging(), frame, partial);
         sink = entity.sunk(partial) * (float) (body.heightBlocks() + 0.3);
         shudder = entity.mutating() ? ageInTicks : -1;
@@ -86,6 +96,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         pose.pushPose();
         // (The renderer's space is upside down here: +y is down.) Still rising from the ground; or convulsing.
         if (sink > 0) pose.translate(0, sink, 0);
+        if (heave != 0) pose.translate(0, -heave, 0);
         if (shudder >= 0) {
             float j = (float) (0.06 * body.scale());
             pose.translate(Mth.sin(shudder * 2.9f) * j, Mth.sin(shudder * 4.1f) * j * 0.5f, Mth.cos(shudder * 3.7f) * j);

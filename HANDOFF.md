@@ -979,3 +979,45 @@ rf56b: `BearerRules.NOT_FOR_SWIMMERS` (water_walk) and `wrongForSwimmer`; `Beare
 those relics for aquatic Facsimiles and water animals. (water_walk was already outside `MOB_BOONS`, so no
 mob could carry it as a passive; this makes the rule explicit and keeps it if the mob boons ever widen.)
 
+## rf57: climbing walls, clinging to ceilings, fliers that fly with effort
+
+Branch `claude/project-thread-axm3qz` (draft PR), not master.
+**Bodies off the floor.** `BodyFrame` gained an optional whole turn `rot` (3x3, body to world, yaw
+included) and an origin offset `off`; null keeps the exact old maths. `core.facsimile.SurfaceFrame`
+(client, one per entity) eases the body onto GROUND, WALL or CEILING by quaternion slerp (EASE 0.22),
+and snaps back to null within 0.4 degrees on the floor. On a wall a lying body (plan pitch >= 45:
+crawler, dragger, centipede) runs spine-up with its belly in, hugs in by 0.45 of its leg length
+(`hug`) and keeps its head under any ceiling (`headroom`); a standing one stands chest-in, leans back
+8 degrees, backs off by its hull and raises its feet's homes 0.4 of a leg (`homeRaise`) so the knees
+bend. Ceiling: turned 180 about its spine, origin `reach` up. `FacsimileRenderer#setupRotations`
+applies it (yaw undone, then the tilt as a quaternion), and the head's yaw and pitch mirror upside down.
+**Feet on any surface.** `LimbRig.tick(frame, v, surfaceUp, ...)`: everything that was "Y" is now
+"along up" (`Ground.onto` casts along it). The 7-arg tick is unchanged on the floor (all old tests pass).
+**Hands climb.** `HandRig.tick(..., wall)`: hand over hand (`climb`, `wallGrip`): grips 0.72 of reach
+above the shoulder, 0.15 reach out to its side; regrips when left below the shoulder, only while no
+other hand moves; first grips staggered; over a lip it grips the top.
+**Server.** `entity.FacsimileClimbing`: `tickWall` sets STATE bit 5 CLIMBING (canClimb: has ARM bones or
+family many, not winged, fish or mutant; against a wall; horizontal collision or still climbing in
+the air); `Facsimile#onClimbable` reads it; `travel` multiplies the climb by `haul()` (centipede 1.15,
+others 0.3 to 1.75 in heaves). `tickCeiling`: a centipede climbing into a ceiling (or within its
+`wallLength` of one) clings (bit 6 CLINGING, noGravity), crawls at half speed along the ceiling only
+where it continues, drops onto prey under it, after 50 stuck ticks, after 300 to 700 lurking ticks,
+on 35% of hits, or when the ceiling ends. A saved noGravity on a non-flier is cleared.
+**Flight.** `BodyAnimator.Flight(phase, power, lean, bank, turn, speed, climb)` via `Input#withFlight`.
+`Facsimile#tickWingbeat` keeps a wing phase that accumulates at `flapRate(power)`, power eased to
+`effort(speed, climb, cruise, drift)` (hover/climb 1, cruise 0.5, glide/dive 0, soar drift lowers it;
+swoop windup forces 1). Wings: arc by power, outside wing harder in a bank, inside tucks. Body heaves
+with the downstroke (`heave`, translated in `FacsimileModel`). Head counter-rotates lean and bank
+and leads into turns; legs trail back by speed and lie, dangle slow, talons forward late in a swoop;
+torso rocks and ripples; cords and sway growths flutter.
+**Tests:** `ClimbAndFlightTest` (turn on and off wall and ceiling, centipede feet on the wall face,
+hands grip above the shoulders, effort). 240/240. **Real compile:** the whole of `src/main/java`
+compiled cleanly with javac against the user's mapped Forge 47.4.23 jar, Lodestone and the Forge and
+Mojang libraries from their Gradle cache (staged from the device), so the MC API names are right.
+Offline sim renders (`$S/sim/ClimbSim.java`, `render.py`) in `/mnt/project-files/facsimile-movement/`.
+**Not verified in game:** climb speed and heave feel; wall detection (`findWall` rays) and the
+wall/ground hand-off at the top of a ledge; ceiling cling, crawl and drop on real ceilings; renderer
+turn signs on a wall facing each direction; the head mirrored upside down; head stabilisation and
+bank signs in flight; wing asymmetry in turns; whether `WallClimberNavigation` makes ground pathing
+odd for climbers; old saves with noGravity.
+
