@@ -905,3 +905,7 @@ stays airborne (no gravity) until it dies. The old glide and 6-wingbeat stamina 
 `BodyTraits` helpers). `Facsimile#faceWhileFighting` turns its body and head square to its target every
 tick while a move is under way or the target is within 14 blocks. Guide's wings paragraph updated.
 **Not verified in game:** flight speed and feel, how the swoop's climb reads without gravity.
+
+rf53: the flying wingbeat is a real flap now (`BodyAnimator.wing`, `flap`): 0.62 rad/tick, 46 degrees either
+side of a centre 18 degrees above level, a downstroke a third of the beat and a slower upstroke, the wings
+half folding on the upstroke and the fingers trailing the arm by 0.9 rad.

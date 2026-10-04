@@ -206,7 +206,7 @@ public final class BodyAnimator {
 
     /**
      * Wings: folded down its back on the ground (now and then half opening, as if stretching); open in
-     * the air, beating hard while it climbs and held out to glide; spread wide and beating as it winds
+     * the air, flapping steadily (a quick downstroke, a slower upstroke); spread wide and beating as it winds
      * up a swoop, swept back as it dives. The arm turns about the socket's Y (out of its back), which
      * for the left wing (along -X) brings the tip down; the right mirrors it.
      */
@@ -224,8 +224,12 @@ public final class BodyAnimator {
             beat = in.phase() == FacsimileKit.Phase.WINDUP ? Math.sin(age * 1.3) * 40 * Math.min(1, p * 2) : 0;
             if (in.phase() == FacsimileKit.Phase.ACTIVE) beat = 25;   // swept down and back to dive
         } else if (in.airborne()) {
-            open = 1;
-            beat = Math.sin(age * 0.9) * 34;
+            // Flying: full, heavy wingbeats, a hard downstroke and a slower recovery, the wings half
+            // folding in on the upstroke and the fingers trailing the arm.
+            double ph = age * FLAP_RATE + (in.seed() & 15) * 0.4;
+            beat = -flap(ph) * FLAP_ARC - 18;   // (beat turns the tips down; centred a little above level)
+            open = 0.82 + 0.18 * Math.max(0, -flap(ph - 0.6));
+            if (finger) beat = -flap(ph - 0.9) * FLAP_ARC * 0.55;
         } else {
             // Every so often it half opens them, holds a moment, and folds them back.
             double w = Math.sin(age * 0.021 + (in.seed() & 31));
@@ -235,10 +239,24 @@ public final class BodyAnimator {
         if (in.swimming()) open *= 0.3;   // swept back in the water
         if (finger) {
             o[1] -= side * FINGER_FOLD * open;
+            if (in.airborne() && !in.in(FacsimileKit.Move.SWOOP)) o[1] += side * beat * open;
         } else {
             o[1] -= side * (WING_FOLD * open + 12 * open);   // and a little above level when open
             o[1] += side * beat * open;
         }
+    }
+
+    /** A flying wingbeat: radians per tick, and the swing either side of level, degrees. */
+    public static final double FLAP_RATE = 0.62, FLAP_ARC = 46;
+
+    /**
+     * One wingbeat, -1 (tips down) to 1 (tips up), by phase: the downstroke takes a third of the beat,
+     * the upstroke the rest.
+     */
+    static double flap(double phase) {
+        double t = phase / (2 * Math.PI);
+        t -= Math.floor(t);
+        return t < 1 / 3.0 ? Math.cos(t * 3 * Math.PI) : -Math.cos((t - 1 / 3.0) * 1.5 * Math.PI);
     }
 
     /** How far a rib maw's ribs stand open, degrees: a slow working gape, wide as it winds up to feed, snapping shut. */
