@@ -291,8 +291,7 @@ class SignatureTest {
 
     @Test
     void everyLineHasText() throws Exception {
-        String lang = new String(SignatureTest.class.getResourceAsStream("/assets/relicforge/lang/en_us.json").readAllBytes(),
-                java.nio.charset.StandardCharsets.UTF_8);
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
         for (Rarity r : Rarity.values()) {
             for (long seed = 0; seed < 400; seed++) {
                 Signature s = relic(r, seed).signature();
