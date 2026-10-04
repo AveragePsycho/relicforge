@@ -1,0 +1,134 @@
+package com.jams.relicforge.client.guide;
+
+import com.jams.relicforge.core.guide.Canvas;
+import com.jams.relicforge.core.guide.Icon;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The guide's {@link Canvas} on a real screen. Text is translated here, items come from
+ * {@link GuideIcons}, and whatever the mouse is over (an item, or a box given a tip) leaves its
+ * tooltip to be drawn last, over everything ({@link #drawTooltip}).
+ *
+ * <p>{@code scale} is the screen's own shrink-to-fit factor: the pose is already scaled by it, but
+ * scissor boxes are in unscaled GUI pixels, so clipping multiplies by it.
+ */
+public final class GuiCanvas implements Canvas {
+    private final GuiGraphics g;
+    private final Font font;
+    private final double mouseX, mouseY;
+    private final float scale;
+    private List<Component> tooltip;
+    private ItemStack tooltipStack = ItemStack.EMPTY;
+
+    public GuiCanvas(GuiGraphics g, double mouseX, double mouseY, float scale) {
+        this.g = g;
+        this.font = Minecraft.getInstance().font;
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
+        this.scale = scale;
+    }
+
+    /** A canvas that only fills (for pixel art drawn outside the guide, like the anvil mark). */
+    public static GuiCanvas fills(GuiGraphics g) {
+        return new GuiCanvas(g, -1, -1, 1);
+    }
+
+    static Component component(String key, Object... args) {
+        return key.startsWith("=") ? Component.literal(key.substring(1)) : Component.translatable(key, args);
+    }
+
+    @Override
+    public void fill(int x0, int y0, int x1, int y1, int argb) {
+        g.fill(x0, y0, x1, y1, argb);
+    }
+
+    @Override
+    public int text(String key, int x, int y, int argb, Object... args) {
+        Component c = component(key, args);
+        g.drawString(font, c, x, y, argb, false);
+        return font.width(c);
+    }
+
+    @Override
+    public int width(String key, Object... args) {
+        return font.width(component(key, args));
+    }
+
+    @Override
+    public void scaled(String key, float x, float y, float s, int argb, Object... args) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(s, s, 1);
+        g.drawString(font, component(key, args), 0, 0, argb, false);
+        g.pose().popPose();
+    }
+
+    @Override
+    public int paragraph(String key, int x, int y, int w, int argb) {
+        List<FormattedCharSequence> lines = font.split(component(key), w);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x, y + i * 10, argb, false);
+        return lines.size() * 10;
+    }
+
+    @Override
+    public void icon(Icon icon, int x, int y, float s) {
+        ItemStack stack = GuideIcons.stack(icon);
+        if (stack.isEmpty()) return;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(s, s, 1);
+        g.renderItem(stack, 0, 0);
+        g.renderItemDecorations(font, stack, 0, 0);
+        g.pose().popPose();
+        int size = Math.round(16 * s);
+        if (over(x, y, size, size)) {
+            tooltipStack = stack;
+            List<Component> lines = new ArrayList<>();
+            lines.add(stack.getHoverName());
+            if (!icon.note().isEmpty()) lines.add(component(icon.note()).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+            tooltip = lines;
+        }
+    }
+
+    @Override
+    public void tip(int x, int y, int w, int h, String key, Object... args) {
+        if (over(x, y, w, h)) {
+            tooltip = List.of(component(key, args));
+            tooltipStack = ItemStack.EMPTY;
+        }
+    }
+
+    @Override
+    public boolean creature(String kind, long seed, int x, int y, int size, float yaw) {
+        return GuideCreatures.draw(g, kind, seed, x, y, size, yaw);
+    }
+
+    @Override
+    public void clip(int x, int y, int w, int h) {
+        g.enableScissor((int) Math.floor(x * scale), (int) Math.floor(y * scale), (int) Math.ceil((x + w) * scale), (int) Math.ceil((y + h) * scale));
+    }
+
+    @Override
+    public void unclip() {
+        g.disableScissor();
+    }
+
+    private boolean over(int x, int y, int w, int h) {
+        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+    }
+
+    /** The tooltip of whatever the mouse is over, if anything. */
+    public void drawTooltip(int width) {
+        if (tooltip == null) return;
+        int mx = (int) mouseX, my = (int) mouseY;
+        g.renderComponentTooltip(font, tooltip, Math.min(mx, width - 8), my);
+    }
+}
