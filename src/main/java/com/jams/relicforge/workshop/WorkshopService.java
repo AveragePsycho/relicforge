@@ -476,9 +476,10 @@ public final class WorkshopService {
         if (w.next() != msg.stage()) return;
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
-        // A full furnace run is fifteen seconds; one reported in under a quarter of that can't be one
-        // (a quarter, so a server running slow doesn't throw away an honest result).
-        if (msg.stage() == Stage.HEAT && !msg.skip() && !msg.disaster() && now - p.openedAt < HeatGame.DURATION / 4) {
+        // A full furnace run is fifteen seconds and a quench holds for five; one reported in under a
+        // quarter of that can't be one (a quarter, so a server running slow doesn't throw away an honest result).
+        int least = msg.stage() == Stage.HEAT ? HeatGame.DURATION / 4 : msg.stage() == Stage.QUENCH ? QuenchGame.HOLD_TICKS / 4 : 0;
+        if (!msg.skip() && !msg.disaster() && now - p.openedAt < least) {
             tell(player, Component.translatable("message.relicforge.workshop.rejected"), ChatFormatting.YELLOW);
             return;
         }
@@ -520,10 +521,13 @@ public final class WorkshopService {
                 // The client says when it went in; it can't have been hotter than the work is now.
                 double t = Math.max(0, Math.min(heat, msg.aux()));
                 double window = Math.min(0.5, 0.2 * p.window);
+                double timing = QuenchGame.score(m, t, window);
+                // How level it was held under the surface; the client reports it as its one strength.
+                double steady = msg.strengths().isEmpty() ? 0 : clamp(msg.strengths().get(0));
                 w.medium = m;
-                w.hardness = QuenchGame.hardness(m, t);
-                w.brittleness = QuenchGame.brittleness(m, t);
-                w.scores.put(Stage.QUENCH, Math.max(QuenchGame.score(m, t, window), Math.min(score, QuenchGame.score(m, t, window * 2))));
+                w.hardness = QuenchGame.hardness(m, t, steady);
+                w.brittleness = QuenchGame.brittleness(m, t, steady);
+                w.scores.put(Stage.QUENCH, QuenchGame.total(timing, steady));
                 WorkpieceNbt.write(stack, w);
                 finish(player, hand, stack, w, msg.pos());
                 return;

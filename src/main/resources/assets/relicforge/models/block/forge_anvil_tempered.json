@@ -8,12 +8,12 @@
   "log_top": "relicforge:block/workshop/log_top",
   "planks": "relicforge:block/workshop/planks",
   "particle": "relicforge:block/workshop/anvil",
-  "halo_tempered": "relicforge:block/workshop/halo_tempered",
+  "anvil_face_tempered": "relicforge:block/workshop/anvil_face_tempered",
   "shadow": "relicforge:block/workshop/shadow",
-  "gem_diamond": "relicforge:block/workshop/gem_diamond",
-  "inlay_tempered": "relicforge:block/workshop/inlay_tempered",
   "anvil_tempered": "relicforge:block/workshop/anvil_tempered",
-  "anvil_face_tempered": "relicforge:block/workshop/anvil_face_tempered"
+  "gem_diamond": "relicforge:block/workshop/gem_diamond",
+  "halo_tempered": "relicforge:block/workshop/halo_tempered",
+  "inlay_tempered": "relicforge:block/workshop/inlay_tempered"
  },
  "elements": [
   {
@@ -865,7 +865,7 @@
    ],
    "to": [
     3.02,
-    14.02,
+    14.12,
     9.77
    ],
    "faces": {
@@ -1147,7 +1147,7 @@
    ],
    "to": [
     14.77,
-    14.02,
+    14.12,
     9.52
    ],
    "faces": {

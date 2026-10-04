@@ -9,12 +9,12 @@
   "stone": "relicforge:block/workshop/stone",
   "stone_dark": "relicforge:block/workshop/stone_dark",
   "particle": "relicforge:block/workshop/stone",
-  "veins_tempered": "relicforge:block/workshop/veins_tempered",
-  "halo_tempered": "relicforge:block/workshop/halo_tempered",
+  "trim_tempered": "relicforge:block/workshop/trim_tempered",
   "shadow": "relicforge:block/workshop/shadow",
+  "veins_tempered": "relicforge:block/workshop/veins_tempered",
   "gem_diamond": "relicforge:block/workshop/gem_diamond",
-  "inlay_tempered": "relicforge:block/workshop/inlay_tempered",
-  "trim_tempered": "relicforge:block/workshop/trim_tempered"
+  "halo_tempered": "relicforge:block/workshop/halo_tempered",
+  "inlay_tempered": "relicforge:block/workshop/inlay_tempered"
  },
  "elements": [
   {
@@ -189,12 +189,12 @@
   {
    "from": [
     2,
-    3,
+    2.9,
     2
    ],
    "to": [
     14,
-    10,
+    10.1,
     14
    ],
    "faces": {
@@ -257,12 +257,12 @@
   {
    "from": [
     1.98,
-    2.98,
+    2.88,
     1.98
    ],
    "to": [
     14.02,
-    10.02,
+    10.12,
     14.02
    ],
    "faces": {
@@ -679,9 +679,9 @@
   },
   {
    "from": [
-    1.73,
+    1.63,
     3.98,
-    1.73
+    1.63
    ],
    "to": [
     2.77,
@@ -820,14 +820,14 @@
   },
   {
    "from": [
-    1.73,
+    1.63,
     3.98,
     13.23
    ],
    "to": [
     2.77,
     9.02,
-    14.27
+    14.37
    ],
    "faces": {
     "north": {
@@ -963,10 +963,10 @@
    "from": [
     13.23,
     3.98,
-    1.73
+    1.63
    ],
    "to": [
-    14.27,
+    14.37,
     9.02,
     2.77
    ],
@@ -1107,9 +1107,9 @@
     13.23
    ],
    "to": [
-    14.27,
+    14.37,
     9.02,
-    14.27
+    14.37
    ],
    "faces": {
     "north": {
@@ -1243,12 +1243,12 @@
   },
   {
    "from": [
-    0.98,
+    0.88,
     9.98,
     0.98
    ],
    "to": [
-    15.02,
+    15.12,
     12.02,
     3.02
    ],
@@ -1384,12 +1384,12 @@
   },
   {
    "from": [
-    0.98,
+    0.88,
     9.98,
     12.98
    ],
    "to": [
-    15.02,
+    15.12,
     12.02,
     15.02
    ],
@@ -1526,12 +1526,12 @@
   {
    "from": [
     0.98,
-    9.98,
+    9.88,
     2.98
    ],
    "to": [
     3.02,
-    12.02,
+    12.12,
     13.02
    ],
    "faces": {
@@ -1667,12 +1667,12 @@
   {
    "from": [
     12.98,
-    9.98,
+    9.88,
     2.98
    ],
    "to": [
     15.02,
-    12.02,
+    12.12,
     13.02
    ],
    "faces": {

@@ -2,6 +2,8 @@
 Run from the repo root: python3 tools/gen_tonic.py"""
 import json, os, random
 from PIL import Image
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zfight import resolve
 
 root = 'src/main/resources/assets/relicforge'
 tex = os.path.join(root, 'textures/item/tonic')
@@ -50,5 +52,6 @@ model = {
     ],
 }
 with open(os.path.join(root, 'models/item/assimilation_tonic.json'), 'w') as f:
+    resolve(model['elements'])
     json.dump(model, f, indent=1)
 print('wrote tonic model and textures')

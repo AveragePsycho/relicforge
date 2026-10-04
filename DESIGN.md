@@ -1199,6 +1199,12 @@ whole system and is given on first login; every workshop screen scales to fit an
 under the panel; long messages go to chat; the Hearth shows how to reach the next rank. See
 HANDOFF.md, rf38.
 
+**Built (rf39).** The quench is two parts: plunge at the mark, then hold the work level for five
+seconds against the boiling (A/D or the mouse); 60% timing, 40% steadiness, and a crooked hold
+leaves it softer and more brittle. Upgraded stations have their own models: real metal, glowing
+inlays in the tier's colour, and diamonds or netherite hovering over them. Overlapping textures
+fixed across all models. See HANDOFF.md, rf39.
+
 ### 6. Build order (proposed)
 
 1. **Effect rules (core):** triggers, scopes, actions and profile modifiers; payoffs as recipes; the

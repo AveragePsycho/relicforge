@@ -14,6 +14,8 @@ import os
 import random
 
 from PIL import Image
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zfight import resolve
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEX = os.path.join(ROOT, "src/main/resources/assets/relicforge/textures/item/mutant")
@@ -134,6 +136,7 @@ def main():
     eye_tex()
     for name, m in (("facsimile_remains", remains()), ("mutant_effigy", effigy())):
         with open(os.path.join(MODELS, name + ".json"), "w", newline="\n") as f:
+            resolve(m.get('elements', []))
             json.dump(m, f, indent=1)
             f.write("\n")
     print("mutant items written")

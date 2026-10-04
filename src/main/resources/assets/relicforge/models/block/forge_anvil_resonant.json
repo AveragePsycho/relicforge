@@ -9,11 +9,11 @@
   "planks": "relicforge:block/workshop/planks",
   "particle": "relicforge:block/workshop/anvil",
   "inlay_resonant": "relicforge:block/workshop/inlay_resonant",
-  "shadow": "relicforge:block/workshop/shadow",
-  "halo_resonant": "relicforge:block/workshop/halo_resonant",
   "anvil_face_resonant": "relicforge:block/workshop/anvil_face_resonant",
+  "gem_netherite": "relicforge:block/workshop/gem_netherite",
   "anvil_resonant": "relicforge:block/workshop/anvil_resonant",
-  "gem_netherite": "relicforge:block/workshop/gem_netherite"
+  "shadow": "relicforge:block/workshop/shadow",
+  "halo_resonant": "relicforge:block/workshop/halo_resonant"
  },
  "elements": [
   {
@@ -865,7 +865,7 @@
    ],
    "to": [
     3.02,
-    14.02,
+    14.12,
     9.77
    ],
    "faces": {
@@ -1147,7 +1147,7 @@
    ],
    "to": [
     14.77,
-    14.02,
+    14.12,
     9.52
    ],
    "faces": {

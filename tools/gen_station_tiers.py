@@ -16,6 +16,8 @@ and shadow.png. Deterministic: rerunning rewrites the same files.
 """
 import json, math, os, random
 from PIL import Image
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zfight import resolve
 
 ROOT = 'src/main/resources/assets/relicforge'
 BTEX = f'{ROOT}/textures/block/workshop'
@@ -252,8 +254,10 @@ def main():
     for name in STATIONS:
         base = json.load(open(f'{BMOD}/{name}.json'))
         for tier in TIERS:
+            model = tier_model(base, tier)
+            resolve(model['elements'])
             with open(f'{BMOD}/{name}_{tier}.json', 'w') as f:
-                f.write(json.dumps(tier_model(base, tier), indent=1) + '\n')
+                f.write(json.dumps(model, indent=1) + '\n')
 
 if __name__ == '__main__':
     main()

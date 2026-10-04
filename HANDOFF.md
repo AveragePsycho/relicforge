@@ -76,11 +76,10 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 
 ## Commit workflow (rfN)
 
-1. Check device file times with `device_list_dir` to catch edits the user made.
-2. Copy the changed files to `/mnt/user-data/outputs/rfN/<repo path>`.
-3. Run `device_commit_files`, at most 50 files per batch.
-4. `project_write` `DESIGN.md` to `claude/relicforge-design.md`.
-5. Send a GIF if visuals changed.
+Since rf39 the GitHub repo `Reaper4032/magicmod2026` (branch `master`) is the source of truth.
+1. `git pull` master first (the user and other threads commit too).
+2. Make the change, run the core tests and the javac scan, update this file and DESIGN.md.
+3. Commit as `rfN: summary` and push straight to `master`; the user pulls in IntelliJ.
 
 Keep `DESIGN.md` updated with every feature: it's the user's reference.
 
@@ -671,3 +670,25 @@ shadow under each. Blockstates point `tier=tempered|resonant` at `<name>_<tier>`
 pick their tier model through a `relicforge:tier` item property (`ClientRegistration`), read from
 `BlockStateTag`. Previews: `tools/preview/workshop_blocks.png`, `workshop_tiers_closeup.png`.
 Not verified in game: the gems are static (no bobbing), and the glow shells rely on cutout rendering.
+
+## rf39 (continued): quench rework, z-fighting, Leggings
+
+Asked for in the same round: textures on top of the Quench Trough and other items overlapped;
+quenching needed a rework; "Legguards" read as a typo.
+- **Quench, two parts** (`core/workshop/QuenchGame`, `client/workshop/QuenchScreen`): the plunge is
+  as before (timing against the medium's mark), then a five-second hold: the medium boils against
+  the work (a seeded wandering push plus bursts; water 1.0, oil 0.65, essence 1.35, x(0.6+0.8*plunge
+  temp)), and the player leans with A/D, the arrows, or the mouse held either side of the trough to
+  keep a needle in the level band (half-width 0.3 x window). Score = 60% timing + 40% steadiness;
+  a crooked hold costs up to 10% hardness and adds up to 0.2 brittleness (oil still never cracks).
+  The client sends steadiness as its one `strengths` entry; the server recomputes timing and rejects
+  a quench reported in under a quarter of the hold. New screen art: tongs, a trough with sheen,
+  bubbles, steam, a level gauge and a hold meter. Simulated: idle ~0.35 steady, a reacting bot ~0.95.
+- **Z-fighting** (`tools/zfight.py`): coplanar same-facing overlapping faces (the trough's water under
+  its bands, flush decals on the Hearth and furnace, the tier shells, 40-odd item models) are nudged
+  apart by 0.1 px, smaller face out. Every model generator (`gen_station_tiers` too) calls
+  `resolve()` on write; running it alone fixes what's on disk. 0 fights left.
+- **Lang:** "Legguards" is now "Leggings"; the quench hint, guide and medium tooltips describe the hold.
+- **Verified here:** core suite 205/205; javac shows no unresolved mod symbols.
+- **Not verified:** in game. Check the hold's feel (tune `QuenchGame.LEAN`, `violence`, `band`) and
+  that no texture still flickers.

@@ -9,11 +9,11 @@
   "paper": "relicforge:block/workshop/paper",
   "planks": "relicforge:block/workshop/planks",
   "particle": "relicforge:block/workshop/planks",
-  "halo_tempered": "relicforge:block/workshop/halo_tempered",
+  "trim_tempered": "relicforge:block/workshop/trim_tempered",
   "shadow": "relicforge:block/workshop/shadow",
   "gem_diamond": "relicforge:block/workshop/gem_diamond",
-  "inlay_tempered": "relicforge:block/workshop/inlay_tempered",
-  "trim_tempered": "relicforge:block/workshop/trim_tempered"
+  "halo_tempered": "relicforge:block/workshop/halo_tempered",
+  "inlay_tempered": "relicforge:block/workshop/inlay_tempered"
  },
  "elements": [
   {
@@ -1204,7 +1204,7 @@
   {
    "from": [
     2.25,
-    10,
+    9.9,
     2.5
    ],
    "to": [
@@ -1281,7 +1281,7 @@
   {
    "from": [
     2.23,
-    9.98,
+    9.88,
     2.48
    ],
    "to": [

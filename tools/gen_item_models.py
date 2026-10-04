@@ -23,6 +23,8 @@ Deterministic: rerunning rewrites the same files.
 """
 import json, math, os, random
 from PIL import Image
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zfight import resolve
 
 ROOT = 'src/main/resources/assets/relicforge'
 ITEX = f'{ROOT}/textures/item/model'
@@ -823,6 +825,7 @@ def blockstate(name):
 STATION_GUI = {'gui': {'rotation': [30, 225, 0], 'translation': [0, 0, 0], 'scale': [0.625, 0.625, 0.625]}}
 
 def write(path, data):
+    if 'elements' in data: resolve(data['elements'])
     with open(path, 'w') as f:
         f.write(json.dumps(data, indent=1) + '\n')
 

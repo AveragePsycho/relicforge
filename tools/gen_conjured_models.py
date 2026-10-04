@@ -12,6 +12,8 @@ with the block display transforms.
 """
 import json, math, os, random
 from PIL import Image
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zfight import resolve
 
 ROOT = 'src/main/resources/assets/relicforge'
 TEX = f'{ROOT}/textures/item/conjured'
@@ -588,6 +590,7 @@ MODELS = {
 }
 
 def write(name, model):
+    resolve(model.get('elements', []))
     json.dump(model, open(f'{MOD}/{name}.json', 'w'), indent=1)
 
 for form, fn in MODELS.items():

@@ -10,10 +10,10 @@
   "planks": "relicforge:block/workshop/planks",
   "particle": "relicforge:block/workshop/planks",
   "inlay_resonant": "relicforge:block/workshop/inlay_resonant",
-  "shadow": "relicforge:block/workshop/shadow",
-  "halo_resonant": "relicforge:block/workshop/halo_resonant",
   "trim_resonant": "relicforge:block/workshop/trim_resonant",
-  "gem_netherite": "relicforge:block/workshop/gem_netherite"
+  "gem_netherite": "relicforge:block/workshop/gem_netherite",
+  "shadow": "relicforge:block/workshop/shadow",
+  "halo_resonant": "relicforge:block/workshop/halo_resonant"
  },
  "elements": [
   {
@@ -1204,7 +1204,7 @@
   {
    "from": [
     2.25,
-    10,
+    9.9,
     2.5
    ],
    "to": [
@@ -1281,7 +1281,7 @@
   {
    "from": [
     2.23,
-    9.98,
+    9.88,
     2.48
    ],
    "to": [

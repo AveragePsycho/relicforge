@@ -18,6 +18,8 @@ longer writes the artifact_<kind> models; these replace them.
 """
 import json, math, os, random
 from PIL import Image
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zfight import resolve
 
 ROOT = 'src/main/resources/assets/relicforge'
 TEX = f'{ROOT}/textures/item/artifact/model'
@@ -528,6 +530,7 @@ MODELS = {
 }
 
 def write(name, model):
+    resolve(model.get('elements', []))
     with open(f'{MOD}/{name}.json', 'w') as f:
         f.write(json.dumps(model, indent=1) + '\n')
 

@@ -9,11 +9,11 @@
   "stone_dark": "relicforge:block/workshop/stone_dark",
   "particle": "relicforge:block/workshop/stone",
   "inlay_resonant": "relicforge:block/workshop/inlay_resonant",
-  "shadow": "relicforge:block/workshop/shadow",
-  "halo_resonant": "relicforge:block/workshop/halo_resonant",
-  "veins_resonant": "relicforge:block/workshop/veins_resonant",
   "trim_resonant": "relicforge:block/workshop/trim_resonant",
-  "gem_netherite": "relicforge:block/workshop/gem_netherite"
+  "veins_resonant": "relicforge:block/workshop/veins_resonant",
+  "gem_netherite": "relicforge:block/workshop/gem_netherite",
+  "shadow": "relicforge:block/workshop/shadow",
+  "halo_resonant": "relicforge:block/workshop/halo_resonant"
  },
  "elements": [
   {
@@ -865,7 +865,7 @@
   {
    "from": [
     5.368,
-    4.0,
+    3.9,
     7.5
    ],
    "to": [
@@ -933,7 +933,7 @@
   {
    "from": [
     5.348,
-    3.98,
+    3.88,
     7.48
    ],
    "to": [
@@ -4627,9 +4627,9 @@
   },
   {
    "from": [
-    2.48,
+    2.38,
     3.98,
-    2.48
+    2.38
    ],
    "to": [
     3.52,
@@ -4770,10 +4770,10 @@
    "from": [
     12.48,
     3.98,
-    2.48
+    2.38
    ],
    "to": [
-    13.52,
+    13.62,
     4.77,
     3.52
    ],
@@ -4909,14 +4909,14 @@
   },
   {
    "from": [
-    2.48,
+    2.38,
     3.98,
     12.48
    ],
    "to": [
     3.52,
     4.77,
-    13.52
+    13.62
    ],
    "faces": {
     "north": {
@@ -5055,9 +5055,9 @@
     12.48
    ],
    "to": [
-    13.52,
+    13.62,
     4.77,
-    13.52
+    13.62
    ],
    "faces": {
     "north": {

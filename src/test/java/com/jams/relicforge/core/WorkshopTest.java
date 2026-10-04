@@ -211,9 +211,40 @@ class WorkshopTest {
         assertEquals(0, QuenchGame.brittleness(Medium.OIL, 0.9), 1e-9, "oil never cracks");
         assertTrue(QuenchGame.hardness(Medium.OIL, 0.62) < QuenchGame.hardness(Medium.WATER, 0.55), "oil is less hard");
         QuenchGame g = new QuenchGame(Medium.WATER, 1.0, 1.0);
+        while (!g.plunged()) g.advance(1);
+        assertTrue(g.temperature() <= QuenchGame.FLOOR + 0.01, "left too long, it goes in by itself");
+        assertTrue(g.timing() < 0.1);
         while (!g.done()) g.advance(1);
-        assertTrue(g.temperature() <= QuenchGame.FLOOR + 0.01, "left too long, it quenches itself");
-        assertTrue(g.score() < 0.1);
+        assertTrue(g.score() < 0.4 + 1e-9, "a bad plunge can't be saved by the hold");
+    }
+
+    @Test
+    void holdingTheQuenchLevelPays() {
+        double idle = 0, steered = 0;
+        for (long seed = 0; seed < 40; seed++) {
+            idle += hold(Medium.WATER, seed, false);
+            steered += hold(Medium.WATER, seed, true);
+        }
+        assertTrue(steered / 40 > 0.85, "leaning against the boil keeps it level: " + steered / 40);
+        assertTrue(idle / 40 < 0.6, "left alone it warps: " + idle / 40);
+        assertTrue(QuenchGame.brittleness(Medium.WATER, 0.55, 0) > QuenchGame.brittleness(Medium.WATER, 0.55, 1), "warping cracks");
+        assertEquals(0, QuenchGame.brittleness(Medium.OIL, 0.9, 0), 1e-9, "oil still never cracks");
+        assertTrue(QuenchGame.hardness(Medium.WATER, 0.55, 0) < QuenchGame.hardness(Medium.WATER, 0.55, 1));
+        assertEquals(1, QuenchGame.total(1, 1), 1e-9);
+        assertTrue(QuenchGame.violence(Medium.ESSENCE, 0.5) > QuenchGame.violence(Medium.OIL, 0.5));
+    }
+
+    private static double hold(Medium m, long seed, boolean steer) {
+        QuenchGame g = new QuenchGame(m, Medium.WATER.ideal, 1.0, seed);
+        g.quench();
+        double prev = 0;
+        while (!g.done()) {
+            double pred = g.tilt() + (g.tilt() - prev) * 4;
+            prev = g.tilt();
+            g.lean(!steer ? 0 : pred > 0.05 ? -1 : pred < -0.05 ? 1 : 0);
+            g.advance(1);
+        }
+        return g.steadiness();
     }
 
     private static WorkState scored(double s, Rarity r, WorkshopTier tier) {

@@ -7,12 +7,12 @@
   "stone_dark": "relicforge:block/workshop/stone_dark",
   "water": "relicforge:block/workshop/water",
   "particle": "relicforge:block/workshop/planks",
-  "veins_tempered": "relicforge:block/workshop/veins_tempered",
-  "halo_tempered": "relicforge:block/workshop/halo_tempered",
+  "trim_tempered": "relicforge:block/workshop/trim_tempered",
   "shadow": "relicforge:block/workshop/shadow",
+  "veins_tempered": "relicforge:block/workshop/veins_tempered",
   "gem_diamond": "relicforge:block/workshop/gem_diamond",
-  "inlay_tempered": "relicforge:block/workshop/inlay_tempered",
-  "trim_tempered": "relicforge:block/workshop/trim_tempered"
+  "halo_tempered": "relicforge:block/workshop/halo_tempered",
+  "inlay_tempered": "relicforge:block/workshop/inlay_tempered"
  },
  "elements": [
   {
@@ -645,7 +645,7 @@
    ],
    "to": [
     13.5,
-    8,
+    8.1,
     11.5
    ],
    "faces": {
@@ -1759,12 +1759,12 @@
   {
    "from": [
     2.4,
-    8.01,
+    8.11,
     6.4
    ],
    "to": [
     5.6,
-    8.06,
+    8.16,
     9.6
    ],
    "faces": {

@@ -12,11 +12,11 @@
   "stone_dark": "relicforge:block/workshop/stone_dark",
   "particle": "relicforge:block/workshop/stone",
   "inlay_resonant": "relicforge:block/workshop/inlay_resonant",
-  "shadow": "relicforge:block/workshop/shadow",
-  "halo_resonant": "relicforge:block/workshop/halo_resonant",
-  "veins_resonant": "relicforge:block/workshop/veins_resonant",
   "trim_resonant": "relicforge:block/workshop/trim_resonant",
-  "gem_netherite": "relicforge:block/workshop/gem_netherite"
+  "veins_resonant": "relicforge:block/workshop/veins_resonant",
+  "gem_netherite": "relicforge:block/workshop/gem_netherite",
+  "shadow": "relicforge:block/workshop/shadow",
+  "halo_resonant": "relicforge:block/workshop/halo_resonant"
  },
  "elements": [
   {
@@ -27,7 +27,7 @@
    ],
    "to": [
     12,
-    9,
+    9.1,
     14
    ],
    "faces": {
@@ -95,7 +95,7 @@
    ],
    "to": [
     12.02,
-    9.02,
+    9.12,
     14.02
    ],
    "faces": {
@@ -750,7 +750,7 @@
   {
    "from": [
     0.75,
-    0,
+    -0.1,
     1.75
    ],
    "to": [
@@ -817,9 +817,9 @@
   },
   {
    "from": [
-    0.73,
-    -0.02,
-    1.73
+    0.63,
+    -0.12,
+    1.63
    ],
    "to": [
     1.77,
@@ -891,7 +891,7 @@
   {
    "from": [
     0.75,
-    0,
+    -0.1,
     13.25
    ],
    "to": [
@@ -958,14 +958,14 @@
   },
   {
    "from": [
-    0.73,
-    -0.02,
+    0.63,
+    -0.12,
     13.23
    ],
    "to": [
     1.77,
     8.02,
-    14.27
+    14.37
    ],
    "faces": {
     "north": {
@@ -1032,7 +1032,7 @@
   {
    "from": [
     11.25,
-    0,
+    -0.1,
     1.75
    ],
    "to": [
@@ -1100,11 +1100,11 @@
   {
    "from": [
     11.23,
-    -0.02,
-    1.73
+    -0.12,
+    1.63
    ],
    "to": [
-    12.27,
+    12.37,
     8.02,
     2.77
    ],
@@ -1173,7 +1173,7 @@
   {
    "from": [
     11.25,
-    0,
+    -0.1,
     13.25
    ],
    "to": [
@@ -1241,13 +1241,13 @@
   {
    "from": [
     11.23,
-    -0.02,
+    -0.12,
     13.23
    ],
    "to": [
-    12.27,
+    12.37,
     8.02,
-    14.27
+    14.37
    ],
    "faces": {
     "north": {
@@ -1381,12 +1381,12 @@
   },
   {
    "from": [
-    2.98,
+    2.88,
     0.98,
     1.23
    ],
    "to": [
-    10.02,
+    10.12,
     2.02,
     2.02
    ],
@@ -1524,12 +1524,12 @@
    "from": [
     2.98,
     1.98,
-    1.23
+    1.13
    ],
    "to": [
     4.02,
     6.52,
-    2.02
+    2.12
    ],
    "faces": {
     "north": {
@@ -1665,12 +1665,12 @@
    "from": [
     8.98,
     1.98,
-    1.23
+    1.13
    ],
    "to": [
     10.02,
     6.52,
-    2.02
+    2.12
    ],
    "faces": {
     "north": {
@@ -1804,12 +1804,12 @@
   },
   {
    "from": [
-    2.98,
+    2.88,
     6.48,
     1.23
    ],
    "to": [
-    10.02,
+    10.12,
     7.52,
     2.02
    ],
@@ -2549,7 +2549,7 @@
     3
    ],
    "to": [
-    13.25,
+    13.35,
     3.75,
     4.5
    ],
@@ -2617,7 +2617,7 @@
     2.98
    ],
    "to": [
-    13.27,
+    13.37,
     3.77,
     4.52
    ],
@@ -2685,8 +2685,8 @@
   },
   {
    "from": [
-    12.5,
-    2,
+    12.4,
+    1.9,
     3.25
    ],
    "to": [
@@ -2753,8 +2753,8 @@
   },
   {
    "from": [
-    12.48,
-    1.98,
+    12.38,
+    1.88,
     3.23
    ],
    "to": [
