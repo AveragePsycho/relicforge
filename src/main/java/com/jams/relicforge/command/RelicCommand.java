@@ -482,6 +482,8 @@ public final class RelicCommand {
                     for (com.jams.relicforge.core.backrooms.BackroomsLayout.Placed p : layout.placements(rx0 + dx, rz0 + dz)) {
                         if (p == null || !p.piece().id().equals(id)) continue;
                         int[] at = p.piece().showcase(p.ctx());
+                        player.stopRiding();
+                        player.fallDistance = 0;
                         player.teleportTo(at[0] + 0.5, at[1], at[2] + 0.5);
                         c.getSource().sendSuccess(() -> Component.literal(id + " at " + at[0] + " " + at[1] + " " + at[2]), false);
                         return 1;

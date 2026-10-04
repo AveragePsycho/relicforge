@@ -71,6 +71,7 @@ public final class BackroomsEvents {
         if (layout == null) return;
         Piece.Fold f = layout.foldAt(player.getX(), player.getY(), player.getZ());
         if (f == null) return;
+        if (player.isPassenger()) player.stopRiding();
         player.connection.teleport(f.dx(), f.dy(), f.dz(), 0, 0, EnumSet.allOf(RelativeMovement.class));
     }
 

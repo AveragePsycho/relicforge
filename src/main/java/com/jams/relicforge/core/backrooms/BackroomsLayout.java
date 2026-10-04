@@ -92,11 +92,17 @@ public final class BackroomsLayout {
     public record Column(Solid solid, boolean lintel, Light light, Mood mood, Door door, boolean doorFacesX,
                          boolean hole, boolean low, int pattern, boolean reserved) {}
 
-    private final long seed;
+    private final long worldSeed, seed;
     private final Map<Long, Placed[]> placements = new ConcurrentHashMap<>();
 
     public BackroomsLayout(long worldSeed) {
+        this.worldSeed = worldSeed;
         this.seed = Seeds.combine(worldSeed, Seeds.ofString("relicforge:backrooms/level0"));
+    }
+
+    /** The world seed this layout was built from. */
+    public long worldSeed() {
+        return worldSeed;
     }
 
     private long regionSeed(int rx, int rz, int floor, String what) {

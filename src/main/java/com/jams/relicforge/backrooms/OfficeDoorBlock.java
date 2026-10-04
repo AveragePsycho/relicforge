@@ -46,7 +46,8 @@ public class OfficeDoorBlock extends Block {
         if (state.getValue(EXIT)) {
             level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.8f);
             sp.displayClientMessage(Component.translatable("message.relicforge.backrooms.exit"), true);
-            DimensionTravel.returnHome(sp);
+            // Next tick: leaving mid-click would send this door's block updates to the dimension you arrive in.
+            sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount() + 1, () -> DimensionTravel.returnHome(sp)));
         } else {
             level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f + level.random.nextFloat() * 0.2f);
             sp.displayClientMessage(Component.translatable("message.relicforge.backrooms.locked"), true);

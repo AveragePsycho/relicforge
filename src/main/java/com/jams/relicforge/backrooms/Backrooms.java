@@ -53,7 +53,6 @@ public final class Backrooms {
     public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND }
 
     private static volatile BackroomsLayout layout;
-    private static volatile long layoutSeed;
 
     static {
         DimensionTravel.register(LEVEL, Backrooms::rescue);
@@ -69,9 +68,8 @@ public final class Backrooms {
         if (server == null) return null;
         long seed = server.getWorldData().worldGenOptions().seed();
         BackroomsLayout l = layout;
-        if (l == null || layoutSeed != seed) {
+        if (l == null || l.worldSeed() != seed) {
             l = new BackroomsLayout(seed);
-            layoutSeed = seed;
             layout = l;
         }
         return l;
@@ -102,6 +100,7 @@ public final class Backrooms {
         long salt = Seeds.combine(player.getUUID().getMostSignificantBits(), from.getGameTime());
         int[] a = l.arrival(salt);
         if (!DimensionTravel.send(player, LEVEL, new Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360))) return false;
+        if (!inside(player.level())) return false; // another mod cancelled the trip
         // Where an exit puts you back: beside where you went through, not inside the wall (or the void).
         // (From one of our own dimensions, the way home that was already saved stands.)
         if (!DimensionTravel.ours(from.dimension())) {

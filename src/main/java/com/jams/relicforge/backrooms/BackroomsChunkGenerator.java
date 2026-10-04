@@ -109,7 +109,7 @@ public class BackroomsChunkGenerator extends ChunkGenerator {
 
     @Override
     public int getSeaLevel() {
-        return -63;
+        return 0;
     }
 
     @Override
