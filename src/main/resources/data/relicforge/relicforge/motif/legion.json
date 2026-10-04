@@ -1,0 +1,15 @@
+{
+  "order": 84,
+  "weight": 4,
+  "provides": ["rite:necromancy", "summon"],
+  "requires_any": ["damage", "summon"],
+  "words": ["of the Legion", "of the Risen"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "command_thralls"}
+      ]
+    }
+  ]
+}

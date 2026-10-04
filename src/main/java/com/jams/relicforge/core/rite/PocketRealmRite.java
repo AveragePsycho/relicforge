@@ -1,0 +1,116 @@
+package com.jams.relicforge.core.rite;
+
+import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.core.realm.RealmSpec;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.signature.SignatureText;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Folds a piece of the world into a pocket (the Blanket Fort archetype). Casting a relic whose
+ * delivery performs it ({@code fold}) lifts the space around you, a tent, box or dome of it, out of
+ * the world and into a cell of the pocket dimension, and you go in with it; a threshold (the fort's
+ * flap) stands where it was. Inside, cast again to step out; sneak-cast beside the threshold to fold
+ * it back. Numbers and shapes are in {@link RealmSpec}; the layout rules in {@code core.realm}.
+ *
+ * <p>Parameters: width, height, depth (blocks), shape (tent, box, dome), rooms (pockets the relic
+ * can hold at once), guests (allies who may come in), entry (threshold, or anywhere at Mythic),
+ * sanctuary (share of max health healed a second inside), cooldown (seconds), capture (move or copy).
+ */
+public final class PocketRealmRite implements RiteKind {
+    public static final String ID = "pocket_realm";
+
+    /** By tier from Rare: half-width, height, rooms, guests, sanctuary, cooldown. */
+    static final int[] HALF_WIDTH = {3, 5, 7};
+    static final int[] HEIGHT = {5, 7, 9};
+    static final int[] ROOMS = {1, 2, 3};
+    static final int[] GUESTS = {0, 2, 4};
+    static final double[] SANCTUARY = {0.005, 0.01, 0.02};
+    static final int[] COOLDOWN = {60, 45, 30};
+    /** The spacious modifier makes it this much wider and taller. */
+    public static final double SPACIOUS = 1.5;
+
+    @Override
+    public String id() {
+        return ID;
+    }
+
+    @Override
+    public Rarity minRarity() {
+        return Rarity.RARE;
+    }
+
+    /** A place you go: only a relic whose cast performs it. */
+    @Override
+    public boolean fits(RiteContext ctx) {
+        return ctx.castsAs(ID);
+    }
+
+    @Override
+    public double cost() {
+        return 0.35;
+    }
+
+    @Override
+    public Rite compose(RiteContext ctx, SeededRandom rng, double budget) {
+        int t = Math.max(0, Math.min(2, ctx.tier() - Rarity.RARE.ordinal()));
+        boolean spacious = ctx.has("spacious");
+        int half = HALF_WIDTH[t] + rng.fork("w").nextInt(0, 1);
+        int halfDepth = HALF_WIDTH[t] + rng.fork("d").nextInt(0, 1);
+        int height = HEIGHT[t] + rng.fork("h").nextInt(0, 1);
+        if (spacious) {
+            half = (int) Math.round(half * SPACIOUS);
+            halfDepth = (int) Math.round(halfDepth * SPACIOUS);
+            height = (int) Math.round(height * SPACIOUS);
+        }
+        half = Math.min(half, RealmSpec.MAX_HALF);
+        halfDepth = Math.min(halfDepth, RealmSpec.MAX_HALF);
+        height = Math.min(height, RealmSpec.MAX_HEIGHT);
+        String shape = rng.fork("shape").pickWeighted(RealmSpec.SHAPES, s -> switch (s) {
+            case RealmSpec.TENT -> 4;
+            default -> 3;
+        });
+        String entry = ctx.rarity() == Rarity.MYTHIC ? RealmSpec.ANYWHERE : RealmSpec.THRESHOLD;
+        return Rite.of(ID, Rite.CAST,
+                "width", 2 * half + 1, "height", height, "depth", 2 * halfDepth + 1, "shape", shape,
+                "rooms", ROOMS[t], "guests", GUESTS[t], "entry", entry,
+                "sanctuary", SANCTUARY[t],
+                "cooldown", COOLDOWN[t], "capture", RealmSpec.MOVE);
+    }
+
+    @Override
+    public List<SignatureText.Line> explain(Rite rite, String signatureName, double refDamage) {
+        RealmSpec s = RealmSpec.of(rite);
+        List<SignatureText.Line> out = new ArrayList<>();
+        out.add(SignatureText.Line.rite(ID + ".cast." + s.shape(), s.width(), s.height(), s.depth()));
+        out.add(SignatureText.Line.rite(ID + ".return." + s.capture()));
+        out.add(SignatureText.Line.rite(ID + ".rooms", s.rooms(), s.guests()));
+        if (s.anywhere()) out.add(SignatureText.Line.rite(ID + ".anywhere"));
+        if (s.sanctuary() > 0) out.add(SignatureText.Line.rite(ID + ".sanctuary", SignatureText.percent(s.sanctuary())));
+        out.add(SignatureText.Line.rite(ID + ".cooldown", s.cooldownSeconds()));
+        return out;
+    }
+
+    private static final Map<String, List<String>> NOUN = Map.of(
+            RealmSpec.TENT, List.of("Fort", "Hideaway", "Pavilion"),
+            RealmSpec.BOX, List.of("Den", "Cubby", "Back Room"),
+            RealmSpec.DOME, List.of("Burrow", "Bubble", "Sanctum"));
+
+    private static final Map<String, List<String>> ADJECTIVE = Map.of(
+            "spatial", List.of("Folded", "Tucked", "Pocketed"),
+            "void", List.of("Hollow", "Unlit", "Starless"),
+            "psychic", List.of("Dreamt", "Imagined", "Daydream"),
+            "earth", List.of("Buried", "Quarried", "Cellar"),
+            "ice", List.of("Snowbound", "Igloo", "Frosted"));
+
+    @Override
+    public String name(Rite rite, RiteContext ctx, SeededRandom rng) {
+        String shape = rite.str("shape", RealmSpec.TENT);
+        List<String> adjectives = new ArrayList<>(ADJECTIVE.getOrDefault(ctx.leadElement(), List.of("Pocket", "Secret", "Spare")));
+        if (shape.equals(RealmSpec.TENT)) adjectives.add("Blanket"); // a fort of blankets, as forts should be
+        return "the " + rng.pick(adjectives) + " " + rng.pick(NOUN.get(shape));
+    }
+}

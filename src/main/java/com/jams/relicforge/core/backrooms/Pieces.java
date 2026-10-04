@@ -1,0 +1,26 @@
+package com.jams.relicforge.core.backrooms;
+
+import com.jams.relicforge.core.backrooms.pieces.Atrium;
+import com.jams.relicforge.core.backrooms.pieces.Closet;
+import com.jams.relicforge.core.backrooms.pieces.EndlessHall;
+import com.jams.relicforge.core.backrooms.pieces.PenroseStair;
+import com.jams.relicforge.core.backrooms.pieces.UpsideDownRoom;
+
+import java.util.List;
+
+/** Every set piece the layout can place. Add new ones here. */
+public final class Pieces {
+    private Pieces() {}
+
+    public static final List<Piece> ALL = List.of(
+            new PenroseStair(),
+            new Atrium(),
+            new Closet(),
+            new EndlessHall(),
+            new UpsideDownRoom());
+
+    public static Piece byId(String id) {
+        for (Piece p : ALL) if (p.id().equals(id)) return p;
+        return null;
+    }
+}

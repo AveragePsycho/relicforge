@@ -1,0 +1,9 @@
+{
+  "order": 59,
+  "weight": 3,
+  "provides": ["control", "exotic"],
+  "excludes": ["centered", "self_only", "zone"],
+  "effects": [
+    {"type": "banish", "seconds": 3}
+  ]
+}

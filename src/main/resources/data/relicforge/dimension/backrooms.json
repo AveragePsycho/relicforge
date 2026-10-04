@@ -1,0 +1,10 @@
+{
+  "type": "relicforge:backrooms",
+  "generator": {
+    "type": "relicforge:backrooms",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "relicforge:backrooms"
+    }
+  }
+}

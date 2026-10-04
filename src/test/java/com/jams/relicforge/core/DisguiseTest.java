@@ -210,6 +210,30 @@ class DisguiseTest {
         assertEquals("minecraft:spruce_planks", Disguise.camo(room()));
     }
 
+    @Test
+    void onlyTheFormsAskedFor() {
+        java.util.Set<Form> four = java.util.EnumSet.of(Form.ORE_VEIN, Form.DOOR, Form.PILLAR, Form.WALL);
+        for (long seed = 0; seed < 32; seed++) {
+            Disguise d = Disguise.pick(room(), seed, four, x -> true).orElseThrow();
+            assertTrue(four.contains(d.form()), d.toString());
+            assertTrue(Disguise.pick(forest(), seed, four, x -> true).isEmpty(), "no tree to be");
+        }
+        assertTrue(Disguise.pick(cave(), 1, four, d -> false).isEmpty(), "nothing it isn't allowed");
+    }
+
+    @Test
+    void itKeepsAcrossJsonAndTurns() {
+        Disguise door = Disguise.candidates(room(), 3).stream().filter(d -> d.form() == Form.DOOR).findFirst().orElseThrow();
+        Disguise back = Disguise.fromJson(door.toJson()).orElseThrow();
+        assertEquals(door.blocks(), back.blocks());
+        assertEquals(door.flaw(), back.flaw());
+        assertEquals(2, back.height());
+        String other = door.facing().equals("north") ? "south" : "north";
+        Disguise turned = door.facing(other);
+        assertTrue(turned.blocks().stream().allMatch(b -> b.state().contains("facing=" + other)), turned.toString());
+        assertTrue(Disguise.fromJson("nonsense").isEmpty());
+    }
+
     static Map<Form, Integer> tally(Scene s) {
         Map<Form, Integer> n = new EnumMap<>(Form.class);
         for (long seed = 0; seed < 64; seed++) Disguise.pick(s, seed).ifPresent(d -> n.merge(d.form(), 1, Integer::sum));

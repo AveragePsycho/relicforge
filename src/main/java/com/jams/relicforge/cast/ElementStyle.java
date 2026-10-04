@@ -37,13 +37,16 @@ public record ElementStyle(int color, ParticleOptions accent, ResourceKey<Damage
             case "lightning" -> new ElementStyle(0xFFE44D, ParticleTypes.ELECTRIC_SPARK, ModDamageTypes.SHOCK);
             case "blood" -> new ElementStyle(0xB3122E, ParticleTypes.DAMAGE_INDICATOR, ModDamageTypes.HEMORRHAGE);
             case "void" -> new ElementStyle(0x5B4A8A, ParticleTypes.PORTAL, ModDamageTypes.VOID);
+            case "spatial" -> new ElementStyle(0x7FE0D0, ParticleTypes.REVERSE_PORTAL, ModDamageTypes.SPATIAL);
+            case "necrotic" -> new ElementStyle(0x9CAF88, ParticleTypes.SOUL, ModDamageTypes.NECROTIC);
             default -> NEUTRAL;
         };
     }
 
     /** Stable element order, used where an element must fit in a block state property. Index 0 is neutral. */
     public static final List<String> INDEXED =
-            List.of("", "water", "fire", "ice", "earth", "corrosive", "force", "psychic", "lightning", "blood", "void");
+            List.of("", "water", "fire", "ice", "earth", "corrosive", "force", "psychic", "lightning", "blood", "void",
+                    "spatial", "necrotic"); // append only: spikes keep their element by index
 
     public static int index(String element) {
         int i = INDEXED.indexOf(element);

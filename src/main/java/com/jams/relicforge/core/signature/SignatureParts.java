@@ -155,17 +155,19 @@ public final class SignatureParts {
     // --- element flavour --------------------------------------------------------------------------------
 
     /** Parts each element favours (three times as likely). Unknown elements favour nothing. */
-    public static final Map<String, Set<String>> FAVOURS = Map.of(
-            "ice", Set.of("slow", "seize", "shatter", "ward", "guard"),
-            "fire", Set.of("rot", "shatter", "sour", "fervor", "nova"),
-            "water", Set.of("slow", "contagion", "leech", "mend", "rescue"),
-            "earth", Set.of("shred", "seize", "ward", "guard", "spite"),
-            "corrosive", Set.of("shred", "rot", "sour", "contagion"),
-            "force", Set.of("expose", "shatter", "spite", "nova", "unleash"),
-            "psychic", Set.of("weaken", "seize", "expose", "quicken"),
-            "lightning", Set.of("expose", "contagion", "quicken", "unleash", "nova"),
-            "blood", Set.of("leech", "siphon", "sour", "mend", "rescue", "fervor"),
-            "void", Set.of("weaken", "reap", "ward", "guard"));
+    public static final Map<String, Set<String>> FAVOURS = Map.ofEntries(
+            Map.entry("ice", Set.of("slow", "seize", "shatter", "ward", "guard")),
+            Map.entry("fire", Set.of("rot", "shatter", "sour", "fervor", "nova")),
+            Map.entry("water", Set.of("slow", "contagion", "leech", "mend", "rescue")),
+            Map.entry("earth", Set.of("shred", "seize", "ward", "guard", "spite")),
+            Map.entry("corrosive", Set.of("shred", "rot", "sour", "contagion")),
+            Map.entry("force", Set.of("expose", "shatter", "spite", "nova", "unleash")),
+            Map.entry("psychic", Set.of("weaken", "seize", "expose", "quicken")),
+            Map.entry("lightning", Set.of("expose", "contagion", "quicken", "unleash", "nova")),
+            Map.entry("blood", Set.of("leech", "siphon", "sour", "mend", "rescue", "fervor")),
+            Map.entry("void", Set.of("weaken", "reap", "ward", "guard")),
+            Map.entry("spatial", Set.of("expose", "seize", "contagion", "quicken", "guard")),
+            Map.entry("necrotic", Set.of("rot", "sour", "contagion", "reap", "spite")));
 
     public static final int FAVOUR_MULTIPLIER = 3;
 

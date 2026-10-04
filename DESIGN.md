@@ -445,6 +445,63 @@ spent to protect them), built from modular parts so powers feel unique.
 - **Shown:** a line on the relic ("Signature affliction: Creeping Frost"), its rules with real numbers under Shift
   (`SignatureText`, keys `signature.relicforge.*`), action-bar notes when one pays off, and a Smith's Guide chapter.
 
+## Signature rites (built in rf58)
+
+User's ask: let signatures cover complex effects, such as Corvo's Blanket Fort (real space taken into a pocket
+dimension you can enter) and necromancy (customisable summons raised from the dead as Facsimiles), with the
+deliveries, payloads, elements and motifs they need, built modular and expandable.
+
+- **What a rite is.** A signature's 14th part (`core.rite.Rite`): a kind, a trigger (cast, kill, marked,
+  consume) and a bag of numbers and strings the kind interprets. Saved whole with the signature (`Rite` compound
+  under `Signature`), so it never changes under a relic. A new kind needs no new fields, NBT or sync code.
+- **Kinds** (`core.rite.RiteKind`, registry `Rites`): built in `PocketRealmRite` and `NecromancyRite`; datapack
+  kinds are `ComposedRiteKind`s from `data/<ns>/relicforge/rite/<id>.json` (params as numbers, `[lo, hi]` or
+  `{base, per_tier, spread}`; per-trigger effect lists in the composed effect language with `$param` filled in;
+  tooltip lines with `$param` and `$signature`). Shipped examples: `sundering_rift` (spatial) and `grave_bloom`
+  (necrotic). A pack can disable one with `"disabled": true`; it can't replace a built-in kind.
+- **Which relics get one.**
+  - *Bound:* an axis entry tagged `rite:<kind>` binds that kind. A delivery so tagged performs it on cast
+    (`fold` performs pocket_realm, `raise_dead` performs necromancy); other bound entries (the `reanimate`
+    payload, the `legion` motif) make the relic roll it on its triggers.
+  - *Affinity:* from Rare up, an unbound relic rolls a kind it leans toward (its elements and parts) with chance
+    0.2 x min(1, lean / 4), so a necrotic relic often becomes a necromancer and a blood one rarely.
+  - A rite takes its kind's share of the signature budget (`cost`, 0.3 by default) and names the signature
+    ("the Blanket Hideaway", "the Hollow Choir").
+  - Generation is on its own seed fork: relics with no rite roll exactly what they did before.
+- **Pocket realm** (`core.realm`, runtime `realm.RealmService`):
+  - Shapes tent, box and dome (`CaptureVolume`), sized by tier from Rare (half width 3/5/7, height 5/7/9),
+    x1.5 with the `spacious` modifier. Rooms 1-3, guests 0-4, sanctuary healing, cooldown 60/45/30 s; Mythic
+    folds can be entered from anywhere.
+  - Fold: the shape around the caster (turned to their facing) is copied into a grid cell of the
+    `relicforge:pocket` dimension (`RealmGrid`, 512 apart), block entities and contents included, then taken out
+    of the world top down with no drops. Permissions: `mayBuild`, spawn protection and a `BreakEvent` per block,
+    so claim mods can refuse. Never taken: bedrock, portals, command blocks and the realm's own blocks
+    (`CaptureRules`). A membrane closes it in; a threshold rune marks the spot; the caster steps in.
+  - Enter by casting beside the threshold or using it (guests up to the limit); leave by casting inside or using
+    the membrane; sneak-cast beside the threshold to unfold. Unfolding puts everything in the box back (what was
+    built inside too); a spot built over since keeps what's there and the pocket's block drops.
+  - Capture mode `copy` exists for datapacks (the world keeps its blocks); the default is `move`.
+- **Necromancy** (`core.summon`, runtime `summon.ThrallService`):
+  - Triggers: cast (raise_dead: the ground erupts where you aim, then fresh corpses there rise, else the
+    ossuary's next thrall), kill (a chance per kill), marked (dying with full stacks).
+  - Thralls are Facsimiles of the dead: a Facsimile comes back in its own body; anything else grows a body sized to
+    it (winged if it flew, a fish if it swam) (`ThrallBodies`). Health and attack are the original's times the
+    rite's power (about 0.4-0.8, capped at 0.85), scaled by level and potency, within 4-160 health and 1-20 attack (`ThrallSpec`).
+    1-4 stand at once (+1 `mass_grave`), the oldest crumbles past that; each lasts 45-115 s.
+  - The ossuary (on the relic stack) keeps the last 2-10 kills' remains. Sneak and use the relic to shape the next
+    thrall: pick the body, graft head, arms, legs, hide and growths from other remains, up to 0-3 grafts
+    (`Grafting` checks every graft against the body's tags), with a 3D preview.
+  - Perks at Fabled and up: tithe (heal when a thrall falls), kin (thralls' blows lay the relic's stacks),
+    frenzy (thralls hit harder while you're below half health).
+- **New entries.** Deliveries `fold` (Rare) and `raise_dead`. Payloads `reanimate` (grave mark) and `banish` (out
+  of the world for a few seconds, into a limbo cell). Motifs `legion` (thralls turn on what you hit),
+  `grave_tithe` (a thrall crumbles to power a cast) and `displacement` (sometimes swap places with what you hit).
+  Modifiers `spacious` and `mass_grave`. Elements `spatial` and `necrotic`, with synergies, looks, damage types
+  and death messages. Primitives `raise_thrall`, `grave_mark`, `command_thralls`, `banish`, `sacrifice_thrall`.
+- **Adding a kind.** Data only: a `rite/<id>.json` (and `rite:<id>` tags on entries to bind it). In code: a
+  `RiteKind` registered in `Rites` (numbers, explanation, name) plus a `rite.RiteHandler` registered in
+  `RiteRuntime` (what it does on cast or trigger). Dimension travel is shared: `dimension.DimensionTravel`.
+
 ## Datapacks (built)
 
 Every axis entry lives in JSON. The mod ships its whole pool as its own datapack
@@ -1393,6 +1450,23 @@ craft. The server replays the dips. See HANDOFF.md, rf43.
   shots); a Mythic Masterwork carapace set reaches about 30 armour (vanilla's cap) with 12 toughness.
   The Mutant's health now scales with its party (below).
 
+## The Backrooms (built in rf60)
+
+The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicforge:backrooms`).
+- **Getting in:** a rare noclip (6% when suffocating in a wall, 10% when falling into the void), a Facsimile's grab
+  (6% per squeeze) or its killing blow (25%: you wake inside at 30% health). Your way home is saved where you left.
+- **Getting out:** rare EXIT office doors (every other office door is locked). Dying respawns you normally.
+- **Layout** (`core.backrooms.BackroomsLayout`, a pure function of the world seed): eight stacked floors, cells 4 to
+  9 blocks cut per 72-block region so no grid repeats, every floor connected, holes that drop to the floor below.
+  Each region and floor has a mood: halls, maze, open plan with pillars, dark (dead and flickering lights, more
+  Facsimiles) or cramped (low ceilings), and one of three wallpapers.
+- **Strangeness** (set pieces, about one region in five per floor): the Penrose stairwell that climbs forever, an
+  atrium of three flights where one hangs upside-down, a closet bigger on the inside, a hall that repeats however far
+  you walk, and an upside-down room. They use folds: invisible, seamless relative teleports, tested so nothing you
+  can see changes as you pass one.
+- **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
+- **Look:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker.
+
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.
@@ -1400,6 +1474,7 @@ craft. The server replays the dips. See HANDOFF.md, rf43.
 - Custom set pieces: Neural Slip Stream noclip (needs mixins), Corvo's Blanket Fort (pocket
   dimension; see Compact Machines for prior art).
 - Facsimile: a Backrooms-like structure as its home; body parts as artifact materials.
+  - Built in rf60: see "The Backrooms".
 - Mutant Facsimile: a 3-wide body needs 3-wide passages to path. (Its health scales with its party
   since rf36: `Mutant.partyHealthScale`, +50% per player past the first, counting up to four
   within 48 blocks, checked every 2 s, share of health kept.)
@@ -1434,4 +1509,5 @@ craft. The server replays the dips. See HANDOFF.md, rf43.
 - `/relicforge refill` to refill Mana and Stamina and clear cooldowns
 - `/relicforge inspect` lists the afflictions (stacks, burns, prison, sunder) on the creature you're looking at
 - `/relicforge bearer [rarity]`, `/relicforge bearer held`, `/relicforge bearer clear` arm the mob you're looking at
+- `/relicforge backrooms` noclips you in; `backrooms leave` goes home; `backrooms piece <id>` jumps to the nearest set piece
 - `/relicforge artifact [rarity] [kind|any] [material|any] [quality]` rolls an artifact into your inventory

@@ -68,7 +68,15 @@ public record RelicGenome(
         trigger = Objects.requireNonNullElse(trigger, "");
         boon = Objects.requireNonNullElse(boon, "");
         if (signature == null) {
-            signature = com.jams.relicforge.core.signature.SignatureGenerator.generate(seed, rarity, roles, elements, !delivery.isEmpty());
+            List<String> components = new ArrayList<>();
+            components.add(delivery);
+            components.add(form);
+            components.addAll(payloads);
+            components.addAll(motifs);
+            components.addAll(modifiers);
+            components.add(boon);
+            components.add(trigger);
+            signature = com.jams.relicforge.core.signature.SignatureGenerator.generate(seed, rarity, roles, elements, delivery, components);
         }
     }
 

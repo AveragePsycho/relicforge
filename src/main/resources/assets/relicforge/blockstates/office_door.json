@@ -1,0 +1,32 @@
+{
+  "variants": {
+    "axis=x,exit=true,half=lower": {
+      "model": "relicforge:block/office_door_lower",
+      "y": 90
+    },
+    "axis=x,exit=false,half=lower": {
+      "model": "relicforge:block/office_door_lower",
+      "y": 90
+    },
+    "axis=z,exit=true,half=lower": {
+      "model": "relicforge:block/office_door_lower"
+    },
+    "axis=z,exit=false,half=lower": {
+      "model": "relicforge:block/office_door_lower"
+    },
+    "axis=x,exit=true,half=upper": {
+      "model": "relicforge:block/office_door_upper",
+      "y": 90
+    },
+    "axis=x,exit=false,half=upper": {
+      "model": "relicforge:block/office_door_upper",
+      "y": 90
+    },
+    "axis=z,exit=true,half=upper": {
+      "model": "relicforge:block/office_door_upper"
+    },
+    "axis=z,exit=false,half=upper": {
+      "model": "relicforge:block/office_door_upper"
+    }
+  }
+}

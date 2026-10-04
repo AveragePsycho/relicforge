@@ -40,6 +40,8 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
   - Exception: `Hold` takes a `java.util.Random` seeded per entity. It runs on the server only.
 - Data-driven pools live in `src/main/resources/data/relicforge/relicforge/`: `delivery`,
   `element`, `form`, `modifier`, `motif`, `payload`, `synergies`, and `facsimile/<slot>/`.
+- rf58 packages: `rite/` (rite dispatch), `realm/` (fold realms), `summon/` (thralls), `dimension/`
+  (our dimensions and portal-less travel, shared with the Backrooms work), `client/necro/` (ossuary screen).
 - Generator scripts live in `tools/`.
   - `gen_facsimile.py` writes every Facsimile part JSON, the atlas
     `textures/entity/facsimile.png` and `FacsimileAtlas.java`. Edit parts there, never in the JSON.
@@ -672,9 +674,9 @@ LazyOptional after invalidating; the clone logs an error if either core is ever 
      5. models and polish.
    - The earlier TODO to rework forging together with artifacts is covered by this.
 4. **Set pieces.**
-   - Corvo's Blanket Fort: a pocket dimension; Compact Machines is prior art.
+   - Corvo's Blanket Fort: built in rf58 as the pocket_realm signature rite (see rf58 below); needs in-game testing.
    - Neural Slip Stream: noclip phasing, which needs mixins.
-   - A Backrooms-like structure as the Facsimile's home.
+   - A Backrooms-like structure as the Facsimile's home: built in rf60 (see below); needs in-game testing.
 5. **Later:** canon fingerprinting (recognising when a rolled relic matches a book power).
 
 ## The user's established preferences
@@ -1053,3 +1055,89 @@ with appropriate stats". Full description in DESIGN.md ("Armoury (Better Combat 
   they should land as on 64x64), mirrored left pieces, the face openings of the hood, coif and
   lamellar helm, and how the robe skirt and tassets look with the legs swinging through them.
 
+## rf58: signature rites (Corvo's Blanket Fort, necromancy)
+
+The ask: signatures that cover complex effects (the fort's pocket dimension, summons raised from the dead as
+Facsimiles), modular and expandable. Design and numbers: DESIGN.md "Signature rites".
+**Core** (`core/rite`, `core/realm`, `core/summon`; `RiteTest`, `RealmAndThrallTest`, 24 tests): the Rite part of a
+signature, kind registry and datapack kinds, bindings from `rite:` tags, affinity, budget and naming; realm shapes,
+rotation, grid, membrane, entry point and capture rules; remains, ossuary, recipes, grafting, thrall bodies,
+numbers and rosters. New axis entries, elements and primitives are in `DefaultAxisPool` and `Primitives`; shipped
+data re-exported. SignatureGenerator VERSION 2 (the rite rolls on its own fork, so old seeds are unchanged).
+**Runtime** (not verifiable here; javac can't see Minecraft types, so this is reviewed by hand):
+- `dimension/ModDimensions` + `DimensionTravel` (send with a saved return point in persisted data, returnHome
+  with respawn fallback, per-dimension Keeper for login and falling out). `data/relicforge/dimension{_type}/pocket.json`
+  (vanilla flat, no layers, the_void biome, end sky). The Backrooms can register its own key and Keeper.
+- `realm/RealmService` + `RealmSavedData`; blocks `fold_threshold` and `fold_membrane` (textures from
+  `tools/gen_fold_textures.py`, animated).
+- `summon/ThrallService`; thrall mode in `Facsimile` (owner, follow and defend goals, allies, no drops or XP, no
+  despawn, crumbles on time); `client/necro/OssuaryScreen` + `OssuaryRecipePacket` (protocol 11).
+- `rite/RiteRuntime` dispatches by kind (`RiteHandler`; datapack kinds run `ComposedRiteHandler`); hooks in
+  `Targeting` (Shape.RITE, also any delivery tagged rite_cast), `PayloadApplier` (kills), `SignatureService`
+  (marked deaths, consume), `MotifRuntime` (sacrifice_thrall), `EffectPrimitives` (new primitives),
+  `cast/Banishment` (limbo cells in the pocket dimension). `AxisDataLoader` installs data rites and bindings.
+- `RelicNbt` saves and reads the rite. Own thralls are never targets of their owner's relics (`Targeting`).
+**Check in game first:** the pocket dimension loads (JSON format); folding a tent with a chest and a bed in it
+and unfolding it again (rotation of stairs and doors, contents kept, nothing dropped); entering, leaving,
+logging out inside; sneak-cast reaching the fold when the relic also has a secondary; raise_dead from corpses and
+from the ossuary; the ossuary screen's preview; thralls following, defending and crumbling; banish on a mob and a
+player. **Known gaps:** entities inside a folded space stay in the world; a fold spends the cast's cost even when
+refused (no pre-check yet); sea thralls raised on land dry out; Smith's Guide pages for rites wait for the guide
+rebuild (PR #2), which uses `GuideBook.get().chapter(id).page(...)`. This work was numbered rf57 in its first
+commit; it is rf58 because the guide rebuild took rf57.
+
+## rf59: the Mimic Facsimile
+
+Jams asked for a Facsimile that mimics its surroundings, then chose: its own entity, subtle tells,
+ore, door, pillar and wall first, disguises before camouflage. Plan and later ideas:
+`/mnt/project-files/mimic/mimic-plan.md` in the project.
+
+- **Core** (`core/facsimile/Disguise`, `Surroundings`, test `DisguiseTest`, 10): reads the blocks 6 out
+  and 3 up and down, scores where each form belongs and copies the materials it sees (deepslate ore in
+  deepslate, a door of the wall's wood or one it saw, a pillar of the other pillars' block, the wall's
+  own blocks across a gap). One flaw each: breathes, turns (doors face you when you look away),
+  mismatch (one block of the wrong thing, ore in the wrong rock), flipped (a door hung on the wrong
+  side). Chair, barrel and tree forms are written and tested but the entity doesn't use them yet.
+- **Entity** (`entity/MimicFacsimile`, `relicforge:mimic_facsimile`, extends Facsimile): an ordinary
+  ground body without the freezing quirks. Spawns already settled (natural spawns only out of the sky's
+  sight, weight 3 Overworld). Disguised it's pinned to its block, solid (`canBeCollidedWith`), silent,
+  no shadow or name. It comes out when its target is within 2.5 blocks, within 5 with its back turned,
+  right-clicks it, or hits it: each block's break event (sound and dust), the unmask shriek, 16 ticks
+  of unfolding, then a 1.5x ambush blow. After 10 s with no target and nobody watching, it walks to a
+  new spot and settles. Saved disguised (`Disguise`, `Home`).
+- **Client** (`client/facsimile/MimicDisguiseRender`, hook in `FacsimileRenderer.render`): real block
+  models via `renderSingleBlock`, lit per block; the body grows from 20% as the blocks tumble away.
+- Also: spawn egg, lang, biome modifier `mimic_facsimile_spawns`.
+- **Not verified in game (all of it):** door models and facing, block lighting and the lack of
+  ambient occlusion next to real blocks, the collision feel (standing on it, bumping it), the step-out
+  when its body doesn't fit the nook, settling paths, the reveal timing and the ambush damage.
+
+## rf60: the Backrooms (Level 0, with impossible set pieces)
+
+The ask: a procedurally generated Backrooms as the Facsimiles' home. User's answers: players fall in by a rare
+noclip (suffocating in a wall, falling into the void) or when a Facsimile kills or grabs them and drags them in;
+Level 0 first, but "a larger assortment of strangeness, more MC Escher, less repeating". Design: DESIGN.md "The
+Backrooms". Plan and renders: project files `backrooms/` (`v2/` is this version).
+**Core** (`core/backrooms`, pure; `BackroomsTest`, 6 tests): `BackroomsLayout` is a pure function of world seed and
+block. Eight stacked floors (storey 6, dimension height 64), irregular cells cut per 72-block region, a spanning tree
+per region and floor plus mood braiding, guaranteed border doors, holes to the floor below. Moods: halls, maze, open,
+dark, cramped. Set pieces (`Piece`, `Pieces.ALL`) reserve a cell rectangle: `PenroseStair` (a stairwell that climbs
+forever), `Atrium` (three flights, one upside-down), `Closet` (bigger inside), `EndlessHall` (the same zigzag
+repeats), `UpsideDownRoom`. **Folds** are seamless relative teleports (trigger box + translation); the test casts
+exact voxel rays from every fold entry to prove nothing visible changes, and walks the whole graph to prove every
+floor connects and nothing traps you.
+**Runtime** (not verifiable here): package `backrooms/`:
+- `BackroomsChunkGenerator` (codec registered as `relicforge:backrooms` on `ModDimensions.CHUNK_GENERATORS`) writes
+  chunks through `BackroomsPalette`; data `dimension{_type}/backrooms.json`, `worldgen/biome/backrooms.json`.
+- Blocks (no items, unbreakable): carpet, ceiling tile, ledge, wallpaper (3 patterns, base and crown trim), stairs,
+  `FluorescentPanelBlock` (lit, flickers on scheduled ticks with a fizz and buzz), `OfficeDoorBlock` (locked, or a
+  rare EXIT that sends you home). Textures and models from `tools/gen_backrooms.py`.
+- `Backrooms`: drop (with a saved return point via `DimensionTravel`), drag, Keeper rescue. `BackroomsEvents`: noclip
+  on IN_WALL (6%) or void damage (10%), 25% of Facsimile kills drag you in at 30% health instead, folds each player
+  tick, no portals, keeps 2 Facsimiles (3 in dark regions) near each player, spawned out of sight.
+- `FacsimileCombat` GRAB: 6% per squeeze to drag the player in. `client/backrooms/BackroomsClient`: no sky, fog 2-44.
+- `/relicforge backrooms`, `backrooms leave`, `backrooms piece <id>` (nearest set piece's showcase spot).
+**Check in game first:** the dimension loads (JSON format, generator codec); walking across chunk and region borders;
+the folds (Penrose stairwell, closet, endless hall) feel seamless with no flicker; lights and flicker; exit doors;
+Facsimile spawns; noclip and void entry; the drag on grab and on death. **Known gaps:** folds move players only, not
+mobs or items; the hum is the beacon loop standing in for a custom sound; no levels past Level 0.

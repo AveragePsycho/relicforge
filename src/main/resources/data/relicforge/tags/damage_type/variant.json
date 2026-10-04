@@ -11,6 +11,8 @@
     "relicforge:kinetic",
     "relicforge:shock",
     "relicforge:void",
-    "relicforge:hemorrhage"
+    "relicforge:hemorrhage",
+    "relicforge:spatial",
+    "relicforge:necrotic"
   ]
 }

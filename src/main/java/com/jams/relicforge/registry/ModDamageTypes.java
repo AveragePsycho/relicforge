@@ -31,9 +31,14 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> SHOCK = key("shock");
     public static final ResourceKey<DamageType> VOID = key("void");
     public static final ResourceKey<DamageType> HEMORRHAGE = key("hemorrhage");
+    /** rf58: space folded through what it hits. */
+    public static final ResourceKey<DamageType> SPATIAL = key("spatial");
+    /** rf58: rot. */
+    public static final ResourceKey<DamageType> NECROTIC = key("necrotic");
 
     public static final List<ResourceKey<DamageType>> ALL =
-            List.of(SLASHING, PIERCING, SCALDING, COLD, CORROSIVE, CHEMICAL_BURN, PSYCHIC, KINETIC, SHOCK, VOID, HEMORRHAGE);
+            List.of(SLASHING, PIERCING, SCALDING, COLD, CORROSIVE, CHEMICAL_BURN, PSYCHIC, KINETIC, SHOCK, VOID, HEMORRHAGE,
+                    SPATIAL, NECROTIC);
 
     /** Marks damage dealt by the relic system. Used for resistances, popups and death messages. */
     public static final TagKey<DamageType> VARIANT = TagKey.create(Registries.DAMAGE_TYPE, RelicForge.id("variant"));

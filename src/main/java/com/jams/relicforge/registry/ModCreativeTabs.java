@@ -38,6 +38,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.SUNKEN_FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.WINGED_FACSIMILE_SPAWN_EGG.get());
+                output.accept(ModItems.MIMIC_FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.MUTANT_FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.FACSIMILE_REMAINS.get());
                 output.accept(ModItems.MUTANT_EFFIGY.get());

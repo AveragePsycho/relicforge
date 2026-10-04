@@ -66,7 +66,7 @@ public final class AxisJson {
     }
 
     @SuppressWarnings("unchecked")
-    static List<EffectSpec> effects(Object v) {
+    public static List<EffectSpec> effects(Object v) {
         List<EffectSpec> out = new ArrayList<>();
         if (!(v instanceof List<?> list)) return out;
         for (Object o : list) {
@@ -178,7 +178,7 @@ public final class AxisJson {
         return null;
     }
 
-    static List<Object> writeEffects(List<EffectSpec> effects) {
+    public static List<Object> writeEffects(List<EffectSpec> effects) {
         List<Object> out = new ArrayList<>();
         for (EffectSpec e : effects) {
             Map<String, Object> m = new LinkedHashMap<>();

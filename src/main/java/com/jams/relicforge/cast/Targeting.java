@@ -25,7 +25,7 @@ import java.util.Set;
 public final class Targeting {
     private Targeting() {}
 
-    public enum Shape { PROJECTILE, HITSCAN, BEAM, CONE, AREA_AT_POINT, AROUND_SELF, TOUCH, SELF, DASH, BLINK, WALL, TRAP, ARC, SUMMON }
+    public enum Shape { PROJECTILE, HITSCAN, BEAM, CONE, AREA_AT_POINT, AROUND_SELF, TOUCH, SELF, DASH, BLINK, WALL, TRAP, ARC, SUMMON, RITE }
 
     /**
      * @param targets        creatures hit now (empty for projectiles, which resolve on impact)
@@ -34,7 +34,7 @@ public final class Targeting {
      * @param avoidCenter    true when the point is the caster, so spikes don't trap them
      */
     public record Hit(List<LivingEntity> targets, @Nullable Vec3 point, double intensityScale, boolean avoidCenter) {
-        static Hit none() {
+        public static Hit none() {
             return new Hit(List.of(), null, 1.0, false);
         }
     }
@@ -62,8 +62,10 @@ public final class Targeting {
             case "ground_trap" -> Shape.TRAP;
             case "sweeping_arc" -> Shape.ARC;
             case "sentinel" -> Shape.SUMMON;
+            case "fold", "raise_dead" -> Shape.RITE; // the signature's rite is the cast (rf58)
             default -> {
                 Set<String> tags = RelicContent.pool().get(AxisType.DELIVERY, delivery).map(AxisEntry::provides).orElse(Set.of());
+                if (tags.contains("rite_cast")) yield Shape.RITE; // a datapack rite delivery
                 if (tags.contains("channel")) yield Shape.BEAM;
                 if (tags.contains("touch")) yield Shape.TOUCH;
                 if (tags.contains("dash")) yield Shape.DASH;
@@ -196,6 +198,7 @@ public final class Targeting {
                 Conjuring.sentinel(ctx, blockEnd(ctx, eye, look, Math.min(range, 6)));
                 yield Hit.none();
             }
+            case RITE -> com.jams.relicforge.rite.RiteRuntime.cast(ctx);
         };
     }
 
@@ -272,13 +275,15 @@ public final class Targeting {
     }
 
     /**
-     * Never the caster, nor anyone a mob caster spares (see {@link Casters#spares}). With the enemies_only modifier, also never allies or the caster's pets;
+     * Never the caster or its thralls, nor anyone a mob caster spares (see {@link Casters#spares}). With the enemies_only modifier, also never allies or the caster's pets;
      * without it, area effects are indiscriminate, as the book's are.
      */
     public static boolean isValidTarget(CastContext ctx, LivingEntity e) {
         LivingEntity caster = ctx.caster();
         if (e == caster || !e.isAlive() || e.isSpectator()) return false;
         if (Casters.spares(caster, e)) return false;
+        // Your own thralls (rf58) are never in the way of your own powers.
+        if (e instanceof com.jams.relicforge.entity.Facsimile f && caster.getUUID().equals(f.thrallOwner())) return false;
         if (ctx.profile().enemiesOnly()) {
             if (caster.isAlliedTo(e)) return false;
             if (e instanceof TamableAnimal pet && pet.isOwnedBy(caster)) return false;

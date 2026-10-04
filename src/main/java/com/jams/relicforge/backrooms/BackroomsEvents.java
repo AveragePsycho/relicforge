@@ -1,0 +1,129 @@
+package com.jams.relicforge.backrooms;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.backrooms.BackroomsLayout;
+import com.jams.relicforge.core.backrooms.Piece;
+import com.jams.relicforge.entity.Facsimile;
+import com.jams.relicforge.registry.ModEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.EnumSet;
+
+/** The ways in, the folds, and what lives there. Server side. */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class BackroomsEvents {
+    private BackroomsEvents() {}
+
+    /** Facsimiles kept near each player in there: a stalker or two, three in the dark. */
+    static final int NEAR = 2, NEAR_DARK = 3;
+    static final int SPAWN_EVERY = 200;
+
+    /** Suffocating in a wall or falling into the void: now and then, you noclip out of reality instead. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onHurt(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
+        if (Backrooms.inside(player.level())) return;
+        var source = event.getSource();
+        double chance = source.is(DamageTypes.IN_WALL) ? Backrooms.NOCLIP
+                : source.is(DamageTypes.FELL_OUT_OF_WORLD) ? Backrooms.VOID : 0;
+        if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
+        Backrooms.Cause cause = source.is(DamageTypes.IN_WALL) ? Backrooms.Cause.NOCLIP : Backrooms.Cause.VOID;
+        if (Backrooms.drop(player, cause)) event.setCanceled(true);
+    }
+
+    /** Killed by a Facsimile: sometimes, instead, it drags you through the wall into its home. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || Backrooms.inside(player.level())) return;
+        if (!(event.getSource().getEntity() instanceof Facsimile f) || f.isThrall()) return;
+        if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (player.getRandom().nextDouble() >= Backrooms.DRAG_ON_KILL) return;
+        player.setHealth(Math.max(2, player.getMaxHealth() * 0.3f));
+        player.clearFire();
+        if (Backrooms.drop(player, Backrooms.Cause.DRAGGED)) event.setCanceled(true);
+        else player.setHealth(0);
+    }
+
+    /** Folds: step into one and you're moved, momentum and view kept, with nothing in sight changing. */
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (!Backrooms.inside(player.level()) || player.isSpectator()) return;
+        BackroomsLayout layout = Backrooms.layout();
+        if (layout == null) return;
+        Piece.Fold f = layout.foldAt(player.getX(), player.getY(), player.getZ());
+        if (f == null) return;
+        if (player.isPassenger()) player.stopRiding();
+        player.connection.teleport(f.dx(), f.dy(), f.dz(), 0, 0, EnumSet.allOf(RelativeMovement.class));
+    }
+
+    /** No portals out of here: the only ways out are the doors (and dying). */
+    @SubscribeEvent
+    public static void onPortal(BlockEvent.PortalSpawnEvent event) {
+        if (event.getLevel() instanceof ServerLevel level && Backrooms.inside(level)) event.setCanceled(true);
+    }
+
+    /** What lives here: a Facsimile or two out of sight of each player, more where the lights are dead. */
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !Backrooms.inside(level)) return;
+        if (level.getGameTime() % SPAWN_EVERY != 0 || level.getDifficulty() == Difficulty.PEACEFUL) return;
+        BackroomsLayout layout = Backrooms.layout();
+        if (layout == null) return;
+        for (ServerPlayer player : level.players()) {
+            if (player.isSpectator()) continue;
+            int floor = BackroomsLayout.floorOf((int) Math.floor(player.getY()));
+            BackroomsLayout.Sampler s = layout.sampler(floor);
+            boolean dark = s.at(player.getBlockX(), player.getBlockZ()).mood() == BackroomsLayout.Mood.DARK;
+            int near = level.getEntitiesOfClass(Facsimile.class, new AABB(player.blockPosition()).inflate(48, 12, 48)).size();
+            if (near >= (dark ? NEAR_DARK : NEAR)) continue;
+            spawnNear(level, layout, s, player);
+        }
+    }
+
+    private static void spawnNear(ServerLevel level, BackroomsLayout layout, BackroomsLayout.Sampler s, ServerPlayer player) {
+        var random = level.getRandom();
+        int y = BackroomsLayout.base(s.floor) + 1;
+        for (int attempt = 0; attempt < 12; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2, dist = 18 + random.nextDouble() * 18;
+            int x = player.getBlockX() + (int) Math.round(Math.cos(angle) * dist);
+            int z = player.getBlockZ() + (int) Math.round(Math.sin(angle) * dist);
+            BackroomsLayout.Column c = s.at(x, z);
+            if (c.reserved() || c.solid() != BackroomsLayout.Solid.AIR || c.lintel() || c.hole()) continue;
+            BlockPos pos = new BlockPos(x, y, z);
+            if (!level.isLoaded(pos)) continue;
+            // Out of sight.
+            Vec3 at = new Vec3(x + 0.5, y + 1.2, z + 0.5);
+            if (level.clip(new ClipContext(player.getEyePosition(), at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)).getType()
+                    == HitResult.Type.MISS) continue;
+            Facsimile f = ModEntities.FACSIMILE.get().create(level);
+            if (f == null) return;
+            f.moveTo(x + 0.5, y, z + 0.5, random.nextFloat() * 360, 0);
+            f.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.NATURAL, null, null);
+            if (!level.noCollision(f)) {
+                f.discard();
+                continue;
+            }
+            level.addFreshEntityWithPassengers(f);
+            return;
+        }
+    }
+}

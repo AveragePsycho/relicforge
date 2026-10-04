@@ -1,0 +1,75 @@
+package com.jams.relicforge.backrooms;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+
+/**
+ * A fluorescent panel, set in a ceiling, a floor or a wall and facing out of it. Lit, dead, or
+ * flickering: once a random tick wakes a flickering one, it keeps cutting out for a few ticks every
+ * so often, sometimes twice in a row, with a faint electric fizz.
+ */
+public class FluorescentPanelBlock extends Block {
+    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    public static final BooleanProperty FLICKERS = BooleanProperty.create("flickers");
+
+    public FluorescentPanelBlock(Properties properties) {
+        super(properties.lightLevel(s -> s.getValue(LIT) ? 15 : 0));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(LIT, true).setValue(FLICKERS, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING, LIT, FLICKERS);
+    }
+
+    @Override
+    public boolean isRandomlyTicking(BlockState state) {
+        return state.getValue(FLICKERS);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(LIT)) cut(state, level, pos, random);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!state.getValue(FLICKERS)) return;
+        if (state.getValue(LIT)) {
+            cut(state, level, pos, random);
+        } else {
+            level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_CLIENTS);
+            // Half the time it stutters again straight away; otherwise it holds a while, then cuts out again.
+            level.scheduleTick(pos, this, random.nextBoolean() ? 1 + random.nextInt(5) : 20 + random.nextInt(280));
+        }
+    }
+
+    private void cut(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_CLIENTS);
+        level.scheduleTick(pos, this, 2 + random.nextInt(8));
+        level.playSound(null, pos, SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.BLOCKS, 0.12f, 1.8f + random.nextFloat() * 0.2f);
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        // The hum, close up: a faint buzz from a lit panel now and then.
+        if (state.getValue(LIT) && random.nextInt(state.getValue(FLICKERS) ? 40 : 400) == 0) {
+            level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.BEE_LOOP,
+                    SoundSource.BLOCKS, 0.05f, 0.5f, false);
+        }
+    }
+}
