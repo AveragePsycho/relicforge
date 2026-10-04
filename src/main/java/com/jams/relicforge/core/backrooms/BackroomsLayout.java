@@ -87,9 +87,9 @@ public final class BackroomsLayout {
     /**
      * One block column of one floor. {@code lintel}: a doorway column whose top block is wall.
      * {@code reserved}: a piece draws this column. {@code hole}: the carpet is gone (a drop to the floor
-     * below). {@code low}: the ceiling hangs a block lower. {@code doorFacesX}: which way a door faces.
+     * below). {@code low}: the ceiling hangs a block lower. {@code doorFacing}: which way a door faces (a {@link Tile} direction).
      */
-    public record Column(Solid solid, boolean lintel, Light light, Mood mood, Door door, boolean doorFacesX,
+    public record Column(Solid solid, boolean lintel, Light light, Mood mood, Door door, int doorFacing,
                          boolean hole, boolean low, int pattern, boolean reserved) {}
 
     private final long worldSeed, seed;
@@ -403,9 +403,10 @@ public final class BackroomsLayout {
             int cx = ax[0], cz = az[0], lx = ax[1], lz = az[1];
             Region reg = regionAt(Math.floorDiv(cx, REGION), Math.floorDiv(cz, REGION));
             Mood mood = reg.mood();
-            if (pieceAt(x, z) != null) return new Column(Solid.WALL, false, Light.NONE, mood, Door.NONE, false, false, false, reg.pattern(), true);
+            if (pieceAt(x, z) != null) return new Column(Solid.WALL, false, Light.NONE, mood, Door.NONE, 0, false, false, reg.pattern(), true);
             Solid solid = Solid.AIR;
-            boolean lintel = false, facesX = false;
+            boolean lintel = false;
+            int facing = 0;
             Door door = Door.NONE;
             if (lx == 0 && lz == 0) {
                 // A post where four edges meet: solid if any wall reaches it, else maybe a pillar.
@@ -422,7 +423,10 @@ public final class BackroomsLayout {
                     // Now and then, an office door in the wall. Rarely, it opens.
                     if (hash01(cx, cz, floor, w ? 5 : 6) < 0.035 && pos == along(cx, cz, floor, w, len, 9)) {
                         door = hash01(cx, cz, floor, w ? 7 : 8) < 0.12 ? Door.EXIT : Door.FAKE;
-                        facesX = w;
+                        // It faces one of the two rooms (never a set piece's wall); the other side is plain wallpaper.
+                        boolean back = hash01(cx, cz, floor, w ? 15 : 16) < 0.5;
+                        if (pieceAt(w ? x - 1 : x, w ? z : z - 1) != null) back = false;
+                        facing = w ? (back ? Tile.W : Tile.E) : (back ? Tile.N : Tile.S);
                     }
                 } else if (e == Edge.DOOR) {
                     int d = along(cx, cz, floor, w, len, 0);
@@ -437,7 +441,7 @@ public final class BackroomsLayout {
                 double roll = hash01(cx, cz, floor, 13);
                 light = roll < mood.dead ? Light.DEAD : roll < mood.dead + mood.flicker ? Light.FLICKER : Light.ON;
             }
-            return new Column(solid, lintel, light, mood, door, facesX, false, low, reg.pattern(), false);
+            return new Column(solid, lintel, light, mood, door, facing, false, low, reg.pattern(), false);
         }
 
         public Column at(int x, int z) {
@@ -456,7 +460,7 @@ public final class BackroomsLayout {
                     if (u.reserved() || u.solid() != Solid.AIR || u.lintel() || u.low() || here.solid() != Solid.AIR) return c;
                 }
             }
-            return new Column(c.solid(), false, c.light(), c.mood(), Door.NONE, false, true, c.low(), c.pattern(), false);
+            return new Column(c.solid(), false, c.light(), c.mood(), Door.NONE, 0, true, c.low(), c.pattern(), false);
         }
     }
 
@@ -518,7 +522,7 @@ public final class BackroomsLayout {
             int t = Tile.AIR;
             if (c.solid() != Solid.AIR) t = y == b + 1 ? baseboard : wall;
             else if (c.lintel() && y == b + 4) t = wall;
-            if (c.door() != Door.NONE && (y == b + 1 || y == b + 2)) t = Tile.door(y == b + 2, c.doorFacesX(), c.door() == Door.EXIT);
+            if (c.door() != Door.NONE && (y == b + 1 || y == b + 2)) t = Tile.door(y == b + 2, c.doorFacing(), c.door() == Door.EXIT, c.pattern(), false);
             out.set(x, y, z, t);
         }
         if (c.low()) {

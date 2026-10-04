@@ -17,9 +17,12 @@ public final class Tile {
             CROWN = 7,
             /** A stair you climb walking toward its facing (variant); STAIR_TOP hangs upside down. */
             STAIR = 8, STAIR_TOP = 9,
-            /** A fluorescent panel facing the variant's direction: lit, flickering or dead. */
+            /** A fluorescent panel: lit, flickering or dead. Variant: bits 0-2 its facing, 3-4 the wallpaper on its back (wall panels). */
             LIGHT = 10, LIGHT_FLICKER = 11, LIGHT_DEAD = 12,
-            /** An office door set in a wall, two blocks tall. Variant: bit 0 axis (1 = faces east/west), bit 1 a real exit. */
+            /**
+             * An office door set in a wall, two blocks tall, seen from one side only (the back is wallpaper).
+             * Variant: bits 0-1 the way it faces, bit 2 a real exit, bits 3-4 the wallpaper, bit 5 hung upside down.
+             */
             DOOR_LOWER = 13, DOOR_UPPER = 14;
 
     /** Directions for variants. North is -z, east +x. */
@@ -37,8 +40,14 @@ public final class Tile {
         return code >>> 8;
     }
 
-    public static int door(boolean upper, boolean facesX, boolean exit) {
-        return of(upper ? DOOR_UPPER : DOOR_LOWER, (facesX ? 1 : 0) | (exit ? 2 : 0));
+    /** One half of an office door facing {@code facing} (N, E, S or W), backed by wallpaper {@code pattern}. */
+    public static int door(boolean upper, int facing, boolean exit, int pattern, boolean flipped) {
+        return of(upper ? DOOR_UPPER : DOOR_LOWER, facing | (exit ? 4 : 0) | (pattern << 3) | (flipped ? 32 : 0));
+    }
+
+    /** A fluorescent panel on a wall, facing {@code facing}, backed by wallpaper {@code pattern}. */
+    public static int wallLight(int kind, int facing, int pattern) {
+        return of(kind, facing | (pattern << 3));
     }
 
     /** Whether you can stand in it. */

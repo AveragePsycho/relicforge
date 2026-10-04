@@ -57,7 +57,7 @@ public final class UpsideDownRoom implements Piece {
         int mid = d / 2;
         if (v == mid && u >= 3 && u <= w - 4 && ly >= 2) {
             int door = w / 2;
-            if (u == door && (ly == 3 || ly == 4)) return Tile.door(ly == 3, false, false);
+            if (u == door && (ly == 3 || ly == 4)) return Tile.door(ly == 3, Tile.S, false, c.pattern, true);
             return Tile.of(ly == 4 ? Tile.CROWN : Tile.WALL, c.pattern);
         }
         // Stairs hanging head-down from the ceiling in the far corner.

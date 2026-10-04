@@ -72,7 +72,10 @@ public final class BackroomsEvents {
         Piece.Fold f = layout.foldAt(player.getX(), player.getY(), player.getZ());
         if (f == null) return;
         if (player.isPassenger()) player.stopRiding();
-        player.connection.teleport(f.dx(), f.dy(), f.dz(), 0, 0, EnumSet.allOf(RelativeMovement.class));
+        // The server side of teleport() takes absolute coordinates (the flags only shape the packet, which the
+        // client then applies as a shift of wherever it is now, keeping its speed and view): so add the shift here.
+        player.connection.teleport(player.getX() + f.dx(), player.getY() + f.dy(), player.getZ() + f.dz(),
+                player.getYRot(), player.getXRot(), EnumSet.allOf(RelativeMovement.class));
     }
 
     /** No portals out of here: the only ways out are the doors (and dying). */

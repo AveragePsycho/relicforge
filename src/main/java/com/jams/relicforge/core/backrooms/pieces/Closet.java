@@ -74,7 +74,7 @@ public final class Closet implements Piece {
             int t = c.shell(x, y, z);
             // The hall is one space two storeys tall: no bands across its walls, lamps low and high.
             int in = c.inward(x, z);
-            if (hall && in >= 0 && (rel == 4 || rel == 9) && Math.floorMod(x + z, 5) == 0) return Tile.of(Tile.LIGHT, in);
+            if (hall && in >= 0 && (rel == 4 || rel == 9) && Math.floorMod(x + z, 5) == 0) return Tile.wallLight(Tile.LIGHT, in, c.pattern);
             if (hall && rel > 0 && rel < top && (Tile.kind(t) == Tile.CARPET || Tile.kind(t) == Tile.CEILING)) return c.wall(y);
             return t;
         }
@@ -107,8 +107,8 @@ public final class Closet implements Piece {
         if (pillar) {
             // A lamp on each pillar's outer faces, at head height.
             int pu = Math.floorMod(u - ROOM - 6, 8), pv = Math.floorMod(v - 4, 8);
-            if (rel == 4 && pu == 0 && pv == 0) return Tile.of(Tile.LIGHT, Tile.W);
-            if (rel == 4 && pu == 1 && pv == 1) return Tile.of(Tile.LIGHT, Tile.E);
+            if (rel == 4 && pu == 0 && pv == 0) return Tile.wallLight(Tile.LIGHT, Tile.W, c.pattern);
+            if (rel == 4 && pu == 1 && pv == 1) return Tile.wallLight(Tile.LIGHT, Tile.E, c.pattern);
             return Tile.of(rel == 1 ? Tile.BASEBOARD : Tile.WALL, c.pattern);
         }
         return Tile.AIR;

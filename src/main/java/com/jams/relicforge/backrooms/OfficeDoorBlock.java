@@ -25,18 +25,23 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public class OfficeDoorBlock extends Block {
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
-    public static final EnumProperty<net.minecraft.core.Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
+    /** The side the door is on; from behind it's just wallpaper ({@link #PATTERN}). */
+    public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty EXIT = BooleanProperty.create("exit");
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty PATTERN = WallpaperBlock.PATTERN;
+    /** Hung upside down (the upside-down room). */
+    public static final BooleanProperty FLIPPED = BooleanProperty.create("flipped");
 
     public OfficeDoorBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER)
-                .setValue(AXIS, net.minecraft.core.Direction.Axis.Z).setValue(EXIT, false));
+                .setValue(FACING, net.minecraft.core.Direction.SOUTH).setValue(EXIT, false)
+                .setValue(PATTERN, 0).setValue(FLIPPED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(HALF, AXIS, EXIT);
+        builder.add(HALF, FACING, EXIT, PATTERN, FLIPPED);
     }
 
     @Override

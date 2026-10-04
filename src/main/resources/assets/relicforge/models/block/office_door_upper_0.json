@@ -1,8 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "relicforge:block/office_door_lower",
-    "door": "relicforge:block/office_door_lower",
+    "particle": "relicforge:block/office_door_upper",
+    "door": "relicforge:block/office_door_upper",
+    "back": "relicforge:block/backrooms_wallpaper_0",
     "edge": "relicforge:block/backrooms_wallpaper_0"
   },
   "elements": [
@@ -23,7 +24,7 @@
           "cullface": "north"
         },
         "south": {
-          "texture": "#door",
+          "texture": "#back",
           "cullface": "south"
         },
         "east": {

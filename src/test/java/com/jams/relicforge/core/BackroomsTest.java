@@ -81,14 +81,40 @@ class BackroomsTest {
                 while (ny > 0 && open(nx, ny - 1, nz)) ny--;
                 if (!stand(nx, ny, nz)) return -1;
             } else return -1;
-            for (int hop = 0; hop < 4; hop++) {
-                Piece.Fold f = layout.foldAt(nx + 0.5, ny, nz + 0.5);
-                if (f == null) break;
+            Piece.Fold f = layout.foldAt(nx + 0.5, ny, nz + 0.5); // one jump: foldsLandOutsideFolds rules out chains
+            if (f != null) {
                 nx += f.dx();
                 ny += f.dy();
                 nz += f.dz();
             }
             return inside(nx, ny, nz) && stand(nx, ny, nz) ? idx(nx, ny, nz) : -1;
+        }
+
+        private BitSet reachable;
+
+        /** Every standing spot you can walk to from the plain halls (through doors, folds and holes). */
+        boolean reachable(int x, int y, int z) {
+            if (!inside(x, y, z)) return false;
+            if (reachable == null) {
+                reachable = new BitSet(tiles.length);
+                int[] queue = new int[tiles.length];
+                int head = 0, tail = 0;
+                for (int f = 0; f < BackroomsLayout.FLOORS; f++) {
+                    int yy = BackroomsLayout.base(f) + 1;
+                    for (int zz = z0; zz < z0 + n; zz++) for (int xx = x0; xx < x0 + n; xx++)
+                        if (plain(xx, yy, zz)) { reachable.set(idx(xx, yy, zz)); queue[tail++] = idx(xx, yy, zz); }
+                }
+                int[] dirs = {1, 0, -1, 0, 0, 1, 0, -1};
+                while (head < tail) {
+                    int i = queue[head++];
+                    int xx = x0 + i % n, zz = z0 + (i / n) % n, yy = i / (n * n);
+                    for (int d = 0; d < 4; d++) {
+                        int j = step(xx, yy, zz, dirs[2 * d], dirs[2 * d + 1]);
+                        if (j >= 0 && !reachable.get(j)) { reachable.set(j); queue[tail++] = j; }
+                    }
+                }
+            }
+            return reachable.get(idx(x, y, z));
         }
 
         /** A standing spot in the plain halls of a floor (not a piece, not a hole). */
@@ -166,6 +192,32 @@ class BackroomsTest {
         System.out.println("  pieces checked: " + seenPieces);
     }
 
+    /** A fold never drops you inside another fold's trigger, so one step is one jump, never a chain. */
+    @Test
+    void foldsLandOutsideFolds() {
+        int checked = 0;
+        for (long seed = 1; seed <= 12; seed++) {
+            World w = new World(seed, -1, 3);
+            Map<Placed, Boolean> done = new IdentityHashMap<>();
+            for (int rz = -1; rz < 2; rz++) for (int rx = -1; rx < 2; rx++) for (Placed p : w.layout.placements(rx, rz)) {
+                if (p == null || done.put(p, true) != null) continue;
+                for (Piece.Fold f : p.folds()) {
+                    for (double y = f.y0(); y < f.y1(); y += 0.5) {
+                        for (double z = f.z0() + 0.01; z < f.z1(); z += 0.245) {
+                            for (double x = f.x0() + 0.01; x < f.x1(); x += 0.245) {
+                                Piece.Fold g = w.layout.foldAt(x + f.dx(), y + f.dy(), z + f.dz());
+                                assertTrue(g == null, "seed " + seed + " " + p.piece().id() + ": a fold at " + x + "," + y + "," + z
+                                        + " lands in another fold");
+                                checked++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("  fold landing points checked: " + checked);
+    }
+
     /** Nothing in view changes when a fold moves you: every block you can see matches its twin. */
     @Test
     void foldsAreSeamless() {
@@ -184,7 +236,7 @@ class BackroomsTest {
                             boolean entry = false;
                             for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
                                 for (int dy = -1; dy <= 1; dy++) {
-                                    if (w.layout.foldAt(x + d[0] + 0.5, y + dy, z + d[1] + 0.5) == null && w.stand(x + d[0], y + dy, z + d[1])) entry = true;
+                                    if (w.layout.foldAt(x + d[0] + 0.5, y + dy, z + d[1] + 0.5) == null && w.reachable(x + d[0], y + dy, z + d[1])) entry = true;
                                 }
                             }
                             if (!entry) continue;

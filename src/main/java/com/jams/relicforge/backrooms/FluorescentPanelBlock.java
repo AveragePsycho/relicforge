@@ -23,15 +23,17 @@ public class FluorescentPanelBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final BooleanProperty FLICKERS = BooleanProperty.create("flickers");
+    /** The wallpaper on a wall panel's back (ceiling panels ignore it). */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty PATTERN = WallpaperBlock.PATTERN;
 
     public FluorescentPanelBlock(Properties properties) {
         super(properties.lightLevel(s -> s.getValue(LIT) ? 15 : 0));
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(LIT, true).setValue(FLICKERS, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(LIT, true).setValue(FLICKERS, false).setValue(PATTERN, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIT, FLICKERS);
+        builder.add(FACING, LIT, FLICKERS, PATTERN);
     }
 
     @Override

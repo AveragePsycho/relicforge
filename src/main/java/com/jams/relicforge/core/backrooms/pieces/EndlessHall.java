@@ -65,6 +65,7 @@ public final class EndlessHall implements Piece {
         int n = (trigger - VIEW) / PERIOD;
         if (n < 1) return;
         double y = c.base(0) + 1;
-        out.add(new Fold(c.ix0 + trigger, y, c.iz0, c.ix1 + 1, y + 3, c.iz0 + DEPTH, -n * PERIOD, 0, 0));
+        // One period deep: anywhere in it lands a whole period or more short of it, never back inside.
+        out.add(new Fold(c.ix0 + trigger, y, c.iz0, c.ix0 + trigger + PERIOD, y + 3, c.iz0 + DEPTH, -n * PERIOD, 0, 0));
     }
 }

@@ -1,94 +1,278 @@
 {
   "variants": {
-    "facing=north,flickers=true,lit=true": {
-      "model": "relicforge:block/fluorescent_panel_on_wall"
+    "facing=north,flickers=true,lit=true,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_0"
     },
-    "facing=north,flickers=false,lit=true": {
-      "model": "relicforge:block/fluorescent_panel_on_wall"
+    "facing=north,flickers=true,lit=true,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_1"
     },
-    "facing=east,flickers=true,lit=true": {
-      "model": "relicforge:block/fluorescent_panel_on_wall",
+    "facing=north,flickers=true,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_2"
+    },
+    "facing=north,flickers=false,lit=true,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_0"
+    },
+    "facing=north,flickers=false,lit=true,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_1"
+    },
+    "facing=north,flickers=false,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_2"
+    },
+    "facing=east,flickers=true,lit=true,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_0",
       "y": 90
     },
-    "facing=east,flickers=false,lit=true": {
-      "model": "relicforge:block/fluorescent_panel_on_wall",
+    "facing=east,flickers=true,lit=true,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_1",
       "y": 90
     },
-    "facing=south,flickers=true,lit=true": {
-      "model": "relicforge:block/fluorescent_panel_on_wall",
+    "facing=east,flickers=true,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_2",
+      "y": 90
+    },
+    "facing=east,flickers=false,lit=true,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_0",
+      "y": 90
+    },
+    "facing=east,flickers=false,lit=true,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_1",
+      "y": 90
+    },
+    "facing=east,flickers=false,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_2",
+      "y": 90
+    },
+    "facing=south,flickers=true,lit=true,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_0",
       "y": 180
     },
-    "facing=south,flickers=false,lit=true": {
-      "model": "relicforge:block/fluorescent_panel_on_wall",
+    "facing=south,flickers=true,lit=true,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_1",
       "y": 180
     },
-    "facing=west,flickers=true,lit=true": {
-      "model": "relicforge:block/fluorescent_panel_on_wall",
+    "facing=south,flickers=true,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_2",
+      "y": 180
+    },
+    "facing=south,flickers=false,lit=true,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_0",
+      "y": 180
+    },
+    "facing=south,flickers=false,lit=true,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_1",
+      "y": 180
+    },
+    "facing=south,flickers=false,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_2",
+      "y": 180
+    },
+    "facing=west,flickers=true,lit=true,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_0",
       "y": 270
     },
-    "facing=west,flickers=false,lit=true": {
-      "model": "relicforge:block/fluorescent_panel_on_wall",
+    "facing=west,flickers=true,lit=true,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_1",
       "y": 270
     },
-    "facing=up,flickers=true,lit=true": {
+    "facing=west,flickers=true,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_2",
+      "y": 270
+    },
+    "facing=west,flickers=false,lit=true,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_0",
+      "y": 270
+    },
+    "facing=west,flickers=false,lit=true,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_1",
+      "y": 270
+    },
+    "facing=west,flickers=false,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_wall_2",
+      "y": 270
+    },
+    "facing=up,flickers=true,lit=true,pattern=0": {
       "model": "relicforge:block/fluorescent_panel_on_ceiling",
       "x": 270
     },
-    "facing=up,flickers=false,lit=true": {
+    "facing=up,flickers=true,lit=true,pattern=1": {
       "model": "relicforge:block/fluorescent_panel_on_ceiling",
       "x": 270
     },
-    "facing=down,flickers=true,lit=true": {
+    "facing=up,flickers=true,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_ceiling",
+      "x": 270
+    },
+    "facing=up,flickers=false,lit=true,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_on_ceiling",
+      "x": 270
+    },
+    "facing=up,flickers=false,lit=true,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_on_ceiling",
+      "x": 270
+    },
+    "facing=up,flickers=false,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_ceiling",
+      "x": 270
+    },
+    "facing=down,flickers=true,lit=true,pattern=0": {
       "model": "relicforge:block/fluorescent_panel_on_ceiling",
       "x": 90
     },
-    "facing=down,flickers=false,lit=true": {
+    "facing=down,flickers=true,lit=true,pattern=1": {
       "model": "relicforge:block/fluorescent_panel_on_ceiling",
       "x": 90
     },
-    "facing=north,flickers=true,lit=false": {
-      "model": "relicforge:block/fluorescent_panel_off_wall"
+    "facing=down,flickers=true,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_ceiling",
+      "x": 90
     },
-    "facing=north,flickers=false,lit=false": {
-      "model": "relicforge:block/fluorescent_panel_off_wall"
+    "facing=down,flickers=false,lit=true,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_on_ceiling",
+      "x": 90
     },
-    "facing=east,flickers=true,lit=false": {
-      "model": "relicforge:block/fluorescent_panel_off_wall",
+    "facing=down,flickers=false,lit=true,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_on_ceiling",
+      "x": 90
+    },
+    "facing=down,flickers=false,lit=true,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_on_ceiling",
+      "x": 90
+    },
+    "facing=north,flickers=true,lit=false,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_0"
+    },
+    "facing=north,flickers=true,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_1"
+    },
+    "facing=north,flickers=true,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_2"
+    },
+    "facing=north,flickers=false,lit=false,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_0"
+    },
+    "facing=north,flickers=false,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_1"
+    },
+    "facing=north,flickers=false,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_2"
+    },
+    "facing=east,flickers=true,lit=false,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_0",
       "y": 90
     },
-    "facing=east,flickers=false,lit=false": {
-      "model": "relicforge:block/fluorescent_panel_off_wall",
+    "facing=east,flickers=true,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_1",
       "y": 90
     },
-    "facing=south,flickers=true,lit=false": {
-      "model": "relicforge:block/fluorescent_panel_off_wall",
+    "facing=east,flickers=true,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_2",
+      "y": 90
+    },
+    "facing=east,flickers=false,lit=false,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_0",
+      "y": 90
+    },
+    "facing=east,flickers=false,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_1",
+      "y": 90
+    },
+    "facing=east,flickers=false,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_2",
+      "y": 90
+    },
+    "facing=south,flickers=true,lit=false,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_0",
       "y": 180
     },
-    "facing=south,flickers=false,lit=false": {
-      "model": "relicforge:block/fluorescent_panel_off_wall",
+    "facing=south,flickers=true,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_1",
       "y": 180
     },
-    "facing=west,flickers=true,lit=false": {
-      "model": "relicforge:block/fluorescent_panel_off_wall",
+    "facing=south,flickers=true,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_2",
+      "y": 180
+    },
+    "facing=south,flickers=false,lit=false,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_0",
+      "y": 180
+    },
+    "facing=south,flickers=false,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_1",
+      "y": 180
+    },
+    "facing=south,flickers=false,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_2",
+      "y": 180
+    },
+    "facing=west,flickers=true,lit=false,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_0",
       "y": 270
     },
-    "facing=west,flickers=false,lit=false": {
-      "model": "relicforge:block/fluorescent_panel_off_wall",
+    "facing=west,flickers=true,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_1",
       "y": 270
     },
-    "facing=up,flickers=true,lit=false": {
+    "facing=west,flickers=true,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_2",
+      "y": 270
+    },
+    "facing=west,flickers=false,lit=false,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_0",
+      "y": 270
+    },
+    "facing=west,flickers=false,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_1",
+      "y": 270
+    },
+    "facing=west,flickers=false,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_wall_2",
+      "y": 270
+    },
+    "facing=up,flickers=true,lit=false,pattern=0": {
       "model": "relicforge:block/fluorescent_panel_off_ceiling",
       "x": 270
     },
-    "facing=up,flickers=false,lit=false": {
+    "facing=up,flickers=true,lit=false,pattern=1": {
       "model": "relicforge:block/fluorescent_panel_off_ceiling",
       "x": 270
     },
-    "facing=down,flickers=true,lit=false": {
+    "facing=up,flickers=true,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_ceiling",
+      "x": 270
+    },
+    "facing=up,flickers=false,lit=false,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_off_ceiling",
+      "x": 270
+    },
+    "facing=up,flickers=false,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_ceiling",
+      "x": 270
+    },
+    "facing=up,flickers=false,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_ceiling",
+      "x": 270
+    },
+    "facing=down,flickers=true,lit=false,pattern=0": {
       "model": "relicforge:block/fluorescent_panel_off_ceiling",
       "x": 90
     },
-    "facing=down,flickers=false,lit=false": {
+    "facing=down,flickers=true,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_ceiling",
+      "x": 90
+    },
+    "facing=down,flickers=true,lit=false,pattern=2": {
+      "model": "relicforge:block/fluorescent_panel_off_ceiling",
+      "x": 90
+    },
+    "facing=down,flickers=false,lit=false,pattern=0": {
+      "model": "relicforge:block/fluorescent_panel_off_ceiling",
+      "x": 90
+    },
+    "facing=down,flickers=false,lit=false,pattern=1": {
+      "model": "relicforge:block/fluorescent_panel_off_ceiling",
+      "x": 90
+    },
+    "facing=down,flickers=false,lit=false,pattern=2": {
       "model": "relicforge:block/fluorescent_panel_off_ceiling",
       "x": 90
     }

@@ -172,36 +172,50 @@ def main():
             variants["pattern=%d,trim=%s" % (p, trim)] = {"model": rf + name}
     state("backrooms_wallpaper", {"variants": variants})
 
-    # Fluorescent panels: the panel on the model's north face, turned to the block's facing.
+    # Fluorescent panels: the panel on the model's north face, turned to the block's facing. A wall panel's
+    # back shows through to the next room, so it wears that wall's wallpaper (pattern).
     turn = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
     variants = {}
     for lit in ("true", "false"):
-        for mount, side in (("ceiling", "backrooms_ceiling"), ("wall", "backrooms_wallpaper_0")):
-            name = "fluorescent_panel_%s_%s" % ("on" if lit == "true" else "off", mount)
-            m = cube({"particle": rf + side, "panel": rf + ("fluorescent_panel_on" if lit == "true" else "fluorescent_panel_off"),
-                      "side": rf + side},
-                     {"north": "panel", "south": "side", "east": "side", "west": "side", "up": "side", "down": "side"})
-            model(name, m)
+        on = "on" if lit == "true" else "off"
+        face = rf + ("fluorescent_panel_on" if lit == "true" else "fluorescent_panel_off")
+        mounts = {"ceiling": rf + "backrooms_ceiling"}
+        for p in range(3):
+            mounts["wall_%d" % p] = rf + "backrooms_wallpaper_%d" % p
+        for mount, side in mounts.items():
+            model("fluorescent_panel_%s_%s" % (on, mount), cube({"particle": side, "panel": face, "side": side},
+                  {"north": "panel", "south": "side", "east": "side", "west": "side", "up": "side", "down": "side"}))
         for facing, rot in turn.items():
-            mount = "ceiling" if facing in ("up", "down") else "wall"
             for flick in ("true", "false"):
-                v = {"model": rf + "fluorescent_panel_%s_%s" % ("on" if lit == "true" else "off", mount)}
-                v.update(rot)
-                variants["facing=%s,flickers=%s,lit=%s" % (facing, flick, lit)] = v
+                for p in range(3):
+                    mount = "ceiling" if facing in ("up", "down") else "wall_%d" % p
+                    v = {"model": rf + "fluorescent_panel_%s_%s" % (on, mount)}
+                    v.update(rot)
+                    variants["facing=%s,flickers=%s,lit=%s,pattern=%d" % (facing, flick, lit, p)] = v
     state("fluorescent_panel", {"variants": variants})
 
-    # Office doors: the door on north and south faces; axis x turns it to face east and west.
+    # Office doors: one-sided. The door on the model's north face; its back and edges are the wall's
+    # wallpaper (the lower half's back has the baseboard). Flipped ones hang upside down (x 180, which
+    # also turns the north face south, so they take the opposite facing's turn).
+    opposite = {"north": "south", "east": "west", "south": "north", "west": "east"}
     variants = {}
     for half in ("lower", "upper"):
-        name = "office_door_" + half
-        model(name, cube({"particle": rf + name, "door": rf + name, "edge": rf + "backrooms_wallpaper_0"},
-                         {"north": "door", "south": "door", "east": "edge", "west": "edge", "up": "edge", "down": "edge"}))
-        for axis in ("x", "z"):
-            for exit_ in ("true", "false"):
-                v = {"model": rf + name}
-                if axis == "x":
-                    v["y"] = 90
-                variants["axis=%s,exit=%s,half=%s" % (axis, exit_, half)] = v
+        door_tex = rf + "office_door_" + half
+        for p in range(3):
+            wall = rf + "backrooms_wallpaper_%d" % p
+            back = wall + ("_base" if half == "lower" else "")
+            name = "office_door_%s_%d" % (half, p)
+            model(name, cube({"particle": door_tex, "door": door_tex, "back": back, "edge": wall},
+                             {"north": "door", "south": "back", "east": "edge", "west": "edge", "up": "edge", "down": "edge"}))
+            for facing in ("north", "east", "south", "west"):
+                for exit_ in ("true", "false"):
+                    for flipped in ("true", "false"):
+                        v = {"model": rf + name}
+                        rot = turn[opposite[facing]] if flipped == "true" else turn[facing]
+                        if flipped == "true":
+                            v["x"] = 180
+                        v.update(rot)
+                        variants["exit=%s,facing=%s,flipped=%s,half=%s,pattern=%d" % (exit_, facing, flipped, half, p)] = v
     state("office_door", {"variants": variants})
 
     # Stairs: carpet treads, ceiling-tile undersides, the vanilla layout of rotations.

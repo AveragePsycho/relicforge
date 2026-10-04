@@ -96,7 +96,7 @@ public final class PenroseStair implements Piece {
                     case Tile.S -> index(u, 6);
                     default -> index(1, v);
                 };
-                if (Math.floorMod(rel - rise(beside) - 3, BackroomsLayout.STOREY) == 0) return Tile.of(Tile.LIGHT, face);
+                if (Math.floorMod(rel - rise(beside) - 3, BackroomsLayout.STOREY) == 0) return Tile.wallLight(Tile.LIGHT, face, c.pattern);
             }
             return wall;
         }

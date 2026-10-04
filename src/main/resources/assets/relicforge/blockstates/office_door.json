@@ -1,32 +1,412 @@
 {
   "variants": {
-    "axis=x,exit=true,half=lower": {
-      "model": "relicforge:block/office_door_lower",
+    "exit=true,facing=north,flipped=true,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "x": 180,
+      "y": 180
+    },
+    "exit=true,facing=north,flipped=false,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0"
+    },
+    "exit=false,facing=north,flipped=true,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "x": 180,
+      "y": 180
+    },
+    "exit=false,facing=north,flipped=false,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0"
+    },
+    "exit=true,facing=east,flipped=true,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "x": 180,
+      "y": 270
+    },
+    "exit=true,facing=east,flipped=false,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
       "y": 90
     },
-    "axis=x,exit=false,half=lower": {
-      "model": "relicforge:block/office_door_lower",
+    "exit=false,facing=east,flipped=true,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "x": 180,
+      "y": 270
+    },
+    "exit=false,facing=east,flipped=false,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
       "y": 90
     },
-    "axis=z,exit=true,half=lower": {
-      "model": "relicforge:block/office_door_lower"
+    "exit=true,facing=south,flipped=true,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "x": 180
     },
-    "axis=z,exit=false,half=lower": {
-      "model": "relicforge:block/office_door_lower"
+    "exit=true,facing=south,flipped=false,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "y": 180
     },
-    "axis=x,exit=true,half=upper": {
-      "model": "relicforge:block/office_door_upper",
+    "exit=false,facing=south,flipped=true,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "x": 180
+    },
+    "exit=false,facing=south,flipped=false,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "y": 180
+    },
+    "exit=true,facing=west,flipped=true,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "x": 180,
       "y": 90
     },
-    "axis=x,exit=false,half=upper": {
-      "model": "relicforge:block/office_door_upper",
+    "exit=true,facing=west,flipped=false,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "y": 270
+    },
+    "exit=false,facing=west,flipped=true,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "x": 180,
       "y": 90
     },
-    "axis=z,exit=true,half=upper": {
-      "model": "relicforge:block/office_door_upper"
+    "exit=false,facing=west,flipped=false,half=lower,pattern=0": {
+      "model": "relicforge:block/office_door_lower_0",
+      "y": 270
     },
-    "axis=z,exit=false,half=upper": {
-      "model": "relicforge:block/office_door_upper"
+    "exit=true,facing=north,flipped=true,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "x": 180,
+      "y": 180
+    },
+    "exit=true,facing=north,flipped=false,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1"
+    },
+    "exit=false,facing=north,flipped=true,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "x": 180,
+      "y": 180
+    },
+    "exit=false,facing=north,flipped=false,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1"
+    },
+    "exit=true,facing=east,flipped=true,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "x": 180,
+      "y": 270
+    },
+    "exit=true,facing=east,flipped=false,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "y": 90
+    },
+    "exit=false,facing=east,flipped=true,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "x": 180,
+      "y": 270
+    },
+    "exit=false,facing=east,flipped=false,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "y": 90
+    },
+    "exit=true,facing=south,flipped=true,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "x": 180
+    },
+    "exit=true,facing=south,flipped=false,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "y": 180
+    },
+    "exit=false,facing=south,flipped=true,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "x": 180
+    },
+    "exit=false,facing=south,flipped=false,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "y": 180
+    },
+    "exit=true,facing=west,flipped=true,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "x": 180,
+      "y": 90
+    },
+    "exit=true,facing=west,flipped=false,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "y": 270
+    },
+    "exit=false,facing=west,flipped=true,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "x": 180,
+      "y": 90
+    },
+    "exit=false,facing=west,flipped=false,half=lower,pattern=1": {
+      "model": "relicforge:block/office_door_lower_1",
+      "y": 270
+    },
+    "exit=true,facing=north,flipped=true,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "x": 180,
+      "y": 180
+    },
+    "exit=true,facing=north,flipped=false,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2"
+    },
+    "exit=false,facing=north,flipped=true,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "x": 180,
+      "y": 180
+    },
+    "exit=false,facing=north,flipped=false,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2"
+    },
+    "exit=true,facing=east,flipped=true,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "x": 180,
+      "y": 270
+    },
+    "exit=true,facing=east,flipped=false,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "y": 90
+    },
+    "exit=false,facing=east,flipped=true,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "x": 180,
+      "y": 270
+    },
+    "exit=false,facing=east,flipped=false,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "y": 90
+    },
+    "exit=true,facing=south,flipped=true,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "x": 180
+    },
+    "exit=true,facing=south,flipped=false,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "y": 180
+    },
+    "exit=false,facing=south,flipped=true,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "x": 180
+    },
+    "exit=false,facing=south,flipped=false,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "y": 180
+    },
+    "exit=true,facing=west,flipped=true,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "x": 180,
+      "y": 90
+    },
+    "exit=true,facing=west,flipped=false,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "y": 270
+    },
+    "exit=false,facing=west,flipped=true,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "x": 180,
+      "y": 90
+    },
+    "exit=false,facing=west,flipped=false,half=lower,pattern=2": {
+      "model": "relicforge:block/office_door_lower_2",
+      "y": 270
+    },
+    "exit=true,facing=north,flipped=true,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "x": 180,
+      "y": 180
+    },
+    "exit=true,facing=north,flipped=false,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0"
+    },
+    "exit=false,facing=north,flipped=true,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "x": 180,
+      "y": 180
+    },
+    "exit=false,facing=north,flipped=false,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0"
+    },
+    "exit=true,facing=east,flipped=true,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "x": 180,
+      "y": 270
+    },
+    "exit=true,facing=east,flipped=false,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "y": 90
+    },
+    "exit=false,facing=east,flipped=true,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "x": 180,
+      "y": 270
+    },
+    "exit=false,facing=east,flipped=false,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "y": 90
+    },
+    "exit=true,facing=south,flipped=true,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "x": 180
+    },
+    "exit=true,facing=south,flipped=false,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "y": 180
+    },
+    "exit=false,facing=south,flipped=true,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "x": 180
+    },
+    "exit=false,facing=south,flipped=false,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "y": 180
+    },
+    "exit=true,facing=west,flipped=true,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "x": 180,
+      "y": 90
+    },
+    "exit=true,facing=west,flipped=false,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "y": 270
+    },
+    "exit=false,facing=west,flipped=true,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "x": 180,
+      "y": 90
+    },
+    "exit=false,facing=west,flipped=false,half=upper,pattern=0": {
+      "model": "relicforge:block/office_door_upper_0",
+      "y": 270
+    },
+    "exit=true,facing=north,flipped=true,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "x": 180,
+      "y": 180
+    },
+    "exit=true,facing=north,flipped=false,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1"
+    },
+    "exit=false,facing=north,flipped=true,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "x": 180,
+      "y": 180
+    },
+    "exit=false,facing=north,flipped=false,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1"
+    },
+    "exit=true,facing=east,flipped=true,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "x": 180,
+      "y": 270
+    },
+    "exit=true,facing=east,flipped=false,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "y": 90
+    },
+    "exit=false,facing=east,flipped=true,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "x": 180,
+      "y": 270
+    },
+    "exit=false,facing=east,flipped=false,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "y": 90
+    },
+    "exit=true,facing=south,flipped=true,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "x": 180
+    },
+    "exit=true,facing=south,flipped=false,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "y": 180
+    },
+    "exit=false,facing=south,flipped=true,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "x": 180
+    },
+    "exit=false,facing=south,flipped=false,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "y": 180
+    },
+    "exit=true,facing=west,flipped=true,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "x": 180,
+      "y": 90
+    },
+    "exit=true,facing=west,flipped=false,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "y": 270
+    },
+    "exit=false,facing=west,flipped=true,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "x": 180,
+      "y": 90
+    },
+    "exit=false,facing=west,flipped=false,half=upper,pattern=1": {
+      "model": "relicforge:block/office_door_upper_1",
+      "y": 270
+    },
+    "exit=true,facing=north,flipped=true,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "x": 180,
+      "y": 180
+    },
+    "exit=true,facing=north,flipped=false,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2"
+    },
+    "exit=false,facing=north,flipped=true,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "x": 180,
+      "y": 180
+    },
+    "exit=false,facing=north,flipped=false,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2"
+    },
+    "exit=true,facing=east,flipped=true,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "x": 180,
+      "y": 270
+    },
+    "exit=true,facing=east,flipped=false,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "y": 90
+    },
+    "exit=false,facing=east,flipped=true,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "x": 180,
+      "y": 270
+    },
+    "exit=false,facing=east,flipped=false,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "y": 90
+    },
+    "exit=true,facing=south,flipped=true,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "x": 180
+    },
+    "exit=true,facing=south,flipped=false,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "y": 180
+    },
+    "exit=false,facing=south,flipped=true,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "x": 180
+    },
+    "exit=false,facing=south,flipped=false,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "y": 180
+    },
+    "exit=true,facing=west,flipped=true,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "x": 180,
+      "y": 90
+    },
+    "exit=true,facing=west,flipped=false,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "y": 270
+    },
+    "exit=false,facing=west,flipped=true,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "x": 180,
+      "y": 90
+    },
+    "exit=false,facing=west,flipped=false,half=upper,pattern=2": {
+      "model": "relicforge:block/office_door_upper_2",
+      "y": 270
     }
   }
 }

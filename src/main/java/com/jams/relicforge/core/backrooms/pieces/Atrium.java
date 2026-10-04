@@ -44,13 +44,13 @@ public final class Atrium implements Piece {
             int t = c.shell(x, y, z);
             // Doors to nowhere, high in the walls.
             int ax = c.ix0 + w / 3, az = c.iz0 + d / 2;
-            if (z == c.bz0 && x == ax && (rel == 3 || rel == 4)) return Tile.door(rel == 4, false, false);
-            if (x == c.bx1 && z == az && (rel == 14 || rel == 15)) return Tile.door(rel == 15, true, false);
-            if (x == c.bx0 && z == c.iz1 - 2 && (rel == 9 || rel == 10)) return Tile.door(rel == 10, true, false);
+            if (z == c.bz0 && x == ax && (rel == 3 || rel == 4)) return Tile.door(rel == 4, Tile.S, false, c.pattern, false);
+            if (x == c.bx1 && z == az && (rel == 14 || rel == 15)) return Tile.door(rel == 15, Tile.W, false, c.pattern, false);
+            if (x == c.bx0 && z == c.iz1 - 2 && (rel == 9 || rel == 10)) return Tile.door(rel == 10, Tile.E, false, c.pattern, false);
             // Lamps in the walls just under each ledge and the ceiling.
             int in = c.inward(x, z);
             if (in >= 0 && (rel == 4 || rel == 10 || rel == 16) && Math.floorMod(x + z, 4) == 0 && !Tile.open(t)) {
-                return Tile.of(c.roll(x, z, rel) < 0.12 ? Tile.LIGHT_FLICKER : Tile.LIGHT, in);
+                return Tile.wallLight(c.roll(x, z, rel) < 0.12 ? Tile.LIGHT_FLICKER : Tile.LIGHT, in, c.pattern);
             }
             // Inside the hall, the bands between storeys read as wall, not as carpet and ceiling.
             if (Tile.kind(t) == Tile.CARPET && rel > 0 || Tile.kind(t) == Tile.CEILING && rel < top) return c.wall(y);

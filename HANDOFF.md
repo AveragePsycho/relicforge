@@ -1133,3 +1133,9 @@ floor connects and nothing traps you.
 the folds (Penrose stairwell, closet, endless hall) feel seamless with no flicker; lights and flicker; exit doors;
 Facsimile spawns; noclip and void entry; the drag on grab and on death. **Known gaps:** folds move players only, not
 mobs or items; the hum is the beacon loop standing in for a custom sound; no levels past Level 0.
+rf60b (first playtest): folds threw you to the shift itself as absolute coordinates (the server side of
+`ServerGamePacketListenerImpl.teleport` takes absolute x/y/z even with relative flags), hence the wrong spot and the
+lag; now `BackroomsEvents` passes position + shift and the current rotation. The endless hall's trigger ran to the far
+wall, so a fast step could land in it again; it is one period deep now, and `foldsLandOutsideFolds` proves no fold
+lands in another (the test walk allows one jump per step). Office doors are one-sided (FACING, PATTERN for the
+wallpaper on the back, FLIPPED for the upside-down room) and wall panels carry PATTERN for their back face.

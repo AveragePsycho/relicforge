@@ -52,13 +52,16 @@ public final class BackroomsPalette {
                     .setValue(StairBlock.FACING, direction(v))
                     .setValue(StairBlock.HALF, Tile.kind(code) == Tile.STAIR_TOP ? Half.TOP : Half.BOTTOM);
             case Tile.LIGHT, Tile.LIGHT_FLICKER, Tile.LIGHT_DEAD -> ModBlocks.FLUORESCENT_PANEL.get().defaultBlockState()
-                    .setValue(FluorescentPanelBlock.FACING, direction(v))
+                    .setValue(FluorescentPanelBlock.FACING, direction(v & 7))
+                    .setValue(FluorescentPanelBlock.PATTERN, Math.min(2, (v >> 3) & 3))
                     .setValue(FluorescentPanelBlock.LIT, Tile.kind(code) != Tile.LIGHT_DEAD)
                     .setValue(FluorescentPanelBlock.FLICKERS, Tile.kind(code) == Tile.LIGHT_FLICKER);
             case Tile.DOOR_LOWER, Tile.DOOR_UPPER -> ModBlocks.OFFICE_DOOR.get().defaultBlockState()
                     .setValue(OfficeDoorBlock.HALF, Tile.kind(code) == Tile.DOOR_UPPER ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER)
-                    .setValue(OfficeDoorBlock.AXIS, (v & 1) != 0 ? Direction.Axis.X : Direction.Axis.Z)
-                    .setValue(OfficeDoorBlock.EXIT, (v & 2) != 0);
+                    .setValue(OfficeDoorBlock.FACING, direction(v & 3))
+                    .setValue(OfficeDoorBlock.EXIT, (v & 4) != 0)
+                    .setValue(OfficeDoorBlock.PATTERN, Math.min(2, (v >> 3) & 3))
+                    .setValue(OfficeDoorBlock.FLIPPED, (v & 32) != 0);
             default -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
         };
     }

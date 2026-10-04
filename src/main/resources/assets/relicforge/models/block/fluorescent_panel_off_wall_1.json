@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "relicforge:block/office_door_upper",
-    "door": "relicforge:block/office_door_upper",
-    "edge": "relicforge:block/backrooms_wallpaper_0"
+    "particle": "relicforge:block/backrooms_wallpaper_1",
+    "panel": "relicforge:block/fluorescent_panel_off",
+    "side": "relicforge:block/backrooms_wallpaper_1"
   },
   "elements": [
     {
@@ -19,27 +19,27 @@
       ],
       "faces": {
         "north": {
-          "texture": "#door",
+          "texture": "#panel",
           "cullface": "north"
         },
         "south": {
-          "texture": "#door",
+          "texture": "#side",
           "cullface": "south"
         },
         "east": {
-          "texture": "#edge",
+          "texture": "#side",
           "cullface": "east"
         },
         "west": {
-          "texture": "#edge",
+          "texture": "#side",
           "cullface": "west"
         },
         "up": {
-          "texture": "#edge",
+          "texture": "#side",
           "cullface": "up"
         },
         "down": {
-          "texture": "#edge",
+          "texture": "#side",
           "cullface": "down"
         }
       }
