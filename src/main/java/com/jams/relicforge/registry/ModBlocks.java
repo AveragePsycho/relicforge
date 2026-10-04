@@ -25,30 +25,28 @@ public final class ModBlocks {
     public static final RegistryObject<RelicForgeBlock> RELIC_FORGE = BLOCKS.register("relic_forge",
             () -> new RelicForgeBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PURPLE)
-                    .strength(3.5f)
-                    .requiresCorrectToolForDrops()
+                    .strength(2.0f, 6.0f) // bare hands break and drop it (about 3 s); a pickaxe is faster
                     .sound(SoundType.AMETHYST)
                     .noOcclusion()
                     .lightLevel(state -> 12),
                     new double[][]{{1, 0, 1, 15, 3, 15}, {1.75, 3, 1.25, 14.25, 10, 14.25}, {0.75, 10, 0.75, 15.25, 12.5, 15.25}}));
 
     // The forge workshop's stations (depth pass, step 4). Shapes face north; the block turns them.
-    public static final RegistryObject<WorkshopStationBlock> BELLOWS_FURNACE = station(Station.BELLOWS_FURNACE, SoundType.STONE, 3.5f, 13,
+    public static final RegistryObject<WorkshopStationBlock> BELLOWS_FURNACE = station(Station.BELLOWS_FURNACE, SoundType.STONE, 2.0f, 13,
             new double[][]{{0.75, 0, 1.25, 12.25, 9, 14.25}, {2, 9, 3, 11, 11, 13}, {3.5, 11, 5, 9.5, 15.5, 11}, {12.5, 0, 3, 15.5, 10, 15}});
-    public static final RegistryObject<WorkshopStationBlock> FORGE_ANVIL = station(Station.FORGE_ANVIL, SoundType.ANVIL, 5f, 0,
+    public static final RegistryObject<WorkshopStationBlock> FORGE_ANVIL = station(Station.FORGE_ANVIL, SoundType.ANVIL, 2.5f, 0,
             new double[][]{{3, 0, 3, 13, 6, 13}, {4, 6, 5, 12, 8.5, 11}, {6, 8.5, 6, 10, 11.25, 10}, {0.25, 11.25, 5.5, 14.75, 14, 10.5}});
-    public static final RegistryObject<WorkshopStationBlock> RESONANCE_ALTAR = station(Station.RESONANCE_ALTAR, SoundType.AMETHYST, 3.5f, 7,
+    public static final RegistryObject<WorkshopStationBlock> RESONANCE_ALTAR = station(Station.RESONANCE_ALTAR, SoundType.AMETHYST, 2.0f, 7,
             new double[][]{{1.5, 0, 1.5, 14.5, 4, 14.5}, {2.25, 4, 3.75, 13.75, 15.5, 12.25}});
-    public static final RegistryObject<WorkshopStationBlock> INSCRIPTION_TABLE = station(Station.INSCRIPTION_TABLE, SoundType.WOOD, 2.5f, 4,
+    public static final RegistryObject<WorkshopStationBlock> INSCRIPTION_TABLE = station(Station.INSCRIPTION_TABLE, SoundType.WOOD, 1.5f, 4,
             new double[][]{{0.25, 0, 1.25, 15.75, 10.25, 14.75}, {2.25, 10, 2.5, 12.75, 15, 12.5}, {12.75, 10, 4, 14.75, 12.5, 6}});
-    public static final RegistryObject<WorkshopStationBlock> QUENCH_TROUGH = station(Station.QUENCH_TROUGH, SoundType.WOOD, 2.5f, 0,
+    public static final RegistryObject<WorkshopStationBlock> QUENCH_TROUGH = station(Station.QUENCH_TROUGH, SoundType.WOOD, 1.5f, 0,
             new double[][]{{1, 0, 3, 15, 2.5, 13}, {1, 2.5, 3, 15, 9, 4.5}, {1, 2.5, 11.5, 15, 9, 13}, {1, 2.5, 4.5, 2.5, 9, 11.5}, {13.5, 2.5, 4.5, 15, 9, 11.5}});
 
     private static RegistryObject<WorkshopStationBlock> station(Station station, SoundType sound, float strength, int light, double[][] shape) {
         return BLOCKS.register(station.id(), () -> new WorkshopStationBlock(station, BlockBehaviour.Properties.of()
                 .mapColor(sound == SoundType.WOOD ? MapColor.WOOD : MapColor.STONE)
-                .strength(strength)
-                .requiresCorrectToolForDrops()
+                .strength(strength, 6.0f) // no tool needed to drop it; still tough against explosions
                 .sound(sound)
                 .noOcclusion()
                 .lightLevel(state -> light), shape));
