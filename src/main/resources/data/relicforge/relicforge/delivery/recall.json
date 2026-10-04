@@ -1,0 +1,7 @@
+{
+  "order": 25,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["mobility", "rite:hourglass", "rite_cast", "self_only"],
+  "words": ["Recall", "Rewind", "Hourglass"]
+}

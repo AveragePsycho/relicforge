@@ -20,6 +20,11 @@ import java.util.List;
  *   <li><b>affinity</b>: otherwise, from Rare up, a kind with a positive {@link #affinity} (usually
  *       from the relic's elements) may join by chance.</li>
  * </ul>
+ *
+ * <p>Since rf61 a rite may also <b>stand alone</b>: the signature is the rite and nothing else, with no
+ * affliction or blessing stacks around it ({@link #aloneChance}). {@link #compose} sees that in
+ * {@link RiteContext#standsAlone()}: it can't use the marked or consume triggers, and since it has the
+ * whole budget to itself it should come out stronger.
  */
 public interface RiteKind {
     String id();
@@ -43,7 +48,16 @@ public interface RiteKind {
     }
 
     /**
-     * Rolls its parameters.
+     * Chance the rite stands alone when it joins a relic (rf61), if it {@link #fits} one with no stacks.
+     * A kind that only makes sense with stacks can return 0.
+     */
+    default double aloneChance() {
+        return Rites.ALONE_CHANCE;
+    }
+
+    /**
+     * Rolls its parameters. With {@link RiteContext#standsAlone()} it has the whole signature budget
+     * to itself, and only the triggers that don't need stacks.
      * @param budget the signature's rarity budget ({@code SignatureParts.BUDGET}), for kinds that scale with it
      */
     Rite compose(RiteContext ctx, SeededRandom rng, double budget);

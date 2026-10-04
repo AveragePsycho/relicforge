@@ -150,7 +150,7 @@ public class RelicItem extends Item {
     public static void explainSignature(RelicGenome g, List<Component> tooltip) {
         com.jams.relicforge.core.signature.Signature sig = g.signature();
         if (sig.inert()) return;
-        ChatFormatting c = sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA;
+        ChatFormatting c = sig.riteOnly() ? ChatFormatting.GOLD : sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA;
         tooltip.add(Component.translatable("tooltip.relicforge.signature_header", sig.name()).withStyle(c, ChatFormatting.UNDERLINE));
         double damage = com.jams.relicforge.core.cast.CastProfile.of(g, RelicContent.pool()).damage();
         for (com.jams.relicforge.core.signature.SignatureText.Line line : com.jams.relicforge.core.signature.SignatureText.explain(sig, damage)) {
@@ -224,8 +224,8 @@ public class RelicItem extends Item {
         }
         com.jams.relicforge.core.signature.Signature sig = g.signature();
         if (!sig.inert()) {
-            tooltip.add(Component.translatable("tooltip.relicforge.signature." + sig.side().id(), sig.name())
-                    .withStyle(sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA));
+            tooltip.add(Component.translatable("tooltip.relicforge.signature." + sig.kindId(), sig.name())
+                    .withStyle(sig.riteOnly() ? ChatFormatting.GOLD : sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA));
         }
         if (fx.secondary() != null) {
             tooltip.add(Component.translatable("tooltip.relicforge.secondary." + fx.secondary().name().toLowerCase(Locale.ROOT))
@@ -240,7 +240,8 @@ public class RelicItem extends Item {
         } else if (g.hasForm()) {
             tooltip.add(Component.translatable("tooltip.relicforge.conjure_hint." + com.jams.relicforge.item.ConjuredItem.kindKey(g))
                     .withStyle(ChatFormatting.DARK_AQUA));
-        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead").contains(delivery)) {
+        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate",
+                "call_storm").contains(delivery)) {
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }
 

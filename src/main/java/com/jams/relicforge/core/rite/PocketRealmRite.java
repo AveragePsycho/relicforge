@@ -19,6 +19,7 @@ import java.util.Map;
  * <p>Parameters: width, height, depth (blocks), shape (tent, box, dome), rooms (pockets the relic
  * can hold at once), guests (allies who may come in), entry (threshold, or anywhere at Mythic),
  * sanctuary (share of max health healed a second inside), cooldown (seconds), capture (move or copy).
+ * Standing alone (rf61) it holds a room and two guests more, heals twice as fast and comes back sooner.
  */
 public final class PocketRealmRite implements RiteKind {
     public static final String ID = "pocket_realm";
@@ -74,11 +75,12 @@ public final class PocketRealmRite implements RiteKind {
             default -> 3;
         });
         String entry = ctx.rarity() == Rarity.MYTHIC ? RealmSpec.ANYWHERE : RealmSpec.THRESHOLD;
+        boolean alone = ctx.standsAlone();
         return Rite.of(ID, Rite.CAST,
                 "width", 2 * half + 1, "height", height, "depth", 2 * halfDepth + 1, "shape", shape,
-                "rooms", ROOMS[t], "guests", GUESTS[t], "entry", entry,
-                "sanctuary", SANCTUARY[t],
-                "cooldown", COOLDOWN[t], "capture", RealmSpec.MOVE);
+                "rooms", ROOMS[t] + (alone ? 1 : 0), "guests", GUESTS[t] + (alone ? 2 : 0), "entry", entry,
+                "sanctuary", SANCTUARY[t] * (alone ? 2 : 1),
+                "cooldown", alone ? Math.round(COOLDOWN[t] * 0.75) : COOLDOWN[t], "capture", RealmSpec.MOVE);
     }
 
     @Override

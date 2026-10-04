@@ -1,5 +1,5 @@
 {
-  "order": 65,
+  "order": 69,
   "weight": 5,
   "requires_any": ["damage"],
   "words": ["of Cascades", "of Dominoes"]

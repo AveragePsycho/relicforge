@@ -23,6 +23,7 @@ import java.util.Map;
  *   "triggers": ["kill", "marked"],
  *   "params": {"radius": [3, 5], "seconds": {"base": 2, "per_tier": 0.5, "spread": 0.5}},
  *   "do": {"kill": [{"type": "gravity_well", "radius": "$radius", "seconds": "$seconds", "target": "point"}]},
+ *   "alone": {"radius": 1.25, "seconds": 1.5},
  *   "names": ["the Sundering Rift"],
  *   "lines": ["Whatever it kills tears open a rift that drags in everything within $radius blocks for $seconds s."]
  * }
@@ -30,13 +31,21 @@ import java.util.Map;
  * <ul>
  *   <li>{@code affinity}: weights from the relic's elements ({@code element:<id>}) or entry ids; an
  *       entry tagged {@code rite:<id>} binds it outright (see {@link Rites}).</li>
- *   <li>{@code triggers}: which of kill, marked (afflictions only), consume and cast it may use; cast is
- *       used only when the relic's delivery is bound to it.</li>
+ *   <li>{@code triggers}: which of kill, marked (afflictions only), consume, hit, fatal and cast it may
+ *       use; cast is used only when the relic's delivery is bound to it. Hit fires on a relic hit with
+ *       the rite's {@code chance} param; fatal fires instead of the bearer's death. Any trigger but
+ *       cast waits {@code cooldown} seconds between firings when it has that param.</li>
  *   <li>{@code params}: a number is fixed; {@code [lo, hi]} rolls between; {@code {base, per_tier,
  *       spread}} grows with rarity (tier 0 at Common) and wobbles by up to spread.</li>
  *   <li>{@code do}: effect primitives per trigger ({@code "*"} for any), exactly as payloads write them
  *       (core.compose.Primitives); a string {@code "$name"} stands for a rolled parameter.</li>
- *   <li>{@code lines}: the explanation, with {@code $name} filled in.</li>
+ *   <li>{@code alone} (rf61): multipliers for numeric params when the rite stands alone, with no
+ *       stacks around it (it then has the whole budget); a kind with only marked or consume triggers
+ *       never stands alone.</li>
+ *   <li>{@code aloneChance}: chance it stands alone when it joins a relic (default
+ *       {@link Rites#ALONE_CHANCE}).</li>
+ *   <li>{@code lines}: the explanation, with {@code $name} filled in; a list, or an object of lists by
+ *       trigger ({@code "*"} for any).</li>
  * </ul>
  */
 public final class ComposedRiteKind implements RiteKind {
@@ -48,10 +57,23 @@ public final class ComposedRiteKind implements RiteKind {
     private final Map<String, Object> params;
     private final Map<String, List<EffectSpec>> stages;
     private final List<String> names;
-    private final List<String> lines;
+    private final Map<String, List<String>> lines;
+    private final Map<String, Double> alone;
+    private final double aloneChance;
 
     public ComposedRiteKind(String id, Rarity minRarity, double cost, Map<String, Integer> affinity, List<String> triggers,
                             Map<String, Object> params, Map<String, List<EffectSpec>> stages, List<String> names, List<String> lines) {
+        this(id, minRarity, cost, affinity, triggers, params, stages, names, Map.of("*", lines), Map.of(), Rites.ALONE_CHANCE);
+    }
+
+    /**
+     * @param lines       explanation lines by trigger ("*" for any)
+     * @param alone       param multipliers when it stands alone (rf61)
+     * @param aloneChance chance it stands alone
+     */
+    public ComposedRiteKind(String id, Rarity minRarity, double cost, Map<String, Integer> affinity, List<String> triggers,
+                            Map<String, Object> params, Map<String, List<EffectSpec>> stages, List<String> names,
+                            Map<String, List<String>> lines, Map<String, Double> alone, double aloneChance) {
         this.id = id;
         this.minRarity = minRarity;
         this.cost = Math.max(0, Math.min(0.6, cost));
@@ -62,10 +84,16 @@ public final class ComposedRiteKind implements RiteKind {
         stages.forEach((k, v) -> s.put(k, List.copyOf(v)));
         this.stages = java.util.Collections.unmodifiableMap(s);
         this.names = List.copyOf(names);
-        this.lines = List.copyOf(lines);
+        Map<String, List<String>> l = new LinkedHashMap<>();
+        lines.forEach((k, v) -> {
+            if (!v.isEmpty()) l.put(k, List.copyOf(v));
+        });
+        this.lines = java.util.Collections.unmodifiableMap(l);
+        this.alone = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(alone));
+        this.aloneChance = Math.max(0, Math.min(1, aloneChance));
     }
 
-    public static final List<String> TRIGGERS = List.of(Rite.CAST, Rite.KILL, Rite.MARKED, Rite.CONSUME);
+    public static final List<String> TRIGGERS = Rite.TRIGGERS;
 
     @Override
     public String id() {
@@ -84,7 +112,12 @@ public final class ComposedRiteKind implements RiteKind {
 
     @Override
     public boolean fits(RiteContext ctx) {
-        return ctx.hasDelivery() && !allowed(ctx).isEmpty();
+        return !allowed(ctx).isEmpty();
+    }
+
+    @Override
+    public double aloneChance() {
+        return aloneChance;
     }
 
     @Override
@@ -103,7 +136,10 @@ public final class ComposedRiteKind implements RiteKind {
         for (String t : triggers) {
             if (!stages.containsKey(t) && !stages.containsKey("*")) continue;
             if (t.equals(Rite.CAST) && !ctx.castsAs(id)) continue;
-            if (t.equals(Rite.MARKED) && !ctx.affliction()) continue;
+            if (t.equals(Rite.MARKED) && !ctx.marks()) continue;
+            if (t.equals(Rite.CONSUME) && !ctx.marks()) continue; // only an affliction spends stacks on a creature
+            // Kills, hits and consumes come from the relic's own hits: a pure passive has none.
+            if (!ctx.hasDelivery() && !t.equals(Rite.FATAL)) continue;
             out.add(t);
         }
         if (ctx.castsAs(id) && out.contains(Rite.CAST)) return List.of(Rite.CAST);
@@ -115,7 +151,10 @@ public final class ComposedRiteKind implements RiteKind {
         String trigger = rng.fork("trigger").pick(allowed(ctx));
         Map<String, Object> rolled = new LinkedHashMap<>();
         for (Map.Entry<String, Object> p : params.entrySet()) {
-            rolled.put(p.getKey(), roll(p.getValue(), ctx.tier(), rng.fork("param:" + p.getKey())));
+            Object v = roll(p.getValue(), ctx.tier(), rng.fork("param:" + p.getKey()));
+            Double mult = alone.get(p.getKey());
+            if (ctx.standsAlone() && mult != null && v instanceof Double d) v = round(d * mult);
+            rolled.put(p.getKey(), v);
         }
         return new Rite(id, trigger, rolled);
     }
@@ -161,8 +200,10 @@ public final class ComposedRiteKind implements RiteKind {
     @Override
     public List<SignatureText.Line> explain(Rite rite, String signatureName, double refDamage) {
         List<SignatureText.Line> out = new ArrayList<>();
-        if (lines.isEmpty()) out.add(SignatureText.Line.rite("composed.generic." + rite.trigger(), signatureName));
-        for (String l : lines) out.add(SignatureText.Line.rite("composed", text(l, rite, signatureName)));
+        List<String> mine = lines.getOrDefault(rite.trigger(), lines.getOrDefault("*", List.of()));
+        if (mine.isEmpty()) out.add(SignatureText.Line.rite("composed.generic." + rite.trigger(), signatureName));
+        for (String l : mine) out.add(SignatureText.Line.rite("composed", text(l, rite, signatureName)));
+        if (rite.cooldownSeconds() > 0) out.add(SignatureText.Line.rite("cooldown", number(rite.cooldownSeconds())));
         return out;
     }
 
@@ -178,7 +219,7 @@ public final class ComposedRiteKind implements RiteKind {
                 String key = line.substring(i + 1, j);
                 Object v = key.equals("signature") ? signatureName : rite.params().get(key);
                 if (v != null && j > i + 1) {
-                    sb.append(v instanceof Double d ? (key.endsWith("share") ? SignatureText.percent(d) : number(d)) : v);
+                    sb.append(v instanceof Double d ? (key.endsWith("share") || key.equals("chance") ? SignatureText.percent(d) : number(d)) : v);
                     i = j;
                     continue;
                 }
@@ -221,7 +262,17 @@ public final class ComposedRiteKind implements RiteKind {
         if (j.get("do") instanceof Map<?, ?> m) m.forEach((k, v) -> stages.put(String.valueOf(k), AxisJson.effects(v)));
         Rarity min = Rarity.byId(j.get("min_rarity") instanceof String s ? s : "rare");
         double cost = j.get("cost") instanceof Number n ? n.doubleValue() : 0.25;
-        return new ComposedRiteKind(id, min, cost, affinity, triggers, params, stages, strings(j.get("names")), strings(j.get("lines")));
+        Map<String, List<String>> lines = new LinkedHashMap<>();
+        if (j.get("lines") instanceof Map<?, ?> m) m.forEach((k, v) -> lines.put(String.valueOf(k), strings(v)));
+        else lines.put("*", strings(j.get("lines")));
+        Map<String, Double> alone = new LinkedHashMap<>();
+        if (j.get("alone") instanceof Map<?, ?> m) {
+            m.forEach((k, v) -> {
+                if (v instanceof Number n) alone.put(String.valueOf(k), n.doubleValue());
+            });
+        }
+        double aloneChance = j.get("aloneChance") instanceof Number n ? n.doubleValue() : Rites.ALONE_CHANCE;
+        return new ComposedRiteKind(id, min, cost, affinity, triggers, params, stages, strings(j.get("names")), lines, alone, aloneChance);
     }
 
     public Map<String, Object> write() {
@@ -234,8 +285,11 @@ public final class ComposedRiteKind implements RiteKind {
         Map<String, Object> d = new LinkedHashMap<>();
         stages.forEach((k, v) -> d.put(k, AxisJson.writeEffects(v)));
         j.put("do", d);
+        if (!alone.isEmpty()) j.put("alone", alone);
+        if (aloneChance != Rites.ALONE_CHANCE) j.put("aloneChance", aloneChance);
         if (!names.isEmpty()) j.put("names", names);
-        if (!lines.isEmpty()) j.put("lines", lines);
+        if (lines.size() == 1 && lines.containsKey("*")) j.put("lines", lines.get("*"));
+        else if (!lines.isEmpty()) j.put("lines", lines);
         return j;
     }
 

@@ -137,10 +137,11 @@ public final class BearerService {
                     range = 0;
                 }
                 case RITE -> {
-                    // Raising the dead is aimed at the ground; folding space is a player's power only.
+                    // Raising the dead is aimed at the ground, a storm is called anywhere; folding space,
+                    // opening gates and turning back time (rf61) are a player's powers only.
                     reach = BearerRules.Reach.PLACED;
                     range = Math.min(p.range(), 10);
-                    if (com.jams.relicforge.core.rite.PocketRealmRite.ID.equals(g.signature().rite().kind())) blocked = true;
+                    if (com.jams.relicforge.rite.RiteRuntime.PLAYER_ONLY.contains(g.signature().rite().kind())) blocked = true;
                 }
                 default -> {
                     reach = BearerRules.Reach.PLACED;

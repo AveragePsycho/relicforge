@@ -178,6 +178,11 @@ public final class DemoRelics {
             spec("raise_dead", Rarity.FABLED, "raise_dead", p("burst_damage"), none(), m("mass_grave"), e("necrotic")),
             spec("reanimate", Rarity.FABLED, "bolt", p("burst_damage", "reanimate"), mo("legion"), none(), e("necrotic")),
             spec("banish", Rarity.RARE, "bolt", p("banish"), none(), none(), e("spatial")),
+            // --- more rites (rf61) ---------------------------------------------------------------------
+            spec("recall", Rarity.RARE, "recall", p("heal"), none(), none(), e("psychic")),
+            spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
+            spec("call_storm", Rarity.FABLED, "call_storm", p("burst_damage"), none(), none(), e("lightning")),
+            spec("dominate", Rarity.FABLED, "bolt", p("burst_damage", "dominate"), none(), none(), e("psychic")),
             // --- hybrids: two roles on one relic -----------------------------------------------------
             new Spec("hybrid_cast_struck", Rarity.RARE, "bolt", "", p("burst_damage"), none(), none(), e("ice"), null,
                     List.of("active", "reactive"), "struck", ""),

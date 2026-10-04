@@ -1,0 +1,29 @@
+{
+  "min_rarity": "rare",
+  "cost": 0.25,
+  "affinity": {"element:ice": 2, "element:psychic": 2},
+  "triggers": ["hit", "kill"],
+  "params": {
+    "radius": [3, 4],
+    "seconds": {"base": 1.5, "per_tier": 0.5, "spread": 0.25},
+    "chance": {"base": 0.06, "per_tier": 0.02, "spread": 0},
+    "cooldown": 8
+  },
+  "do": {
+    "*": [
+      {
+        "type": "area",
+        "radius": "$radius",
+        "effects": [
+          {"type": "time_slow", "seconds": "$seconds"}
+        ]
+      }
+    ]
+  },
+  "alone": {"radius": 1.25, "seconds": 1.5, "chance": 1.5},
+  "names": ["the Frozen Moment", "the Held Breath", "the Stopped Clock"],
+  "lines": {
+    "hit": ["A hit has a $chance chance to stop time around it: everything within $radius blocks is slowed nearly to a halt for $seconds s."],
+    "kill": ["What it kills stops time around it: everything within $radius blocks is slowed nearly to a halt for $seconds s."]
+  }
+}

@@ -12,6 +12,7 @@
       {"type": "gravity_well", "radius": "$radius", "seconds": "$seconds", "strength": 1, "target": "point"}
     ]
   },
+  "alone": {"radius": 1.25, "seconds": 1.5},
   "names": ["the Sundering Rift", "the Torn Seam"],
   "lines": ["What it kills tears open a rift that drags in everything within $radius blocks for $seconds s."]
 }

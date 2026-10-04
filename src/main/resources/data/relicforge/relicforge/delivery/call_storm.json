@@ -1,0 +1,7 @@
+{
+  "order": 27,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["centered", "rite:tempest", "rite_cast", "zone"],
+  "words": ["Storm", "Squall", "Thunderhead"]
+}

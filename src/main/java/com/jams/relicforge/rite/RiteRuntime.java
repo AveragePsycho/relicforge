@@ -3,26 +3,38 @@ package com.jams.relicforge.rite;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.Targeting;
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.rite.DominionRite;
+import com.jams.relicforge.core.rite.HourglassRite;
 import com.jams.relicforge.core.rite.NecromancyRite;
 import com.jams.relicforge.core.rite.PocketRealmRite;
 import com.jams.relicforge.core.rite.Rite;
+import com.jams.relicforge.core.rite.TempestRite;
+import com.jams.relicforge.core.rite.WaygateRite;
 import com.jams.relicforge.realm.RealmService;
 import com.jams.relicforge.summon.ThrallService;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Where signature rites (rf58) meet the game: a cast whose delivery performs the rite, and the kill,
- * marked-death and consume moments that set the others off. Each kind's behaviour lives in its
- * {@link RiteHandler}; adding a kind is one {@link #register} call (datapack kinds need none).
+ * marked-death, consume, hit and fatal moments that set the others off (hit and fatal since rf61).
+ * Each kind's behaviour lives in its {@link RiteHandler}; adding a kind is one {@link #register} call
+ * (datapack kinds need none). Any trigger but a cast honours the rite's {@code cooldown} param here,
+ * so a handler never has to.
  */
 public final class RiteRuntime {
     private RiteRuntime() {}
 
     private static final Map<String, RiteHandler> HANDLERS = new ConcurrentHashMap<>();
+    /** Rites a creature bearing the relic can't perform on a cast (BearerService): places and time are a player's. */
+    public static final Set<String> PLAYER_ONLY = Set.of(PocketRealmRite.ID, WaygateRite.ID, HourglassRite.ID);
+    /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
+    private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
     static {
         register(PocketRealmRite.ID, new RiteHandler() {
@@ -34,6 +46,10 @@ public final class RiteRuntime {
             }
         });
         register(NecromancyRite.ID, ThrallService.HANDLER);
+        register(HourglassRite.ID, HourglassService.HANDLER);
+        register(WaygateRite.ID, WaygateService.HANDLER);
+        register(TempestRite.ID, TempestService.HANDLER);
+        register(DominionRite.ID, DominionService.HANDLER);
     }
 
     public static void register(String kind, RiteHandler handler) {
@@ -57,7 +73,7 @@ public final class RiteRuntime {
         Rite rite = ctx.genome().signature().rite();
         // A necromancer's ossuary takes what any of its kills leave, whatever sets its rite off.
         if (rite.kind().equals(NecromancyRite.ID)) ThrallService.keepRemains(ctx, rite, victim);
-        if (!rite.none() && rite.trigger().equals(Rite.KILL)) handler(rite.kind()).trigger(ctx, rite, Rite.KILL, victim);
+        if (!rite.none() && rite.trigger().equals(Rite.KILL)) fire(ctx, rite, Rite.KILL, victim);
     }
 
     /** {@code dead} died carrying full stacks of {@code genome}'s signature, laid by {@code owner}. */
@@ -66,13 +82,65 @@ public final class RiteRuntime {
         if (rite.none() || !rite.trigger().equals(Rite.MARKED)) return;
         CastContext ctx = CastContext.of(owner, genome, 1.0);
         if (rite.kind().equals(NecromancyRite.ID)) ThrallService.keepRemains(ctx, rite, dead);
-        handler(rite.kind()).trigger(ctx, rite, Rite.MARKED, dead);
+        fire(ctx, rite, Rite.MARKED, dead);
     }
 
     /** The signature's consume rule spent full stacks on {@code target}. */
     public static void onConsume(CastContext ctx, LivingEntity target) {
         Rite rite = ctx.genome().signature().rite();
         if (rite.none() || !rite.trigger().equals(Rite.CONSUME) || ctx.depth() > 0) return;
-        handler(rite.kind()).trigger(ctx, rite, Rite.CONSUME, target);
+        fire(ctx, rite, Rite.CONSUME, target);
+    }
+
+    /** The relic hit {@code target}, which is still alive (PayloadApplier, rf61): a hit rite fires by chance. */
+    public static void onHit(CastContext ctx, LivingEntity target) {
+        Rite rite = ctx.genome().signature().rite();
+        if (rite.none() || !rite.trigger().equals(Rite.HIT) || ctx.depth() > 0 || !target.isAlive()) return;
+        if (!ready(ctx.caster(), ctx.genome(), rite)) return;
+        if (ctx.level().getRandom().nextDouble() >= rite.num("chance", Rite.DEFAULT_HIT_CHANCE)) return;
+        fire(ctx, rite, Rite.HIT, target);
+    }
+
+    /**
+     * A blow is about to kill {@code bearer} (RiteEvents, rf61): the first equipped relic whose rite
+     * fires on it, and is rested, takes the death.
+     *
+     * @return whether a rite did (the death is then cancelled)
+     */
+    public static boolean onFatal(LivingEntity bearer) {
+        for (RelicGenome g : com.jams.relicforge.effect.SignatureService.equipped(bearer)) {
+            Rite rite = g.signature().rite();
+            if (rite.none() || !rite.trigger().equals(Rite.FATAL) || !ready(bearer, g, rite)) continue;
+            CastContext ctx = CastContext.of(bearer, g, 1.0);
+            rest(bearer, g, rite);
+            if (handler(rite.kind()).fatal(ctx, rite)) return true;
+        }
+        return false;
+    }
+
+    /** Sets the rite off on {@code subject} if it's rested, and rests it. */
+    private static void fire(CastContext ctx, Rite rite, String trigger, LivingEntity subject) {
+        if (!ready(ctx.caster(), ctx.genome(), rite)) return;
+        rest(ctx.caster(), ctx.genome(), rite);
+        handler(rite.kind()).trigger(ctx, rite, trigger, subject);
+    }
+
+    /** Whether {@code owner}'s relic may fire its rite now (its cooldown has run out). */
+    public static boolean ready(LivingEntity owner, RelicGenome genome, Rite rite) {
+        if (rite.cooldownSeconds() <= 0) return true;
+        Long at = READY_AT.getOrDefault(owner.getUUID(), Map.of()).get(genome.seed());
+        return at == null || owner.level().getGameTime() >= at;
+    }
+
+    private static void rest(LivingEntity owner, RelicGenome genome, Rite rite) {
+        double seconds = rite.cooldownSeconds();
+        if (seconds <= 0) return;
+        READY_AT.computeIfAbsent(owner.getUUID(), k -> new ConcurrentHashMap<>())
+                .put(genome.seed(), owner.level().getGameTime() + Math.round(seconds * 20));
+    }
+
+    /** Forgets a creature's rests (it left the world). */
+    static void forget(UUID who) {
+        READY_AT.remove(who);
     }
 }

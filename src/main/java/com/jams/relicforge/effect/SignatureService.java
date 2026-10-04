@@ -62,7 +62,7 @@ public final class SignatureService {
     /** A relic hit {@code target} (PayloadApplier, after the hit; the target is alive). */
     public static void onRelicHit(CastContext ctx, LivingEntity target) {
         Signature sig = ctx.genome().signature();
-        if (sig.inert() || !sig.affliction() || ctx.depth() > 0 || !target.isAlive()) return;
+        if (!sig.stacked() || !sig.affliction() || ctx.depth() > 0 || !target.isAlive()) return; // a lone rite has no stacks (rf61)
         Afflictions.get(target).ifPresent(a -> {
             Afflictions.SignatureStacks s = mark(ctx, a);
             boolean wasFull = s.state.full(sig);
@@ -198,7 +198,7 @@ public final class SignatureService {
         if (!(bearer instanceof Player) && SignatureParts.PLAYER_ONLY_TRIGGERS.contains(trigger)) return;
         for (RelicGenome g : equipped(bearer)) {
             Signature sig = g.signature();
-            if (sig.inert() || !sig.blessing() || !sig.trigger().equals(trigger)) continue;
+            if (!sig.stacked() || !sig.blessing() || !sig.trigger().equals(trigger)) continue;
             Afflictions.get(bearer).ifPresent(a -> {
                 Afflictions.SignatureStacks s = blessing(bearer, a, g);
                 int before = s.state.gain(sig, sig.gainPerTrigger(), bearer.level().getGameTime());

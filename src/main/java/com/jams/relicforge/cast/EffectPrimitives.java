@@ -109,7 +109,7 @@ public final class EffectPrimitives {
     }
 
     /** Bosses shrug off the effects that would take them over or move them about. */
-    private static boolean boss(LivingEntity e) {
+    public static boolean boss(LivingEntity e) {
         return e.getType().is(Tags.EntityTypes.BOSSES);
     }
 
