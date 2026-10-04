@@ -1059,7 +1059,7 @@ vanilla shapes (proper models in step 5).
   - The stations are the **Bellows Furnace**, the **Anvil**, the **Resonance Altar**, the
     **Inscription Table** and the **Quench Trough**.
   - **Tiers:** Crude (iron and stone), Tempered (diamond and relic shards), and Resonant (netherite
-    and Fabled shards). A higher tier widens the timing windows and raises the top rarity: Crude
+    and 3 Rare shards). A higher tier widens the timing windows and raises the top rarity: Crude
     makes up to Uncommon, Tempered up to Fabled, Resonant up to Mythic.
 - **The workpiece is physical:**
   - The forging in progress is an item, a glowing **workpiece**, carried between stations with tongs.
@@ -1117,7 +1117,7 @@ vanilla shapes (proper models in step 5).
   `bellows_furnace`, `forge_anvil`, `resonance_altar`, `inscription_table`, `quench_trough`. All six face
   their placer (`facing`) and have a `tier` (crude, tempered, resonant), shown by tinting their metal
   trim (block colour tint 0). Upgrades happen in place: a diamond plus two relic shards (any rank)
-  tempers a Crude block; a netherite ingot plus a Fabled or Mythic shard makes a Tempered one Resonant.
+  tempers a Crude block; a netherite ingot plus 3 Rare shards makes a Tempered one Resonant (rf45; Fabled/Mythic shards never drop).
   Broken blocks keep their tier (`copy_state` loot).
 - **Tiers** (`core.workshop.WorkshopTier`): Crude makes up to Uncommon, Tempered up to Fabled,
   Resonant up to Mythic; windows widen x1, x1.25, x1.5. A workshop works at the tier of its weakest

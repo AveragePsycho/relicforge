@@ -201,7 +201,9 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
                 if (plan.rarity() == Rarity.MYTHIC) yield Component.translatable("screen.relicforge.hearth.tip.top");
                 Rarity next = plan.rarity().promoted();
                 Component name = Component.translatable("rarity.relicforge." + next.id()).withStyle(RelicItem.color(next));
-                MutableComponent t = Component.translatable("screen.relicforge.hearth.tip.artifact", HearthPlan.CATALYST_COUNT, name, name);
+                com.jams.relicforge.core.workshop.ShardRanks.Need need = com.jams.relicforge.core.workshop.ShardRanks.need(next);
+                Component shard = Component.translatable("rarity.relicforge." + need.shard().id()).withStyle(RelicItem.color(need.shard()));
+                MutableComponent t = Component.translatable("screen.relicforge.hearth.tip.artifact", need.count(), shard, name);
                 if (!tier.makes(next)) {
                     t.append(" ").append(Component.translatable("screen.relicforge.hearth.tip.needs",
                             Component.translatable("workshop.relicforge.tier." + WorkshopTier.forRarity(next).id())));

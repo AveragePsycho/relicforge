@@ -773,3 +773,14 @@ The anvil art's breathing glow was one translucent box behind the anvil, which r
 orange square on the anvil game, the Hearth and the guide. `AnvilArt.draw` now draws the glow as two
 soft rings that follow each row of the anvil's silhouette (one and two art pixels out), capped at
 alpha 160. Real compile check clean.
+
+## rf45: no shard rank that can't drop
+
+Aidan: Fabled and Mythic shards don't exist in play (creatures drop Common/Uncommon/Rare only, by
+design: `DropTable`, "Fabled and Mythic are only forged"), yet the Resonant upgrade asked for one and
+the artifact rules/hints asked for 3 Fabled/Mythic shards. Kept the design, changed the asks:
+- Resonant upgrade: netherite ingot + 3 Rare-or-better shards (`ShardRanks.RESONANT_UPGRADE`).
+- Artifact rank (`core/workshop/ShardRanks`, used by `HearthPlan`): 3+ of a rank = that rank;
+  6+ Rare-or-better = Fabled; 9+ = Mythic. The Hearth hint asks for "6 Rare shards"/"9 Rare shards"
+  (`ShardRanks.need`). Test `ShardRanksTest` checks every hint is satisfiable with droppable shards.
+- Lang (upgrade message, station info, guide welcome/artifacts/upgrades, Hearth help) updated.

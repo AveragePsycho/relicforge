@@ -31,7 +31,7 @@ import java.util.Optional;
  *   <li>two to five relics (and nothing else): a fusion; the inputs can't be more than two ranks apart;</li>
  *   <li>exactly ten shards of one rank: a relic formed from them;</li>
  *   <li>at least {@link #MATERIAL_COUNT} of one artifact material (iron, diamond, a Facsimile's plates...):
- *       an artifact. Relic shards beside it raise its rank: three or more of a rank make it that rank.</li>
+ *       an artifact. Relic shards beside it raise its rank ({@link com.jams.relicforge.core.workshop.ShardRanks}).</li>
  * </ul>
  */
 public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, String material, Problem problem, long seed,
@@ -131,8 +131,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
             ranks.merge(RelicShardItem.rarity(s).orElseThrow(), s.getCount(), Integer::sum);
             for (String a : RelicShardItem.affinity(s)) if (a.startsWith("element:")) el.merge(a.substring(8), s.getCount(), Integer::sum);
         }
-        Rarity rarity = Rarity.COMMON;
-        for (Map.Entry<Rarity, Integer> e : ranks.entrySet()) if (e.getValue() >= CATALYST_COUNT && e.getKey().atLeast(rarity)) rarity = e.getKey();
+        Rarity rarity = com.jams.relicforge.core.workshop.ShardRanks.rank(ranks);
         if (!rarity.atLeast(material.minRarity())) rarity = material.minRarity();
         for (String e : material.elements()) if (Stats.ELEMENTS.contains(e)) el.merge(e, 1, Integer::sum);
         List<String> patterns = new ArrayList<>();

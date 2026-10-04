@@ -159,7 +159,7 @@ public final class WorkshopService {
 
     /**
      * A diamond (with two relic shards from the inventory) tempers a Crude block; a netherite ingot
-     * (with a Fabled or Mythic shard) makes a Tempered one Resonant. True if the held item was one
+     * (with 3 Rare shards) makes a Tempered one Resonant. True if the held item was one
      * of those, whether or not the upgrade went through.
      */
     public static boolean tryUpgrade(ServerPlayer player, BlockPos pos, BlockState state) {
@@ -174,8 +174,8 @@ public final class WorkshopService {
             return true;
         }
         Predicate<ItemStack> shard = diamond ? s -> RelicShardItem.rarity(s).isPresent()
-                : s -> RelicShardItem.rarity(s).filter(r -> r.atLeast(Rarity.FABLED)).isPresent();
-        int need = diamond ? 2 : 1;
+                : s -> RelicShardItem.rarity(s).filter(r -> r.atLeast(Rarity.RARE)).isPresent();
+        int need = diamond ? 2 : com.jams.relicforge.core.workshop.ShardRanks.RESONANT_UPGRADE;
         if (!player.isCreative() && count(player.getInventory(), shard) < need) {
             say(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.need_shards"
                     : "message.relicforge.workshop.upgrade.need_fabled"), ChatFormatting.YELLOW);
