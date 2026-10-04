@@ -1141,3 +1141,19 @@ floor connects and nothing traps you.
 the folds (Penrose stairwell, closet, endless hall) feel seamless with no flicker; lights and flicker; exit doors;
 Facsimile spawns; noclip and void entry; the drag on grab and on death. **Known gaps:** folds move players only, not
 mobs or items; the hum is the beacon loop standing in for a custom sound; no levels past Level 0.
+
+## Scrolling tooltips (mouse wheel)
+
+The ask (Jams): "Add the ability to scroll to relic descriptions." A relic with Shift held, or a heavily rolled
+artifact, ran off the bottom of the screen.
+- `core/ui/TooltipWindow` (pure; `TooltipWindowTest`, 2 tests): which lines of a too-tall tooltip are shown. The
+  name stays on top, "▲ N more" / "▼ N more" mark what's cut, and the height never changes while scrolling.
+- `client/TooltipScroll`: trims the lines in `RenderTooltipEvent.GatherComponents` (lowest priority) for the mod's own
+  items only, and only when they overflow; `ScreenEvent.MouseScrolled.Pre` moves 3 lines a notch and is cancelled
+  only while such a tooltip is showing, so the wheel works as usual everywhere else. The offset resets when you hover
+  a different stack and is kept (clamped) when Shift expands the text. Lang: `tooltip.relicforge.scroll_up/down`.
+- Compiled against the real Forge 47.4.23 jars from the user's Gradle cache (Lodestone stubbed).
+**Check in game:** hover a relic with Shift held in a small window or at GUI scale 3-4 and wheel up and down; the
+name stays, the markers count right, the last line is reachable; the creative tab list still scrolls when the
+tooltip fits; workshop and Smith's Guide screens. **Known gap:** if Forge also wraps a very wide line (tooltip
+squeezed against the screen edge), the window can be a line or two taller than the screen.
