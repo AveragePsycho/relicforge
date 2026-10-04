@@ -15,7 +15,7 @@
  },
  "affinity": [
   "element:water",
-  "element:psychicning",
+  "element:lightning",
   "chain"
  ],
  "plan": {

@@ -166,7 +166,7 @@ part("torso", "bloated", 12, provides=["heavy"], stats={"health": 12, "speed": -
                            ("gut", 5.5, 4), extra={"belly": sock("gut", (0, 3, -5), FRONT)}))
 
 vert = lambda: [cube((-0.5, 1, 1), (0.5, 2, 1.6), "bone"), cube((-0.5, 4, 1), (0.5, 5, 1.6), "bone")]
-part("torso", "long_spine", 14, provides=["tall"], stats={"speed": 0.01}, affinity=["chain", "element:psychicning"],
+part("torso", "long_spine", 14, provides=["tall"], stats={"speed": 0.01}, affinity=["chain", "element:lightning"],
      bones=[bone("pelvis", [cube((-3, 0, -1.5), (3, 2.5, 1.5))], role="torso"),
             bone("spine1", [cube((-1, 0, -1), (1, 6, 1))] + vert(), parent="pelvis", pivot=(0, 2.5, 0), rot=(0, 0, 5),
                  stretch=(1.0, 1.2), role="torso"),
@@ -704,7 +704,7 @@ part("plan", "fish", 10, sea=True, requires_any=SEA, provides=["family:fish", "f
      plan={"pitch": 90, "family": "fish", "chain": "line", "segments": [1, 1],
            "limbs": {"shoulder": LIMB("none"), "hip": LIMB("none")}})
 part("plan", "eel", 4, sea=True, requires_any=SEA, provides=["family:fish", "eel_body", "aquatic", "finned"],
-     stats={"health": -2, "speed": 0.03}, affinity=["element:water", "element:psychicning", "chain"],
+     stats={"health": -2, "speed": 0.03}, affinity=["element:water", "element:lightning", "chain"],
      plan={"pitch": 90, "family": "fish", "chain": "line", "segments": [4, 6],
            "limbs": {"shoulder": LIMB("none"), "hip": LIMB("none")}, "extra_limbs": {"shoulder": LIMB("none"), "hip": LIMB("none")}})
 
@@ -746,7 +746,7 @@ def eel_torso(pid, weight, extra, stats=None, affinity=None):
     part("torso", pid, weight, sea=True, requires_any=["eel_body"], stats=stats, affinity=affinity, bones=bones, sockets=sockets)
 
 
-eel_torso("eel_link", 20, [], affinity=["chain", "element:psychicning"])
+eel_torso("eel_link", 20, [], affinity=["chain", "element:lightning"])
 eel_torso("banded_link", 12, [cube((-2.6, y, -2.6), (2.6, y + 1.2, 3), "muscle") for y in (1.5, 5.5)],
           stats={"health": 2}, affinity=["drain_stamina", "element:blood"])
 
@@ -871,7 +871,7 @@ head_part("moray", 18, [bone("head", moray, role="head"),
                         bone("jaw", [cube((-2.3, -1.6, -6.8), (2.3, 0, 0.5), "skin", {"up": "gum", "down": "fish_belly"})]
                              + row(u_shape(1.8, -1, -6.2, 4), 0, 0.8, 0.22, "fang"),
                              parent="head", pivot=(0, -0.5, 0), rot=(-14, 0, 0), role="jaw")],
-          ["jaws"], ["thrash", "drown"], ["shred", "element:psychicning"], eel=True,
+          ["jaws"], ["thrash", "drown"], ["shred", "element:lightning"], eel=True,
           sockets={"crown": sock("head", (0, 3, -3))})
 
 # A lamprey's: no jaw at all, a round sucking disc ringed with teeth, facing straight ahead.
@@ -973,7 +973,7 @@ for i, ln in enumerate((7, 9, 10, 9.5, 8, 6, 4)):
     z = -3 + i * 1.3
     sail.append(cube((-0.22, 0, z - 0.22), (0.22, ln, z + 0.22), "bone"))
 sail += fin_plate([(0, -3, 5), (6, -2.4, 4.6), (9, -1.5, 2.2)])
-sea_growth("sail_fin", 10, ["back"], [bone("sail", sail, role="dorsal")], affinity=["aura", "element:psychicning"], provides=["dorsal"])
+sea_growth("sail_fin", 10, ["back"], [bone("sail", sail, role="dorsal")], affinity=["aura", "element:lightning"], provides=["dorsal"])
 sea_growth("spine_row", 12, ["back", "back2"], [bone("spines", [cube((-0.25, 0, z - 0.25), (0.25, ln, z + 0.25), "bone")
                                                                  for z, ln in ((-3, 3), (-1.5, 4.2), (0, 3.6), (1.5, 2.8), (3, 2))],
                                                       rot=(25, 0, 0), role="dorsal")],

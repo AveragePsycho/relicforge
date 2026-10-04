@@ -8,7 +8,7 @@
  ],
  "affinity": [
   "shred",
-  "element:psychicning"
+  "element:lightning"
  ],
  "attacks": [
   "thrash",
