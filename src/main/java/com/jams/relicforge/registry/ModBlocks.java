@@ -58,6 +58,30 @@ public final class ModBlocks {
                 INSCRIPTION_TABLE.get(), QUENCH_TROUGH.get());
     }
 
+    /** The rune a fold realm leaves where its space was taken (rf58): use it to step in. Unbreakable; no item. */
+    public static final RegistryObject<com.jams.relicforge.block.FoldThresholdBlock> FOLD_THRESHOLD = BLOCKS.register("fold_threshold",
+            () -> new com.jams.relicforge.block.FoldThresholdBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.AMETHYST)
+                    .noOcclusion()
+                    .noLootTable()
+                    .lightLevel(state -> 9)
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /** The wall of folded space around a pocket realm (rf58): use it to step out. Unbreakable; no item. */
+    public static final RegistryObject<com.jams.relicforge.block.FoldMembraneBlock> FOLD_MEMBRANE = BLOCKS.register("fold_membrane",
+            () -> new com.jams.relicforge.block.FoldMembraneBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1.0f, 3600000.0f)
+                    .sound(SoundType.AMETHYST)
+                    .noOcclusion()
+                    .noLootTable()
+                    .lightLevel(state -> 5)
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .isViewBlocking((state, level, pos) -> false)
+                    .pushReaction(PushReaction.BLOCK)));
+
     /** Conjured spike. No item form and no drops: it only exists because a relic made it. */
     public static final RegistryObject<RelicSpikeBlock> RELIC_SPIKE = BLOCKS.register("relic_spike",
             () -> new RelicSpikeBlock(BlockBehaviour.Properties.of()
@@ -89,4 +113,28 @@ public final class ModBlocks {
                     .sound(SoundType.DEEPSLATE_BRICKS)
                     .noLootTable()
                     .pushReaction(PushReaction.BLOCK), true));
+
+    // --- the Backrooms, Level 0 (backrooms/). Unbreakable, no items, no drops: the place itself. ---
+
+    private static BlockBehaviour.Properties backrooms(MapColor color, SoundType sound) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(-1.0f, 3600000.0f).sound(sound).noLootTable()
+                .isValidSpawn((state, level, pos, type) -> false).pushReaction(PushReaction.BLOCK);
+    }
+
+    public static final RegistryObject<Block> BACKROOMS_CARPET = BLOCKS.register("backrooms_carpet",
+            () -> new Block(backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
+    public static final RegistryObject<Block> BACKROOMS_CEILING = BLOCKS.register("backrooms_ceiling",
+            () -> new Block(backrooms(MapColor.SAND, SoundType.STONE)));
+    /** A floor hung in mid-air: carpet on top, ceiling tiles underneath. */
+    public static final RegistryObject<Block> BACKROOMS_LEDGE = BLOCKS.register("backrooms_ledge",
+            () -> new Block(backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.WallpaperBlock> BACKROOMS_WALLPAPER = BLOCKS.register("backrooms_wallpaper",
+            () -> new com.jams.relicforge.backrooms.WallpaperBlock(backrooms(MapColor.COLOR_YELLOW, SoundType.WOOD)));
+    public static final RegistryObject<net.minecraft.world.level.block.StairBlock> BACKROOMS_STAIRS = BLOCKS.register("backrooms_stairs",
+            () -> new net.minecraft.world.level.block.StairBlock(() -> BACKROOMS_LEDGE.get().defaultBlockState(),
+                    backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> FLUORESCENT_PANEL = BLOCKS.register("fluorescent_panel",
+            () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.SNOW, SoundType.GLASS)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> OFFICE_DOOR = BLOCKS.register("office_door",
+            () -> new com.jams.relicforge.backrooms.OfficeDoorBlock(backrooms(MapColor.WOOD, SoundType.WOOD)));
 }

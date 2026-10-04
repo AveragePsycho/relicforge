@@ -1,0 +1,25 @@
+{
+  "min_rarity": "rare",
+  "cost": 0.25,
+  "affinity": {"element:corrosive": 1, "element:necrotic": 3},
+  "triggers": ["kill", "marked"],
+  "params": {
+    "radius": [3, 4],
+    "share": {"base": 0.3, "per_tier": 0.1, "spread": 0.05},
+    "seconds": 6
+  },
+  "do": {
+    "*": [
+      {
+        "type": "area",
+        "radius": "$radius",
+        "effects": [
+          {"type": "damage", "share": "$share"},
+          {"type": "mob_effect", "effect": "minecraft:wither", "seconds": "$seconds", "amplifier": 0}
+        ]
+      }
+    ]
+  },
+  "names": ["the Grave Bloom", "the Corpse Flower"],
+  "lines": ["What it kills bursts into grave-rot: everything within $radius blocks takes $share of a hit and withers for $seconds s."]
+}

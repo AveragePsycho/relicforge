@@ -24,6 +24,22 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
     public void render(Facsimile entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         BodyStats s = entity.stats();
         shadowRadius = s == null ? 0.5f : (float) Math.max(0.3, s.width() * 0.45);
+        if (entity instanceof com.jams.relicforge.entity.MimicFacsimile m && m.shownDisguise()) {
+            // A mimic's disguise: just the blocks (no shadow), or the body unfolding out of them.
+            float reveal = m.revealProgress(partialTicks);
+            MimicDisguiseRender.draw(m, reveal, partialTicks, pose, buffers);
+            if (reveal <= 0) {
+                shadowRadius = 0;
+                return;
+            }
+            float grow = 0.2f + 0.8f * (1 - (1 - reveal) * (1 - reveal));
+            shadowRadius *= grow;
+            pose.pushPose();
+            pose.scale(grow, grow, grow);
+            super.render(entity, yaw, partialTicks, pose, buffers, light);
+            pose.popPose();
+            return;
+        }
         super.render(entity, yaw, partialTicks, pose, buffers, light);
     }
 

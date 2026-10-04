@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "10";
+    private static final String PROTOCOL = "11";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -75,6 +75,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(ForgeFxPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(ForgeFxPacket::encode).decoder(ForgeFxPacket::decode)
                 .consumerMainThread(ForgeFxPacket::handle).add();
+        // Necromancy (rf58, protocol 11).
+        CHANNEL.messageBuilder(OssuaryRecipePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(OssuaryRecipePacket::encode).decoder(OssuaryRecipePacket::decode)
+                .consumerMainThread(OssuaryRecipePacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

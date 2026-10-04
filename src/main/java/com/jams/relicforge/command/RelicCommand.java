@@ -49,6 +49,9 @@ import java.util.Set;
  *   /relicforge bearer [rarity]            give the mob you're looking at a rolled set of relics
  *   /relicforge bearer held                give the mob you're looking at a copy of your held relic
  *   /relicforge bearer clear               take a mob's relics away
+ *   /relicforge backrooms                  noclip into the Backrooms
+ *   /relicforge backrooms leave            go back the way you came
+ *   /relicforge backrooms piece <id>       jump to the nearest set piece of that kind (inside the Backrooms)
  *   /relicforge artifact [rarity] [kind|any] [material|any] [quality]   roll an artifact into your inventory
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -114,6 +117,14 @@ public final class RelicCommand {
                                                         .executes(c -> artifact(c, StringArgumentType.getString(c, "rarity"),
                                                                 StringArgumentType.getString(c, "kind"), StringArgumentType.getString(c, "material"),
                                                                 StringArgumentType.getString(c, "quality"))))))))
+                .then(Commands.literal("backrooms")
+                        .executes(RelicCommand::backrooms)
+                        .then(Commands.literal("leave").executes(RelicCommand::backroomsLeave))
+                        .then(Commands.literal("piece")
+                                .then(Commands.argument("id", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                com.jams.relicforge.core.backrooms.Pieces.ALL.stream().map(pc -> pc.id()), b))
+                                        .executes(c -> backroomsPiece(c, StringArgumentType.getString(c, "id"))))))
                 .then(Commands.literal("refill").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();
                     SpatialCore.get(player).ifPresent(core -> {
@@ -429,6 +440,59 @@ public final class RelicCommand {
 
     private static void give(ServerPlayer player, ItemStack stack) {
         if (!player.getInventory().add(stack)) player.drop(stack, false);
+    }
+
+    private static int backrooms(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (!com.jams.relicforge.backrooms.Backrooms.drop(player, com.jams.relicforge.backrooms.Backrooms.Cause.COMMAND)) {
+            c.getSource().sendFailure(Component.literal("Already there, or the Backrooms dimension is missing"));
+            return 0;
+        }
+        return 1;
+    }
+
+    private static int backroomsLeave(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (!com.jams.relicforge.backrooms.Backrooms.inside(player.level())) {
+            c.getSource().sendFailure(Component.literal("You're not in the Backrooms"));
+            return 0;
+        }
+        com.jams.relicforge.dimension.DimensionTravel.returnHome(player);
+        return 1;
+    }
+
+    /** Searches outward, region by region, for the nearest placement of a set piece and stands you at its showcase spot. */
+    private static int backroomsPiece(CommandContext<CommandSourceStack> c, String id) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        com.jams.relicforge.core.backrooms.BackroomsLayout layout = com.jams.relicforge.backrooms.Backrooms.layout();
+        if (!com.jams.relicforge.backrooms.Backrooms.inside(player.level()) || layout == null) {
+            c.getSource().sendFailure(Component.literal("Go in first: /relicforge backrooms"));
+            return 0;
+        }
+        if (com.jams.relicforge.core.backrooms.Pieces.byId(id) == null) {
+            c.getSource().sendFailure(Component.literal("No set piece called " + id));
+            return 0;
+        }
+        int span = com.jams.relicforge.core.backrooms.BackroomsLayout.SPAN;
+        int rx0 = Math.floorDiv(player.getBlockX(), span), rz0 = Math.floorDiv(player.getBlockZ(), span);
+        for (int r = 0; r <= 24; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    for (com.jams.relicforge.core.backrooms.BackroomsLayout.Placed p : layout.placements(rx0 + dx, rz0 + dz)) {
+                        if (p == null || !p.piece().id().equals(id)) continue;
+                        int[] at = p.piece().showcase(p.ctx());
+                        player.stopRiding();
+                        player.fallDistance = 0;
+                        player.teleportTo(at[0] + 0.5, at[1], at[2] + 0.5);
+                        c.getSource().sendSuccess(() -> Component.literal(id + " at " + at[0] + " " + at[1] + " " + at[2]), false);
+                        return 1;
+                    }
+                }
+            }
+        }
+        c.getSource().sendFailure(Component.literal("No " + id + " within 24 regions"));
+        return 0;
     }
 
     private static int guide(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

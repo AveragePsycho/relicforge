@@ -136,6 +136,12 @@ public final class BearerService {
                     reach = BearerRules.Reach.SELF;
                     range = 0;
                 }
+                case RITE -> {
+                    // Raising the dead is aimed at the ground; folding space is a player's power only.
+                    reach = BearerRules.Reach.PLACED;
+                    range = Math.min(p.range(), 10);
+                    if (com.jams.relicforge.core.rite.PocketRealmRite.ID.equals(g.signature().rite().kind())) blocked = true;
+                }
                 default -> {
                     reach = BearerRules.Reach.PLACED;
                     range = Math.min(p.range(), 10);
@@ -342,7 +348,7 @@ public final class BearerService {
         } else {
             Targeting.Shape shape = Targeting.shapeOf(g.delivery());
             ground = switch (shape) {
-                case AREA_AT_POINT, TRAP, WALL, SUMMON, BLINK -> true;
+                case AREA_AT_POINT, TRAP, WALL, SUMMON, BLINK, RITE -> true;
                 default -> false;
             };
             lobbed = g.delivery().equals("lobbed_flask");

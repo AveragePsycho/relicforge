@@ -76,6 +76,7 @@ public final class PayloadApplier {
 
         if (dealt > 0 && target.isDeadOrDying()) {
             if (fx.chainReaction()) MotifEffects.chainReaction(ctx, target, stacksBefore);
+            com.jams.relicforge.rite.RiteRuntime.onKill(ctx, target); // a signature rite set off by kills (rf58)
             MotifRuntime.afterHit(ctx, target, true);
             return dealt;
         }

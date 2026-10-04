@@ -266,6 +266,21 @@ public final class EffectPrimitives {
                         (int) Math.round(Math.max(0.5, e.num("seconds", 8)) * 20), e.num("multiplier", 1.5));
             }
             case "cast_relic" -> castSelected(ctx, target, e.num("power", 1));
+            // Necromancy and folding (rf58): summon.ThrallService, cast.Banishment.
+            case "raise_thrall" -> {
+                if (target != null && target != caster && !target.isAlive()) com.jams.relicforge.summon.ThrallService.raiseFrom(ctx, target);
+            }
+            case "grave_mark" -> {
+                if (target != null && target != caster && target.isAlive()) {
+                    com.jams.relicforge.summon.ThrallService.graveMark(target, caster, ctx.genome(), ticks(ctx, e, 8));
+                }
+            }
+            case "command_thralls" -> {
+                if (target != null && target != caster) com.jams.relicforge.summon.ThrallService.command(caster, target);
+            }
+            case "banish" -> {
+                if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
+            }
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }

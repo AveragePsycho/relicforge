@@ -8,9 +8,10 @@ import java.util.Map;
 public final class ArtifactNames {
     private ArtifactNames() {}
 
-    private static final Map<String, String> ELEMENT_WORDS = Map.of("water", "Tide", "fire", "Ember", "ice", "Rime",
-            "earth", "Stone", "corrosive", "Caustic", "force", "Force", "psychic", "Mind", "lightning", "Storm",
-            "blood", "Blood", "void", "Void");
+    private static final Map<String, String> ELEMENT_WORDS = Map.ofEntries(Map.entry("water", "Tide"), Map.entry("fire", "Ember"),
+            Map.entry("ice", "Rime"), Map.entry("earth", "Stone"), Map.entry("corrosive", "Caustic"), Map.entry("force", "Force"),
+            Map.entry("psychic", "Mind"), Map.entry("lightning", "Storm"), Map.entry("blood", "Blood"), Map.entry("void", "Void"),
+            Map.entry("spatial", "Fold"), Map.entry("necrotic", "Grave"));
 
     public static String elementWord(String element) {
         return ELEMENT_WORDS.getOrDefault(element, element.isEmpty() ? "" : Character.toUpperCase(element.charAt(0)) + element.substring(1));

@@ -149,6 +149,8 @@ public final class ReactiveService {
                 case "void" -> source.is(DamageTypes.FELL_OUT_OF_WORLD);
                 case "corrosive" -> source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC);
                 case "blood" -> source.is(DamageTypes.WITHER);
+                case "necrotic" -> source.is(DamageTypes.WITHER) || source.is(DamageTypes.MAGIC);
+                case "spatial" -> source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.FLY_INTO_WALL);
                 default -> false;
             };
             if (vanilla) return true;

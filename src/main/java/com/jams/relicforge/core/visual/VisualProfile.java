@@ -45,17 +45,19 @@ public record VisualProfile(int primary, int secondary, int highlight, Motion mo
         }
     }
 
-    public static final Map<String, Integer> ELEMENT_COLORS = Map.of(
-            "water", 0x3FA9F5,
-            "fire", 0xFF6A2B,
-            "ice", 0xBDEBFF,
-            "earth", 0xA07A4A,
-            "corrosive", 0x9BE33A,
-            "force", 0xE8E8E8,
-            "psychic", 0xC77DFF,
-            "lightning", 0xFFE44D,
-            "blood", 0xB3122E,
-            "void", 0x5B4A8A);
+    public static final Map<String, Integer> ELEMENT_COLORS = Map.ofEntries(
+            Map.entry("water", 0x3FA9F5),
+            Map.entry("fire", 0xFF6A2B),
+            Map.entry("ice", 0xBDEBFF),
+            Map.entry("earth", 0xA07A4A),
+            Map.entry("corrosive", 0x9BE33A),
+            Map.entry("force", 0xE8E8E8),
+            Map.entry("psychic", 0xC77DFF),
+            Map.entry("lightning", 0xFFE44D),
+            Map.entry("blood", 0xB3122E),
+            Map.entry("void", 0x5B4A8A),
+            Map.entry("spatial", 0x7FE0D0),
+            Map.entry("necrotic", 0x9CAF88));
 
     /**
      * Particle count multiplier per rarity tier (Common..Mythic). Every recipe multiplies its
@@ -97,7 +99,8 @@ public record VisualProfile(int primary, int secondary, int highlight, Motion mo
     private static int weight(Motion m, String element, String delivery) {
         int w = 1;
         switch (element) {
-            case "psychic", "void" -> { if (m == Motion.SWIRL) w += 6; }
+            case "psychic", "void", "spatial" -> { if (m == Motion.SWIRL) w += 6; }
+            case "necrotic" -> { if (m == Motion.DRIFT) w += 4; if (m == Motion.DRIP) w += 3; }
             case "force" -> { if (m == Motion.PULSE) w += 6; }
             case "fire" -> { if (m == Motion.DRIFT) w += 4; if (m == Motion.SURGE) w += 3; }
             case "ice", "earth", "lightning" -> { if (m == Motion.FRACTURE) w += 6; }
@@ -113,7 +116,7 @@ public record VisualProfile(int primary, int secondary, int highlight, Motion mo
     private static double baseSparkle(String element) {
         return switch (element) {
             case "ice", "lightning", "psychic" -> 0.5;
-            case "void", "force" -> 0.3;
+            case "void", "force", "spatial" -> 0.3;
             default -> 0.15;
         };
     }

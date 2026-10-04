@@ -201,6 +201,9 @@ public final class PowerExplainer {
             case "sentinel" -> out.add(Line.of(Section.DELIVERY, "delivery.sentinel", secs(DeliveryRules.SENTINEL_TICKS * dur),
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
+            // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
+            case "fold" -> out.add(Line.of(Section.DELIVERY, "delivery.fold"));
+            case "raise_dead" -> out.add(Line.of(Section.DELIVERY, "delivery.raise_dead", range, num(DeliveryRules.RAISE_RADIUS)));
             default -> out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
         }
     }
@@ -308,6 +311,8 @@ public final class PowerExplainer {
             case "lightning" -> "shock";
             case "blood" -> "hemorrhage";
             case "void" -> "void";
+            case "spatial" -> "spatial";
+            case "necrotic" -> "necrotic";
             default -> "kinetic";
         };
     }
@@ -410,6 +415,7 @@ public final class PowerExplainer {
             case "cycle_element" -> Key.of("do.cycle_element", new Literal(String.join(" > ", g.elements())));
             case "afterimage" -> Key.of("do.afterimage", secs(a.num("delay", 30)), pct(a.num("power", 0.6)));
             case "rewind" -> Key.of("do.rewind", secs(a.num("delay", 60)));
+            case "sacrifice_thrall" -> Key.of("do.sacrifice_thrall", pct(a.num("power", 1.5) - 1));
             default -> effectPhrase(a, g, cp, fx);
         };
     }
@@ -467,6 +473,8 @@ public final class PowerExplainer {
             case "burst" -> Key.of("effect.burst", num(cp.damage() * e.num("share", 1.5)), num(e.num("radius", 3)));
             case "amplify" -> Key.of("effect.amplify", pct(e.num("multiplier", 1.5) - 1), secs(e.num("seconds", 8) * 20));
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
+            case "raise_thrall", "command_thralls" -> Key.of("effect." + e.type());
+            case "grave_mark", "banish" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
             default -> Key.of("effect.unknown", new Literal(e.type()));
         };
     }

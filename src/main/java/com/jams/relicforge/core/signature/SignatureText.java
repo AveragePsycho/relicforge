@@ -15,6 +15,11 @@ public final class SignatureText {
         static Line of(String key, Object... args) {
             return new Line("signature.relicforge." + key, List.of(args));
         }
+
+        /** A rite's line (rf58): key under {@code rite.relicforge.}. */
+        public static Line rite(String key, Object... args) {
+            return new Line("rite.relicforge." + key, List.of(args));
+        }
     }
 
     /**
@@ -42,6 +47,10 @@ public final class SignatureText {
         }
         out.add(Line.of("decay." + s.decay(), String.format(Locale.ROOT, "%.0f", s.durationTicks() / 20.0)));
         if (!s.twist().isEmpty()) out.add(Line.of(s.side().id() + ".twist." + s.twist()));
+        if (s.hasRite()) {
+            com.jams.relicforge.core.rite.Rites.get(s.rite().kind())
+                    .ifPresent(k -> out.addAll(k.explain(s.rite(), s.name(), refDamage)));
+        }
         return out;
     }
 

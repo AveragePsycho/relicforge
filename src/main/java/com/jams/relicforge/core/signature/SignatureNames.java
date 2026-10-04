@@ -22,31 +22,35 @@ public final class SignatureNames {
             "leech", List.of("Thirsting", "Leeching", "Supping"),
             "sour", List.of("Souring", "Blighting", "Choking"));
 
-    private static final Map<String, List<String>> AFFLICTION_NOUN = Map.of(
-            "ice", List.of("Frost", "Rime", "Chill"),
-            "fire", List.of("Cinders", "Brand", "Embers"),
-            "water", List.of("Undertow", "Brine", "Tide"),
-            "earth", List.of("Silt", "Gravel", "Stone"),
-            "corrosive", List.of("Rot", "Acid", "Rust"),
-            "force", List.of("Pressure", "Strain", "Shock"),
-            "psychic", List.of("Dread", "Whispers", "Doubt"),
-            "lightning", List.of("Static", "Arc", "Spark"),
-            "blood", List.of("Bleed", "Vein", "Ichor"),
-            "void", List.of("Hollow", "Null", "Gloom"));
+    private static final Map<String, List<String>> AFFLICTION_NOUN = Map.ofEntries(
+            Map.entry("ice", List.of("Frost", "Rime", "Chill")),
+            Map.entry("fire", List.of("Cinders", "Brand", "Embers")),
+            Map.entry("water", List.of("Undertow", "Brine", "Tide")),
+            Map.entry("earth", List.of("Silt", "Gravel", "Stone")),
+            Map.entry("corrosive", List.of("Rot", "Acid", "Rust")),
+            Map.entry("force", List.of("Pressure", "Strain", "Shock")),
+            Map.entry("psychic", List.of("Dread", "Whispers", "Doubt")),
+            Map.entry("lightning", List.of("Static", "Arc", "Spark")),
+            Map.entry("blood", List.of("Bleed", "Vein", "Ichor")),
+            Map.entry("void", List.of("Hollow", "Null", "Gloom")),
+            Map.entry("spatial", List.of("Creases", "Folds", "Seams")),
+            Map.entry("necrotic", List.of("Grave-Rot", "Pallor", "Mould")));
 
     private static final List<String> DEFAULT_NOUN = List.of("Blight", "Curse", "Taint");
 
-    private static final Map<String, List<String>> BLESSING_OWNER = Map.of(
-            "ice", List.of("Frost's", "Winter's", "the Glacier's"),
-            "fire", List.of("Ember's", "the Pyre's", "Flame's"),
-            "water", List.of("the Tide's", "Brine's", "the Deep's"),
-            "earth", List.of("Stone's", "the Mountain's", "Root's"),
-            "corrosive", List.of("Rust's", "the Mire's", "Venom's"),
-            "force", List.of("the Ram's", "Gale's", "the Hammer's"),
-            "psychic", List.of("the Mind's", "Dream's", "Omen's"),
-            "lightning", List.of("Storm's", "Spark's", "the Tempest's"),
-            "blood", List.of("Blood's", "the Vein's", "Kin's"),
-            "void", List.of("Void's", "the Abyss's", "Night's"));
+    private static final Map<String, List<String>> BLESSING_OWNER = Map.ofEntries(
+            Map.entry("ice", List.of("Frost's", "Winter's", "the Glacier's")),
+            Map.entry("fire", List.of("Ember's", "the Pyre's", "Flame's")),
+            Map.entry("water", List.of("the Tide's", "Brine's", "the Deep's")),
+            Map.entry("earth", List.of("Stone's", "the Mountain's", "Root's")),
+            Map.entry("corrosive", List.of("Rust's", "the Mire's", "Venom's")),
+            Map.entry("force", List.of("the Ram's", "Gale's", "the Hammer's")),
+            Map.entry("psychic", List.of("the Mind's", "Dream's", "Omen's")),
+            Map.entry("lightning", List.of("Storm's", "Spark's", "the Tempest's")),
+            Map.entry("blood", List.of("Blood's", "the Vein's", "Kin's")),
+            Map.entry("void", List.of("Void's", "the Abyss's", "Night's")),
+            Map.entry("spatial", List.of("the Fold's", "Elsewhere's", "the Seam's")),
+            Map.entry("necrotic", List.of("the Grave's", "the Ossuary's", "Dusk's")));
 
     private static final List<String> DEFAULT_OWNER = List.of("the Relic's", "the Forge's", "Old");
 

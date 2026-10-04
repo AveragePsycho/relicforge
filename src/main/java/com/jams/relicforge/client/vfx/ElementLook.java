@@ -70,6 +70,13 @@ public record ElementLook(String id,
             case "void" -> new ElementLook("void", ModParticles.RIFT, ModParticles.PUFF, ModParticles.RIFT, ModParticles.RIPPLE,
                     false, false, -0.02f, 0f, false, true,
                     () -> SoundEvents.ENDERMAN_TELEPORT, () -> SoundEvents.SHULKER_BULLET_HIT, 0.7f, 0.6f);
+            // rf58: space creased like cloth (ripples and glinting shards); rot that sinks and spreads.
+            case "spatial" -> new ElementLook("spatial", ModParticles.RIPPLE, ModParticles.SHARD, LodestoneParticleRegistry.TWINKLE_PARTICLE, ModParticles.RIPPLE,
+                    true, true, 0f, 0f, false, true,
+                    () -> SoundEvents.ILLUSIONER_MIRROR_MOVE, () -> SoundEvents.AMETHYST_CLUSTER_BREAK, 1.1f, 0.8f);
+            case "necrotic" -> new ElementLook("necrotic", ModParticles.PUFF, ModParticles.SPLATTER, ModParticles.BUBBLE, ModParticles.SPLATTER,
+                    false, false, 0.9f, -0.01f, false, false,
+                    () -> SoundEvents.ZOMBIE_INFECT, () -> SoundEvents.SCULK_BLOCK_BREAK, 0.8f, 0.7f);
             default -> NEUTRAL;
         };
     }

@@ -1,0 +1,17 @@
+{
+  "min_rarity": "rare",
+  "cost": 0.25,
+  "affinity": {"element:spatial": 3, "element:void": 1},
+  "triggers": ["kill", "marked"],
+  "params": {
+    "radius": [3, 5],
+    "seconds": {"base": 1.5, "per_tier": 0.5, "spread": 0.25}
+  },
+  "do": {
+    "*": [
+      {"type": "gravity_well", "radius": "$radius", "seconds": "$seconds", "strength": 1, "target": "point"}
+    ]
+  },
+  "names": ["the Sundering Rift", "the Torn Seam"],
+  "lines": ["What it kills tears open a rift that drags in everything within $radius blocks for $seconds s."]
+}
