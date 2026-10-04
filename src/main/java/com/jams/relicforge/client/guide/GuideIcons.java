@@ -63,7 +63,7 @@ final class GuideIcons {
                 String[] p = d.split(":");
                 ArtifactKind kind = ArtifactKind.byId(p[0]);
                 var bases = RelicContent.artifacts().bases(kind);
-                String base = bases.isEmpty() ? "" : bases.get(0).id();
+                String base = p.length > 3 ? p[3] : bases.isEmpty() ? "" : bases.get(0).id();
                 ItemStack s = ArtifactNbt.toStack(new ArtifactGenome(1, Rarity.byId(p.length > 2 ? p[2] : "common"), Quality.FINE, kind, base,
                         p.length > 1 ? p[1] : "iron", "", List.of(), List.of(), List.of(), ""));
                 return s;

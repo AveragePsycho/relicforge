@@ -1011,6 +1011,11 @@ chapters both ways, features can add pages and chapters, no missing lang keys. T
 Java2D previewer (approximate font, placeholder icons) that renders every spread and GIFs; the
 previews are in the project files under `smiths-guide/`.
 
+**After the Armoury merge:** two pages in the Artifacts chapter, `ArmourClasses` (the six classes'
+chest pieces, light/plated/burden, a set's armour) and `WeaponRack` (every WEAPON kind from
+`ArtifactKind`, so new kinds appear by themselves; names whether it sweeps). `Icon.artifact(kind,
+material, rank, base)` picks a base.
+
 **Not verified in game:** item icons (scale, decorations, the artifact's colour from its first
 base), live Facsimiles on the Facsimiles intro page (falls back to a drawn stand-in if rendering
 off-world fails), scissor clipping at GUI scales 1 to 4 and in small windows, tooltips over icons and

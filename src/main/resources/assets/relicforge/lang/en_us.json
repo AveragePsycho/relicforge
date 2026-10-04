@@ -1476,5 +1476,12 @@
   "guide.relicforge.drop.facsimile_barbel": "Trinkets: earth power, status resistance",
   "guide.relicforge.drop.megalodon_jaw.name": "Megalodon jaw",
   "guide.relicforge.drop.megalodon_jaw": "Any gear (rare): water, might, crits",
+  "guide.relicforge.page.artifacts.classes": "Six armour classes. Cloth, leather and chain are light, leaving you free to cast and move. Scale and plate guard more. Heavy plate stands firmest but slows you and your stamina.",
+  "guide.relicforge.page.artifacts.weapons": "Fourteen kinds of weapon, each with its own swing when Better Combat is installed. Blades, greatswords, katanas and scythes sweep. Hover one for its name.",
+  "guide.relicforge.ui.class_light": "Light",
+  "guide.relicforge.ui.class_plated": "Plated",
+  "guide.relicforge.ui.class_burden": "Burden",
+  "guide.relicforge.ui.armour_set": "%s armour",
+  "guide.relicforge.ui.sweeps": "Sweeps",
   "message.relicforge.guide.have": "You already have a Smith's Guide"
 }
