@@ -35,6 +35,9 @@ import org.slf4j.Logger;
  *  menu/      container menus (forge station)
  *  network/   packets between client and server
  *  command/   /relicforge debug commands
+ *  dimension/ our dimensions and portal-less travel to and from them (shared)
+ *  realm/     fold realms: pocket space taken from the world (rf58)
+ *  summon/    necromancy: thralls, remains and the ossuary (rf58)
  *  client/    client-only rendering
  */
 @Mod(RelicForge.MODID)
@@ -55,7 +58,9 @@ public class RelicForge {
         ModAttributes.ATTRIBUTES.register(modBus);
         com.jams.relicforge.registry.ModEffects.EFFECTS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
+        com.jams.relicforge.dimension.ModDimensions.CHUNK_GENERATORS.register(modBus);
         ModNetwork.register();
+        com.jams.relicforge.realm.RealmService.init(); // registers the pocket dimension's keeper with DimensionTravel
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
     }
 

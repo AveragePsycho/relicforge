@@ -40,6 +40,8 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
   - Exception: `Hold` takes a `java.util.Random` seeded per entity. It runs on the server only.
 - Data-driven pools live in `src/main/resources/data/relicforge/relicforge/`: `delivery`,
   `element`, `form`, `modifier`, `motif`, `payload`, `synergies`, and `facsimile/<slot>/`.
+- rf58 packages: `rite/` (rite dispatch), `realm/` (fold realms), `summon/` (thralls), `dimension/`
+  (our dimensions and portal-less travel, shared with the Backrooms work), `client/necro/` (ossuary screen).
 - Generator scripts live in `tools/`.
   - `gen_facsimile.py` writes every Facsimile part JSON, the atlas
     `textures/entity/facsimile.png` and `FacsimileAtlas.java`. Edit parts there, never in the JSON.
@@ -672,7 +674,7 @@ LazyOptional after invalidating; the clone logs an error if either core is ever 
      5. models and polish.
    - The earlier TODO to rework forging together with artifacts is covered by this.
 4. **Set pieces.**
-   - Corvo's Blanket Fort: a pocket dimension; Compact Machines is prior art.
+   - Corvo's Blanket Fort: built in rf58 as the pocket_realm signature rite (see rf58 below); needs in-game testing.
    - Neural Slip Stream: noclip phasing, which needs mixins.
    - A Backrooms-like structure as the Facsimile's home.
 5. **Later:** canon fingerprinting (recognising when a rolled relic matches a book power).
@@ -1045,8 +1047,39 @@ with appropriate stats". Full description in DESIGN.md ("Armoury (Better Combat 
   the character sheet; the anvil's four-column pattern grid; first-person and third-person holds of
   the new weapons (they reuse the long-weapon display transforms; katars are held upright like a blade).
 
+## rf58: signature rites (Corvo's Blanket Fort, necromancy)
 
-## rf58: the Mimic Facsimile
+The ask: signatures that cover complex effects (the fort's pocket dimension, summons raised from the dead as
+Facsimiles), modular and expandable. Design and numbers: DESIGN.md "Signature rites".
+**Core** (`core/rite`, `core/realm`, `core/summon`; `RiteTest`, `RealmAndThrallTest`, 24 tests): the Rite part of a
+signature, kind registry and datapack kinds, bindings from `rite:` tags, affinity, budget and naming; realm shapes,
+rotation, grid, membrane, entry point and capture rules; remains, ossuary, recipes, grafting, thrall bodies,
+numbers and rosters. New axis entries, elements and primitives are in `DefaultAxisPool` and `Primitives`; shipped
+data re-exported. SignatureGenerator VERSION 2 (the rite rolls on its own fork, so old seeds are unchanged).
+**Runtime** (not verifiable here; javac can't see Minecraft types, so this is reviewed by hand):
+- `dimension/ModDimensions` + `DimensionTravel` (send with a saved return point in persisted data, returnHome
+  with respawn fallback, per-dimension Keeper for login and falling out). `data/relicforge/dimension{_type}/pocket.json`
+  (vanilla flat, no layers, the_void biome, end sky). The Backrooms can register its own key and Keeper.
+- `realm/RealmService` + `RealmSavedData`; blocks `fold_threshold` and `fold_membrane` (textures from
+  `tools/gen_fold_textures.py`, animated).
+- `summon/ThrallService`; thrall mode in `Facsimile` (owner, follow and defend goals, allies, no drops or XP, no
+  despawn, crumbles on time); `client/necro/OssuaryScreen` + `OssuaryRecipePacket` (protocol 11).
+- `rite/RiteRuntime` dispatches by kind (`RiteHandler`; datapack kinds run `ComposedRiteHandler`); hooks in
+  `Targeting` (Shape.RITE, also any delivery tagged rite_cast), `PayloadApplier` (kills), `SignatureService`
+  (marked deaths, consume), `MotifRuntime` (sacrifice_thrall), `EffectPrimitives` (new primitives),
+  `cast/Banishment` (limbo cells in the pocket dimension). `AxisDataLoader` installs data rites and bindings.
+- `RelicNbt` saves and reads the rite. Own thralls are never targets of their owner's relics (`Targeting`).
+**Check in game first:** the pocket dimension loads (JSON format); folding a tent with a chest and a bed in it
+and unfolding it again (rotation of stairs and doors, contents kept, nothing dropped); entering, leaving,
+logging out inside; sneak-cast reaching the fold when the relic also has a secondary; raise_dead from corpses and
+from the ossuary; the ossuary screen's preview; thralls following, defending and crumbling; banish on a mob and a
+player. **Known gaps:** entities inside a folded space stay in the world; a fold spends the cast's cost even when
+refused (no pre-check yet); sea thralls raised on land dry out; Smith's Guide pages for rites wait for the guide
+rebuild (PR #2), which uses `GuideBook.get().chapter(id).page(...)`. This work was numbered rf57 in its first
+commit; it is rf58 because the guide rebuild took rf57.
+
+
+## rf59: the Mimic Facsimile
 
 Jams asked for a Facsimile that mimics its surroundings, then chose: its own entity, subtle tells,
 ore, door, pillar and wall first, disguises before camouflage. Plan and later ideas:

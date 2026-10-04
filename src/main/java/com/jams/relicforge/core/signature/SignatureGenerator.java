@@ -5,7 +5,13 @@ import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.role.Roles;
 
+import com.jams.relicforge.core.rite.Rite;
+import com.jams.relicforge.core.rite.RiteContext;
+import com.jams.relicforge.core.rite.RiteKind;
+import com.jams.relicforge.core.rite.Rites;
+
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.function.ToIntFunction;
 
@@ -15,18 +21,30 @@ import java.util.function.ToIntFunction;
  * depend on datapacks, so a reloaded pool never changes one.
  *
  * <p>Depth grows with rarity: Common has one stack effect; Uncommon adds a consume rule; Rare unlocks
- * scalings other than steady; Fabled has two stack effects; Mythic adds a twist.
+ * scalings other than steady; Fabled has two stack effects; Mythic adds a twist. Since rf58 a signature
+ * may also carry a {@link Rite}, a complex effect (a pocket realm, necromancy...), which takes a share of
+ * the budget ({@link RiteKind#cost}) and usually names the whole signature.
  */
 public final class SignatureGenerator {
     private SignatureGenerator() {}
 
     /** Bump when generation changes; saved signatures keep the version that made them. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     /** Chance a relic with a delivery rolls a blessing instead of an affliction (passive hybrids: half). */
     public static final double CAST_BLESSING_CHANCE = 0.3;
 
     public static Signature generate(long seed, Rarity rarity, List<String> roles, List<String> elements, boolean hasDelivery) {
+        return generate(seed, rarity, roles, elements, hasDelivery ? "?" : "", List.of());
+    }
+
+    /**
+     * @param delivery   the relic's delivery id ("" for none): a rite delivery (fold, raise_dead) makes its rite certain
+     * @param components every axis entry id on the relic: entries tagged {@code rite:<kind>} bind that rite (rf58)
+     */
+    public static Signature generate(long seed, Rarity rarity, List<String> roles, List<String> elements, String delivery,
+                                     Collection<String> components) {
+        boolean hasDelivery = !delivery.isEmpty();
         SeededRandom root = new SeededRandom(Seeds.combine(seed, Seeds.ofString("signature")));
         String element = elements.isEmpty() ? "" : elements.get(0);
         ToIntFunction<String> weight = part -> SignatureParts.favours(element, part) ? SignatureParts.FAVOUR_MULTIPLIER : 1;
@@ -66,9 +84,14 @@ public final class SignatureGenerator {
         if (decay.equals(SignatureParts.DRIP)) duration = (int) Math.round(duration * 0.6);
         String twist = rarity == Rarity.MYTHIC ? root.fork("twist").pick(SignatureParts.TWISTS) : "";
 
-        // The budget, shared between facets, consume rule and twist.
+        // A complex effect at its heart (rf58): its own stream, so a relic without one rolls exactly as before.
+        RiteContext riteCtx = Rites.context(seed, rarity, roles, elements, side, delivery, components);
+        Rite rite = Rites.roll(riteCtx, root.fork("rite"), SignatureParts.BUDGET[tier]);
+
+        // The budget, shared between facets, consume rule, twist and rite.
         double budget = SignatureParts.BUDGET[tier] * SignatureParts.TRIGGER_RATE.getOrDefault(trigger, 1.0);
         if (!twist.isEmpty()) budget *= 1 - SignatureParts.TWIST_COST;
+        budget *= 1 - riteCost(rite);
         double consumeBudget = consume.isEmpty() ? 0 : budget * SignatureParts.CONSUME_SHARE;
         double facetBudget = (budget - consumeBudget) * (facetCount == 2 ? SignatureParts.PAIR_SHARE : 1);
         double weightOfScaling = SignatureParts.scalingWeight(scaling, maxStacks);
@@ -82,8 +105,17 @@ public final class SignatureGenerator {
                 : round(Math.min(SignatureParts.CONSUME_CAP.get(consume), SignatureParts.CONSUME_REFERENCE.get(consume) * consumeBudget));
 
         String name = SignatureNames.name(side, element, facets, consume, root.fork("name"));
+        if (!rite.none()) {
+            String riteName = Rites.get(rite.kind()).map(k -> k.name(rite, riteCtx, root.fork("rite-name"))).orElse(null);
+            if (riteName != null && !riteName.isBlank()) name = Character.toUpperCase(riteName.charAt(0)) + riteName.substring(1);
+        }
         return new Signature(VERSION, name, side, element, trigger, facets, consume, consumePower, scaling, decay, maxStacks,
-                duration, twist);
+                duration, twist, rite);
+    }
+
+    /** The share of the budget a rite takes (0 for none, or a kind no longer registered). */
+    public static double riteCost(Rite rite) {
+        return rite.none() ? 0 : Rites.get(rite.kind()).map(RiteKind::cost).orElse(0.0);
     }
 
     private static double round(double v) {
@@ -97,6 +129,7 @@ public final class SignatureGenerator {
     public static double budgetUsed(Signature s, Rarity rarity) {
         double budget = SignatureParts.BUDGET[rarity.ordinal()] * SignatureParts.TRIGGER_RATE.getOrDefault(s.trigger(), 1.0);
         if (!s.twist().isEmpty()) budget *= 1 - SignatureParts.TWIST_COST;
+        budget *= 1 - riteCost(s.rite());
         double used = 0;
         double w = SignatureParts.scalingWeight(s.scaling(), s.maxStacks());
         double facets = 0;

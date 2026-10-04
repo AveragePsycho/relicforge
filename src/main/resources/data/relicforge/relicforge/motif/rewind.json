@@ -1,7 +1,7 @@
 {
-  "order": 79,
+  "order": 83,
   "weight": 4,
-  "excludes": ["channel", "toggle"],
+  "excludes": ["channel", "realm", "toggle"],
   "words": ["of Rewinding", "of Returns"],
   "rules": [
     {

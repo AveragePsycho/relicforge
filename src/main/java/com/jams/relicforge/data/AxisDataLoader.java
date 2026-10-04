@@ -97,8 +97,13 @@ public final class AxisDataLoader extends SimplePreparableReloadListener<List<Po
             RelicForge.LOGGER.error("Relic data from {} has no deliveries, payloads or elements; keeping the previous pool", from);
             return false;
         }
+        // Signature rites (rf58): datapack kinds (relicforge/rite/*.json), and which entries carry which rite.
+        com.jams.relicforge.core.rite.RiteData.Result rites = com.jams.relicforge.core.rite.RiteData.load(files);
+        for (String error : rites.errors()) RelicForge.LOGGER.error("Rite data error: {}", error);
+        com.jams.relicforge.core.rite.Rites.installData(rites.kinds());
+        com.jams.relicforge.core.rite.Rites.bind(result.pool());
         RelicContent.install(result.pool(), result.synergies());
-        RelicForge.LOGGER.info("Loaded {} relic axis entries from {}", result.entries(), from);
+        RelicForge.LOGGER.info("Loaded {} relic axis entries and {} data rites from {}", result.entries(), rites.kinds().size(), from);
         return true;
     }
 

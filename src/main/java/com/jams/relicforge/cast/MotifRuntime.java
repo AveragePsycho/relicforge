@@ -100,6 +100,10 @@ public final class MotifRuntime {
                     case "afterimage" -> afterimage(ctx, (int) a.num("delay", 30), a.num("power", 0.6));
                     case "rewind" -> rewind(ctx, (int) a.num("delay", 60));
                     case "refund" -> refund(ctx, t, a.num("share", 0.5));
+                    case "sacrifice_thrall" -> {
+                        // Only with a thrall standing: the oldest crumbles into the cast.
+                        if (com.jams.relicforge.summon.ThrallService.sacrifice(p)) power *= a.num("power", 1.5);
+                    }
                     case "cost_to_health", "hit_power" -> {} // paid in CastingService / applied per hit
                     default -> EffectPrimitives.apply(ctx, a, null, ctx.feet());
                 }
@@ -213,7 +217,7 @@ public final class MotifRuntime {
 
     /** Actions that only mean something to the motif runtime itself (never applied to a target). */
     private static final java.util.Set<String> MOTIF_ONLY = java.util.Set.of("hit_power", "power", "crescendo", "cycle_element",
-            "afterimage", "rewind", "cost_to_health", "refund");
+            "afterimage", "rewind", "cost_to_health", "refund", "sacrifice_thrall");
 
     /** After a hit lands: the other "hit" actions, and the "kill" rules if it died. */
     public static void afterHit(CastContext ctx, LivingEntity target, boolean killed) {
@@ -228,7 +232,7 @@ public final class MotifRuntime {
             if (!passes) continue;
             for (EffectSpec a : r.actions()) {
                 switch (a.type()) {
-                    case "hit_power", "power", "crescendo", "cycle_element", "afterimage", "rewind", "cost_to_health" -> {}
+                    case "hit_power", "power", "crescendo", "cycle_element", "afterimage", "rewind", "cost_to_health", "sacrifice_thrall" -> {}
                     case "refund" -> refund(ctx, t, a.num("share", 0.5));
                     default -> EffectPrimitives.apply(ctx, a, target, target.position());
                 }

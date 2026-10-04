@@ -1,0 +1,16 @@
+{
+  "order": 86,
+  "weight": 4,
+  "requires_any": ["channel", "projectile", "touch"],
+  "excludes": ["area", "centered", "multi", "zone"],
+  "words": ["of Displacement", "of Folded Steps"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.2},
+      "do": [
+        {"type": "swap"}
+      ]
+    }
+  ]
+}
