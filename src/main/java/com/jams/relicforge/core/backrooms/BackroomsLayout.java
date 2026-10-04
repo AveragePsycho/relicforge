@@ -3,24 +3,31 @@ package com.jams.relicforge.core.backrooms;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.random.Seeds;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The floor plan of Level 0: endless yellow halls, built as a pure function of the world seed and a
- * block column, so any chunk can be generated on its own, in any order, on any thread, and still
- * meet its neighbours exactly.
+ * Level 0: endless yellow halls, {@link #FLOORS} storeys deep, built as a pure function of the world
+ * seed and a block position. Any chunk can be generated on its own, in any order, on any thread,
+ * and still meet its neighbours exactly.
  *
- * <p>The world is a grid of cells, {@link #CELL} blocks on average but anywhere from
- * {@link #MIN_CELL} to {@link #MAX_CELL}: each region cuts its own column and row widths, so the
- * grid never reads as a grid. A cell's west and north edges are wall lines (one block thick); the
- * rest is open floor. Every edge is
- * {@link Edge#WALL}, {@link Edge#DOOR} (a wall with a gap) or {@link Edge#OPEN} (no wall at all).
+ * <p><b>Floor plan.</b> Each floor is a grid of cells, {@link #CELL} blocks on average but anywhere
+ * from {@link #MIN_CELL} to {@link #MAX_CELL}: each region cuts its own column and row widths, so
+ * the grid never reads as a grid. A cell's west and north edges are wall lines (one block thick);
+ * every edge is {@link Edge#WALL}, {@link Edge#DOOR} (a gap) or {@link Edge#OPEN}. Cells are grouped
+ * into {@link #REGION}-cell regions; inside one, a random spanning tree opens enough edges to reach
+ * every cell, then the region's {@link Mood} opens more. Each region border run has at least one
+ * door, seeded by the border so both sides agree. So every floor is connected end to end.
  *
- * <p>Cells are grouped into {@link #REGION}-cell square regions. Inside a region a random spanning
- * tree opens enough edges to reach every cell, then the region's {@link Mood} opens more (a maze
- * barely any, an open-plan floor almost all). Between regions, each border run has at least one door,
- * chosen from the border's own seed so both sides agree. So every floor block connects to every
- * other, which {@code BackroomsTest} checks.
+ * <p><b>Strangeness.</b> Each floor of each region has its own mood and wallpaper. Walls hold office
+ * doors that won't open (and, rarely, one that does: the way out). Holes in the carpet drop you a
+ * floor; some cells have a ceiling a block too low. And each region may make room for a
+ * {@link Piece}: impossible architecture, some of it with {@link Piece.Fold folds} that move you
+ * without anything in view changing.
  */
 public final class BackroomsLayout {
     /** Average blocks per cell, wall line included, and the narrowest and widest a cell gets. */
@@ -29,33 +36,41 @@ public final class BackroomsLayout {
     public static final int REGION = 12;
     /** Blocks per region side. */
     public static final int SPAN = CELL * REGION;
+    /** Storeys, blocks per storey (carpet, four of air, ceiling) and the dimension's height. */
+    public static final int FLOORS = 8, STOREY = 6, HEIGHT = 64;
+
+    public static int base(int floor) {
+        return floor * STOREY;
+    }
+
+    public static int floorOf(int y) {
+        return Math.max(0, Math.min(FLOORS - 1, Math.floorDiv(y, STOREY)));
+    }
 
     public enum Edge { WALL, DOOR, OPEN }
 
-    /** A region's character: how open it is and how it's lit. */
+    /** A region floor's character: how open it is, how it's lit, how low its ceilings hang. */
     public enum Mood {
         /** The classic: rooms and corridors, doorways, a few broken lights. */
-        HALLS(0.30, 0.25, 0.08, 0.04, 26),
+        HALLS(0.30, 0.25, 0.08, 0.04, 0.03, 24),
         /** Tight, twisting, nearly a maze. */
-        MAZE(0.06, 0.05, 0.10, 0.06, 14),
+        MAZE(0.06, 0.05, 0.10, 0.06, 0.08, 12),
         /** Open-plan: walls mostly gone, a field of pillars under humming lights. */
-        OPEN(0.85, 0.80, 0.05, 0.03, 12),
+        OPEN(0.85, 0.80, 0.05, 0.03, 0.0, 12),
         /** The lights have died here. Halls in the dark, a few flickering. */
-        DARK(0.25, 0.20, 0.80, 0.12, 8);
+        DARK(0.25, 0.20, 0.80, 0.12, 0.05, 8),
+        /** Ceilings a block too low, close walls. */
+        CRAMPED(0.15, 0.10, 0.12, 0.08, 0.85, 8);
 
-        /** Chance a wall left by the spanning tree gets a gap anyway. */
-        public final double braid;
-        /** Of the opened edges, the share with no wall at all (the rest are doorways). */
-        public final double open;
-        /** Chance a cell's light is dead, and that it flickers. */
-        public final double dead, flicker;
+        public final double braid, open, dead, flicker, low;
         final int weight;
 
-        Mood(double braid, double open, double dead, double flicker, int weight) {
+        Mood(double braid, double open, double dead, double flicker, double low, int weight) {
             this.braid = braid;
             this.open = open;
             this.dead = dead;
             this.flicker = flicker;
+            this.low = low;
             this.weight = weight;
         }
     }
@@ -66,107 +81,42 @@ public final class BackroomsLayout {
     /** Ceiling light over a column. */
     public enum Light { NONE, ON, FLICKER, DEAD }
 
+    /** A door set in a wall: one that won't open, or the way out. */
+    public enum Door { NONE, FAKE, EXIT }
+
     /**
-     * One block column. {@code lintel}: an open doorway column whose top block is wall (doorways are
-     * a block lower than the ceiling, walkable gaps that still read as doors).
+     * One block column of one floor. {@code lintel}: a doorway column whose top block is wall.
+     * {@code reserved}: a piece draws this column. {@code hole}: the carpet is gone (a drop to the floor
+     * below). {@code low}: the ceiling hangs a block lower. {@code doorFacesX}: which way a door faces.
      */
-    public record Column(Solid solid, boolean lintel, Light light, Mood mood) {}
+    public record Column(Solid solid, boolean lintel, Light light, Mood mood, Door door, boolean doorFacesX,
+                         boolean hole, boolean low, int pattern, boolean reserved) {}
 
     private final long seed;
+    private final Map<Long, Placed[]> placements = new ConcurrentHashMap<>();
 
     public BackroomsLayout(long worldSeed) {
         this.seed = Seeds.combine(worldSeed, Seeds.ofString("relicforge:backrooms/level0"));
     }
 
-    // ---- regions -------------------------------------------------------------------------
-
-    /** The edges inside one region. Index {@code cx + cz * REGION} with region-local cells. */
-    record Region(Mood mood, Edge[] west, Edge[] north) {}
-
-    public Mood mood(int rx, int rz) {
-        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.combine(rx, rz))).fork("mood");
-        return r.pickWeighted(Arrays.asList(Mood.values()), m -> m.weight);
+    private long regionSeed(int rx, int rz, int floor, String what) {
+        return new SeededRandom(Seeds.combine(seed, Seeds.combine(Seeds.combine(rx, rz), floor))).fork(what).nextLong();
     }
 
-    Region region(int rx, int rz) {
-        Mood mood = mood(rx, rz);
-        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.combine(rx, rz))).fork("edges");
-        int n = REGION * REGION;
-        Edge[] west = new Edge[n], north = new Edge[n];
-        Arrays.fill(west, Edge.WALL);
-        Arrays.fill(north, Edge.WALL);
-
-        // Randomised Kruskal over the interior edges: every cell reachable, no loops yet.
-        int[] edges = new int[2 * n];
-        int count = 0;
-        for (int i = 0; i < n; i++) {
-            if (i % REGION > 0) edges[count++] = i * 2;      // west edge of cell i
-            if (i / REGION > 0) edges[count++] = i * 2 + 1;  // north edge of cell i
-        }
-        for (int i = count - 1; i > 0; i--) {
-            int j = r.nextInt(i + 1);
-            int t = edges[i]; edges[i] = edges[j]; edges[j] = t;
-        }
-        int[] parent = new int[n];
-        for (int i = 0; i < n; i++) parent[i] = i;
-        for (int k = 0; k < count; k++) {
-            int cell = edges[k] >> 1;
-            boolean isWest = (edges[k] & 1) == 0;
-            int other = isWest ? cell - 1 : cell - REGION;
-            int a = find(parent, cell), b = find(parent, other);
-            boolean tree = a != b;
-            if (tree) parent[a] = b;
-            if (tree || r.chance(mood.braid)) {
-                Edge e = r.chance(mood.open) ? Edge.OPEN : Edge.DOOR;
-                if (isWest) west[cell] = e; else north[cell] = e;
-            }
-        }
-
-        // Big rooms: a rectangle of cells with every wall inside it gone.
-        int rooms = mood == Mood.MAZE ? 0 : r.nextInt(0, mood == Mood.OPEN ? 1 : 3);
-        for (int k = 0; k < rooms; k++) {
-            int w = r.nextInt(2, 5), h = r.nextInt(2, 5);
-            int x0 = r.nextInt(REGION - w), z0 = r.nextInt(REGION - h);
-            for (int z = z0; z < z0 + h; z++) {
-                for (int x = x0; x < x0 + w; x++) {
-                    if (x > x0) west[x + z * REGION] = Edge.OPEN;
-                    if (z > z0) north[x + z * REGION] = Edge.OPEN;
-                }
-            }
-        }
-
-        return new Region(mood, west, north);
+    public Mood mood(int rx, int rz, int floor) {
+        return new SeededRandom(regionSeed(rx, rz, floor, "mood")).pickWeighted(Arrays.asList(Mood.values()), m -> m.weight);
     }
 
-    private static int find(int[] p, int i) {
-        while (p[i] != i) { p[i] = p[p[i]]; i = p[i]; }
-        return i;
+    /** Wallpaper pattern (0 to 2) for a region floor. */
+    public int pattern(int rx, int rz, int floor) {
+        return new SeededRandom(regionSeed(rx, rz, floor, "pattern")).nextInt(3);
     }
-
-    /**
-     * A region's west (or north) border run: which of its {@link #REGION} edges are doors. At least
-     * one; more where either side is open-plan. Seeded by the border alone so both regions agree.
-     */
-    Edge[] border(int rx, int rz, boolean westBorder) {
-        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.combine(rx, rz)))
-                .fork(westBorder ? "border-west" : "border-north");
-        Mood a = mood(rx, rz), b = westBorder ? mood(rx - 1, rz) : mood(rx, rz - 1);
-        double braid = Math.min(a.braid, b.braid);
-        Edge[] run = new Edge[REGION];
-        for (int i = 0; i < REGION; i++) run[i] = r.chance(braid) ? Edge.DOOR : Edge.WALL;
-        run[r.nextInt(REGION)] = Edge.DOOR;
-        if (a == Mood.OPEN && b == Mood.OPEN) {
-            for (int i = 0; i < REGION; i++) if (r.chance(0.6)) run[i] = Edge.OPEN;
-        }
-        return run;
-    }
-
-    // ---- edges and columns ----------------------------------------------------------------
 
     /**
      * Where a region's wall lines fall along one axis: {@link #REGION} + 1 offsets from 0 to
      * {@link #SPAN}, every gap between {@link #MIN_CELL} and {@link #MAX_CELL}. Shared by every region
-     * in that region column (or row), so the lines meet across region borders.
+     * in that region column (or row) and every floor, so lines meet across borders and pieces that
+     * span floors fit the cells on all of them.
      */
     int[] cuts(boolean xAxis, int r) {
         SeededRandom rand = new SeededRandom(Seeds.combine(seed, Seeds.combine(r, xAxis ? 3 : 4))).fork("cuts");
@@ -181,27 +131,230 @@ public final class BackroomsLayout {
         return at;
     }
 
-    /** Where along an edge with {@code len} open blocks a two-wide doorway starts (1 to len - 1). */
-    private int doorAt(int cx, int cz, boolean west, int len) {
-        long h = Seeds.combine(seed, Seeds.combine(Seeds.combine(cx, cz), west ? 1 : 2));
-        return 1 + (int) Math.floorMod(h, (long) (len - 1));
+    // ---- set pieces -------------------------------------------------------------------------
+
+    /** A piece placed in a region: its cell rectangle (end exclusive, region-local), floors and context. */
+    public record Placed(Piece piece, int floor, int cx0, int cz0, int cx1, int cz1, Piece.Ctx ctx, List<Piece.Fold> folds) {
+        public boolean covers(int f) {
+            return f >= floor && f < floor + piece.span();
+        }
+
+        boolean inRect(int lx, int lz) {
+            return lx >= cx0 && lx < cx1 && lz >= cz0 && lz < cz1;
+        }
     }
 
-    /** A {@link Sampler} over one area; it caches regions, so use one per chunk. */
-    public Sampler sampler() {
-        return new Sampler();
+    /** The piece on each floor of a region, or null. A piece spanning floors fills every one of them. */
+    public Placed[] placements(int rx, int rz) {
+        long key = Seeds.combine(rx, rz);
+        Placed[] p = placements.get(key);
+        if (p != null) return p;
+        if (placements.size() > 4096) placements.clear();
+        p = place(rx, rz);
+        placements.put(key, p);
+        return p;
     }
 
-    /** Same as {@code sampler().at(x, z)}; slow for many columns. */
-    public Column at(int x, int z) {
-        return sampler().at(x, z);
+    private Placed[] place(int rx, int rz) {
+        Placed[] out = new Placed[FLOORS];
+        SeededRandom r = new SeededRandom(regionSeed(rx, rz, 0, "pieces"));
+        int[] cx = cuts(true, rx), cz = cuts(false, rz);
+        // One tall piece at most, then a chance of a one-floor piece on each floor left.
+        if (r.chance(0.5)) {
+            List<Piece> tall = Pieces.ALL.stream().filter(pc -> pc.span() > 1).toList();
+            int f0 = r.nextInt(FLOORS);
+            Piece pc = r.pickWeighted(tall, x -> (int) Math.round(100 * x.weight(mood(rx, rz, f0))));
+            if (pc != null && pc.span() <= FLOORS) {
+                int floor = r.nextInt(FLOORS - pc.span() + 1);
+                Placed pl = fit(pc, rx, rz, floor, cx, cz, r.fork("tall"));
+                if (pl != null) for (int f = floor; f < floor + pc.span(); f++) out[f] = pl;
+            }
+        }
+        List<Piece> single = Pieces.ALL.stream().filter(pc -> pc.span() == 1).toList();
+        for (int f = 0; f < FLOORS; f++) {
+            if (out[f] != null) continue;
+            SeededRandom rf = r.fork("floor" + f);
+            if (!rf.chance(0.22)) continue;
+            Mood mood = mood(rx, rz, f);
+            Piece pc = rf.pickWeighted(single, x -> (int) Math.round(100 * x.weight(mood)));
+            if (pc != null) out[f] = fit(pc, rx, rz, f, cx, cz, rf);
+        }
+        return out;
     }
 
-    /** Answers {@link #at} for many columns, keeping the few regions they touch. Not thread-safe. */
+    /** Grows a cell rectangle from a random corner until the piece fits, keeping a cell clear of the region's edge. */
+    private Placed fit(Piece pc, int rx, int rz, int floor, int[] cx, int[] cz, SeededRandom r) {
+        for (int attempt = 0; attempt < 6; attempt++) {
+            int x0 = r.nextInt(1, REGION / 2), z0 = r.nextInt(1, REGION / 2);
+            int x1 = grow(cx, x0, pc.minWidth(), pc.maxWidth());
+            int z1 = grow(cz, z0, pc.minDepth(), pc.maxDepth());
+            if (x1 < 0 || z1 < 0) continue;
+            int ox = rx * SPAN, oz = rz * SPAN;
+            int[] colX = new int[x1 - x0], rowZ = new int[z1 - z0];
+            for (int i = 0; i < colX.length; i++) colX[i] = ox + cx[x0 + i] + 1;
+            for (int i = 0; i < rowZ.length; i++) rowZ[i] = oz + cz[z0 + i] + 1;
+            Piece.Ctx ctx = new Piece.Ctx(r.nextLong(), mood(rx, rz, floor), pattern(rx, rz, floor), floor, pc.span(),
+                    ox + cx[x0], oz + cz[z0], ox + cx[x1], oz + cz[z1], colX, rowZ, pc.entrances());
+            List<Piece.Fold> folds = new ArrayList<>();
+            pc.folds(ctx, folds);
+            return new Placed(pc, floor, x0, z0, x1, z1, ctx, List.copyOf(folds));
+        }
+        return null;
+    }
+
+    /** The first end cell (exclusive) whose interior fits {@code min}, or -1 if it can't fit within bounds. */
+    private static int grow(int[] cuts, int start, int min, int max) {
+        for (int end = start + 1; end <= REGION - 1; end++) {
+            int interior = cuts[end] - cuts[start] - 1;
+            if (interior > max) return -1;
+            if (interior >= min) return end;
+        }
+        return -1;
+    }
+
+    // ---- the maze -------------------------------------------------------------------------
+
+    /** The edges inside one region floor. Index {@code cx + cz * REGION} with region-local cells. */
+    record Region(Mood mood, int pattern, Edge[] west, Edge[] north, Placed piece) {}
+
+    Region region(int rx, int rz, int floor) {
+        Mood mood = mood(rx, rz, floor);
+        Placed piece = placements(rx, rz)[floor];
+        SeededRandom r = new SeededRandom(regionSeed(rx, rz, floor, "edges"));
+        int n = REGION * REGION;
+        Edge[] west = new Edge[n], north = new Edge[n];
+        Arrays.fill(west, Edge.WALL);
+        Arrays.fill(north, Edge.WALL);
+        int[] parent = new int[n];
+        for (int i = 0; i < n; i++) parent[i] = i;
+
+        // A piece's rectangle counts as one room, joined to the cells outside its doorways.
+        int rect = -1;
+        if (piece != null) {
+            for (int i = 0; i < n; i++) {
+                if (!piece.inRect(i % REGION, i / REGION)) continue;
+                if (rect < 0) rect = i; else parent[find(parent, i)] = find(parent, rect);
+            }
+            for (Piece.Entrance e : piece.piece().entrances()) {
+                if (!piece.covers(floor) || e.floor() != floor - piece.floor()) continue;
+                int outside = outsideCell(piece, e);
+                parent[find(parent, outside)] = find(parent, rect);
+            }
+        }
+
+        // Randomised Kruskal over the other interior edges: every cell reachable, no loops yet.
+        int[] edges = new int[2 * n];
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            int lx = i % REGION, lz = i / REGION;
+            boolean here = piece != null && piece.inRect(lx, lz);
+            if (lx > 0 && !here && !(piece != null && piece.inRect(lx - 1, lz))) edges[count++] = i * 2;
+            if (lz > 0 && !here && !(piece != null && piece.inRect(lx, lz - 1))) edges[count++] = i * 2 + 1;
+        }
+        for (int i = count - 1; i > 0; i--) {
+            int j = r.nextInt(i + 1);
+            int t = edges[i]; edges[i] = edges[j]; edges[j] = t;
+        }
+        for (int k = 0; k < count; k++) {
+            int cell = edges[k] >> 1;
+            boolean isWest = (edges[k] & 1) == 0;
+            int other = isWest ? cell - 1 : cell - REGION;
+            int a = find(parent, cell), b = find(parent, other);
+            boolean tree = a != b;
+            if (tree) parent[a] = b;
+            if (tree || r.chance(mood.braid)) {
+                Edge e = r.chance(mood.open) ? Edge.OPEN : Edge.DOOR;
+                if (isWest) west[cell] = e; else north[cell] = e;
+            }
+        }
+
+        // Big rooms: a rectangle of cells with every wall inside it gone (clear of any piece).
+        int rooms = mood == Mood.MAZE || mood == Mood.CRAMPED ? 0 : r.nextInt(0, mood == Mood.OPEN ? 1 : 3);
+        for (int k = 0; k < rooms; k++) {
+            int w = r.nextInt(2, 5), h = r.nextInt(2, 5);
+            int x0 = r.nextInt(REGION - w), z0 = r.nextInt(REGION - h);
+            if (piece != null && x0 <= piece.cx1() && x0 + w >= piece.cx0() && z0 <= piece.cz1() && z0 + h >= piece.cz0()) continue;
+            for (int z = z0; z < z0 + h; z++) {
+                for (int x = x0; x < x0 + w; x++) {
+                    if (x > x0) west[x + z * REGION] = Edge.OPEN;
+                    if (z > z0) north[x + z * REGION] = Edge.OPEN;
+                }
+            }
+        }
+        return new Region(mood, pattern(rx, rz, floor), west, north, piece);
+    }
+
+    /** The region-local cell just outside a piece's doorway. */
+    private static int outsideCell(Placed p, Piece.Entrance e) {
+        int along = e.side() == Tile.W || e.side() == Tile.E ? p.cz1() - p.cz0() : p.cx1() - p.cx0();
+        int row = e.row() < 0 ? along + e.row() : e.row();
+        return switch (e.side()) {
+            case Tile.W -> (p.cx0() - 1) + (p.cz0() + row) * REGION;
+            case Tile.E -> p.cx1() + (p.cz0() + row) * REGION;
+            case Tile.N -> (p.cx0() + row) + (p.cz0() - 1) * REGION;
+            default -> (p.cx0() + row) + p.cz1() * REGION;
+        };
+    }
+
+    private static int find(int[] p, int i) {
+        while (p[i] != i) { p[i] = p[p[i]]; i = p[i]; }
+        return i;
+    }
+
+    /**
+     * A region's west (or north) border run on one floor: which of its {@link #REGION} edges are doors.
+     * At least one; more where either side is open-plan. Seeded by the border alone so both regions agree.
+     */
+    Edge[] border(int rx, int rz, boolean westBorder, int floor) {
+        SeededRandom r = new SeededRandom(regionSeed(rx, rz, floor, westBorder ? "border-west" : "border-north"));
+        Mood a = mood(rx, rz, floor), b = westBorder ? mood(rx - 1, rz, floor) : mood(rx, rz - 1, floor);
+        double braid = Math.min(a.braid, b.braid);
+        Edge[] run = new Edge[REGION];
+        for (int i = 0; i < REGION; i++) run[i] = r.chance(braid) ? Edge.DOOR : Edge.WALL;
+        run[r.nextInt(REGION)] = Edge.DOOR;
+        if (a == Mood.OPEN && b == Mood.OPEN) {
+            for (int i = 0; i < REGION; i++) if (r.chance(0.6)) run[i] = Edge.OPEN;
+        }
+        return run;
+    }
+
+    private double hash01(long... parts) {
+        long h = seed;
+        for (long p : parts) h = Seeds.combine(h, p);
+        return (h >>> 11) * 0x1.0p-53;
+    }
+
+    /** Where along an edge with {@code len} open blocks something two wide starts (1 to len - 1). */
+    private int along(int cx, int cz, int floor, boolean west, int len, int salt) {
+        return 1 + (int) Math.floor(hash01(cx, cz, floor, west ? 1 : 2, salt) * (len - 1));
+    }
+
+    // ---- sampling -------------------------------------------------------------------------
+
+    /** A {@link Sampler} for one floor; it caches regions, so use one per chunk. Not thread-safe. */
+    public Sampler sampler(int floor) {
+        return new Sampler(floor);
+    }
+
+    /** One floor's columns, keeping the few regions they touch. */
     public final class Sampler {
-        private final java.util.Map<Long, Region> regions = new java.util.HashMap<>();
-        private final java.util.Map<Long, Edge[]> borders = new java.util.HashMap<>();
-        private final java.util.Map<Long, int[]> cutsCache = new java.util.HashMap<>();
+        public final int floor;
+        private final Map<Long, Region> regions = new HashMap<>();
+        private final Map<Long, Edge[]> borders = new HashMap<>();
+        private final Map<Long, int[]> cutsCache = new HashMap<>();
+        private Sampler below;
+
+        Sampler(int floor) {
+            this.floor = floor;
+        }
+
+        private Region regionAt(int rx, int rz) {
+            return regions.computeIfAbsent(Seeds.combine(rx, rz), k -> region(rx, rz, floor));
+        }
+
+        private Edge[] borderAt(int rx, int rz, boolean w) {
+            return borders.computeIfAbsent(Seeds.combine(Seeds.combine(rx, rz), w ? 1 : 2), k -> border(rx, rz, w, floor));
+        }
 
         private int[] cutsAt(boolean xAxis, int r) {
             return cutsCache.computeIfAbsent(Seeds.combine(r, xAxis ? 3 : 4), k -> cuts(xAxis, r));
@@ -214,14 +367,6 @@ public final class BackroomsLayout {
             int i = 0;
             while (at[i + 1] <= off) i++;
             return new int[] {r * REGION + i, off - at[i], at[i + 1] - at[i]};
-        }
-
-        private Region regionAt(int rx, int rz) {
-            return regions.computeIfAbsent(Seeds.combine(rx, rz), k -> region(rx, rz));
-        }
-
-        private Edge[] borderAt(int rx, int rz, boolean w) {
-            return borders.computeIfAbsent(Seeds.combine(Seeds.combine(rx, rz), w ? 1 : 2), k -> border(rx, rz, w));
         }
 
         /** The west edge of cell (cx, cz), in world cell coordinates. */
@@ -238,37 +383,184 @@ public final class BackroomsLayout {
             return lz == 0 ? borderAt(rx, rz, false)[lx] : regionAt(rx, rz).north()[lx + lz * REGION];
         }
 
-        public Column at(int x, int z) {
+        /** The piece drawing (x, z) on this floor, or null. */
+        public Placed pieceAt(int x, int z) {
+            Placed p = regionAt(Math.floorDiv(x, SPAN), Math.floorDiv(z, SPAN)).piece();
+            if (p == null) return null;
+            Piece.Ctx c = p.ctx();
+            return x >= c.bx0 && x <= c.bx1 && z >= c.bz0 && z <= c.bz1 ? p : null;
+        }
+
+        /** The column without holes (which need the floor below). */
+        Column plan(int x, int z) {
             int[] ax = locate(true, x), az = locate(false, z);
             int cx = ax[0], cz = az[0], lx = ax[1], lz = az[1];
-            Mood mood = regionAt(Math.floorDiv(cx, REGION), Math.floorDiv(cz, REGION)).mood();
+            Region reg = regionAt(Math.floorDiv(cx, REGION), Math.floorDiv(cz, REGION));
+            Mood mood = reg.mood();
+            if (pieceAt(x, z) != null) return new Column(Solid.WALL, false, Light.NONE, mood, Door.NONE, false, false, false, reg.pattern(), true);
             Solid solid = Solid.AIR;
-            boolean lintel = false;
+            boolean lintel = false, facesX = false;
+            Door door = Door.NONE;
             if (lx == 0 && lz == 0) {
                 // A post where four edges meet: solid if any wall reaches it, else maybe a pillar.
                 boolean any = west(cx, cz) != Edge.OPEN || west(cx, cz - 1) != Edge.OPEN
                         || north(cx, cz) != Edge.OPEN || north(cx - 1, cz) != Edge.OPEN;
                 if (any) solid = Solid.WALL;
-                else if (Math.floorMod(Seeds.combine(seed, Seeds.combine(cx, cz)), 3L) != 0) solid = Solid.PILLAR;
+                else if (hash01(cx, cz, 77) < 0.67) solid = Solid.PILLAR;
             } else if (lx == 0 || lz == 0) {
                 boolean w = lx == 0;
                 Edge e = w ? west(cx, cz) : north(cx, cz);
-                int along = w ? lz : lx;
-                int d = doorAt(cx, cz, w, (w ? az[2] : ax[2]) - 1);
-                if (e == Edge.WALL) solid = Solid.WALL;
-                else if (e == Edge.DOOR) {
-                    if (along == d || along == d + 1) lintel = true;
+                int pos = w ? lz : lx, len = (w ? az[2] : ax[2]) - 1;
+                if (e == Edge.WALL) {
+                    solid = Solid.WALL;
+                    // Now and then, an office door in the wall. Rarely, it opens.
+                    if (hash01(cx, cz, floor, w ? 5 : 6) < 0.035 && pos == along(cx, cz, floor, w, len, 9)) {
+                        door = hash01(cx, cz, floor, w ? 7 : 8) < 0.12 ? Door.EXIT : Door.FAKE;
+                        facesX = w;
+                    }
+                } else if (e == Edge.DOOR) {
+                    int d = along(cx, cz, floor, w, len, 0);
+                    if (pos == d || pos == d + 1) lintel = true;
                     else solid = Solid.WALL;
                 }
             }
+            boolean low = hash01(cx, cz, floor, 11) < mood.low;
             Light light = Light.NONE;
             int mx = ax[2] / 2, mz = az[2] / 2;
             if (solid == Solid.AIR && !lintel && (lx == mx || lx == mx + 1) && lz == mz) {
-                long h = Seeds.combine(seed ^ 0x5EED, Seeds.combine(cx, cz));
-                double roll = (Seeds.mix(h) >>> 11) * 0x1.0p-53;
+                double roll = hash01(cx, cz, floor, 13);
                 light = roll < mood.dead ? Light.DEAD : roll < mood.dead + mood.flicker ? Light.FLICKER : Light.ON;
             }
-            return new Column(solid, lintel, light, mood);
+            return new Column(solid, lintel, light, mood, door, facesX, false, low, reg.pattern(), false);
         }
+
+        public Column at(int x, int z) {
+            Column c = plan(x, z);
+            if (floor == 0 || c.reserved() || c.solid() != Solid.AIR || c.lintel()) return c;
+            // A hole: two by two in the middle of a roomy cell (so there's floor all round it), over
+            // open floor below with a normal ceiling.
+            int[] ax = locate(true, x), az = locate(false, z);
+            if (ax[2] < 6 || az[2] < 6 || ax[1] < 2 || ax[1] > 3 || az[1] < 2 || az[1] > 3) return c;
+            if (hash01(ax[0], az[0], floor, 17) >= 0.03) return c;
+            if (below == null) below = new Sampler(floor - 1);
+            int x0 = x - ax[1] + 2, z0 = z - az[1] + 2;
+            for (int dz = 0; dz < 2; dz++) {
+                for (int dx = 0; dx < 2; dx++) {
+                    Column u = below.plan(x0 + dx, z0 + dz), here = plan(x0 + dx, z0 + dz);
+                    if (u.reserved() || u.solid() != Solid.AIR || u.lintel() || u.low() || here.solid() != Solid.AIR) return c;
+                }
+            }
+            return new Column(c.solid(), false, c.light(), c.mood(), Door.NONE, false, true, c.low(), c.pattern(), false);
+        }
+    }
+
+    // ---- blocks ---------------------------------------------------------------------------
+
+    /** Receives tiles. */
+    public interface Out {
+        void set(int x, int y, int z, int tile);
+    }
+
+    /**
+     * Draws a box of columns, every floor, into {@code out} (y 0 to {@link #HEIGHT} - 1; air is
+     * written too). One chunk at a time is the intended use.
+     */
+    public void fill(int x0, int z0, int sizeX, int sizeZ, Out out) {
+        Sampler[] floors = new Sampler[FLOORS];
+        for (int f = 0; f < FLOORS; f++) floors[f] = sampler(f);
+        for (int z = z0; z < z0 + sizeZ; z++) {
+            for (int x = x0; x < x0 + sizeX; x++) {
+                for (int f = 0; f < FLOORS; f++) column(floors[f], x, z, out);
+                for (int y = base(FLOORS); y < HEIGHT; y++) out.set(x, y, z, Tile.FILLER);
+            }
+        }
+    }
+
+    /** The tile at one block. Slow (builds samplers); for tests and previews. */
+    public int tile(int x, int y, int z) {
+        if (y < 0 || y >= HEIGHT) return Tile.FILLER;
+        if (y >= base(FLOORS)) return Tile.FILLER;
+        int[] got = {Tile.FILLER};
+        int f = floorOf(y);
+        Sampler s = sampler(f);
+        column(s, x, z, (bx, by, bz, t) -> { if (by == y) got[0] = t; });
+        // A hole in the floor above opens this floor's ceiling.
+        if (f + 1 < FLOORS && y == base(f + 1) - 1) {
+            Column up = sampler(f + 1).at(x, z);
+            if (up.hole()) got[0] = Tile.AIR;
+        }
+        return got[0];
+    }
+
+    private void column(Sampler s, int x, int z, Out out) {
+        int f = s.floor, b = base(f);
+        Placed p = s.pieceAt(x, z);
+        if (p != null) {
+            for (int y = b; y < b + STOREY; y++) out.set(x, y, z, p.piece().tile(p.ctx(), x, y, z));
+            return;
+        }
+        Column c = s.at(x, z);
+        int wall = Tile.of(Tile.WALL, c.pattern()), baseboard = Tile.of(Tile.BASEBOARD, c.pattern());
+        if (c.hole()) {
+            out.set(x, b, z, Tile.AIR);
+            out.set(x, b - 1, z, Tile.AIR); // the ceiling of the floor below
+        } else {
+            out.set(x, b, z, Tile.CARPET);
+        }
+        int ceiling = c.low() ? b + 4 : b + 5;
+        for (int y = b + 1; y < ceiling; y++) {
+            int t = Tile.AIR;
+            if (c.solid() != Solid.AIR) t = y == b + 1 ? baseboard : wall;
+            else if (c.lintel() && y == b + 4) t = wall;
+            if (c.door() != Door.NONE && (y == b + 1 || y == b + 2)) t = Tile.door(y == b + 2, c.doorFacesX(), c.door() == Door.EXIT);
+            out.set(x, y, z, t);
+        }
+        if (c.low()) {
+            out.set(x, b + 5, z, Tile.FILLER);
+            if (c.solid() != Solid.AIR) out.set(x, b + 4, z, wall);
+        }
+        int light = switch (c.light()) {
+            case ON -> Tile.of(Tile.LIGHT, Tile.DOWN);
+            case FLICKER -> Tile.of(Tile.LIGHT_FLICKER, Tile.DOWN);
+            case DEAD -> Tile.of(Tile.LIGHT_DEAD, Tile.DOWN);
+            case NONE -> Tile.CEILING;
+        };
+        if (c.solid() != Solid.AIR) light = c.low() ? wall : Tile.CEILING;
+        out.set(x, ceiling, z, light);
+    }
+
+    // ---- folds and arrival ----------------------------------------------------------------
+
+    /** The fold whose trigger holds this feet position, or null. */
+    public Piece.Fold foldAt(double x, double y, double z) {
+        Placed[] ps = placements(Math.floorDiv((int) Math.floor(x), SPAN), Math.floorDiv((int) Math.floor(z), SPAN));
+        Placed last = null;
+        for (Placed p : ps) {
+            if (p == null || p == last) continue;
+            last = p;
+            for (Piece.Fold f : p.folds()) if (f.contains(x, y, z)) return f;
+        }
+        return null;
+    }
+
+    /**
+     * Somewhere to arrive: an open, lit spot in the plain halls (not in a piece, not over a hole) on a
+     * middle floor, picked by {@code salt}. Returns {x, feet y, z}.
+     */
+    public int[] arrival(long salt) {
+        SeededRandom r = new SeededRandom(Seeds.combine(seed, salt)).fork("arrival");
+        for (int attempt = 0; attempt < 64; attempt++) {
+            int floor = r.nextInt(1, FLOORS - 2);
+            int x = r.nextInt(-400 * SPAN, 400 * SPAN), z = r.nextInt(-400 * SPAN, 400 * SPAN);
+            Sampler s = sampler(floor);
+            for (int i = 0; i < 40; i++) {
+                int px = x + r.nextInt(-12, 12), pz = z + r.nextInt(-12, 12);
+                Column c = s.at(px, pz);
+                if (c.reserved() || c.solid() != Solid.AIR || c.lintel() || c.hole() || c.mood() == Mood.DARK) continue;
+                if (floor + 1 < FLOORS && sampler(floor + 1).at(px, pz).hole()) continue;
+                return new int[] {px, base(floor) + 1, pz};
+            }
+        }
+        return new int[] {3, base(1) + 1, 3};
     }
 }

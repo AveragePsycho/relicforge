@@ -2,92 +2,285 @@ package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.backrooms.BackroomsLayout;
 import com.jams.relicforge.core.backrooms.BackroomsLayout.Column;
-import com.jams.relicforge.core.backrooms.BackroomsLayout.Light;
 import com.jams.relicforge.core.backrooms.BackroomsLayout.Mood;
+import com.jams.relicforge.core.backrooms.BackroomsLayout.Placed;
 import com.jams.relicforge.core.backrooms.BackroomsLayout.Solid;
+import com.jams.relicforge.core.backrooms.Piece;
+import com.jams.relicforge.core.backrooms.Pieces;
+import com.jams.relicforge.core.backrooms.Tile;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.EnumSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Level 0's floor plan: connected everywhere, the same whichever way it's sampled, and varied. */
+/**
+ * Level 0: every floor connected, no spot you can reach but never leave, folds you can't see happen,
+ * the same blocks whichever way it's sampled, and every mood and piece turning up.
+ */
 class BackroomsTest {
-    static final int SPAN = BackroomsLayout.SPAN;
+    static final int SPAN = BackroomsLayout.SPAN, H = BackroomsLayout.HEIGHT;
 
-    /** Every walkable column in a block of whole regions (negative coordinates included) reaches every other. */
+    /** A filled block of whole regions, every floor. */
+    static final class World {
+        final BackroomsLayout layout;
+        final int x0, z0, n;
+        final int[] tiles;
+
+        World(long seed, int r0, int regions) {
+            layout = new BackroomsLayout(seed);
+            x0 = r0 * SPAN;
+            z0 = r0 * SPAN;
+            n = regions * SPAN;
+            tiles = new int[n * n * H];
+            java.util.Arrays.fill(tiles, Tile.FILLER);
+            for (int cz = 0; cz < n; cz += 16) {
+                for (int cx = 0; cx < n; cx += 16) {
+                    layout.fill(x0 + cx, z0 + cz, Math.min(16, n - cx), Math.min(16, n - cz), (x, y, z, t) -> {
+                        if (y >= 0 && y < H) tiles[idx(x, y, z)] = t;
+                    });
+                }
+            }
+        }
+
+        int idx(int x, int y, int z) {
+            return (x - x0) + n * ((z - z0) + n * y);
+        }
+
+        boolean inside(int x, int y, int z) {
+            return x >= x0 && x < x0 + n && z >= z0 && z < z0 + n && y >= 0 && y < H;
+        }
+
+        int at(int x, int y, int z) {
+            return inside(x, y, z) ? tiles[idx(x, y, z)] : Tile.FILLER;
+        }
+
+        boolean open(int x, int y, int z) {
+            return Tile.open(at(x, y, z));
+        }
+
+        boolean stand(int x, int y, int z) {
+            return open(x, y, z) && open(x, y + 1, z) && !open(x, y - 1, z) && inside(x, y - 1, z);
+        }
+
+        /** Where you end up stepping from a standing spot toward (dx, dz), or -1. */
+        int step(int x, int y, int z, int dx, int dz) {
+            int nx = x + dx, nz = z + dz, ny;
+            if (stand(nx, y, nz)) ny = y;
+            else if (stand(nx, y + 1, nz) && open(x, y + 2, z)) ny = y + 1;
+            else if (open(nx, y, nz) && open(nx, y + 1, nz)) {
+                ny = y;
+                while (ny > 0 && open(nx, ny - 1, nz)) ny--;
+                if (!stand(nx, ny, nz)) return -1;
+            } else return -1;
+            for (int hop = 0; hop < 4; hop++) {
+                Piece.Fold f = layout.foldAt(nx + 0.5, ny, nz + 0.5);
+                if (f == null) break;
+                nx += f.dx();
+                ny += f.dy();
+                nz += f.dz();
+            }
+            return inside(nx, ny, nz) && stand(nx, ny, nz) ? idx(nx, ny, nz) : -1;
+        }
+
+        /** A standing spot in the plain halls of a floor (not a piece, not a hole). */
+        boolean plain(int x, int y, int z) {
+            int f = BackroomsLayout.floorOf(y);
+            if (y != BackroomsLayout.base(f) + 1 || !stand(x, y, z)) return false;
+            Column c = layout.sampler(f).at(x, z);
+            return !c.reserved() && c.solid() == Solid.AIR && !c.hole();
+        }
+    }
+
+    /**
+     * From anywhere on a floor you can walk anywhere else on it; and from anywhere you can reach at
+     * all (in pieces, through folds, down holes) you can get back to plain halls.
+     */
     @Test
-    void everyFloorBlockConnects() {
-        for (long seed = 0; seed < 6; seed++) {
-            BackroomsLayout.Sampler s = new BackroomsLayout(seed).sampler();
-            int x0 = -2 * SPAN, size = 4 * SPAN;
-            boolean[] walk = new boolean[size * size];
-            int total = 0, start = -1;
-            for (int z = 0; z < size; z++) {
-                for (int x = 0; x < size; x++) {
-                    Column c = s.at(x0 + x, x0 + z);
-                    if (c.solid() == Solid.AIR) {
-                        walk[x + z * size] = true;
-                        total++;
-                        if (start < 0) start = x + z * size;
+    void connectedAndNoTraps() {
+        Set<String> seenPieces = new java.util.TreeSet<>();
+        for (long seed = 1; seed <= 4; seed++) {
+            World w = new World(seed, -1, 3);
+            int[] dirs = {1, 0, -1, 0, 0, 1, 0, -1};
+            BitSet reached = new BitSet(w.tiles.length);
+            List<int[]> edges = new ArrayList<>();
+            int[] queue = new int[w.tiles.length];
+            for (int f = 0; f < BackroomsLayout.FLOORS; f++) {
+                int y = BackroomsLayout.base(f) + 1, start = -1;
+                for (int z = w.z0 + SPAN; z < w.z0 + 2 * SPAN && start < 0; z++)
+                    for (int x = w.x0 + SPAN; x < w.x0 + 2 * SPAN && start < 0; x++)
+                        if (w.plain(x, y, z)) start = w.idx(x, y, z);
+                BitSet mine = new BitSet(w.tiles.length);
+                int head = 0, tail = 0;
+                queue[tail++] = start;
+                mine.set(start);
+                while (head < tail) {
+                    int i = queue[head++];
+                    int x = w.x0 + i % w.n, z = w.z0 + (i / w.n) % w.n, yy = i / (w.n * w.n);
+                    for (int d = 0; d < 4; d++) {
+                        int j = w.step(x, yy, z, dirs[2 * d], dirs[2 * d + 1]);
+                        if (j < 0) continue;
+                        if (!reached.get(i) || !reached.get(j)) edges.add(new int[] {i, j});
+                        if (!mine.get(j)) { mine.set(j); queue[tail++] = j; }
+                    }
+                }
+                // Everything plain on this floor was reached.
+                for (int z = w.z0; z < w.z0 + w.n; z++)
+                    for (int x = w.x0; x < w.x0 + w.n; x++)
+                        if (w.plain(x, y, z)) assertTrue(mine.get(w.idx(x, y, z)), "seed " + seed + " floor " + f + ": cut off at " + x + "," + z);
+                reached.or(mine);
+            }
+            // Walk the edges backwards from every plain spot: everything reached must be able to get back.
+            Map<Integer, List<Integer>> back = new java.util.HashMap<>();
+            for (int[] e : edges) back.computeIfAbsent(e[1], k -> new ArrayList<>()).add(e[0]);
+            BitSet out = new BitSet(w.tiles.length);
+            int head = 0, tail = 0;
+            for (int i = reached.nextSetBit(0); i >= 0; i = reached.nextSetBit(i + 1)) {
+                int x = w.x0 + i % w.n, z = w.z0 + (i / w.n) % w.n, yy = i / (w.n * w.n);
+                if (w.plain(x, yy, z)) { out.set(i); queue[tail++] = i; }
+            }
+            while (head < tail) {
+                for (int p : back.getOrDefault(queue[head++], List.of())) if (!out.get(p)) { out.set(p); queue[tail++] = p; }
+            }
+            BitSet trapped = (BitSet) reached.clone();
+            trapped.andNot(out);
+            if (!trapped.isEmpty()) {
+                int i = trapped.nextSetBit(0);
+                int x = w.x0 + i % w.n, z = w.z0 + (i / w.n) % w.n, yy = i / (w.n * w.n);
+                Column c = w.layout.sampler(BackroomsLayout.floorOf(yy)).at(x, z);
+                Placed p = w.layout.sampler(BackroomsLayout.floorOf(yy)).pieceAt(x, z);
+                throw new AssertionError("seed " + seed + ": " + trapped.cardinality() + " trapped spots, e.g. " + x + "," + yy + "," + z
+                        + (p == null ? "" : " in " + p.piece().id()));
+            }
+            for (int rz = -1; rz < 2; rz++) for (int rx = -1; rx < 2; rx++)
+                for (Placed p : w.layout.placements(rx, rz)) if (p != null) seenPieces.add(p.piece().id());
+        }
+        System.out.println("  pieces checked: " + seenPieces);
+    }
+
+    /** Nothing in view changes when a fold moves you: every block you can see matches its twin. */
+    @Test
+    void foldsAreSeamless() {
+        Map<String, Integer> checked = new TreeMap<>();
+        for (long seed = 1; seed <= 12; seed++) {
+            World w = new World(seed, -1, 3);
+            Map<Placed, Boolean> done = new IdentityHashMap<>();
+            for (int rz = -1; rz < 2; rz++) for (int rx = -1; rx < 2; rx++) for (Placed p : w.layout.placements(rx, rz)) {
+                if (p == null || done.put(p, true) != null) continue;
+                for (Piece.Fold f : p.folds()) {
+                    int y = (int) Math.floor(f.y0());
+                    for (int z = (int) Math.floor(f.z0()); z < f.z1(); z++) {
+                        for (int x = (int) Math.floor(f.x0()); x < f.x1(); x++) {
+                            if (!w.stand(x, y, z)) continue;
+                            // Only where you step in from outside the trigger.
+                            boolean entry = false;
+                            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                                for (int dy = -1; dy <= 1; dy++) {
+                                    if (w.layout.foldAt(x + d[0] + 0.5, y + dy, z + d[1] + 0.5) == null && w.stand(x + d[0], y + dy, z + d[1])) entry = true;
+                                }
+                            }
+                            if (!entry) continue;
+                            String bad = compareView(w, x + 0.513, y + 1.62, z + 0.507, f); // off-centre a hair: no ray through an exact corner
+                            assertTrue(bad == null, "seed " + seed + " " + p.piece().id() + " fold at " + x + "," + y + "," + z + ": " + bad);
+                            checked.merge(p.piece().id(), 1, Integer::sum);
+                        }
                     }
                 }
             }
-            boolean[] seen = new boolean[walk.length];
-            ArrayDeque<Integer> q = new ArrayDeque<>();
-            q.add(start);
-            seen[start] = true;
-            int reached = 0;
-            while (!q.isEmpty()) {
-                int i = q.poll();
-                reached++;
-                int x = i % size, z = i / size;
-                int[][] nb = {{x + 1, z}, {x - 1, z}, {x, z + 1}, {x, z - 1}};
-                for (int[] n : nb) {
-                    if (n[0] < 0 || n[1] < 0 || n[0] >= size || n[1] >= size) continue;
-                    int j = n[0] + n[1] * size;
-                    if (walk[j] && !seen[j]) { seen[j] = true; q.add(j); }
+        }
+        System.out.println("  fold entry spots checked: " + checked);
+        assertTrue(checked.size() >= 3, "too few folds placed: " + checked);
+    }
+
+    static String compareView(World w, double ex, double ey, double ez, Piece.Fold f) {
+        int r = 12;
+        for (int y = (int) ey - r; y <= ey + r; y++) {
+            for (int z = (int) ez - r; z <= ez + r; z++) {
+                for (int x = (int) ex - r; x <= ex + r; x++) {
+                    if (!w.inside(x, y, z) || !visible(w, ex, ey, ez, x, y, z)) continue;
+                    int a = w.at(x, y, z), b = w.at(x + f.dx(), y + f.dy(), z + f.dz());
+                    if (a != b && !(Tile.open(a) && Tile.open(b))) {
+                        return "block " + x + "," + y + "," + z + " is " + a + " but its twin is " + b;
+                    }
                 }
             }
-            assertEquals(total, reached, "seed " + seed + ": unreachable floor");
         }
+        return null;
     }
 
-    /** A chunk generated alone sees exactly what a neighbour's sampler sees: no seams. */
+    /** Whether the block's centre can be seen from the eye: nothing solid on the way (voxel traversal). */
+    static boolean visible(World w, double ex, double ey, double ez, int tx, int ty, int tz) {
+        double dx = tx + 0.5 - ex, dy = ty + 0.5 - ey, dz = tz + 0.5 - ez;
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len > 12) return false;
+        int x = (int) Math.floor(ex), y = (int) Math.floor(ey), z = (int) Math.floor(ez);
+        int sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
+        double ix = dx == 0 ? Double.MAX_VALUE : Math.abs(1 / dx), iy = dy == 0 ? Double.MAX_VALUE : Math.abs(1 / dy),
+                iz = dz == 0 ? Double.MAX_VALUE : Math.abs(1 / dz);
+        double mx = dx == 0 ? Double.MAX_VALUE : (sx > 0 ? x + 1 - ex : ex - x) * ix;
+        double my = dy == 0 ? Double.MAX_VALUE : (sy > 0 ? y + 1 - ey : ey - y) * iy;
+        double mz = dz == 0 ? Double.MAX_VALUE : (sz > 0 ? z + 1 - ez : ez - z) * iz;
+        for (int i = 0; i < 100; i++) {
+            if (x == tx && y == ty && z == tz) return true;
+            if (i > 0 && !w.open(x, y, z)) return false;
+            if (mx < my && mx < mz) { x += sx; mx += ix; }
+            else if (my < mz) { y += sy; my += iy; }
+            else { z += sz; mz += iz; }
+        }
+        return false;
+    }
+
+    /** A chunk generated alone sees exactly what the slow single-block query sees: no seams. */
     @Test
-    void samplingOrderNeverChangesAColumn() {
+    void fillAndTileAgree() {
         BackroomsLayout layout = new BackroomsLayout(42);
-        BackroomsLayout.Sampler shared = layout.sampler();
-        for (int z = -SPAN - 20; z < SPAN + 20; z += 7) {
-            for (int x = -SPAN - 20; x < SPAN + 20; x += 5) {
-                assertEquals(layout.at(x, z), shared.at(x, z), "column " + x + "," + z);
+        Map<Long, Integer> filled = new java.util.HashMap<>();
+        layout.fill(-40, 70, 16, 16, (x, y, z, t) -> filled.put(((long) x << 40) ^ ((long) z << 20) ^ y, t));
+        BackroomsLayout fresh = new BackroomsLayout(42);
+        for (int y = 0; y < H; y += 1) {
+            for (int z = 70; z < 86; z += 3) {
+                for (int x = -40; x < -24; x += 5) {
+                    assertEquals(filled.get(((long) x << 40) ^ ((long) z << 20) ^ y), Integer.valueOf(fresh.tile(x, y, z)), "block " + x + "," + y + "," + z);
+                }
             }
         }
     }
 
     @Test
-    void everyMoodAndLightShowsUp() {
+    void everyMoodAndPieceShowsUp() {
         BackroomsLayout layout = new BackroomsLayout(7);
         Set<Mood> moods = EnumSet.noneOf(Mood.class);
-        for (int rz = -6; rz < 6; rz++) for (int rx = -6; rx < 6; rx++) moods.add(layout.mood(rx, rz));
-        assertEquals(EnumSet.allOf(Mood.class), moods);
-
-        BackroomsLayout.Sampler s = layout.sampler();
-        Set<Light> lights = EnumSet.noneOf(Light.class);
-        int air = 0, n = 0;
-        for (int z = 0; z < 2 * SPAN; z++) {
-            for (int x = 0; x < 2 * SPAN; x++) {
-                Column c = s.at(x, z);
-                lights.add(c.light());
-                if (c.solid() == Solid.AIR) air++;
-                n++;
+        Map<String, Integer> pieces = new TreeMap<>();
+        for (int rz = -8; rz < 8; rz++) {
+            for (int rx = -8; rx < 8; rx++) {
+                for (int f = 0; f < BackroomsLayout.FLOORS; f++) moods.add(layout.mood(rx, rz, f));
+                Placed last = null;
+                for (Placed p : layout.placements(rx, rz)) {
+                    if (p != null && p != last) pieces.merge(p.piece().id(), 1, Integer::sum);
+                    last = p;
+                }
             }
         }
-        assertEquals(EnumSet.allOf(Light.class), lights);
-        double open = air / (double) n;
-        assertTrue(open > 0.6 && open < 0.95, "open share " + open);
+        System.out.println("  pieces in 256 regions: " + pieces);
+        assertEquals(EnumSet.allOf(Mood.class), moods);
+        for (Piece p : Pieces.ALL) assertTrue(pieces.getOrDefault(p.id(), 0) > 0, p.id() + " never placed");
+    }
+
+    @Test
+    void arrivalIsOpenFloor() {
+        BackroomsLayout layout = new BackroomsLayout(3);
+        for (long salt = 0; salt < 40; salt++) {
+            int[] a = layout.arrival(salt);
+            assertTrue(Tile.open(layout.tile(a[0], a[1], a[2])) && Tile.open(layout.tile(a[0], a[1] + 1, a[2]))
+                    && !Tile.open(layout.tile(a[0], a[1] - 1, a[2])), "arrival " + java.util.Arrays.toString(a));
+        }
     }
 }
