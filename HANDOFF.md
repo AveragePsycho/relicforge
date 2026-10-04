@@ -676,7 +676,7 @@ LazyOptional after invalidating; the clone logs an error if either core is ever 
 4. **Set pieces.**
    - Corvo's Blanket Fort: built in rf58 as the pocket_realm signature rite (see rf58 below); needs in-game testing.
    - Neural Slip Stream: noclip phasing, which needs mixins.
-   - A Backrooms-like structure as the Facsimile's home: built in rf59 (see below); needs in-game testing.
+   - A Backrooms-like structure as the Facsimile's home: built in rf60 (see below); needs in-game testing.
 5. **Later:** canon fingerprinting (recognising when a rolled relic matches a book power).
 
 ## The user's established preferences
@@ -1078,7 +1078,33 @@ refused (no pre-check yet); sea thralls raised on land dry out; Smith's Guide pa
 rebuild (PR #2), which uses `GuideBook.get().chapter(id).page(...)`. This work was numbered rf57 in its first
 commit; it is rf58 because the guide rebuild took rf57.
 
-## rf59: the Backrooms (Level 0, with impossible set pieces)
+## rf59: the Mimic Facsimile
+
+Jams asked for a Facsimile that mimics its surroundings, then chose: its own entity, subtle tells,
+ore, door, pillar and wall first, disguises before camouflage. Plan and later ideas:
+`/mnt/project-files/mimic/mimic-plan.md` in the project.
+
+- **Core** (`core/facsimile/Disguise`, `Surroundings`, test `DisguiseTest`, 10): reads the blocks 6 out
+  and 3 up and down, scores where each form belongs and copies the materials it sees (deepslate ore in
+  deepslate, a door of the wall's wood or one it saw, a pillar of the other pillars' block, the wall's
+  own blocks across a gap). One flaw each: breathes, turns (doors face you when you look away),
+  mismatch (one block of the wrong thing, ore in the wrong rock), flipped (a door hung on the wrong
+  side). Chair, barrel and tree forms are written and tested but the entity doesn't use them yet.
+- **Entity** (`entity/MimicFacsimile`, `relicforge:mimic_facsimile`, extends Facsimile): an ordinary
+  ground body without the freezing quirks. Spawns already settled (natural spawns only out of the sky's
+  sight, weight 3 Overworld). Disguised it's pinned to its block, solid (`canBeCollidedWith`), silent,
+  no shadow or name. It comes out when its target is within 2.5 blocks, within 5 with its back turned,
+  right-clicks it, or hits it: each block's break event (sound and dust), the unmask shriek, 16 ticks
+  of unfolding, then a 1.5x ambush blow. After 10 s with no target and nobody watching, it walks to a
+  new spot and settles. Saved disguised (`Disguise`, `Home`).
+- **Client** (`client/facsimile/MimicDisguiseRender`, hook in `FacsimileRenderer.render`): real block
+  models via `renderSingleBlock`, lit per block; the body grows from 20% as the blocks tumble away.
+- Also: spawn egg, lang, biome modifier `mimic_facsimile_spawns`.
+- **Not verified in game (all of it):** door models and facing, block lighting and the lack of
+  ambient occlusion next to real blocks, the collision feel (standing on it, bumping it), the step-out
+  when its body doesn't fit the nook, settling paths, the reveal timing and the ambush damage.
+
+## rf60: the Backrooms (Level 0, with impossible set pieces)
 
 The ask: a procedurally generated Backrooms as the Facsimiles' home. User's answers: players fall in by a rare
 noclip (suffocating in a wall, falling into the void) or when a Facsimile kills or grabs them and drags them in;
@@ -1107,4 +1133,3 @@ floor connects and nothing traps you.
 the folds (Penrose stairwell, closet, endless hall) feel seamless with no flicker; lights and flicker; exit doors;
 Facsimile spawns; noclip and void entry; the drag on grab and on death. **Known gaps:** folds move players only, not
 mobs or items; the hum is the beacon loop standing in for a custom sound; no levels past Level 0.
-

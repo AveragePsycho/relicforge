@@ -617,6 +617,8 @@
   "item.relicforge.sunken_facsimile_spawn_egg": "Sunken Facsimile Spawn Egg",
   "entity.relicforge.winged_facsimile": "Winged Facsimile",
   "item.relicforge.winged_facsimile_spawn_egg": "Winged Facsimile Spawn Egg",
+  "entity.relicforge.mimic_facsimile": "Mimic Facsimile",
+  "item.relicforge.mimic_facsimile_spawn_egg": "Mimic Facsimile Spawn Egg",
   "entity.relicforge.mutant_facsimile": "Mutant Facsimile",
   "item.relicforge.mutant_facsimile_spawn_egg": "Mutant Facsimile Spawn Egg",
   "item.relicforge.facsimile_remains": "Facsimile Remains",

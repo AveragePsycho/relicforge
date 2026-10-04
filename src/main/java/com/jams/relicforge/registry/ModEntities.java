@@ -50,6 +50,13 @@ public final class ModEntities {
                     .clientTrackingRange(12)
                     .build(RelicForge.id("mutant_facsimile").toString()));
 
+    /** A Facsimile that sits still as a few blocks copied from around it, and comes out when you get close (MimicFacsimile). */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.MimicFacsimile>> MIMIC_FACSIMILE = ENTITIES.register("mimic_facsimile",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.MimicFacsimile>of(com.jams.relicforge.entity.MimicFacsimile::new, MobCategory.MONSTER)
+                    .sized(0.98f, 2.0f)
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("mimic_facsimile").toString()));
+
     /** A Facsimile's spit gland's glob of acid. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.FacsimileSpit>> FACSIMILE_SPIT = ENTITIES.register("facsimile_spit",
             () -> EntityType.Builder.<com.jams.relicforge.entity.FacsimileSpit>of(com.jams.relicforge.entity.FacsimileSpit::new, MobCategory.MISC)
@@ -68,6 +75,7 @@ public final class ModEntities {
             event.put(SUNKEN_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(WINGED_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(MUTANT_FACSIMILE.get(), com.jams.relicforge.entity.MutantFacsimile.createAttributes().build());
+            event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
         }
 
         @net.minecraftforge.eventbus.api.SubscribeEvent
@@ -83,6 +91,10 @@ public final class ModEntities {
             event.register(WINGED_FACSIMILE.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
                     net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     com.jams.relicforge.entity.Facsimile::checkWingedSpawnRules,
+                    net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+            event.register(MIMIC_FACSIMILE.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    com.jams.relicforge.entity.MimicFacsimile::checkMimicSpawnRules,
                     net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
         }
     }

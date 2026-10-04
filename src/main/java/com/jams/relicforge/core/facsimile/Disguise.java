@@ -1,14 +1,19 @@
 package com.jams.relicforge.core.facsimile;
 
+import com.jams.relicforge.core.data.Json;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.random.Seeds;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * A mimic's disguise: a few blocks it pretends to be, made of what's around it. It looks over its
@@ -55,7 +60,7 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         TURNS,
         /** One block is made of the wrong thing (a pillar block from elsewhere, ore in the wrong rock, leaves of another tree). */
         MISMATCH,
-        /** Something is upside down or on its side (a door's halves swapped, a seat on the ceiling half, a log lying down). */
+        /** Something is upside down or on its side (a door hung on the wrong side, a seat on the ceiling half, a log lying down). */
         FLIPPED
     }
 
@@ -68,6 +73,53 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         return blocks.stream().filter(b -> b.x == 0 && b.z == 0).toList();
     }
 
+    /** How tall it stands, in blocks (its body's top). */
+    public int height() {
+        int h = 1;
+        for (Shown b : body()) h = Math.max(h, b.y + 1);
+        return h;
+    }
+
+    /** Turned to face another way (a door turning to face you): its facing, and every block's. */
+    public Disguise facing(String to) {
+        List<Shown> b = new ArrayList<>();
+        for (Shown s : blocks) b.add(new Shown(s.x, s.y, s.z, s.state.replace("facing=" + facing, "facing=" + to)));
+        return new Disguise(form, x, y, z, b, to, flaw, score);
+    }
+
+    /** As a short JSON string, to sync and save (where it stands isn't kept: the mimic is there). */
+    public String toJson() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("form", form.name());
+        m.put("flaw", flaw.name());
+        m.put("facing", facing);
+        List<Object> bs = new ArrayList<>();
+        for (Shown b : blocks) bs.add(List.of((double) b.x, (double) b.y, (double) b.z, b.state));
+        m.put("blocks", bs);
+        return Json.write(m);
+    }
+
+    /** Read back from {@link #toJson}; empty if it isn't one. */
+    public static Optional<Disguise> fromJson(String text) {
+        try {
+            Map<String, Object> m = Json.parseObject(text);
+            List<Shown> bs = new ArrayList<>();
+            if (m.get("blocks") instanceof List<?> l) {
+                for (Object o : l) {
+                    if (o instanceof List<?> e && e.size() == 4 && e.get(0) instanceof Number x && e.get(1) instanceof Number y
+                            && e.get(2) instanceof Number z && e.get(3) instanceof String st) {
+                        bs.add(new Shown(x.intValue(), y.intValue(), z.intValue(), st));
+                    }
+                }
+            }
+            if (bs.isEmpty()) return Optional.empty();
+            return Optional.of(new Disguise(Form.valueOf((String) m.get("form")), 0, 0, 0, List.copyOf(bs), (String) m.get("facing"),
+                    Flaw.valueOf((String) m.get("flaw")), 0));
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
     // north, east, south, west
     private static final int[] DX = {0, 1, 0, -1}, DZ = {-1, 0, 1, 0};
     private static final String[] DIR = {"north", "east", "south", "west"};
@@ -77,7 +129,12 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
      * fitting spots, and towards nearer ones; the same surroundings and seed always give the same.
      */
     public static Optional<Disguise> pick(Surroundings w, long seed) {
-        List<Disguise> all = candidates(w, seed);
+        return pick(w, seed, EnumSet.allOf(Form.class), d -> true);
+    }
+
+    /** The same, choosing only among {@code forms}, and only disguises {@code ok} accepts (the blocks exist, say). */
+    public static Optional<Disguise> pick(Surroundings w, long seed, Set<Form> forms, Predicate<Disguise> ok) {
+        List<Disguise> all = new ArrayList<>(candidates(w, seed).stream().filter(d -> forms.contains(d.form) && ok.test(d)).toList());
         if (all.isEmpty()) return Optional.empty();
         all.sort(Comparator.comparingDouble(Disguise::score).reversed());
         // Among its good options: the eight best, none under half as good as the best.
@@ -146,7 +203,9 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
             mat = top(s.pillars).get();
             score = 2 + Math.min(4, s.pillarCount) * 1.5;
         } else {
-            // A pillar where there are none: only out in the open (clear all round, diagonals too), and not much liked.
+            // A pillar where there are none: only out in the open (clear all round, diagonals too), under a real
+            // ceiling (not a tree's crown), and not much liked.
+            if (w.is(x, y + h, z, "leaves") || w.is(x, y + h, z, "log")) return null;
             for (int i = 0; i < h; i++) {
                 for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (w.solid(x + dx, y + i, z + dz)) return null;
             }
@@ -201,10 +260,11 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
                 String m = w.block(x + sx, y, z + sz);
                 return m.endsWith("_planks") ? m.substring(0, m.length() - "_planks".length()) + "_door" : "minecraft:oak_door";
             });
+            // Flipped, it's hung on the wrong side: the hinge where the handle should be.
             Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.TURNS, Flaw.FLIPPED);
-            String lo = flaw == Flaw.FLIPPED ? "upper" : "lower", hi = flaw == Flaw.FLIPPED ? "lower" : "upper";
-            b.add(new Shown(0, 0, 0, id + "[facing=" + facing + ",half=" + lo + ",hinge=left,open=false]"));
-            b.add(new Shown(0, 1, 0, id + "[facing=" + facing + ",half=" + hi + ",hinge=left,open=false]"));
+            String hinge = flaw == Flaw.FLIPPED ? "right" : "left";
+            b.add(new Shown(0, 0, 0, id + "[facing=" + facing + ",half=lower,hinge=" + hinge + ",open=false]"));
+            b.add(new Shown(0, 1, 0, id + "[facing=" + facing + ",half=upper,hinge=" + hinge + ",open=false]"));
             return new Disguise(Form.DOOR, x, y, z, b, facing, flaw, 3 + (s.doors.isEmpty() ? 0 : 2));
         }
         return null;

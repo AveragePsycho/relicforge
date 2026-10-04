@@ -1432,7 +1432,7 @@ craft. The server replays the dips. See HANDOFF.md, rf43.
   shots); a Mythic Masterwork carapace set reaches about 30 armour (vanilla's cap) with 12 toughness.
   The Mutant's health now scales with its party (below).
 
-## The Backrooms (built in rf59)
+## The Backrooms (built in rf60)
 
 The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicforge:backrooms`).
 - **Getting in:** a rare noclip (6% when suffocating in a wall, 10% when falling into the void), a Facsimile's grab
@@ -1456,7 +1456,7 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - Custom set pieces: Neural Slip Stream noclip (needs mixins), Corvo's Blanket Fort (pocket
   dimension; see Compact Machines for prior art).
 - Facsimile: a Backrooms-like structure as its home; body parts as artifact materials.
-  - Built in rf59: see "The Backrooms".
+  - Built in rf60: see "The Backrooms".
 - Mutant Facsimile: a 3-wide body needs 3-wide passages to path. (Its health scales with its party
   since rf36: `Mutant.partyHealthScale`, +50% per player past the first, counting up to four
   within 48 blocks, checked every 2 s, share of health kept.)
