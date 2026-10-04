@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Turns the bearer's own clock back (rf62): the relic remembers where they stood and how hurt they
+ * Turns the bearer's own clock back (rf63): the relic remembers where they stood and how hurt they
  * were over the last few seconds, and puts them back there. Cast through the {@code recall} delivery
  * it is a step back in time on demand; on any other relic, even a pure boon, it fires on a blow that
  * would kill the bearer, who wakes a few seconds earlier instead (then it rests a while).

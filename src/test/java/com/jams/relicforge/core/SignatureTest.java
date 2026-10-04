@@ -51,7 +51,7 @@ class SignatureTest {
     @Test
     void depthGrowsWithRarity() {
         for (long seed = 0; seed < 500; seed++) {
-            // A lone rite (rf62) has no stacks at all; RiteTest covers those.
+            // A lone rite (rf63) has no stacks at all; RiteTest covers those.
             final long sd = seed;
             if (Arrays.stream(Rarity.values()).anyMatch(r -> relic(r, sd).signature().riteOnly())) continue;
             Signature c = relic(Rarity.COMMON, seed).signature();
@@ -80,7 +80,7 @@ class SignatureTest {
             for (long seed = 0; seed < 1000; seed++) {
                 RelicGenome g = relic(r, seed);
                 Signature s = g.signature();
-                if (s.riteOnly()) continue; // no stacks, so no trigger or facets (rf62)
+                if (s.riteOnly()) continue; // no stacks, so no trigger or facets (rf63)
                 List<String> facetKinds = s.affliction() ? SignatureParts.AFFLICTION_FACETS : SignatureParts.BLESSING_FACETS;
                 for (Signature.Facet f : s.facets()) assertTrue(facetKinds.contains(f.kind()), s.describe());
                 List<String> triggers = s.affliction() ? SignatureParts.AFFLICTION_TRIGGERS : SignatureParts.BLESSING_TRIGGERS;
@@ -175,7 +175,7 @@ class SignatureTest {
             int n = 0;
             for (long seed = 0; seed < 2000; seed++) {
                 Signature s = relic(r, seed).signature();
-                if (s.riteOnly()) continue; // the rite has the whole budget (rf62)
+                if (s.riteOnly()) continue; // the rite has the whole budget (rf63)
                 double used = SignatureGenerator.budgetUsed(s, r);
                 assertTrue(used <= 1.0005, "over budget " + used + ": " + s);
                 assertTrue(used >= 0.6, "caps trimmed too much " + used + ": " + s);

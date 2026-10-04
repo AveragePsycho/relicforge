@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Opens a pair of linked gates (rf62). Casting the {@code waygate} delivery opens a gate where you
+ * Opens a pair of linked gates (rf63). Casting the {@code waygate} delivery opens a gate where you
  * aim; casting again opens its twin, and for a while whoever steps into one steps out of the other.
  * A third cast starts a new pair. Who may pass depends on rarity: the caster alone, then their allies,
  * then anything that walks in (a way to drop a charging mob somewhere else).

@@ -35,7 +35,7 @@ public final class Rites {
     public static final double AFFINITY_CHANCE = 0.2;
     /** Affinity weight that earns the whole chance; less earns a share (a blood relic's slight pull to necromancy). */
     public static final int FULL_AFFINITY = 4;
-    /** The default chance a rite stands alone, with no affliction or blessing around it (rf62, {@link RiteKind#aloneChance}). */
+    /** The default chance a rite stands alone, with no affliction or blessing around it (rf63, {@link RiteKind#aloneChance}). */
     public static final double ALONE_CHANCE = 0.45;
 
     private static final Map<String, RiteKind> BUILT_IN = new LinkedHashMap<>();
@@ -155,7 +155,7 @@ public final class Rites {
     }
 
     /**
-     * The rite a signature gets, as {@link #roll}, and whether it stands alone (rf62): a kind that
+     * The rite a signature gets, as {@link #roll}, and whether it stands alone (rf63): a kind that
      * {@link RiteKind#fits} a relic with no stacks does so with its {@link RiteKind#aloneChance}, and is
      * then composed knowing it ({@link RiteContext#standsAlone()}).
      */

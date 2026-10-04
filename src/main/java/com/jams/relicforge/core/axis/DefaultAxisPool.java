@@ -16,7 +16,7 @@ import java.util.Set;
  *   projectile, channel, area, zone, ground, touch, construct, multi  (delivery shape)
  *   dash, blink, trap, arc, summon   movement and conjuring deliveries (see cast.Movement, cast.Conjuring)
  *   rite_cast  casting performs the relic's signature rite (rf58): fold (a pocket realm), raise_dead (necromancy),
- *              recall (hourglass), waygate (linked gates), call_storm (a tempest) (rf62)
+ *              recall (hourglass), waygate (linked gates), call_storm (a tempest) (rf63)
  *   realm      a pocket realm relic (gates the spacious modifier)
  *   rite:<kind>  binds the relic's signature to that rite kind (core.rite.Rites): always rolled when it fits
  *   centered   the effect is anchored on the caster but hits others (auras, orbits)
@@ -298,7 +298,7 @@ public final class DefaultAxisPool {
         payoff(pool, "sunder", "Sunder", tags("suits:earth", "suits:force", "suits:psychic"),
                 fx("consume_stacks"), fx("amplify", "seconds", 8, "multiplier", 1.5));
 
-        // --- rf62 rite entries (last, so every earlier entry keeps its order) ---------------------
+        // --- rf63 rite entries (last, so every earlier entry keeps its order) ---------------------
         // Deliveries whose cast is the rite: a step back in time, a pair of linked gates, a storm that follows you.
         delivery(pool, "recall", 3, Rarity.RARE, tags("rite_cast", "self_only", "mobility", "rite:hourglass"), "Recall", "Rewind", "Hourglass");
         delivery(pool, "waygate", 3, Rarity.RARE, tags("rite_cast", "self_only", "mobility", "rite:waygate"), "Gate", "Way", "Portal");

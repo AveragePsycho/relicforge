@@ -20,7 +20,7 @@ import java.util.Set;
  * @param bound       rite kinds its entries are bound to (entries tagged {@code rite:<kind>}), see {@link Rites#bindings()}
  * @param castBound   rite kinds its delivery itself is bound to: casting it performs the rite
  * @param stacked     whether the signature has stacks around the rite; false when the rite stands alone
- *                    (rf62), so there is nothing to mark a creature or to consume
+ *                    (rf63), so there is nothing to mark a creature or to consume
  */
 public record RiteContext(long seed, Rarity rarity, List<String> roles, List<String> elements, Signature.Side side,
                           String delivery, Set<String> components, Set<String> bound, Set<String> castBound, boolean stacked) {
@@ -37,7 +37,7 @@ public record RiteContext(long seed, Rarity rarity, List<String> roles, List<Str
         this(seed, rarity, roles, elements, side, delivery, components, bound, castBound, true);
     }
 
-    /** The same relic with the rite standing alone: no stacks around it (rf62). */
+    /** The same relic with the rite standing alone: no stacks around it (rf63). */
     public RiteContext alone() {
         return new RiteContext(seed, rarity, roles, elements, side, delivery, components, bound, castBound, false);
     }

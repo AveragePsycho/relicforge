@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Takes a creature's will (rf62): what the relic hits turns on its own side and fights for the
+ * Takes a creature's will (rf63): what the relic hits turns on its own side and fights for the
  * relic's owner for a while, then comes to its senses. It fires by chance on a hit, or, on an
  * affliction with stacks, when they are spent. Bosses never bend, nor anything tougher than the
  * relic can hold (max_health).

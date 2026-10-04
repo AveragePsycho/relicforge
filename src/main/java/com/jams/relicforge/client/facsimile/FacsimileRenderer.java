@@ -70,6 +70,22 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
             pose.mulPose(new Quaternionf((float) q[0], (float) q[1], (float) q[2], (float) q[3]));
             return;
         }
+        // Squeezing through a gap: an upright body lies down along its way (on its front, at its torso's
+        // depth off the ground); one that lies along the ground already presses itself flat.
+        float squish = entity.squish(partialTicks);
+        com.jams.relicforge.core.facsimile.Squeeze q = squish > 0.01f ? entity.squeeze() : null;
+        if (q != null) {
+            if (q.prone()) {
+                float pivot = (float) q.height() * 0.5f;
+                pose.translate(0, pivot, 0);
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90 * squish));
+                pose.translate(0, -pivot, 0);
+            } else {
+                BodyStats s = entity.stats();
+                float flat = s == null ? 1 : (float) Math.max(0.5, Math.min(1, q.height() / s.height()));
+                pose.scale(1, 1 + (flat - 1) * squish, 1);
+            }
+        }
         float pitch = entity.leanPitch(partialTicks), bank = entity.bank(partialTicks);
         if (Math.abs(pitch) < 0.01f && Math.abs(bank) < 0.01f) return;
         float mid = entity.getBbHeight() * 0.5f;

@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Calls a storm that follows the bearer (rf62): a thunderhead gathers overhead and strikes the
+ * Calls a storm that follows the bearer (rf63): a thunderhead gathers overhead and strikes the
  * nearest enemy every so often until it blows over. Cast through the {@code call_storm} delivery it is
  * called on demand; otherwise a kill (or, with stacks, spending them) calls it. Calling it again while
  * it rages draws it out instead of starting a second one.

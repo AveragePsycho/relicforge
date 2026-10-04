@@ -22,6 +22,7 @@ import com.jams.relicforge.core.facsimile.BodyGenome;
 import com.jams.relicforge.core.facsimile.BodyPool;
 import com.jams.relicforge.core.facsimile.BodyStats;
 import com.jams.relicforge.core.facsimile.BodyTraits;
+import com.jams.relicforge.core.facsimile.Squeeze;
 import net.minecraft.util.Mth;
 import com.jams.relicforge.core.random.SeededRandom;
 import net.minecraft.core.BlockPos;
@@ -383,6 +384,8 @@ public class Facsimile extends Monster {
     public EntityDimensions getDimensions(Pose pose) {
         BodyStats s = assembledReady() ? stats() : null;
         if (s == null) return super.getDimensions(pose);
+        Squeeze q = pose == Pose.SWIMMING ? squeeze() : null;
+        if (q != null) return EntityDimensions.scalable((float) q.width(), (float) q.height());
         return EntityDimensions.scalable((float) s.width(), (float) s.height());
     }
 
@@ -793,6 +796,8 @@ public class Facsimile extends Monster {
     private void tickLean() {
         leanPitchO = leanPitch;
         bankO = bank;
+        squishO = squish;
+        squish += ((squeezing() ? 1 : 0) - squish) * 0.3f;
         float pitch = 0, roll = 0;
         BodyAssembly.Assembled body = body();
         if (traits().winged() && !onGround() && !isInWater() && isAlive() && !holding() && body != null) {
@@ -844,6 +849,13 @@ public class Facsimile extends Monster {
                 turnRate, flightSpeed, flightClimb);
     }
 
+    /** Client: how far into its squeeze it is, 0 (standing) to 1 (lying flat or pressed down), this frame. */
+    public float squish(float partial) {
+        return Mth.lerp(partial, squishO, squish);
+    }
+
+    private float squish, squishO;
+
     /** Degrees nose-down (into its flight) and rolled right-wing-down, this frame. */
     public float leanPitch(float partial) {
         return Mth.lerp(partial, leanPitchO, leanPitch);
@@ -886,7 +898,7 @@ public class Facsimile extends Monster {
             // ceiling the feet are on that.
             double below = groundAt(getX(), getZ(), getY());
             boolean standing = onGround() || (!Double.isNaN(below) && Math.abs(below - getY()) < 0.3) || on != SurfaceFrame.Mode.GROUND;
-            boolean grounded = standing && !isInWater() && !isInLava() && deathTime == 0 && !isPassenger();
+            boolean grounded = standing && !isInWater() && !isInLava() && deathTime == 0 && !isPassenger() && !squeezing();
             rig.hold(surface == null ? 0 : surface.homeRaise(), surface == null ? 0 : surface.hug());
             rig.tick(frame, new double[]{getX() - xo, getY() - yo, getZ() - zo}, surface == null ? null : surface.surfaceUp(),
                     grounded, holding(), g.gait(), terrain);
@@ -894,7 +906,7 @@ public class Facsimile extends Monster {
         }
         HandRig hands = rigging.hands();
         if (hands != null) {
-            boolean busy = swinging || windingUp() || rushing() || deathTime > 0 || isInWater() || isPassenger();
+            boolean busy = swinging || windingUp() || rushing() || deathTime > 0 || isInWater() || isPassenger() || squeezing();
             // Climbing, the hands go hand over hand up the wall (or onto its lip).
             double[] wall = on == SurfaceFrame.Mode.WALL && lastWall != null ? lastWall : null;
             hands.tick(frame, lift, getX() - xo, getZ() - zo, busy && wall == null, holding(), terrain, wall);
@@ -1002,10 +1014,91 @@ public class Facsimile extends Monster {
         }
         combat().tick();
         tickMobility();
+        tickSqueeze();
         faceWhileFighting();
         if (minion) tickMinion();
         if (thrallOwner != null) tickThrall();
         tickMimic();
+    }
+
+    // --- squeezing through gaps -------------------------------------------------------------------------
+
+    private static final UUID SQUEEZE_ID = UUID.fromString("0d6e2f5a-8b41-4c7e-9f3a-6a1c2b7d9e45");
+    /** Squeezed, it moves at this share of its speed. */
+    private static final double SQUEEZE_SPEED = 0.5;
+    @Nullable
+    private Squeeze squeeze;
+    @Nullable
+    private BodyAssembly.Assembled squeezeFor;
+    /** Ticks running it has had room to stand again. */
+    private int roomy;
+
+    /** How small it can make itself (core.facsimile.Squeeze), or null for one that can't (a fish). */
+    @Nullable
+    public Squeeze squeeze() {
+        BodyAssembly.Assembled body = body();
+        if (body == null || traits().fish()) return null;
+        if (body != squeezeFor) {
+            squeezeFor = body;
+            squeeze = Squeeze.of(body);
+        }
+        return squeeze;
+    }
+
+    /** Squeezed down to its torso to get through a gap (synced as its pose). */
+    public boolean squeezing() {
+        return getPose() == Pose.SWIMMING;
+    }
+
+    /** Whether it would fit at {@code at} in {@code pose} (standing at full size, or squeezed). */
+    boolean fitsAs(Pose pose, Vec3 at) {
+        return level().noCollision(this, getDimensions(pose).makeBoundingBox(at).deflate(1.0E-4));
+    }
+
+    /**
+     * Its paths are found at its squeezed size, so it goes for gaps its torso fits through: it
+     * squeezes down when the way ahead (or where it is) is too tight to stand in but not too tight
+     * for its torso, and stands again once it has had room for a few ticks. A squeezed body lies
+     * down and crawls (or presses itself flat), slowly.
+     */
+    private void tickSqueeze() {
+        boolean squeezed = squeezing();
+        Squeeze q = squeeze();
+        Vec3 here = position();
+        if (q == null || isInWater() || stilled() || isPassenger() || deathTime > 0 || climbing() || clinging()) {
+            if (squeezed && (q == null || fitsAs(Pose.STANDING, here))) setSqueezed(false);
+            return;
+        }
+        Vec3 ahead = null;
+        net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
+        if (path != null && !path.isDone()) {
+            Vec3 next = Vec3.atBottomCenterOf(path.getNextNodePos());
+            Vec3 d = new Vec3(next.x - getX(), 0, next.z - getZ());
+            if (d.lengthSqr() > 1.0E-4) ahead = here.add(d.normalize().scale(0.5));
+        }
+        if (squeezed) {
+            boolean room = fitsAs(Pose.STANDING, here) && (ahead == null || fitsAs(Pose.STANDING, ahead));
+            roomy = room ? roomy + 1 : 0;
+            if (roomy >= 5) setSqueezed(false);
+        } else if ((!fitsAs(Pose.STANDING, here) && fitsAs(Pose.SWIMMING, here))
+                || (ahead != null && !fitsAs(Pose.STANDING, ahead) && fitsAs(Pose.SWIMMING, ahead))) {
+            setSqueezed(true);
+        }
+    }
+
+    void setSqueezed(boolean on) {
+        roomy = 0;
+        setPose(on ? Pose.SWIMMING : Pose.STANDING);
+        AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        boolean has = speed.getModifier(SQUEEZE_ID) != null;
+        if (on && !has) speed.addTransientModifier(new AttributeModifier(SQUEEZE_ID, "Facsimile squeeze", SQUEEZE_SPEED - 1, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        else if (!on && has) speed.removeModifier(SQUEEZE_ID);
+    }
+
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return new SqueezeNavigation(this, level);
     }
 
     // --- getting about: wings, gills, fins ------------------------------------------------------------
@@ -1041,7 +1134,7 @@ public class Facsimile extends Monster {
             } else {
                 // A climber plans as if it could go straight up a wall, and does.
                 navigation = swims ? new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level())
-                        : canClimb() ? new net.minecraft.world.entity.ai.navigation.WallClimberNavigation(this, level()) : createNavigation(level());
+                        : canClimb() ? new SqueezeNavigation.Climbing(this, level()) : createNavigation(level());
                 moveControl = swims ? new SwimControl() : new WalkControl();
                 jumpControl = new StepJumpControl();
                 // It walks up a block (more, a big one) the way you would, a stride at a time, instead of hopping.
@@ -1742,6 +1835,12 @@ public class Facsimile extends Monster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // Caught in a wall it could squeeze out of (a gap closed on it, it came out of hiding in a nook): it squeezes.
+        if (!level().isClientSide() && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && !squeezing()
+                && squeeze() != null && fitsAs(Pose.SWIMMING, position())) {
+            setSqueezed(true);
+            return false;
+        }
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide()) {
             hurtSinceTick = true;

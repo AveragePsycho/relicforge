@@ -145,7 +145,7 @@ class RiteTest {
             Signature mSig = relic(seed, Rarity.MYTHIC, "raise_dead", List.of("burst_damage"), List.of(), List.of("mass_grave"), List.of()).signature();
             var cs = com.jams.relicforge.core.summon.ThrallSpec.of(cSig.rite());
             var ms = com.jams.relicforge.core.summon.ThrallSpec.of(mSig.rite());
-            // Standing alone (rf62), one more thrall.
+            // Standing alone (rf63), one more thrall.
             assertEquals(cSig.riteOnly() ? 2 : 1, cs.thralls());
             assertEquals(mSig.riteOnly() ? 6 : 5, ms.thralls());
             assertTrue(cs.power() < ms.power());
@@ -194,7 +194,7 @@ class RiteTest {
         }
     }
 
-    // --- lone rites and the rf62 kinds -----------------------------------------------------------
+    // --- lone rites and the rf63 kinds -----------------------------------------------------------
 
     @Test
     void ritesSometimesStandAloneWithNoStacks() {

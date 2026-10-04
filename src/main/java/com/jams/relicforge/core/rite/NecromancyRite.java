@@ -22,7 +22,7 @@ import java.util.Map;
  * <p>Parameters: thralls (at once), power (share of the original's health and attack), seconds
  * (how long one stays), chance (kill trigger), ossuary (remains kept), grafts (parts a thrall can
  * take from other remains), perk ("" or tithe, kin, frenzy) and its strength perk_power. Standing
- * alone (rf62) it raises one more thrall, a little stronger and for longer.
+ * alone (rf63) it raises one more thrall, a little stronger and for longer.
  */
 public final class NecromancyRite implements RiteKind {
     public static final String ID = "necromancy";

@@ -21,7 +21,7 @@ import java.util.List;
  *       from the relic's elements) may join by chance.</li>
  * </ul>
  *
- * <p>Since rf62 a rite may also <b>stand alone</b>: the signature is the rite and nothing else, with no
+ * <p>Since rf63 a rite may also <b>stand alone</b>: the signature is the rite and nothing else, with no
  * affliction or blessing stacks around it ({@link #aloneChance}). {@link #compose} sees that in
  * {@link RiteContext#standsAlone()}: it can't use the marked or consume triggers, and since it has the
  * whole budget to itself it should come out stronger.
@@ -48,7 +48,7 @@ public interface RiteKind {
     }
 
     /**
-     * Chance the rite stands alone when it joins a relic (rf62), if it {@link #fits} one with no stacks.
+     * Chance the rite stands alone when it joins a relic (rf63), if it {@link #fits} one with no stacks.
      * A kind that only makes sense with stacks can return 0.
      */
     default double aloneChance() {

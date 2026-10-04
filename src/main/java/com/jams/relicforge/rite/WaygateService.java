@@ -37,7 +37,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The waygate rite in play (core.rite.WaygateRite, rf62): each player has at most one pair of gates.
+ * The waygate rite in play (core.rite.WaygateRite, rf63): each player has at most one pair of gates.
  * The first cast opens a gate where they aim, which waits a while for its twin; the second opens the
  * twin if it's close enough, and from then until the pair closes, whoever the rite lets through and
  * steps into one comes out of the other. Walking out of a gate is needed before it takes you again,

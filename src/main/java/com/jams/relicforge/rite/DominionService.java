@@ -33,7 +33,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The dominion rite in play (core.rite.DominionRite, rf62): a creature whose will was taken fights
+ * The dominion rite in play (core.rite.DominionRite, rf63): a creature whose will was taken fights
  * for the relic's owner until its time runs out. It won't target its master, its master's allies or
  * fellow servants; every half second it picks a fight with whatever threatens its master (or the
  * nearest monster), and with nothing to fight it follows. Bonds live in memory only.

@@ -23,7 +23,7 @@ import java.util.function.ToIntFunction;
  * <p>Depth grows with rarity: Common has one stack effect; Uncommon adds a consume rule; Rare unlocks
  * scalings other than steady; Fabled has two stack effects; Mythic adds a twist. Since rf58 a signature
  * may also carry a {@link Rite}, a complex effect (a pocket realm, necromancy...), which takes a share of
- * the budget ({@link RiteKind#cost}) and usually names the whole signature. Since rf62 a rite may also
+ * the budget ({@link RiteKind#cost}) and usually names the whole signature. Since rf63 a rite may also
  * stand alone ({@link Rites#rollForSignature}): the signature is then the rite and nothing else, with
  * the whole budget going to the rite.
  */
@@ -117,7 +117,7 @@ public final class SignatureGenerator {
                 duration, twist, rite);
     }
 
-    /** A signature that is its rite and nothing else (rf62): no stacks, named for the rite. */
+    /** A signature that is its rite and nothing else (rf63): no stacks, named for the rite. */
     private static Signature alone(Signature.Side side, String element, Rite rite, RiteContext ctx, SeededRandom root) {
         String name = Rites.get(rite.kind()).map(k -> k.name(rite, ctx, root.fork("rite-name"))).orElse(null);
         if (name == null || name.isBlank()) name = SignatureNames.riteName(element, root.fork("name"));

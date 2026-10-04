@@ -40,7 +40,7 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
   - Exception: `Hold` takes a `java.util.Random` seeded per entity. It runs on the server only.
 - Data-driven pools live in `src/main/resources/data/relicforge/relicforge/`: `delivery`,
   `element`, `form`, `modifier`, `motif`, `payload`, `synergies`, and `facsimile/<slot>/`.
-- rf58 packages: `rite/` (rite dispatch; rf62 adds the hourglass, waygate, tempest and dominion services), `realm/` (fold realms), `summon/` (thralls), `dimension/`
+- rf58 packages: `rite/` (rite dispatch; rf63 adds the hourglass, waygate, tempest and dominion services), `realm/` (fold realms), `summon/` (thralls), `dimension/`
   (our dimensions and portal-less travel, shared with the Backrooms work), `client/necro/` (ossuary screen).
 - Generator scripts live in `tools/`.
   - `gen_facsimile.py` writes every Facsimile part JSON, the atlas
@@ -1217,7 +1217,33 @@ they can't step. Client: `tickStep` lets the drawn body trail a step it just too
 **Not verified in game:** step-ups look like strides; climbers no longer stall at 1.5-block ledges;
 big bodies stepping 1.6 doesn't let them walk over fences or path oddly.
 
-## rf62: lone rites and five new complex effects
+
+## rf62: squeezing through gaps (and the mimic that suffocated in its nook)
+
+Jams: an ore mimic came out of its one-block nook standing up into the rock and suffocated; "rework
+the facsimile hitboxes to allow them to crawl through small gaps up to the size of their torso".
+- **Core** `core/facsimile/Squeeze` (test `SqueezeTest`, 3): the smallest it gets is its torso. An
+  upright body (taller than it is long) lies down to crawl, so the gap must take its torso's breadth
+  and chest-to-back depth; a crawler or centipede presses itself flat (breadth and torso height). The
+  widest segment counts; at least 0.35 blocks, never bigger than its hitbox. 368 of 400 rolled bodies
+  fit a one-block hole; Mutants mostly don't. Fish never squeeze.
+- **Entity** (`Facsimile`): squeezed is `Pose.SWIMMING` (synced, refreshes the hitbox) at the squeeze
+  size, at half speed (`SQUEEZE_ID` modifier). `tickSqueeze` (server, after `tickMobility`) squeezes when
+  it doesn't fit where it is, or toward its next path node, but its torso does; it stands again after
+  5 ticks of room. Not while climbing, clinging, in water, riding or stilled. Paths are found at the
+  squeezed size (`entity/SqueezeNavigation`, its `Nodes` shrink the walk evaluator's
+  `entityWidth/Height/Depth`; `Climbing` does the same for climbers), so it goes for those gaps.
+  Suffocation (`IN_WALL`) with room to squeeze makes it squeeze instead of taking the damage.
+- **Client:** squeezed, feet and hands let go and the swim animation drives the limbs; the renderer lays
+  an upright body on its front along its heading (pivot at half the squeeze height) or flattens a long
+  one (Y down to the squeeze height, no less than half), eased in and out (`squish`).
+- **Mimic:** comes out where it sat standing or squeezed, else a step out the way it faced (also
+  squeezed if need be), facing out; it only hides in a nook if its torso fits one.
+- **Not verified in game:** the whole thing (sandbox compile only against mod symbols). Check a crawl
+  through a 1x1 hole and under a 1-high slab, the prone pose's height (head and legs will clip the
+  blocks), stepping up while squeezed, a climber squeezing at the top of a wall, and the ore mimic.
+
+## rf63: lone rites and five new complex effects
 
 The ask (Jams): complex relics shouldn't always carry an affliction or blessing, and a set of new complex effects.
 Design and numbers: DESIGN.md "Lone rites and more rites".
