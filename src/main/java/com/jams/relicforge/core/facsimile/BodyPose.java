@@ -74,6 +74,19 @@ public final class BodyPose {
      * ground.
      */
     public static Mat4[] pose(BodyAssembly.Assembled body, double[][] offsets, Rigging r, BodyFrame frame, float partial) {
+        return pose(body, offsets, r, frame, partial, null, 0);
+    }
+
+    /**
+     * As {@link #pose(BodyAssembly.Assembled, double[][], Rigging, BodyFrame, float)}, with the body
+     * kept out of the terrain and lying down to crawl.
+     *
+     * @param shift      the whole body moved by this (body pixels) before the limbs reach for their
+     *                   footholds, so the feet stay planted (see {@link BodyClearance}); null for none
+     * @param crawlPitch degrees the body tips forward onto its front in a tight squeeze (nose up is +)
+     */
+    public static Mat4[] pose(BodyAssembly.Assembled body, double[][] offsets, Rigging r, BodyFrame frame, float partial,
+                              double[] shift, double crawlPitch) {
         Reach reach = r == null || frame == null ? null : r.reach();
         double[] aimed = reach == null ? null : reach.at(partial);
         double[] aim = aimed == null ? null : frame.toBody(aimed[0], aimed[1], aimed[2]);
@@ -84,7 +97,8 @@ public final class BodyPose {
         for (int i = 0; i < parents.length; i++) parents[i] = body.bones().get(i).parent();
         Frames f;
         if (weight <= 0.001) {
-            f = fk(body, offsets);
+            f = fk(body, offsets, Math.abs(crawlPitch) < 0.01 ? null : Mat4.identity().rotate(crawlPitch, 0, 0));
+            moveAll(f, shift);
         } else {
             // The body sits on its feet first (height and tilt), then the limbs reach for them. The rig's
             // fit is smoothed, so this frame it may lag the feet: move it a little more if a planted foot
@@ -102,6 +116,7 @@ public final class BodyPose {
             }
             BodyFit.Fit fit = rig.fit(partial, frame);
             if (reach != null) fit = new BodyFit.Fit(fit.dy(), fit.pitch() + reach.lean(partial) * weight, fit.roll());
+            if (crawlPitch != 0) fit = new BodyFit.Fit(fit.dy(), fit.pitch() + crawlPitch * weight, fit.roll());
             double crouch = reach == null ? 0 : reach.crouch(partial);
             if (crouch > 0) {
                 // Crouching to leap: down by part of its legs' length (the feet stay put, the knees fold).
@@ -118,12 +133,13 @@ public final class BodyPose {
                 // takes up the rest: the smallest shift that puts every planted foot back in reach.
                 double[][] hips = new double[limbs.size()][];
                 for (int i = 0; i < limbs.size(); i++) hips[i] = f.world()[limbs.get(i).chain()[0]].origin();
-                double shift = BodyFit.within(BodyFit.band(limbs, hips, ankles, lifted)) * weight;
-                if (Math.abs(shift) > 1e-4) {
-                    Mat4 up = Mat4.identity().translate(0, shift, 0);
+                double take = BodyFit.within(BodyFit.band(limbs, hips, ankles, lifted)) * weight;
+                if (Math.abs(take) > 1e-4) {
+                    Mat4 up = Mat4.identity().translate(0, take, 0);
                     for (int i = 0; i < f.world().length; i++) f.world()[i] = up.mul(f.world()[i]);
                 }
             }
+            moveAll(f, shift);
             for (int i = 0; i < limbs.size() && i < rig.size(); i++) {
                 BodyLimbs.Limb limb = limbs.get(i);
                 double[][] joints = joints(f, limb);
@@ -144,6 +160,13 @@ public final class BodyPose {
         if (r != null && r.hands() != null && frame != null) hands(body, f, parents, r.hands(), reach, aim, frame, partial);
         if (reach != null && reach.move() != null) tells(body, f, parents, reach, aim, partial);
         return f.world();
+    }
+
+    /** Every bone moved by {@code by} (body pixels; null or nothing for none). */
+    private static void moveAll(Frames f, double[] by) {
+        if (by == null || Math.abs(by[0]) + Math.abs(by[1]) + Math.abs(by[2]) < 1e-6) return;
+        Mat4 m = Mat4.identity().translate(by[0], by[1], by[2]);
+        for (int i = 0; i < f.world().length; i++) f.world()[i] = m.mul(f.world()[i]);
     }
 
     /**

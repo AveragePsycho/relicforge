@@ -3,6 +3,7 @@ package com.jams.relicforge.client.facsimile;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.facsimile.BodyAnimator;
 import com.jams.relicforge.core.facsimile.BodyAssembly;
+import com.jams.relicforge.core.facsimile.BodyClearance;
 import com.jams.relicforge.core.facsimile.BodyFrame;
 import com.jams.relicforge.core.facsimile.BodyPose;
 import com.jams.relicforge.core.facsimile.Mat4;
@@ -66,8 +67,8 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                 entity.getId() * 0x9E3779B97F4A7C15L, genome.gait(), genome.has("owl"),
                 entity.rigging() == null || entity.rigging().reach() == null ? 0
                         : entity.rigging().reach().steady(ageInTicks - entity.tickCount),
-                !entity.onGround() && !entity.isInWater() && !entity.isPassenger() && !entity.climbing() && !entity.clinging() && !entity.squeezing(),
-                entity.isInWater() || entity.squeezing(),
+                !entity.onGround() && !entity.isInWater() && !entity.isPassenger() && !entity.climbing() && !entity.clinging(),
+                entity.isInWater(),
                 entity.move(), entity.movePhase(), entity.moveProgress(ageInTicks - entity.tickCount));
         BodyAnimator.Flight flight = in.airborne() ? entity.flight(ageInTicks - entity.tickCount) : null;
         if (flight != null) in = in.withFlight(flight);
@@ -78,7 +79,14 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         // one), so world footholds land on the right spot.
         float partial = ageInTicks - entity.tickCount;
         BodyFrame frame = entity.bodyFrame(partial);
-        frames = BodyPose.pose(body, anim, entity.rigging(), frame, partial);
+        // Kept out of the terrain (core.facsimile.BodyClearance): the whole body shifted by what last
+        // tick's pose needed, before the limbs reach for their footholds. The renderer's own lean (a
+        // flier's) is on top of the pose, so the shift is undone through it.
+        BodyClearance clear = entity.clearance();
+        Mat4 tilt = BodyClearance.tilt(body.scale(), 0, 0, entity.getBbHeight() * 0.5, entity.leanPitch(partial), entity.bank(partial));
+        double[] shift = clear == null ? null : BodyClearance.toBody(clear.offset(partial), frame, tilt);
+        frames = BodyPose.pose(body, anim, entity.rigging(), frame, partial, shift, entity.crawlPitch(partial));
+        if (clear != null) clear.drawn(frames, tilt, frame, partial);
         sink = entity.sunk(partial) * (float) (body.heightBlocks() + 0.3);
         shudder = entity.mutating() ? ageInTicks : -1;
         wearing = entity.borrowedFace().isPresent();

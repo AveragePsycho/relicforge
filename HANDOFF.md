@@ -1276,3 +1276,37 @@ monsters and follow, never hit you, come back to their senses); a lone fold or r
 **Known gaps:** gates, storms, trails and taken wills live in memory, so a restart ends them; a waygate can't
 cross dimensions; a taken passive animal just follows you.
 
+
+## rf65: stoop before crawling, the body kept out of terrain, hitboxes that match the body
+
+Jams: crawling should only be for tight squeezes and must keep the IK (tall Facsimiles were crawling
+everywhere with bad animations); add an IK point so bodies never clip into terrain; the box hitbox
+made them nearly impossible to fight.
+- **Three heights** (`Squeeze` now also has `core` and `stoop`; `Facsimile.tickSqueeze`): it stands in a
+  box round its trunk (`core`: widest segment footprint, 0.5 blocks up to its width); where that's too
+  tall it stoops (`Pose.CROUCHING`, `stoop`: 60% of its height or what it needs, speed x0.8); only where
+  that doesn't fit either does it crawl (`Pose.SWIMMING`, the torso-sized squeeze, x0.5). It picks the
+  tallest that fits here and half a block toward its next node, and goes up a level after 5 roomy ticks.
+  Suffocating, it drops to the first level that fits. Feet and hands stay on IK the whole time; the
+  renderer's prone tilt is gone: a crawling upright body tips forward through its fit (`crawlPitch`,
+  -70 degrees eased by `squish`), so its legs still reach for footholds.
+- **Body clearance** (`core/facsimile/BodyClearance`, `BodyClearanceTest`, 3): probe points on every
+  trunk, neck, head, jaw and growth cube (corners, a little in, and middles). Once a client tick it
+  looks at the pose as last drawn; probes inside a block's collision shape (`Ground.inside`) are pushed
+  back out through the face the ray from the hitbox core meets, and the whole body shifts by the least
+  that clears them (both sides pressing: the middle; at most 0.6 x scale). With room it relaxes by 0.8
+  a tick, only as far as stays clear. The shift goes into `BodyPose.pose(..., shift, crawlPitch)` before
+  the limbs are solved, so feet stay planted and the legs fold to take it up (a low ceiling makes it
+  hunch down). Off while dying, stilled or riding.
+- **Hitboxes** (`core/facsimile/HitParts`, `HitPartsTest`, 2; `entity/FacsimilePart`, a Forge
+  `PartEntity`): a box per trunk segment, head (with neck and jaw), arm and leg from the body at rest
+  (growths go with what they're on; over 12 pieces the smallest fold into what they hang from). The
+  Facsimile sets aside 12 slots in its constructor (ids follow its own, as the dragon's do) and places
+  them every tick on both sides through its body frame (on walls and ceilings too, client side; lower
+  while stooping). A hit on a piece is a hit on the Facsimile. Crawling, dying, riding, stilled (a
+  disguised mimic), or on a wall server side, only its trunk box is there.
+- **Verified:** core suite 309/309; the changed MC classes compile against the real Forge 47.4.23 jar.
+  **Not verified in game:** check a tall Facsimile walking through 2-high tunnels (should stoop, not
+  crawl), crawling through a 1x1 hole, a low ceiling pushing the head down, hitting the head, arms and
+  legs with a sword and arrows, a climber's pieces on a wall, and that `Ground.inside` isn't slow with
+  many Facsimiles about.

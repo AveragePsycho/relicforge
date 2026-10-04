@@ -7,7 +7,9 @@ import com.jams.relicforge.bearer.RelicBearer;
 import com.jams.relicforge.core.facsimile.BodyAnimator;
 import com.jams.relicforge.core.facsimile.BodyAssembly;
 import com.jams.relicforge.core.facsimile.BodyFrame;
+import com.jams.relicforge.core.facsimile.BodyClearance;
 import com.jams.relicforge.core.facsimile.BodyPose;
+import com.jams.relicforge.core.facsimile.HitParts;
 import com.jams.relicforge.core.facsimile.FacsimileKit;
 import com.jams.relicforge.core.facsimile.HandRig;
 import com.jams.relicforge.core.facsimile.SurfaceFrame;
@@ -62,6 +64,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -69,6 +72,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.core.Direction;
 import java.util.UUID;
 
@@ -165,6 +169,80 @@ public class Facsimile extends Monster {
     public Facsimile(EntityType<? extends Facsimile> type, Level level) {
         super(type, level);
         xpReward = 12;
+        parts = new FacsimilePart[HitParts.SLOTS];
+        for (int i = 0; i < parts.length; i++) parts[i] = new FacsimilePart(this);
+        // The parts' ids follow its own (as the dragon's do), so the client finds them by the same numbers.
+        setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1);
+    }
+
+    // --- where it can be hit -----------------------------------------------------------------------
+
+    /**
+     * Its hitboxes: its own box only goes round its trunk (it's what it moves in), so each piece of its
+     * body (head, arms, legs, trunk segments: core.facsimile.HitParts) has a box of its own, where that
+     * piece is. A body with fewer pieces leaves the rest of the slots empty.
+     */
+    private final FacsimilePart[] parts;
+    @Nullable
+    private BodyAssembly.Assembled partsBody;
+    private List<HitParts.Part> pieces = List.of();
+    /** Hitboxes are at least this big each way, blocks (a thin limb is still something to hit). */
+    private static final double PART_MIN = 0.3;
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (parts != null) for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public net.minecraftforge.entity.PartEntity<?>[] getParts() {
+        return parts;
+    }
+
+    /**
+     * Puts each piece's box where that piece is: the body at rest, turned and placed as it's drawn
+     * (on a wall or ceiling too, on the client), lower while it stoops. Squeezed through a gap, dying,
+     * riding or keeping still (a mimic's disguise), only its own box is there to hit. The server
+     * can't see it turned onto a wall, so there its pieces wait until it's upright again.
+     */
+    private void tickParts() {
+        BodyAssembly.Assembled body = body();
+        if (body != partsBody) {
+            partsBody = body;
+            pieces = body == null ? List.of() : HitParts.of(body);
+        }
+        boolean whole = body == null || pieces.isEmpty() || squeezing() || stilled() || deathTime > 0 || isPassenger()
+                || (!level().isClientSide() && (climbing() || clinging()));
+        BodyFrame frame = whole ? null : level().isClientSide() ? bodyFrame(1f) : new BodyFrame(getX(), getY(), getZ(), yBodyRot, body.scale());
+        BodyStats s = whole ? null : stats();
+        double squash = !whole && stooping() && s != null && s.height() > 0 ? Math.min(1, getBbHeight() / s.height()) : 1;
+        for (int i = 0; i < parts.length; i++) {
+            if (whole || i >= pieces.size()) {
+                parts[i].place(null, null);
+                continue;
+            }
+            HitParts.Part p = pieces.get(i);
+            double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+            for (double[] c : p.corners()) {
+                double[] w = frame.toWorld(c[0], c[1] * squash, c[2]);
+                for (int k = 0; k < 3; k++) {
+                    lo[k] = Math.min(lo[k], w[k]);
+                    hi[k] = Math.max(hi[k], w[k]);
+                }
+            }
+            for (int k = 0; k < 3; k++) {
+                double grow = Math.max(0, PART_MIN - (hi[k] - lo[k])) / 2;
+                lo[k] -= grow;
+                hi[k] += grow;
+            }
+            parts[i].place(p.piece(), new AABB(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]));
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -384,9 +462,16 @@ public class Facsimile extends Monster {
     public EntityDimensions getDimensions(Pose pose) {
         BodyStats s = assembledReady() ? stats() : null;
         if (s == null) return super.getDimensions(pose);
-        Squeeze q = pose == Pose.SWIMMING ? squeeze() : null;
-        if (q != null) return EntityDimensions.scalable((float) q.width(), (float) q.height());
-        return EntityDimensions.scalable((float) s.width(), (float) s.height());
+        Squeeze q = squeeze();
+        if (q == null) return EntityDimensions.scalable((float) s.width(), (float) s.height());
+        // It moves about in a box round its trunk (its limbs and head are hit where they are: its parts);
+        // stooping, that box is lower; crawling, it's the torso's own cross-section.
+        float core = (float) Math.min(q.core(), s.width());
+        return switch (pose) {
+            case SWIMMING -> EntityDimensions.scalable((float) q.width(), (float) q.height());
+            case CROUCHING -> EntityDimensions.scalable(core, (float) Math.min(q.stoop(), s.height()));
+            default -> EntityDimensions.scalable(core, (float) s.height());
+        };
     }
 
     private boolean assembledReady() {
@@ -601,6 +686,9 @@ public class Facsimile extends Monster {
     private BodyPose.Rigging rigging;
     @Nullable
     private BodyAssembly.Assembled rigBody;
+    /** What keeps its body out of the terrain (core.facsimile.BodyClearance). Client only, with the rigging. */
+    @Nullable
+    private BodyClearance clearance;
 
     @Nullable
     public BodyPose.Rigging rigging() {
@@ -614,12 +702,14 @@ public class Facsimile extends Monster {
             tickSurface();
             tickStep();
             tickFooting();
+            tickClearance();
             tickLean();
         } else {
             sounds().tick();
             climber().tickWall();
             climber().tickCeiling();
         }
+        tickParts();
     }
 
     // --- stepping up (client side, for the renderer) --------------------------------------------------
@@ -797,7 +887,7 @@ public class Facsimile extends Monster {
         leanPitchO = leanPitch;
         bankO = bank;
         squishO = squish;
-        squish += ((squeezing() ? 1 : 0) - squish) * 0.3f;
+        squish += ((squeezing() ? 1 : 0) - squish) * 0.25f;
         float pitch = 0, roll = 0;
         BodyAssembly.Assembled body = body();
         if (traits().winged() && !onGround() && !isInWater() && isAlive() && !holding() && body != null) {
@@ -849,7 +939,7 @@ public class Facsimile extends Monster {
                 turnRate, flightSpeed, flightClimb);
     }
 
-    /** Client: how far into its squeeze it is, 0 (standing) to 1 (lying flat or pressed down), this frame. */
+    /** Client: how far into a crawl it is, 0 (on its feet) to 1 (crawling), this frame. */
     public float squish(float partial) {
         return Mth.lerp(partial, squishO, squish);
     }
@@ -886,6 +976,7 @@ public class Facsimile extends Monster {
         if (body != rigBody) {
             rigBody = body;
             rigging = BodyPose.Rigging.build(body);
+            clearance = new BodyClearance(body);
             if (rigging.reach() != null) rigging.reach().armMoves(armMoves(g.armL()), armMoves(g.armR()));
         }
         BodyFrame frame = bodyFrame(1f);
@@ -898,7 +989,7 @@ public class Facsimile extends Monster {
             // ceiling the feet are on that.
             double below = groundAt(getX(), getZ(), getY());
             boolean standing = onGround() || (!Double.isNaN(below) && Math.abs(below - getY()) < 0.3) || on != SurfaceFrame.Mode.GROUND;
-            boolean grounded = standing && !isInWater() && !isInLava() && deathTime == 0 && !isPassenger() && !squeezing();
+            boolean grounded = standing && !isInWater() && !isInLava() && deathTime == 0 && !isPassenger();
             rig.hold(surface == null ? 0 : surface.homeRaise(), surface == null ? 0 : surface.hug());
             rig.tick(frame, new double[]{getX() - xo, getY() - yo, getZ() - zo}, surface == null ? null : surface.surfaceUp(),
                     grounded, holding(), g.gait(), terrain);
@@ -906,7 +997,7 @@ public class Facsimile extends Monster {
         }
         HandRig hands = rigging.hands();
         if (hands != null) {
-            boolean busy = swinging || windingUp() || rushing() || deathTime > 0 || isInWater() || isPassenger() || squeezing();
+            boolean busy = swinging || windingUp() || rushing() || deathTime > 0 || isInWater() || isPassenger();
             // Climbing, the hands go hand over hand up the wall (or onto its lip).
             double[] wall = on == SurfaceFrame.Mode.WALL && lastWall != null ? lastWall : null;
             hands.tick(frame, lift, getX() - xo, getZ() - zo, busy && wall == null, holding(), terrain, wall);
@@ -921,6 +1012,26 @@ public class Facsimile extends Monster {
                     : new double[]{prey.getX(), prey.getY(0.6), prey.getZ()};
             reach.tick(frame, lift, new Reach.Aim(at, windingUp(), rushing(), swinging, holding(), move(), movePhase(), moveProgress(0)), rig);
         }
+    }
+
+    /** What keeps the drawn body out of the terrain, or null while it isn't its own to move (dying, stilled, riding). */
+    @Nullable
+    public BodyClearance clearance() {
+        return deathTime > 0 || stilled() || isPassenger() ? null : clearance;
+    }
+
+    /** Degrees it tips forward onto its front, squeezed through a gap too low to stoop through (nose up is +). */
+    public double crawlPitch(float partial) {
+        Squeeze q = squeeze();
+        return q == null || !q.prone() ? 0 : -70 * squish(partial);
+    }
+
+    /** Pushes the body back out of whatever it was last drawn in (the middle of its hitbox, low down, is always clear). */
+    private void tickClearance() {
+        BodyClearance c = clearance();
+        BodyAssembly.Assembled body = body();
+        if (c == null || body == null || body != rigBody) return;
+        c.tick(body, terrain, new double[]{getX(), getY() + Math.min(0.4, getBbHeight() * 0.4), getZ()});
     }
 
     private static java.util.Set<FacsimileKit.Move> armMoves(@Nullable String arm) {
@@ -944,6 +1055,18 @@ public class Facsimile extends Monster {
             Vec3 at = hit.getLocation();
             Direction face = hit.getDirection();
             return new double[]{at.x, at.y, at.z, face.getStepX(), face.getStepY(), face.getStepZ()};
+        }
+
+        @Override
+        public boolean inside(double x, double y, double z) {
+            BlockPos pos = BlockPos.containing(x, y, z);
+            BlockState state = level().getBlockState(pos);
+            if (state.isAir()) return false;
+            double lx = x - pos.getX(), ly = y - pos.getY(), lz = z - pos.getZ();
+            for (AABB box : state.getCollisionShape(level(), pos).toAabbs()) {
+                if (box.contains(lx, ly, lz)) return true;
+            }
+            return false;
         }
     };
 
@@ -1024,8 +1147,8 @@ public class Facsimile extends Monster {
     // --- squeezing through gaps -------------------------------------------------------------------------
 
     private static final UUID SQUEEZE_ID = UUID.fromString("0d6e2f5a-8b41-4c7e-9f3a-6a1c2b7d9e45");
-    /** Squeezed, it moves at this share of its speed. */
-    private static final double SQUEEZE_SPEED = 0.5;
+    /** Stooping and crawling, it moves at these shares of its speed. */
+    private static final double STOOP_SPEED = 0.8, CRAWL_SPEED = 0.5;
     @Nullable
     private Squeeze squeeze;
     @Nullable
@@ -1045,28 +1168,37 @@ public class Facsimile extends Monster {
         return squeeze;
     }
 
-    /** Squeezed down to its torso to get through a gap (synced as its pose). */
+    /** Crawling: squeezed down to its torso to get through a tight gap (synced as its pose). */
     public boolean squeezing() {
         return getPose() == Pose.SWIMMING;
     }
 
-    /** Whether it would fit at {@code at} in {@code pose} (standing at full size, or squeezed). */
+    /** Stooping: bent down under something low, still on its feet (synced as its pose). */
+    public boolean stooping() {
+        return getPose() == Pose.CROUCHING;
+    }
+
+    /** Whether it would fit at {@code at} in {@code pose} (standing, stooping or crawling). */
     boolean fitsAs(Pose pose, Vec3 at) {
         return level().noCollision(this, getDimensions(pose).makeBoundingBox(at).deflate(1.0E-4));
     }
 
+    /** Standing, stooping, crawling: tallest first. */
+    private static final Pose[] HEIGHTS = {Pose.STANDING, Pose.CROUCHING, Pose.SWIMMING};
+
     /**
-     * Its paths are found at its squeezed size, so it goes for gaps its torso fits through: it
-     * squeezes down when the way ahead (or where it is) is too tight to stand in but not too tight
-     * for its torso, and stands again once it has had room for a few ticks. A squeezed body lies
-     * down and crawls (or presses itself flat), slowly.
+     * Its paths are found at its crawling size, so it goes for gaps its torso fits through; but it
+     * only gets as low as it must. Where it is (and the way ahead) is too low to stand in, it stoops,
+     * still walking on its feet; only where even that won't go does it crawl. It goes back up a step
+     * once it has had room for a few ticks.
      */
     private void tickSqueeze() {
-        boolean squeezed = squeezing();
+        Pose now = getPose();
+        int level = now == Pose.SWIMMING ? 2 : now == Pose.CROUCHING ? 1 : 0;
         Squeeze q = squeeze();
         Vec3 here = position();
         if (q == null || isInWater() || stilled() || isPassenger() || deathTime > 0 || climbing() || clinging()) {
-            if (squeezed && (q == null || fitsAs(Pose.STANDING, here))) setSqueezed(false);
+            if (level > 0 && (q == null || fitsAs(Pose.STANDING, here))) setStoop(0);
             return;
         }
         Vec3 ahead = null;
@@ -1076,24 +1208,39 @@ public class Facsimile extends Monster {
             Vec3 d = new Vec3(next.x - getX(), 0, next.z - getZ());
             if (d.lengthSqr() > 1.0E-4) ahead = here.add(d.normalize().scale(0.5));
         }
-        if (squeezed) {
-            boolean room = fitsAs(Pose.STANDING, here) && (ahead == null || fitsAs(Pose.STANDING, ahead));
-            roomy = room ? roomy + 1 : 0;
-            if (roomy >= 5) setSqueezed(false);
-        } else if ((!fitsAs(Pose.STANDING, here) && fitsAs(Pose.SWIMMING, here))
-                || (ahead != null && !fitsAs(Pose.STANDING, ahead) && fitsAs(Pose.SWIMMING, ahead))) {
-            setSqueezed(true);
+        // The tallest it can be here and a step on.
+        int want = -1;
+        for (int i = 0; i < HEIGHTS.length && want < 0; i++) {
+            if (fitsAs(HEIGHTS[i], here) && (ahead == null || fitsAs(HEIGHTS[i], ahead))) want = i;
+        }
+        if (want < 0) {
+            // Nothing fits both: whatever fits here.
+            for (int i = 0; i < HEIGHTS.length && want < 0; i++) if (fitsAs(HEIGHTS[i], here)) want = i;
+            if (want < 0) return;
+        }
+        if (want > level) {
+            setStoop(want);
+        } else if (want < level) {
+            roomy++;
+            if (roomy >= 5) setStoop(level - 1);
+        } else {
+            roomy = 0;
         }
     }
 
-    void setSqueezed(boolean on) {
+    /** Back to standing (0), stooping (1) or crawling (2), and its pace with it. */
+    void setStoop(int level) {
         roomy = 0;
-        setPose(on ? Pose.SWIMMING : Pose.STANDING);
+        setPose(HEIGHTS[level]);
         AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
-        boolean has = speed.getModifier(SQUEEZE_ID) != null;
-        if (on && !has) speed.addTransientModifier(new AttributeModifier(SQUEEZE_ID, "Facsimile squeeze", SQUEEZE_SPEED - 1, AttributeModifier.Operation.MULTIPLY_TOTAL));
-        else if (!on && has) speed.removeModifier(SQUEEZE_ID);
+        if (speed.getModifier(SQUEEZE_ID) != null) speed.removeModifier(SQUEEZE_ID);
+        double pace = level == 2 ? CRAWL_SPEED : level == 1 ? STOOP_SPEED : 1;
+        if (pace < 1) speed.addTransientModifier(new AttributeModifier(SQUEEZE_ID, "Facsimile stoop", pace - 1, AttributeModifier.Operation.MULTIPLY_TOTAL));
+    }
+
+    void setSqueezed(boolean on) {
+        setStoop(on ? 2 : 0);
     }
 
     @Override
@@ -1835,11 +1982,15 @@ public class Facsimile extends Monster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        // Caught in a wall it could squeeze out of (a gap closed on it, it came out of hiding in a nook): it squeezes.
-        if (!level().isClientSide() && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && !squeezing()
-                && squeeze() != null && fitsAs(Pose.SWIMMING, position())) {
-            setSqueezed(true);
-            return false;
+        // Caught in a wall it could get out of lower down (a gap closed on it, it came out of hiding in a
+        // nook): it stoops, or crawls.
+        if (!level().isClientSide() && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && squeeze() != null) {
+            for (int i = squeezing() ? 3 : stooping() ? 2 : 1; i < HEIGHTS.length; i++) {
+                if (fitsAs(HEIGHTS[i], position())) {
+                    setStoop(i);
+                    return false;
+                }
+            }
         }
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide()) {

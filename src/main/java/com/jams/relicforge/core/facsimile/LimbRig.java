@@ -45,6 +45,11 @@ public final class LimbRig {
             return null;
         }
 
+        /** Whether a point is inside something solid (the body keeps its trunk and head out: {@link BodyClearance}). */
+        default boolean inside(double x, double y, double z) {
+            return false;
+        }
+
         /**
          * The surface under {@code p} looking down {@code up} (from a little above it to three blocks
          * below), or null if there's none in reach. Straight up, that's {@link #surface}; any other way

@@ -843,6 +843,12 @@ relic is rolled from axes, so no two match.
   are found at that size; at a gap too tight to stand in it lies down on its front and crawls (an
   upright body) or presses itself flat (a crawler or centipede), at half speed, and stands once there's
   room. Caught in a wall with room to squeeze, it squeezes instead of suffocating.
+- **Stoop, then crawl (rf65):** it only crawls where it can't stoop. Standing it moves in a box round its
+  trunk; under a low roof it stoops (60% height, a little slower); only a gap that won't take that has it
+  crawl, and its feet keep stepping on IK either way. Its trunk and head never sink into blocks
+  (`BodyClearance`: the body shifts out of what it's drawn in, the legs folding to take it up).
+- **Hitboxes (rf65, `HitParts`):** you hit what you see. Each head, arm, leg and trunk segment has its own
+  box where it is; a blow on any of them is a blow on the Facsimile.
 
 ## The Mutant Facsimile (built): a boss
 

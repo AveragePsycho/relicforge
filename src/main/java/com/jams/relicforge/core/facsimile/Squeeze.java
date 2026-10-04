@@ -8,13 +8,23 @@ package com.jams.relicforge.core.facsimile;
  * itself flat, so the gap must take its torso's breadth and height. The widest and tallest torso of
  * a body in segments sets it.
  *
- * @param width  blocks across (its hitbox's width while it squeezes)
- * @param height blocks high
+ * <p>Before it crawls it stoops: bent down to {@code stoop} of its height, still on its feet. And
+ * standing, it moves about in a box no wider than its trunk ({@code core}); its arms, head and the
+ * rest are hit where they are (Facsimile's body parts), not by a box round its widest reach.
+ *
+ * @param width  blocks across while it crawls (its hitbox's width then)
+ * @param height blocks high while it crawls
+ * @param core   blocks across while it stands or stoops: its trunk seen from above
+ * @param stoop  blocks high while it stoops
  */
-public record Squeeze(double width, double height, boolean prone) {
+public record Squeeze(double width, double height, boolean prone, double core, double stoop) {
 
     /** It never gets smaller than this, whatever its torso; and a little room round the torso itself. */
     public static final double MIN = 0.35, PAD = 1.05;
+    /** Stooping, it's this share of its height (or its crawling height, if that's more). */
+    public static final double STOOP = 0.6;
+    /** Its box standing is never narrower than this. */
+    public static final double CORE_MIN = 0.5;
 
     public static Squeeze of(BodyAssembly.Assembled body) {
         Mat4[] world = BodyPose.fk(body, null).world();
@@ -41,19 +51,22 @@ public record Squeeze(double width, double height, boolean prone) {
                 }
             }
         }
-        double across = 0, up = 0, deep = 0;
+        double across = 0, up = 0, deep = 0, foot = 0;
         for (int s = 0; s < segments; s++) {
             if (lo[s] == null) continue;
             across = Math.max(across, hi[s][0] - lo[s][0]);
             up = Math.max(up, hi[s][1] - lo[s][1]);
             deep = Math.max(deep, hi[s][2] - lo[s][2]);
+            foot = Math.max(foot, Math.max(hi[s][0] - lo[s][0], hi[s][2] - lo[s][2]));
         }
         double px = body.scale() / 16.0;
         double fullW = body.widthBlocks(), fullH = body.heightBlocks(), length = (body.max()[2] - body.min()[2]) * px;
         boolean prone = fullH > length;
         double w = clamp(across * px * PAD, MIN, Math.max(MIN, fullW));
         double h = clamp((prone ? deep : up) * px * PAD, MIN, Math.max(MIN, fullH));
-        return new Squeeze(w, h, prone);
+        double core = clamp(foot * px * PAD, CORE_MIN, Math.max(CORE_MIN, Math.min(fullW, 2.4)));
+        double stoop = clamp(Math.max(h, STOOP * fullH), MIN, Math.max(MIN, fullH));
+        return new Squeeze(w, h, prone, core, stoop);
     }
 
     /** Whether it fits a gap this many blocks wide and high. */

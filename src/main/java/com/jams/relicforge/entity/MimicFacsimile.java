@@ -337,7 +337,7 @@ public class MimicFacsimile extends Facsimile {
         home = null;
         calm = 0;
         refreshDimensions();
-        // Out where it sat if it fits, standing or squeezed down to its torso (a nook in the rock is
+        // Out where it sat if it fits, standing, stooped or squeezed down to its torso (a nook in the rock is
         // a tight spot: it crawls out); else a step out the way it faced, or back.
         net.minecraft.core.Direction out = d == null ? null : net.minecraft.core.Direction.byName(d.facing());
         List<BlockPos> spots = new ArrayList<>();
@@ -350,11 +350,12 @@ public class MimicFacsimile extends Facsimile {
         place:
         for (BlockPos p : spots) {
             Vec3 c = Vec3.atBottomCenterOf(p);
-            for (Pose pose : new Pose[]{Pose.STANDING, Pose.SWIMMING}) {
-                if (pose == Pose.SWIMMING && squeeze() == null) continue;
-                if (fitsAs(pose, c)) {
+            Pose[] poses = {Pose.STANDING, Pose.CROUCHING, Pose.SWIMMING};
+            for (int i = 0; i < poses.length; i++) {
+                if (i > 0 && squeeze() == null) continue;
+                if (fitsAs(poses[i], c)) {
                     setPos(c.x, c.y, c.z);
-                    if (pose == Pose.SWIMMING) setSqueezed(true);
+                    if (i > 0) setStoop(i);
                     break place;
                 }
             }
