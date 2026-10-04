@@ -802,6 +802,11 @@ relic is rolled from axes, so no two match.
 - **Part drops:** each growth has its own loot table (`facsimile_parts/<part>`): wing membrane, gill,
   fin, rib, bile sac, cord, all artifact materials in the Facsimile set.
 
+- **Squeezing (rf62, `Squeeze`, `SqueezeNavigation`):** it gets through any gap its torso fits. Its paths
+  are found at that size; at a gap too tight to stand in it lies down on its front and crawls (an
+  upright body) or presses itself flat (a crawler or centipede), at half speed, and stands once there's
+  room. Caught in a wall with room to squeeze, it squeezes instead of suffocating.
+
 ## The Mutant Facsimile (built): a boss
 
 A Facsimile grown to boss size. Numbers and body rules live in `core.facsimile.Mutant` (unit tested in
