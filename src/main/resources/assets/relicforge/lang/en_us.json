@@ -312,6 +312,8 @@
   "demo.relicforge.secondary_detonate": "Hold the beam on a few mobs for a moment each: stacks appear above their heads (check with /relicforge inspect). Then sneak + cast: every one bursts and its stacks are spent. With no stacks nearby, sneak + cast just casts the beam.",
   "itemGroup.relicforge.demo": "Relic Forge: Test Powers",
   "tooltip.relicforge.explain_hint": "Hold Shift for what it does",
+  "tooltip.relicforge.scroll_up": "▲ %s more (scroll)",
+  "tooltip.relicforge.scroll_down": "▼ %s more (scroll)",
   "tooltip.relicforge.explain_header": "What it does:",
   "tooltip.relicforge.demo": "Test: %s",
   "message.relicforge.secondary_nothing": "No %s stacks nearby to detonate: casting normally",
