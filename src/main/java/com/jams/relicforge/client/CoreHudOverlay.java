@@ -4,7 +4,9 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.cast.ResourceKind;
 import com.jams.relicforge.spatial.SpatialCore;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -16,14 +18,34 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Selected relic, Mana (blue) and Stamina (gold) bars, left of the hotbar.
- * Green pips above the icon count active toggles and channels.
+ * Selected relic plus framed Mana (blue) and Stamina (gold) bars with "current / max" numbers,
+ * left of the hotbar and offhand slot, level with the hotbar. Green pips above the icon count
+ * active toggles and channels.
+ *
+ * <p>Bars ease toward their value; a pale trail shows what was just spent and drains after it.
+ * When the window is too narrow to fit beside the hotbar, the panel moves to the top-left corner,
+ * so it never covers the hotbar, hearts, hunger, armour, air or the mod's other overlays (the heat
+ * timer sits centred above the hotbar, the variant health number left of the hearts).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class CoreHudOverlay {
     private CoreHudOverlay() {}
 
-    private static final int BAR_WIDTH = 62;
+    static final int SLOT = 22;         // relic icon box, the hotbar's height
+    static final int BAR_H = 11;        // two bars stack to SLOT
+    static final int GLYPH = 9;         // room for the small mana/stamina symbol
+    static final int BAR_MAX = 76, BAR_MIN = 44;
+    /** Left edge of the vanilla offhand slot, measured from the screen centre, plus a gap. */
+    static final int HOTBAR_CLEAR = 91 + 29 + 4;
+
+    // Mana: deep to bright blue. Stamina: amber to gold.
+    static final int MANA_TOP = 0xFF6FB4FF, MANA_BOTTOM = 0xFF2A5FE0, MANA_TRAIL = 0xFFB9D8FF, MANA_EDGE = 0xFF9CCBFF;
+    static final int STAM_TOP = 0xFFFFE07A, STAM_BOTTOM = 0xFFD9921E, STAM_TRAIL = 0xFFFFF0C4, STAM_EDGE = 0xFFFFEAA0;
+
+    /** Eased fill and spent-trail fractions, [mana, stamina]. */
+    private static final float[] shown = {-1, -1};
+    private static final float[] trail = {-1, -1};
+    private static long lastFrame;
 
     @SubscribeEvent
     public static void register(RegisterGuiOverlaysEvent event) {
@@ -38,36 +60,140 @@ public final class CoreHudOverlay {
         double maxMana = SpatialCore.max(player, ResourceKind.MANA);
         double maxStamina = SpatialCore.max(player, ResourceKind.STAMINA);
         boolean resourcesFull = ClientCoreState.mana >= maxMana - 0.01 && ClientCoreState.stamina >= maxStamina - 0.01;
-        if (!ClientCoreState.anyEquipped() && resourcesFull) return;
+        if (!ClientCoreState.anyEquipped() && resourcesFull) {
+            shown[0] = shown[1] = trail[0] = trail[1] = -1;
+            return;
+        }
 
-        // Left of the offhand slot so it never overlaps vanilla elements.
-        int x = width / 2 - 91 - 29 - 8 - (20 + BAR_WIDTH);
-        int y = height - 21;
+        long now = Util.getMillis();
+        float dt = lastFrame == 0 ? 0 : Math.min(0.25f, (now - lastFrame) / 1000f);
+        lastFrame = now;
+        ease(0, fraction(ClientCoreState.mana, maxMana), dt);
+        ease(1, fraction(ClientCoreState.stamina, maxStamina), dt);
+
+        Layout l = layout(width, height, mc.options.renderDebug);
+        int x = l.x, y = l.y;
 
         int slot = ClientCoreState.selected;
         ItemStack stack = ClientCoreState.stack(slot);
-        g.fill(x, y, x + 20, y + 20, 0x80000000);
+        slotFrame(g, x, y);
         if (!stack.isEmpty()) {
-            g.renderItem(stack, x + 2, y + 2);
+            g.renderItem(stack, x + 3, y + 3);
             CastProfile profile = ClientCoreState.profile(slot);
             int cd = ClientCoreState.cooldown(slot);
             if (cd > 0 && profile != null && profile.cooldownTicks() > 0) {
-                int h = (int) Math.ceil(20 * Math.min(1.0, cd / (double) profile.cooldownTicks()));
-                g.fill(x, y + 20 - h, x + 20, y + 20, 0xA0000000);
+                int h = (int) Math.ceil((SLOT - 4) * Math.min(1.0, cd / (double) profile.cooldownTicks()));
+                g.fill(x + 2, y + SLOT - 2 - h, x + SLOT - 2, y + SLOT - 2, 0xA0000000);
             }
         }
-        g.renderOutline(x, y, 20, 20, 0xFFFFD24A);
 
         int active = Integer.bitCount(ClientCoreState.toggledMask) + (ClientCoreState.channeling >= 0 ? 1 : 0);
-        for (int i = 0; i < active; i++) g.fill(x + 1 + i * 4, y - 4, x + 4 + i * 4, y - 1, 0xFF55FF77);
+        for (int i = 0; i < active; i++) g.fill(x + 2 + i * 4, y - 4, x + 5 + i * 4, y - 1, 0xFF55FF77);
 
-        bar(g, x + 22, y + 4, ClientCoreState.mana / maxMana, 0xFF3A7BFF);
-        bar(g, x + 22, y + 12, ClientCoreState.stamina / maxStamina, 0xFFE8C040);
+        int bx = x + SLOT + 2;
+        long pulse = now / 250;
+        bar(g, mc.font, bx, y, l.barWidth, 0, ClientCoreState.mana, maxMana, MANA_TOP, MANA_BOTTOM, MANA_TRAIL, MANA_EDGE, pulse);
+        bar(g, mc.font, bx, y + BAR_H, l.barWidth, 1, ClientCoreState.stamina, maxStamina, STAM_TOP, STAM_BOTTOM, STAM_TRAIL, STAM_EDGE, pulse);
     }
 
-    private static void bar(GuiGraphics g, int x, int y, double fraction, int color) {
-        double f = Double.isFinite(fraction) ? Math.max(0, Math.min(1, fraction)) : 0;
-        g.fill(x, y, x + BAR_WIDTH, y + 5, 0xC0101018);
-        g.fill(x + 1, y + 1, x + 1 + (int) Math.round((BAR_WIDTH - 2) * f), y + 4, color);
+    /** Where the panel goes and how wide its bars are, for a scaled screen size. */
+    record Layout(int x, int y, int barWidth) {}
+
+    static Layout layout(int width, int height, boolean debugOpen) {
+        int besideHotbar = width / 2 - HOTBAR_CLEAR - 4; // room between the screen edge and the offhand slot
+        int barWidth = Math.min(BAR_MAX, besideHotbar - SLOT - 2 - GLYPH);
+        if (barWidth >= BAR_MIN) {
+            int panel = SLOT + 2 + GLYPH + barWidth;
+            return new Layout(width / 2 - HOTBAR_CLEAR - panel, height - SLOT, barWidth);
+        }
+        // Too narrow: the top-left corner, dropped below the middle while the F3 text is up.
+        return new Layout(4, debugOpen ? height / 2 : 8, BAR_MAX);
+    }
+
+    static float fraction(double value, double max) {
+        double f = max > 0 ? value / max : 0;
+        return Double.isFinite(f) ? (float) Math.max(0, Math.min(1, f)) : 0;
+    }
+
+    /** Fill catches up fast (rises a little slower than it drops); the spent trail lingers, then drains. */
+    private static void ease(int i, float target, float dt) {
+        if (shown[i] < 0) { shown[i] = trail[i] = target; return; }
+        float rate = target < shown[i] ? 18f : 9f;
+        shown[i] += (target - shown[i]) * (1 - (float) Math.exp(-rate * dt));
+        if (Math.abs(target - shown[i]) < 0.001f) shown[i] = target;
+        if (trail[i] < shown[i]) trail[i] = shown[i];
+        else trail[i] = Math.max(shown[i], trail[i] - 0.45f * dt);
+    }
+
+    private static void slotFrame(GuiGraphics g, int x, int y) {
+        g.fill(x, y, x + SLOT, y + SLOT, 0xFF0B0B10);
+        g.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, 0xFF6A5420);
+        g.fill(x + 2, y + 2, x + SLOT - 2, y + SLOT - 2, 0xD0141218);
+        g.fill(x + 1, y + 1, x + SLOT - 1, y + 2, 0xFFFFD24A);  // lit top edge
+        g.fill(x + 1, y + 1, x + 2, y + SLOT - 1, 0xFFE0B040);  // lit left edge
+    }
+
+    private static void bar(GuiGraphics g, Font font, int x, int y, int w, int i, double value, double max,
+                            int top, int bottom, int trailColour, int edge, long pulse) {
+        // Symbol on a dark cap, then the framed bar.
+        g.fill(x, y, x + GLYPH + 1, y + BAR_H, 0xFF0B0B10);
+        g.fill(x + 1, y + 1, x + GLYPH, y + BAR_H - 1, 0xE0181820);
+        if (i == 0) manaGlyph(g, x + 2, y + 2, top);
+        else staminaGlyph(g, x + 2, y + 2, top);
+
+        int bx = x + GLYPH;
+        boolean low = shown[i] < 0.2f && (pulse & 1) == 0;
+        g.fill(bx, y, bx + w, y + BAR_H, low ? 0xFFB02828 : 0xFF0B0B10);
+        int ix = bx + 1, iy = y + 1, iw = w - 2, ih = BAR_H - 2;
+        g.fill(ix, iy, ix + iw, iy + ih, 0xE0181820);
+
+        int trailW = Math.round(iw * trail[i]);
+        int fillW = Math.round(iw * shown[i]);
+        if (trailW > fillW) g.fill(ix + fillW, iy, ix + trailW, iy + ih, trailColour & 0xB0FFFFFF);
+        if (fillW > 0) {
+            g.fillGradient(ix, iy, ix + fillW, iy + ih, top, bottom);
+            g.fill(ix, iy, ix + fillW, iy + 1, edge);                       // highlight
+            g.fill(ix, iy + ih - 1, ix + fillW, iy + ih, 0x40000000);       // underside
+            if (fillW < iw) g.fill(ix + fillW - 1, iy, ix + fillW, iy + ih, 0xFFFFFFFF); // leading edge
+        }
+        // Quarter ticks so a glance reads the level even without the numbers.
+        for (int q = 1; q < 4; q++) {
+            int tx = ix + iw * q / 4;
+            g.fill(tx, iy + ih - 2, tx + 1, iy + ih, 0x60000000);
+        }
+
+        String text = label(value, max, font, iw - 2);
+        int tw = font.width(text);
+        if (tw <= iw - 2) {
+            g.drawString(font, text, ix + (iw - tw) / 2 + 1, iy + 1, 0xFFFFFFFF, true);
+        } else { // very large pools on a narrow bar: shrink to fit rather than spill out
+            float s = (iw - 2) / (float) tw;
+            g.pose().pushPose();
+            g.pose().translate(ix + 1, iy + 1 + (8 - 8 * s) / 2, 0);
+            g.pose().scale(s, s, 1);
+            g.drawString(font, text, 0, 0, 0xFFFFFFFF, true);
+            g.pose().popPose();
+        }
+    }
+
+    /** "current / max", tightened to "current/max" when the bar is narrow. Current rounds down. */
+    static String label(double value, double max, Font font, int room) {
+        int cur = (int) Math.floor(Math.max(0, value) + 0.01);
+        int cap = (int) Math.round(Math.max(0, max));
+        String wide = cur + " / " + cap;
+        return font == null || font.width(wide) <= room ? wide : cur + "/" + cap;
+    }
+
+    // 5x7 pixel symbols: a mana crystal and a stamina bolt.
+    private static final String[] MANA_ICON = {"..#..", ".###.", "##.##", "#####", "##.##", ".###.", "..#.."};
+    private static final String[] STAMINA_ICON = {"...##", "..##.", ".##..", "#####", "..##.", ".##..", "##..."};
+
+    private static void manaGlyph(GuiGraphics g, int x, int y, int colour) { glyph(g, x, y, MANA_ICON, colour); }
+    private static void staminaGlyph(GuiGraphics g, int x, int y, int colour) { glyph(g, x, y, STAMINA_ICON, colour); }
+
+    private static void glyph(GuiGraphics g, int x, int y, String[] rows, int colour) {
+        for (int r = 0; r < rows.length; r++)
+            for (int c = 0; c < rows[r].length(); c++)
+                if (rows[r].charAt(c) == '#') g.fill(x + c, y + r, x + c + 1, y + r + 1, colour);
     }
 }

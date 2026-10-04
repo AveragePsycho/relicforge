@@ -883,3 +883,16 @@ are in DESIGN.md, "Relic signatures".
 - Tests: `SignatureTest` (12). Core 228/228 with rf49; compile check clean. Not played in game yet.
 - Tuning knobs: `SignatureParts` (references, caps, budgets, stack ranges), global caps in `SignatureService`.
 - Ideas not built: forging inheriting parts from the inputs' signatures; datapack-defined parts; a HUD for blessing stacks.
+
+## rf51: mana and stamina HUD with numbers
+
+`client/CoreHudOverlay` redrawn: a gold-framed 22px relic box level with the hotbar, then two framed bars
+(Mana, blue crystal; Stamina, gold bolt) with gradient fill, a highlight, quarter ticks and "current / max"
+centred on each bar ("cur/max", then shrunk text, if the bar is too narrow). The fill eases toward the value and a
+pale trail shows what was just spent. The frame flashes red below 20%.
+
+- Placement: right edge 4px left of the offhand slot (`HOTBAR_CLEAR`), bars 76px, shrinking to 44px on narrow
+  screens; below that the panel moves to the top-left corner (dropped to mid-screen while F3 is open). Clear of
+  the hotbar, hearts, hunger, armour, air, the variant health number and the heat timer.
+- Smith's Guide: the Relics chapter describes the panel. Preview: `/mnt/project-files/relicforge-hud/hud_preview.png`.
+- Not seen in game yet: check text contrast on the light trail and the corner fallback at GUI scale 4 on 1080p.
