@@ -73,10 +73,18 @@ public final class AnvilArt {
             int colour = (alpha << 24) | (i % 2 == 0 ? 0xE8862E : 0xFFC46A);
             g.fill(x + (start - len) * scale, oy + row * scale, x + start * scale, oy + (row + 1) * scale - Math.max(0, scale / 3), colour);
         }
-        // A breathing glow behind the anvil.
+        // A breathing glow hugging the anvil's outline: two soft rings, one and two art pixels out
+        // from each row (not a box, so nothing shows past the anvil's own shape).
         float breathe = 0.5f + 0.5f * (float) Math.sin(time * 0.15);
-        int glowA = (int) (40 + 50 * breathe + 120 * flash);
-        g.fill(x + 4 * scale, oy - scale, x + (W - 1) * scale, oy + (H + 1) * scale, (Math.min(255, glowA) << 24) | 0x7A2E10);
+        int glowA = Math.min(160, (int) (25 + 35 * breathe + 100 * flash));
+        for (int ring = 2; ring >= 1; ring--) {
+            int a = (ring == 2 ? glowA / 2 : glowA) << 24 | 0xE8862E;
+            for (int r = -ring; r < ROWS.length + ring; r++) {
+                int[] span = ROWS[Math.max(0, Math.min(ROWS.length - 1, r))];
+                int grow = ring - Math.max(0, Math.max(-r, r - (ROWS.length - 1)));
+                g.fill(x + (span[0] - 1 - grow) * scale, oy + r * scale, x + (span[1] + 1 + grow) * scale, oy + (r + 1) * scale, a);
+            }
+        }
         // The anvil: outline, body, a lit top edge, a shaded underside.
         for (int r = 0; r < ROWS.length; r++) {
             int a = ROWS[r][0], b = ROWS[r][1];

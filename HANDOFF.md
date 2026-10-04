@@ -746,3 +746,10 @@ both with one mechanic that is the hardness-against-brittleness trade itself. rf
 - **Verified here:** core suite 204/204 (rf39's hold test replaced by the new quench test).
 - **Not verified:** in game. Check the rhythm (tune `DIP`, `CONDUCT`, the media's `rate` and
   `tolerance`) and that the gauges read clearly.
+
+## rf44: anvil art glow fits the anvil
+
+The anvil art's breathing glow was one translucent box behind the anvil, which read as an opaque
+orange square on the anvil game, the Hearth and the guide. `AnvilArt.draw` now draws the glow as two
+soft rings that follow each row of the anvil's silhouette (one and two art pixels out), capped at
+alpha 160. Real compile check clean.
