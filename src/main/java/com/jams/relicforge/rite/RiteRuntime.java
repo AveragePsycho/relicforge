@@ -97,7 +97,7 @@ public final class RiteRuntime {
         Rite rite = ctx.genome().signature().rite();
         if (rite.none() || !rite.trigger().equals(Rite.HIT) || ctx.depth() > 0 || !target.isAlive()) return;
         if (!ready(ctx.caster(), ctx.genome(), rite)) return;
-        if (ctx.level().getRandom().nextDouble() >= rite.num("chance", Rite.DEFAULT_HIT_CHANCE)) return;
+        if (ctx.level().getRandom().nextDouble() >= handler(rite.kind()).hitChance(rite, target)) return;
         fire(ctx, rite, Rite.HIT, target);
     }
 

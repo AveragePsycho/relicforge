@@ -5,6 +5,7 @@ import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
 import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.rite.DominionRite;
 import com.jams.relicforge.core.rite.Rite;
 import com.jams.relicforge.network.VfxPacket;
 import net.minecraft.ChatFormatting;
@@ -54,6 +55,12 @@ public final class DominionService {
         public void trigger(CastContext ctx, Rite rite, String trigger, LivingEntity subject) {
             take(ctx, rite, subject);
         }
+
+        /** A will breaks as the body does: the chance climbs as the creature weakens, sure below a quarter health. */
+        @Override
+        public double hitChance(Rite rite, LivingEntity target) {
+            return DominionRite.hitChance(rite.num("chance", 0.1), target.getHealth() / Math.max(1, target.getMaxHealth()));
+        }
     };
 
     static void take(CastContext ctx, Rite rite, LivingEntity subject) {
@@ -65,6 +72,9 @@ public final class DominionService {
         BONDS.put(mob.getUUID(), new Bond(mob, master, ctx.genome(), now + Math.round(rite.num("seconds", 10) * 20)));
         if (mob.getTarget() == master || (mob.getTarget() != null && serves(mob.getTarget(), master))) mob.setTarget(null);
         if (mob.getLastHurtByMob() == master) mob.setLastHurtByMob(null);
+        // Unlike a puppet's borrowed moment, a broken will is a new allegiance: it rises mended to serve.
+        mob.setHealth(mob.getMaxHealth());
+        mob.removeEffect(net.minecraft.world.effect.MobEffects.WEAKNESS);
         Visuals.tether(ctx, master.getEyePosition(), mob.getBoundingBox().getCenter());
         Visuals.send(ctx.level(), VfxPacket.Kind.SWIRL, ctx.genome(), mob.position(), mob.position(), 1.0f, 1);
         ctx.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_PREPARE_WOLOLO, SoundSource.PLAYERS, 0.7f, 1.3f);

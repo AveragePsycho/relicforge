@@ -15,7 +15,8 @@ import java.util.Map;
  * relic can hold (max_health).
  *
  * <p>Parameters: seconds (how long it serves), max_health (the toughest creature it can take),
- * chance (a hit's chance), cooldown (seconds between takings). Standing alone it holds tougher
+ * chance (a hit's chance on a creature at full health; it climbs as the creature weakens and is
+ * certain below a quarter health, rf64), cooldown (seconds between takings). Standing alone it holds tougher
  * creatures for longer and takes them more often.
  */
 public final class DominionRite implements RiteKind {
@@ -88,6 +89,21 @@ public final class DominionRite implements RiteKind {
         return "the " + rng.pick(ADJECTIVE.getOrDefault(ctx.leadElement(), List.of("Borrowed", "Stolen", "Bent"))) + " "
                 + rng.pick(NOUN);
     }
+
+    /**
+     * A hit's chance to take a creature at {@code healthFraction} of its health (rf64): the base chance
+     * at full health, climbing linearly to certain at a quarter. So dominion is break-then-bind, where
+     * puppet is a brief hold on anything.
+     */
+    public static double hitChance(double base, double healthFraction) {
+        double f = Math.max(0, Math.min(1, healthFraction));
+        if (f <= SURE_BELOW) return 1;
+        double t = (1 - f) / (1 - SURE_BELOW);
+        return base + (1 - base) * t;
+    }
+
+    /** Below this fraction of its health a hit always takes the creature. */
+    public static final double SURE_BELOW = 0.25;
 
     private static double round(double v) {
         return Math.round(v * 1000) / 1000.0;

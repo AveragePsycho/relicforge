@@ -174,7 +174,7 @@ public final class DemoRelics {
             reactive("element_hit", Rarity.UNCOMMON, "element_hit", "cone", p("burst_damage"), e("fire")),
             // --- signature rites (rf58) ----------------------------------------------------------------
             spec("fold", Rarity.RARE, "fold", p("barrier"), none(), none(), e("spatial")),
-            spec("fold_mythic", Rarity.MYTHIC, "fold", p("barrier"), none(), m("spacious"), e("spatial")),
+            spec("fold_mythic", Rarity.MYTHIC, "fold", p("barrier"), m("quilted"), m("spacious"), e("spatial")),
             spec("raise_dead", Rarity.FABLED, "raise_dead", p("burst_damage"), none(), m("mass_grave"), e("necrotic")),
             spec("reanimate", Rarity.FABLED, "bolt", p("burst_damage", "reanimate"), mo("legion"), none(), e("necrotic")),
             spec("banish", Rarity.RARE, "bolt", p("banish"), none(), none(), e("spatial")),

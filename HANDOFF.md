@@ -1276,3 +1276,25 @@ monsters and follow, never hit you, come back to their senses); a lone fold or r
 **Known gaps:** gates, storms, trails and taken wills live in memory, so a restart ends them; a waygate can't
 cross dimensions; a taken passive animal just follows you.
 
+## rf64: storm cloud, ossuary fix, dominate vs puppet, quilted and regrowing folds
+
+The ask (Jams): call storm less obnoxious and more like a storm cloud; raising from the ossuary seemed broken;
+dominate too close to puppet; a Mythic fold motif that joins folded spaces into one (the Blanket Fort's signature);
+a fold option that regrows the area it takes, on by default. Design: DESIGN.md "Rite polish".
+**Core** (308 tests): `DominionRite.hitChance`; `RealmSpec` gains `joined` and `regrow` (a 10-arg constructor keeps
+the old meaning), `regrows()`, `returns()`; `RealmGrid.anchor(cell, slot, spec)`, `stride`, `maxSlots`, `slotAt`,
+`inside(cell, slot, ...)`; `RealmLayout.seam`; `PocketRealmRite` writes `joined` (from motif `quilted`) and `regrow`;
+motif `quilted` (Mythic, requires `realm`) at the end of `DefaultAxisPool`; payload `dominate` now applies weakness
+instead of puppet. Shipped data re-exported. Demo `fold_mythic` carries quilted.
+**Runtime** (reviewed by hand, not compiled here): `RealmService` (regrowth queue on the server tick, joined rooms,
+`openSeams`, `reseal`, unfold clears only its own room, non-returning unfolds drop container contents),
+`RealmSavedData` (Realm `slot`, saved Joined/Regrow/Slot, a cell is freed only when its last room goes),
+`ThrallService` (`fileKill`, ossuary tops up raises), `TempestService` + `RelicVfx` (STORM_CLOUD, STORM_STRIKE),
+`DominionService` (health-scaled chance, servant rises mended), `RiteHandler.hitChance`, `ModNetwork` PROTOCOL 12.
+**Check in game:** call_storm look and volume; kill mobs with a sword while a raise_dead relic is equipped, then
+cast with no corpses around (thralls rise from the ossuary); dominate a zombie (more likely as it weakens);
+fold on grass and watch it grow back, then sneak-cast to close (a chest's contents drop at the threshold); a
+quilted Mythic fold relic folded in two places (one pocket, no wall between, unfold one and the wall comes back).
+**Known gaps:** regrowth is in memory (a restart mid-growth leaves the rest of the hole); old pre-rf64 realms
+don't regrow.
+

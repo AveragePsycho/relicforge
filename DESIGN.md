@@ -539,6 +539,30 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
 - **Bearers** can't cast fold, recall or waygate relics (players' powers); a bearer's tempest and dominion work, and
   a bearer with a fatal hourglass cheats death too.
 
+## Rite polish: storm clouds, ossuary, dominion, quilted and regrowing folds (built in rf64)
+
+- **Call storm** is a cloud, not a light show: a low dark cloud of smoke puffs over the target (about 2.4 blocks up),
+  a light drizzle, the odd flash inside it and a quiet rain sound. Strikes are thin jagged bolts with a small flash
+  and a soft crack (VfxPacket STORM_CLOUD and STORM_STRIKE); no vanilla lightning, no thunder, no fires.
+- **Ossuary**: every kill a player makes while a necromancy relic is equipped files the remains into that relic's
+  ossuary (deduplicated by relic and corpse), whatever made the kill. Raising tops up from the ossuary until the
+  thrall count is reached, after any fresh corpses; with nothing fresh and an empty ossuary it says so.
+- **Dominate vs puppet.** Puppet is a short hold on anything that isn't a boss. Dominate is attrition: its hits
+  apply weakness, and the dominion rite's hit chance climbs from its base at full health to certain at a quarter
+  health (`DominionRite.hitChance`, `RiteHandler.hitChance`). A creature taken that way rises mended and serves.
+  So the play is "break them, then bind them".
+- **Quilted** (Mythic motif, fold relics only, weight 12): every fold of the relic is sewn onto its earlier ones
+  instead of taking a cell of its own. Rooms sit side by side east of the cell centre, one room width plus a
+  shared wall apart (`RealmGrid.anchor(cell, slot, spec)`, up to `maxSlots`), and the shared wall from the floor
+  to under the roof is taken out (`RealmLayout.seam`). Unfolding one room clears only it and closes the walls of
+  the rooms left; folding into a gap reopens both sides. Each room keeps its own threshold.
+- **Regrow** (rite param `regrow`, 1 by default): a moved space grows back into the world bottom up over three
+  seconds, a second after it's taken, never over anything put there since and never over the threshold (which
+  then stands at the anchor). Block entities grow back empty: their contents went into the pocket. Unfolding a
+  regrown realm closes the pocket and drops its containers' contents at the threshold, as a copy realm now does too.
+  Realms saved before rf64 load with regrow off, so their spaces still go back.
+  Regrow makes a fold relic a block copier; that's accepted (the relic is Rare or better and has a long cooldown).
+
 ## Datapacks (built)
 
 Every axis entry lives in JSON. The mod ships its whole pool as its own datapack

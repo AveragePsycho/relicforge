@@ -273,4 +273,44 @@ class RealmAndThrallTest {
         assertTrue(r.remove("c"));
         assertNull(r.oldest());
     }
+
+    @Test
+    void joinedRoomsShareOneWallAndItOpensBetweenThem() {
+        RealmSpec s = spec(9, 6, 7, RealmSpec.TENT);
+        Set<String> wall = keys(RealmLayout.membrane(s));
+        List<int[]> seam = RealmLayout.seam(s);
+        assertEquals((s.height() - 1) * s.depth(), seam.size());
+        for (int[] o : seam) {
+            assertTrue(wall.contains(o[0] + "," + o[1] + "," + o[2]), "the seam is part of this room's wall");
+            // ...and of the next room's west wall, one stride east.
+            int x = o[0] - RealmGrid.stride(s);
+            assertTrue(wall.contains(x + "," + o[1] + "," + o[2]), "and of the next room's");
+            assertTrue(o[1] >= 0, "the floor seam stays, so nothing falls through");
+        }
+        int[] a0 = RealmGrid.anchor(5, 0, s), a2 = RealmGrid.anchor(5, 2, s);
+        assertArrayEquals(RealmGrid.anchor(5), a0);
+        assertEquals(2 * RealmGrid.stride(s), a2[0] - a0[0]);
+        assertEquals(2, RealmGrid.slotAt(5, s, a2[0] + s.halfWidth()));
+        assertTrue(RealmGrid.inside(5, 2, s, a2[0], a2[1], a2[2]));
+        // Every room fits in its cell, even the widest.
+        RealmSpec wide = spec(25, 16, 25, RealmSpec.BOX);
+        int last = RealmGrid.maxSlots(wide) - 1;
+        int east = RealmGrid.anchor(0, last, wide)[0] + wide.halfWidth() + 1;
+        assertEquals(0, RealmGrid.cellAt(east, RealmGrid.anchor(0)[2]));
+        assertTrue(RealmGrid.maxSlots(wide) >= 4);
+    }
+
+    @Test
+    void foldsRegrowByDefaultButOldOnesStillReturn() {
+        RealmSpec old = spec(7, 5, 7, RealmSpec.TENT);
+        assertTrue(old.returns(), "a realm saved before regrowth goes back on unfold");
+        com.jams.relicforge.core.rite.Rite r = com.jams.relicforge.core.rite.Rite.of("pocket_realm", "cast", "width", 7);
+        RealmSpec fresh = RealmSpec.of(r);
+        assertTrue(fresh.regrows());
+        assertFalse(fresh.returns());
+        assertFalse(fresh.joined());
+        RealmSpec copy = RealmSpec.of(com.jams.relicforge.core.rite.Rite.of("pocket_realm", "cast", "capture", "copy"));
+        assertFalse(copy.regrows(), "a copy took nothing, so nothing regrows");
+        assertFalse(RealmSpec.of(com.jams.relicforge.core.rite.Rite.of("pocket_realm", "cast", "regrow", 0)).regrows());
+    }
 }

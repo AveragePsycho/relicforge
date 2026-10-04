@@ -1,0 +1,7 @@
+{
+  "order": 100,
+  "weight": 12,
+  "min_rarity": "mythic",
+  "requires_any": ["realm"],
+  "words": ["of Quilts", "of Patchwork"]
+}
