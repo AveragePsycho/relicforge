@@ -39,6 +39,8 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     private float sink, shudder = -1;
     /** How far a flier's body heaves up with its wingbeat this frame, blocks. */
     private float heave;
+    /** How far its body still trails below a step it just went up this frame, blocks (negative). */
+    private float stepLag;
     /** Whether a borrowed head has a face to wear this frame (drawn by FacsimileFaceLayer); if not, it's bare skin. */
     private boolean wearing;
 
@@ -69,6 +71,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         BodyAnimator.Flight flight = in.airborne() ? entity.flight(ageInTicks - entity.tickCount) : null;
         if (flight != null) in = in.withFlight(flight);
         heave = (float) BodyAnimator.heave(flight, body.scale());
+        stepLag = entity.stepLag(ageInTicks - entity.tickCount);
         anim = BodyAnimator.pose(body, in);
         // Where the renderer is drawing the body this frame (turned onto a wall or a ceiling if it's on
         // one), so world footholds land on the right spot.
@@ -97,6 +100,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         // (The renderer's space is upside down here: +y is down.) Still rising from the ground; or convulsing.
         if (sink > 0) pose.translate(0, sink, 0);
         if (heave != 0) pose.translate(0, -heave, 0);
+        if (stepLag != 0) pose.translate(0, -stepLag, 0);
         if (shudder >= 0) {
             float j = (float) (0.06 * body.scale());
             pose.translate(Mth.sin(shudder * 2.9f) * j, Mth.sin(shudder * 4.1f) * j * 0.5f, Mth.cos(shudder * 3.7f) * j);

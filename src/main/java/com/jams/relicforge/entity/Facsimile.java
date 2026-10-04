@@ -609,6 +609,7 @@ public class Facsimile extends Monster {
         super.tick();
         if (level().isClientSide()) {
             tickSurface();
+            tickStep();
             tickFooting();
             tickLean();
         } else {
@@ -616,6 +617,30 @@ public class Facsimile extends Monster {
             climber().tickWall();
             climber().tickCeiling();
         }
+    }
+
+    // --- stepping up (client side, for the renderer) --------------------------------------------------
+
+    /** How far its body is drawn below where it is, blocks, as it eases up a step it just took. */
+    private float stepLag, stepLagO;
+
+    /**
+     * A step up a block lifts the entity in a few ticks; the body follows it up more slowly, so it
+     * reads as a stride up onto the ledge (its feet already planted there, see LimbRig) rather than a hop.
+     */
+    private void tickStep() {
+        stepLagO = stepLag;
+        double dy = getY() - yOld;
+        boolean level = surface == null || surface.mode() == SurfaceFrame.Mode.GROUND;
+        if (onGround() && level && !climbing() && dy > 0.12 && dy < stepHeight() + 0.1) stepLag -= (float) (dy * 0.7);
+        stepLag *= 0.72f;
+        if (Math.abs(stepLag) < 0.002f) stepLag = 0;
+        stepLag = Math.max(stepLag, -stepHeight());
+    }
+
+    /** How far its body is drawn below where it is this frame (negative), blocks. */
+    public float stepLag(float partial) {
+        return Mth.lerp(partial, stepLagO, stepLag);
     }
 
     // --- climbing walls and clinging to ceilings ------------------------------------------------------
@@ -737,7 +762,7 @@ public class Facsimile extends Monster {
     public BodyFrame bodyFrame(float partial) {
         BodyAssembly.Assembled body = body();
         double scale = body == null ? 1 : body.scale();
-        double x = Mth.lerp(partial, xOld, getX()), y = Mth.lerp(partial, yOld, getY()), z = Mth.lerp(partial, zOld, getZ());
+        double x = Mth.lerp(partial, xOld, getX()), y = Mth.lerp(partial, yOld, getY()) + stepLag(partial), z = Mth.lerp(partial, zOld, getZ());
         double yaw = Mth.rotLerp(partial, yBodyRotO, yBodyRot);
         return surface == null ? new BodyFrame(x, y, z, yaw, scale) : surface.frame(x, y, z, yaw, partial);
     }
@@ -1017,7 +1042,10 @@ public class Facsimile extends Monster {
                 // A climber plans as if it could go straight up a wall, and does.
                 navigation = swims ? new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level())
                         : canClimb() ? new net.minecraft.world.entity.ai.navigation.WallClimberNavigation(this, level()) : createNavigation(level());
-                moveControl = swims ? new SwimControl() : new net.minecraft.world.entity.ai.control.MoveControl(this);
+                moveControl = swims ? new SwimControl() : new WalkControl();
+                jumpControl = new StepJumpControl();
+                // It walks up a block (more, a big one) the way you would, a stride at a time, instead of hopping.
+                setMaxUpStep(stepHeight());
                 setNoGravity(false);
             }
             setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER, swims ? 0 : flies ? -1 : 8);
@@ -1201,6 +1229,44 @@ public class Facsimile extends Monster {
                 else if (v.y > 0) setDeltaMovement(v.x, v.y * climber().haul(), v.z);
             }
         }
+    }
+
+    /** How high a step it walks straight up, blocks: a full block, or half its height if it's taller than two. */
+    float stepHeight() {
+        return (float) Math.max(1.05, Math.min(1.6, getBbHeight() * 0.5));
+    }
+
+    /**
+     * Walking where it's going. Where a plain mob would hop up a ledge too high to step, a climber
+     * keeps walking into it instead and goes up it hand over hand (see {@link FacsimileClimbing}).
+     */
+    private final class WalkControl extends net.minecraft.world.entity.ai.control.MoveControl {
+        WalkControl() {
+            super(Facsimile.this);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (operation == Operation.JUMPING && climbs()) operation = Operation.MOVE_TO;
+        }
+    }
+
+    /** Hops only when it can't climb: a climber goes up what it would have jumped. Swimming up still works as ever. */
+    private final class StepJumpControl extends net.minecraft.world.entity.ai.control.JumpControl {
+        StepJumpControl() {
+            super(Facsimile.this);
+        }
+
+        @Override
+        public void jump() {
+            if (!climbs()) super.jump();
+        }
+    }
+
+    /** Whether it goes up walls instead of jumping at them right now (on land, able to climb). */
+    private boolean climbs() {
+        return canClimb() && !isInWater() && !isInLava() && !isPassenger();
     }
 
     /** In water, a swimmer steers straight for where it's going, up and down too; on land it walks. */

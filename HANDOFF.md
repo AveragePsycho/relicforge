@@ -1182,4 +1182,14 @@ hunting or once as close as it gets; noGravity is cleared only for one saved whi
 `Clinging`); hands' lift goes along the body's up; the head flips with the eased turn; `wallLength`
 cached. Known, not fixed: the death tip-over and the Dinnerbone flip are drawn in the wrong frame
 while the body is still turned on a wall (`FacsimileRenderer#setupRotations`).
+rf61b (Jams: "they attempt to jump up small ledges instead of climbing or walking"): every walking
+Facsimile now steps straight up a block (`setMaxUpStep(stepHeight())`: 1.05, or half its height up to
+1.6 for big ones), so vanilla's `MoveControl` (which jumps only above `getStepHeight()`) no longer hops
+it up one-block ledges. Higher than that, a climber doesn't jump at all: `WalkControl` turns the
+JUMPING operation back into MOVE_TO and `StepJumpControl` drops the jump (not in water or lava, so
+`FloatGoal` still swims it up), so it walks into the wall and climbs. Non-climbers still hop what
+they can't step. Client: `tickStep` lets the drawn body trail a step it just took (`stepLag`, eased
+0.72 a tick, also in `bodyFrame` so the feet match), so a step reads as a stride, not a pop.
+**Not verified in game:** step-ups look like strides; climbers no longer stall at 1.5-block ledges;
+big bodies stepping 1.6 doesn't let them walk over fences or path oddly.
 

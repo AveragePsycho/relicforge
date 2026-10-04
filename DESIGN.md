@@ -700,6 +700,9 @@ relic is rolled from axes, so no two match.
   it and clings upside down, crawling along after its prey wherever the ceiling goes; over its
   prey (or stuck for a while) it drops on it; with no prey it lurks a while, then drops. A blow
   knocks it off a third of the time.
+  It never hops up a ledge: a block high (more for a big one) it simply steps up, its body following
+  a moment later so the stride shows; anything higher a climber climbs, and only one that can't
+  climb jumps.
 - Reaching (`Reach`, client only; the server syncs what it's after): just out of arm's reach a
   biped's hands go up towards you, fingers first, held firm (the walk's arm swing damped while
   they do); inside its reach it strikes instead. Rushing, both arms are thrown out at you, held
