@@ -40,7 +40,7 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
   - Exception: `Hold` takes a `java.util.Random` seeded per entity. It runs on the server only.
 - Data-driven pools live in `src/main/resources/data/relicforge/relicforge/`: `delivery`,
   `element`, `form`, `modifier`, `motif`, `payload`, `synergies`, and `facsimile/<slot>/`.
-- rf58 packages: `rite/` (rite dispatch), `realm/` (fold realms), `summon/` (thralls), `dimension/`
+- rf58 packages: `rite/` (rite dispatch; rf61 adds the hourglass, waygate, tempest and dominion services), `realm/` (fold realms), `summon/` (thralls), `dimension/`
   (our dimensions and portal-less travel, shared with the Backrooms work), `client/necro/` (ossuary screen).
 - Generator scripts live in `tools/`.
   - `gen_facsimile.py` writes every Facsimile part JSON, the atlas
@@ -1157,3 +1157,31 @@ artifact, ran off the bottom of the screen.
 name stays, the markers count right, the last line is reachable; the creative tab list still scrolls when the
 tooltip fits; workshop and Smith's Guide screens. **Known gap:** if Forge also wraps a very wide line (tooltip
 squeezed against the screen edge), the window can be a line or two taller than the screen.
+
+## rf61: lone rites and five new complex effects
+
+The ask (Jams): complex relics shouldn't always carry an affliction or blessing, and a set of new complex effects.
+Design and numbers: DESIGN.md "Lone rites and more rites".
+**Core** (`RiteTest`, 6 new tests): a rolled rite stands alone with its kind's `aloneChance` (default 0.45,
+`Rites.ALONE_CHANCE`): the signature is then the rite only (`Signature.riteOnly()`, no trigger, facets or consume;
+tooltip "Signature rite"), the kind composes knowing it (`RiteContext.standsAlone()`, never marked or consume
+triggers) and comes out stronger. New triggers `hit` (chance per relic hit) and `fatal` (instead of the bearer's
+death); any non-cast trigger honours a `cooldown` param. New kinds: `HourglassRite` (rewind), `WaygateRite` (linked
+gates), `TempestRite` (a storm that follows you), `DominionRite` (take a creature's will), and the data rite
+`frozen_moment` (per-trigger `lines` and `alone` multipliers, both new in the rite JSON). New deliveries `recall`,
+`waygate`, `call_storm` and payload `dominate`, at the end of `DefaultAxisPool`; shipped data re-exported.
+SignatureGenerator VERSION 3. SignatureTest skips lone rites where it checks stack parts.
+**Runtime** (reviewed by hand, not compiled here): `rite/RiteRuntime` (onHit, onFatal, cooldowns, `PLAYER_ONLY`
+kinds bearers can't cast), `rite/RiteEvents` (fatal hook at HIGH priority on LivingDeathEvent),
+`rite/HourglassService` (trail of the last 11 s for anyone with an hourglass relic equipped),
+`rite/WaygateService`, `rite/TempestService`, `rite/DominionService` (LivingChangeTargetEvent and LivingAttackEvent
+keep servants off their master). Hooks: `PayloadApplier` (hit rites), `Targeting` (servants aren't targets),
+`SignatureService` (lone rites gain no stacks), `RelicItem` (tooltip and hints), `BearerService`.
+**Check in game:** recall after running and taking damage (snap back, health restored, trail wisps); a psychic
+boon relic with a fatal hourglass (die, wake a few seconds back, then the cooldown); waygate pairs (first gate
+waits 30 s, too-far message, walking through both ways, allies and mobs per passage); call_storm on a crowd
+(lightning is visual only, damage comes from the relic); dominate on zombies and skeletons (they fight other
+monsters and follow, never hit you, come back to their senses); a lone fold or raise_dead relic's tooltip.
+**Known gaps:** gates, storms, trails and taken wills live in memory, so a restart ends them; a waygate can't
+cross dimensions; a taken passive animal just follows you.
+

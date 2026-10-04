@@ -502,6 +502,43 @@ deliveries, payloads, elements and motifs they need, built modular and expandabl
   `RiteKind` registered in `Rites` (numbers, explanation, name) plus a `rite.RiteHandler` registered in
   `RiteRuntime` (what it does on cast or trigger). Dimension travel is shared: `dimension.DimensionTravel`.
 
+## Lone rites and more rites (built in rf61)
+
+User's ask: complex relics shouldn't always have an affliction or blessing; and a set of new complex effects.
+
+- **Lone rites.** When a relic rolls a rite, it stands alone with the kind's `aloneChance` (0.45 by default): the
+  signature is the rite and nothing else, with no stacks, trigger, facets or consume rule. It's named for the rite
+  (or "Storm's Rite" style if the kind gives no name) and shown as "Signature rite". A kind composes a lone rite
+  knowing it (`RiteContext.standsAlone()`): it can't use the marked or consume triggers, and because it has the
+  whole budget it comes out stronger (necromancy: one more thrall, +10% power, +15 s; pocket realm: a room and
+  two guests more, double sanctuary, cooldown x0.75; data rites: their `alone` multipliers).
+- **New triggers.** `hit`: a relic hit fires it by chance (param `chance`). `fatal`: a blow that would kill the
+  bearer fires it instead (any role, even a pure boon). Any trigger but cast waits `cooldown` seconds between
+  firings.
+- **Hourglass** (`hourglass`, from Rare; psychic, spatial and water lean to it). The bearer leaves a trail of where
+  they stood and how hurt they were. Cast through the `recall` delivery: step back 3-7 s (health back to what it
+  was if that was better). On any other relic, boons included: a fatal blow puts you back instead, with at least
+  30-65% health, fire and harmful effects cleared; rests 240/180/120 s (x0.6 alone).
+- **Waygate** (`waygate` delivery, from Rare). First cast opens a gate where you aim, which waits 30 s for its
+  twin; the second, up to 24-64 blocks away (x1.5 alone), links them for 20-50 s (x1.5 alone). Who passes: you
+  (Rare), your allies, pets, thralls and servants (Fabled), anything but bosses (Mythic); alone one step wider.
+  You must step out of a gate before it takes you again.
+- **Tempest** (from Rare; lightning leans to it, water and force a little). A storm over the bearer strikes the
+  nearest enemy (whatever is after the bearer first) every 1.5/1.25/1 s for 60-80% of a relic hit in the relic's
+  damage type, within 10-14 blocks; the lightning is only for show. Cast (`call_storm`, 8-14 s), kill or consume
+  (5-10 s, rests 12/10/8 s). Calling it again while it rages draws it out, up to twice its length. Alone: x1.5
+  length, x1.25 damage.
+- **Dominion** (from Rare; psychic leans to it, blood and void a little; bound by the `dominate` payload). A hit
+  (8-16% chance, rests 20/16/12 s) or spending an affliction's stacks takes a creature's will: it fights for you for
+  10-21 s, attacking what's after you or the nearest monster, following you otherwise, and never targeting or
+  hitting you, your allies or other servants. Up to 40/80/150 max health; bosses and others' pets never bend.
+  Alone: x1.5 seconds, health cap and chance, shorter rest.
+- **Frozen Moment** (data rite, ice and psychic): on a hit (6-10% chance) or a kill, everything within 3-4 blocks is
+  time-slowed for 2.5-3.5 s; rests 8 s. Its JSON shows two new rite JSON features: `lines` by trigger and `alone`
+  multipliers (`aloneChance` too).
+- **Bearers** can't cast fold, recall or waygate relics (players' powers); a bearer's tempest and dominion work, and
+  a bearer with a fatal hourglass cheats death too.
+
 ## Datapacks (built)
 
 Every axis entry lives in JSON. The mod ships its whole pool as its own datapack
