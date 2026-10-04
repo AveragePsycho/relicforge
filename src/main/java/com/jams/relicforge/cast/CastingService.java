@@ -101,6 +101,7 @@ public final class CastingService {
             return;
         }
         core.markStateDirty();
+        com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
 
         switch (profile.mode()) {
             case INSTANT -> {
@@ -153,6 +154,7 @@ public final class CastingService {
             }
         }
         core.markStateDirty();
+        com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
         sound(player, SoundEvents.WARDEN_SONIC_BOOM, (float) (2.0 - 0.4 * factor)); // overcharged release: a deep crack

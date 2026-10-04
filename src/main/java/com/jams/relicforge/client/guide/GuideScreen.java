@@ -23,7 +23,7 @@ import java.util.List;
 public class GuideScreen extends Screen {
     /** The chapters, in reading order. */
     public static final List<String> CHAPTERS = List.of("welcome", "workshop", "hearth", "artifacts", "stages", "heat", "quality",
-            "upgrades", "repair", "relics", "facsimiles", "death");
+            "upgrades", "repair", "relics", "signatures", "facsimiles", "death");
 
     private static final int PANEL = 0xF01E1A26, EDGE = 0xFF5B4A7A, PAPER = 0xFF2A2433, TEXT = 0xFFE4DCF2, MUTED = 0xFF8E84A3,
             EMBER = 0xFFE89A3C;

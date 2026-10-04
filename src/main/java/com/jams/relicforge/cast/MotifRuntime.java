@@ -134,7 +134,8 @@ public final class MotifRuntime {
         List<String> rotated = new ArrayList<>(e.subList(shift, e.size()));
         rotated.addAll(e.subList(0, shift));
         return new RelicGenome(g.seed(), g.rarity(), g.level(), g.potency(), g.delivery(), g.form(), g.payloads(), g.motifs(),
-                g.modifiers(), rotated, g.dormant(), g.lineage(), g.name());
+                g.modifiers(), rotated, g.dormant(), g.lineage(), g.name(), com.jams.relicforge.core.role.Roles.DEFAULT, "", "",
+                g.signature()); // the signature stays the relic's own whichever element leads
     }
 
     /**

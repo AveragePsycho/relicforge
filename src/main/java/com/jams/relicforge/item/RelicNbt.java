@@ -6,6 +6,7 @@ import com.jams.relicforge.core.relic.Leveling;
 import com.jams.relicforge.core.relic.Mutation;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.signature.Signature;
 import com.jams.relicforge.registry.ModItems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -103,7 +104,56 @@ public final class RelicNbt {
         if (!g.roles().equals(com.jams.relicforge.core.role.Roles.DEFAULT)) t.put("Roles", strings(g.roles()));
         if (!g.trigger().isEmpty()) t.putString("Trigger", g.trigger());
         if (!g.boon().isEmpty()) t.putString("Boon", g.boon());
+        // The signature (rf50) is saved whole, so a later generator never changes a relic's.
+        t.put("Signature", writeSignature(g.signature()));
         return t;
+    }
+
+    public static CompoundTag writeSignature(Signature s) {
+        CompoundTag t = new CompoundTag();
+        t.putInt("Version", s.version());
+        t.putString("Name", s.name());
+        t.putString("Side", s.side().id());
+        t.putString("Element", s.element());
+        t.putString("Trigger", s.trigger());
+        ListTag facets = new ListTag();
+        for (Signature.Facet f : s.facets()) {
+            CompoundTag ft = new CompoundTag();
+            ft.putString("Kind", f.kind());
+            ft.putDouble("AtFull", f.atFull());
+            facets.add(ft);
+        }
+        t.put("Facets", facets);
+        if (s.hasConsume()) {
+            t.putString("Consume", s.consume());
+            t.putDouble("ConsumePower", s.consumePower());
+        }
+        t.putString("Scaling", s.scaling());
+        t.putString("Decay", s.decay());
+        t.putInt("MaxStacks", s.maxStacks());
+        t.putInt("Duration", s.durationTicks());
+        if (!s.twist().isEmpty()) t.putString("Twist", s.twist());
+        return t;
+    }
+
+    /** A saved signature, or null (relics from before rf50, or one that can't be read) to compose it from the seed. */
+    @javax.annotation.Nullable
+    public static Signature readSignature(CompoundTag relic) {
+        if (!relic.contains("Signature", Tag.TAG_COMPOUND)) return null;
+        CompoundTag t = relic.getCompound("Signature");
+        try {
+            List<Signature.Facet> facets = new ArrayList<>();
+            ListTag fl = t.getList("Facets", Tag.TAG_COMPOUND);
+            for (int i = 0; i < fl.size(); i++) {
+                CompoundTag ft = fl.getCompound(i);
+                facets.add(new Signature.Facet(ft.getString("Kind"), ft.getDouble("AtFull")));
+            }
+            return new Signature(t.getInt("Version"), t.getString("Name"), Signature.Side.byId(t.getString("Side")),
+                    t.getString("Element"), t.getString("Trigger"), facets, t.getString("Consume"), t.getDouble("ConsumePower"),
+                    t.getString("Scaling"), t.getString("Decay"), t.getInt("MaxStacks"), t.getInt("Duration"), t.getString("Twist"));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public static Optional<RelicGenome> read(CompoundTag t) {
@@ -135,7 +185,8 @@ public final class RelicNbt {
                     t.getString("Name"),
                     t.contains("Roles") ? readStrings(t, "Roles") : com.jams.relicforge.core.role.Roles.DEFAULT,
                     t.getString("Trigger"),
-                    t.getString("Boon")));
+                    t.getString("Boon"),
+                    readSignature(t)));
         } catch (IllegalArgumentException | NullPointerException e) {
             RelicForge.LOGGER.warn("Unreadable relic NBT {}: {}", t, e.toString());
             return Optional.empty();

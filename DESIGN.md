@@ -405,6 +405,46 @@ New status effects (registry.ModEffects, behaviour in effect.ControlEffects): Vu
 Shredded, Rooted, Disarmed, Time-Slowed, Terrified, Confused, Puppeted, Mirrored. They show on
 the HUD, milk clears them, and a pack can hand any of them out with "mob_effect".
 
+## Relic signatures (built in rf50)
+
+User's ask: deepen payloads and motifs so each relic has a one-of-a-kind effect generated with it (an ice relic's
+"Creeping Frost" that slows more as it stacks; a boon's "Void's Blessing" that stacks when the bearer is hit and is
+spent to protect them), built from modular parts so powers feel unique.
+
+- **What it is.** Every relic carries a `Signature` (`core.signature`), composed from its seed, rarity, roles and
+  first element by `SignatureGenerator`, independent of datapacks. It's a component of `RelicGenome` (null in the
+  constructor means "compose it from the seed") and is saved whole in the relic's NBT (`Signature` compound), so
+  a later generator never changes an existing relic. Relics from before rf50 compose theirs on load. Levelling and
+  potency keep it; a forged relic has a new seed and gets a new one. Attunement keeps the relic's own.
+- **Two sides.** An *affliction* builds stacks on what the relic hits; a *blessing* builds stacks on the bearer
+  while the relic is equipped (muted slots don't count). Pure boon relics always roll blessings; cast and reactive
+  relics roll afflictions 70% of the time; passive hybrids half and half.
+- **Parts** (`SignatureParts`, all numbers in one place):
+  - trigger: affliction `hit`, `wounded` (2 below half health), `opening` (2 on a fresh target); blessing
+    `struck`, `strike` (a relic hit or melee blow), `kill`, `cast`, `block` (shield). Mobs can't use cast or block.
+  - facets (stack effects, value at full stacks): affliction slow, weaken, expose, rot, shred, leech, sour;
+    blessing ward, fervor, quicken, mend, spite.
+  - scaling: steady, building (x^1.7), waning (x^0.55), dormant (nothing below half).
+  - consume: affliction shatter, seize, contagion (on death), reap (next hit), siphon; blessing guard (next hit
+    taken), unleash (next blow), nova (at once), rescue (below 30% health, any stacks).
+  - decay: fade (all at once) or drip (one at a time); twist (Mythic): spread, linger, surge.
+  - element: each element favours a handful of parts (3x weight) and supplies the name's noun.
+- **Depth by rarity:** Common one facet; Uncommon + consume; Rare + non-steady scalings; Fabled two facets;
+  Mythic + twist. Stacks: 3-5 at Common up to 5-10 at Mythic.
+- **Balance:** a budget per rarity (1.0, 1.15, 1.3, 1.5, 1.75) times the trigger's rate factor (kill 1.35, block
+  1.2, strike 0.9...), split between facets and consume (40%) and a twist (15%). Each part has a reference value at
+  budget 1; full values are divided by the scaling's average fill so every scaling delivers the same over a build;
+  hard caps per part, and global caps across signatures (slow 75%, ward 60%, weaken 75%, raised damage +100%).
+  `SignatureTest` checks budgets, caps, rarity ordering, determinism, variety and lang keys over thousands of seeds.
+- **Runtime** (`effect.SignatureService`, `effect.SignatureEvents`): stacks live in the `Afflictions` capability
+  (`marks` for afflictions on a creature, `blessings` for blessings it bears), keyed by relic seed, not saved.
+  Gains closer than 8 ticks count once. Slow, quicken and shred are transient attribute modifiers; expose,
+  weaken, ward, fervor, guard, unleash, spite, leech and rescue act in `LivingHurtEvent`; sour in
+  `LivingHealEvent`; contagion and kill gains on death; block gains on `ShieldBlockEvent`; cast gains in
+  `CastingService`; relic hits in `PayloadApplier`.
+- **Shown:** a line on the relic ("Signature affliction: Creeping Frost"), its rules with real numbers under Shift
+  (`SignatureText`, keys `signature.relicforge.*`), action-bar notes when one pays off, and a Smith's Guide chapter.
+
 ## Datapacks (built)
 
 Every axis entry lives in JSON. The mod ships its whole pool as its own datapack

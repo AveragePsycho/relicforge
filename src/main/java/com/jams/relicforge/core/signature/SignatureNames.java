@@ -1,0 +1,78 @@
+package com.jams.relicforge.core.signature;
+
+import com.jams.relicforge.core.random.SeededRandom;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Names signatures from their parts, so a name says what it does: an affliction is what its stacks
+ * do plus its element ("Creeping Frost", "Gnawing Cinders"); a blessing is its element's plus what it
+ * spends its stacks on ("Void's Blessing", "the Tide's Mercy").
+ */
+public final class SignatureNames {
+    private SignatureNames() {}
+
+    private static final Map<String, List<String>> AFFLICTION_ADJECTIVE = Map.of(
+            "slow", List.of("Creeping", "Numbing", "Clinging"),
+            "weaken", List.of("Sapping", "Withering", "Hollowing"),
+            "expose", List.of("Splintering", "Fraying", "Cracking"),
+            "rot", List.of("Gnawing", "Festering", "Seething"),
+            "shred", List.of("Rending", "Flaying", "Peeling"),
+            "leech", List.of("Thirsting", "Leeching", "Supping"),
+            "sour", List.of("Souring", "Blighting", "Choking"));
+
+    private static final Map<String, List<String>> AFFLICTION_NOUN = Map.of(
+            "ice", List.of("Frost", "Rime", "Chill"),
+            "fire", List.of("Cinders", "Brand", "Embers"),
+            "water", List.of("Undertow", "Brine", "Tide"),
+            "earth", List.of("Silt", "Gravel", "Stone"),
+            "corrosive", List.of("Rot", "Acid", "Rust"),
+            "force", List.of("Pressure", "Strain", "Shock"),
+            "psychic", List.of("Dread", "Whispers", "Doubt"),
+            "lightning", List.of("Static", "Arc", "Spark"),
+            "blood", List.of("Bleed", "Vein", "Ichor"),
+            "void", List.of("Hollow", "Null", "Gloom"));
+
+    private static final List<String> DEFAULT_NOUN = List.of("Blight", "Curse", "Taint");
+
+    private static final Map<String, List<String>> BLESSING_OWNER = Map.of(
+            "ice", List.of("Frost's", "Winter's", "the Glacier's"),
+            "fire", List.of("Ember's", "the Pyre's", "Flame's"),
+            "water", List.of("the Tide's", "Brine's", "the Deep's"),
+            "earth", List.of("Stone's", "the Mountain's", "Root's"),
+            "corrosive", List.of("Rust's", "the Mire's", "Venom's"),
+            "force", List.of("the Ram's", "Gale's", "the Hammer's"),
+            "psychic", List.of("the Mind's", "Dream's", "Omen's"),
+            "lightning", List.of("Storm's", "Spark's", "the Tempest's"),
+            "blood", List.of("Blood's", "the Vein's", "Kin's"),
+            "void", List.of("Void's", "the Abyss's", "Night's"));
+
+    private static final List<String> DEFAULT_OWNER = List.of("the Relic's", "the Forge's", "Old");
+
+    private static final Map<String, List<String>> BLESSING_WORD = Map.ofEntries(
+            Map.entry("guard", List.of("Blessing", "Aegis", "Veil")),
+            Map.entry("unleash", List.of("Fury", "Wrath", "Edge")),
+            Map.entry("nova", List.of("Swell", "Outburst", "Corona")),
+            Map.entry("rescue", List.of("Mercy", "Grace", "Reprieve")),
+            // No consume rule: named for what the stacks do.
+            Map.entry("ward", List.of("Mantle", "Shelter", "Bulwark")),
+            Map.entry("fervor", List.of("Zeal", "Fervour", "Ardour")),
+            Map.entry("quicken", List.of("Stride", "Haste", "Wings")),
+            Map.entry("mend", List.of("Balm", "Salve", "Comfort")),
+            Map.entry("spite", List.of("Spite", "Grudge", "Thorn")));
+
+    public static String name(Signature.Side side, String element, List<Signature.Facet> facets, String consume,
+                              SeededRandom rng) {
+        String lead = facets.isEmpty() ? "" : facets.get(0).kind();
+        if (side == Signature.Side.AFFLICTION) {
+            String adj = rng.pick(AFFLICTION_ADJECTIVE.getOrDefault(lead, List.of("Lingering")));
+            String noun = rng.pick(AFFLICTION_NOUN.getOrDefault(element, DEFAULT_NOUN));
+            return adj + " " + noun;
+        }
+        String owner = rng.pick(BLESSING_OWNER.getOrDefault(element, DEFAULT_OWNER));
+        String word = rng.pick(BLESSING_WORD.getOrDefault(consume.isEmpty() ? lead : consume, List.of("Blessing")));
+        String full = owner + " " + word;
+        return Character.toUpperCase(full.charAt(0)) + full.substring(1);
+    }
+}

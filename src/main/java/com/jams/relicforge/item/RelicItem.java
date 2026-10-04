@@ -131,6 +131,19 @@ public class RelicItem extends Item {
             Object[] args = line.args().stream().map(RelicItem::argument).toArray();
             wrap(tooltip, Component.translatable(line.key(), args).getString(), "• ", colour(line.section()));
         }
+        explainSignature(g, tooltip);
+    }
+
+    /** The signature's rules with real numbers (rf50), under its name. */
+    public static void explainSignature(RelicGenome g, List<Component> tooltip) {
+        com.jams.relicforge.core.signature.Signature sig = g.signature();
+        if (sig.inert()) return;
+        ChatFormatting c = sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA;
+        tooltip.add(Component.translatable("tooltip.relicforge.signature_header", sig.name()).withStyle(c, ChatFormatting.UNDERLINE));
+        double damage = com.jams.relicforge.core.cast.CastProfile.of(g, RelicContent.pool()).damage();
+        for (com.jams.relicforge.core.signature.SignatureText.Line line : com.jams.relicforge.core.signature.SignatureText.explain(sig, damage)) {
+            wrap(tooltip, Component.translatable(line.key(), line.args().stream().map(RelicItem::argument).toArray()).getString(), "• ", c);
+        }
     }
 
     public static Object argument(Object arg) {
@@ -196,6 +209,11 @@ public class RelicItem extends Item {
                     ? Component.translatable("tooltip.relicforge.affliction", fx.stackName()).withStyle(ChatFormatting.DARK_AQUA)
                     : Component.translatable("tooltip.relicforge.affliction_payoff", fx.stackName(), fx.threshold(), fx.payoffName())
                             .withStyle(ChatFormatting.DARK_AQUA));
+        }
+        com.jams.relicforge.core.signature.Signature sig = g.signature();
+        if (!sig.inert()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.signature." + sig.side().id(), sig.name())
+                    .withStyle(sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA));
         }
         if (fx.secondary() != null) {
             tooltip.add(Component.translatable("tooltip.relicforge.secondary." + fx.secondary().name().toLowerCase(Locale.ROOT))

@@ -148,7 +148,8 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
         for (Rolled r : affixes) if (e.isEmpty() && !r.element().isEmpty()) e = r.element();
         List<String> elements = e.isEmpty() ? List.of() : List.of(e);
         return new RelicGenome(genome.seed(), genome.rarity(), 1, 1.0, "touch", "", List.of(), List.of(), List.of(), elements,
-                List.of(), List.of(), genome.name());
+                List.of(), List.of(), genome.name(), com.jams.relicforge.core.role.Roles.DEFAULT, "", "",
+                com.jams.relicforge.core.signature.Signature.NONE); // a stand-in: no signature of its own
     }
 
     public double number(String key) {

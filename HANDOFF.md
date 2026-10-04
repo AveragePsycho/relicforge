@@ -867,3 +867,19 @@ The Smith's Guide has a new **Facsimiles** chapter; the hearth chapter lists the
 Tests: `FacsimilePartsTest` (6), `KitTest` updated; `ExplainAndDemoTest`'s lang regex is now possessive
 (the long guide entry overflowed its stack). Compile check clean, 216/216.
 **Not verified in game:** flight feel (wingbeat lift, glide), swimming pathing, the cord stretch, spawn rates.
+
+## rf50: relic signatures
+
+Every relic now carries a one-of-a-kind named effect, its signature: an affliction that builds on what it hits
+(Creeping Frost) or a blessing that builds on the bearer (Void's Blessing), composed from a trigger, stack effects,
+scaling, a consume rule, decay and a Mythic twist, flavoured by element and deepened by rarity. Design and numbers
+are in DESIGN.md, "Relic signatures".
+
+- Core: `core/signature/` (`Signature`, `SignatureParts`, `SignatureGenerator`, `SignatureNames`, `SignatureState`,
+  `SignatureText`). `RelicGenome` gained a 17th component, `signature`; the 16-argument constructor composes it.
+- Runtime: `effect/SignatureService`, `effect/SignatureEvents`; hooks in `PayloadApplier`, `AfflictionService.tick`
+  and `CastingService`. Saved in `RelicNbt` ("Signature").
+- Tooltip line and Shift explanation in `RelicItem`; Smith's Guide chapter "Signatures"; the Relics chapter points to it.
+- Tests: `SignatureTest` (12). Core 228/228 with rf49; compile check clean. Not played in game yet.
+- Tuning knobs: `SignatureParts` (references, caps, budgets, stack ranges), global caps in `SignatureService`.
+- Ideas not built: forging inheriting parts from the inputs' signatures; datapack-defined parts; a HUD for blessing stacks.

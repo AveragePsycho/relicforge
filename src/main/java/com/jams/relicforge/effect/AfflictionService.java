@@ -298,6 +298,7 @@ public final class AfflictionService {
             a.sunderTicks--;
             if (second && a.sunderGenome != null) Visuals.sunder(level, a.sunderGenome, entity);
         }
+        SignatureService.tick(entity, a);
         if (entity.tickCount % 200 == 0) a.pendingFuses.clear(); // safety net for fuses whose task never ran
     }
 

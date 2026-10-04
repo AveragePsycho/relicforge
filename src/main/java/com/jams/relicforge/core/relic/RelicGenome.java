@@ -30,6 +30,8 @@ import java.util.Objects;
  * @param trigger   what sets a reactive relic off (core.role.Triggers), empty otherwise
  * @param boon      what a passive relic does (core.role.Boons), empty otherwise. A relic that is passive
  *                  and nothing else has no delivery (empty), payloads or motifs
+ * @param signature its one-of-a-kind named effect (core.signature, rf50). Pass null to compose it from
+ *                  the seed; a saved relic passes the one it was saved with, so it never changes
  */
 public record RelicGenome(
         long seed,
@@ -47,7 +49,8 @@ public record RelicGenome(
         String name,
         List<String> roles,
         String trigger,
-        String boon
+        String boon,
+        com.jams.relicforge.core.signature.Signature signature
 ) {
     public RelicGenome {
         Objects.requireNonNull(rarity);
@@ -64,6 +67,17 @@ public record RelicGenome(
         roles = com.jams.relicforge.core.role.Roles.normalise(roles);
         trigger = Objects.requireNonNullElse(trigger, "");
         boon = Objects.requireNonNullElse(boon, "");
+        if (signature == null) {
+            signature = com.jams.relicforge.core.signature.SignatureGenerator.generate(seed, rarity, roles, elements, !delivery.isEmpty());
+        }
+    }
+
+    /** A relic whose signature is composed from its seed. */
+    public RelicGenome(long seed, Rarity rarity, int level, double potency, String delivery, String form, List<String> payloads,
+                       List<String> motifs, List<String> modifiers, List<String> elements, List<Mutation> dormant,
+                       List<Long> lineage, String name, List<String> roles, String trigger, String boon) {
+        this(seed, rarity, level, potency, delivery, form, payloads, motifs, modifiers, elements, dormant, lineage, name,
+                roles, trigger, boon, null);
     }
 
     /** An active relic, as every relic was before the role axis. */
@@ -83,13 +97,13 @@ public record RelicGenome(
 
     public RelicGenome withLevel(int newLevel) {
         return new RelicGenome(seed, rarity, newLevel, potency, delivery, form, payloads, motifs, modifiers,
-                elements, dormant, lineage, name, roles, trigger, boon);
+                elements, dormant, lineage, name, roles, trigger, boon, signature);
     }
 
     /** The same relic with another potency (the forge workshop's quality and quench set it). */
     public RelicGenome withPotency(double newPotency) {
         return new RelicGenome(seed, rarity, level, newPotency, delivery, form, payloads, motifs, modifiers,
-                elements, dormant, lineage, name, roles, trigger, boon);
+                elements, dormant, lineage, name, roles, trigger, boon, signature);
     }
 
     /** Cast by its owner (the radial menu and the cast key work on it). */

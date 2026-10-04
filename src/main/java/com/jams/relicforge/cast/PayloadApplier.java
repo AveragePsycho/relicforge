@@ -3,6 +3,7 @@ package com.jams.relicforge.cast;
 import com.jams.relicforge.core.cast.ResourceKind;
 import com.jams.relicforge.core.effect.EffectProfile;
 import com.jams.relicforge.effect.AfflictionService;
+import com.jams.relicforge.effect.SignatureService;
 import com.jams.relicforge.effect.MotifEffects;
 import com.jams.relicforge.variant.VariantHealth;
 import net.minecraft.core.particles.ParticleTypes;
@@ -66,6 +67,7 @@ public final class PayloadApplier {
             amount *= MotifRuntime.hitMultiplier(ctx, target);
             amount *= com.jams.relicforge.stats.StatEffects.relicHit(ctx, target); // stat crits and armour penetration
             amount *= AfflictionService.cascadeMultiplier(ctx, target);
+            amount *= SignatureService.unleash(caster); // full unleash blessings are spent on the next hit
             if (fx.execute() && target.getHealth() < target.getMaxHealth() * EffectProfile.EXECUTE_HEALTH_FRACTION) amount *= 2;
             if (fx.armorPiercing()) amount *= Math.min(1.8, 1 + 0.04 * target.getArmorValue());
             if (fx.shatter() && AfflictionService.imprisoned(target)) amount *= 2;
@@ -86,6 +88,9 @@ public final class PayloadApplier {
             else AfflictionService.addStacks(ctx, target, ctx.effects().stacksPerHit());
         }
         AfflictionService.applyDot(ctx, target);
+        // --- the relic's signature (rf50): its affliction on the target, and the caster's "strike" blessings
+        SignatureService.onRelicHit(ctx, target);
+        SignatureService.gainBlessing(caster, "strike");
 
         // --- control and drains (a successful stat check shrugs these off) ----------------
         if (resisted) {

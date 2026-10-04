@@ -45,6 +45,26 @@ public final class Afflictions {
         public UUID caster;
     }
 
+    /**
+     * A relic signature's stacks (core.signature, rf50): an affliction laid on this creature, or a
+     * blessing it bears. Keyed by relic seed.
+     */
+    public static final class SignatureStacks {
+        public final com.jams.relicforge.core.signature.SignatureState state = new com.jams.relicforge.core.signature.SignatureState();
+        public com.jams.relicforge.core.signature.Signature sig;
+        public RelicGenome genome;
+        /** Whose relic it is: the caster for an affliction, the bearer for a blessing. */
+        public UUID owner;
+        /** The relic's damage per hit when the stacks were laid, for rot, shatter, reap, siphon and nova. */
+        public double refDamage;
+        public ElementStyle style;
+    }
+
+    /** Signature afflictions on this creature. */
+    public final Map<Long, SignatureStacks> marks = new HashMap<>();
+    /** Signature blessings this creature bears. */
+    public final Map<Long, SignatureStacks> blessings = new HashMap<>();
+
     public final Map<Long, RelicStacks> stacks = new HashMap<>();
     public final Map<Long, Dot> dots = new HashMap<>();
     /** Relics with a delayed detonation already ticking on this creature. */
@@ -60,7 +80,7 @@ public final class Afflictions {
     public double sunderMultiplier = 1.5;
 
     public boolean isEmpty() {
-        return stacks.isEmpty() && dots.isEmpty() && prisonTicks <= 0 && sunderTicks <= 0;
+        return stacks.isEmpty() && dots.isEmpty() && prisonTicks <= 0 && sunderTicks <= 0 && marks.isEmpty() && blessings.isEmpty();
     }
 
     public boolean imprisoned() {
