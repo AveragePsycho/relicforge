@@ -48,7 +48,7 @@ public class AnvilScreen extends WorkshopScreen {
             Component label = id.isEmpty() ? Component.translatable("workshop.relicforge.family.none")
                     : relic ? Component.translatable("workshop.relicforge.family." + id) : Component.translatable("artifact.relicforge.kind." + id);
             int bx = px + 10 + (i % cols) * (bw + 4), by = py + 40 + (i / cols) * (bh + 4);
-            Button b = Button.builder(label, btn -> choose(id)).bounds(bx, by, bw, bh).build();
+            Button b = button(label, btn -> choose(id), bx, by, bw, bh);
             patternButtons.add(addRenderableWidget(b));
         }
     }

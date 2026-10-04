@@ -1,6 +1,7 @@
 package com.jams.relicforge.client.workshop;
 
 import com.jams.relicforge.client.ClientConfig;
+import com.jams.relicforge.client.ui.FitButton;
 import com.jams.relicforge.client.vfx.ScreenFx;
 import com.jams.relicforge.core.workshop.Stage;
 import com.jams.relicforge.network.ForgeFxPacket;
@@ -67,14 +68,18 @@ public abstract class WorkshopScreen extends Screen {
         px = (width - panelW) / 2;
         py = Math.max(4, (height - panelH - STRIP) / 2);
         if (ClientConfig.forgeSkip()) {
-            addRenderableWidget(Button.builder(Component.translatable("screen.relicforge.workshop.skip"), b -> skip())
-                    .bounds(px + panelW - 74, py + 4, 68, 14).build());
+            addRenderableWidget(button(Component.translatable("screen.relicforge.workshop.skip"), b -> skip(), px + panelW - 74, py + 4, 68, 14));
         }
     }
 
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    /** A button whose label wraps or shortens to fit it (see {@link FitButton}). */
+    protected static Button button(Component label, Button.OnPress press, int x, int y, int w, int h) {
+        return new FitButton(x, y, w, h, label, press);
     }
 
     /** Shows {@code text} while the mouse is over {@code button}. */
@@ -217,12 +222,14 @@ public abstract class WorkshopScreen extends Screen {
         g.pose().popPose();
         drawStrip(g);
         super.render(g, mouseX, mouseY, partialTick);
-        for (var e : tips.entrySet()) {
-            Button b = e.getKey();
-            if (b.visible && renderables.contains(b) && b.isMouseOver(mouseX, mouseY)) {
-                g.renderTooltip(font, font.split(e.getValue(), 200), mouseX, mouseY);
-                break;
-            }
+        // Tooltips sit under the hovered button (vanilla's follow the mouse and, in the scaled
+        // space, land in the wrong place, over the canvas). A shortened label shows in full.
+        for (var r : renderables) {
+            if (!(r instanceof Button b) || !b.visible || !b.isMouseOver(mouseX, mouseY)) continue;
+            Component text = tips.get(b);
+            if (text == null && b instanceof FitButton f && f.truncated()) text = b.getMessage();
+            if (text != null) FitButton.tooltip(g, font, text, b.getX(), b.getY(), b.getWidth(), b.getHeight(), width, height);
+            break;
         }
         g.pose().popPose();
     }

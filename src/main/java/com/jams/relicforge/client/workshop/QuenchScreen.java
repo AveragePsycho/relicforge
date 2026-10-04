@@ -49,8 +49,7 @@ public class QuenchScreen extends WorkshopScreen {
         int w = 84, gap = 6, x0 = px + (panelW - ids.size() * w - (ids.size() - 1) * gap) / 2;
         for (int i = 0; i < ids.size(); i++) {
             Medium m = Medium.byId(ids.get(i));
-            Button b = Button.builder(Component.translatable("workshop.relicforge.medium." + m.id()), btn -> start(m))
-                    .bounds(x0 + i * (w + gap), py + 36, w, 18).build();
+            Button b = button(Component.translatable("workshop.relicforge.medium." + m.id()), btn -> start(m), x0 + i * (w + gap), py + 36, w, 18);
             mediumButtons.add(addRenderableWidget(tip(b, Component.translatable("workshop.relicforge.medium." + m.id() + ".desc"))));
         }
     }

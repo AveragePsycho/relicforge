@@ -134,9 +134,9 @@ public class InscriptionScreen extends WorkshopScreen {
         int bw = panelW - CANVAS - 34;
         for (int i = 0; i < Math.min(offered, c.size()); i++) {
             StageOpenPacket.Choice choice = c.get(i);
-            Button b = Button.builder(choice.label(), btn -> pick(choice.id()))
-                    .bounds(cx0() + CANVAS + 12, cy0() + 34 + i * 22, bw, 18).build();
-            choiceButtons.add(addRenderableWidget(tip(b, choice.label())));
+            // Two lines each: a variant's name and its parts rarely fit on one.
+            Button b = button(choice.label(), btn -> pick(choice.id()), cx0() + CANVAS + 12, cy0() + 36 + i * 30, bw, 26);
+            choiceButtons.add(addRenderableWidget(b));
         }
     }
 

@@ -692,3 +692,15 @@ quenching needed a rework; "Legguards" read as a typo.
 - **Verified here:** core suite 205/205; javac shows no unresolved mod symbols.
 - **Not verified:** in game. Check the hold's feel (tune `QuenchGame.LEAN`, `violence`, `band`) and
   that no texture still flickers.
+
+## rf41: buttons and tooltips that fit
+
+Aidan's screenshots of the Inscription Table: the choice labels ran past their buttons (or vanished)
+and the tooltip covered the rune canvas. Cause: vanilla buttons scroll long labels inside a scissor
+box in real pixels, and vanilla tooltips position against the real screen; both break inside our
+scaled screens. Fix: `client/ui/FitButton` wraps its label over as many lines as its height holds
+and ends a cut label with "..."; every workshop screen, the Skip button and the guide use it
+(`WorkshopScreen.button`). Tooltips are drawn by `FitButton.tooltip` under the hovered button (above
+if no room), clamped to the screen, and a cut label shows in full there. Inscription choices are two
+lines tall. The Resonance pairs list goes into two columns and stops above the strain meter. Not
+verified in game.

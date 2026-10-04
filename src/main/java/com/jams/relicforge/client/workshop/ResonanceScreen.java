@@ -38,9 +38,9 @@ public class ResonanceScreen extends WorkshopScreen {
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(Button.builder(Component.translatable("screen.relicforge.workshop.seal"), b -> {
+        addRenderableWidget(button(Component.translatable("screen.relicforge.workshop.seal"), b -> {
             if (!finished()) game.seal();
-        }).bounds(px + panelW - 70, py + panelH - 52, 60, 16).build());
+        }, px + panelW - 70, py + panelH - 52, 60, 16));
     }
 
     private int cx() {
@@ -186,13 +186,16 @@ public class ResonanceScreen extends WorkshopScreen {
             Component name = Component.literal((i + 1) + " ").append(RelicItem.entry(AxisType.ELEMENT, game.elements.get(i)));
             g.drawString(font, name, lx + 10, ly + i * 12, i == selected ? 0xFFFFFFFF : TEXT, false);
         }
-        int ry = ly + game.rings() * 12 + 4;
+        // The pairs, in two columns, stopping above the strain meter (its label sits at py + 118).
+        int ry = ly + game.rings() * 12 + 4, rows = Math.max(1, (py + 116 - ry) / 10), n = 0;
         for (int i = 0; i < game.rings(); i++) {
             for (int j = i + 1; j < game.rings(); j++) {
                 if (!game.clashes(i, j) && !game.synergise(i, j)) continue;
-                boolean clash = game.clashes(i, j);
-                g.drawString(font, (i + 1) + (clash ? " ✕ " : " ↔ ") + (j + 1), lx, ry, clash ? BAD : GOOD, false);
-                ry += 10;
+                if (n < rows * 2) {
+                    boolean clash = game.clashes(i, j);
+                    g.drawString(font, (i + 1) + (clash ? " ✕ " : " ↔ ") + (j + 1), lx + (n / rows) * 40, ry + (n % rows) * 10, clash ? BAD : GOOD, false);
+                }
+                n++;
             }
         }
         meter(g, px + 175, py + 150, 70, game.stability(), GOOD, Component.translatable("screen.relicforge.workshop.stability",

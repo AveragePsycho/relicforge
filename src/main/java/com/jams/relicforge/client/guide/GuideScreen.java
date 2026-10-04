@@ -56,11 +56,11 @@ public class GuideScreen extends Screen {
         py = (height - H) / 2;
         for (int i = 0; i < CHAPTERS.size(); i++) {
             final int c = i;
-            addRenderableWidget(Button.builder(Component.translatable("guide.relicforge.chapter." + CHAPTERS.get(i)), b -> show(c, 0))
-                    .bounds(px + 6, py + 40 + i * 18, LIST_W - 8, 16).build());
+            addRenderableWidget(new com.jams.relicforge.client.ui.FitButton(px + 6, py + 40 + i * 18, LIST_W - 8, 16,
+                    Component.translatable("guide.relicforge.chapter." + CHAPTERS.get(i)), b -> show(c, 0)));
         }
-        prev = addRenderableWidget(Button.builder(Component.literal("<"), b -> turn(-1)).bounds(px + LIST_W + 8, py + H - 22, 20, 16).build());
-        next = addRenderableWidget(Button.builder(Component.literal(">"), b -> turn(1)).bounds(px + W - 28, py + H - 22, 20, 16).build());
+        prev = addRenderableWidget(new com.jams.relicforge.client.ui.FitButton(px + LIST_W + 8, py + H - 22, 20, 16, Component.literal("<"), b -> turn(-1)));
+        next = addRenderableWidget(new com.jams.relicforge.client.ui.FitButton(px + W - 28, py + H - 22, 20, 16, Component.literal(">"), b -> turn(1)));
         layout();
     }
 
