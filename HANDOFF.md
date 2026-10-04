@@ -659,3 +659,15 @@ quality at Crude; and repairs for armour and tools. Delivered as one full projec
 - **Compatibility:** stay compatible with other mods. No huge vanilla heart counts; the variant
   health pool handles that.
 - **Interface:** all UI should match the polish of the sacrifice animation.
+
+## rf39: upgraded workshop tiers look the part
+
+Asked for by the user: the Tempered and Resonant stations looked lackluster (only a tint). Each upgraded
+tier now has its own model, made by `tools/gen_station_tiers.py` (run by `tools/gen_item_models.py`):
+real metal textures with bevels and edge shadows in place of the tint (polished steel / netherite), a
+full-bright shell of inlay lines on the metal and cracks on the stone glowing in the tier colour, and
+three gems hovering over the station (diamonds / netherite ingots) with a glow halo and a dithered
+shadow under each. Blockstates point `tier=tempered|resonant` at `<name>_<tier>`; the station items
+pick their tier model through a `relicforge:tier` item property (`ClientRegistration`), read from
+`BlockStateTag`. Previews: `tools/preview/workshop_blocks.png`, `workshop_tiers_closeup.png`.
+Not verified in game: the gems are static (no bobbing), and the glow shells rely on cutout rendering.

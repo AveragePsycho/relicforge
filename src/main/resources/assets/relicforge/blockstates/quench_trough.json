@@ -4,21 +4,21 @@
    "model": "relicforge:block/quench_trough"
   },
   "facing=north,tier=tempered": {
-   "model": "relicforge:block/quench_trough"
+   "model": "relicforge:block/quench_trough_tempered"
   },
   "facing=north,tier=resonant": {
-   "model": "relicforge:block/quench_trough"
+   "model": "relicforge:block/quench_trough_resonant"
   },
   "facing=east,tier=crude": {
    "model": "relicforge:block/quench_trough",
    "y": 90
   },
   "facing=east,tier=tempered": {
-   "model": "relicforge:block/quench_trough",
+   "model": "relicforge:block/quench_trough_tempered",
    "y": 90
   },
   "facing=east,tier=resonant": {
-   "model": "relicforge:block/quench_trough",
+   "model": "relicforge:block/quench_trough_resonant",
    "y": 90
   },
   "facing=south,tier=crude": {
@@ -26,11 +26,11 @@
    "y": 180
   },
   "facing=south,tier=tempered": {
-   "model": "relicforge:block/quench_trough",
+   "model": "relicforge:block/quench_trough_tempered",
    "y": 180
   },
   "facing=south,tier=resonant": {
-   "model": "relicforge:block/quench_trough",
+   "model": "relicforge:block/quench_trough_resonant",
    "y": 180
   },
   "facing=west,tier=crude": {
@@ -38,11 +38,11 @@
    "y": 270
   },
   "facing=west,tier=tempered": {
-   "model": "relicforge:block/quench_trough",
+   "model": "relicforge:block/quench_trough_tempered",
    "y": 270
   },
   "facing=west,tier=resonant": {
-   "model": "relicforge:block/quench_trough",
+   "model": "relicforge:block/quench_trough_resonant",
    "y": 270
   }
  }

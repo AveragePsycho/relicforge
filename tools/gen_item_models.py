@@ -814,7 +814,8 @@ def blockstate(name):
     v = {}
     for facing, y in FACING_Y.items():
         for tier in TIERS:
-            e = {'model': f'relicforge:block/{name}'}
+            # Crude is the base model; the upgraded tiers have their own (tools/gen_station_tiers.py).
+            e = {'model': f'relicforge:block/{name}' + ('' if tier == 'crude' else f'_{tier}')}
             if y: e['y'] = y
             v[f'facing={facing},tier={tier}'] = e
     return {'variants': v}
@@ -831,5 +832,12 @@ if __name__ == '__main__':
     for name, fn in STATIONS.items():
         write(f'{BMOD}/{name}.json', fn())
         write(f'{BST}/{name}.json', blockstate(name))
-        write(f'{IMOD}/{name}.json', {'parent': f'relicforge:block/{name}', 'display': copy(STATION_GUI)})
+        # In hand the item picks its tier's model (relicforge:tier, ClientRegistration): 0 crude, 1, 2.
+        write(f'{IMOD}/{name}.json', {'parent': f'relicforge:block/{name}', 'display': copy(STATION_GUI),
+                                      'overrides': [{'predicate': {'relicforge:tier': i}, 'model': f'relicforge:item/{name}_{t}'}
+                                                    for i, t in ((1, 'tempered'), (2, 'resonant'))]})
+        for t in TIERS[1:]:
+            write(f'{IMOD}/{name}_{t}.json', {'parent': f'relicforge:block/{name}_{t}', 'display': copy(STATION_GUI)})
+    import gen_station_tiers
+    gen_station_tiers.main()
     print('ok')

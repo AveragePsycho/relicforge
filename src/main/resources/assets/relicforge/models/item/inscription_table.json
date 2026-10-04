@@ -18,5 +18,19 @@
     0.625
    ]
   }
- }
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "relicforge:tier": 1
+   },
+   "model": "relicforge:item/inscription_table_tempered"
+  },
+  {
+   "predicate": {
+    "relicforge:tier": 2
+   },
+   "model": "relicforge:item/inscription_table_resonant"
+  }
+ ]
 }

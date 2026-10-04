@@ -52,7 +52,8 @@ def resolve(model):
         if 'elements' in m: out['elements'] = m['elements']
     return out
 
-def render(model, tints, disp, size=128, ss=4, bg=(0, 0, 0, 0)):
+def project(model, tints, disp):
+    """Visible texel quads after the display transform, back to front: [(depth, quad, rgba)]."""
     r = [math.radians(a) for a in disp.get('rotation', [0, 0, 0])]
     R = mm(mm(rx(r[0]), ry(r[1])), rz(r[2]))
     T = disp.get('translation', [0, 0, 0]); S = disp.get('scale', [1, 1, 1])
@@ -96,28 +97,51 @@ def render(model, tints, disp, size=128, ss=4, bg=(0, 0, 0, 0)):
                     tu = int(min(15, max(0, u0 + (u1 - u0) * (i + 0.5) / nu)))
                     tv = int(min(15, max(0, v0 + (v1 - v0) * (j + 0.5) / nv)))
                     c = img.getpixel((tu, tv))
+                    if len(c) > 3 and c[3] < 128: continue  # cutout
                     col = tuple(int(c[k] * tint[k] / 255 * shade) for k in range(3)) + (255,)
                     depth = sum(q[2] for q in quad) / 4
                     polys.append((depth, quad, col))
     polys.sort(key=lambda p: p[0])
+    return polys
+
+def extent(model, disp):
+    """(max |x|, min y, max y) of the projected model, in model units about the frame centre."""
+    pts = [q for _, quad, _ in project(model, {}, disp) for q in quad] or [[0, 0, 0]]
+    return max(abs(q[0]) for q in pts), min(q[1] for q in pts), max(q[1] for q in pts)
+
+def frame(models, disps, margin=0.5):
+    """fit and dy that frame every model in every view, for models taller than a block (gems up to y=24)."""
+    ex = [extent(m, d) for m in models for d in disps]
+    xm, y0, y1 = max(e[0] for e in ex), min(e[1] for e in ex), max(e[2] for e in ex)
+    half = max(xm, (y1 - y0) / 2) + margin
+    return min(1.0, 8 / half), -(y0 + y1) / 2
+
+def render(model, tints, disp, size=128, ss=4, bg=(0, 0, 0, 0), fit=1.0, dy=0.0, warn_clip=False):
+    """fit scales the 16-unit frame (e.g. 0.7 for models taller than a block); dy shifts the view up/down in
+    model units (negative moves the model down)."""
+    polys = project(model, tints, disp)
+    if warn_clip:
+        lim = 8 / fit
+        over = max([max(abs(q[0]), abs(q[1] + dy)) for _, quad, _ in polys for q in quad] or [0])
+        if over > lim + 1e-6: print(f'warning: render clipped ({over:.1f} > {lim:.1f} model units)', file=sys.stderr)
     W = size * ss
     im = Image.new('RGBA', (W, W), bg)
     d = ImageDraw.Draw(im)
-    k = W / 16.0
+    k = W / 16.0 * fit
     for _, quad, col in polys:
-        d.polygon([(W / 2 + q[0] * k, W / 2 - q[1] * k) for q in quad], fill=col)
+        d.polygon([(W / 2 + q[0] * k, W / 2 - (q[1] + dy) * k) for q in quad], fill=col)
     return im.resize((size, size), Image.LANCZOS)
 
-def sheet(cells, cols, size, path):
+def sheet(cells, cols, size, path, cell_bg=(198, 198, 198, 255), page_bg=(139, 139, 139, 255), text=(20, 20, 20, 255)):
     rows = (len(cells) + cols - 1) // cols
     pad, lab = 6, 14
-    im = Image.new('RGBA', (cols * (size + pad) + pad, rows * (size + pad + lab) + pad), (139, 139, 139, 255))
+    im = Image.new('RGBA', (cols * (size + pad) + pad, rows * (size + pad + lab) + pad), page_bg)
     d = ImageDraw.Draw(im)
     for i, (label, img) in enumerate(cells):
         x = pad + (i % cols) * (size + pad); y = pad + (i // cols) * (size + pad + lab)
-        d.rectangle([x, y, x + size - 1, y + size - 1], fill=(198, 198, 198, 255))
+        d.rectangle([x, y, x + size - 1, y + size - 1], fill=cell_bg)
         im.alpha_composite(img, (x, y))
-        d.text((x + 2, y + size + 1), label, fill=(20, 20, 20, 255))
+        d.text((x + 2, y + size + 1), label, fill=text)
     im.save(path)
 
 ITEMS = ['relic', 'relic_shard', 'facsimile_plate', 'facsimile_sinew', 'facsimile_tooth', 'facsimile_eye',
@@ -143,13 +167,24 @@ if __name__ == '__main__':
 
     three_q = {'rotation': [30, 225, 0], 'scale': [0.8, 0.8, 0.8]}
     front = {'rotation': [20, 160, 0], 'scale': [0.8, 0.8, 0.8]}
-    back = {'rotation': [30, 45, 0], 'scale': [0.8, 0.8, 0.8]}
+
+    def block_model(name, tier=None):
+        if tier and os.path.exists(f'{ROOT}/models/block/{name}_{tier}.json'):
+            return resolve(load(f'relicforge:block/{name}_{tier}'))
+        if tier: print(f'missing block/{name}_{tier}.json, using base model', file=sys.stderr)
+        return resolve(load(f'relicforge:block/{name}'))
+
+    rows = [(name, block_model(name), block_model(name, 'tempered'), block_model(name, 'resonant')) for name in BLOCKS]
+    # One frame for the whole sheet so sizes compare across stations; ends up around fit 0.7 for y=24 gems.
+    FIT, DY = frame([m for row in rows for m in row[1:]], [three_q, front])
+    print(f'workshop frame: fit {FIT:.2f}, dy {DY:.2f}')
+    kw = dict(fit=FIT, dy=DY, warn_clip=True)
     cells = []
-    for name in BLOCKS:
-        m = resolve(load(f'relicforge:block/{name}'))
-        cells.append((f'{name} crude', render(m, {0: CRUDE}, three_q, size)))
-        cells.append(('tempered', render(m, {0: TEMPERED}, three_q, size)))
-        cells.append(('resonant, front', render(m, {0: RESONANT}, front, size)))
-        cells.append(('back', render(m, {0: CRUDE}, back, size)))
-    sheet(cells, 4, size, f'{OUT}/workshop_blocks.png')
+    for name, crude, tempered, resonant in rows:
+        cells.append((f'{name} crude', render(crude, {0: CRUDE}, three_q, size, **kw)))
+        cells.append(('tempered', render(tempered, {0: TEMPERED}, three_q, size, **kw)))
+        cells.append(('resonant', render(resonant, {0: RESONANT}, three_q, size, **kw)))
+        cells.append(('resonant, front', render(resonant, {0: RESONANT}, front, size, **kw)))
+    sheet(cells, 4, size, f'{OUT}/workshop_blocks.png', cell_bg=(40, 42, 48, 255), page_bg=(24, 25, 29, 255),
+          text=(220, 222, 228, 255))
     print('ok')

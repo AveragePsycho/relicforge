@@ -81,6 +81,19 @@ public final class ClientRegistration {
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.conjured("shield"),
                     new net.minecraft.resources.ResourceLocation("blocking"),
                     (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);
+            // Workshop blocks in hand pick their tier's model (0 crude, 1 tempered, 2 resonant) from BlockStateTag.
+            for (var block : com.jams.relicforge.registry.ModBlocks.workshop()) {
+                net.minecraft.client.renderer.item.ItemProperties.register(block.asItem(),
+                        new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "tier"),
+                        (stack, level, entity, seed) -> {
+                            var tag = stack.getTagElement("BlockStateTag");
+                            String tier = tag == null ? "" : tag.getString("tier");
+                            for (var t : com.jams.relicforge.block.StationTier.values()) {
+                                if (t.getSerializedName().equals(tier)) return t.ordinal();
+                            }
+                            return 0f;
+                        });
+            }
         });
     }
 }
