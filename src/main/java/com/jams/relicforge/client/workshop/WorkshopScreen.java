@@ -264,7 +264,25 @@ public abstract class WorkshopScreen extends Screen {
     protected void meter(GuiGraphics g, int x, int y, int w, double value, int colour, Component label) {
         g.fill(x, y, x + w, y + 6, DEEP);
         g.fill(x, y, x + (int) Math.round(w * Math.max(0, Math.min(1, value))), y + 6, colour);
-        g.drawString(font, label, x, y - 10, MUTED, false);
+        text(g, label, x, y - 10, px + panelW - 4 - x, MUTED);
+    }
+
+    /** Draws {@code text}, cut short with "..." if it would run wider than {@code maxW}. Returns the width drawn. */
+    protected int text(GuiGraphics g, Component text, int x, int y, int maxW, int colour) {
+        if (font.width(text) <= maxW) {
+            g.drawString(font, text, x, y, colour, false);
+            return font.width(text);
+        }
+        String dots = "...";
+        String cut = font.plainSubstrByWidth(text.getString(), Math.max(0, maxW - font.width(dots))) + dots;
+        g.drawString(font, cut, x, y, colour, false);
+        return font.width(cut);
+    }
+
+    /** {@link #text} centred on {@code cx}, kept inside the panel. */
+    protected void centred(GuiGraphics g, Component text, int cx, int y, int colour) {
+        int maxW = panelW - 12, w = Math.min(maxW, font.width(text));
+        text(g, text, Math.max(px + 6, Math.min(px + panelW - 6 - w, cx - w / 2)), y, maxW, colour);
     }
 
     protected static void ring(GuiGraphics g, int cx, int cy, double r, int colour, int thickness) {

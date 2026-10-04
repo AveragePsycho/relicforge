@@ -184,13 +184,13 @@ public class QuenchScreen extends WorkshopScreen {
         int cx = px + panelW / 2, ty = py + 132;
         if (game == null) {
             Component pick = Component.translatable("screen.relicforge.workshop.medium");
-            g.drawString(font, pick, cx - font.width(pick) / 2, py + 24, TEXT, false);
+            centred(g, pick, cx, py + 24, TEXT);
             drawTrough(g, cx, ty, Medium.WATER, time, 0.35f);
             drawWork(g, cx, ty - 20, 0, open.heat(), time);
             return;
         }
         Component name = Component.translatable("workshop.relicforge.medium." + medium.id());
-        g.drawString(font, name, px + 20, py + 22, EMBER, false);
+        text(g, name, px + 20, py + 22, panelW - 40, EMBER);
         drawGap(g, time);
         drawBand(g);
         float d = lastDepth + (depth - lastDepth) * partialTick;
@@ -221,10 +221,12 @@ public class QuenchScreen extends WorkshopScreen {
         int fill = bx + (int) Math.min(bw, gap / GAP_SCALE * bw);
         float pulse = 0.5f + 0.5f * (float) Math.sin(time * 0.9);
         g.fill(bx, by + 2, fill, by + bh - 2, over ? lerpColour(BAD, 0xFFFFFFFF, pulse * 0.4) : gap > game.line() * QuenchGame.EASE ? WARN : GOOD);
-        g.drawString(font, Component.translatable("screen.relicforge.workshop.quench.gap"), bx, by - 11, MUTED, false);
+        // The state on the right gets the room it needs (up to half), the caption the rest.
         Component state = Component.translatable(over ? "screen.relicforge.workshop.quench.straining"
                 : game.dipped() ? "screen.relicforge.workshop.quench.under" : "screen.relicforge.workshop.quench.lifted");
-        g.drawString(font, state, bx + bw - font.width(state), by - 11, over ? BAD : game.dipped() ? 0xFF5FD4E0 : EMBER, false);
+        int sw = Math.min(bw / 2, font.width(state));
+        text(g, state, bx + bw - sw, by - 11, sw, over ? BAD : game.dipped() ? 0xFF5FD4E0 : EMBER);
+        text(g, Component.translatable("screen.relicforge.workshop.quench.gap"), bx, by - 11, bw - sw - 6, MUTED);
     }
 
     /** The core falling through the hardening band, hot on the left; the skin rides ahead of it. */
@@ -242,7 +244,7 @@ public class QuenchScreen extends WorkshopScreen {
         g.fill(skin - 1, by + 1, skin + 1, by + bh - 1, 0xFF6FA8E0);
         g.fill(core - 2, by - 3, core + 3, by + bh + 3, 0xFF101018);
         g.fill(core - 1, by - 2, core + 2, by + bh + 2, EMBER);
-        g.drawString(font, Component.translatable("screen.relicforge.workshop.quench.band"), bx, by + bh + 4, MUTED, false);
+        text(g, Component.translatable("screen.relicforge.workshop.quench.band"), bx, by + bh + 4, bw, MUTED);
     }
 
     /** Hardness so far, and the strain it has taken. */
