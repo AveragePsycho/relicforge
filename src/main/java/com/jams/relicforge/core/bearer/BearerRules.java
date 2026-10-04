@@ -121,6 +121,14 @@ public final class BearerRules {
     public static final java.util.Set<String> MOB_BOONS = java.util.Set.of(
             "glide", "slow_fall", "swiftness", "fireproof", "thorns", "bulwark", "evasion", "bloodthirst");
 
+    /** Boons a creature of the water never carries (walking on the water is no gift to something that lives under it). */
+    public static final java.util.Set<String> NOT_FOR_SWIMMERS = java.util.Set.of("water_walk");
+
+    /** Whether a relic would be wasted on (and is never rolled for) a creature that lives in the water. */
+    public static boolean wrongForSwimmer(com.jams.relicforge.core.relic.RelicGenome g) {
+        return NOT_FOR_SWIMMERS.contains(g.boon());
+    }
+
     /** Whether a mob could use this relic's roles at all (whether it can cast it is decided by the runtime). */
     public static boolean rolesSuitMob(com.jams.relicforge.core.relic.RelicGenome g) {
         if (g.isPassive() && !g.boon().isEmpty() && !MOB_BOONS.contains(g.boon())) return false;

@@ -164,6 +164,9 @@ class BoonRuntimeTest {
             assertEquals(com.jams.relicforge.core.bearer.BearerRules.MOB_BOONS.contains(boon), ok, boon);
         }
         assertTrue(com.jams.relicforge.core.role.Boons.ids().containsAll(com.jams.relicforge.core.bearer.BearerRules.MOB_BOONS));
+        // A Sunken Facsimile never rolls water walking (it isn't a mob boon at all, and it's barred from swimmers besides).
+        assertTrue(com.jams.relicforge.core.bearer.BearerRules.wrongForSwimmer(passive(Rarity.RARE, "water_walk")));
+        assertFalse(com.jams.relicforge.core.bearer.BearerRules.MOB_BOONS.contains("water_walk"));
         var fast = com.jams.relicforge.core.bearer.BearerRules.facsimileBoonLean(1.4, 1.8, 0, 1);
         assertTrue(fast.contains("swiftness") && !fast.contains("bulwark"));
         var big = com.jams.relicforge.core.bearer.BearerRules.facsimileBoonLean(0.9, 3.2, 0.2, 1.5);

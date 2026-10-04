@@ -68,6 +68,9 @@ public final class BearerService {
         // Reactive and passive relics (phase 3): only the boons a creature can use, and nothing
         // that needs hands it doesn't have.
         if (!BearerRules.rolesSuitMob(g)) return false;
+        // A Sunken Facsimile (or anything else that lives in the water) never rolls water walking.
+        if (mob instanceof com.jams.relicforge.entity.Facsimile f && f.traits().aquatic() && BearerRules.wrongForSwimmer(g)) return false;
+        if (mob instanceof net.minecraft.world.entity.animal.WaterAnimal && BearerRules.wrongForSwimmer(g)) return false;
         if (!g.hasDelivery()) return true; // a pure passive
         ConjuredSpec spec = BearerArms.spec(g);
         if (spec != null) return !BearerArms.wields(spec) || canMelee(mob);

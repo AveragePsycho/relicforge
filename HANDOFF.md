@@ -975,4 +975,7 @@ body with wings gets the one closest to 0.75 of its length / 30px (`BodyGenerato
 **Gaze freezing** (unseen, stalker) excludes "sea" and "winged" in the generator, and
 `Facsimile#has` ignores them on old saved winged or fish bodies.
 **Not verified in game:** lean signs, glide turn radius against the orbit, wing sizes on screen.
+rf56b: `BearerRules.NOT_FOR_SWIMMERS` (water_walk) and `wrongForSwimmer`; `BearerService.usable` refuses
+those relics for aquatic Facsimiles and water animals. (water_walk was already outside `MOB_BOONS`, so no
+mob could carry it as a passive; this makes the rule explicit and keeps it if the mob boons ever widen.)
 
