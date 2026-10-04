@@ -28,6 +28,8 @@ public final class ClientRegistration {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.RELIC_PROJECTILE.get(), com.jams.relicforge.client.vfx.RelicProjectileRenderer::new);
         event.registerEntityRenderer(ModEntities.FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
+        event.registerEntityRenderer(ModEntities.SUNKEN_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
+        event.registerEntityRenderer(ModEntities.WINGED_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.MUTANT_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.FACSIMILE_SPIT.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         // Upgraded Hearth and Resonance Altar: the tier's item floating over them.

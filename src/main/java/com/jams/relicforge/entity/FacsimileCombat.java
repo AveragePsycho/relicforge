@@ -39,6 +39,7 @@ import java.util.UUID;
  */
 final class FacsimileCombat {
     private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.55f, 0.03f, 0.03f), 1.0f);
+    private static final DustParticleOptions CORD = new DustParticleOptions(new Vector3f(0.45f, 0.08f, 0.1f), 0.7f);
 
     private final Facsimile f;
     private final Map<Move, Integer> cooldowns = new EnumMap<>(Move.class);
@@ -74,7 +75,7 @@ final class FacsimileCombat {
     }
 
     void onHurt(float amount) {
-        if (pinned != null) hurtSinceGrab += amount;
+        hurtSinceGrab += amount;
     }
 
     /** It died: its brood goes with it. */
@@ -161,6 +162,8 @@ final class FacsimileCombat {
         private LivingEntity victim;
         /** Ticks a leap has been off the ground. */
         private int airborne;
+        /** A swoop has landed its blow. */
+        private boolean struck;
         /** Ticks until it next weighs its moves (counted, not taken from tickCount: goals aren't asked every tick). */
         private int think;
 
@@ -179,7 +182,7 @@ final class FacsimileCombat {
             RelicBearer b = RelicBearer.get(f).orElse(null);
             if (b != null && b.busy()) return false; // busy with a relic
             FacsimileKit.Fight fight = new FacsimileKit.Fight((f.distanceTo(t) - t.getBbWidth() / 2) / f.rangeScale(), f.getSensing().hasLineOfSight(t),
-                    f.isMinion() || births >= MAX_BIRTHS ? FacsimileKit.MAX_MINIONS : broodAlive(), grasped(t));
+                    f.isMinion() || births >= MAX_BIRTHS ? FacsimileKit.MAX_MINIONS : broodAlive(), grasped(t), f.isInWater() && t.isInWater());
             Optional<Move> pick = FacsimileKit.choose(s.moves(), fight, cooldowns, f.getRandom().nextDouble());
             pending = pick.orElse(null);
             return pending != null;
@@ -203,6 +206,10 @@ final class FacsimileCombat {
                 case LEAP -> f.sounds().play(FacsimileSounds.Cue.LEAP_TELL);
                 case THROW -> f.sounds().play(FacsimileSounds.Cue.GRAB_TELL);
                 case ROAR -> f.sounds().play(FacsimileSounds.Cue.ROAR_TELL);
+                case SWOOP -> f.sounds().play(FacsimileSounds.Cue.SWOOP_TELL);
+                case DROWN -> f.sounds().play(FacsimileSounds.Cue.DROWN_TELL);
+                case DEVOUR -> f.sounds().play(FacsimileSounds.Cue.DEVOUR_TELL);
+                case TETHER -> f.sounds().play(FacsimileSounds.Cue.TETHER_TELL);
             }
         }
 
@@ -293,15 +300,61 @@ final class FacsimileCombat {
                     }
                     return true;
                 }
-                case GRAB, THROW -> {
+                case GRAB, THROW, DROWN -> {
                     if (victim == null || d > move.maxRange + 0.4 || !f.getSensing().hasLineOfSight(victim) || grasped(victim)) {
                         return false;
                     }
+                    if (move == Move.DROWN && !(f.isInWater() && victim.isInWater())) return false;
                     pinned = victim;
                     GRASPED.put(victim, f.level().getGameTime() + move.active + 5);
                     hurtSinceGrab = 0;
                     f.swing(InteractionHand.MAIN_HAND);
                     f.sounds().play(FacsimileSounds.Cue.GRAB_HOLD);
+                    return true;
+                }
+                case SWOOP -> {
+                    // Up on its wings, high over you; the dive comes once it's climbed (see during).
+                    if (victim == null || !f.getSensing().hasLineOfSight(victim)) return false;
+                    Vec3 to = flat(victim.position().subtract(f.position()));
+                    double rise = Math.max(0, victim.getY() - f.getY());
+                    f.setDeltaMovement(to.x * 0.25, Math.min(1.25, 0.85 + rise * 0.08), to.z * 0.25);
+                    f.hasImpulse = true;
+                    f.getNavigation().stop();
+                    f.sounds().play(FacsimileSounds.Cue.WINGBEAT);
+                    f.sounds().play(FacsimileSounds.Cue.SWOOP);
+                    if (f.level() instanceof ServerLevel sl) {
+                        sl.sendParticles(ParticleTypes.POOF, f.getX(), f.getY() + 0.2, f.getZ(), 14, f.getBbWidth() * 0.5, 0.1, f.getBbWidth() * 0.5, 0.05);
+                    }
+                    airborne = 0;
+                    struck = false;
+                    return true;
+                }
+                case DEVOUR -> {
+                    // The ribs snap shut on you: it tears out a mouthful and feeds on it.
+                    if (victim == null || d > move.maxRange + 0.6 || !f.getSensing().hasLineOfSight(victim)) return false;
+                    f.swing(InteractionHand.MAIN_HAND);
+                    float bite = damage * 1.5f;
+                    if (victim.hurt(f.damageSources().mobAttack(f), bite)) {
+                        f.heal(bite * 0.5f);
+                        victim.addEffect(new MobEffectInstance(MobEffects.HUNGER, 200, 1), f);
+                        Vec3 in = f.position().subtract(victim.position()).normalize();
+                        victim.setDeltaMovement(in.x * 0.4, 0.1, in.z * 0.4);
+                        victim.hurtMarked = true;
+                        if (f.level() instanceof ServerLevel sl) {
+                            sl.sendParticles(BLOOD, victim.getX(), victim.getY(0.6), victim.getZ(), 20, 0.3, 0.3, 0.3, 0);
+                            sl.sendParticles(ParticleTypes.HEART, f.getX(), f.getY(0.7), f.getZ(), 2, 0.3, 0.2, 0.3, 0);
+                        }
+                    }
+                    f.sounds().play(FacsimileSounds.Cue.DEVOUR_BITE);
+                    return true;
+                }
+                case TETHER -> {
+                    // The hooked hand flies out on its cord and catches.
+                    if (victim == null || d > Move.TETHER.maxRange + 1 || !f.getSensing().hasLineOfSight(victim)) return false;
+                    hurtSinceGrab = 0;
+                    victim.hurt(f.damageSources().mobAttack(f), damage * 0.5f);
+                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false), f);
+                    f.sounds().play(FacsimileSounds.Cue.TETHER_HOOK);
                     return true;
                 }
                 case SLAM -> {
@@ -374,13 +427,79 @@ final class FacsimileCombat {
                     }
                     return true;
                 }
-                case GRAB, THROW -> {
+                case SWOOP -> {
+                    // Climbing until it tops out, then the dive: straight at you, wings swept back.
+                    if (!f.onGround()) airborne++;
+                    LivingEntity v = victim;
+                    if (v == null || !v.isAlive() || ticks >= move.active - 1 || (ticks > 4 && (f.onGround() || f.isInWater()))) return false;
+                    Vec3 vel = f.getDeltaMovement();
+                    if (ticks > 3 && (vel.y < 0.05 || ticks > 12)) {
+                        Vec3 to = v.position().add(0, v.getBbHeight() * 0.5, 0).subtract(f.position().add(0, f.getBbHeight() * 0.5, 0));
+                        double len = to.length();
+                        if (len > 1e-3) {
+                            Vec3 dive = to.scale(1.15 / len);
+                            f.setDeltaMovement(vel.scale(0.4).add(dive.scale(0.6)));
+                            f.hasImpulse = true;
+                        }
+                    }
+                    if (!struck && f.getBoundingBox().inflate(0.5).intersects(v.getBoundingBox())) {
+                        struck = true;
+                        float damage = (float) f.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.3f;
+                        if (v.hurt(f.damageSources().mobAttack(f), damage)) {
+                            Vec3 push = flat(v.position().subtract(f.position()));
+                            v.setDeltaMovement(push.x * 0.7, -0.4, push.z * 0.7);
+                            v.hurtMarked = true;
+                            v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), f);
+                        }
+                        f.sounds().play(FacsimileSounds.Cue.SWOOP_HIT);
+                        // Off you again, back up and away.
+                        f.setDeltaMovement(f.getDeltaMovement().scale(-0.3).add(0, 0.5, 0));
+                        return false;
+                    }
+                    return true;
+                }
+                case TETHER -> {
+                    // Reeling you in, hand over hand, until you're at its feet, it loses sight of you, or you cut free.
+                    LivingEntity v = victim;
+                    if (v == null || !v.isAlive() || !f.getSensing().hasLineOfSight(v)) return false;
+                    double gap = f.distanceTo(v) - (f.getBbWidth() + v.getBbWidth()) / 2;
+                    if (gap < 1.0 || hurtSinceGrab >= Math.min(24, Math.max(4, f.getMaxHealth() * 0.12))) {
+                        return false;
+                    }
+                    Vec3 in = f.position().add(0, f.getBbHeight() * 0.4, 0).subtract(v.position()).normalize();
+                    v.setDeltaMovement(in.x * 0.5, Math.max(v.getDeltaMovement().y, 0.08 + in.y * 0.25), in.z * 0.5);
+                    v.hurtMarked = true;
+                    v.fallDistance = 0;
+                    if (ticks % 6 == 1) f.sounds().play(FacsimileSounds.Cue.TETHER_REEL);
+                    if (ticks % 2 == 0 && f.level() instanceof ServerLevel sl) {
+                        // The cord, strung between you.
+                        Vec3 a = f.position().add(0, f.getBbHeight() * 0.45, 0), b = v.position().add(0, v.getBbHeight() * 0.5, 0);
+                        int n = (int) Math.min(24, a.distanceTo(b) * 2);
+                        for (int i = 1; i < n; i++) {
+                            Vec3 p = a.lerp(b, i / (double) n);
+                            sl.sendParticles(CORD, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                        }
+                    }
+                    return true;
+                }
+                case GRAB, THROW, DROWN -> {
                     LivingEntity v = pinned;
                     if (v == null || !v.isAlive()) return false;
                     double breakFree = Math.min(24, Math.max(4, f.getMaxHealth() * 0.12));
-                    if (hurtSinceGrab >= breakFree || f.distanceTo(v) > 4.5 * f.rangeScale()) {
+                    if (hurtSinceGrab >= breakFree || f.distanceTo(v) > 4.5 * f.rangeScale()
+                            || (move == Move.DROWN && !(f.isInWater() && v.isInWater()))) {
                         f.sounds().play(FacsimileSounds.Cue.GRAB_LET_GO);
                         return false;
+                    }
+                    if (move == Move.DROWN) {
+                        // Down, and down: it swims for the bottom with you, and your breath goes fast.
+                        Vec3 fv = f.getDeltaMovement();
+                        f.setDeltaMovement(fv.x * 0.5, -0.09, fv.z * 0.5);
+                        v.setAirSupply(Math.max(-20, v.getAirSupply() - 4));
+                        if (ticks % 12 == 0) f.sounds().play(FacsimileSounds.Cue.DROWN_HOLD, 0.7f);
+                        if (ticks % 3 == 0 && f.level() instanceof ServerLevel sl) {
+                            sl.sendParticles(ParticleTypes.BUBBLE, v.getX(), v.getEyeY(), v.getZ(), 4, 0.2, 0.2, 0.2, 0.05);
+                        }
                     }
                     // Held up in front of it, in its hands, squeezed.
                     Vec3 hold = f.position().add(flat(f.getLookAngle()).scale(0.7 + f.getBbWidth() / 2 + v.getBbWidth() / 2))
@@ -396,7 +515,7 @@ final class FacsimileCombat {
                         return false;
                     }
                     if (ticks % 20 == 10) {
-                        v.hurt(f.damageSources().mobAttack(f), (float) f.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.35f);
+                        v.hurt(f.damageSources().mobAttack(f), (float) f.getAttributeValue(Attributes.ATTACK_DAMAGE) * (move == Move.DROWN ? 0.25f : 0.35f));
                         f.sounds().play(FacsimileSounds.Cue.GRAB_SQUEEZE);
                     }
                     return true;

@@ -646,6 +646,21 @@ relic is rolled from axes, so no two match.
   for gliders); the mimic quirk still plays the player's own sounds, unlayered, on purpose.
 - Spawns in the dark in the Overworld (`forge/biome_modifier/facsimile_spawns.json`, weight 6),
   a third as often above y 40. A Backrooms structure of its own is a later milestone.
+- **Getting about, and more parts (rf49).** Wings fold down its back like a cloak of skin and open
+  to fly: it glides instead of falling (no fall damage), beats them to climb to prey above it or out
+  of reach on foot (six beats, then it lands and rests), and **swoops** (climbs, then dives at you).
+  Gills let it breathe water and swim after you in three dimensions; a fin makes it fast and lets it
+  **drown** you (seize you in the water and swim down with you, your air draining). A rib maw (the
+  chest split, ribs for teeth) gapes and snaps shut to **devour** (1.5x, it heals half, you go hungry).
+  Blisters burst into a poison and nausea cloud when it's hit, and all at once when it dies. A cord
+  from its belly whips its hooked hand out to **tether** you from up to 12 blocks and reels you in.
+  A waterlogged skin grows only on swimmers. These are `BodyTraits` (from the tags parts provide),
+  so a datapack part providing `winged` or `aquatic` works the same.
+- **Sunken and Winged Facsimiles:** the same creature grown for a place. Sunken ones always have gills
+  (often a fin) and spawn in deep, dark water in oceans and rivers; winged ones always have wings and
+  spawn high (y 80+) under the open sky on mountains and over the badlands.
+- **Part drops:** each growth has its own loot table (`facsimile_parts/<part>`): wing membrane, gill,
+  fin, rib, bile sac, cord, all artifact materials in the Facsimile set.
 
 ## The Mutant Facsimile (built): a boss
 

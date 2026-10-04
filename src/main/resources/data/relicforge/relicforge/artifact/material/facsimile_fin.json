@@ -1,0 +1,15 @@
+{
+  "weight": 4,
+  "categories": ["trinket", "weapon"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"power": 1.15, "tool_durability": 4},
+  "leanings": [
+    {"stat": "attack_speed", "min": 0.04, "max": 0.08},
+    {"stat": "finesse", "min": 1, "max": 3}
+  ],
+  "elements": ["water"],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_fin",
+  "tint": "#C9BFA4",
+  "words": ["Finned", "Finray"]
+}

@@ -27,15 +27,33 @@ public final class BodyAnimator {
      * @param attack     the melee swing, 0 to 1
      * @param seed       per-entity, so a crowd doesn't move in step
      * @param steady     how firmly its free arms are held (reaching for something), 0 to 1: they swing that much less
+     * @param airborne   off the ground and out of the water (wings open and beat)
+     * @param swimming   in water (fins and gills work, limbs paddle)
+     * @param move       the fighting move under way, or null; {@code phase} and {@code progress} (0 to 1) within it
      */
     public record Input(float limbSwing, float amount, float age, float headYaw, float headPitch, boolean holding,
                         boolean statue, boolean windup, boolean rushing, float attack, long seed, String gait, boolean owl,
-                        double steady) {
+                        double steady, boolean airborne, boolean swimming, FacsimileKit.Move move, FacsimileKit.Phase phase,
+                        double progress) {
         public Input(float limbSwing, float amount, float age, float headYaw, float headPitch, boolean holding,
                      boolean statue, boolean windup, boolean rushing, float attack, long seed, String gait, boolean owl) {
             this(limbSwing, amount, age, headYaw, headPitch, holding, statue, windup, rushing, attack, seed, gait, owl, 0);
         }
+
+        public Input(float limbSwing, float amount, float age, float headYaw, float headPitch, boolean holding,
+                     boolean statue, boolean windup, boolean rushing, float attack, long seed, String gait, boolean owl,
+                     double steady) {
+            this(limbSwing, amount, age, headYaw, headPitch, holding, statue, windup, rushing, attack, seed, gait, owl, steady,
+                    false, false, null, FacsimileKit.Phase.NONE, 0);
+        }
+
+        boolean in(FacsimileKit.Move m) {
+            return move == m && phase != FacsimileKit.Phase.NONE;
+        }
     }
+
+    /** How far its wings fold away when grounded (degrees about the socket's Y), and its wing fingers along them. */
+    public static final double WING_FOLD = 116, FINGER_FOLD = 130;
 
     private static final double DEG = 180 / Math.PI;
 
@@ -84,6 +102,7 @@ public final class BodyAnimator {
                     double a = amp * (gait.equals("limp") && s < 0 ? 0.35 : 1);
                     if (b.chain() == 0) o[0] += a * Math.cos(phi) * DEG;
                     else if (b.chain() == 1) o[0] -= a * Math.max(0, Math.sin(phi)) * 0.9 * DEG;
+                    if (in.swimming() && b.chain() == 0) o[0] += Math.sin(age * 0.45 + (s < 0 ? 0 : Math.PI)) * 22;   // kicking
                 }
                 case ARM -> {
                     double phi = switch (family) {
@@ -108,12 +127,21 @@ public final class BodyAnimator {
                     } else if (b.chain() == 1) {
                         o[0] += a * Math.max(0, Math.sin(phi)) * (walksOnIt ? -0.9 : 0.6) * DEG;
                     }
+                    if (in.swimming() && b.chain() == 0) {
+                        // A stroke: both arms sweep round together, wrongly slow.
+                        double st = Math.sin(age * 0.3);
+                        o[0] += 60 + st * 50;
+                        o[2] += s * (25 + st * 20);
+                    }
                 }
                 case TORSO -> {
                     if (!in.holding()) o[0] += Math.sin(age * 0.08 + (in.seed() & 7)) * 1.2;   // breathing
                     if (family.equals("many")) o[1] += Math.sin(phase * 0.5 + b.segment()) * 7 * Math.min(1, in.amount() * 2);
                     if (gait.equals("limp") && b.parent() < 0) o[2] += Math.sin(phase) * 7 * Math.min(1, in.amount() * 2);
                     if (gait.equals("drag") && b.parent() < 0) o[0] += Math.sin(phase * 2) * 4 * Math.min(1, in.amount() * 2);
+                    // Swimming, an upright body lies down along its way, and undulates.
+                    if (in.swimming() && b.parent() < 0 && family.equals("biped")) o[0] -= 65 * Math.min(1, in.amount() * 3);
+                    if (in.swimming()) o[1] += Math.sin(age * 0.4 + b.segment()) * 6;
                 }
                 case NECK -> {
                     o[0] -= in.headPitch() * 0.15;
@@ -147,11 +175,24 @@ public final class BodyAnimator {
                 case GROWTH -> {
                     switch (b.role()) {
                         case "jaw" -> o[0] += jaw(age, in) * 0.5;
-                        case "twitch" -> twitch(o, age, in.seed(), i);
+                        case "twitch", "cord_end" -> twitch(o, age, in.seed(), i);
                         case "sway" -> {
                             o[0] += Math.sin(age * 0.12 + i) * 12;
                             o[2] += Math.cos(age * 0.09 + i) * 10;
                         }
+                        case "cord" -> {
+                            // Hangs and swings, a little behind the link before it.
+                            o[0] += Math.sin(age * 0.1 - b.chain() * 0.7 + i) * 9;
+                            o[2] += Math.cos(age * 0.08 - b.chain() * 0.6 + i) * 7;
+                        }
+                        case "wing_l", "wing_r", "wingf_l", "wingf_r" -> wing(o, b.role(), age, in);
+                        case "fin" -> o[2] += Math.sin(age * (in.swimming() ? 0.55 : 0.08) + i) * (in.swimming() ? 14 : 3);
+                        case "gill" -> {
+                            // The flaps lift as it breathes: deep and quick in water, a slow gasp out of it.
+                            double breath = in.swimming() ? 0.5 + 0.5 * Math.sin(age * 0.35 + i) : Math.max(0, Math.sin(age * 0.06 + i));
+                            o[0] -= breath * (in.swimming() ? 32 : 20);
+                        }
+                        case "rib_l", "rib_r" -> o[2] += (b.role().equals("rib_l") ? 1 : -1) * maw(age, in);
                         default -> o[0] += Math.sin(age * 0.05 + i) * 2;
                     }
                 }
@@ -161,6 +202,55 @@ public final class BodyAnimator {
             }
         }
         return out;
+    }
+
+    /**
+     * Wings: folded down its back on the ground (now and then half opening, as if stretching); open in
+     * the air, beating hard while it climbs and held out to glide; spread wide and beating as it winds
+     * up a swoop, swept back as it dives. The arm turns about the socket's Y (out of its back), which
+     * for the left wing (along -X) brings the tip down; the right mirrors it.
+     */
+    private static void wing(double[] o, String role, double age, Input in) {
+        double side = role.endsWith("_l") ? 1 : -1;
+        boolean finger = role.startsWith("wingf");
+        double open, beat;
+        if (in.in(FacsimileKit.Move.SWOOP)) {
+            double p = in.progress();
+            open = switch (in.phase()) {
+                case WINDUP -> Math.min(1, p * 3);
+                case ACTIVE -> 0.85;
+                default -> 1 - p;
+            };
+            beat = in.phase() == FacsimileKit.Phase.WINDUP ? Math.sin(age * 1.3) * 40 * Math.min(1, p * 2) : 0;
+            if (in.phase() == FacsimileKit.Phase.ACTIVE) beat = 25;   // swept down and back to dive
+        } else if (in.airborne()) {
+            open = 1;
+            beat = Math.sin(age * 0.9) * 34;
+        } else {
+            // Every so often it half opens them, holds a moment, and folds them back.
+            double w = Math.sin(age * 0.021 + (in.seed() & 31));
+            open = w > 0.93 ? (w - 0.93) / 0.07 * 0.55 : 0;
+            beat = 0;
+        }
+        if (in.swimming()) open *= 0.3;   // swept back in the water
+        if (finger) {
+            o[1] -= side * FINGER_FOLD * open;
+        } else {
+            o[1] -= side * (WING_FOLD * open + 12 * open);   // and a little above level when open
+            o[1] += side * beat * open;
+        }
+    }
+
+    /** How far a rib maw's ribs stand open, degrees: a slow working gape, wide as it winds up to feed, snapping shut. */
+    private static double maw(double age, Input in) {
+        double idle = (Math.sin(age * 0.07) + 1) * 4;
+        if (!in.in(FacsimileKit.Move.DEVOUR)) return idle;
+        double p = in.progress();
+        return switch (in.phase()) {
+            case WINDUP -> idle + (70 - idle) * Math.min(1, p * 1.5) + Math.sin(age * 2.1) * 4;
+            case ACTIVE -> 70 * Math.max(0, 1 - p * 3);
+            default -> idle * p;
+        };
     }
 
     /** A neck bone of a head part (a long neck's links). */

@@ -516,6 +516,121 @@ part("growth", "spit_gland", 8, affinity=["element:corrosive", "damage_over_time
             bone("nozzle", [cube((-0.8, 0, -0.8), (0.8, 2.5, 0.8), "skin", {"up": "dark"})], parent="gland", pivot=(0, 4.5, 0),
                  rot=(-30, 0, 0), role="twitch")])
 
+# --- rf49: aerial, aquatic and more -----------------------------------------------------------
+
+
+def mirror_bones(bones, rename):
+    """The same bones for the other side: x flipped, turns about Y and Z reversed, names and roles swapped."""
+    out = []
+    for b in bones:
+        m = json.loads(json.dumps(b))
+        m["name"] = rename(b["name"])
+        if "parent" in m:
+            m["parent"] = rename(m["parent"])
+        m["pivot"][0] = -m["pivot"][0]
+        if "rot" in m:
+            m["rot"] = [m["rot"][0], -m["rot"][1], -m["rot"][2]]
+        m["role"] = rename(b["role"])
+        for c in m["cubes"]:
+            c["from"][0], c["to"][0] = -b_to(c), -b_from(c)
+        out.append(m)
+    return out
+
+
+def b_from(c):
+    return c["from"][0]
+
+
+def b_to(c):
+    return c["to"][0]
+
+
+# Wings: a pair of arms grown out of the shoulder blades, each with three fingers grown far too long
+# and its own skin stretched between them. They hang folded down its back (the rest pose, so they
+# don't widen the hitbox) and open to flap or glide (roles wing_l/_r for the arm, wingf_l/_r for
+# the fingers: the animation unfolds them). Gliding, wingbeats that carry it up to you, a swoop.
+WING_FOLD, FINGER_FOLD = 116, 130
+wing_l = [bone("wing_l", [cube((-8, -0.7, -0.8), (0, 0.7, 0.8)), cube((-15.6, -0.5, -0.55), (-7.8, 0.5, 0.55)),
+                          cube((-17, -0.4, -2.8), (-15.4, 0.4, -0.7), "bone"),          # the thumb, a hook
+                          cube((-10, 0.05, 0.6), (-0.6, 0.25, 8), "membrane")],          # skin under the arm
+               parent="root", pivot=(-2, 1, -1), rot=(0, WING_FOLD, 0), role="wing_l")]
+for i, (at, open_, ln, w, lift) in enumerate([(-15.4, -40, 15, 6.4, 0.3), (-15.4, -13, 14, 7, 0.55), (-10, 12, 11, 8.6, 0.8)]):
+    wing_l.append(bone(f"finger{i}_l", [cube((-0.4, -0.35, 0), (0.4, 0.35, ln), "bone"),
+                                        cube((0.25, lift - 0.1, 0.4), (w, lift + 0.1, ln * 0.92), "membrane")],
+                       parent="wing_l", pivot=(at, 0, 0), rot=(0, open_ + FINGER_FOLD, 0), role="wingf_l"))
+wings = [bone("root", [cube((-3, 0, -1.6), (3, 1.4, 1.6)), cube((-2.6, 0.6, -1.2), (-1.4, 1.9, 0.2), "bone"),
+                       cube((1.4, 0.6, -1.2), (2.6, 1.9, 0.2), "bone")], role="wing_root")]
+wings += wing_l + mirror_bones(wing_l, lambda n: n[:-2] + "_r" if n.endswith("_l") else n)
+part("growth", "wings", 6, provides=["winged"], stats={"health": -2, "speed": 0.01}, affinity=["levitate", "dash_strike", "element:force"],
+     attacks=["swoop"], attach=["back"], bones=wings)
+
+# Gills: three slits cut across the flank, chest or belly, each under a flap of skin that lifts as it
+# breathes (role gill). It breathes water and swims after you.
+gills = []
+for i, z in enumerate((-2.2, 0, 2.2)):
+    gills.append(cube((-2.6, -0.25, z - 0.3), (2.6, 0.1, z + 0.3), "dark"))
+    gills.append(cube((-2.8, -0.05, z + 0.3), (2.8, 0.3, z + 0.6), "gum"))
+gill_bones = [bone("slits", gills, role="growth")]
+for i, z in enumerate((-2.2, 0, 2.2)):
+    gill_bones.append(bone(f"flap{i}", [cube((-2.6, 0, 0), (2.6, 0.3, 1.1))], parent="slits", pivot=(0, 0.1, z - 0.4),
+                           rot=(-6, 0, 0), role="gill"))
+part("growth", "gills", 5, provides=["gilled", "aquatic"], stats={"health": 1}, affinity=["element:water", "drain_stamina"],
+     attach=["side_l", "side_r", "chest", "belly"], bones=gill_bones)
+
+# A fin: a crest of fingers, knuckles and all, swept back with webbing between them (role fin). On
+# the back or the crown. It swims fast, and drags you under ("drown").
+spines = [(-4, 7), (-2, 6.4), (0, 5.4), (2, 4.2), (4, 2.8)]
+fin = []
+for i, (z, ln) in enumerate(spines):
+    fin.append(cube((-0.35, 0, z - 0.35), (0.35, ln, z + 0.35), "bone"))
+    fin.append(cube((-0.5, ln * 0.45, z - 0.5), (0.5, ln * 0.45 + 0.7, z + 0.5), "bone"))   # a knuckle
+    if i + 1 < len(spines):
+        z2, ln2 = spines[i + 1]
+        fin.append(cube((-0.1, 0, z + 0.3), (0.1, min(ln, ln2) * 0.9, z2 - 0.3), "membrane"))
+part("growth", "fin", 5, provides=["finned", "aquatic"], stats={"speed": 0.005}, affinity=["element:water", "sweeping_arc"],
+     attacks=["drown"], attach=["back", "crown"], bones=[bone("fin", fin, rot=(28, 0, 0), role="fin")])
+
+# A rib maw: the chest split open down the middle, ribs for teeth along both edges, interlocking
+# shut over a dark gullet (roles rib_l/_r). They gape, then snap shut on you ("devour"): it feeds.
+maw = [cube((-2.6, -0.4, -3.6), (2.6, 0.05, 3.6), "dark"),
+       cube((-3.4, -0.2, -4.2), (3.4, 0.4, -3.6), "gum"), cube((-3.4, -0.2, 3.6), (3.4, 0.4, 4.2), "gum")]
+rib_l = []
+for z in (-3.0, -1.0, 1.0, 3.0):
+    rib_l += [cube((0, 0, z - 0.4), (1.7, 1.1, z + 0.4), "bone"), cube((1.5, 0.5, z - 0.35), (3.1, 1.5, z + 0.35), "bone")]
+rib_r = []
+for z in (-2.0, 0.0, 2.0):
+    rib_r += [cube((-1.7, 0, z - 0.4), (0, 1.1, z + 0.4), "bone"), cube((-3.1, 0.5, z - 0.35), (-1.5, 1.5, z + 0.35), "bone")]
+part("growth", "rib_maw", 7, provides=["maw"], stats={"health": 2}, affinity=["lifesteal", "element:blood"], attacks=["devour"],
+     attach=["chest", "belly", "cavity"],
+     bones=[bone("maw", maw, role="growth"),
+            bone("rib_l", [cube((-0.5, -0.3, -4), (0.4, 0.5, 4), "gum")] + rib_l, parent="maw", pivot=(-3, 0, 0), role="rib_l"),
+            bone("rib_r", [cube((-0.4, -0.3, -4), (0.5, 0.5, 4), "gum")] + rib_r, parent="maw", pivot=(3, 0, 0), role="rib_r")])
+
+# Blisters: a crop of swollen pustules on a raw patch. Hit it and one bursts in a cloud of sickness;
+# when it dies they all go.
+blisters = [cube((-2.6, 0, -2.6), (2.6, 0.4, 2.6), "gum")]
+for x, z, s in ((-1.2, -1.1, 2.2), (1.3, -0.6, 1.6), (0.2, 1.3, 1.9), (-1.6, 1.4, 1.1), (1.7, 1.7, 1.0), (1.2, -2.0, 0.9)):
+    h = s * 0.8
+    blisters.append(cube((x - s / 2, 0.3, z - s / 2), (x + s / 2, 0.3 + h, z + s / 2), "pustule"))
+    if s > 1.5:
+        blisters.append(cube((x - 0.25, 0.3 + h, z - 0.25), (x + 0.25, 0.4 + h, z + 0.25), "dark"))   # a weeping pore
+part("growth", "pustules", 8, provides=["blistered"], affinity=["element:corrosive", "damage_over_time", "lingering_residue"],
+     attach=ANY_BODY + ["crown"], bones=[bone("blisters", blisters, role="blister")])
+
+# A cord: a length of umbilical out of a knotted navel, ending in a small hand with hooked fingers
+# (roles cord, cord_end). It whips the hand out to hook you and reels you in ("tether").
+cord = [bone("navel", [cube((-1.6, 0, -1.6), (1.6, 1, 1.6), "gum"), cube((-0.9, 0.8, -0.9), (0.9, 1.4, 0.9), "muscle")], role="growth")]
+for i in range(4):
+    cord.append(bone(f"cord{i}", [cube((-0.6, 0, -0.6), (0.6, 2.6, 0.6), "muscle")], parent="navel" if i == 0 else f"cord{i - 1}",
+                     pivot=(0, 1.2 if i == 0 else 2.6, 0), rot=(-26, 0, 0), stretch=(1.0, 1.25), role="cord"))
+hook = [cube((-1, 0, -0.4), (1, 1.5, 0.4))]
+for x in (-0.65, 0, 0.65):
+    hook += [cube((x - 0.22, 1.5, -0.22), (x + 0.22, 3.1, 0.22), "bone"), cube((x - 0.22, 2.7, 0.2), (x + 0.22, 3.1, 1.2), "bone")]
+cord.append(bone("hook", hook, parent="cord3", pivot=(0, 2.6, 0), rot=(-20, 0, 0), role="cord_end"))
+part("growth", "umbilical", 6, provides=["cord"], affinity=["pull", "tether", "element:blood"], attacks=["tether"],
+     attach=["belly", "chest", "cavity", "back"], bones=cord)
+
+
 # ---------------------------------------------------------------------------------------------
 # skins, gaits, quirks
 
@@ -526,6 +641,10 @@ for sid, w, tints, aff in [("waxy", 20, ["#ffffff", "#f4ebe3", "#efe9dc", "#e9ef
                            ("wallpaper", 10, ["#ffffff", "#f3eccf"], ["domain", "element:void"]),
                            ("ashen", 12, ["#ffffff", "#e6e2dc"], ["element:fire", "element:earth"])]:
     part("skin", sid, w, affinity=aff, skin={"material": "skin_" + sid, "tints": tints})
+
+# Drowned and swollen with it: only on a body that breathes water.
+part("skin", "waterlogged", 60, requires_any=["aquatic"], affinity=["element:water"],
+     skin={"material": "skin_waterlogged", "tints": ["#ffffff", "#e2ebee", "#dde6dc"]})
 
 part("gait", "stutter", 30, mode="stutter")
 part("gait", "glide", 14, mode="glide")
@@ -554,12 +673,13 @@ REGIONS = {
     "mouth_teeth": (0, 128, 32, 16), "mouth_vertical": (32, 128, 16, 32), "face_human": (48, 128, 32, 32),
     "face_grin": (80, 128, 32, 32), "eyes_only": (112, 128, 32, 16),
     "face_half_r": (144, 128, 16, 32), "face_half_l": (160, 128, 16, 32),
+    "skin_waterlogged": (0, 160, 64, 64), "membrane": (64, 160, 32, 32), "pustule": (96, 160, 16, 16),
 }
 # Materials drawn from somewhere other than the atlas (a player's skin), by the renderer.
 SPECIAL = ("player_head", "player_hat")
 # Materials that are a pattern (sampled a window at a time, like skin) rather than a picture fitted to a face.
 TILED = {"skin_waxy", "skin_mannequin", "skin_flayed", "skin_mottled", "skin_wallpaper", "skin_ashen", "bone", "dark", "gum",
-         "cloth", "muscle", "teeth"}
+         "cloth", "muscle", "teeth", "skin_waterlogged", "membrane", "pustule"}
 
 rng = random.Random(1307)
 
@@ -785,6 +905,44 @@ def paint_atlas():
                 return (230, 226, 214, 255)
         return c + (255,)
     fill(img, REGIONS["eyes_only"], eyes_only)
+
+    # rf49. (Own noise and random streams, so everything above paints exactly as before.)
+    w1, w2, w3 = noise_grid(64, 64, 6, 11), noise_grid(64, 64, 2, 12), noise_grid(64, 64, 12, 13)
+    wr = random.Random(4049)
+
+    def waterlogged(x, y):
+        # Drowned skin: grey-green and swollen, wrinkled in folds, blotched, crusted with little pale growths.
+        base = blend((164, 178, 168), (138, 156, 150), w1(x, y))
+        fold = math.sin(x * 0.55 + w3(x, y) * 7) * 0.5 + 0.5
+        c = blend(base, (110, 126, 122), fold * 0.35)
+        if w3(x * 1.4, y * 1.4) > 0.7:
+            c = blend(c, (96, 112, 92), 0.45)        # rot
+        if w2(x, y) > 0.8:
+            c = blend(c, (206, 212, 196), 0.6)       # crust
+        if wr.random() < 0.01:
+            c = (230, 226, 210)                      # a barnacle
+        return c + (255,)
+    fill(img, REGIONS["skin_waterlogged"], waterlogged)
+
+    def membrane(x, y):
+        # Skin stretched thin: dark, with the light through it, veined.
+        c = blend((122, 84, 80), (152, 108, 100), w1(x * 2, y * 2))
+        v = abs(w3(x * 2.2, y * 2.2) - 0.5)
+        if v < 0.035:
+            c = (86, 26, 34)
+        elif v < 0.07:
+            c = blend(c, (110, 40, 46), 0.5)
+        return c + (255,)
+    fill(img, REGIONS["membrane"], membrane)
+
+    def pustule(x, y):
+        c = blend((206, 196, 92), (168, 170, 70), w2(x * 3, y * 3))
+        if (x - 4) ** 2 + (y - 4) ** 2 < 5:
+            c = blend(c, (250, 246, 200), 0.6)       # the shine on a swollen skin
+        if w1(x * 4, y * 4) > 0.78:
+            c = blend(c, (150, 80, 60), 0.5)
+        return c + (255,)
+    fill(img, REGIONS["pustule"], pustule)
     return img
 
 

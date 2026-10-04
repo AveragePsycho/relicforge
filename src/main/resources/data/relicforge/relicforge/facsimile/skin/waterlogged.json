@@ -1,0 +1,17 @@
+{
+ "weight": 60,
+ "requires_any": [
+  "aquatic"
+ ],
+ "affinity": [
+  "element:water"
+ ],
+ "skin": {
+  "material": "skin_waterlogged",
+  "tints": [
+   "#ffffff",
+   "#e2ebee",
+   "#dde6dc"
+  ]
+ }
+}

@@ -829,3 +829,41 @@ list was placed at `chapter * 18`, but since the death chapter the buttons close
 `(H - 46) / chapters` (16 px), so the marker slid further off with each chapter down. It now uses the
 same `step`. Also: a page bar on the right of the text (thumb = one page's share, at the current
 page), text narrowed 6 px to make room, and pages no longer open on a blank paragraph line.
+
+## rf49: aerial, aquatic and more Facsimile parts
+
+Aidan: "make some new parts for facsimiles, including but not limited to aerial and aquatic versions".
+Six new growths (in `tools/gen_facsimile.py`; previews were checked with a throwaway core harness):
+- **wings** (back): arms with three overlong fingers and skin between, folded down its back at rest
+  (roles `wing_l/_r`, `wingf_l/_r`; `BodyAnimator.WING_FOLD`/`FINGER_FOLD` must match the generator, 116/130,
+  chosen so folded wings add almost nothing to the hitbox width). Open in the air, beating. Gives **swoop**.
+- **gills** (sides, chest, belly): slits under lifting flaps (role `gill`). Breathes water, swims.
+- **fin** (back, crown): a crest of knuckled fingers, webbed (role `fin`). Fast swimmer. Gives **drown**.
+- **rib_maw** (chest, belly, cavity): the chest split, ribs interlocking as teeth (roles `rib_l/_r`). Gives **devour**.
+- **pustules** (anywhere): blisters; a hit (2+ damage, 40%, 1.5 s apart) bursts one into a poison and
+  nausea cloud, and death bursts them all.
+- **umbilical** (belly, chest, cavity, back): a cord ending in a hooked hand (roles `cord`, `cord_end`). Gives **tether**.
+- Skin **waterlogged**, only on bodies that provide `aquatic`.
+
+Moves (`FacsimileKit`, run in `FacsimileCombat`; MOVE byte now holds 13 of 15): swoop (4 to 14 blocks: climbs,
+then dives, 1.3x and slows), drown (in water only, `Fight.submerged`: a grab that swims down and drains air
+4/tick), devour (point blank, 1.5x, heals half, Hunger), tether (4 to 12 blocks: hooks, then reels you in for
+up to 1.2 s; breaks on lost sight or enough damage). Tells: wings spread and beat, ribs gape, the cord coils and
+then stretches to you (`BodyPose.tells`, `stretchTo` with a max stretch).
+
+Traits (`core.facsimile.BodyTraits`, from provided tags): winged (no fall damage, glides at 0.14 b/t, wingbeats
+up to prey above it or out of reach on foot, 6 in a row then 3 s rest), aquatic (breathes water, not pushed,
+amphibious navigation and a 3D `SwimControl`, Forge swim speed 1.7, finned 2.6), blistered.
+
+Variants: entity types `sunken_facsimile` (always gills, 60% a fin; IN_WATER placement, oceans weight 4, rivers 6,
+dark and 4+ below sea level) and `winged_facsimile` (always wings; mountains 5, badlands 4, y 80+ under open sky).
+Same class (`Facsimile#variant` from the type, `BodyGenerator.generate(pool, seed, required)`), same loot table
+and renderer, own spawn eggs.
+
+Drops: each growth rolls `loot_tables/facsimile_parts/<part>.json` on death (`Facsimile#dropFromLootTable`;
+not under `entities/` so the artifact drop isn't rolled twice): membrane, gill, fin, rib, bile sac, cord.
+All six are artifact materials (`DefaultArtifactPool`, set "facsimile") with 3D models (`gen_item_models.py`).
+The Smith's Guide has a new **Facsimiles** chapter; the hearth chapter lists the new materials.
+Tests: `FacsimilePartsTest` (6), `KitTest` updated; `ExplainAndDemoTest`'s lang regex is now possessive
+(the long guide entry overflowed its stack). Compile check clean, 216/216.
+**Not verified in game:** flight feel (wingbeat lift, glide), swimming pathing, the cord stretch, spawn rates.

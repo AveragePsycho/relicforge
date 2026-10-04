@@ -65,6 +65,12 @@ public final class ModItems {
     public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> FACSIMILE_SPAWN_EGG = ITEMS.register("facsimile_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.FACSIMILE, 0xD9CDB4, 0x5A1E22, new Item.Properties()));
 
+    public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> SUNKEN_FACSIMILE_SPAWN_EGG = ITEMS.register("sunken_facsimile_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.SUNKEN_FACSIMILE, 0x9DB0A6, 0x23434A, new Item.Properties()));
+
+    public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> WINGED_FACSIMILE_SPAWN_EGG = ITEMS.register("winged_facsimile_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.WINGED_FACSIMILE, 0xD9CDB4, 0x7A5450, new Item.Properties()));
+
     public static final RegistryObject<net.minecraftforge.common.ForgeSpawnEggItem> MUTANT_FACSIMILE_SPAWN_EGG = ITEMS.register("mutant_facsimile_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.MUTANT_FACSIMILE, 0x7A2A2A, 0x1A0A0C, new Item.Properties()));
 
@@ -119,6 +125,13 @@ public final class ModItems {
     public static final RegistryObject<Item> FACSIMILE_SINEW = ITEMS.register("facsimile_sinew", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> FACSIMILE_TOOTH = ITEMS.register("facsimile_tooth", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> FACSIMILE_EYE = ITEMS.register("facsimile_eye", () -> new Item(new Item.Properties()));
+    /** rf49: what the newer growths leave behind (each growth has its own loot table, facsimile_parts/<part>). */
+    public static final RegistryObject<Item> FACSIMILE_MEMBRANE = ITEMS.register("facsimile_membrane", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_GILL = ITEMS.register("facsimile_gill", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_FIN = ITEMS.register("facsimile_fin", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_RIB = ITEMS.register("facsimile_rib", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_BILE = ITEMS.register("facsimile_bile", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> FACSIMILE_CORD = ITEMS.register("facsimile_cord", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> MUTANT_CARAPACE = ITEMS.register("mutant_carapace",
             () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<Item> MUTANT_HEART = ITEMS.register("mutant_heart",

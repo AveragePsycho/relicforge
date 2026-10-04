@@ -1,0 +1,14 @@
+{
+  "weight": 4,
+  "categories": ["armor", "trinket"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"durability": 1.6, "power": 1.05},
+  "leanings": [
+    {"stat": "move_speed", "min": 0.03, "max": 0.06},
+    {"stat": "finesse", "min": 1, "max": 2}
+  ],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_membrane",
+  "tint": "#8A5E58",
+  "words": ["Winged", "Membrane"]
+}

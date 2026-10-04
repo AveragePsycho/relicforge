@@ -6,6 +6,7 @@ Same cuboid style as tools/gen_conjured_models.py and tools/gen_artifact_models.
   textures/item/model/*.png            item materials
   textures/block/workshop/*.png        workshop block materials
   models/item/{relic,relic_shard,facsimile_plate,facsimile_sinew,facsimile_tooth,facsimile_eye,
+               facsimile_membrane,facsimile_gill,facsimile_fin,facsimile_rib,facsimile_bile,facsimile_cord,
                mutant_carapace,mutant_heart,workpiece,forge_tongs,smiths_guide,forge_flux}.json
   models/block/<station>.json, models/item/<station>.json, blockstates/<station>.json
 for the stations relic_forge (the Hearth), bellows_furnace, forge_anvil, resonance_altar,
@@ -279,7 +280,36 @@ def flux(x, y, n):
     v = 222 + n(14)
     return v, v, v - 6
 
-ITEM_TEX = dict(gem=gem, crystal=crystal, crystal_tip=crystal_tip, brass=brass, rock=rock, bone=bone,
+# rf49: the newer Facsimile parts.
+def membrane(x, y, n):
+    # Skin stretched thin between finger bones: dark, veined, the light coming through it.
+    v = abs(math.sin(x * 0.7 + y * 0.35) * math.cos(y * 0.5 - x * 0.2))
+    if v < 0.08: return 86 + n(5), 26 + n(4), 34 + n(4)
+    return tuple(c + n(6) for c in mix((152, 108, 100), (118, 80, 76), y / 15))
+
+def gill_flesh(x, y, n):
+    m = math.sin(x * 0.6) * math.cos(y * 0.8)
+    return tuple(c + n(6) for c in mix((140, 160, 150), (168, 182, 172), 0.5 + 0.5 * m))
+
+def gill_red(x, y, n):
+    return tuple(c + n(8) for c in ((178, 40, 52) if (x + y) % 3 else (130, 24, 36)))
+
+def fin_web(x, y, n):
+    t = 0.5 + 0.5 * math.sin(x * 1.1)
+    return tuple(c + n(5) for c in mix((214, 196, 170), (186, 160, 138), t))
+
+def bile(x, y, n):
+    d = math.hypot(x - 5, y - 5)
+    if d < 2.2: return 246, 242, 196
+    m = math.sin(x * 0.9 + 1) * math.sin(y * 0.7)
+    return tuple(c + n(6) for c in mix((190, 186, 76), (150, 156, 56), 0.5 + 0.5 * m))
+
+def cord(x, y, n):
+    t = (x + y * 2) % 6
+    base = [(170, 52, 62), (150, 42, 52), (124, 32, 42), (150, 42, 52), (190, 70, 78), (170, 52, 62)][t]
+    return tuple(c + n(6) for c in base)
+
+ITEM_TEX = dict(membrane=membrane, gill_flesh=gill_flesh, gill_red=gill_red, fin_web=fin_web, bile=bile, cord=cord, gem=gem, crystal=crystal, crystal_tip=crystal_tip, brass=brass, rock=rock, bone=bone,
                 bone_dark=bone_dark, sinew=sinew, enamel=enamel, root=root, eye_white=eye_white, iris=iris,
                 stalk=stalk, carapace=carapace, carapace_ridge=carapace_ridge, carapace_dark=carapace_dark,
                 moss=moss, heart=heart, heart_dark=heart_dark, vein=vein, heart_core=heart_core, hot=hot,
@@ -549,6 +579,95 @@ def mutant_heart():
           full=('south',))
     return item_json(m, object_display(0.9, (15, -30, 0), 0), 'heart')
 
+def facsimile_membrane():
+    """A wing torn off at the wrist: three finger bones fanning out from a knuckle, skin stretched
+    between them in steps, a hooked thumb; it lies flat."""
+    m = Model('item/model')
+    m.box([2, 0, 11.5], [4.5, 2, 14], 'bone')                                       # the knuckle
+    m.box([1.25, 1.25, 12.25], [2.25, 2.5, 13.25], 'bone_dark')
+    # The fingers: the middle one straight back, the outer two splayed.
+    m.box([2.75, 0.5, 2], [3.75, 1.5, 12], 'bone')
+    r1, r2 = ('y', -22.5, [3.25, 1, 12.5]), ('y', -45, [3.25, 1, 12.5])
+    m.box([2.75, 0.5, 2.5], [3.75, 1.5, 12.5], 'bone', r1)
+    m.box([2.75, 0.5, 3.5], [3.75, 1.5, 12.5], 'bone', r2)
+    # The skin between, in steps: thin sheets just under the bones.
+    for x0, x1, z0 in ((3.75, 6, 3), (6, 8, 4.5), (8, 10, 6.25), (10, 11.75, 8), (11.75, 13.25, 9.75)):
+        m.box([x0, 0.75, z0], [x1, 1.1, 12.5], 'membrane')
+    m.box([1, 0.75, 4], [2.75, 1.1, 11.5], 'membrane')
+    m.box([4.5, 1.5, 13], [6, 2.25, 14.25], 'bone', ('y', -22.5, [4.5, 2, 13.5]))   # the thumb, hooked
+    m.box([5.5, 1.5, 14], [6.25, 3, 14.75], 'bone_dark')
+    return item_json(m, object_display(0.9, (45, -60, 0), 2), 'membrane')
+
+def facsimile_gill():
+    """A cut of grey-green flank with three gill slits, red filaments showing in each."""
+    m = Model('item/model')
+    m.box([2.5, 0, 3.5], [13.5, 2, 12.5], 'gill_flesh')
+    m.box([3.25, 2, 4.25], [12.75, 2.5, 11.75], 'gill_flesh')
+    for z in (5.25, 7.75, 10.25):
+        m.box([4, 2.3, z - 0.6], [12, 2.6, z + 0.6], 'gill_red', faces=('up', 'north', 'south'))      # filaments
+        m.box([4, 2.5, z + 0.6], [12, 3.1, z + 1.2], 'gill_flesh')                                  # the flap over it
+    m.box([2.5, 0, 12.5], [13.5, 1.25, 13.25], 'gill_red')                                          # the raw cut edge
+    return item_json(m, object_display(0.9, (40, -30, 0), 0), 'gill_flesh')
+
+def facsimile_fin():
+    """A fin of fingers: four jointed spars rising from a strip of flesh, swept back, webbed between."""
+    m = Model('item/model')
+    m.box([2, 0, 6.5], [14, 2, 9.5], 'gill_flesh')
+    lean = ('z', 22.5, [8, 2, 8])
+    for x, h in ((4, 11), (6.5, 10), (9, 8.5), (11.5, 6.5)):
+        m.box([x - 0.6, 1.5, 7.4], [x + 0.6, 1.5 + h, 8.6], 'bone', lean)
+        m.box([x - 0.85, 1.5 + h * 0.5, 7.2], [x + 0.85, 2.3 + h * 0.5, 8.8], 'bone', lean)   # a knuckle
+    for x0, x1, h in ((4.6, 5.9, 9.5), (7.1, 8.4, 8), (9.6, 10.9, 6)):
+        m.box([x0, 1.5, 7.85], [x1, 1.5 + h, 8.15], 'fin_web', lean)
+    return item_json(m, object_display(0.9, (15, -30, 0), -0.5), 'fin_web')
+
+def facsimile_rib():
+    """A curved rib, gum still on the root, ending in a point like a tooth (one of the maw's)."""
+    m = Model('item/model')
+    m.box([1.5, 0, 6.5], [5.5, 2.5, 9.5], 'heart_dark')                             # the gum it was torn from
+    m.box([4, 0.5, 7], [8.5, 2, 9], 'bone')
+    m.box([7.5, 1, 7.1], [11.5, 2.4, 8.9], 'bone', ('z', 22.5, [8, 1.5, 8]))
+    m.box([10.25, 3, 7.25], [13.25, 4.25, 8.75], 'bone', ('z', 45, [10.75, 3.5, 8]))
+    m.box([12.25, 5.75, 7.4], [13.75, 9, 8.6], 'enamel', ('z', 22.5, [13, 6, 8]))   # the point
+    m.box([12.6, 8.75, 7.65], [13.4, 10.5, 8.35], 'enamel', ('z', 22.5, [13, 6, 8]))
+    return item_json(m, object_display(0.95, (10, -30, 0), 0), 'bone')
+
+def facsimile_bile():
+    """A blister cut loose: a swollen sac of yellow bile, veined, a puckered pore weeping on top."""
+    m = Model('item/model')
+    rounded(m, 8, 5, 8, 4.75, 5, 4.75, 'bile')
+    rounded(m, 10.75, 3, 10.5, 2, 2, 2, 'bile')                                    # a smaller one beside it
+    m.box([7, 10, 7], [9, 10.75, 9], 'heart_dark')                                 # the pore
+    m.box([7.5, 10.5, 7.5], [8.5, 11, 8.5], 'vein')
+    m.box([3.1, 3, 7.5], [3.35, 8, 8.25], 'vein')
+    m.box([6, 2, 12.15], [6.75, 7, 12.4], 'vein')
+    m.box([8.5, 5, 12.15], [11, 5.75, 12.4], 'vein')
+    return item_json(m, object_display(0.9, (20, -30, 0), 0), 'bile')
+
+def facsimile_cord():
+    """A coil of umbilical cord, the small hooked hand at its end lying on top."""
+    m = Model('item/model')
+    c, t = 8, 1.5
+    for i in range(16):
+        a = 4.75
+        half = a * math.tan(math.radians(22.5)) + 0.45
+        yy = 0.5 + i * (t / 8)
+        side, diag = (i % 8) // 2, i % 2
+        if side in (0, 2):
+            z0 = c + a - t if side == 0 else c - a
+            frm, to = [c - half, yy, z0], [c + half, yy + t, z0 + t]
+        else:
+            x0 = c + a - t if side == 1 else c - a
+            frm, to = [x0, yy, c - half], [x0 + t, yy + t, c + half]
+        m.box(frm, to, 'cord', ('y', 45, [c, yy, c]) if diag else None)
+    # The hand: a small palm across the coil, three fingers curled into hooks.
+    m.box([5.5, 3.25, 6.75], [9.5, 4.25, 9.75], 'gill_flesh')
+    for x in (6, 7.5, 9):
+        m.box([x - 0.4, 3.25, 9.75], [x + 0.4, 4.25, 12.5], 'bone')
+        m.box([x - 0.4, 4.25, 11.75], [x + 0.4, 5.5, 12.5], 'bone')
+        m.box([x - 0.4, 4.75, 10.75], [x + 0.4, 5.5, 11.75], 'bone')
+    return item_json(m, object_display(0.88, (35, -30, 0), 0), 'cord')
+
 def workpiece():
     """A hot billet: the whole bar glows (tint 0, heat), a hammered top and a rune line (tint 1, rank)."""
     m = Model('item/model', tints={'hot': 0, 'hammered': 0, 'rune': 1}, glow={'hot', 'rune'})
@@ -619,6 +738,8 @@ def forge_flux():
 ITEMS = {
     'relic': relic, 'relic_shard': relic_shard, 'facsimile_plate': facsimile_plate,
     'facsimile_sinew': facsimile_sinew, 'facsimile_tooth': facsimile_tooth, 'facsimile_eye': facsimile_eye,
+    'facsimile_membrane': facsimile_membrane, 'facsimile_gill': facsimile_gill, 'facsimile_fin': facsimile_fin,
+    'facsimile_rib': facsimile_rib, 'facsimile_bile': facsimile_bile, 'facsimile_cord': facsimile_cord,
     'mutant_carapace': mutant_carapace, 'mutant_heart': mutant_heart, 'workpiece': workpiece,
     'forge_tongs': forge_tongs, 'smiths_guide': smiths_guide, 'forge_flux': forge_flux,
 }

@@ -118,6 +118,20 @@ public final class DefaultArtifactPool {
                 "Toothed", "Fanged");
         material(m, "facsimile_eye", 5, Rarity.UNCOMMON, TRINKET, Set.of("facsimile", "mutant"), "", "facsimile", "relicforge:facsimile_eye", 0x7FC8B4,
                 nums("power", 1.15), lines(StatLine.of("crit_chance", 0.03, 0.05), StatLine.of("intellect", 1, 2)), "Watching", "Eyed");
+        // rf49: from the newer growths (wings, gills, fins, rib maws, blisters, cords).
+        material(m, "facsimile_membrane", 4, Rarity.COMMON, ARMOR_TRINKET, Set.of("facsimile", "mutant"), "", "facsimile", "relicforge:facsimile_membrane", 0x8A5E58,
+                nums("power", 1.05, "durability", 1.6), lines(StatLine.of("move_speed", 0.03, 0.06), StatLine.of("finesse", 1, 2)), "Winged", "Membrane");
+        material(m, "facsimile_gill", 4, Rarity.COMMON, TRINKET, Set.of("facsimile", "mutant"), "water", "facsimile", "relicforge:facsimile_gill", 0x9DB3AA,
+                nums("power", 1.1), lines(StatLine.of("water_power", 0.04, 0.08), StatLine.of("stamina_regen", 0.08, 0.15)), "Gilled", "Gill");
+        material(m, "facsimile_fin", 4, Rarity.COMMON, WEAPON_TRINKET, Set.of("facsimile", "mutant"), "water", "facsimile", "relicforge:facsimile_fin", 0xC9BFA4,
+                nums("power", 1.15, "tool_durability", 4), lines(StatLine.of("attack_speed", 0.04, 0.08), StatLine.of("finesse", 1, 3)), "Finned", "Finray");
+        material(m, "facsimile_rib", 5, Rarity.COMMON, GEAR, Set.of("facsimile", "mutant"), "", "facsimile", "relicforge:facsimile_rib", 0xD8CDB0,
+                nums("power", 1.25, "durability", 2.1, "tool_durability", 5.5, "toughness", 1, "mining_speed", 8, "tier", 3),
+                lines(StatLine.of("might", 1, 3), StatLine.of("healing_power", 0.03, 0.06)), "Ribbed", "Ribcage");
+        material(m, "facsimile_bile", 4, Rarity.COMMON, TRINKET, Set.of("facsimile", "mutant"), "corrosive", "facsimile", "relicforge:facsimile_bile", 0xB3B34E,
+                nums("power", 1.1), lines(StatLine.of("corrosive_power", 0.05, 0.09), StatLine.of("status_resist", 0.03, 0.06)), "Bilious", "Bile");
+        material(m, "facsimile_cord", 4, Rarity.COMMON, WEAPON_TRINKET, Set.of("facsimile", "mutant"), "", "facsimile", "relicforge:facsimile_cord", 0x9C3A44,
+                nums("power", 1.1, "tool_durability", 4), lines(StatLine.of("crit_damage", 0.06, 0.12), StatLine.of("spirit", 1, 2)), "Umbilical", "Tethered");
         material(m, "mutant_carapace", 6, Rarity.UNCOMMON, GEAR, Set.of("mutant"), "", "mutant", "relicforge:mutant_carapace", 0x5D7A3A,
                 nums("power", 1.4, "durability", 2.6, "tool_durability", 9, "toughness", 3, "knockback", 0.1, "mining_speed", 10, "tier", 4),
                 lines(StatLine.of("might", 2, 4)), "Mutant", "Carapace");

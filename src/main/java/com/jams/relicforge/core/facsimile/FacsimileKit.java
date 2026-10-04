@@ -22,6 +22,12 @@ import java.util.Set;
  *       bite from several blocks off and drag you in;</li>
  *   <li><b>spit</b> (a spit gland): the gland swells, then lobs a glob of acid at range;</li>
  *   <li><b>brood</b> (a brood sac): the sac swells and heaves, and births a small Facsimile.</li>
+ *   <li><b>swoop</b> (wings): the wings spread and beat, it climbs into the air, then dives on you;</li>
+ *   <li><b>drown</b> (a fin): in the water, it seizes you and drags you down, deeper, until you hurt it
+ *       enough or it runs out of patience;</li>
+ *   <li><b>devour</b> (a rib maw): its chest gapes, ribs wide, and snaps shut on you; it feeds on what it
+ *       tears out;</li>
+ *   <li><b>tether</b> (a cord): the cord's hooked hand whips out, catches you, and reels you in.</li>
  * </ul>
  * A Mutant Facsimile has four more of its own ({@link #BOSS}), whatever its parts:
  * <ul>
@@ -59,7 +65,12 @@ public final class FacsimileKit {
         SLAM("slam", 0, 3.2, 18, 4, 18, 120, false, 5),
         LEAP("leap", 4, 12, 22, 40, 22, 200, true, 4),
         THROW("throw", 0, 2.2, 12, 20, 16, 220, true, 3),
-        ROAR("roar", 0, 7, 16, 10, 20, 320, false, 2);
+        ROAR("roar", 0, 7, 16, 10, 20, 320, false, 2),
+        // rf49 (parts again). The synced MOVE byte holds ordinals up to 14.
+        SWOOP("swoop", 4, 14, 18, 40, 16, 160, true, 4),
+        DROWN("drown", 0, 2.6, 10, 60, 14, 180, true, 5),
+        DEVOUR("devour", 0, 2.0, 14, 6, 16, 140, true, 4),
+        TETHER("tether", 4, 12, 14, 24, 14, 150, true, 3);
 
         public final String id;
         public final double minRange, maxRange;
@@ -100,9 +111,9 @@ public final class FacsimileKit {
     /** A mutant's own moves, on top of whatever its parts give it. */
     public static final Set<Move> BOSS = java.util.Collections.unmodifiableSet(EnumSet.of(Move.SLAM, Move.LEAP, Move.THROW, Move.ROAR));
 
-    /** Whether the move holds on to its victim (grab and throw both pin you). */
+    /** Whether the move holds on to its victim (grab, throw and drown all pin you). */
     public static boolean pins(Move m) {
-        return m == Move.GRAB || m == Move.THROW;
+        return m == Move.GRAB || m == Move.THROW || m == Move.DROWN;
     }
 
     /**
@@ -111,8 +122,13 @@ public final class FacsimileKit {
      * @param distance      to the target's near side, in an ordinary body's blocks (divided by its range scale)
      * @param minions       how many of its brood are alive
      * @param targetPinned  its prey is already held (by it or another)
+     * @param submerged     it and its prey are both in water (drowning needs it)
      */
-    public record Fight(double distance, boolean sight, int minions, boolean targetPinned) {}
+    public record Fight(double distance, boolean sight, int minions, boolean targetPinned, boolean submerged) {
+        public Fight(double distance, boolean sight, int minions, boolean targetPinned) {
+            this(distance, sight, minions, targetPinned, false);
+        }
+    }
 
     /** The moves a body's parts give it. */
     public static Set<Move> kit(Collection<String> attacks) {
@@ -126,6 +142,7 @@ public final class FacsimileKit {
         if (m.needsSight && !f.sight()) return false;
         if (m == Move.BROOD && f.minions() >= MAX_MINIONS) return false;
         if (pins(m) && f.targetPinned()) return false;
+        if (m == Move.DROWN && !f.submerged()) return false;
         return true;
     }
 
@@ -143,6 +160,7 @@ public final class FacsimileKit {
             double w = m.weight;
             if (m == Move.SPIT) w *= 0.5 + f.distance() / 8;
             if (m == Move.BROOD) w *= f.minions() == 0 ? 1.5 : 0.6;
+            if (m == Move.DROWN) w *= 2;   // in the water it would much rather do this
             options.add(m);
             weights.add(w);
             total += w;

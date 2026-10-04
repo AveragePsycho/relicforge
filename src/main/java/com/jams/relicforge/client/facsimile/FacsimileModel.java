@@ -56,7 +56,9 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                 holding, holding && genome.has("unseen"), entity.windingUp(), entity.rushing(), attackTime,
                 entity.getId() * 0x9E3779B97F4A7C15L, genome.gait(), genome.has("owl"),
                 entity.rigging() == null || entity.rigging().reach() == null ? 0
-                        : entity.rigging().reach().steady(ageInTicks - entity.tickCount));
+                        : entity.rigging().reach().steady(ageInTicks - entity.tickCount),
+                !entity.onGround() && !entity.isInWater() && !entity.isPassenger(), entity.isInWater(),
+                entity.move(), entity.movePhase(), entity.moveProgress(ageInTicks - entity.tickCount));
         anim = BodyAnimator.pose(body, in);
         // Where the renderer is drawing the body this frame, so world footholds land on the right spot.
         float partial = ageInTicks - entity.tickCount;

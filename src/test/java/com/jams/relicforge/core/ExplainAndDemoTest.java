@@ -29,7 +29,7 @@ class ExplainAndDemoTest {
     private static Map<String, String> lang() throws IOException {
         String json = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
         Map<String, String> out = new HashMap<>();
-        Matcher m = Pattern.compile("\"([^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
+        Matcher m = Pattern.compile("\"([^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]++|\\\\.)*+)\"").matcher(json);
         while (m.find()) out.put(m.group(1), m.group(2));
         return out;
     }

@@ -19,6 +19,8 @@ import com.jams.relicforge.core.facsimile.BodyGenerator;
 import com.jams.relicforge.core.facsimile.BodyGenome;
 import com.jams.relicforge.core.facsimile.BodyPool;
 import com.jams.relicforge.core.facsimile.BodyStats;
+import com.jams.relicforge.core.facsimile.BodyTraits;
+import net.minecraft.util.Mth;
 import com.jams.relicforge.core.random.SeededRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -80,6 +82,10 @@ import java.util.UUID;
  *   mimic    plays your sounds back from out of sight: footsteps, eating, doors, chests
  *   stalker  keeps its distance and follows, freezing when caught, until it decides to commit
  *   mirror   moves when you move and stops when you stop
+ *
+ * Some parts change how it gets about (core.facsimile.BodyTraits): wings carry it up after you and let
+ * it glide down, gills and fins make it a swimmer that breathes water, blisters burst when it's hit.
+ * The sunken and winged kinds (their own entity types, for where they spawn) are always grown them.
  */
 public class Facsimile extends Monster {
     private static final EntityDataAccessor<String> BODY = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.STRING);
@@ -97,6 +103,7 @@ public class Facsimile extends Monster {
     private BodyGenome genome;
     private BodyAssembly.Assembled assembled;
     private BodyStats stats;
+    private BodyTraits traits = BodyTraits.NONE;
     private BodyPool builtFrom;
     private String lastJson = "";
 
@@ -165,12 +172,28 @@ public class Facsimile extends Monster {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new FloatGoal(this) {
+            @Override
+            public boolean canUse() {
+                return !traits().aquatic() && super.canUse();   // a swimmer goes down after you, not up for air
+            }
+        });
         goalSelector.addGoal(0, new HoldStillGoal());
         goalSelector.addGoal(2, new StalkGoal());
         goalSelector.addGoal(2, combat().goal());
         goalSelector.addGoal(3, new HandsMeleeGoal());
-        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
+            @Override
+            public boolean canUse() {
+                return !(traits().aquatic() && isInWater()) && super.canUse();
+            }
+        });
+        goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.RandomSwimmingGoal(this, 1.0, 40) {
+            @Override
+            public boolean canUse() {
+                return traits().aquatic() && isInWater() && super.canUse();
+            }
+        });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16f));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -203,10 +226,12 @@ public class Facsimile extends Monster {
                 genome = BodyGenome.fromJson(json);
                 assembled = BodyAssembly.assemble(pool, genome);
                 stats = computeStats(pool, genome, assembled);
+                traits = BodyTraits.of(pool, genome);
             } catch (RuntimeException e) {
                 // A part this body needs is missing (a datapack removed it, or the client hasn't the parts yet).
                 assembled = null;
                 stats = null;
+                traits = BodyTraits.NONE;
             }
         }
         return assembled;
@@ -216,6 +241,12 @@ public class Facsimile extends Monster {
     public BodyStats stats() {
         body();
         return stats;
+    }
+
+    /** What its parts let it do besides fight: fly, swim, burst. */
+    public BodyTraits traits() {
+        body();
+        return traits;
     }
 
     public boolean has(String quirk) {
@@ -228,9 +259,17 @@ public class Facsimile extends Monster {
         return BodyStats.of(pool, g, a);
     }
 
-    /** Rolls a new body from a seed (a mutant rolls a boss's). */
+    /** Rolls a new body from a seed (a mutant rolls a boss's; the sunken and winged kinds grow their gills or wings). */
     protected BodyGenome rollBody(BodyPool pool, long seed) {
-        return BodyGenerator.generate(pool, seed);
+        String variant = variant();
+        return variant.isEmpty() ? BodyGenerator.generate(pool, seed) : BodyGenerator.generate(pool, seed, BodyGenerator.variantGrowths(variant, seed));
+    }
+
+    /** "aquatic" for a Sunken Facsimile, "aerial" for a Winged one, else "". */
+    public String variant() {
+        if (getType() == ModEntities.SUNKEN_FACSIMILE.get()) return "aquatic";
+        if (getType() == ModEntities.WINGED_FACSIMILE.get()) return "aerial";
+        return "";
     }
 
     /** How much further its moves reach than an ordinary body's (core.facsimile.Mutant#rangeScale). */
@@ -600,8 +639,164 @@ public class Facsimile extends Monster {
             borrowFace();
         }
         combat().tick();
+        tickMobility();
         if (minion) tickMinion();
         tickMimic();
+    }
+
+    // --- getting about: wings, gills, fins ------------------------------------------------------------
+
+    /** The body its navigation and swimming were last set up for. */
+    @Nullable
+    private BodyAssembly.Assembled mobilityFor;
+    private int wingCooldown, wingbeats = BodyTraits.WINGBEATS, wingRest, blisterCooldown;
+
+    /**
+     * A swimmer paths through water as if it were open ground and swims in three dimensions after its
+     * prey; anything else walks (and floats). Wings: it glides instead of falling, and beats them to
+     * climb to prey above it or out of reach on foot, a few beats at a time before it must land and rest.
+     */
+    private void tickMobility() {
+        BodyAssembly.Assembled body = body();
+        BodyTraits t = traits();
+        if (body != mobilityFor) {
+            mobilityFor = body;
+            boolean swims = t.aquatic();
+            navigation = swims ? new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level()) : createNavigation(level());
+            moveControl = swims ? new SwimControl() : new net.minecraft.world.entity.ai.control.MoveControl(this);
+            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER, swims ? 0 : 8);
+            setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER_BORDER, swims ? 0 : 8);
+            base(net.minecraftforge.common.ForgeMod.SWIM_SPEED.get(), t.swimSpeed());
+        }
+        if (blisterCooldown > 0) blisterCooldown--;
+        if (t.winged()) tickWings();
+    }
+
+    private void tickWings() {
+        if (onGround() || isInWater()) {
+            if (wingbeats < BodyTraits.WINGBEATS && --wingRest <= 0) wingbeats = BodyTraits.WINGBEATS;
+        }
+        if (isInWater() || isPassenger() || holding() || stilled()) return;
+        boolean diving = move() == FacsimileKit.Move.SWOOP;
+        Vec3 v = getDeltaMovement();
+        if (!onGround() && !diving) {
+            // Wings open: it comes down slowly, drifting towards whatever it's after.
+            fallDistance = 0;
+            if (v.y < -BodyTraits.GLIDE_FALL) {
+                LivingEntity target = getTarget();
+                Vec3 drift = target == null ? Vec3.ZERO : new Vec3(target.getX() - getX(), 0, target.getZ() - getZ());
+                if (drift.lengthSqr() > 1e-4) drift = drift.normalize().scale(0.03);
+                setDeltaMovement(Mth.clamp(v.x + drift.x, -0.45, 0.45), -BodyTraits.GLIDE_FALL, Mth.clamp(v.z + drift.z, -0.45, 0.45));
+            }
+        }
+        if (--wingCooldown > 0 || move() != null) return;
+        LivingEntity target = getTarget();
+        if (target == null || !target.isAlive() || wingbeats <= 0) return;
+        double rise = target.getY() - getY();
+        double flat = Math.sqrt(Math.pow(target.getX() - getX(), 2) + Math.pow(target.getZ() - getZ(), 2));
+        net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
+        boolean blocked = onGround() && (path == null || !path.canReach()) && !canStrike(target);
+        boolean climbing = !onGround() && rise > 0.5 && getDeltaMovement().y < 0.15;
+        if (!(onGround() ? BodyTraits.wantsToFly(rise, flat, blocked) : climbing)) return;
+        // A wingbeat: up, and on towards it.
+        Vec3 to = flat < 1e-3 ? Vec3.ZERO : new Vec3((target.getX() - getX()) / flat, 0, (target.getZ() - getZ()) / flat);
+        double ahead = Math.min(0.45, 0.12 + flat * 0.03);
+        setDeltaMovement(v.x * 0.4 + to.x * ahead, BodyTraits.wingbeatLift(rise), v.z * 0.4 + to.z * ahead);
+        hasImpulse = true;
+        wingbeats--;
+        wingCooldown = onGround() ? 24 : 9;
+        if (wingbeats <= 0) wingRest = 60;
+        sounds().play(FacsimileSounds.Cue.WINGBEAT, 0.8f);
+        if (level() instanceof ServerLevel sl && onGround()) {
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY() + 0.1, getZ(), 10, getBbWidth() * 0.5, 0.05,
+                    getBbWidth() * 0.5, 0.03);
+        }
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return !traits().winged() && super.causeFallDamage(distance, multiplier, source);
+    }
+
+    @Override
+    public boolean canBreatheUnderwater() {
+        return traits().aquatic() || super.canBreatheUnderwater();
+    }
+
+    @Override
+    public boolean isPushedByFluid() {
+        return !traits().aquatic() && super.isPushedByFluid();
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (isEffectiveAi() && isInWater() && traits().aquatic() && getTarget() != null) {
+            // Swimming after its prey: under its own power, at its own pace (the swim control steers).
+            moveRelative(0.02f * (float) traits().swimSpeed(), input);
+            move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().scale(0.9));
+        } else {
+            super.travel(input);
+        }
+    }
+
+    /** In water, a swimmer steers straight for where it's going, up and down too; on land it walks. */
+    private final class SwimControl extends net.minecraft.world.entity.ai.control.MoveControl {
+        SwimControl() {
+            super(Facsimile.this);
+        }
+
+        @Override
+        public void tick() {
+            if (!isInWater()) {
+                super.tick();
+                return;
+            }
+            LivingEntity target = getTarget();
+            if (target != null && target.getY() > getY() + 0.5 && !target.isInWater()) {
+                // Its prey is out of the water above: up to the surface after it.
+                setDeltaMovement(getDeltaMovement().add(0, 0.006, 0));
+            }
+            if (operation != Operation.MOVE_TO || getNavigation().isDone()) {
+                setSpeed(0);
+                return;
+            }
+            double dx = wantedX - getX(), dy = wantedY - getY(), dz = wantedZ - getZ();
+            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (d < 1e-4) {
+                setSpeed(0);
+                return;
+            }
+            float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
+            setYRot(rotlerp(getYRot(), yaw, 90f));
+            yBodyRot = getYRot();
+            float speed = (float) (speedModifier * getAttributeValue(Attributes.MOVEMENT_SPEED));
+            float s = Mth.lerp(0.125f, getSpeed(), speed);
+            setSpeed(s);
+            setDeltaMovement(getDeltaMovement().add(s * dx / d * 0.02, s * dy / d * 0.12, s * dz / d * 0.02));
+        }
+    }
+
+    // --- blisters -------------------------------------------------------------------------------------
+
+    /** A blister bursts (or, as it dies, all of them): a cloud of sickness where it stands. */
+    private void burst(boolean all) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        net.minecraft.world.entity.AreaEffectCloud cloud = new net.minecraft.world.entity.AreaEffectCloud(sl, getX(), getY() + 0.2, getZ());
+        cloud.setOwner(this);
+        float radius = all ? 2.8f : 1.6f;
+        int duration = all ? 120 : 70;
+        cloud.setRadius(radius);
+        cloud.setDuration(duration);
+        cloud.setRadiusPerTick(-radius / duration);
+        cloud.setWaitTime(0);
+        cloud.setFixedColor(0xA9B04A);
+        cloud.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, all ? 120 : 70));
+        cloud.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.CONFUSION, all ? 160 : 100));
+        sl.addFreshEntity(cloud);
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ITEM_SLIME, getX(), getY(0.5), getZ(), all ? 30 : 12,
+                getBbWidth() * 0.4, getBbHeight() * 0.3, getBbWidth() * 0.4, 0.08);
+        sounds().play(FacsimileSounds.Cue.BLISTER);
     }
 
     // --- a borrowed face ----------------------------------------------------------------------------
@@ -816,6 +1011,11 @@ public class Facsimile extends Monster {
         if (hit && !level().isClientSide()) {
             hurtSinceTick = true;
             combat().onHurt(amount);
+            // A blow can burst a blister (not too often: there are only so many).
+            if (traits().blistered() && amount >= 2 && blisterCooldown <= 0 && isAlive() && getRandom().nextFloat() < 0.4f) {
+                blisterCooldown = 30;
+                burst(false);
+            }
         }
         return hit;
     }
@@ -826,11 +1026,45 @@ public class Facsimile extends Monster {
         super.die(source);
         if (!level().isClientSide() && !wasDead) sounds().play(deathCue(), getSoundVolume());
         if (!level().isClientSide()) combat().onDeath();
+        if (!level().isClientSide() && !wasDead && traits().blistered() && !minion) burst(true);
+    }
+
+    /**
+     * Besides its own table, each of its growths has one of its own (data/relicforge/loot_tables/facsimile_parts/
+     * &lt;part&gt;.json): a winged one can drop a wing membrane, a gilled one a gill. Rolled with the kill's context, so
+     * killed-by-player and Looting work as in any entity table. (Not under entities/: the artifact drop rolls once.)
+     */
+    @Override
+    protected void dropFromLootTable(DamageSource source, boolean byPlayer) {
+        super.dropFromLootTable(source, byPlayer);
+        BodyGenome g = genome();
+        if (minion || g == null || !(level() instanceof ServerLevel sl)) return;
+        net.minecraft.world.level.storage.loot.LootParams.Builder b = new net.minecraft.world.level.storage.loot.LootParams.Builder(sl)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, this)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, position())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, source)
+                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.KILLER_ENTITY, source.getEntity())
+                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DIRECT_KILLER_ENTITY, source.getDirectEntity());
+        if (byPlayer && lastHurtByPlayer != null) {
+            b = b.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER, lastHurtByPlayer)
+                    .withLuck(lastHurtByPlayer.getLuck());
+        }
+        net.minecraft.world.level.storage.loot.LootParams params = b.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
+        java.util.Set<String> parts = new java.util.LinkedHashSet<>();
+        for (BodyGenome.Growth gr : g.growths()) parts.add(gr.part());
+        for (String part : parts) {
+            net.minecraft.world.level.storage.loot.LootTable table = sl.getServer().getLootData()
+                    .getLootTable(com.jams.relicforge.RelicForge.id("facsimile_parts/" + part));
+            table.getRandomItems(params, getRandom().nextLong(), this::spawnAtLocation);
+        }
     }
 
     @Override
     public net.minecraft.resources.ResourceLocation getDefaultLootTable() {
-        return minion ? net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY : super.getDefaultLootTable();
+        if (minion) return net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY;
+        // The sunken and winged kinds drop what any Facsimile does (their own parts add the rest).
+        if (!variant().isEmpty()) return ModEntities.FACSIMILE.get().getDefaultLootTable();
+        return super.getDefaultLootTable();
     }
 
     @Override
@@ -1067,6 +1301,23 @@ public class Facsimile extends Monster {
         BodyGenome g = genome();
         if (g != null && g.gait().equals("glide")) return; // nothing touches the ground
         playSound(state.getSoundType(level(), pos, this).getStepSound(), 0.12f, 0.8f + getRandom().nextFloat() * 0.3f);
+    }
+
+    /** Sunken: in the dark, in water at least a few blocks under the surface (the sea, rivers). */
+    public static boolean checkSunkenSpawnRules(EntityType<Facsimile> type, ServerLevelAccessor level, MobSpawnType reason,
+                                                BlockPos pos, RandomSource random) {
+        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return false;
+        if (reason == MobSpawnType.SPAWNER || reason == MobSpawnType.SPAWN_EGG) return true;
+        if (!level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER) || !level.getFluidState(pos.above()).is(net.minecraft.tags.FluidTags.WATER)) return false;
+        return pos.getY() < level.getSeaLevel() - 4 && Monster.isDarkEnoughToSpawn(level, pos, random);
+    }
+
+    /** Winged: high up, under the open sky (the peaks and the badlands), in the dark. */
+    public static boolean checkWingedSpawnRules(EntityType<Facsimile> type, ServerLevelAccessor level, MobSpawnType reason,
+                                                BlockPos pos, RandomSource random) {
+        if (!Monster.checkMonsterSpawnRules(type, level, reason, pos, random)) return false;
+        if (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION) return true;
+        return pos.getY() >= 80 && level.canSeeSky(pos);
     }
 
     /** Surface spawns are a third as common as deep ones; otherwise the usual monster rules. */

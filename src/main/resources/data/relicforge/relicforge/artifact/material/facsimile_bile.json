@@ -1,0 +1,15 @@
+{
+  "weight": 4,
+  "categories": ["trinket"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"power": 1.1},
+  "leanings": [
+    {"stat": "corrosive_power", "min": 0.05, "max": 0.09},
+    {"stat": "status_resist", "min": 0.03, "max": 0.06}
+  ],
+  "elements": ["corrosive"],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_bile",
+  "tint": "#B3B34E",
+  "words": ["Bilious", "Bile"]
+}

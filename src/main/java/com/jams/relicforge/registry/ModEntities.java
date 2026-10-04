@@ -28,6 +28,20 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(RelicForge.id("facsimile").toString()));
 
+    /** A Facsimile of the deep water: always grown gills, often a fin (Facsimile#variant). Spawns in the sea and rivers. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.Facsimile>> SUNKEN_FACSIMILE = ENTITIES.register("sunken_facsimile",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.Facsimile>of(com.jams.relicforge.entity.Facsimile::new, MobCategory.MONSTER)
+                    .sized(0.7f, 2.2f)
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("sunken_facsimile").toString()));
+
+    /** A Facsimile of the heights: always grown wings. Spawns high on the peaks and over the badlands. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.Facsimile>> WINGED_FACSIMILE = ENTITIES.register("winged_facsimile",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.Facsimile>of(com.jams.relicforge.entity.Facsimile::new, MobCategory.MONSTER)
+                    .sized(0.7f, 2.2f)
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("winged_facsimile").toString()));
+
     /** The Mutant Facsimile, a boss; sized for an average one, each one's real size from its body. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.MutantFacsimile>> MUTANT_FACSIMILE = ENTITIES.register("mutant_facsimile",
             () -> EntityType.Builder.<com.jams.relicforge.entity.MutantFacsimile>of(com.jams.relicforge.entity.MutantFacsimile::new, MobCategory.MONSTER)
@@ -51,6 +65,8 @@ public final class ModEntities {
         @net.minecraftforge.eventbus.api.SubscribeEvent
         public static void attributes(net.minecraftforge.event.entity.EntityAttributeCreationEvent event) {
             event.put(FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
+            event.put(SUNKEN_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
+            event.put(WINGED_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(MUTANT_FACSIMILE.get(), com.jams.relicforge.entity.MutantFacsimile.createAttributes().build());
         }
 
@@ -59,6 +75,14 @@ public final class ModEntities {
             event.register(FACSIMILE.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
                     net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     com.jams.relicforge.entity.Facsimile::checkSpawnRules,
+                    net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+            event.register(SUNKEN_FACSIMILE.get(), net.minecraft.world.entity.SpawnPlacements.Type.IN_WATER,
+                    net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR,
+                    com.jams.relicforge.entity.Facsimile::checkSunkenSpawnRules,
+                    net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+            event.register(WINGED_FACSIMILE.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    com.jams.relicforge.entity.Facsimile::checkWingedSpawnRules,
                     net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
         }
     }

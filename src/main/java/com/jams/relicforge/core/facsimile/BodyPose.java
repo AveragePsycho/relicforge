@@ -177,7 +177,7 @@ public final class BodyPose {
                 } else {
                     return;
                 }
-                stretchTo(f, parents, neck, head, target);
+                stretchTo(f, parents, neck, head, target, 4);
             }
             case SPIT -> {
                 if (head >= 0) {
@@ -210,6 +210,33 @@ public final class BodyPose {
                     for (int i = 0; i < bones.size(); i++) f.world()[i] = shake.mul(f.world()[i]);
                 }
             }
+            case TETHER -> {
+                // The cord draws back, coiling, then the hand flies out to you on it, stretched thin, holds on
+                // while it reels you in, and comes back.
+                for (int end = 0; end < bones.size(); end++) {
+                    if (!bones.get(end).role().equals("cord_end")) continue;
+                    int[] cord = chainOf(body, end, "cord");
+                    if (cord.length == 0) continue;
+                    double[] root = f.world()[cord[0]].origin(), tip = f.world()[end].origin();
+                    double[] target;
+                    if (phase == FacsimileKit.Phase.WINDUP) {
+                        double len = LimbIK.len(LimbIK.sub(tip, root));
+                        target = LimbIK.add(LimbIK.add(root, LimbIK.scale(LimbIK.sub(tip, root), 1 - 0.4 * p)),
+                                new double[]{0, 0.15 * len * p, 0.25 * len * p});
+                    } else if (phase == FacsimileKit.Phase.ACTIVE && aim != null) {
+                        target = LimbIK.lerp(tip, aim, Math.min(1, p * FacsimileKit.Move.TETHER.active / 3.0));
+                    } else if (phase == FacsimileKit.Phase.RECOVER && aim != null) {
+                        target = LimbIK.lerp(aim, tip, Math.min(1, p * 2.5));
+                    } else {
+                        continue;
+                    }
+                    stretchTo(f, parents, cord, end, target, 60);
+                }
+            }
+            case SWOOP -> {
+                // Eyes on you all the way down.
+                if (head >= 0 && phase == FacsimileKit.Phase.ACTIVE) turnAbout(f, parents, head, -25);
+            }
             case SLAM, LEAP -> {
                 // Head down, eyes on where it's going to land.
                 if (head >= 0) {
@@ -223,9 +250,14 @@ public final class BodyPose {
 
     /** The neck bones above the head, root first. */
     private static int[] neckOf(BodyAssembly.Assembled body, int head) {
+        return chainOf(body, head, "neck");
+    }
+
+    /** The bones with {@code role} that {@code end} hangs from, one after another, root first. */
+    private static int[] chainOf(BodyAssembly.Assembled body, int end, String role) {
         List<Integer> out = new java.util.ArrayList<>();
-        int at = body.bones().get(head).parent();
-        while (at >= 0 && body.bones().get(at).role().equals("neck")) {
+        int at = body.bones().get(end).parent();
+        while (at >= 0 && body.bones().get(at).role().equals(role)) {
             out.add(0, at);
             at = body.bones().get(at).parent();
         }
@@ -236,7 +268,7 @@ public final class BodyPose {
      * Carries the head to {@code target} (body pixels) on its neck: bent to reach it if it's close, or
      * stretched along a straight line, every link drawn out, if it's further than the neck reaches.
      */
-    private static void stretchTo(Frames f, int[] parents, int[] neck, int head, double[] target) {
+    private static void stretchTo(Frames f, int[] parents, int[] neck, int head, double[] target, double maxStretch) {
         int n = neck.length;
         double[][] joints = new double[n + 1][];
         for (int i = 0; i < n; i++) joints[i] = f.world()[neck[i]].origin();
@@ -244,7 +276,7 @@ public final class BodyPose {
         double rest = 0;
         for (int i = 0; i < n; i++) rest += LimbIK.len(LimbIK.sub(joints[i + 1], joints[i]));
         double d = LimbIK.len(LimbIK.sub(target, joints[0]));
-        double stretch = Math.max(1, Math.min(4, d / Math.max(1e-6, rest)));
+        double stretch = Math.max(1, Math.min(maxStretch, d / Math.max(1e-6, rest)));
         double[][] solved;
         if (stretch > 1) {
             solved = new double[n + 1][];

@@ -1,0 +1,14 @@
+{
+  "weight": 4,
+  "categories": ["trinket", "weapon"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"power": 1.1, "tool_durability": 4},
+  "leanings": [
+    {"stat": "crit_damage", "min": 0.06, "max": 0.12},
+    {"stat": "spirit", "min": 1, "max": 2}
+  ],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_cord",
+  "tint": "#9C3A44",
+  "words": ["Umbilical", "Tethered"]
+}

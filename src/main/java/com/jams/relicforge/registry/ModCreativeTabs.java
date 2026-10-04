@@ -36,6 +36,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FORGE_FLUX.get());
                 output.accept(ModItems.SMITHS_GUIDE.get());
                 output.accept(ModItems.FACSIMILE_SPAWN_EGG.get());
+                output.accept(ModItems.SUNKEN_FACSIMILE_SPAWN_EGG.get());
+                output.accept(ModItems.WINGED_FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.MUTANT_FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.FACSIMILE_REMAINS.get());
                 output.accept(ModItems.MUTANT_EFFIGY.get());
@@ -78,7 +80,8 @@ public final class ModCreativeTabs {
             .displayItems((parameters, output) -> {
                 var gen = RelicContent.artifactGenerator();
                 for (var part : java.util.List.of(ModItems.FACSIMILE_PLATE, ModItems.FACSIMILE_SINEW, ModItems.FACSIMILE_TOOTH,
-                        ModItems.FACSIMILE_EYE, ModItems.MUTANT_CARAPACE, ModItems.MUTANT_HEART)) {
+                        ModItems.FACSIMILE_EYE, ModItems.FACSIMILE_MEMBRANE, ModItems.FACSIMILE_GILL, ModItems.FACSIMILE_FIN,
+                        ModItems.FACSIMILE_RIB, ModItems.FACSIMILE_BILE, ModItems.FACSIMILE_CORD, ModItems.MUTANT_CARAPACE, ModItems.MUTANT_HEART)) {
                     output.accept(part.get());
                 }
                 for (com.jams.relicforge.core.artifact.ArtifactKind kind : com.jams.relicforge.core.artifact.ArtifactKind.values()) {

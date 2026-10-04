@@ -1,6 +1,7 @@
 package com.jams.relicforge.core.facsimile;
 
 import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.core.random.Seeds;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -32,7 +33,29 @@ public final class BodyGenerator {
         return generate(pool, seed, true);
     }
 
+    /**
+     * A body made for somewhere: rolled as usual, but grown {@code required} first (each on a free
+     * socket it fits; a part that can't fit is left out), then up to its usual count of others.
+     * The sunken ones are grown gills (and often a fin); the winged ones, wings.
+     */
+    public static BodyGenome generate(BodyPool pool, long seed, List<String> required) {
+        return generate(pool, seed, false, required);
+    }
+
+    /** What a variant grows: {@code "aquatic"} gills and, more often than not, a fin; {@code "aerial"} wings. */
+    public static List<String> variantGrowths(String variant, long seed) {
+        return switch (variant) {
+            case "aquatic" -> new SeededRandom(seed ^ 0x5EA).chance(0.6) ? List.of("gills", "fin") : List.of("gills");
+            case "aerial" -> List.of("wings");
+            default -> List.of();
+        };
+    }
+
     private static BodyGenome generate(BodyPool pool, long seed, boolean minion) {
+        return generate(pool, seed, minion, List.of());
+    }
+
+    private static BodyGenome generate(BodyPool pool, long seed, boolean minion, List<String> required) {
         SeededRandom rng = new SeededRandom(seed);
         Set<String> tags = new HashSet<>();
         if (minion) tags.add("minion");
@@ -59,6 +82,18 @@ public final class BodyGenerator {
         int wanted = rollCount(rng);
         if (minion) wanted = Math.min(wanted, 1);
         List<String[]> free = freeSockets(pool, torso, head, segments);
+        for (String id : required) {
+            // (Its own stream, so a body without requirements rolls exactly as it always did.)
+            BodyPart g = pool.get(BodyPart.Slot.GROWTH, id).orElse(null);
+            if (g == null || !g.fits(tags)) continue;
+            List<String[]> spots = free.stream().filter(s -> g.attach().contains(s[1])).toList();
+            if (spots.isEmpty()) continue;
+            String[] spot = new SeededRandom(seed ^ Seeds.ofString(id)).pick(spots);
+            free.remove(spot);
+            growths.add(new BodyGenome.Growth(g.id(), Integer.parseInt(spot[0]), spot[1]));
+            tags.addAll(g.provides());
+            wanted = Math.max(0, wanted - 1);
+        }
         for (int i = 0; i < wanted && !free.isEmpty(); i++) {
             List<BodyPart> options = new ArrayList<>();
             for (BodyPart g : pool.parts(BodyPart.Slot.GROWTH)) {

@@ -1,0 +1,15 @@
+{
+  "weight": 4,
+  "categories": ["trinket"],
+  "sources": ["facsimile", "mutant"],
+  "numbers": {"power": 1.1},
+  "leanings": [
+    {"stat": "water_power", "min": 0.04, "max": 0.08},
+    {"stat": "stamina_regen", "min": 0.08, "max": 0.15}
+  ],
+  "elements": ["water"],
+  "set": "facsimile",
+  "repair": "relicforge:facsimile_gill",
+  "tint": "#9DB3AA",
+  "words": ["Gilled", "Gill"]
+}
