@@ -813,3 +813,4 @@ single vanilla diamond (Tempered) or netherite ingot (Resonant) sprite floating 
 full-bright; within 7 blocks it turns to face the player, further off it slowly spins
 (`client/workshop/StationGemRenderer`, `ItemRenderer.renderStatic` FIXED at half size). The gem models,
 textures and `StationGemSpots` were removed. The other four stations keep their emblems.
+The Smith's Guide "Upgrades" chapter (`guide.relicforge.text.upgrades`) describes the tier looks.
