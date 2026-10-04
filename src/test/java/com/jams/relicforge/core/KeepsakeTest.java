@@ -1,0 +1,63 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.drop.GroundRules;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Keepsakes lying loose in the world: caught from the void, and the tags and loot tables that keep them. */
+class KeepsakeTest {
+    @Test
+    void caughtWellBeforeVanillaDeletesIt() {
+        assertFalse(GroundRules.fellOut(-64, -64));
+        assertFalse(GroundRules.fellOut(-70, -64));
+        assertTrue(GroundRules.fellOut(-73, -64));
+        // Vanilla removes items 64 under the floor; at about 4 blocks a tick there's plenty of margin.
+        assertTrue(GroundRules.CATCH_DEPTH + 4 * 2 < 64);
+    }
+
+    @Test
+    void onlySolidReachableGroundIsRemembered() {
+        assertTrue(GroundRules.safeSpot(true, false, 70, -64));
+        assertFalse(GroundRules.safeSpot(false, false, 70, -64), "falling");
+        assertFalse(GroundRules.safeSpot(true, true, 70, -64), "on a lava lake's floor");
+        assertFalse(GroundRules.safeSpot(true, false, -65, -64), "under the world");
+    }
+
+    @Test
+    void putBackWhereItLayThenSpawnIfThatKeepsFailing() {
+        assertEquals(GroundRules.Target.SPAWN, GroundRules.rescueTo(false, 0), "died in the void: never touched ground");
+        for (int i = 0; i < GroundRules.MAX_RETURNS; i++) {
+            assertEquals(GroundRules.Target.LAST_SAFE, GroundRules.rescueTo(true, i));
+        }
+        assertEquals(GroundRules.Target.SPAWN, GroundRules.rescueTo(true, GroundRules.MAX_RETURNS), "the ledge is gone");
+    }
+
+    @Test
+    void everyRelicArtifactAndWorkpieceIsAKeepsake() throws IOException {
+        String tag = Files.readString(Path.of("src/main/resources/data/relicforge/tags/items/keepsakes.json"));
+        for (String id : new String[] {"relic", "workpiece"}) assertTrue(tag.contains("\"relicforge:" + id + "\""), id);
+        for (ArtifactKind k : ArtifactKind.values()) {
+            assertTrue(tag.contains("\"relicforge:artifact_" + k.id() + "\""), "artifact_" + k.id());
+        }
+        String sturdy = Files.readString(Path.of("src/main/resources/data/relicforge/tags/items/sturdy.json"));
+        assertTrue(sturdy.contains("\"relicforge:relic_shard\""));
+    }
+
+    @Test
+    void workshopBlocksAlwaysDropEvenInAnExplosion() throws IOException {
+        try (Stream<Path> files = Files.list(Path.of("src/main/resources/data/relicforge/loot_tables/blocks"))) {
+            for (Path p : files.toList()) {
+                String json = Files.readString(p);
+                assertFalse(json.contains("survives_explosion"), p.getFileName() + " loses upgraded stations to creepers");
+                assertTrue(json.contains("copy_state"), p.getFileName() + " keeps its tier");
+            }
+        }
+    }
+}

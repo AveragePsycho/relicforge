@@ -602,6 +602,26 @@ quality at Crude; and repairs for armour and tools. Delivered as one full projec
   artifact gear; the guide on a new world; how tongs look in first and third person.
 
 
+## rf45: nothing hard-won is lost on the ground
+
+Reported: dying deleted the relics that dropped. The code never deletes a relic, so the loss came
+from vanilla: dropped items despawn after 5 minutes and burn in lava and fire, blow up, catch on
+cactus and vanish in the void. Now:
+- **Keepsakes** (`#relicforge:keepsakes`: relic, every artifact, the workpiece, the Mutant effigy,
+  heart and carapace): loose in the world they never despawn and nothing but `/kill` destroys
+  them. One that falls into the void is caught 8 blocks under the floor and put back on the
+  last solid spot it lay on, or at the level's spawn (the End's obsidian platform) if it never
+  touched ground, e.g. dropped by a player dying in the void (`item/Keepsakes`, rules in
+  `core/drop/GroundRules`).
+- **Sturdy** (`#relicforge:sturdy`: shards): the same protection, but they still despawn.
+- The relic forge and the five stations always drop when broken, even by an explosion (their
+  loot tables had `survives_explosion`), and keep their tier.
+- Unchanged by design: conjured items never drop on death; relics bound in the Spatial Core,
+  its trinkets, stats and Mana stay with you; with keepInventory everything stays.
+  The hot workpiece drops like any item (fireproof and now a keepsake).
+- **Verified here:** compile check clean, core suite incl. `KeepsakeTest`, resources 0 issues.
+- **Not verified in game:** die in lava, the End void and to a creeper while carrying relics.
+
 ## Next tasks
 
 1. **In-game testing of rf21 to rf25 (first).** IK is verified; the rest below still applies.

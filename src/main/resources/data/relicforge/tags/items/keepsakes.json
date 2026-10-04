@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "relicforge:relic",
+    "relicforge:workpiece",
+    "relicforge:mutant_effigy",
+    "relicforge:mutant_heart",
+    "relicforge:mutant_carapace",
+    "relicforge:artifact_helmet",
+    "relicforge:artifact_chestplate",
+    "relicforge:artifact_leggings",
+    "relicforge:artifact_boots",
+    "relicforge:artifact_blade",
+    "relicforge:artifact_battleaxe",
+    "relicforge:artifact_hammer",
+    "relicforge:artifact_spear",
+    "relicforge:artifact_hatchet",
+    "relicforge:artifact_pickaxe",
+    "relicforge:artifact_shovel",
+    "relicforge:artifact_hoe",
+    "relicforge:artifact_bow",
+    "relicforge:artifact_ring",
+    "relicforge:artifact_amulet",
+    "relicforge:artifact_charm"
+  ]
+}
