@@ -17,7 +17,10 @@ import net.minecraftforge.common.ToolActions;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/** Blades, hammers and spears: sword-like weapons whose numbers come from the genome. Only blades sweep. */
+/**
+ * Blades, hammers, spears and the Better Combat archetypes (daggers to claws): sword-like weapons
+ * whose numbers come from the genome. Only the bladed swingers sweep ({@link ArtifactKind#sweeps}).
+ */
 public class ArtifactMeleeItem extends SwordItem implements ArtifactItem {
     private final ArtifactKind kind;
 
@@ -33,7 +36,7 @@ public class ArtifactMeleeItem extends SwordItem implements ArtifactItem {
 
     @Override
     public boolean canPerformAction(ItemStack stack, ToolAction action) {
-        if (action == ToolActions.SWORD_SWEEP && kind != ArtifactKind.BLADE) return false;
+        if (action == ToolActions.SWORD_SWEEP && !kind.sweeps()) return false;
         return super.canPerformAction(stack, action);
     }
 

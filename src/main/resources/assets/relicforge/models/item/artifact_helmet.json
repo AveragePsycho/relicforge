@@ -1187,5 +1187,43 @@
     0.45
    ]
   }
- }
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "relicforge:armor_class": 1
+   },
+   "model": "relicforge:item/artifact_helmet_cloth"
+  },
+  {
+   "predicate": {
+    "relicforge:armor_class": 2
+   },
+   "model": "relicforge:item/artifact_helmet_leather"
+  },
+  {
+   "predicate": {
+    "relicforge:armor_class": 3
+   },
+   "model": "relicforge:item/artifact_helmet_chain"
+  },
+  {
+   "predicate": {
+    "relicforge:armor_class": 4
+   },
+   "model": "relicforge:item/artifact_helmet_plate"
+  },
+  {
+   "predicate": {
+    "relicforge:armor_class": 5
+   },
+   "model": "relicforge:item/artifact_helmet_plate"
+  },
+  {
+   "predicate": {
+    "relicforge:armor_class": 6
+   },
+   "model": "relicforge:item/artifact_helmet_heavy"
+  }
+ ]
 }

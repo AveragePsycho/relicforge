@@ -1011,9 +1011,37 @@ chapters both ways, features can add pages and chapters, no missing lang keys. T
 Java2D previewer (approximate font, placeholder icons) that renders every spread and GIFs; the
 previews are in the project files under `smiths-guide/`.
 
+**After the Armoury merge:** two pages in the Artifacts chapter, `ArmourClasses` (the six classes'
+chest pieces, light/plated/burden, a set's armour) and `WeaponRack` (every WEAPON kind from
+`ArtifactKind`, so new kinds appear by themselves; names whether it sweeps). `Icon.artifact(kind,
+material, rank, base)` picks a base.
+
 **Not verified in game:** item icons (scale, decorations, the artifact's colour from its first
 base), live Facsimiles on the Facsimiles intro page (falls back to a drawn stand-in if rendering
 off-world fails), scissor clipping at GUI scales 1 to 4 and in small windows, tooltips over icons and
 cut-short tabs, the workpiece heat tint, captions and labels with the real font (the previewer's
 glyph widths are approximate), and whether items drawn under later overlays sit on top of them.
+## Armoury: Better Combat archetypes and armour classes (branch claude/project-thread-gyxszm)
+
+Asked for: "parity with Better Combat, armour types like chain mail, heavy plate, cloth, leather, etc.
+with appropriate stats". Full description in DESIGN.md ("Armoury (Better Combat parity)").
+- **New:** `core/artifact/ArmorClass`, 16 armour bases (cloth, leather, chain, heavy for each slot;
+  scale and plate now tagged), nine weapon kinds (DAGGER, GREATSWORD, KATANA, RAPIER, SCYTHE, MACE,
+  POLEARM, STAFF, CLAWS, inserted after BOW) with 18 bases, their weapon_attributes, keepsake tags,
+  lang, 3D models; class icons and `armor_class` item property; `tools/gen_armor_classes.py` (light
+  classes' worn textures); `ArmouryTest` (7).
+- **Changed:** `ArtifactProfile` (base toughness and knockback for armour, burdens), `ArtifactGenerator`
+  (`Request.base`), `ArtifactItem` (burden modifiers, keyed `<slot>/burden/<stat>`), `ArtifactTooltip`
+  (class in the rank line, knockback resistance, burden in red), `ArtifactArmorItem` and
+  `ArtifactArmorModels` (light classes worn on vanilla's model with their own textures),
+  `ArtifactColors` (leather brown), `ArtifactMeleeItem` (`kind.sweeps()`), `ModItems`, `ModCreativeTabs`,
+  `ClientRegistration`, `AnvilScreen` (four columns past 15 patterns).
+- Test runner here: a JUnit stub in the scratchpad; 242 pass. `WorkshopTest.runesScoreCleanTracesHigh`
+  fails only under the stub (it resolves `assertEquals(0, 0.0, msg)` to the Object overload).
+- **Not verified in game:** the Forge build itself; the Better Combat preset names (`claymore`, `glaive`,
+  `battlestaff`, `claw` and the rest are from memory, so check each new weapon swings with a moveset and
+  the log has no weapon_attributes errors); the class icons switching in the inventory; light classes
+  worn on vanilla's model (texture orientation, the face opening of the hood and coif); the burden on
+  the character sheet; the anvil's four-column pattern grid; first-person and third-person holds of
+  the new weapons (they reuse the long-weapon display transforms; katars are held upright like a blade).
 

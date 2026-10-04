@@ -179,7 +179,7 @@ class ArtifactTest {
         assertFalse(ring.stats().isEmpty());
 
         ArtifactProfile chest = ArtifactProfile.of(GEN.generate(3, ArtifactGenerator.Request.of(Rarity.RARE, ArtifactGenerator.Source.FORGE)
-                .kind(ArtifactKind.CHESTPLATE).material("netherite")).orElseThrow(), POOL);
+                .kind(ArtifactKind.CHESTPLATE).base("plate_cuirass").material("netherite")).orElseThrow(), POOL);
         assertTrue(chest.number("armor") >= 7);
         assertTrue(chest.number("toughness") > 2);
         ArtifactProfile pick = ArtifactProfile.of(GEN.generate(3, ArtifactGenerator.Request.of(Rarity.RARE, ArtifactGenerator.Source.FORGE)
