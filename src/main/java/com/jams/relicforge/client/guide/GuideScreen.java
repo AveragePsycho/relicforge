@@ -23,7 +23,7 @@ import java.util.List;
 public class GuideScreen extends Screen {
     /** The chapters, in reading order. */
     public static final List<String> CHAPTERS = List.of("welcome", "workshop", "hearth", "artifacts", "stages", "heat", "quality",
-            "upgrades", "repair", "relics");
+            "upgrades", "repair", "relics", "death");
 
     private static final int PANEL = 0xF01E1A26, EDGE = 0xFF5B4A7A, PAPER = 0xFF2A2433, TEXT = 0xFFE4DCF2, MUTED = 0xFF8E84A3,
             EMBER = 0xFFE89A3C;
@@ -54,9 +54,11 @@ public class GuideScreen extends Screen {
         }
         px = (width - W) / 2;
         py = (height - H) / 2;
+        // Chapter buttons close up as chapters are added, so the list always ends inside the panel.
+        int step = Math.min(18, (H - 46) / CHAPTERS.size());
         for (int i = 0; i < CHAPTERS.size(); i++) {
             final int c = i;
-            addRenderableWidget(new com.jams.relicforge.client.ui.FitButton(px + 6, py + 40 + i * 18, LIST_W - 8, 16,
+            addRenderableWidget(new com.jams.relicforge.client.ui.FitButton(px + 6, py + 40 + i * step, LIST_W - 8, step - 2,
                     Component.translatable("guide.relicforge.chapter." + CHAPTERS.get(i)), b -> show(c, 0)));
         }
         prev = addRenderableWidget(new com.jams.relicforge.client.ui.FitButton(px + LIST_W + 8, py + H - 22, 20, 16, Component.literal("<"), b -> turn(-1)));
