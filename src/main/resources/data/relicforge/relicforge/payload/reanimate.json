@@ -1,0 +1,9 @@
+{
+  "order": 58,
+  "weight": 4,
+  "provides": ["exotic", "rite:necromancy", "summon"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "grave_mark", "seconds": 8}
+  ]
+}

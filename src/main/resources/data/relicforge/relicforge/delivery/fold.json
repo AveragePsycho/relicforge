@@ -1,0 +1,7 @@
+{
+  "order": 23,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["realm", "rite:pocket_realm", "rite_cast", "self_only"],
+  "words": ["Fort", "Fold", "Hideaway"]
+}

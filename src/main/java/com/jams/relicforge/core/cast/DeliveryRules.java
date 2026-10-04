@@ -27,6 +27,8 @@ public final class DeliveryRules {
     public static final int SENTINEL_TICKS = 240;
     public static final int SENTINEL_INTERVAL = 30;
     public static final int MAX_SENTINELS = 2;
+    /** raise_dead (rf57): the dead claw up where you aim, hitting everything this close to the spot. */
+    public static final double RAISE_RADIUS = 3;
     /** Sentinel sight: 16 blocks at the default 24-block range, scaled with extended_range. */
     public static double sentinelReach(CastProfile profile) {
         return 16 * profile.range() / 24.0;

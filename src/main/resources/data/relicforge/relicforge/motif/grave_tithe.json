@@ -1,0 +1,14 @@
+{
+  "order": 85,
+  "weight": 4,
+  "requires_any": ["summon"],
+  "words": ["of the Tithe", "of Offerings"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "sacrifice_thrall", "power": 1.5}
+      ]
+    }
+  ]
+}

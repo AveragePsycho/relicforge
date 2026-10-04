@@ -10,9 +10,10 @@ import java.util.Map;
 public final class Volatility {
     private Volatility() {}
 
-    private static final Map<String, Double> OF = Map.of(
-            "lightning", 0.8, "void", 0.7, "fire", 0.55, "corrosive", 0.5, "force", 0.4,
-            "psychic", 0.4, "blood", 0.3, "ice", 0.2, "water", 0.1, "earth", 0.1);
+    private static final Map<String, Double> OF = Map.ofEntries(
+            Map.entry("lightning", 0.8), Map.entry("void", 0.7), Map.entry("spatial", 0.6), Map.entry("fire", 0.55),
+            Map.entry("corrosive", 0.5), Map.entry("force", 0.4), Map.entry("psychic", 0.4), Map.entry("necrotic", 0.35),
+            Map.entry("blood", 0.3), Map.entry("ice", 0.2), Map.entry("water", 0.1), Map.entry("earth", 0.1));
 
     /** 0 (steady) to 1 (wild); elements this doesn't know sit at 0.3. */
     public static double of(String element) {

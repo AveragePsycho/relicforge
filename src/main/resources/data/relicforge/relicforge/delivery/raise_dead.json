@@ -1,0 +1,7 @@
+{
+  "order": 24,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["area", "ground", "rite:necromancy", "rite_cast", "summon"],
+  "words": ["Wake", "Rising", "Exhumation"]
+}

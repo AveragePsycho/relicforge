@@ -37,6 +37,11 @@ import java.util.Set;
  *   burst         [radius, share]               a blast of share of the relic's damage around the target
  *   amplify       [seconds, multiplier]         the target takes multiplier damage from everything (Sunder)
  *   cast_relic    [power]                       the caster's selected relic fires at the target for free
+ * Necromancy and space (rf57; numbers come from the relic's necromancy rite, or the defaults in core.summon.ThrallSpec):
+ *   raise_thrall  []                            if the target is dead (this hit killed it), it rises as the caster's thrall
+ *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
+ *   command_thralls []                          the caster's thralls turn on the target
+ *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -46,6 +51,8 @@ import java.util.Set;
  *   cycle_element []                            each cast leads with the next of its elements
  *   afterimage    [delay, power]                an afterimage recasts it from where you stood
  *   rewind        [delay]                       snaps the caster back to where they cast
+ *   sacrifice_thrall [power]                    the caster's oldest thrall crumbles and this cast hits power times harder
+ *                                               (nothing happens without a thrall)
  *
  * Targets: "target" (what the power hits, the default), "self", "allies" (you and players allied
  * with you within 8 blocks). Durations are in seconds and are shortened for channel and toggle
@@ -57,13 +64,14 @@ public final class Primitives {
     public static final List<String> EFFECTS = List.of("damage", "mob_effect", "knockback", "pull", "launch", "ignite",
             "heal", "ward", "cleanse", "drain", "restore", "root", "fear", "confuse", "disarm", "vulnerable", "mark", "shred",
             "time_slow", "puppet", "gravity_well", "swap", "area", "self_damage",
-            "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic");
+            "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
+            "raise_thrall", "grave_mark", "command_thralls", "banish");
 
     /** Actions about this relic's stacks on the target: they need a target that carries them. */
     public static final Set<String> STACK_ACTIONS = Set.of("add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify");
 
     public static final List<String> MOTIF_ACTIONS = List.of("power", "hit_power", "crescendo", "cost_to_health", "refund",
-            "cycle_element", "afterimage", "rewind");
+            "cycle_element", "afterimage", "rewind", "sacrifice_thrall");
 
     /**
      * Every trigger a rule can name. Relic motifs run on cast, hit, crit, kill, stacks_applied and

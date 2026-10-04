@@ -15,6 +15,9 @@ import java.util.Set;
  * Tag vocabulary used for compatibility:
  *   projectile, channel, area, zone, ground, touch, construct, multi  (delivery shape)
  *   dash, blink, trap, arc, summon   movement and conjuring deliveries (see cast.Movement, cast.Conjuring)
+ *   rite_cast  casting performs the relic's signature rite (rf57): fold (a pocket realm), raise_dead (necromancy)
+ *   realm      a pocket realm relic (gates the spacious modifier)
+ *   rite:<kind>  binds the relic's signature to that rite kind (core.rite.Rites): always rolled when it fits
  *   centered   the effect is anchored on the caster but hits others (auras, orbits)
  *   self_only  the power acts on the caster alone (transformations)
  *   toggle     cast mode: switched on and off, drains its resource continuously
@@ -58,6 +61,10 @@ public final class DefaultAxisPool {
         delivery(pool, "conjured_armament", 8, Rarity.COMMON, tags("conjured", "wielded", "physical"), "Armament", "Arsenal");
         delivery(pool, "conjured_trap", 5, Rarity.COMMON, tags("conjured", "placed", "trap", "ground", "area", "construct"), "Device", "Contraption");
         delivery(pool, "conjured_structure", 4, Rarity.UNCOMMON, tags("conjured", "placeable", "ground", "terrain", "construct"), "Edifice", "Works");
+        // Rite deliveries (rf57): the cast performs the signature's rite. Self payloads land as you step in.
+        delivery(pool, "fold", 3, Rarity.RARE, tags("rite_cast", "realm", "self_only", "rite:pocket_realm"), "Fort", "Fold", "Hideaway");
+        delivery(pool, "raise_dead", 4, Rarity.UNCOMMON, tags("rite_cast", "summon", "ground", "area", "rite:necromancy"),
+                "Wake", "Rising", "Exhumation");
 
         // --- Forms (conjured deliveries only) ---------------------------------------------------
         // Wielded: weapons held for 20 to 30 seconds; every hit delivers the relic.
@@ -132,6 +139,9 @@ public final class DefaultAxisPool {
         composed(pool, "swap", 3, tags("mobility", "exotic"), tags("projectile", "channel", "touch"),
                 tags("area", "zone", "centered", "self_only", "multi"), fx("swap"));
         composed(pool, "time_slow", 4, tags("control", "exotic"), none(), tags("self_only"), fx("time_slow", "seconds", 5));
+        // Necromancy and space (rf57).
+        composed(pool, "reanimate", 4, tags("summon", "exotic", "rite:necromancy"), none(), tags("self_only"), fx("grave_mark", "seconds", 8));
+        composed(pool, "banish", 3, tags("control", "exotic"), none(), tags("self_only", "centered", "zone"), fx("banish", "seconds", 3));
 
         // --- Motifs -----------------------------------------------------------------------
         motif(pool, "stack_threshold_payoff", 10, tags("stacks"), none(), "of Erosion", "of Accumulation");
@@ -145,7 +155,7 @@ public final class DefaultAxisPool {
         motif(pool, "execute_threshold", 4, none(), tags("damage"), "of Mercy", "of Endings");
         motif(pool, "overcharge", 5, none(), tags("projectile", "channel", "area"), "of Overload", "of Excess");
         // Echoes repeat a cast; a conjured cast would only re-conjure the same item, so they never roll there.
-        pool.add(new AxisEntry("echo_recast", AxisType.MOTIF, 4, Rarity.COMMON, none(), none(), tags("conjured"), List.of("of Echoes", "of Encores")));
+        pool.add(new AxisEntry("echo_recast", AxisType.MOTIF, 4, Rarity.COMMON, none(), none(), tags("conjured", "rite_cast"), List.of("of Echoes", "of Encores")));
         // Composed motifs: rules built from triggers, conditions and actions, as a datapack would write them.
         // Triggers.
         rule(pool, "reaping", 5, tags("damage"), none(), new String[]{"of Reaping", "of the Harvest"},
@@ -172,13 +182,20 @@ public final class DefaultAxisPool {
         rule(pool, "focus", 5, none(), none(), new String[]{"of Focus", "of Stillness"},
                 MotifRule.of("cast", Map.of("still_for", 40), fx("power", "multiplier", 1.4)));
         // Echoes and copies.
-        rule(pool, "afterimage", 4, none(), tags("toggle", "channel", "touch", "self_only", "conjured", "dash", "blink"),
+        rule(pool, "afterimage", 4, none(), tags("toggle", "channel", "touch", "self_only", "conjured", "dash", "blink", "rite_cast"),
                 new String[]{"of Afterimages", "of Shadows"},
                 MotifRule.of("cast", Map.of(), fx("afterimage", "delay", 30, "power", 0.6)));
         rule(pool, "mirror", 4, none(), none(), new String[]{"of Mirrors", "of Reflection"},
                 MotifRule.of("cast", Map.of(), fx("mob_effect", "effect", "relicforge:mirrored", "seconds", 3, "amplifier", 0, "target", "self")));
-        rule(pool, "rewind", 4, none(), tags("toggle", "channel"), new String[]{"of Rewinding", "of Returns"},
+        rule(pool, "rewind", 4, none(), tags("toggle", "channel", "realm"), new String[]{"of Rewinding", "of Returns"},
                 MotifRule.of("cast", Map.of(), fx("rewind", "delay", 60)));
+        // Necromancy and space (rf57).
+        ruleProviding(pool, "legion", 4, tags("summon", "rite:necromancy"), tags("damage", "summon"), none(),
+                new String[]{"of the Legion", "of the Risen"}, MotifRule.of("hit", Map.of(), fx("command_thralls")));
+        rule(pool, "grave_tithe", 4, tags("summon"), none(), new String[]{"of the Tithe", "of Offerings"},
+                MotifRule.of("cast", Map.of(), fx("sacrifice_thrall", "power", 1.5)));
+        rule(pool, "displacement", 4, tags("projectile", "channel", "touch"), tags("area", "zone", "centered", "multi"),
+                new String[]{"of Displacement", "of Folded Steps"}, MotifRule.of("hit", Map.of("chance", 0.2), fx("swap")));
 
         // Form motifs: only conjured relics of the right form can roll these.
         motif(pool, "momentum", 6, none(), tags("melee"), "of Momentum", "of the Avalanche");
@@ -208,6 +225,9 @@ public final class DefaultAxisPool {
         modifier(pool, "shared_conjuring", 5, none(), tags("conjured"));
         modifier(pool, "stockpiled", 6, none(), tags("throwable", "placed", "placeable"));
         modifier(pool, "honed", 6, none(), tags("wielded"));
+        // Rites (rf57): read when the signature's rite is composed.
+        modifier(pool, "spacious", 6, none(), tags("realm"));
+        modifier(pool, "mass_grave", 6, none(), tags("summon"));
 
         // --- Elements ---------------------------------------------------------------------
         element(pool, "water", "Pressurised", "Tidal", "Drenching");
@@ -220,6 +240,8 @@ public final class DefaultAxisPool {
         element(pool, "lightning", "Crackling", "Galvanic", "Arcing");
         element(pool, "blood", "Sanguine", "Crimson", "Veinbound");
         element(pool, "void", "Hollow", "Vacuum", "Unlit");
+        element(pool, "spatial", "Folded", "Tesseract", "Pocketed");
+        element(pool, "necrotic", "Gravebound", "Necrotic", "Deathly");
 
         // --- Roles (core.role.Roles) -------------------------------------------------------------
         // Rolled first: how the relic is used. Most are cast, as ever.
@@ -295,7 +317,15 @@ public final class DefaultAxisPool {
                 .set("psychic", "force", 1)
                 .set("psychic", "earth", -2)
                 .set("lightning", "earth", -2)
-                .set("void", "earth", -1);
+                .set("void", "earth", -1)
+                .set("spatial", "void", 2)        // the hollow between folds
+                .set("spatial", "force", 1)
+                .set("spatial", "psychic", 1)
+                .set("spatial", "earth", -1)
+                .set("necrotic", "blood", 2)
+                .set("necrotic", "void", 1)
+                .set("necrotic", "corrosive", 1)
+                .set("necrotic", "fire", -2);
     }
 
     // --- helpers ----------------------------------------------------------------------------
@@ -339,6 +369,13 @@ public final class DefaultAxisPool {
     private static void rule(AxisPool p, String id, int w, Set<String> requiresAny, Set<String> excludes, String[] phrases,
                              MotifRule... rules) {
         p.add(new AxisEntry(id, AxisType.MOTIF, w, Rarity.COMMON, none(), requiresAny, excludes, List.of(phrases),
+                List.of(), List.of(rules), ""));
+    }
+
+    /** A motif built from rules that also provides tags (a rite binding, a family). */
+    private static void ruleProviding(AxisPool p, String id, int w, Set<String> provides, Set<String> requiresAny, Set<String> excludes,
+                                      String[] phrases, MotifRule... rules) {
+        p.add(new AxisEntry(id, AxisType.MOTIF, w, Rarity.COMMON, provides, requiresAny, excludes, List.of(phrases),
                 List.of(), List.of(rules), ""));
     }
 

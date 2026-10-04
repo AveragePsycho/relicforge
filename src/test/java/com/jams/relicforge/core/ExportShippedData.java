@@ -40,6 +40,7 @@ public final class ExportShippedData {
     public static Map<String, String> shipped() {
         Map<String, String> files = new java.util.LinkedHashMap<>(PoolLoader.export(DefaultAxisPool.create(), DefaultAxisPool.synergies()));
         files.putAll(com.jams.relicforge.core.artifact.DefaultArtifactPool.create().export());
+        files.putAll(com.jams.relicforge.core.rite.RiteData.export(com.jams.relicforge.core.rite.RiteData.shipped()));
         return files;
     }
 }

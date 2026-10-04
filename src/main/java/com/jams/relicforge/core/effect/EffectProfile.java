@@ -250,6 +250,8 @@ public record EffectProfile(
             case "lightning" -> "Static";
             case "blood" -> "Sanguine";
             case "void" -> "Hollow";
+            case "spatial" -> "Folded";
+            case "necrotic" -> "Grave";
             default -> "Strange";
         };
     }
@@ -265,6 +267,8 @@ public record EffectProfile(
             case "lightning" -> "Charge";
             case "blood" -> "Bleed";
             case "void" -> "Hollowing";
+            case "spatial" -> "Creases";
+            case "necrotic" -> "Rot";
             default -> "Marks";
         };
     }
