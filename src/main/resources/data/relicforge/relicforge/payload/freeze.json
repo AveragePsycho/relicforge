@@ -1,5 +1,5 @@
 {
-  "order": 30,
+  "order": 33,
   "weight": 5,
   "provides": ["control"],
   "excludes": ["self_only"]

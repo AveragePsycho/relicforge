@@ -22,8 +22,21 @@ public interface RiteHandler {
 
     /**
      * Something set the rite off: {@link Rite#KILL} (the relic killed {@code subject}), {@link Rite#MARKED}
-     * ({@code subject} died with full stacks) or {@link Rite#CONSUME} (full stacks were spent on it).
+     * ({@code subject} died with full stacks), {@link Rite#CONSUME} (full stacks were spent on it) or
+     * {@link Rite#HIT} (the relic hit it, rf63).
      * {@code ctx} is cast as the relic's owner.
      */
     default void trigger(CastContext ctx, Rite rite, String trigger, LivingEntity subject) {}
+
+    /**
+     * A blow is about to kill the relic's bearer ({@code ctx.caster()}) and the rite fires on that
+     * ({@link Rite#FATAL}, rf63). The bearer is still alive, at whatever health the blow left.
+     *
+     * @return whether the rite saved them: the death is then cancelled (the handler must leave them
+     *         with some health); false lets it happen
+     */
+    default boolean fatal(CastContext ctx, Rite rite) {
+        trigger(ctx, rite, Rite.FATAL, ctx.caster());
+        return false;
+    }
 }

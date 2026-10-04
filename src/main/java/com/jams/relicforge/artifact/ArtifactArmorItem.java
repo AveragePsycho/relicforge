@@ -22,8 +22,9 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Artifact armour. Worn, plated classes render as a 3D model per slot (client.armor.ArtifactArmorModels)
- * and the light ones (cloth, leather, chain) close-fitting on vanilla's shape, its greyscale texture
+ * Artifact armour. Worn, each armour class renders as its own 3D model per slot
+ * (client.armor.ArtifactArmorModels: a hood and robe, a jerkin, mail and tabard, lamellar, a knight's
+ * harness, horned heavy plate), its greyscale texture
  * tinted by its material (dyeable-leather style, so the armour layer takes
  * {@link #getColor}; a dye still overrides it), with an untinted overlay of trim in its rank's colour.
  */
@@ -54,9 +55,9 @@ public class ArtifactArmorItem extends ArmorItem implements DyeableLeatherItem, 
             case FEET -> "feet";
             default -> "chest";
         };
-        // The light classes have their own close-fitting textures (64x32, vanilla's layout) for vanilla's model.
+        // Each armour class wears its own model (client.armor.ArtifactArmorModels), with its own textures.
         ArmorClass cls = armorClass(stack);
-        String path = "relicforge:textures/models/armor/artifact_" + part + (cls == null || cls.plated() ? "" : "_" + cls.id());
+        String path = "relicforge:textures/models/armor/artifact_" + part + "_" + (cls == null ? "plate" : cls.id());
         if ("overlay".equals(type)) {
             String rank = ArtifactNbt.fromStack(stack).map(g -> g.rarity().id()).orElse("common");
             return path + "_overlay_" + rank + ".png";

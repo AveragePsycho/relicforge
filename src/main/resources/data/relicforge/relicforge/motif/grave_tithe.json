@@ -1,5 +1,5 @@
 {
-  "order": 85,
+  "order": 89,
   "weight": 4,
   "requires_any": ["summon"],
   "words": ["of the Tithe", "of Offerings"],

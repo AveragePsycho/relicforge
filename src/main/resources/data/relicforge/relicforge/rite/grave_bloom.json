@@ -20,6 +20,7 @@
       }
     ]
   },
+  "alone": {"radius": 1.25, "share": 1.5},
   "names": ["the Grave Bloom", "the Corpse Flower"],
   "lines": ["What it kills bursts into grave-rot: everything within $radius blocks takes $share of a hit and withers for $seconds s."]
 }

@@ -16,7 +16,8 @@ import java.util.Objects;
  * and strings round-trip as they are.
  *
  * @param kind    the {@link RiteKind} id ("" for none)
- * @param trigger when it acts: {@link #CAST}, {@link #KILL}, {@link #MARKED} or {@link #CONSUME}
+ * @param trigger when it acts: {@link #CAST}, {@link #KILL}, {@link #MARKED}, {@link #CONSUME}, {@link #HIT} or
+ *                {@link #FATAL}
  * @param params  the kind's parameters: numbers (Double) and strings only
  */
 public record Rite(String kind, String trigger, Map<String, Object> params) {
@@ -29,6 +30,15 @@ public record Rite(String kind, String trigger, Map<String, Object> params) {
     public static final String MARKED = "marked";
     /** The signature's consume rule sets it off when it spends full stacks. */
     public static final String CONSUME = "consume";
+    /** A relic hit sets it off by chance (param {@code chance}, default {@link #DEFAULT_HIT_CHANCE}). */
+    public static final String HIT = "hit";
+    /** A blow that would kill the bearer sets it off instead (the relic equipped, any role). */
+    public static final String FATAL = "fatal";
+
+    /** Every trigger a rite can have, in the order they're explained. */
+    public static final java.util.List<String> TRIGGERS = java.util.List.of(CAST, KILL, MARKED, CONSUME, HIT, FATAL);
+    /** A hit rite's chance when its kind rolls none. */
+    public static final double DEFAULT_HIT_CHANCE = 0.15;
 
     public static final Rite NONE = new Rite("", "", Map.of());
 
@@ -45,6 +55,11 @@ public record Rite(String kind, String trigger, Map<String, Object> params) {
             }
         }
         params = Collections.unmodifiableMap(clean);
+    }
+
+    /** Seconds between firings on anything but a cast (param {@code cooldown}; 0 for none). */
+    public double cooldownSeconds() {
+        return trigger.equals(CAST) ? 0 : Math.max(0, num("cooldown", 0));
     }
 
     public boolean none() {

@@ -26,7 +26,7 @@ public enum ArmorClass {
         return TAG_PREFIX + id();
     }
 
-    /** Worn as the 3D plate model (scale, plate, heavy plate); the light classes are worn close, on vanilla's shape. */
+    /** The plated classes (scale, plate, heavy plate), as opposed to the light ones (cloth, leather, mail). */
     public boolean plated() {
         return this == SCALE || this == PLATE || this == HEAVY;
     }

@@ -40,7 +40,7 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
   - Exception: `Hold` takes a `java.util.Random` seeded per entity. It runs on the server only.
 - Data-driven pools live in `src/main/resources/data/relicforge/relicforge/`: `delivery`,
   `element`, `form`, `modifier`, `motif`, `payload`, `synergies`, and `facsimile/<slot>/`.
-- rf58 packages: `rite/` (rite dispatch), `realm/` (fold realms), `summon/` (thralls), `dimension/`
+- rf58 packages: `rite/` (rite dispatch; rf63 adds the hourglass, waygate, tempest and dominion services), `realm/` (fold realms), `summon/` (thralls), `dimension/`
   (our dimensions and portal-less travel, shared with the Backrooms work), `client/necro/` (ossuary screen).
 - Generator scripts live in `tools/`.
   - `gen_facsimile.py` writes every Facsimile part JSON, the atlas
@@ -1030,12 +1030,11 @@ with appropriate stats". Full description in DESIGN.md ("Armoury (Better Combat 
 - **New:** `core/artifact/ArmorClass`, 16 armour bases (cloth, leather, chain, heavy for each slot;
   scale and plate now tagged), nine weapon kinds (DAGGER, GREATSWORD, KATANA, RAPIER, SCYTHE, MACE,
   POLEARM, STAFF, CLAWS, inserted after BOW) with 18 bases, their weapon_attributes, keepsake tags,
-  lang, 3D models; class icons and `armor_class` item property; `tools/gen_armor_classes.py` (light
-  classes' worn textures); `ArmouryTest` (7).
+  lang, 3D models; class icons and `armor_class` item property; `ArmouryTest` (7).
 - **Changed:** `ArtifactProfile` (base toughness and knockback for armour, burdens), `ArtifactGenerator`
   (`Request.base`), `ArtifactItem` (burden modifiers, keyed `<slot>/burden/<stat>`), `ArtifactTooltip`
   (class in the rank line, knockback resistance, burden in red), `ArtifactArmorItem` and
-  `ArtifactArmorModels` (light classes worn on vanilla's model with their own textures),
+  `ArtifactArmorModels` (a worn model per class, see below),
   `ArtifactColors` (leather brown), `ArtifactMeleeItem` (`kind.sweeps()`), `ModItems`, `ModCreativeTabs`,
   `ClientRegistration`, `AnvilScreen` (four columns past 15 patterns).
 - Test runner here: a JUnit stub in the scratchpad; 242 pass. `WorkshopTest.runesScoreCleanTracesHigh`
@@ -1043,9 +1042,18 @@ with appropriate stats". Full description in DESIGN.md ("Armoury (Better Combat 
 - **Not verified in game:** the Forge build itself; the Better Combat preset names (`claymore`, `glaive`,
   `battlestaff`, `claw` and the rest are from memory, so check each new weapon swings with a moveset and
   the log has no weapon_attributes errors); the class icons switching in the inventory; light classes
-  worn on vanilla's model (texture orientation, the face opening of the hood and coif); the burden on
+  the burden on
   the character sheet; the anvil's four-column pattern grid; first-person and third-person holds of
   the new weapons (they reuse the long-weapon display transforms; katars are held upright like a blade).
+- **Worn models per class** (asked for: "the added armor's on-player 3d models are rather bad, improve
+  them and make them more visually distinctive from one another"): every class now has its own 3D
+  set (DESIGN.md, "3D worn armour"), built by `tools/gen_armor_model.py` on `tools/armor_kit.py`;
+  `tools/gen_armor_classes.py` and the plate-only `artifact_<slot>.png` textures are gone (plate is
+  `artifact_<slot>_plate.png`). Preview: `tools/preview/armor_worn.png` (rows cloth, leather, chain,
+  scale, plate, heavy; columns iron front, gold three-quarter, diamond back, netherite walking).
+  Not verified in game: the 128x128 chest textures (vanilla's shell UVs scale with the layer size, so
+  they should land as on 64x64), mirrored left pieces, the face openings of the hood, coif and
+  lamellar helm, and how the robe skirt and tassets look with the legs swinging through them.
 
 ## rf58: signature rites (Corvo's Blanket Fort, necromancy)
 
@@ -1139,3 +1147,132 @@ lag; now `BackroomsEvents` passes position + shift and the current rotation. The
 wall, so a fast step could land in it again; it is one period deep now, and `foldsLandOutsideFolds` proves no fold
 lands in another (the test walk allows one jump per step). Office doors are one-sided (FACING, PATTERN for the
 wallpaper on the back, FLIPPED for the upside-down room) and wall panels carry PATTERN for their back face.
+
+## Scrolling tooltips (mouse wheel)
+
+The ask (Jams): "Add the ability to scroll to relic descriptions." A relic with Shift held, or a heavily rolled
+artifact, ran off the bottom of the screen.
+- `core/ui/TooltipWindow` (pure; `TooltipWindowTest`, 2 tests): which lines of a too-tall tooltip are shown. The
+  name stays on top, "▲ N more" / "▼ N more" mark what's cut, and the height never changes while scrolling.
+- `client/TooltipScroll`: trims the lines in `RenderTooltipEvent.GatherComponents` (lowest priority) for the mod's own
+  items only, and only when they overflow; `ScreenEvent.MouseScrolled.Pre` moves 3 lines a notch and is cancelled
+  only while such a tooltip is showing, so the wheel works as usual everywhere else. The offset resets when you hover
+  a different stack and is kept (clamped) when Shift expands the text. Lang: `tooltip.relicforge.scroll_up/down`.
+- Compiled against the real Forge 47.4.23 jars from the user's Gradle cache (Lodestone stubbed).
+**Check in game:** hover a relic with Shift held in a small window or at GUI scale 3-4 and wheel up and down; the
+name stays, the markers count right, the last line is reachable; the creative tab list still scrolls when the
+tooltip fits; workshop and Smith's Guide screens. **Known gap:** if Forge also wraps a very wide line (tooltip
+squeezed against the screen edge), the window can be a line or two taller than the screen.
+
+## rf61: climbing walls, clinging to ceilings, fliers that fly with effort
+
+Branch `claude/project-thread-axm3qz` (draft PR), not master.
+**Bodies off the floor.** `BodyFrame` gained an optional whole turn `rot` (3x3, body to world, yaw
+included) and an origin offset `off`; null keeps the exact old maths. `core.facsimile.SurfaceFrame`
+(client, one per entity) eases the body onto GROUND, WALL or CEILING by quaternion slerp (EASE 0.22),
+and snaps back to null within 0.4 degrees on the floor. On a wall a lying body (plan pitch >= 45:
+crawler, dragger, centipede) runs spine-up with its belly in, hugs in by 0.45 of its leg length
+(`hug`) and keeps its head under any ceiling (`headroom`); a standing one stands chest-in, leans back
+8 degrees, backs off by its hull and raises its feet's homes 0.4 of a leg (`homeRaise`) so the knees
+bend. Ceiling: turned 180 about its spine, origin `reach` up. `FacsimileRenderer#setupRotations`
+applies it (yaw undone, then the tilt as a quaternion), and the head's yaw and pitch mirror upside down.
+**Feet on any surface.** `LimbRig.tick(frame, v, surfaceUp, ...)`: everything that was "Y" is now
+"along up" (`Ground.onto` casts along it). The 7-arg tick is unchanged on the floor (all old tests pass).
+**Hands climb.** `HandRig.tick(..., wall)`: hand over hand (`climb`, `wallGrip`): grips 0.72 of reach
+above the shoulder, 0.15 reach out to its side; regrips when left below the shoulder, only while no
+other hand moves; first grips staggered; over a lip it grips the top.
+**Server.** `entity.FacsimileClimbing`: `tickWall` sets STATE bit 5 CLIMBING (canClimb: has ARM bones or
+family many, not winged, fish or mutant; against a wall; horizontal collision or still climbing in
+the air); `Facsimile#onClimbable` reads it; `travel` multiplies the climb by `haul()` (centipede 1.15,
+others 0.3 to 1.75 in heaves). `tickCeiling`: a centipede climbing into a ceiling (or within its
+`wallLength` of one) clings (bit 6 CLINGING, noGravity), crawls at half speed along the ceiling only
+where it continues, drops onto prey under it, after 50 stuck ticks, after 300 to 700 lurking ticks,
+on 35% of hits, or when the ceiling ends. A saved noGravity on a non-flier is cleared.
+**Flight.** `BodyAnimator.Flight(phase, power, lean, bank, turn, speed, climb)` via `Input#withFlight`.
+`Facsimile#tickWingbeat` keeps a wing phase that accumulates at `flapRate(power)`, power eased to
+`effort(speed, climb, cruise, drift)` (hover/climb 1, cruise 0.5, glide/dive 0, soar drift lowers it;
+swoop windup forces 1). Wings: arc by power, outside wing harder in a bank, inside tucks. Body heaves
+with the downstroke (`heave`, translated in `FacsimileModel`). Head counter-rotates lean and bank
+and leads into turns; legs trail back by speed and lie, dangle slow, talons forward late in a swoop;
+torso rocks and ripples; cords and sway growths flutter.
+**Tests:** `ClimbAndFlightTest` (turn on and off wall and ceiling, centipede feet on the wall face,
+hands grip above the shoulders, effort). 240/240. **Real compile:** the whole of `src/main/java`
+compiled cleanly with javac against the user's mapped Forge 47.4.23 jar, Lodestone and the Forge and
+Mojang libraries from their Gradle cache (staged from the device), so the MC API names are right.
+Offline sim renders (`$S/sim/ClimbSim.java`, `render.py`) in `/mnt/project-files/facsimile-movement/`.
+**Not verified in game:** climb speed and heave feel; wall detection (`findWall` rays) and the
+wall/ground hand-off at the top of a ledge; ceiling cling, crawl and drop on real ceilings; renderer
+turn signs on a wall facing each direction; the head mirrored upside down; head stabilisation and
+bank signs in flight; wing asymmetry in turns; whether `WallClimberNavigation` makes ground pathing
+odd for climbers; old saves with noGravity.
+Review fixes: the flight pose only runs with a real `Flight` (falling or jumping bodies keep their own
+pose; climbing or clinging ones don't count as airborne); a clinging centipede only uses its long
+ceiling reach for its first 30 ticks (`rising`), then 0.35; it drops at its prey after 240 ticks
+hunting or once as close as it gets; noGravity is cleared only for one saved while clinging (NBT
+`Clinging`); hands' lift goes along the body's up; the head flips with the eased turn; `wallLength`
+cached. Known, not fixed: the death tip-over and the Dinnerbone flip are drawn in the wrong frame
+while the body is still turned on a wall (`FacsimileRenderer#setupRotations`).
+rf61b (Jams: "they attempt to jump up small ledges instead of climbing or walking"): every walking
+Facsimile now steps straight up a block (`setMaxUpStep(stepHeight())`: 1.05, or half its height up to
+1.6 for big ones), so vanilla's `MoveControl` (which jumps only above `getStepHeight()`) no longer hops
+it up one-block ledges. Higher than that, a climber doesn't jump at all: `WalkControl` turns the
+JUMPING operation back into MOVE_TO and `StepJumpControl` drops the jump (not in water or lava, so
+`FloatGoal` still swims it up), so it walks into the wall and climbs. Non-climbers still hop what
+they can't step. Client: `tickStep` lets the drawn body trail a step it just took (`stepLag`, eased
+0.72 a tick, also in `bodyFrame` so the feet match), so a step reads as a stride, not a pop.
+**Not verified in game:** step-ups look like strides; climbers no longer stall at 1.5-block ledges;
+big bodies stepping 1.6 doesn't let them walk over fences or path oddly.
+
+
+## rf62: squeezing through gaps (and the mimic that suffocated in its nook)
+
+Jams: an ore mimic came out of its one-block nook standing up into the rock and suffocated; "rework
+the facsimile hitboxes to allow them to crawl through small gaps up to the size of their torso".
+- **Core** `core/facsimile/Squeeze` (test `SqueezeTest`, 3): the smallest it gets is its torso. An
+  upright body (taller than it is long) lies down to crawl, so the gap must take its torso's breadth
+  and chest-to-back depth; a crawler or centipede presses itself flat (breadth and torso height). The
+  widest segment counts; at least 0.35 blocks, never bigger than its hitbox. 368 of 400 rolled bodies
+  fit a one-block hole; Mutants mostly don't. Fish never squeeze.
+- **Entity** (`Facsimile`): squeezed is `Pose.SWIMMING` (synced, refreshes the hitbox) at the squeeze
+  size, at half speed (`SQUEEZE_ID` modifier). `tickSqueeze` (server, after `tickMobility`) squeezes when
+  it doesn't fit where it is, or toward its next path node, but its torso does; it stands again after
+  5 ticks of room. Not while climbing, clinging, in water, riding or stilled. Paths are found at the
+  squeezed size (`entity/SqueezeNavigation`, its `Nodes` shrink the walk evaluator's
+  `entityWidth/Height/Depth`; `Climbing` does the same for climbers), so it goes for those gaps.
+  Suffocation (`IN_WALL`) with room to squeeze makes it squeeze instead of taking the damage.
+- **Client:** squeezed, feet and hands let go and the swim animation drives the limbs; the renderer lays
+  an upright body on its front along its heading (pivot at half the squeeze height) or flattens a long
+  one (Y down to the squeeze height, no less than half), eased in and out (`squish`).
+- **Mimic:** comes out where it sat standing or squeezed, else a step out the way it faced (also
+  squeezed if need be), facing out; it only hides in a nook if its torso fits one.
+- **Not verified in game:** the whole thing (sandbox compile only against mod symbols). Check a crawl
+  through a 1x1 hole and under a 1-high slab, the prone pose's height (head and legs will clip the
+  blocks), stepping up while squeezed, a climber squeezing at the top of a wall, and the ore mimic.
+
+## rf63: lone rites and five new complex effects
+
+The ask (Jams): complex relics shouldn't always carry an affliction or blessing, and a set of new complex effects.
+Design and numbers: DESIGN.md "Lone rites and more rites".
+**Core** (`RiteTest`, 6 new tests): a rolled rite stands alone with its kind's `aloneChance` (default 0.45,
+`Rites.ALONE_CHANCE`): the signature is then the rite only (`Signature.riteOnly()`, no trigger, facets or consume;
+tooltip "Signature rite"), the kind composes knowing it (`RiteContext.standsAlone()`, never marked or consume
+triggers) and comes out stronger. New triggers `hit` (chance per relic hit) and `fatal` (instead of the bearer's
+death); any non-cast trigger honours a `cooldown` param. New kinds: `HourglassRite` (rewind), `WaygateRite` (linked
+gates), `TempestRite` (a storm that follows you), `DominionRite` (take a creature's will), and the data rite
+`frozen_moment` (per-trigger `lines` and `alone` multipliers, both new in the rite JSON). New deliveries `recall`,
+`waygate`, `call_storm` and payload `dominate`, at the end of `DefaultAxisPool`; shipped data re-exported.
+SignatureGenerator VERSION 3. SignatureTest skips lone rites where it checks stack parts.
+**Runtime** (reviewed by hand, not compiled here): `rite/RiteRuntime` (onHit, onFatal, cooldowns, `PLAYER_ONLY`
+kinds bearers can't cast), `rite/RiteEvents` (fatal hook at HIGH priority on LivingDeathEvent),
+`rite/HourglassService` (trail of the last 11 s for anyone with an hourglass relic equipped),
+`rite/WaygateService`, `rite/TempestService`, `rite/DominionService` (LivingChangeTargetEvent and LivingAttackEvent
+keep servants off their master). Hooks: `PayloadApplier` (hit rites), `Targeting` (servants aren't targets),
+`SignatureService` (lone rites gain no stacks), `RelicItem` (tooltip and hints), `BearerService`.
+**Check in game:** recall after running and taking damage (snap back, health restored, trail wisps); a psychic
+boon relic with a fatal hourglass (die, wake a few seconds back, then the cooldown); waygate pairs (first gate
+waits 30 s, too-far message, walking through both ways, allies and mobs per passage); call_storm on a crowd
+(lightning is visual only, damage comes from the relic); dominate on zombies and skeletons (they fight other
+monsters and follow, never hit you, come back to their senses); a lone fold or raise_dead relic's tooltip.
+**Known gaps:** gates, storms, trails and taken wills live in memory, so a restart ends them; a waygate can't
+cross dimensions; a taken passive animal just follows you.
+

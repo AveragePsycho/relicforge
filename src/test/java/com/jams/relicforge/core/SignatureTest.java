@@ -14,6 +14,7 @@ import com.jams.relicforge.core.signature.SignatureState;
 import com.jams.relicforge.core.signature.SignatureText;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -50,6 +51,9 @@ class SignatureTest {
     @Test
     void depthGrowsWithRarity() {
         for (long seed = 0; seed < 500; seed++) {
+            // A lone rite (rf63) has no stacks at all; RiteTest covers those.
+            final long sd = seed;
+            if (Arrays.stream(Rarity.values()).anyMatch(r -> relic(r, sd).signature().riteOnly())) continue;
             Signature c = relic(Rarity.COMMON, seed).signature();
             assertEquals(1, c.facets().size());
             assertFalse(c.hasConsume());
@@ -76,6 +80,7 @@ class SignatureTest {
             for (long seed = 0; seed < 1000; seed++) {
                 RelicGenome g = relic(r, seed);
                 Signature s = g.signature();
+                if (s.riteOnly()) continue; // no stacks, so no trigger or facets (rf63)
                 List<String> facetKinds = s.affliction() ? SignatureParts.AFFLICTION_FACETS : SignatureParts.BLESSING_FACETS;
                 for (Signature.Facet f : s.facets()) assertTrue(facetKinds.contains(f.kind()), s.describe());
                 List<String> triggers = s.affliction() ? SignatureParts.AFFLICTION_TRIGGERS : SignatureParts.BLESSING_TRIGGERS;
@@ -133,12 +138,12 @@ class SignatureTest {
         for (long seed = 0; seed < 4000; seed++) {
             Signature s = SignatureGenerator.generate(Seeds.mix(seed), Rarity.RARE, List.of("active"), List.of("ice"), true);
             Signature t = SignatureGenerator.generate(Seeds.mix(seed), Rarity.RARE, List.of("active"), List.of("psychic"), true);
-            if (s.affliction()) {
+            if (s.affliction() && !s.riteOnly()) {
                 iceN++;
                 ice.merge(s.facets().get(0).kind(), 1, Integer::sum);
                 ice.merge(s.consume(), 1, Integer::sum);
             }
-            if (t.affliction()) {
+            if (t.affliction() && !t.riteOnly()) {
                 anyN++;
                 any.merge(t.facets().get(0).kind(), 1, Integer::sum);
                 any.merge(t.consume(), 1, Integer::sum);
@@ -170,6 +175,7 @@ class SignatureTest {
             int n = 0;
             for (long seed = 0; seed < 2000; seed++) {
                 Signature s = relic(r, seed).signature();
+                if (s.riteOnly()) continue; // the rite has the whole budget (rf63)
                 double used = SignatureGenerator.budgetUsed(s, r);
                 assertTrue(used <= 1.0005, "over budget " + used + ": " + s);
                 assertTrue(used >= 0.6, "caps trimmed too much " + used + ": " + s);
@@ -291,8 +297,7 @@ class SignatureTest {
 
     @Test
     void everyLineHasText() throws Exception {
-        String lang = new String(SignatureTest.class.getResourceAsStream("/assets/relicforge/lang/en_us.json").readAllBytes(),
-                java.nio.charset.StandardCharsets.UTF_8);
+        String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
         for (Rarity r : Rarity.values()) {
             for (long seed = 0; seed < 400; seed++) {
                 Signature s = relic(r, seed).signature();

@@ -66,6 +66,11 @@ public final class SignatureNames {
             Map.entry("mend", List.of("Balm", "Salve", "Comfort")),
             Map.entry("spite", List.of("Spite", "Grudge", "Thorn")));
 
+    /** A lone rite whose kind gives no name (rf63): its element's rite, such as "Storm's Rite". */
+    public static String riteName(String element, SeededRandom rng) {
+        return rng.pick(BLESSING_OWNER.getOrDefault(element, DEFAULT_OWNER)) + " Rite";
+    }
+
     public static String name(Signature.Side side, String element, List<Signature.Facet> facets, String consume,
                               SeededRandom rng) {
         String lead = facets.isEmpty() ? "" : facets.get(0).kind();

@@ -1,0 +1,7 @@
+{
+  "order": 26,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["mobility", "rite:waygate", "rite_cast", "self_only"],
+  "words": ["Gate", "Way", "Portal"]
+}

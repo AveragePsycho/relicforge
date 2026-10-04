@@ -284,6 +284,8 @@ public final class Targeting {
         if (Casters.spares(caster, e)) return false;
         // Your own thralls (rf58) are never in the way of your own powers.
         if (e instanceof com.jams.relicforge.entity.Facsimile f && caster.getUUID().equals(f.thrallOwner())) return false;
+        // Nor are creatures whose will it has taken (rf63).
+        if (com.jams.relicforge.rite.DominionService.serves(e, caster)) return false;
         if (ctx.profile().enemiesOnly()) {
             if (caster.isAlliedTo(e)) return false;
             if (e instanceof TamableAnimal pet && pet.isOwnedBy(caster)) return false;

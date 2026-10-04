@@ -35,6 +35,8 @@ public final class Rites {
     public static final double AFFINITY_CHANCE = 0.2;
     /** Affinity weight that earns the whole chance; less earns a share (a blood relic's slight pull to necromancy). */
     public static final int FULL_AFFINITY = 4;
+    /** The default chance a rite stands alone, with no affliction or blessing around it (rf63, {@link RiteKind#aloneChance}). */
+    public static final double ALONE_CHANCE = 0.45;
 
     private static final Map<String, RiteKind> BUILT_IN = new LinkedHashMap<>();
     /** Datapack kinds; until a datapack load installs them, the ones the mod ships. */
@@ -45,6 +47,10 @@ public final class Rites {
     static {
         register(new PocketRealmRite());
         register(new NecromancyRite());
+        register(new HourglassRite());
+        register(new WaygateRite());
+        register(new TempestRite());
+        register(new DominionRite());
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */
@@ -141,6 +147,24 @@ public final class Rites {
     public static Rite roll(RiteContext ctx, SeededRandom rng, double budget) {
         RiteKind kind = pick(ctx, rng);
         return kind == null ? Rite.NONE : kind.compose(ctx, rng.fork("compose:" + kind.id()), budget);
+    }
+
+    /** What {@link #rollForSignature} rolled: the rite, and whether it stands alone (no stacks around it). */
+    public record Rolled(Rite rite, boolean alone) {
+        public static final Rolled NONE = new Rolled(Rite.NONE, false);
+    }
+
+    /**
+     * The rite a signature gets, as {@link #roll}, and whether it stands alone (rf63): a kind that
+     * {@link RiteKind#fits} a relic with no stacks does so with its {@link RiteKind#aloneChance}, and is
+     * then composed knowing it ({@link RiteContext#standsAlone()}).
+     */
+    public static Rolled rollForSignature(RiteContext ctx, SeededRandom rng, double budget) {
+        RiteKind kind = pick(ctx, rng);
+        if (kind == null) return Rolled.NONE;
+        RiteContext alone = ctx.alone();
+        boolean solo = kind.fits(alone) && rng.fork("alone").chance(Math.max(0, Math.min(1, kind.aloneChance())));
+        return new Rolled(kind.compose(solo ? alone : ctx, rng.fork("compose:" + kind.id()), budget), solo);
     }
 
     /** The kind {@link #roll} would compose, or null. */

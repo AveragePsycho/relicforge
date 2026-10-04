@@ -23,13 +23,15 @@ import java.util.function.ToIntFunction;
  * <p>Depth grows with rarity: Common has one stack effect; Uncommon adds a consume rule; Rare unlocks
  * scalings other than steady; Fabled has two stack effects; Mythic adds a twist. Since rf58 a signature
  * may also carry a {@link Rite}, a complex effect (a pocket realm, necromancy...), which takes a share of
- * the budget ({@link RiteKind#cost}) and usually names the whole signature.
+ * the budget ({@link RiteKind#cost}) and usually names the whole signature. Since rf63 a rite may also
+ * stand alone ({@link Rites#rollForSignature}): the signature is then the rite and nothing else, with
+ * the whole budget going to the rite.
  */
 public final class SignatureGenerator {
     private SignatureGenerator() {}
 
     /** Bump when generation changes; saved signatures keep the version that made them. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     /** Chance a relic with a delivery rolls a blessing instead of an affliction (passive hybrids: half). */
     public static final double CAST_BLESSING_CHANCE = 0.3;
@@ -86,7 +88,9 @@ public final class SignatureGenerator {
 
         // A complex effect at its heart (rf58): its own stream, so a relic without one rolls exactly as before.
         RiteContext riteCtx = Rites.context(seed, rarity, roles, elements, side, delivery, components);
-        Rite rite = Rites.roll(riteCtx, root.fork("rite"), SignatureParts.BUDGET[tier]);
+        Rites.Rolled rolled = Rites.rollForSignature(riteCtx, root.fork("rite"), SignatureParts.BUDGET[tier]);
+        Rite rite = rolled.rite();
+        if (rolled.alone()) return alone(side, element, rite, riteCtx, root);
 
         // The budget, shared between facets, consume rule, twist and rite.
         double budget = SignatureParts.BUDGET[tier] * SignatureParts.TRIGGER_RATE.getOrDefault(trigger, 1.0);
@@ -113,6 +117,15 @@ public final class SignatureGenerator {
                 duration, twist, rite);
     }
 
+    /** A signature that is its rite and nothing else (rf63): no stacks, named for the rite. */
+    private static Signature alone(Signature.Side side, String element, Rite rite, RiteContext ctx, SeededRandom root) {
+        String name = Rites.get(rite.kind()).map(k -> k.name(rite, ctx, root.fork("rite-name"))).orElse(null);
+        if (name == null || name.isBlank()) name = SignatureNames.riteName(element, root.fork("name"));
+        name = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        return new Signature(VERSION, name, side, element, "", List.of(), "", 0, SignatureParts.STEADY, SignatureParts.FADE, 1, 20,
+                "", rite);
+    }
+
     /** The share of the budget a rite takes (0 for none, or a kind no longer registered). */
     public static double riteCost(Rite rite) {
         return rite.none() ? 0 : Rites.get(rite.kind()).map(RiteKind::cost).orElse(0.0);
@@ -127,6 +140,7 @@ public final class SignatureGenerator {
      * trimmed it. Facets count at their scaling-weighted value, so scalings compare fairly.
      */
     public static double budgetUsed(Signature s, Rarity rarity) {
+        if (s.riteOnly()) return 1; // a lone rite has the whole budget
         double budget = SignatureParts.BUDGET[rarity.ordinal()] * SignatureParts.TRIGGER_RATE.getOrDefault(s.trigger(), 1.0);
         if (!s.twist().isEmpty()) budget *= 1 - SignatureParts.TWIST_COST;
         budget *= 1 - riteCost(s.rite());

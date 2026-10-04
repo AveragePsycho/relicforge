@@ -502,6 +502,43 @@ deliveries, payloads, elements and motifs they need, built modular and expandabl
   `RiteKind` registered in `Rites` (numbers, explanation, name) plus a `rite.RiteHandler` registered in
   `RiteRuntime` (what it does on cast or trigger). Dimension travel is shared: `dimension.DimensionTravel`.
 
+## Lone rites and more rites (built in rf63)
+
+User's ask: complex relics shouldn't always have an affliction or blessing; and a set of new complex effects.
+
+- **Lone rites.** When a relic rolls a rite, it stands alone with the kind's `aloneChance` (0.45 by default): the
+  signature is the rite and nothing else, with no stacks, trigger, facets or consume rule. It's named for the rite
+  (or "Storm's Rite" style if the kind gives no name) and shown as "Signature rite". A kind composes a lone rite
+  knowing it (`RiteContext.standsAlone()`): it can't use the marked or consume triggers, and because it has the
+  whole budget it comes out stronger (necromancy: one more thrall, +10% power, +15 s; pocket realm: a room and
+  two guests more, double sanctuary, cooldown x0.75; data rites: their `alone` multipliers).
+- **New triggers.** `hit`: a relic hit fires it by chance (param `chance`). `fatal`: a blow that would kill the
+  bearer fires it instead (any role, even a pure boon). Any trigger but cast waits `cooldown` seconds between
+  firings.
+- **Hourglass** (`hourglass`, from Rare; psychic, spatial and water lean to it). The bearer leaves a trail of where
+  they stood and how hurt they were. Cast through the `recall` delivery: step back 3-7 s (health back to what it
+  was if that was better). On any other relic, boons included: a fatal blow puts you back instead, with at least
+  30-65% health, fire and harmful effects cleared; rests 240/180/120 s (x0.6 alone).
+- **Waygate** (`waygate` delivery, from Rare). First cast opens a gate where you aim, which waits 30 s for its
+  twin; the second, up to 24-64 blocks away (x1.5 alone), links them for 20-50 s (x1.5 alone). Who passes: you
+  (Rare), your allies, pets, thralls and servants (Fabled), anything but bosses (Mythic); alone one step wider.
+  You must step out of a gate before it takes you again.
+- **Tempest** (from Rare; lightning leans to it, water and force a little). A storm over the bearer strikes the
+  nearest enemy (whatever is after the bearer first) every 1.5/1.25/1 s for 60-80% of a relic hit in the relic's
+  damage type, within 10-14 blocks; the lightning is only for show. Cast (`call_storm`, 8-14 s), kill or consume
+  (5-10 s, rests 12/10/8 s). Calling it again while it rages draws it out, up to twice its length. Alone: x1.5
+  length, x1.25 damage.
+- **Dominion** (from Rare; psychic leans to it, blood and void a little; bound by the `dominate` payload). A hit
+  (8-16% chance, rests 20/16/12 s) or spending an affliction's stacks takes a creature's will: it fights for you for
+  10-21 s, attacking what's after you or the nearest monster, following you otherwise, and never targeting or
+  hitting you, your allies or other servants. Up to 40/80/150 max health; bosses and others' pets never bend.
+  Alone: x1.5 seconds, health cap and chance, shorter rest.
+- **Frozen Moment** (data rite, ice and psychic): on a hit (6-10% chance) or a kill, everything within 3-4 blocks is
+  time-slowed for 2.5-3.5 s; rests 8 s. Its JSON shows two new rite JSON features: `lines` by trigger and `alone`
+  multipliers (`aloneChance` too).
+- **Bearers** can't cast fold, recall or waygate relics (players' powers); a bearer's tempest and dominion work, and
+  a bearer with a fatal hourglass cheats death too.
+
 ## Datapacks (built)
 
 Every axis entry lives in JSON. The mod ships its whole pool as its own datapack
@@ -687,6 +724,22 @@ relic is rolled from axes, so no two match.
   (swinging, winding up, rushing, dying, swimming) let go. Wherever a swinging hand is, its
   lowest corner and fingertips stay above the ground under them, with the elbow kept bent the way
   the animation had it.
+- Climbing (rf61; server `FacsimileClimbing`, client `SurfaceFrame`): anything with arms, and every
+  centipede, goes up a wall it is pressed against on its way somewhere (Minecraft's spider climbing,
+  with `WallClimberNavigation`); wings, fins and Mutants don't climb. A biped hauls itself up hand
+  over hand in heaves (a quick pull, a slow reach): each hand grips high on the face, a little out to
+  its side, and lets go to reach up again once the body has climbed past it, only while the other
+  hands hold; where the wall ends the hands grip the top of the lip and it pulls itself over. Its
+  feet come up under it on the wall with the knees bent, chest to the wall, leaning back a little.
+  Crawlers and draggers lie flat along the wall, pressed in, and walk up it on all fours. The whole
+  body eases onto the wall (and back off) with a smooth turn, never a snap; on the floor it stands
+  exactly as before. A centipede crawls up the wall head first and, reaching a ceiling, rolls onto
+  it and clings upside down, crawling along after its prey wherever the ceiling goes; over its
+  prey (or stuck for a while) it drops on it; with no prey it lurks a while, then drops. A blow
+  knocks it off a third of the time.
+  It never hops up a ledge: a block high (more for a big one) it simply steps up, its body following
+  a moment later so the stride shows; anything higher a climber climbs, and only one that can't
+  climb jumps.
 - Reaching (`Reach`, client only; the server syncs what it's after): just out of arm's reach a
   biped's hands go up towards you, fingers first, held firm (the walk's arm swing damped while
   they do); inside its reach it strikes instead. Rushing, both arms are thrown out at you, held
@@ -764,6 +817,12 @@ relic is rolled from axes, so no two match.
   the path, banked into turns), turning a few degrees a tick so they sweep in arcs; their legs and
   arms hang still in the air; their wings are sized to the body (wings, broad, vast). Only ground
   Facsimiles freeze under your gaze (unseen, stalker never roll on winged or sunken ones).
+  rf61: their wings work as hard as the flight needs: hard and fast hovering, taking off or climbing,
+  steady cruising, held out still gliding down or diving, and now and then resting a while to soar
+  on a level cruise. The body heaves up with each downstroke; in a turn the outer wing beats harder
+  and the inner one tucks; the head stays level as the body pitches and banks and looks into turns;
+  legs trail back, dangle when it's slow, and swing forward as talons at the end of a dive; the
+  body and tail ripple with the beat.
 - **Sunken Facsimiles are mangled fish:** every one carries one to three remnants of people (a face
   through the flank, a sunken head, arms for fins or reaching from the back, trailing legs, a belly
   mouth, eyes, rib and spine breaches, flayed flaps); its fins are as often mismatched or torn to a
@@ -779,6 +838,11 @@ relic is rolled from axes, so no two match.
   scales, flukes, lures and barbels (more the bigger they are); a megalodon always drops its jaw.
 - **Part drops:** each growth has its own loot table (`facsimile_parts/<part>`): wing membrane, gill,
   fin, rib, bile sac, cord, all artifact materials in the Facsimile set.
+
+- **Squeezing (rf62, `Squeeze`, `SqueezeNavigation`):** it gets through any gap its torso fits. Its paths
+  are found at that size; at a gap too tight to stand in it lies down on its front and crawls (an
+  upright body) or presses itself flat (a crawler or centipede), at half speed, and stands once there's
+  room. Caught in a wall with room to squeeze, it squeezes instead of suffocating.
 
 ## The Mutant Facsimile (built): a boss
 
@@ -1204,9 +1268,8 @@ plus armour classes.
   - Looks: icons per class (cloth hood, robe, trousers, slippers; leather cap, jerkin, breeches,
     treads; mail coif, shirt, leggings, boots; heavy greathelm, warplate, cuisses, solerets) chosen by
     the `relicforge:armor_class` item property (0 unmade, then class order from 1;
-    `tools/gen_artifact_models.py`). Worn, the plated classes keep the 3D plate model; cloth, leather
-    and mail sit close on vanilla's own armour model with their own 64x32 textures and rank overlays
-    (`tools/gen_armor_classes.py`). Leather's material colour is blended with a hide brown.
+    `tools/gen_artifact_models.py`). Worn, every class is its own 3D model with its own silhouette
+    (see "3D worn armour" below). Leather's material colour is blended with a hide brown.
 - **Weapon archetypes**, each its own item with a Better Combat moveset
   (`data/relicforge/weapon_attributes/artifact_<kind>.json`): dagger (`bettercombat:dagger`), greatsword
   (`claymore`), katana (`katana`), rapier (`rapier`), scythe (`scythe`), mace (`mace`), polearm
@@ -1354,13 +1417,32 @@ plus armour classes.
   as shards of its lowest input rank (relics), or half its materials back (artifacts).
 - **Accessibility** (client config): `forgeWindow` (1 to 2) widens every window; `forgeSkip` adds a Skip
   button that finishes the work at once as Plain (no flaws, no promotion).
-- **3D worn armour:** `tools/gen_armor_model.py` writes `client/armor/ArtifactArmorMesh` (vanilla's armour
-  shell per slot plus plates: a crested great helm with visor and cheek guards; a cuirass with
-  breastplate, belt and two-step pauldrons and bracers; cuisses with tassets and knee cops; sabatons
-  with toe caps and cuffs) and 64x64 textures `textures/models/armor/artifact_<slot>.png` (greyscale,
-  tinted by material) with `artifact_<slot>_overlay_<rarity>.png` (rank trim). `ArtifactArmorItem`
-  returns them from `getArmorTexture` and the model from `IClientItemExtensions.getHumanoidArmorModel`
-  (`client/armor/ArtifactArmorModels`, layers registered in `ClientRegistration`).
+- **3D worn armour:** `tools/gen_armor_model.py` (with `tools/armor_kit.py`) writes
+  `client/armor/ArtifactArmorMesh`: one style per armour class, each vanilla's armour shell per slot
+  plus its own pieces, children of the vanilla parts so they follow the pose.
+  - cloth: a pointed hood with a falling tail, a robe with cowl, shoulder mantles, bell sleeves, a sash
+    and a skirt to the knee; baggy trousers; slippers with curled toes.
+  - leather: a cap with ear flaps and a feather, a jerkin with a fur collar, shoulder pads, a
+    bandolier, a belt with pouch and knife, laced bracers; breeches with thigh straps and pouches;
+    cuffed boots.
+  - chain: a conical nasal helm over a mail coif and curtain, mail under a tabard with a cross, a
+    belted mail skirt; chausses with garters and knee cops; shoes with spurs.
+  - scale: a lamellar helm with finial, tassel and two tiers of neck lames, a scale coat with stepped
+    shoulder lames, a sash and split skirt flaps; scale leggings; boots with shin plates.
+  - plate: a knight's helm with a pointed visor, bevor and plume, a ridged breastplate, three faulds,
+    stepped pauldrons, couters, vambraces, straps crossing the back; tassets and knee cops; sabatons.
+  - heavy: a horned, crowned great helm with a cross slit, a gorget, a bossed breastplate, huge
+    three-tier spiked pauldrons, wide faulds, flared gauntlets; double tassets; big sabatons, greaves
+    and spurs, in a darker, riveted steel.
+  Textures `textures/models/armor/artifact_<slot>_<class>.png` (greyscale, tinted by material; 64x64,
+  or 128x128 where a slot's pieces need the room) with `artifact_<slot>_<class>_overlay_<rarity>.png`:
+  the rank trim, plus details that keep their own colour on every rank (leather straps, brass buckles,
+  fur, horn, steel spurs) and pieces painted in the rank's colour (the cloth sash, the leather
+  feather, the tabard, the scale sash and tassel, the plume). `ArtifactArmorItem` returns them from
+  `getArmorTexture` and `client/armor/ArtifactArmorModels` the model (layers
+  `relicforge:artifact_armor_<class>`, registered in `ClientRegistration`); an unmade piece wears plate.
+  The generator asserts that every piece's UVs are clear, nothing floats or sticks out more than 2.75
+  px, and no two faces of a worn set are coplanar (no z-fighting). Preview: `tools/preview/armor_worn.png`.
 - **3D items and blocks:** `tools/gen_item_models.py` builds the relic (a gem in a claw mount), the
   shard cluster, the Facsimile plate, sinew, tooth and eye, the Mutant carapace and heart, the
   workpiece and the tongs, and the six workshop blocks (textures in `textures/item/model/` and
@@ -1493,3 +1575,8 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - `/relicforge bearer [rarity]`, `/relicforge bearer held`, `/relicforge bearer clear` arm the mob you're looking at
 - `/relicforge backrooms` noclips you in; `backrooms leave` goes home; `backrooms piece <id>` jumps to the nearest set piece
 - `/relicforge artifact [rarity] [kind|any] [material|any] [quality]` rolls an artifact into your inventory
+
+### Scrolling tooltips
+A Relicforge item's tooltip taller than the screen scrolls with the mouse wheel while hovered: the name stays on
+top, "▲ N more" and "▼ N more" show what's cut, and the tooltip keeps one height as it scrolls (`core/ui/TooltipWindow`,
+`client/TooltipScroll`). Other items and tooltips that fit are untouched.

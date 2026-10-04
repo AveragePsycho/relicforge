@@ -21,7 +21,8 @@ import java.util.Map;
  *
  * <p>Parameters: thralls (at once), power (share of the original's health and attack), seconds
  * (how long one stays), chance (kill trigger), ossuary (remains kept), grafts (parts a thrall can
- * take from other remains), perk ("" or tithe, kin, frenzy) and its strength perk_power.
+ * take from other remains), perk ("" or tithe, kin, frenzy) and its strength perk_power. Standing
+ * alone (rf63) it raises one more thrall, a little stronger and for longer.
  */
 public final class NecromancyRite implements RiteKind {
     public static final String ID = "necromancy";
@@ -56,10 +57,11 @@ public final class NecromancyRite implements RiteKind {
     public Rite compose(RiteContext ctx, SeededRandom rng, double budget) {
         int t = ctx.tier();
         String trigger = ctx.castsAs(ID) ? Rite.CAST
-                : ctx.affliction() && rng.fork("trigger").chance(0.4) ? Rite.MARKED : Rite.KILL;
-        int thralls = THRALLS[t] + (ctx.has("mass_grave") ? 1 : 0);
-        double power = Math.min(ThrallSpec.MAX_POWER, 0.35 + 0.1 * t + rng.fork("power").nextDouble(-0.05, 0.05));
-        int seconds = 30 + 15 * t + rng.fork("seconds").nextInt(0, 10);
+                : ctx.marks() && rng.fork("trigger").chance(0.4) ? Rite.MARKED : Rite.KILL;
+        boolean alone = ctx.standsAlone();
+        int thralls = THRALLS[t] + (ctx.has("mass_grave") ? 1 : 0) + (alone ? 1 : 0);
+        double power = Math.min(ThrallSpec.MAX_POWER, 0.35 + 0.1 * t + (alone ? 0.1 : 0) + rng.fork("power").nextDouble(-0.05, 0.05));
+        int seconds = 30 + 15 * t + (alone ? 15 : 0) + rng.fork("seconds").nextInt(0, 10);
         double chance = trigger.equals(Rite.KILL) ? Math.min(0.6, 0.25 + 0.07 * t) : 1.0;
         int ossuary = OSSUARY[t] + (trigger.equals(Rite.CAST) ? 2 : 0);
         int grafts = GRAFTS[t];

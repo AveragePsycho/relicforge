@@ -10,125 +10,703 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.world.entity.EquipmentSlot;
 
+import java.util.List;
+
 /**
- * The worn artifact armour: vanilla's armour shell for each slot (the outer 1.0 deformation, 0.5
- * for the legs slot) plus plates shaped like the item icons. The plates are children of the
- * vanilla parts, so they follow the pose and part visibility copied from the original armour
- * model. Vanilla UVs stay in the top half of the 64x64 texture; the plates use the free space.
- * Textures: textures/models/armor/artifact_<slot>.png (greyscale, tinted by the material) and
- * artifact_<slot>_overlay_<rarity>.png (the rank trim, pre-coloured).
+ * The worn artifact armour, one style per armour class: vanilla's armour shell for each slot (the
+ * outer 1.0 deformation, 0.5 for the legs slot) plus the style's own pieces. The pieces are children
+ * of the vanilla parts, so they follow the pose and part visibility copied from the original armour
+ * model. Vanilla UVs stay where vanilla has them; the pieces use the free space.
+ * Textures: textures/models/armor/artifact_<slot>_<style>.png (greyscale, tinted by the material) and
+ * artifact_<slot>_<style>_overlay_<rarity>.png (the rank trim and the self-coloured details).
  */
 public final class ArtifactArmorMesh {
-    public static final int TEX_W = 64, TEX_H = 64;
+    /** The styles, named like the armour classes (core.artifact.ArmorClass ids). */
+    public static final List<String> STYLES = List.of("cloth", "leather", "chain", "scale", "plate", "heavy");
 
     private ArtifactArmorMesh() {}
 
-    /** The layer for one slot: head, chest, legs or feet. */
-    public static LayerDefinition create(EquipmentSlot slot) {
-        return switch (slot) {
-            case HEAD -> head();
-            case LEGS -> legs();
-            case FEET -> feet();
-            default -> chest();
+    /** The layer for one slot (head, chest, legs or feet) of one style; an unknown style is plate. */
+    public static LayerDefinition create(EquipmentSlot slot, String style) {
+        return switch (style) {
+            case "cloth" -> switch (slot) { case HEAD -> clothHead(); case LEGS -> clothLegs(); case FEET -> clothFeet(); default -> clothChest(); };
+            case "leather" -> switch (slot) { case HEAD -> leatherHead(); case LEGS -> leatherLegs(); case FEET -> leatherFeet(); default -> leatherChest(); };
+            case "chain" -> switch (slot) { case HEAD -> chainHead(); case LEGS -> chainLegs(); case FEET -> chainFeet(); default -> chainChest(); };
+            case "scale" -> switch (slot) { case HEAD -> scaleHead(); case LEGS -> scaleLegs(); case FEET -> scaleFeet(); default -> scaleChest(); };
+            case "heavy" -> switch (slot) { case HEAD -> heavyHead(); case LEGS -> heavyLegs(); case FEET -> heavyFeet(); default -> heavyChest(); };
+            default -> switch (slot) { case HEAD -> plateHead(); case LEGS -> plateLegs(); case FEET -> plateFeet(); default -> plateChest(); };
         };
     }
 
-    /** Great helm: crest and comb, visor brow over an eye slit, face plate with a nasal, cheek guards, neck guard. */
-    private static LayerDefinition head() {
+    /** Cloth hood: a point falling back to a tail, a brim over the brow, drapes past the cheeks. */
+    private static LayerDefinition clothHead() {
         MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
         PartDefinition root = mesh.getRoot();
         PartDefinition head = root.getChild("head");
-        head.addOrReplaceChild("crest", CubeListBuilder.create().texOffs(0, 32)
-                .addBox(-1.0F, -11.2F, -5.5F, 2.0F, 3.0F, 11.0F, CubeDeformation.NONE), PartPose.ZERO); // crest ridge, front to back
-        head.addOrReplaceChild("crest_comb", CubeListBuilder.create().texOffs(40, 32)
-                .addBox(-0.5F, -11.7F, -3.5F, 1.0F, 1.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // raised comb along the crest
-        head.addOrReplaceChild("brow", CubeListBuilder.create().texOffs(20, 47)
-                .addBox(-5.0F, -8.0F, -6.0F, 10.0F, 1.0F, 2.0F, new CubeDeformation(0.25F, 0.0F, 0.0F)), PartPose.ZERO); // visor brow
-        head.addOrReplaceChild("visor", CubeListBuilder.create().texOffs(40, 40)
-                .addBox(-4.0F, -6.0F, -5.6F, 8.0F, 6.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // face plate; the gap above it is the eye slit
-        head.addOrReplaceChild("nasal", CubeListBuilder.create().texOffs(56, 32)
-                .addBox(-0.5F, -6.5F, -6.1F, 1.0F, 6.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // centre ridge dividing the eye slits
-        head.addOrReplaceChild("right_cheek", CubeListBuilder.create().texOffs(26, 32)
-                .addBox(-5.6F, -5.5F, -5.25F, 1.0F, 7.0F, 6.0F, CubeDeformation.NONE), PartPose.ZERO); // cheek guard
-        head.addOrReplaceChild("left_cheek", CubeListBuilder.create().texOffs(26, 32).mirror()
-                .addBox(4.6F, -5.5F, -5.25F, 1.0F, 7.0F, 6.0F, CubeDeformation.NONE), PartPose.ZERO); // cheek guard
-        head.addOrReplaceChild("neck_guard", CubeListBuilder.create().texOffs(0, 46)
-                .addBox(-4.5F, -2.5F, 4.6F, 9.0F, 4.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // neck guard at the back
-        return LayerDefinition.create(mesh, TEX_W, TEX_H);
+        head.addOrReplaceChild("peak", CubeListBuilder.create().texOffs(10, 32)
+                .addBox(-3.5F, -10.5F, -2.5F, 7.0F, 2.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the hood rising to a point
+        head.addOrReplaceChild("tip", CubeListBuilder.create().texOffs(38, 32)
+                .addBox(-2.0F, -10.25F, 3.0F, 4.0F, 3.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // the point, falling back
+        head.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-1.0F, -8.0F, 5.25F, 2.0F, 4.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // its tail
+        head.addOrReplaceChild("brim", CubeListBuilder.create().texOffs(38, 38)
+                .addBox(-5.0F, -9.6F, -5.6F, 10.0F, 2.0F, 2.0F, new CubeDeformation(0.3F, 0.0F, 0.0F)), PartPose.ZERO); // the hood's edge over the brow
+        head.addOrReplaceChild("right_drape", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-5.6F, -7.5F, -5.6F, 1.0F, 9.0F, 4.0F, CubeDeformation.NONE), PartPose.ZERO); // the hood falling past the cheek
+        head.addOrReplaceChild("left_drape", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(4.6F, -7.5F, -5.6F, 1.0F, 9.0F, 4.0F, CubeDeformation.NONE), PartPose.ZERO); // the hood falling past the cheek
+        return LayerDefinition.create(mesh, 64, 64);
     }
 
-    /** Cuirass: keeled breastplate and lower plate, belt, two-step pauldrons and bracers. */
-    private static LayerDefinition chest() {
+    /** Cloth robe: a cowl and shoulder mantles, bell sleeves, a sash with a knot and tail, a skirt to the knee. */
+    private static LayerDefinition clothChest() {
         MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
         PartDefinition root = mesh.getRoot();
         PartDefinition body = root.getChild("body");
         PartDefinition rightArm = root.getChild("right_arm");
         PartDefinition leftArm = root.getChild("left_arm");
-        body.addOrReplaceChild("breastplate", CubeListBuilder.create().texOffs(46, 41)
-                .addBox(-4.0F, -0.5F, -3.75F, 8.0F, 7.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // breastplate
-        body.addOrReplaceChild("keel", CubeListBuilder.create().texOffs(34, 42)
-                .addBox(-0.5F, 0.5F, -4.25F, 1.0F, 5.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // keel down the breastplate
-        body.addOrReplaceChild("plackart", CubeListBuilder.create().texOffs(34, 49)
-                .addBox(-3.0F, 6.0F, -3.6F, 6.0F, 3.0F, 1.0F, new CubeDeformation(-0.25F, 0.0F, 0.0F)), PartPose.ZERO); // lower plate under the breastplate
-        body.addOrReplaceChild("belt", CubeListBuilder.create().texOffs(0, 42)
-                .addBox(-5.0F, 11.25F, -3.5F, 10.0F, 2.0F, 7.0F, new CubeDeformation(0.4F, 0.0F, 0.0F)), PartPose.ZERO); // belt round the waist
-        rightArm.addOrReplaceChild("right_pauldron", CubeListBuilder.create().texOffs(24, 32)
-                .addBox(-4.75F, -4.0F, -3.5F, 4.0F, 3.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // pauldron cap over the shoulder
-        leftArm.addOrReplaceChild("left_pauldron", CubeListBuilder.create().texOffs(24, 32).mirror()
-                .addBox(0.75F, -4.0F, -3.5F, 4.0F, 3.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // pauldron cap over the shoulder
-        rightArm.addOrReplaceChild("right_pauldron_lame", CubeListBuilder.create().texOffs(46, 32)
-                .addBox(-5.5F, -1.5F, -3.0F, 2.0F, 3.0F, 6.0F, new CubeDeformation(0.0F, 0.0F, 0.25F)), PartPose.ZERO); // second, flared pauldron plate
-        leftArm.addOrReplaceChild("left_pauldron_lame", CubeListBuilder.create().texOffs(46, 32).mirror()
-                .addBox(3.5F, -1.5F, -3.0F, 2.0F, 3.0F, 6.0F, new CubeDeformation(0.0F, 0.0F, 0.25F)), PartPose.ZERO); // second, flared pauldron plate
-        rightArm.addOrReplaceChild("right_bracer", CubeListBuilder.create().texOffs(0, 32)
-                .addBox(-4.0F, 5.0F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(0.4F, 0.0F, 0.4F)), PartPose.ZERO); // bracer on the forearm
-        leftArm.addOrReplaceChild("left_bracer", CubeListBuilder.create().texOffs(0, 32).mirror()
-                .addBox(-2.0F, 5.0F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(0.4F, 0.0F, 0.4F)), PartPose.ZERO); // bracer on the forearm
-        return LayerDefinition.create(mesh, TEX_W, TEX_H);
+        body.addOrReplaceChild("cowl", CubeListBuilder.create().texOffs(76, 11)
+                .addBox(-4.5F, -1.6F, -3.5F, 9.0F, 3.0F, 7.0F, new CubeDeformation(0.25F, 0.0F, 0.0F)), PartPose.ZERO); // the cowl round the neck
+        rightArm.addOrReplaceChild("right_mantle", CubeListBuilder.create().texOffs(76, 21)
+                .addBox(-4.5F, -3.75F, -3.5F, 6.0F, 3.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.1F)), PartPose.ZERO); // the mantle over the shoulder
+        leftArm.addOrReplaceChild("left_mantle", CubeListBuilder.create().texOffs(76, 21).mirror()
+                .addBox(-1.5F, -3.75F, -3.5F, 6.0F, 3.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.1F)), PartPose.ZERO); // the mantle over the shoulder
+        rightArm.addOrReplaceChild("right_sleeve", CubeListBuilder.create().texOffs(94, 0)
+                .addBox(-4.6F, 4.8F, -3.5F, 6.0F, 4.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the sleeve widening
+        leftArm.addOrReplaceChild("left_sleeve", CubeListBuilder.create().texOffs(94, 0).mirror()
+                .addBox(-1.4F, 4.8F, -3.5F, 6.0F, 4.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the sleeve widening
+        rightArm.addOrReplaceChild("right_cuff", CubeListBuilder.create().texOffs(64, 0)
+                .addBox(-5.3F, 8.75F, -4.1F, 7.0F, 3.0F, 8.0F, CubeDeformation.NONE), PartPose.ZERO); // the bell of the sleeve
+        leftArm.addOrReplaceChild("left_cuff", CubeListBuilder.create().texOffs(64, 0).mirror()
+                .addBox(-1.7F, 8.75F, -4.1F, 7.0F, 3.0F, 8.0F, CubeDeformation.NONE), PartPose.ZERO); // the bell of the sleeve
+        body.addOrReplaceChild("sash", CubeListBuilder.create().texOffs(56, 31)
+                .addBox(-5.0F, 8.0F, -3.0F, 10.0F, 2.0F, 6.0F, new CubeDeformation(0.35F, 0.0F, 0.45F)), PartPose.ZERO); // the sash
+        body.addOrReplaceChild("knot", CubeListBuilder.create().texOffs(120, 7)
+                .addBox(1.0F, 7.5F, -4.2F, 2.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its knot
+        body.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(120, 0)
+                .addBox(1.5F, 10.3F, -4.1F, 1.0F, 6.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its tail
+        body.addOrReplaceChild("skirt_front", CubeListBuilder.create().texOffs(108, 11)
+                .addBox(-4.5F, 12.0F, -3.6F, 9.0F, 7.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the robe's skirt, front
+        body.addOrReplaceChild("skirt_back", CubeListBuilder.create().texOffs(108, 19)
+                .addBox(-4.5F, 12.0F, 2.6F, 9.0F, 7.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the robe's skirt, back
+        body.addOrReplaceChild("right_skirt_side", CubeListBuilder.create().texOffs(64, 11)
+                .addBox(-5.1F, 12.2F, -2.5F, 1.0F, 6.0F, 5.0F, new CubeDeformation(0.0F, 0.0F, 0.2F)), PartPose.ZERO); // the robe's skirt, side
+        body.addOrReplaceChild("left_skirt_side", CubeListBuilder.create().texOffs(64, 11).mirror()
+                .addBox(4.1F, 12.2F, -2.5F, 1.0F, 6.0F, 5.0F, new CubeDeformation(0.0F, 0.0F, 0.2F)), PartPose.ZERO); // the robe's skirt, side
+        return LayerDefinition.create(mesh, 128, 128);
     }
 
-    /** Cuisses: tassets and a culet hanging from the waist, knee cops with wings. */
-    private static LayerDefinition legs() {
+    /** Cloth trousers: a sash with a knot, baggy legs gathered at the ankle. */
+    private static LayerDefinition clothLegs() {
         MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(0.5F));
         PartDefinition root = mesh.getRoot();
         PartDefinition body = root.getChild("body");
         PartDefinition rightLeg = root.getChild("right_leg");
         PartDefinition leftLeg = root.getChild("left_leg");
-        body.addOrReplaceChild("right_tasset", CubeListBuilder.create().texOffs(0, 32)
-                .addBox(-4.25F, 11.2F, -3.3F, 4.0F, 5.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // tasset hanging from the waist
-        body.addOrReplaceChild("left_tasset", CubeListBuilder.create().texOffs(0, 32).mirror()
-                .addBox(0.25F, 11.2F, -3.3F, 4.0F, 5.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // tasset hanging from the waist
-        body.addOrReplaceChild("culet", CubeListBuilder.create().texOffs(10, 32)
-                .addBox(-4.0F, 11.2F, 2.3F, 8.0F, 4.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // culet over the seat
-        rightLeg.addOrReplaceChild("right_knee", CubeListBuilder.create().texOffs(36, 32)
-                .addBox(-1.5F, 4.25F, -3.2F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // knee cop
-        leftLeg.addOrReplaceChild("left_knee", CubeListBuilder.create().texOffs(36, 32).mirror()
-                .addBox(-1.5F, 4.25F, -3.2F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // knee cop
-        rightLeg.addOrReplaceChild("right_knee_wing", CubeListBuilder.create().texOffs(28, 32)
-                .addBox(-3.0F, 4.75F, -2.5F, 1.0F, 2.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // knee cop wing on the outside
-        leftLeg.addOrReplaceChild("left_knee_wing", CubeListBuilder.create().texOffs(28, 32).mirror()
-                .addBox(2.0F, 4.75F, -2.5F, 1.0F, 2.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // knee cop wing on the outside
-        return LayerDefinition.create(mesh, TEX_W, TEX_H);
+        body.addOrReplaceChild("sash", CubeListBuilder.create().texOffs(18, 32)
+                .addBox(-4.5F, 9.0F, -2.5F, 9.0F, 2.0F, 5.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the sash
+        body.addOrReplaceChild("knot", CubeListBuilder.create().texOffs(56, 21)
+                .addBox(-2.8F, 8.5F, -3.6F, 2.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its knot
+        body.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-2.3F, 11.3F, -3.3F, 1.0F, 4.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its tail
+        rightLeg.addOrReplaceChild("right_puff", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-2.5F, 3.0F, -2.5F, 4.0F, 5.0F, 5.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the baggy leg
+        leftLeg.addOrReplaceChild("left_puff", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(-1.5F, 3.0F, -2.5F, 4.0F, 5.0F, 5.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the baggy leg
+        rightLeg.addOrReplaceChild("right_cuff", CubeListBuilder.create().texOffs(46, 32)
+                .addBox(-2.5F, 9.0F, -2.5F, 4.0F, 2.0F, 5.0F, new CubeDeformation(0.2F, 0.0F, 0.2F)), PartPose.ZERO); // gathered at the ankle
+        leftLeg.addOrReplaceChild("left_cuff", CubeListBuilder.create().texOffs(46, 32).mirror()
+                .addBox(-1.5F, 9.0F, -2.5F, 4.0F, 2.0F, 5.0F, new CubeDeformation(0.2F, 0.0F, 0.2F)), PartPose.ZERO); // gathered at the ankle
+        return LayerDefinition.create(mesh, 64, 64);
     }
 
-    /** Sabatons: toe caps with insteps, and a cuff ring at the top of each boot. */
-    private static LayerDefinition feet() {
+    /** Cloth slippers: curled toes and an ankle wrap. */
+    private static LayerDefinition clothFeet() {
         MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
         PartDefinition root = mesh.getRoot();
         PartDefinition rightLeg = root.getChild("right_leg");
         PartDefinition leftLeg = root.getChild("left_leg");
-        rightLeg.addOrReplaceChild("right_toe", CubeListBuilder.create().texOffs(22, 32)
-                .addBox(-1.5F, 9.8F, -4.5F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.25F, 0.0F, 0.0F)), PartPose.ZERO); // armoured toe cap
-        leftLeg.addOrReplaceChild("left_toe", CubeListBuilder.create().texOffs(22, 32).mirror()
-                .addBox(-1.5F, 9.8F, -4.5F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.25F, 0.0F, 0.0F)), PartPose.ZERO); // armoured toe cap
-        rightLeg.addOrReplaceChild("right_instep", CubeListBuilder.create().texOffs(32, 32)
-                .addBox(-1.25F, 8.5F, -3.6F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.25F, 0.0F, 0.0F)), PartPose.ZERO); // instep plate
-        leftLeg.addOrReplaceChild("left_instep", CubeListBuilder.create().texOffs(32, 32).mirror()
-                .addBox(-0.75F, 8.5F, -3.6F, 2.0F, 2.0F, 1.0F, new CubeDeformation(0.25F, 0.0F, 0.0F)), PartPose.ZERO); // instep plate
+        rightLeg.addOrReplaceChild("right_toe", CubeListBuilder.create().texOffs(18, 32)
+                .addBox(-1.5F, 10.6F, -4.5F, 3.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the toe
+        leftLeg.addOrReplaceChild("left_toe", CubeListBuilder.create().texOffs(18, 32).mirror()
+                .addBox(-1.5F, 10.6F, -4.5F, 3.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the toe
+        rightLeg.addOrReplaceChild("right_curl", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-1.0F, 9.4F, -5.3F, 2.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // curling up
+        leftLeg.addOrReplaceChild("left_curl", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(-1.0F, 9.4F, -5.3F, 2.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // curling up
+        rightLeg.addOrReplaceChild("right_wrap", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-2.6F, 8.5F, -2.5F, 4.0F, 1.0F, 5.0F, new CubeDeformation(0.4F, 0.0F, 0.5F)), PartPose.ZERO); // the ankle wrap
+        leftLeg.addOrReplaceChild("left_wrap", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(-1.4F, 8.5F, -2.5F, 4.0F, 1.0F, 5.0F, new CubeDeformation(0.4F, 0.0F, 0.5F)), PartPose.ZERO); // the ankle wrap
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Leather cap: a brim, a seam over the crown, ear flaps, a feather in the band. */
+    private static LayerDefinition leatherHead() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition head = root.getChild("head");
+        head.addOrReplaceChild("brim", CubeListBuilder.create().texOffs(32, 32)
+                .addBox(-4.5F, -6.4F, -6.6F, 9.0F, 1.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the brim
+        head.addOrReplaceChild("seam", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-0.5F, -9.5F, -5.2F, 1.0F, 1.0F, 10.0F, CubeDeformation.NONE), PartPose.ZERO); // the seam over the crown
+        head.addOrReplaceChild("right_flap", CubeListBuilder.create().texOffs(22, 32)
+                .addBox(-5.7F, -6.0F, -2.5F, 1.0F, 6.0F, 4.0F, CubeDeformation.NONE), PartPose.ZERO); // the ear flap
+        head.addOrReplaceChild("left_flap", CubeListBuilder.create().texOffs(22, 32).mirror()
+                .addBox(4.7F, -6.0F, -2.5F, 1.0F, 6.0F, 4.0F, CubeDeformation.NONE), PartPose.ZERO); // the ear flap
+        head.addOrReplaceChild("quill", CubeListBuilder.create().texOffs(56, 26)
+                .addBox(4.6F, -8.5F, 1.0F, 1.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the quill in the band
+        head.addOrReplaceChild("feather", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(4.8F, -11.2F, 1.6F, 1.0F, 4.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the feather
+        head.addOrReplaceChild("feather_tip", CubeListBuilder.create().texOffs(56, 22)
+                .addBox(4.9F, -11.7F, 3.4F, 1.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // its tip, swept back
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Leather jerkin: a fur collar, layered shoulder pads, a belt with a buckle, a pouch and a knife, bracers. */
+    private static LayerDefinition leatherChest() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.getChild("body");
+        PartDefinition rightArm = root.getChild("right_arm");
+        PartDefinition leftArm = root.getChild("left_arm");
+        body.addOrReplaceChild("collar", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-5.0F, -0.2F, -3.5F, 10.0F, 3.0F, 7.0F, new CubeDeformation(0.3F, 0.0F, 0.2F)), PartPose.ZERO); // the fur collar
+        rightArm.addOrReplaceChild("right_pad", CubeListBuilder.create().texOffs(34, 32)
+                .addBox(-4.6F, -3.5F, -3.5F, 5.0F, 3.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the shoulder pad
+        leftArm.addOrReplaceChild("left_pad", CubeListBuilder.create().texOffs(34, 32).mirror()
+                .addBox(-0.4F, -3.5F, -3.5F, 5.0F, 3.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the shoulder pad
+        rightArm.addOrReplaceChild("right_pad_lower", CubeListBuilder.create().texOffs(24, 42)
+                .addBox(-4.9F, -1.0F, -3.0F, 2.0F, 3.0F, 6.0F, new CubeDeformation(0.0F, 0.0F, 0.25F)), PartPose.ZERO); // a second pad below it
+        leftArm.addOrReplaceChild("left_pad_lower", CubeListBuilder.create().texOffs(24, 42).mirror()
+                .addBox(2.9F, -1.0F, -3.0F, 2.0F, 3.0F, 6.0F, new CubeDeformation(0.0F, 0.0F, 0.25F)), PartPose.ZERO); // a second pad below it
+        body.addOrReplaceChild("belt", CubeListBuilder.create().texOffs(24, 51)
+                .addBox(-5.0F, 9.5F, -3.0F, 10.0F, 2.0F, 6.0F, new CubeDeformation(0.35F, 0.0F, 0.35F)), PartPose.ZERO); // the belt
+        body.addOrReplaceChild("buckle", CubeListBuilder.create().texOffs(56, 29)
+                .addBox(-1.5F, 9.25F, -3.7F, 3.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its buckle
+        body.addOrReplaceChild("pouch", CubeListBuilder.create().texOffs(56, 25)
+                .addBox(2.0F, 10.5F, -4.2F, 2.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // a pouch on the belt
+        body.addOrReplaceChild("sheath", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-5.7F, 9.3F, -1.5F, 1.0F, 7.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // a knife at the hip
+        rightArm.addOrReplaceChild("right_bracer", CubeListBuilder.create().texOffs(0, 42)
+                .addBox(-4.0F, 6.0F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(0.35F, 0.0F, 0.4F)), PartPose.ZERO); // the laced bracer
+        leftArm.addOrReplaceChild("left_bracer", CubeListBuilder.create().texOffs(0, 42).mirror()
+                .addBox(-2.0F, 6.0F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(0.35F, 0.0F, 0.4F)), PartPose.ZERO); // the laced bracer
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Leather breeches: a belt, thigh straps with pouches, knee patches. */
+    private static LayerDefinition leatherLegs() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(0.5F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.getChild("body");
+        PartDefinition rightLeg = root.getChild("right_leg");
+        PartDefinition leftLeg = root.getChild("left_leg");
+        body.addOrReplaceChild("belt", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-4.5F, 9.0F, -2.5F, 9.0F, 2.0F, 5.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the belt
+        rightLeg.addOrReplaceChild("right_strap", CubeListBuilder.create().texOffs(28, 32)
+                .addBox(-2.5F, 1.5F, -2.5F, 4.0F, 1.0F, 5.0F, new CubeDeformation(0.15F, 0.0F, 0.15F)), PartPose.ZERO); // the thigh strap
+        leftLeg.addOrReplaceChild("left_strap", CubeListBuilder.create().texOffs(28, 32).mirror()
+                .addBox(-1.5F, 1.5F, -2.5F, 4.0F, 1.0F, 5.0F, new CubeDeformation(0.15F, 0.0F, 0.15F)), PartPose.ZERO); // the thigh strap
+        rightLeg.addOrReplaceChild("right_pouch", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-3.3F, 1.2F, -1.6F, 1.0F, 3.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // a pouch on it
+        leftLeg.addOrReplaceChild("left_pouch", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(2.3F, 1.2F, -1.6F, 1.0F, 3.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // a pouch on it
+        rightLeg.addOrReplaceChild("right_knee", CubeListBuilder.create().texOffs(56, 22)
+                .addBox(-1.5F, 4.5F, -3.0F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the knee patch
+        leftLeg.addOrReplaceChild("left_knee", CubeListBuilder.create().texOffs(56, 22).mirror()
+                .addBox(-1.5F, 4.5F, -3.0F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the knee patch
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Leather boots: folded-over cuffs, laced fronts, round toes. */
+    private static LayerDefinition leatherFeet() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition rightLeg = root.getChild("right_leg");
+        PartDefinition leftLeg = root.getChild("left_leg");
         rightLeg.addOrReplaceChild("right_cuff", CubeListBuilder.create().texOffs(0, 32)
-                .addBox(-3.15F, 7.5F, -3.0F, 5.0F, 2.0F, 6.0F, new CubeDeformation(0.0F, -0.25F, 0.25F)), PartPose.ZERO); // cuff ring at the top of the boot
+                .addBox(-3.0F, 6.5F, -3.0F, 4.0F, 2.0F, 6.0F, new CubeDeformation(0.2F, 0.0F, 0.2F)), PartPose.ZERO); // the folded cuff
         leftLeg.addOrReplaceChild("left_cuff", CubeListBuilder.create().texOffs(0, 32).mirror()
-                .addBox(-1.85F, 7.5F, -3.0F, 5.0F, 2.0F, 6.0F, new CubeDeformation(0.0F, -0.25F, 0.25F)), PartPose.ZERO); // cuff ring at the top of the boot
-        return LayerDefinition.create(mesh, TEX_W, TEX_H);
+                .addBox(-1.0F, 6.5F, -3.0F, 4.0F, 2.0F, 6.0F, new CubeDeformation(0.2F, 0.0F, 0.2F)), PartPose.ZERO); // the folded cuff
+        rightLeg.addOrReplaceChild("right_toe", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-1.5F, 10.4F, -3.8F, 3.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the toe
+        leftLeg.addOrReplaceChild("left_toe", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(-1.5F, 10.4F, -3.8F, 3.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the toe
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Mail coif under a conical nasal helm: a rim, a stepped dome and spike, a mail curtain round the neck. */
+    private static LayerDefinition chainHead() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition head = root.getChild("head");
+        head.addOrReplaceChild("rim", CubeListBuilder.create().texOffs(18, 32)
+                .addBox(-5.0F, -8.2F, -5.0F, 10.0F, 1.0F, 10.0F, new CubeDeformation(0.35F, 0.0F, 0.35F)), PartPose.ZERO); // the helm's rim
+        head.addOrReplaceChild("dome", CubeListBuilder.create().texOffs(18, 43)
+                .addBox(-4.5F, -9.6F, -4.5F, 9.0F, 1.0F, 9.0F, CubeDeformation.NONE), PartPose.ZERO); // the dome
+        head.addOrReplaceChild("dome2", CubeListBuilder.create().texOffs(0, 53)
+                .addBox(-3.0F, -10.4F, -3.0F, 6.0F, 1.0F, 6.0F, CubeDeformation.NONE), PartPose.ZERO); // narrowing
+        head.addOrReplaceChild("spike", CubeListBuilder.create().texOffs(56, 21)
+                .addBox(-1.0F, -11.2F, -1.0F, 2.0F, 1.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // to a point
+        head.addOrReplaceChild("nasal", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-0.5F, -7.6F, -5.8F, 1.0F, 4.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the nasal
+        head.addOrReplaceChild("aventail", CubeListBuilder.create().texOffs(24, 53)
+                .addBox(-5.0F, -4.0F, 4.6F, 10.0F, 6.0F, 1.0F, new CubeDeformation(0.3F, 0.0F, 0.0F)), PartPose.ZERO); // the mail curtain at the back
+        head.addOrReplaceChild("right_camail", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-5.6F, -4.5F, -3.2F, 1.0F, 6.0F, 8.0F, CubeDeformation.NONE), PartPose.ZERO); // the mail curtain at the side
+        head.addOrReplaceChild("left_camail", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(4.6F, -4.5F, -3.2F, 1.0F, 6.0F, 8.0F, CubeDeformation.NONE), PartPose.ZERO); // the mail curtain at the side
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Mail shirt under a tabard in the rank's colour: a mail collar, a belt, a mail skirt, small spaulders. */
+    private static LayerDefinition chainChest() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.getChild("body");
+        PartDefinition rightArm = root.getChild("right_arm");
+        PartDefinition leftArm = root.getChild("left_arm");
+        body.addOrReplaceChild("collar", CubeListBuilder.create().texOffs(96, 10)
+                .addBox(-4.0F, -1.7F, -3.5F, 8.0F, 2.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the mail collar
+        body.addOrReplaceChild("tabard", CubeListBuilder.create().texOffs(64, 0)
+                .addBox(-3.5F, -0.5F, -3.6F, 7.0F, 17.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the tabard, front
+        body.addOrReplaceChild("tabard_back", CubeListBuilder.create().texOffs(80, 0)
+                .addBox(-3.5F, -0.5F, 2.6F, 7.0F, 17.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the tabard, back
+        body.addOrReplaceChild("belt", CubeListBuilder.create().texOffs(56, 18)
+                .addBox(-5.0F, 10.4F, -3.0F, 10.0F, 2.0F, 6.0F, new CubeDeformation(0.4F, 0.0F, 0.75F)), PartPose.ZERO); // the belt over it
+        body.addOrReplaceChild("buckle", CubeListBuilder.create().texOffs(112, 19)
+                .addBox(-1.0F, 10.25F, -4.05F, 2.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its buckle
+        body.addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(96, 0)
+                .addBox(-4.5F, 12.1F, -3.0F, 9.0F, 4.0F, 6.0F, new CubeDeformation(0.35F, 0.0F, 0.35F)), PartPose.ZERO); // the mail skirt
+        rightArm.addOrReplaceChild("right_spaulder", CubeListBuilder.create().texOffs(56, 26)
+                .addBox(-4.5F, -3.4F, -3.0F, 4.0F, 2.0F, 6.0F, new CubeDeformation(0.0F, 0.0F, 0.25F)), PartPose.ZERO); // the small spaulder
+        leftArm.addOrReplaceChild("left_spaulder", CubeListBuilder.create().texOffs(56, 26).mirror()
+                .addBox(0.5F, -3.4F, -3.0F, 4.0F, 2.0F, 6.0F, new CubeDeformation(0.0F, 0.0F, 0.25F)), PartPose.ZERO); // the small spaulder
+        rightArm.addOrReplaceChild("right_hem", CubeListBuilder.create().texOffs(88, 19)
+                .addBox(-4.0F, 6.0F, -3.0F, 6.0F, 2.0F, 6.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the sleeve's flared hem
+        leftArm.addOrReplaceChild("left_hem", CubeListBuilder.create().texOffs(88, 19).mirror()
+                .addBox(-2.0F, 6.0F, -3.0F, 6.0F, 2.0F, 6.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the sleeve's flared hem
+        return LayerDefinition.create(mesh, 128, 128);
+    }
+
+    /** Mail chausses: a belt, garters below the knee, knee cops with side wings. */
+    private static LayerDefinition chainLegs() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(0.5F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.getChild("body");
+        PartDefinition rightLeg = root.getChild("right_leg");
+        PartDefinition leftLeg = root.getChild("left_leg");
+        body.addOrReplaceChild("belt", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-4.5F, 9.0F, -2.5F, 9.0F, 2.0F, 5.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the belt
+        rightLeg.addOrReplaceChild("right_garter", CubeListBuilder.create().texOffs(28, 32)
+                .addBox(-2.5F, 7.5F, -2.5F, 4.0F, 1.0F, 5.0F, new CubeDeformation(0.15F, 0.0F, 0.15F)), PartPose.ZERO); // the garter
+        leftLeg.addOrReplaceChild("left_garter", CubeListBuilder.create().texOffs(28, 32).mirror()
+                .addBox(-1.5F, 7.5F, -2.5F, 4.0F, 1.0F, 5.0F, new CubeDeformation(0.15F, 0.0F, 0.15F)), PartPose.ZERO); // the garter
+        rightLeg.addOrReplaceChild("right_knee", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-1.5F, 4.0F, -3.1F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the knee cop
+        leftLeg.addOrReplaceChild("left_knee", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(-1.5F, 4.0F, -3.1F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the knee cop
+        rightLeg.addOrReplaceChild("right_knee_wing", CubeListBuilder.create().texOffs(56, 20)
+                .addBox(-3.0F, 4.5F, -2.5F, 1.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // its wing
+        leftLeg.addOrReplaceChild("left_knee_wing", CubeListBuilder.create().texOffs(56, 20).mirror()
+                .addBox(2.0F, 4.5F, -2.5F, 1.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // its wing
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Mail over leather shoes: an ankle strap, toe caps, spurs. */
+    private static LayerDefinition chainFeet() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition rightLeg = root.getChild("right_leg");
+        PartDefinition leftLeg = root.getChild("left_leg");
+        rightLeg.addOrReplaceChild("right_strap", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-2.6F, 9.0F, -2.5F, 4.0F, 1.0F, 5.0F, new CubeDeformation(0.4F, 0.0F, 0.5F)), PartPose.ZERO); // the ankle strap
+        leftLeg.addOrReplaceChild("left_strap", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(-1.4F, 9.0F, -2.5F, 4.0F, 1.0F, 5.0F, new CubeDeformation(0.4F, 0.0F, 0.5F)), PartPose.ZERO); // the ankle strap
+        rightLeg.addOrReplaceChild("right_toe", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-1.5F, 10.5F, -3.8F, 3.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the toe cap
+        leftLeg.addOrReplaceChild("left_toe", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(-1.5F, 10.5F, -3.8F, 3.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the toe cap
+        rightLeg.addOrReplaceChild("right_spur", CubeListBuilder.create().texOffs(56, 19)
+                .addBox(-0.5F, 10.2F, 2.6F, 1.0F, 1.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the spur
+        leftLeg.addOrReplaceChild("left_spur", CubeListBuilder.create().texOffs(56, 19).mirror()
+                .addBox(-0.5F, 10.2F, 2.6F, 1.0F, 1.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the spur
+        rightLeg.addOrReplaceChild("right_rowel", CubeListBuilder.create().texOffs(56, 22)
+                .addBox(-0.5F, 9.7F, 4.4F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.15F, 0.0F, 0.0F)), PartPose.ZERO); // its rowel
+        leftLeg.addOrReplaceChild("left_rowel", CubeListBuilder.create().texOffs(56, 22).mirror()
+                .addBox(-0.5F, 9.7F, 4.4F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.15F, 0.0F, 0.0F)), PartPose.ZERO); // its rowel
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Lamellar helm: a peak, a scaled dome with a finial and tassel, two tiers of neck lames. */
+    private static LayerDefinition scaleHead() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition head = root.getChild("head");
+        head.addOrReplaceChild("peak", CubeListBuilder.create().texOffs(42, 40)
+                .addBox(-4.5F, -7.6F, -6.6F, 9.0F, 1.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the peak
+        head.addOrReplaceChild("dome", CubeListBuilder.create().texOffs(22, 44)
+                .addBox(-4.0F, -9.75F, -4.0F, 8.0F, 1.0F, 8.0F, CubeDeformation.NONE), PartPose.ZERO); // the dome
+        head.addOrReplaceChild("finial", CubeListBuilder.create().texOffs(56, 20)
+                .addBox(-0.5F, -11.6F, -0.5F, 1.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the finial
+        head.addOrReplaceChild("tassel", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-1.0F, -10.5F, 0.4F, 2.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the tassel
+        head.addOrReplaceChild("right_lame", CubeListBuilder.create().texOffs(22, 32)
+                .addBox(-5.5F, -5.0F, -4.2F, 1.0F, 3.0F, 9.0F, CubeDeformation.NONE), PartPose.ZERO); // the neck lame
+        head.addOrReplaceChild("left_lame", CubeListBuilder.create().texOffs(22, 32).mirror()
+                .addBox(4.5F, -5.0F, -4.2F, 1.0F, 3.0F, 9.0F, CubeDeformation.NONE), PartPose.ZERO); // the neck lame
+        head.addOrReplaceChild("right_lame_low", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-5.9F, -2.4F, -4.6F, 1.0F, 3.0F, 10.0F, CubeDeformation.NONE), PartPose.ZERO); // the lower neck lame
+        head.addOrReplaceChild("left_lame_low", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(4.9F, -2.4F, -4.6F, 1.0F, 3.0F, 10.0F, CubeDeformation.NONE), PartPose.ZERO); // the lower neck lame
+        head.addOrReplaceChild("lame_back", CubeListBuilder.create().texOffs(42, 32)
+                .addBox(-5.0F, -5.2F, 4.6F, 10.0F, 3.0F, 1.0F, new CubeDeformation(0.3F, 0.0F, 0.0F)), PartPose.ZERO); // the back lame
+        head.addOrReplaceChild("lame_back_low", CubeListBuilder.create().texOffs(42, 36)
+                .addBox(-5.0F, -2.6F, 5.1F, 10.0F, 3.0F, 1.0F, new CubeDeformation(0.7F, 0.0F, 0.0F)), PartPose.ZERO); // the lower back lame
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Scale coat: a plate collar, three stepped shoulder lames, a sash, split skirt flaps, vambraces. */
+    private static LayerDefinition scaleChest() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.getChild("body");
+        PartDefinition rightArm = root.getChild("right_arm");
+        PartDefinition leftArm = root.getChild("left_arm");
+        body.addOrReplaceChild("gorget", CubeListBuilder.create().texOffs(64, 10)
+                .addBox(-4.0F, -1.8F, -3.5F, 8.0F, 2.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the collar
+        rightArm.addOrReplaceChild("right_pauldron", CubeListBuilder.create().texOffs(100, 0)
+                .addBox(-4.6F, -3.6F, -3.5F, 5.0F, 2.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the first shoulder lame
+        leftArm.addOrReplaceChild("left_pauldron", CubeListBuilder.create().texOffs(100, 0).mirror()
+                .addBox(-0.4F, -3.6F, -3.5F, 5.0F, 2.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the first shoulder lame
+        rightArm.addOrReplaceChild("right_pauldron2", CubeListBuilder.create().texOffs(100, 9)
+                .addBox(-4.8F, -2.0F, -3.5F, 3.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.15F)), PartPose.ZERO); // the second
+        leftArm.addOrReplaceChild("left_pauldron2", CubeListBuilder.create().texOffs(100, 9).mirror()
+                .addBox(1.8F, -2.0F, -3.5F, 3.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.15F)), PartPose.ZERO); // the second
+        rightArm.addOrReplaceChild("right_pauldron3", CubeListBuilder.create().texOffs(94, 18)
+                .addBox(-5.1F, -0.5F, -3.5F, 3.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.3F)), PartPose.ZERO); // the third
+        leftArm.addOrReplaceChild("left_pauldron3", CubeListBuilder.create().texOffs(94, 18).mirror()
+                .addBox(2.1F, -0.5F, -3.5F, 3.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.3F)), PartPose.ZERO); // the third
+        body.addOrReplaceChild("sash", CubeListBuilder.create().texOffs(56, 19)
+                .addBox(-5.0F, 9.5F, -3.0F, 10.0F, 2.0F, 6.0F, new CubeDeformation(0.4F, 0.0F, 0.4F)), PartPose.ZERO); // the sash
+        body.addOrReplaceChild("right_skirt", CubeListBuilder.create().texOffs(114, 18)
+                .addBox(-4.6F, 11.25F, -3.7F, 4.0F, 6.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the skirt flap, front
+        body.addOrReplaceChild("left_skirt", CubeListBuilder.create().texOffs(114, 18).mirror()
+                .addBox(0.6F, 11.25F, -3.7F, 4.0F, 6.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the skirt flap, front
+        body.addOrReplaceChild("right_skirt_back", CubeListBuilder.create().texOffs(114, 25)
+                .addBox(-4.6F, 11.25F, 2.7F, 4.0F, 6.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the skirt flap, back
+        body.addOrReplaceChild("left_skirt_back", CubeListBuilder.create().texOffs(114, 25).mirror()
+                .addBox(0.6F, 11.25F, 2.7F, 4.0F, 6.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the skirt flap, back
+        body.addOrReplaceChild("right_skirt_side", CubeListBuilder.create().texOffs(88, 0)
+                .addBox(-5.6F, 11.25F, -2.5F, 1.0F, 5.0F, 5.0F, new CubeDeformation(0.0F, 0.0F, 0.1F)), PartPose.ZERO); // the skirt flap, side
+        body.addOrReplaceChild("left_skirt_side", CubeListBuilder.create().texOffs(88, 0).mirror()
+                .addBox(4.6F, 11.25F, -2.5F, 1.0F, 5.0F, 5.0F, new CubeDeformation(0.0F, 0.0F, 0.1F)), PartPose.ZERO); // the skirt flap, side
+        rightArm.addOrReplaceChild("right_vambrace", CubeListBuilder.create().texOffs(64, 0)
+                .addBox(-4.0F, 5.3F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the vambrace
+        leftArm.addOrReplaceChild("left_vambrace", CubeListBuilder.create().texOffs(64, 0).mirror()
+                .addBox(-2.0F, 5.3F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the vambrace
+        return LayerDefinition.create(mesh, 128, 128);
+    }
+
+    /** Scale leggings: a belt, scaled side flaps, knee plates. */
+    private static LayerDefinition scaleLegs() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(0.5F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.getChild("body");
+        PartDefinition rightLeg = root.getChild("right_leg");
+        PartDefinition leftLeg = root.getChild("left_leg");
+        body.addOrReplaceChild("belt", CubeListBuilder.create().texOffs(10, 32)
+                .addBox(-4.5F, 9.0F, -2.5F, 9.0F, 2.0F, 5.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the belt
+        rightLeg.addOrReplaceChild("right_flap", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-3.2F, 0.0F, -2.0F, 1.0F, 6.0F, 4.0F, CubeDeformation.NONE), PartPose.ZERO); // the side flap
+        leftLeg.addOrReplaceChild("left_flap", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(2.2F, 0.0F, -2.0F, 1.0F, 6.0F, 4.0F, CubeDeformation.NONE), PartPose.ZERO); // the side flap
+        rightLeg.addOrReplaceChild("right_knee", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-1.5F, 4.5F, -3.1F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the knee plate
+        leftLeg.addOrReplaceChild("left_knee", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(-1.5F, 4.5F, -3.1F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the knee plate
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Scale boots: shin plates, a strapped cuff, toe caps. */
+    private static LayerDefinition scaleFeet() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition rightLeg = root.getChild("right_leg");
+        PartDefinition leftLeg = root.getChild("left_leg");
+        rightLeg.addOrReplaceChild("right_shin", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-1.5F, 5.0F, -3.6F, 3.0F, 5.0F, 1.0F, new CubeDeformation(0.2F, 0.0F, 0.0F)), PartPose.ZERO); // the shin plate
+        leftLeg.addOrReplaceChild("left_shin", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(-1.5F, 5.0F, -3.6F, 3.0F, 5.0F, 1.0F, new CubeDeformation(0.2F, 0.0F, 0.0F)), PartPose.ZERO); // the shin plate
+        rightLeg.addOrReplaceChild("right_cuff", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-2.6F, 9.5F, -2.5F, 4.0F, 1.0F, 5.0F, new CubeDeformation(0.45F, 0.0F, 0.55F)), PartPose.ZERO); // the ankle strap
+        leftLeg.addOrReplaceChild("left_cuff", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(-1.4F, 9.5F, -2.5F, 4.0F, 1.0F, 5.0F, new CubeDeformation(0.45F, 0.0F, 0.55F)), PartPose.ZERO); // the ankle strap
+        rightLeg.addOrReplaceChild("right_toe", CubeListBuilder.create().texOffs(56, 22)
+                .addBox(-1.5F, 10.7F, -3.8F, 3.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the toe cap
+        leftLeg.addOrReplaceChild("left_toe", CubeListBuilder.create().texOffs(56, 22).mirror()
+                .addBox(-1.5F, 10.7F, -3.8F, 3.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the toe cap
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Knight's helm: a pointed visor with an eye slit, a bevor, rondels, a comb and a plume in the rank's colour. */
+    private static LayerDefinition plateHead() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition head = root.getChild("head");
+        head.addOrReplaceChild("visor", CubeListBuilder.create().texOffs(20, 32)
+                .addBox(-4.0F, -7.0F, -5.6F, 8.0F, 5.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the visor
+        head.addOrReplaceChild("snout", CubeListBuilder.create().texOffs(38, 37)
+                .addBox(-2.0F, -5.7F, -6.5F, 4.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its point
+        head.addOrReplaceChild("bevor", CubeListBuilder.create().texOffs(38, 32)
+                .addBox(-4.5F, -2.5F, -5.8F, 9.0F, 3.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the bevor over the chin
+        head.addOrReplaceChild("comb", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-0.5F, -10.2F, -4.5F, 1.0F, 1.0F, 9.0F, CubeDeformation.NONE), PartPose.ZERO); // the comb
+        head.addOrReplaceChild("plume", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-0.5F, -11.6F, 0.5F, 1.0F, 3.0F, 3.0F, new CubeDeformation(0.1F, 0.0F, 0.0F)), PartPose.ZERO); // the plume
+        head.addOrReplaceChild("plume_tail", CubeListBuilder.create().texOffs(56, 22)
+                .addBox(-0.5F, -10.6F, 3.2F, 1.0F, 3.0F, 3.0F, new CubeDeformation(0.2F, 0.0F, 0.0F)), PartPose.ZERO); // falling back
+        head.addOrReplaceChild("right_rondel", CubeListBuilder.create().texOffs(56, 28)
+                .addBox(-5.6F, -5.0F, -1.0F, 1.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the visor's pivot
+        head.addOrReplaceChild("left_rondel", CubeListBuilder.create().texOffs(56, 28).mirror()
+                .addBox(4.6F, -5.0F, -1.0F, 1.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the visor's pivot
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Cuirass: a ridged breastplate, three faulds, stepped pauldrons, couters and vambraces. */
+    private static LayerDefinition plateChest() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.getChild("body");
+        PartDefinition rightArm = root.getChild("right_arm");
+        PartDefinition leftArm = root.getChild("left_arm");
+        body.addOrReplaceChild("breastplate", CubeListBuilder.create().texOffs(84, 10)
+                .addBox(-4.0F, -0.5F, -3.7F, 8.0F, 8.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the breastplate
+        body.addOrReplaceChild("ridge", CubeListBuilder.create().texOffs(112, 0)
+                .addBox(-0.5F, 0.0F, -4.2F, 1.0F, 6.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its ridge
+        body.addOrReplaceChild("fauld", CubeListBuilder.create().texOffs(56, 19)
+                .addBox(-4.5F, 8.0F, -3.0F, 9.0F, 2.0F, 6.0F, new CubeDeformation(0.2F, 0.0F, 0.6F)), PartPose.ZERO); // the first fauld
+        body.addOrReplaceChild("fauld2", CubeListBuilder.create().texOffs(86, 19)
+                .addBox(-4.5F, 9.8F, -3.0F, 9.0F, 2.0F, 6.0F, new CubeDeformation(0.4F, 0.0F, 0.7F)), PartPose.ZERO); // the second
+        body.addOrReplaceChild("fauld3", CubeListBuilder.create().texOffs(56, 27)
+                .addBox(-4.5F, 11.7F, -3.0F, 9.0F, 2.0F, 6.0F, new CubeDeformation(0.6F, 0.0F, 0.8F)), PartPose.ZERO); // the third
+        rightArm.addOrReplaceChild("right_pauldron", CubeListBuilder.create().texOffs(64, 0)
+                .addBox(-4.75F, -4.1F, -3.5F, 5.0F, 3.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the pauldron
+        leftArm.addOrReplaceChild("left_pauldron", CubeListBuilder.create().texOffs(64, 0).mirror()
+                .addBox(-0.25F, -4.1F, -3.5F, 5.0F, 3.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the pauldron
+        rightArm.addOrReplaceChild("right_pauldron_lame", CubeListBuilder.create().texOffs(64, 10)
+                .addBox(-5.2F, -1.4F, -3.5F, 3.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.15F)), PartPose.ZERO); // its lame
+        leftArm.addOrReplaceChild("left_pauldron_lame", CubeListBuilder.create().texOffs(64, 10).mirror()
+                .addBox(2.2F, -1.4F, -3.5F, 3.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.15F)), PartPose.ZERO); // its lame
+        rightArm.addOrReplaceChild("right_pauldron_lame2", CubeListBuilder.create().texOffs(102, 10)
+                .addBox(-5.5F, 0.4F, -3.5F, 2.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.3F)), PartPose.ZERO); // and a second
+        leftArm.addOrReplaceChild("left_pauldron_lame2", CubeListBuilder.create().texOffs(102, 10).mirror()
+                .addBox(3.5F, 0.4F, -3.5F, 2.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.3F)), PartPose.ZERO); // and a second
+        rightArm.addOrReplaceChild("right_couter", CubeListBuilder.create().texOffs(116, 0)
+                .addBox(-4.6F, 4.0F, -1.5F, 1.0F, 3.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // the couter at the elbow
+        leftArm.addOrReplaceChild("left_couter", CubeListBuilder.create().texOffs(116, 0).mirror()
+                .addBox(3.6F, 4.0F, -1.5F, 1.0F, 3.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // the couter at the elbow
+        rightArm.addOrReplaceChild("right_vambrace", CubeListBuilder.create().texOffs(88, 0)
+                .addBox(-4.0F, 6.4F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(0.35F, 0.0F, 0.35F)), PartPose.ZERO); // the vambrace
+        leftArm.addOrReplaceChild("left_vambrace", CubeListBuilder.create().texOffs(88, 0).mirror()
+                .addBox(-2.0F, 6.4F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(0.35F, 0.0F, 0.35F)), PartPose.ZERO); // the vambrace
+        return LayerDefinition.create(mesh, 128, 128);
+    }
+
+    /** Cuisses: two-step tassets, a culet, thigh plates, knee cops with wings. */
+    private static LayerDefinition plateLegs() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(0.5F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.getChild("body");
+        PartDefinition rightLeg = root.getChild("right_leg");
+        PartDefinition leftLeg = root.getChild("left_leg");
+        body.addOrReplaceChild("right_tasset", CubeListBuilder.create().texOffs(18, 32)
+                .addBox(-4.4F, 11.4F, -3.3F, 4.0F, 4.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the tasset
+        body.addOrReplaceChild("left_tasset", CubeListBuilder.create().texOffs(18, 32).mirror()
+                .addBox(0.4F, 11.4F, -3.3F, 4.0F, 4.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the tasset
+        body.addOrReplaceChild("right_tasset2", CubeListBuilder.create().texOffs(28, 32)
+                .addBox(-4.6F, 14.2F, -3.5F, 4.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its lower lame
+        body.addOrReplaceChild("left_tasset2", CubeListBuilder.create().texOffs(28, 32).mirror()
+                .addBox(0.6F, 14.2F, -3.5F, 4.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its lower lame
+        body.addOrReplaceChild("culet", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-4.0F, 11.2F, 2.3F, 8.0F, 4.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the culet
+        rightLeg.addOrReplaceChild("right_cuisse", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-2.0F, 0.7F, -3.05F, 3.0F, 4.0F, 1.0F, new CubeDeformation(0.45F, 0.0F, 0.0F)), PartPose.ZERO); // the thigh plate
+        leftLeg.addOrReplaceChild("left_cuisse", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(-1.0F, 0.7F, -3.05F, 3.0F, 4.0F, 1.0F, new CubeDeformation(0.45F, 0.0F, 0.0F)), PartPose.ZERO); // the thigh plate
+        rightLeg.addOrReplaceChild("right_knee", CubeListBuilder.create().texOffs(56, 26)
+                .addBox(-1.5F, 4.25F, -3.3F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the knee cop
+        leftLeg.addOrReplaceChild("left_knee", CubeListBuilder.create().texOffs(56, 26).mirror()
+                .addBox(-1.5F, 4.25F, -3.3F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the knee cop
+        rightLeg.addOrReplaceChild("right_knee_wing", CubeListBuilder.create().texOffs(56, 21)
+                .addBox(-3.0F, 4.75F, -2.3F, 1.0F, 2.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // its wing
+        leftLeg.addOrReplaceChild("left_knee_wing", CubeListBuilder.create().texOffs(56, 21).mirror()
+                .addBox(2.0F, 4.75F, -2.3F, 1.0F, 2.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // its wing
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Sabatons: pointed toes with an instep lame, a cuff at the top. */
+    private static LayerDefinition plateFeet() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition rightLeg = root.getChild("right_leg");
+        PartDefinition leftLeg = root.getChild("left_leg");
+        rightLeg.addOrReplaceChild("right_toe", CubeListBuilder.create().texOffs(20, 32)
+                .addBox(-1.5F, 9.8F, -4.5F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.25F, 0.0F, 0.0F)), PartPose.ZERO); // the toe
+        leftLeg.addOrReplaceChild("left_toe", CubeListBuilder.create().texOffs(20, 32).mirror()
+                .addBox(-1.5F, 9.8F, -4.5F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.25F, 0.0F, 0.0F)), PartPose.ZERO); // the toe
+        rightLeg.addOrReplaceChild("right_instep", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-1.5F, 8.6F, -3.7F, 3.0F, 2.0F, 1.0F, new CubeDeformation(0.35F, 0.0F, 0.0F)), PartPose.ZERO); // the instep lame
+        leftLeg.addOrReplaceChild("left_instep", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(-1.5F, 8.6F, -3.7F, 3.0F, 2.0F, 1.0F, new CubeDeformation(0.35F, 0.0F, 0.0F)), PartPose.ZERO); // the instep lame
+        rightLeg.addOrReplaceChild("right_cuff", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-3.0F, 7.5F, -3.0F, 4.0F, 2.0F, 6.0F, new CubeDeformation(0.15F, 0.0F, 0.15F)), PartPose.ZERO); // the cuff
+        leftLeg.addOrReplaceChild("left_cuff", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(-1.0F, 7.5F, -3.0F, 4.0F, 2.0F, 6.0F, new CubeDeformation(0.15F, 0.0F, 0.15F)), PartPose.ZERO); // the cuff
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Horned great helm: a crown and cap, horns, a face plate with a cross slit and breath ridge, cheek plates. */
+    private static LayerDefinition heavyHead() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition head = root.getChild("head");
+        head.addOrReplaceChild("crown", CubeListBuilder.create().texOffs(12, 32)
+                .addBox(-5.0F, -10.0F, -5.0F, 10.0F, 2.0F, 10.0F, new CubeDeformation(0.3F, 0.0F, 0.3F)), PartPose.ZERO); // the crown
+        head.addOrReplaceChild("cap", CubeListBuilder.create().texOffs(32, 44)
+                .addBox(-3.5F, -10.8F, -3.5F, 7.0F, 1.0F, 7.0F, CubeDeformation.NONE), PartPose.ZERO); // the cap
+        head.addOrReplaceChild("right_horn", CubeListBuilder.create().texOffs(56, 23)
+                .addBox(-7.2F, -8.5F, -1.0F, 2.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the horn's root
+        head.addOrReplaceChild("left_horn", CubeListBuilder.create().texOffs(56, 23).mirror()
+                .addBox(5.2F, -8.5F, -1.0F, 2.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the horn's root
+        head.addOrReplaceChild("right_horn2", CubeListBuilder.create().texOffs(56, 27)
+                .addBox(-7.7F, -10.3F, -0.8F, 2.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // curving up
+        head.addOrReplaceChild("left_horn2", CubeListBuilder.create().texOffs(56, 27).mirror()
+                .addBox(5.7F, -10.3F, -0.8F, 2.0F, 2.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // curving up
+        head.addOrReplaceChild("right_horn3", CubeListBuilder.create().texOffs(60, 16)
+                .addBox(-7.6F, -11.7F, -0.4F, 1.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // to its tip
+        head.addOrReplaceChild("left_horn3", CubeListBuilder.create().texOffs(60, 16).mirror()
+                .addBox(6.6F, -11.7F, -0.4F, 1.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // to its tip
+        head.addOrReplaceChild("faceplate", CubeListBuilder.create().texOffs(12, 44)
+                .addBox(-4.5F, -7.5F, -5.9F, 9.0F, 8.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the face plate
+        head.addOrReplaceChild("breath", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-0.5F, -6.0F, -6.6F, 1.0F, 6.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the breath ridge
+        head.addOrReplaceChild("right_cheek", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-5.8F, -7.2F, -5.2F, 1.0F, 8.0F, 5.0F, CubeDeformation.NONE), PartPose.ZERO); // the cheek plate
+        head.addOrReplaceChild("left_cheek", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(4.8F, -7.2F, -5.2F, 1.0F, 8.0F, 5.0F, CubeDeformation.NONE), PartPose.ZERO); // the cheek plate
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** War plate: a high gorget, a breastplate with a boss, huge three-tier spiked pauldrons, two wide faulds, flared vambraces. */
+    private static LayerDefinition heavyChest() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.getChild("body");
+        PartDefinition rightArm = root.getChild("right_arm");
+        PartDefinition leftArm = root.getChild("left_arm");
+        body.addOrReplaceChild("gorget", CubeListBuilder.create().texOffs(92, 11)
+                .addBox(-4.5F, -2.7F, -3.5F, 9.0F, 3.0F, 7.0F, new CubeDeformation(0.2F, 0.0F, 0.3F)), PartPose.ZERO); // the gorget
+        body.addOrReplaceChild("breastplate", CubeListBuilder.create().texOffs(64, 12)
+                .addBox(-4.5F, -0.6F, -3.9F, 9.0F, 9.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the breastplate
+        body.addOrReplaceChild("boss", CubeListBuilder.create().texOffs(116, 0)
+                .addBox(-1.5F, 2.0F, -4.6F, 3.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its boss
+        rightArm.addOrReplaceChild("right_pauldron", CubeListBuilder.create().texOffs(64, 0)
+                .addBox(-5.6F, -4.5F, -4.0F, 6.0F, 4.0F, 8.0F, CubeDeformation.NONE), PartPose.ZERO); // the great pauldron
+        leftArm.addOrReplaceChild("left_pauldron", CubeListBuilder.create().texOffs(64, 0).mirror()
+                .addBox(-0.4F, -4.5F, -4.0F, 6.0F, 4.0F, 8.0F, CubeDeformation.NONE), PartPose.ZERO); // the great pauldron
+        rightArm.addOrReplaceChild("right_pauldron2", CubeListBuilder.create().texOffs(84, 21)
+                .addBox(-6.0F, -1.0F, -3.5F, 3.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.25F)), PartPose.ZERO); // its second tier
+        leftArm.addOrReplaceChild("left_pauldron2", CubeListBuilder.create().texOffs(84, 21).mirror()
+                .addBox(3.0F, -1.0F, -3.5F, 3.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.25F)), PartPose.ZERO); // its second tier
+        rightArm.addOrReplaceChild("right_pauldron3", CubeListBuilder.create().texOffs(104, 21)
+                .addBox(-6.3F, 0.6F, -3.5F, 2.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.1F)), PartPose.ZERO); // its third tier
+        leftArm.addOrReplaceChild("left_pauldron3", CubeListBuilder.create().texOffs(104, 21).mirror()
+                .addBox(4.3F, 0.6F, -3.5F, 2.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.1F)), PartPose.ZERO); // its third tier
+        rightArm.addOrReplaceChild("right_spike", CubeListBuilder.create().texOffs(124, 0)
+                .addBox(-3.5F, -5.7F, -2.5F, 1.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // a spike
+        leftArm.addOrReplaceChild("left_spike", CubeListBuilder.create().texOffs(124, 0).mirror()
+                .addBox(2.5F, -5.7F, -2.5F, 1.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // a spike
+        rightArm.addOrReplaceChild("right_spike_b", CubeListBuilder.create().texOffs(124, 3)
+                .addBox(-3.5F, -5.7F, 1.5F, 1.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // and another
+        leftArm.addOrReplaceChild("left_spike_b", CubeListBuilder.create().texOffs(124, 3).mirror()
+                .addBox(2.5F, -5.7F, 1.5F, 1.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // and another
+        body.addOrReplaceChild("fauld", CubeListBuilder.create().texOffs(56, 30)
+                .addBox(-4.5F, 9.0F, -3.0F, 9.0F, 2.0F, 6.0F, new CubeDeformation(0.6F, 0.0F, 0.9F)), PartPose.ZERO); // the first fauld
+        body.addOrReplaceChild("fauld2", CubeListBuilder.create().texOffs(86, 30)
+                .addBox(-4.5F, 10.8F, -3.0F, 9.0F, 2.0F, 6.0F, new CubeDeformation(0.8F, 0.0F, 1.1F)), PartPose.ZERO); // the second
+        rightArm.addOrReplaceChild("right_vambrace", CubeListBuilder.create().texOffs(92, 0)
+                .addBox(-4.0F, 5.0F, -3.0F, 6.0F, 5.0F, 6.0F, new CubeDeformation(0.5F, 0.0F, 0.55F)), PartPose.ZERO); // the vambrace
+        leftArm.addOrReplaceChild("left_vambrace", CubeListBuilder.create().texOffs(92, 0).mirror()
+                .addBox(-2.0F, 5.0F, -3.0F, 6.0F, 5.0F, 6.0F, new CubeDeformation(0.5F, 0.0F, 0.55F)), PartPose.ZERO); // the vambrace
+        rightArm.addOrReplaceChild("right_flare", CubeListBuilder.create().texOffs(56, 22)
+                .addBox(-4.0F, 9.5F, -3.0F, 6.0F, 2.0F, 6.0F, new CubeDeformation(0.8F, 0.0F, 0.8F)), PartPose.ZERO); // the gauntlet's flare
+        leftArm.addOrReplaceChild("left_flare", CubeListBuilder.create().texOffs(56, 22).mirror()
+                .addBox(-2.0F, 9.5F, -3.0F, 6.0F, 2.0F, 6.0F, new CubeDeformation(0.8F, 0.0F, 0.8F)), PartPose.ZERO); // the gauntlet's flare
+        return LayerDefinition.create(mesh, 128, 128);
+    }
+
+    /** Heavy cuisses: double tassets, a double culet, thigh plates, big knee cops with wings. */
+    private static LayerDefinition heavyLegs() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(0.5F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition body = root.getChild("body");
+        PartDefinition rightLeg = root.getChild("right_leg");
+        PartDefinition leftLeg = root.getChild("left_leg");
+        body.addOrReplaceChild("right_tasset", CubeListBuilder.create().texOffs(20, 32)
+                .addBox(-4.6F, 11.2F, -3.45F, 4.0F, 4.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the tasset
+        body.addOrReplaceChild("left_tasset", CubeListBuilder.create().texOffs(20, 32).mirror()
+                .addBox(0.6F, 11.2F, -3.45F, 4.0F, 4.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the tasset
+        body.addOrReplaceChild("right_tasset2", CubeListBuilder.create().texOffs(50, 32)
+                .addBox(-4.9F, 14.0F, -3.8F, 4.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its lower lame
+        body.addOrReplaceChild("left_tasset2", CubeListBuilder.create().texOffs(50, 32).mirror()
+                .addBox(0.9F, 14.0F, -3.8F, 4.0F, 3.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its lower lame
+        body.addOrReplaceChild("culet", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-4.5F, 11.2F, 2.3F, 9.0F, 4.0F, 1.0F, new CubeDeformation(0.15F, 0.0F, 0.0F)), PartPose.ZERO); // the culet
+        body.addOrReplaceChild("culet2", CubeListBuilder.create().texOffs(30, 32)
+                .addBox(-4.5F, 14.0F, 2.6F, 9.0F, 3.0F, 1.0F, new CubeDeformation(0.4F, 0.0F, 0.0F)), PartPose.ZERO); // its lower lame
+        rightLeg.addOrReplaceChild("right_cuisse", CubeListBuilder.create().texOffs(56, 22)
+                .addBox(-2.0F, 0.3F, -3.1F, 3.0F, 4.0F, 1.0F, new CubeDeformation(0.45F, 0.0F, 0.0F)), PartPose.ZERO); // the thigh plate
+        leftLeg.addOrReplaceChild("left_cuisse", CubeListBuilder.create().texOffs(56, 22).mirror()
+                .addBox(-1.0F, 0.3F, -3.1F, 3.0F, 4.0F, 1.0F, new CubeDeformation(0.45F, 0.0F, 0.0F)), PartPose.ZERO); // the thigh plate
+        rightLeg.addOrReplaceChild("right_knee", CubeListBuilder.create().texOffs(56, 27)
+                .addBox(-1.5F, 4.0F, -3.6F, 3.0F, 4.0F, 1.0F, new CubeDeformation(0.35F, 0.0F, 0.0F)), PartPose.ZERO); // the knee cop
+        leftLeg.addOrReplaceChild("left_knee", CubeListBuilder.create().texOffs(56, 27).mirror()
+                .addBox(-1.5F, 4.0F, -3.6F, 3.0F, 4.0F, 1.0F, new CubeDeformation(0.35F, 0.0F, 0.0F)), PartPose.ZERO); // the knee cop
+        rightLeg.addOrReplaceChild("right_knee_wing", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-3.3F, 4.5F, -2.5F, 1.0F, 3.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // its wing
+        leftLeg.addOrReplaceChild("left_knee_wing", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(2.3F, 4.5F, -2.5F, 1.0F, 3.0F, 3.0F, CubeDeformation.NONE), PartPose.ZERO); // its wing
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    /** Heavy sabatons: broad toes with a toe lame, greaves, a thick cuff, spurs. */
+    private static LayerDefinition heavyFeet() {
+        MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
+        PartDefinition root = mesh.getRoot();
+        PartDefinition rightLeg = root.getChild("right_leg");
+        PartDefinition leftLeg = root.getChild("left_leg");
+        rightLeg.addOrReplaceChild("right_sabaton", CubeListBuilder.create().texOffs(20, 32)
+                .addBox(-1.5F, 9.6F, -5.0F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.35F, 0.0F, 0.0F)), PartPose.ZERO); // the sabaton
+        leftLeg.addOrReplaceChild("left_sabaton", CubeListBuilder.create().texOffs(20, 32).mirror()
+                .addBox(-1.5F, 9.6F, -5.0F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.35F, 0.0F, 0.0F)), PartPose.ZERO); // the sabaton
+        rightLeg.addOrReplaceChild("right_toe_lame", CubeListBuilder.create().texOffs(56, 22)
+                .addBox(-1.5F, 10.5F, -5.6F, 3.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its toe lame
+        leftLeg.addOrReplaceChild("left_toe_lame", CubeListBuilder.create().texOffs(56, 22).mirror()
+                .addBox(-1.5F, 10.5F, -5.6F, 3.0F, 2.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // its toe lame
+        rightLeg.addOrReplaceChild("right_cuff", CubeListBuilder.create().texOffs(0, 32)
+                .addBox(-3.0F, 6.5F, -3.0F, 4.0F, 2.0F, 6.0F, new CubeDeformation(0.35F, 0.0F, 0.4F)), PartPose.ZERO); // the cuff
+        leftLeg.addOrReplaceChild("left_cuff", CubeListBuilder.create().texOffs(0, 32).mirror()
+                .addBox(-1.0F, 6.5F, -3.0F, 4.0F, 2.0F, 6.0F, new CubeDeformation(0.35F, 0.0F, 0.4F)), PartPose.ZERO); // the cuff
+        rightLeg.addOrReplaceChild("right_greave", CubeListBuilder.create().texOffs(56, 16)
+                .addBox(-1.5F, 1.7F, -3.5F, 3.0F, 5.0F, 1.0F, new CubeDeformation(0.3F, 0.0F, 0.0F)), PartPose.ZERO); // the greave
+        leftLeg.addOrReplaceChild("left_greave", CubeListBuilder.create().texOffs(56, 16).mirror()
+                .addBox(-1.5F, 1.7F, -3.5F, 3.0F, 5.0F, 1.0F, new CubeDeformation(0.3F, 0.0F, 0.0F)), PartPose.ZERO); // the greave
+        rightLeg.addOrReplaceChild("right_spur", CubeListBuilder.create().texOffs(56, 25)
+                .addBox(-0.5F, 10.0F, 2.8F, 1.0F, 1.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the spur
+        leftLeg.addOrReplaceChild("left_spur", CubeListBuilder.create().texOffs(56, 25).mirror()
+                .addBox(-0.5F, 10.0F, 2.8F, 1.0F, 1.0F, 2.0F, CubeDeformation.NONE), PartPose.ZERO); // the spur
+        return LayerDefinition.create(mesh, 64, 64);
     }
 }

@@ -11,12 +11,16 @@ import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.rite.ComposedRiteKind;
+import com.jams.relicforge.core.rite.DominionRite;
+import com.jams.relicforge.core.rite.HourglassRite;
 import com.jams.relicforge.core.rite.NecromancyRite;
 import com.jams.relicforge.core.rite.PocketRealmRite;
 import com.jams.relicforge.core.rite.Rite;
 import com.jams.relicforge.core.rite.RiteData;
 import com.jams.relicforge.core.rite.RiteKind;
 import com.jams.relicforge.core.rite.Rites;
+import com.jams.relicforge.core.rite.TempestRite;
+import com.jams.relicforge.core.rite.WaygateRite;
 import com.jams.relicforge.core.signature.Signature;
 import com.jams.relicforge.core.signature.SignatureGenerator;
 import com.jams.relicforge.core.signature.SignatureText;
@@ -40,8 +44,7 @@ class RiteTest {
     }
 
     private static String lang() throws Exception {
-        return new String(RiteTest.class.getResourceAsStream("/assets/relicforge/lang/en_us.json").readAllBytes(),
-                java.nio.charset.StandardCharsets.UTF_8);
+        return java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
     }
 
     @Test
@@ -93,18 +96,18 @@ class RiteTest {
         for (long seed = 0; seed < n; seed++) {
             if (!relic(seed, Rarity.RARE, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("necrotic")).signature().rite().none()) necrotic++;
             if (!relic(seed, Rarity.RARE, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("blood")).signature().rite().none()) blood++;
-            if (!relic(seed, Rarity.RARE, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("ice")).signature().rite().none()) ice++;
+            if (!relic(seed, Rarity.RARE, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("fire")).signature().rite().none()) ice++;
         }
         double nShare = necrotic / (double) n, bShare = blood / (double) n;
         assertTrue(nShare > 0.12 && nShare < 0.28, "necrotic " + nShare);
-        assertTrue(bShare > 0.02 && bShare < 0.09, "blood " + bShare);
-        assertEquals(0, ice, "nothing leans an ice relic toward a rite");
+        assertTrue(bShare > 0.02 && bShare < 0.13 && bShare < nShare / 2, "blood " + bShare);
+        assertEquals(0, ice, "nothing leans a fire relic toward a rite");
     }
 
     @Test
     void aRiteTakesItsShareOfTheBudgetAndNamesTheSignature() {
         for (long seed = 0; seed < 300; seed++) {
-            Signature plain = relic(seed, Rarity.FABLED, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("ice")).signature();
+            Signature plain = relic(seed, Rarity.FABLED, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("fire")).signature();
             Signature fort = relic(seed, Rarity.FABLED, "fold", List.of("haste"), List.of(), List.of(), List.of("ice")).signature();
             assertTrue(plain.rite().none());
             assertTrue(fort.name().startsWith("The "), fort.name());
@@ -138,12 +141,13 @@ class RiteTest {
     @Test
     void necromancyNumbersFollowRarityAndModifiers() {
         for (long seed = 0; seed < 300; seed++) {
-            Rite c = relic(seed, Rarity.COMMON, "raise_dead", List.of("burst_damage"), List.of(), List.of(), List.of()).signature().rite();
-            Rite m = relic(seed, Rarity.MYTHIC, "raise_dead", List.of("burst_damage"), List.of(), List.of("mass_grave"), List.of()).signature().rite();
-            var cs = com.jams.relicforge.core.summon.ThrallSpec.of(c);
-            var ms = com.jams.relicforge.core.summon.ThrallSpec.of(m);
-            assertEquals(1, cs.thralls());
-            assertEquals(5, ms.thralls());
+            Signature cSig = relic(seed, Rarity.COMMON, "raise_dead", List.of("burst_damage"), List.of(), List.of(), List.of()).signature();
+            Signature mSig = relic(seed, Rarity.MYTHIC, "raise_dead", List.of("burst_damage"), List.of(), List.of("mass_grave"), List.of()).signature();
+            var cs = com.jams.relicforge.core.summon.ThrallSpec.of(cSig.rite());
+            var ms = com.jams.relicforge.core.summon.ThrallSpec.of(mSig.rite());
+            // Standing alone (rf63), one more thrall.
+            assertEquals(cSig.riteOnly() ? 2 : 1, cs.thralls());
+            assertEquals(mSig.riteOnly() ? 6 : 5, ms.thralls());
             assertTrue(cs.power() < ms.power());
             assertTrue(ms.power() <= com.jams.relicforge.core.summon.ThrallSpec.MAX_POWER);
             assertEquals(0, cs.grafts());
@@ -161,7 +165,12 @@ class RiteTest {
                         relic(seed, r, "raise_dead", List.of("burst_damage"), List.of(), List.of(), List.of("necrotic")),
                         relic(seed, r, "bolt", List.of("reanimate"), List.of(), List.of(), List.of("necrotic")),
                         relic(seed, r, "bolt", List.of("stacking_affliction"), List.of(), List.of(), List.of("spatial")),
-                        relic(seed, r, "fold", List.of("haste"), List.of(), List.of(), List.of("spatial")));
+                        relic(seed, r, "fold", List.of("haste"), List.of(), List.of(), List.of("spatial")),
+                        relic(seed, r, "recall", List.of("heal"), List.of(), List.of(), List.of("psychic")),
+                        relic(seed, r, "waygate", List.of("haste"), List.of(), List.of(), List.of("spatial")),
+                        relic(seed, r, "call_storm", List.of("burst_damage"), List.of(), List.of(), List.of("lightning")),
+                        relic(seed, r, "bolt", List.of("dominate"), List.of(), List.of(), List.of("psychic")),
+                        relic(seed, r, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("ice")));
                 for (RelicGenome g : relics) {
                     for (SignatureText.Line line : SignatureText.explain(g.signature(), 40)) {
                         assertTrue(lang.contains("\"" + line.key() + "\""), "missing lang key " + line.key());
@@ -172,10 +181,163 @@ class RiteTest {
         }
         assertTrue(lines > 1000);
         // Every trigger and perk, explicitly.
-        for (String t : List.of(Rite.KILL, Rite.MARKED, Rite.CONSUME, Rite.CAST)) {
+        for (String t : Rite.TRIGGERS) {
             assertTrue(lang.contains("\"rite.relicforge.composed.generic." + t + "\""));
         }
         for (String p : NecromancyRite.PERKS) assertTrue(lang.contains("\"rite.relicforge.necromancy.perk." + p + "\""));
+        for (String p : WaygateRite.PASSAGES) assertTrue(lang.contains("\"rite.relicforge.waygate.passage." + p + "\""));
+        assertTrue(lang.contains("\"tooltip.relicforge.signature.rite\""));
+        // A boon relic's fatal hourglass.
+        for (long seed = 0; seed < 2000; seed++) {
+            Signature s = SignatureGenerator.generate(Seeds.mix(seed), Rarity.MYTHIC, List.of("passive"), List.of("psychic"), "", List.of());
+            for (SignatureText.Line line : SignatureText.explain(s, 40)) assertTrue(lang.contains("\"" + line.key() + "\""), line.key());
+        }
+    }
+
+    // --- lone rites and the rf63 kinds -----------------------------------------------------------
+
+    @Test
+    void ritesSometimesStandAloneWithNoStacks() {
+        int alone = 0, n = 0;
+        for (long seed = 0; seed < 600; seed++) {
+            for (RelicGenome g : List.of(
+                    relic(seed, Rarity.FABLED, "raise_dead", List.of("burst_damage"), List.of(), List.of(), List.of("necrotic")),
+                    relic(seed, Rarity.RARE, "fold", List.of("haste"), List.of(), List.of(), List.of("spatial")),
+                    relic(seed, Rarity.MYTHIC, "call_storm", List.of("burst_damage"), List.of(), List.of(), List.of("lightning")),
+                    relic(seed, Rarity.RARE, "bolt", List.of("dominate"), List.of(), List.of(), List.of("fire")))) {
+                Signature s = g.signature();
+                assertTrue(s.hasRite(), s.describe());
+                n++;
+                if (!s.riteOnly()) {
+                    assertFalse(s.facets().isEmpty(), s.describe());
+                    continue;
+                }
+                alone++;
+                assertTrue(s.facets().isEmpty() && s.consume().isEmpty() && s.trigger().isEmpty() && s.twist().isEmpty(), s.describe());
+                assertFalse(s.inert());
+                assertEquals("rite", s.kindId());
+                assertFalse(s.name().isBlank());
+                assertNotEquals(Rite.MARKED, s.rite().trigger(), "nothing carries stacks to die with");
+                assertNotEquals(Rite.CONSUME, s.rite().trigger(), "no stacks to spend");
+                assertEquals(1.0, SignatureGenerator.budgetUsed(s, g.rarity()));
+                // Its explanation is the rite's alone.
+                for (SignatureText.Line line : SignatureText.explain(s, 40)) assertTrue(line.key().startsWith("rite.relicforge."), line.key());
+            }
+        }
+        double share = alone / (double) n;
+        assertTrue(share > Rites.ALONE_CHANCE - 0.07 && share < Rites.ALONE_CHANCE + 0.07, "alone " + share);
+        // Relics with no rite never lose their stacks.
+        for (long seed = 0; seed < 300; seed++) {
+            Signature s = relic(seed, Rarity.MYTHIC, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("fire")).signature();
+            assertTrue(s.rite().none() && !s.facets().isEmpty());
+        }
+    }
+
+    @Test
+    void aLoneRiteIsStronger() {
+        double withStacks = 0, alone = 0;
+        int nWith = 0, nAlone = 0;
+        for (long seed = 0; seed < 600; seed++) {
+            Signature s = relic(seed, Rarity.FABLED, "bolt", List.of("dominate"), List.of(), List.of(), List.of("psychic")).signature();
+            assertEquals(DominionRite.ID, s.rite().kind());
+            double hp = s.rite().num("max_health", 0);
+            if (s.riteOnly()) {
+                alone += hp;
+                nAlone++;
+            } else {
+                withStacks += hp;
+                nWith++;
+            }
+        }
+        assertTrue(nAlone > 0 && nWith > 0);
+        assertTrue(alone / nAlone > 1.4 * withStacks / nWith);
+    }
+
+    @Test
+    void theNewDeliveriesPerformTheirRites() {
+        assertEquals(Set.of(HourglassRite.ID), Rites.castKinds("recall"));
+        assertEquals(Set.of(WaygateRite.ID), Rites.castKinds("waygate"));
+        assertEquals(Set.of(TempestRite.ID), Rites.castKinds("call_storm"));
+        Set<String> passages = new HashSet<>();
+        for (long seed = 0; seed < 300; seed++) {
+            for (Rarity r : List.of(Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
+                Rite back = relic(seed, r, "recall", List.of("heal"), List.of(), List.of(), List.of("psychic")).signature().rite();
+                assertEquals(HourglassRite.ID, back.kind());
+                assertEquals(Rite.CAST, back.trigger());
+                assertTrue(back.integer("seconds", 0) >= 3 && back.integer("seconds", 0) <= HourglassRite.MAX_SECONDS);
+                Rite gate = relic(seed, r, "waygate", List.of("haste"), List.of(), List.of(), List.of("spatial")).signature().rite();
+                assertEquals(Rite.CAST, gate.trigger());
+                assertTrue(gate.integer("range", 0) >= 24 && gate.integer("range", 0) <= WaygateRite.MAX_RANGE);
+                passages.add(WaygateRite.passage(gate));
+                Rite storm = relic(seed, r, "call_storm", List.of("burst_damage"), List.of(), List.of(), List.of("lightning")).signature().rite();
+                assertEquals(TempestRite.ID, storm.kind());
+                assertEquals(Rite.CAST, storm.trigger());
+                assertEquals(0, storm.cooldownSeconds(), "a cast has the delivery's cooldown, not the rite's");
+            }
+        }
+        assertEquals(Set.copyOf(WaygateRite.PASSAGES), passages);
+        for (AxisEntry e : List.of(pool.require(AxisType.DELIVERY, "recall"), pool.require(AxisType.DELIVERY, "waygate"),
+                pool.require(AxisType.DELIVERY, "call_storm"))) {
+            assertTrue(e.minRarity().atLeast(Rarity.RARE), e.id());
+        }
+    }
+
+    @Test
+    void dominionFiresOnHitsOrSpentStacks() {
+        Set<String> triggers = new HashSet<>();
+        for (long seed = 0; seed < 400; seed++) {
+            Signature s = relic(seed, Rarity.MYTHIC, "bolt", List.of("dominate"), List.of(), List.of(), List.of("psychic")).signature();
+            Rite r = s.rite();
+            triggers.add(r.trigger());
+            if (r.trigger().equals(Rite.CONSUME)) assertTrue(s.affliction() && !s.riteOnly(), s.describe());
+            else assertEquals(Rite.HIT, r.trigger());
+            if (r.trigger().equals(Rite.HIT)) assertTrue(r.num("chance", 0) > 0 && r.num("chance", 0) < 0.5);
+            assertTrue(r.cooldownSeconds() > 0);
+        }
+        assertEquals(Set.of(Rite.HIT, Rite.CONSUME), triggers);
+    }
+
+    @Test
+    void boonRelicsCanCheatDeath() {
+        int fatal = 0;
+        for (long seed = 0; seed < 4000; seed++) {
+            Signature s = SignatureGenerator.generate(Seeds.mix(seed), Rarity.FABLED, List.of("passive"), List.of("psychic"), "", List.of());
+            if (s.rite().none()) continue;
+            if (s.rite().kind().equals(HourglassRite.ID)) {
+                assertEquals(Rite.FATAL, s.rite().trigger());
+                assertTrue(s.rite().cooldownSeconds() >= 60);
+                fatal++;
+            } else {
+                assertTrue(Rites.get(s.rite().kind()).orElseThrow().fits(Rites.context(0, Rarity.FABLED, List.of("passive"), List.of("psychic"),
+                        Signature.Side.BLESSING, "", List.of())), s.rite().kind() + " on a boon relic");
+            }
+        }
+        assertTrue(fatal > 50, "fatal hourglasses " + fatal);
+    }
+
+    @Test
+    void composedRitesExplainEachTriggerAndScaleAlone() {
+        ComposedRiteKind frozen = (ComposedRiteKind) Rites.get("frozen_moment").orElseThrow();
+        Rite onHit = new Rite("frozen_moment", Rite.HIT, Map.of("radius", 3.0, "seconds", 2.0, "chance", 0.1, "cooldown", 8.0));
+        Rite onKill = new Rite("frozen_moment", Rite.KILL, onHit.params());
+        String hit = (String) frozen.explain(onHit, "x", 40).get(0).args().get(0);
+        String kill = (String) frozen.explain(onKill, "x", 40).get(0).args().get(0);
+        assertNotEquals(hit, kill);
+        assertTrue(hit.contains("10%"), hit);
+        assertFalse(hit.contains("$") || kill.contains("$"));
+        assertEquals("rite.relicforge.cooldown", frozen.explain(onHit, "x", 40).get(1).key());
+        // Standing alone multiplies the params it names.
+        var ctx = Rites.context(1, Rarity.MYTHIC, List.of("active"), List.of("ice"), Signature.Side.AFFLICTION, "bolt", List.of("bolt"));
+        for (long seed = 0; seed < 50; seed++) {
+            Rite with = frozen.compose(ctx, new com.jams.relicforge.core.random.SeededRandom(seed), 1.75);
+            Rite alone = frozen.compose(ctx.alone(), new com.jams.relicforge.core.random.SeededRandom(seed), 1.75);
+            assertEquals(with.num("seconds", 0) * 1.5, alone.num("seconds", 0), 0.002);
+            assertEquals(with.num("cooldown", 0), alone.num("cooldown", 0));
+        }
+        // A pack's per-trigger lines and alone multipliers round-trip through JSON.
+        ComposedRiteKind again = ComposedRiteKind.read("frozen_moment", com.jams.relicforge.core.data.Json.parseObject(
+                com.jams.relicforge.core.data.Json.write(frozen.write())));
+        assertEquals(frozen.write(), again.write());
     }
 
     // --- data-defined rites ----------------------------------------------------------------------
