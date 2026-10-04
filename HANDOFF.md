@@ -794,3 +794,11 @@ bulky metal stays tier metal (no rivets or white highlights). Gems hover only ov
 Resonance Altar (`GEM_STATIONS`); the Bellows Furnace (chimney), Forge Anvil (stump), Inscription Table
 (under the apron) and Quench Trough (front wall) wear a neon tier emblem on a metal plaque instead
 (`EMBLEMS`: a diamond for Tempered, an ingot for Resonant). Compile check: no mod errors, 210 core tests.
+
+## Station tiers, round 4: one floating 2D item, no shadows
+
+Per the user: the gem clusters and their shadows are gone. An upgraded Hearth or Resonance Altar now has a
+single vanilla diamond (Tempered) or netherite ingot (Resonant) sprite floating 1.4 blocks up, bobbing,
+full-bright; within 7 blocks it turns to face the player, further off it slowly spins
+(`client/workshop/StationGemRenderer`, `ItemRenderer.renderStatic` FIXED at half size). The gem models,
+textures and `StationGemSpots` were removed. The other four stations keep their emblems.

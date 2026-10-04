@@ -11,7 +11,6 @@
   "particle": "relicforge:block/workshop/stone",
   "band_resonant": "relicforge:block/workshop/band_resonant",
   "neon_resonant": "relicforge:block/workshop/neon_resonant",
-  "shadow": "relicforge:block/workshop/shadow",
   "trim_resonant": "relicforge:block/workshop/trim_resonant"
  },
  "elements": [
@@ -2091,75 +2090,6 @@
    "forge_data": {
     "block_light": 15,
     "sky_light": 15
-   }
-  },
-  {
-   "from": [
-    8.65,
-    12.01,
-    2.503
-   ],
-   "to": [
-    11.85,
-    12.06,
-    5.703
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#shadow"
-    }
-   }
-  },
-  {
-   "from": [
-    8.9,
-    11.26,
-    10.73
-   ],
-   "to": [
-    12.1,
-    11.31,
-    13.93
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#shadow"
-    }
-   }
-  },
-  {
-   "from": [
-    2.4,
-    11.26,
-    6.4
-   ],
-   "to": [
-    5.6,
-    11.31,
-    9.6
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#shadow"
-    }
    }
   }
  ]
