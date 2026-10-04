@@ -1,0 +1,206 @@
+package com.jams.relicforge.core.guide;
+
+import com.jams.relicforge.core.guide.visual.AidsDemo;
+import com.jams.relicforge.core.guide.visual.AltarDemo;
+import com.jams.relicforge.core.guide.visual.AnvilDemo;
+import com.jams.relicforge.core.guide.visual.CoreHudDemo;
+import com.jams.relicforge.core.guide.visual.Cover;
+import com.jams.relicforge.core.guide.visual.CraftGrid;
+import com.jams.relicforge.core.guide.visual.CreatureShowcase;
+import com.jams.relicforge.core.guide.visual.DeathSplit;
+import com.jams.relicforge.core.guide.visual.DragDemo;
+import com.jams.relicforge.core.guide.visual.DropGrid;
+import com.jams.relicforge.core.guide.visual.FlightDemo;
+import com.jams.relicforge.core.guide.visual.HeatDemo;
+import com.jams.relicforge.core.guide.visual.HeatHudDemo;
+import com.jams.relicforge.core.guide.visual.MediaCompare;
+import com.jams.relicforge.core.guide.visual.QualityDemo;
+import com.jams.relicforge.core.guide.visual.QuenchDemo;
+import com.jams.relicforge.core.guide.visual.RadialDemo;
+import com.jams.relicforge.core.guide.visual.RankFloors;
+import com.jams.relicforge.core.guide.visual.RankLadder;
+import com.jams.relicforge.core.guide.visual.RecipeDemo;
+import com.jams.relicforge.core.guide.visual.RepairDemo;
+import com.jams.relicforge.core.guide.visual.RuneDemo;
+import com.jams.relicforge.core.guide.visual.SacrificeDemo;
+import com.jams.relicforge.core.guide.visual.ShardFuseDemo;
+import com.jams.relicforge.core.guide.visual.SignatureDemo;
+import com.jams.relicforge.core.guide.visual.SignatureDepth;
+import com.jams.relicforge.core.guide.visual.SignatureParts;
+import com.jams.relicforge.core.guide.visual.SizeChart;
+import com.jams.relicforge.core.guide.visual.StationTour;
+import com.jams.relicforge.core.guide.visual.ThreatList;
+import com.jams.relicforge.core.guide.visual.TierTable;
+import com.jams.relicforge.core.guide.visual.VoidRescue;
+import com.jams.relicforge.core.guide.visual.WorkshopMap;
+
+import java.util.List;
+
+import static com.jams.relicforge.core.guide.visual.RecipeDemo.step;
+
+/**
+ * The Smith's Guide as written: every chapter and page, in reading order. Captions are lang keys
+ * {@code guide.relicforge.page.<chapter>.<page>}: a sentence or two each, since the picture
+ * does the explaining. Every change to how something works updates its page here, in the same push.
+ */
+final class GuideContent {
+    private GuideContent() {}
+
+    private static String cap(String chapter, String page) {
+        return "guide.relicforge.page." + chapter + "." + page;
+    }
+
+    static void write(GuideBook book) {
+        book.addChapter("welcome", Icon.of("smiths_guide"))
+                .page(Cover::new, cap("welcome", "cover"))
+                .page(RankLadder::new, cap("welcome", "ranks"));
+
+        book.addChapter("workshop", Icon.block("relic_forge", ""))
+                .page(WorkshopMap::new, cap("workshop", "layout"))
+                .page(StationTour::new, cap("workshop", "stations"))
+                .page(() -> new CraftGrid(List.of(
+                        CraftGrid.shaped(Icon.of("relic_forge"), "block.relicforge.relic_forge",
+                                "minecraft:amethyst_shard", "minecraft:diamond", "minecraft:amethyst_shard",
+                                "minecraft:obsidian", "minecraft:lodestone", "minecraft:obsidian",
+                                "minecraft:obsidian", "minecraft:obsidian", "minecraft:obsidian"),
+                        CraftGrid.shaped(Icon.of("bellows_furnace"), "block.relicforge.bellows_furnace",
+                                "minecraft:iron_ingot", "minecraft:iron_bars", "minecraft:iron_ingot",
+                                "minecraft:leather", "minecraft:blast_furnace", "minecraft:leather",
+                                "minecraft:stone_bricks", "minecraft:stone_bricks", "minecraft:stone_bricks"),
+                        CraftGrid.shaped(Icon.of("forge_anvil"), "block.relicforge.forge_anvil",
+                                "minecraft:iron_ingot", "minecraft:iron_ingot", "minecraft:iron_ingot",
+                                "", "minecraft:anvil", "",
+                                "minecraft:oak_log", "minecraft:oak_log", "minecraft:oak_log"),
+                        CraftGrid.shaped(Icon.of("resonance_altar"), "block.relicforge.resonance_altar",
+                                "minecraft:amethyst_shard", "minecraft:amethyst_block", "minecraft:amethyst_shard",
+                                "minecraft:iron_ingot", "", "minecraft:iron_ingot",
+                                "minecraft:polished_deepslate", "minecraft:polished_deepslate", "minecraft:polished_deepslate"),
+                        CraftGrid.shaped(Icon.of("inscription_table"), "block.relicforge.inscription_table",
+                                "minecraft:feather", "minecraft:book", "minecraft:ink_sac",
+                                "minecraft:oak_planks", "minecraft:oak_planks", "minecraft:oak_planks",
+                                "minecraft:oak_log", "", "minecraft:oak_log"),
+                        CraftGrid.shaped(Icon.of("quench_trough"), "block.relicforge.quench_trough",
+                                "minecraft:iron_ingot", "", "minecraft:iron_ingot",
+                                "minecraft:oak_planks", "minecraft:water_bucket", "minecraft:oak_planks",
+                                "minecraft:oak_planks", "minecraft:oak_planks", "minecraft:oak_planks"))),
+                        cap("workshop", "recipes"));
+
+        book.addChapter("hearth", Icon.relic("rare"))
+                .page(() -> new RecipeDemo(List.of(
+                        step(Icon.of("relic_forge"), Icon.relic("rare"), "guide.relicforge.ui.fuse.top",
+                                List.of(Icon.relic("rare"), Icon.relic("uncommon"), Icon.relic("common"))),
+                        step(Icon.of("relic_forge"), Icon.relic("fabled"), "guide.relicforge.ui.fuse.shared",
+                                List.of(Icon.relic("rare"), Icon.relic("rare"), Icon.relic("uncommon"))))), cap("hearth", "fusion"))
+                .page(() -> new RecipeDemo(List.of(
+                        step(Icon.of("relic_forge"), Icon.relic("uncommon"), "guide.relicforge.ui.ten_shards",
+                                List.of(Icon.shard("uncommon", 10))),
+                        step(Icon.of("relic_forge"), Icon.relic("rare"), "guide.relicforge.ui.ten_shards",
+                                List.of(Icon.shard("rare", 10))))), cap("hearth", "shards"))
+                .page(() -> new RecipeDemo(List.of(
+                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "common"), "", List.of(
+                                Icon.of("minecraft:iron_ingot"), Icon.of("minecraft:iron_ingot"), Icon.of("minecraft:iron_ingot"))),
+                        step(Icon.of("relic_forge"), Icon.artifact("ring", "gold", "common"), "", List.of(
+                                Icon.of("minecraft:gold_ingot"), Icon.of("minecraft:gold_ingot"), Icon.of("minecraft:gold_ingot"))),
+                        step(Icon.of("relic_forge"), Icon.artifact("helmet", "facsimile_plate", "common"), "", List.of(
+                                Icon.of("facsimile_plate"), Icon.of("facsimile_plate"), Icon.of("facsimile_plate"), Icon.of("facsimile_plate"))),
+                        step(Icon.of("relic_forge"), Icon.artifact("pickaxe", "copper", "common"), "", List.of(
+                                Icon.of("minecraft:copper_ingot"), Icon.of("minecraft:copper_ingot"), Icon.of("minecraft:copper_ingot")))))
+                        .strip("guide.relicforge.ui.materials", materials()), cap("hearth", "artifacts"));
+
+        book.addChapter("artifacts", Icon.artifact("blade", "iron", "fabled"))
+                .page(() -> new RecipeDemo(List.of(
+                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "common"), "rarity.relicforge.common", iron(4)),
+                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "uncommon"), "rarity.relicforge.uncommon",
+                                with(iron(4), Icon.shard("uncommon", 3))),
+                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "rare"), "rarity.relicforge.rare",
+                                with(iron(4), Icon.shard("rare", 3))),
+                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "fabled"), "rarity.relicforge.fabled",
+                                with(iron(4), Icon.shard("rare", 6))),
+                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "mythic"), "rarity.relicforge.mythic",
+                                with(iron(4), Icon.shard("rare", 9))))), cap("artifacts", "shards"))
+                .page(TierTable::new, cap("artifacts", "tiers"))
+                .page(RankFloors::new, cap("artifacts", "floors"));
+
+        book.addChapter("stages", Icon.workpiece(0.9))
+                .page(HeatDemo::new, cap("stages", "furnace"))
+                .page(AnvilDemo::new, cap("stages", "anvil"))
+                .page(AltarDemo::new, cap("stages", "altar"))
+                .page(RuneDemo::new, cap("stages", "table"))
+                .page(QuenchDemo::new, cap("stages", "trough"))
+                .page(MediaCompare::new, cap("stages", "media"));
+
+        book.addChapter("heat", Icon.of("forge_tongs"))
+                .page(HeatHudDemo::new, cap("heat", "cooling"))
+                .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("forge_tongs"), "item.relicforge.forge_tongs",
+                        "", "minecraft:iron_ingot", "",
+                        "", "minecraft:iron_ingot", "minecraft:iron_nugget",
+                        "", "minecraft:stick", ""))), cap("heat", "tongs"));
+
+        book.addChapter("quality", Icon.of("minecraft:nether_star"))
+                .page(QualityDemo::new, cap("quality", "grades"))
+                .page(AidsDemo::new, cap("quality", "aids"))
+                .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("forge_flux", 4), "item.relicforge.forge_flux",
+                        "minecraft:bone_meal", "minecraft:sand", "",
+                        "minecraft:clay_ball", "minecraft:redstone", "",
+                        "", "", ""))), cap("quality", "flux"));
+
+        book.addChapter("upgrades", Icon.block("forge_anvil", "resonant"))
+                .page(() -> new RecipeDemo(List.of(
+                        step(null, Icon.block("forge_anvil", "tempered"), "workshop.relicforge.tier.tempered",
+                                List.of(Icon.block("forge_anvil", "crude"), Icon.of("minecraft:diamond"), Icon.shard("common", 2))),
+                        step(null, Icon.block("forge_anvil", "resonant"), "workshop.relicforge.tier.resonant",
+                                List.of(Icon.block("forge_anvil", "tempered"), Icon.of("minecraft:netherite_ingot"), Icon.shard("rare", 3))))),
+                        cap("upgrades", "how"))
+                .page(TierTable::new, cap("upgrades", "tiers"));
+
+        book.addChapter("repair", Icon.of("minecraft:iron_pickaxe").detail("damage:0.6"))
+                .page(RepairDemo::new, cap("repair", "anvil"));
+
+        book.addChapter("relics", Icon.relic("mythic"))
+                .page(RadialDemo::new, cap("relics", "cast"))
+                .page(CoreHudDemo::new, cap("relics", "hud"))
+                .page(ShardFuseDemo::new, cap("relics", "fuse"))
+                .page(SacrificeDemo::new, cap("relics", "level"));
+
+        book.addChapter("signatures", Icon.relic("fabled"))
+                .page(SignatureDemo::new, cap("signatures", "stacks"))
+                .page(SignatureParts::new, cap("signatures", "parts"))
+                .page(SignatureDepth::new, cap("signatures", "depth"));
+
+        book.addChapter("facsimiles", Icon.of("facsimile_eye"))
+                .page(() -> new CreatureShowcase("facsimile"), cap("facsimiles", "intro"))
+                .page(() -> new ThreatList(List.of("blade", "hands", "lunge", "spit", "brood", "maw", "blisters", "cord")),
+                        cap("facsimiles", "threats"))
+                .page(FlightDemo::new, cap("facsimiles", "winged"))
+                .page(() -> new ThreatList(List.of("gills", "fin", "ram", "thrash", "flop"), new DragDemo()), cap("facsimiles", "swimmers"))
+                .page(SizeChart::new, cap("facsimiles", "sunken"))
+                .page(() -> new DropGrid(List.of(
+                        new DropGrid.Row("guide.relicforge.ui.drops.parts", List.of("facsimile_membrane", "facsimile_gill", "facsimile_fin",
+                                "facsimile_rib", "facsimile_bile", "facsimile_cord")),
+                        new DropGrid.Row("guide.relicforge.ui.drops.sunken", List.of("facsimile_fang", "facsimile_scale", "facsimile_fluke",
+                                "facsimile_lure", "facsimile_barbel", "megalodon_jaw")))), cap("facsimiles", "drops"));
+
+        book.addChapter("death", Icon.of("minecraft:totem_of_undying"))
+                .page(DeathSplit::new, cap("death", "split"))
+                .page(VoidRescue::new, cap("death", "keepsakes"));
+    }
+
+    /** Every artifact material, for hovering. */
+    private static List<Icon> materials() {
+        return List.of(Icon.of("minecraft:iron_ingot"), Icon.of("minecraft:gold_ingot"), Icon.of("minecraft:copper_ingot"),
+                Icon.of("minecraft:diamond"), Icon.of("minecraft:netherite_ingot"), Icon.of("minecraft:emerald"), Icon.of("minecraft:quartz"),
+                Icon.of("minecraft:amethyst_shard"), Icon.of("facsimile_plate"), Icon.of("facsimile_sinew"), Icon.of("facsimile_tooth"),
+                Icon.of("facsimile_eye"), Icon.of("facsimile_membrane"), Icon.of("facsimile_rib"), Icon.of("mutant_carapace"),
+                Icon.of("mutant_heart"), Icon.of("facsimile_scale"), Icon.of("megalodon_jaw"));
+    }
+
+    private static List<Icon> iron(int n) {
+        return java.util.Collections.nCopies(n, Icon.of("minecraft:iron_ingot"));
+    }
+
+    private static List<Icon> with(List<Icon> list, Icon more) {
+        List<Icon> out = new java.util.ArrayList<>(list);
+        out.add(more);
+        return out;
+    }
+}

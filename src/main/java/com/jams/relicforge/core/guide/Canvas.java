@@ -1,0 +1,47 @@
+package com.jams.relicforge.core.guide;
+
+/**
+ * Where the Smith's Guide draws. The game draws it on screen ({@code client.guide.GuiCanvas}); the
+ * tests draw it into a recorder, and previews into an image, so every page can be checked offline.
+ *
+ * <p>Text is always a lang key (formatted with {@code args}), or a literal when the key starts with
+ * {@code "="} ({@link #literal}). Text is 9 pixels tall, with lines 10 apart.
+ */
+public interface Canvas {
+    /** A filled rectangle, [x0, x1) by [y0, y1), in ARGB (alpha blends). */
+    void fill(int x0, int y0, int x1, int y1, int argb);
+
+    /** One line of text; returns its width. */
+    int text(String key, int x, int y, int argb, Object... args);
+
+    int width(String key, Object... args);
+
+    /** One line of text scaled about its top-left corner (1 is normal size). */
+    void scaled(String key, float x, float y, float scale, int argb, Object... args);
+
+    /** A paragraph wrapped to {@code w}; returns how tall it was. */
+    int paragraph(String key, int x, int y, int w, int argb);
+
+    /** An item, {@code 16 * scale} pixels square, with its count; hovering it names it (and gives its note). */
+    void icon(Icon icon, int x, int y, float scale);
+
+    /** Hovering this box shows the lang key's text. */
+    void tip(int x, int y, int w, int h, String key, Object... args);
+
+    /**
+     * A live creature turning on the page, or false where it can't be drawn (the caller draws a
+     * stand-in). {@code kind}: "facsimile", "winged" or "sunken".
+     */
+    default boolean creature(String kind, long seed, int x, int y, int size, float yaw) {
+        return false;
+    }
+
+    /** Until {@link #unclip}, nothing shows outside this box. */
+    default void clip(int x, int y, int w, int h) {}
+
+    default void unclip() {}
+
+    static String literal(String s) {
+        return "=" + s;
+    }
+}
