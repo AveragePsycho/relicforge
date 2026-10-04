@@ -25,6 +25,10 @@ final class FacsimileClimbing {
     private boolean clinging;
     private int clingTicks, stuck, lurk, cooldown;
     private Vec3 want = Vec3.ZERO;
+    /** The longest it hangs on hunting before it lets go at its prey, ticks. */
+    private static final int MAX_HUNT = 240;
+    private com.jams.relicforge.core.facsimile.BodyAssembly.Assembled lengthFor;
+    private double length;
     private boolean knocked;
 
     FacsimileClimbing(Facsimile f) {
@@ -67,14 +71,12 @@ final class FacsimileClimbing {
         if (!clinging) {
             // (Long as it is, it lies along the wall above its hitbox: its head reaches the ceiling first.)
             if (f.isCentipede() && f.flag(Facsimile.CLIMBING) && !f.onGround()
-                    && ((f.verticalCollision && !f.verticalCollisionBelow) || ceilingOver(f.getBoundingBox()))) {
+                    && ((f.verticalCollision && !f.verticalCollisionBelow) || ceilingOver(f.getBoundingBox(), true))) {
                 start();
-            } else if (f.isNoGravity() && !f.flier()) {
-                f.setNoGravity(false);   // saved while clinging: it doesn't come back hanging there
             }
             return;
         }
-        if (!f.isAlive() || f.isInWater() || f.isPassenger() || f.stilled() || !ceilingOver(f.getBoundingBox())) {
+        if (!f.isAlive() || f.isInWater() || f.isPassenger() || f.stilled() || !ceilingOver(f.getBoundingBox(), rising())) {
             drop(null);
             return;
         }
@@ -97,8 +99,8 @@ final class FacsimileClimbing {
                 drop(t);   // right over it
                 return;
             }
-            if (stuck > 50) {
-                drop(t);   // the ceiling doesn't go its way: fall at it from here
+            if (stuck > 50 || clingTicks > MAX_HUNT || (flat < 0.2 + (f.getBbWidth() + t.getBbWidth()) * 0.5 && f.getSensing().hasLineOfSight(t))) {
+                drop(t);   // the ceiling doesn't go its way, it has hung there long enough, or it is as close as it gets: fall at it from here
                 return;
             }
             if (flat > 0.2) {
@@ -151,9 +153,9 @@ final class FacsimileClimbing {
         if (!clinging) return false;
         AABB box = f.getBoundingBox();
         double mx = want.x, mz = want.z;
-        if (!ceilingOver(box.move(mx, 0, mz))) {
-            if (Math.abs(mx) > 1e-4 && ceilingOver(box.move(mx, 0, 0))) mz = 0;
-            else if (Math.abs(mz) > 1e-4 && ceilingOver(box.move(0, 0, mz))) mx = 0;
+        if (!ceilingOver(box.move(mx, 0, mz), rising())) {
+            if (Math.abs(mx) > 1e-4 && ceilingOver(box.move(mx, 0, 0), rising())) mz = 0;
+            else if (Math.abs(mz) > 1e-4 && ceilingOver(box.move(0, 0, mz), rising())) mx = 0;
             else {
                 mx = 0;
                 mz = 0;
@@ -172,12 +174,31 @@ final class FacsimileClimbing {
     }
 
     /**
-     * Whether there's something solid over this box to hold on to: right over it, or (a centipede on a
-     * wall, its body running on up past its hitbox) within its length above.
+     * Whether there's something solid over this box to hold on to: right over it, or ({@code onWall}: a
+     * centipede on a wall, its body running on up past its hitbox) within its length above.
      */
-    private boolean ceilingOver(AABB box) {
-        double reach = 0.2 + (f.body() == null ? 0 : Math.max(0, com.jams.relicforge.core.facsimile.SurfaceFrame.wallLength(f.body()) - box.getYsize()));
+    private boolean ceilingOver(AABB box, boolean onWall) {
+        double reach = onWall ? 0.2 + Math.max(0, wallLength() - box.getYsize()) : 0.35;
         AABB over = new AABB(box.minX, box.maxY, box.minZ, box.maxX, box.maxY + reach, box.maxZ).deflate(0.05, 0, 0.05);
         return !f.level().noCollision(f, over);
+    }
+
+    /**
+     * Just taken hold from a wall, its feet still on their way up to the ceiling its head reached (it
+     * pulls itself up 0.12 a tick): the ceiling may be as far over it as its length.
+     */
+    private boolean rising() {
+        return clingTicks < 30;
+    }
+
+    /** How far its body runs up a wall past its feet, blocks (worked out once per body). */
+    private double wallLength() {
+        var body = f.body();
+        if (body == null) return 0;
+        if (body != lengthFor) {
+            lengthFor = body;
+            length = com.jams.relicforge.core.facsimile.SurfaceFrame.wallLength(body);
+        }
+        return length;
     }
 }

@@ -163,7 +163,7 @@ public final class BodyAnimator {
         double neckShare = necks == 0 ? 0 : Math.min(0.6, 0.25 * necks);
         // Flying: how fast and how hard, the beat's clock, and how the body is tipped and rolled.
         Flight fl = in.airborne() ? in.flight() : null;
-        boolean flying = in.airborne() && !in.swimming();
+        boolean flying = fl != null;   // (only a winged body in the air; anything else falling or jumping keeps its own pose)
         double fast = fl == null ? (flying ? 1 : 0) : clamp01(fl.speed() / 0.3);
         double power = fl == null ? (flying ? 0.7 : 0) : fl.power();
         double beat = fl == null ? age * FLAP_RATE + (in.seed() & 15) * 0.4 : fl.phase();

@@ -95,7 +95,7 @@ public final class HandRig {
             prev[i] = pos[i];
             prevW[i] = w[i];
             double[] shoulder = f.toWorld(arm.hip()[0], arm.hip()[1], arm.hip()[2]);
-            shoulder[1] += lift;
+            shoulder = LimbIK.add(shoulder, LimbIK.scale(f.up(), lift));
             double reach = arm.length() * k;
             // The ground where the hand hangs, and a little ahead and behind where it swings: the highest.
             floor[i] = Double.NaN;

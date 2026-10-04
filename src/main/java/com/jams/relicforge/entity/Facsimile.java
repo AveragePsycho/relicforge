@@ -460,6 +460,7 @@ public class Facsimile extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Body", entityData.get(BODY));
+        if (clinging()) tag.putBoolean("Clinging", true);
         tag.putBoolean("Committed", hold != null ? hold.committed() : savedCommitted);
         tag.putBoolean("UnseenBroken", hold != null ? hold.unseenBroken() : savedUnseenBroken);
         entityData.get(FACE).ifPresent(id -> tag.putUUID("Face", id));
@@ -475,6 +476,7 @@ public class Facsimile extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.getBoolean("Clinging")) setNoGravity(false);   // saved hanging from a ceiling: it doesn't come back hanging there
         if (tag.contains("Body")) {
             entityData.set(BODY, tag.getString("Body"));
             body();
@@ -712,7 +714,9 @@ public class Facsimile extends Monster {
 
     /** Upside down under a ceiling (so it looks about mirrored). */
     public boolean upsideDown() {
-        return surface != null && surface.mode() == SurfaceFrame.Mode.CEILING;
+        // (Once the easing body is past halfway over, so the head turns over with it.)
+        double[] r = surface == null ? null : surface.rot(1f);
+        return r != null && r[4] < 0;
     }
 
     // --- a flier's lean (client side, for the renderer) ---------------------------------------------

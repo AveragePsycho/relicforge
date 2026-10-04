@@ -1086,4 +1086,11 @@ wall/ground hand-off at the top of a ledge; ceiling cling, crawl and drop on rea
 turn signs on a wall facing each direction; the head mirrored upside down; head stabilisation and
 bank signs in flight; wing asymmetry in turns; whether `WallClimberNavigation` makes ground pathing
 odd for climbers; old saves with noGravity.
+Review fixes: the flight pose only runs with a real `Flight` (falling or jumping bodies keep their own
+pose; climbing or clinging ones don't count as airborne); a clinging centipede only uses its long
+ceiling reach for its first 30 ticks (`rising`), then 0.35; it drops at its prey after 240 ticks
+hunting or once as close as it gets; noGravity is cleared only for one saved while clinging (NBT
+`Clinging`); hands' lift goes along the body's up; the head flips with the eased turn; `wallLength`
+cached. Known, not fixed: the death tip-over and the Dinnerbone flip are drawn in the wrong frame
+while the body is still turned on a wall (`FacsimileRenderer#setupRotations`).
 
