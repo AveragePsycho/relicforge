@@ -85,6 +85,14 @@ public final class ClientRegistration {
                     (stack, level, entity, seed) -> com.jams.relicforge.artifact.ArtifactBowItem.pull(stack, entity));
             net.minecraft.client.renderer.item.ItemProperties.register(artifactBow, new net.minecraft.resources.ResourceLocation("pulling"),
                     (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);
+            // Artifact armour icons by class (models/item/artifact_<slot>_<class>.json): 0 unmade, then ArmorClass order from 1.
+            for (var kind : com.jams.relicforge.core.artifact.ArtifactKind.of(com.jams.relicforge.core.artifact.ArtifactCategory.ARMOR)) {
+                net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.artifact(kind),
+                        new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "armor_class"), (stack, level, entity, seed) -> {
+                            var cls = com.jams.relicforge.artifact.ArtifactArmorItem.armorClass(stack);
+                            return cls == null ? 0f : cls.ordinal() + 1;
+                        });
+            }
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.conjured("shield"),
                     new net.minecraft.resources.ResourceLocation("blocking"),
                     (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1f : 0f);

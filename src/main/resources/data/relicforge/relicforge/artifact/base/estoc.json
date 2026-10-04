@@ -1,0 +1,9 @@
+{
+  "kind": "rapier",
+  "weight": 5,
+  "numbers": {"damage": 5, "durability": 230, "reach": 0.5, "speed": 1.8},
+  "implicits": [
+    {"stat": "armor_pen", "min": 0.04, "max": 0.08}
+  ],
+  "words": ["Estoc", "Tuck"]
+}

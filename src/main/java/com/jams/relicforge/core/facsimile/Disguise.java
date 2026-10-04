@@ -1,0 +1,405 @@
+package com.jams.relicforge.core.facsimile;
+
+import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.core.random.Seeds;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * A mimic's disguise: a few blocks it pretends to be, made of what's around it. It looks over its
+ * surroundings for a spot where a thing would belong (a doorway, a nook in a cave wall, a room's
+ * edge, a gap between trees, a hall of pillars) and copies the materials it sees there, so the
+ * disguise matches: the wall's own block, the forest's own wood, the stone the ore would grow in.
+ * The more of its kind there is already (pillars among pillars, a tree among trees), the more it
+ * likes the spot. Every disguise has one thing wrong with it ({@link Flaw}), so a careful player
+ * can tell.
+ *
+ * @param form   what it's pretending to be
+ * @param x      where it stands, relative to where it looked from (its feet go in this block)
+ * @param blocks what it shows, relative to where it stands, as block states ({@code id[prop=value,...]})
+ * @param facing which way it faces ({@code north}, {@code east}, {@code south} or {@code west})
+ * @param flaw   what gives it away
+ * @param score  how well it fits there (higher is better)
+ */
+public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, String facing, Flaw flaw, double score) {
+
+    /** One block of the disguise, relative to where it stands. */
+    public record Shown(int x, int y, int z, String state) {}
+
+    public enum Form {
+        /** A column from floor to ceiling, of what the room's other pillars (or its ceiling) are made of. */
+        PILLAR,
+        /** The wall carrying on across a gap in it (a doorway, a squeeze in a cave): the corridor seems to end. */
+        WALL,
+        /** A door in a doorway, in a built wall. */
+        DOOR,
+        /** A seam of ore filling a nook in a rock wall, in the rock's own variant. */
+        ORE_VEIN,
+        /** A seat with its back to a built wall: stairs of the room's own material. */
+        CHAIR,
+        /** A barrel by a built wall. */
+        STORAGE,
+        /** A young tree among trees, of their wood and leaves. */
+        TREE
+    }
+
+    public enum Flaw {
+        /** Swells and settles, a pixel each way, while nobody is looking at it. */
+        BREATHES,
+        /** Turns to face you again whenever you look away. */
+        TURNS,
+        /** One block is made of the wrong thing (a pillar block from elsewhere, ore in the wrong rock, leaves of another tree). */
+        MISMATCH,
+        /** Something is upside down or on its side (a door's halves swapped, a seat on the ceiling half, a log lying down). */
+        FLIPPED
+    }
+
+    /** How far it looks: blocks out to each side, and down and up. */
+    public static final int REACH = 6, DOWN = 3, UP = 3;
+
+    /** The cells it fills as a hitbox: everything but a tree's leaves. */
+    public List<Shown> body() {
+        if (form != Form.TREE) return blocks;
+        return blocks.stream().filter(b -> b.x == 0 && b.z == 0).toList();
+    }
+
+    // north, east, south, west
+    private static final int[] DX = {0, 1, 0, -1}, DZ = {-1, 0, 1, 0};
+    private static final String[] DIR = {"north", "east", "south", "west"};
+
+    /**
+     * The disguise it takes from here, if anywhere around fits one. Weighted towards the best
+     * fitting spots, and towards nearer ones; the same surroundings and seed always give the same.
+     */
+    public static Optional<Disguise> pick(Surroundings w, long seed) {
+        List<Disguise> all = candidates(w, seed);
+        if (all.isEmpty()) return Optional.empty();
+        all.sort(Comparator.comparingDouble(Disguise::score).reversed());
+        // Among its good options: the eight best, none under half as good as the best.
+        double floor = all.get(0).score * 0.5;
+        List<Disguise> best = all.subList(0, Math.min(8, all.size())).stream().filter(d -> d.score >= floor).toList();
+        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("disguise")));
+        return Optional.ofNullable(r.pickWeighted(best, d -> (int) Math.round(d.score * 100)));
+    }
+
+    /** Every disguise that fits somewhere around, each scored. */
+    public static List<Disguise> candidates(Surroundings w, long seed) {
+        Seen seen = Seen.look(w);
+        List<Disguise> out = new ArrayList<>();
+        for (int y = -DOWN; y <= UP; y++) {
+            for (int z = -REACH; z <= REACH; z++) {
+                for (int x = -REACH; x <= REACH; x++) {
+                    if (!w.empty(x, y, z) || !w.solid(x, y - 1, z)) continue;
+                    double near = 1.0 / (1 + (Math.abs(x) + Math.abs(z) + Math.abs(y)) / 6.0);
+                    SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.combine(Seeds.combine(x, y), z)));
+                    for (Form f : Form.values()) {
+                        Disguise d = site(f, w, seen, x, y, z, r.fork(f.name()));
+                        if (d != null && d.score > 0) out.add(new Disguise(d.form, d.x, d.y, d.z, d.blocks, d.facing, d.flaw, d.score * near));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * What its skin should look like when it moves about camouflaged instead of keeping still: the
+     * block it's pressed closest against (the most common solid block within two of it).
+     */
+    public static String camo(Surroundings w) {
+        Map<String, Integer> n = new HashMap<>();
+        for (int y = -1; y <= 2; y++) {
+            for (int z = -2; z <= 2; z++) {
+                for (int x = -2; x <= 2; x++) {
+                    if (w.solid(x, y, z)) n.merge(w.block(x, y, z), y == -1 ? 1 : 2, Integer::sum);
+                }
+            }
+        }
+        return top(n).orElse("minecraft:stone");
+    }
+
+    // ---------------------------------------------------------------- sites
+
+    private static Disguise site(Form f, Surroundings w, Seen s, int x, int y, int z, SeededRandom r) {
+        return switch (f) {
+            case PILLAR -> pillar(w, s, x, y, z, r);
+            case WALL, DOOR -> gap(f, w, s, x, y, z, r);
+            case ORE_VEIN -> ore(w, s, x, y, z, r);
+            case CHAIR, STORAGE -> seat(f, w, s, x, y, z, r);
+            case TREE -> tree(w, s, x, y, z, r);
+        };
+    }
+
+    /** Floor to a ceiling 2 to 4 up, open on at least three sides all the way: where a pillar could stand. */
+    private static Disguise pillar(Surroundings w, Seen s, int x, int y, int z, SeededRandom r) {
+        int h = air(w, x, y, z, 5);
+        if (h < 2 || h > 4 || !w.solid(x, y + h, z)) return null;
+        for (int i = 0; i < h; i++) if (open(w, x, y + i, z) < 3) return null;
+        String mat;
+        double score;
+        if (!s.pillars.isEmpty()) {
+            mat = top(s.pillars).get();
+            score = 2 + Math.min(4, s.pillarCount) * 1.5;
+        } else {
+            // A pillar where there are none: only out in the open (clear all round, diagonals too), and not much liked.
+            for (int i = 0; i < h; i++) {
+                for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (w.solid(x + dx, y + i, z + dz)) return null;
+            }
+            mat = w.block(x, y + h, z);
+            score = 0.3;
+        }
+        List<Shown> b = new ArrayList<>();
+        for (int i = 0; i < h; i++) b.add(new Shown(0, i, 0, mat));
+        Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.MISMATCH);
+        if (flaw == Flaw.MISMATCH) {
+            Optional<String> other = other(s.solids, mat);
+            if (other.isPresent()) {
+                int i = r.nextInt(h);
+                b.set(i, new Shown(0, i, 0, other.get()));
+            }
+            else flaw = Flaw.BREATHES;
+        }
+        return new Disguise(Form.PILLAR, x, y, z, b, "north", flaw, score);
+    }
+
+    /**
+     * A gap in a wall: solid either side along one line, open in front and behind, 2 or 3 high
+     * under a lintel. The wall carries on across it; a 2-high gap in a built wall can be a door.
+     */
+    private static Disguise gap(Form f, Surroundings w, Seen s, int x, int y, int z, SeededRandom r) {
+        int h = air(w, x, y, z, 4);
+        if (h < 2 || h > 3 || !w.solid(x, y + h, z)) return null;
+        for (int axis = 0; axis < 2; axis++) {
+            // axis 0: the wall runs east-west (solid east and west, open north and south); axis 1 the other way.
+            int sx = axis == 0 ? 1 : 0, sz = axis == 0 ? 0 : 1;
+            boolean wall = true;
+            for (int i = 0; i < h && wall; i++) {
+                wall = w.solid(x + sx, y + i, z + sz) && w.solid(x - sx, y + i, z - sz)
+                        && !w.solid(x + sz, y + i, z + sx) && !w.solid(x - sz, y + i, z - sx);
+            }
+            if (!wall) continue;
+            boolean built = built(w, x + sx, y, z + sz) && built(w, x - sx, y, z - sz);
+            String facing = axis == 0 ? (r.chance(0.5) ? "north" : "south") : (r.chance(0.5) ? "east" : "west");
+            List<Shown> b = new ArrayList<>();
+            if (f == Form.WALL) {
+                for (int i = 0; i < h; i++) b.add(new Shown(0, i, 0, w.block(x + sx, y + i, z + sz)));
+                Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.MISMATCH);
+                if (flaw == Flaw.MISMATCH) {
+                    Optional<String> other = other(s.solids, b.get(0).state);
+                    if (other.isPresent()) b.set(h - 1, new Shown(0, h - 1, 0, other.get()));
+                    else flaw = Flaw.BREATHES;
+                }
+                return new Disguise(Form.WALL, x, y, z, b, facing, flaw, built ? 1.5 : 1.0);
+            }
+            if (h != 2 || !built) return null;
+            String id = top(s.doors).orElseGet(() -> {
+                String m = w.block(x + sx, y, z + sz);
+                return m.endsWith("_planks") ? m.substring(0, m.length() - "_planks".length()) + "_door" : "minecraft:oak_door";
+            });
+            Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.TURNS, Flaw.FLIPPED);
+            String lo = flaw == Flaw.FLIPPED ? "upper" : "lower", hi = flaw == Flaw.FLIPPED ? "lower" : "upper";
+            b.add(new Shown(0, 0, 0, id + "[facing=" + facing + ",half=" + lo + ",hinge=left,open=false]"));
+            b.add(new Shown(0, 1, 0, id + "[facing=" + facing + ",half=" + hi + ",hinge=left,open=false]"));
+            return new Disguise(Form.DOOR, x, y, z, b, facing, flaw, 3 + (s.doors.isEmpty() ? 0 : 2));
+        }
+        return null;
+    }
+
+    /** A nook in a rock wall (rock on at least four of its sides and over it): filled with a seam of ore. */
+    private static Disguise ore(Surroundings w, Seen s, int x, int y, int z, SeededRandom r) {
+        Map<String, Integer> rock = new HashMap<>();
+        int solid = 0;
+        String facing = null;
+        for (int d = 0; d < 4; d++) {
+            int nx = x + DX[d], nz = z + DZ[d];
+            if (w.solid(nx, y, nz)) {
+                solid++;
+                if (w.is(nx, y, nz, "stone")) rock.merge(w.block(nx, y, nz), 1, Integer::sum);
+            } else facing = DIR[d];
+        }
+        if (w.solid(x, y + 1, z)) {
+            solid++;
+            if (w.is(x, y + 1, z, "stone")) rock.merge(w.block(x, y + 1, z), 1, Integer::sum);
+        }
+        int rocky = rock.values().stream().mapToInt(Integer::intValue).sum();
+        if (solid < 4 || rocky < 3 || facing == null) return null;
+        String stone = top(rock).get();
+        Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.MISMATCH);
+        String ore = ore(flaw == Flaw.MISMATCH ? otherRock(stone) : stone, r);
+        if (ore == null) return null;
+        return new Disguise(Form.ORE_VEIN, x, y, z, List.of(new Shown(0, 0, 0, ore)), facing, flaw, 2.5);
+    }
+
+    /** Against one built wall, open on the other three sides, with headroom: a seat or a barrel. */
+    private static Disguise seat(Form f, Surroundings w, Seen s, int x, int y, int z, SeededRandom r) {
+        if (air(w, x, y, z, 2) < 2) return null;
+        int back = -1;
+        for (int d = 0; d < 4; d++) {
+            if (!w.solid(x + DX[d], y, z + DZ[d])) continue;
+            if (back >= 0) return null;
+            back = d;
+        }
+        if (back < 0 || !built(w, x + DX[back], y, z + DZ[back])) return null;
+        String wall = w.block(x + DX[back], y, z + DZ[back]);
+        if (f == Form.STORAGE) {
+            Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.TURNS);
+            return new Disguise(Form.STORAGE, x, y, z, List.of(new Shown(0, 0, 0, "minecraft:barrel[facing=up,open=false]")),
+                    DIR[(back + 2) % 4], flaw, 0.8);
+        }
+        String stairs = top(s.stairs).orElseGet(() -> stairsOf(wall));
+        Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.TURNS, Flaw.FLIPPED);
+        String state = stairs + "[facing=" + DIR[back] + ",half=" + (flaw == Flaw.FLIPPED ? "top" : "bottom") + ",shape=straight]";
+        return new Disguise(Form.CHAIR, x, y, z, List.of(new Shown(0, 0, 0, state)), DIR[(back + 2) % 4], flaw,
+                1.5 + (s.stairs.isEmpty() ? 0 : 1));
+    }
+
+    /** On soil under open sky, with room for a trunk and a crown: a young tree of the wood about. */
+    private static Disguise tree(Surroundings w, Seen s, int x, int y, int z, SeededRandom r) {
+        if (!w.is(x, y - 1, z, "soil") || !w.sky(x, y, z)) return null;
+        int trunk = r.nextInt(4, 6);
+        if (air(w, x, y, z, trunk + 2) < trunk + 2) return null;
+        for (int d = 0; d < 4; d++) if (w.solid(x + DX[d], y, z + DZ[d])) return null;
+        String log = top(s.logs).orElse("minecraft:oak_log");
+        String leaves = top(s.leaves).orElseGet(() -> log.endsWith("_log") ? log.substring(0, log.length() - 4) + "_leaves" : "minecraft:oak_leaves");
+        Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.MISMATCH, Flaw.FLIPPED);
+        List<Shown> b = new ArrayList<>();
+        int sideways = flaw == Flaw.FLIPPED ? r.nextInt(1, trunk - 1) : -1;
+        for (int i = 0; i < trunk; i++) b.add(new Shown(0, i, 0, log + "[axis=" + (i == sideways ? "x" : "y") + "]"));
+        String odd = flaw == Flaw.MISMATCH ? other(s.leaves, leaves).orElse(leaves.contains("birch") ? "minecraft:oak_leaves" : "minecraft:birch_leaves") : null;
+        List<Shown> crown = new ArrayList<>();
+        for (int ly = trunk - 2; ly <= trunk; ly++) {
+            int rad = ly == trunk ? 1 : 2;
+            for (int lz = -rad; lz <= rad; lz++) {
+                for (int lx = -rad; lx <= rad; lx++) {
+                    if (lx == 0 && lz == 0 && ly < trunk) continue;
+                    if (Math.abs(lx) == rad && Math.abs(lz) == rad && (rad == 1 || r.chance(0.6))) continue;
+                    if (!w.empty(x + lx, y + ly, z + lz)) continue;
+                    crown.add(new Shown(lx, ly, lz, leaves + "[persistent=true]"));
+                }
+            }
+        }
+        if (odd != null && !crown.isEmpty()) {
+            int at = r.nextInt(crown.size());
+            Shown c = crown.get(at);
+            crown.set(at, new Shown(c.x, c.y, c.z, odd + "[persistent=true]"));
+        }
+        b.addAll(crown);
+        double score = s.logCount == 0 ? 0.6 : 2 + Math.min(4, s.logCount) * 0.75;
+        return new Disguise(Form.TREE, x, y, z, b, DIR[r.nextInt(4)], flaw, score);
+    }
+
+    // ---------------------------------------------------------------- what it saw
+
+    /** What it noticed around it in one look: the things it might hide among, and what they're made of. */
+    private static final class Seen {
+        final Map<String, Integer> pillars = new HashMap<>(), doors = new HashMap<>(), stairs = new HashMap<>(),
+                logs = new HashMap<>(), leaves = new HashMap<>(), solids = new HashMap<>();
+        int pillarCount, logCount;
+
+        static Seen look(Surroundings w) {
+            Seen s = new Seen();
+            for (int z = -REACH; z <= REACH; z++) {
+                for (int x = -REACH; x <= REACH; x++) {
+                    boolean pillar = false, log = false;
+                    for (int y = -DOWN; y <= UP + 2; y++) {
+                        String id = w.block(x, y, z);
+                        if (w.is(x, y, z, "door")) s.doors.merge(id, 1, Integer::sum);
+                        if (w.is(x, y, z, "stairs")) s.stairs.merge(id, 1, Integer::sum);
+                        if (w.is(x, y, z, "leaves")) s.leaves.merge(id, 1, Integer::sum);
+                        if (w.is(x, y, z, "log")) {
+                            s.logs.merge(id, 1, Integer::sum);
+                            log = true;
+                        }
+                        if (!w.solid(x, y, z)) continue;
+                        if (built(w, x, y, z)) s.solids.merge(id, 1, Integer::sum);
+                        // A free-standing column: this block and the one over it of the same thing, open all round (a door's jamb isn't).
+                        if (y < UP + 2 && id.equals(w.block(x, y + 1, z)) && open(w, x, y, z) == 4 && open(w, x, y + 1, z) == 4
+                                && !w.is(x, y, z, "log")) {
+                            s.pillars.merge(id, 1, Integer::sum);
+                            pillar = true;
+                        }
+                    }
+                    if (pillar) s.pillarCount++;
+                    if (log) s.logCount++;
+                }
+            }
+            return s;
+        }
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /** How many empty blocks there are going up from here, counting no further than max. */
+    private static int air(Surroundings w, int x, int y, int z, int max) {
+        int h = 0;
+        while (h < max && w.empty(x, y + h, z)) h++;
+        return h;
+    }
+
+    /** How many of its four sides are open. */
+    private static int open(Surroundings w, int x, int y, int z) {
+        int n = 0;
+        for (int d = 0; d < 4; d++) if (!w.solid(x + DX[d], y, z + DZ[d])) n++;
+        return n;
+    }
+
+    /** Made, not grown: solid, and not rock, soil or a tree. */
+    private static boolean built(Surroundings w, int x, int y, int z) {
+        return w.solid(x, y, z) && !w.is(x, y, z, "stone") && !w.is(x, y, z, "soil") && !w.is(x, y, z, "log") && !w.is(x, y, z, "leaves");
+    }
+
+    private static Optional<String> top(Map<String, Integer> counts) {
+        return counts.entrySet().stream()
+                .max(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue).thenComparing(Map.Entry::getKey, Comparator.reverseOrder()))
+                .map(Map.Entry::getKey);
+    }
+
+    /** The most common one that isn't {@code not}. */
+    private static Optional<String> other(Map<String, Integer> counts, String not) {
+        Map<String, Integer> m = new HashMap<>(counts);
+        m.remove(not);
+        return top(m);
+    }
+
+    private static Flaw flaw(SeededRandom r, Flaw... allowed) {
+        return allowed[r.nextInt(allowed.length)];
+    }
+
+    /** Ore the rock would grow, leaning towards the tempting kinds; null for rock that grows none. */
+    static String ore(String stone, SeededRandom r) {
+        String[] kinds = {"diamond", "gold", "iron", "redstone", "lapis", "emerald", "copper", "coal"};
+        int[] weight = {5, 4, 3, 2, 2, 1, 1, 1};
+        String ns = "minecraft:";
+        if (stone.equals(ns + "netherrack")) return ns + (r.chance(0.5) ? "nether_gold_ore" : "nether_quartz_ore");
+        String prefix;
+        if (stone.equals(ns + "deepslate") || stone.equals(ns + "tuff")) prefix = ns + "deepslate_";
+        else if (stone.equals(ns + "stone") || stone.equals(ns + "andesite") || stone.equals(ns + "diorite") || stone.equals(ns + "granite")) prefix = ns;
+        else return null;
+        List<Integer> idx = new ArrayList<>();
+        for (int i = 0; i < kinds.length; i++) idx.add(i);
+        int k = r.pickWeighted(idx, i -> weight[i]);
+        return prefix + kinds[k] + "_ore";
+    }
+
+    /** Ore in the wrong rock: stone's ore below, deepslate's above. */
+    private static String otherRock(String stone) {
+        return stone.equals("minecraft:deepslate") || stone.equals("minecraft:tuff") ? "minecraft:stone" : "minecraft:deepslate";
+    }
+
+    /** Stairs to match a wall: planks to their stairs, bricks to brick stairs, anything else to oak. */
+    static String stairsOf(String wall) {
+        if (wall.endsWith("_planks")) return wall.substring(0, wall.length() - "_planks".length()) + "_stairs";
+        if (wall.endsWith("_bricks")) return wall.substring(0, wall.length() - "_bricks".length()) + "_brick_stairs";
+        if (wall.equals("minecraft:bricks")) return "minecraft:brick_stairs";
+        return switch (wall) {
+            case "minecraft:cobblestone", "minecraft:stone", "minecraft:sandstone", "minecraft:quartz_block", "minecraft:smooth_sandstone" ->
+                    wall.replace("_block", "") + "_stairs";
+            default -> "minecraft:oak_stairs";
+        };
+    }
+}

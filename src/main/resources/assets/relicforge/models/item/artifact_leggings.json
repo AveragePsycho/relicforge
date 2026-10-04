@@ -1039,5 +1039,43 @@
     0.45
    ]
   }
- }
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "relicforge:armor_class": 1
+   },
+   "model": "relicforge:item/artifact_leggings_cloth"
+  },
+  {
+   "predicate": {
+    "relicforge:armor_class": 2
+   },
+   "model": "relicforge:item/artifact_leggings_leather"
+  },
+  {
+   "predicate": {
+    "relicforge:armor_class": 3
+   },
+   "model": "relicforge:item/artifact_leggings_chain"
+  },
+  {
+   "predicate": {
+    "relicforge:armor_class": 4
+   },
+   "model": "relicforge:item/artifact_leggings_plate"
+  },
+  {
+   "predicate": {
+    "relicforge:armor_class": 5
+   },
+   "model": "relicforge:item/artifact_leggings_plate"
+  },
+  {
+   "predicate": {
+    "relicforge:armor_class": 6
+   },
+   "model": "relicforge:item/artifact_leggings_heavy"
+  }
+ ]
 }

@@ -18,6 +18,16 @@ public enum ArtifactKind {
     HAMMER(ArtifactCategory.WEAPON, "mainhand"),
     SPEAR(ArtifactCategory.WEAPON, "mainhand"),
     BOW(ArtifactCategory.WEAPON, "mainhand"),
+    // The Better Combat archetypes (each has its moveset in data/relicforge/weapon_attributes).
+    DAGGER(ArtifactCategory.WEAPON, "mainhand"),
+    GREATSWORD(ArtifactCategory.WEAPON, "mainhand"),
+    KATANA(ArtifactCategory.WEAPON, "mainhand"),
+    RAPIER(ArtifactCategory.WEAPON, "mainhand"),
+    SCYTHE(ArtifactCategory.WEAPON, "mainhand"),
+    MACE(ArtifactCategory.WEAPON, "mainhand"),
+    POLEARM(ArtifactCategory.WEAPON, "mainhand"),
+    STAFF(ArtifactCategory.WEAPON, "mainhand"),
+    CLAWS(ArtifactCategory.WEAPON, "mainhand"),
     PICKAXE(ArtifactCategory.TOOL, "mainhand"),
     SHOVEL(ArtifactCategory.TOOL, "mainhand"),
     HATCHET(ArtifactCategory.TOOL, "mainhand"),
@@ -40,6 +50,11 @@ public enum ArtifactKind {
 
     public boolean melee() {
         return category == ArtifactCategory.WEAPON && this != BOW || category == ArtifactCategory.TOOL;
+    }
+
+    /** Cuts in a sweep without Better Combat (vanilla's sword sweep): the bladed swingers. */
+    public boolean sweeps() {
+        return this == BLADE || this == GREATSWORD || this == KATANA || this == SCYTHE;
     }
 
     public boolean trinket() {
