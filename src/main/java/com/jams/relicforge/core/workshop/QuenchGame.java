@@ -1,173 +1,187 @@
 package com.jams.relicforge.core.workshop;
 
-import com.jams.relicforge.core.random.SeededRandom;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
- * The Quench Trough, in two parts.
+ * The Quench Trough: an interrupted quench. The smith holds the work in the trough and lifts it
+ * out, as often as they like. In the trough the skin cools fast while the core lags behind; out of
+ * it the core's heat soaks back into the skin and the gap closes. When the gap opens wider than the
+ * medium tolerates, the work strains, and strain is brittleness.
  *
- * <p><b>Plunge.</b> The player picks a medium, then watches the work cool from its current heat and
- * plunges it at the moment they choose. Quenching hotter than the medium's ideal sets it harder but
- * more brittle; cooler, softer but sound. Left too long (below 0.15) it goes in by itself.
+ * <p>Hardness comes from how fast the core falls through the hardening band ({@link #BAND_TOP} down
+ * to {@link #BAND_BOTTOM}), against a plunge held all the way. Holding it under is hardest and
+ * strains it most; dawdling in the air is sound but soft. The craft is pulsing: dip, lift as the
+ * gap reaches the line, dip again as it closes. The score is how close the smith got to that
+ * ({@link #par}, a smith who always lifts at the line) with how little strain, within a window
+ * the tier widens. The quench ends when the core leaves the band. Still out of it after
+ * {@link #MAX_TICKS} the work drops into the trough on its own and stays there.
  *
- * <p><b>Hold.</b> Under the surface the medium boils against the work and shoves it about: a
- * wandering push with sudden bursts, rougher in water than oil, roughest in essence, and rougher
- * the hotter it went in. The player leans against it ({@link #lean} -1, 0 or 1 each tick) to keep
- * the work level, in a band the tier widens. Time spent level is its steadiness; a work held
- * badly comes out warped (a little softer, and more brittle unless it's oil).
- *
- * <p>The score is the plunge's timing (60%) and the hold's steadiness (40%). The screen and the
- * tests drive it the same way: {@link #lean} on input, {@link #advance} twenty times a second.
+ * <p>Everything is plain arithmetic per tick, so the server replays the smith's dips
+ * ({@link #replay}) and gets exactly what the client showed.
  */
 public final class QuenchGame {
-    public static final double FLOOR = 0.15;
-    static final double COOL_TICKS = 90;
-    public static final int HOLD_TICKS = 100;
-    static final double TIMING_SHARE = 0.6;
-    /** How much each lean pushes, per tick. */
-    static final double LEAN = 0.011;
+    public static final double BAND_TOP = 0.5, BAND_BOTTOM = 0.2;
+    /** After thirty seconds the tongs give out: the work drops into the trough and stays there. */
+    public static final int MAX_TICKS = 600;
+    /** How many dips and lifts the server takes. */
+    public static final int MAX_TOGGLES = 256;
+    static final double BATH = 0.05, DIP = 0.05, AIR = 0.004, CONDUCT = 0.025, SKIN = 1.5, STRAIN = 0.05;
+    /** Par lifts at the line and dips again once the gap has eased back to this much of it. */
+    public static final double EASE = 0.7;
 
     public final Medium medium;
-    /** Half the timing window, in temperature. */
     public final double window;
-    /** Half the level band, in tilt (the gauge runs -1..1). */
-    public final double band;
     private final double start;
-    private final SeededRandom boil;
-    private double time;
-    private double quenchedAt = -1;
-    private int held, level, lean;
-    private double tilt, velocity, drift;
+    private double skin, core, strain;
+    private boolean dipped;
+    private int tick, bandTicks;
+    private double bandFrom = -1;
+    private final List<Integer> toggles = new ArrayList<>();
 
     public QuenchGame(Medium medium, double heat, double window) {
-        this(medium, heat, window, 0);
-    }
-
-    public QuenchGame(Medium medium, double heat, double window, long seed) {
         this.medium = medium;
-        this.start = Math.max(0, Math.min(1, heat));
-        this.window = Math.min(0.5, 0.2 * window);
-        this.band = Math.min(0.5, 0.3 * window);
-        this.boil = new SeededRandom(seed).fork("boil");
+        this.start = clamp(heat);
+        this.skin = start;
+        this.core = start;
+        this.window = window(window);
     }
 
-    /** -1, 0 or 1: which way the player is leaning this tick. */
-    public void lean(int direction) {
-        lean = Integer.signum(direction);
+    /** Dips the work (true) or lifts it out (false), from the next tick. Once it has fallen in, it stays. */
+    public void dip(boolean in) {
+        if (done() || tick >= MAX_TICKS || in == dipped || toggles.size() >= MAX_TOGGLES) return;
+        dipped = in;
+        toggles.add(tick);
     }
 
-    public void advance(double ticks) {
-        for (int i = 0; i < (int) Math.round(ticks); i++) step();
-    }
-
-    private void step() {
+    public void tick() {
         if (done()) return;
-        if (!plunged()) {
-            time++;
-            if (temperature() <= FLOOR) quench();
-            return;
-        }
-        double v = violence(medium, quenchedAt);
-        drift = drift * 0.94 + boil.nextDouble(-1, 1) * 0.07 * v;
-        if (boil.chance(0.025 * v)) velocity += (boil.chance(0.5) ? 1 : -1) * boil.nextDouble(0.04, 0.08) * v;
-        velocity += drift * 0.03 + lean * LEAN;
-        velocity *= 0.9;
-        tilt += velocity;
-        if (Math.abs(tilt) > 1) {
-            tilt = Math.signum(tilt);
-            velocity = 0;
-        }
-        if (Math.abs(tilt) <= band) level++;
-        held++;
-    }
-
-    /** How hard the medium boils against work plunged at {@code t}. */
-    public static double violence(Medium m, double t) {
-        double base = switch (m) {
-            case WATER -> 1.0;
-            case OIL -> 0.65;
-            case ESSENCE -> 1.35;
-        };
-        return base * (0.6 + 0.8 * t);
-    }
-
-    public double temperature() {
-        return quenchedAt >= 0 ? quenchedAt : start * Math.exp(-time / COOL_TICKS);
-    }
-
-    /** Plunges it now (it can only go in once). */
-    public void quench() {
-        if (!plunged()) quenchedAt = Math.max(0, start * Math.exp(-time / COOL_TICKS));
-    }
-
-    public boolean plunged() {
-        return quenchedAt >= 0;
+        if (tick >= MAX_TICKS) dipped = true;
+        if (dipped) skin -= DIP * medium.rate * (skin - BATH);
+        else skin -= AIR * (skin - BATH);
+        double q = CONDUCT * (core - skin);
+        core -= q;
+        skin += q * SKIN;
+        strain += Math.max(0, gap() - line()) * STRAIN;
+        tick++;
+        if (bandFrom < 0 && core <= BAND_TOP) bandFrom = Math.min(start, BAND_TOP);
+        if (bandFrom >= 0) bandTicks++;
     }
 
     public boolean done() {
-        return plunged() && held >= HOLD_TICKS;
+        return core <= BAND_BOTTOM;
     }
 
-    /** -1..1: how far the work leans; 0 is level. */
-    public double tilt() {
-        return tilt;
+    public boolean dipped() {
+        return dipped;
     }
 
-    public boolean level() {
-        return Math.abs(tilt) <= band;
+    public double skin() {
+        return skin;
     }
 
-    /** 0..1 of the hold gone. */
-    public double holdProgress() {
-        return held / (double) HOLD_TICKS;
+    public double core() {
+        return core;
     }
 
-    /** 0..1: how well the plunge was timed. */
-    public double timing() {
-        return score(medium, temperature(), window);
+    /** How far the skin has run ahead of the core. */
+    public double gap() {
+        return core - skin;
     }
 
-    /** 0..1: how much of the hold (so far) it spent level. */
-    public double steadiness() {
-        return held == 0 ? 1 : level / (double) held;
+    /** How wide the gap may open before the work strains: the medium's tolerance, narrowing as the work cools. */
+    public double line() {
+        return medium.tolerance * (0.4 + core);
     }
 
-    /** 0..1: the stage's score. */
-    public double score() {
-        return total(timing(), steadiness());
+    public double strain() {
+        return strain;
+    }
+
+    public int ticks() {
+        return tick;
+    }
+
+    /** The tick of every dip and lift, in order: what the client sends back. */
+    public List<Integer> toggles() {
+        return Collections.unmodifiableList(toggles);
+    }
+
+    /** 0..1: how fast the core has fallen through the band so far, against a plunge held throughout. */
+    public double speed() {
+        if (bandFrom < 0 || bandTicks == 0) return 0;
+        double fell = bandFrom - Math.max(core, BAND_BOTTOM);
+        if (fell <= 0) return 0;
+        double fastest = fastest(medium, bandFrom);
+        return clamp((fell / bandTicks) / fastest);
     }
 
     public double hardness() {
-        return hardness(medium, temperature(), steadiness());
+        return hardness(medium, speed());
     }
 
     public double brittleness() {
-        return brittleness(medium, temperature(), steadiness());
+        return brittleness(medium, strain);
     }
 
-    public static double total(double timing, double steadiness) {
-        return clamp(TIMING_SHARE * clamp(timing) + (1 - TIMING_SHARE) * clamp(steadiness));
+    /** 0..1: how near par the speed came, less the strain, within the window. */
+    public double score() {
+        return score(window);
     }
 
-    public static double score(Medium m, double t, double window) {
-        return clamp(1 - Math.abs(t - m.ideal) / window);
+    /** The score within another window (the server checks the client's accessibility widening against it). */
+    public double score(double window) {
+        double shortfall = Math.max(0, par(medium, start) - speed());
+        return clamp(1 - (shortfall + 1.2 * strain) / window);
     }
 
-    public static double hardness(Medium m, double t) {
-        return clamp((0.7 + 1.2 * (t - m.ideal)) * m.hardness);
+    /** The score window for a station's window. */
+    public static double window(double stationWindow) {
+        return Math.min(0.6, 0.3 * stationWindow);
     }
 
-    public static double brittleness(Medium m, double t) {
-        return m == Medium.OIL ? 0 : clamp(m.brittleness + 2.2 * Math.max(0, t - m.ideal));
+    public static double hardness(Medium m, double speed) {
+        return clamp((0.4 + 0.65 * speed) * m.hardness);
     }
 
-    /** Hardness after the hold: a warped work sets up to a tenth softer. */
-    public static double hardness(Medium m, double t, double steadiness) {
-        return clamp(hardness(m, t) * (0.9 + 0.1 * clamp(steadiness)));
+    public static double brittleness(Medium m, double strain) {
+        double b = m.brittleness + strain;
+        // Oil's slow draw keeps the work sound until it has really been forced.
+        return clamp(m == Medium.OIL ? Math.max(0, strain - 0.1) : b);
     }
 
-    /** Brittleness after the hold: warping adds up to a fifth (oil still never cracks). */
-    public static double brittleness(Medium m, double t, double steadiness) {
-        return m == Medium.OIL ? 0 : clamp(brittleness(m, t) + 0.2 * (1 - clamp(steadiness)));
+    /** Plays a quench back from its dips and lifts. */
+    public static QuenchGame replay(Medium m, double heat, double window, List<Integer> toggles) {
+        QuenchGame g = new QuenchGame(m, heat, window);
+        int next = 0;
+        int n = Math.min(toggles.size(), MAX_TOGGLES);
+        while (!g.done()) {
+            while (next < n && toggles.get(next) <= g.tick) {
+                g.dip(!g.dipped);
+                next++;
+            }
+            g.tick();
+        }
+        return g;
+    }
+
+    /** The band's average fall per tick with the work held under from the start. */
+    static double fastest(Medium m, double from) {
+        QuenchGame g = new QuenchGame(m, from, 1);
+        g.dip(true);
+        while (!g.done()) g.tick();
+        return (from - Math.max(g.core, BAND_BOTTOM)) / Math.max(1, g.bandTicks);
+    }
+
+    /** The speed a smith reaches who dips while the gap is under the line and lifts as it reaches it. */
+    public static double par(Medium m, double heat) {
+        QuenchGame g = new QuenchGame(m, heat, 1);
+        while (!g.done()) {
+            g.dip(g.dipped ? g.gap() < g.line() : g.gap() < g.line() * EASE);
+            g.tick();
+        }
+        return g.speed();
     }
 
     private static double clamp(double v) {

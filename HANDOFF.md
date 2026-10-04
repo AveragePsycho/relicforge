@@ -704,6 +704,7 @@ and ends a cut label with "..."; every workshop screen, the Skip button and the 
 if no room), clamped to the screen, and a cut label shows in full there. Inscription choices are two
 lines tall. The Resonance pairs list goes into two columns and stops above the strain meter. Not
 verified in game.
+
 ## rf42: a base under upgraded stations, bobbing gems
 
 Follow-up to rf39. Tempered and Resonant stations now stand on a low metal plinth ringed by a band glowing
@@ -714,3 +715,34 @@ The five stations got an empty block entity for this (`block/StationBlockEntity`
 `relicforge:workshop_station`); the Hearth's renderer hangs off `RelicForgeBlockEntity`. Not verified:
 the Forge build and in game. Stations placed before rf42 have no block entity until they are upgraded
 or replaced, so old upgraded stations show no gems until broken and put back.
+
+## rf43: the quench, reworked as an interrupted quench
+
+Asked for: "the quenching needs a rework". rf39's plunge-then-hold kept the one-click timing as 60%
+of the score, and its hold was a second keep-the-needle-in-the-band game like the furnace. Replaced
+both with one mechanic that is the hardness-against-brittleness trade itself. rf39's trough art
+(trough, tongs, bubbles, steam, flash) is kept.
+- **Core** (`core/workshop/QuenchGame`, `Medium`): skin and core temperatures. Dipped, the skin
+  cools at `DIP x medium.rate`; in the air it soaks back from the core (`CONDUCT`, `SKIN`). The gap
+  past the line (`tolerance x (0.4 + core)`) adds strain each tick (`STRAIN`). Hardness =
+  `(0.4 + 0.65 x speed) x medium.hardness`, speed = the core's fall rate through 0.5..0.2 against a
+  plunge held throughout. Brittleness = medium base + strain (oil: strain - 0.1, no base). Score =
+  1 - (shortfall from `par` + 1.2 x strain) / window, window = min(0.6, 0.3 x station window); `par`
+  is a smith who lifts at the line and dips again at `EASE` (0.7) of it. Ends when the core leaves
+  the band; after `MAX_TICKS` (30 s) it drops in for good. Plain arithmetic, no `Math.exp`, so
+  `replay` is exact. `Medium.ideal` is gone; media have `rate` and `tolerance` instead.
+- **Simulated** (heat 0.9, water): held throughout 1.00 hardness, 0.39 brittleness, score 0;
+  pulsed at par 0.96 hardness, 0.05 brittleness, score 0.99, about 11 s and 23 dips and lifts; never
+  dipped, score 0. Essence at par: about 13 s, dips of 3 to 5 ticks.
+- **Server** (`WorkshopService`): `StageResultPacket` gained `dips` (tick of each dip and lift, up
+  to 256). `Pending` remembers the heat the trough opened with; the server replays the dips from it
+  and takes hardness and brittleness from the replay, the client's score only up to the 2x
+  accessibility window, and rejects a quench reported in under a quarter of its replayed length.
+- **Screen** (`QuenchScreen`): hold the mouse or Space to dip, release to lift. A gauge of the
+  skin-to-core gap (green under the ease mark, amber to the white line, red past it), a bar of the
+  core and skin falling through the blue hardening band, and live hardness and brittleness meters.
+  The work lowers into and rises out of the trough; strain jolts the panel with a crack.
+- **Lang:** new hint, guide text and medium tooltips; rf39's level and hold keys removed.
+- **Verified here:** core suite 204/204 (rf39's hold test replaced by the new quench test).
+- **Not verified:** in game. Check the rhythm (tune `DIP`, `CONDUCT`, the media's `rate` and
+  `tolerance`) and that the gauges read clearly.

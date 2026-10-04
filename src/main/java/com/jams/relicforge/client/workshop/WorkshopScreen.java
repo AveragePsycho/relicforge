@@ -125,19 +125,24 @@ public abstract class WorkshopScreen extends Screen {
 
     protected void send(boolean disaster, double score, double aux, String lean, List<String> picks, List<Double> strengths, int medium,
                         Component outcomeText) {
+        send(disaster, score, aux, lean, picks, strengths, medium, List.of(), outcomeText);
+    }
+
+    protected void send(boolean disaster, double score, double aux, String lean, List<String> picks, List<Double> strengths, int medium,
+                        List<Integer> dips, Component outcomeText) {
         if (sent) return;
         sent = true;
         outcome = outcomeText;
         closeIn = disaster ? 40 : 25;
         ModNetwork.CHANNEL.sendToServer(new StageResultPacket(open.pos(), open.stage(), open.offhand(), false, disaster, score, aux,
-                lean, picks, strengths, medium));
+                lean, picks, strengths, medium, dips));
     }
 
     private void skip() {
         if (sent) return;
         sent = true;
         ModNetwork.CHANNEL.sendToServer(new StageResultPacket(open.pos(), open.stage(), open.offhand(), true, false, 0, 0, "",
-                List.of(), List.of(), 0));
+                List.of(), List.of(), 0, List.of()));
         onClose();
     }
 

@@ -1,5 +1,6 @@
 package com.jams.relicforge.network;
 
+import com.jams.relicforge.core.workshop.QuenchGame;
 import com.jams.relicforge.core.workshop.Stage;
 import com.jams.relicforge.workshop.WorkshopService;
 import net.minecraft.core.BlockPos;
@@ -14,15 +15,16 @@ import java.util.function.Supplier;
  *
  * @param skip      the player skipped the minigames (accessibility): a Plain result, finished now
  * @param disaster  the furnace melted down or the altar collapsed: the work shatters
- * @param score     the stage's score, 0..1 (purity, form, stability, or for the quench unused)
- * @param aux       the altar's lined-up synergy pairs; the quench's temperature when it went in
+ * @param score     the stage's score, 0..1 (purity, form, stability, or the quench's; the server replays the quench's own)
+ * @param aux       the altar's lined-up synergy pairs
  * @param lean      the anvil's pattern
  * @param picks     the inscription table's chosen candidate per rune
  * @param strengths the inscription table's precision per rune
  * @param medium    the quench medium's index
+ * @param dips      the quench's dips and lifts, as the tick of each (the server replays them)
  */
 public record StageResultPacket(BlockPos pos, Stage stage, boolean offhand, boolean skip, boolean disaster, double score, double aux,
-                                String lean, List<String> picks, List<Double> strengths, int medium) {
+                                String lean, List<String> picks, List<Double> strengths, int medium, List<Integer> dips) {
     public static void encode(StageResultPacket p, FriendlyByteBuf buf) {
         buf.writeBlockPos(p.pos);
         buf.writeEnum(p.stage);
@@ -35,13 +37,15 @@ public record StageResultPacket(BlockPos pos, Stage stage, boolean offhand, bool
         buf.writeCollection(p.picks, FriendlyByteBuf::writeUtf);
         buf.writeCollection(p.strengths, FriendlyByteBuf::writeDouble);
         buf.writeVarInt(p.medium);
+        buf.writeCollection(p.dips, FriendlyByteBuf::writeVarInt);
     }
 
     public static StageResultPacket decode(FriendlyByteBuf buf) {
         return new StageResultPacket(buf.readBlockPos(), buf.readEnum(Stage.class), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(),
                 buf.readDouble(), buf.readDouble(), buf.readUtf(64),
                 buf.readCollection(FriendlyByteBuf.limitValue(java.util.ArrayList::new, 8), b -> b.readUtf(64)),
-                buf.readCollection(FriendlyByteBuf.limitValue(java.util.ArrayList::new, 8), FriendlyByteBuf::readDouble), buf.readVarInt());
+                buf.readCollection(FriendlyByteBuf.limitValue(java.util.ArrayList::new, 8), FriendlyByteBuf::readDouble), buf.readVarInt(),
+                buf.readCollection(FriendlyByteBuf.limitValue(java.util.ArrayList::new, QuenchGame.MAX_TOGGLES), FriendlyByteBuf::readVarInt));
     }
 
     public static void handle(StageResultPacket msg, Supplier<NetworkEvent.Context> ctx) {

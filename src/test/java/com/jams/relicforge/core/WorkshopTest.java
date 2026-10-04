@@ -205,46 +205,54 @@ class WorkshopTest {
 
     @Test
     void quenchingTradesHardnessForBrittleness() {
-        assertEquals(1, QuenchGame.score(Medium.WATER, Medium.WATER.ideal, 0.2), 1e-9);
-        assertTrue(QuenchGame.hardness(Medium.WATER, 0.8) > QuenchGame.hardness(Medium.WATER, 0.55));
-        assertTrue(QuenchGame.brittleness(Medium.WATER, 0.8) > 0.5);
-        assertEquals(0, QuenchGame.brittleness(Medium.OIL, 0.9), 1e-9, "oil never cracks");
-        assertTrue(QuenchGame.hardness(Medium.OIL, 0.62) < QuenchGame.hardness(Medium.WATER, 0.55), "oil is less hard");
-        QuenchGame g = new QuenchGame(Medium.WATER, 1.0, 1.0);
-        while (!g.plunged()) g.advance(1);
-        assertTrue(g.temperature() <= QuenchGame.FLOOR + 0.01, "left too long, it goes in by itself");
-        assertTrue(g.timing() < 0.1);
-        while (!g.done()) g.advance(1);
-        assertTrue(g.score() < 0.4 + 1e-9, "a bad plunge can't be saved by the hold");
+        // Held under throughout: as hard as it gets, and strained brittle.
+        QuenchGame hold = held(Medium.WATER, 0.9);
+        assertEquals(1, hold.speed(), 1e-9);
+        assertTrue(hold.brittleness() > 0.3, "a held plunge strains it: " + hold.brittleness());
+        assertTrue(hold.score() < 0.3);
+
+        // Pulsed at the line: nearly as hard, sound, and a top score.
+        QuenchGame pulse = pulsed(Medium.WATER, 0.9);
+        assertTrue(pulse.hardness() > 0.9 && pulse.hardness() <= hold.hardness(), "pulsed hardness " + pulse.hardness());
+        assertTrue(pulse.brittleness() < 0.1);
+        assertTrue(pulse.score() > 0.9);
+        assertTrue(pulse.toggles().size() > 6, "it takes several dips");
+
+        // Left in the air it falls in on its own, late and soft.
+        QuenchGame air = new QuenchGame(Medium.WATER, 0.9, 1.0);
+        while (!air.done()) air.tick();
+        assertTrue(air.ticks() > QuenchGame.MAX_TICKS);
+        assertTrue(air.hardness() < pulse.hardness() && air.score() < 0.1);
+
+        // Oil forgives a held plunge but sets softer; essence strains soonest.
+        assertTrue(held(Medium.OIL, 0.9).brittleness() < hold.brittleness());
+        assertTrue(pulsed(Medium.OIL, 0.9).hardness() < pulse.hardness(), "oil is less hard");
+        assertTrue(held(Medium.ESSENCE, 0.9).brittleness() > hold.brittleness());
+
+        // The server's replay of the dips lands exactly where the client did.
+        QuenchGame replay = QuenchGame.replay(Medium.WATER, 0.9, 1.0, pulse.toggles());
+        assertEquals(pulse.ticks(), replay.ticks());
+        assertEquals(pulse.hardness(), replay.hardness(), 0);
+        assertEquals(pulse.brittleness(), replay.brittleness(), 0);
+        assertEquals(pulse.score(), replay.score(), 0);
+        assertTrue(replay.score(QuenchGame.window(2)) >= replay.score(), "a wider window never scores lower");
     }
 
-    @Test
-    void holdingTheQuenchLevelPays() {
-        double idle = 0, steered = 0;
-        for (long seed = 0; seed < 40; seed++) {
-            idle += hold(Medium.WATER, seed, false);
-            steered += hold(Medium.WATER, seed, true);
-        }
-        assertTrue(steered / 40 > 0.85, "leaning against the boil keeps it level: " + steered / 40);
-        assertTrue(idle / 40 < 0.6, "left alone it warps: " + idle / 40);
-        assertTrue(QuenchGame.brittleness(Medium.WATER, 0.55, 0) > QuenchGame.brittleness(Medium.WATER, 0.55, 1), "warping cracks");
-        assertEquals(0, QuenchGame.brittleness(Medium.OIL, 0.9, 0), 1e-9, "oil still never cracks");
-        assertTrue(QuenchGame.hardness(Medium.WATER, 0.55, 0) < QuenchGame.hardness(Medium.WATER, 0.55, 1));
-        assertEquals(1, QuenchGame.total(1, 1), 1e-9);
-        assertTrue(QuenchGame.violence(Medium.ESSENCE, 0.5) > QuenchGame.violence(Medium.OIL, 0.5));
+    private static QuenchGame held(Medium m, double heat) {
+        QuenchGame g = new QuenchGame(m, heat, 1.0);
+        g.dip(true);
+        while (!g.done()) g.tick();
+        return g;
     }
 
-    private static double hold(Medium m, long seed, boolean steer) {
-        QuenchGame g = new QuenchGame(m, Medium.WATER.ideal, 1.0, seed);
-        g.quench();
-        double prev = 0;
+    /** A smith who lifts at the line and dips again once the gap eases. */
+    private static QuenchGame pulsed(Medium m, double heat) {
+        QuenchGame g = new QuenchGame(m, heat, 1.0);
         while (!g.done()) {
-            double pred = g.tilt() + (g.tilt() - prev) * 4;
-            prev = g.tilt();
-            g.lean(!steer ? 0 : pred > 0.05 ? -1 : pred < -0.05 ? 1 : 0);
-            g.advance(1);
+            g.dip(g.dipped() ? g.gap() < g.line() : g.gap() < g.line() * QuenchGame.EASE);
+            g.tick();
         }
-        return g.steadiness();
+        return g;
     }
 
     private static WorkState scored(double s, Rarity r, WorkshopTier tier) {

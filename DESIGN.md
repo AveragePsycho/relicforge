@@ -1165,10 +1165,17 @@ vanilla shapes (proper models in step 5).
      whole-relic variants (seed salted 0, 1, 2) shown by name, delivery, payloads and elements.
      Strength pulls the slot's affix rolls up (to a third of the way to the top) or down (by up to a
      fifth) (`ArtifactGenerator.inscribe`).
-  5. **Quench** (`QuenchGame`): water (mark 0.55), oil (0.62; never brittle, 0.9 hardness, 97% potency) or
-     essence (0.5; uses a relic shard; 105% hardness, 104% potency, infuses the work's leading element,
-     which an artifact takes as its element; the most brittle). The work cools from its heat; plunging
-     hotter than the mark is harder and more brittle. The score is closeness to the mark.
+  5. **Quench** (`QuenchGame`): an interrupted quench. Hold to dip the work, let go to lift it. In the
+     trough the skin cools fast and the core lags; lifted, the core's heat soaks back and the gap
+     closes. A gap wider than the medium's line (tolerance x (0.4 + core)) strains the work, and
+     strain is brittleness. Hardness comes from how fast the core falls through the hardening band
+     (0.5 to 0.2) against a plunge held throughout: hold it under for the hardest, most strained
+     work; pulse it (lift at the line, dip again at 70% of it) for nearly as hard and sound. The
+     score is the shortfall from that pulsed par plus strain, within the tier's window. After 30 s
+     the work drops in on its own. Water (rate 1, line 0.16); oil (0.55, 0.13; shrugs off light
+     strain, 0.9 hardness, 97% potency); essence (1.15, 0.13; uses a relic shard; 105% hardness,
+     104% potency, infuses the work's leading element, which an artifact takes as its element; the
+     most brittle). The client sends the tick of each dip and lift; the server replays them.
 - **Outcome** (`core.workshop.Grading`): quality from the weighted mean (purity 1, form 1, stability 1,
   strength 0.8, quench 1.2): Perfect 0.93, Masterwork 0.82, Fine 0.64, Plain 0.42, else Flawed. Perfect
   promotes the rarity if the tier allows. Flaws: one for Flawed, one each for brittleness 0.5 and 0.8,
@@ -1204,6 +1211,11 @@ seconds against the boiling (A/D or the mouse); 60% timing, 40% steadiness, and 
 leaves it softer and more brittle. Upgraded stations have their own models: real metal, glowing
 inlays in the tier's colour, and diamonds or netherite hovering over them. Overlapping textures
 fixed across all models. See HANDOFF.md, rf39.
+
+**Built (rf43).** The quench is now an interrupted quench in place of rf39's plunge and hold: dip
+and lift the work to keep the skin-to-core gap under the medium's line while bringing the core
+through the hardening band fast. Holding it under is hardest and most brittle; pulsing is the
+craft. The server replays the dips. See HANDOFF.md, rf43.
 
 ### 6. Build order (proposed)
 

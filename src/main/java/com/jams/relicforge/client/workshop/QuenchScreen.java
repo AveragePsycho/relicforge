@@ -4,7 +4,6 @@ import com.jams.relicforge.core.workshop.Medium;
 import com.jams.relicforge.core.workshop.QuenchGame;
 import com.jams.relicforge.network.StageOpenPacket;
 import com.jams.relicforge.workshop.WorkpieceNbt;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -17,27 +16,33 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * The Quench Trough. Pick a medium; the work hangs in the tongs over the trough, cooling, and the
- * player plunges it (click or Space) as it passes the medium's mark. Then it's under: the medium
- * boils against it and shoves it about, and the player leans against the boil (A/D, the arrow
- * keys, or holding the mouse on either side of the trough) to hold it level for the count.
+ * The Quench Trough: an interrupted quench. Pick a medium; the work hangs in the tongs over the
+ * trough. Hold the mouse or Space to dip it, let go to lift it. Under the surface the skin cools
+ * fast and runs ahead of the core; lifted, the core's heat soaks back and the gap closes. The top
+ * gauge is that gap with the medium's line on it: past the line the work strains, and strain is
+ * brittleness. The bar under it is the core falling through the hardening band; the faster it
+ * falls, the harder the work sets. It ends when the core leaves the band.
  */
 public class QuenchScreen extends WorkshopScreen {
     private static final int TROUGH_W = 170, TROUGH_H = 64;
+    /** The gap gauge runs from 0 to this. */
+    private static final double GAP_SCALE = 0.4;
 
     private QuenchGame game;
     private Medium medium;
     private final List<Button> mediumButtons = new ArrayList<>();
     private final List<float[]> bubbles = new ArrayList<>(), steam = new ArrayList<>();
     private final Random random = new Random();
-    private boolean mouseHeld;
-    private int mouseX, lean;
-    private double lastTilt, lastDelta;
+    private boolean mouseHeld, spaceHeld;
+    /** 0 lifted, 1 under: eases toward where the tongs are. */
+    private float depth, lastDepth;
+    private double lastStrain;
     private float plungeFlash;
 
     public QuenchScreen(StageOpenPacket open) {
         super(open);
         panelW = 280;
+        panelH = 224;
     }
 
     @Override
@@ -56,30 +61,37 @@ public class QuenchScreen extends WorkshopScreen {
 
     private void start(Medium m) {
         medium = m;
-        game = new QuenchGame(m, open.heat(), window, open.seed());
+        game = new QuenchGame(m, open.heat(), window);
         for (Button b : mediumButtons) removeWidget(b);
         mediumButtons.clear();
+        mouseHeld = spaceHeld = false;
         sound(SoundEvents.BUCKET_FILL, 1f, 0.6f);
     }
 
-    private void plunge() {
-        if (game == null || finished() || game.plunged()) return;
-        game.quench();
-        plunged();
+    /** Dips while the mouse or Space is held, lifts when neither is. */
+    private void steer() {
+        if (game == null || finished() || game.done()) return;
+        boolean was = game.dipped();
+        game.dip(mouseHeld || spaceHeld);
+        if (game.dipped() != was) splash(game.dipped());
     }
 
-    private void plunged() {
-        sound(SoundEvents.LAVA_EXTINGUISH, 1f, 1f);
-        sound(SoundEvents.GENERIC_SPLASH, 1.2f, 0.6f);
-        hit(0.6f);
-        plungeFlash = 1;
-        for (int i = 0; i < 14; i++) steam.add(new float[]{(random.nextFloat() - 0.5f) * 80, 0, 0, 20 + random.nextInt(14)});
+    private void splash(boolean in) {
+        if (in) {
+            sound(SoundEvents.LAVA_EXTINGUISH, 1f + random.nextFloat() * 0.2f, 0.7f);
+            sound(SoundEvents.GENERIC_SPLASH, 1.3f, 0.4f);
+            plungeFlash = Math.max(plungeFlash, 0.35f);
+            for (int i = 0; i < 8; i++) steam.add(new float[]{(random.nextFloat() - 0.5f) * 70, 0, 0, 16 + random.nextInt(12)});
+        } else {
+            sound(SoundEvents.FIRE_EXTINGUISH, 1.5f, 0.3f);
+        }
     }
 
     private void conclude() {
         sound(SoundEvents.FIRE_EXTINGUISH, 1f, 0.7f);
-        send(false, game.score(), game.temperature(), "", List.of(), List.of(game.steadiness()), medium.ordinal(),
-                Component.translatable("screen.relicforge.workshop.quenched", pct(game.hardness()), pct(game.brittleness()), pct(game.steadiness())));
+        hit(0.4f);
+        send(false, game.score(), 0, "", List.of(), List.of(), medium.ordinal(), game.toggles(),
+                Component.translatable("screen.relicforge.workshop.quenched", pct(game.hardness()), pct(game.brittleness())));
     }
 
     private static String pct(double v) {
@@ -88,46 +100,27 @@ public class QuenchScreen extends WorkshopScreen {
 
     @Override
     protected void tickGame() {
-        plungeFlash *= 0.85f;
+        plungeFlash *= 0.8f;
+        lastDepth = depth;
         tickFx();
         if (game == null || finished()) return;
-        if (!game.plunged()) {
-            game.advance(1);
-            if (game.plunged()) plunged();
-            else if (ticks() % 8 == 0) sound(SoundEvents.FIRE_AMBIENT, 1.6f, 0.2f);
-            return;
+        boolean was = game.dipped();
+        game.tick();
+        // Left hanging too long it drops in on its own.
+        if (!was && game.dipped()) splash(true);
+        depth += ((game.dipped() ? 1 : 0) - depth) * 0.45f;
+        // Strain: the work groans, and the panel jolts with each crack.
+        if (game.strain() - lastStrain > 0.004) {
+            if (ticks() % 4 == 0) sound(SoundEvents.ANVIL_LAND, 1.8f + random.nextFloat() * 0.2f, 0.15f);
+            hit(0.15f);
         }
-        lean = leanInput();
-        game.lean(lean);
-        game.advance(1);
-        // A burst of boiling jolts the work: a sudden change in how fast it's tipping.
-        double delta = game.tilt() - lastTilt;
-        if (Math.abs(delta - lastDelta) > 0.025) {
-            sound(SoundEvents.FIRE_EXTINGUISH, 1.4f + random.nextFloat() * 0.3f, 0.25f);
-            hit(0.2f);
-            for (int i = 0; i < 3; i++) steam.add(new float[]{(float) game.tilt() * 40 + (random.nextFloat() - 0.5f) * 30, 0, 0, 16});
-        }
-        lastTilt = game.tilt();
-        lastDelta = delta;
-        if (ticks() % 6 == 0) sound(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.8f + random.nextFloat() * 0.4f, 0.35f);
+        lastStrain = game.strain();
+        if (game.dipped() && ticks() % 5 == 0) sound(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.8f + random.nextFloat() * 0.4f, 0.35f);
+        else if (!game.dipped() && ticks() % 10 == 0) sound(SoundEvents.FIRE_AMBIENT, 1.6f, 0.15f);
         if (game.done()) conclude();
     }
 
-    /** -1, 0 or 1 from the keys, or from the mouse held on one side of the trough. */
-    private int leanInput() {
-        long win = minecraft.getWindow().getWindow();
-        int l = 0;
-        if (InputConstants.isKeyDown(win, GLFW.GLFW_KEY_A) || InputConstants.isKeyDown(win, GLFW.GLFW_KEY_LEFT)) l--;
-        if (InputConstants.isKeyDown(win, GLFW.GLFW_KEY_D) || InputConstants.isKeyDown(win, GLFW.GLFW_KEY_RIGHT)) l++;
-        if (l == 0 && mouseHeld) {
-            int cx = px + panelW / 2;
-            if (mouseX < cx - 6) l = -1;
-            else if (mouseX > cx + 6) l = 1;
-        }
-        return l;
-    }
-
-    /** Bubbles rise from the work and pop at the surface; steam puffs drift up and fade. */
+    /** Bubbles rise from the work while it's under; steam puffs drift up and fade. */
     private void tickFx() {
         bubbles.removeIf(b -> (b[1] -= b[2]) < 0);
         steam.removeIf(s -> --s[3] <= 0);
@@ -135,13 +128,13 @@ public class QuenchScreen extends WorkshopScreen {
             s[1] -= 0.8f;
             s[2] += 0.25f;
         }
-        if (game != null && game.plunged() && !finished()) {
-            double v = QuenchGame.violence(medium, game.temperature());
-            int n = random.nextFloat() < v * 0.8 ? 2 : 1;
+        if (game != null && game.dipped() && !finished()) {
+            // Boils harder the hotter the skin.
+            int n = random.nextFloat() < game.skin() * 1.6 * medium.rate ? 2 : 1;
             for (int i = 0; i < n; i++) {
-                float x = (float) (game.tilt() * 20 + (random.nextFloat() - 0.5f) * 56);
-                bubbles.add(new float[]{x, 26, 0.8f + random.nextFloat() * 1.4f, 1 + random.nextInt(2)});
+                bubbles.add(new float[]{(random.nextFloat() - 0.5f) * 56, 26, 0.8f + random.nextFloat() * 1.4f, 1 + random.nextInt(2)});
             }
+            if (game.skin() > 0.3 && random.nextFloat() < game.skin() * 0.4) steam.add(new float[]{(random.nextFloat() - 0.5f) * 60, 0, 0, 12});
         }
     }
 
@@ -149,33 +142,38 @@ public class QuenchScreen extends WorkshopScreen {
     protected boolean clicked(double x, double y, int button) {
         if (super.clicked(x, y, button)) return true;
         if (button != 0 || game == null) return false;
-        if (!game.plunged()) plunge();
-        else {
-            mouseHeld = true;
-            mouseX = (int) x;
-        }
+        mouseHeld = true;
+        steer();
         return true;
     }
 
     @Override
-    protected boolean dragged(double x, double y, int button, double dx, double dy) {
-        mouseX = (int) x;
-        return super.dragged(x, y, button, dx, dy);
-    }
-
-    @Override
     protected boolean released(double x, double y, int button) {
-        if (button == 0) mouseHeld = false;
+        if (button == 0 && mouseHeld) {
+            mouseHeld = false;
+            steer();
+        }
         return super.released(x, y, button);
     }
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_SPACE && game != null) {
-            plunge();
+            spaceHeld = true;
+            steer();
             return true;
         }
         return super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_SPACE) {
+            spaceHeld = false;
+            steer();
+            return true;
+        }
+        return super.keyReleased(key, scan, mods);
     }
 
     // --- drawing --------------------------------------------------------------------------------
@@ -183,7 +181,7 @@ public class QuenchScreen extends WorkshopScreen {
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float time = ticks() + partialTick;
-        int cx = px + panelW / 2, ty = py + 118;
+        int cx = px + panelW / 2, ty = py + 132;
         if (game == null) {
             Component pick = Component.translatable("screen.relicforge.workshop.medium");
             g.drawString(font, pick, cx - font.width(pick) / 2, py + 24, TEXT, false);
@@ -192,71 +190,69 @@ public class QuenchScreen extends WorkshopScreen {
             return;
         }
         Component name = Component.translatable("workshop.relicforge.medium." + medium.id());
-        g.drawString(font, name, px + 10, py + 22, EMBER, false);
-        if (!game.plunged()) {
-            drawCooling(g, time);
-            drawTrough(g, cx, ty, medium, time, 1);
-            drawWork(g, cx, ty - 20 + (float) Math.sin(time * 0.2) * 1.2f, 0, game.temperature(), time);
-        } else {
-            drawLevel(g);
-            drawTrough(g, cx, ty, medium, time, 1);
-            drawWork(g, cx, ty + 30, (float) game.tilt() * 32, game.temperature() * (1 - game.holdProgress()), time);
-            drawSurface(g, cx, ty, medium, time);
-            drawHold(g);
-        }
+        g.drawString(font, name, px + 20, py + 22, EMBER, false);
+        drawGap(g, time);
+        drawBand(g);
+        float d = lastDepth + (depth - lastDepth) * partialTick;
+        drawTrough(g, cx, ty, medium, time, 1);
+        drawWork(g, cx, ty - 20 + 50 * d + (1 - d) * (float) Math.sin(time * 0.2) * 1.2f, 0, game.skin(), time);
+        if (d > 0.5f) drawSurface(g, cx, ty, medium, time);
         drawSteam(g, cx, ty);
+        drawResult(g);
         if (plungeFlash > 0.05f) {
             int a = (int) (plungeFlash * 140);
             g.fill(px, py, px + panelW, py + panelH, a << 24 | 0xFFFFFF);
         }
     }
 
-    /** The cooling bar: hot on the left, the medium's mark and its window, cold on the right. */
-    private void drawCooling(GuiGraphics g, float time) {
-        int bx = px + 20, by = py + 46, bw = panelW - 40, bh = 12;
+    /** The gap between skin and core, with the medium's line (strain past it) and where to dip again. */
+    private void drawGap(GuiGraphics g, float time) {
+        int bx = px + 20, by = py + 46, bw = panelW - 40, bh = 10;
+        g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, 0xFF3A3150);
+        g.fill(bx, by, bx + bw, by + bh, DEEP);
+        int line = bx + (int) Math.min(bw, game.line() / GAP_SCALE * bw);
+        int ease = bx + (int) Math.min(bw, game.line() * QuenchGame.EASE / GAP_SCALE * bw);
+        g.fill(bx, by, ease, by + bh, 0xFF24452F);
+        g.fill(ease, by, line, by + bh, 0xFF4A4424);
+        g.fill(line, by, bx + bw, by + bh, 0xFF4A2224);
+        g.fill(line, by - 4, line + 1, by + bh + 4, 0xFFFFFFFF);
+        double gap = Math.max(0, game.gap());
+        boolean over = gap > game.line();
+        int fill = bx + (int) Math.min(bw, gap / GAP_SCALE * bw);
+        float pulse = 0.5f + 0.5f * (float) Math.sin(time * 0.9);
+        g.fill(bx, by + 2, fill, by + bh - 2, over ? lerpColour(BAD, 0xFFFFFFFF, pulse * 0.4) : gap > game.line() * QuenchGame.EASE ? WARN : GOOD);
+        g.drawString(font, Component.translatable("screen.relicforge.workshop.quench.gap"), bx, by - 11, MUTED, false);
+        Component state = Component.translatable(over ? "screen.relicforge.workshop.quench.straining"
+                : game.dipped() ? "screen.relicforge.workshop.quench.under" : "screen.relicforge.workshop.quench.lifted");
+        g.drawString(font, state, bx + bw - font.width(state), by - 11, over ? BAD : game.dipped() ? 0xFF5FD4E0 : EMBER, false);
+    }
+
+    /** The core falling through the hardening band, hot on the left; the skin rides ahead of it. */
+    private void drawBand(GuiGraphics g) {
+        int bx = px + 20, by = py + 72, bw = panelW - 40, bh = 8;
         g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, 0xFF3A3150);
         for (int i = 0; i < bw; i++) {
             double t = 1 - i / (double) bw;
-            g.fill(bx + i, by, bx + i + 1, by + bh, lerpColour(0xFF3A1A10, 0xFFFFF2C0, t));
+            g.fill(bx + i, by, bx + i + 1, by + bh, lerpColour(0xFF2A1410, 0xFFFFE8B0, t));
         }
-        int ideal = bx + (int) ((1 - medium.ideal) * bw);
-        int half = Math.max(2, (int) (game.window * bw));
-        float pulse = 0.5f + 0.5f * (float) Math.sin(time * 0.3);
-        g.fill(ideal - half, by - 5, ideal + half, by - 2, lerpColour(0xFF3F8A55, GOOD, pulse));
-        g.fill(ideal, by - 7, ideal + 1, by + bh + 2, 0xFFFFFFFF);
-        int now = bx + (int) ((1 - game.temperature()) * bw);
-        boolean inWindow = Math.abs(game.temperature() - medium.ideal) <= game.window;
-        g.fill(now - 2, by - 9, now + 3, by + bh + 4, 0xFF101018);
-        g.fill(now - 1, by - 8, now + 2, by + bh + 3, inWindow ? GOOD : 0xFF5FD4E0);
-        g.drawString(font, Component.translatable("screen.relicforge.workshop.harder"), bx, by + bh + 5, BAD, false);
-        Component softer = Component.translatable("screen.relicforge.workshop.softer");
-        g.drawString(font, softer, bx + bw - font.width(softer), by + bh + 5, 0xFF6FA8E0, false);
-        Component now2 = Component.translatable(inWindow ? "screen.relicforge.workshop.quench.now" : "screen.relicforge.workshop.quench.wait");
-        g.drawString(font, now2, px + panelW / 2 - font.width(now2) / 2, by + bh + 5, inWindow ? GOOD : MUTED, false);
+        int top = bx + (int) ((1 - QuenchGame.BAND_TOP) * bw), bottom = bx + (int) ((1 - QuenchGame.BAND_BOTTOM) * bw);
+        g.fill(top, by - 4, bottom, by - 2, 0xFF5FD4E0);
+        g.fill(bottom, by - 5, bottom + 1, by + bh + 2, 0xFFFFFFFF);
+        int skin = bx + (int) ((1 - Math.max(0, game.skin())) * bw), core = bx + (int) ((1 - game.core()) * bw);
+        g.fill(skin - 1, by + 1, skin + 1, by + bh - 1, 0xFF6FA8E0);
+        g.fill(core - 2, by - 3, core + 3, by + bh + 3, 0xFF101018);
+        g.fill(core - 1, by - 2, core + 2, by + bh + 2, EMBER);
+        g.drawString(font, Component.translatable("screen.relicforge.workshop.quench.band"), bx, by + bh + 4, MUTED, false);
     }
 
-    /** The level gauge: the band to keep the needle in, and arrows showing which way you lean. */
-    private void drawLevel(GuiGraphics g) {
-        int bx = px + 30, by = py + 44, bw = panelW - 60, bh = 10, mid = bx + bw / 2;
-        g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, 0xFF3A3150);
-        g.fill(bx, by, bx + bw, by + bh, DEEP);
-        int half = (int) (game.band * bw / 2);
-        g.fill(mid - half, by, mid + half, by + bh, game.level() ? 0xFF2F7A47 : 0xFF2A4A36);
-        for (int i = 1; i < 8; i++) g.fill(bx + i * bw / 8, by + bh - 3, bx + i * bw / 8 + 1, by + bh, 0xFF5B4A7A);
-        int needle = mid + (int) (game.tilt() * bw / 2);
-        g.fill(needle - 2, by - 5, needle + 3, by + bh + 5, 0xFF101018);
-        g.fill(needle - 1, by - 4, needle + 2, by + bh + 4, game.level() ? GOOD : WARN);
-        g.drawString(font, "<", bx - 12, by + 1, lean < 0 ? EMBER : MUTED, false);
-        g.drawString(font, ">", bx + bw + 6, by + 1, lean > 0 ? EMBER : MUTED, false);
-        Component hold = Component.translatable(game.level() ? "screen.relicforge.workshop.quench.level" : "screen.relicforge.workshop.quench.tilting");
-        g.drawString(font, hold, px + panelW / 2 - font.width(hold) / 2, by + bh + 6, game.level() ? GOOD : WARN, false);
-    }
-
-    /** How long is left to hold, and how steady it's been so far. */
-    private void drawHold(GuiGraphics g) {
-        int x = px + 20, y = py + panelH - 12, w = panelW - 40;
-        meter(g, x, y, w, game.holdProgress(), 0xFF5FD4E0,
-                Component.translatable("screen.relicforge.workshop.quench.steady", pct(game.steadiness())));
+    /** Hardness so far, and the strain it has taken. */
+    private void drawResult(GuiGraphics g) {
+        int y = py + panelH - 12, w = (panelW - 50) / 2;
+        meter(g, px + 20, y, w, game.hardness(), 0xFF5FD4E0,
+                Component.translatable("screen.relicforge.workshop.quench.hardness", pct(game.hardness())));
+        double b = game.brittleness();
+        meter(g, px + 30 + w, y, w, b, b >= 0.5 ? BAD : b >= 0.25 ? WARN : GOOD,
+                Component.translatable("screen.relicforge.workshop.quench.strain", pct(b)));
     }
 
     private static int liquid(Medium m) {
@@ -291,7 +287,7 @@ public class QuenchScreen extends WorkshopScreen {
         int liq = liquid(m);
         g.fill(x0, top + 1, x1, ty + TROUGH_H - 6, (0x70 << 24) | (liq & 0xFFFFFF));
         for (int x = x0; x < x1; x += 2) {
-            int dy = (int) Math.round(Math.sin(x * 0.25 + time * 0.5) * 1.2 * (1 + Math.abs(game.tilt())));
+            int dy = (int) Math.round(Math.sin(x * 0.25 + time * 0.5) * 1.2 * (1 + (game.dipped() ? 1 : 0)));
             g.fill(x, top + dy, x + 2, top + dy + 1, lerpColour(liq, 0xFFFFFFFF, 0.55));
         }
         for (float[] b : bubbles) {
@@ -319,7 +315,7 @@ public class QuenchScreen extends WorkshopScreen {
         g.fill(-3, -24, -1, -7, 0xFF3A3A42);
         g.fill(1, -24, 3, -7, 0xFF3A3A42);
         g.pose().popPose();
-        if (heat > 0.4 && game != null && !game.plunged()) {
+        if (heat > 0.4 && game != null && !game.dipped()) {
             for (int i = 0; i < 4; i++) {
                 float ph = (time * 0.7f + i * 9) % 30;
                 int x = cx - 18 + i * 12 + (int) (Math.sin(time * 0.3 + i) * 2);
@@ -339,7 +335,7 @@ public class QuenchScreen extends WorkshopScreen {
 
     @Override
     public void removed() {
-        mouseHeld = false;
+        mouseHeld = spaceHeld = false;
         super.removed();
     }
 }

@@ -94,7 +94,7 @@ public final class WorkshopService {
     private static final double REACH_SQR = 8 * 8;
 
     /** The stage each player has open, so only results for it are taken. */
-    private record Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt, double window) {}
+    private record Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt, double window, double heat) {}
 
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private static final Map<UUID, Long> LAST_FX = new HashMap<>();
@@ -352,7 +352,7 @@ public final class WorkshopService {
             default -> {
             }
         }
-        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime(), window));
+        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime(), window, heat));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, hand == InteractionHand.OFF_HAND,
                 window, w.seed, Volatility.of(w.elements), w.elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal(), aids));
     }
@@ -476,9 +476,12 @@ public final class WorkshopService {
         if (w.next() != msg.stage()) return;
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
-        // A full furnace run is fifteen seconds and a quench holds for five; one reported in under a
-        // quarter of that can't be one (a quarter, so a server running slow doesn't throw away an honest result).
-        int least = msg.stage() == Stage.HEAT ? HeatGame.DURATION / 4 : msg.stage() == Stage.QUENCH ? QuenchGame.HOLD_TICKS / 4 : 0;
+        // A full furnace run is fifteen seconds; one reported in under a quarter of that can't be one
+        // (a quarter, so a server running slow doesn't throw away an honest result). A quench is held
+        // to a quarter of however long its replayed dips took.
+        QuenchGame quench = msg.stage() == Stage.QUENCH && !msg.skip()
+                ? QuenchGame.replay(Medium.byIndex(msg.medium()), p.heat, p.window, msg.dips()) : null;
+        int least = msg.stage() == Stage.HEAT ? HeatGame.DURATION / 4 : quench != null ? quench.ticks() / 4 : 0;
         if (!msg.skip() && !msg.disaster() && now - p.openedAt < least) {
             tell(player, Component.translatable("message.relicforge.workshop.rejected"), ChatFormatting.YELLOW);
             return;
@@ -517,17 +520,15 @@ public final class WorkshopService {
             case QUENCH -> {
                 Medium m = Medium.byIndex(msg.medium());
                 if (m == Medium.ESSENCE && !player.isCreative() && !take(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent(), 1)) m = Medium.WATER;
-                double heat = WorkpieceNbt.heat(stack, now);
-                // The client says when it went in; it can't have been hotter than the work is now.
-                double t = Math.max(0, Math.min(heat, msg.aux()));
-                double window = Math.min(0.5, 0.2 * p.window);
-                double timing = QuenchGame.score(m, t, window);
-                // How level it was held under the surface; the client reports it as its one strength.
-                double steady = msg.strengths().isEmpty() ? 0 : clamp(msg.strengths().get(0));
+                // The quench was replayed above from the client's dips and lifts and the heat the trough
+                // opened with, so hardness and strain are the server's own.
+                if (m != Medium.byIndex(msg.medium())) quench = QuenchGame.replay(m, p.heat, p.window, msg.dips());
+                double window = QuenchGame.window(p.window);
                 w.medium = m;
-                w.hardness = QuenchGame.hardness(m, t, steady);
-                w.brittleness = QuenchGame.brittleness(m, t, steady);
-                w.scores.put(Stage.QUENCH, QuenchGame.total(timing, steady));
+                w.hardness = quench.hardness();
+                w.brittleness = quench.brittleness();
+                // The client's score is taken up to what the accessibility widening (at most 2x) allows.
+                w.scores.put(Stage.QUENCH, Math.max(quench.score(window), Math.min(score, quench.score(window * 2))));
                 WorkpieceNbt.write(stack, w);
                 finish(player, hand, stack, w, msg.pos());
                 return;
