@@ -821,3 +821,11 @@ the Relics chapter
 explains keepsakes (no despawn, no burning, void rescue; shards still despawn; core relics stay on
 death); the Heat chapter says a dropped workpiece is safe. Quench (rf43), Rare-shard asks (rf45),
 flux, blaze, mastery and the heat timer were already current.
+
+## Guide: chapter marker in sync, a real page bar
+
+Aidan: "the scroll bar desyncs slowly" in the Smith's Guide. The ember marker beside the chapter
+list was placed at `chapter * 18`, but since the death chapter the buttons close up to
+`(H - 46) / chapters` (16 px), so the marker slid further off with each chapter down. It now uses the
+same `step`. Also: a page bar on the right of the text (thumb = one page's share, at the current
+page), text narrowed 6 px to make room, and pages no longer open on a blank paragraph line.

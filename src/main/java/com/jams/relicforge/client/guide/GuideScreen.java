@@ -33,7 +33,7 @@ public class GuideScreen extends Screen {
 
     private final AnvilArt art = new AnvilArt();
     private float uiScale = 1;
-    private int px, py, chapter = lastChapter, page = lastPage, ticks;
+    private int px, py, chapter = lastChapter, page = lastPage, ticks, step = 18;
     private List<List<FormattedCharSequence>> pages = List.of();
     private Button prev, next;
 
@@ -55,7 +55,7 @@ public class GuideScreen extends Screen {
         px = (width - W) / 2;
         py = (height - H) / 2;
         // Chapter buttons close up as chapters are added, so the list always ends inside the panel.
-        int step = Math.min(18, (H - 46) / CHAPTERS.size());
+        step = Math.min(18, (H - 46) / CHAPTERS.size());
         for (int i = 0; i < CHAPTERS.size(); i++) {
             final int c = i;
             addRenderableWidget(new com.jams.relicforge.client.ui.FitButton(px + 6, py + 40 + i * step, LIST_W - 8, step - 2,
@@ -71,7 +71,7 @@ public class GuideScreen extends Screen {
     }
 
     private int textW() {
-        return W - LIST_W - 22;
+        return W - LIST_W - 28; // leaves room for the page bar on the right
     }
 
     /** Splits the chapter into pages of as many lines as fit. */
@@ -80,7 +80,17 @@ public class GuideScreen extends Screen {
         List<FormattedCharSequence> lines = font.split(text, textW());
         int per = (H - 46 - 26) / 10;
         List<List<FormattedCharSequence>> out = new ArrayList<>();
-        for (int i = 0; i < lines.size(); i += per) out.add(lines.subList(i, Math.min(lines.size(), i + per)));
+        List<FormattedCharSequence> cur = new ArrayList<>();
+        for (FormattedCharSequence line : lines) {
+            // A page never opens on the blank line between two paragraphs.
+            if (cur.isEmpty() && font.width(line) == 0) continue;
+            cur.add(line);
+            if (cur.size() == per) {
+                out.add(cur);
+                cur = new ArrayList<>();
+            }
+        }
+        if (!cur.isEmpty()) out.add(cur);
         if (out.isEmpty()) out.add(List.of());
         pages = out;
         page = Math.max(0, Math.min(page, pages.size() - 1));
@@ -181,10 +191,21 @@ public class GuideScreen extends Screen {
         g.drawString(font, count, px + W - 10 - font.width(count), py + 32, MUTED, false);
         List<FormattedCharSequence> lines = pages.get(page);
         for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), textX(), py + 46 + i * 10, TEXT, false);
+        drawScrollBar(g);
         super.render(g, mouseX, mouseY, partialTick);
-        // The open chapter's button is marked.
-        int by = py + 40 + chapter * 18;
-        g.fill(px + 2, by, px + 4, by + 16, EMBER);
+        // The open chapter's button is marked, at the same spacing the buttons were laid out with
+        // (it used a fixed 18 while the buttons close up as chapters are added, so it drifted).
+        int by = py + 40 + chapter * step;
+        g.fill(px + 2, by, px + 4, by + step - 2, EMBER);
         g.pose().popPose();
+    }
+
+    /** Where in the chapter you are: a thumb as tall as one page's share, at this page's place. */
+    private void drawScrollBar(GuiGraphics g) {
+        int x = px + W - 8, top = py + 44, bottom = py + H - 26, track = bottom - top;
+        g.fill(x, top, x + 2, bottom, 0xFF3A3150);
+        int n = Math.max(1, pages.size());
+        int y0 = top + track * page / n, y1 = top + track * (page + 1) / n;
+        g.fill(x, y0, x + 2, Math.max(y0 + 3, y1), n > 1 ? EMBER : MUTED);
     }
 }
