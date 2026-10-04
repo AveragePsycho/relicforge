@@ -102,6 +102,19 @@ public final class BodyAssembly {
                     }
                     cubes = mirrored(cubes);
                 }
+                if (root && kind == Kind.GROWTH) {
+                    // A growth's bones are written in its socket's frame (+Y out of the surface): where a
+                    // root bone sits and how it's turned are carried round by the socket's turn, not added
+                    // to it. (Adding them left anything off the socket's centre floating off the body, or
+                    // sunk into it, wherever the socket was turned: a fish's flanks, back and belly.)
+                    Mat4 socket = Mat4.identity().rotate(turn[0], turn[1], turn[2]);
+                    double flipX = mirror ? -1 : 1;
+                    double[] off = socket.apply(flipX * b.pivot()[0], b.pivot()[1], b.pivot()[2]);
+                    pivot = new double[]{at[0] + off[0], at[1] + off[1], at[2] + off[2]};
+                    double[] own = b.rot();
+                    rot = own[0] == 0 && own[1] == 0 && own[2] == 0 ? turn.clone()
+                            : socket.rotate(own[0], flipX * own[1], flipX * own[2]).euler();
+                }
                 int limbChain = switch (b.role()) {
                     case "upper" -> 0;
                     case "lower" -> 1;

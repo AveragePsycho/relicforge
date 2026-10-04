@@ -101,6 +101,23 @@ public final class Mat4 {
         return r;
     }
 
+    /**
+     * This frame's turn as the X, Y, Z degrees {@link #rotate} takes (Z, then Y, then X), so
+     * {@code identity().rotate(euler())} gives back the same rotation.
+     */
+    public double[] euler() {
+        double sy = Math.max(-1, Math.min(1, -m[8]));
+        double y = Math.asin(sy), x, z;
+        if (Math.abs(sy) < 0.999999) {
+            x = Math.atan2(m[9], m[10]);
+            z = Math.atan2(m[4], m[0]);
+        } else {
+            x = 0;
+            z = Math.atan2(-m[1], m[5]);
+        }
+        return new double[]{Math.toDegrees(x), Math.toDegrees(y), Math.toDegrees(z)};
+    }
+
     /** Entry at row r, column c. */
     public double get(int r, int c) {
         return m[r * 4 + c];
