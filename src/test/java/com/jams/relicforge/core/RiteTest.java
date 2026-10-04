@@ -40,8 +40,7 @@ class RiteTest {
     }
 
     private static String lang() throws Exception {
-        return new String(RiteTest.class.getResourceAsStream("/assets/relicforge/lang/en_us.json").readAllBytes(),
-                java.nio.charset.StandardCharsets.UTF_8);
+        return java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
     }
 
     @Test
