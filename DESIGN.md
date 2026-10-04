@@ -1493,3 +1493,8 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - `/relicforge bearer [rarity]`, `/relicforge bearer held`, `/relicforge bearer clear` arm the mob you're looking at
 - `/relicforge backrooms` noclips you in; `backrooms leave` goes home; `backrooms piece <id>` jumps to the nearest set piece
 - `/relicforge artifact [rarity] [kind|any] [material|any] [quality]` rolls an artifact into your inventory
+
+### Scrolling tooltips
+A Relicforge item's tooltip taller than the screen scrolls with the mouse wheel while hovered: the name stays on
+top, "▲ N more" and "▼ N more" show what's cut, and the tooltip keeps one height as it scrolls (`core/ui/TooltipWindow`,
+`client/TooltipScroll`). Other items and tooltips that fit are untouched.
