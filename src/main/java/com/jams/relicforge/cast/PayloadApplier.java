@@ -91,7 +91,7 @@ public final class PayloadApplier {
         AfflictionService.applyDot(ctx, target);
         // --- the relic's signature (rf50): its affliction on the target, and the caster's "strike" blessings
         SignatureService.onRelicHit(ctx, target);
-        com.jams.relicforge.rite.RiteRuntime.onHit(ctx, target); // a signature rite set off by hits (rf61)
+        com.jams.relicforge.rite.RiteRuntime.onHit(ctx, target); // a signature rite set off by hits (rf62)
         SignatureService.gainBlessing(caster, "strike");
 
         // --- control and drains (a successful stat check shrugs these off) ----------------

@@ -37,7 +37,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The hourglass rite in play (core.rite.HourglassRite, rf61). Whoever has an hourglass relic equipped
+ * The hourglass rite in play (core.rite.HourglassRite, rf62). Whoever has an hourglass relic equipped
  * leaves a trail: twice a second, where they stood, which way they faced and how hurt they were, kept
  * for the last {@link HourglassRite#MAX_SECONDS} seconds (in memory only). Casting a {@code recall}
  * relic, or a fatal blow on a relic whose rite fires on one, puts them back on that trail.

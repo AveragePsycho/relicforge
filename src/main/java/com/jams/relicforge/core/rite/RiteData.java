@@ -46,7 +46,7 @@ public final class RiteData {
 
     /**
      * The composed rites the mod ships as data (worked examples for pack authors, and real content):
-     * the Sundering Rift (spatial), the Grave Bloom (necrotic) and the Frozen Moment (ice, psychic; rf61).
+     * the Sundering Rift (spatial), the Grave Bloom (necrotic) and the Frozen Moment (ice, psychic; rf62).
      */
     public static List<ComposedRiteKind> shipped() {
         List<ComposedRiteKind> out = new ArrayList<>();
@@ -66,7 +66,7 @@ public final class RiteData {
                 List.of("the Grave Bloom", "the Corpse Flower"),
                 Map.of("*", List.of("What it kills bursts into grave-rot: everything within $radius blocks takes $share of a hit and withers for $seconds s.")),
                 ordered("radius", 1.25, "share", 1.5), Rites.ALONE_CHANCE));
-        // rf61: a hit rite with per-trigger lines, an example of both for pack authors.
+        // rf62: a hit rite with per-trigger lines, an example of both for pack authors.
         out.add(new ComposedRiteKind("frozen_moment", Rarity.RARE, 0.25, ordered("element:ice", 2, "element:psychic", 2),
                 List.of(Rite.HIT, Rite.KILL),
                 ordered("radius", List.of(3.0, 4.0), "seconds", ordered("base", 1.5, "per_tier", 0.5, "spread", 0.25),

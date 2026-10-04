@@ -15,7 +15,7 @@ import java.util.Objects;
  * stacks held (shaped by {@code scaling}), a {@code consume} rule spends them, {@code decay} says how
  * they fall away, and a Mythic {@code twist} bends one of those rules.
  *
- * <p>Since rf61 a signature with a {@link Rite} may be the rite alone ({@link #riteOnly()}): no
+ * <p>Since rf62 a signature with a {@link Rite} may be the rite alone ({@link #riteOnly()}): no
  * trigger, facets or consume rule, so no stacks at all. Its side then only says which way the relic
  * leans (a pure boon relic's is a blessing).
  *
@@ -98,7 +98,7 @@ public record Signature(int version, String name, Side side, String element, Str
         return !facets.isEmpty() || !consume.isEmpty();
     }
 
-    /** The rite is the whole signature: no affliction or blessing around it (rf61). */
+    /** The rite is the whole signature: no affliction or blessing around it (rf62). */
     public boolean riteOnly() {
         return hasRite() && !stacked();
     }

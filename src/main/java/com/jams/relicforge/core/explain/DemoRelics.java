@@ -178,7 +178,7 @@ public final class DemoRelics {
             spec("raise_dead", Rarity.FABLED, "raise_dead", p("burst_damage"), none(), m("mass_grave"), e("necrotic")),
             spec("reanimate", Rarity.FABLED, "bolt", p("burst_damage", "reanimate"), mo("legion"), none(), e("necrotic")),
             spec("banish", Rarity.RARE, "bolt", p("banish"), none(), none(), e("spatial")),
-            // --- more rites (rf61) ---------------------------------------------------------------------
+            // --- more rites (rf62) ---------------------------------------------------------------------
             spec("recall", Rarity.RARE, "recall", p("heal"), none(), none(), e("psychic")),
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
             spec("call_storm", Rarity.FABLED, "call_storm", p("burst_damage"), none(), none(), e("lightning")),

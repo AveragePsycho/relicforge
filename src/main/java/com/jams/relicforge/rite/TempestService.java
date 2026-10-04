@@ -30,7 +30,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The tempest rite in play (core.rite.TempestRite, rf61): a storm over the bearer that strikes the
+ * The tempest rite in play (core.rite.TempestRite, rf62): a storm over the bearer that strikes the
  * nearest enemy every so often, each strike a share of a relic hit in the relic's own damage type,
  * with harmless lightning for the look and sound. One storm per bearer and relic: calling it again
  * while it rages draws it out (to {@link TempestRite#MAX_EXTEND} times its length). In memory only.

@@ -9,7 +9,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Rite moments that come from outside a cast (rf61): a fatal blow that a rite may take instead
+ * Rite moments that come from outside a cast (rf62): a fatal blow that a rite may take instead
  * (before anything else hears of the death, as a totem would), and forgetting a creature's rests
  * once it has really died.
  */

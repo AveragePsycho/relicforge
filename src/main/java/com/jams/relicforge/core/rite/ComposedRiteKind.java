@@ -39,7 +39,7 @@ import java.util.Map;
  *       spread}} grows with rarity (tier 0 at Common) and wobbles by up to spread.</li>
  *   <li>{@code do}: effect primitives per trigger ({@code "*"} for any), exactly as payloads write them
  *       (core.compose.Primitives); a string {@code "$name"} stands for a rolled parameter.</li>
- *   <li>{@code alone} (rf61): multipliers for numeric params when the rite stands alone, with no
+ *   <li>{@code alone} (rf62): multipliers for numeric params when the rite stands alone, with no
  *       stacks around it (it then has the whole budget); a kind with only marked or consume triggers
  *       never stands alone.</li>
  *   <li>{@code aloneChance}: chance it stands alone when it joins a relic (default
@@ -68,7 +68,7 @@ public final class ComposedRiteKind implements RiteKind {
 
     /**
      * @param lines       explanation lines by trigger ("*" for any)
-     * @param alone       param multipliers when it stands alone (rf61)
+     * @param alone       param multipliers when it stands alone (rf62)
      * @param aloneChance chance it stands alone
      */
     public ComposedRiteKind(String id, Rarity minRarity, double cost, Map<String, Integer> affinity, List<String> triggers,

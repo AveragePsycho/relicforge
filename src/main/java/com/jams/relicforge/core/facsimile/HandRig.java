@@ -11,6 +11,10 @@ import java.util.List;
  * grabs again further on, lifting off the surface on the way. Busy hands (swinging, winding up a
  * relic, reaching for prey) let go.
  *
+ * Climbing a wall it goes hand over hand: one hand grips the wall high above its shoulder and stays
+ * put while the body hauls itself up past it, then the other reaches higher still, one at a time. Where
+ * the wall ends within reach, the hands go over the top and grip the lip to pull it up and over.
+ *
  * It also knows where the ground is under each hand, so a swinging hand can't sink into it
  * ({@link BodyPose}).
  *
@@ -47,6 +51,7 @@ public final class HandRig {
         floor = new double[n];
         java.util.Arrays.fill(floor, Double.NaN);
         duration = new int[n];
+        climbing = new boolean[n];
     }
 
     public int size() {
@@ -70,6 +75,14 @@ public final class HandRig {
      * @param frozen held still by a quirk: braced hands stay, free ones don't reach
      */
     public void tick(BodyFrame f, double lift, double vx, double vz, boolean busy, boolean frozen, LimbRig.Ground g) {
+        tick(f, lift, vx, vz, busy, frozen, g, null);
+    }
+
+    /**
+     * As {@link #tick(BodyFrame, double, double, double, boolean, boolean, LimbRig.Ground)}, climbing
+     * the wall whose outward face is {@code wall} (null: not climbing).
+     */
+    public void tick(BodyFrame f, double lift, double vx, double vz, boolean busy, boolean frozen, LimbRig.Ground g, double[] wall) {
         ticks++;
         ground = g;
         groundY = f.y() + lift;
@@ -82,7 +95,7 @@ public final class HandRig {
             prev[i] = pos[i];
             prevW[i] = w[i];
             double[] shoulder = f.toWorld(arm.hip()[0], arm.hip()[1], arm.hip()[2]);
-            shoulder[1] += lift;
+            shoulder = LimbIK.add(shoulder, LimbIK.scale(f.up(), lift));
             double reach = arm.length() * k;
             // The ground where the hand hangs, and a little ahead and behind where it swings: the highest.
             floor[i] = Double.NaN;
@@ -103,6 +116,19 @@ public final class HandRig {
                     double[] away = LimbIK.len(both) < 0.3 ? normal[i] : LimbIK.norm(both);
                     pos[i] = LimbIK.add(LimbIK.lerp(from[i], to[i], t[i]), LimbIK.scale(away, 0.2 * reach * Math.sin(Math.PI * t[i])));
                 }
+            }
+
+            if (wall != null) {
+                climb(i, arm, shoulder, reach, k, wall, busy, g);
+                w[i] = mode[i] == Mode.FREE ? Math.max(0, w[i] - 0.2) : Math.min(1, w[i] + 0.3);
+                if (prev[i] == null) prev[i] = pos[i];
+                continue;
+            }
+            if (climbing[i]) {
+                // Off the wall (over the top, or let go): a hand on the lip keeps it while the body comes up
+                // past it, then finds its own way; one gripping the face lets go.
+                climbing[i] = false;
+                if (mode[i] != Mode.FREE && (normal[i] == null || normal[i][1] < 0.7)) mode[i] = Mode.FREE;
             }
 
             boolean lost = false;
@@ -138,6 +164,95 @@ public final class HandRig {
             w[i] = mode[i] == Mode.FREE ? Math.max(0, w[i] - 0.2) : Math.min(1, w[i] + 0.25);
             if (prev[i] == null) prev[i] = pos[i];
         }
+    }
+
+    /** Hands gripping a wall to climb it (rather than braced in a tight spot). */
+    private final boolean[] climbing;
+
+    /** How high above the shoulder a climbing hand reaches for its next grip, of the arm's reach. */
+    private static final double CLIMB_HIGH = 0.72;
+
+    /**
+     * Hand over hand up a wall. A hand that has been left at or below its shoulder (the body hauled
+     * itself up past it), or can no longer reach its grip, reaches up for the next one, high on the wall
+     * or over the lip if the wall ends; but only while every other hand holds on.
+     */
+    private void climb(int i, BodyLimbs.Limb arm, double[] shoulder, double reach, double k, double[] wall, boolean busy,
+                       LimbRig.Ground g) {
+        if (busy) {
+            mode[i] = Mode.FREE;
+            climbing[i] = false;
+            return;
+        }
+        boolean othersHold = true;
+        for (int j = 0; j < arms.size(); j++) if (j != i && mode[j] == Mode.MOVING) othersHold = false;
+        boolean regrip;
+        if (mode[i] == Mode.FREE || !climbing[i]) {
+            regrip = true;
+        } else {
+            double d = LimbIK.len(LimbIK.sub(to[i], shoulder));
+            boolean below = to[i][1] < shoulder[1] - 0.05 * reach && normal[i] != null && normal[i][1] < 0.7;
+            regrip = mode[i] == Mode.HELD && (d > reach * 0.97 || below) && othersHold;
+        }
+        if (!regrip) return;
+        // The first grip of a climb staggers the hands: one high, one lower, so they go up in turn.
+        boolean first = !climbing[i];
+        double high = CLIMB_HIGH * reach * (first && (i & 1) == 1 ? 0.45 : 1);
+        double[][] grip = wallGrip(arm, shoulder, reach, k, wall, high, g);
+        if (grip == null) {
+            if (mode[i] != Mode.FREE && LimbIK.len(LimbIK.sub(to[i], shoulder)) > reach * 0.97) mode[i] = Mode.FREE;
+            return;
+        }
+        if (mode[i] == Mode.FREE || pos[i] == null || w[i] <= 0) {
+            mode[i] = Mode.HELD;
+            pos[i] = grip[0];
+            prev[i] = grip[0];
+        } else {
+            mode[i] = Mode.MOVING;
+            from[i] = pos[i];
+            lastNormal[i] = normal[i] == null ? grip[2] : normal[i];
+            t[i] = 0;
+            duration[i] = 5;
+        }
+        normal[i] = grip[2];
+        to[i] = grip[0];
+        dir[i] = grip[1];
+        climbing[i] = true;
+    }
+
+    /**
+     * Where a climbing hand grips: {wrist, hand direction, surface normal} (world), or null. On the wall's
+     * face {@code high} above the shoulder (a little out to its side), fingers up; or, where the wall
+     * ends below that, on its top just past the edge, fingers over it.
+     */
+    private static double[][] wallGrip(BodyLimbs.Limb arm, double[] shoulder, double reach, double k, double[] wall, double high,
+                                       LimbRig.Ground g) {
+        double[] n = LimbIK.norm(new double[]{wall[0], 0, wall[2]});
+        double[] in = LimbIK.scale(n, -1);
+        double[] up = {0, 1, 0};
+        double handLen = Math.max(1, arm.drop()) * k;
+        // Out to its own side a little: across the wall, the side of the body the arm is on.
+        double[] across = LimbIK.cross(up, n);   // (the body's right, +X, as it faces the wall)
+        double[] spread = LimbIK.scale(across, (arm.side() < 0 ? -1 : 1) * 0.15 * reach);
+        double[] start = LimbIK.add(LimbIK.add(shoulder, spread), LimbIK.scale(up, high));
+        double[] end = LimbIK.add(start, LimbIK.scale(in, reach * 1.1));
+        double[] hit = g.cast(start[0], start[1], start[2], end[0], end[1], end[2]);
+        if (hit != null && LimbIK.dot(new double[]{hit[3], hit[4], hit[5]}, n) > 0.7) {
+            double[] p = {hit[0], hit[1], hit[2]};
+            double[] wrist = LimbIK.add(LimbIK.sub(p, LimbIK.scale(up, handLen * 0.8)), LimbIK.scale(n, k));
+            if (LimbIK.len(LimbIK.sub(wrist, shoulder)) > reach * 0.97) return null;
+            return new double[][]{wrist, LimbIK.norm(LimbIK.sub(up, LimbIK.scale(n, 0.25))), n.clone()};
+        }
+        // The wall ends below that: feel down onto its top just past where its face is.
+        double[] face = g.cast(shoulder[0], shoulder[1], shoulder[2], shoulder[0] + in[0] * reach * 1.1, shoulder[1], shoulder[2] + in[2] * reach * 1.1);
+        double toFace = face == null ? 0.5 * reach : LimbIK.len(new double[]{face[0] - shoulder[0], 0, face[2] - shoulder[2]});
+        double[] over = LimbIK.add(LimbIK.add(shoulder, spread), LimbIK.scale(in, toFace + 0.2));
+        double[] top = g.cast(over[0], over[1] + high, over[2], over[0], over[1] - reach * 0.6, over[2]);
+        if (top == null || top[4] < 0.7) return null;
+        double[] p = {top[0], top[1], top[2]};
+        double[] wrist = LimbIK.add(LimbIK.sub(p, LimbIK.scale(in, handLen * 0.6)), LimbIK.scale(up, k));
+        if (LimbIK.len(LimbIK.sub(wrist, shoulder)) > reach * 0.97) return null;
+        return new double[][]{wrist, LimbIK.norm(LimbIK.sub(in, LimbIK.scale(up, 0.2))), new double[]{0, 1, 0}};
     }
 
     /** Body-space ways to feel for a surface from the shoulder, for the left side (x flips for the right). */

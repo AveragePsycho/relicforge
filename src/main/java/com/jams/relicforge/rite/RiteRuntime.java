@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Where signature rites (rf58) meet the game: a cast whose delivery performs the rite, and the kill,
- * marked-death, consume, hit and fatal moments that set the others off (hit and fatal since rf61).
+ * marked-death, consume, hit and fatal moments that set the others off (hit and fatal since rf62).
  * Each kind's behaviour lives in its {@link RiteHandler}; adding a kind is one {@link #register} call
  * (datapack kinds need none). Any trigger but a cast honours the rite's {@code cooldown} param here,
  * so a handler never has to.
@@ -92,7 +92,7 @@ public final class RiteRuntime {
         fire(ctx, rite, Rite.CONSUME, target);
     }
 
-    /** The relic hit {@code target}, which is still alive (PayloadApplier, rf61): a hit rite fires by chance. */
+    /** The relic hit {@code target}, which is still alive (PayloadApplier, rf62): a hit rite fires by chance. */
     public static void onHit(CastContext ctx, LivingEntity target) {
         Rite rite = ctx.genome().signature().rite();
         if (rite.none() || !rite.trigger().equals(Rite.HIT) || ctx.depth() > 0 || !target.isAlive()) return;
@@ -102,7 +102,7 @@ public final class RiteRuntime {
     }
 
     /**
-     * A blow is about to kill {@code bearer} (RiteEvents, rf61): the first equipped relic whose rite
+     * A blow is about to kill {@code bearer} (RiteEvents, rf62): the first equipped relic whose rite
      * fires on it, and is rested, takes the death.
      *
      * @return whether a rite did (the death is then cancelled)

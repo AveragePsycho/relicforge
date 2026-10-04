@@ -4,11 +4,13 @@ import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.bearer.BearerData;
 import com.jams.relicforge.bearer.BearerEvents;
 import com.jams.relicforge.bearer.RelicBearer;
+import com.jams.relicforge.core.facsimile.BodyAnimator;
 import com.jams.relicforge.core.facsimile.BodyAssembly;
 import com.jams.relicforge.core.facsimile.BodyFrame;
 import com.jams.relicforge.core.facsimile.BodyPose;
 import com.jams.relicforge.core.facsimile.FacsimileKit;
 import com.jams.relicforge.core.facsimile.HandRig;
+import com.jams.relicforge.core.facsimile.SurfaceFrame;
 import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.core.facsimile.Hold;
 import com.jams.relicforge.core.facsimile.Trail;
@@ -89,7 +91,10 @@ import java.util.UUID;
  */
 public class Facsimile extends Monster {
     private static final EntityDataAccessor<String> BODY = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.STRING);
-    /** Bit 0: holding still (a quirk froze it). Bit 1: winding up a relic. Bit 2: rushing. */
+    /**
+     * Bit 0: holding still (a quirk froze it). Bit 1: winding up a relic. Bit 2: rushing. Bit 3: mutating.
+     * Bit 4: emerging. Bit 5: climbing a wall ({@link #CLIMBING}). Bit 6: clinging to a ceiling ({@link #CLINGING}).
+     */
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.BYTE);
     /** The entity id of what it's after (-1: nothing), so clients can have it reach for it. */
     private static final EntityDataAccessor<Integer> TARGET = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.INT);
@@ -472,6 +477,7 @@ public class Facsimile extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Body", entityData.get(BODY));
+        if (clinging()) tag.putBoolean("Clinging", true);
         tag.putBoolean("Committed", hold != null ? hold.committed() : savedCommitted);
         tag.putBoolean("UnseenBroken", hold != null ? hold.unseenBroken() : savedUnseenBroken);
         entityData.get(FACE).ifPresent(id -> tag.putUUID("Face", id));
@@ -498,6 +504,7 @@ public class Facsimile extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.getBoolean("Clinging")) setNoGravity(false);   // saved hanging from a ceiling: it doesn't come back hanging there
         if (tag.contains("Body")) {
             entityData.set(BODY, tag.getString("Body"));
             body();
@@ -561,6 +568,19 @@ public class Facsimile extends Monster {
         return flag(4);
     }
 
+    /** The {@link #STATE} bits for climbing a wall and clinging upside down to a ceiling (see FacsimileClimbing). */
+    static final int CLIMBING = 5, CLINGING = 6;
+
+    /** On a wall, going up it (or holding on there). */
+    public boolean climbing() {
+        return flag(CLIMBING);
+    }
+
+    /** Hanging upside down from a ceiling (a centipede). */
+    public boolean clinging() {
+        return flag(CLINGING);
+    }
+
     /** Held still by something other than a quirk: mutating or emerging. */
     public boolean stilled() {
         return mutating() || emerging();
@@ -588,9 +608,178 @@ public class Facsimile extends Monster {
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
+            tickSurface();
+            tickStep();
             tickFooting();
             tickLean();
-        } else sounds().tick();
+        } else {
+            sounds().tick();
+            climber().tickWall();
+            climber().tickCeiling();
+        }
+    }
+
+    // --- stepping up (client side, for the renderer) --------------------------------------------------
+
+    /** How far its body is drawn below where it is, blocks, as it eases up a step it just took. */
+    private float stepLag, stepLagO;
+
+    /**
+     * A step up a block lifts the entity in a few ticks; the body follows it up more slowly, so it
+     * reads as a stride up onto the ledge (its feet already planted there, see LimbRig) rather than a hop.
+     */
+    private void tickStep() {
+        stepLagO = stepLag;
+        double dy = getY() - yOld;
+        boolean level = surface == null || surface.mode() == SurfaceFrame.Mode.GROUND;
+        if (onGround() && level && !climbing() && dy > 0.12 && dy < stepHeight() + 0.1) stepLag -= (float) (dy * 0.7);
+        stepLag *= 0.72f;
+        if (Math.abs(stepLag) < 0.002f) stepLag = 0;
+        stepLag = Math.max(stepLag, -stepHeight());
+    }
+
+    /** How far its body is drawn below where it is this frame (negative), blocks. */
+    public float stepLag(float partial) {
+        return Mth.lerp(partial, stepLagO, stepLag);
+    }
+
+    // --- climbing walls and clinging to ceilings ------------------------------------------------------
+
+    /** Getting up walls and along ceilings (server); made on first use, like {@link #combat}. */
+    private FacsimileClimbing climber;
+    @Nullable
+    private BodyAssembly.Assembled armsChecked;
+    private boolean hasArms;
+
+    FacsimileClimbing climber() {
+        if (climber == null) climber = new FacsimileClimbing(this);
+        return climber;
+    }
+
+    /** Whether it can climb walls: anything with arms to pull itself up on, and every centipede; not wings, fins or a Mutant. */
+    boolean canClimb() {
+        BodyAssembly.Assembled b = body();
+        if (b == null || isMutant() || traits().fish() || traits().winged()) return false;
+        if (b != armsChecked) {
+            armsChecked = b;
+            hasArms = b.bones().stream().anyMatch(p -> p.kind() == BodyAssembly.Kind.ARM);
+        }
+        return hasArms || b.family().equals("many");
+    }
+
+    /** A centipede: it climbs on all its legs, and clings to ceilings. */
+    boolean isCentipede() {
+        BodyAssembly.Assembled b = body();
+        return b != null && b.family().equals("many") && canClimb();
+    }
+
+    /** On a wall it climbs as a spider does: Minecraft's own climbing, pressed against it. */
+    @Override
+    public boolean onClimbable() {
+        return climbing() || super.onClimbable();
+    }
+
+    // --- which way it's turned: on the floor, a wall or a ceiling (client side) -------------------------
+
+    @Nullable
+    private SurfaceFrame surface;
+    @Nullable
+    private BodyAssembly.Assembled surfaceFor;
+    /** The wall it was last on (its outward face, level) and how far its feet position stood off it; a few ticks' grace when the flag flickers. */
+    @Nullable
+    private double[] lastWall;
+    private double lastWallDistance;
+    private int wallGrace;
+
+    /**
+     * Turns the body onto what it's climbing: nose up a wall (or, standing, leaning in to it), upside
+     * down under a ceiling, upright on the floor (core.facsimile.SurfaceFrame).
+     */
+    private void tickSurface() {
+        BodyAssembly.Assembled body = body();
+        if (body == null) {
+            surface = null;
+            return;
+        }
+        if (body != surfaceFor || surface == null) {
+            surfaceFor = body;
+            surface = new SurfaceFrame(body);
+        }
+        SurfaceFrame.Mode mode = SurfaceFrame.Mode.GROUND;
+        double reach = 0;
+        boolean able = deathTime == 0 && !isPassenger() && !isInWater();
+        if (able && clinging()) {
+            mode = SurfaceFrame.Mode.CEILING;
+            BlockHitResult up = level().clip(new ClipContext(new Vec3(getX(), getY() + getBbHeight() * 0.5, getZ()),
+                    new Vec3(getX(), getY() + getBbHeight() + 1.5, getZ()), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            reach = up.getType() == HitResult.Type.MISS || up.isInside() ? getBbHeight() : up.getLocation().y - getY();
+        } else if (able && (climbing() || wallGrace > 0)) {
+            double[] wall = findWall();
+            if (wall != null) {
+                lastWall = new double[]{wall[0], 0, wall[1]};
+                lastWallDistance = wall[2];
+            }
+            wallGrace = climbing() ? 4 : wallGrace - 1;
+            double below = groundAt(getX(), getZ(), getY());
+            boolean up = Double.isNaN(below) || getY() - below > 0.25;
+            if (lastWall != null && (up || surface.mode() == SurfaceFrame.Mode.WALL)) {
+                mode = SurfaceFrame.Mode.WALL;
+                reach = lastWallDistance;
+            }
+        }
+        if (mode != SurfaceFrame.Mode.WALL && wallGrace <= 0) lastWall = null;
+        double headroom = Double.POSITIVE_INFINITY;
+        if (mode == SurfaceFrame.Mode.WALL) {
+            BlockHitResult up = level().clip(new ClipContext(new Vec3(getX(), getY() + 0.1, getZ()),
+                    new Vec3(getX(), getY() + 0.1 + SurfaceFrame.wallLength(body) + 1, getZ()), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            if (up.getType() != HitResult.Type.MISS && !up.isInside()) headroom = up.getLocation().y - getY();
+        }
+        surface.tick(mode, lastWall, yBodyRot, reach, headroom);
+    }
+
+    /**
+     * The wall beside it: {nx, nz, distance} (its outward face, and how far the feet position is from
+     * it), looking the way it faces first, then all round; null if there's none within reach of its side.
+     */
+    @Nullable
+    private double[] findWall() {
+        double y = getY() + Math.min(getBbHeight(), 1.2) * 0.5;
+        double reach = getBbWidth() * 0.5 + 0.6;
+        double facing = Math.toRadians(yBodyRot);
+        double[][] ways = {{-Math.sin(facing), Math.cos(facing)}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        double[] best = null;
+        for (double[] w : ways) {
+            BlockHitResult hit = level().clip(new ClipContext(new Vec3(getX(), y, getZ()),
+                    new Vec3(getX() + w[0] * reach, y, getZ() + w[1] * reach), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            if (hit.getType() == HitResult.Type.MISS || hit.isInside() || hit.getDirection().getAxis().isVertical()) continue;
+            double d = Math.hypot(hit.getLocation().x - getX(), hit.getLocation().z - getZ());
+            if (best == null || d < best[2] - 0.05) best = new double[]{hit.getDirection().getStepX(), hit.getDirection().getStepZ(), d};
+        }
+        return best;
+    }
+
+    /** Where the body is drawn this frame, turned onto whatever it's on: what its feet and hands are placed against. */
+    public BodyFrame bodyFrame(float partial) {
+        BodyAssembly.Assembled body = body();
+        double scale = body == null ? 1 : body.scale();
+        double x = Mth.lerp(partial, xOld, getX()), y = Mth.lerp(partial, yOld, getY()) + stepLag(partial), z = Mth.lerp(partial, zOld, getZ());
+        double yaw = Mth.rotLerp(partial, yBodyRotO, yBodyRot);
+        return surface == null ? new BodyFrame(x, y, z, yaw, scale) : surface.frame(x, y, z, yaw, partial);
+    }
+
+    /** The body's turn (body to world, 3x3) and the offset of its origin (world blocks) this frame, for the renderer; null when upright. */
+    @Nullable
+    public double[][] surfaceTurn(float partial) {
+        if (surface == null || !surface.turned()) return null;
+        double[] rot = surface.rot(partial);
+        return rot == null ? null : new double[][]{rot, surface.offset(partial)};
+    }
+
+    /** Upside down under a ceiling (so it looks about mirrored). */
+    public boolean upsideDown() {
+        // (Once the easing body is past halfway over, so the head turns over with it.)
+        double[] r = surface == null ? null : surface.rot(1f);
+        return r != null && r[4] < 0;
     }
 
     // --- a flier's lean (client side, for the renderer) ---------------------------------------------
@@ -620,6 +809,39 @@ public class Facsimile extends Monster {
         }
         leanPitch += (pitch - leanPitch) * 0.1f;
         bank += (roll - bank) * 0.08f;
+        tickWingbeat(body);
+    }
+
+    /** Its wingbeat (client side): a clock that runs faster the harder it works, and how hard that is. */
+    private double wingPhase, wingPhaseO, flapPower, cruise = 0.2, turnRate, flightSpeed, flightClimb;
+
+    /**
+     * How it works its wings for how it's flying (core.facsimile.BodyAnimator#effort): hard to hover and
+     * climb, easy to cruise, held out to glide down; the clock only ever runs on, so the beat never jumps.
+     */
+    private void tickWingbeat(@Nullable BodyAssembly.Assembled body) {
+        wingPhaseO = wingPhase;
+        if (body == null || !traits().winged()) return;
+        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
+        double speed = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        boolean flying = !onGround() && !isInWater() && isAlive();
+        flightSpeed += (speed - flightSpeed) * 0.3;
+        flightClimb += (dy - flightClimb) * 0.25;
+        turnRate += (Mth.wrapDegrees(yBodyRot - yBodyRotO) - turnRate) * 0.3;
+        if (flying) cruise += (Math.max(0.08, flightSpeed) - cruise) * 0.02;
+        double drift = Math.sin(tickCount * 0.017 + (getId() & 63));
+        double want = flying ? BodyAnimator.effort(flightSpeed, flightClimb, cruise, drift) : 0.3;
+        if (move() == FacsimileKit.Move.SWOOP && movePhase() == FacsimileKit.Phase.WINDUP) want = 1;
+        flapPower += (want - flapPower) * 0.12;
+        wingPhase += BodyAnimator.flapRate(flapPower) * BodyAnimator.tempo(body.scale());
+    }
+
+    /** How it is flying this frame (for its wings, limbs and head), or null if it isn't. */
+    @Nullable
+    public BodyAnimator.Flight flight(float partial) {
+        if (!traits().winged() || onGround() || isInWater()) return null;
+        return new BodyAnimator.Flight(Mth.lerp(partial, wingPhaseO, wingPhase), flapPower, leanPitch(partial), bank(partial),
+                turnRate, flightSpeed, flightClimb);
     }
 
     /** Degrees nose-down (into its flight) and rolled right-wing-down, this frame. */
@@ -654,28 +876,35 @@ public class Facsimile extends Monster {
             rigging = BodyPose.Rigging.build(body);
             if (rigging.reach() != null) rigging.reach().armMoves(armMoves(g.armL()), armMoves(g.armR()));
         }
-        BodyFrame frame = new BodyFrame(getX(), getY(), getZ(), yBodyRot, body.scale());
+        BodyFrame frame = bodyFrame(1f);
+        SurfaceFrame.Mode on = surface == null ? SurfaceFrame.Mode.GROUND : surface.mode();
         double lift = 0;
         LimbRig rig = rigging.rig();
         if (rig != null) {
             // The client's on-ground flag for mobs comes from the server's movement packets; the feet
-            // trust the blocks as well, so a missed packet doesn't make them let go.
+            // trust the blocks as well, so a missed packet doesn't make them let go. On a wall or a
+            // ceiling the feet are on that.
             double below = groundAt(getX(), getZ(), getY());
-            boolean standing = onGround() || (!Double.isNaN(below) && Math.abs(below - getY()) < 0.3);
+            boolean standing = onGround() || (!Double.isNaN(below) && Math.abs(below - getY()) < 0.3) || on != SurfaceFrame.Mode.GROUND;
             boolean grounded = standing && !isInWater() && !isInLava() && deathTime == 0 && !isPassenger();
-            rig.tick(frame, getX() - xo, getZ() - zo, grounded, holding(), g.gait(), terrain);
+            rig.hold(surface == null ? 0 : surface.homeRaise(), surface == null ? 0 : surface.hug());
+            rig.tick(frame, new double[]{getX() - xo, getY() - yo, getZ() - zo}, surface == null ? null : surface.surfaceUp(),
+                    grounded, holding(), g.gait(), terrain);
             lift = rig.fit(1f, frame).dy() * body.scale() / 16.0;
         }
         HandRig hands = rigging.hands();
         if (hands != null) {
             boolean busy = swinging || windingUp() || rushing() || deathTime > 0 || isInWater() || isPassenger();
-            hands.tick(frame, lift, getX() - xo, getZ() - zo, busy, holding(), terrain);
+            // Climbing, the hands go hand over hand up the wall (or onto its lip).
+            double[] wall = on == SurfaceFrame.Mode.WALL && lastWall != null ? lastWall : null;
+            hands.tick(frame, lift, getX() - xo, getZ() - zo, busy && wall == null, holding(), terrain, wall);
         }
         Reach reach = rigging.reach();
         if (reach != null) {
             // Going for its prey: hands out, a crawler rearing up, leaning into a blow (core.facsimile.Reach).
             int id = entityData.get(TARGET);
-            Entity prey = id < 0 || deathTime > 0 ? null : level().getEntity(id);
+            // (Not while it's on a wall: its limbs are busy holding on.)
+            Entity prey = id < 0 || deathTime > 0 || on == SurfaceFrame.Mode.WALL ? null : level().getEntity(id);
             double[] at = prey == null || !prey.isAlive() || distanceToSqr(prey) > 24 * 24 ? null
                     : new double[]{prey.getX(), prey.getY(0.6), prey.getZ()};
             reach.tick(frame, lift, new Reach.Aim(at, windingUp(), rushing(), swinging, holding(), move(), movePhase(), moveProgress(0)), rig);
@@ -810,8 +1039,13 @@ public class Facsimile extends Monster {
                 navigation = nav;
                 moveControl = new GlideControl();
             } else {
-                navigation = swims ? new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level()) : createNavigation(level());
-                moveControl = swims ? new SwimControl() : new net.minecraft.world.entity.ai.control.MoveControl(this);
+                // A climber plans as if it could go straight up a wall, and does.
+                navigation = swims ? new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level())
+                        : canClimb() ? new net.minecraft.world.entity.ai.navigation.WallClimberNavigation(this, level()) : createNavigation(level());
+                moveControl = swims ? new SwimControl() : new WalkControl();
+                jumpControl = new StepJumpControl();
+                // It walks up a block (more, a big one) the way you would, a stride at a time, instead of hopping.
+                setMaxUpStep(stepHeight());
                 setNoGravity(false);
             }
             setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER, swims ? 0 : flies ? -1 : 8);
@@ -972,6 +1206,10 @@ public class Facsimile extends Monster {
 
     @Override
     public void travel(Vec3 input) {
+        if (isEffectiveAi() && climber().travel()) {
+            calculateEntityAnimation(false);   // crawling along a ceiling
+            return;
+        }
         if (isEffectiveAi() && isInWater() && traits().fish()) {
             // A fish always swims, hard: under its own power (the swim control steers).
             moveRelative((float) traits().fishThrust(), input);
@@ -984,7 +1222,51 @@ public class Facsimile extends Monster {
             setDeltaMovement(getDeltaMovement().scale(0.9));
         } else {
             super.travel(input);
+            if (isEffectiveAi() && climbing()) {
+                Vec3 v = getDeltaMovement();
+                // Frozen on a wall it holds on where it is; climbing, it comes up in heaves (or scurries).
+                if (holding() || stilled()) setDeltaMovement(0, 0, 0);
+                else if (v.y > 0) setDeltaMovement(v.x, v.y * climber().haul(), v.z);
+            }
         }
+    }
+
+    /** How high a step it walks straight up, blocks: a full block, or half its height if it's taller than two. */
+    float stepHeight() {
+        return (float) Math.max(1.05, Math.min(1.6, getBbHeight() * 0.5));
+    }
+
+    /**
+     * Walking where it's going. Where a plain mob would hop up a ledge too high to step, a climber
+     * keeps walking into it instead and goes up it hand over hand (see {@link FacsimileClimbing}).
+     */
+    private final class WalkControl extends net.minecraft.world.entity.ai.control.MoveControl {
+        WalkControl() {
+            super(Facsimile.this);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (operation == Operation.JUMPING && climbs()) operation = Operation.MOVE_TO;
+        }
+    }
+
+    /** Hops only when it can't climb: a climber goes up what it would have jumped. Swimming up still works as ever. */
+    private final class StepJumpControl extends net.minecraft.world.entity.ai.control.JumpControl {
+        StepJumpControl() {
+            super(Facsimile.this);
+        }
+
+        @Override
+        public void jump() {
+            if (!climbs()) super.jump();
+        }
+    }
+
+    /** Whether it goes up walls instead of jumping at them right now (on land, able to climb). */
+    private boolean climbs() {
+        return canClimb() && !isInWater() && !isInLava() && !isPassenger();
     }
 
     /** In water, a swimmer steers straight for where it's going, up and down too; on land it walks. */
@@ -1463,6 +1745,7 @@ public class Facsimile extends Monster {
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide()) {
             hurtSinceTick = true;
+            climber().onHurt();
             combat().onHurt(amount);
             // A blow can burst a blister (not too often: there are only so many).
             if (traits().blistered() && amount >= 2 && blisterCooldown <= 0 && isAlive() && getRandom().nextFloat() < 0.4f) {

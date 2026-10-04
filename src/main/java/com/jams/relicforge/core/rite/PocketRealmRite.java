@@ -19,7 +19,7 @@ import java.util.Map;
  * <p>Parameters: width, height, depth (blocks), shape (tent, box, dome), rooms (pockets the relic
  * can hold at once), guests (allies who may come in), entry (threshold, or anywhere at Mythic),
  * sanctuary (share of max health healed a second inside), cooldown (seconds), capture (move or copy).
- * Standing alone (rf61) it holds a room and two guests more, heals twice as fast and comes back sooner.
+ * Standing alone (rf62) it holds a room and two guests more, heals twice as fast and comes back sooner.
  */
 public final class PocketRealmRite implements RiteKind {
     public static final String ID = "pocket_realm";

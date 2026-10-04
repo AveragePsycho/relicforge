@@ -62,7 +62,7 @@ public final class SignatureService {
     /** A relic hit {@code target} (PayloadApplier, after the hit; the target is alive). */
     public static void onRelicHit(CastContext ctx, LivingEntity target) {
         Signature sig = ctx.genome().signature();
-        if (!sig.stacked() || !sig.affliction() || ctx.depth() > 0 || !target.isAlive()) return; // a lone rite has no stacks (rf61)
+        if (!sig.stacked() || !sig.affliction() || ctx.depth() > 0 || !target.isAlive()) return; // a lone rite has no stacks (rf62)
         Afflictions.get(target).ifPresent(a -> {
             Afflictions.SignatureStacks s = mark(ctx, a);
             boolean wasFull = s.state.full(sig);

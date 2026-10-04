@@ -28,7 +28,7 @@ public final class SignatureText {
     public static List<Line> explain(Signature s, double refDamage) {
         List<Line> out = new ArrayList<>();
         if (s.riteOnly()) {
-            // A lone rite (rf61): its own lines are the whole story.
+            // A lone rite (rf62): its own lines are the whole story.
             com.jams.relicforge.core.rite.Rites.get(s.rite().kind())
                     .ifPresent(k -> out.addAll(k.explain(s.rite(), s.name(), refDamage)));
             return out;
