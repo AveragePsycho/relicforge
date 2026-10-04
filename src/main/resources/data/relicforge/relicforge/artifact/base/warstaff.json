@@ -1,0 +1,9 @@
+{
+  "kind": "staff",
+  "weight": 5,
+  "numbers": {"damage": 5.5, "durability": 230, "reach": 0.5, "speed": 1.3},
+  "implicits": [
+    {"stat": "intellect", "min": 1, "max": 2}
+  ],
+  "words": ["Battlestaff", "Warstaff"]
+}

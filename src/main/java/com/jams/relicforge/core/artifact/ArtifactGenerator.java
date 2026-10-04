@@ -36,34 +36,39 @@ public final class ArtifactGenerator {
      * What to roll. Null fields are rolled.
      */
     public record Request(Rarity rarity, Source source, ArtifactCategory category, ArtifactKind kind, Quality quality, String material,
-                          String element) {
+                          String element, String base) {
         public static Request of(Rarity rarity, Source source) {
-            return new Request(rarity, source, null, null, null, null, null);
+            return new Request(rarity, source, null, null, null, null, null, null);
+        }
+
+        /** One base (its kind follows), say a heavy warplate rather than any chestpiece. */
+        public Request base(String b) {
+            return new Request(rarity, source, category, kind, quality, material, element, b);
         }
 
         public Request kind(ArtifactKind k) {
-            return new Request(rarity, source, category, k, quality, material, element);
+            return new Request(rarity, source, category, k, quality, material, element, base);
         }
 
         public Request category(ArtifactCategory c) {
-            return new Request(rarity, source, c, kind, quality, material, element);
+            return new Request(rarity, source, c, kind, quality, material, element, base);
         }
 
         public Request quality(Quality q) {
-            return new Request(rarity, source, category, kind, q, material, element);
+            return new Request(rarity, source, category, kind, q, material, element, base);
         }
 
         public Request material(String m) {
-            return new Request(rarity, source, category, kind, quality, m, element);
+            return new Request(rarity, source, category, kind, quality, m, element, base);
         }
 
         /** The piece's element (the quench's essence infuses one), whatever its material. */
         public Request element(String e) {
-            return new Request(rarity, source, category, kind, quality, material, e);
+            return new Request(rarity, source, category, kind, quality, material, e, base);
         }
 
         public Request rarity(Rarity r) {
-            return new Request(r, source, category, kind, quality, material, element);
+            return new Request(r, source, category, kind, quality, material, element, base);
         }
     }
 
@@ -76,7 +81,7 @@ public final class ArtifactGenerator {
         for (ArtifactKind k : ArtifactKind.values()) {
             if (req.kind() != null && k != req.kind()) continue;
             if (req.category() != null && k.category != req.category()) continue;
-            if (!bases(k, rarity).isEmpty() && !materials(k, rarity, req).isEmpty()) feasible.add(k);
+            if (!bases(k, rarity, req).isEmpty() && !materials(k, rarity, req).isEmpty()) feasible.add(k);
         }
         if (feasible.isEmpty()) return Optional.empty();
         SeededRandom kr = root.fork("kind");
@@ -84,7 +89,7 @@ public final class ArtifactGenerator {
                 c -> feasible.stream().anyMatch(k -> k.category == c) ? c.weight : 0);
         ArtifactKind kind = kr.pick(feasible.stream().filter(k -> k.category == cat).toList());
 
-        ArtifactBase base = root.fork("base").pickWeighted(bases(kind, rarity), ArtifactBase::weight);
+        ArtifactBase base = root.fork("base").pickWeighted(bases(kind, rarity, req), ArtifactBase::weight);
         ArtifactMaterial material = root.fork("material").pickWeighted(materials(kind, rarity, req), ArtifactMaterial::weight);
         if (base == null || material == null) return Optional.empty();
 
@@ -206,8 +211,9 @@ public final class ArtifactGenerator {
         return out;
     }
 
-    private List<ArtifactBase> bases(ArtifactKind k, Rarity r) {
-        return pool.bases(k).stream().filter(b -> r.atLeast(b.minRarity())).toList();
+    private List<ArtifactBase> bases(ArtifactKind k, Rarity r, Request req) {
+        return pool.bases(k).stream().filter(b -> r.atLeast(b.minRarity()))
+                .filter(b -> req.base() == null || b.id().equals(req.base())).toList();
     }
 
     private List<ArtifactMaterial> materials(ArtifactKind k, Rarity r, Request req) {

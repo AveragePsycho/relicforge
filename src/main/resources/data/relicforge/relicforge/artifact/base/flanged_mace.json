@@ -1,0 +1,9 @@
+{
+  "kind": "mace",
+  "weight": 5,
+  "numbers": {"damage": 7, "durability": 280, "speed": 1.2},
+  "implicits": [
+    {"stat": "armor_pen", "min": 0.04, "max": 0.08}
+  ],
+  "words": ["Mace", "Cudgel"]
+}

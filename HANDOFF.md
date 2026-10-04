@@ -981,6 +981,67 @@ rf56b: `BearerRules.NOT_FOR_SWIMMERS` (water_walk) and `wrongForSwimmer`; `Beare
 those relics for aquatic Facsimiles and water animals. (water_walk was already outside `MOB_BOONS`, so no
 mob could carry it as a passive; this makes the rule explicit and keeps it if the mob boons ever widen.)
 
+## rf57: the Smith's Guide as a picture book
+
+Jams: "polishing the smith's guide, more visual elements, more demonstrations, less text." The old
+auto-paged lang text (`guide.relicforge.text.*`) is gone. Each page is now one live picture (248x124)
+over a caption of at most four lines; 13 chapters, 40 pages.
+
+**Where it lives.** `core/guide/` (no Minecraft imports): `Canvas` (what a page draws on), `Icon` (an
+item by id, count, detail, tooltip note), `Visual`/`Anim` (a page's picture, ticked 20/s),
+`GuidePage`, `GuideChapter`, `GuideBook` (the registry), `GuideContent` (the default book),
+`GuideView` (the whole spread: tabs, picture, caption, page dots, arrows), `Draw` (shared pixel
+helpers and colours), `AnvilArt` (moved out of the client so the guide can draw it). Pictures are in
+`core/guide/visual/`. The stage demos drive the real core games with a bot, so they stay true when the
+rules change. Client: `client/guide/GuiCanvas` (Canvas on GuiGraphics, translation, tooltips,
+scissor), `GuideIcons` (Icon to a real ItemStack: a generated relic, shard, artifact, tiered
+workshop block, workpiece at a heat, worn tool), `GuideCreatures` (off-world Facsimiles, via the new
+`Facsimile#rollForShow`, drawn like the inventory player), `GuideScreen` (shrink-to-fit, clicks,
+arrows, Page Up/Down, wheel). `client/workshop/AnvilArt` is now a thin wrapper.
+
+**Adding to the guide (other features, keep the standing rule).** From anywhere at startup:
+`GuideBook.get().chapter("signatures").page(MyVisual::new, "guide.relicforge.page.signatures.x")`,
+`addChapter(id, icon, afterId)`, `insert(...)` for a position. Captions are lang keys
+(`guide.relicforge.page.<chapter>.<page>`); labels inside pictures are `guide.relicforge.ui.*`,
+`element.*`, `sig.*`, `threat.*`, `drop.*`; ranks, tiers, qualities and media reuse the game's own
+keys. Signature parts: add a row with `SignatureParts.part(nameKey, examples...)`. Facsimile
+threats: add an id to the `ThreatList` in `GuideContent` plus `guide.relicforge.threat.<id>`.
+
+**Tests and previews.** `GuideTest`: every picture stays in its box for 900 ticks, every caption
+wraps to four lines or fewer at 240px, the spread stays inside the panel, page turning crosses
+chapters both ways, features can add pages and chapters, no missing lang keys. The scratchpad has a
+Java2D previewer (approximate font, placeholder icons) that renders every spread and GIFs; the
+previews are in the project files under `smiths-guide/`.
+
+**Not verified in game:** item icons (scale, decorations, the artifact's colour from its first
+base), live Facsimiles on the Facsimiles intro page (falls back to a drawn stand-in if rendering
+off-world fails), scissor clipping at GUI scales 1 to 4 and in small windows, tooltips over icons and
+cut-short tabs, the workpiece heat tint, captions and labels with the real font (the previewer's
+glyph widths are approximate), and whether items drawn under later overlays sit on top of them.
+## Armoury: Better Combat archetypes and armour classes (branch claude/project-thread-gyxszm)
+
+Asked for: "parity with Better Combat, armour types like chain mail, heavy plate, cloth, leather, etc.
+with appropriate stats". Full description in DESIGN.md ("Armoury (Better Combat parity)").
+- **New:** `core/artifact/ArmorClass`, 16 armour bases (cloth, leather, chain, heavy for each slot;
+  scale and plate now tagged), nine weapon kinds (DAGGER, GREATSWORD, KATANA, RAPIER, SCYTHE, MACE,
+  POLEARM, STAFF, CLAWS, inserted after BOW) with 18 bases, their weapon_attributes, keepsake tags,
+  lang, 3D models; class icons and `armor_class` item property; `tools/gen_armor_classes.py` (light
+  classes' worn textures); `ArmouryTest` (7).
+- **Changed:** `ArtifactProfile` (base toughness and knockback for armour, burdens), `ArtifactGenerator`
+  (`Request.base`), `ArtifactItem` (burden modifiers, keyed `<slot>/burden/<stat>`), `ArtifactTooltip`
+  (class in the rank line, knockback resistance, burden in red), `ArtifactArmorItem` and
+  `ArtifactArmorModels` (light classes worn on vanilla's model with their own textures),
+  `ArtifactColors` (leather brown), `ArtifactMeleeItem` (`kind.sweeps()`), `ModItems`, `ModCreativeTabs`,
+  `ClientRegistration`, `AnvilScreen` (four columns past 15 patterns).
+- Test runner here: a JUnit stub in the scratchpad; 242 pass. `WorkshopTest.runesScoreCleanTracesHigh`
+  fails only under the stub (it resolves `assertEquals(0, 0.0, msg)` to the Object overload).
+- **Not verified in game:** the Forge build itself; the Better Combat preset names (`claymore`, `glaive`,
+  `battlestaff`, `claw` and the rest are from memory, so check each new weapon swings with a moveset and
+  the log has no weapon_attributes errors); the class icons switching in the inventory; light classes
+  worn on vanilla's model (texture orientation, the face opening of the hood and coif); the burden on
+  the character sheet; the anvil's four-column pattern grid; first-person and third-person holds of
+  the new weapons (they reuse the long-weapon display transforms; katars are held upright like a blade).
+
 ## rf58: signature rites (Corvo's Blanket Fort, necromancy)
 
 The ask: signatures that cover complex effects (the fort's pocket dimension, summons raised from the dead as

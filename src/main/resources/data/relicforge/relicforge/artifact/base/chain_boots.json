@@ -1,0 +1,10 @@
+{
+  "kind": "boots",
+  "weight": 5,
+  "numbers": {"armor": 1.5, "durability": 190},
+  "implicits": [
+    {"stat": "resolve", "min": 1, "max": 2}
+  ],
+  "words": ["Mail Boots", "Mail Shoes"],
+  "tags": ["class:chain"]
+}
