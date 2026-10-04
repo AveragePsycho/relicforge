@@ -93,6 +93,14 @@ public final class ModCreativeTabs {
                                 .ifPresent(g -> output.accept(com.jams.relicforge.artifact.ArtifactNbt.toStack(g)));
                     }
                 }
+                // One of every armour class, so cloth to heavy plate can be tried on side by side.
+                for (var base : RelicContent.artifacts().bases()) {
+                    if (com.jams.relicforge.core.artifact.ArmorClass.of(base) == null) continue;
+                    gen.generate(Seeds.ofString(base.id()), com.jams.relicforge.core.artifact.ArtifactGenerator.Request.of(Rarity.RARE,
+                                    com.jams.relicforge.core.artifact.ArtifactGenerator.Source.FORGE).base(base.id()).material("iron")
+                                    .quality(com.jams.relicforge.core.artifact.Quality.FINE))
+                            .ifPresent(g -> output.accept(com.jams.relicforge.artifact.ArtifactNbt.toStack(g)));
+                }
                 for (var m : RelicContent.artifacts().materials()) {
                     var kind = m.fits(com.jams.relicforge.core.artifact.ArtifactKind.CHESTPLATE)
                             ? com.jams.relicforge.core.artifact.ArtifactKind.CHESTPLATE : com.jams.relicforge.core.artifact.ArtifactKind.RING;

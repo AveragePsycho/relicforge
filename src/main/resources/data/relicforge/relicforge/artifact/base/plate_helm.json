@@ -5,5 +5,6 @@
   "implicits": [
     {"stat": "resolve", "min": 1, "max": 2}
   ],
-  "words": ["Helm", "Barbute"]
+  "words": ["Helm", "Barbute"],
+  "tags": ["class:plate"]
 }

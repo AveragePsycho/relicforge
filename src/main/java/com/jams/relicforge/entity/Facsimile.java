@@ -286,6 +286,11 @@ public class Facsimile extends Monster {
         return BodyStats.of(pool, g, a);
     }
 
+    /** Gives a body rolled from {@code seed} the way its kind rolls one, for a creature shown off the world (the Smith's Guide). */
+    public void rollForShow(long seed) {
+        setBody(rollBody(RelicContent.bodies(), seed));
+    }
+
     /** Rolls a new body from a seed (a mutant rolls a boss's; the sunken and winged kinds grow their gills or wings). */
     protected BodyGenome rollBody(BodyPool pool, long seed) {
         String variant = variant();

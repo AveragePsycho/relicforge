@@ -1,0 +1,9 @@
+{
+  "kind": "claws",
+  "weight": 5,
+  "numbers": {"damage": 4.5, "durability": 210, "speed": 2},
+  "implicits": [
+    {"stat": "attack_speed", "min": 0.03, "max": 0.06}
+  ],
+  "words": ["Katars", "Punch Daggers"]
+}

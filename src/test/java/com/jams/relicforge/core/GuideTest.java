@@ -1,0 +1,241 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.guide.Canvas;
+import com.jams.relicforge.core.guide.GuideBook;
+import com.jams.relicforge.core.guide.GuideChapter;
+import com.jams.relicforge.core.guide.GuidePage;
+import com.jams.relicforge.core.guide.GuideView;
+import com.jams.relicforge.core.guide.Icon;
+import com.jams.relicforge.core.guide.Visual;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The Smith's Guide, drawn offline: every page's picture stays inside its box for its whole loop,
+ * every caption fits under it, and every lang key the book uses exists. Text widths follow the
+ * vanilla font closely enough (most glyphs 6 px, narrow ones less) with a little slack.
+ */
+public class GuideTest {
+    private static final Map<String, String> LANG = lang();
+
+    private static Map<String, String> lang() {
+        try {
+            String json = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
+            Map<String, String> out = new HashMap<>();
+            Matcher m = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
+            while (m.find()) out.put(m.group(1), m.group(2).replace("\\\"", "\""));
+            return out;
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    static int glyph(char ch) {
+        if ("i!.,:;'|".indexOf(ch) >= 0) return 2;
+        if (ch == 'l' || ch == '`') return 3;
+        if ("It[] ".indexOf(ch) >= 0) return 4;
+        if ("fk<>\"()*{}".indexOf(ch) >= 0) return 5;
+        if ("@~".indexOf(ch) >= 0) return 7;
+        return 6;
+    }
+
+    static int width(String s) {
+        int w = 0;
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) == '§') {
+                i++;
+                continue;
+            }
+            w += glyph(s.charAt(i));
+        }
+        return w;
+    }
+
+    static List<String> wrap(String text, int w) {
+        List<String> out = new ArrayList<>();
+        for (String para : text.split("\\\\n|\n", -1)) {
+            StringBuilder line = new StringBuilder();
+            for (String word : para.split(" ")) {
+                String cand = line.length() == 0 ? word : line + " " + word;
+                if (width(cand) > w && line.length() > 0) {
+                    out.add(line.toString());
+                    line = new StringBuilder(word);
+                } else line = new StringBuilder(cand);
+            }
+            out.add(line.toString());
+        }
+        return out;
+    }
+
+    /** Records what's drawn: anything outside the box, and every key that's missing. */
+    static final class Recorder implements Canvas {
+        int x0, y0, x1, y1;
+        final List<String> outside = new ArrayList<>();
+        final Set<String> missing = new HashSet<>();
+        String where = "";
+        boolean sparks;
+
+        String resolve(String key, Object... args) {
+            if (key.startsWith("=")) return key.substring(1);
+            String v = LANG.get(key);
+            if (v == null) {
+                missing.add(key);
+                return key;
+            }
+            for (Object a : args) v = v.replaceFirst("%s", Matcher.quoteReplacement(String.valueOf(a)));
+            return v;
+        }
+
+        void check(String what, double a, double b, double c, double d) {
+            if (a < x0 || b < y0 || c > x1 || d > y1) {
+                if (outside.size() < 6) outside.add(where + ": " + what + " at " + (int) a + "," + (int) b + ".." + (int) c + "," + (int) d);
+            }
+        }
+
+        @Override
+        public void fill(int a, int b, int c, int d, int argb) {
+            if ((argb >>> 24) == 0 || a == c || b == d) return;
+            // Sparks and specks may fly past the edge: the page clips them.
+            if (sparks && Math.abs(c - a) <= 3 && Math.abs(d - b) <= 3) return;
+            check("fill", Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d));
+        }
+
+        @Override
+        public int text(String key, int x, int y, int argb, Object... args) {
+            int w = GuideTest.width(resolve(key, args));
+            check("text " + key, x, y, x + w, y + 8);
+            return w;
+        }
+
+        @Override
+        public int width(String key, Object... args) {
+            return GuideTest.width(resolve(key, args));
+        }
+
+        @Override
+        public void scaled(String key, float x, float y, float scale, int argb, Object... args) {
+            check("text " + key, x, y, x + GuideTest.width(resolve(key, args)) * scale, y + 8 * scale);
+        }
+
+        @Override
+        public int paragraph(String key, int x, int y, int w, int argb) {
+            return wrap(resolve(key), w).size() * 10;
+        }
+
+        @Override
+        public void icon(Icon icon, int x, int y, float scale) {
+            check("icon " + icon.item(), x, y, x + 16 * scale, y + 16 * scale);
+            if (!icon.note().isEmpty()) resolve(icon.note());
+        }
+
+        @Override
+        public void tip(int x, int y, int w, int h, String key, Object... args) {
+            resolve(key, args);
+        }
+    }
+
+    @Test
+    void everyPictureStaysInItsBox() {
+        GuideBook book = GuideBook.fresh();
+        Recorder r = new Recorder();
+        r.sparks = true;
+        int x = 10, y = 20;
+        r.x0 = x;
+        r.y0 = y;
+        r.x1 = x + GuideBook.VISUAL_W;
+        r.y1 = y + GuideBook.VISUAL_H;
+        for (GuideChapter ch : book.chapters()) {
+            for (int p = 0; p < ch.pages().size(); p++) {
+                r.where = ch.id + " page " + (p + 1);
+                Visual v = ch.pages().get(p).visual().get();
+                for (int t = 0; t < 900; t++) {
+                    if (t % 3 == 0) v.draw(r, x, y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, t % 2 == 0 ? 0 : 0.5f);
+                    v.tick();
+                }
+            }
+        }
+        assertTrue(r.outside.isEmpty(), "Drawn outside the picture's box: " + r.outside);
+        assertTrue(r.missing.isEmpty(), "Missing lang keys: " + r.missing);
+    }
+
+    @Test
+    void everyCaptionFitsUnderItsPicture() {
+        List<String> tooLong = new ArrayList<>();
+        Set<String> missing = new HashSet<>();
+        for (GuideChapter ch : GuideBook.fresh().chapters()) {
+            if (!LANG.containsKey(ch.title())) missing.add(ch.title());
+            for (GuidePage p : ch.pages()) {
+                String text = LANG.get(p.caption());
+                if (text == null) {
+                    missing.add(p.caption());
+                    continue;
+                }
+                // A few pixels' slack for the real font.
+                int lines = wrap(text, GuideBook.VISUAL_W - 8).size();
+                if (lines > GuideBook.CAPTION_LINES) tooLong.add(p.caption() + " (" + lines + " lines)");
+            }
+        }
+        assertTrue(missing.isEmpty(), "Missing captions: " + missing);
+        assertTrue(tooLong.isEmpty(), "Captions too long: " + tooLong);
+    }
+
+    @Test
+    void theWholeSpreadDrawsInsideThePanel() {
+        GuideBook book = GuideBook.fresh();
+        Recorder r = new Recorder();
+        r.x0 = 0;
+        r.y0 = 0;
+        r.x1 = GuideView.W + 1;
+        r.y1 = GuideView.H + 1;
+        r.x0 = -1;
+        r.y0 = -1;
+        for (int c = 0; c < book.chapters().size(); c++) {
+            GuideView v = new GuideView(book, c, 0);
+            r.where = "spread " + book.chapters().get(c).id;
+            v.draw(r, 0, 0, 50, 50, 0);
+        }
+        assertTrue(r.outside.isEmpty(), "Drawn outside the panel: " + r.outside);
+        assertTrue(r.missing.isEmpty(), "Missing lang keys: " + r.missing);
+    }
+
+    @Test
+    void pagesTurnAcrossChaptersBothWays() {
+        GuideBook book = GuideBook.fresh();
+        GuideView v = new GuideView(book, 0, 0);
+        int total = 0;
+        for (GuideChapter ch : book.chapters()) total += ch.pages().size();
+        int turns = 0;
+        while (v.turn(1)) turns++;
+        assertEquals(total - 1, turns);
+        assertEquals(book.chapters().size() - 1, v.chapter());
+        while (v.turn(-1)) turns--;
+        assertEquals(0, turns);
+        assertEquals(0, v.chapter());
+        assertEquals(0, v.page());
+    }
+
+    @Test
+    void featuresCanAddPagesAndChapters() {
+        GuideBook book = GuideBook.fresh();
+        int before = book.chapter("signatures").pages().size();
+        book.chapter("signatures").page(com.jams.relicforge.core.guide.visual.SignatureDepth::new, "guide.relicforge.page.signatures.depth");
+        assertEquals(before + 1, book.chapter("signatures").pages().size());
+        book.addChapter("gear", Icon.of("minecraft:iron_ingot"), "artifacts");
+        int at = 0;
+        for (int i = 0; i < book.chapters().size(); i++) if (book.chapters().get(i).id.equals("gear")) at = i;
+        assertEquals("artifacts", book.chapters().get(at - 1).id);
+    }
+}
