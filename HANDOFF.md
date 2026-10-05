@@ -1354,7 +1354,7 @@ through one-block windows.
 
 The ask (Jams): the regrown area shouldn't copy player-placed blocks; portals should look like actual portals,
 not a particle fountain.
-**Core** (314 tests): `core/realm/PlacedIndex` (player-placed positions by chunk, BlockPos packing, save/load).
+**Core** (315 tests): `core/realm/PlacedIndex` (player-placed positions by chunk, BlockPos packing, save/load).
 **Runtime** (reviewed by hand, not compiled here): `realm/PlacedBlocks` (SavedData per dimension; marks on a
 player's EntityPlaceEvent incl. multi-place, clears on BreakEvent and explosions). `RealmService.fold`: with regrow,
 a player-placed block moves into the pocket and its spot stays empty (its mark is cleared). `WorldFx.portal` /
