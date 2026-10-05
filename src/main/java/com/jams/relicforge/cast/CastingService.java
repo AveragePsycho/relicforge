@@ -55,18 +55,23 @@ public final class CastingService {
             return;
         }
         EffectProfile fx = EffectProfile.of(genome, RelicContent.pool(), core.book());
-        // Sneak + cast triggers a secondary activation, available even while the relic recharges.
-        if (player.isShiftKeyDown() && fx.secondary() != null) {
-            // A detonation with nothing to detonate would waste the press: cast normally instead,
-            // so holding sneak can't silently stop you building stacks.
-            boolean nothingToDetonate = fx.secondary() == com.jams.relicforge.core.effect.SecondaryKind.DETONATE
-                    && AfflictionService.carriersNear(player.serverLevel(), player.position(), SECONDARY_RADIUS, genome.seed(), player) == 0;
-            if (!nothingToDetonate) {
-                secondary(player, core, slot, genome, profile, fx);
-                return;
-            }
+        // What this press means (rf72): the rite's actions and the sneak-cast secondary get their inputs
+        // in one place (PressBindings), so neither shadows the other.
+        // A detonation with nothing to detonate would waste the press, so it doesn't take sneak-cast then:
+        // holding sneak can't silently stop you building stacks.
+        boolean nothingToDetonate = fx.secondary() == com.jams.relicforge.core.effect.SecondaryKind.DETONATE
+                && AfflictionService.carriersNear(player.serverLevel(), player.position(), SECONDARY_RADIUS, genome.seed(), player) == 0;
+        var bindings = PressBindings.of(player, genome, fx.secondary() != null && !nothingToDetonate);
+        String action = bindings.idFor(PressBindings.input(player));
+        // Sneak + cast on the secondary: available even while the relic recharges.
+        if (com.jams.relicforge.core.cast.CastBindings.SECONDARY.equals(action)) {
+            secondary(player, core, slot, genome, profile, fx);
+            return;
+        }
+        if (player.isShiftKeyDown() && fx.secondary() != null && nothingToDetonate && action == null) {
             actionBar(player, Component.translatable("message.relicforge.secondary_nothing", fx.stackName()).withStyle(ChatFormatting.GRAY));
         }
+        PressBindings.choose(player, action);
         // Switching a toggle off is always allowed, even on cooldown.
         if (profile.mode() == CastMode.TOGGLE && core.isToggled(slot)) {
             endSustained(player, core, slot, profile, null);

@@ -6,7 +6,9 @@ import com.jams.relicforge.core.realm.CaptureVolume;
 import com.jams.relicforge.core.realm.RealmGrid;
 import com.jams.relicforge.core.realm.RealmLayout;
 import com.jams.relicforge.core.realm.RealmSpec;
+import com.jams.relicforge.core.cast.CastBindings;
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.rite.PocketRealmRite;
 import com.jams.relicforge.core.rite.Rite;
 import com.jams.relicforge.dimension.DimensionTravel;
 import com.jams.relicforge.dimension.ModDimensions;
@@ -110,38 +112,49 @@ public final class RealmService {
 
     // --- casting -------------------------------------------------------------------------------------
 
-    /** A fold relic's cast. */
+    /**
+     * What a cast of this fold relic could do from where its bearer stands (rf72): see
+     * {@link PocketRealmRite#actions}; {@link com.jams.relicforge.cast.PressBindings} gives them their inputs.
+     */
+    public static List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
+        RealmSavedData data = RealmSavedData.get(player.server);
+        List<RealmSavedData.Realm> mine = data.of(player.getUUID(), genome.seed());
+        boolean inside = player.level().dimension().equals(ModDimensions.POCKET);
+        return PocketRealmRite.actions(new PocketRealmRite.Where(inside, !inside && nearest(player, mine) != null, !mine.isEmpty(),
+                RealmSpec.of(rite).anywhere()));
+    }
+
+    /** A fold relic's cast: does whatever this press was bound to (cast steps in, sneak-cast folds, ...). */
     public static void cast(ServerPlayer player, RelicGenome genome, Rite rite) {
         RealmSavedData data = RealmSavedData.get(player.server);
         RealmSpec spec = RealmSpec.of(rite);
-        // Inside a pocket: cast to step out.
-        if (player.level().dimension().equals(ModDimensions.POCKET)) {
-            leave(player);
-            return;
-        }
+        String action = com.jams.relicforge.cast.PressBindings.taken(player, genome);
+        if (action == null) action = player.level().dimension().equals(ModDimensions.POCKET) ? PocketRealmRite.LEAVE : PocketRealmRite.FOLD;
         List<RealmSavedData.Realm> mine = data.of(player.getUUID(), genome.seed());
         RealmSavedData.Realm near = nearest(player, mine);
-        if (near != null && player.isShiftKeyDown()) {
-            if (!cooled(player, data, genome.seed(), near.spec())) return;
-            unfold(player.server.getLevel(near.origin()), data, near, player);
-            return;
+        switch (action) {
+            case PocketRealmRite.LEAVE -> leave(player);
+            case PocketRealmRite.UNFOLD -> {
+                if (near == null || !cooled(player, data, genome.seed(), near.spec())) return;
+                unfold(player.server.getLevel(near.origin()), data, near, player);
+            }
+            case PocketRealmRite.ENTER -> {
+                if (near != null) enter(player, near, true);
+            }
+            case PocketRealmRite.ENTER_ANYWHERE -> {
+                if (!mine.isEmpty()) enter(player, mine.get(mine.size() - 1), false);
+            }
+            default -> {
+                if (mine.size() >= spec.rooms()) {
+                    RealmSavedData.Realm first = mine.get(0);
+                    BlockPos t = first.threshold();
+                    bar(player, Component.translatable("message.relicforge.fold.full", t.getX(), t.getY(), t.getZ()));
+                    return;
+                }
+                if (!cooled(player, data, genome.seed(), spec)) return;
+                fold(player, data, genome.seed(), spec);
+            }
         }
-        if (near != null) {
-            enter(player, near, true);
-            return;
-        }
-        if (!mine.isEmpty() && spec.anywhere()) {
-            enter(player, mine.get(mine.size() - 1), false);
-            return;
-        }
-        if (mine.size() >= spec.rooms()) {
-            RealmSavedData.Realm first = mine.get(0);
-            BlockPos t = first.threshold();
-            bar(player, Component.translatable("message.relicforge.fold.full", t.getX(), t.getY(), t.getZ()));
-            return;
-        }
-        if (!cooled(player, data, genome.seed(), spec)) return;
-        fold(player, data, genome.seed(), spec);
     }
 
     /** A threshold was used: its owner and up to its guest count of others may step in. */

@@ -1595,6 +1595,7 @@
   "rite.relicforge.pocket_realm.joined": "Quilted: each new fold joins the others in one pocket, side by side with the walls between them gone.",
   "rite.relicforge.pocket_realm.rooms": "Holds %s pocket(s) at once; %s ally(ies) may come in with you or through the threshold.",
   "rite.relicforge.pocket_realm.anywhere": "Cast anywhere to step into your pocket; you come back out where you left.",
+  "rite.relicforge.pocket_realm.sneak_fold": "Away from your thresholds, sneak-cast to fold a new space where you stand.",
   "rite.relicforge.pocket_realm.sanctuary": "Inside, you heal %s of your max health a second.",
   "rite.relicforge.pocket_realm.cooldown": "Folds space at most once every %ss.",
   "rite.relicforge.necromancy.cast": "Rite: casting raises up to %s thrall(s) where you aim, from fresh corpses or your ossuary.",

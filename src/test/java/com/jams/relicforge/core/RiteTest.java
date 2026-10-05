@@ -440,4 +440,60 @@ class RiteTest {
                 .filter(e -> e.id().equals("quilted")).findFirst().orElseThrow();
         assertEquals(Rarity.MYTHIC, entry.minRarity());
     }
+
+    @Test
+    void castBindingsNeverShareAnInputAndHighPriorityPicksFirst() {
+        var C = com.jams.relicforge.core.cast.CastBindings.class;
+        var cast = com.jams.relicforge.core.cast.CastBindings.Input.CAST;
+        var sneak = com.jams.relicforge.core.cast.CastBindings.Input.SNEAK_CAST;
+        var a = com.jams.relicforge.core.cast.CastBindings.Action.of("a", 1, cast, sneak);
+        var b = com.jams.relicforge.core.cast.CastBindings.Action.of("b", 2, cast);
+        var c = com.jams.relicforge.core.cast.CastBindings.Action.of("c", 0, sneak);
+        var bound = com.jams.relicforge.core.cast.CastBindings.assign(List.of(a, b, c));
+        assertEquals("b", bound.idFor(cast));
+        assertEquals("a", bound.idFor(sneak), "a falls back to its second choice");
+        assertEquals(List.of(c), bound.unbound());
+        assertNotNull(C);
+    }
+
+    @Test
+    void everyFoldActionIsReachableFromWhereItMatters() {
+        var cast = com.jams.relicforge.core.cast.CastBindings.Input.CAST;
+        var sneak = com.jams.relicforge.core.cast.CastBindings.Input.SNEAK_CAST;
+        for (boolean inside : List.of(false, true))
+            for (boolean near : List.of(false, true))
+                for (boolean has : List.of(false, true))
+                    for (boolean anywhere : List.of(false, true))
+                        for (boolean secondary : List.of(false, true)) {
+                            if (inside && near) continue;
+                            if (near && !has) continue;
+                            var where = new com.jams.relicforge.core.rite.PocketRealmRite.Where(inside, near, has, anywhere);
+                            var acts = new java.util.ArrayList<>(com.jams.relicforge.core.rite.PocketRealmRite.actions(where));
+                            if (secondary) acts.add(com.jams.relicforge.core.cast.CastBindings.Action.of(
+                                    com.jams.relicforge.core.cast.CastBindings.SECONDARY, 1, sneak));
+                            var b = com.jams.relicforge.core.cast.CastBindings.assign(acts);
+                            String state = where + " secondary " + secondary;
+                            // Every fold action listed for a state can be reached from it.
+                            for (var a : acts) {
+                                if (!a.id().equals(com.jams.relicforge.core.cast.CastBindings.SECONDARY)) {
+                                    assertTrue(b.reachable(a.id()), a.id() + " unreachable at " + state);
+                                }
+                            }
+                            if (inside) assertEquals(com.jams.relicforge.core.rite.PocketRealmRite.LEAVE, b.idFor(cast));
+                            if (near) {
+                                assertEquals(com.jams.relicforge.core.rite.PocketRealmRite.ENTER, b.idFor(cast));
+                                assertEquals(com.jams.relicforge.core.rite.PocketRealmRite.UNFOLD, b.idFor(sneak), state);
+                            }
+                            // The quilted bug (rf72): a relic that steps in from anywhere can still fold a new space.
+                            if (!inside && !near) assertTrue(b.reachable(com.jams.relicforge.core.rite.PocketRealmRite.FOLD), state);
+                            if (!inside && !near && has && anywhere) {
+                                assertEquals(com.jams.relicforge.core.rite.PocketRealmRite.ENTER_ANYWHERE, b.idFor(cast));
+                                assertEquals(com.jams.relicforge.core.rite.PocketRealmRite.FOLD, b.idFor(sneak));
+                            }
+                            // A plain fold relic away from its pocket keeps its secondary on sneak-cast.
+                            if (secondary && !inside && !near && !(has && anywhere)) {
+                                assertEquals(com.jams.relicforge.core.cast.CastBindings.SECONDARY, b.idFor(sneak), state);
+                            }
+                        }
+    }
 }

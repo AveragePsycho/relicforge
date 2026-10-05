@@ -5,6 +5,10 @@ import com.jams.relicforge.core.realm.RealmSpec;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.signature.SignatureText;
 
+import com.jams.relicforge.core.cast.CastBindings;
+import com.jams.relicforge.core.cast.CastBindings.Action;
+import com.jams.relicforge.core.cast.CastBindings.Input;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -97,6 +101,7 @@ public final class PocketRealmRite implements RiteKind {
         out.add(SignatureText.Line.rite(ID + ".rooms", s.rooms(), s.guests()));
         if (s.joined() && s.rooms() > 1) out.add(SignatureText.Line.rite(ID + ".joined"));
         if (s.anywhere()) out.add(SignatureText.Line.rite(ID + ".anywhere"));
+        if (s.anywhere() && s.rooms() > 1) out.add(SignatureText.Line.rite(ID + ".sneak_fold"));
         if (s.sanctuary() > 0) out.add(SignatureText.Line.rite(ID + ".sanctuary", SignatureText.percent(s.sanctuary())));
         out.add(SignatureText.Line.rite(ID + ".cooldown", s.cooldownSeconds()));
         return out;
@@ -121,4 +126,36 @@ public final class PocketRealmRite implements RiteKind {
         if (shape.equals(RealmSpec.TENT)) adjectives.add("Blanket"); // a fort of blankets, as forts should be
         return "the " + rng.pick(adjectives) + " " + rng.pick(NOUN.get(shape));
     }
+
+    // --- what a cast does (rf72) -----------------------------------------------------------------
+
+    /** Actions a fold relic's cast can take. */
+    public static final String LEAVE = "fold_leave", ENTER = "fold_enter", UNFOLD = "fold_unfold",
+            ENTER_ANYWHERE = "fold_enter_anywhere", FOLD = "fold_new";
+
+    /**
+     * Where a fold relic's bearer stands, as far as a cast is concerned.
+     *
+     * @param inside        in a pocket
+     * @param nearThreshold beside one of this relic's thresholds
+     * @param hasPockets    this relic holds at least one pocket
+     * @param anywhere      its pockets can be entered from anywhere (entry "anywhere", Mythic)
+     */
+    public record Where(boolean inside, boolean nearThreshold, boolean hasPockets, boolean anywhere) {}
+
+    /**
+     * What a cast could do from {@code w}, for {@link CastBindings#assign}. Inside, it steps out. By a
+     * threshold, cast steps in and sneak-cast folds the space back. Anywhere else it folds a new space
+     * (a full relic says so), unless it can step in from anywhere: then cast steps in and sneak-cast
+     * folds, which is how a quilted relic sews on its next room.
+     */
+    public static List<Action> actions(Where w) {
+        if (w.inside()) return List.of(Action.of(LEAVE, 5, Input.CAST, Input.SNEAK_CAST));
+        if (w.nearThreshold()) return List.of(Action.of(ENTER, 4, Input.CAST), Action.of(UNFOLD, 4, Input.SNEAK_CAST));
+        List<Action> out = new ArrayList<>();
+        if (w.hasPockets() && w.anywhere()) out.add(Action.of(ENTER_ANYWHERE, 3, Input.CAST));
+        out.add(Action.of(FOLD, 2, Input.CAST, Input.SNEAK_CAST));
+        return out;
+    }
 }
+

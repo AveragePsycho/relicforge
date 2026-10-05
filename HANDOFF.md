@@ -1445,3 +1445,22 @@ parts and the stack display".
   relic's threshold notch; anchor on a jumping player and a Winged Facsimile; falter's misses; implode's
   pull; doom's toll when stacks fade; overdrive and rally going off at full; a sprint blessing.
 
+## rf72: cast bindings (one place decides what a press does)
+
+Jams: a quilted fold relic couldn't fold another space, because the cast was bound twice. A Mythic fold relic
+enters "from anywhere", and that took every plain cast, so folding a new space was never reached (true of every
+Mythic fold relic, not just quilted). The same kind of clash existed between a rite's sneak-cast and a relic's
+sneak-cast secondary (detonate/convert), which CastingService checked first.
+**The system:** `core/cast/CastBindings`: everything a press could do right now is an `Action` (id, priority,
+wanted inputs CAST / SNEAK_CAST); `assign` hands inputs out once, highest priority first, and reports what is left
+unbound. `cast/PressBindings` builds the list for a press (the rite's `RiteHandler.actions(...)` plus the secondary at
+priority 1, only when it would do something), `CastingService.press` resolves it, and a rite handler reads its
+action with `PressBindings.taken(player, genome)`.
+**Rule for new rites:** a rite with more than one cast action lists them in `RiteHandler.actions` (pure part in core,
+like `PocketRealmRite.actions(Where)`) and switches on `PressBindings.taken`; it never reads `isShiftKeyDown` itself.
+Add a reachability test like `RiteTest.everyFoldActionIsReachableFromWhereItMatters`.
+**Fold now:** inside, cast leaves; by a threshold, cast enters and sneak-cast unfolds; elsewhere, cast folds, or with
+"anywhere" entry, cast enters and sneak-cast folds a new space (tooltip line `pocket_realm.sneak_fold`). A fold
+relic's secondary keeps sneak-cast wherever the rite doesn't need it. 324 core tests.
+**Check in game:** a quilted Mythic fold relic: fold, step out, walk away, sneak-cast to fold the second room.
+

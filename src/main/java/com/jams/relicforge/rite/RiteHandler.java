@@ -29,6 +29,16 @@ public interface RiteHandler {
     default void trigger(CastContext ctx, Rite rite, String trigger, LivingEntity subject) {}
 
     /**
+     * What a cast of this rite could do right now (rf72), for {@link com.jams.relicforge.cast.PressBindings}:
+     * a rite with more than one thing to do on a cast lists them here and reads which one the press
+     * chose with {@code PressBindings.taken}. None (the default): the cast just performs the rite.
+     */
+    default java.util.List<com.jams.relicforge.core.cast.CastBindings.Action> actions(
+            net.minecraft.server.level.ServerPlayer player, com.jams.relicforge.core.relic.RelicGenome genome, Rite rite) {
+        return java.util.List.of();
+    }
+
+    /**
      * The chance that a hit on {@code target} sets off a {@link Rite#HIT} rite (rf64). By default the
      * rite's own {@code chance}; a kind may weigh it by the target (dominion: the weaker, the likelier).
      */

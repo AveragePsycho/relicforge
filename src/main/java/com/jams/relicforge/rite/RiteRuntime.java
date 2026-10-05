@@ -44,6 +44,12 @@ public final class RiteRuntime {
                 if (ctx.caster() instanceof ServerPlayer p && !ctx.echo() && ctx.depth() == 0) RealmService.cast(p, ctx.genome(), rite);
                 return Targeting.Hit.none();
             }
+
+            @Override
+            public java.util.List<com.jams.relicforge.core.cast.CastBindings.Action> actions(ServerPlayer player,
+                    com.jams.relicforge.core.relic.RelicGenome genome, Rite rite) {
+                return RealmService.actions(player, genome, rite);
+            }
         });
         register(NecromancyRite.ID, ThrallService.HANDLER);
         register(HourglassRite.ID, HourglassService.HANDLER);

@@ -1,0 +1,72 @@
+package com.jams.relicforge.cast;
+
+import com.jams.relicforge.core.cast.CastBindings;
+import com.jams.relicforge.core.cast.CastBindings.Action;
+import com.jams.relicforge.core.cast.CastBindings.Bindings;
+import com.jams.relicforge.core.cast.CastBindings.Input;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.rite.Rite;
+import com.jams.relicforge.rite.RiteRuntime;
+import net.minecraft.server.level.ServerPlayer;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * What this press of the cast key means (rf72, {@link CastBindings}). Everything a relic could do
+ * on a press right now (its rite's actions, its sneak-cast secondary) is listed in one place and
+ * given its input once, so no handler checks sneak on its own and shadows another. CastingService
+ * resolves the press here; a rite handler reads the action it was given with {@link #taken}.
+ */
+public final class PressBindings {
+    private PressBindings() {}
+
+    /** Who chose what this tick: player to (game time, action id). */
+    private record Choice(long time, String action) {}
+
+    private static final Map<UUID, Choice> CHOSEN = new ConcurrentHashMap<>();
+
+    /** The relic's secondary sits below every rite action: a rite's own controls come first. */
+    static final int SECONDARY_PRIORITY = 1;
+
+    /**
+     * @param secondaryUseful the relic has a secondary and it would do something now (a detonation
+     *                        with nothing marked nearby wouldn't, so it doesn't take the input)
+     */
+    public static Bindings of(ServerPlayer player, RelicGenome genome, boolean secondaryUseful) {
+        List<Action> actions = new ArrayList<>(riteActions(player, genome));
+        if (secondaryUseful) actions.add(Action.of(CastBindings.SECONDARY, SECONDARY_PRIORITY, Input.SNEAK_CAST));
+        return CastBindings.assign(actions);
+    }
+
+    public static Input input(ServerPlayer player) {
+        return player.isShiftKeyDown() ? Input.SNEAK_CAST : Input.CAST;
+    }
+
+    private static List<Action> riteActions(ServerPlayer player, RelicGenome genome) {
+        Rite rite = genome.signature().rite();
+        if (rite.none() || !rite.trigger().equals(Rite.CAST)) return List.of();
+        return RiteRuntime.handler(rite.kind()).actions(player, genome, rite);
+    }
+
+    /** Notes the action this press resolved to, for the rite handler the cast reaches. */
+    public static void choose(ServerPlayer player, @Nullable String action) {
+        if (action == null) CHOSEN.remove(player.getUUID());
+        else CHOSEN.put(player.getUUID(), new Choice(player.level().getGameTime(), action));
+    }
+
+    /**
+     * The action this tick's press chose for {@code player}, if any, else what a plain press of the
+     * rite's own actions would do (a cast that didn't come through a press). Consumed.
+     */
+    @Nullable
+    public static String taken(ServerPlayer player, RelicGenome genome) {
+        Choice c = CHOSEN.remove(player.getUUID());
+        if (c != null && c.time() == player.level().getGameTime()) return c.action();
+        return CastBindings.assign(riteActions(player, genome)).idFor(input(player));
+    }
+}
