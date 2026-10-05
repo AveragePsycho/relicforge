@@ -1368,7 +1368,7 @@ back, the spots you built stay empty); waygate both gates from both sides, the s
 **Known gaps:** blocks placed before rf67, by buckets, or moved by pistons aren't marked, so those still regrow.
 
 
-## rf67: through windows, not up the wall or into the corner
+## rf68: through windows, not up the wall or into the corner
 
 Jams (playtest of rf66): climbers climb the wall instead of going through the window; Facsimiles go
 through windows too slowly and get stuck in corners instead of going through the gap.
