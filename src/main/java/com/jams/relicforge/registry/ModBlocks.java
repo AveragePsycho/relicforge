@@ -87,9 +87,12 @@ public final class ModBlocks {
             () -> new RelicSpikeBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.ICE)
                     .strength(0.6f)
-                    .sound(SoundType.GLASS)
+                    .sound(SoundType.CHAIN)
                     .noOcclusion()
                     .noLootTable()
+                    // A skewering spike stands inside a creature: it must never smother it.
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)
                     .pushReaction(PushReaction.DESTROY)));
 
     /** Conjured wall segment from the wall delivery. Like spikes: no item, no drops, melts away. */

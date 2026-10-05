@@ -10,6 +10,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import com.jams.relicforge.registry.ModEffects;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -18,12 +20,17 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Places and tracks conjured spikes. Which relic made each spike is remembered in memory only,
+ * Places and tracks conjured spikes: rebar torn up out of the ground (rf70). Enemies in reach are
+ * skewered first, a spike run up through each ({@link #skewer}); the rest scatter round the point.
+ * Which relic made each spike is remembered in memory only,
  * so after a restart permanent spikes stay but no longer shatter into a blast.
  */
 public final class TerrainSpikes {
@@ -37,8 +44,9 @@ public final class TerrainSpikes {
     private static boolean melting;
 
     /**
-     * Raises spikes in a rough circle around {@code center}. With {@code avoidCenter} (the caster
-     * is standing there) they ring the centre instead of trapping whoever is on it.
+     * Raises spikes around {@code center}: first one through each enemy in reach (nearest first), then
+     * the rest in a rough circle, never in a column someone stands in. With {@code avoidCenter} (the
+     * caster is standing there) the scattered ones ring the centre instead of trapping whoever is on it.
      */
     public static void erupt(CastContext ctx, Vec3 center, boolean avoidCenter) {
         if (!com.jams.relicforge.cast.Casters.mayAlterTerrain(ctx)) return;
@@ -52,12 +60,21 @@ public final class TerrainSpikes {
         Map<Long, SpikeOwner> owners = OWNERS.computeIfAbsent(level.dimension(), k -> new HashMap<>());
 
         int placed = 0;
+        // Enemies first: each one in reach gets a spike through it.
+        double reach = radius + com.jams.relicforge.core.cast.DeliveryRules.SKEWER_REACH;
+        List<LivingEntity> foes = new ArrayList<>(com.jams.relicforge.cast.Targeting.around(ctx, center, reach));
+        foes.removeIf(e -> !enemy(ctx, e) || (avoidCenter && e.position().distanceToSqr(center) < 1));
+        foes.sort(Comparator.comparingDouble(e -> e.position().distanceToSqr(center)));
+        for (LivingEntity foe : foes) {
+            if (placed >= count) break;
+            if (skewer(ctx, owners, state, foe)) placed++;
+        }
         for (int i = 0; i < count * 3 && placed < count; i++) {
             double angle = level.random.nextDouble() * Math.PI * 2;
             double dist = avoidCenter ? 1.5 + level.random.nextDouble() * Math.max(0.5, radius - 1.5)
                     : i == 0 ? 0 : Math.sqrt(level.random.nextDouble()) * radius;
             BlockPos pos = groundAt(level, BlockPos.containing(center.x + Math.cos(angle) * dist, center.y, center.z + Math.sin(angle) * dist));
-            if (pos == null) continue;
+            if (pos == null || occupied(level, pos)) continue;
             int melt = TEMPORARY_TICKS + level.random.nextInt(40);
             BlockPos above = pos.above();
             BlockState overhead = level.getBlockState(above);
@@ -73,8 +90,63 @@ public final class TerrainSpikes {
         }
         if (placed > 0) {
             Visuals.eruption(ctx, center, radius);
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.POINTED_DRIPSTONE_LAND, SoundSource.PLAYERS, 1f, 0.8f);
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.7f);
+            level.playSound(null, center.x, center.y, center.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
         }
+    }
+
+    /**
+     * Who the spikes go for: monsters, anything after the caster, and for a monster's relic, players.
+     * Passive creatures are only ever hit by chance, by a spike they happen to be beside.
+     */
+    private static boolean enemy(CastContext ctx, LivingEntity e) {
+        LivingEntity caster = ctx.caster();
+        if (e instanceof net.minecraft.world.entity.monster.Enemy) return !(caster instanceof net.minecraft.world.entity.monster.Enemy);
+        if (e instanceof net.minecraft.world.entity.Mob m && m.getTarget() == caster) return true;
+        return caster instanceof net.minecraft.world.entity.Mob && e instanceof net.minecraft.world.entity.player.Player;
+    }
+
+    /** Whether a living creature stands in the two-block column at {@code pos}. */
+    private static boolean occupied(ServerLevel level, BlockPos pos) {
+        return !level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(pos).expandTowards(0, 1, 0),
+                LivingEntity::isAlive).isEmpty();
+    }
+
+    /**
+     * Runs a spike up through {@code foe} where it stands: it takes a share of a hit and is held there
+     * (rooted) until the spike melts; a skewering spike has no collision, so it holds without trapping.
+     * Bosses take the hit but aren't held. Nothing happens to a creature off the ground (flying,
+     * swimming): there's nothing to erupt from under it.
+     *
+     * @return whether a spike went up
+     */
+    private static boolean skewer(CastContext ctx, Map<Long, SpikeOwner> owners, BlockState state, LivingEntity foe) {
+        ServerLevel level = ctx.level();
+        if (!foe.onGround()) return false;
+        BlockPos pos = groundAt(level, foe.blockPosition());
+        if (pos == null || Math.abs(pos.getY() - foe.getY()) > 1.5) return false;
+        int ticks = com.jams.relicforge.core.cast.DeliveryRules.SKEWER_TICKS;
+        BlockState skewer = state.setValue(RelicSpikeBlock.SKEWER, true).setValue(RelicSpikeBlock.PERMANENT, false);
+        BlockState overhead = level.getBlockState(pos.above());
+        if (overhead.canBeReplaced() && overhead.getFluidState().isEmpty()) {
+            place(level, owners, ctx, pos, skewer.setValue(RelicSpikeBlock.TIP, false), false, ticks);
+            place(level, owners, ctx, pos.above(), skewer.setValue(RelicSpikeBlock.TIP, true), false, ticks);
+        } else {
+            place(level, owners, ctx, pos, skewer.setValue(RelicSpikeBlock.TIP, true), false, ticks);
+        }
+        AfflictionService.damage(ctx, foe, ctx.profile().damage() * com.jams.relicforge.core.cast.DeliveryRules.SKEWER_SHARE);
+        if (foe.isAlive()) {
+            // Held on the rods: no knockback off them, and no walking away until they melt.
+            foe.setDeltaMovement(0, Math.min(0, foe.getDeltaMovement().y), 0);
+            foe.hurtMarked = true;
+            if (!com.jams.relicforge.cast.EffectPrimitives.boss(foe)) {
+                foe.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks, 0, false, true), ctx.caster());
+            }
+        }
+        Vec3 body = foe.getBoundingBox().getCenter();
+        Visuals.send(level, com.jams.relicforge.network.VfxPacket.Kind.IMPACT, ctx.genome(), body, new Vec3(0, 0.6, 0), 0, 1);
+        level.playSound(null, body.x, body.y, body.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9f, 0.7f);
+        return true;
     }
 
     /**

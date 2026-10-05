@@ -1398,3 +1398,19 @@ small spaces, short necks too.
   15-degree stoop hunch is 40% with one neck link and none with a longer neck.
 - **Verified:** core 316/316, real Forge compile. **Not in game yet:** a long-necked one and a short-necked
   one in a 2-high tunnel and under a 1-high overhang.
+
+## rf70: terrain spikes are rebar that skewers
+
+The ask (Jams): spikes more like rebar erupting to skewer targets than dripstone; spikes should target enemies.
+**Look**: `tools/gen_rebar_model.py` writes `relic_spike{,_base}.json` and `relic_rebar{,_rubble}.png` (preview
+`tools/preview/rebar_spikes.png`): a rubble slab with ribbed 2 px rods through it (tintindex 0, the element's
+colour), splaying, bent and snapped in the tip block. Old dripstone textures removed; block sound CHAIN, never
+suffocates; name "Conjured Rebar".
+**Behaviour** (`TerrainSpikes.erupt`, reviewed by hand, not compiled here): enemies within the spike radius plus
+`DeliveryRules.SKEWER_REACH` (monsters, mobs targeting the caster; players for a monster's relic) get a spike
+through them first, nearest first: `SKEWER_SHARE` of a hit, rooted for `SKEWER_TICKS` (bosses take the hit only),
+trident-hit sound. Skewering spikes are `RelicSpikeBlock.SKEWER` (no collision) and melt with the hold. The rest
+scatter as before but never into a column a creature stands in. Explain line and lang updated. 316 core tests.
+**Check in game:** the rebar model's bends (rotation signs) and tint; spikes on a zombie crowd (each skewered,
+held 2 s, then free); a cow beside them isn't targeted; a flying target isn't.
+

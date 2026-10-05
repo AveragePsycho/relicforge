@@ -336,6 +336,7 @@ public final class PowerExplainer {
                 case "knockback", "pull" -> out.add(Line.of(Section.EFFECT, "payload." + p));
                 case "drain_mana", "drain_stamina" -> out.add(Line.of(Section.EFFECT, "payload." + p, num(cp.damage() * 0.3)));
                 case "terrain_spikes" -> out.add(Line.of(Section.EFFECT, "payload.terrain_spikes", String.valueOf(fx.spikeCount()),
+                        num(cp.damage() * DeliveryRules.SKEWER_SHARE), secs(DeliveryRules.SKEWER_TICKS),
                         fx.permanentTerrain() ? new Key("explain.relicforge.never") : secs(DeliveryRules.TERRAIN_TICKS)));
                 case "barrier" -> out.add(Line.of(Section.EFFECT, "payload.barrier", secs(cp.sustained() ? 60 : 200)));
                 case "heal" -> out.add(Line.of(Section.EFFECT, "payload.heal", num(cp.damage() * 0.4)));

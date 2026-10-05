@@ -1,7 +1,714 @@
 {
-  "parent": "minecraft:block/tinted_cross",
+  "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
-    "cross": "relicforge:block/relic_spike"
-  }
+    "particle": "relicforge:block/relic_rebar",
+    "rebar": "relicforge:block/relic_rebar",
+    "rubble": "relicforge:block/relic_rebar_rubble"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        7,
+        3,
+        7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            13,
+            7,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            5,
+            13,
+            7,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            5,
+            13,
+            7,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            5,
+            13,
+            7,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            5,
+            9,
+            7,
+            11
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            5,
+            9,
+            7,
+            11
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        3,
+        5
+      ],
+      "to": [
+        7,
+        15,
+        7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            1,
+            7,
+            13
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            5,
+            1,
+            7,
+            13
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            5,
+            1,
+            7,
+            13
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            5,
+            1,
+            7,
+            13
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            5,
+            9,
+            7,
+            11
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            5,
+            9,
+            7,
+            11
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        }
+      },
+      "rotation": {
+        "origin": [
+          6,
+          3,
+          6
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        9,
+        0,
+        4
+      ],
+      "to": [
+        11,
+        15,
+        6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9,
+            1,
+            11,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            9,
+            1,
+            11,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            4,
+            1,
+            6,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            4,
+            1,
+            6,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            9,
+            10,
+            11,
+            12
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            9,
+            10,
+            11,
+            12
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        0,
+        9
+      ],
+      "to": [
+        9,
+        2,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            14,
+            9,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            7,
+            14,
+            9,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            9,
+            14,
+            11,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            9,
+            14,
+            11,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            7,
+            5,
+            9,
+            7
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            7,
+            5,
+            9,
+            7
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        2,
+        9
+      ],
+      "to": [
+        9,
+        14,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7,
+            2,
+            9,
+            14
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            7,
+            2,
+            9,
+            14
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            9,
+            2,
+            11,
+            14
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            9,
+            2,
+            11,
+            14
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            7,
+            5,
+            9,
+            7
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            7,
+            5,
+            9,
+            7
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          2,
+          10
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        11,
+        0,
+        10
+      ],
+      "to": [
+        13,
+        7,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            9,
+            13,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            11,
+            9,
+            13,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            10,
+            9,
+            12,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            10,
+            9,
+            12,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            11,
+            4,
+            13,
+            6
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            11,
+            4,
+            13,
+            6
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        7,
+        10
+      ],
+      "to": [
+        13,
+        15,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            1,
+            13,
+            9
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            11,
+            1,
+            13,
+            9
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            10,
+            1,
+            12,
+            9
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            10,
+            1,
+            12,
+            9
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            11,
+            4,
+            13,
+            6
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            11,
+            4,
+            13,
+            6
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        }
+      },
+      "rotation": {
+        "origin": [
+          12,
+          7,
+          11
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        4,
+        0,
+        11
+      ],
+      "to": [
+        6,
+        4,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            12,
+            6,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            4,
+            12,
+            6,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            11,
+            12,
+            13,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            11,
+            12,
+            13,
+            16
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            4,
+            3,
+            6,
+            5
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            4,
+            3,
+            6,
+            5
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        4,
+        11
+      ],
+      "to": [
+        6,
+        10,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            6,
+            6,
+            12
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "south": {
+          "uv": [
+            4,
+            6,
+            6,
+            12
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "west": {
+          "uv": [
+            11,
+            6,
+            13,
+            12
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "east": {
+          "uv": [
+            11,
+            6,
+            13,
+            12
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "up": {
+          "uv": [
+            4,
+            3,
+            6,
+            5
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            4,
+            3,
+            6,
+            5
+          ],
+          "texture": "#rebar",
+          "tintindex": 0
+        }
+      },
+      "rotation": {
+        "origin": [
+          5,
+          4,
+          12
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    }
+  ]
 }

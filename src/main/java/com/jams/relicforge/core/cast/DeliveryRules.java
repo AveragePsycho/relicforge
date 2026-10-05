@@ -20,6 +20,12 @@ public final class DeliveryRules {
 
     // Conjured terrain (spikes, walls) melts after this many ticks unless permanent.
     public static final int TERRAIN_TICKS = 200;
+    /**
+     * Terrain spikes (rf70) go for enemies first: each one in reach (the spike area plus this much) gets a
+     * rebar spike through it, taking this share of a hit and held in place (rooted) until it melts.
+     */
+    public static final double SKEWER_REACH = 1.5, SKEWER_SHARE = 0.5;
+    public static final int SKEWER_TICKS = 40;
 
     // Traps and sentinels.
     public static final int TRAP_TICKS = 600;
