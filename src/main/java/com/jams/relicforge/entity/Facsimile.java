@@ -888,6 +888,8 @@ public class Facsimile extends Monster {
         bankO = bank;
         squishO = squish;
         squish += ((squeezing() ? 1 : 0) - squish) * 0.25f;
+        stoopO = stoop;
+        stoop += ((stooping() ? 1 : 0) - stoop) * 0.25f;
         float pitch = 0, roll = 0;
         BodyAssembly.Assembled body = body();
         if (traits().winged() && !onGround() && !isInWater() && isAlive() && !holding() && body != null) {
@@ -945,6 +947,8 @@ public class Facsimile extends Monster {
     }
 
     private float squish, squishO;
+    /** How far into a stoop it is (0 to 1), eased like {@link #squish}. */
+    private float stoop, stoopO;
 
     /** Degrees nose-down (into its flight) and rolled right-wing-down, this frame. */
     public float leanPitch(float partial) {
@@ -1022,8 +1026,21 @@ public class Facsimile extends Monster {
 
     /** Degrees it tips forward onto its front, squeezed through a gap too low to stoop through (nose up is +). */
     public double crawlPitch(float partial) {
+        // (Stooping, it hunches forward a little as well as bending its knees: stoopDrop.)
         Squeeze q = squeeze();
-        return q == null || !q.prone() ? 0 : -70 * squish(partial);
+        double hunch = -STOOP_HUNCH * Mth.lerp(partial, stoopO, stoop);
+        return q == null || !q.prone() ? hunch : hunch - 70 * squish(partial);
+    }
+
+    /** Degrees a stooping body hunches forward. */
+    private static final double STOOP_HUNCH = 15;
+
+    /** How far down its body is drawn stooping, blocks: knees bent to bring it to its stooped height (its feet stay put). */
+    public double stoopDrop(float partial) {
+        Squeeze q = squeeze();
+        BodyStats s = q == null ? null : stats();
+        if (s == null) return 0;
+        return Math.max(0, s.height() - q.stoop()) * Mth.lerp(partial, stoopO, stoop);
     }
 
     /** Pushes the body back out of whatever it was last drawn in (the middle of its hitbox, low down, is always clear). */
@@ -1201,17 +1218,26 @@ public class Facsimile extends Monster {
             if (level > 0 && (q == null || fitsAs(Pose.STANDING, here))) setStoop(0);
             return;
         }
-        Vec3 ahead = null;
+        // A step on toward its next node, and the node itself when it's close: at the node's own height,
+        // so a gap up a step (a window in a wall) is seen before it's in it, and it gets down to go in.
+        List<Vec3> ahead = new java.util.ArrayList<>(2);
         net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
         if (path != null && !path.isDone()) {
             Vec3 next = Vec3.atBottomCenterOf(path.getNextNodePos());
             Vec3 d = new Vec3(next.x - getX(), 0, next.z - getZ());
-            if (d.lengthSqr() > 1.0E-4) ahead = here.add(d.normalize().scale(0.5));
+            double y = Math.max(getY(), next.y);
+            if (d.lengthSqr() > 1.0E-4) {
+                Vec3 step = here.add(d.normalize().scale(0.5));
+                ahead.add(new Vec3(step.x, y, step.z));
+            }
+            if (d.lengthSqr() < 1.6 * 1.6) ahead.add(next);
         }
         // The tallest it can be here and a step on.
         int want = -1;
         for (int i = 0; i < HEIGHTS.length && want < 0; i++) {
-            if (fitsAs(HEIGHTS[i], here) && (ahead == null || fitsAs(HEIGHTS[i], ahead))) want = i;
+            boolean fits = fitsAs(HEIGHTS[i], here);
+            for (Vec3 a : ahead) fits &= fitsAs(HEIGHTS[i], a);
+            if (fits) want = i;
         }
         if (want < 0) {
             // Nothing fits both: whatever fits here.

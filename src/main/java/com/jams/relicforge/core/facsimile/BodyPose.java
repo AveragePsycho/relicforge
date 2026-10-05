@@ -87,6 +87,15 @@ public final class BodyPose {
      */
     public static Mat4[] pose(BodyAssembly.Assembled body, double[][] offsets, Rigging r, BodyFrame frame, float partial,
                               double[] shift, double crawlPitch) {
+        return pose(body, offsets, r, frame, partial, shift, crawlPitch, 0);
+    }
+
+    /**
+     * As above, with its head ducked {@code duck} degrees out of whatever it would put it into (a low
+     * roof): see {@link #duck}.
+     */
+    public static Mat4[] pose(BodyAssembly.Assembled body, double[][] offsets, Rigging r, BodyFrame frame, float partial,
+                              double[] shift, double crawlPitch, double duck) {
         Reach reach = r == null || frame == null ? null : r.reach();
         double[] aimed = reach == null ? null : reach.at(partial);
         double[] aim = aimed == null ? null : frame.toBody(aimed[0], aimed[1], aimed[2]);
@@ -157,9 +166,49 @@ public final class BodyPose {
                 LimbIK.apply(f.world(), f.local(), parents, limb.chain(), solved, endRot, weight);
             }
         }
+        if (duck > 0.01) duck(body, f, parents, duck);
         if (r != null && r.hands() != null && frame != null) hands(body, f, parents, r.hands(), reach, aim, frame, partial);
         if (reach != null && reach.move() != null) tells(body, f, parents, reach, aim, partial);
         return f.world();
+    }
+
+    /**
+     * Ducks each head {@code degrees} down out of the way: its trunk bows forward from as low as it can
+     * (the lowest segment under the head with no leg hanging from it, so the feet stay put) by most of
+     * it, and the neck, or the head itself, by the rest.
+     */
+    /** The share of a duck its trunk takes. */
+    private static final double BOW = 0.6;
+
+    static void duck(BodyAssembly.Assembled body, Frames f, int[] parents, double degrees) {
+        List<BodyAssembly.Placed> bones = body.bones();
+        boolean[] carriesLegs = new boolean[bones.size()];
+        for (int i = 0; i < bones.size(); i++) {
+            if (bones.get(i).kind() != BodyAssembly.Kind.LEG) continue;
+            for (int at = parents[i]; at >= 0; at = parents[at]) carriesLegs[at] = true;
+        }
+        java.util.Set<Integer> bowed = new java.util.HashSet<>();
+        for (int i = 0; i < bones.size(); i++) {
+            BodyAssembly.Placed p = bones.get(i);
+            if (p.kind() != BodyAssembly.Kind.HEAD) continue;
+            int up = parents[i];
+            if (up >= 0 && (bones.get(up).kind() == BodyAssembly.Kind.HEAD || bones.get(up).kind() == BodyAssembly.Kind.JAW)) continue;
+            // The root of its neck (or the head, with none) and the trunk it sits on.
+            // (A neck is a NECK bone, or a HEAD bone in the "neck" role.)
+            int root = i;
+            while (parents[root] >= 0 && (bones.get(parents[root]).kind() == BodyAssembly.Kind.NECK
+                    || bones.get(parents[root]).role().equals("neck"))) root = parents[root];
+            int chest = -1;
+            for (int at = parents[root]; at >= 0 && bones.get(at).kind() == BodyAssembly.Kind.TORSO && !carriesLegs[at]; at = parents[at]) {
+                chest = at;
+            }
+            double rest = degrees;
+            if (chest >= 0) {
+                if (bowed.add(chest)) turnAbout(f, parents, chest, -degrees * BOW);
+                rest = degrees * (1 - BOW);
+            }
+            turnAbout(f, parents, root, -rest);
+        }
     }
 
     /** Every bone moved by {@code by} (body pixels; null or nothing for none). */

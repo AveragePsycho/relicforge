@@ -58,6 +58,13 @@ class BodyClearanceTest {
             clear.drawn(pose, null, frame, 1f);
         }
 
+        /** Ticks it, then draws it as the renderer would (shifted, its head ducked). */
+        void live(LimbRig.Ground g) {
+            clear.tick(body, g, new double[]{0, 0.1, 0});
+            Mat4[] now = BodyPose.pose(body, null, null, frame, 1f, BodyClearance.toBody(clear.offset(1f), frame, null), 0, clear.duck(1f));
+            clear.drawn(now, null, frame, 1f);
+        }
+
         double top() {
             return clear.points(body).stream().mapToDouble(p -> p[1]).max().orElseThrow();
         }
@@ -67,10 +74,8 @@ class BodyClearanceTest {
         }
 
         boolean clearOf(LimbRig.Ground g) {
-            List<double[]> pts = clear.points(body);
-            double[] o = clear.offset(1f);
-            // (points() are where they were drawn: drawn again with this shift, they'd be here.)
-            return pts.stream().noneMatch(p -> g.inside(p[0] + o[0], p[1] + o[1], p[2] + o[2]));
+            // (As last drawn: call after live().)
+            return clear.points(body).stream().noneMatch(p -> g.inside(p[0], p[1], p[2]));
         }
     }
 
@@ -93,16 +98,36 @@ class BodyClearanceTest {
             if (d.bottom() < 0.3) continue;
             tried++;
             LimbRig.Ground low = room(top - 0.2, Double.NaN);
-            double[] core = {0, 0.1, 0};
-            d.clear.tick(d.body, low, core);
+            for (int t = 0; t < 12; t++) d.live(low);
             double dy = d.clear.offset(1f)[1];
-            assertTrue(dy < -0.19 && dy > -0.3, seed + ": pushed down by about the overlap, " + dy);
-            assertTrue(d.clearOf(low), seed + ": nothing left in the ceiling");
+            assertTrue(dy <= 1e-9 && dy > -0.3, seed + ": down by no more than the overlap, " + dy);
+            d.live(low);
+            assertTrue(d.clearOf(low), seed + ": nothing left in the ceiling (duck " + d.clear.duck(1f) + ", dy " + dy + ")");
             LimbRig.Ground open = room(Double.NaN, Double.NaN);
-            for (int t = 0; t < 60; t++) d.clear.tick(d.body, open, core);
+            for (int t = 0; t < 60; t++) d.live(open);
             assertEquals(0, Math.abs(d.clear.offset(1f)[1]), 1e-9, seed + ": back where its feet put it");
+            assertEquals(0, d.clear.duck(1f), 1e-9, seed + ": head back up");
         }
         assertTrue(tried > 20, "bodies with probes: " + tried);
+    }
+
+    @Test
+    void aHeadUnderALowRoofDucksRatherThanShovingItsBodyDown() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        int ducked = 0;
+        for (long seed = 0; seed < 60; seed++) {
+            Drawn d = drawn(pool, seed);
+            if (d.clear.probes() == 0 || !d.body.family().equals("biped")) continue;
+            double top = d.top();
+            LimbRig.Ground low = room(top - 0.15, Double.NaN);
+            for (int t = 0; t < 12; t++) d.live(low);
+            double duck = d.clear.duck(1f);
+            assertTrue(duck <= BodyClearance.DUCK_SHOVE + 1e-9, seed + ": a little roof, a little duck: " + duck);
+            // (Where its trunk or a growth on it is what's highest, the body comes down as well.)
+            if (duck > 0 && Math.abs(d.clear.offset(1f)[1]) < 1e-9) ducked++;
+            assertTrue(d.clearOf(low), seed + ": out of the roof");
+        }
+        assertTrue(ducked > 3, "bipeds that only ducked: " + ducked);
     }
 
     @Test
@@ -110,11 +135,10 @@ class BodyClearanceTest {
         BodyPool pool = FacsimileTest.pool();
         Drawn d = drawn(pool, 3);
         LimbRig.Ground low = room(d.top() - 0.2, Double.NaN);
-        double[] core = {0, 0.1, 0};
-        d.clear.tick(d.body, low, core);
+        for (int t = 0; t < 12; t++) d.live(low);
         double held = d.clear.offset(1f)[1];
         for (int t = 0; t < 20; t++) {
-            d.clear.tick(d.body, low, core);
+            d.live(low);
             assertTrue(d.clearOf(low), "still under the ceiling, still clear");
         }
         assertEquals(held, d.clear.offset(1f)[1], 0.05, "it stays down while the ceiling is there");

@@ -84,8 +84,12 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         // flier's) is on top of the pose, so the shift is undone through it.
         BodyClearance clear = entity.clearance();
         Mat4 tilt = BodyClearance.tilt(body.scale(), 0, 0, entity.getBbHeight() * 0.5, entity.leanPitch(partial), entity.bank(partial));
-        double[] shift = clear == null ? null : BodyClearance.toBody(clear.offset(partial), frame, tilt);
-        frames = BodyPose.pose(body, anim, entity.rigging(), frame, partial, shift, entity.crawlPitch(partial));
+        // Stooping, it's drawn lower too (its knees take it).
+        double[] off = clear == null ? new double[3] : clear.offset(partial);
+        off[1] -= entity.stoopDrop(partial);
+        double[] shift = BodyClearance.toBody(off, frame, tilt);
+        frames = BodyPose.pose(body, anim, entity.rigging(), frame, partial, shift, entity.crawlPitch(partial),
+                clear == null ? 0 : clear.duck(partial));
         if (clear != null) clear.drawn(frames, tilt, frame, partial);
         sink = entity.sunk(partial) * (float) (body.heightBlocks() + 0.3);
         shudder = entity.mutating() ? ageInTicks : -1;

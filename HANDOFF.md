@@ -1331,3 +1331,21 @@ made them nearly impossible to fight.
   crawl), crawling through a 1x1 hole, a low ceiling pushing the head down, hitting the head, arms and
   legs with a sword and arrows, a climber's pieces on a wall, and that `Ground.inside` isn't slow with
   many Facsimiles about.
+
+## rf66: heads duck under low roofs, stooping looks like stooping, windows on the chase
+
+Jams (first playtest of rf65): heads clip into the surroundings; chasing, Facsimiles should crawl
+through one-block windows.
+- **Ducking** (`BodyClearance` duck, `BodyPose.duck`): a head (neck, head, jaw probes) in a block ducks
+  10 degrees a tick: its trunk bows from the lowest segment under the head that carries no leg (60%), the
+  neck or head takes the rest. Past 40 degrees (`DUCK_SHOVE`) its probes move the whole body as well (the
+  knees bend). With 0.15 blocks of room above it comes back up 4 a tick. `BodyClearanceTest` now draws
+  each tick as the renderer does (`live`); new test that a little roof only ducks the head.
+- **Stooping drawn:** a stooping body is drawn lower by its full height less its stoop height
+  (`Facsimile.stoopDrop`, eased), legs folding on IK, and hunched 15 degrees (`crawlPitch`).
+- **Windows:** `tickSqueeze` checks the next path node at its own height (and half a block toward it),
+  so a raised 1x1 window is seen before it's reached: it drops to a crawl at the foot of the wall and
+  steps up into it (step height is at least 1.05). Paths already go through such gaps (rf62 nodes).
+- **Verified:** core 314/314, real Forge compile of the changed classes. **Not in game yet:** a tall one
+  in a 2-high tunnel (should stoop, head ducked, not clip), a 1x1 window at chest height with a player
+  behind it, a climber at a window (it may climb instead).

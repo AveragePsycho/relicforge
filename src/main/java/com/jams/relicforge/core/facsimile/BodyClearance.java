@@ -12,18 +12,28 @@ import java.util.List;
  * axis by axis (pressed from both sides, it takes the middle). Clear again, it eases back toward
  * where its feet put it, but only as far as stays clear. The shift is in the world and goes in
  * before the limbs reach for their footholds, so the feet stay planted and the legs fold or
- * stretch to take it up. Limbs look after themselves (feet on the ground, hands on what they
- * touch).
+ * stretch to take it up. A head ducks out of the way first (its neck and chest bowing, see
+ * BodyPose.duck), and only moves the body too once it's ducked a fair way. Limbs look after
+ * themselves (feet on the ground, hands on what they touch).
  */
 public final class BodyClearance {
     /** How far clear of a face a pushed-out probe ends up, how far it can shift the body (times its scale), blocks. */
     public static final double MARGIN = 0.03, MAX = 0.6;
     /** Each tick with room, the shift keeps this share of itself (if that stays clear). */
     public static final double RELAX = 0.8;
+    /**
+     * A head still in something once the body has moved as far as it can ducks this much more a tick,
+     * up to {@code DUCK_MAX} degrees; it comes back up {@code DUCK_BACK} a tick once there's
+     * {@code DUCK_ROOM} blocks of room above it.
+     */
+    public static final double DUCK_STEP = 10, DUCK_MAX = 75, DUCK_BACK = 4, DUCK_ROOM = 0.15;
+    /** Ducked this far, a head still in something moves the whole body too (its knees bend). */
+    public static final double DUCK_SHOVE = 40;
     /** Probes sit this far from each corner toward the cube's middle (a share of the way). */
     static final double INSET = 0.1;
 
-    private final List<int[]> owners = new ArrayList<>();   // {bone}
+    private final List<int[]> owners = new ArrayList<>();   // {bone, 1 if a head's (neck, head, jaw)}
+    private double duck, duckO;
     private final List<double[]> local = new ArrayList<>(); // bone-space pixels (before its stretch)
     private final double max;
     private double[] offset = new double[3], previous = new double[3];
@@ -44,13 +54,14 @@ public final class BodyClearance {
             for (BodyPart.Cube c : p.cubes()) {
                 double[] mid = new double[3];
                 for (int k = 0; k < 3; k++) mid[k] = (c.from()[k] + c.to()[k]) / 2;
-                owners.add(new int[]{i});
+                int head = p.kind() == BodyAssembly.Kind.TORSO || p.kind() == BodyAssembly.Kind.GROWTH ? 0 : 1;
+                owners.add(new int[]{i, head});
                 local.add(mid);
                 for (int corner = 0; corner < 8; corner++) {
                     double[] q = {(corner & 1) == 0 ? c.from()[0] : c.to()[0], (corner & 2) == 0 ? c.from()[1] : c.to()[1],
                             (corner & 4) == 0 ? c.from()[2] : c.to()[2]};
                     for (int k = 0; k < 3; k++) q[k] += (mid[k] - q[k]) * INSET;
-                    owners.add(new int[]{i});
+                    owners.add(new int[]{i, head});
                     local.add(q);
                 }
             }
@@ -82,6 +93,7 @@ public final class BodyClearance {
      */
     public void tick(BodyAssembly.Assembled body, LimbRig.Ground ground, double[] core) {
         previous = offset.clone();
+        duckO = duck;
         if (drawn == null || drawnFrame == null || drawn.length != body.bones().size()) return;
         List<double[]> pts = points(body);
         double[] relaxed = scale(offset, RELAX);
@@ -89,8 +101,9 @@ public final class BodyClearance {
         for (int round = 0; round < 3; round++) {
             double[] plus = new double[3], minus = new double[3];
             boolean any = false;
-            for (double[] p : pts) {
-                double[] q = at(p, offset);
+            for (int j = 0; j < pts.size(); j++) {
+                if (!moves(j)) continue;
+                double[] q = at(pts.get(j), offset);
                 if (!ground.inside(q[0], q[1], q[2])) continue;
                 any = true;
                 double[] c = push(ground, core, q);
@@ -104,6 +117,22 @@ public final class BodyClearance {
             double l = len(offset);
             if (l > max) offset = scale(offset, max / l);
         }
+        // A head in something ducks (ducked a fair way, it moves the body as well); with room
+        // above it, it comes back up.
+        boolean stuck = false, roomy = true;
+        for (int j = 0; j < pts.size(); j++) {
+            if (owners.get(j)[1] == 0) continue;
+            double[] q = at(pts.get(j), offset);
+            if (ground.inside(q[0], q[1], q[2])) stuck = true;
+            if (ground.inside(q[0], q[1] + DUCK_ROOM, q[2])) roomy = false;
+        }
+        if (stuck) duck = Math.min(DUCK_MAX, duck + DUCK_STEP);
+        else if (roomy) duck = Math.max(0, duck - DUCK_BACK);
+    }
+
+    /** Degrees its head is ducked this frame (BodyPose.duck). */
+    public double duck(float partial) {
+        return duckO + (duck - duckO) * partial;
     }
 
     /** The body's shift out of the terrain this frame, world blocks. */
@@ -130,9 +159,18 @@ public final class BodyClearance {
         return new double[]{p[0] + o[0] - drawnWith[0], p[1] + o[1] - drawnWith[1], p[2] + o[2] - drawnWith[2]};
     }
 
+    /**
+     * Whether a probe moves the whole body: the trunk's always do; a head's only once it has ducked
+     * {@link #DUCK_SHOVE} degrees (until then it ducks rather than shoving its body about).
+     */
+    private boolean moves(int probe) {
+        return owners.get(probe)[1] == 0 || duck >= DUCK_SHOVE - 1e-6;
+    }
+
     private boolean clear(LimbRig.Ground ground, List<double[]> pts, double[] o) {
-        for (double[] p : pts) {
-            double[] q = at(p, o);
+        for (int j = 0; j < pts.size(); j++) {
+            if (!moves(j)) continue;
+            double[] q = at(pts.get(j), o);
             if (ground.inside(q[0], q[1], q[2])) return false;
         }
         return true;
