@@ -17,12 +17,15 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A conjured spike (the terrain_spikes payload, e.g. Frostfang Spire). Tinted by element.
  *
- * Spikes stand two blocks tall, like a stalagmite: a thick base with a tip on top. The tip
+ * Since rf70 a spike is a bundle of rebar torn up out of the ground (the model, see
+ * tools/gen_rebar_model.py): a chunk of rubble at the foot, rods of the element's colour through it,
+ * bent and snapped at the top. Spikes stand two blocks tall: a base with the tip on top. The tip
  * needs its base (or solid ground, when there was only room for one block); break the base and
  * the tip loses its footing and shatters a moment later, as pointed dripstone does in reverse.
  * Breaking either, by hand, explosion or projectile, can trigger the relic's on-shatter blast.
@@ -34,23 +37,34 @@ public class RelicSpikeBlock extends Block {
     public static final BooleanProperty PERMANENT = BooleanProperty.create("permanent");
     /** The upper, pointed half. Walls (a subclass) never set it. */
     public static final BooleanProperty TIP = BooleanProperty.create("tip");
+    /**
+     * Run through a creature (rf70): no collision, so whoever it skewers stays where it is (held by
+     * rooting, not trapped in a block); it melts when the skewering ends.
+     */
+    public static final BooleanProperty SKEWER = BooleanProperty.create("skewer");
 
     private static final VoxelShape TIP_SHAPE = Block.box(3, 0, 3, 13, 15, 13);
     private static final VoxelShape BASE_SHAPE = Block.box(2, 0, 2, 14, 16, 14);
 
     public RelicSpikeBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(ELEMENT, 0).setValue(PERMANENT, false).setValue(TIP, false));
+        registerDefaultState(stateDefinition.any().setValue(ELEMENT, 0).setValue(PERMANENT, false).setValue(TIP, false)
+                .setValue(SKEWER, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(ELEMENT, PERMANENT, TIP);
+        builder.add(ELEMENT, PERMANENT, TIP, SKEWER);
     }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(TIP) ? TIP_SHAPE : BASE_SHAPE;
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(SKEWER) ? Shapes.empty() : super.getCollisionShape(state, level, pos, context);
     }
 
     /** A tip stands on its own base, or on solid ground when it's a lone short spike. */

@@ -56,7 +56,7 @@ public final class WaygateService {
     static final double HALF_WIDTH = 0.6, HEIGHT = 2.0;
     /** How the portal is drawn: half width and half height of the oval, open and while waiting. */
     static final float DRAWN_HALF_WIDTH = 0.72f, DRAWN_HALF_HEIGHT = 1.15f, WAITING_HALF_WIDTH = 0.16f;
-    /** Ticks between repeats of the portal packet (the client holds each for 14). */
+    /** Ticks between repeats of the portal packet (the client holds each for 20). */
     static final int REDRAW = 8;
 
     static final class Pair {
