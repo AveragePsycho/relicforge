@@ -13,6 +13,11 @@ public final class ClientConfig {
                     "Stacks with the vanilla Particles video setting. Area borders never drop below a readable minimum.")
             .defineInRange("vfxDensity", 1.0, 0.1, 3.0);
 
+    public static final ForgeConfigSpec.BooleanValue PHYSICAL_VFX = BUILDER
+            .comment("Relic impacts throw real chunks of the ground that bounce and settle, and heavy hits heave the turf.",
+                    "Turn off to keep only the particle debris.")
+            .define("physicalVfx", true);
+
     public static final ForgeConfigSpec.DoubleValue SCREEN_EFFECTS = BUILDER
             .comment("Strength of camera shake and screen flashes from relic powers. 0 turns them off.")
             .defineInRange("screenEffects", 1.0, 0.0, 2.0);
@@ -38,6 +43,14 @@ public final class ClientConfig {
             .defineInRange("creatureStackRange", 24, 4, 64);
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    public static boolean physicalVfx() {
+        try {
+            return PHYSICAL_VFX.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
 
     public static boolean showOwnStacks() {
         try {

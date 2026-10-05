@@ -1476,3 +1476,21 @@ VfxPacket kinds. Ranked: (1) debris that lands (lit hit-block chunks with own sw
 a toggle. Plus contact shadows, lasting decals, lit dust, verlet chains. Not worth it: cast shadows, projectile lighting,
 real block breaking. Mockups: `tools/mock_physical_vfx.py` (offline rasteriser with Minecraft's face and entity lighting),
 GIFs in /mnt/project-files/relic-vfx/physical/. Proposed build order: physics core, ground, meshes, distortion.
+
+## rf73: rubble that lands, ground that heaves
+
+Jams picked "rubble and heave" from the physical VFX study above. All client side, no packets or protocol change.
+- **Core** (`core/visual/GroundMotion`, `GroundMotionTest`, 327 tests): the heave ring (1.4 ticks per block, 6 ticks
+  up and down, 0.75 block lift at the heart, tilt 0.55 rad per block of lift), bounce numbers, and each element's share
+  (earth full chunks and heave, force 0.7 chunks and 0.8 heave, necrotic 0.6 with bone chips, others 0.3 chunks).
+- **Rubble** (`client/vfx/Rubble`): up to 300 lit cubes wearing a patch of the hit block's particle texture (tinted
+  like vanilla terrain particles), tumbling, colliding via `Entity.collideBoundingBox`, bouncing, resting 3 to 6 s and
+  sinking; a contact shadow (vanilla shadow texture) while airborne. Not thrown past 64 blocks from the camera.
+- **Heave** (`client/vfx/Heave`): surface blocks in the ring are redrawn lifted and tipped away from the hit
+  (`renderBatched` with the real level for tint and light, entity render types); the real blocks never change.
+- **Where:** `RelicVfx.groundBreak` from impact (near ground), eruption and shockwave (these heave for any
+  element), rupture, rise. Client config `physicalVfx` (on) turns it off.
+- **Verified:** whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** an earth projectile
+  on grass (chunks of dirt with a soft shadow, a small heave), an earth eruption (big heave ring, grass tint matches
+  the biome), chunks hitting a wall bounce back, a force shockwave on stone, a necrotic hit throwing bone chips,
+  config off. Watch for: chunks drawn behind water, heave copies flickering at the start (lift under 0.03 is skipped).

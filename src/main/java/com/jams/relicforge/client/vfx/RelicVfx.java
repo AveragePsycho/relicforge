@@ -2,9 +2,13 @@ package com.jams.relicforge.client.vfx;
 
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.visual.ColorMath;
+import com.jams.relicforge.core.visual.GroundMotion;
 import com.jams.relicforge.network.VfxPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import team.lodestar.lodestone.systems.particle.builder.WorldParticleBuilder;
 
@@ -218,6 +222,7 @@ public final class RelicVfx {
             f.debris(f.look(i), 0.9f, 16 + RANDOM.nextInt(8)).setMotion(Math.cos(ang) * 0.08, 0.18 + RANDOM.nextDouble() * 0.15, Math.sin(ang) * 0.08)
                     .spawn(f.level, x, f.groundY(x, ground.y, z) + 0.1, z);
         }
+        groundBreak(f, ground, radius, 0.9f, Vec3.ZERO, 0.5f);
         f.decal(f.look(), ground, Math.min(2.5f, radius * 0.6f), 50);
         f.impactSound(at, 0.8f);
         ScreenFx.impact(ground, f.primary(), 0.3f + 0.05f * radius, radius + 8);
@@ -228,6 +233,7 @@ public final class RelicVfx {
         Vec3 ground = f.onGround(base);
         WorldFx.pillar(ground, height + 0.5f, 0.9f, f.primary(), 12);
         WorldFx.shockwave(ground, 1.8f, f.highlight(), 10);
+        groundBreak(f, ground, 1.6f, 0.5f, Vec3.ZERO, 0);
         for (int i = 0; i < f.count(10); i++) {
             f.debris(f.look(i), 1.0f, 20).setMotion(jitter(0.12), 0.2 + RANDOM.nextDouble() * 0.2, jitter(0.12))
                     .spawn(f.level, ground.x + jitter(0.8), ground.y + 0.1, ground.z + jitter(0.8));
@@ -312,6 +318,37 @@ public final class RelicVfx {
         }
     }
 
+    /**
+     * The ground answers a hit (rf73): chunks of the real blocks around {@code ground} are thrown out to
+     * tumble, bounce and settle ({@link Rubble}), and for heavy elements the turf heaves in a ring
+     * ({@link Heave}). {@code power} scales both; {@code push} tips the throw along a projectile's path;
+     * {@code heaveFloor} lets a ground-breaking delivery heave whatever the element.
+     */
+    private static void groundBreak(Fx f, Vec3 ground, float radius, float power, Vec3 push, float heaveFloor) {
+        if (!com.jams.relicforge.client.ClientConfig.physicalVfx()) return;
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (ElementLook l : f.looks) ids.add(l.id());
+        GroundMotion.Profile p = GroundMotion.of(ids);
+        BlockPos hit = Rubble.groundBlock(f.level, ground);
+        Vec3 along = push.lengthSqr() < 1e-6 ? Vec3.ZERO : new Vec3(push.x, 0, push.z).normalize().scale(0.08);
+        int n = Math.min(40, Math.round(f.count(5 + radius * 3) * p.chunks() * power));
+        for (int i = 0; i < n; i++) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2, rr = Math.sqrt(RANDOM.nextDouble()) * Math.max(0.4, radius * 0.45);
+            Vec3 from = ground.add(Math.cos(ang) * rr, 0, Math.sin(ang) * rr);
+            boolean bone = p.bone() && i % 3 == 0;
+            BlockPos src = bone ? BlockPos.containing(from) : Rubble.groundBlock(f.level, from);
+            if (src == null) src = hit;
+            if (src == null) continue;
+            BlockState state = bone ? Blocks.BONE_BLOCK.defaultBlockState() : f.level.getBlockState(src);
+            double out = 0.05 + RANDOM.nextDouble() * 0.15 * (0.6 + 0.4 * power);
+            Vec3 vel = new Vec3(Math.cos(ang) * out, (0.22 + RANDOM.nextDouble() * 0.3) * Math.sqrt(power), Math.sin(ang) * out).add(along);
+            float size = (0.1f + RANDOM.nextFloat() * RANDOM.nextFloat() * 0.3f) * (0.75f + 0.35f * p.chunks());
+            Rubble.throwChunk(f.level, state, src, from.add(0, size * 0.5 + 0.05, 0), vel, size, 60 + RANDOM.nextInt(60));
+        }
+        float heave = Math.max(p.heave(), heaveFloor) * Math.min(1.2f, power);
+        if (heave > 0) Heave.start(f.level, ground, radius * 1.1f, heave);
+    }
+
     /** A projectile lands: flash, shockwave, debris flung off the surface, a scorch or splash, the impact sound. */
     private static void impact(Fx f, Vec3 at, Vec3 motion, float splash) {
         float size = 1.0f + 0.25f * f.grandeur() + splash * 0.25f;
@@ -332,6 +369,7 @@ public final class RelicVfx {
             f.body(l, 1.3f, 12).setMotion(randomDir().scale(0.05).add(0, l.bodyRise(), 0)).spawn(f.level, at.x, at.y, at.z);
         }
         if (nearGround) {
+            groundBreak(f, ground, ring, 0.6f + 0.15f * f.grandeur() + splash * 0.1f, motion, 0);
             f.decal(f.look(), ground, 0.9f + splash * 0.35f, 60 + 20 * f.rarity);
             if (splash > 0) for (int i = 1; i < f.looks.size(); i++) f.decal(f.look(i), ground.add(jitter(0.6), 0, jitter(0.6)), 0.7f, 50);
         }
@@ -531,6 +569,7 @@ public final class RelicVfx {
             if (i % 3 == 0) f.smoke(ColorMath.mix(f.secondary(), 0x6B5A48, 0.5f), 3f, 0.4f, 30)
                     .setMotion(jitter(0.02), 0.03, jitter(0.02)).spawn(f.level, x, y + 0.3, z);
         }
+        groundBreak(f, ground, radius, 1.0f + 0.3f * f.grandeur(), Vec3.ZERO, 0.6f);
         f.decal(f.look(), ground, Math.min(3.5f, radius * 0.8f), 80);
         for (int i = 0; i < Math.min(5, (int) radius); i++) {
             f.decal(f.anyLook(), ground.add(jitter(radius * 0.7), 0, jitter(radius * 0.7)), 1.0f, 60);
@@ -620,7 +659,10 @@ public final class RelicVfx {
         for (int i = 0; i < f.count(6); i++) {
             f.streak(0.7f, 0.6f, 10).setMotion(randomDir().scale(0.5)).spawn(f.level, at.x, at.y, at.z);
         }
-        if (nearGround) f.decal(f.look(), ground, Math.min(3f, radius), 70);
+        if (nearGround) {
+            groundBreak(f, ground, radius, 1.0f + 0.2f * f.grandeur(), Vec3.ZERO, 0);
+            f.decal(f.look(), ground, Math.min(3f, radius), 70);
+        }
         f.impactSound(at, 1.1f);
         ScreenFx.impact(at, f.primary(), 0.45f + 0.15f * f.grandeur(), 14);
     }
