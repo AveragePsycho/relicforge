@@ -1028,20 +1028,35 @@ public class Facsimile extends Monster {
     public double crawlPitch(float partial) {
         // (Stooping, it hunches forward a little as well as bending its knees: stoopDrop.)
         Squeeze q = squeeze();
-        double hunch = -STOOP_HUNCH * Mth.lerp(partial, stoopO, stoop);
+        // (A neck takes a stoop for it: only a body with none hunches much.)
+        BodyAssembly.Assembled b = body();
+        int neck = b == null ? 0 : BodyPose.neckLength(b);
+        double hunch = -STOOP_HUNCH * (neck == 0 ? 1 : neck == 1 ? 0.4 : 0) * Mth.lerp(partial, stoopO, stoop);
         return q == null || !q.prone() ? hunch : hunch - 70 * squish(partial);
     }
 
     /** Degrees a stooping body hunches forward. */
     private static final double STOOP_HUNCH = 15;
 
-    /** How far down its body is drawn stooping, blocks: knees bent to bring it to its stooped height (its feet stay put). */
+    /**
+     * How far down its body is drawn stooping, blocks: knees bent to bring its trunk under its stooped
+     * height (its feet stay put). Whatever of its neck and head is still above that ducks under the roof
+     * instead (BodyClearance), so a long neck bends rather than the body folding.
+     */
     public double stoopDrop(float partial) {
         Squeeze q = squeeze();
         BodyStats s = q == null ? null : stats();
-        if (s == null) return 0;
-        return Math.max(0, s.height() - q.stoop()) * Mth.lerp(partial, stoopO, stoop);
+        BodyAssembly.Assembled b = body();
+        if (s == null || b == null) return 0;
+        double trunk = 0;
+        for (HitParts.Part p : b == partsBody ? pieces : HitParts.of(b)) if (p.piece() == HitParts.Piece.TORSO) trunk = Math.max(trunk, p.max()[1] * b.scale() / 16.0);
+        if (trunk <= 0) trunk = s.height();
+        double drop = Math.min(s.height() - q.stoop(), trunk + STOOP_CLEAR - q.stoop());
+        return Math.max(0, drop) * Mth.lerp(partial, stoopO, stoop);
     }
+
+    /** Room a stooping trunk keeps under its stooped height, blocks. */
+    private static final double STOOP_CLEAR = 0.1;
 
     /** Pushes the body back out of whatever it was last drawn in (the middle of its hitbox, low down, is always clear). */
     private void tickClearance() {

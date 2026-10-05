@@ -173,13 +173,11 @@ public final class BodyPose {
     }
 
     /**
-     * Ducks each head {@code degrees} down out of the way: its trunk bows forward from as low as it can
-     * (the lowest segment under the head with no leg hanging from it, so the feet stay put) by most of
-     * it, and the neck, or the head itself, by the rest.
+     * Ducks each head {@code degrees} down out of the way, the way a neck would: the neck swings down
+     * and forward from its root while the head tips back up to keep looking ahead, a long neck curving
+     * along its links, so the body under it doesn't have to. Only a short neck or none bows its trunk
+     * as well (from the lowest segment under the head with no leg hanging from it, so the feet stay put).
      */
-    /** The share of a duck its trunk takes. */
-    private static final double BOW = 0.6;
-
     static void duck(BodyAssembly.Assembled body, Frames f, int[] parents, double degrees) {
         List<BodyAssembly.Placed> bones = body.bones();
         boolean[] carriesLegs = new boolean[bones.size()];
@@ -189,26 +187,58 @@ public final class BodyPose {
         }
         java.util.Set<Integer> bowed = new java.util.HashSet<>();
         for (int i = 0; i < bones.size(); i++) {
-            BodyAssembly.Placed p = bones.get(i);
-            if (p.kind() != BodyAssembly.Kind.HEAD) continue;
-            int up = parents[i];
-            if (up >= 0 && (bones.get(up).kind() == BodyAssembly.Kind.HEAD || bones.get(up).kind() == BodyAssembly.Kind.JAW)) continue;
-            // The root of its neck (or the head, with none) and the trunk it sits on.
-            // (A neck is a NECK bone, or a HEAD bone in the "neck" role.)
-            int root = i;
-            while (parents[root] >= 0 && (bones.get(parents[root]).kind() == BodyAssembly.Kind.NECK
-                    || bones.get(parents[root]).role().equals("neck"))) root = parents[root];
+            if (!isHead(bones, i)) continue;
+            int[] neck = neckLinks(bones, i);
+            int root = neck.length == 0 ? i : neck[0];
             int chest = -1;
             for (int at = parents[root]; at >= 0 && bones.get(at).kind() == BodyAssembly.Kind.TORSO && !carriesLegs[at]; at = parents[at]) {
                 chest = at;
             }
+            double bow = neck.length == 0 ? BOW : neck.length == 1 ? BOW * 0.4 : 0;
             double rest = degrees;
-            if (chest >= 0) {
-                if (bowed.add(chest)) turnAbout(f, parents, chest, -degrees * BOW);
-                rest = degrees * (1 - BOW);
+            if (chest >= 0 && bow > 0) {
+                if (bowed.add(chest)) turnAbout(f, parents, chest, -degrees * bow);
+                rest = degrees * (1 - bow);
             }
-            turnAbout(f, parents, root, -rest);
+            if (neck.length == 0) {
+                turnAbout(f, parents, i, -rest);
+                continue;
+            }
+            // Down from the root; a long neck eases back up along its links (a curve, not a hinge).
+            double ease = neck.length > 1 ? rest * NECK_CURVE / (neck.length - 1) : 0;
+            turnAbout(f, parents, neck[0], -(rest + ease * (neck.length - 1)));
+            for (int k = 1; k < neck.length; k++) turnAbout(f, parents, neck[k], ease);
+            turnAbout(f, parents, i, rest * HEAD_UP);
         }
+    }
+
+    /** The share of a duck a neckless body's trunk takes; the share a long neck gives back along its length; the share its head tips back up. */
+    private static final double BOW = 0.6, NECK_CURVE = 0.35, HEAD_UP = 0.7;
+
+    /** A head proper (not a neck link in the head's kind, nor a second head part on one). */
+    private static boolean isHead(List<BodyAssembly.Placed> bones, int i) {
+        BodyAssembly.Placed p = bones.get(i);
+        if (p.kind() != BodyAssembly.Kind.HEAD || p.role().equals("neck")) return false;
+        int up = p.parent();
+        return up < 0 || !(bones.get(up).kind() == BodyAssembly.Kind.JAW
+                || (bones.get(up).kind() == BodyAssembly.Kind.HEAD && !bones.get(up).role().equals("neck")));
+    }
+
+    /** The links of the neck a head sits on, root first (a NECK bone, or a HEAD bone in the "neck" role). */
+    private static int[] neckLinks(List<BodyAssembly.Placed> bones, int head) {
+        List<Integer> out = new java.util.ArrayList<>();
+        for (int at = bones.get(head).parent(); at >= 0
+                && (bones.get(at).kind() == BodyAssembly.Kind.NECK || bones.get(at).role().equals("neck")); at = bones.get(at).parent()) {
+            out.add(0, at);
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** The most links on any of its necks (0: its head sits on its trunk). */
+    public static int neckLength(BodyAssembly.Assembled body) {
+        int most = 0;
+        for (int i = 0; i < body.bones().size(); i++) if (isHead(body.bones(), i)) most = Math.max(most, neckLinks(body.bones(), i).length);
+        return most;
     }
 
     /** Every bone moved by {@code by} (body pixels; null or nothing for none). */

@@ -1383,3 +1383,18 @@ through windows too slowly and get stuck in corners instead of going through the
   already crawling at the foot of the wall. Speeds: stoop 0.9, crawl 0.8 (were 0.8, 0.5).
 - **Verified:** core 315/315, real Forge compile. **Not in game yet:** a window at chest height with the
   player behind it (walker and climber), a crawlspace, normal stairs (should be unchanged).
+
+## rf69: necks bend for low spaces, bodies don't fold
+
+Jams: long-necked Facsimiles fold themselves in half to "crouch"; they should bend their necks to fit
+small spaces, short necks too.
+- **`BodyPose.duck`** now ducks the way a neck would: the neck swings down and forward from its root, a
+  long neck easing back up along its links (`NECK_CURVE` 0.35 of it), and the head tips back up
+  (`HEAD_UP` 0.7) to keep looking ahead. Only a neckless body bows its trunk (60%); a one-link neck
+  bows it a little (24%); two or more links, not at all. `BodyPose.neckLength(body)`; necks are NECK
+  bones or HEAD bones in the "neck" role. New `NeckDuckTest`.
+- **Stooping** (`Facsimile.stoopDrop`) only drops the body far enough to bring its trunk (HitParts TORSO
+  pieces) 0.1 under the stoop height; the neck and head above that duck under the actual roof. The
+  15-degree stoop hunch is 40% with one neck link and none with a longer neck.
+- **Verified:** core 316/316, real Forge compile. **Not in game yet:** a long-necked one and a short-necked
+  one in a 2-high tunnel and under a 1-high overhang.
