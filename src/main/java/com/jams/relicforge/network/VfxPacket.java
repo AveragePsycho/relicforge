@@ -32,7 +32,9 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         /** Boons and triggers (core.role.BoonCue): strength is the cue, radius the boon's magnitude or the trigger index. */
         BOON,
         /** The tempest rite (rf63): the cloud over the bearer (radius its size) and a strike from it (a to b). */
-        STORM_CLOUD, STORM_STRIKE
+        STORM_CLOUD, STORM_STRIKE,
+        /** A standing portal (rf67): a its centre, b one block along its facing, radius and strength its half width and height. */
+        PORTAL, PORTAL_CLOSE
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

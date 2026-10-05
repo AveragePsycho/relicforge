@@ -42,6 +42,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * twin if it's close enough, and from then until the pair closes, whoever the rite lets through and
  * steps into one comes out of the other. Walking out of a gate is needed before it takes you again,
  * so nobody bounces. Gates live in memory only: they close when their owner leaves.
+ *
+ * <p>Since rf67 a gate is drawn as a real portal ({@code WorldFx.portal}): an upright oval facing the
+ * way its caster looked, a thin slit while it waits for its twin, opening wide once they're linked.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class WaygateService {
@@ -51,23 +54,28 @@ public final class WaygateService {
     static final long FIRST_GATE_TICKS = 600;
     /** Half the width of a gate's mouth, and its height. */
     static final double HALF_WIDTH = 0.6, HEIGHT = 2.0;
+    /** How the portal is drawn: half width and half height of the oval, open and while waiting. */
+    static final float DRAWN_HALF_WIDTH = 0.72f, DRAWN_HALF_HEIGHT = 1.15f, WAITING_HALF_WIDTH = 0.16f;
+    /** Ticks between repeats of the portal packet (the client holds each for 14). */
+    static final int REDRAW = 8;
 
     static final class Pair {
         final UUID owner;
         final RelicGenome genome;
         final Rite rite;
         final ResourceKey<Level> dimension;
-        final Vec3 a;
-        @Nullable Vec3 b;
+        final Vec3 a, aFacing;
+        @Nullable Vec3 b, bFacing;
         long closesAt;
         Set<UUID> inside = new HashSet<>();
 
-        Pair(UUID owner, RelicGenome genome, Rite rite, ResourceKey<Level> dimension, Vec3 a, long closesAt) {
+        Pair(UUID owner, RelicGenome genome, Rite rite, ResourceKey<Level> dimension, Vec3 a, Vec3 aFacing, long closesAt) {
             this.owner = owner;
             this.genome = genome;
             this.rite = rite;
             this.dimension = dimension;
             this.a = a;
+            this.aFacing = aFacing;
             this.closesAt = closesAt;
         }
 
@@ -91,10 +99,19 @@ public final class WaygateService {
         long now = level.getGameTime();
         Vec3 aim = Targeting.blockEnd(ctx, ctx.eye(), ctx.look(), Math.max(4, Math.min(ctx.profile().range(), 32)));
         Vec3 spot = standing(level, aim.subtract(ctx.look().scale(0.5)));
+        Vec3 facing = new Vec3(ctx.look().x, 0, ctx.look().z);
+        facing = facing.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : facing.normalize();
         Pair pair = PAIRS.get(player.getUUID());
         boolean waiting = pair != null && !pair.linked() && pair.dimension.equals(level.dimension()) && now < pair.closesAt;
         if (!waiting) {
-            PAIRS.put(player.getUUID(), new Pair(player.getUUID(), ctx.genome(), rite, level.dimension(), spot, now + FIRST_GATE_TICKS));
+            ServerLevel old = pair == null ? null : level.getServer().getLevel(pair.dimension);
+            if (old != null) {
+                // A new first gate replaces the old pair: shut what was open.
+                close(old, pair, pair.a, pair.aFacing);
+                if (pair.b != null) close(old, pair, pair.b, pair.bFacing);
+            }
+            pair = new Pair(player.getUUID(), ctx.genome(), rite, level.dimension(), spot, facing, now + FIRST_GATE_TICKS);
+            PAIRS.put(player.getUUID(), pair);
             tell(player, Component.translatable("message.relicforge.rite.waygate.first"));
         } else {
             int range = rite.integer("range", 24);
@@ -103,13 +120,16 @@ public final class WaygateService {
                 return;
             }
             pair.b = spot;
+            pair.bFacing = facing;
             int seconds = rite.integer("seconds", 20);
             pair.closesAt = now + seconds * 20L;
             tell(player, Component.translatable("message.relicforge.rite.waygate.linked", seconds));
             Visuals.tether(ctx, pair.a.add(0, 1, 0), spot.add(0, 1, 0));
         }
-        Visuals.send(level, VfxPacket.Kind.RISE, ctx.genome(), spot, spot, 1, (float) HEIGHT);
-        level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.8f, 1.4f);
+        draw(level, pair, pair.a, pair.aFacing);
+        if (pair.b != null) draw(level, pair, pair.b, pair.bFacing);
+        level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.7f, 1.4f);
+        level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.15f, 1.8f);
     }
 
     /** Where a gate stands near {@code at}: on the floor below it (a few blocks at most), in free space. */
@@ -137,26 +157,40 @@ public final class WaygateService {
             if (level == null || owner == null || level.getGameTime() >= pair.closesAt) {
                 it.remove();
                 if (level != null) {
-                    close(level, pair, pair.a);
-                    if (pair.b != null) close(level, pair, pair.b);
+                    close(level, pair, pair.a, pair.aFacing);
+                    if (pair.b != null) close(level, pair, pair.b, pair.bFacing);
                 }
                 if (owner != null && pair.linked()) tell(owner, Component.translatable("message.relicforge.rite.waygate.closed"));
                 continue;
             }
             long t = level.getGameTime();
-            if (t % 4 == 0) draw(level, pair, pair.a, t);
-            if (pair.b != null && t % 4 == 2) draw(level, pair, pair.b, t);
+            if (t % REDRAW == 0) draw(level, pair, pair.a, pair.aFacing);
+            if (pair.b != null && t % REDRAW == REDRAW / 2) draw(level, pair, pair.b, pair.bFacing);
+            if (t % 80 == 0) hum(level, pair.a);
+            if (pair.b != null && t % 80 == 40) hum(level, pair.b);
             if (pair.linked()) pass(level, owner, pair);
         }
     }
 
-    private static void draw(ServerLevel level, Pair pair, Vec3 gate, long t) {
-        Visuals.send(level, VfxPacket.Kind.RING, pair.genome, gate.add(0, 0.05, 0), gate, (float) HALF_WIDTH + 0.15f, 1);
-        if (pair.linked() || t % 12 == 0) Visuals.send(level, VfxPacket.Kind.RISE, pair.genome, gate, gate, (float) HALF_WIDTH, (float) HEIGHT);
+    /** The portal's middle: its oval stands on the gate's floor. */
+    private static Vec3 middle(Vec3 gate) {
+        return gate.add(0, DRAWN_HALF_HEIGHT + 0.05, 0);
     }
 
-    private static void close(ServerLevel level, Pair pair, Vec3 gate) {
-        Visuals.send(level, VfxPacket.Kind.BURST, pair.genome, gate.add(0, 1, 0), gate.add(0, 1, 0), 0.5f, 10);
+    private static void draw(ServerLevel level, Pair pair, Vec3 gate, Vec3 facing) {
+        Vec3 c = middle(gate);
+        float hw = pair.linked() ? DRAWN_HALF_WIDTH : WAITING_HALF_WIDTH;
+        Visuals.send(level, VfxPacket.Kind.PORTAL, pair.genome, c, c.add(facing), hw, DRAWN_HALF_HEIGHT);
+    }
+
+    /** A low hum now and then, so an open gate can be heard round a corner. */
+    private static void hum(ServerLevel level, Vec3 gate) {
+        level.playSound(null, gate.x, gate.y + 1, gate.z, SoundEvents.PORTAL_AMBIENT, SoundSource.AMBIENT, 0.12f, 1.6f);
+    }
+
+    private static void close(ServerLevel level, Pair pair, Vec3 gate, Vec3 facing) {
+        Vec3 c = middle(gate);
+        Visuals.send(level, VfxPacket.Kind.PORTAL_CLOSE, pair.genome, c, c.add(facing), DRAWN_HALF_WIDTH, DRAWN_HALF_HEIGHT);
         level.playSound(null, gate.x, gate.y, gate.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.6f, 1.5f);
     }
 

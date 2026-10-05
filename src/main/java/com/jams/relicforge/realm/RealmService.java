@@ -58,7 +58,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li><b>Unfold</b>: sneak-cast beside the threshold: the space goes back where it was, with
  *       whatever was built inside; what can't go back (something was built over its spot) drops.</li>
  *   <li><b>Regrow</b> (rf64, on by default): a moved space grows back in the world, bottom up, a moment
- *       after it's taken. The pocket keeps what it took; unfolding then just closes the pocket, and
+ *       after it's taken; blocks players placed don't grow back (rf67, {@link PlacedBlocks}). The
+ *       pocket keeps what it took; unfolding then just closes the pocket, and
  *       whatever was stored in its containers drops at the threshold.</li>
  *   <li><b>Joined</b> (rf64, the Mythic quilted motif): each new fold of the relic is sewn onto its
  *       earlier ones, rooms side by side in one cell with the walls between them taken out. Unfolding
@@ -194,13 +195,19 @@ public final class RealmService {
         // Copy, bottom up, and note what was taken (and, if it regrows, what to grow back).
         List<int[]> taken = new ArrayList<>();
         List<Sprout> sprouts = new ArrayList<>();
+        PlacedBlocks placed = PlacedBlocks.get(world);
         for (int[] o : CaptureVolume.placementOrder(spec)) {
             BlockPos at = anchor.offset(vec(CaptureVolume.rotate(o, quarter)));
             BlockState state = world.getBlockState(at);
             BlockEntity be = world.getBlockEntity(at);
             CaptureRules.Verdict verdict = CaptureRules.judge(id(state), state.getDestroySpeed(world, at), be != null);
             if (verdict != CaptureRules.Verdict.TAKE || !mayTake(player, world, at, state)) continue;
-            if (spec.regrows()) sprouts.add(new Sprout(at, state, be == null ? null : be.saveWithoutMetadata()));
+            if (spec.regrows()) {
+                // Only what nature put there grows back (rf67): a player's block moves into the pocket and
+                // leaves its spot empty, so a fold never copies a build.
+                if (placed.placed(at)) placed.unmark(at);
+                else sprouts.add(new Sprout(at, state, be == null ? null : be.saveWithoutMetadata()));
+            }
             place(pocket, home.offset(vec(o)), state.rotate(world, at, toLocal), be);
             taken.add(o);
         }

@@ -80,6 +80,8 @@ public final class RelicVfx {
             case BOON -> BoonVfx.play(f, com.jams.relicforge.core.role.BoonCue.of((int) s), a, b, r);
             case STORM_CLOUD -> stormCloud(f, a, r);
             case STORM_STRIKE -> stormStrike(f, a, b);
+            case PORTAL -> portal(f, a, b, r, s);
+            case PORTAL_CLOSE -> portalClose(f, a, b, r, s);
         }
     }
 
@@ -105,6 +107,37 @@ public final class RelicVfx {
         if (RANDOM.nextFloat() < 0.6f) {
             double x = c.x + jitter(radius * 0.8), z = c.z + jitter(radius * 0.8);
             f.streak(0.5f, 0.25f, 9).setMotion(0, -0.55, 0).spawn(f.level, x, c.y - 0.3, z);
+        }
+    }
+
+    /**
+     * A standing portal (rf67): the oval itself is {@link WorldFx#portal}, held open while the server
+     * keeps repeating this; around it a few motes of the element drift in from the rim and sink into
+     * the middle.
+     */
+    private static void portal(Fx f, Vec3 c, Vec3 facing, float halfWidth, float halfHeight) {
+        Vec3 normal = facing.subtract(c);
+        int deep = ColorMath.mix(f.secondary(), 0x0A0614, 0.55f);
+        WorldFx.portal(c, normal, halfWidth, halfHeight, deep, f.primary(), f.highlight(), 14);
+        Vec3 flat = new Vec3(normal.x, 0, normal.z);
+        Vec3 n = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
+        Vec3 side = new Vec3(0, 1, 0).cross(n).normalize();
+        int motes = Math.max(1, f.count(2));
+        for (int i = 0; i < motes; i++) {
+            double q = RANDOM.nextDouble() * Math.PI * 2;
+            Vec3 from = c.add(side.scale(Math.cos(q) * halfWidth * 1.25)).add(0, Math.sin(q) * halfHeight * 1.25, 0)
+                    .add(n.scale(jitter(0.3)));
+            f.accent(f.anyLook()).setMotion(c.subtract(from).scale(1 / 16.0)).spawn(f.level, from.x, from.y, from.z);
+        }
+    }
+
+    /** The portal pinches shut with a flash and throws a few motes out. */
+    private static void portalClose(Fx f, Vec3 c, Vec3 facing, float halfWidth, float halfHeight) {
+        WorldFx.closePortal(c);
+        WorldFx.flash(c, Math.max(halfWidth, halfHeight) * 1.1f, f.highlight(), 6);
+        int n = f.count(8);
+        for (int i = 0; i < n; i++) {
+            f.accent(f.anyLook()).setMotion(randomDir().scale(0.12)).spawn(f.level, c.x, c.y, c.z);
         }
     }
 

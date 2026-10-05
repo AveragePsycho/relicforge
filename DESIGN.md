@@ -561,7 +561,15 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   then stands at the anchor). Block entities grow back empty: their contents went into the pocket. Unfolding a
   regrown realm closes the pocket and drops its containers' contents at the threshold, as a copy realm now does too.
   Realms saved before rf64 load with regrow off, so their spaces still go back.
-  Regrow makes a fold relic a block copier; that's accepted (the relic is Rare or better and has a long cooldown).
+  Since rf67 only what nature put there regrows: blocks players placed (`realm/PlacedBlocks`) move into the pocket
+  and leave their spot empty, so a fold can't copy a build. Natural blocks (ore, stone, logs) still copy.
+
+## Portals (built in rf67)
+
+A gate is drawn as an upright oval (`WorldFx.portal`), not particles: a swirling well of the element (two spiral
+layers turning against each other, deep colour at the heart, rim colour at the edge), a bright rippling rim and a
+soft glow, with a flare as it opens and a pinch as it shuts. The server repeats the packet to hold it open; the
+same spot renews one portal and eases its size, so a waygate is a thin slit until its twin opens, then widens.
 
 ## Datapacks (built)
 

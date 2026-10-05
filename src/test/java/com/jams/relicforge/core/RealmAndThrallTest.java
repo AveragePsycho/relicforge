@@ -313,4 +313,23 @@ class RealmAndThrallTest {
         assertFalse(copy.regrows(), "a copy took nothing, so nothing regrows");
         assertFalse(RealmSpec.of(com.jams.relicforge.core.rite.Rite.of("pocket_realm", "cast", "regrow", 0)).regrows());
     }
+
+    @Test
+    void placedBlocksAreRememberedPerChunkAndSurviveASave() {
+        var idx = new com.jams.relicforge.core.realm.PlacedIndex();
+        assertTrue(idx.add(5, 64, -3));
+        assertFalse(idx.add(5, 64, -3), "marking twice changes nothing");
+        idx.add(-30000000 + 1, -64, 29999999);
+        idx.add(17, 319, 17);
+        assertTrue(idx.contains(5, 64, -3));
+        assertFalse(idx.contains(5, 65, -3));
+        var copy = new com.jams.relicforge.core.realm.PlacedIndex();
+        for (long[] chunk : idx.export().values()) copy.load(chunk);
+        assertEquals(3, copy.size());
+        assertTrue(copy.contains(-30000000 + 1, -64, 29999999));
+        assertTrue(copy.contains(17, 319, 17));
+        assertTrue(copy.remove(5, 64, -3));
+        assertFalse(copy.contains(5, 64, -3));
+        assertEquals(2, copy.size());
+    }
 }

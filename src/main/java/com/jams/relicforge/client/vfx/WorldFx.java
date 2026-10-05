@@ -87,6 +87,34 @@ public final class WorldFx {
         add(new Fan(origin, dir, range, halfAngle, color, life));
     }
 
+    /**
+     * A standing portal (rf67): a vertical oval facing along {@code normal}, a swirling well of the
+     * element inside a bright rim, centred on {@code center}. Sending it again for the same spot keeps
+     * that portal open (and eases it to the new size) instead of opening a second one, so a server can
+     * hold one open by repeating it; left alone it closes when {@code life} runs out.
+     */
+    public static void portal(Vec3 center, Vec3 normal, float halfWidth, float halfHeight, int deep, int rim, int core, int life) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        long now = level.getGameTime();
+        for (Shape s : ACTIVE) {
+            if (s instanceof Portal p && p.c.distanceToSqr(center) < 0.01 && !p.closing()) {
+                p.renew(now, halfWidth, halfHeight, life);
+                return;
+            }
+        }
+        add(new Portal(center, normal, halfWidth, halfHeight, deep, rim, core, life));
+    }
+
+    /** Closes the portal at {@code center}, if one is open there: it pinches shut over a few ticks. */
+    public static void closePortal(Vec3 center) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        for (Shape s : ACTIVE) {
+            if (s instanceof Portal p && p.c.distanceToSqr(center) < 0.01) p.close(level.getGameTime());
+        }
+    }
+
     private static void add(Shape s) {
         var level = Minecraft.getInstance().level;
         if (level == null) return;
@@ -220,7 +248,7 @@ public final class WorldFx {
 
     abstract static class Shape {
         long born;
-        final int life;
+        int life;
 
         Shape(int life) {
             this.life = Math.max(1, life);
@@ -466,4 +494,108 @@ public final class WorldFx {
             }
         }
     }
+
+    static final class Portal extends Shape {
+        static final int OPEN_TICKS = 8, CLOSE_TICKS = 7;
+        final Vec3 c, side, up = new Vec3(0, 1, 0);
+        final int deep, rim, core;
+        float hw, hh, targetW, targetH;
+        long closedAt = -1;
+
+        Portal(Vec3 c, Vec3 normal, float hw, float hh, int deep, int rim, int core, int life) {
+            super(life);
+            Vec3 flat = new Vec3(normal.x, 0, normal.z);
+            Vec3 n = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
+            this.c = c;
+            this.side = up.cross(n).normalize();
+            this.hw = this.targetW = hw;
+            this.hh = this.targetH = hh;
+            this.deep = deep;
+            this.rim = rim;
+            this.core = core;
+        }
+
+        boolean closing() {
+            return closedAt >= 0;
+        }
+
+        void renew(long now, float w, float h, int more) {
+            targetW = w;
+            targetH = h;
+            life = (int) Math.max(life, now - born + more);
+        }
+
+        void close(long now) {
+            if (closing()) return;
+            closedAt = now;
+            life = (int) Math.min(life, now - born + CLOSE_TICKS);
+        }
+
+        /** A point on the oval: {@code rho} 0 at the centre to 1 on the rim, {@code theta} round it. */
+        private Vec3 at(double rho, double theta, float open, double wobble) {
+            double r = rho * (1 + wobble);
+            return c.add(side.scale(Math.cos(theta) * hw * r * open)).add(up.scale(Math.sin(theta) * hh * r * open));
+        }
+
+        @Override
+        void render(Draw d, float age, float t) {
+            // Ease toward the size last asked for (a waiting gate is a slit; a linked one opens wide).
+            hw += (targetW - hw) * 0.08f;
+            hh += (targetH - hh) * 0.08f;
+            float open = easeOut(Math.min(1, age / OPEN_TICKS));
+            float left = life - age;
+            if (left < CLOSE_TICKS) open *= Math.max(0, left / CLOSE_TICKS) * (0.6f + 0.4f * (left / CLOSE_TICKS));
+            if (open <= 0.01f) return;
+            float time = d.time;
+            int segs = 40, rings = 7;
+
+            // The well: rings of the oval, a noise texture wound into a spiral that turns slowly, the
+            // element's deep colour at the heart brightening toward the rim. Two layers turn against
+            // each other, so it reads as depth rather than a flat sticker.
+            for (int layer = 0; layer < 2; layer++) {
+                VertexConsumer vc = d.buffer(RelicRenderTypes.NOISE);
+                float spin = layer == 0 ? -0.05f : 0.035f, twist = layer == 0 ? 2.2f : -1.4f;
+                int inner = layer == 0 ? deep : ColorMath.mix(deep, rim, 0.35f);
+                int outer = layer == 0 ? rim : core;
+                float strength = layer == 0 ? 1.15f : 0.6f;
+                for (int j = 0; j < rings; j++) {
+                    double r0 = j / (double) rings, r1 = (j + 1) / (double) rings;
+                    float a0 = strength * (0.25f + 0.75f * (float) (r0 * r0)), a1 = strength * (0.25f + 0.75f * (float) (r1 * r1));
+                    int c0 = ColorMath.mix(inner, outer, (float) r0), c1 = ColorMath.mix(inner, outer, (float) r1);
+                    for (int i = 0; i < segs; i++) {
+                        double q0 = i * Math.PI * 2 / segs, q1 = (i + 1) * Math.PI * 2 / segs;
+                        float u0 = (float) (i / (double) segs * 2 + r0 * twist + time * spin), u1 = (float) ((i + 1) / (double) segs * 2 + r0 * twist + time * spin);
+                        float u0b = (float) (i / (double) segs * 2 + r1 * twist + time * spin), u1b = (float) ((i + 1) / (double) segs * 2 + r1 * twist + time * spin);
+                        float v0 = (float) (r0 * 1.4 - time * 0.02), v1 = (float) (r1 * 1.4 - time * 0.02);
+                        Vec3 p00 = at(r0, q0, open, 0), p01 = at(r0, q1, open, 0), p11 = at(r1, q1, open, 0), p10 = at(r1, q0, open, 0);
+                        d.vertex(vc, p00.x, p00.y, p00.z, c0, a0 * open, u0, v0);
+                        d.vertex(vc, p10.x, p10.y, p10.z, c1, a1 * open, u0b, v1);
+                        d.vertex(vc, p11.x, p11.y, p11.z, c1, a1 * open, u1b, v1);
+                        d.vertex(vc, p01.x, p01.y, p01.z, c0, a0 * open, u1, v0);
+                    }
+                }
+            }
+
+            // The rim: a bright band that ripples a little, its glow scrolling round.
+            List<Vec3> loop = new ArrayList<>(segs + 1);
+            for (int i = 0; i <= segs; i++) {
+                double q = i * Math.PI * 2 / segs;
+                double wobble = 0.025 * Math.sin(q * 5 + time * 0.25) + 0.015 * Math.sin(q * 9 - time * 0.4);
+                loop.add(at(1, q, open, wobble));
+            }
+            VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
+            float scroll = -time * 0.08f;
+            // A slit (a gate waiting for its twin) gets a thinner rim, or the band would swallow it.
+            float band = Math.max(0.35f, Math.min(1, hw / 0.5f)) * open;
+            d.ribbon(beam, loop, 0.32f * band, 0.32f * band, rim, 0.55f * open, 0.55f * open, scroll, 0.6f);
+            d.ribbon(beam, loop, 0.11f * band, 0.11f * band, core, 0.95f * open, 0.95f * open, scroll * 1.6f, 0.9f);
+
+            // A soft glow behind it all, and a brighter flare as it opens or snaps shut.
+            VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+            d.billboard(glow, c, Math.max(hw, hh) * 1.5f * open, rim, 0.22f * open);
+            float flare = age < OPEN_TICKS ? 1 - age / OPEN_TICKS : left < CLOSE_TICKS ? 1 - left / CLOSE_TICKS : 0;
+            if (flare > 0) d.billboard(glow, c, Math.max(hw, hh) * (1.2f + flare), core, 0.6f * flare);
+        }
+    }
 }
+

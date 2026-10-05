@@ -1349,3 +1349,21 @@ through one-block windows.
 - **Verified:** core 314/314, real Forge compile of the changed classes. **Not in game yet:** a tall one
   in a 2-high tunnel (should stoop, head ducked, not clip), a 1x1 window at chest height with a player
   behind it, a climber at a window (it may climb instead).
+
+## rf67: regrowth skips player-built blocks, waygates look like portals
+
+The ask (Jams): the regrown area shouldn't copy player-placed blocks; portals should look like actual portals,
+not a particle fountain.
+**Core** (314 tests): `core/realm/PlacedIndex` (player-placed positions by chunk, BlockPos packing, save/load).
+**Runtime** (reviewed by hand, not compiled here): `realm/PlacedBlocks` (SavedData per dimension; marks on a
+player's EntityPlaceEvent incl. multi-place, clears on BreakEvent and explosions). `RealmService.fold`: with regrow,
+a player-placed block moves into the pocket and its spot stays empty (its mark is cleared). `WorldFx.portal` /
+`closePortal`: an upright oval facing a direction, two counter-turning spiral layers of the noise texture from the
+element's deep colour to its rim colour, a rippling two-band rim, a glow and an open/close flare; repeated sends for
+the same spot keep one portal open and ease it to the new size. VfxPacket PORTAL, PORTAL_CLOSE; PROTOCOL 13.
+`WaygateService`: gates are portals facing the caster's look, a slit while waiting for the twin and wide once
+linked, a quiet hum; the RISE fountain and ground ring are gone. Mockup: /mnt/project-files/relics/portal/.
+**Check in game:** build a few blocks on grass, fold with regrow (your blocks go into the pocket, the grass grows
+back, the spots you built stay empty); waygate both gates from both sides, the slit-to-open ease, closing.
+**Known gaps:** blocks placed before rf67, by buckets, or moved by pistons aren't marked, so those still regrow.
+
