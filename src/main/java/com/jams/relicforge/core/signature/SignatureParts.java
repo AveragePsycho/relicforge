@@ -22,9 +22,17 @@ import java.util.Set;
  *  expose  its damage taken up           quicken  move speed up
  *  rot     damage a second, share of     mend     health a second, share of max health
  *          the relic's damage            spite    share of damage taken struck back
- *  shred   armour down
- *  leech   share of damage it takes heals the relic's owner
- *  sour    healing it receives down
+ *  shred   armour down                   thirst   share of damage you deal healed
+ *  leech   share of damage it takes      keen     chance a blow lands 75% harder
+ *          heals the relic's owner       shell    absorption, share of max health, rebuilt
+ *  sour    healing it receives down               every few seconds
+ *  bleed   damage per block it moves,    poise    knockback resisted, and slows on you cut
+ *          share of the relic's damage            by the same share
+ *  falter  chance its blows miss         radiance damage a second to enemies near you,
+ *  sting   damage as each stack lands,            share of the relic's damage
+ *          share of the relic's damage
+ *  anchor  dragged down: gravity up, jumps cut, fliers pulled to the ground
+ *  doom    share of the damage it takes is dealt again when the stacks end
  * </pre>
  * Consume rules (what full stacks do; consumePower):
  * <pre>
@@ -37,6 +45,10 @@ import java.util.Set;
  *  unleash   the next blow dealt deals this much more                     (blessing)
  *  nova      burst around the bearer: reference damage multiple           (blessing)
  *  rescue    below 30% health, heals this share of max health (at full)  (blessing)
+ *  cull      cuts away this share of the health it's missing              (affliction, rf71)
+ *  implode   drags enemies around it in, then relic damage multiple        (affliction, rf71)
+ *  rally     at once: heals you and allies nearby this share of max health (blessing, rf71)
+ *  overdrive at once: speed, haste and strength for this many seconds      (blessing, rf71)
  * </pre>
  */
 public final class SignatureParts {
@@ -44,50 +56,87 @@ public final class SignatureParts {
 
     // --- triggers -----------------------------------------------------------------------------
 
-    /** hit: each hit lays a stack; wounded: two on a target under half health; opening: two on a fresh target. */
-    public static final List<String> AFFLICTION_TRIGGERS = List.of("hit", "wounded", "opening");
-    /** struck: hit by something; strike: you land a blow; kill; cast: you cast any relic; block: a shield block. */
-    public static final List<String> BLESSING_TRIGGERS = List.of("struck", "strike", "kill", "cast", "block");
+    /**
+     * hit: each hit lays a stack; wounded: two on a target under half health; opening: two on a fresh target;
+     * blow (rf71): your melee blows lay it while the relic is equipped, its own hits don't.
+     */
+    public static final List<String> AFFLICTION_TRIGGERS = List.of("hit", "wounded", "opening", "blow");
+    /**
+     * struck: hit by something; strike: you land a blow; kill; cast: you cast any relic; block: a shield block;
+     * sprint (rf71): every {@link #SPRINT_TICKS} of sprinting.
+     */
+    public static final List<String> BLESSING_TRIGGERS = List.of("struck", "strike", "kill", "cast", "block", "sprint");
 
     /** Rare triggers are worth more per stack; frequent ones less. */
     public static final Map<String, Double> TRIGGER_RATE = Map.of(
-            "hit", 1.0, "wounded", 0.95, "opening", 0.95,
-            "struck", 1.0, "strike", 0.9, "kill", 1.35, "cast", 1.0, "block", 1.2);
+            "hit", 1.0, "wounded", 0.95, "opening", 0.95, "blow", 0.9,
+            "struck", 1.0, "strike", 0.9, "kill", 1.35, "cast", 1.0, "block", 1.2, "sprint", 0.85);
 
-    /** Blessing triggers a creature can't use (mobs never cast through the cast key or block). */
-    public static final Set<String> PLAYER_ONLY_TRIGGERS = Set.of("cast", "block");
+    /** Blessing triggers a creature can't use (mobs never cast through the cast key, block or sprint). */
+    public static final Set<String> PLAYER_ONLY_TRIGGERS = Set.of("cast", "block", "sprint");
+
+    /** The sprint trigger: one stack per this many ticks of sprinting. */
+    public static final int SPRINT_TICKS = 30;
 
     // --- facets ---------------------------------------------------------------------------------
 
-    public static final List<String> AFFLICTION_FACETS = List.of("slow", "weaken", "expose", "rot", "shred", "leech", "sour");
-    public static final List<String> BLESSING_FACETS = List.of("ward", "fervor", "quicken", "mend", "spite");
+    public static final List<String> AFFLICTION_FACETS = List.of("slow", "weaken", "expose", "rot", "shred", "leech", "sour",
+            "bleed", "falter", "sting", "anchor", "doom");
+    public static final List<String> BLESSING_FACETS = List.of("ward", "fervor", "quicken", "mend", "spite",
+            "thirst", "keen", "shell", "poise", "radiance");
 
     /** Value at full stacks for a budget of 1. */
     public static final Map<String, Double> FACET_REFERENCE = Map.ofEntries(
             Map.entry("slow", 0.35), Map.entry("weaken", 0.25), Map.entry("expose", 0.2), Map.entry("rot", 0.3),
             Map.entry("shred", 0.4), Map.entry("leech", 0.12), Map.entry("sour", 0.5),
             Map.entry("ward", 0.18), Map.entry("fervor", 0.2), Map.entry("quicken", 0.2), Map.entry("mend", 0.015),
-            Map.entry("spite", 0.3));
+            Map.entry("spite", 0.3),
+            // rf71
+            Map.entry("bleed", 0.1), Map.entry("falter", 0.15), Map.entry("sting", 0.35), Map.entry("anchor", 0.45),
+            Map.entry("doom", 0.3),
+            Map.entry("thirst", 0.08), Map.entry("keen", 0.2), Map.entry("shell", 0.12), Map.entry("poise", 0.4),
+            Map.entry("radiance", 0.2));
 
     /** Never more than this at full stacks, whatever the budget. */
     public static final Map<String, Double> FACET_CAP = Map.ofEntries(
             Map.entry("slow", 0.6), Map.entry("weaken", 0.5), Map.entry("expose", 0.45), Map.entry("rot", 0.7),
             Map.entry("shred", 0.8), Map.entry("leech", 0.25), Map.entry("sour", 0.9),
             Map.entry("ward", 0.4), Map.entry("fervor", 0.45), Map.entry("quicken", 0.4), Map.entry("mend", 0.04),
-            Map.entry("spite", 0.7));
+            Map.entry("spite", 0.7),
+            Map.entry("bleed", 0.25), Map.entry("falter", 0.35), Map.entry("sting", 0.8), Map.entry("anchor", 0.85),
+            Map.entry("doom", 0.6),
+            Map.entry("thirst", 0.18), Map.entry("keen", 0.4), Map.entry("shell", 0.3), Map.entry("poise", 0.8),
+            Map.entry("radiance", 0.45));
+
+    /** Keen: how much harder a keen blow lands. */
+    public static final double KEEN_BONUS = 0.75;
+    /** Shell: rebuilt this often (ticks). */
+    public static final int SHELL_TICKS = 100;
+    /** Radiance: reach around the bearer. */
+    public static final double RADIANCE_RADIUS = 4;
 
     // --- consume rules ----------------------------------------------------------------------------
 
-    public static final List<String> AFFLICTION_CONSUMES = List.of("shatter", "seize", "contagion", "reap", "siphon");
-    public static final List<String> BLESSING_CONSUMES = List.of("guard", "unleash", "nova", "rescue");
+    public static final List<String> AFFLICTION_CONSUMES = List.of("shatter", "seize", "contagion", "reap", "siphon",
+            "cull", "implode");
+    public static final List<String> BLESSING_CONSUMES = List.of("guard", "unleash", "nova", "rescue", "rally", "overdrive");
 
-    public static final Map<String, Double> CONSUME_REFERENCE = Map.of(
-            "shatter", 2.0, "seize", 6.0, "contagion", 1.5, "reap", 2.5, "siphon", 1.0,
-            "guard", 1.6, "unleash", 2.5, "nova", 2.0, "rescue", 0.75);
+    public static final Map<String, Double> CONSUME_REFERENCE = Map.ofEntries(
+            Map.entry("shatter", 2.0), Map.entry("seize", 6.0), Map.entry("contagion", 1.5), Map.entry("reap", 2.5),
+            Map.entry("siphon", 1.0), Map.entry("cull", 0.4), Map.entry("implode", 1.5),
+            Map.entry("guard", 1.6), Map.entry("unleash", 2.5), Map.entry("nova", 2.0), Map.entry("rescue", 0.75),
+            Map.entry("rally", 0.35), Map.entry("overdrive", 12.0));
 
-    public static final Map<String, Double> CONSUME_CAP = Map.of(
-            "shatter", 1.6, "seize", 5.0, "contagion", 1.0, "reap", 2.0, "siphon", 0.8,
-            "guard", 0.9, "unleash", 2.0, "nova", 1.6, "rescue", 0.5);
+    public static final Map<String, Double> CONSUME_CAP = Map.ofEntries(
+            Map.entry("shatter", 1.6), Map.entry("seize", 5.0), Map.entry("contagion", 1.0), Map.entry("reap", 2.0),
+            Map.entry("siphon", 0.8), Map.entry("cull", 0.5), Map.entry("implode", 1.2),
+            Map.entry("guard", 0.9), Map.entry("unleash", 2.0), Map.entry("nova", 1.6), Map.entry("rescue", 0.5),
+            Map.entry("rally", 0.3), Map.entry("overdrive", 8.0));
+
+    /** Consume rules that go off by themselves the moment a blessing fills (nova, rally, overdrive). */
+    public static final Set<String> AT_ONCE = Set.of("nova", "rally", "overdrive");
+    /** Implode: how far it drags enemies in from. */
+    public static final double IMPLODE_RADIUS = 6;
 
     /** Radius of shatter and nova bursts, and how far contagion and spread reach. */
     public static final double BURST_RADIUS = 3.5, SPREAD_RADIUS = 5, ALLY_RADIUS = 8;
@@ -156,18 +205,18 @@ public final class SignatureParts {
 
     /** Parts each element favours (three times as likely). Unknown elements favour nothing. */
     public static final Map<String, Set<String>> FAVOURS = Map.ofEntries(
-            Map.entry("ice", Set.of("slow", "seize", "shatter", "ward", "guard")),
-            Map.entry("fire", Set.of("rot", "shatter", "sour", "fervor", "nova")),
-            Map.entry("water", Set.of("slow", "contagion", "leech", "mend", "rescue")),
-            Map.entry("earth", Set.of("shred", "seize", "ward", "guard", "spite")),
-            Map.entry("corrosive", Set.of("shred", "rot", "sour", "contagion")),
-            Map.entry("force", Set.of("expose", "shatter", "spite", "nova", "unleash")),
-            Map.entry("psychic", Set.of("weaken", "seize", "expose", "quicken")),
-            Map.entry("lightning", Set.of("expose", "contagion", "quicken", "unleash", "nova")),
-            Map.entry("blood", Set.of("leech", "siphon", "sour", "mend", "rescue", "fervor")),
-            Map.entry("void", Set.of("weaken", "reap", "ward", "guard")),
-            Map.entry("spatial", Set.of("expose", "seize", "contagion", "quicken", "guard")),
-            Map.entry("necrotic", Set.of("rot", "sour", "contagion", "reap", "spite")));
+            Map.entry("ice", Set.of("slow", "seize", "shatter", "ward", "guard", "falter", "shell")),
+            Map.entry("fire", Set.of("rot", "shatter", "sour", "fervor", "nova", "sting", "radiance", "overdrive")),
+            Map.entry("water", Set.of("slow", "contagion", "leech", "mend", "rescue", "anchor", "rally")),
+            Map.entry("earth", Set.of("shred", "seize", "ward", "guard", "spite", "anchor", "poise", "implode")),
+            Map.entry("corrosive", Set.of("shred", "rot", "sour", "contagion", "bleed", "doom")),
+            Map.entry("force", Set.of("expose", "shatter", "spite", "nova", "unleash", "implode", "poise", "keen")),
+            Map.entry("psychic", Set.of("weaken", "seize", "expose", "quicken", "falter", "doom", "keen")),
+            Map.entry("lightning", Set.of("expose", "contagion", "quicken", "unleash", "nova", "sting", "keen", "overdrive")),
+            Map.entry("blood", Set.of("leech", "siphon", "sour", "mend", "rescue", "fervor", "bleed", "thirst", "cull")),
+            Map.entry("void", Set.of("weaken", "reap", "ward", "guard", "doom", "implode", "shell")),
+            Map.entry("spatial", Set.of("expose", "seize", "contagion", "quicken", "guard", "anchor", "implode")),
+            Map.entry("necrotic", Set.of("rot", "sour", "contagion", "reap", "spite", "doom", "cull", "thirst")));
 
     public static final int FAVOUR_MULTIPLIER = 3;
 

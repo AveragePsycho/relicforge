@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "13";
+    private static final String PROTOCOL = "14";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -79,6 +79,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(OssuaryRecipePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(OssuaryRecipePacket::encode).decoder(OssuaryRecipePacket::decode)
                 .consumerMainThread(OssuaryRecipePacket::handle).add();
+        // The stack display (rf71, protocol 14).
+        CHANNEL.messageBuilder(StackSyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(StackSyncPacket::encode).decoder(StackSyncPacket::decode)
+                .consumerMainThread(StackSyncPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

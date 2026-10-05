@@ -13,14 +13,19 @@ import java.util.Map;
 public final class SignatureNames {
     private SignatureNames() {}
 
-    private static final Map<String, List<String>> AFFLICTION_ADJECTIVE = Map.of(
-            "slow", List.of("Creeping", "Numbing", "Clinging"),
-            "weaken", List.of("Sapping", "Withering", "Hollowing"),
-            "expose", List.of("Splintering", "Fraying", "Cracking"),
-            "rot", List.of("Gnawing", "Festering", "Seething"),
-            "shred", List.of("Rending", "Flaying", "Peeling"),
-            "leech", List.of("Thirsting", "Leeching", "Supping"),
-            "sour", List.of("Souring", "Blighting", "Choking"));
+    private static final Map<String, List<String>> AFFLICTION_ADJECTIVE = Map.ofEntries(
+            Map.entry("slow", List.of("Creeping", "Numbing", "Clinging")),
+            Map.entry("weaken", List.of("Sapping", "Withering", "Hollowing")),
+            Map.entry("expose", List.of("Splintering", "Fraying", "Cracking")),
+            Map.entry("rot", List.of("Gnawing", "Festering", "Seething")),
+            Map.entry("shred", List.of("Rending", "Flaying", "Peeling")),
+            Map.entry("leech", List.of("Thirsting", "Leeching", "Supping")),
+            Map.entry("sour", List.of("Souring", "Blighting", "Choking")),
+            Map.entry("bleed", List.of("Weeping", "Seeping", "Opening")),
+            Map.entry("falter", List.of("Faltering", "Fumbling", "Stumbling")),
+            Map.entry("sting", List.of("Stinging", "Biting", "Needling")),
+            Map.entry("anchor", List.of("Sinking", "Dragging", "Leaden")),
+            Map.entry("doom", List.of("Tolling", "Fated", "Dooming")));
 
     private static final Map<String, List<String>> AFFLICTION_NOUN = Map.ofEntries(
             Map.entry("ice", List.of("Frost", "Rime", "Chill")),
@@ -64,7 +69,15 @@ public final class SignatureNames {
             Map.entry("fervor", List.of("Zeal", "Fervour", "Ardour")),
             Map.entry("quicken", List.of("Stride", "Haste", "Wings")),
             Map.entry("mend", List.of("Balm", "Salve", "Comfort")),
-            Map.entry("spite", List.of("Spite", "Grudge", "Thorn")));
+            Map.entry("spite", List.of("Spite", "Grudge", "Thorn")),
+            Map.entry("thirst", List.of("Thirst", "Hunger", "Feast")),
+            Map.entry("keen", List.of("Eye", "Glint", "Keenness")),
+            Map.entry("shell", List.of("Shell", "Carapace", "Husk")),
+            Map.entry("poise", List.of("Poise", "Footing", "Root")),
+            Map.entry("radiance", List.of("Radiance", "Halo", "Glow")),
+            // rf71 consume rules
+            Map.entry("rally", List.of("Rally", "Chorus", "Banner")),
+            Map.entry("overdrive", List.of("Overdrive", "Frenzy", "Rush")));
 
     /** A lone rite whose kind gives no name (rf63): its element's rite, such as "Storm's Rite". */
     public static String riteName(String element, SeededRandom rng) {

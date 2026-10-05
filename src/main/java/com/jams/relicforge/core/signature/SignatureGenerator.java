@@ -31,7 +31,7 @@ public final class SignatureGenerator {
     private SignatureGenerator() {}
 
     /** Bump when generation changes; saved signatures keep the version that made them. */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4; // 4 (rf71): more facets, consume rules and triggers to roll
 
     /** Chance a relic with a delivery rolls a blessing instead of an affliction (passive hybrids: half). */
     public static final double CAST_BLESSING_CHANCE = 0.3;

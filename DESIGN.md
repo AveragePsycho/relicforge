@@ -445,6 +445,46 @@ spent to protect them), built from modular parts so powers feel unique.
 - **Shown:** a line on the relic ("Signature affliction: Creeping Frost"), its rules with real numbers under Shift
   (`SignatureText`, keys `signature.relicforge.*`), action-bar notes when one pays off, and a Smith's Guide chapter.
 
+## More signature parts and the stack display (built in rf71)
+
+User's ask: more variety in boons and afflictions, and a UI that shows stacks on the player and on enemies.
+"Boons" here are signature blessings (the stacks a boon relic builds on its bearer); the role axis's boons
+(double jump, night sight...) have no stacks and are unchanged.
+
+- **New parts** (`SignatureParts`, reference / cap at full stacks):
+  - afflictions: `bleed` (damage per block it moves, 0.1 / 0.25 of the relic's damage), `falter` (its blows
+    miss, 15% / 35%), `sting` (damage as each stack lands, 0.35 / 0.8), `anchor` (gravity up, so it falls faster
+    and jumps lower; fliers are pulled down; 45% / 85%), `doom` (a share of what it takes is dealt again when the
+    stacks end, by fading or being spent; 30% / 60%);
+  - blessings: `thirst` (heal a share of all damage you deal, 8% / 18%), `keen` (chance a blow lands 75% harder,
+    20% / 40%), `shell` (absorption of a share of max health, rebuilt every 5 s, 12% / 30%), `poise` (knockback
+    resisted and slows on you cut by that share, 40% / 80%), `radiance` (damage a second to hostile creatures
+    within 4 blocks, 0.2 / 0.45 of the relic's damage);
+  - consume rules: `cull` (cut away a share of the health it's missing, 0.4 / 0.5), `implode` (drag enemies
+    within 6 blocks in, then a burst, 1.5 / 1.2 x relic damage), `rally` (at once: heal you and allies within 8
+    blocks, 0.35 / 0.3 of max health), `overdrive` (at once: Speed II, Haste II and Strength for 12 / 8 s);
+  - triggers: affliction `blow` (your melee blows lay it while the relic is equipped, rate 0.9) and blessing
+    `sprint` (a stack per 1.5 s of sprinting, rate 0.85, players only).
+  - Global caps: falter 50%, keen 60%, poise 80%, anchor 90%, thirst 30%.
+  - Each element favours two or three of them (ice: falter, shell; fire: sting, radiance, overdrive; blood:
+    bleed, thirst, cull; necrotic: doom, cull, thirst; ...). Names: "Weeping Ichor", "Tolling Gloom", "the
+    Ember's Overdrive".
+  - SignatureGenerator VERSION 4. Saved relics keep their signatures; new ones roll from the larger lists.
+- **The stack display.**
+  - The server sends each creature's stacks (`effect/StackSync`, `StackSyncPacket`, protocol 14) to itself and
+    whoever tracks it: signature afflictions and blessings, relic payoff stacks (with the payoff's threshold),
+    damage over time, Prison and Sunder. It checks every 5 ticks and sends on a change, when a timer
+    restarts, and every 2 s while anything is there; the client counts timers down in between.
+  - A cell (`core/ui/StackCellArt`) is the relic panel's 22px slot: gold frame for a blessing, crimson for
+    harm, the effect's 9x9 glyph (`core/ui/StackGlyphs`) at twice size in its element's colours, a segmented
+    stack bar with a notch at a payoff's threshold, the count, and a shade creeping down as the timer runs
+    out. A full stack waiting to be spent pulses white.
+  - Yours: a row above the relic panel (under it when the panel sits in the corner), six to a row, with the
+    name of anything new shown for a moment. Creatures: a row over the head, sized by distance, hidden behind
+    walls and past 24 blocks. Look straight at one and the row opens into a list with names and counts.
+  - Client config: `showOwnStacks`, `showCreatureStacks`, `creatureStackRange`.
+  - Smith's Guide: a fourth Signatures page shows it; the parts page lists the new parts.
+
 ## Signature rites (built in rf58)
 
 User's ask: let signatures cover complex effects, such as Corvo's Blanket Fort (real space taken into a pocket

@@ -36,7 +36,7 @@ public final class SignatureText {
         out.add(Line.of(s.side().id() + ".gain." + s.trigger(), s.name(), s.maxStacks()));
         for (Signature.Facet f : s.facets()) {
             String v = switch (f.kind()) {
-                case "rot" -> whole(f.atFull() * refDamage);
+                case "rot", "sting", "radiance", "bleed" -> amount(f.atFull() * refDamage);
                 default -> percent(f.atFull());
             };
             out.add(Line.of("facet." + f.kind(), v));
@@ -45,8 +45,8 @@ public final class SignatureText {
         if (s.hasConsume()) {
             double p = s.consumePower();
             String v = switch (s.consume()) {
-                case "shatter", "reap", "siphon", "nova" -> whole(p * refDamage);
-                case "seize" -> String.format(Locale.ROOT, "%.1f", p);
+                case "shatter", "reap", "siphon", "nova", "implode" -> whole(p * refDamage);
+                case "seize", "overdrive" -> String.format(Locale.ROOT, "%.1f", p);
                 default -> percent(p);
             };
             out.add(Line.of("consume." + s.consume(), v));
@@ -64,6 +64,11 @@ public final class SignatureText {
         double p = share * 100;
         return (p < 10 && Math.abs(p - Math.round(p)) > 0.05 ? String.format(Locale.ROOT, "%.1f", p)
                 : String.format(Locale.ROOT, "%.0f", p)) + "%";
+    }
+
+    /** Small amounts keep a decimal (a bleed of 0.6 a block), larger ones are whole. */
+    static String amount(double v) {
+        return v < 10 && Math.abs(v - Math.round(v)) > 0.05 ? String.format(Locale.ROOT, "%.1f", v) : whole(v);
     }
 
     private static String whole(double v) {

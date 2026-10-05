@@ -28,6 +28,7 @@ import com.jams.relicforge.core.guide.visual.SacrificeDemo;
 import com.jams.relicforge.core.guide.visual.ShardFuseDemo;
 import com.jams.relicforge.core.guide.visual.SignatureDemo;
 import com.jams.relicforge.core.guide.visual.SignatureDepth;
+import com.jams.relicforge.core.guide.visual.StackHudDemo;
 import com.jams.relicforge.core.guide.visual.SignatureParts;
 import com.jams.relicforge.core.guide.visual.SizeChart;
 import com.jams.relicforge.core.guide.visual.StationTour;
@@ -169,7 +170,8 @@ final class GuideContent {
         book.addChapter("signatures", Icon.relic("fabled"))
                 .page(SignatureDemo::new, cap("signatures", "stacks"))
                 .page(SignatureParts::new, cap("signatures", "parts"))
-                .page(SignatureDepth::new, cap("signatures", "depth"));
+                .page(SignatureDepth::new, cap("signatures", "depth"))
+                .page(StackHudDemo::new, cap("signatures", "hud"));
 
         book.addChapter("facsimiles", Icon.of("facsimile_eye"))
                 .page(() -> new CreatureShowcase("facsimile"), cap("facsimiles", "intro"))

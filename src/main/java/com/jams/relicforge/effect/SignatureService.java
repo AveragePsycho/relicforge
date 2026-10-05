@@ -51,11 +51,15 @@ public final class SignatureService {
 
     private static final UUID SLOW_ID = UUID.fromString("5b1c6f0e-49a1-4b7e-9d0c-2f6e1a7c4d01");
     private static final UUID SHRED_ID = UUID.fromString("5b1c6f0e-49a1-4b7e-9d0c-2f6e1a7c4d02");
+    private static final UUID POISE_ID = UUID.fromString("5b1c6f0e-49a1-4b7e-9d0c-2f6e1a7c4d03");
+    private static final UUID ANCHOR_ID = UUID.fromString("5b1c6f0e-49a1-4b7e-9d0c-2f6e1a7c4d04");
 
     /** All signatures together never slow, shred or quicken past these. */
     public static final double MAX_SLOW = 0.75, MAX_SHRED = 0.9, MAX_QUICKEN = 0.6;
     /** All together never cut damage taken or dealt past these, nor raise it past MAX_RAISE. */
     public static final double MAX_WARD = 0.6, MAX_WEAKEN = 0.75, MAX_RAISE = 1.0;
+    /** rf71: all together never make blows miss, crit, poise or drag past these. */
+    public static final double MAX_FALTER = 0.5, MAX_KEEN = 0.6, MAX_POISE = 0.8, MAX_ANCHOR = 0.9, MAX_THIRST = 0.3;
 
     // --- afflictions ---------------------------------------------------------------------------
 
@@ -63,12 +67,27 @@ public final class SignatureService {
     public static void onRelicHit(CastContext ctx, LivingEntity target) {
         Signature sig = ctx.genome().signature();
         if (!sig.stacked() || !sig.affliction() || ctx.depth() > 0 || !target.isAlive()) return; // a lone rite has no stacks (rf63)
+        if (sig.trigger().equals("blow")) return; // laid by melee blows instead (rf71)
+        lay(ctx, sig, target);
+    }
+
+    /** The blow trigger (rf71): a melee blow lays the afflictions of the attacker's equipped relics that use it. */
+    public static void onBlow(LivingEntity attacker, LivingEntity victim) {
+        if (attacker.level().isClientSide() || !victim.isAlive()) return;
+        for (RelicGenome g : equipped(attacker)) {
+            Signature sig = g.signature();
+            if (sig.stacked() && sig.affliction() && sig.trigger().equals("blow")) lay(CastContext.of(attacker, g, 1.0), sig, victim);
+        }
+    }
+
+    private static void lay(CastContext ctx, Signature sig, LivingEntity target) {
         Afflictions.get(target).ifPresent(a -> {
             Afflictions.SignatureStacks s = mark(ctx, a);
             boolean wasFull = s.state.full(sig);
             if (sig.consume().equals("reap") && wasFull) {
                 int spent = s.state.consume(sig);
                 if (spent > 0) {
+                    toll(target, s);
                     AfflictionService.damage(ctx, target, sig.consumePower() * s.refDamage);
                     Visuals.rupture(ctx, target.getBoundingBox().getCenter(), 1.2);
                     sound(target, SoundEvents.TRIDENT_HIT, 0.6f);
@@ -82,6 +101,10 @@ public final class SignatureService {
             if (sig.trigger().equals("opening") && s.state.stacks() == 0) amount++;
             int before = s.state.gain(sig, amount, ctx.level().getGameTime());
             if (before < 0) return;
+            if (sig.has("sting")) {
+                AfflictionService.damage(ctx, target, sig.value("sting", s.state.stacks()) * s.refDamage);
+                Visuals.burst(ctx, target.getBoundingBox().getCenter(), 6);
+            }
             if (sig.twist().equals(SignatureParts.SPREAD)) spreadMark(ctx, target, amount);
             if (s.state.full(sig) && sig.consumeNeedsFull()) payOff(ctx, target, s);
         });
@@ -116,6 +139,17 @@ public final class SignatureService {
                 Visuals.prison(ctx.level(), ctx.genome(), target);
                 sound(target, SoundEvents.CHAIN_PLACE, 0.6f);
             }
+            case "cull" -> {
+                s.state.consume(sig);
+                double missing = Math.max(0, VariantHealth.max(target) - VariantHealth.current(target));
+                if (missing > 0) AfflictionService.damage(ctx, target, sig.consumePower() * missing);
+                Visuals.rupture(ctx, at, 1.0);
+                sound(target, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f);
+            }
+            case "implode" -> {
+                s.state.consume(sig);
+                implode(ctx, target, sig.consumePower() * s.refDamage);
+            }
             case "siphon" -> {
                 s.state.consume(sig);
                 VariantHealth.heal(ctx.caster(), sig.consumePower() * s.refDamage
@@ -128,8 +162,46 @@ public final class SignatureService {
                 return;
             }
         }
+        toll(target, s);
         com.jams.relicforge.rite.RiteRuntime.onConsume(ctx, target);
         tell(ctx.caster(), sig.consume(), sig);
+    }
+
+    /** Implode (rf71): enemies around the target are dragged in, then a burst goes off where they land. */
+    private static void implode(CastContext ctx, LivingEntity target, double damage) {
+        Vec3 at = target.getBoundingBox().getCenter();
+        for (LivingEntity e : ctx.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(SignatureParts.IMPLODE_RADIUS),
+                e -> e != target && enemy(ctx, e))) {
+            Vec3 pull = at.subtract(e.position());
+            double d = pull.length();
+            if (d < 0.5) continue;
+            e.setDeltaMovement(pull.scale(Math.min(1.4, d * 0.3) / d).add(0, 0.25, 0));
+            e.hurtMarked = true;
+        }
+        Visuals.send(ctx.level(), VfxPacket.Kind.SWIRL, ctx.genome(), at, at, (float) SignatureParts.IMPLODE_RADIUS * 0.5f, 1);
+        sound(target, SoundEvents.ENDERMAN_TELEPORT, 0.5f);
+        com.jams.relicforge.effect.RelicScheduler.later(6, () -> {
+            Vec3 now = target.isRemoved() ? at : target.getBoundingBox().getCenter();
+            sound(target, SoundEvents.GENERIC_EXPLODE, 1.5f);
+            AfflictionService.burst(ctx, now, SignatureParts.BURST_RADIUS, damage, null);
+        });
+    }
+
+    /**
+     * Doom (rf71): what it stored while marked is dealt to it again, now that the stacks have ended
+     * (faded or been spent).
+     */
+    static void toll(LivingEntity target, Afflictions.SignatureStacks s) {
+        double stored = s.doomStored;
+        s.doomStored = 0;
+        if (stored <= 0.01 || !target.isAlive() || !(target.level() instanceof ServerLevel level)) return;
+        LivingEntity owner = entity(level, s.owner);
+        target.invulnerableTime = 0;
+        VariantHealth.hurt(target, com.jams.relicforge.registry.ModDamageTypes.source(level, s.style.damage(), owner), stored);
+        Vec3 at = target.getBoundingBox().getCenter();
+        Visuals.send(level, VfxPacket.Kind.BURST, s.genome, at, at, target.getBbWidth() * 0.6f, 16);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1f, 0.5f);
+        if (owner != null) tell(owner, "doom", s.sig);
     }
 
     /** The spread twist: a gain also lands on the nearest other enemy. */
@@ -224,14 +296,37 @@ public final class SignatureService {
     /** A blessing filled up: a nova bursts at once; the others say they're ready. */
     private static void onFull(LivingEntity bearer, Afflictions.SignatureStacks s) {
         Signature sig = s.sig;
-        if (sig.consume().equals("nova")) {
+        if (sig.consumesAtOnce()) {
             s.state.consume(sig);
             CastContext ctx = CastContext.of(bearer, s.genome, 1.0);
             Vec3 at = bearer.getBoundingBox().getCenter();
-            Visuals.rupture(ctx, at, SignatureParts.BURST_RADIUS);
-            sound(bearer, SoundEvents.GENERIC_EXPLODE, 1.3f);
-            AfflictionService.burst(ctx, at, SignatureParts.BURST_RADIUS, sig.consumePower() * s.refDamage, bearer);
-            tell(bearer, "nova", sig);
+            switch (sig.consume()) {
+                case "nova" -> {
+                    Visuals.rupture(ctx, at, SignatureParts.BURST_RADIUS);
+                    sound(bearer, SoundEvents.GENERIC_EXPLODE, 1.3f);
+                    AfflictionService.burst(ctx, at, SignatureParts.BURST_RADIUS, sig.consumePower() * s.refDamage, bearer);
+                }
+                case "rally" -> {
+                    // rf71: you and those who fight beside you are mended at once.
+                    bearer.heal((float) (sig.consumePower() * bearer.getMaxHealth()));
+                    Visuals.heal(ctx, bearer);
+                    for (LivingEntity e : allies(bearer)) {
+                        e.heal((float) (sig.consumePower() * e.getMaxHealth()));
+                        Visuals.heal(ctx, e);
+                    }
+                    sound(bearer, SoundEvents.BEACON_POWER_SELECT, 1.4f);
+                }
+                case "overdrive" -> {
+                    int ticks = (int) Math.round(sig.consumePower() * 20);
+                    bearer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 1, false, true));
+                    bearer.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, ticks, 1, false, true));
+                    bearer.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, ticks, 0, false, true));
+                    Visuals.rupture(ctx, at, 1.5);
+                    sound(bearer, SoundEvents.BEACON_ACTIVATE, 1.6f);
+                }
+                default -> {}
+            }
+            tell(bearer, sig.consume(), sig);
         } else if (sig.consumeNeedsFull()) {
             sound(bearer, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.4f);
             if (bearer instanceof ServerPlayer p) {
@@ -242,11 +337,16 @@ public final class SignatureService {
         if (bearer.level() instanceof ServerLevel level) Visuals.send(level, VfxPacket.Kind.SWIRL, s.genome, bearer.position(), bearer.position(), 0.9f, 1);
     }
 
+    /** Allied players and the bearer's pets nearby. */
+    private static List<LivingEntity> allies(LivingEntity bearer) {
+        AABB near = bearer.getBoundingBox().inflate(SignatureParts.ALLY_RADIUS);
+        return bearer.level().getEntitiesOfClass(LivingEntity.class, near, e -> e != bearer && e.isAlive()
+                && ((e instanceof Player && bearer.isAlliedTo(e)) || (e instanceof TamableAnimal t && t.isOwnedBy(bearer))));
+    }
+
     /** The spread twist on a blessing: allied players and the bearer's pets nearby gain it too. */
     private static void spreadBlessing(LivingEntity bearer, RelicGenome g, int amount) {
-        AABB near = bearer.getBoundingBox().inflate(SignatureParts.ALLY_RADIUS);
-        for (LivingEntity e : bearer.level().getEntitiesOfClass(LivingEntity.class, near, e -> e != bearer && e.isAlive()
-                && ((e instanceof Player && bearer.isAlliedTo(e)) || (e instanceof TamableAnimal t && t.isOwnedBy(bearer))))) {
+        for (LivingEntity e : allies(bearer)) {
             Afflictions.get(e).ifPresent(a -> {
                 Afflictions.SignatureStacks s = blessing(bearer, a, g);
                 s.state.add(g.signature(), amount);
@@ -295,6 +395,15 @@ public final class SignatureService {
         boolean visual = entity.tickCount % 10 == 5;
         boolean changed = false;
 
+        // Bleed (rf71): how far it moved this last second.
+        double moved = 0;
+        if (second) {
+            Vec3 pos = entity.position();
+            if (a.lastPos != null) moved = Math.min(10, pos.distanceTo(a.lastPos));
+            a.lastPos = pos;
+        }
+
+        List<Afflictions.SignatureStacks> ended = new ArrayList<>();
         Iterator<Map.Entry<Long, Afflictions.SignatureStacks>> it = a.marks.entrySet().iterator();
         while (it.hasNext()) {
             Afflictions.SignatureStacks s = it.next().getValue();
@@ -302,9 +411,19 @@ public final class SignatureService {
             if (s.state.expired()) {
                 it.remove();
                 changed = true;
+                if (s.doomStored > 0) ended.add(s);
                 continue;
             }
             int n = s.state.stacks();
+            if (second && moved > 0.3 && s.sig.has("bleed") && entity.isAlive()) {
+                LivingEntity owner = entity(level, s.owner);
+                entity.invulnerableTime = 0;
+                VariantHealth.hurt(entity, com.jams.relicforge.registry.ModDamageTypes.source(level, s.style.damage(), owner),
+                        s.sig.value("bleed", n) * s.refDamage * moved);
+                Vec3 mid = entity.getBoundingBox().getCenter();
+                level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                        net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState()), mid.x, mid.y, mid.z, 6, 0.2, 0.3, 0.2, 0);
+            }
             if (second && s.sig.has("rot") && entity.isAlive()) {
                 LivingEntity owner = entity(level, s.owner);
                 entity.invulnerableTime = 0;
@@ -313,6 +432,7 @@ public final class SignatureService {
             }
             if (visual) Visuals.marks(level, s.genome, entity, n);
         }
+        for (Afflictions.SignatureStacks s : ended) toll(entity, s); // after the loop: the toll's damage may touch the marks
         Iterator<Map.Entry<Long, Afflictions.SignatureStacks>> bit = a.blessings.entrySet().iterator();
         while (bit.hasNext()) {
             Afflictions.SignatureStacks s = bit.next().getValue();
@@ -322,14 +442,29 @@ public final class SignatureService {
                 changed = true;
                 continue;
             }
+            int n = s.state.stacks();
             if (second && s.sig.has("mend") && entity.isAlive() && entity.getHealth() < entity.getMaxHealth()) {
-                entity.heal((float) (s.sig.value("mend", s.state.stacks()) * entity.getMaxHealth()));
+                entity.heal((float) (s.sig.value("mend", n) * entity.getMaxHealth()));
             }
+            // Shell (rf71): rebuilt every few seconds, never taking away absorption from elsewhere.
+            if (s.sig.has("shell") && entity.tickCount % SignatureParts.SHELL_TICKS == 0 && entity.isAlive()) {
+                float shell = (float) (s.sig.value("shell", n) * entity.getMaxHealth());
+                if (entity.getAbsorptionAmount() < shell) {
+                    entity.setAbsorptionAmount(shell);
+                    sound(entity, SoundEvents.ARMOR_EQUIP_DIAMOND, 1.3f);
+                }
+            }
+            // Radiance (rf71): enemies close by burn.
+            if (second && s.sig.has("radiance") && entity.isAlive()) radiate(entity, s, s.sig.value("radiance", n) * s.refDamage);
             if (second && !entity.isInvisible()) {
                 Visuals.send(level, VfxPacket.Kind.SWIRL, s.genome, entity.position(), entity.position(), 0.5f, 0.4f);
             }
         }
         if (changed || second) updateAttributes(entity, a);
+        // Anchor on fliers (rf71): gravity doesn't touch them, so they're pulled down directly.
+        if (a.anchor > 0 && entity.isNoGravity() && !entity.onGround() && !(entity instanceof Player)) {
+            entity.setDeltaMovement(entity.getDeltaMovement().add(0, -0.06 * a.anchor, 0));
+        }
     }
 
     /** Sum of one facet over a creature's signatures. */
@@ -339,22 +474,55 @@ public final class SignatureService {
         return t;
     }
 
+    private static void radiate(LivingEntity bearer, Afflictions.SignatureStacks s, double damage) {
+        if (damage <= 0) return;
+        CastContext ctx = CastContext.of(bearer, s.genome, 1.0);
+        double r = SignatureParts.RADIANCE_RADIUS;
+        boolean any = false;
+        for (LivingEntity e : bearer.level().getEntitiesOfClass(LivingEntity.class, bearer.getBoundingBox().inflate(r),
+                e -> e != bearer && e.isAlive() && e.distanceToSqr(bearer) <= r * r && enemy(ctx, e) && hostileTo(e, bearer))) {
+            AfflictionService.damage(ctx, e, damage);
+            any = true;
+        }
+        if (any) Visuals.ring(ctx, bearer.position().add(0, 0.1, 0), r);
+    }
+
+    /**
+     * Radiance only burns what is hostile: for a player, monsters and anything fighting them; for a
+     * creature bearing the relic, only what it's fighting.
+     */
+    private static boolean hostileTo(LivingEntity e, LivingEntity bearer) {
+        if (e instanceof net.minecraft.world.entity.Mob m && m.getTarget() == bearer) return true;
+        if (bearer instanceof net.minecraft.world.entity.Mob m) return m.getTarget() == e;
+        return e instanceof net.minecraft.world.entity.monster.Enemy;
+    }
+
     private static void updateAttributes(LivingEntity e, Afflictions a) {
-        double slow = Math.min(MAX_SLOW, total(a.marks, "slow"));
+        double poise = Math.min(MAX_POISE, total(a.blessings, "poise"));
+        double slow = Math.min(MAX_SLOW, total(a.marks, "slow")) * (1 - poise);
         double quicken = Math.min(MAX_QUICKEN, total(a.blessings, "quicken"));
         // Slow and quicken share one modifier, so they meet in the middle.
         modifier(e, Attributes.MOVEMENT_SPEED, SLOW_ID, "relicforge signature speed", quicken - slow);
         modifier(e, Attributes.ARMOR, SHRED_ID, "relicforge signature shred", -Math.min(MAX_SHRED, total(a.marks, "shred")));
+        // rf71: poise resists knockback; anchor drags it down (more gravity: it falls faster and jumps lower).
+        modifier(e, Attributes.KNOCKBACK_RESISTANCE, POISE_ID, "relicforge signature poise", poise, AttributeModifier.Operation.ADDITION);
+        double anchor = Math.min(MAX_ANCHOR, total(a.marks, "anchor")) * (1 - poise);
+        modifier(e, net.minecraftforge.common.ForgeMod.ENTITY_GRAVITY.get(), ANCHOR_ID, "relicforge signature anchor", anchor * 1.2);
+        a.anchor = anchor;
     }
 
     private static void modifier(LivingEntity e, Attribute attribute, UUID id, String name, double amount) {
+        modifier(e, attribute, id, name, amount, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    }
+
+    private static void modifier(LivingEntity e, Attribute attribute, UUID id, String name, double amount, AttributeModifier.Operation op) {
         AttributeInstance inst = e.getAttribute(attribute);
         if (inst == null) return;
         AttributeModifier current = inst.getModifier(id);
         if (current != null && Math.abs(current.getAmount() - amount) < 1e-4) return;
         if (current != null) inst.removeModifier(id);
         if (Math.abs(amount) > 1e-4) {
-            inst.addTransientModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.MULTIPLY_TOTAL));
+            inst.addTransientModifier(new AttributeModifier(id, name, amount, op));
         }
     }
 

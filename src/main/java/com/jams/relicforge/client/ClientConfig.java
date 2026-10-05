@@ -25,7 +25,43 @@ public final class ClientConfig {
             .comment("Accessibility: show a Skip button on the forge workshop's minigames. Skipping finishes the work at once with a fixed Plain result.")
             .define("forgeSkip", false);
 
+    public static final ForgeConfigSpec.BooleanValue SHOW_OWN_STACKS = BUILDER
+            .comment("Show the blessings and afflictions stacking on you, above the relic panel.")
+            .define("showOwnStacks", true);
+
+    public static final ForgeConfigSpec.BooleanValue SHOW_CREATURE_STACKS = BUILDER
+            .comment("Show what is stacking on other creatures over their heads. Look straight at one for the details.")
+            .define("showCreatureStacks", true);
+
+    public static final ForgeConfigSpec.IntValue CREATURE_STACK_RANGE = BUILDER
+            .comment("How far away (blocks) creatures still show their stacks.")
+            .defineInRange("creatureStackRange", 24, 4, 64);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    public static boolean showOwnStacks() {
+        try {
+            return SHOW_OWN_STACKS.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    public static boolean showCreatureStacks() {
+        try {
+            return SHOW_CREATURE_STACKS.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    public static int creatureStackRange() {
+        try {
+            return CREATURE_STACK_RANGE.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return 24;
+        }
+    }
 
     public static double forgeWindow() {
         try {

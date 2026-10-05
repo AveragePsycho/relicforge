@@ -1398,3 +1398,27 @@ small spaces, short necks too.
   15-degree stoop hunch is 40% with one neck link and none with a longer neck.
 - **Verified:** core 316/316, real Forge compile. **Not in game yet:** a long-necked one and a short-necked
   one in a 2-high tunnel and under a 1-high overhang.
+
+## rf71: more boons and afflictions, and a stack display
+
+Jams: expand the varieties of boons and afflictions; a UI showing stacks on the player and on enemies. Read
+"boons" as signature blessings (role-axis boons have no stacks). Design and numbers: DESIGN.md "More signature
+parts and the stack display".
+- **Core:** `SignatureParts` gains facets bleed, falter, sting, anchor, doom (afflictions) and thirst, keen,
+  shell, poise, radiance (blessings); consume rules cull, implode, rally, overdrive; triggers blow and sprint;
+  element favours. `Signature.consumesAtOnce()` (nova, rally, overdrive). Names in `SignatureNames`, numbers in
+  `SignatureText`. Generator VERSION 4. `core/ui`: `StackEntry`, `StackGlyphs`, `StackCellArt`.
+- **Runtime:** `SignatureService` (blow trigger via `onBlow`, sting, cull, implode, doom's `toll` on fade or
+  consume, bleed from distance moved each second, shell, radiance, poise and anchor attributes, anchor on
+  fliers, rally and overdrive); `SignatureEvents` (falter in `LivingAttackEvent`, keen, thirst, doom storing,
+  the sprint trigger on the player tick). `Afflictions` gains `doomStored`, `lastPos`, `anchor` and sync state.
+- **Display:** `effect/StackSync` + `network/StackSyncPacket` (protocol 14), `client/ClientStacks`,
+  `client/StackHud` (overlay above the hotbar; creatures are placed by projecting their heads with the camera
+  matrices from `RenderLevelStageEvent` AFTER_PARTICLES; line of sight checked every 4 ticks). Guide page
+  `StackHudDemo`. Preview: `tools/preview_stack_hud.py` (renders `/mnt/project-files/stack-hud/`).
+- **Verified:** core 322/322 (new `StackDisplayTest`), real Forge compile of the whole mod.
+- **Check in game:** your row over the relic panel with a struck/ward blessing; a creature's row and the
+  list when you look at it (does it sit well above name tags, and stay put while you turn?); a Cascade
+  relic's threshold notch; anchor on a jumping player and a Winged Facsimile; falter's misses; implode's
+  pull; doom's toll when stacks fade; overdrive and rally going off at full; a sprint blessing.
+

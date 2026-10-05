@@ -17,10 +17,12 @@ public final class SignatureParts extends Anim {
     public record Part(String name, List<String> examples) {}
 
     private static final List<Part> PARTS = new ArrayList<>(List.of(
-            new Part("trigger", List.of("hit", "wounded", "opening", "struck", "kill", "cast", "block")),
-            new Part("effect", List.of("slow", "weaken", "expose", "rot", "shred", "ward", "might", "quicken", "mend")),
+            new Part("trigger", List.of("hit", "wounded", "opening", "struck", "kill", "cast", "block", "blow", "sprint")),
+            new Part("effect", List.of("slow", "weaken", "expose", "rot", "shred", "ward", "might", "quicken", "mend",
+                    "bleed", "falter", "sting", "anchor", "doom", "thirst", "keen", "shell", "poise", "radiance")),
             new Part("scaling", List.of("steady", "building", "waning", "dormant")),
-            new Part("consume", List.of("shatter", "hold", "spread", "pay", "guard", "unleash", "rescue")),
+            new Part("consume", List.of("shatter", "hold", "spread", "pay", "guard", "unleash", "rescue", "cull", "implode",
+                    "rally", "overdrive")),
             new Part("decay", List.of("fade", "drip"))));
     private static final int EACH = 50;
 

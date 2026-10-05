@@ -58,6 +58,8 @@ public final class Afflictions {
         /** The relic's damage per hit when the stacks were laid, for rot, shatter, reap, siphon and nova. */
         public double refDamage;
         public ElementStyle style;
+        /** Doom (rf71): damage stored while marked, dealt again when the stacks end. Variant health units. */
+        public double doomStored;
     }
 
     /** Signature afflictions on this creature. */
@@ -78,6 +80,15 @@ public final class Afflictions {
     /** Set by the payoff that froze or sundered it (rf33: payoffs are rules with parameters). */
     public double prisonThaw = 50;
     public double sunderMultiplier = 1.5;
+    /** Where it stood a second ago (bleed, rf71). */
+    public net.minecraft.world.phys.Vec3 lastPos;
+    /** The anchor drag on it now (rf71), kept for fliers. */
+    public double anchor;
+    /** What the stack display was last sent (rf71, {@link StackSync}). */
+    public int syncKey;
+    public boolean synced;
+    public java.util.List<com.jams.relicforge.core.ui.StackEntry> syncedEntries = java.util.List.of();
+    public int syncedAt;
 
     public boolean isEmpty() {
         return stacks.isEmpty() && dots.isEmpty() && prisonTicks <= 0 && sunderTicks <= 0 && marks.isEmpty() && blessings.isEmpty();

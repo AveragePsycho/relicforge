@@ -62,7 +62,16 @@ public final class AfflictionEvents {
         if (entity.level().isClientSide()) return;
         Afflictions.get(entity).ifPresent(a -> {
             if (!a.isEmpty()) AfflictionService.tick(entity, a);
+            StackSync.tick(entity, a);
         });
+    }
+
+    /** A player starts seeing a creature: its stacks show at once (rf71). */
+    @SubscribeEvent
+    public static void startTracking(net.minecraftforge.event.entity.player.PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof LivingEntity living && event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            StackSync.sendTo(player, living);
+        }
     }
 
     /** Sunder raises all incoming damage; fire thaws a Prison. Runs after the variant conversion. */

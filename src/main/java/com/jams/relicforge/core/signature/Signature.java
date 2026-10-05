@@ -147,6 +147,11 @@ public record Signature(int version, String name, Side side, String element, Str
         return twist.equals(SignatureParts.LINGER) ? stacks / 2 : 0;
     }
 
+    /** A consume rule that goes off by itself the moment the stacks fill (nova, rally, overdrive). */
+    public boolean consumesAtOnce() {
+        return SignatureParts.AT_ONCE.contains(consume);
+    }
+
     /** Whether the consume rule waits for full stacks (all but rescue, which spends whatever is there). */
     public boolean consumeNeedsFull() {
         return hasConsume() && !consume.equals("rescue") && !consume.equals("contagion");
