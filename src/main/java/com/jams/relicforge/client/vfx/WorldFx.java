@@ -119,7 +119,15 @@ public final class WorldFx {
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         s.born = level.getGameTime();
-        if (ACTIVE.size() >= MAX_SHAPES) ACTIVE.remove(0);
+        if (ACTIVE.size() >= MAX_SHAPES) {
+            // Drop the oldest passing effect; a held-open portal evicted here would only reopen with a flare.
+            for (int i = 0; i < ACTIVE.size(); i++) {
+                if (!(ACTIVE.get(i) instanceof Portal)) {
+                    ACTIVE.remove(i);
+                    break;
+                }
+            }
+        }
         ACTIVE.add(s);
     }
 
@@ -500,10 +508,15 @@ public final class WorldFx {
         final Vec3 c, side, up = new Vec3(0, 1, 0);
         final int deep, rim, core;
         float hw, hh, targetW, targetH;
-        long closedAt = -1;
+        /**
+         * Age it's held open until (each repeat pushes it on), and the age it was told to shut, if it was.
+         * Only past one of these does it pinch shut: while held it stays fully open, never re-opening.
+         */
+        float heldUntil, closeStart = -1;
 
         Portal(Vec3 c, Vec3 normal, float hw, float hh, int deep, int rim, int core, int life) {
-            super(life);
+            super(life + CLOSE_TICKS);
+            this.heldUntil = life;
             Vec3 flat = new Vec3(normal.x, 0, normal.z);
             Vec3 n = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
             this.c = c;
@@ -516,19 +529,20 @@ public final class WorldFx {
         }
 
         boolean closing() {
-            return closedAt >= 0;
+            return closeStart >= 0;
         }
 
         void renew(long now, float w, float h, int more) {
             targetW = w;
             targetH = h;
-            life = (int) Math.max(life, now - born + more);
+            heldUntil = Math.max(heldUntil, now - born + more);
+            life = (int) Math.ceil(heldUntil) + CLOSE_TICKS;
         }
 
         void close(long now) {
             if (closing()) return;
-            closedAt = now;
-            life = (int) Math.min(life, now - born + CLOSE_TICKS);
+            closeStart = Math.min(heldUntil, now - born);
+            life = (int) Math.ceil(closeStart) + CLOSE_TICKS;
         }
 
         /** A point on the oval: {@code rho} 0 at the centre to 1 on the rim, {@code theta} round it. */
@@ -543,8 +557,10 @@ public final class WorldFx {
             hw += (targetW - hw) * 0.08f;
             hh += (targetH - hh) * 0.08f;
             float open = easeOut(Math.min(1, age / OPEN_TICKS));
-            float left = life - age;
-            if (left < CLOSE_TICKS) open *= Math.max(0, left / CLOSE_TICKS) * (0.6f + 0.4f * (left / CLOSE_TICKS));
+            float shutAt = closing() ? closeStart : heldUntil;
+            boolean shutting = age > shutAt;
+            float left = shutAt + CLOSE_TICKS - age;
+            if (shutting) open *= Math.max(0, left / CLOSE_TICKS) * (0.6f + 0.4f * (left / CLOSE_TICKS));
             if (open <= 0.01f) return;
             float time = d.time;
             int segs = 40, rings = 7;
@@ -593,7 +609,7 @@ public final class WorldFx {
             // A soft glow behind it all, and a brighter flare as it opens or snaps shut.
             VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
             d.billboard(glow, c, Math.max(hw, hh) * 1.5f * open, rim, 0.22f * open);
-            float flare = age < OPEN_TICKS ? 1 - age / OPEN_TICKS : left < CLOSE_TICKS ? 1 - left / CLOSE_TICKS : 0;
+            float flare = age < OPEN_TICKS ? 1 - age / OPEN_TICKS : shutting ? 1 - left / CLOSE_TICKS : 0;
             if (flare > 0) d.billboard(glow, c, Math.max(hw, hh) * (1.2f + flare), core, 0.6f * flare);
         }
     }

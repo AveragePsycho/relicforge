@@ -1414,3 +1414,10 @@ scatter as before but never into a column a creature stands in. Explain line and
 **Check in game:** the rebar model's bends (rotation signs) and tint; spikes on a zombie crowd (each skewered,
 held 2 s, then free); a cow beside them isn't targeted; a flying target isn't.
 
+
+## rf70b: open portals hold steady
+
+Jams: the portal pulsed as if reopening while open. Cause: each repeat only extended the portal 14 ticks and it
+began its close animation in its last 7, so between repeats (every 8 ticks, plus packet jitter) it shrank and
+regrew. `WorldFx.Portal` now tracks `heldUntil` and `closeStart` and only pinches shut past them; repeats hold it
+20 ticks; the 600-shape cap never evicts a portal (that would replay the opening flare).

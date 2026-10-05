@@ -118,7 +118,8 @@ public final class RelicVfx {
     private static void portal(Fx f, Vec3 c, Vec3 facing, float halfWidth, float halfHeight) {
         Vec3 normal = facing.subtract(c);
         int deep = ColorMath.mix(f.secondary(), 0x0A0614, 0.55f);
-        WorldFx.portal(c, normal, halfWidth, halfHeight, deep, f.primary(), f.highlight(), 14);
+        // Held for 20 ticks per repeat (the server repeats every 8), so a late packet never lets it start shutting.
+        WorldFx.portal(c, normal, halfWidth, halfHeight, deep, f.primary(), f.highlight(), 20);
         Vec3 flat = new Vec3(normal.x, 0, normal.z);
         Vec3 n = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
         Vec3 side = new Vec3(0, 1, 0).cross(n).normalize();
