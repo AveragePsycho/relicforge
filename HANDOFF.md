@@ -1464,3 +1464,15 @@ Add a reachability test like `RiteTest.everyFoldActionIsReachableFromWhereItMatt
 relic's secondary keeps sneak-cast wherever the rite doesn't need it. 324 core tests.
 **Check in game:** a quilted Mythic fold relic: fold, step out, walk away, sneak-cast to fold the second room.
 
+
+## Physical relic VFX: feasibility study (no game code)
+
+Jams asked whether relic VFX can look more physical. Verdict: feasible, mostly low risk, all client-side on the existing
+VfxPacket kinds. Ranked: (1) debris that lands (lit hit-block chunks with own swept collision, since vanilla
+`Particle.move` stops dead on walls) plus turf heave (ghost copies of real blocks lifted in a wave, hole drawn over);
+(2) solid element meshes (crystals, spires) shaded per face on the CPU, so shader-pack safe; (3) liquid bodies
+(stretched, wobbling icospheres, crown splash, puddles; per-block clipping on uneven ground is the hard part);
+(4) air distortion via Lodestone `PostProcessor`/`MultiInstancePostProcessor` (depth copied), risky with Oculus, keep behind
+a toggle. Plus contact shadows, lasting decals, lit dust, verlet chains. Not worth it: cast shadows, projectile lighting,
+real block breaking. Mockups: `tools/mock_physical_vfx.py` (offline rasteriser with Minecraft's face and entity lighting),
+GIFs in /mnt/project-files/relic-vfx/physical/. Proposed build order: physics core, ground, meshes, distortion.
