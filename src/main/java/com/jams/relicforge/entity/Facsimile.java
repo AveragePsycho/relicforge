@@ -1165,7 +1165,7 @@ public class Facsimile extends Monster {
 
     private static final UUID SQUEEZE_ID = UUID.fromString("0d6e2f5a-8b41-4c7e-9f3a-6a1c2b7d9e45");
     /** Stooping and crawling, it moves at these shares of its speed. */
-    private static final double STOOP_SPEED = 0.8, CRAWL_SPEED = 0.5;
+    private static final double STOOP_SPEED = 0.9, CRAWL_SPEED = 0.8;
     @Nullable
     private Squeeze squeeze;
     @Nullable
@@ -1200,6 +1200,21 @@ public class Facsimile extends Monster {
         return level().noCollision(this, getDimensions(pose).makeBoundingBox(at).deflate(1.0E-4));
     }
 
+    /**
+     * Whether its path goes on through a gap too low to stand in (a window in a wall, a crawlspace)
+     * in the next couple of nodes: it gets down for it rather than climbing the wall.
+     */
+    boolean gapAhead() {
+        net.minecraft.world.level.pathfinder.Path path = getNavigation().getPath();
+        if (path == null || path.isDone() || squeeze() == null) return false;
+        for (int i = path.getNextNodeIndex(); i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 2); i++) {
+            Vec3 at = Vec3.atBottomCenterOf(path.getNodePos(i));
+            if (at.distanceToSqr(position()) > 2.5 * 2.5) break;
+            if (!fitsAs(Pose.STANDING, at) && (fitsAs(Pose.CROUCHING, at) || fitsAs(Pose.SWIMMING, at))) return true;
+        }
+        return false;
+    }
+
     /** Standing, stooping, crawling: tallest first. */
     private static final Pose[] HEIGHTS = {Pose.STANDING, Pose.CROUCHING, Pose.SWIMMING};
 
@@ -1231,6 +1246,10 @@ public class Facsimile extends Monster {
                 ahead.add(new Vec3(step.x, y, step.z));
             }
             if (d.lengthSqr() < 1.6 * 1.6) ahead.add(next);
+            // And the one after, when it's a step up into a gap: it's down before it gets to the wall.
+            int after = path.getNextNodeIndex() + 1;
+            if (after < path.getNodeCount() && path.getNodePos(after).getY() > getY() + 0.5
+                    && d.lengthSqr() < 1.6 * 1.6) ahead.add(Vec3.atBottomCenterOf(path.getNodePos(after)));
         }
         // The tallest it can be here and a step on.
         int want = -1;

@@ -44,7 +44,9 @@ final class FacsimileClimbing {
         if (cooldown > 0) cooldown--;
         boolean was = f.flag(Facsimile.CLIMBING);
         boolean on = f.canClimb() && !clinging && cooldown <= 0 && !f.isInWater() && !f.isPassenger() && f.isAlive()
-                && against() && (f.horizontalCollision || (was && !f.onGround()));
+                && against() && (f.horizontalCollision || (was && !f.onGround()))
+                // (Not up the wall when its way is through a gap in it: it gets down and goes in.)
+                && !(f.onGround() && f.gapAhead());
         f.flag(Facsimile.CLIMBING, on);
     }
 

@@ -1,14 +1,19 @@
 package com.jams.relicforge.entity;
 
 import com.jams.relicforge.core.facsimile.Squeeze;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.AABB;
 
 /**
  * A Facsimile's way about on foot: paths found at its squeezed size (core.facsimile.Squeeze), so
@@ -53,6 +58,25 @@ final class SqueezeNavigation extends GroundPathNavigation {
                     entityHeight = Math.min(entityHeight, Mth.floor(q.height() + 1));
                 }
             }
+        }
+
+        /**
+         * Minecraft only lets a mob step up into a spot if its whole hitbox, standing, has room over the
+         * spot it steps from: so a window a step up in a wall was never a way through for anything tall.
+         * Squeezed, it only needs room for its torso there.
+         */
+        @Override
+        protected Node findAcceptedNode(int x, int y, int z, int jump, double floor, Direction dir, BlockPathTypes from) {
+            Node node = super.findAcceptedNode(x, y, z, jump, floor, dir, from);
+            if ((node != null && node.costMalus >= 0) || jump <= 0 || !(mob instanceof Facsimile f)) return node;
+            Squeeze q = f.squeeze();
+            if (q == null || getCachedBlockType(mob, x, y, z) != BlockPathTypes.BLOCKED) return node;
+            Node up = super.findAcceptedNode(x, y + 1, z, jump - 1, floor, dir, from);
+            if (up == null || up.costMalus < 0 || (up.type != BlockPathTypes.OPEN && up.type != BlockPathTypes.WALKABLE)) return node;
+            double cx = x - dir.getStepX() + 0.5, cz = z - dir.getStepZ() + 0.5, r = q.width() / 2;
+            double base = getFloorLevel(new BlockPos(up.x, up.y, up.z));
+            AABB room = new AABB(cx - r, base + 0.001, cz - r, cx + r, base + q.height() - 0.002, cz + r);
+            return mob.level().noCollision(mob, room) ? up : node;
         }
     }
 }

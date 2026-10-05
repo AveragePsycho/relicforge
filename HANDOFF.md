@@ -1367,3 +1367,19 @@ linked, a quiet hum; the RISE fountain and ground ring are gone. Mockup: /mnt/pr
 back, the spots you built stay empty); waygate both gates from both sides, the slit-to-open ease, closing.
 **Known gaps:** blocks placed before rf67, by buckets, or moved by pistons aren't marked, so those still regrow.
 
+
+## rf67: through windows, not up the wall or into the corner
+
+Jams (playtest of rf66): climbers climb the wall instead of going through the window; Facsimiles go
+through windows too slowly and get stuck in corners instead of going through the gap.
+- **The corners were a pathing bug:** Minecraft's `WalkNodeEvaluator` only lets a mob step up into a
+  spot if its whole standing hitbox has room over the spot it steps from, so a window a step up was never
+  a way through for anything tall; the path ended at the nearest corner. `SqueezeNavigation.Nodes`
+  overrides `findAcceptedNode`: where the vanilla step up is refused at a solid block, the spot above is
+  taken if the squeezed torso has room to rise there.
+- **Climbers** (`FacsimileClimbing.tickWall`): don't take hold of a wall while on the ground with a gap in
+  the next two path nodes (`Facsimile.gapAhead`: standing doesn't fit there, stooping or crawling does).
+- **Getting down in time:** `tickSqueeze` also looks at the node after next when it's a step up, so it is
+  already crawling at the foot of the wall. Speeds: stoop 0.9, crawl 0.8 (were 0.8, 0.5).
+- **Verified:** core 315/315, real Forge compile. **Not in game yet:** a window at chest height with the
+  player behind it (walker and climber), a crawlspace, normal stairs (should be unchanged).
