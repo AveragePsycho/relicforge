@@ -1494,3 +1494,20 @@ Jams picked "rubble and heave" from the physical VFX study above. All client sid
   on grass (chunks of dirt with a soft shadow, a small heave), an earth eruption (big heave ring, grass tint matches
   the biome), chunks hitting a wall bounce back, a force shockwave on stone, a necrotic hit throwing bone chips,
   config off. Watch for: chunks drawn behind water, heave copies flickering at the start (lift under 0.03 is skipped).
+
+## rf74: centipedes stay limber crawling through gaps
+
+Jams: centipede-style Facsimiles "t-pose" (go fully rigid) crawling through gaps.
+- **The cause** (`BodyPose.duck`): a head in a low roof ducks, and a short neck bows the trunk from the
+  lowest segment "with no leg hanging from it". Only LEG bones counted as legs, but a centipede walks on
+  ARM bones, so the whole body from its root segment was turned 30 to 45 degrees after its feet had been
+  placed: one stiff piece, feet off their footholds. Ducking happens all the time in a crawlspace. Now
+  any limb it walks on (`BodyLimbs.walking`) counts, so a centipede's neck and head take the duck.
+- **Pressed flat** (`Squeeze.drop`, used by `Facsimile.stoopDrop`): crawling, a body that lies along the
+  ground lowers its trunk to its crawling height (legs folding out on IK), instead of riding on its legs
+  into the roof and leaning on clearance and ducking. Upright bodies still tip forward instead.
+- **Verified:** core 329/329 (`NeckDuckTest` centipede case fails on the old code; `SqueezeTest` drop);
+  a sandbox walk of 12 rolled centipedes through a one-high tunnel: feet missed their footholds by
+  15 to 37 px before, 0 after (one very tall body, seed 90, still misses by ~8 px: its legs can't fold
+  flat enough); whole mod compiles against the real Forge 47.4.23 jars. **Not in game yet:** a centipede
+  through a 1x1 tunnel and under a slab, and a crawler (same path) in the same spots.

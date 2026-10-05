@@ -177,13 +177,14 @@ public final class BodyPose {
      * and forward from its root while the head tips back up to keep looking ahead, a long neck curving
      * along its links, so the body under it doesn't have to. Only a short neck or none bows its trunk
      * as well (from the lowest segment under the head with no leg hanging from it, so the feet stay put).
+     * A leg is any limb it walks on: a centipede's are arms, and bowing the trunk they hang from would
+     * tip its whole body over, stiff, after its feet were placed.
      */
     static void duck(BodyAssembly.Assembled body, Frames f, int[] parents, double degrees) {
         List<BodyAssembly.Placed> bones = body.bones();
         boolean[] carriesLegs = new boolean[bones.size()];
-        for (int i = 0; i < bones.size(); i++) {
-            if (bones.get(i).kind() != BodyAssembly.Kind.LEG) continue;
-            for (int at = parents[i]; at >= 0; at = parents[at]) carriesLegs[at] = true;
+        for (BodyLimbs.Limb l : BodyLimbs.walking(body)) {
+            for (int at = parents[l.chain()[0]]; at >= 0; at = parents[at]) carriesLegs[at] = true;
         }
         java.util.Set<Integer> bowed = new java.util.HashSet<>();
         for (int i = 0; i < bones.size(); i++) {

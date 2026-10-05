@@ -45,4 +45,24 @@ class NeckDuckTest {
         }
         assertTrue(necks > 3, "long necks: " + necks);
     }
+
+    @Test
+    void aCentipedeDucksItsHeadWithoutTippingTheBodyItWalksOn() throws IOException {
+        // Its legs are arms: the trunk they hang from must not bow, or the whole body tips over, stiff,
+        // after its feet were placed (it went rigid crawling through gaps).
+        BodyPool pool = FacsimileTest.pool();
+        int centipedes = 0;
+        for (long seed = 0; seed < 400; seed++) {
+            BodyAssembly.Assembled a = BodyAssembly.assemble(pool, BodyGenerator.generate(pool, seed));
+            if (!a.family().equals("many")) continue;
+            centipedes++;
+            BodyFrame fr = new BodyFrame(0, 0, 0, 0, a.scale());
+            Mat4[] rest = BodyPose.pose(a, null, null, fr, 1f, null, 0, 0);
+            Mat4[] down = BodyPose.pose(a, null, null, fr, 1f, null, 0, 75);
+            for (com.jams.relicforge.core.facsimile.BodyLimbs.Limb l : com.jams.relicforge.core.facsimile.BodyLimbs.walking(a)) {
+                for (int b : l.chain()) assertArrayEquals(rest[b].origin(), down[b].origin(), 1e-9, seed + ": leg bone " + b + " stays put");
+            }
+        }
+        assertTrue(centipedes > 3, "centipedes: " + centipedes);
+    }
 }

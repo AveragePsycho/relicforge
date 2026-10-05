@@ -1039,9 +1039,10 @@ public class Facsimile extends Monster {
     private static final double STOOP_HUNCH = 15;
 
     /**
-     * How far down its body is drawn stooping, blocks: knees bent to bring its trunk under its stooped
-     * height (its feet stay put). Whatever of its neck and head is still above that ducks under the roof
-     * instead (BodyClearance), so a long neck bends rather than the body folding.
+     * How far down its body is drawn stooping or crawling, blocks (core.facsimile.Squeeze#drop): knees
+     * bent to bring its trunk under its stooped height, or a long body pressed flat to crawl (its feet
+     * stay put). Whatever of its neck and head is still above that ducks under the roof instead
+     * (BodyClearance), so a long neck bends rather than the body folding.
      */
     public double stoopDrop(float partial) {
         Squeeze q = squeeze();
@@ -1051,12 +1052,8 @@ public class Facsimile extends Monster {
         double trunk = 0;
         for (HitParts.Part p : b == partsBody ? pieces : HitParts.of(b)) if (p.piece() == HitParts.Piece.TORSO) trunk = Math.max(trunk, p.max()[1] * b.scale() / 16.0);
         if (trunk <= 0) trunk = s.height();
-        double drop = Math.min(s.height() - q.stoop(), trunk + STOOP_CLEAR - q.stoop());
-        return Math.max(0, drop) * Mth.lerp(partial, stoopO, stoop);
+        return q.drop(trunk, s.height(), Mth.lerp(partial, stoopO, stoop), squish(partial));
     }
-
-    /** Room a stooping trunk keeps under its stooped height, blocks. */
-    private static final double STOOP_CLEAR = 0.1;
 
     /** Pushes the body back out of whatever it was last drawn in (the middle of its hitbox, low down, is always clear). */
     private void tickClearance() {

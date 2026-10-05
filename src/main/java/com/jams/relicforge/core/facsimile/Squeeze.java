@@ -69,6 +69,28 @@ public record Squeeze(double width, double height, boolean prone, double core, d
         return new Squeeze(w, h, prone, core, stoop);
     }
 
+    /** Room a stooping trunk keeps under its stooped height, blocks. */
+    public static final double CLEAR = 0.1;
+
+    /**
+     * How far down its body is drawn, blocks, with its feet left where they are (the legs fold to take
+     * it). Stooping, its knees bend to bring its trunk under its stooped height (a neck and head still
+     * above that duck instead). Crawling, a body that lies along the ground (a centipede, a crawler)
+     * presses itself flat, its trunk down under its crawling height; an upright one tips forward
+     * onto its front instead (Facsimile#crawlPitch), so it isn't lowered for it.
+     *
+     * @param trunk   how high the top of its trunk stands, blocks
+     * @param full    its full standing height, blocks
+     * @param stooped how far into a stoop it is (0 to 1)
+     * @param crawled how far into a crawl it is (0 to 1)
+     */
+    public double drop(double trunk, double full, double stooped, double crawled) {
+        double d = Math.max(0, Math.min(full - stoop, trunk + CLEAR - stoop)) * stooped;
+        // (Its crawling height is already its trunk's own, padded: its top goes to that, no lower.)
+        if (!prone) d += Math.max(0, Math.min(full - height, trunk - height)) * crawled;
+        return d;
+    }
+
     /** Whether it fits a gap this many blocks wide and high. */
     public boolean fits(double gapWidth, double gapHeight) {
         return width <= gapWidth && height <= gapHeight;

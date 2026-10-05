@@ -57,4 +57,33 @@ class SqueezeTest {
         }
         assertTrue(fit < 30, fit + "/60");
     }
+
+    @Test
+    void crawlingALongBodyPressesItsTrunkUnderItsCrawlingHeight() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        int flat = 0;
+        for (long seed = 0; seed < 400; seed++) {
+            BodyGenome g = BodyGenerator.generate(pool, seed);
+            BodyAssembly.Assembled a = BodyAssembly.assemble(pool, g);
+            BodyStats s = BodyStats.of(pool, g, a);
+            Squeeze q = Squeeze.of(a);
+            double trunk = 0;
+            for (com.jams.relicforge.core.facsimile.HitParts.Part p : com.jams.relicforge.core.facsimile.HitParts.of(a)) {
+                if (p.piece() == com.jams.relicforge.core.facsimile.HitParts.Piece.TORSO) trunk = Math.max(trunk, p.max()[1] * a.scale() / 16.0);
+            }
+            if (trunk <= 0) continue;
+            assertEquals(0, q.drop(trunk, s.height(), 0, 0), 1e-12, seed + ": standing, not lowered");
+            double crawl = q.drop(trunk, s.height(), 0, 1);
+            if (q.prone()) {
+                assertEquals(0, crawl, 1e-12, seed + ": an upright body tips forward to crawl instead");
+                continue;
+            }
+            assertTrue(crawl >= 0 && crawl <= s.height(), seed + ": " + crawl);
+            if (trunk < s.height()) {
+                assertTrue(trunk - crawl <= q.height() + 1e-9, seed + ": trunk top " + (trunk - crawl) + " under " + q.height());
+                flat++;
+            }
+        }
+        assertTrue(flat > 10, "long bodies pressed flat: " + flat);
+    }
 }
