@@ -6,10 +6,11 @@ import java.util.List;
  * What a body's free hands (a biped's: the ones it doesn't walk on) are doing with the world.
  * Out in the open they swing as the animation has them. In a tight spot (a tunnel, a low cave, a
  * gap barely wide enough) they reach out and brace on whatever is in reach: flat against a wall,
- * pressed up on a ceiling, gripping the top of a ledge. A braced hand stays put while the body
- * moves past it, like a planted foot, and once the body has carried on too far it lets go and
- * grabs again further on, lifting off the surface on the way. Busy hands (swinging, winding up a
- * relic, reaching for prey) let go.
+ * pressed up on a ceiling, gripping the top of a ledge. Braced hands are kept in front of the
+ * torso: a hand only grips ahead of its shoulder, stays put while the body moves up to it, and lets
+ * go before the body passes it, to grab again further on (lifting off the surface on the way), so
+ * it never trails behind where its arm would run back through the body. Busy hands (swinging,
+ * winding up a relic, reaching for prey) let go.
  *
  * Climbing a wall it goes hand over hand: one hand grips the wall high above its shoulder and stays
  * put while the body hauls itself up past it, then the other reaches higher still, one at a time. Where
@@ -135,11 +136,11 @@ public final class HandRig {
             if (mode[i] != Mode.FREE) {
                 double d = LimbIK.len(LimbIK.sub(to[i], shoulder));
                 double along = LimbIK.dot(LimbIK.sub(to[i], shoulder), ahead);
-                lost = busy || d > reach * 0.97 || d < reach * 0.25 || (speed > 0.01 && along < -0.25 * reach);
+                lost = busy || d > reach * 0.97 || d < reach * 0.25 || along < (speed > 0.01 ? LET_GO : 0) * reach;
             }
             boolean look = !busy && !frozen && (lost || (mode[i] == Mode.FREE && (ticks + i) % 3 == 0));
             if (look) {
-                double[][] found = find(arm, shoulder, reach, f, lift, g, speed > 0.01 ? ahead : null);
+                double[][] found = find(arm, shoulder, reach, f, lift, g, ahead, speed);
                 if (found != null && (mode[i] == Mode.FREE || LimbIK.len(LimbIK.sub(found[0], to[i])) > 0.15)) {
                     if (mode[i] == Mode.FREE && (w[i] <= 0 || pos[i] == null)) {
                         // From wherever the animation has the hand: the weight eases it over.
@@ -153,7 +154,7 @@ public final class HandRig {
                         lastNormal[i] = normal[i];
                         normal[i] = found[2];
                         t[i] = 0;
-                        duration[i] = 4;
+                        duration[i] = GRAB_TICKS;
                     }
                     to[i] = found[0];
                     dir[i] = found[1];
@@ -165,6 +166,20 @@ public final class HandRig {
             if (prev[i] == null) prev[i] = pos[i];
         }
     }
+
+    /**
+     * Braced in a tight spot, a hand never grips behind its shoulder, and on the move at least
+     * {@code GRIP_AHEAD} of its reach in front of it; on the move it lets go once the body has come
+     * up to within {@code LET_GO} of it (standing still, once it's behind the shoulder at all).
+     */
+    static final double GRIP_AHEAD = 0.3, LET_GO = 0.05;
+    /** How many ticks a braced hand takes to move to a new grip. */
+    static final int GRAB_TICKS = 4;
+    /**
+     * On the move a new grip is further ahead by this share of how far the body goes while the hand
+     * gets there, so it isn't passed before it lands.
+     */
+    static final double LEAD = 0.5;
 
     /** Hands gripping a wall to climb it (rather than braced in a tight spot). */
     private final boolean[] climbing;
@@ -255,20 +270,42 @@ public final class HandRig {
         return new double[][]{wrist, LimbIK.norm(LimbIK.sub(in, LimbIK.scale(up, 0.2))), new double[]{0, 1, 0}};
     }
 
-    /** Body-space ways to feel for a surface from the shoulder, for the left side (x flips for the right). */
-    private static final double[][] FEELERS = {
-            {-1, 0, 0}, {-1, 0.5, -0.4}, {-0.8, 1, 0}, {-0.3, 1, -0.25}, {-1, -0.4, -0.3}, {-0.6, 0.3, -0.8}, {-0.2, 0.2, -1}};
+    /**
+     * Body-space ways to feel for a surface from the shoulder, for the left side (x flips for the right):
+     * a fan from out to the side round to well ahead, low to high, and up overhead.
+     */
+    private static final double[][] FEELERS = feelers();
+
+    private static double[][] feelers() {
+        java.util.List<double[]> out = new java.util.ArrayList<>();
+        for (double side : new double[]{20, 30, 40, 55, 70, 90}) {
+            for (double up : new double[]{-20, 10, 40}) out.add(feeler(side, up));
+        }
+        out.add(feeler(30, 75));
+        out.add(feeler(75, 75));
+        return out.toArray(new double[0][]);
+    }
+
+    /** {@code side} degrees out from straight ahead toward the left, {@code up} degrees up. */
+    private static double[] feeler(double side, double up) {
+        double a = Math.toRadians(side), e = Math.toRadians(up);
+        return new double[]{-Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)};
+    }
 
     /**
      * The best thing in reach to put a hand on: {wrist, hand direction, surface normal} (world), or
      * null. The hand goes flat against it, fingers along the surface. Walls and ceilings, and the top of anything raised well above the feet; not the floor
      * it stands on (that's what feet are for). Nearer is better, ceilings a little better still
-     * (pressed up overhead is the most wrong-looking), and when moving, further ahead.
+     * (pressed up overhead is the most wrong-looking), and when moving, further ahead. Only ever in
+     * front of the shoulder, along {@code ahead} (the way the body faces): well in front of it on the
+     * move ({@link #GRIP_AHEAD}, plus however far the body goes while the hand gets there).
+     *
+     * @param speed how far the body moves a tick, blocks
      */
     private static double[][] find(BodyLimbs.Limb arm, double[] shoulder, double reach, BodyFrame f, double lift,
-                                   LimbRig.Ground g, double[] ahead) {
+                                   LimbRig.Ground g, double[] ahead, double speed) {
+        boolean moving = speed > 0.01;
         double k = f.scale() / 16.0;
-        double handLen = Math.max(1, arm.drop()) * k;
         int side = arm.side() > 0 ? 1 : -1;
         double[] origin = f.toWorld(0, 0, 0);
         double[][] best = null;
@@ -284,15 +321,18 @@ public final class HandRig {
             if (n[1] > 0.7 && p[1] < f.y() + lift + 0.45) continue;              // just the floor
             double[] away = LimbIK.norm(LimbIK.sub(p, shoulder));
             // Flat against it: fingers along the surface (on from the shoulder, and a little down a
-            // wall), pressing in slightly; the fingertips where the feeler touched.
+            // wall), pressing in slightly; the heel of the hand where the feeler touched, so the fingers
+            // run on ahead of it rather than the wrist trailing back toward the body.
             double[] lean = LimbIK.add(away, new double[]{0, -0.5, 0});
             double[] along = LimbIK.sub(lean, LimbIK.scale(n, LimbIK.dot(lean, n)));
             along = LimbIK.len(along) < 1e-3 ? LimbIK.perpendicular(n) : LimbIK.norm(along);
             double[] hand = LimbIK.norm(LimbIK.sub(LimbIK.scale(along, 0.8), LimbIK.scale(n, 0.3)));
-            double[] wrist = LimbIK.add(LimbIK.sub(p, LimbIK.scale(hand, handLen)), LimbIK.scale(n, k));
+            double[] wrist = LimbIK.add(p, LimbIK.scale(n, k));
             double dist = LimbIK.len(LimbIK.sub(wrist, shoulder));
             if (dist > reach * 0.93 || dist < Math.max(reach * 0.25, (arm.fold() + 0.1 * arm.length()) * k)) continue;
-            double score = dist - (n[1] < -0.7 ? 0.1 * reach : 0) - (ahead == null ? 0 : 0.5 * reach * LimbIK.dot(away, ahead));
+            double front = LimbIK.dot(LimbIK.sub(wrist, shoulder), ahead);
+            if (front < (moving ? GRIP_AHEAD * reach + speed * GRAB_TICKS * LEAD : 0)) continue;
+            double score = dist - (n[1] < -0.7 ? 0.1 * reach : 0) - (moving ? 2 * front : 0);
             if (score < bestScore) {
                 bestScore = score;
                 best = new double[][]{wrist, hand, n};

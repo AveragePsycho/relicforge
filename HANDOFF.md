@@ -1511,3 +1511,20 @@ Jams: centipede-style Facsimiles "t-pose" (go fully rigid) crawling through gaps
   15 to 37 px before, 0 after (one very tall body, seed 90, still misses by ~8 px: its legs can't fold
   flat enough); whole mod compiles against the real Forge 47.4.23 jars. **Not in game yet:** a centipede
   through a 1x1 tunnel and under a slab, and a crawler (same path) in the same spots.
+
+## rf75: braced hands lead the torso
+
+Jams: braced hands lag behind the torso and clip badly; keep them in front.
+- **The cause** (`HandRig`): a hand braced on a wall or ceiling stayed put until it was a quarter of
+  its reach *behind* the shoulder, so the arm ran back through the body most of the time (in the
+  two-wide tunnel test, behind the shoulder for ~80% of braced ticks). Its wrist was also set a hand's
+  length back from where the feeler touched.
+- **Now:** a new grip must be in front of the shoulder (on the move at least `GRIP_AHEAD` 0.3 of its
+  reach, plus half the distance the body covers in the 4-tick `GRAB_TICKS` move), and the hand lets
+  go once the body is within `LET_GO` 0.05 reach of it (standing still: once it's behind at all). The
+  heel of the hand goes where the feeler touched. Feelers are a fan (20 to 90 degrees off ahead, three
+  heights, two overhead) so there are grips ahead to take; the ahead-most wins when moving.
+- **Verified:** core 329/329; `ReachTest` tunnel walk: braced hands behind the shoulder 0 (was 117 to
+  133 of 151), still braced 157/160, plus one-wall walks at 0.05, 0.13 and 0.16 blocks a tick; whole
+  mod compiles against real Forge 47.4.23. **Not in game yet:** a tall biped in a 2-wide tunnel and a
+  low cave, walking and chasing.

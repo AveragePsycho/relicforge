@@ -81,7 +81,7 @@ class ReachTest {
     }
 
     /** Runs a body along +Z (it faces that way at yaw 0) and hands back what happened to its hands. */
-    private record Run(int ticks, int braced, int transfers, int reachedChecks, int reachedMisses) {}
+    private record Run(int ticks, int braced, int transfers, int reachedChecks, int reachedMisses, int behind) {}
 
     private static Run walk(BodyPool pool, BodyGenome g, LimbRig.Ground world, double speed, int ticks, boolean busy) {
         BodyAssembly.Assembled body = BodyAssembly.assemble(pool, g);
@@ -89,7 +89,7 @@ class ReachTest {
         HandRig hands = r.hands();
         assertNotNull(hands, "a biped has free hands");
         double z = 0;
-        int braced = 0, transfers = 0, checks = 0, misses = 0;
+        int braced = 0, transfers = 0, checks = 0, misses = 0, behind = 0;
         double[][] last = new double[hands.size()][];
         boolean[] moving = new boolean[hands.size()];
         for (int t = 0; t < ticks; t++) {
@@ -117,9 +117,11 @@ class ReachTest {
                 double[] want = f.toBody(at[0], at[1], at[2]);
                 checks++;
                 if (dist(wrist, want) > 0.5) misses++;
+                // Never trailing behind its shoulder, where the arm would run back through its body.
+                if (want[2] > arm.hip()[2]) behind++;
             }
         }
-        return new Run(ticks * hands.size(), braced, transfers, checks, misses);
+        return new Run(ticks * hands.size(), braced, transfers, checks, misses, behind);
     }
 
     @Test
@@ -132,6 +134,13 @@ class ReachTest {
             for (String arms : new String[]{"gaunt", "extra_joint", "bone_arm"}) {
                 BodyGenome g = biped(plan, arms, 3);
                 Run in = walk(pool, g, tunnel, 0.1, 80, false);
+                assertEquals(0, in.behind(), plan + "/" + arms + ": braced hands stay in front of the shoulders " + in);
+                for (double speed : new double[]{0.05, 0.13, 0.16}) {
+                    // Against one wall, close by: walking, then hurrying.
+                    Run one = walk(pool, g, voxels((x, y, z) -> y < 0 || x <= -3 || x >= 1), speed, 80, false);
+                    assertTrue(one.braced() > one.ticks() * 0.4, plan + "/" + arms + " at " + speed + ": one hand on the wall " + one);
+                    assertTrue(one.behind() <= one.reachedChecks() / 8, plan + "/" + arms + " at " + speed + ": hands kept ahead " + one);
+                }
                 assertTrue(in.braced() > in.ticks() * 0.5, plan + "/" + arms + ": hands on the walls most of the way " + in);
                 assertTrue(in.transfers() >= 2, plan + "/" + arms + ": it moves its hands along as it goes " + in);
                 assertTrue(in.reachedChecks() > in.braced() / 2, plan + "/" + arms + ": mostly fully braced " + in);
