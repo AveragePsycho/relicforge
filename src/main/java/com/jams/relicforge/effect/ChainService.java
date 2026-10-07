@@ -309,7 +309,9 @@ public final class ChainService {
         while (it.hasNext()) {
             Binding b = it.next();
             LivingEntity e = b.entity;
-            if (e.isRemoved() || !e.isAlive() || (e instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+            // Creative players can't be held by someone else's chains, but their own grapple still works.
+            if (e.isRemoved() || !e.isAlive()
+                    || (e instanceof Player p && (p.isSpectator() || (p.isCreative() && b.style != Style.GRAPPLE)))) {
                 it.remove();
                 send(b, ChainPacket.END_SNAP);
                 continue;
