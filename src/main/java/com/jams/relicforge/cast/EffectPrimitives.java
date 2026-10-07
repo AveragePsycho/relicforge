@@ -289,18 +289,18 @@ public final class EffectPrimitives {
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
             }
-            // Quicksand (rf94d): effect.Quicksand.
+            // Quicksand (rf96d): effect.Quicksand.
             case "quicksand" -> com.jams.relicforge.effect.Quicksand.open(ctx, point, e.num("radius", 3),
                     com.jams.relicforge.core.control.QuicksandRules.ticks(Primitives.seconds(e, 6, ctx.sustained())));
-            // Duel (rf94f): caster and target into the relic's own arena, to the death.
+            // Duel (rf96f): caster and target into the relic's own arena, to the death.
             case "duel" -> {
                 if (target != null && target != caster) com.jams.relicforge.effect.DuelService.challenge(ctx, target,
                         (int) Math.round(e.num("seconds", 60) * 20));
             }
-            // Nullification (rf94e): a ring of dead stones where no relic works.
+            // Nullification (rf96e): a ring of dead stones where no relic works.
             case "nullify" -> com.jams.relicforge.effect.NullZones.open(ctx, point, e.num("radius", 4),
                     com.jams.relicforge.core.control.NullRules.ticks(e.num("seconds", 5)));
-            // Binding (rf94): effect.ChainService.
+            // Binding (rf96): effect.ChainService.
             case "chain" -> {
                 if (target != null && target != caster) com.jams.relicforge.effect.ChainService.chain(ctx, target,
                         com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2), ctx.genome().rarity().ordinal()),

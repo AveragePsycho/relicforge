@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Quicksand's numbers (rf94d). */
+/** Quicksand's numbers (rf96d). */
 class QuicksandTest {
 
     @Test

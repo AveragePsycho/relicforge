@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * Server to client (rf94c): something is gripped by telekinesis (effect.Telekinesis), resent every
+ * Server to client (rf96c): something is gripped by telekinesis (effect.Telekinesis), resent every
  * half second while held; or it was thrown, or dropped. {@code block} when it is a torn-out block.
  */
 public record TelekinesisPacket(int entityId, int casterId, int mode, boolean block) {

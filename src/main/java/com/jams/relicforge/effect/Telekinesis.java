@@ -38,7 +38,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The telekinesis delivery (rf94c; numbers in core.control.TelekinesisRules). Its channel's first
+ * The telekinesis delivery (rf96c; numbers in core.control.TelekinesisRules). Its channel's first
  * pulse grips what the caster aims at: a creature, or a loose block torn out of the ground (it flies as
  * a falling block). While the cast is held it floats in front of them wherever they look; letting go
  * throws it along the aim, and it slams into what it hits. Clients draw the grip (client.vfx.Grip):
@@ -143,7 +143,7 @@ public final class Telekinesis {
     public static void release(LivingEntity caster) {
         Hold h = HOLDS.remove(caster.getUUID());
         if (h == null) return;
-        // A grip put out by a nullification zone has nothing left to throw with (rf94e).
+        // A grip put out by a nullification zone has nothing left to throw with (rf96e).
         if (NullZones.nullified(caster) || NullZones.nullified(h.held)) drop(h);
         else fling(h);
     }

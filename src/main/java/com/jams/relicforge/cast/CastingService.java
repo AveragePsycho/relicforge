@@ -286,7 +286,7 @@ public final class CastingService {
 
     private static void endSustained(ServerPlayer player, SpatialCore core, int slot, CastProfile profile, Component reason) {
         boolean wasToggle = core.isToggled(slot);
-        // A telekinetic grip is thrown the moment the channel ends (rf94c).
+        // A telekinetic grip is thrown the moment the channel ends (rf96c).
         if (core.channeling() == slot) com.jams.relicforge.effect.Telekinesis.release(player);
         core.setToggled(slot, false);
         if (wasToggle && core.genome(slot) != null) Orbits.end(player, core.genome(slot));

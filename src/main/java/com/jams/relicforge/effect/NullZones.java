@@ -24,7 +24,7 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * Nullification zones (rf94e), server side: where they stand, no relic works. The cast paths ask
+ * Nullification zones (rf96e), server side: where they stand, no relic works. The cast paths ask
  * {@link #nullified} before anything fires (EffectRunner, CastingService, BearerService, relic
  * projectiles, a telekinetic grip). The stones themselves are drawn by client.vfx.NullStones from
  * {@link VfxPacket.Kind#NULL_ZONE}, re-sent every so often for anyone who walks up late.

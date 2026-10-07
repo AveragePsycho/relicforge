@@ -60,4 +60,12 @@ class BodyScaleTest {
         assertFalse(BodyScale.grows(List.of("void")));
         assertTrue(BodyScale.grows(List.of()));
     }
+
+    @Test
+    void giantsStrideSlowlyAndTinyBodiesPatter() {
+        assertEquals(1.0, BodyScale.cadence(1), 1e-9);
+        assertTrue(BodyScale.cadence(3) < 0.5, "a giant's legs swing slowly");
+        assertTrue(BodyScale.cadence(0.25) > 2, "a tiny body's legs patter");
+        assertTrue(BodyScale.cadence(2) < BodyScale.cadence(1.5));
+    }
 }

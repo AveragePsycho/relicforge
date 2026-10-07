@@ -56,9 +56,9 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * shard torn from the wall at a, landing on b after radius ticks.
          */
         DOMAIN_OPEN, DOMAIN_CLOSE, DOMAIN_STRIKE,
-        /** A nullification zone (rf94e): a its centre, radius its size, b.x and b.y its age and life in ticks. */
+        /** A nullification zone (rf96e): a its centre, radius its size, b.x and b.y its age and life in ticks. */
         NULL_ZONE,
-        /** A duel (rf94f): the ground takes someone (a their feet, radius and strength their width and height), the arena
+        /** A duel (rf96f): the ground takes someone (a their feet, radius and strength their width and height), the arena
          *  rises (a its centre, radius its size, strength -1 the landing or the wall course) and the ground gives them back. */
         DUEL_TAKE, DUEL_ARENA, DUEL_RETURN
     }

@@ -215,7 +215,7 @@ public final class DemoRelics {
                     List.of("active", "reactive"), "struck", ""),
             new Spec("hybrid_glide_landing", Rarity.RARE, "ground_eruption", "", p("burst_damage"), none(), none(), e("fire"), null,
                     List.of("passive", "reactive"), "landing", "glide"),
-            // --- binding and control (rf94) ----------------------------------------------------------
+            // --- binding and control (rf96) ----------------------------------------------------------
             spec("chained", Rarity.RARE, "bolt", p("chained"), none(), none(), e("earth")),
             spec("grapple", Rarity.UNCOMMON, "grapple", p("burst_damage"), none(), none(), e("force")),
             spec("telekinesis", Rarity.RARE, "telekinesis", p("burst_damage"), none(), none(), e("psychic")),

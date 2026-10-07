@@ -7,7 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Nullification zones (rf94e). */
+/** Nullification zones (rf96e). */
 class NullZoneTest {
 
     @Test

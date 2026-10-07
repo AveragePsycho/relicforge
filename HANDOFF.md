@@ -1896,32 +1896,63 @@ a ring, a spiral of particles and the relic's cast sound. rf80's sound gate only
 - **Check in game:** hold a mend/shell/radiance blessing for 10 s (no repeating sound, no flashing column, faint
   flecks), on a Facsimile too; a dominated mob looks the same.
 
-## rf94: binding and control (Chained, grapple, telekinesis, quicksand, nullification, duels)
+## rf94: turrets (Runic Awling step 5)
+
+- **What makes one** (`rune/Turrets`): an array with a bolt rune, carved on the top face of a pillar two or more full
+  blocks tall, with room above, live (its focus set). It shoots the focus's real projectile from its barrel's mouth.
+- **The head** (`client/rune/ClientTurrets`): built of the top block's own texture (collar, squat head with a brow,
+  barrel, darker muzzle). It grinds up out of the block with chips when the turret wakes (its focus is set), turns
+  after what the server says it watches (`network/TurretPacket`, protocol 22, sent when the nearest pickable target
+  changes) with a short lag, sweeps slowly when idle, and on firing the barrel slides in, the head nods up and grit
+  puffs from the mouth (`ArrayFxPacket` on a turret recoils instead of jolting the block). Mockup:
+  /mnt/project-files/runic-awling/turret_head.png.
+- **Check in game:** two stone blocks stacked; on the top face carve sight, enemies, bolt; set a projectile relic and
+  pour charge: the head rises; walk a zombie past: the head follows it with a lag and fires, recoiling; the
+  projectile leaves the barrel. Break the lower block: it stays a turret until the face next syncs (known gap).
+- **Next:** step 6, machines (signals and links, ripe, pulse_out, latch, shove, ferry, harvest, sow, craft, kindle).
+
+## rf95: forms are parries; walk cadence follows size
+
+Jams's two follow-ups in the "Caster forms and mobility" thread (2026-10-07).
+- **Forms are parries, never a state.** `veil` lost its toggle tag: a cast is a parry of `VeilForm.parryTicks`
+  (10/12/14/17/20 ticks by rarity), as is the `phase` payload (sustained casts no longer hold it). After a parry
+  ends, `FormService.phase` refuses another for `PARRY_COOLDOWN` (40 ticks), whatever relic asks. The old touch
+  damage on sustained pulses is gone; instead a veil's parry ripostes: the first living attacker whose blow is
+  cancelled takes the relic's payloads (`FormService.riposte`, via `EffectRunner.resolve`). Mobs' phase stand-in
+  (invisibility + resistance) also lasts only the parry. The toggle path in `FormService` (veilSlot, switchOff on
+  break) is gone. Explainer and lang lines say "Cast to parry: for Xs ...".
+- **Walk cadence.** `BodyScale.cadence(s) = speed(s) / s`; `client.form.ClientScales.pace` keeps that share of
+  each tick's walk-cycle advance (giants' legs swing slowly, tiny bodies patter). `WalkAnimationState` has no
+  position setter, so it adds the difference with one `update(extra, 1)` and restores the speed with `setSpeed`.
+- **Not compiled against real Forge** (same as rf87-rf88). **Check in game:** cast the veil as a zombie swings
+  (the blow passes, the zombie takes the payload), cast again at once (nothing for 2 s); walk at 3x and 0.25x.
+
+## rf96: binding and control (Chained, grapple, telekinesis, quicksand, nullification, duels)
 
 Jams's list (2026-10-07), to the physical VFX standard. Full description in DESIGN.md ("Binding and control").
 All new pool entries are at the end of `DefaultAxisPool` (shipped data re-exported); protocol 22.
-- **rf94 Chained** (payload `chained`, primitive `chain` [count, seconds]): `core/control/ChainRules`,
+- **rf96 Chained** (payload `chained`, primitive `chain` [count, seconds]): `core/control/ChainRules`,
   `core/visual/ChainShape` (verlet rope, `ChainTest`), `effect/ChainService` (bindings for every style),
   `network/ChainPacket` + `ChainWrenchPacket`, `client/vfx/Chains`. Chains lance out of the blocks round the target
   (real vanilla chain links, lit), sag, rattle and snap one at a time as it struggles (bigger creatures and Might
   struggle harder; a chained player breaks a chain by swinging). Snapped chains fall and pile, then sink. The fresh
   root is the one rf81 roll against Might; the hold is sized by `StatEffects.statusTicks(target, ROOTED, t)`.
-- **rf94b Grapple** (delivery `grapple`): a hook on a chain. Bites terrain: reels you in (sneak pays out, jump lets
+- **rf96b Grapple** (delivery `grapple`): a hook on a chain. Bites terrain: reels you in (sneak pays out, jump lets
   go with a leap). Catches a creature: yanks it to your feet. Let-go is jump, so it needs no extra cast binding.
-- **rf94c Telekinesis** (delivery `telekinesis`, channel): `core/control/TelekinesisRules`, `effect/Telekinesis`,
+- **rf96c Telekinesis** (delivery `telekinesis`, channel): `core/control/TelekinesisRules`, `effect/Telekinesis`,
   `network/TelekinesisPacket`, `client/vfx/Grip`. Hold to grip a creature (not bosses) or tear a block loose
   (players only, mobGriefing, hardness under 3, no block entity); it floats where you look inside a lens of bent
   air shedding grit; let go to throw it (it slams into what it hits). Release is the channel ending.
-- **rf94d Quicksand** (payload `quicksand`, motif `deep`): `core/control/QuicksandRules`, `block/QuicksandBlock(Entity)`,
+- **rf96d Quicksand** (payload `quicksand`, motif `deep`): `core/control/QuicksandRules`, `block/QuicksandBlock(Entity)`,
   `effect/Quicksand`, `client/vfx/Sand`. The ground's surface turns to sand drawn as the block it was, slumped and
   heaving under a wet sheen; creatures wade, sink and smother; the caster walks on it; jump to climb (Might). It
   sets back on its own and pushes everyone up (Deep: four deep, and a mob still under stays entombed). Needs
   mobGriefing. Mobs roll rf81 root resistance once at first contact (`Quicksand.resists`); players rely on Might.
-- **rf94e Nullification** (payload `nullify`): `core/control/NullRules` (`NullZoneTest`), `effect/NullZones`,
+- **rf96e Nullification** (payload `nullify`): `core/control/NullRules` (`NullZoneTest`), `effect/NullZones`,
   `client/vfx/NullStones`, `VfxPacket.NULL_ZONE`. A ring of basalt standing stones heaves up; inside, no relic
   works for anyone: `EffectRunner.fire` returns, presses fizzle with "Nothing answers here", channels and toggles
   go out, bearers can't cast, relic projectiles die at the edge, a telekinetic grip drops, boons don't answer.
-- **rf94f Duel** (payload `duel`, single-target deliveries, player casters): `core/control/DuelRules` (`DuelTest`),
+- **rf96f Duel** (payload `duel`, single-target deliveries, player casters): `core/control/DuelRules` (`DuelTest`),
   `effect/DuelService`, `client/vfx/DuelFx`, `VfxPacket.DUEL_TAKE/ARENA/RETURN`. Jams's picks: to the death, 60 s
   limit, arena rolled per relic. Arenas are built in the pocket dimension at x -4096 (minus 64 per slot), z 8192,
   off the realm grid, so the pocket's keeper sends anyone stranded there home. Eleven themes by element (scorched

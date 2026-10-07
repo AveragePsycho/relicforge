@@ -174,14 +174,13 @@ public final class Targeting {
             }
             case SELF -> {
                 if (delivery.equals("veil")) {
-                    // rf87: an intangible form draws itself; what it passes through takes the relic each pulse.
-                    double inflate = com.jams.relicforge.core.form.VeilForm.of(ctx.genome().elements()) == com.jams.relicforge.core.form.VeilForm.GASEOUS
-                            ? com.jams.relicforge.core.form.VeilForm.GAS_TOUCH_INFLATE : com.jams.relicforge.core.form.VeilForm.TOUCH_INFLATE;
-                    List<LivingEntity> touched = ctx.sustained()
-                            ? ctx.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(inflate),
-                                    e -> e != caster && isValidTarget(ctx, e))
-                            : List.of();
-                    yield new Hit(touched, null, 1.0, true);
+                    // rf87: a parry. The form draws itself; its payloads go back at whatever strikes through it
+                    // (form.FormService.onAttacked), not at anything now.
+                    if (caster instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        com.jams.relicforge.form.FormService.phase(sp, ctx.genome(),
+                                com.jams.relicforge.core.form.VeilForm.parryTicks(ctx.genome().rarity()));
+                    }
+                    yield new Hit(List.of(), null, 1.0, true);
                 }
                 Visuals.swirl(ctx, feet);
                 yield new Hit(List.of(), feet, 1.0, true);

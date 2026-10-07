@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Nullification zones (rf94e): where the power lands, a ring of dead black standing stones heaves up
+ * Nullification zones (rf96e): where the power lands, a ring of dead black standing stones heaves up
  * out of the ground, and inside it no relic works for anyone, its caster included. Casts fizzle,
  * channels and toggles go out, relic projectiles drop dead at the edge, and movement boons won't
  * answer. Then the stones crumble. Ticks throughout; distances in blocks.

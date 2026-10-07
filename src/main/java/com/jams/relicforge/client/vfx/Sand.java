@@ -29,7 +29,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Quicksand on the client (rf94d): each loose block drawn as the block it was, the top layer slumped
+ * Quicksand on the client (rf96d): each loose block drawn as the block it was, the top layer slumped
  * a little below the ground around it and heaving in a slow swell, under a wet sheen; the odd clod
  * welling up and sinking, a quiet gulp now and then. A local player jumping in it climbs.
  */

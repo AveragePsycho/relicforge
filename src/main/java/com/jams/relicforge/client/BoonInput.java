@@ -76,7 +76,7 @@ public final class BoonInput {
         }
 
         if (com.jams.relicforge.client.vfx.NullStones.nullified(player.position())) {
-            // Movement boons don't answer inside a nullification zone (rf94e).
+            // Movement boons don't answer inside a nullification zone (rf96e).
             stopGlide();
             stopCling();
             return;

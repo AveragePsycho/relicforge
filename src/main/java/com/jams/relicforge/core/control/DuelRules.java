@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Duels (rf94f): the caster and what they hit are taken out of the world into an arena of the relic's
+ * Duels (rf96f): the caster and what they hit are taken out of the world into an arena of the relic's
  * own, rolled from its seed and element (an ice rink, a scorched ring, a blood pit...), and fight to
  * the death. If nobody has died when time runs out, both are sent back. This class lays the arena out;
  * effect.DuelService builds it, block by block names it gives, and runs the fight. Distances in blocks.

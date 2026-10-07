@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The telekinesis delivery's numbers (rf94c). */
+/** The telekinesis delivery's numbers (rf96c). */
 class TelekinesisTest {
 
     @Test

@@ -116,12 +116,12 @@ public final class BearerService {
                     range = p.range();
                 }
                 case TELEKINESIS -> {
-                    // A bearer's grip lifts you and throws you when it lets go (rf94c).
+                    // A bearer's grip lifts you and throws you when it lets go (rf96c).
                     reach = BearerRules.Reach.RANGED;
                     range = Math.min(p.range(), 12);
                 }
                 case GRAPPLE -> {
-                    // A bearer's hook is thrown at you: it reels you in to its feet (rf94b).
+                    // A bearer's hook is thrown at you: it reels you in to its feet (rf96b).
                     reach = BearerRules.Reach.RANGED;
                     range = Math.min(p.range(), 16);
                 }
@@ -159,7 +159,7 @@ public final class BearerService {
                 }
             }
         }
-        if (com.jams.relicforge.effect.NullZones.nullified(mob)) blocked = true; // nothing works in a null zone (rf94e)
+        if (com.jams.relicforge.effect.NullZones.nullified(mob)) blocked = true; // nothing works in a null zone (rf96e)
         boolean ready = !blocked && b.cooldown(slot) == 0 && affordable(mob, b, g, p);
         boolean on = b.toggled == slot || b.channeling == slot;
         boolean supportive = reach == BearerRules.Reach.SELF

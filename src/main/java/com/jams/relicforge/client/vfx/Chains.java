@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Physical chains (rf94): real iron links (the vanilla chain texture, lit like an entity) that lance
+ * Physical chains (rf96): real iron links (the vanilla chain texture, lit like an entity) that lance
  * out of the blocks around a creature, hang and sag, rattle when it heaves, snap one by one as it
  * struggles, and fall and pile on the ground or slither back into their blocks. Also holds the local
  * player to their own chains (the server holds everyone else) and turns their swings into wrenches.

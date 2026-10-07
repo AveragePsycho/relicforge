@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Chained (rf94): the binding's numbers and the hanging chain. */
+/** Chained (rf96): the binding's numbers and the hanging chain. */
 class ChainTest {
 
     @Test

@@ -27,7 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import javax.annotation.Nullable;
 
 /**
- * Ground turned to quicksand by a relic (rf94d; numbers in core.control.QuicksandRules). It remembers
+ * Ground turned to quicksand by a relic (rf96d; numbers in core.control.QuicksandRules). It remembers
  * the block it was ({@link QuicksandBlockEntity}) and is drawn as that block, slumped and heaving, with a
  * wet sheen. Creatures sink through it and wade slowly; its caster walks on it as ground. It sets back
  * into the block it was on its own, even after a restart. No item, no drops, can't be mined.

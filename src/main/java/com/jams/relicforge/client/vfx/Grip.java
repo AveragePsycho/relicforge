@@ -20,7 +20,7 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
- * What a telekinetic grip looks like (rf94c; server side in effect.Telekinesis), with no glow: the
+ * What a telekinetic grip looks like (rf96c; server side in effect.Telekinesis), with no glow: the
  * ground it was lifted from heaves and tears, a bubble of bent air hangs round it while held, grit and
  * clods drop off it, and a throw leaves a crack of air behind it.
  */

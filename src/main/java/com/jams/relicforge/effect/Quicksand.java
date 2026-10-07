@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The quicksand primitive (rf94d; numbers in core.control.QuicksandRules): the ground within the
+ * The quicksand primitive (rf96d; numbers in core.control.QuicksandRules): the ground within the
  * radius of where the power landed turns loose, the middle first, layer by layer down to its depth.
  * Only plain natural-feeling ground turns: full blocks, softer than obsidian, holding nothing, with no
  * liquid in them. Each loose block remembers what it was and sets back on its own (block.QuicksandBlockEntity).
