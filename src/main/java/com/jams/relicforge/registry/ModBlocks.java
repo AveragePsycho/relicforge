@@ -108,6 +108,17 @@ public final class ModBlocks {
                     .isViewBlocking((state, level, pos) -> true)
                     .pushReaction(PushReaction.BLOCK)));
 
+    /** The light a flare sheds (rf100): invisible, untouchable, full light; takes itself away once no flare holds it. */
+    public static final RegistryObject<com.jams.relicforge.block.FlareLightBlock> FLARE_LIGHT = BLOCKS.register("flare_light",
+            () -> new com.jams.relicforge.block.FlareLightBlock(BlockBehaviour.Properties.of()
+                    .replaceable()
+                    .noCollission()
+                    .noOcclusion()
+                    .noLootTable()
+                    .strength(-1f, 3600000f)
+                    .lightLevel(s -> 15)
+                    .pushReaction(PushReaction.DESTROY)));
+
     /** Conjured wall segment from the wall delivery. Like spikes: no item, no drops, melts away. */
     public static final RegistryObject<RelicWallBlock> RELIC_WALL = BLOCKS.register("relic_wall",
             () -> new RelicWallBlock(BlockBehaviour.Properties.of()

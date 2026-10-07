@@ -374,6 +374,19 @@ public final class DefaultAxisPool {
 
         // rf98: True Flight, a passive boon (Jams): wings, hover or soar by element (core.flight.FlightStyle).
         boon(pool, "flight", 3, Rarity.RARE, "movement", true, "Wings", "Flight", "Skyward");
+
+        // --- rf99: element kinesis (last, so every earlier entry keeps its order) ---------------------
+        // Hold to pull real material out of the world into a mass you steer; let go to hurl it, sneak to shape it
+        // (cast.Kinesis, core.kinesis.KinesisRules). The lead element picks the material.
+        delivery(pool, "kinesis", 5, Rarity.UNCOMMON, tags("channel", "kinesis", "construct", "projectile", "area"),
+                "Kinesis", "Heave", "Grip");
+
+        // rf100: light and stealth (after kinesis, so every earlier entry keeps its order).
+        // A flare that hangs where the power lands and lights the area for real (effect.Flares).
+        composed(pool, "flare", 4, tags("utility", "light"), tags("area", "ground", "projectile", "zone"), tags("self_only"),
+                fx("flare", "seconds", 20, "target", "point"));
+        delivery(pool, "vanish", 3, Rarity.UNCOMMON, tags("self_only", "toggle", "stealth"), "Shroud", "Vanishing", "Unseen");
+        boon(pool, "truesight", 4, Rarity.UNCOMMON, "senses", false, "Truesight", "Clarity", "Unveiling");
         return pool;
     }
 

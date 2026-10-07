@@ -306,6 +306,8 @@ public final class EffectPrimitives {
                         com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2), ctx.genome().rarity().ordinal()),
                         ticks(ctx, e, 6));
             }
+            // A flare (rf100): effect.Flares.
+            case "flare" -> com.jams.relicforge.effect.Flares.light(ctx, point, ticks(ctx, e, 20));
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }

@@ -221,7 +221,7 @@ public final class ClientForms {
         Entry fade = FADING.get(p.getId());
         if (f == null && fade == null) return;
         // While the form gathers, the body is still there under it; after that only the form.
-        if (f != null && f.body.presence() >= 0.6) event.setCanceled(true);
+        if (f != null && f.body.presence() >= 0.6 && !ClientTruesight.sees(p)) event.setCanceled(true);
         float pt = event.getPartialTick();
         Vec3 origin = new Vec3(Mth.lerp(pt, p.xo, p.getX()), Mth.lerp(pt, p.yo, p.getY()), Mth.lerp(pt, p.zo, p.getZ()));
         FormDraw draw = new FormDraw(event.getPoseStack().last(), event.getMultiBufferSource(), origin,

@@ -66,6 +66,7 @@ public final class Boons {
         spec("fireproof", Group.SENSES, Usage.ALWAYS, false, 0.2, 1, 0, 1, "none", false);
         spec("ore_sense", Group.SENSES, Usage.ALWAYS, false, 0.12, 6, 2.5, 18, "blocks", true);       // sensing radius
         spec("life_sense", Group.SENSES, Usage.ALWAYS, false, 0.1, 12, 5, 36, "blocks", true);
+        spec("truesight", Group.SENSES, Usage.ALWAYS, false, 0.12, 12, 4, 32, "blocks", true);      // rf100: how far you see what hides
         spec("lantern", Group.SENSES, Usage.ALWAYS, false, 0.06, 10, 1.25, 15, "level", false);       // light level
         // Work and gathering.
         spec("quarry", Group.WORK, Usage.ALWAYS, true, 0.1, 0.2, 0.1, 0.8, "share", false);           // mining speed added

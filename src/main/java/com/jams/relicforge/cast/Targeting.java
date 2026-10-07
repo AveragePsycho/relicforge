@@ -25,7 +25,7 @@ import java.util.Set;
 public final class Targeting {
     private Targeting() {}
 
-    public enum Shape { PROJECTILE, HITSCAN, BEAM, CONE, AREA_AT_POINT, AROUND_SELF, TOUCH, SELF, DASH, BLINK, WALL, TRAP, ARC, SUMMON, RITE, GRAPPLE, TELEKINESIS }
+    public enum Shape { PROJECTILE, HITSCAN, BEAM, CONE, AREA_AT_POINT, AROUND_SELF, TOUCH, SELF, DASH, BLINK, WALL, TRAP, ARC, SUMMON, RITE, GRAPPLE, TELEKINESIS, KINESIS }
 
     /**
      * @param targets        creatures hit now (empty for projectiles, which resolve on impact)
@@ -55,7 +55,7 @@ public final class Targeting {
             case "cone" -> Shape.CONE;
             case "aura", "orbiting_constructs", "domain" -> Shape.AROUND_SELF;
             case "touch" -> Shape.TOUCH;
-            case "self_transform", "veil" -> Shape.SELF;
+            case "self_transform", "veil", "vanish" -> Shape.SELF;
             case "dash_strike" -> Shape.DASH;
             case "blink" -> Shape.BLINK;
             case "grapple" -> Shape.GRAPPLE;
@@ -65,6 +65,7 @@ public final class Targeting {
             case "sweeping_arc" -> Shape.ARC;
             case "sentinel" -> Shape.SUMMON;
             case "fold", "raise_dead" -> Shape.RITE; // the signature's rite is the cast (rf58)
+            case "kinesis" -> Shape.KINESIS; // rf99: a held mass of real material (Kinesis)
             default -> {
                 Set<String> tags = RelicContent.pool().get(AxisType.DELIVERY, delivery).map(AxisEntry::provides).orElse(Set.of());
                 if (tags.contains("rite_cast")) yield Shape.RITE; // a datapack rite delivery
@@ -99,7 +100,7 @@ public final class Targeting {
 
         // An afterimage only re-fires what leaves the hand; anything that acts on the caster's body stays with them.
         if (ctx.fromAfar() && (Conjured.conjures(ctx) || shape == Shape.TOUCH || shape == Shape.DASH || shape == Shape.BLINK
-                || shape == Shape.SELF)) {
+                || shape == Shape.SELF || shape == Shape.KINESIS)) {
             return Hit.none();
         }
 
@@ -173,6 +174,8 @@ public final class Targeting {
                 yield new Hit(inArea(ctx, feet, radius), feet, 1.0, true);
             }
             case SELF -> {
+                // rf100: vanishing is the toggle itself (stealth.Vanish follows it); nothing to hit or show.
+                if (delivery.equals("vanish")) yield new Hit(List.of(), null, 1.0, true);
                 if (delivery.equals("veil")) {
                     // rf87: a parry. The form draws itself; its payloads go back at whatever strikes through it
                     // (form.FormService.onAttacked), not at anything now.
@@ -218,6 +221,11 @@ public final class Targeting {
                 yield Hit.none();
             }
             case RITE -> com.jams.relicforge.rite.RiteRuntime.cast(ctx);
+            case KINESIS -> {
+                // rf99: the mass strikes what it touches itself; letting go throws or shapes it (Kinesis).
+                Kinesis.pulse(ctx);
+                yield new Hit(List.of(), null, 1.0, true);
+            }
         };
     }
 

@@ -97,6 +97,12 @@ public final class DemoRelics {
             // rf96: the verdant element
             spec("verdant_bolt", Rarity.RARE, "bolt", p("burst_damage"), none(), none(), e("verdant")),
             spec("verdant_eruption", Rarity.RARE, "ground_eruption", p("burst_damage"), none(), none(), e("verdant", "earth")),
+            // rf99: element kinesis, one per material
+            spec("kinesis_earth", Rarity.RARE, "kinesis", p("burst_damage"), none(), none(), e("earth")),
+            spec("kinesis_water", Rarity.RARE, "kinesis", p("burst_damage"), none(), none(), e("water")),
+            spec("kinesis_ice", Rarity.RARE, "kinesis", p("burst_damage"), none(), none(), e("ice")),
+            spec("kinesis_blood", Rarity.RARE, "kinesis", p("burst_damage"), none(), none(), e("blood")),
+            spec("kinesis_lava", Rarity.RARE, "kinesis", p("burst_damage", "ignite"), none(), none(), e("fire")),
             conj("orbit_shards", Rarity.RARE, "orbiting_constructs", "shards", p("burst_damage"), none(), none(), e("ice")),
             // --- conjured forms: throwables ------------------------------------------------------
             conj("javelin", Rarity.UNCOMMON, "thrown_spear", "javelin", p("burst_damage"), none(), m("armor_piercing"), e("earth")),
@@ -161,6 +167,7 @@ public final class DemoRelics {
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),
             passive("wall_cling", Rarity.UNCOMMON, "wall_cling", e("earth")),
+            passive("truesight", Rarity.UNCOMMON, "truesight", e("psychic")),
             passive("dash", Rarity.UNCOMMON, "dash", e("void")),
             passive("flight_wings", Rarity.RARE, "flight", e("fire")),
             passive("flight_hover", Rarity.RARE, "flight", e("force")),
@@ -225,6 +232,8 @@ public final class DemoRelics {
             spec("chained", Rarity.RARE, "bolt", p("chained"), none(), none(), e("earth")),
             spec("grapple", Rarity.UNCOMMON, "grapple", p("burst_damage"), none(), none(), e("force")),
             spec("telekinesis", Rarity.RARE, "telekinesis", p("burst_damage"), none(), none(), e("psychic")),
+            spec("flare", Rarity.UNCOMMON, "bolt", p("flare"), none(), none(), e("fire")),
+            spec("vanish", Rarity.UNCOMMON, "vanish", none(), none(), none(), e("void")),
             spec("quicksand", Rarity.UNCOMMON, "ground_eruption", p("quicksand"), none(), none(), e("earth")),
             spec("quicksand_deep", Rarity.RARE, "ground_eruption", p("quicksand"), mo("deep"), none(), e("earth")),
             spec("nullify", Rarity.UNCOMMON, "bolt", p("nullify"), none(), none(), e("earth")),

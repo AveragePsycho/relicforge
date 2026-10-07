@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "26"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf101: grapple chain length from the client
+    private static final String PROTOCOL = "28"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: grapple chain length from the client
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -130,6 +130,14 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(FlightPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(FlightPacket::encode).decoder(FlightPacket::decode)
                 .consumerMainThread(FlightPacket::handle).add();
+        // Light (rf100, protocol 27).
+        CHANNEL.messageBuilder(FlarePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FlarePacket::encode).decoder(FlarePacket::decode)
+                .consumerMainThread(FlarePacket::handle).add();
+        // Invisibility (rf100).
+        CHANNEL.messageBuilder(VanishPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(VanishPacket::encode).decoder(VanishPacket::decode)
+                .consumerMainThread(VanishPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

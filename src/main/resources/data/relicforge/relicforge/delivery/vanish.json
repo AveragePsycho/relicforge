@@ -1,0 +1,7 @@
+{
+  "order": 34,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["self_only", "stealth", "toggle"],
+  "words": ["Shroud", "Vanishing", "Unseen"]
+}

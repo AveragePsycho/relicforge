@@ -1,5 +1,5 @@
 {
-  "order": 141,
+  "order": 144,
   "weight": 10,
   "provides": ["element:blood"],
   "words": ["Sanguine", "Crimson", "Veinbound"]
