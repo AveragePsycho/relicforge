@@ -69,7 +69,7 @@ public final class RelicVfx {
             case RUPTURE -> rupture(f, a, r);
             case SHATTER -> shatter(f, a, r);
             case CHARGE -> charge(f, a, s);
-            case HEAL -> heal(f, a, r, s);
+            case HEAL -> heal(f, a, b, r, s, p.elements());
             case INFUSE -> infuse(f, a, b);
             case STRIKE -> strike(f, a, b, r);
             case DASH -> dash(f, a, b, r);
@@ -772,14 +772,21 @@ public final class RelicVfx {
         ScreenFx.impact(at, f.highlight(), 0.25f, 8);
     }
 
-    private static void heal(Fx f, Vec3 feet, float width, float height) {
+    /**
+     * Healing: chips of the relic's material knit into the body (thrown from {@code from}, the healer's
+     * hand, when healing someone else); see {@link Mending}. With physical VFX off, the old motes.
+     */
+    private static void heal(Fx f, Vec3 feet, Vec3 from, float width, float height, List<String> elements) {
+        if (com.jams.relicforge.client.ClientConfig.physicalVfx()) {
+            Mending.mend(f.level, feet, from, width, height, elements.isEmpty() ? "" : elements.get(0), 6 + f.rarity * 2);
+            return;
+        }
         int soft = ColorMath.mix(f.highlight(), 0x9CFFB0, 0.5f);
         WorldParticleBuilder motes = f.glow(0.9f, 20).setColorData(Fx.color(soft, f.highlight()));
         for (int i = 0; i < f.count(4); i++) {
             motes.setMotion(0, 0.04 + RANDOM.nextDouble() * 0.03, 0)
                     .spawn(f.level, feet.x + jitter(width), feet.y + RANDOM.nextDouble() * height, feet.z + jitter(width));
         }
-        WorldFx.pillar(feet, height + 0.4f, width + 0.4f, soft, 10);
     }
 
     // --- touch: charged strikes ----------------------------------------------------------------

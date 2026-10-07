@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Server to client (rf86): a player has taken an intangible form ({@code form} is its index in
+ * Server to client (rf87): a player has taken an intangible form ({@code form} is its index in
  * {@link com.jams.relicforge.core.form.VeilForm#ALL}) or left it ({@code form} = -1). Carries the relic's
  * identity so watchers draw the form in its colours.
  */

@@ -34,7 +34,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Shrink and Grow on the client (rf87): each resized creature eases to the size the server sends, its
+ * Shrink and Grow on the client (rf88): each resized creature eases to the size the server sends, its
  * model is drawn scaled from the feet, and its box follows ({@link BodyScales}). Growing heaves the
  * ground under it and throws up chunks of it; shrinking gives a small pop of air and a scatter of grit;
  * a giant's footfalls kick up the ground and shake the view of anyone close.

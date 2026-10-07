@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * Draws a form's shapes into the game's buffers (rf86). Lit quads use the entity translucent type, so
+ * Draws a form's shapes into the game's buffers (rf87). Lit quads use the entity translucent type, so
  * the world's light and shade fall on the cloth and stone (the rf78 lesson); glowing parts are additive
  * and full bright; puffs face the camera, lighter on top. Points come in world space and are written
  * relative to {@code origin}, which is where the pose stack already stands. Parts within {@code skip}

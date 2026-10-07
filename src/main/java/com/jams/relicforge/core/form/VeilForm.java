@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * The intangible forms a caster can take (rf86): shade, gaseous, lightning and thought. A form is
+ * The intangible forms a caster can take (rf87): shade, gaseous, lightning and thought. A form is
  * picked by the relic's first element. While in it, every attack passes through the caster except
  * damage of the form's bane, and damage that ignores invulnerability (the void, /kill). Attacking or
  * casting anything else drops it. Each form also moves differently and draws the body as something

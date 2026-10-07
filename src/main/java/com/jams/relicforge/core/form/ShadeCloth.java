@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The shade form (rf86): a hooded shape of tattered black cloth with no one inside. Strips hang from a
+ * The shade form (rf87): a hooded shape of tattered black cloth with no one inside. Strips hang from a
  * ring at the shoulders (the cloak), round the crown (the hood) and from the hands (the sleeves). Each
  * strip is a chain of points under verlet physics: it swings with the body, trails when it runs, drapes
  * over the body instead of through it, drags on the ground and snags on corners. A blow through it

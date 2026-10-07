@@ -3,7 +3,7 @@ package com.jams.relicforge.core.form;
 import java.util.Random;
 
 /**
- * The body of one caster in an intangible form, simulated on the client tick by tick (rf86): cloth,
+ * The body of one caster in an intangible form, simulated on the client tick by tick (rf87): cloth,
  * puffs, arcs or tablets that follow the {@link BodyFrame} with weight and lag, and react to blows
  * passing through them. One per caster in a form. Pure Java so the offline previews run the same code.
  */

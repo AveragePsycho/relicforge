@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Server to client (rf87): how big a creature is now (Shrink/Grow); the client eases to it. */
+/** Server to client (rf88): how big a creature is now (Shrink/Grow); the client eases to it. */
 public record ScalePacket(int entityId, float scale) {
     public static void encode(ScalePacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.entityId);

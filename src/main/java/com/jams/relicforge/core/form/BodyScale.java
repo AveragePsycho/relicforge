@@ -3,7 +3,7 @@ package com.jams.relicforge.core.form;
 import java.util.Set;
 
 /**
- * Shrink and Grow (rf87): how big a creature becomes and what its size changes. A size comes from a
+ * Shrink and Grow (rf88): how big a creature becomes and what its size changes. A size comes from a
  * Shrunk or Grown status whose level is the power's tier (0 to 4); the body eases towards it over about
  * half a second. Everything a size changes is worked out here from the scale alone, so client and
  * server agree and the numbers are tested. Scale 1 is normal.

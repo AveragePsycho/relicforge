@@ -1696,7 +1696,36 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
 - **Rune core (built rf85):** `core/rune` (see HANDOFF rf85); runes are datapack JSON from `tools/gen_runes.py`.
 - **Build order:** panels (rf83), rune core (rf85), awl + slate + carving, traps, turrets, machines, Smith's Guide pages.
 
-## Intangible forms (built in rf86)
+## Support powers (built in rf86)
+
+Heal, haste, barrier and the composed support payloads (ward, rally, cleanse, bolster, invigorate) are aimed.
+- **Who gets it** (`support/Allies`, `support/SupportService.focus`): cast while looking at an ally within 24
+  blocks (look ray widened 0.6 around hitboxes, walls block it) and the "lands on you" payloads go to them; "allies"
+  effects spread from them (them, you, and your allies within 8 blocks of them). Centred and zone deliveries (auras,
+  domains, rain) also reach your allies within 8 blocks of you. An ally, for a player: any other player unless both
+  are on scoreboard teams that aren't allied, plus your pets, thralls and dominated creatures. For mobs: who they spare.
+- **Barriers** (`core/support/SupportRules`): a shell that soaks damage after armour and absorption
+  (`LivingDamageEvent`, low priority; `/kill` and void go through). Worth 30 + the relic's damage, times intensity and
+  healing, capped at 60% of the bearer's pool; 10 s cast, 3 s renewed by a toggle's pulses (half strength). Barriers
+  don't stack: a stronger one replaces, a weaker one changes nothing (a cheap toggle can't keep a strong shell up),
+  and an equal renewal regrows a damaged shell. The ward primitive is now a barrier too (capped the same way, never
+  under 2 hearts). The look ray only picks an ally it actually crosses. Shown in the stack display as a Barrier row (tenths left).
+- **The look** (`core/visual/ShellShape`, `client/vfx/Shells`, `SupportDraw`): 18 to 48 thick hex plates on an
+  ellipsoid round the bearer, wearing a block texture per element (granite, magma, amethyst, cut copper, crying
+  obsidian, bone, andesite) or tinted glass (ice, water, corrosive, force, spatial, blood). Plates fly from the
+  giver's hand (or in from around you) and lock in; each blow knocks loose the plate facing it as a real chunk or
+  shard; broken shells burst, faded ones drop their plates. First person shows only your lower plates.
+- **Healing** (`client/vfx/Mending`): chips of the same material arc from the healer's hand (or gather from around
+  you) and press into the body, sinking away; the first to land clicks. The old glowing motes stay only with
+  `physicalVfx` off.
+- **Buffs**: every helpful effect a relic hands out (except invisibility) is a small tablet of the material circling
+  its bearer with the buff's glyph inlaid in bright glass (`ShellShape.glyph`); it crumbles when the buff ends.
+  Not drawn for yourself in first person.
+- **New payloads**: bolster (Resistance I 8 s + a small barrier) and invigorate (Regeneration I 6 s + Stamina).
+- Sync: `network/SupportPacket` (protocol 16): barrier fraction, element, seed, events RAISE/HIT/BREAK/FADE with the
+  giver's hand or the blow's direction, and the buff tablets.
+
+## Intangible forms (built in rf87)
 
 User's ask: shade, thought, lightning and gaseous forms that make the caster intangible to attacks, held to the physical
 VFX standard. Jams chose that a form still takes damage of its **bane** element and nothing else.
@@ -1730,7 +1759,7 @@ VFX standard. Jams chose that a form still takes damage of its **bane** element 
   - Gathering and leaving take about half a second (the cloth unravels from the tips, puffs thin, tablets drop in
     turn). In first person you see your own form round you and no hands.
 
-## Shrink and Grow (built in rf87)
+## Shrink and Grow (built in rf88)
 
 User's ask: Shrink/Grow. Jams chose that it works on yourself and on targets.
 

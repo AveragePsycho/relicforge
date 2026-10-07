@@ -1718,7 +1718,33 @@ Pure Java in `core/rune`, no game side yet (`RuneTest`, 10 tests). Design: DESIG
   within 8 blocks and are heard next tick, so loops can't run away.
 - **Next:** step 3, the Awl artifact, the slate as a panel page, carving into block faces (chunk data by block and face).
 
-## rf86: intangible forms (shade, gas, lightning, thought)
+## rf86: support powers (aimed help, barrier shells, mending chips, buff tablets)
+
+Jams (2026-10-07): pure support abilities: barriers on caster or teammate, direct healing, buffing teammates, held to
+the physical VFX standard. Design in DESIGN.md "Support powers".
+- **Aimed:** look at an ally as you cast and heal, haste, barrier and the support payloads go to them
+  (`support/Allies`, `SupportService.focus`). Default picked: with no scoreboard teams every player counts as an ally,
+  since team buffs never reached anyone in a world without teams before.
+- **Barrier shells** replace Absorption for the barrier payload and the ward primitive: plates of the element's
+  material that are knocked off by each blow (`core/support/SupportRules`, `core/visual/ShellShape`,
+  `client/vfx/Shells`). Barrier row in the stack display (`StackEntry.Kind.BARRIER`).
+- **Healing** is chips of the material knitting into the body (`client/vfx/Mending`), thrown from your hand to a friend.
+- **Buffs** are carved tablets circling the bearer, crumbling when the buff ends.
+- **New payloads** bolster and invigorate (added last in `DefaultAxisPool`; the shipped data was re-exported, which
+  renumbers later entries' order). Protocol 16 (`SupportPacket`).
+- **Verified:** core 368/368 (new `SupportTest`), whole mod compiles against real Forge 47.4.23 + Lodestone.
+  A review pass fixed: standing inside a friend picking them wherever you looked, shells showing on invisible
+  bearers, shells lost after a dimension change, ward ignoring the cap, a toggle keeping a strong shell up forever,
+  sprites stale after F3+T, shells vanishing on death.
+- **Open:** on a PvP server without teams, area support also reaches other players near you (aimed help is your
+  choice). Say if teamless PvP matters and it can be limited to scoreboard teams there.
+- **Check in game:** a barrier relic cast on yourself and while looking at a friend (plates fly from your hand), hits
+  from the side and from a fall (plates knocked off that side / from below), the shell breaking and fading, a stone vs
+  a glass shell at night (dark), first person (only the lower plates); a heal on a friend (chips arc to them) and on
+  yourself; rally or bolster near a friend (tablets circling both, crumbling after 8 s); a toggled barrier aura
+  (shell regrows each pulse); the Barrier row in the stack HUD.
+
+## rf87: intangible forms (shade, gas, lightning, thought)
 
 Jams's thread "Caster forms and mobility", piece 1 of 5 (then Shrink/Grow, True Flight, light/invisibility/truesight,
 navigation; plan in /mnt/project-files/caster-forms/plan.md). Jams chose: a form still takes its **bane** element and
@@ -1729,7 +1755,7 @@ DESIGN.md ("Intangible forms").
   `RuneTablets`, all pure Java and tested in `VeilFormTest`), server `form/FormService` (state follows the toggled
   veil slot or a phase, banes in `LivingAttackEvent`, breaking on melee/shots/other casts, mobs losing the trail,
   speed and gravity modifiers, lightning zips) and `form/FormShapes` (the gaseous form's 0.6 box via
-  `EntityEvent.Size`, both sides), packets `FormPacket` and `FormFxPacket` (protocol 16), client
+  `EntityEvent.Size`, both sides), packets `FormPacket` and `FormFxPacket` (protocol 17), client
   `client/form/ClientForms` (cancels `RenderPlayerEvent.Pre`, draws the body lit by the world, first-person view,
   no hands, thought hover) and `FormDraw`.
 - **Changed:** the `phase` payload is now a brief form for players (2.5-5 s by rarity; mobs keep invisibility +
@@ -1744,7 +1770,7 @@ DESIGN.md ("Intangible forms").
   a mob or casting another relic breaks it; mobs drop you after 3 s; first person shows no hands. Watch for the
   thought hover feeling floaty (`ClientForms.hover`) and the gas eye height (0.45).
 
-## rf87: Shrink and Grow
+## rf88: Shrink and Grow
 
 Piece 2 of the "Caster forms and mobility" thread. Jams chose: on yourself and on targets. Full description in
 DESIGN.md ("Shrink and Grow").
@@ -1755,12 +1781,12 @@ DESIGN.md ("Shrink and Grow").
   `EntityEvent.Size` after `FormShapes`, attribute modifiers, trample, fall damage), `ScalePacket`, client
   `client/form/ClientScales` (eased size, model scaled from the feet in `RenderLivingEvent`, heave + chunks on
   growing, air pop on shrinking, giant footfalls). Forms scale with the body.
-- **rf86 fixes from review:** mobs really can't take a formed player as a new target (and brain mobs forget them);
+- **rf87 fixes from review:** mobs really can't take a formed player as a new target (and brain mobs forget them);
   arrows loading from disk and relic projectiles don't break a form; a form breaks only when another power actually
   goes off (not on a press on cooldown); thought hover can't climb (a hop at most) and gives way to flying,
   swimming, ladders, gliding and riding; FormService/BodyScales clear on server stop.
 - **Not compiled against real Forge:** the device link failed twice this session, so only the sandbox javac
   (own symbols) and core tests (362) ran. If IntelliJ flags anything in `form/`, `client/form/` or the edits in
-  `CastingService`, `Targeting`, `PayloadApplier`, it's from rf86-rf87.
+  `CastingService`, `Targeting`, `PayloadApplier`, it's from rf87-rf88.
 - **Check in game:** the resize demos (grow 2.5x: ground heaves, steps shake, small mobs trampled; can't grow under
   a low roof; shrink 0.35x: pop, fits under slabs, soft landings), shrink bolt on a zombie, grow near a friend.

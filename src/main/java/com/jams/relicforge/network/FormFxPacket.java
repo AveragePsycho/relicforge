@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * Server to client (rf86): something happened to a player's form. MISS: a blow passed through it at
+ * Server to client (rf87): something happened to a player's form. MISS: a blow passed through it at
  * {@code (x, y, z)}. ZIP: a lightning form jumped from {@code (x, y, z)} to {@code (x2, y2, z2)}.
  */
 public record FormFxPacket(int entityId, int kind, double x, double y, double z, double x2, double y2, double z2) {

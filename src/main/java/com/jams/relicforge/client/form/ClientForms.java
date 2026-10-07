@@ -42,7 +42,7 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
- * Intangible forms on the client (rf86). Each player in a form gets a {@link FormBody} simulated every
+ * Intangible forms on the client (rf87). Each player in a form gets a {@link FormBody} simulated every
  * tick from where their body is; the player model isn't drawn and the form's cloth, gas, arcs or
  * tablets are drawn instead, lit by the world. In first person you see your own form round you (the
  * parts at your head are left out) and no hands. A blow that passes through pushes the form aside;

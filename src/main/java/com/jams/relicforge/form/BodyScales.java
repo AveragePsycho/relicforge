@@ -39,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * Shrink and Grow on the server (rf87). A creature's wanted size comes from its Shrunk and Grown statuses
+ * Shrink and Grow on the server (rf88). A creature's wanted size comes from its Shrunk and Grown statuses
  * and, for a player, a toggled {@code resize} relic; its body eases there ({@link BodyScale#ease}),
  * never growing into a space it doesn't fit. The size scales the body box and eye height (both sides,
  * in {@link #size}), speed, melee damage, reach, step height, knockback resistance and fall damage, and a

@@ -7,7 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Shrink and Grow (rf87): sizes by tier, easing, and what a size changes. */
+/** Shrink and Grow (rf88): sizes by tier, easing, and what a size changes. */
 class BodyScaleTest {
 
     @Test

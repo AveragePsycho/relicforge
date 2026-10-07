@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The body box of a player in a form (rf86): a gaseous form is a low cloud that fits through a
+ * The body box of a player in a form (rf87): a gaseous form is a low cloud that fits through a
  * one-block gap. Both sides need the same box (the client moves its own player), so the server
  * keeps its forms by player and the client by entity id. Refreshed with {@link Entity#refreshDimensions()}
  * whenever a form starts or ends.

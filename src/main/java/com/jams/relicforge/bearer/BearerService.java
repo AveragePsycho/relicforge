@@ -46,7 +46,7 @@ public final class BearerService {
     private static final int TOGGLE_PULSE = 20;
     private static final int ORBIT_PULSE = 10;
     private static final double FIGHT_RANGE = 32;
-    private static final Set<String> SUPPORT = Set.of("heal", "barrier", "ward", "haste", "invisibility", "phase", "cleanse", "rally");
+    private static final Set<String> SUPPORT = Set.of("heal", "barrier", "ward", "haste", "invisibility", "phase", "cleanse", "rally", "bolster", "invigorate");
 
     // --- choosing -------------------------------------------------------------------------------
 
