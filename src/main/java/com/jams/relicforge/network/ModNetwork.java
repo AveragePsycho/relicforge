@@ -89,7 +89,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(PanelPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(PanelPacket::encode).decoder(PanelPacket::decode)
                 .consumerMainThread(PanelPacket::handle).add();
-        // Support powers: barrier shells and buff tablets (rf85, protocol 16).
+        // Support powers: barrier shells and buff tablets (rf86, protocol 16).
         CHANNEL.messageBuilder(SupportPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SupportPacket::encode).decoder(SupportPacket::decode)
                 .consumerMainThread(SupportPacket::handle).add();

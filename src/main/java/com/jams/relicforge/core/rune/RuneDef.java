@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * One rune (rf84), from {@code data/<ns>/relicforge/rune/<id>.json}:
+ * One rune (rf85), from {@code data/<ns>/relicforge/rune/<id>.json}:
  * <pre>
  * { "clause": "when", "type": "ward", "shape": "aqaa",
  *   "family": "",            // an awl affix family it needs ("" for none): lapidary, wright, verdant, ...

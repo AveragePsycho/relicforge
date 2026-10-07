@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * One line drawn on a slate (rf84): dots joined neighbour to neighbour, never running along the same
+ * One line drawn on a slate (rf85): dots joined neighbour to neighbour, never running along the same
  * edge twice. Its <b>shape</b> is the turns it makes between steps, one letter each, as Hex Casting
  * writes them: w straight on, q left, a sharp left, d sharp right, e right (a turn straight back would
  * retrace an edge). The shape ignores where it's drawn and which way it faces, and {@link #canonical}

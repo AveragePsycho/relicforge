@@ -67,7 +67,7 @@ class DataPoolTest {
         }
         try (var walk = Files.walk(root)) {
             long count = walk.filter(Files::isRegularFile).filter(f -> !f.startsWith(root.resolve("facsimile")))
-                    // Runes are written by tools/gen_runes.py (rf84) and checked by RuneTest.
+                    // Runes are written by tools/gen_runes.py (rf85) and checked by RuneTest.
                     .filter(f -> !f.startsWith(root.resolve("rune"))).count();
             assertEquals(expected.size(), (int) count, "stray shipped files");
         }

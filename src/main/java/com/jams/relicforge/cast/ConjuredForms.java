@@ -49,6 +49,11 @@ public final class ConjuredForms {
         /** The tick of the current swing: one swing can hit several creatures (Better Combat sweeps). */
         long swingTick = Long.MIN_VALUE;
         float swingCharge = 1f;
+        /** Ticks since the hit before this swing (katana: a long gap means it was sheathed). */
+        long swingGap = Long.MAX_VALUE;
+        /** Rapier: hits in a row on the same creature. */
+        UUID lastTarget;
+        int sameTarget;
     }
 
     private static final Map<UUID, Streak> STREAKS = new HashMap<>();
@@ -115,8 +120,12 @@ public final class ConjuredForms {
         if (firstOfSwing) {
             streak.swingTick = now;
             streak.swingCharge = ATTACK_CHARGE.getOrDefault(p.getUUID(), 1f);
+            streak.swingGap = streak.count == 0 ? Long.MAX_VALUE : now - streak.last;
             streak.count = now - streak.last <= ConjuredSpec.STREAK_WINDOW ? streak.count + 1 : 1;
             streak.last = now;
+            boolean same = target.getUUID().equals(streak.lastTarget) && streak.swingGap <= ConjuredSpec.STREAK_WINDOW;
+            streak.sameTarget = same ? streak.sameTarget + 1 : 1;
+            streak.lastTarget = target.getUUID();
         }
         ATTACK_CHARGE.remove(p.getUUID());
         float charge = streak.swingCharge;
@@ -130,6 +139,16 @@ public final class ConjuredForms {
         }
         boolean finisher = form.equals("gauntlet") && streak.count % ConjuredSpec.COMBO_HITS == 0;
         if (finisher) intensity *= ConjuredSpec.COMBO_MULTIPLIER;
+        boolean full = charge >= ConjuredSpec.FULL_SWING;
+        // rf84 forms: the tricks that change how hard this hit lands.
+        boolean backstab = form.equals("dagger") && behind(p, target);
+        boolean draw = form.equals("katana") && firstOfSwing && streak.swingGap >= ConjuredSpec.SHEATHE_TICKS;
+        boolean thrust = form.equals("rapier") && streak.sameTarget % ConjuredSpec.THRUST_EVERY == 0;
+        boolean braced = form.equals("halberd") && comingAt(target, p);
+        if (backstab) intensity *= ConjuredSpec.BACKSTAB_MULTIPLIER;
+        if (draw) intensity *= ConjuredSpec.DRAW_MULTIPLIER;
+        if (thrust) intensity *= ConjuredSpec.THRUST_MULTIPLIER;
+        if (braced) intensity *= ConjuredSpec.BRACE_MULTIPLIER;
 
         CastContext ctx = context(p, stack, intensity);
         if (!Targeting.isValidTarget(ctx, target)) return;
@@ -137,8 +156,48 @@ public final class ConjuredForms {
         deliver(ctx, target);
 
         Vec3 at = target.position();
+        if (backstab || thrust) {
+            p.level().playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, backstab ? 0.8f : 1.4f);
+            Visuals.burst(ctx, target.getBoundingBox().getCenter(), 8);
+        }
+        if (form.equals("scythe")) reap(p, ctx, target);
         if (!firstOfSwing) return;
         switch (form) {
+            case "greatsword" -> {
+                if (full) rift(ctx, p, target);
+            }
+            case "katana" -> {
+                if (draw) drawCut(ctx, p, target);
+            }
+            case "scythe" -> {
+                if (BetterCombatCompat.loaded()) break; // Better Combat's scythe swing already reaps the arc
+                CastContext arc = ctx.withIntensity(ctx.intensity() * ConjuredSpec.REAP_SHARE);
+                Vec3 look = p.getLookAngle().multiply(1, 0, 1).normalize();
+                List<LivingEntity> others = others(Targeting.inArea(arc, p.position(), ConjuredSpec.REAP_RADIUS), target)
+                        .stream().filter(e -> e.position().subtract(p.position()).multiply(1, 0, 1).normalize().dot(look) > -0.4).toList();
+                for (LivingEntity e : others) reap(p, arc, e);
+                Visuals.sweep(arc, p.position().add(0, p.getBbHeight() * 0.45, 0), look, ConjuredSpec.REAP_RADIUS);
+                deliver(arc, others, at);
+            }
+            case "mace" -> {
+                if (full) {
+                    if (!EffectPrimitives.boss(target)) {
+                        target.addEffect(new MobEffectInstance(com.jams.relicforge.registry.ModEffects.STUNNED.get(),
+                                ConjuredSpec.CRUSH_STUN_TICKS, 0, false, true), p);
+                    }
+                    Visuals.shockwave(ctx, at, 1.5);
+                    p.level().playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.5f, 0.7f);
+                }
+            }
+            case "halberd" -> {
+                if (braced) {
+                    Vec3 push = target.position().subtract(p.position()).multiply(1, 0, 1).normalize();
+                    target.setDeltaMovement(push.x * 1.2, 0.35, push.z * 1.2);
+                    target.hurtMarked = true;
+                    p.level().playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, 0.6f);
+                    Visuals.strike(ctx, target, p.getEyePosition());
+                }
+            }
             case "blade" -> {
                 if (streak.count % ConjuredSpec.FLURRY_EVERY == 0) {
                     CastContext sweep = ctx.withIntensity(ctx.intensity() * ConjuredSpec.FLURRY_SHARE);
@@ -168,9 +227,89 @@ public final class ConjuredForms {
             }
             default -> {}
         }
-        if (g.activeMotifs().contains("aftershock") && (form.equals("hammer") || form.equals("greataxe"))) {
+        if (g.activeMotifs().contains("aftershock") && HEAVY.contains(form)) {
             aftershock(ctx, at);
         }
+    }
+
+    /** The forms aftershock rides on: the heavy swingers. */
+    private static final Set<String> HEAVY = Set.of("hammer", "greataxe", "greatsword", "mace", "halberd", "scythe");
+
+    /** Dagger: the target has its back to you. */
+    private static boolean behind(LivingEntity p, LivingEntity target) {
+        Vec3 toTarget = target.position().subtract(p.position()).multiply(1, 0, 1);
+        if (toTarget.lengthSqr() < 1e-4) return false;
+        Vec3 facing = Vec3.directionFromRotation(0, target.getYHeadRot());
+        return facing.dot(toTarget.normalize()) > ConjuredSpec.BACKSTAB_DOT;
+    }
+
+    /** Halberd: the target is moving at you. */
+    private static boolean comingAt(LivingEntity target, LivingEntity p) {
+        Vec3 toMe = p.position().subtract(target.position()).multiply(1, 0, 1);
+        if (toMe.lengthSqr() < 1e-4) return false;
+        Vec3 v = target.getDeltaMovement().multiply(1, 0, 1);
+        return v.dot(toMe.normalize()) > ConjuredSpec.BRACE_SPEED;
+    }
+
+    /**
+     * Greatsword: a full-strength swing tears a rift along the ground straight ahead, a block a tick,
+     * the turf heaving and breaking where it runs; everything it passes under is hit once.
+     */
+    private static void rift(CastContext ctx, LivingEntity p, LivingEntity target) {
+        Vec3 dir = p.getLookAngle().multiply(1, 0, 1);
+        if (dir.lengthSqr() < 1e-4) return;
+        Vec3 d = dir.normalize();
+        Vec3 start = p.position().add(d.scale(1.0));
+        CastContext rift = ctx.withIntensity(ctx.intensity() * ConjuredSpec.RIFT_SHARE);
+        Set<LivingEntity> hit = new HashSet<>();
+        hit.add(target);
+        int steps = (int) ConjuredSpec.RIFT_LENGTH;
+        ctx.level().playSound(null, start.x, start.y, start.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1f, 0.6f);
+        RelicScheduler.repeat(1, steps, 1, i -> {
+            if (ctx.caster().isRemoved()) return;
+            Vec3 at = start.add(d.scale(i + 1));
+            Visuals.shockwave(rift, at, ConjuredSpec.RIFT_WIDTH);
+            List<LivingEntity> cut = Targeting.inArea(rift, at, ConjuredSpec.RIFT_WIDTH).stream().filter(hit::add).toList();
+            for (LivingEntity e : cut) {
+                e.push(0, 0.3, 0);
+                e.hurtMarked = true;
+            }
+            if (!cut.isEmpty()) deliver(rift, cut, at);
+        });
+    }
+
+    /** Katana: the draw cut runs on through the target to whoever stands behind it in line. */
+    private static void drawCut(CastContext ctx, LivingEntity p, LivingEntity target) {
+        Vec3 dir = target.position().subtract(p.position()).multiply(1, 0, 1);
+        if (dir.lengthSqr() < 1e-4) return;
+        Vec3 d = dir.normalize();
+        Vec3 from = target.position();
+        List<LivingEntity> behind = others(Targeting.around(ctx, from.add(d.scale(ConjuredSpec.DRAW_THROUGH / 2)), ConjuredSpec.DRAW_THROUGH), target)
+                .stream().filter(e -> {
+                    Vec3 rel = e.position().subtract(from).multiply(1, 0, 1);
+                    double along = rel.dot(d);
+                    return along > 0 && along <= ConjuredSpec.DRAW_THROUGH && rel.subtract(d.scale(along)).length() < 1.0;
+                }).toList();
+        Vec3 c = target.getBoundingBox().getCenter();
+        Visuals.line(ctx, c.subtract(d.scale(1.5)), c.add(d.scale(ConjuredSpec.DRAW_THROUGH)), 3);
+        p.level().playSound(null, c.x, c.y, c.z, SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.6f, 1.8f);
+        deliver(ctx, behind, c);
+    }
+
+    /** Scythe: whatever it reaps is dragged a step toward you, and if it dies of the cut you're healed. */
+    private static void reap(LivingEntity p, CastContext ctx, LivingEntity e) {
+        Vec3 pull = p.position().subtract(e.position()).multiply(1, 0, 1);
+        if (pull.lengthSqr() > 1.5 * 1.5 && !EffectPrimitives.boss(e)) {
+            Vec3 v = pull.normalize().scale(ConjuredSpec.REAP_PULL);
+            e.push(v.x, 0.05, v.z);
+            e.hurtMarked = true;
+        }
+        RelicScheduler.later(3, () -> {
+            if (!e.isAlive() && p.isAlive()) {
+                p.heal(ConjuredSpec.REAP_HEAL);
+                Visuals.heal(ctx, p);
+            }
+        });
     }
 
     /** Hammer: the ground ripples out from the target, hitting everything else in reach and lifting it. */
@@ -318,6 +457,61 @@ public final class ConjuredForms {
         Visuals.line(hop, from.getBoundingBox().getCenter(), next.getBoundingBox().getCenter(), 2);
         Visuals.burst(hop, next.getBoundingBox().getCenter(), 6);
         deliver(hop, next);
+    }
+
+    // --- staff and claws (rf84) ----------------------------------------------------------------
+
+    /** Staff: right-click looses the relic's bolt along your aim. */
+    public static void focus(ServerPlayer p, ItemStack stack) {
+        if (p.getCooldowns().isOnCooldown(stack.getItem())) return;
+        ConjuredSpec spec = ConjuredItem.spec(stack);
+        if (spec == null) return;
+        CastContext ctx = context(p, stack, ConjuredSpec.FOCUS_SHARE);
+        Vec3 look = p.getLookAngle();
+        if (ctx.effects().split()) {
+            RelicProjectile.launch(ctx, look.yRot(0.1f), ctx.intensity() * 0.5, 1.0);
+            RelicProjectile.launch(ctx, look.yRot(-0.1f), ctx.intensity() * 0.5, 1.0);
+        } else {
+            RelicProjectile.launch(ctx, look, ctx.intensity(), 1.0);
+        }
+        p.getCooldowns().addCooldown(stack.getItem(), ConjuredSpec.FOCUS_COOLDOWN);
+        Visuals.cast(ctx, Targeting.handPos(p), look);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.6f, 1.4f);
+    }
+
+    /**
+     * Claws: right-click pounces on the creature you're looking at (within 7 blocks): you leap at it and,
+     * reaching it, rake it with a full hit. No fall damage from the leap.
+     */
+    public static void pounce(ServerPlayer p, ItemStack stack) {
+        if (p.getCooldowns().isOnCooldown(stack.getItem())) return;
+        ConjuredSpec spec = ConjuredItem.spec(stack);
+        if (spec == null) return;
+        CastContext ctx = context(p, stack, spec.hitIntensity() * ConjuredSpec.POUNCE_SHARE);
+        Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+        LivingEntity prey = p.level().getEntitiesOfClass(LivingEntity.class,
+                        p.getBoundingBox().expandTowards(look.scale(ConjuredSpec.POUNCE_RANGE)).inflate(1.5),
+                        e -> Targeting.isValidTarget(ctx, e) && e.distanceTo(p) <= ConjuredSpec.POUNCE_RANGE)
+                .stream().filter(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) > 0.93)
+                .min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
+        if (prey == null) return;
+        p.getCooldowns().addCooldown(stack.getItem(), ConjuredSpec.POUNCE_COOLDOWN);
+        Vec3 to = prey.position().subtract(p.position());
+        Vec3 leap = to.multiply(1, 0, 1).normalize().scale(Math.min(1.4, 0.45 + to.length() * 0.14));
+        p.setDeltaMovement(leap.x, 0.42 + Math.max(0, to.y) * 0.1, leap.z);
+        p.hurtMarked = true;
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 0.3f, 1.8f);
+        Visuals.dash(ctx, p.position(), prey.position());
+        boolean[] landed = {false};
+        RelicScheduler.repeat(1, 20, 1, i -> {
+            if (landed[0] || p.isRemoved()) return;
+            p.fallDistance = 0;
+            if (!prey.isAlive() || p.distanceTo(prey) > 2.6) return;
+            landed[0] = true;
+            Visuals.strike(ctx, prey, p.getEyePosition());
+            p.level().playSound(null, prey.getX(), prey.getY(), prey.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1f, 0.7f);
+            deliver(ctx, prey);
+        });
     }
 
     // --- chakram ------------------------------------------------------------------------------

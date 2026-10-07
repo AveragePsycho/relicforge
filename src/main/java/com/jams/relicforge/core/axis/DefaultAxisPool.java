@@ -310,7 +310,18 @@ public final class DefaultAxisPool {
         pool.add(new AxisEntry("quilted", AxisType.MOTIF, 12, Rarity.MYTHIC, none(), tags("realm"), none(),
                 List.of("of Quilts", "of Patchwork")));
 
-        // Support (rf80), added last so every earlier entry keeps its order.
+        // --- rf84: the remaining weapon forms (last, so every earlier entry keeps its order) -------
+        // One per artifact weapon kind the armament couldn't conjure yet, each with its own trick.
+        form(pool, "dagger", 8, tags("wielded"), tags("melee", "finesse"), "Dagger", "Dirk", "Stiletto");
+        form(pool, "greatsword", 7, tags("wielded"), tags("melee", "heavy"), "Greatsword", "Claymore", "Zweihander");
+        form(pool, "katana", 7, tags("wielded"), tags("melee", "finesse"), "Katana", "Tachi", "Odachi");
+        form(pool, "rapier", 7, tags("wielded"), tags("melee", "finesse", "reach"), "Rapier", "Estoc", "Smallsword");
+        form(pool, "scythe", 6, tags("wielded"), tags("melee", "heavy", "reap"), "Scythe", "Reaper", "Harvester");
+        form(pool, "mace", 7, tags("wielded"), tags("melee", "heavy", "shockwave"), "Mace", "Morningstar", "Flail");
+        form(pool, "halberd", 6, tags("wielded"), tags("melee", "heavy", "reach"), "Halberd", "Poleaxe", "Bardiche");
+        form(pool, "staff", 6, tags("wielded"), tags("melee", "focus"), "Staff", "Quarterstaff", "Crook");
+        form(pool, "claws", 6, tags("wielded"), tags("melee", "combo"), "Claws", "Talons", "Katars");
+        // Support (rf86), added last so every earlier entry keeps its order.
         composed(pool, "bolster", 4, tags("support", "defense"), none(), none(),
                 fx("mob_effect", "effect", "minecraft:resistance", "seconds", 8, "amplifier", 0, "target", "allies"),
                 fx("ward", "share", 0.15, "seconds", 8, "target", "allies"));

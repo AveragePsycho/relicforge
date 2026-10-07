@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Every kind of rune the runtime can carry out (rf84), like core.compose.Primitives for payloads. A
+ * Every kind of rune the runtime can carry out (rf85), like core.compose.Primitives for payloads. A
  * rune (a datapack entry, {@link RuneDef}) names one of these as its type and may change its numbers;
  * new runes need no code unless they need a new type. Parameters in brackets, with defaults.
  *

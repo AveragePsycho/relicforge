@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.rune;
 
 /**
- * A dot of the slate's lattice (rf84), in axial coordinates: q across, r down-right. Neighbours lie
+ * A dot of the slate's lattice (rf85), in axial coordinates: q across, r down-right. Neighbours lie
  * in the six {@link #DIRS}, numbered counter-clockwise from east, so a turn between two steps is the
  * difference of their numbers.
  */

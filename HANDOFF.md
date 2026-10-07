@@ -1684,8 +1684,21 @@ focus + Mana, 4A Awl artifact, 5C full automation, 6A panels first): `/mnt/proje
 - **Next (Runic Awling):** step 2 rune core (`core/rune`: hex lattice, stroke reader, rune JSON, clause compiler with
   limits), then the Awl artifact, slate (a panel widget), carving, traps, turrets, machines.
 
+## rf84: the nine remaining conjured weapon forms
 
-## rf84: the rune core (Runic Awling step 2)
+Piece 2 of the "Conjuration and kinesis" thread: every artifact weapon kind can now be conjured. New forms
+(`DefaultAxisPool`, appended last; shipped data re-exported): dagger, greatsword, katana, rapier, scythe, mace,
+halberd, staff, claws, each with one trick (DESIGN.md, "Behaviour per form"; numbers in `ConjuredSpec`).
+- **New:** nine 3D models from `tools/gen_conjured_models.py` (preview `tools/preview/conjured_forms.png`), Better
+  Combat weapon_attributes for each, lang, explainer lines and demo relics. `ConjuredWeaponItem.use` handles the
+  staff bolt and the claws pounce; the greatsword rift reuses the ground shockwave (heave + rubble).
+- **Note:** running `gen_conjured_models.py` re-encodes the older textures and strips trailing newlines from older
+  models; only the nine new models were committed.
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
+  form in hand (first and third person), the greatsword rift, katana sheathe-draw, scythe pull, mace stun, claws
+  pounce, and with Better Combat installed.
+
+## rf85: the rune core (Runic Awling step 2)
 
 Pure Java in `core/rune`, no game side yet (`RuneTest`, 10 tests). Design: DESIGN.md "Runic Awling".
 - **Strokes** (`Hex`, `Stroke`): dots on an axial hex lattice joined neighbour to neighbour, never along one edge twice.
@@ -1705,7 +1718,7 @@ Pure Java in `core/rune`, no game side yet (`RuneTest`, 10 tests). Design: DESIG
   within 8 blocks and are heard next tick, so loops can't run away.
 - **Next:** step 3, the Awl artifact, the slate as a panel page, carving into block faces (chunk data by block and face).
 
-## rf85: support powers (aimed help, barrier shells, mending chips, buff tablets)
+## rf86: support powers (aimed help, barrier shells, mending chips, buff tablets)
 
 Jams (2026-10-07): pure support abilities: barriers on caster or teammate, direct healing, buffing teammates, held to
 the physical VFX standard. Design in DESIGN.md "Support powers".

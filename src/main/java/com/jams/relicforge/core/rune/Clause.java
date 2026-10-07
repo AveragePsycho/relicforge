@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.rune;
 
 /**
- * The four parts an array reads as (rf84), in the order they must be drawn: when it fires, at whom,
+ * The four parts an array reads as (rf85), in the order they must be drawn: when it fires, at whom,
  * what it does, and how.
  */
 public enum Clause {

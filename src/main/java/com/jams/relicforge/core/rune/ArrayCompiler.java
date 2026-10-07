@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reads the strokes carved on a face into a {@link Program} (rf84), or says what's wrong with them.
+ * Reads the strokes carved on a face into a {@link Program} (rf85), or says what's wrong with them.
  * The grammar is the four clauses in order (WHEN, WHO, WHAT, HOW): at least one trigger and one
  * action; "and" sits between two triggers, "not" before one; one pick at most. Then the awl must cut
  * every rune (tier, family, how many) and the focus must suit the runes that borrow it.

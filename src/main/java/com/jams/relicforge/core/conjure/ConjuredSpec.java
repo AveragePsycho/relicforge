@@ -63,6 +63,35 @@ public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charge
     public static final double RISE_SHARE = 0.5;
     public static final int BRIDGE_LENGTH = 7, DOME_RADIUS = 3, PILLAR_HEIGHT = 3;
 
+    // --- the rf84 forms ------------------------------------------------------------------------
+    /** Dagger: a hit from behind (the target facing away from you) is a backstab. */
+    public static final double BACKSTAB_MULTIPLIER = 2.0;
+    /** How far behind counts: the dot of the target's facing and the line from you to it. */
+    public static final double BACKSTAB_DOT = 0.35;
+    /** Greatsword: a full-strength swing tears a rift along the ground ahead of you. */
+    public static final double RIFT_LENGTH = 5, RIFT_WIDTH = 1.2, RIFT_SHARE = 0.6;
+    /** Katana: sheathed this long without a hit, the next one is a draw cut that cuts through to whoever is behind. */
+    public static final int SHEATHE_TICKS = 60;
+    public static final double DRAW_MULTIPLIER = 2.0, DRAW_THROUGH = 3.0;
+    /** Rapier: every third hit in a row on the same creature is a riposte thrust. */
+    public static final int THRUST_EVERY = 3;
+    public static final double THRUST_MULTIPLIER = 2.2;
+    /** Scythe: each swing reaps everything in an arc around you and drags it a step closer; kills heal you. */
+    public static final double REAP_RADIUS = 3.5, REAP_SHARE = 0.4, REAP_PULL = 0.35;
+    public static final float REAP_HEAL = 2;
+    /** Mace: a full-strength hit stuns (Vitality resists it). */
+    public static final int CRUSH_STUN_TICKS = 20;
+    /** Halberd: hits on a creature coming at you are braced: harder, and thrown back. */
+    public static final double BRACE_SPEED = 0.08, BRACE_MULTIPLIER = 1.8;
+    /** Staff: right-click looses the relic's bolt. */
+    public static final double FOCUS_SHARE = 0.6;
+    public static final int FOCUS_COOLDOWN = 25;
+    /** Claws: right-click pounces on the creature you look at. */
+    public static final double POUNCE_RANGE = 7, POUNCE_SHARE = 1.0;
+    public static final int POUNCE_COOLDOWN = 40;
+    /** "Full strength" for the forms whose trick needs a charged swing. */
+    public static final float FULL_SWING = 0.9f;
+
     // --- form motif numbers -------------------------------------------------------------------
     public static final double MOMENTUM_STEP = 0.15, MOMENTUM_MAX = 0.6;
     public static final double RICOCHET_HOP = 6, RICOCHET_SHARE = 0.6;
@@ -127,11 +156,13 @@ public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charge
     public static double baseDamage(String form) {
         return switch (form) {
             case "greataxe" -> 9;
-            case "hammer" -> 8;
+            case "hammer", "greatsword" -> 8;
+            case "halberd" -> 7.5;
+            case "scythe", "mace" -> 7;
             case "spear" -> 6;
-            case "blade" -> 5;
-            case "chakram" -> 4;
-            case "shield", "gauntlet" -> 3;
+            case "blade", "katana" -> 5;
+            case "chakram", "rapier", "staff" -> 4;
+            case "shield", "gauntlet", "dagger", "claws" -> 3;
             default -> 1;
         };
     }
@@ -139,12 +170,17 @@ public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charge
     public static double attackSpeed(String form) {
         return switch (form) {
             case "greataxe" -> 0.8;
-            case "hammer" -> 0.9;
-            case "spear" -> 1.1;
+            case "greatsword" -> 0.85;
+            case "hammer", "halberd" -> 0.9;
+            case "scythe" -> 1.0;
+            case "mace", "spear" -> 1.1;
             case "shield" -> 1.2;
-            case "chakram" -> 1.4;
+            case "chakram", "staff" -> 1.4;
+            case "katana" -> 1.5;
             case "blade" -> 1.6;
+            case "rapier" -> 1.9;
             case "gauntlet" -> 2.0;
+            case "dagger", "claws" -> 2.2;
             default -> 1.0;
         };
     }
@@ -152,7 +188,10 @@ public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charge
     public static double reach(String form) {
         return switch (form) {
             case "spear" -> 1.5;
-            case "greataxe" -> 0.5;
+            case "halberd" -> 1.25;
+            case "scythe" -> 1.0;
+            case "greataxe", "greatsword", "rapier", "staff" -> 0.5;
+            case "katana" -> 0.25;
             default -> 0;
         };
     }

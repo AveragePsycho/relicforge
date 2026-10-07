@@ -6,7 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Keeps arrays from starving a server (rf84). Each tick a level runs at most {@link #BUDGET} arrays
+ * Keeps arrays from starving a server (rf85). Each tick a level runs at most {@link #BUDGET} arrays
  * that want to; the rest wait, and the next tick starts after the last one served, so every waiting
  * array is reached within a few ticks however many there are. Signals hop one array per tick (a
  * signal sent this tick is heard next tick), so a loop of linked arrays can't run away within a tick.
