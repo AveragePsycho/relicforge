@@ -2,6 +2,7 @@ package com.jams.relicforge.client.vfx;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.visual.LiquidShape;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -23,7 +24,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -53,7 +53,7 @@ public final class Liquids {
      * Draws one wobbling body of liquid at {@code center}, stretched along {@code vel}. Vertices are
      * written relative to {@code origin}; {@code seed} keeps each blob's wobble its own.
      */
-    public static void drawBlob(VertexConsumer vc, Matrix4f pose, Vec3 origin, Vec3 eye, Vec3 center, double radius, Vec3 vel,
+    public static void drawBlob(VertexConsumer vc, PoseStack.Pose pose, Vec3 origin, Vec3 eye, Vec3 center, double radius, Vec3 vel,
                                 float time, LiquidShape.Liquid liquid, int rgb, long seed, int light, boolean small) {
         LiquidShape.Mesh mesh = small ? DROP : BLOB;
         double speed = vel.length();
@@ -245,7 +245,7 @@ public final class Liquids {
         float pt = event.getPartialTick();
         float now = level.getGameTime() + pt;
         Vec3 cam = event.getCamera().getPosition();
-        Matrix4f pose = event.getPoseStack().last().pose();
+        PoseStack.Pose pose = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer vc = buffers.getBuffer(RelicRenderTypes.GLASSY);
         for (Mark m : MARKS) m.render(level, vc, pose, cam, now);
@@ -336,7 +336,7 @@ public final class Liquids {
             }
         }
 
-        void render(ClientLevel level, VertexConsumer vc, Matrix4f pose, Vec3 cam, float now) {
+        void render(ClientLevel level, VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, float now) {
             float age = now - born;
             if (age < 0) return;
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(center.x, center.y + 0.5, center.z));
@@ -375,7 +375,7 @@ public final class Liquids {
         }
 
         /** The puddle's surface: a fan out to each direction's reach (times {@code k}), its edge rippling. */
-        private void surfaceFan(VertexConsumer vc, Matrix4f pose, Vec3 cam, int light, double k, double lift, float alpha, boolean glossy) {
+        private void surfaceFan(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, int light, double k, double lift, float alpha, boolean glossy) {
             if (alpha < 0.01f) return;
             Vec3 c = center.add(0, lift, 0);
             double t = born * 0.37;
@@ -392,7 +392,7 @@ public final class Liquids {
             }
         }
 
-        private void crown(VertexConsumer vc, Matrix4f pose, Vec3 cam, int light, double[] c) {
+        private void crown(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, int light, double[] c) {
             int segs = 18;
             for (int i = 0; i < segs; i++) {
                 double a0 = i * Math.PI * 2 / segs, a1 = (i + 1) * Math.PI * 2 / segs;
@@ -402,7 +402,7 @@ public final class Liquids {
             }
         }
 
-        private void ring(VertexConsumer vc, Matrix4f pose, Vec3 cam, int light, double r0, double r1, double lift, int colour, float alpha) {
+        private void ring(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, int light, double r0, double r1, double lift, int colour, float alpha) {
             if (alpha < 0.01f) return;
             int segs = 14;
             Vec3 c = center.add(0, lift, 0);
@@ -414,11 +414,10 @@ public final class Liquids {
             }
         }
 
-        private static void flat(VertexConsumer vc, Matrix4f pose, Vec3 cam, int light, int rgb, float alpha, Vec3... p) {
+        private static void flat(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, int light, int rgb, float alpha, Vec3... p) {
             for (Vec3 q : p) {
-                vc.vertex(pose, (float) (q.x - cam.x), (float) (q.y - cam.y), (float) (q.z - cam.z))
-                        .color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, alpha)
-                        .uv(0.5f, 0.5f).uv2(light).endVertex();
+                Crystals.vertex(vc, pose, q.x - cam.x, q.y - cam.y, q.z - cam.z,
+                        ((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, alpha, light, Crystals.UP);
             }
         }
     }

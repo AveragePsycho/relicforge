@@ -133,7 +133,7 @@ public final class Rubble {
         buffers.endBatch(Sheets.cutoutBlockSheet());
         if (glassy) {
             VertexConsumer shards = buffers.getBuffer(RelicRenderTypes.GLASSY);
-            for (Body b : BODIES) if (b.sprite == null) b.renderShard(mc.level, shards, last.pose(), cam, pt);
+            for (Body b : BODIES) if (b.sprite == null) b.renderShard(mc.level, shards, last, cam, pt);
             buffers.endBatch(RelicRenderTypes.GLASSY);
         }
         VertexConsumer shadows = buffers.getBuffer(SHADOW_TYPE);
@@ -263,7 +263,7 @@ public final class Rubble {
         }
 
         /** A shard: a glassy tetrahedron, shrinking as it melts. */
-        void renderShard(ClientLevel level, VertexConsumer vc, Matrix4f pose, Vec3 cam, float pt) {
+        void renderShard(ClientLevel level, VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, float pt) {
             Vec3 at = prevPos.lerp(pos, pt);
             Quaternionf q = new Quaternionf(prevRot).slerp(rot, pt);
             float s = size * 0.6f;

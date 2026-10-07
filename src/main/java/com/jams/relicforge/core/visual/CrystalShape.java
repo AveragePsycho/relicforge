@@ -71,13 +71,13 @@ public final class CrystalShape {
 
     /**
      * Shades one flat facet: {@code n} the facet's unit normal, {@code v} the unit direction from the facet
-     * to the eye, {@code base} the ice colour (0xRRGGBB). Diffuse from Minecraft's two entity lights, a
-     * specular glint from a high key light, and a bright rim where the facet turns edge-on. Returns
+     * to the eye, {@code base} the ice colour (0xRRGGBB). A specular glint from a high key light and a
+     * bright rim where the facet turns edge-on; the game's own entity shader adds diffuse light, shade and
+     * the world's light level on top (rf78; before that this did the diffuse itself and ignored the dark). Returns
      * {r, g, b, a} in 0..1; glinting and edge-on facets are also more opaque.
      */
     public static float[] shade(double nx, double ny, double nz, double vx, double vy, double vz, int base, float alpha) {
         if (nx * vx + ny * vy + nz * vz < 0) { nx = -nx; ny = -ny; nz = -nz; }
-        double diffuse = Math.min(1, 0.4 + 0.6 * (Math.max(0, dot(nx, ny, nz, L0)) + Math.max(0, dot(nx, ny, nz, L1))));
         double hx = KEY[0] + vx, hy = KEY[1] + vy, hz = KEY[2] + vz;
         double hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
         double spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hl), 28);
@@ -86,20 +86,16 @@ public final class CrystalShape {
         float[] c = new float[4];
         for (int i = 0; i < 3; i++) {
             double ch = ((base >> (16 - 8 * i)) & 0xFF) / 255.0;
-            c[i] = (float) Math.min(1, ch * (diffuse * 0.85 + 0.15) + spec * 0.9 + rim);
+            c[i] = (float) Math.min(1, ch + spec * 0.9 + rim);
         }
         c[3] = (float) Math.min(1, alpha + spec * 0.4 + rim * 0.5);
         return c;
     }
 
-    private static final double[] L0 = unit(0.2, 1, -0.7), L1 = unit(-0.2, 1, 0.7), KEY = unit(0.5, 0.9, -0.6);
+    private static final double[] KEY = unit(0.5, 0.9, -0.6);
 
     private static double[] unit(double x, double y, double z) {
         double l = Math.sqrt(x * x + y * y + z * z);
         return new double[]{x / l, y / l, z / l};
-    }
-
-    private static double dot(double x, double y, double z, double[] d) {
-        return x * d[0] + y * d[1] + z * d[2];
     }
 }

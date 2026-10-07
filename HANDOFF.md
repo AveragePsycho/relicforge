@@ -1564,3 +1564,14 @@ Jams (rf76): "Good, onto the next". Liquids next; blood and corrosive share the 
 - **Check in game:** a water bolt in flight (wobble, tail, drips), landing on grass and on a slab edge or stairs
   (puddle stays on its level), a blood relic (dark, thick, long stain), a corrosive zone (pool fizzes, stain after),
   a hit on a mob in the air (drops fall and splat), all under a dark sky (they should darken).
+
+## rf78: ice and liquids take the world's light and hide behind trees
+
+Jams (playtest of rf76/rf77): ice crystals didn't darken with light and showed through trees; the same for every puddle
+and stain. Cause: `RelicRenderTypes.GLASSY` was our own type on the plain `position_color_tex_lightmap` shader, drawn
+after particles, which shader packs don't light or depth test like world geometry (rubble, on an entity type, was fine).
+Now `GLASSY` is vanilla `RenderType.entityTranslucent(white)`: every crystal, shard, frost patch, liquid bolt, drop,
+puddle, pool and stain writes the entity vertex format (overlay, light, a normal facing the eye, `Crystals.vertex`) and
+gets the game's own diffuse shading and light level. `CrystalShape.shade` no longer does diffuse itself (only glint
+and rim). **Check in game:** crystals and puddles at night and in a cave (dark), behind a tree (hidden), and the same
+with the shader pack on if you play with one.

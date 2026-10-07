@@ -2,11 +2,13 @@ package com.jams.relicforge.client.vfx;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.visual.CrystalShape;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -19,7 +21,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -116,7 +117,7 @@ public final class Crystals {
         if (mc.level == null) return;
         float now = mc.level.getGameTime() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
-        Matrix4f pose = event.getPoseStack().last().pose();
+        PoseStack.Pose pose = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer vc = buffers.getBuffer(RelicRenderTypes.GLASSY);
         for (Cluster c : ACTIVE) c.render(mc.level, vc, pose, cam, now);
@@ -126,12 +127,12 @@ public final class Crystals {
     // --- drawing helpers, shared with the shards ------------------------------------------------
 
     /** One flat, shaded facet (3 or 4 corners, any winding) of glassy {@code rgb} at {@code alpha}. */
-    static void facet(VertexConsumer vc, Matrix4f pose, Vec3 cam, int light, int rgb, float alpha, Vec3... p) {
+    static void facet(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, int light, int rgb, float alpha, Vec3... p) {
         facet(vc, pose, cam, cam, light, rgb, alpha, p);
     }
 
     /** As above, with vertices written relative to {@code origin} (an entity being rendered) and shaded for {@code eye}. */
-    static void facet(VertexConsumer vc, Matrix4f pose, Vec3 origin, Vec3 eye, int light, int rgb, float alpha, Vec3... p) {
+    static void facet(VertexConsumer vc, PoseStack.Pose pose, Vec3 origin, Vec3 eye, int light, int rgb, float alpha, Vec3... p) {
         Vec3 cam = origin;
         Vec3 n = p[1].subtract(p[0]).cross(p[2].subtract(p[0]));
         double len = n.length();
@@ -140,11 +141,22 @@ public final class Crystals {
         Vec3 centre = p[0].add(p[1]).add(p[2]).scale(1 / 3.0);
         Vec3 v = eye.subtract(centre).normalize();
         float[] c = CrystalShape.shade(n.x, n.y, n.z, v.x, v.y, v.z, rgb, alpha);
+        // The normal faces the eye, as the shading assumed; the entity shader adds the world's light and shade.
+        Vec3 ln = n.dot(v) < 0 ? n.scale(-1) : n;
         for (int i = 0; i < 4; i++) {
             Vec3 q = p[Math.min(i, p.length - 1)];
-            vc.vertex(pose, (float) (q.x - cam.x), (float) (q.y - cam.y), (float) (q.z - cam.z))
-                    .color(c[0], c[1], c[2], c[3]).uv(0.5f, 0.5f).uv2(light).endVertex();
+            vertex(vc, pose, q.x - cam.x, q.y - cam.y, q.z - cam.z, c[0], c[1], c[2], c[3], light, ln);
         }
+    }
+
+    static final Vec3 UP = new Vec3(0, 1, 0);
+
+    /** One vertex of {@link RelicRenderTypes#GLASSY} (entity format: lit by the world and its light, rf78). */
+    static void vertex(VertexConsumer vc, PoseStack.Pose pose, double x, double y, double z,
+                       float r, float g, float b, float a, int light, Vec3 normal) {
+        vc.vertex(pose.pose(), (float) x, (float) y, (float) z).color(r, g, b, a).uv(0.5f, 0.5f)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+                .normal(pose.normal(), (float) normal.x, (float) normal.y, (float) normal.z).endVertex();
     }
 
     // --- one cluster ---------------------------------------------------------------------------
@@ -203,7 +215,7 @@ public final class Crystals {
             return new Vec3(s.leanX(), 1, s.leanZ()).normalize();
         }
 
-        void render(ClientLevel level, VertexConsumer vc, Matrix4f pose, Vec3 cam, float now) {
+        void render(ClientLevel level, VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, float now) {
             float age = now - born;
             if (age < 0) return;
             int light = LevelRenderer.getLightColor(level, BlockPos.containing(base.x, base.y + 0.5, base.z));
@@ -218,7 +230,7 @@ public final class Crystals {
             }
         }
 
-        private void spike(VertexConsumer vc, Matrix4f pose, Vec3 cam, int light, CrystalShape.Spike s, double g) {
+        private void spike(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, int light, CrystalShape.Spike s, double g) {
             Vec3 axis = axis(s);
             Vec3 a = axis.cross(new Vec3(0.3, 0.1, 1)).normalize();
             Vec3 b = axis.cross(a);
@@ -240,7 +252,7 @@ public final class Crystals {
             }
         }
 
-        private void frostPatch(VertexConsumer vc, Matrix4f pose, Vec3 cam, int light, float alpha) {
+        private void frostPatch(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, int light, float alpha) {
             int frostRgb = 0xE6F6FF;
             int segs = 10;
             Vec3 c = base.add(0, 0.012, 0);
@@ -249,9 +261,8 @@ public final class Crystals {
                 double r0 = frost * (0.85 + 0.25 * Math.sin(a0 * 3 + base.x)), r1 = frost * (0.85 + 0.25 * Math.sin(a1 * 3 + base.x));
                 Vec3 p0 = c.add(Math.cos(a0) * r0, 0, Math.sin(a0) * r0), p1 = c.add(Math.cos(a1) * r1, 0, Math.sin(a1) * r1);
                 for (Vec3 q : new Vec3[]{c, p0, p1, p1}) {
-                    vc.vertex(pose, (float) (q.x - cam.x), (float) (q.y - cam.y), (float) (q.z - cam.z))
-                            .color(((frostRgb >> 16) & 0xFF) / 255f, ((frostRgb >> 8) & 0xFF) / 255f, (frostRgb & 0xFF) / 255f, alpha)
-                            .uv(0.5f, 0.5f).uv2(light).endVertex();
+                    vertex(vc, pose, q.x - cam.x, q.y - cam.y, q.z - cam.z,
+                            ((frostRgb >> 16) & 0xFF) / 255f, ((frostRgb >> 8) & 0xFF) / 255f, (frostRgb & 0xFF) / 255f, alpha, light, UP);
                 }
             }
         }

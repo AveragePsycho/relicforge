@@ -67,7 +67,7 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
             VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
             d.billboard(glow, pos, (0.5f + 0.06f * rarity) * pulse, v.primary(), 0.3f);
             VertexConsumer glass = buffers.getBuffer(RelicRenderTypes.GLASSY);
-            Liquids.drawBlob(glass, poseStack.last().pose(), pos, mc.gameRenderer.getMainCamera().getPosition(), pos,
+            Liquids.drawBlob(glass, poseStack.last(), pos, mc.gameRenderer.getMainCamera().getPosition(), pos,
                     0.26 + 0.035 * rarity, heading, time, liquid, RelicVfx.liquidColour(liquid, v.primary()), g.seed(), light, false);
             super.render(entity, yaw, partialTick, poseStack, buffers, light);
             return;

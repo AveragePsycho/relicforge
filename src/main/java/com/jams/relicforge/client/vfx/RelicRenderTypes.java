@@ -35,20 +35,12 @@ public final class RelicRenderTypes extends RenderType {
     public static final ResourceLocation WHITE = RelicForge.id("textures/vfx/white.png");
 
     /**
-     * Translucent, lit by the world's light (lightmap), sorted back to front and depth written: solid-looking
-     * glassy meshes such as ice crystals (rf76). The facets' own shading is worked out on the CPU
-     * ({@link com.jams.relicforge.core.visual.CrystalShape#shade}), so no custom shader is needed.
+     * Glassy meshes such as ice crystals, liquids and their puddles (rf76, rf78). Vanilla's entity
+     * translucent type, so they take the world's light and shade, sort and depth test like any entity
+     * (and stay right under shader packs). The facets' glint and rim are worked out on the CPU
+     * ({@link com.jams.relicforge.core.visual.CrystalShape#shade}); vertices need the entity format.
      */
-    public static final RenderType GLASSY = create("relicforge_glassy",
-            DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 8192, false, true,
-            CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_TEX_LIGHTMAP_SHADER)
-                    .setTextureState(new TextureStateShard(WHITE, false, false))
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setWriteMaskState(COLOR_DEPTH_WRITE)
-                    .setCullState(NO_CULL)
-                    .setLightmapState(LIGHTMAP)
-                    .createCompositeState(false));
+    public static final RenderType GLASSY = RenderType.entityTranslucent(WHITE);
 
     /**
      * Thin lines drawn over everything (no depth test): the outlines ore sense and life sense show
