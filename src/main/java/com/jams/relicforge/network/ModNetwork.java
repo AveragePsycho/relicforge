@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "32"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays; rf105: grapple chain length from the client; rf107: waymark thread; rf109: survey pin colours
+    private static final String PROTOCOL = "33"; // rf113: alchemy lab stages; rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays; rf105: grapple chain length from the client; rf107: waymark thread; rf109: survey pin colours
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -72,6 +72,12 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(StageResultPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(StageResultPacket::encode).decoder(StageResultPacket::decode)
                 .consumerMainThread(StageResultPacket::handle).add();
+        CHANNEL.messageBuilder(LabOpenPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LabOpenPacket::encode).decoder(LabOpenPacket::decode)
+                .consumerMainThread(LabOpenPacket::handle).add();
+        CHANNEL.messageBuilder(LabResultPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(LabResultPacket::encode).decoder(LabResultPacket::decode)
+                .consumerMainThread(LabResultPacket::handle).add();
         CHANNEL.messageBuilder(ForgeFxPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(ForgeFxPacket::encode).decoder(ForgeFxPacket::decode)
                 .consumerMainThread(ForgeFxPacket::handle).add();

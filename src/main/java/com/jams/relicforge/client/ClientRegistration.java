@@ -85,6 +85,7 @@ public final class ClientRegistration {
             com.jams.relicforge.client.vfx.AirDistortion.register();
             MenuScreens.register(ModMenus.RELIC_FORGE.get(), RelicForgeScreen::new);
             MenuScreens.register(ModMenus.CORE.get(), CoreScreen::new);
+            MenuScreens.register(ModMenus.ATHANOR.get(), com.jams.relicforge.client.alchemy.AthanorScreen::new);
             // A flask's model by its form (rf108): draught 0, splash 0.5, oil 1.
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.FLASK.get(), RelicForge.id("form"),
                     (stack, level, entity, seed) -> com.jams.relicforge.alchemy.BrewNbt.fromStack(stack)

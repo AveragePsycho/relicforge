@@ -2230,3 +2230,27 @@ forth. Tests: `aFallCaughtByTheChainDoesNotBounce`, `oneSwingOfPumpingIsNotEnoug
   player's persistent data for the guide later.
 - **Check in game:** each sample flask (drink, throw, coat a sword and hit things); the stack display shows a
   draught's blessings; toxicity strip and poisoning past 100; flask models in hand, on the ground and thrown.
+
+## rf113: alchemy, step 3 and 4 (the lab and its minigames)
+
+- **Blocks:** Athanor (`block/AthanorBlock`, `AthanorBlockEntity`, `menu/AthanorMenu`, `client/alchemy/AthanorScreen`)
+  and the four `LabStationBlock`s (`LabStation`: Mortar, Crucible, Alembic, Sealing Bench). They face their placer,
+  carry `tier`, upgrade through `WorkshopService.tryUpgrade`, and are in `ModBlocks.workshop()` (tier tint, tier
+  item models, guide icons). Models: `tools/gen_item_models.py` (copper, glass with cutout, wax, brew, marble,
+  powder materials) and `tools/gen_station_tiers.py` (the tier plinth, neon and emblems). Recipes, loot (copy_state
+  tier), mineable tags.
+- **Flow** (`alchemy/LabService`, `alchemy/Lab` scan and reagent lookup): Begin takes what the `BrewPlan` uses (one
+  of the base, its bucket or bottle back; up to 4 of each stack; a bottle per flask) and hands out the brew vessel
+  (`item/BrewVesselItem`, the `BrewState` under `RelicforgeBrewState`, tinted with the brew so far). Each station
+  opens its game with `LabOpenPacket`; `LabResultPacket` comes back. The Resonance Altar: `WorkshopService.useStation`
+  and `result` hand a brew vessel to `LabService.useAltar` / `altarResult` (a `StageOpenPacket` with
+  `BREW_JOB`); a collapse spills the brew. The Sealing Bench's result (with the form) turns the vessel into flasks.
+  Skip (accessibility) bottles a Plain draught at once. `PROTOCOL` 33.
+- **Screens** (`client/alchemy`): `LabScreen` over the shared `client/workshop/MinigameScreen` (taken out of
+  `WorkshopScreen`); Grind, Steep, Distil, Seal. Mouse circling in the bowl or A/D; Space for the main action.
+- Brew discoveries and brewing mastery now live in the player's death-surviving data.
+- **Check in game:** build a lab (all four stations plus an altar), load water + sugar + lapis + bottles, brew start
+  to finish; a two-element brew at the altar; upgrade a station; the vessel's tooltip and colour; skip.
+- **Next:** step 5, rune seals (a When clause carved into the seal: the flask drinks itself) and array doses; then
+  step 6, the Smith's Guide chapter.
+

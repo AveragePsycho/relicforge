@@ -70,7 +70,7 @@ public final class AlchemyEvents {
 
     /** The first time a player drinks an effect, it's named to them (and kept for the guide). */
     public static void discovered(ServerPlayer p, Brew brew) {
-        CompoundTag data = p.getPersistentData();
+        CompoundTag data = data(p);
         ListTag list = data.getList(DISCOVERED, Tag.TAG_STRING);
         Set<String> known = new HashSet<>();
         for (Tag t : list) known.add(t.getAsString());
@@ -85,7 +85,27 @@ public final class AlchemyEvents {
 
     public static Set<String> discoveries(Player p) {
         Set<String> out = new HashSet<>();
-        for (Tag t : p.getPersistentData().getList(DISCOVERED, Tag.TAG_STRING)) out.add(t.getAsString());
+        for (Tag t : data(p).getList(DISCOVERED, Tag.TAG_STRING)) out.add(t.getAsString());
         return out;
+    }
+
+    /** The player's data that outlives death. */
+    private static CompoundTag data(Player p) {
+        CompoundTag root = p.getPersistentData();
+        if (!root.contains(Player.PERSISTED_NBT_TAG)) root.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
+        return root.getCompound(Player.PERSISTED_NBT_TAG);
+    }
+
+    private static final String BREWS = "relicforge_brews";
+    /** One percent wider per finished brew, up to a quarter (rf113). */
+    public static final int MASTERY_CAP = 25;
+
+    public static void brewed(Player p) {
+        CompoundTag d = data(p);
+        d.putInt(BREWS, d.getInt(BREWS) + 1);
+    }
+
+    public static int mastery(Player p) {
+        return Math.min(MASTERY_CAP, data(p).getInt(BREWS));
     }
 }

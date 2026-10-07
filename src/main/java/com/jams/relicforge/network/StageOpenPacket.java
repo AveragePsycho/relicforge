@@ -25,6 +25,9 @@ public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double
                               int job, int rarity, List<Component> aids) {
     public record Choice(String id, Component label) {}
 
+    /** The job index a brew carried to the Resonance Altar opens with (alchemy, rf113). */
+    public static final int BREW_JOB = 99;
+
     public static void encode(StageOpenPacket p, FriendlyByteBuf buf) {
         buf.writeBlockPos(p.pos);
         buf.writeEnum(p.stage);

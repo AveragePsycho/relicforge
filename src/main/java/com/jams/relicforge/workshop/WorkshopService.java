@@ -255,6 +255,8 @@ public final class WorkshopService {
     public static void useStation(ServerPlayer player, BlockPos pos, BlockState state, Station station) {
         if (tryUpgrade(player, pos, state)) return;
         if (station == Station.FORGE_ANVIL && tryRepair(player, pos, state)) return;
+        // A brew carried to the altar plays its rings there too (alchemy, rf113).
+        if (station == Station.RESONANCE_ALTAR && com.jams.relicforge.alchemy.LabService.useAltar(player, pos, state)) return;
         InteractionHand hand = WorkpieceNbt.is(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
                 : WorkpieceNbt.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
         WorkshopTier tier = Workshop.tierAt(player.level(), pos);
@@ -464,6 +466,7 @@ public final class WorkshopService {
     // --- results ------------------------------------------------------------------------------
 
     public static void result(ServerPlayer player, StageResultPacket msg) {
+        if (com.jams.relicforge.alchemy.LabService.altarResult(player, msg)) return;
         Pending p = PENDING.get(player.getUUID());
         if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
         InteractionHand hand = msg.offhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
@@ -675,7 +678,8 @@ public final class WorkshopService {
 
     public static void fx(ServerPlayer player, ForgeFxPacket msg) {
         Pending p = PENDING.get(player.getUUID());
-        if (p == null || !p.pos.equals(msg.pos())) return;
+        boolean brew = com.jams.relicforge.alchemy.LabService.pendingAt(player.getUUID(), msg.pos());
+        if (!brew && (p == null || !p.pos.equals(msg.pos()))) return;
         long now = player.level().getGameTime();
         Long last = LAST_FX.get(player.getUUID());
         if (last != null && now - last < 2) return;
@@ -703,6 +707,7 @@ public final class WorkshopService {
     }
 
     public static void forget(UUID player) {
+        com.jams.relicforge.alchemy.LabService.forget(player);
         PENDING.remove(player);
         LAST_FX.remove(player);
     }

@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "relicforge:inscription_table",
-    "relicforge:quench_trough"
+    "relicforge:quench_trough",
+    "relicforge:mortar",
+    "relicforge:sealing_bench"
   ]
 }

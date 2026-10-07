@@ -32,6 +32,11 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.RESONANCE_ALTAR.get());
                 output.accept(ModItems.INSCRIPTION_TABLE.get());
                 output.accept(ModItems.QUENCH_TROUGH.get());
+                output.accept(ModItems.ATHANOR.get());
+                output.accept(ModItems.MORTAR.get());
+                output.accept(ModItems.CRUCIBLE.get());
+                output.accept(ModItems.ALEMBIC.get());
+                output.accept(ModItems.SEALING_BENCH.get());
                 output.accept(ModItems.FORGE_TONGS.get());
                 output.accept(ModItems.FORGE_FLUX.get());
                 output.accept(ModItems.SMITHS_GUIDE.get());

@@ -23,7 +23,8 @@ from zfight import resolve
 ROOT = 'src/main/resources/assets/relicforge'
 BTEX = f'{ROOT}/textures/block/workshop'
 BMOD = f'{ROOT}/models/block'
-STATIONS = ('relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inscription_table', 'quench_trough')
+STATIONS = ('relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inscription_table', 'quench_trough',
+            'athanor', 'mortar', 'crucible', 'alembic', 'sealing_bench')
 METAL = ('trim', 'anvil', 'anvil_face')
 FULL_BRIGHT = {'block_light': 15, 'sky_light': 15}
 
@@ -146,6 +147,9 @@ EMBLEMS = {
     'forge_anvil': (6, 1.5, 10, 5.5, 2.6),                # on the stump
     'inscription_table': (6, 5, 10, 9, 1.6),              # hung under the desk's apron
     'quench_trough': (6, 3.25, 10, 7.75, 2.35),           # on the front wall, over the bands
+    'athanor': (6.5, 6.9, 9.5, 8.9, 1.6),                 # over the fire mouth
+    'mortar': (6, 1, 10, 5, 2.6),                         # on the stump
+    'sealing_bench': (6, 5, 10, 9, 1.6),                  # hung under the apron
 }
 
 def emblem(spot, tier):

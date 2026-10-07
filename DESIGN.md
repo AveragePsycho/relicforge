@@ -1966,6 +1966,18 @@ of a focus); 4A shard essences, Facsimile parts and vanilla reagents; 5A draught
   third of the time within 3 blocks; oil 8..24 blows, 5 stacks per coat, 8 s a stack.
 - **Toxicity:** reagents' own plus 3 per effect share, times base, x0.6..1.4 by clarity, x1.3 Flawed; 2..60 a
   draught. Cap 100; kept as a Toxicity effect's remaining time (60 ticks a point), drains faster with Vitality.
+- **The lab (rf113):** the Athanor (ten slots for reagents and one base, a slot of glass bottles, the vessel out) and
+  four stations within 6 blocks, Mortar, Crucible, Alembic, Sealing Bench; Crude/Tempered/Resonant like the forge
+  (same diamond and netherite upgrades, windows, rank caps), the lab's tier its weakest block the brew needs. A brew
+  of two or more elements also visits the forge's Resonance Altar (the forge's own ring game). The Athanor's panel
+  previews the brew as a Fine one. Flasks: 3/4/6 by tier, one fewer for a yield under half.
+- **Minigames (rf113, `core/alchemy/*Game`, pure Java, tested):** Grind (circle the pestle, tip each reagent out with
+  the needle in its band; wild circles scatter, past the band scorches: the brew carries sour; score Yield), Steep
+  (drop each reagent as the colour wheel passes its bloom; stir down foam, faster with volatility and opposed
+  aspects; a boil-over costs a fifth; Potency), Distil (flame lever, swap jars: heads, heart, tails; a hot still
+  bumps; Clarity = heart caught x purity squared), Seal (choose the form; pour wax to the line, press the swinging
+  stamp; Seal sets keep days 3..15). The server clamps scores and turns down results faster than the game can be
+  played (a quarter of each game's honest least). Brewing mastery: +1% window per finished brew, to 25%.
 
 ## Open questions and known gaps
 

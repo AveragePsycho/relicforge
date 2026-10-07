@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "Q T",
+    "QQQ",
+    " L "
+  ],
+  "key": {
+    "Q": {
+      "item": "minecraft:calcite"
+    },
+    "T": {
+      "item": "minecraft:stick"
+    },
+    "L": {
+      "tag": "minecraft:logs"
+    }
+  },
+  "result": {
+    "item": "relicforge:mortar"
+  }
+}

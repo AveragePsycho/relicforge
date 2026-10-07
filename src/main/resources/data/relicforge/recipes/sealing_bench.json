@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DHD",
+    "PPP",
+    "P P"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:candle"
+    },
+    "H": {
+      "item": "minecraft:honeycomb"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "item": "relicforge:sealing_bench"
+  }
+}

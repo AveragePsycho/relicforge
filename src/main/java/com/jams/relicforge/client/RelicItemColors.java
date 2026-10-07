@@ -32,6 +32,9 @@ public final class RelicItemColors {
         event.register((stack, tint) -> tint != 0 ? -1
                 : com.jams.relicforge.alchemy.BrewNbt.fromStack(stack).map(com.jams.relicforge.alchemy.BrewColours::of).orElse(0x9FC4E8),
                 com.jams.relicforge.registry.ModItems.FLASK.get());
+        // The brew in progress (rf113): the brew showing under the lid, in its colour so far.
+        event.register((stack, tint) -> tint != 0 ? -1 : com.jams.relicforge.item.BrewVesselItem.colour(stack),
+                com.jams.relicforge.registry.ModItems.BREW_VESSEL.get());
         event.register((stack, tintIndex) -> tintIndex != 0 ? -1
                         : RelicNbt.fromStack(stack).map(RelicItemColors::colorOf).orElse(0xFFFFFF),
                 ModItems.RELIC.get());

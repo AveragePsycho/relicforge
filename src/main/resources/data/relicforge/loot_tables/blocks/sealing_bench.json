@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:sealing_bench",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "relicforge:sealing_bench",
+              "properties": [
+                "tier"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

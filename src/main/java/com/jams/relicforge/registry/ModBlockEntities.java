@@ -29,4 +29,10 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("workshop_station", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.StationBlockEntity::new,
                     ModBlocks.BELLOWS_FURNACE.get(), ModBlocks.FORGE_ANVIL.get(), ModBlocks.RESONANCE_ALTAR.get(),
                     ModBlocks.INSCRIPTION_TABLE.get(), ModBlocks.QUENCH_TROUGH.get()).build(null));
+
+    /** The Athanor, the alchemy lab's hub (rf113). */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.AthanorBlockEntity>> ATHANOR =
+            BLOCK_ENTITIES.register("athanor", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.AthanorBlockEntity::new,
+                    ModBlocks.ATHANOR.get()).build(null));
 }

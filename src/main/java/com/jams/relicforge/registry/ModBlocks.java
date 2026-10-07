@@ -52,10 +52,38 @@ public final class ModBlocks {
                 .lightLevel(state -> light), shape));
     }
 
-    /** Every workshop block, the Hearth first. */
+    // The alchemy lab (rf113): the Athanor and its four stations. Shapes face north.
+    public static final RegistryObject<com.jams.relicforge.block.AthanorBlock> ATHANOR = BLOCKS.register("athanor",
+            () -> new com.jams.relicforge.block.AthanorBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .strength(2.0f, 6.0f)
+                    .sound(SoundType.STONE)
+                    .noOcclusion()
+                    .lightLevel(state -> 10),
+                    new double[][]{{1.5, 0, 1.5, 14.5, 10, 14.5}, {4, 10, 4, 12, 15.5, 12}}));
+    public static final RegistryObject<com.jams.relicforge.block.LabStationBlock> MORTAR = lab(com.jams.relicforge.block.LabStation.MORTAR,
+            SoundType.WOOD, 1.5f, 0, new double[][]{{3, 0, 3, 13, 6, 13}, {3.5, 6, 3.5, 12.5, 10.5, 12.5}});
+    public static final RegistryObject<com.jams.relicforge.block.LabStationBlock> CRUCIBLE = lab(com.jams.relicforge.block.LabStation.CRUCIBLE,
+            SoundType.METAL, 2.0f, 9, new double[][]{{1, 0, 1, 15, 2.5, 15}, {2.5, 2.5, 2.5, 13.5, 12.5, 13.5}});
+    public static final RegistryObject<com.jams.relicforge.block.LabStationBlock> ALEMBIC = lab(com.jams.relicforge.block.LabStation.ALEMBIC,
+            SoundType.GLASS, 1.5f, 6, new double[][]{{1, 0, 3, 9, 14, 11}, {9, 0, 5, 15, 9, 11}});
+    public static final RegistryObject<com.jams.relicforge.block.LabStationBlock> SEALING_BENCH = lab(com.jams.relicforge.block.LabStation.SEALING_BENCH,
+            SoundType.WOOD, 1.5f, 3, new double[][]{{0.5, 0, 1.5, 15.5, 10, 14.5}, {2, 10, 3, 14, 14, 12}});
+
+    private static RegistryObject<com.jams.relicforge.block.LabStationBlock> lab(com.jams.relicforge.block.LabStation station, SoundType sound,
+                                                                                float strength, int light, double[][] shape) {
+        return BLOCKS.register(station.id(), () -> new com.jams.relicforge.block.LabStationBlock(station, BlockBehaviour.Properties.of()
+                .mapColor(sound == SoundType.WOOD ? MapColor.WOOD : MapColor.METAL)
+                .strength(strength, 6.0f)
+                .sound(sound)
+                .noOcclusion()
+                .lightLevel(state -> light), shape));
+    }
+
+    /** Every workshop block, the Hearth first, then the alchemy lab's (they share tiers, tints and item models). */
     public static java.util.List<net.minecraft.world.level.block.Block> workshop() {
         return java.util.List.of(RELIC_FORGE.get(), BELLOWS_FURNACE.get(), FORGE_ANVIL.get(), RESONANCE_ALTAR.get(),
-                INSCRIPTION_TABLE.get(), QUENCH_TROUGH.get());
+                INSCRIPTION_TABLE.get(), QUENCH_TROUGH.get(), ATHANOR.get(), MORTAR.get(), CRUCIBLE.get(), ALEMBIC.get(), SEALING_BENCH.get());
     }
 
     /** The rune a fold realm leaves where its space was taken (rf58): use it to step in. Unbreakable; no item. */

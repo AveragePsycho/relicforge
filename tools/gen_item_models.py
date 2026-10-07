@@ -348,8 +348,58 @@ BLOCK_TEX = dict(stone=stone, stone_dark=stone_dark, trim=trim, anvil=anvil, anv
                  log_top=log_top, leather=leather, water=water, paper=paper, amethyst=amethyst, ink=ink,
                  iron=iron, brass=brass)
 
+# --- alchemy lab materials (rf113) ---
+
+def copper(x, y, n):
+    # Hammered copper: warm orange-brown, dimpled, a lit top edge and a verdigris fleck or two.
+    dimple = 14 * math.sin(x * 1.7 + y * 0.6) * math.cos(y * 1.3 - x * 0.4)
+    bevel = 26 if y == 0 or x == 0 else (-30 if y == 15 or x == 15 else 0)
+    if (x * 7 + y * 11) % 37 == 0: return 92 + n(6), 160 + n(6), 132 + n(6)
+    return 184 + dimple + bevel + n(5), 104 + dimple * 0.6 + bevel * 0.7 + n(4), 62 + dimple * 0.4 + bevel * 0.4 + n(4)
+
+def wax(x, y, n):
+    t = 0.5 + 0.5 * math.sin(x * 0.7 + y * 0.5)
+    return tuple(c + n(4) for c in mix((150, 24, 34), (196, 46, 56), t))
+
+def brew(x, y, n):
+    # A bright alchemical liquid: violet swirling into teal.
+    t = 0.5 + 0.5 * math.sin(x * 0.6 + math.sin(y * 0.5) * 2.2)
+    return mix((120, 70, 220), (60, 220, 200), t)
+
+def marble(x, y, n):
+    vein = 26 * max(0, 1 - abs(math.sin(x * 0.5 + y * 0.9) * 3))
+    v = 206 - vein + n(5)
+    return v, v - 2, v - 6
+
+def powder(x, y, n):
+    v = 224 + n(14)
+    return v, v - 8, v - 26
+
+def glass_alpha(x, y):
+    """Clear glass: an opaque frame and a couple of streaks of light; the rest see-through."""
+    if x in (0, 15) or y in (0, 15): return (196, 222, 232, 255)
+    if (x + y) in (5, 6) and 2 <= x <= 6: return (240, 250, 255, 255)
+    if (x + y) == 9 and 3 <= x <= 5: return (230, 244, 250, 255)
+    return (0, 0, 0, 0)
+
+def paint_rgba(folder, name, fn):
+    im = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16): im.putpixel((x, y), fn(x, y))
+    im.save(f'{folder}/{name}.png')
+
+def liquid(x, y, n):
+    # Item liquid, light so the brew colour tints it (tint 0).
+    t = 0.5 + 0.5 * math.sin(x * 0.8 + y * 0.4)
+    v = 200 + 40 * t + n(4)
+    return v, v, v
+
+ITEM_TEX.update(copper=copper, liquid=liquid)
+BLOCK_TEX.update(copper=copper, wax=wax, brew=brew, marble=marble, powder=powder)
+
 for name, fn in ITEM_TEX.items(): paint(ITEX, name, fn)
 for name, fn in BLOCK_TEX.items(): paint(BTEX, name, fn)
+paint_rgba(BTEX, 'glass', glass_alpha)
 
 # --- model building -----------------------------------------------------------------------------
 
@@ -831,7 +881,25 @@ def forge_flux():
     m.box([11.25, 0.8, 9.75], [13.25, 1.5, 11.75], 'flux')
     return item_json(m, object_display(0.85, (30, -30, 0), 2.5), 'cloth')
 
+def brew_vessel():
+    """The brew in progress (rf113): a squat lidded copper crucible, the brew (tint 0) showing at the spout."""
+    m = Model('item/model', tints={'liquid': 0}, glow={'liquid'})
+    m.box([4, 0, 4], [12, 1, 12], 'copper')                         # foot
+    m.box([3, 1, 3], [13, 6.5, 13], 'copper')                       # belly
+    rim(m, 3, 3, 13, 13, 6.5, 7, 1, 'copper')
+    rim(m, 3, 3, 13, 13, 7, 8, 1, 'brass')                          # rim
+    m.box([4.5, 6.5, 4.5], [11.5, 7.5, 11.5], 'liquid', faces=('up',))
+    m.box([3.5, 8, 3.5], [8.5, 9, 12.5], 'copper')                  # lid, slid half off
+    m.box([4.5, 9, 5], [7.5, 9.75, 11], 'copper')
+    m.box([5.25, 9.75, 7.25], [6.75, 11, 8.75], 'brass')            # knob
+    m.box([12, 5, 7], [14.5, 6.5, 9], 'copper')                     # spout
+    m.box([13.5, 5.5, 7.25], [14.75, 6.4, 8.75], 'liquid', faces=('up', 'east'))
+    m.box([1, 3, 7.4], [3, 4, 8.6], 'brass')                        # handle
+    m.box([0.5, 2, 7.4], [1.5, 5, 8.6], 'brass')
+    return item_json(m, object_display(0.95, (30, -30, 0), 1.5), 'copper')
+
 ITEMS = {
+    'brew_vessel': brew_vessel,
     'relic': relic, 'relic_shard': relic_shard, 'facsimile_plate': facsimile_plate,
     'facsimile_sinew': facsimile_sinew, 'facsimile_tooth': facsimile_tooth, 'facsimile_eye': facsimile_eye,
     'facsimile_membrane': facsimile_membrane, 'facsimile_gill': facsimile_gill, 'facsimile_fin': facsimile_fin,
@@ -1023,7 +1091,133 @@ def quench_trough():
         m.box([0.75, y0, 2.75], [15.25, y0 + 1, 13.25], 'trim')
     return block_json(m, 'planks')
 
+# --- the alchemy lab (rf113) ---
+
+BLOCK_GLOW.update({'brew'})
+
+def rim(m, x0, z0, x1, z1, y0, y1, t, mat):
+    """A square ring of four bars, t thick: open in the middle so what's inside shows."""
+    m.box([x0, y0, z0], [x1, y1, z0 + t], mat)
+    m.box([x0, y0, z1 - t], [x1, y1, z1], mat)
+    m.box([x0, y0, z0 + t], [x0 + t, y1, z1 - t], mat)
+    m.box([x1 - t, y0, z0 + t], [x1, y1, z1 - t], mat)
+
+def athanor():
+    """The Athanor: a banded stone tower furnace with a fire in its mouth and a copper egg on top."""
+    m = block_model()
+    m.box([1.5, 0, 1.5], [14.5, 2, 14.5], 'stone_dark')                 # plinth
+    m.box([2, 2, 2], [14, 10, 14], 'stone')                             # body
+    rim(m, 1.75, 1.75, 14.25, 14.25, 2, 3, 0.75, 'trim')               # bands
+    rim(m, 1.75, 1.75, 14.25, 14.25, 9, 10, 0.75, 'trim')
+    for x0 in (1.75, 13.25):                                            # corner straps
+        for z0 in (1.75, 13.25):
+            m.box([x0, 3, z0], [x0 + 1, 9, z0 + 1], 'trim')
+    # The fire mouth, framed in dark stone.
+    m.box([5, 3, 1.5], [11, 3.5, 2], 'stone_dark')
+    m.box([5, 3.5, 1.5], [5.75, 6, 2], 'stone_dark')
+    m.box([10.25, 3.5, 1.5], [11, 6, 2], 'stone_dark')
+    m.box([5, 6, 1.5], [11, 6.75, 2], 'stone_dark')
+    m.box([5.75, 3.5, 1.9], [10.25, 6, 2.3], 'fire', faces=('north',), full=('north',))
+    # The copper egg (the aludel) on a collar, its lid and knob, a pipe down the east side.
+    m.box([4, 10, 4], [12, 11, 12], 'stone_dark')
+    rim(m, 3.75, 3.75, 12.25, 12.25, 10, 11, 0.75, 'trim')
+    m.box([4.5, 11, 4.5], [11.5, 13.5, 11.5], 'copper')
+    m.box([5.25, 13.5, 5.25], [10.75, 14.75, 10.75], 'copper')
+    m.box([6.25, 14.75, 6.25], [9.75, 15.25, 9.75], 'brass')
+    m.box([7.25, 15.25, 7.25], [8.75, 16, 8.75], 'brass')
+    m.box([11.5, 12, 7.4], [14.5, 12.9, 8.6], 'copper')
+    m.box([13.6, 6, 7.4], [14.5, 12, 8.6], 'copper')
+    return block_json(m, 'stone', ao=False)
+
+def mortar():
+    """The Mortar: a pale stone bowl of powder on a stump, banded in metal, the pestle leaning in it."""
+    m = block_model()
+    m.box([3, 0, 3], [13, 6, 13], 'log_side', face_mat={'up': 'log_top', 'down': 'log_top'}, full=('up', 'down'))
+    m.box([4, 6, 4], [12, 8.5, 12], 'marble')                           # bowl
+    m.box([3.5, 8.5, 3.5], [12.5, 10.5, 4.5], 'marble')                 # rim walls
+    m.box([3.5, 8.5, 11.5], [12.5, 10.5, 12.5], 'marble')
+    m.box([3.5, 8.5, 4.5], [4.5, 10.5, 11.5], 'marble')
+    m.box([11.5, 8.5, 4.5], [12.5, 10.5, 11.5], 'marble')
+    m.box([4.5, 8.5, 4.5], [11.5, 9.25, 11.5], 'powder', faces=('up',))
+    m.box([3.25, 7, 3.25], [12.75, 8, 12.75], 'trim')                   # band
+    lean = ('z', -22.5, [8, 9, 8])
+    m.box([7.4, 9, 7.4], [8.6, 16, 8.6], 'marble', lean)                # pestle
+    m.box([7, 8.75, 7], [9, 10.25, 9], 'marble', lean)
+    return block_json(m, 'marble')
+
+def crucible():
+    """The Crucible: a copper pot of bright brew on an iron tripod over a bed of coals, a rod in it."""
+    m = block_model()
+    m.box([1, 0, 1], [15, 1.5, 15], 'stone_dark')                       # hearth stone
+    m.box([3.5, 1.5, 3.5], [12.5, 2, 12.5], 'embers', faces=('up',))
+    m.box([5, 1.5, 5], [7.5, 2.5, 7.5], 'coal')
+    m.box([8.5, 1.5, 8], [11, 2.75, 10.5], 'embers')
+    m.box([6, 1.5, 9], [8, 2.25, 11], 'coal')
+    for x0, z0 in ((2.25, 2.25), (12.75, 2.25), (7.5, 12.75)):          # tripod legs
+        m.box([x0, 0.5, z0], [x0 + 1, 4, z0 + 1], 'trim')
+    rim(m, 3, 3, 13, 13, 3.5, 4, 1, 'trim')                             # ring
+    m.box([3.5, 4, 3.5], [12.5, 9.5, 12.5], 'copper')                   # pot
+    rim(m, 3.5, 3.5, 12.5, 12.5, 9.5, 10.5, 1, 'copper')
+    rim(m, 2.75, 2.75, 13.25, 13.25, 10.5, 11.5, 1, 'trim')             # rim
+    m.box([4.5, 9.5, 4.5], [11.5, 10.25, 11.5], 'brew', faces=('up',))
+    m.box([1.75, 8, 7.25], [2.75, 9.5, 8.75], 'trim')                   # handles
+    m.box([13.25, 8, 7.25], [14.25, 9.5, 8.75], 'trim')
+    m.box([9.6, 9, 8.6], [10.4, 16, 9.4], 'planks', ('x', 22.5, [10, 11, 9]))   # stirring rod
+    return block_json(m, 'copper', ao=False)
+
+def alembic():
+    """The Alembic: a copper boiler over a small burner, its head and arm running down to a glass receiver."""
+    m = block_model()
+    m.box([1.5, 0, 3.5], [8.5, 1.5, 10.5], 'stone_dark')                # burner base
+    m.box([3.5, 1.5, 5.5], [6.5, 3, 8.5], 'fire', full=('north', 'south', 'east', 'west'))
+    for x0, z0 in ((1.75, 3.75), (7.25, 3.75), (1.75, 9.25), (7.25, 9.25)):     # stand posts
+        m.box([x0, 1.5, z0], [x0 + 1, 3.5, z0 + 1], 'trim')
+    m.box([1.75, 3, 3.75], [8.25, 3.5, 10.25], 'trim')                  # stand ring
+    m.box([2, 3.5, 4], [8, 8.5, 10], 'copper')                          # boiler
+    m.box([2.75, 8.5, 4.75], [7.25, 9.25, 9.25], 'copper')
+    m.box([3.75, 9.25, 5.75], [6.25, 12, 8.25], 'copper')               # head
+    m.box([3.25, 12, 5.25], [6.75, 13, 8.75], 'copper')
+    m.box([4, 13, 6], [6, 14, 8], 'brass')
+    m.box([6, 11.25, 6.6], [14.5, 12.25, 7.4], 'copper', ('z', -22.5, [6, 12, 7]))    # arm, sloping down
+    # The receiver: a glass flask with brew in it on the east side.
+    m.box([10, 0, 5], [14.5, 4.5, 9.5], 'glass')
+    m.box([10.5, 0.25, 5.5], [14, 2.75, 9], 'brew')
+    m.box([11.25, 4.5, 6.25], [13.25, 7, 8.25], 'glass')
+    return block_json(m, 'copper', ao=False)
+
+def sealing_bench():
+    """The Sealing Bench: a small table with a pot of red wax, a brass seal, wax sticks and sealed flasks."""
+    m = block_model()
+    for x0 in (1.25, 13.25):                                            # legs
+        for z0 in (2.25, 12.25):
+            m.box([x0, 0, z0], [x0 + 1.5, 8, z0 + 1.5], 'planks')
+    m.box([1.75, 2, 3], [14.25, 3, 13], 'planks')                       # shelf
+    m.box([1, 7, 2], [15, 9, 14], 'planks')                             # apron
+    m.box([0.5, 9, 1.5], [15.5, 10, 14.5], 'planks')                    # top
+    for x0 in (0.25, 13.75):                                            # metal corner caps
+        for z0 in (1.25, 12.75):
+            m.box([x0, 8.75, z0], [x0 + 2, 10.25, z0 + 2], 'trim')
+    # Wax pot over a stub of candle.
+    m.box([2, 10, 3.5], [5.5, 10.75, 7], 'brass')
+    m.box([2.5, 10.75, 4], [5, 13, 6.5], 'copper')
+    m.box([2.9, 12.25, 4.4], [4.6, 12.9, 6.1], 'wax', faces=('up',))
+    # The seal: a brass stamp standing on its face.
+    m.box([9.5, 10, 3.5], [11.5, 10.75, 5.5], 'brass')
+    m.box([10.1, 10.75, 4.1], [10.9, 13.5, 4.9], 'planks')
+    m.box([9.75, 13.5, 3.75], [11.25, 14.25, 5.25], 'planks')
+    # Sticks of wax.
+    m.box([12, 10, 3.5], [14.5, 10.75, 4.25], 'wax')
+    m.box([12.25, 10, 4.75], [14.75, 10.75, 5.5], 'wax')
+    # Two sealed flasks of brew.
+    for x0, z0, h in ((6, 8.5, 3), (9.25, 9.5, 2.5)):
+        m.box([x0, 10, z0], [x0 + 2.5, 10 + h, z0 + 2.5], 'glass')
+        m.box([x0 + 0.4, 10.25, z0 + 0.4], [x0 + 2.1, 10 + h - 0.6, z0 + 2.1], 'brew')
+        m.box([x0 + 0.75, 10 + h, z0 + 0.75], [x0 + 1.75, 10 + h + 1, z0 + 1.75], 'glass')
+        m.box([x0 + 0.6, 10 + h + 1, z0 + 0.6], [x0 + 1.9, 10 + h + 1.6, z0 + 1.9], 'wax')
+    return block_json(m, 'planks', ao=False)
+
 STATIONS = {
+    'athanor': athanor, 'mortar': mortar, 'crucible': crucible, 'alembic': alembic, 'sealing_bench': sealing_bench,
     'relic_forge': hearth, 'bellows_furnace': bellows_furnace, 'forge_anvil': forge_anvil,
     'resonance_altar': resonance_altar, 'inscription_table': inscription_table, 'quench_trough': quench_trough,
 }

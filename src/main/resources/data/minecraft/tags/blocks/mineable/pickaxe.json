@@ -4,6 +4,9 @@
     "relicforge:relic_forge",
     "relicforge:bellows_furnace",
     "relicforge:forge_anvil",
-    "relicforge:resonance_altar"
+    "relicforge:resonance_altar",
+    "relicforge:athanor",
+    "relicforge:crucible",
+    "relicforge:alembic"
   ]
 }

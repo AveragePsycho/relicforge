@@ -1,0 +1,392 @@
+package com.jams.relicforge.alchemy;
+
+import com.jams.relicforge.block.LabStation;
+import com.jams.relicforge.block.LabStationBlock;
+import com.jams.relicforge.block.StationTier;
+import com.jams.relicforge.block.AthanorBlockEntity;
+import com.jams.relicforge.core.alchemy.AlchemyStage;
+import com.jams.relicforge.core.alchemy.Brew;
+import com.jams.relicforge.core.alchemy.BrewPlan;
+import com.jams.relicforge.core.alchemy.BrewState;
+import com.jams.relicforge.core.alchemy.Brewing;
+import com.jams.relicforge.core.alchemy.DistilGame;
+import com.jams.relicforge.core.alchemy.Form;
+import com.jams.relicforge.core.alchemy.GrindGame;
+import com.jams.relicforge.core.alchemy.SealGame;
+import com.jams.relicforge.core.alchemy.SteepGame;
+import com.jams.relicforge.core.artifact.Quality;
+import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.core.workshop.Grading;
+import com.jams.relicforge.core.workshop.Stage;
+import com.jams.relicforge.core.workshop.WorkshopTier;
+import com.jams.relicforge.item.BrewVesselItem;
+import com.jams.relicforge.item.FlaskItem;
+import com.jams.relicforge.network.LabOpenPacket;
+import com.jams.relicforge.network.LabResultPacket;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.network.StageOpenPacket;
+import com.jams.relicforge.network.StageResultPacket;
+import com.jams.relicforge.registry.ModItems;
+import com.jams.relicforge.stats.StatService;
+import com.jams.relicforge.workshop.Workshop;
+import com.jams.relicforge.workshop.WorkshopService;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.network.PacketDistributor;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The alchemy lab, server side (rf113). A brew runs like the forge's work:
+ * <ol>
+ *   <li>The Athanor reads its reagents, base and bottles as a {@link BrewPlan}; if the lab around it has every
+ *       station (and the Resonance Altar for two or more elements) and its tier makes the brew's rank, "Begin" takes
+ *       what the plan uses and hands out the brew vessel ({@link #start}).</li>
+ *   <li>The player carries it to each station in turn: {@link #useStation} checks the order, then opens the stage's
+ *       minigame ({@link LabOpenPacket}). A resonant brew also visits the Resonance Altar, which plays the forge's
+ *       own ring game ({@link #useAltar}).</li>
+ *   <li>The client reports back ({@link LabResultPacket}); {@link #result} records the score. The Sealing Bench's
+ *       result finishes the brew into flasks.</li>
+ * </ol>
+ * As at the forge, the score comes from the client; the server checks the stage, station, player and hand, clamps
+ * the score, and turns down results that came back sooner than the game can honestly be played.
+ */
+public final class LabService {
+    private LabService() {}
+
+    private static final double REACH_SQR = 8 * 8;
+
+    private record Pending(BlockPos pos, AlchemyStage stage, InteractionHand hand, long openedAt, double window) {}
+
+    private static final Map<UUID, Pending> PENDING = new HashMap<>();
+
+    // --- the Athanor --------------------------------------------------------------------------
+
+    /** Why the Athanor can't start, or null when it can. */
+    @Nullable
+    public static Component blocker(BrewPlan plan, Lab.Scan scan) {
+        if (plan.problem() == BrewPlan.Problem.TIER) {
+            return Component.translatable("alchemy.relicforge.problem.tier", Component.translatable("rarity.relicforge." + plan.rarity().id()),
+                    Component.translatable("workshop.relicforge.tier." + WorkshopTier.forRarity(plan.rarity()).id()));
+        }
+        if (!plan.ok()) return Component.translatable("alchemy.relicforge.problem." + plan.problem().id());
+        List<Component> missing = new ArrayList<>();
+        for (LabStation s : LabStation.values()) {
+            if (s != LabStation.ATHANOR && !scan.has(s)) missing.add(Component.translatable("block.relicforge." + s.id()));
+        }
+        if (plan.resonant() && scan.altar() == null) missing.add(Component.translatable("block.relicforge.resonance_altar"));
+        if (missing.isEmpty()) return null;
+        MutableComponent list = Component.empty();
+        for (int i = 0; i < missing.size(); i++) list.append(i == 0 ? Component.empty() : Component.literal(", ")).append(missing.get(i));
+        return Component.translatable("alchemy.relicforge.problem.missing", list);
+    }
+
+    /** Takes what the plan uses out of the Athanor and returns the brew vessel, or null (with the reason told). */
+    @Nullable
+    public static ItemStack start(ServerPlayer player, ServerLevel level, BlockPos athanor, ItemStackHandler items) {
+        List<ItemStack> slots = new ArrayList<>();
+        for (int i = 0; i < AthanorBlockEntity.INPUTS; i++) slots.add(items.getStackInSlot(i));
+        int bottles = items.getStackInSlot(AthanorBlockEntity.BOTTLES).getCount();
+        Lab.Scan scan = Lab.scan(level, athanor);
+        boolean res = Lab.plan(slots, bottles, WorkshopTier.RESONANT).resonant();
+        WorkshopTier tier = scan.tier(res);
+        BrewPlan plan = Lab.plan(slots, bottles, tier);
+        Component why = blocker(plan, scan);
+        if (why != null) {
+            player.sendSystemMessage(why.copy().withStyle(ChatFormatting.YELLOW));
+            return null;
+        }
+        long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
+        BrewState state = BrewState.of(plan, tier, seed);
+        // Take what the plan used, slot by slot as it read them: one of the base (its bucket or bottle comes
+        // back), up to four of everything else.
+        for (int i = 0; i < AthanorBlockEntity.INPUTS; i++) {
+            ItemStack s = items.getStackInSlot(i);
+            if (s.isEmpty()) continue;
+            var r = Lab.reagent(s);
+            if (r.isEmpty()) continue;
+            int take = r.get().isBase() ? 1 : Math.min(BrewPlan.PER_STACK, s.getCount());
+            ItemStack left = s.getCraftingRemainingItem();
+            ItemStack copy = s.copy();
+            copy.shrink(take);
+            items.setStackInSlot(i, copy);
+            if (!left.isEmpty()) give(player, left.copyWithCount(take));
+        }
+        ItemStack b = items.getStackInSlot(AthanorBlockEntity.BOTTLES).copy();
+        b.shrink(plan.flasks());
+        items.setStackInSlot(AthanorBlockEntity.BOTTLES, b);
+
+        Vec3 top = Vec3.atCenterOf(athanor).add(0, 0.6, 0);
+        level.playSound(null, athanor, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 1f, 0.8f);
+        level.playSound(null, athanor, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.7f, 1.2f);
+        level.sendParticles(ParticleTypes.CLOUD, top.x, top.y, top.z, 12, 0.2, 0.1, 0.2, 0.02);
+        tell(player, Component.translatable("message.relicforge.alchemy.started", Component.translatable("block.relicforge.mortar")), ChatFormatting.GOLD);
+        return BrewVesselItem.create(state);
+    }
+
+    // --- stations -----------------------------------------------------------------------------
+
+    @Nullable
+    private static InteractionHand vesselHand(ServerPlayer player) {
+        return BrewVesselItem.is(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
+                : BrewVesselItem.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
+    }
+
+    public static void useStation(ServerPlayer player, BlockPos pos, BlockState state, LabStation station) {
+        if (WorkshopService.tryUpgrade(player, pos, state)) return;
+        InteractionHand hand = vesselHand(player);
+        WorkshopTier tier = Workshop.tierAt(player.level(), pos);
+        if (hand == null) {
+            info(player, station, tier);
+            return;
+        }
+        if (Lab.athanorNear(player.level(), pos) == null) {
+            tell(player, Component.translatable("message.relicforge.alchemy.no_athanor"), ChatFormatting.YELLOW);
+            return;
+        }
+        ItemStack stack = player.getItemInHand(hand);
+        BrewState s = BrewVesselItem.read(stack);
+        AlchemyStage next = s.next();
+        if (next == null || station.stage != next) {
+            tell(player, Component.translatable("message.relicforge.workshop.wrong_station",
+                    Component.translatable(LabStation.blockKey(next == null ? AlchemyStage.SEAL : next))), ChatFormatting.YELLOW);
+            return;
+        }
+        List<Component> aids = new ArrayList<>();
+        double window = window(player, tier, aids);
+        List<Double> values = switch (next) {
+            case GRIND -> s.fineness;
+            case STEEP -> s.blooms;
+            default -> List.of();
+        };
+        PENDING.put(player.getUUID(), new Pending(pos.immutable(), next, hand, player.level().getGameTime(), window));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new LabOpenPacket(pos, next, hand == InteractionHand.OFF_HAND,
+                window, s.seed, s.volatility, SteepGame.clashes(s.weights), values, s.reagents, BrewColours.of(Brewing.finish(s)),
+                s.rarity.ordinal(), aids));
+    }
+
+    /** The station tier's window, widened by brewing mastery (each widening named in {@code aids}). */
+    private static double window(ServerPlayer player, WorkshopTier tier, List<Component> aids) {
+        double window = tier.window;
+        int mastery = AlchemyEvents.mastery(player);
+        if (mastery > 0) {
+            window *= 1 + mastery / 100.0;
+            aids.add(Component.translatable("screen.relicforge.workshop.aid.mastery", mastery));
+        }
+        return window;
+    }
+
+    /**
+     * A brew carried to the Resonance Altar: true if the player holds one (handled here, whatever happened), false
+     * to let the forge have the altar.
+     */
+    public static boolean useAltar(ServerPlayer player, BlockPos pos, BlockState state) {
+        InteractionHand hand = vesselHand(player);
+        // A forge workpiece in the main hand is the forge's business.
+        if (hand == null || com.jams.relicforge.workshop.WorkpieceNbt.is(player.getMainHandItem())) return false;
+        ItemStack stack = player.getItemInHand(hand);
+        BrewState s = BrewVesselItem.read(stack);
+        if (s.next() != AlchemyStage.RESONANCE) {
+            AlchemyStage next = s.next();
+            tell(player, Component.translatable("message.relicforge.workshop.wrong_station",
+                    Component.translatable(LabStation.blockKey(next == null ? AlchemyStage.SEAL : next))), ChatFormatting.YELLOW);
+            return true;
+        }
+        if (Lab.athanorNear(player.level(), pos) == null) {
+            tell(player, Component.translatable("message.relicforge.alchemy.no_athanor"), ChatFormatting.YELLOW);
+            return true;
+        }
+        List<Component> aids = new ArrayList<>();
+        double window = window(player, Workshop.tierAt(player.level(), pos), aids);
+        PENDING.put(player.getUUID(), new Pending(pos.immutable(), AlchemyStage.RESONANCE, hand, player.level().getGameTime(), window));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, Stage.RESONANCE,
+                hand == InteractionHand.OFF_HAND, window, s.seed, s.volatility, s.elements, List.of(), List.of(), 0,
+                StageOpenPacket.BREW_JOB, s.rarity.ordinal(), aids));
+        return true;
+    }
+
+    /** Whether {@code player} has a brew stage open at {@code pos} (the altar's effects go through the forge's packet). */
+    public static boolean pendingAt(UUID player, BlockPos pos) {
+        Pending p = PENDING.get(player);
+        return p != null && p.pos.equals(pos);
+    }
+
+    /** The altar's result for a brew: true if it was one (handled here), false for the forge's work. */
+    public static boolean altarResult(ServerPlayer player, StageResultPacket msg) {
+        Pending p = PENDING.get(player.getUUID());
+        if (p == null || p.stage != AlchemyStage.RESONANCE || msg.stage() != Stage.RESONANCE || !p.pos.equals(msg.pos())) return false;
+        InteractionHand hand = msg.offhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != p.hand || !BrewVesselItem.is(stack)) return false;
+        if (player.distanceToSqr(Vec3.atCenterOf(msg.pos())) > REACH_SQR) return true;
+        BrewState s = BrewVesselItem.read(stack);
+        if (s.next() != AlchemyStage.RESONANCE) return true;
+        PENDING.remove(player.getUUID());
+        if (msg.skip()) {
+            skip(player, hand, stack, s, msg.pos());
+            return true;
+        }
+        if (msg.disaster()) {
+            spill(player, hand, msg.pos());
+            return true;
+        }
+        s.scores.put(AlchemyStage.RESONANCE, clamp(msg.score()));
+        BrewVesselItem.write(stack, s);
+        stageDone(player, s, AlchemyStage.RESONANCE);
+        return true;
+    }
+
+    // --- results ------------------------------------------------------------------------------
+
+    public static void result(ServerPlayer player, LabResultPacket msg) {
+        Pending p = PENDING.get(player.getUUID());
+        if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
+        InteractionHand hand = msg.offhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        if (hand != p.hand) return;
+        if (player.distanceToSqr(Vec3.atCenterOf(msg.pos())) > REACH_SQR) return;
+        if (!(player.level().getBlockState(msg.pos()).getBlock() instanceof LabStationBlock b) || b.station().stage != msg.stage()) return;
+        ItemStack stack = player.getItemInHand(hand);
+        if (!BrewVesselItem.is(stack)) return;
+        BrewState s = BrewVesselItem.read(stack);
+        if (s.next() != msg.stage()) return;
+        long now = player.level().getGameTime();
+        int least = switch (msg.stage()) {
+            case GRIND -> GrindGame.leastTicks(s.fineness, p.window);
+            case STEEP -> SteepGame.leastTicks(s.blooms.size());
+            case DISTIL -> DistilGame.leastTicks();
+            case SEAL -> SealGame.leastTicks();
+            default -> 0;
+        };
+        // A quarter of the honest least, so a server running slow doesn't throw away a real result.
+        if (!msg.skip() && now - p.openedAt < least / 4) {
+            tell(player, Component.translatable("message.relicforge.workshop.rejected"), ChatFormatting.YELLOW);
+            return;
+        }
+        PENDING.remove(player.getUUID());
+        if (msg.skip()) {
+            skip(player, hand, stack, s, msg.pos());
+            return;
+        }
+        double score = clamp(msg.score());
+        s.scores.put(msg.stage(), score);
+        switch (msg.stage()) {
+            case GRIND -> s.scorched = msg.aux() != 0;
+            case SEAL -> {
+                s.form = Form.values()[Math.max(0, Math.min(Form.values().length - 1, msg.aux()))];
+                finish(player, hand, s, msg.pos());
+                return;
+            }
+            default -> {
+            }
+        }
+        BrewVesselItem.write(stack, s);
+        stageDone(player, s, msg.stage());
+        ServerLevel level = player.serverLevel();
+        Vec3 c = Vec3.atCenterOf(msg.pos()).add(0, 0.6, 0);
+        level.playSound(null, msg.pos(), SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.6f, 1.2f);
+        level.sendParticles(ParticleTypes.EFFECT, c.x, c.y, c.z, 10, 0.2, 0.2, 0.2, 0.02);
+    }
+
+    private static void stageDone(ServerPlayer player, BrewState s, AlchemyStage stage) {
+        AlchemyStage next = s.next();
+        tell(player, Component.translatable("message.relicforge.workshop.stage_done", Component.translatable("alchemy.relicforge.measure." + stage.id()),
+                Math.round(s.score(stage) * 100) + "%", Component.translatable(LabStation.blockKey(next == null ? AlchemyStage.SEAL : next))),
+                ChatFormatting.GOLD);
+    }
+
+    /** Skipped (accessibility): every stage left counts Plain, and it's bottled as a draught now. */
+    private static void skip(ServerPlayer player, InteractionHand hand, ItemStack stack, BrewState s, BlockPos at) {
+        s.skipped = true;
+        for (AlchemyStage st : AlchemyStage.values()) s.scores.putIfAbsent(st, Grading.PLAIN);
+        finish(player, hand, s, at);
+    }
+
+    /** The altar's rings collapsed: the brew is lost. */
+    private static void spill(ServerPlayer player, InteractionHand hand, BlockPos at) {
+        ServerLevel level = player.serverLevel();
+        player.setItemInHand(hand, ItemStack.EMPTY);
+        Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
+        level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1f, 0.7f);
+        level.playSound(null, at, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.8f, 1f);
+        level.sendParticles(ParticleTypes.SPLASH, c.x, c.y, c.z, 30, 0.3, 0.2, 0.3, 0.2);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.3, 0.3, 0.3, 0.02);
+        player.sendSystemMessage(Component.translatable("message.relicforge.alchemy.spilled").withStyle(ChatFormatting.RED));
+    }
+
+    /** Sealed: the vessel becomes its flasks. */
+    static void finish(ServerPlayer player, InteractionHand hand, BrewState s, BlockPos at) {
+        ServerLevel level = player.serverLevel();
+        Brew brew = Brewing.finish(s);
+        Brewing.Outcome o = Brewing.grade(s);
+        ItemStack flasks = FlaskItem.of(brew, level.getGameTime());
+        flasks.setCount(Math.min(flasks.getMaxStackSize(), Brewing.flasks(s)));
+        player.setItemInHand(hand, flasks);
+        StatService.award(player, Math.max(1, Grading.xp(o.rarity(), o.quality()) / 2));
+        if (!s.skipped) AlchemyEvents.brewed(player);
+
+        Vec3 c = Vec3.atCenterOf(at).add(0, 0.7, 0);
+        level.playSound(null, at, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1f, 1f);
+        level.playSound(null, at, o.quality().ordinal() >= Quality.MASTERWORK.ordinal() ? SoundEvents.PLAYER_LEVELUP : SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.PLAYERS, 0.8f, 1.2f);
+        level.sendParticles(ParticleTypes.EFFECT, c.x, c.y, c.z, 24, 0.3, 0.2, 0.3, 0.05);
+        if (o.quality() == Quality.PERFECT) level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, c.x, c.y + 0.3, c.z, 30, 0.4, 0.4, 0.4, 0.3);
+
+        MutableComponent msg = Component.translatable("message.relicforge.alchemy.finished", flasks.getCount(), BrewText.name(brew),
+                Component.translatable("artifact.relicforge.quality." + o.quality().id()));
+        if (o.rarity() != s.rarity) {
+            msg.append(" ").append(Component.translatable(o.rarity().ordinal() > s.rarity.ordinal()
+                    ? "message.relicforge.workshop.promoted" : "message.relicforge.workshop.partial",
+                    Component.translatable("rarity.relicforge." + o.rarity().id())));
+        }
+        player.sendSystemMessage(msg.withStyle(ChatFormatting.GOLD));
+    }
+
+    public static void forget(UUID player) {
+        PENDING.remove(player);
+    }
+
+    // --- helpers --------------------------------------------------------------------------------
+
+    private static double clamp(double v) {
+        return Double.isNaN(v) ? 0 : Math.max(0, Math.min(1, v));
+    }
+
+    private static void give(ServerPlayer player, ItemStack s) {
+        if (!player.getInventory().add(s)) player.drop(s, false);
+    }
+
+    private static void tell(ServerPlayer player, Component message, ChatFormatting color) {
+        player.displayClientMessage(message.copy().withStyle(color), true);
+    }
+
+    /** Using a station empty-handed: what it is, its tier, what it does and how to upgrade it. */
+    private static void info(ServerPlayer player, LabStation station, WorkshopTier tier) {
+        StationTier st = StationTier.of(tier);
+        player.sendSystemMessage(Component.translatable("block.relicforge." + station.id()).withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(" (").withStyle(ChatFormatting.DARK_GRAY))
+                .append(Component.translatable("workshop.relicforge.tier." + tier.id()).withStyle(ChatFormatting.AQUA))
+                .append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
+        player.sendSystemMessage(Component.translatable("alchemy.relicforge.station." + station.id() + ".info").withStyle(ChatFormatting.GRAY));
+        if (st != StationTier.RESONANT) {
+            player.sendSystemMessage(Component.translatable(st == StationTier.CRUDE ? "workshop.relicforge.station.upgrade.crude"
+                    : "workshop.relicforge.station.upgrade.tempered").withStyle(ChatFormatting.DARK_AQUA));
+        }
+    }
+}

@@ -1,0 +1,36 @@
+{
+ "parent": "relicforge:block/mortar",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.625,
+    0.625,
+    0.625
+   ]
+  }
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "relicforge:tier": 1
+   },
+   "model": "relicforge:item/mortar_tempered"
+  },
+  {
+   "predicate": {
+    "relicforge:tier": 2
+   },
+   "model": "relicforge:item/mortar_resonant"
+  }
+ ]
+}
