@@ -1881,3 +1881,18 @@ in DESIGN.md ("Domain establishment").
   over takes the payload, the block jolts, the floor heaves; sight + bolt on a wall shoots the relic's projectile;
   pressure + snare + spike; pulse on its own; struck by punching the block; with amplify, repeat, delay, every.
 - **Next:** step 5, turrets (a lifted head on a pillar that tracks and recoils).
+
+## rf94: turrets (Runic Awling step 5)
+
+- **What makes one** (`rune/Turrets`): an array with a bolt rune, carved on the top face of a pillar two or more full
+  blocks tall, with room above, live (its focus set). It shoots the focus's real projectile from its barrel's mouth.
+- **The head** (`client/rune/ClientTurrets`): built of the top block's own texture (collar, squat head with a brow,
+  barrel, darker muzzle). It grinds up out of the block with chips when the turret wakes (its focus is set), turns
+  after what the server says it watches (`network/TurretPacket`, protocol 22, sent when the nearest pickable target
+  changes) with a short lag, sweeps slowly when idle, and on firing the barrel slides in, the head nods up and grit
+  puffs from the mouth (`ArrayFxPacket` on a turret recoils instead of jolting the block). Mockup:
+  /mnt/project-files/runic-awling/turret_head.png.
+- **Check in game:** two stone blocks stacked; on the top face carve sight, enemies, bolt; set a projectile relic and
+  pour charge: the head rises; walk a zombie past: the head follows it with a lag and fires, recoiling; the
+  projectile leaves the barrel. Break the lower block: it stays a turret until the face next syncs (known gap).
+- **Next:** step 6, machines (signals and links, ripe, pulse_out, latch, shove, ferry, harvest, sow, craft, kindle).
