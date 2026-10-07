@@ -32,7 +32,10 @@ def tex(name, fn):
         for x in range(16):
             r, g, b = fn(x, y)
             im.putpixel((x, y), (clamp(r), clamp(g), clamp(b), 255))
-    im.save(f'{TEX}/{name}.png')
+    path = f'{TEX}/{name}.png'
+    # Only rewrite a texture whose pixels changed, so a rerun doesn't churn every PNG's encoding.
+    if os.path.exists(path) and Image.open(path).convert('RGBA').tobytes() == im.tobytes(): return
+    im.save(path)
 
 def noise(a): return rng.uniform(-a, a)
 
@@ -64,9 +67,10 @@ def stone(x, y):
     return 112 + mortar + n, 106 + mortar + n, 98 + mortar + n
 
 def glow(x, y):
-    # Bright, softly mottled greyscale: the tint gives it the relic's colour.
-    swirl = 22 * math.sin((x + y * 0.6) * 0.9) * math.cos((y - x * 0.3) * 0.7)
-    v = 214 + swirl + noise(10)
+    # Bright, softly mottled greyscale: the tint gives it the relic's colour. Kept near white because
+    # glow faces take the face shading, which already darkens their sides.
+    swirl = 16 * math.sin((x + y * 0.6) * 0.9) * math.cos((y - x * 0.3) * 0.7)
+    v = 230 + swirl + noise(8)
     return v, v, v
 
 def core(x, y):
@@ -225,6 +229,14 @@ def haft(m, bottom, top, mat='wood', w=1.5):
 def grip(m, bottom, top, w=2.0):
     m.box([8 - w / 2, bottom, 8 - w / 2], [8 + w / 2, top, 8 + w / 2], 'leather')
 
+def bevel_blade(m, x0, x1, y0, y1, z0, z1, edge=0.6):
+    """A flat blade: full thickness in the middle, its outer {edge} on each side thinned to half,
+    so the shading picks out a ground edge along both sides."""
+    t = (z1 - z0) / 4
+    m.box([x0 + edge, y0, z0], [x1 - edge, y1, z1], 'glow')
+    m.box([x0, y0, z0 + t], [x0 + edge, y1, z1 - t], 'glow')
+    m.box([x1 - edge, y0, z0 + t], [x1, y1, z1 - t], 'glow')
+
 def blade():
     m = Model()
     m.box([7, -2.5, 7], [9, -0.5, 9], 'gold')              # pommel
@@ -232,7 +244,7 @@ def blade():
     grip(m, -0.5, 4, 1.6)
     m.box([4.5, 4, 7], [11.5, 5.25, 9], 'gold')            # crossguard
     m.box([4, 4.25, 7.25], [4.5, 5, 8.75], 'gold'); m.box([11.5, 4.25, 7.25], [12, 5, 8.75], 'gold')
-    m.box([6.75, 5.25, 7.5], [9.25, 17.5, 8.5], 'glow')     # blade
+    bevel_blade(m, 6.6, 9.4, 5.25, 17.5, 7.5, 8.5)          # blade
     m.box([7.5, 5.25, 7.25], [8.5, 17, 8.75], 'core')       # raised fuller
     m.box([7.25, 17.5, 7.6], [8.75, 19, 8.4], 'glow')       # tip
     m.box([7.65, 19, 7.75], [8.35, 20, 8.25], 'glow')
@@ -290,30 +302,46 @@ def spear():
     return m.json(weapon_display(0.5))
 
 def javelin():
+    """A light throwing spear: a long narrow bodkin head, fletched fins at the butt."""
     m = Model()
     m.box([6.75, -2.5, 7.75], [9.25, 0.5, 8.25], 'glow')    # fins
     m.box([7.75, -2.5, 6.75], [8.25, 0.5, 9.25], 'glow')
-    haft(m, -2, 15, w=1.1)
+    m.box([7.3, -3, 7.3], [8.7, -2.5, 8.7], 'iron')
+    haft(m, -2.5, 15, w=1.1)
     grip(m, 5, 8, 1.5)
-    m.box([7.25, 15, 7.25], [8.75, 16, 8.75], 'iron')
-    m.box([7, 16, 7.5], [9, 18.5, 8.5], 'glow')
-    m.box([7.5, 18.5, 7.6], [8.5, 20.5, 8.4], 'glow')
-    m.box([7.6, 16, 7.3], [8.4, 19.5, 8.7], 'core')
-    return m.json(weapon_display())
+    m.box([7.25, 14.5, 7.25], [8.75, 16, 8.75], 'iron')     # socket
+    m.box([7.05, 15, 7.05], [8.95, 15.5, 8.95], 'gold')
+    tiers = [(16, 17.5, 1.5), (17.5, 20, 1.2), (20, 22, 0.85), (22, 23.5, 0.5), (23.5, 24.5, 0.25)]
+    for (y0, y1, hw) in tiers:
+        m.box([8 - hw, y0, 8 - min(hw, 0.6)], [8 + hw, y1, 8 + min(hw, 0.6)], 'glow')
+    m.box([7.7, 16, 7.25], [8.3, 22.5, 8.75], 'core')       # ridge
+    return m.json(weapon_display(0.66))
 
 def harpoon():
+    """A whaler's harpoon: a broad barbed head with two swept-back flukes, a line ring at the butt
+    with a few turns of rope."""
     m = Model()
-    m.box([6.5, -1.5, 6.5], [9.5, 1.5, 9.5], 'leather')     # rope coil
-    m.box([6.25, -0.75, 6.25], [9.75, 0.75, 9.75], 'leather')
+    m.box([7.4, -3.5, 7.4], [8.6, -2.5, 8.6], 'iron')        # butt cap
     haft(m, -2.5, 15, w=1.2)
-    m.box([7.25, 15, 7.25], [8.75, 16, 8.75], 'iron')
-    m.box([7, 16, 7.5], [9, 18.5, 8.5], 'glow')              # head
-    m.box([7.5, 18.5, 7.6], [8.5, 20.5, 8.4], 'glow')
-    m.box([5.5, 15.5, 7.6], [7, 17, 8.4], 'glow')           # barbs, hooked back
-    m.box([9, 15.5, 7.6], [10.5, 17, 8.4], 'glow')
-    m.box([5, 13.75, 7.7], [6, 15.5, 8.3], 'core')
-    m.box([10, 13.75, 7.7], [11, 15.5, 8.3], 'core')
-    return m.json(weapon_display())
+    grip(m, 1, 4, 1.6)
+    for y in (6.5, 7.25, 8):                                 # line wound on the shaft
+        m.box([7.2, y, 7.2], [8.8, y + 0.5, 8.8], 'string')
+    m.box([8.6, 7.5, 7.6], [10.6, 8.25, 8.4], 'iron')        # line ring
+    m.box([10.6, 6.25, 7.6], [11.35, 9.5, 8.4], 'iron')
+    m.box([8.6, 9, 7.6], [10.6, 9.75, 8.4], 'iron')
+    m.box([7.25, 14.5, 7.25], [8.75, 16.5, 8.75], 'iron')   # socket
+    m.box([7.5, 16.5, 7.5], [8.5, 17.5, 8.5], 'iron')        # neck
+    tiers = [(17.5, 19, 1.8), (19, 20.5, 1.4), (20.5, 22, 0.9), (22, 23.25, 0.45)]
+    for (y0, y1, hw) in tiers:
+        m.box([8 - hw, y0, 7.6], [8 + hw, y1, 8.4], 'glow')
+    m.box([7.75, 17.5, 7.4], [8.25, 22, 8.6], 'core')
+    m.box([5.6, 17, 7.65], [10.4, 17.75, 8.35], 'glow')      # the flukes' crossbar under the head
+    # Flukes: barbs hanging back from the head's shoulders, tipped out.
+    for sx in (-1, 1):
+        x = 8 + sx * 1.4
+        m.box([min(x, x + sx * 1.0), 15, 7.65], [max(x, x + sx * 1.0), 17, 8.35], 'glow')
+        m.box([min(x + sx * 0.8, x + sx * 1.5), 13.75, 7.7], [max(x + sx * 0.8, x + sx * 1.5), 15.5, 8.3], 'core')
+    return m.json(weapon_display(0.66))
 
 def bow_model(pull):
     """Arrow points +x. Grip at x 9; limbs sweep back to tips at x ~4 (further when drawn)."""
@@ -444,7 +472,7 @@ def dagger():
     m.box([7.1, -2, 7.1], [8.9, -0.5, 8.9], 'iron')         # pommel
     grip(m, -0.5, 3, 1.5)
     m.box([5.5, 3, 7.25], [10.5, 4, 8.75], 'iron')          # short quillons
-    m.box([7, 4, 7.6], [9, 10, 8.4], 'glow')                # blade
+    bevel_blade(m, 6.9, 9.1, 4, 10, 7.6, 8.4, 0.5)          # blade
     m.box([7.65, 4, 7.45], [8.35, 9.5, 8.55], 'core')       # ridge
     m.box([7.4, 10, 7.7], [8.6, 11.5, 8.3], 'glow')         # point
     m.box([7.8, 11.5, 7.8], [8.2, 12.25, 8.2], 'glow')
@@ -459,7 +487,7 @@ def greatsword():
     m.box([2.5, 3, 7], [13.5, 4.5, 9], 'gold')              # wide crossguard
     m.box([2, 3.25, 7.25], [2.5, 5.5, 8.75], 'gold'); m.box([13.5, 3.25, 7.25], [14, 5.5, 8.75], 'gold')
     m.box([6.75, 4.5, 7.25], [9.25, 6, 8.75], 'iron')       # ricasso
-    m.box([6, 6, 7.4], [10, 25, 8.6], 'glow')               # broad blade
+    bevel_blade(m, 6, 10, 6, 25, 7.4, 8.6, 0.75)            # broad blade
     m.box([7.5, 6, 7.2], [8.5, 24, 8.8], 'core')            # fuller
     m.box([6.6, 25, 7.5], [9.4, 27, 8.5], 'glow')           # tapering point
     m.box([7.3, 27, 7.6], [8.7, 28.5, 8.4], 'glow')
@@ -499,36 +527,45 @@ def rapier():
     return m.json(weapon_display(0.56))
 
 def scythe():
-    """A long snath with a crescent blade sweeping out from the top to one side and curving down."""
+    """A long snath with a crescent blade sweeping out from the top to one side and curving down: an
+    iron back along the top, the glowing blade widest at the heel and narrowing to its point."""
     m = Model()
     haft(m, -8, 24, w=1.4)
     grip(m, -6, -3, 1.8)
     grip(m, 9, 11, 1.8)                                       # the nib, the second hand
     m.box([7.5, 11, 8.5], [8.5, 12, 11], 'wood')
     m.box([6.5, 22, 7], [9.5, 25, 9], 'iron')               # tang collar
-    # The blade: segments stepping out to the left and down, a crescent with the edge on the inside.
-    segs = [(5.5, 22.5, 25.5), (3, 22, 25.25), (0.5, 21, 24.5), (-2, 19.5, 23.5), (-4, 17.5, 22), (-5.5, 15, 20)]
+    # The blade: segments stepping out to the left and down, (left x, bottom y, top y), deep at the heel.
+    segs = [(5.5, 21.25, 25.5), (3, 20.75, 25.25), (0.5, 19.75, 24.5), (-2, 18.25, 23.25), (-4, 16.5, 21.5), (-5.5, 14.5, 19.5)]
     prev = 6.5
     for (x0, y0, y1) in segs:
-        m.box([x0, y0, 7.55], [prev, y1, 8.45], 'glow')
-        m.box([x0, y0 - 0.6, 7.65], [prev, y0, 8.35], 'core')  # honed inner edge
+        m.box([x0, y0, 7.5], [prev, y1 - 0.75, 8.5], 'glow')
+        m.box([x0, y1 - 0.75, 7.4], [prev, y1, 8.6], 'iron')     # the back
+        m.box([x0, y0 - 0.6, 7.7], [prev, y0, 8.3], 'core')      # honed inner edge
         prev = x0
     m.box([-6.25, 13, 7.7], [-5.5, 15, 8.3], 'glow')         # tip
+    m.box([-6.5, 12, 7.8], [-5.9, 13, 8.2], 'core')
     return m.json(weapon_display(0.44, gui_shift=(0, -1.5)))
 
 def mace():
-    """A flanged mace: iron haft, a heavy head of six flanges round a glowing core, a spike on top."""
+    """A flanged mace: iron haft, a heavy head of flanges round a glowing core, each flange stepping out
+    to its widest at the middle; iron collars above and below, a spike on top."""
     m = Model()
     m.box([7, -3.5, 7], [9, -2, 9], 'iron')
-    haft(m, -2, 13, mat='iron', w=1.5)
+    haft(m, -2, 12, mat='iron', w=1.5)
     grip(m, -1, 4, 2.0)
-    m.box([6.5, 12, 6.5], [9.5, 19, 9.5], 'core')            # core
-    for (x0, z0, x1, z1) in [(4, 7.4, 6.5, 8.6), (9.5, 7.4, 12, 8.6), (7.4, 4, 8.6, 6.5), (7.4, 9.5, 8.6, 12)]:
-        m.box([x0, 12.5, z0], [x1, 18.5, z1], 'glow')         # flanges
-    for (cx, cz) in [(5.6, 5.6), (10.4, 5.6), (5.6, 10.4), (10.4, 10.4)]:
-        m.box([cx - 0.6, 13.5, cz - 0.6], [cx + 0.6, 17.5, cz + 0.6], 'glow')
-    m.box([7, 19, 7], [9, 20, 9], 'iron')
-    m.box([7.5, 20, 7.5], [8.5, 22, 8.5], 'glow')           # top spike
+    m.box([6.75, 11, 6.75], [9.25, 12.5, 9.25], 'iron')      # lower collar
+    m.box([6.5, 12.5, 6.5], [9.5, 19, 9.5], 'core')          # core
+    # Each flange: (bottom, top, reach out from the core).
+    profile = [(12.5, 13.5, 1.5), (13.5, 15, 2.6), (15, 16.75, 3.1), (16.75, 18, 2.4), (18, 19, 1.3)]
+    for (y0, y1, r) in profile:
+        m.box([6.5 - r, y0, 7.45], [6.5, y1, 8.55], 'glow'); m.box([9.5, y0, 7.45], [9.5 + r, y1, 8.55], 'glow')
+        m.box([7.45, y0, 6.5 - r], [8.55, y1, 6.5], 'glow'); m.box([7.45, y0, 9.5], [8.55, y1, 9.5 + r], 'glow')
+    for (cx, cz) in [(6.0, 6.0), (10.0, 6.0), (6.0, 10.0), (10.0, 10.0)]:  # diagonal ribs
+        m.box([cx - 0.5, 13.5, cz - 0.5], [cx + 0.5, 18, cz + 0.5], 'glow')
+    m.box([6.75, 19, 6.75], [9.25, 20, 9.25], 'iron')        # upper collar
+    m.box([7.4, 20, 7.4], [8.6, 21.5, 8.6], 'glow')          # top spike
+    m.box([7.75, 21.5, 7.75], [8.25, 22.5, 8.25], 'core')
     return m.json(weapon_display(0.66))
 
 def halberd():
@@ -550,32 +587,48 @@ def halberd():
     return m.json(weapon_display(0.44, gui_shift=(-0.75, -1.5)))
 
 def staff():
-    """A walking staff, its crook cradling a glowing focus stone."""
+    """A walking staff, four prongs curling up round a glowing focus crystal, set point-up and turned
+    on its corner so it reads as a gem from every side."""
     m = Model()
     m.box([7.3, -10, 7.3], [8.7, -9, 8.7], 'iron')           # ferrule
-    haft(m, -9, 20, w=1.6)
+    haft(m, -9, 19.5, w=1.6)
     grip(m, 2, 6, 2.0)
-    m.box([7, 19, 7], [9, 20.5, 9], 'gold')                  # collar
-    for (x0, z0) in [(5.5, 7.4), (9.5, 7.4), (7.4, 5.5), (7.4, 9.5)]:
-        m.box([x0, 20.5, z0], [x0 + 1, 25.5, z0 + 1.2 if z0 > 7 else z0 + 1], 'wood')   # prongs
-    m.box([6.25, 21.5, 6.25], [9.75, 25, 9.75], 'core')      # focus stone
-    m.box([6.75, 21, 6.75], [9.25, 25.5, 9.25], 'glow')
-    m.box([5.4, 25.5, 7.4], [10.6, 26.5, 8.6], 'wood')       # prong tips bending in
+    m.box([6.75, 18.5, 6.75], [9.25, 20, 9.25], 'gold')      # collar
+    m.box([7.1, 17.5, 7.1], [8.9, 18.5, 8.9], 'gold')
+    # Prongs on the diagonals, where the turned crystal shows a face rather than a corner, rising beside
+    # it with gold tips bent in over its shoulders.
+    for (dx, dz) in [(-1, -1), (1, -1), (-1, 1), (1, 1)]:
+        x, z = 8 + dx * 1.85, 8 + dz * 1.85
+        m.box([8 + dx * 0.9 - 0.4, 19.5, 8 + dz * 0.9 - 0.4], [8 + dx * 0.9 + 0.4, 20.25, 8 + dz * 0.9 + 0.4], 'wood')
+        m.box([x - 0.4, 20.25, z - 0.4], [x + 0.4, 24.5, z + 0.4], 'wood')
+        x2, z2 = 8 + dx * 1.4, 8 + dz * 1.4
+        m.box([x2 - 0.35, 24.5, z2 - 0.35], [x2 + 0.35, 25.75, z2 + 0.35], 'gold')
+    turn = ('y', 45, [8, 8, 8])
+    m.box([6, 22, 6], [10, 25.5, 10], 'glow', turn)          # the crystal
+    m.box([6.75, 20.5, 6.75], [9.25, 22, 9.25], 'glow', turn)
+    m.box([6.6, 25.5, 6.6], [9.4, 27, 9.4], 'glow', turn)
+    m.box([7.35, 27, 7.35], [8.65, 28.5, 8.65], 'glow', turn)
+    m.box([7.1, 22.5, 7.1], [8.9, 26.25, 8.9], 'core')      # heart showing through its facets
     return m.json(weapon_display(0.46, gui_shift=(-0.5, -1)))
 
 def claws():
-    """Katars worn on the fist: a cuff and knuckle guard with three long blades out past the knuckles."""
+    """Katars worn on the fist: a slim bracer and knuckle bar with three long blades curving out past
+    the knuckles."""
     m = Model()
-    m.box([4.5, 0, 4], [11.5, 4.5, 12], 'leather')           # bracer
-    m.box([4, 3.75, 3.75], [12, 4.75, 12.25], 'iron')
-    m.box([4.5, 4.75, 4.5], [11.5, 11, 11], 'dark')          # the fist inside
-    m.box([4.25, 10.5, 9.5], [11.75, 12.5, 12.5], 'iron')    # knuckle guard
-    m.box([3.75, 4.75, 4.25], [4.5, 12, 11.75], 'iron'); m.box([11.5, 4.75, 4.25], [12.25, 12, 11.75], 'iron')
-    for i, x in enumerate((4.75, 7.25, 9.75)):               # three blades
-        top = 22 if i == 1 else 20.5
-        m.box([x, 12.5, 10.5], [x + 1.5, top, 11.5], 'glow')
-        m.box([x + 0.5, 12.5, 10.35], [x + 1.0, top - 1, 11.65], 'core')
-        m.box([x + 0.35, top, 10.7], [x + 1.15, top + 1.25, 11.3], 'glow')
+    m.box([5.25, 0, 5], [10.75, 5.5, 11], 'leather')         # bracer
+    for y in (1, 3.75):
+        m.box([5, y, 4.75], [11, y + 0.75, 11.25], 'iron')
+    m.box([5.5, 5.5, 5.5], [10.5, 9.5, 10.25], 'dark')       # the fist inside
+    m.box([4.75, 5.5, 10], [5.5, 10.5, 11], 'iron'); m.box([10.5, 5.5, 10], [11.25, 10.5, 11], 'iron')   # side straps
+    m.box([4.5, 9.5, 9.75], [11.5, 11, 11.75], 'iron')       # knuckle bar
+    m.box([7.5, 9.75, 11.75], [8.5, 10.75, 12], 'core')
+    for i, x in enumerate((5.25, 7.4, 9.55)):                # three blades, each bending forward as it runs out
+        long = 1.5 if i == 1 else 0
+        runs = [(11, 15, 0), (15, 18.5 + long * 0.5, 0.5), (18.5 + long * 0.5, 21 + long, 1.2)]
+        for (y0, y1, dz) in runs:
+            m.box([x, y0, 10.4 + dz], [x + 1.2, y1, 11.4 + dz], 'glow')
+            m.box([x + 0.4, y0, 10.25 + dz], [x + 0.8, y1 - 0.5, 11.55 + dz], 'core')
+        m.box([x + 0.3, 21 + long, 11.85], [x + 0.9, 22.25 + long, 12.35], 'glow')   # point
     d = json.loads(json.dumps(HELD))
     d['gui'] = {'rotation': [20, -30, 0], 'translation': [0, -1, 0], 'scale': [0.62, 0.62, 0.62]}
     d['thirdperson_righthand'] = {'rotation': [0, -90, 90], 'translation': [-1, -2, 0], 'scale': [0.6, 0.6, 0.6]}
@@ -737,9 +790,20 @@ MODELS = {
     'pillar': pillar, 'barricade': barricade, 'bridge': bridge, 'dome': dome,
 }
 
+# On wielded weapons the glow material takes the face shading (still full-bright) so blades and heads
+# show their bevels and form in the hand; only the bright core stays unshaded, reading as the light
+# source. Broad glowing surfaces (shield face, bow limbs, flask, devices) stay evenly lit.
+SHADED = {'blade', 'greataxe', 'hammer', 'spear', 'dagger', 'greatsword', 'katana', 'rapier', 'scythe',
+          'mace', 'halberd', 'staff', 'claws', 'javelin', 'harpoon'}
+
 def write(name, model):
+    if name[len('conjured_'):] in SHADED:
+        for el in model.get('elements', []):
+            if any(f['texture'] == '#glow' for f in el['faces'].values()): el.pop('shade', None)
     resolve(model.get('elements', []))
-    json.dump(model, open(f'{MOD}/{name}.json', 'w'), indent=1)
+    with open(f'{MOD}/{name}.json', 'w') as f:
+        json.dump(model, f, indent=1)
+        f.write('\n')
 
 for form, fn in MODELS.items():
     model = fn()

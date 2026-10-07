@@ -191,6 +191,27 @@ class RankTest {
     }
 
     @Test
+    void aBehemothRisesWithAnyBodyMostlyAndWingedOrSeaAsItsElementsLean() {
+        var kind = Calamities.get(com.jams.relicforge.core.rank.BehemothCalamity.ID).orElseThrow();
+        java.util.Map<String, Integer> water = new java.util.HashMap<>(), lightning = new java.util.HashMap<>();
+        for (long seed = 0; seed < 400; seed++) {
+            var w = Calamities.compose(kind, new com.jams.relicforge.core.random.SeededRandom(seed), List.of("water"));
+            var l = Calamities.compose(kind, new com.jams.relicforge.core.random.SeededRandom(seed), List.of("lightning"));
+            water.merge(com.jams.relicforge.core.rank.BehemothCalamity.body(w), 1, Integer::sum);
+            lightning.merge(com.jams.relicforge.core.rank.BehemothCalamity.body(l), 1, Integer::sum);
+            assertFalse(Calamities.name(w).isBlank());
+        }
+        assertTrue(water.getOrDefault("sea", 0) > water.getOrDefault("sky", 0), "water leans to the sea: " + water);
+        assertTrue(lightning.getOrDefault("sky", 0) > lightning.getOrDefault("sea", 0), "lightning leans to the sky: " + lightning);
+        assertTrue(water.getOrDefault("any", 0) > 0 && lightning.getOrDefault("any", 0) > 0);
+        // An old one with no body rides anything; a body named for the sea is named for it.
+        assertEquals("any", com.jams.relicforge.core.rank.BehemothCalamity.body(com.jams.relicforge.core.rite.Rite.of("behemoth", "unleash", "seconds", 25)));
+        var sea = com.jams.relicforge.core.rank.BehemothCalamity.withBody(Calamities.compose(kind, new com.jams.relicforge.core.random.SeededRandom(1), List.of("earth")),
+                "sea", new com.jams.relicforge.core.random.SeededRandom(2));
+        assertEquals("sea", com.jams.relicforge.core.rank.BehemothCalamity.body(sea));
+    }
+
+    @Test
     void bargainsOnlyFromFabledUpAtAboutTheirChance() {
         int fabled = 0, n = 2000;
         for (long seed = 0; seed < n; seed++) {

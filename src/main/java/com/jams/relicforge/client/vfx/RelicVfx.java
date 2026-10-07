@@ -216,6 +216,7 @@ public final class RelicVfx {
             f.debris(f.anyLook(), 0.5f, 10).setMotion(randomDir().scale(0.08)).spawn(f.level, to.x, to.y, to.z);
         }
         f.impactSound(to, 0.3f);
+        strikeMark(f, to, 1.2f + 0.2f * f.rarity);
     }
 
     // --- conjuration ----------------------------------------------------------------------------
@@ -284,7 +285,7 @@ public final class RelicVfx {
                     .spawn(f.level, x, f.groundY(x, ground.y, z) + 0.1, z);
         }
         groundBreak(f, ground, radius, 0.9f, Vec3.ZERO, 0.5f);
-        iceGrowth(f, ground, radius, 0.8f, true);
+        growths(f, ground, radius, 0.8f, true);
         f.decal(f.look(), ground, Math.min(2.5f, radius * 0.6f), 50);
         f.impactSound(at, 0.8f);
         ScreenFx.impact(ground, f.primary(), 0.3f + 0.05f * radius, radius + 8);
@@ -448,6 +449,45 @@ public final class RelicVfx {
         }
     }
 
+    /**
+     * What the element grows out of the ground where it lands (rf133, after rf76's ice): crystals for ice,
+     * bone spurs for necrotic (a ribcage for a {@code ring}), rune tablets for psychic (a standing circle
+     * for a {@code ring}). {@code size} is about how tall the biggest piece stands.
+     */
+    static void growths(Fx f, Vec3 ground, float radius, float size, boolean ring) {
+        iceGrowth(f, ground, radius, size, ring);
+        if (!com.jams.relicforge.client.ClientConfig.physicalVfx()) return;
+        if (f.is("necrotic")) {
+            int rot = f.primary();
+            int hold = 24 + RANDOM.nextInt(10);
+            if (ring) {
+                BoneSpurs.ribcage(f.level, ground, radius, Math.min(2.4, 0.9 + radius * 0.3) * (0.8 + 0.2 * size), 2, hold + 10, rot);
+            } else {
+                BoneSpurs.cluster(f.level, ground, size, 0, hold, rot);
+                int extra = Math.min(4, Math.round(radius * 0.6f) - 1);
+                for (int i = 0; i < extra; i++) {
+                    double ang = RANDOM.nextDouble() * Math.PI * 2, rr = radius * (0.45 + 0.45 * RANDOM.nextDouble());
+                    double x = ground.x + Math.cos(ang) * rr, z = ground.z + Math.sin(ang) * rr;
+                    int delay = Math.round((float) rr * GroundMotion.WAVE_TICKS_PER_BLOCK);
+                    BoneSpurs.cluster(f.level, new Vec3(x, f.groundY(x, ground.y, z), z), size * (0.5 + 0.3 * RANDOM.nextDouble()), delay, hold, rot);
+                }
+            }
+        }
+        if (f.is("psychic")) {
+            int glow = f.highlight();
+            if (ring) RuneTablets.circle(f.level, ground, radius, Math.min(1.8, 0.9 + radius * 0.2), 70, glow);
+            else RuneTablets.cluster(f.level, ground, Math.max(0.9, size * (0.85 + 0.1 * Math.min(4, radius))), 56 + RANDOM.nextInt(12), glow);
+        }
+    }
+
+    /** A lightning ray or bolt grounding at {@code to} burns its figure into the ground there (rf133). */
+    static void strikeMark(Fx f, Vec3 to, float radius) {
+        if (!f.is("lightning") || !com.jams.relicforge.client.ClientConfig.physicalVfx()) return;
+        Vec3 ground = f.onGround(to);
+        if (to.y - ground.y > 0.6) return;
+        Scorch.lightning(f.level, ground, radius, f.highlight());
+    }
+
     /** The relic's liquid when physical effects are on, else null (rf77). */
     static LiquidShape.Liquid liquid(Fx f) {
         if (!com.jams.relicforge.client.ClientConfig.physicalVfx()) return null;
@@ -487,7 +527,7 @@ public final class RelicVfx {
         }
         if (nearGround) {
             groundBreak(f, ground, ring, 0.6f + 0.15f * f.grandeur() + splash * 0.1f, motion, 0);
-            iceGrowth(f, ground, Math.max(1.0f, ring * 0.5f), 1.1f + 0.4f * f.grandeur(), false);
+            growths(f, ground, Math.max(1.0f, ring * 0.5f), 1.1f + 0.4f * f.grandeur(), false);
             LiquidShape.Liquid liquid = liquid(f);
             if (liquid != null) Liquids.splash(f.level, ground, 0.9 + 0.3 * f.grandeur() + splash * 0.2, liquid, liquidColour(liquid, f.primary()), motion);
             f.decal(f.look(), ground, 0.9f + splash * 0.35f, 60 + 20 * f.rarity);
@@ -551,6 +591,7 @@ public final class RelicVfx {
             if (f.rarity >= 2) ScreenFx.impact(to, f.primary(), 0.06f, 6);
         } else {
             WorldFx.flash(to, 0.5f, f.primary(), 6);
+            strikeMark(f, to, 1.0f + 0.15f * f.rarity);
         }
     }
 
@@ -698,7 +739,7 @@ public final class RelicVfx {
                     .setMotion(jitter(0.02), 0.03, jitter(0.02)).spawn(f.level, x, y + 0.3, z);
         }
         groundBreak(f, ground, radius, 1.0f + 0.3f * f.grandeur(), Vec3.ZERO, 0.6f);
-        iceGrowth(f, ground, radius, 1.1f + 0.5f * f.grandeur(), false);
+        growths(f, ground, radius, 1.1f + 0.5f * f.grandeur(), false);
         f.decal(f.look(), ground, Math.min(3.5f, radius * 0.8f), 80);
         for (int i = 0; i < Math.min(5, (int) radius); i++) {
             f.decal(f.anyLook(), ground.add(jitter(radius * 0.7), 0, jitter(radius * 0.7)), 1.0f, 60);
@@ -813,7 +854,7 @@ public final class RelicVfx {
         }
         if (nearGround) {
             groundBreak(f, ground, radius, 1.0f + 0.2f * f.grandeur(), Vec3.ZERO, 0);
-            iceGrowth(f, ground, radius, 1.0f + 0.3f * f.grandeur(), true);
+            growths(f, ground, radius, 1.0f + 0.3f * f.grandeur(), true);
             f.decal(f.look(), ground, Math.min(3f, radius), 70);
         }
         f.impactSound(at, 1.1f);
