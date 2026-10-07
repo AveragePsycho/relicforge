@@ -559,7 +559,6 @@
      "tintindex": 1
     }
    },
-   "shade": false,
    "forge_data": {
     "block_light": 15,
     "sky_light": 15
@@ -638,7 +637,6 @@
      "tintindex": 1
     }
    },
-   "shade": false,
    "forge_data": {
     "block_light": 15,
     "sky_light": 15
@@ -717,7 +715,6 @@
      "tintindex": 1
     }
    },
-   "shade": false,
    "forge_data": {
     "block_light": 15,
     "sky_light": 15
@@ -875,7 +872,6 @@
      "tintindex": 1
     }
    },
-   "shade": false,
    "forge_data": {
     "block_light": 15,
     "sky_light": 15
@@ -954,7 +950,6 @@
      "tintindex": 1
     }
    },
-   "shade": false,
    "forge_data": {
     "block_light": 15,
     "sky_light": 15

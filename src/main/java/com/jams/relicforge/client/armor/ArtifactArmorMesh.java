@@ -367,7 +367,7 @@ public final class ArtifactArmorMesh {
         return LayerDefinition.create(mesh, 64, 64);
     }
 
-    /** Scale coat: a plate collar, three stepped shoulder lames, a sash, split skirt flaps, vambraces. */
+    /** Scale coat: a plate collar, a brass breast mirror, three stepped shoulder lames, a sash, split skirt flaps, vambraces. */
     private static LayerDefinition scaleChest() {
         MeshDefinition mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(1.0F));
         PartDefinition root = mesh.getRoot();
@@ -390,6 +390,8 @@ public final class ArtifactArmorMesh {
                 .addBox(2.1F, -0.5F, -3.5F, 3.0F, 2.0F, 7.0F, new CubeDeformation(0.0F, 0.0F, 0.3F)), PartPose.ZERO); // the third
         body.addOrReplaceChild("sash", CubeListBuilder.create().texOffs(56, 19)
                 .addBox(-5.0F, 9.5F, -3.0F, 10.0F, 2.0F, 6.0F, new CubeDeformation(0.4F, 0.0F, 0.4F)), PartPose.ZERO); // the sash
+        body.addOrReplaceChild("mirror", CubeListBuilder.create().texOffs(56, 27)
+                .addBox(-2.0F, 2.5F, -3.7F, 4.0F, 4.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the breast mirror
         body.addOrReplaceChild("right_skirt", CubeListBuilder.create().texOffs(114, 18)
                 .addBox(-4.6F, 11.25F, -3.7F, 4.0F, 6.0F, 1.0F, CubeDeformation.NONE), PartPose.ZERO); // the skirt flap, front
         body.addOrReplaceChild("left_skirt", CubeListBuilder.create().texOffs(114, 18).mirror()
