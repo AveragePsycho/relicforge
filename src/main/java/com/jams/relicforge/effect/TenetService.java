@@ -47,7 +47,7 @@ import java.util.UUID;
 /**
  * Signatures that build no stacks, in play (rf119, core {@link Tenet}): brands laid on what a relic
  * hits, vows the bearer keeps, bonds with the rest of the loadout and legacies that grow with what the
- * relic has seen. Server side. The damage and healing hooks are in {@link SignatureEvents}; numbers and
+ * relic has seen. Imprints are in {@link ImprintService}, auras in {@link AuraService}. Server side. The damage and healing hooks are in {@link SignatureEvents}; numbers and
  * rules in {@link Tenets} and {@link TenetBook}.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -304,6 +304,7 @@ public final class TenetService {
     static void onKill(LivingEntity killer, LivingEntity dead) {
         if (killer instanceof Player p) tallyAll(p, "slayer", 1);
         for (RelicGenome g : ImprintService.sourced(killer, "kill")) ImprintService.place(killer, g, dead.position());
+        AuraService.onKill(killer); // rf121: an outpouring aura reaches further
     }
 
     /**
@@ -356,6 +357,7 @@ public final class TenetService {
         long now = e.level().getGameTime();
         if (a.lastAte == 0) a.lastAte = now; // fasting counts from when it was first seen
         updateVows(e, a, equipped, now);
+        AuraService.refresh(e, equipped, now); // rf121
 
         // Shares the hurt, heal and attribute hooks read.
         double might = 0, ward = 0, brittle = 0, scarred = 0, swift = 0, leaden = 0, frail = 0, vigourHeal = 0, grownHealth = 0;

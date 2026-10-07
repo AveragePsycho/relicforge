@@ -26,7 +26,7 @@ import java.util.function.ToIntFunction;
  * the budget ({@link RiteKind#cost}) and usually names the whole signature. Since rf63 a rite may also
  * stand alone ({@link Rites#rollForSignature}): the signature is then the rite and nothing else, with
  * the whole budget going to the rite. Since rf119 a relic without a rite may roll a {@link Tenet} instead
- * of stacks (a brand, vow, bond or legacy, {@link Tenets#pickKind}), and a relic that already builds
+ * of stacks (a brand, vow, bond, legacy, imprint or aura, {@link Tenets#pickKind}), and a relic that already builds
  * stacks of its own (the stacking payload or the payoff motif) never rolls stacks here.
  */
 public final class SignatureGenerator {
@@ -96,7 +96,7 @@ public final class SignatureGenerator {
         boolean stackSystem = components.stream().anyMatch(Tenets.STACK_SYSTEMS::contains);
         if (rolled.alone() || (!rite.none() && stackSystem)) return alone(side, element, rite, riteCtx, root);
         if (rite.none()) {
-            String kind = Tenets.pickKind(root.fork("kind"), element, roles, hasDelivery, stackSystem);
+            String kind = Tenets.pickKind(root.fork("kind"), element, roles, delivery, stackSystem);
             if (!kind.equals(Tenets.STACKED)) {
                 SeededRandom t = root.fork("tenet");
                 Tenet tenet = Tenets.compose(kind, t, rarity, roles, element, hasDelivery);

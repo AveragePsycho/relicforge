@@ -2389,3 +2389,23 @@ Details in DESIGN.md "Signatures without stacks" (Imprint).
 - **Check in game:** the puddle and trap visuals read as imprints; a mine or snare going off under a mob; cinders and
   mire on a crowd; a wellspring healing; trail spacing while sprinting.
 
+## rf121: aura signatures
+
+Jams: "On with Aura's, ensure that the current aura delivery is dealt with appropriately, is it sufficiently unique
+compared to the theoretical signature?" The sixth and last planned signature kind without stacks: a small free field
+always around the bearer. The design's first idea (enemies slowed, allies healed nearby) was what the aura delivery
+with a slow or heal payload already does, so the effects were changed to ones no payload has. Details in DESIGN.md
+"Signatures without stacks" (Aura, and Against the aura delivery).
+- **Core:** `Tenet.AURA`; parts, numbers, names and lines in `Tenets` (AURA_EFFECTS falter/hush/stillness/repulse/
+  warden, SHAPES still/wounded/crowded, OUTPOUR, `auraValue`, `shapeBoost`). `pickKind` now takes the delivery id:
+  a relic with the `aura` delivery never rolls one. Stacks weigh 70 against 15 per kind.
+- **Runtime:** `effect/AuraService` (falter on `LivingAttackEvent`, hush on heal, stillness on
+  `ProjectileImpactEvent`, warden on hurt at LOWEST, repulse and the ring in the level tick); TenetService refreshes
+  the fields each second and calls `onKill` for outpour. The ring is `VfxPacket.Kind.RING` with strength below 0,
+  which `RelicVfx` draws as the ground edge alone (no protocol change).
+- **Shown:** tooltip "Signature aura" (yellow), lang `signature.relicforge.aura.*`, Smith's Guide seventh Signatures
+  page `AuraDemo`: the delivery and the signature side by side (GIF in project files `signatures/aura.gif`).
+- **Check in game:** falter misses on zombies; stillness against skeleton arrows (the arrow should bounce off, not
+  hang in the air); repulse strength (0.8-1.4 a shove) not flinging mobs too far; warden with a tamed wolf; hush
+  against a witch drinking; the edge ring is visible but quiet.
+
