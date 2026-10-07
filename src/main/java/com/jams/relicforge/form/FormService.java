@@ -104,13 +104,14 @@ public final class FormService {
      * Breaks the player's form (they struck out or cast something else): the veil relic switches off, a
      * phase ends. Casting the veil relic itself switches it off the usual way, so pass its slot to keep it.
      */
-    public static void breakForm(ServerPlayer player, int keepSlot) {
+    public static void breakForm(ServerPlayer player, int keepSlot, boolean byCast) {
         State s = ACTIVE.get(player.getUUID());
         if (s == null || (s.slot >= 0 && s.slot == keepSlot)) return;
         PHASES.remove(player.getUUID());
         if (s.slot >= 0) SpatialCore.get(player).ifPresent(core -> CastingService.switchOff(player, core, s.slot));
         update(player);
-        player.displayClientMessage(Component.translatable("message.relicforge.veil.broken").withStyle(ChatFormatting.GRAY), true);
+        player.displayClientMessage(Component.translatable(byCast ? "message.relicforge.veil.broken_cast" : "message.relicforge.veil.broken")
+                .withStyle(ChatFormatting.GRAY), true);
     }
 
     // --- following the wanted form -------------------------------------------------------------
@@ -227,13 +228,16 @@ public final class FormService {
 
     @SubscribeEvent
     public static void onMelee(AttackEntityEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) breakForm(p, -1);
+        if (event.getEntity() instanceof ServerPlayer p) breakForm(p, -1, false);
     }
 
     @SubscribeEvent
     public static void onShot(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Projectile proj)) return;
-        if (proj.getOwner() instanceof ServerPlayer p && ACTIVE.containsKey(p.getUUID())) breakForm(p, -1);
+        // Only what a player shoots or throws by hand: arrows loading with their chunk don't count, and relic
+        // projectiles from other powers already broke the form when cast (or come from sentinels and echoes).
+        if (event.getLevel().isClientSide() || event.loadedFromDisk() || !(event.getEntity() instanceof Projectile proj)
+                || proj instanceof com.jams.relicforge.entity.RelicProjectile) return;
+        if (proj.getOwner() instanceof ServerPlayer p && ACTIVE.containsKey(p.getUUID())) breakForm(p, -1, false);
     }
 
     // --- mobs lose the trail -----------------------------------------------------------------------
@@ -241,7 +245,8 @@ public final class FormService {
     @SubscribeEvent
     public static void onTarget(LivingChangeTargetEvent event) {
         LivingEntity target = event.getNewTarget();
-        if (target instanceof ServerPlayer p && ACTIVE.containsKey(p.getUUID()) && event.getOriginalTarget() != target) {
+        // A new target only: a mob already after you keeps you until shake() drops it.
+        if (event.getEntity() instanceof Mob m && target instanceof ServerPlayer p && ACTIVE.containsKey(p.getUUID()) && m.getTarget() != p) {
             event.setCanceled(true);
         }
     }
@@ -250,7 +255,11 @@ public final class FormService {
         boolean longEnough = now - s.since >= VeilForm.FORGET_TICKS;
         for (Mob mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(32),
                 m -> m.getTarget() == player)) {
-            if (longEnough || mob.distanceTo(player) > s.form.noticeRange) mob.setTarget(null);
+            if (longEnough || mob.distanceTo(player) > s.form.noticeRange) {
+                mob.setTarget(null);
+                // Brain-driven mobs (piglins, wardens) chase through their memory instead.
+                mob.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
+            }
         }
     }
 

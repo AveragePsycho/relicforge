@@ -167,7 +167,7 @@ public final class ClientForms {
 
     private static BodyFrame frame(Player p) {
         return new BodyFrame(p.getX(), p.getY(), p.getZ(), p.yBodyRot, p.yHeadRot, p.getXRot(),
-                p.walkAnimation.position(), p.walkAnimation.speed(), 1.0, p.isCrouching());
+                p.walkAnimation.position(), p.walkAnimation.speed(), ClientScales.scale(p, 1f), p.isCrouching());
     }
 
     /** Solid means inside a block's collision box (by height; good enough for cloth and puffs). */
@@ -185,6 +185,9 @@ public final class ClientForms {
 
     /** The thought form floats {@link VeilForm#HOVER_HEIGHT} over the ground, sinking slowly over deep drops. */
     private static void hover(LocalPlayer player, FormWorld world) {
+        // Anything else that moves you up and down wins: flying, swimming, ladders, gliding, riding.
+        if (player.getAbilities().flying || player.isSpectator() || player.isPassenger() || player.isFallFlying()
+                || player.isInWater() || player.isInLava() || player.onClimbable()) return;
         double ground = Double.NaN;
         for (double d = 0; d <= VeilForm.HOVER_REACH; d += 0.25) {
             if (world.solid(player.getX(), player.getY() - d, player.getZ())) {
@@ -200,10 +203,12 @@ public final class ClientForms {
         double dy;
         if (Double.isNaN(ground)) dy = Math.max(v.y - 0.01, -0.08);
         else dy = Mth.clamp((ground + VeilForm.HOVER_HEIGHT - player.getY()) * 0.3, -0.25, 0.25);
-        if (player.input.jumping && !Double.isNaN(ground)) dy = Math.max(dy, 0.15);
+        // A hop from the hover, never a climb: no higher than a block and a bit over the ground.
+        if (player.input.jumping && !Double.isNaN(ground) && player.getY() - ground < VeilForm.HOVER_HEIGHT + 0.1) dy = 0.32;
+        if (!Double.isNaN(ground) && player.getY() > ground + VeilForm.HOVER_HEIGHT + 1.25) dy = Math.min(dy, 0);
         player.setDeltaMovement(v.x, dy, v.z);
         // Walking pace, not air pace: the form glides as if it stood.
-        if (!Double.isNaN(ground) && player.getY() - ground < VeilForm.HOVER_HEIGHT + 0.6) player.setOnGround(true);
+        if (!Double.isNaN(ground) && player.getY() - ground < VeilForm.HOVER_HEIGHT + 0.15 && dy <= 0.01) player.setOnGround(true);
         player.fallDistance = 0;
     }
 

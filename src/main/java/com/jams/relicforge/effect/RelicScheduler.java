@@ -79,6 +79,8 @@ public final class RelicScheduler {
         com.jams.relicforge.cast.ConjuredForms.clear();
         RelicSounds.clear();
         com.jams.relicforge.cast.MotifRuntime.clear();
+        com.jams.relicforge.form.FormService.clear();
+        com.jams.relicforge.form.BodyScales.clear();
         com.jams.relicforge.artifact.ArtifactService.clear();
         com.jams.relicforge.artifact.ArtifactRules.clear();
     }

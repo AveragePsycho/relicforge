@@ -1,0 +1,9 @@
+{
+  "order": 66,
+  "weight": 4,
+  "provides": ["control", "debuff"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "mob_effect", "effect": "relicforge:shrunk", "seconds": 8, "amplifier": 1}
+  ]
+}

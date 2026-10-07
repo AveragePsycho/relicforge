@@ -1,5 +1,5 @@
 {
-  "order": 66,
+  "order": 69,
   "weight": 7,
   "requires_any": ["channel", "construct", "terrain", "zone"],
   "words": ["of Two Minds", "of Afterthought"]

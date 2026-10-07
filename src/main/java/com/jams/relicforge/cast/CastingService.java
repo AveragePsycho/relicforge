@@ -58,8 +58,6 @@ public final class CastingService {
             actionBar(player, Component.translatable("message.relicforge.stunned").withStyle(ChatFormatting.GRAY));
             return;
         }
-        // An intangible form breaks when you cast anything but the form's own relic (rf83).
-        com.jams.relicforge.form.FormService.breakForm(player, slot);
         EffectProfile fx = EffectProfile.of(genome, RelicContent.pool(), core.book());
         // What this press means (rf72): the rite's actions and the sneak-cast secondary get their inputs
         // in one place (PressBindings), so neither shadows the other.
@@ -112,6 +110,8 @@ public final class CastingService {
             return;
         }
         core.markStateDirty();
+        // An intangible form breaks when anything but the form's own relic goes off (rf83).
+        com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
 
         switch (profile.mode()) {
@@ -165,6 +165,8 @@ public final class CastingService {
             }
         }
         core.markStateDirty();
+        // An intangible form breaks when anything but the form's own relic goes off (rf83).
+        com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
@@ -183,6 +185,7 @@ public final class CastingService {
             return;
         }
         core.markStateDirty();
+        com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         core.setSecondaryCooldown(slot, SECONDARY_COOLDOWN);
         long now = player.level().getGameTime();
         switch (fx.secondary()) {

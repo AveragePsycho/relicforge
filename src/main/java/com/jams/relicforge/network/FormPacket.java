@@ -36,9 +36,12 @@ public record FormPacket(int entityId, int form, long seed, int rarity, List<Str
         if (form < 0) return off(id);
         long seed = buf.readLong();
         int rarity = buf.readByte();
-        int n = Math.min(8, buf.readVarInt());
-        List<String> elements = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) elements.add(buf.readUtf(32));
+        int n = buf.readVarInt();
+        List<String> elements = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            String e = buf.readUtf(32);
+            if (i < 8) elements.add(e);
+        }
         return new FormPacket(id, form, seed, rarity, elements);
     }
 

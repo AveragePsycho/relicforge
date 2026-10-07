@@ -1,5 +1,5 @@
 {
-  "order": 108,
+  "order": 111,
   "weight": 7,
   "requires_any": ["area", "blink", "channel", "dash", "ground", "projectile", "summon"]
 }

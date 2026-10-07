@@ -313,6 +313,13 @@ public final class DefaultAxisPool {
         // rf83: an intangible form (core.form.VeilForm), switched on and off; its element picks shade, gas,
         // lightning or thought. Last, so every earlier entry keeps its order.
         delivery(pool, "veil", 3, Rarity.RARE, tags("self_only", "toggle", "mobility", "veil"), "Shade", "Wraith", "Vapour");
+        // rf84: Shrink and Grow (core.form.BodyScale). A toggle that resizes you (grow or shrink by element), a payload
+        // that shrinks what it hits, and a support payload that grows you and your allies.
+        delivery(pool, "resize", 4, Rarity.UNCOMMON, tags("self_only", "toggle", "mobility", "resize"), "Stature", "Colossus", "Mote");
+        composed(pool, "shrink", 4, tags("control", "debuff"), none(), tags("self_only"),
+                fx("mob_effect", "effect", "relicforge:shrunk", "seconds", 8, "amplifier", 1));
+        composed(pool, "grow", 3, tags("support"), none(), none(),
+                fx("mob_effect", "effect", "relicforge:grown", "seconds", 10, "amplifier", 0, "target", "allies"));
 
         return pool;
     }

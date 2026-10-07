@@ -203,6 +203,15 @@ public final class PowerExplainer {
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
             case "fold", "recall", "waygate", "call_storm" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "resize" -> {
+                // rf84: grow or shrink by element, to the tier's size; what the size changes.
+                int tier = g.rarity().ordinal();
+                boolean grows = com.jams.relicforge.core.form.BodyScale.grows(g.elements());
+                double s = grows ? com.jams.relicforge.core.form.BodyScale.grown(tier) : com.jams.relicforge.core.form.BodyScale.shrunk(tier);
+                out.add(Line.of(Section.DELIVERY, grows ? "delivery.resize.grow" : "delivery.resize.shrink", num(s),
+                        signedPct(com.jams.relicforge.core.form.BodyScale.speed(s) - 1), signedPct(com.jams.relicforge.core.form.BodyScale.damage(s) - 1),
+                        num(com.jams.relicforge.core.form.BodyScale.reach(s))));
+            }
             case "veil" -> {
                 // rf83: the form its element picks, what still hurts it, and what passing through creatures does.
                 com.jams.relicforge.core.form.VeilForm form = com.jams.relicforge.core.form.VeilForm.of(g.elements());
@@ -620,6 +629,12 @@ public final class PowerExplainer {
 
     static String secs(double ticks) {
         return num(ticks / 20.0);
+    }
+
+    /** "+38%" or "-21%". */
+    static String signedPct(double fraction) {
+        long p = Math.round(fraction * 100);
+        return (p >= 0 ? "+" : "") + p + "%";
     }
 
     static String pct(double fraction) {

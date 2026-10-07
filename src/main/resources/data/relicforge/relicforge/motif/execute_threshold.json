@@ -1,5 +1,5 @@
 {
-  "order": 73,
+  "order": 76,
   "weight": 4,
   "requires_any": ["damage"],
   "words": ["of Mercy", "of Endings"]

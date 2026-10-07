@@ -190,6 +190,11 @@ public final class DemoRelics {
             spec("veil_lightning", Rarity.FABLED, "veil", p("burst_damage"), none(), none(), e("lightning")),
             spec("veil_thought", Rarity.RARE, "veil", p("haste"), none(), none(), e("psychic")),
             spec("phase", Rarity.RARE, "self_transform", p("phase"), none(), none(), e("necrotic")),
+            // --- Shrink and Grow (rf84) ---------------------------------------------------------------------
+            spec("resize_grow", Rarity.FABLED, "resize", p("burst_damage"), none(), none(), e("earth")),
+            spec("resize_shrink", Rarity.FABLED, "resize", p("haste"), none(), none(), e("void")),
+            spec("shrink", Rarity.UNCOMMON, "bolt", p("shrink"), none(), none(), e("psychic")),
+            spec("grow", Rarity.UNCOMMON, "self_transform", p("grow"), none(), none(), e("earth")),
             // --- hybrids: two roles on one relic -----------------------------------------------------
             new Spec("hybrid_cast_struck", Rarity.RARE, "bolt", "", p("burst_damage"), none(), none(), e("ice"), null,
                     List.of("active", "reactive"), "struck", ""),

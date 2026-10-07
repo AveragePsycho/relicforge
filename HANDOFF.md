@@ -1678,3 +1678,24 @@ DESIGN.md ("Intangible forms").
   down; lightning zips when sprinting and leaves scorches; thought hovers over ground and sinks over drops; hitting
   a mob or casting another relic breaks it; mobs drop you after 3 s; first person shows no hands. Watch for the
   thought hover feeling floaty (`ClientForms.hover`) and the gas eye height (0.45).
+
+## rf84: Shrink and Grow
+
+Piece 2 of the "Caster forms and mobility" thread. Jams chose: on yourself and on targets. Full description in
+DESIGN.md ("Shrink and Grow").
+- **New:** delivery `resize` (Uncommon toggle; grows for earth/force/blood/fire/lightning/necrotic, shrinks
+  otherwise), payloads `shrink` (Shrunk II 8 s on what it hits) and `grow` (Grown I 10 s on you and allies), effects
+  `ModEffects.SHRUNK`/`GROWN` (icons in `tools/gen_effect_icons.py`), core `core/form/BodyScale` (+ `BodyScaleTest`),
+  server `form/BodyScales` (eases to the wanted size, refuses to grow into blocks, box and eye height via
+  `EntityEvent.Size` after `FormShapes`, attribute modifiers, trample, fall damage), `ScalePacket`, client
+  `client/form/ClientScales` (eased size, model scaled from the feet in `RenderLivingEvent`, heave + chunks on
+  growing, air pop on shrinking, giant footfalls). Forms scale with the body.
+- **rf83 fixes from review:** mobs really can't take a formed player as a new target (and brain mobs forget them);
+  arrows loading from disk and relic projectiles don't break a form; a form breaks only when another power actually
+  goes off (not on a press on cooldown); thought hover can't climb (a hop at most) and gives way to flying,
+  swimming, ladders, gliding and riding; FormService/BodyScales clear on server stop.
+- **Not compiled against real Forge:** the device link failed twice this session, so only the sandbox javac
+  (own symbols) and core tests (362) ran. If IntelliJ flags anything in `form/`, `client/form/` or the edits in
+  `CastingService`, `Targeting`, `PayloadApplier`, it's from rf83-rf84.
+- **Check in game:** the resize demos (grow 2.5x: ground heaves, steps shake, small mobs trampled; can't grow under
+  a low roof; shrink 0.35x: pop, fits under slabs, soft landings), shrink bolt on a zombie, grow near a friend.

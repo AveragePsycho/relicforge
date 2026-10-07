@@ -1659,8 +1659,8 @@ VFX standard. Jams chose that a form still takes damage of its **bane** element 
   | Gaseous | corrosive, water, ice, earth, fire (smoke) | force and explosions (and relic kinetic damage) | 20% slower, 15% gravity, a 0.6 x 0.6 box that fits one-block gaps, no fall damage |
   | Lightning | lightning | water (and drowning) | 25% faster; sprinting zips 4.5 blocks along your aim every 0.8 s |
   | Thought | psychic, spatial, force | psychic | hovers 0.55 over the ground (sinking slowly over drops), walking pace; creatures over 8 blocks away drop you at once |
-- **Rules** (`form.FormService`): every attack passes through unless it carries the bane or ignores invulnerability
-  (void, /kill). Melee, shooting or throwing anything, or casting any other relic, breaks the form (and switches the
+- **Rules** (`form.FormService`): nothing hurts a form (attacks, fire, falls, drowning alike) unless it carries the bane
+  or ignores invulnerability (void, /kill), as Jams chose ("immune to everything except one element"). Melee, shooting or throwing anything by hand, or any other relic actually going off (not a press on cooldown), breaks the form (and switches the
   veil off). Mobs can't take you as a new target, and ones already after you lose the trail after 3 s. Creatures you
   pass through (gas: within 1.1 blocks of the cloud) take the relic's payloads once a second, so damage payloads on a
   veil mean something. The `phase` payload is a brief form for players: 2.5 s (Common, Uncommon), 3 s Rare, 4 s Fabled,
@@ -1679,6 +1679,25 @@ VFX standard. Jams chose that a form still takes damage of its **bane** element 
     was, pebbles hanging under the hover; tablets lag, tip in the draught and spin when struck.
   - Gathering and leaving take about half a second (the cloth unravels from the tips, puffs thin, tablets drop in
     turn). In first person you see your own form round you and no hands.
+
+## Shrink and Grow (built in rf84)
+
+User's ask: Shrink/Grow. Jams chose that it works on yourself and on targets.
+
+- **Sizes** (`core.form.BodyScale`): Grown by tier 1.35, 1.6, 2.0, 2.5, 3.0; Shrunk 0.75, 0.6, 0.45, 0.35, 0.25 (a
+  status's level is its tier). Both at once multiply. The body eases there (an eighth of the way per tick in log
+  space, about a second) and never grows into a space it doesn't fit.
+- **Sources:** delivery `resize` (Uncommon, toggle, self_only): switch on to take your tier's size; it grows for earth,
+  force, blood, fire, lightning and necrotic relics and shrinks for the rest. Payload `shrink` (Shrunk II for 8 s on what
+  it hits) and support payload `grow` (Grown I for 10 s on you and allies within 8 blocks). Packs can hand out
+  `relicforge:shrunk` and `relicforge:grown` at any level.
+- **What size changes** (`form.BodyScales`): the body box and eye height; speed x scale^0.35; melee damage x scale^0.8;
+  reach +2.2 x (scale - 1) blocks; step height +0.6 x (scale - 1) when grown; knockback resistance 0.35 x (scale - 1);
+  fall damage x scale when small. From 1.9x a giant tramples creatures under half its height (half its attack damage,
+  every half second each) and its footfalls kick up the ground and shake the view of anyone near.
+- **Looks** (`client.form.ClientScales`): the model scales from the feet; growing heaves the ground in a ring and throws
+  up real chunks of it with a bent-air wave and a shake; shrinking gives a small pop of air and a scatter of grit.
+  An intangible form scales with the body.
 
 ## Open questions and known gaps
 

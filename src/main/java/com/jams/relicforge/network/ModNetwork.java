@@ -90,6 +90,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(FormFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(FormFxPacket::encode).decoder(FormFxPacket::decode)
                 .consumerMainThread(FormFxPacket::handle).add();
+        // Shrink and Grow (rf84).
+        CHANNEL.messageBuilder(ScalePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ScalePacket::encode).decoder(ScalePacket::decode)
+                .consumerMainThread(ScalePacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {
