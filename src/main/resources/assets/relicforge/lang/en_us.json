@@ -3039,5 +3039,6 @@
   "guide.relicforge.ui.backrooms.piece.endless_hall": "Endless hall",
   "guide.relicforge.ui.backrooms.piece.endless_hall.tip": "The same zigzag hall, again and again.",
   "guide.relicforge.ui.backrooms.piece.upside_down_room": "Upside down",
-  "guide.relicforge.ui.backrooms.piece.upside_down_room.tip": "A room built on its ceiling."
+  "guide.relicforge.ui.backrooms.piece.upside_down_room.tip": "A room built on its ceiling.",
+  "guide.relicforge.ui.radial.pick": "Let go of R to pick"
 }

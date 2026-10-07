@@ -60,7 +60,8 @@ public final class RoleDemo extends Anim {
         int me = px + pw / 2 - 8;
         double approach = Math.min(1, k / 0.35);
         double thrown = k > 0.45 ? Math.min(1, (k - 0.45) / 0.15) : 0;
-        int foe = (int) (px + pw - 10 - (pw - 36) * approach + thrown * 22);
+        int start = px + pw - 10, end = me + 11;
+        int foe = (int) (start + (end - start) * approach + thrown * 22);
         boolean struck = k > 0.35 && k < 0.45;
         Draw.player(c, me, ground, 24);
         if (struck) c.fill(me - 4, ground - 24, me + 4, ground - 22, Draw.BAD);

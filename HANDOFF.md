@@ -2691,3 +2691,32 @@ Before/after renders: project files `ability-models/heads_before_after.png`, `co
   `RadialArt` now.
 - **Check in game:** the ring at GUI scale 4 on 1080p; items rendering at twice size in the hub; that `drawManaged`
   batching keeps the ring under the items.
+## rf134: Smith's Guide quality pass (coverage, chapters, radial page)
+
+The guide had not kept up since rf57's standing rule: nothing on what a relic is made of, roles, elements, Fabled and
+Mythic, the character sheet, the Backrooms or the Mutant. Fifteen new pages, two chapters folded, one redrawn.
+- **Relics chapter:** `RelicAnatomy` (a relic tooltip line by line; the lit or hovered line says what that part
+  decides), `RoleDemo` (cast, reactive, passive side by side), `ElementWheel` (all thirteen elements in a ring from the
+  real `DefaultAxisPool.synergies()`: green threads to the ones it sings with, red to clashes, its damage type; hover a
+  dot). `RadialDemo` now draws with the menu's own `core/ui/RadialArt` and `ForgeFrame.plaque` (rf132's look).
+- **New chapter `ranks` ("Fabled and Mythic"), after Signatures:** set pieces (`EntryGrid`: every Fabled delivery plus
+  Conduit, Usurp, Foresight, a hint each), `UnleashDemo` (B, the 40% cost, the calamity, burnout and rest from
+  `RankRules`), the ten calamities (`EntryGrid`), `BargainCards` (six prices, +25%), `TwinDemo` (awakening at 15 and
+  twin relics: echo in one core, shared blows across two).
+- **New chapter `character`, after Alchemy:** `AssimilationDemo` (what earns Variant Assimilation, from
+  `Assimilation`'s numbers; 3 points a level, J), `AttributeSheet` (six attributes, what each feeds, the four that
+  resist control from `ControlResist.Control`), the Assimilation Tonic recipe.
+- **New chapter `backrooms`, after Facsimiles:** `BackroomsEntry` (smothered, the void, dragged) and `BackroomsMap`: a
+  real stretch of Level 0 from `BackroomsLayout` (seed 12345 near -882,423, a closet and a Penrose stairwell), a
+  walker taking the shortest path to an EXIT door; hover a room for what's strange about it.
+- **Facsimiles:** a Mutant Effigy recipe page.
+- **Chapters folded** so the tab list keeps 12 px rows at 17 chapters: Heat & Tongs is now the last two pages of The
+  Stages; Repairs is the last page of "Upgrades & Repairs". Page caption keys are unchanged.
+- `EntryGrid` is the generic "named things in columns, hint strip below" card; `GuideContent.grid(...)` builds one.
+- **Preview tool:** `GuidePreview` reads colour codes (§) for colour and width as the game does (wrapping used to be
+  wrong on captions with codes), and `PREVIEW_OPTS=-Dspread=true` draws the whole open book (tabs, page, dots).
+- **Previews:** project files `smiths-guide/quality-pass/` (GIF per new page, `book_*.png` whole spreads).
+- **Tests:** `GuideTest` (every new picture stays in its box for 900 ticks, captions fit); 559 core tests pass.
+- **Check in game:** the radial page's icons at 0.75 scale in the wedges; the element wheel's hover dots; the
+  Backrooms map's build time when the page opens (11k layout samples, once); key letters on pages are the default
+  binds (V, B, J, R), not the player's own.
