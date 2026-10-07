@@ -2620,7 +2620,7 @@ Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIF: `tools/mock_rank
   players' cores; the barrier is a `LivingDamageEvent` split (magic damage to the partner, guarded against recursion).
   `/relicforge twin`.
 - **Client:** `TwinFx` (thread of `WorldFx.beam` segments with a sag, pulse, swap motes; eyes sets the camera entity
-  and puts it back after `Twins.EYES_TICKS` or if the entity goes). Tooltip lines on both stacks. VFX kind `TWIN`.
+  and puts it back after `Twins.EYES_TICKS` or if the entity goes). Tooltip lines on both stacks. VFX kind `TWIN`, protocol 42.
 - **Tests:** `RankTest` 15 (twin chance and lead, split never kills).
 - **Check in game:** eyes when the partner is near the edge of view distance; the thread across chunk borders;
   a swap while one of them rides something; the shared barrier with absorption hearts.
