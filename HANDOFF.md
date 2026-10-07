@@ -1929,6 +1929,7 @@ All new pool entries are at the end of `DefaultAxisPool` (shipped data re-export
   patterns. The ground closes over both; the walls rise round them course by course; the winner is given back 3 s
   after a kill (the ground bursts). The fallen's drops and XP land where they were taken from. Leaving the arena
   any other way forfeits. Torn down after.
+- **Verified:** core tests and a whole-mod compile against real Forge 47.4.23 + Lodestone (0 errors). Nothing run in game yet.
 - **Check in game:** each has a demo relic (`chained`, `grapple`, `telekinesis`, `quicksand`, `quicksand_deep`,
   `nullify`, `duel_fire`, `duel_ice`). Chain a zombie and a big mob (struggle speeds), get chained as a player and
   swing. Grapple up a cliff and onto a mob. Grip a mob and a dirt block, throw both into a wall. Quicksand under

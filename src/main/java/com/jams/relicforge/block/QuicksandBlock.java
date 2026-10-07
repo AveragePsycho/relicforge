@@ -90,7 +90,7 @@ public class QuicksandBlock extends BaseEntityBlock {
             e.hurt(level.damageSources().inWall(), QuicksandRules.SMOTHER);
         }
         if (e.tickCount % 23 == 0 && e.getDeltaMovement().horizontalDistanceSqr() > 1e-4 && level instanceof ServerLevel sl) {
-            sl.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.MUD_STEP, SoundSource.BLOCKS, 0.7f, 0.6f + e.getRandom().nextFloat() * 0.2f);
+            com.jams.relicforge.effect.RelicSounds.play(sl, e.getX(), e.getY(), e.getZ(), SoundEvents.MUD_STEP, SoundSource.BLOCKS, 0.7f, 0.6f + e.getRandom().nextFloat() * 0.2f);
         }
     }
 

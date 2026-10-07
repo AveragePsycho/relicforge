@@ -87,7 +87,7 @@ public final class NullZones {
     public static void fizzle(ServerLevel level, Vec3 at) {
         level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 6, 0.12, 0.12, 0.12, 0.01);
         level.sendParticles(ParticleTypes.WHITE_ASH, at.x, at.y, at.z, 10, 0.25, 0.25, 0.25, 0.02);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4f, 1.6f);
+        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.4f, 1.6f);
     }
 
     private static void send(ServerLevel level, Zone z) {

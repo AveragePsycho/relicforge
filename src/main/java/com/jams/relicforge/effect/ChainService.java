@@ -274,7 +274,7 @@ public final class ChainService {
         double might = StatValues.attributes(player).getOrDefault(Attribute.MIGHT, 0.0);
         wear(b, ChainRules.wrench(might));
         Vec3 at = holdPoint(player);
-        player.level().playSound(null, at.x, at.y, at.z, SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.9f, 0.8f + player.getRandom().nextFloat() * 0.3f);
+        RelicSounds.play(player.level(), at.x, at.y, at.z, SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.9f, 0.8f + player.getRandom().nextFloat() * 0.3f);
     }
 
     /** Takes {@code amount} off the weakest chain; it snaps at zero. */
@@ -361,7 +361,7 @@ public final class ChainService {
             // Now and then it heaves against its chains: the client sees the jolt and the chains rattle.
             if (e.tickCount % 17 == 0 && e.getRandom().nextFloat() < 0.6f) {
                 Vec3 at = holdPoint(e);
-                e.level().playSound(null, at.x, at.y, at.z, SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 0.6f, 0.7f + e.getRandom().nextFloat() * 0.4f);
+                RelicSounds.play(e.level(), at.x, at.y, at.z, SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 0.6f, 0.7f + e.getRandom().nextFloat() * 0.4f);
             }
         }
     }
