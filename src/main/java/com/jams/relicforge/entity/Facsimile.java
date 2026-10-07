@@ -1450,7 +1450,8 @@ public class Facsimile extends Monster {
         fallDistance = 0;
         if (flier() && isAlive()) {
             setNoGravity(true);
-            if (onGround() && !holding() && !stilled() && move() == null) {
+            // (rf133: one carrying a rider, a Behemoth, takes off when its rider says so.)
+            if (onGround() && !holding() && !stilled() && move() == null && !isVehicle()) {
                 setDeltaMovement(getDeltaMovement().x, 0.5, getDeltaMovement().z);
                 hasImpulse = true;
             }

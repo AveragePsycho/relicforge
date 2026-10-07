@@ -48,8 +48,10 @@ public final class ClientControlFx {
         if (player == null || mc.isPaused()) return;
         // rf127: jumping while riding something that isn't steered the vanilla way (a possessed creature, a Behemoth).
         boolean jump = player.isPassenger() && player.input != null && player.input.jumping;
-        if (jump && !rideJumped && player.getVehicle() instanceof net.minecraft.world.entity.Mob m && m.getControllingPassenger() != player) {
-            com.jams.relicforge.network.ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.RideJumpPacket());
+        // (rf133: and when it comes back up, so a Behemoth knows jump is held: a winged one climbs, a swimming one rises.)
+        if (jump != rideJumped && player.isPassenger() && player.getVehicle() instanceof net.minecraft.world.entity.Mob m
+                && m.getControllingPassenger() != player) {
+            com.jams.relicforge.network.ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.RideJumpPacket(jump));
         }
         rideJumped = jump;
         if (!player.hasEffect(ModEffects.FEARED.get())) return;

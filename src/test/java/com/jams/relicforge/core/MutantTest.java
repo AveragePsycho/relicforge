@@ -174,4 +174,21 @@ class MutantTest {
             assertTrue(Mutant.partyHealthScale(n) / n < Mutant.partyHealthScale(n - 1) / (n - 1), "n=" + n);
         }
     }
+
+    @Test
+    void aBehemothsBodyIsWingedOrOfTheSeaWhenItsCalamitySaysSo() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        for (long seed = 0; seed < 120; seed++) {
+            long s = seed * 7_919 + 3;
+            BodyGenome sky = Mutant.mountBody(pool, s, "sky");
+            assertTrue(com.jams.relicforge.core.facsimile.BodyTraits.of(pool, sky).winged(), "always winged: " + sky.toJson());
+            assertTrue(Mutant.PLANS.contains(sky.plan()));
+            BodyGenome sea = Mutant.mountBody(pool, s, "sea");
+            com.jams.relicforge.core.facsimile.BodyTraits t = com.jams.relicforge.core.facsimile.BodyTraits.of(pool, sea);
+            assertTrue(t.aquatic() && t.fish(), "a creature of the deep: " + sea.toJson());
+            assertTrue(sea.scale() >= Mutant.SEA_MOUNT_MIN && sea.scale() <= Mutant.SEA_MOUNT_MAX);
+            for (String q : sea.quirks()) assertTrue(Mutant.QUIRKS.contains(q), "never freezes: " + q);
+            assertEquals(Mutant.body(pool, s), Mutant.mountBody(pool, s, "any"), "any is a mutant's own body");
+        }
+    }
 }

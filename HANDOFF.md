@@ -2691,3 +2691,34 @@ Before/after renders: project files `ability-models/heads_before_after.png`, `co
   `RadialArt` now.
 - **Check in game:** the ring at GUI scale 4 on 1080p; items rendering at twice size in the hub; that `drawManaged`
   batching keeps the ring under the items.
+
+## rf133: Behemoth riding and its winged and sea bodies
+
+Jams: fliers better controlled, riding improved, a variant that always rises winged and one that only rises as a water
+Facsimile with water breathing for the ride.
+
+- **Core:** `BehemothCalamity` rolls a `body` param (`any`/`sky`/`sea`, on its own `body` fork; sky leans lightning,
+  sea water and ice) and names sky and sea ones itself (`Calamities.compose` now keeps a name a kind gave).
+  `withBody` sets one (demos). A relic composed before rf133 has no body and rides `any`. Explain: `rise_sky/sea`,
+  `slam_sky/sea`, and a `wings` line for `any`. `Mutant.mountBody(pool, seed, kind)`: sky is a mutant body that
+  grew `wings` (retries until it did), sea is `BodyGenerator.sea` grown to `SEA_MOUNT_MIN..MAX` (2.2-2.6).
+- **Riding (`MutantFacsimile`):** steering moved from `setWantedPosition` to a `travel` override, so it answers the
+  keys at once (forward 1.1x speed, back 0.6x, strafe 0.7). Walking out of its depth it wades up to the surface. A
+  winged one: jump held (`mountClimb`) takes off and climbs; airborne it flies the way the rider looks (`MOUNT_FLY`
+  0.7 b/t, eased by `MOUNT_FLY_EASE` so it has weight) and hovers with a bob when the keys are let go; it lands when it
+  touches ground with the rider looking down (or not pressing forward). A swimmer (aquatic in water) goes the way the
+  rider looks at `MOUNT_SWIM` x its swim speed; a beached fish crawls at `MOUNT_BEACHED` and doesn't flop off.
+  `Facsimile.tickWings` no longer launches a flier that carries a rider.
+- **Server (`rank/Behemoth`):** cast while flying = `mountDive` along the look (at least steeply down, `MOUNT_DIVE`
+  1.3 b/t, SWOOP pose) and a full slam where it hits, then it beats back up; swimming, the slam goes ahead along the
+  look. Jump: leap on the ground, climb/rise for winged or swimming ones. Sea body: water breathing every second while
+  mounted, 10 s after. Getting off (or time up) away from the ground gives slow falling. Action bar readout every 5
+  ticks (`message.relicforge.behemoth.*`): name, seconds left, what cast and jump do and their cooldowns.
+- **Network:** `RideJumpPacket(boolean down)`: the client sends both edges now. Protocol 43.
+- **Testing tab:** `Test: Calamity Behemoth Sky` (lightning) and `Test: Calamity Behemoth Sea` (water), via
+  `DemoRelics.behemoth(body, element)` (calamity id `behemoth:sky`).
+- **Tests:** `MutantTest` sky bodies always winged, sea bodies fish-sized right; `RankTest` body leans and old rites.
+- **Check in game:** taking off, climbing, hovering and landing a winged one; the dive (does it ever stick in
+  leaves?); rider camera while flying fast; a sea one in deep water (does the rider sit sensibly on a fish?) and on
+  land; wading a land one through a lake; that the action bar line doesn't fight cast messages.
+

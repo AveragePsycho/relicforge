@@ -10,10 +10,13 @@ import com.jams.relicforge.core.rite.Rite;
 import com.jams.relicforge.effect.RelicSounds;
 import com.jams.relicforge.entity.MutantFacsimile;
 import com.jams.relicforge.network.VfxPacket;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -35,6 +38,12 @@ import java.util.UUID;
  * away), at most every {@link BehemothCalamity#SLAM_EVERY} ticks; jump makes it leap the way they face, and its
  * landing is a smaller slam. Blows meant for the rider land on the beast. When its time is up, or the rider gets
  * off, it crumbles into the ground. In memory only.
+ *
+ * <p>rf133: its body is the calamity's ({@link BehemothCalamity#body}). A winged one takes off and climbs while
+ * jump is held and flies the way its rider looks; a cast makes it dive on what's below and slam where it hits. A
+ * sea one swims the way its rider looks (jump held rises), and its rider breathes water for the whole ride. A
+ * line over the hotbar says how long is left and what cast and jump do now. Coming off one high up, the rider
+ * drifts down; coming off one under water, they keep breathing a little while.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Behemoth {
@@ -50,10 +59,12 @@ public final class Behemoth {
         final MutantFacsimile beast;
         final double slam;
         final long until;
+        final String body;
         long nextSlam, nextLeap;
         boolean mounted;
 
-        Mount(CastContext ctx, ServerPlayer rider, MutantFacsimile beast, double slam, long until) {
+        Mount(CastContext ctx, ServerPlayer rider, MutantFacsimile beast, double slam, long until, String body) {
+            this.body = body;
             this.ctx = ctx;
             this.rider = rider;
             this.beast = beast;
@@ -68,12 +79,13 @@ public final class Behemoth {
         if (!(ctx.caster() instanceof ServerPlayer p) || MOUNTS.containsKey(p.getUUID()) || Possession.possessing(p)) return false;
         ServerLevel level = p.serverLevel();
         p.stopRiding();
-        MutantFacsimile beast = MutantFacsimile.behemoth(level, p);
+        String body = BehemothCalamity.body(c);
+        MutantFacsimile beast = MutantFacsimile.behemoth(level, p, body);
         if (beast == null) return false;
         beast.setCustomName(net.minecraft.network.chat.Component.literal(ctx.genome().rank().calamity().none() ? "Behemoth"
                 : com.jams.relicforge.core.rank.Calamities.name(ctx.genome().rank().calamity())));
         int ticks = (c.integer("seconds", 25) * 20) + MutantFacsimile.MOUNT_RISE;
-        MOUNTS.put(p.getUUID(), new Mount(ctx.withIntensity(1.0), p, beast, c.num("slam", 1.5), level.getGameTime() + ticks));
+        MOUNTS.put(p.getUUID(), new Mount(ctx.withIntensity(1.0), p, beast, c.num("slam", 1.5), level.getGameTime() + ticks, body));
         // Lifted clear as it comes up under them.
         p.setDeltaMovement(0, 0.6, 0);
         p.hurtMarked = true;
@@ -83,22 +95,37 @@ public final class Behemoth {
         return true;
     };
 
-    /** A cast press while riding: it slams. True if the press was this. */
+    /**
+     * A cast press while riding: it slams the ground ahead; on the wing it dives the way its rider looks and
+     * slams where it hits; swimming, it slams the water ahead of it. True if the press was this.
+     */
     public static boolean press(ServerPlayer p) {
         Mount m = MOUNTS.get(p.getUUID());
         if (m == null || !m.mounted) return m != null;
         long now = p.level().getGameTime();
-        if (now < m.nextSlam || m.beast.mountLeaping()) return true;
+        if (now < m.nextSlam || m.beast.mountLeaping() || m.beast.mountDiving()) return true;
         m.nextSlam = now + BehemothCalamity.SLAM_EVERY;
-        Vec3 ahead = Vec3.directionFromRotation(0, m.beast.getYRot()).scale(SLAM_AHEAD + m.beast.getBbWidth() / 2);
+        if (m.beast.mountFlying()) {
+            m.beast.mountDive(p.getLookAngle());
+            return true;
+        }
+        float pitch = m.beast.mountSwimming() ? p.getXRot() : 0;
+        Vec3 ahead = Vec3.directionFromRotation(pitch, m.beast.getYRot()).scale(SLAM_AHEAD + m.beast.getBbWidth() / 2);
         slam(m, m.beast.position().add(ahead), SLAM_RADIUS, m.slam);
         return true;
     }
 
-    /** The jump key while riding: it leaps. True if it was this. */
+    /** The jump key going down while riding: it leaps (a winged or swimming one climbs instead). True if it was this. */
     public static boolean jump(ServerPlayer p) {
+        return jump(p, true);
+    }
+
+    /** The jump key going down or up while riding (rf133: held, a winged one climbs and a swimming one rises). */
+    public static boolean jump(ServerPlayer p, boolean down) {
         Mount m = MOUNTS.get(p.getUUID());
         if (m == null || !m.mounted) return m != null;
+        m.beast.mountClimb(down);
+        if (!down || m.beast.mountWinged() || m.beast.mountSwimming()) return true;
         long now = p.level().getGameTime();
         if (now < m.nextLeap || !m.beast.onGround()) return true;
         m.nextLeap = now + LEAP_EVERY;
@@ -136,7 +163,31 @@ public final class Behemoth {
                 continue;
             }
             if (beast.mountLanded()) slam(m, beast.position(), SLAM_RADIUS * 0.8, m.slam * LANDING);
+            if (beast.mountDived()) slam(m, beast.position(), SLAM_RADIUS, m.slam);
+            if (!m.mounted) continue;
+            long now = p.level().getGameTime();
+            if (m.body.equals(BehemothCalamity.SEA) && now % 20 == 0) {
+                p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, true, false, true));
+            }
+            if (now % 5 == 0) p.displayClientMessage(readout(m, now), true);
         }
+    }
+
+    /** The line over the hotbar: its name, the seconds left, and what cast and jump do right now. */
+    private static Component readout(Mount m, long now) {
+        MutantFacsimile beast = m.beast;
+        String cast = beast.mountFlying() ? "dive" : "slam";
+        Component castPart = now < m.nextSlam || beast.mountDiving()
+                ? Component.translatable("message.relicforge.behemoth.wait", Component.translatable("message.relicforge.behemoth." + cast),
+                        String.format(java.util.Locale.ROOT, "%.1f", Math.max(0, m.nextSlam - now) / 20.0))
+                : Component.translatable("message.relicforge.behemoth." + cast);
+        String jumpKey = beast.mountSwimming() ? "rise" : beast.mountFlying() ? "climb" : beast.mountWinged() ? "take_off" : "leap";
+        Component jumpPart = jumpKey.equals("leap") && now < m.nextLeap
+                ? Component.translatable("message.relicforge.behemoth.wait", Component.translatable("message.relicforge.behemoth.leap"),
+                        String.format(java.util.Locale.ROOT, "%.1f", (m.nextLeap - now) / 20.0))
+                : Component.translatable("message.relicforge.behemoth." + jumpKey);
+        return Component.translatable("message.relicforge.behemoth.ride", beast.getDisplayName(), Math.max(0, (m.until - now + 19) / 20),
+                castPart, jumpPart);
     }
 
     /** It crumbles back into the ground and its rider drops. */
@@ -149,6 +200,9 @@ public final class Behemoth {
             RelicSounds.play(level, beast.getX(), beast.getY(), beast.getZ(), SoundEvents.WARDEN_DIG, SoundSource.PLAYERS, 1.8f, 0.6f);
             RelicSounds.play(level, beast.getX(), beast.getY(), beast.getZ(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1.5f, 0.5f);
         }
+        // Off one high up, they drift down; off one under water, they keep breathing long enough to come up.
+        if (!beast.onGround() && !beast.isInWater()) m.rider.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, true, false, true));
+        if (m.body.equals(BehemothCalamity.SEA)) m.rider.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 200, 0, true, false, true));
         if (!beast.isRemoved()) beast.discard();
         m.rider.fallDistance = 0;
         CalamityService.ended(m.rider, m.ctx.genome());

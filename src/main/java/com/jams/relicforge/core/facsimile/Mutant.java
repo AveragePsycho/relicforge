@@ -150,10 +150,36 @@ public final class Mutant {
      * size), then grown to boss size, stripped of freezing quirks and given at least one growth.
      */
     public static BodyGenome body(BodyPool pool, long seed) {
+        return body(pool, seed, List.of());
+    }
+
+    /** A Sunken Facsimile's body grown into a Behemoth (rf133): about the size of a great one, so it can be ridden. */
+    public static final double SEA_MOUNT_MIN = 2.2, SEA_MOUNT_MAX = 2.6;
+
+    /**
+     * A Behemoth's body (rf133, core.rank.BehemothCalamity): {@code "sky"} is a mutant's body that always has
+     * wings, {@code "sea"} a Sunken Facsimile's fish or eel grown to {@link #SEA_MOUNT_MIN}, anything else
+     * {@link #body(BodyPool, long)}.
+     */
+    public static BodyGenome mountBody(BodyPool pool, long seed, String kind) {
+        if (kind.equals("sky")) return body(pool, seed, BodyGenerator.variantGrowths("aerial", seed));
+        if (!kind.equals("sea")) return body(pool, seed);
+        BodyGenome g = BodyGenerator.sea(pool, seed, 99);
+        SeededRandom rng = new SeededRandom(seed ^ 0x6D757461L);
+        List<String> quirks = new ArrayList<>();
+        for (String q : g.quirks()) if (QUIRKS.contains(q)) quirks.add(q);
+        double scale = SEA_MOUNT_MIN + rng.nextDouble() * (SEA_MOUNT_MAX - SEA_MOUNT_MIN);
+        return new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                g.growths(), g.skin(), g.gait(), List.copyOf(quirks), scale, g.tint());
+    }
+
+    private static BodyGenome body(BodyPool pool, long seed, List<String> required) {
         BodyGenome g = null;
         for (int i = 0; i < 64; i++) {
-            BodyGenome c = BodyGenerator.generate(pool, seed + i * 0x9E3779B97F4A7C15L);
-            if (PLANS.contains(c.plan()) || i == 63) {
+            long s = seed + i * 0x9E3779B97F4A7C15L;
+            BodyGenome c = required.isEmpty() ? BodyGenerator.generate(pool, s) : BodyGenerator.generate(pool, s, required);
+            boolean grew = required.stream().allMatch(id -> c.growths().stream().anyMatch(gr -> gr.part().equals(id)));
+            if (PLANS.contains(c.plan()) && grew || i == 63) {
                 g = c;
                 break;
             }

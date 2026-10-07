@@ -98,6 +98,16 @@ public class MutantFacsimile extends Facsimile {
     private UUID mountOf;
     private int mountShown, riderless;
     private boolean mountLeaping, mountLanded;
+    /**
+     * rf133: the body it rose with (core.rank.BehemothCalamity: any, sky or sea); its rider's movement keys and
+     * whether they hold jump; whether it is on the wing (a winged one), going the way its rider points it (flying
+     * or swimming), diving at the ground, or came down from a dive this tick.
+     */
+    private String mountBody = "any";
+    private float mountFwd, mountSide;
+    private boolean mountClimb, mountAirborne, mountFree, mountDiving, mountDived;
+    private Vec3 diveDir = Vec3.ZERO;
+    private int diveTicks;
 
     public MutantFacsimile(EntityType<? extends MutantFacsimile> type, Level level) {
         super(type, level);
@@ -122,7 +132,7 @@ public class MutantFacsimile extends Facsimile {
 
     @Override
     protected BodyGenome rollBody(BodyPool pool, long seed) {
-        return Mutant.body(pool, seed);
+        return mountOf != null ? Mutant.mountBody(pool, seed, mountBody) : Mutant.body(pool, seed);
     }
 
     @Override
@@ -464,10 +474,11 @@ public class MutantFacsimile extends Facsimile {
      * No relics, no boss bar, no loot, no will of its own: it goes where its rider steers (see {@link #tickMount}).
      */
     @Nullable
-    public static MutantFacsimile behemoth(ServerLevel level, ServerPlayer rider) {
+    public static MutantFacsimile behemoth(ServerLevel level, ServerPlayer rider, String body) {
         MutantFacsimile m = ModEntities.MUTANT_FACSIMILE.get().create(level);
         if (m == null) return null;
         m.mountOf = rider.getUUID();
+        m.mountBody = body;
         m.xpReward = 0;
         m.moveTo(rider.getX(), rider.getY(), rider.getZ(), rider.getYRot(), 0);
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(rider.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
@@ -499,11 +510,27 @@ public class MutantFacsimile extends Facsimile {
         return mountOf != null && other.getUUID().equals(mountOf) || super.isAlliedTo(other);
     }
 
-    /** Its rider climbs on once it's up; then it goes where they steer, the way they face. */
+    /** How fast a Behemoth flies (blocks a tick, about an elytra's glide), climbs with jump held, and dives (rf133). */
+    public static final double MOUNT_FLY = 0.7, MOUNT_CLIMB = 0.35, MOUNT_DIVE = 1.3;
+    /** How fast it swims, times its swimming speed (a fish's is 3.2), and how fast a fish hauls itself over land. */
+    public static final double MOUNT_SWIM = 0.2, MOUNT_BEACHED = 0.45;
+    /** How much of the way to the speed its rider asks for it gets each tick, flying and swimming: it has weight. */
+    static final double MOUNT_FLY_EASE = 0.12, MOUNT_SWIM_EASE = 0.15;
+    static final int DIVE_TICKS = 60;
+
+    /**
+     * Its rider climbs on once it's up; then it goes where they steer, the way they face (rf133: by
+     * {@link #travel} rather than a wanted position, so it answers at once). On the ground it walks, wading up
+     * to the surface of water it can't breathe. A winged one takes off when they hold jump and then flies the
+     * way they look, up and down too, hanging in the air when they let go of the keys; it comes down to walk when
+     * they look down at the ground under it. A creature of the deep swims the way they look in the water and
+     * hauls itself slowly over land.
+     */
     private void tickMount(ServerLevel sl) {
         setTarget(null);
+        getNavigation().stop();
         if (mountShown > 0 && --mountShown == 0) setMove(null, FacsimileKit.Phase.NONE);
-        if (mountLeaping && onGround() && getDeltaMovement().y <= 0.01) {
+        if (mountLeaping && (onGround() || isInWater()) && getDeltaMovement().y <= 0.01) {
             mountLeaping = false;
             mountLanded = true;
             setMove(FacsimileKit.Move.LEAP, FacsimileKit.Phase.RECOVER);
@@ -511,6 +538,7 @@ public class MutantFacsimile extends Facsimile {
         }
         Player rider = getFirstPassenger() instanceof Player p ? p : null;
         if (rider == null) {
+            mountFree = false;
             Player owner = sl.getPlayerByUUID(mountOf);
             if (riderless == 0 && owner != null && owner.isAlive() && owner.distanceTo(this) < 6) {
                 owner.startRiding(this, true);
@@ -525,19 +553,127 @@ public class MutantFacsimile extends Facsimile {
         setYRot(yaw);
         yBodyRot = yaw;
         yHeadRot = yaw;
-        double fwd = rider.zza, side = rider.xxa;
-        if (Math.abs(fwd) + Math.abs(side) < 0.05) {
-            getNavigation().stop();
-            getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
-            setZza(0);
-            setXxa(0);
+        mountFwd = rider.zza;
+        mountSide = rider.xxa;
+        if (mountDiving) {
+            tickDive();
             return;
         }
-        Vec3 forward = Vec3.directionFromRotation(0, yaw);
-        Vec3 left = forward.yRot((float) (Math.PI / 2));
-        Vec3 dir = forward.scale(fwd).add(left.scale(side)).normalize();
-        getMoveControl().setWantedPosition(getX() + dir.x * 4, getY(), getZ() + dir.z * 4, fwd < 0 ? 0.6 : 1.1);
-        if (horizontalCollision && onGround()) getJumpControl().jump();
+        com.jams.relicforge.core.facsimile.BodyTraits t = traits();
+        boolean wet = isInWater();
+        if (t.winged() && !wet) {
+            // Down on the ground under it, looking down and not pressing on: it lands. Jump held takes it up again.
+            if (mountAirborne && onGround() && !mountClimb && (rider.getXRot() > 25 || mountFwd <= 0)) mountAirborne = false;
+            if (!mountAirborne && mountClimb) {
+                mountAirborne = true;
+                setDeltaMovement(getDeltaMovement().x, 0.55, getDeltaMovement().z);
+                sounds().play(FacsimileSounds.Cue.WINGBEAT, 1.0f);
+            }
+        } else if (wet) {
+            mountAirborne = false;
+        }
+        boolean swim = t.aquatic() && wet;
+        mountFree = !mountLeaping && (swim || mountAirborne && t.winged() && !wet);
+        if (mountFree) {
+            Vec3 look = Vec3.directionFromRotation(rider.getXRot(), yaw);
+            Vec3 left = Vec3.directionFromRotation(0, yaw).yRot((float) (Math.PI / 2));
+            Vec3 want = look.scale(mountFwd).add(left.scale(mountSide));
+            if (want.lengthSqr() > 1) want = want.normalize();
+            double speed = swim ? MOUNT_SWIM * t.swimSpeed() : MOUNT_FLY;
+            want = want.scale(speed * (mountFwd < 0 ? 0.5 : 1));
+            if (mountClimb) want = want.add(0, MOUNT_CLIMB, 0);
+            Vec3 v = getDeltaMovement();
+            v = v.add(want.subtract(v).scale(swim ? MOUNT_SWIM_EASE : MOUNT_FLY_EASE));
+            // Hanging in the air on its wings, it bobs with their beat.
+            if (!swim && want.lengthSqr() < 1e-4) v = v.add(0, Math.sin(tickCount * 0.3) * 0.012, 0);
+            setDeltaMovement(v);
+        } else if (t.fish() && !wet && onGround()) {
+            // Beached: no flopping off towards the water on its own, it goes where it's steered.
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(0, Math.min(0, v.y), 0);
+        }
+        if (!mountFree && horizontalCollision && onGround() && Math.abs(mountFwd) + Math.abs(mountSide) > 0.05) getJumpControl().jump();
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (mountOf == null || !isEffectiveAi() || emerging() || !(getFirstPassenger() instanceof Player)) {
+            super.travel(input);
+            return;
+        }
+        if (mountFree || mountDiving) {
+            // Flying or swimming: it goes the way tickMount points it, nothing pulling it down.
+            setNoGravity(true);
+            move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
+            calculateEntityAnimation(true);
+            return;
+        }
+        setNoGravity(false);
+        if (mountLeaping) {
+            super.travel(Vec3.ZERO);   // the leap carries it
+            return;
+        }
+        boolean beached = traits().fish() && !isInWater();
+        setSpeed((float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * (mountFwd < 0 ? 0.6 : 1.1) * (beached ? MOUNT_BEACHED : 1)));
+        if (isInWater() && !traits().aquatic() && getFluidHeight(net.minecraft.tags.FluidTags.WATER) > getBbHeight() * 0.4) {
+            // Out of its depth: it wades up to the surface, keeping its rider's head out of the water.
+            setDeltaMovement(getDeltaMovement().add(0, 0.05, 0));
+        }
+        super.travel(new Vec3(mountSide * 0.7, 0, mountFwd));
+    }
+
+    /** Whether it's on the wing under its rider (a cast makes it dive, not slam). */
+    public boolean mountFlying() {
+        return (mountFree || mountDiving) && traits().winged() && !isInWater();
+    }
+
+    /** Whether it's swimming under its rider. */
+    public boolean mountSwimming() {
+        return mountFree && traits().aquatic() && isInWater();
+    }
+
+    /** Whether it's a winged one (jump takes it up rather than making it leap). */
+    public boolean mountWinged() {
+        return traits().winged() && !isInWater();
+    }
+
+    /** Its rider holds jump down, or lets it go. */
+    public void mountClimb(boolean held) {
+        mountClimb = held;
+    }
+
+    /** It folds its wings and dives along {@code dir} (at least steeply down); {@link #mountDived} says when it hits. */
+    public void mountDive(Vec3 dir) {
+        diveDir = new Vec3(dir.x, Math.min(dir.y, -0.55), dir.z).normalize();
+        mountDiving = true;
+        diveTicks = DIVE_TICKS;
+        setMove(FacsimileKit.Move.SWOOP, FacsimileKit.Phase.ACTIVE);   // (nose down, wings folded: a flier's swoop)
+        mountShown = 0;
+        sounds().play(FacsimileSounds.Cue.LEAP);
+    }
+
+    public boolean mountDiving() {
+        return mountDiving;
+    }
+
+    private void tickDive() {
+        setDeltaMovement(diveDir.scale(MOUNT_DIVE));
+        boolean hit = onGround() || horizontalCollision || verticalCollision || isInWater();
+        if (!hit && --diveTicks > 0) return;
+        // It comes out of the dive with a beat of its wings, back up into the air.
+        mountDiving = false;
+        mountDived = hit;
+        mountAirborne = true;
+        setDeltaMovement(0, 0.6, 0);
+        setMove(FacsimileKit.Move.LEAP, FacsimileKit.Phase.RECOVER);
+        mountShown = 8;
+    }
+
+    /** True once, the tick a dive hits something. */
+    public boolean mountDived() {
+        boolean was = mountDived;
+        mountDived = false;
+        return was;
     }
 
     /** It slams the ground at {@code at}: the look and the sound (rank.Behemoth does the hitting). */

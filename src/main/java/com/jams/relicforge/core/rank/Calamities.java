@@ -67,7 +67,7 @@ public final class Calamities {
     public static Rite compose(CalamityKind kind, SeededRandom rng, List<String> elements) {
         Rite r = kind.compose(rng.fork("params"), elements);
         Map<String, Object> params = new LinkedHashMap<>(r.params());
-        params.put("name", kind.name(rng.fork("name"), elements));
+        params.putIfAbsent("name", kind.name(rng.fork("name"), elements));   // (rf133: a kind may name it itself)
         return new Rite(kind.id(), CalamityKind.UNLEASH, params);
     }
 

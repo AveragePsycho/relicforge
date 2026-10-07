@@ -302,7 +302,7 @@ public final class DemoRelics {
             calamity("world_stop", "psychic"), calamity("starfall", "fire"), calamity("armoury", "force"),
             calamity("singularity", "void"), calamity("unbound", "lightning"), calamity("pantheon", "necrotic"),
             calamity("blight", "verdant"), calamity("second_sky", "fire"), calamity("undoing", "psychic"),
-            calamity("behemoth", "earth"),
+            calamity("behemoth", "earth"), behemoth("sky", "lightning"), behemoth("sea", "water"),
             bargain(com.jams.relicforge.core.rank.Bargains.FLESH), bargain(com.jams.relicforge.core.rank.Bargains.HUNTED),
             bargain(com.jams.relicforge.core.rank.Bargains.STARVING), bargain(com.jams.relicforge.core.rank.Bargains.UNMENDED),
             bargain(com.jams.relicforge.core.rank.Bargains.SEALED), bargain(com.jams.relicforge.core.rank.Bargains.HUNGERING),
@@ -315,6 +315,12 @@ public final class DemoRelics {
 
     private static Ranked calamity(String kind, String element) {
         return new Ranked(spec("calamity_" + kind, Rarity.MYTHIC, "bolt", p("burst_damage"), none(), none(), e(element)), kind, "", 1);
+    }
+
+    /** rf133: a Behemoth that always rises with this body ({@code calamity_behemoth_sky}, {@code calamity_behemoth_sea}). */
+    private static Ranked behemoth(String body, String element) {
+        return new Ranked(spec("calamity_behemoth_" + body, Rarity.MYTHIC, "bolt", p("burst_damage"), none(), none(), e(element)),
+                com.jams.relicforge.core.rank.BehemothCalamity.ID + ":" + body, "", 1);
     }
 
     private static Ranked bargain(String price) {
@@ -335,9 +341,13 @@ public final class DemoRelics {
     }
 
     private static RelicGenome ranked(Ranked r, RelicGenome g) {
+        String[] kind = r.calamity().split(":", 2);
         com.jams.relicforge.core.rite.Rite calamity = r.calamity().isEmpty() ? com.jams.relicforge.core.rite.Rite.NONE
-                : com.jams.relicforge.core.rank.Calamities.compose(com.jams.relicforge.core.rank.Calamities.get(r.calamity()).orElseThrow(),
+                : com.jams.relicforge.core.rank.Calamities.compose(com.jams.relicforge.core.rank.Calamities.get(kind[0]).orElseThrow(),
                 new com.jams.relicforge.core.random.SeededRandom(g.seed()).fork("calamity"), g.elements());
+        // (A Behemoth demo with a body always rises with it.)
+        if (kind.length > 1) calamity = com.jams.relicforge.core.rank.BehemothCalamity.withBody(calamity, kind[1],
+                new com.jams.relicforge.core.random.SeededRandom(g.seed()).fork("demo_body"));
         g = g.withRank(new com.jams.relicforge.core.rank.RankTraits(calamity, r.bargain()));
         return r.level() > 1 ? g.withLevel(r.level()) : g;
     }
