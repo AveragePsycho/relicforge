@@ -91,8 +91,8 @@ public final class TerrainSpikes {
         }
         if (placed > 0) {
             Visuals.eruption(ctx, center, radius);
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.7f);
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
+            RelicSounds.play(level, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.7f);
+            RelicSounds.play(level, center.x, center.y, center.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
         }
     }
 
@@ -141,12 +141,13 @@ public final class TerrainSpikes {
             foe.setDeltaMovement(0, Math.min(0, foe.getDeltaMovement().y), 0);
             foe.hurtMarked = true;
             if (!com.jams.relicforge.cast.EffectPrimitives.boss(foe)) {
-                foe.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks, 0, false, true), ctx.caster());
+                foe.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(),
+                        com.jams.relicforge.stats.StatEffects.statusTicks(foe, ModEffects.ROOTED.get(), ticks), 0, false, true), ctx.caster());
             }
         }
         Vec3 body = foe.getBoundingBox().getCenter();
         Visuals.send(level, com.jams.relicforge.network.VfxPacket.Kind.IMPACT, ctx.genome(), body, new Vec3(0, 0.6, 0), 0, 1);
-        level.playSound(null, body.x, body.y, body.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9f, 0.7f);
+        RelicSounds.play(level, body.x, body.y, body.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9f, 0.7f);
         return true;
     }
 
@@ -166,7 +167,7 @@ public final class TerrainSpikes {
     }
 
     /**
-     * A conjured block that travels into place first (rf80): clients draw it pushing up out of the
+     * A conjured block that travels into place first (rf82): clients draw it pushing up out of the
      * ground, sliding out along {@code from} (an offset from its place, in blocks) or, with {@code from}
      * zero, growing in place, starting {@code delay} ticks from now. The real block goes in when it has
      * arrived ({@link ConjureMotion#placeDelay}), if the space is still free; it melts {@code ticks}
@@ -251,7 +252,7 @@ public final class TerrainSpikes {
     }
 
     /**
-     * Called whenever a conjured block (spike, wall, rampart) disappears: it crumbles (rf80) and its
+     * Called whenever a conjured block (spike, wall, rampart) disappears: it crumbles (rf82) and its
      * cracks are cleared. Breaking (not melting) triggers on-shatter.
      */
     public static void onRemoved(ServerLevel level, BlockPos pos, BlockState state) {

@@ -25,7 +25,7 @@ public final class Visuals {
                 packet);
     }
 
-    /** A conjured block crumbling (rf80). Needs no relic: the block's state says what it was made of. */
+    /** A conjured block crumbling (rf82). Needs no relic: the block's state says what it was made of. */
     public static void crumble(ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         Vec3 c = Vec3.atCenterOf(pos);
         VfxPacket packet = new VfxPacket(Kind.CRUMBLE, 0, 0, "", java.util.List.of(), c, c, 0,

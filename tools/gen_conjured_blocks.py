@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Conjured walls and structures in each element's own material (rf80). Run from the repo root:
+"""Conjured walls and structures in each element's own material (rf82). Run from the repo root:
 python3 tools/gen_conjured_blocks.py  ->  textures/block/conjured/<material>.png (+ _glow.png),
                                           models/block/relic_{wall,rampart}_<element>.json,
                                           blockstates/relic_{wall,rampart}.json,

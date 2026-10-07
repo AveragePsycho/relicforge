@@ -882,7 +882,7 @@ public final class RelicVfx {
             f.debris(f.look(i), 1.0f, 22).setMotion(jitter(0.05), 0.25 + RANDOM.nextDouble() * 0.2, jitter(0.05)).spawn(f.level, p.x, p.y + 0.1, p.z);
             if (i % 2 == 0) f.smoke(ColorMath.mix(f.secondary(), 0x6B5A48, 0.5f), 3f, 0.35f, 26).setMotion(jitter(0.02), 0.02, jitter(0.02)).spawn(f.level, p.x, p.y + 0.3, p.z);
         }
-        // The blocks themselves rise out of the ground (rf80, conjureRise); the glowing columns are only
+        // The blocks themselves rise out of the ground (rf82, conjureRise); the glowing columns are only
         // the stand-in for when physical effects are off.
         boolean physical = com.jams.relicforge.client.ClientConfig.physicalVfx();
         for (int k = -1; k <= 1; k++) {
@@ -894,7 +894,7 @@ public final class RelicVfx {
         ScreenFx.impact(center, f.primary(), 0.3f, 12);
     }
 
-    // --- conjured blocks (rf80) ------------------------------------------------------------------
+    // --- conjured blocks (rf82) ------------------------------------------------------------------
 
     /**
      * A conjured block travelling into place ({@link ConjuredRise}). The bottom block of a rising column

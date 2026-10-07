@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Conjured blocks on their way into place (rf80). The server only sets a block once it has arrived
+ * Conjured blocks on their way into place (rf82). The server only sets a block once it has arrived
  * ({@link ConjureMotion#placeDelay}); until then a copy of it is drawn travelling there: pushed up out
  * of the ground (the ground hides the part still below it), slid out of the block behind it along a
  * bridge, or grown from a seed for a dome. Drawn like {@link Heave}'s lifted blocks, with the level's

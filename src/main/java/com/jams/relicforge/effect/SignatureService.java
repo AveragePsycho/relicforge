@@ -133,9 +133,11 @@ public final class SignatureService {
             }
             case "seize" -> {
                 s.state.consume(sig);
-                int ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, (int) Math.round(sig.consumePower() * 20));
-                target.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks, 0, false, true));
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 6, false, false));
+                int ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, ModEffects.ROOTED.get(), (int) Math.round(sig.consumePower() * 20));
+                // rf81: a creature that tears free of the root (Might) isn't slowed either.
+                if (target.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks, 0, false, true)) || target.hasEffect(ModEffects.ROOTED.get())) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 6, false, false));
+                }
                 Visuals.prison(ctx.level(), ctx.genome(), target);
                 sound(target, SoundEvents.CHAIN_PLACE, 0.6f);
             }
@@ -200,7 +202,7 @@ public final class SignatureService {
         VariantHealth.hurt(target, com.jams.relicforge.registry.ModDamageTypes.source(level, s.style.damage(), owner), stored);
         Vec3 at = target.getBoundingBox().getCenter();
         Visuals.send(level, VfxPacket.Kind.BURST, s.genome, at, at, target.getBbWidth() * 0.6f, 16);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1f, 0.5f);
+        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1f, 0.5f);
         if (owner != null) tell(owner, "doom", s.sig);
     }
 
@@ -546,7 +548,7 @@ public final class SignatureService {
     }
 
     private static void sound(LivingEntity at, SoundEvent sound, float pitch) {
-        at.level().playSound(null, at.getX(), at.getY(), at.getZ(), sound, SoundSource.PLAYERS, 0.9f, pitch);
+        RelicSounds.play(at.level(), at.getX(), at.getY(), at.getZ(), sound, SoundSource.PLAYERS, 0.9f, pitch);
     }
 
     private static void tell(LivingEntity who, String what, Signature sig) {

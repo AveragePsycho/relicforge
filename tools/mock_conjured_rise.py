@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mockup of conjured blocks arriving and leaving (rf80). Run from the repo root:
+"""Mockup of conjured blocks arriving and leaving (rf82). Run from the repo root:
 python3 tools/mock_conjured_rise.py [out_dir]  ->  conjured_rise.gif, conjured_rise_still.png
 
 Uses the software rasteriser in mock_physical_vfx.py and the real block textures written by

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Conjured blocks arriving and leaving (rf80): the rise, its overshoot, and the crack stages. */
+/** Conjured blocks arriving and leaving (rf82): the rise, its overshoot, and the crack stages. */
 class ConjureMotionTest {
 
     @Test

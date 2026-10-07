@@ -41,7 +41,7 @@ public final class ClientRegistration {
     }
 
     /**
-     * Spikes take the colour of the element that raised them. Walls and ramparts aren't tinted (rf80): each
+     * Spikes take the colour of the element that raised them. Walls and ramparts aren't tinted (rf82): each
      * element has its own material, colour and all (tools/gen_conjured_blocks.py).
      */
     @SubscribeEvent

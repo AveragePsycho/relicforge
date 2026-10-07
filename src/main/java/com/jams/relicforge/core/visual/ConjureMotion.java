@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.visual;
 
 /**
- * How conjured blocks (walls, ramparts, pillars, barricades, bridges, domes) arrive and leave (rf80).
+ * How conjured blocks (walls, ramparts, pillars, barricades, bridges, domes) arrive and leave (rf82).
  * They don't pop in: each block grinds up out of the ground (or slides out along a bridge, or grows
  * in place for a dome) and only becomes a real block when it has arrived. Before it melts it cracks,
  * then crumbles into chunks of itself. Ticks throughout; distances in blocks.

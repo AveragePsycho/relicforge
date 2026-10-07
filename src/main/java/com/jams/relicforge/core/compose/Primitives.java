@@ -63,7 +63,7 @@ public final class Primitives {
 
     public static final List<String> EFFECTS = List.of("damage", "mob_effect", "knockback", "pull", "launch", "ignite",
             "heal", "ward", "cleanse", "drain", "restore", "root", "fear", "confuse", "disarm", "vulnerable", "mark", "shred",
-            "time_slow", "puppet", "gravity_well", "swap", "area", "self_damage",
+            "time_slow", "puppet", "stun", "gravity_well", "swap", "area", "self_damage",
             "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
             "raise_thrall", "grave_mark", "command_thralls", "banish");
 

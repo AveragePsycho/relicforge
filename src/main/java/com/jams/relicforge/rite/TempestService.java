@@ -89,8 +89,8 @@ public final class TempestService {
         }
         Vec3 cloud = cloud(bearer);
         Visuals.send(ctx.level(), VfxPacket.Kind.STORM_CLOUD, ctx.genome(), cloud, cloud, 1.4f, 1);
-        ctx.level().playSound(null, bearer.getX(), bearer.getY(), bearer.getZ(), SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.PLAYERS,
-                0.35f, 0.8f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), bearer.getX(), bearer.getY(), bearer.getZ(), SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.PLAYERS,
+                0.35f, 0.8f, 60); // rf80: a long sample; a storm hit by hit no longer stacks it
     }
 
     private static Vec3 cloud(LivingEntity bearer) {

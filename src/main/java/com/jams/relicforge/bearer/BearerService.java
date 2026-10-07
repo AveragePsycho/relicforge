@@ -174,7 +174,7 @@ public final class BearerService {
         b.windupTicks = 0;
         b.windupTotal = BearerRules.windupTicks(g.rarity(), b.profile(slot).sustained());
         mob.getNavigation().stop();
-        mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_PREPARE_ATTACK, SoundSource.HOSTILE,
+        com.jams.relicforge.effect.RelicSounds.play(mob.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_PREPARE_ATTACK, SoundSource.HOSTILE,
                 0.9f, 0.8f + 0.1f * g.rarity().ordinal());
     }
 
@@ -187,7 +187,7 @@ public final class BearerService {
         if (mob.level() instanceof ServerLevel level) {
             Vec3 hand = Casters.hand(mob);
             level.sendParticles(ParticleTypes.SMOKE, hand.x, hand.y, hand.z, 12, 0.2, 0.2, 0.2, 0.02);
-            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.8f, 1.4f);
+            com.jams.relicforge.effect.RelicSounds.play(level, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.8f, 1.4f);
         }
     }
 
@@ -274,7 +274,7 @@ public final class BearerService {
         if (b.toggled == slot) b.toggled = -1;
         if (b.channeling == slot) b.channeling = -1;
         b.setCooldown(slot, cooldown(mob, b.profile(slot)));
-        if (toggle) mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.6f, 1.4f);
+        if (toggle) com.jams.relicforge.effect.RelicSounds.play(mob.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.6f, 1.4f);
     }
 
     // --- firing -----------------------------------------------------------------------------------
@@ -312,12 +312,12 @@ public final class BearerService {
             case CHANNEL -> {
                 b.channeling = slot;
                 b.channelTicks = 0;
-                mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 0.7f, 1.6f);
+                com.jams.relicforge.effect.RelicSounds.play(mob.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 0.7f, 1.6f);
             }
             case TOGGLE -> {
                 b.toggled = slot;
                 b.toggleIdle = 0;
-                mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.7f, 1.4f);
+                com.jams.relicforge.effect.RelicSounds.play(mob.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.7f, 1.4f);
             }
         }
     }
