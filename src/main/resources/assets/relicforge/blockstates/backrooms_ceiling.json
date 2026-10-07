@@ -1,7 +1,31 @@
 {
   "variants": {
-    "": {
+    "tile=plain": {
       "model": "relicforge:block/backrooms_ceiling"
+    },
+    "tile=stained": [
+      {
+        "model": "relicforge:block/backrooms_ceiling_stained",
+        "y": 0
+      },
+      {
+        "model": "relicforge:block/backrooms_ceiling_stained",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/backrooms_ceiling_stained",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/backrooms_ceiling_stained",
+        "y": 270
+      }
+    ],
+    "tile=missing": {
+      "model": "relicforge:block/backrooms_ceiling_missing"
+    },
+    "tile=vent": {
+      "model": "relicforge:block/backrooms_ceiling_vent"
     }
   }
 }

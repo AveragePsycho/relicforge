@@ -340,6 +340,41 @@ class BackroomsTest {
         assertEquals(Pieces.ALL.size(), seen.size());
     }
 
+    /**
+     * The flooded room's water stays put (nothing it could pour into beside or under it), partitions join
+     * exactly the partitions beside them, and the halls' wear never lands in a piece or on a door.
+     */
+    @Test
+    void waterHoldsAndPartitionsJoin() {
+        int water = 0, partitions = 0, worn = 0;
+        for (long seed = 1; seed <= 6; seed++) {
+            World w = new World(seed, -1, 3);
+            for (int y = 1; y < H - 1; y++) for (int z = w.z0 + 1; z < w.z0 + w.n - 1; z++) for (int x = w.x0 + 1; x < w.x0 + w.n - 1; x++) {
+                int t = w.at(x, y, z), k = Tile.kind(t);
+                if (k == Tile.WATER) {
+                    water++;
+                    assertTrue(!w.open(x, y - 1, z), "water over nothing at " + x + "," + y + "," + z);
+                    for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                        int n = w.at(x + d[0], y, z + d[1]);
+                        assertTrue(Tile.kind(n) == Tile.WATER || !Tile.open(n), "water runs out at " + x + "," + y + "," + z);
+                    }
+                } else if (k == Tile.PARTITION) {
+                    partitions++;
+                    int[][] d = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+                    for (int i = 0; i < 4; i++) {
+                        boolean joined = (Tile.variant(t) & (1 << i)) != 0;
+                        assertEquals(Tile.kind(w.at(x + d[i][0], y, z + d[i][1])) == Tile.PARTITION, joined, "partition join at " + x + "," + y + "," + z);
+                    }
+                } else if ((k == Tile.WALL || k == Tile.BASEBOARD) && Tile.decor(t) != Tile.PLAIN) {
+                    worn++;
+                    assertTrue(w.layout.sampler(BackroomsLayout.floorOf(y)).pieceAt(x, z) == null, "wear inside a piece at " + x + "," + y + "," + z);
+                }
+            }
+        }
+        System.out.println("  water " + water + ", partitions " + partitions + ", worn wall blocks " + worn);
+        assertTrue(water > 0 && partitions > 0 && worn > 0);
+    }
+
     @Test
     void arrivalIsOpenFloor() {
         BackroomsLayout layout = new BackroomsLayout(3);
