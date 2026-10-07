@@ -1895,3 +1895,43 @@ a ring, a spiral of particles and the relic's cast sound. rf80's sound gate only
 - The one-off swirl when a blessing fills (`onFull`, strength 1) is unchanged.
 - **Check in game:** hold a mend/shell/radiance blessing for 10 s (no repeating sound, no flashing column, faint
   flecks), on a Facsimile too; a dominated mob looks the same.
+
+## rf94: binding and control (Chained, grapple, telekinesis, quicksand, nullification, duels)
+
+Jams's list (2026-10-07), to the physical VFX standard. Full description in DESIGN.md ("Binding and control").
+All new pool entries are at the end of `DefaultAxisPool` (shipped data re-exported); protocol 22.
+- **rf94 Chained** (payload `chained`, primitive `chain` [count, seconds]): `core/control/ChainRules`,
+  `core/visual/ChainShape` (verlet rope, `ChainTest`), `effect/ChainService` (bindings for every style),
+  `network/ChainPacket` + `ChainWrenchPacket`, `client/vfx/Chains`. Chains lance out of the blocks round the target
+  (real vanilla chain links, lit), sag, rattle and snap one at a time as it struggles (bigger creatures and Might
+  struggle harder; a chained player breaks a chain by swinging). Snapped chains fall and pile, then sink. The fresh
+  root is the one rf81 roll against Might; the hold is sized by `StatEffects.statusTicks(target, ROOTED, t)`.
+- **rf94b Grapple** (delivery `grapple`): a hook on a chain. Bites terrain: reels you in (sneak pays out, jump lets
+  go with a leap). Catches a creature: yanks it to your feet. Let-go is jump, so it needs no extra cast binding.
+- **rf94c Telekinesis** (delivery `telekinesis`, channel): `core/control/TelekinesisRules`, `effect/Telekinesis`,
+  `network/TelekinesisPacket`, `client/vfx/Grip`. Hold to grip a creature (not bosses) or tear a block loose
+  (players only, mobGriefing, hardness under 3, no block entity); it floats where you look inside a lens of bent
+  air shedding grit; let go to throw it (it slams into what it hits). Release is the channel ending.
+- **rf94d Quicksand** (payload `quicksand`, motif `deep`): `core/control/QuicksandRules`, `block/QuicksandBlock(Entity)`,
+  `effect/Quicksand`, `client/vfx/Sand`. The ground's surface turns to sand drawn as the block it was, slumped and
+  heaving under a wet sheen; creatures wade, sink and smother; the caster walks on it; jump to climb (Might). It
+  sets back on its own and pushes everyone up (Deep: four deep, and a mob still under stays entombed). Needs
+  mobGriefing. Mobs roll rf81 root resistance once at first contact (`Quicksand.resists`); players rely on Might.
+- **rf94e Nullification** (payload `nullify`): `core/control/NullRules` (`NullZoneTest`), `effect/NullZones`,
+  `client/vfx/NullStones`, `VfxPacket.NULL_ZONE`. A ring of basalt standing stones heaves up; inside, no relic
+  works for anyone: `EffectRunner.fire` returns, presses fizzle with "Nothing answers here", channels and toggles
+  go out, bearers can't cast, relic projectiles die at the edge, a telekinetic grip drops, boons don't answer.
+- **rf94f Duel** (payload `duel`, single-target deliveries, player casters): `core/control/DuelRules` (`DuelTest`),
+  `effect/DuelService`, `client/vfx/DuelFx`, `VfxPacket.DUEL_TAKE/ARENA/RETURN`. Jams's picks: to the death, 60 s
+  limit, arena rolled per relic. Arenas are built in the pocket dimension at x -4096 (minus 64 per slot), z 8192,
+  off the realm grid, so the pocket's keeper sends anyone stranded there home. Eleven themes by element (scorched
+  ring, ice rink, blood pit, ossuary, foundry...), round or 6/8/12-sided, 9 to 13 blocks, pillars for cover, floor
+  patterns. The ground closes over both; the walls rise round them course by course; the winner is given back 3 s
+  after a kill (the ground bursts). The fallen's drops and XP land where they were taken from. Leaving the arena
+  any other way forfeits. Torn down after.
+- **Check in game:** each has a demo relic (`chained`, `grapple`, `telekinesis`, `quicksand`, `quicksand_deep`,
+  `nullify`, `duel_fire`, `duel_ice`). Chain a zombie and a big mob (struggle speeds), get chained as a player and
+  swing. Grapple up a cliff and onto a mob. Grip a mob and a dirt block, throw both into a wall. Quicksand under
+  zombies, walk on it yourself, Deep entombing. Stand in a null zone and try to cast, dash, double jump, fire a
+  bolt in from outside. Duel a zombie: arena look, walls rising, kill it (drops at home), lose to it, wait out
+  60 s, log out mid-duel and back in. Watch frame rate with several chained creatures.
