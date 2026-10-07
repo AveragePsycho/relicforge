@@ -221,7 +221,8 @@ public final class ChainService {
         Link link = new Link(hit.getBlockPos(), anchor, anchor.distanceTo(holdPoint(caster)), ChainRules.CHAIN_HEALTH);
         Binding b = new Binding(caster, Style.GRAPPLE, new ArrayList<>(List.of(link)), ctx.genome().seed(), ctx.primary().color(),
                 ChainRules.GRAPPLE_TICKS);
-        b.reel = ChainRules.GRAPPLE_REEL;
+        // A player climbs and lets out their own chain on their machine; only a creature's grapple reels by itself.
+        b.reel = caster instanceof Player ? 0 : ChainRules.GRAPPLE_REEL;
         b.minLength = ChainRules.GRAPPLE_MIN;
         BOUND.put(caster.getUUID(), b);
         BlockState state = level.getBlockState(hit.getBlockPos());
@@ -256,6 +257,34 @@ public final class ChainService {
         Vec3 at = holdPoint(target);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 1.1f, 0.7f);
         sync(b);
+    }
+
+    /** The length a player's own grapple chain is at now, from their client (clamped; others are told). */
+    public static void grappleLength(ServerPlayer player, float length) {
+        Binding b = BOUND.get(player.getUUID());
+        if (b == null || b.style != Style.GRAPPLE || b.links.isEmpty() || !Float.isFinite(length)) return;
+        Link l = b.links.get(0);
+        double clamped = Math.max(ChainRules.GRAPPLE_MIN, Math.min(ChainRules.GRAPPLE_MAX_LENGTH, length));
+        if (Math.abs(clamped - l.length) > 0.05) {
+            l.length = clamped;
+            b.changed = true;
+        }
+    }
+
+    /** Is {@code player} hanging on a grapple thrown by this relic? (Casting it again then lets go: rf72 cast bindings.) */
+    public static boolean grappling(LivingEntity player, long seed) {
+        Binding b = BOUND.get(player.getUUID());
+        return b != null && b.style == Style.GRAPPLE && b.seed == seed;
+    }
+
+    /** Lets go of your own grapple; the speed you had carries you on. */
+    public static void letGo(LivingEntity caster) {
+        Binding b = BOUND.get(caster.getUUID());
+        if (b == null || b.style != Style.GRAPPLE) return;
+        BOUND.remove(caster.getUUID());
+        send(b, ChainPacket.END_RETRACT);
+        Vec3 at = holdPoint(caster);
+        RelicSounds.play(caster.level(), at.x, at.y, at.z, SoundEvents.CHAIN_BREAK, SoundSource.PLAYERS, 0.6f, 1.5f);
     }
 
     /**
@@ -338,8 +367,10 @@ public final class ChainService {
                     send(b, ChainPacket.END_RETRACT);
                     continue;
                 }
+                // A player's own grapple is climbed and let out on their machine (grappleLength); a creature's reels in here.
+                boolean ownGrapple = b.style == Style.GRAPPLE && e instanceof Player;
                 boolean payOut = b.style == Style.GRAPPLE && e.isShiftKeyDown();
-                for (Link l : b.links) {
+                if (!ownGrapple) for (Link l : b.links) {
                     if (b.age < ChainRules.SHOOT_TICKS) continue;
                     l.length = payOut ? Math.min(l.start + ChainRules.GRAPPLE_PAY_OUT_MAX, l.length + ChainRules.GRAPPLE_PAY_OUT)
                             : Math.max(b.minLength, l.length - b.reel);

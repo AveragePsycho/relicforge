@@ -73,6 +73,11 @@ public final class CastingService {
             Orbits.loose(player, genome, profile);
             return;
         }
+        // Hanging on this relic's grapple: the press lets go, whatever the cooldown (rf97b).
+        if (com.jams.relicforge.core.control.ChainRules.RELEASE_ACTION.equals(action)) {
+            com.jams.relicforge.effect.ChainService.letGo(player);
+            return;
+        }
         // rf101: sneak-cast with a survey relic drives the waymark (free, even while it recharges).
         if (com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION.equals(action)) {
             com.jams.relicforge.nav.Survey.mark(player);

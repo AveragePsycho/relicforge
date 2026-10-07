@@ -24,6 +24,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.RenderTypeHelper;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.client.model.data.ModelData;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -33,6 +35,7 @@ import org.joml.Matrix4f;
  * a little below the ground around it and heaving in a slow swell, under a wet sheen; the odd clod
  * welling up and sinking, a quiet gulp now and then. A local player jumping in it climbs.
  */
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.jams.relicforge.RelicForge.MODID, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
 public final class Sand {
     private Sand() {}
 
@@ -57,81 +60,94 @@ public final class Sand {
         }
     }
 
-    public static final class Renderer implements BlockEntityRenderer<QuicksandBlockEntity> {
-        private final BlockRenderDispatcher blocks;
-        private final RandomSource random = RandomSource.create();
+    /** Loose blocks this client knows of (QuicksandBlockEntity.onLoad adds them); drawn in {@link #render}. */
+    private static final java.util.Set<QuicksandBlockEntity> LIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
-        public Renderer(BlockEntityRendererProvider.Context context) {
-            this.blocks = context.getBlockRenderDispatcher();
+    public static void track(QuicksandBlockEntity q) {
+        LIVE.add(q);
+    }
+
+    /**
+     * Each loose block drawn as the block it was, in the same pass and the same way the heaving turf is
+     * (Heave: a copy of the real block's model at its real position, lit by the level), the top layer
+     * slumped and swelling, under a wet sheen. Drawing it from the block entity renderer showed nothing
+     * in game, so it isn't drawn there.
+     */
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || LIVE.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) return;
+        float pt = event.getPartialTick();
+        double time = level.getGameTime() + pt;
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack stack = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        BlockRenderDispatcher blocks = mc.getBlockRenderer();
+        java.util.Set<RenderType> used = new java.util.HashSet<>();
+        java.util.List<double[]> sheens = new java.util.ArrayList<>();
+        java.util.Iterator<QuicksandBlockEntity> it = LIVE.iterator();
+        while (it.hasNext()) {
+            QuicksandBlockEntity q = it.next();
+            BlockPos pos = q.getBlockPos();
+            if (q.isRemoved() || q.getLevel() != level || level.getBlockEntity(pos) != q) {
+                it.remove();
+                continue;
+            }
+            if (pos.distToCenterSqr(cam) > 64 * 64) continue;
+            BlockState state = q.original();
+            boolean top = !q.buried();
+            double slump = top ? QuicksandRules.slump(pos.getX(), pos.getZ(), time, time - q.born()) : 0;
+            stack.pushPose();
+            stack.translate(pos.getX() - cam.x, pos.getY() - cam.y - slump, pos.getZ() - cam.z);
+            BakedModel model = blocks.getBlockModel(state);
+            RANDOM.setSeed(state.getSeed(pos));
+            for (RenderType chunkType : model.getRenderTypes(state, RANDOM, ModelData.EMPTY)) {
+                RenderType type = RenderTypeHelper.getEntityRenderType(chunkType, false);
+                used.add(type);
+                blocks.renderBatched(state, pos, level, stack, buffers.getBuffer(type), false, RANDOM, ModelData.EMPTY, chunkType);
+            }
+            stack.popPose();
+            if (top) sheens.add(new double[]{pos.getX(), pos.getY() - slump, pos.getZ()});
         }
+        for (RenderType type : used) buffers.endBatch(type);
+        if (sheens.isEmpty()) return;
+        VertexConsumer vc = buffers.getBuffer(RelicRenderTypes.GLASSY);
+        for (double[] s : sheens) {
+            BlockPos pos = BlockPos.containing(s[0], s[1] + 1.5, s[2]);
+            stack.pushPose();
+            stack.translate(s[0] - cam.x, s[1] - cam.y, s[2] - cam.z);
+            sheen(stack, vc, net.minecraft.client.renderer.LevelRenderer.getLightColor(level, pos), pos, time);
+            stack.popPose();
+        }
+        buffers.endBatch(RelicRenderTypes.GLASSY);
+    }
+
+    private static final RandomSource RANDOM = RandomSource.create();
+
+    /** A thin dark wet film over the top, its gloss coming and going with the swell. */
+    private static void sheen(PoseStack stack, VertexConsumer vc, int light, BlockPos pos, double time) {
+        PoseStack.Pose p = stack.last();
+        Matrix4f m = p.pose();
+        Matrix3f n = p.normal();
+        float y = 1.004f;
+        int alpha = (int) (70 + 30 * Math.sin(time * 0.1 + pos.getX() * 0.7 + pos.getZ() * 1.1));
+        int r = 46, g = 36, b = 26;
+        float[][] c = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
+        for (float[] k : c) {
+            vc.vertex(m, k[0], y, k[1]).color(r, g, b, alpha).uv(k[0], k[1]).overlayCoords(OverlayTexture.NO_OVERLAY)
+                    .uv2(light).normal(n, 0, 1, 0).endVertex();
+        }
+    }
+
+    /** Kept registered so the block stays an animated block entity; all drawing happens in {@link #render}. */
+    public static final class Renderer implements BlockEntityRenderer<QuicksandBlockEntity> {
+        public Renderer(BlockEntityRendererProvider.Context context) {}
 
         @Override
         public void render(QuicksandBlockEntity q, float pt, PoseStack stack, MultiBufferSource buffers, int light, int overlay) {
-            Level level = q.getLevel();
-            if (level == null) return;
-            BlockPos pos = q.getBlockPos();
-            BlockState state = q.original();
-            boolean top = !q.buried();
-            double time = level.getGameTime() + pt;
-            double slump = top ? QuicksandRules.slump(pos.getX(), pos.getZ(), time, time - q.born()) : 0;
-            stack.pushPose();
-            stack.translate(0, -slump, 0);
-            drawBlock(q, state, pos, level, stack, buffers);
-            if (top) sheen(stack, buffers.getBuffer(RelicRenderTypes.GLASSY), light, pos, time);
-            stack.popPose();
-        }
-
-        /**
-         * The block it was, quad by quad (the way orbiting boulders are drawn), each face lit from the space
-         * it faces. Faces against solid ground or other sand are left out; nothing hides the rest.
-         */
-        private void drawBlock(QuicksandBlockEntity q, BlockState state, BlockPos pos, Level level, PoseStack stack, MultiBufferSource buffers) {
-            BakedModel model = blocks.getBlockModel(state);
-            net.minecraft.client.color.block.BlockColors colors = Minecraft.getInstance().getBlockColors();
-            int tint = colors.getColor(state, level, pos, 0);
-            float tr = tint == -1 ? 1f : ((tint >> 16) & 255) / 255f, tg = tint == -1 ? 1f : ((tint >> 8) & 255) / 255f,
-                    tb = tint == -1 ? 1f : (tint & 255) / 255f;
-            random.setSeed(state.getSeed(pos));
-            for (RenderType chunkType : model.getRenderTypes(state, random, ModelData.EMPTY)) {
-                VertexConsumer vc = buffers.getBuffer(RenderTypeHelper.getEntityRenderType(chunkType, false));
-                for (net.minecraft.core.Direction dir : DIRECTIONS) {
-                    if (dir != null && hidden(level, pos.relative(dir))) continue;
-                    BlockPos lit = dir == null ? pos.above() : pos.relative(dir);
-                    int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, lit);
-                    random.setSeed(state.getSeed(pos));
-                    for (net.minecraft.client.renderer.block.model.BakedQuad quad : model.getQuads(state, dir, random, ModelData.EMPTY, chunkType)) {
-                        float shade = level.getShade(quad.getDirection(), quad.isShade());
-                        boolean tinted = quad.isTinted();
-                        vc.putBulkData(stack.last(), quad, (tinted ? tr : 1f) * shade, (tinted ? tg : 1f) * shade, (tinted ? tb : 1f) * shade,
-                                1f, light, OverlayTexture.NO_OVERLAY, false);
-                    }
-                }
-            }
-        }
-
-        private static final net.minecraft.core.Direction[] DIRECTIONS = {null, net.minecraft.core.Direction.DOWN,
-                net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH,
-                net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST};
-
-        /** A face against solid ground or more sand can't be seen. */
-        private static boolean hidden(Level level, BlockPos next) {
-            BlockState s = level.getBlockState(next);
-            return s.is(com.jams.relicforge.registry.ModBlocks.QUICKSAND.get()) || s.canOcclude();
-        }
-
-        /** A thin dark wet film over the top, its gloss coming and going with the swell. */
-        private static void sheen(PoseStack stack, VertexConsumer vc, int light, BlockPos pos, double time) {
-            PoseStack.Pose p = stack.last();
-            Matrix4f m = p.pose();
-            Matrix3f n = p.normal();
-            float y = 1.004f;
-            int alpha = (int) (70 + 30 * Math.sin(time * 0.1 + pos.getX() * 0.7 + pos.getZ() * 1.1));
-            int r = 46, g = 36, b = 26;
-            float[][] c = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
-            for (float[] k : c) {
-                vc.vertex(m, k[0], y, k[1]).color(r, g, b, alpha).uv(k[0], k[1]).overlayCoords(OverlayTexture.NO_OVERLAY)
-                        .uv2(light).normal(n, 0, 1, 0).endVertex();
-            }
+            track(q);
         }
 
         @Override
