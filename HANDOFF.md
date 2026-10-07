@@ -2198,3 +2198,22 @@ destination sense in the relic's order decides where the thread leads (none: you
 - **hearth**: red box pin on your bed; thread home (respawn point, else world spawn in the overworld).
 New pin kinds ORE/CACHE/GRAVE/HOME and a per-pin colour (`SandTable.Pin.rgb`). `nav.Seek` finds things.
 Demos `survey_quarry`, `survey_prospect`, `waymark_grave`, `waymark_hearth`. PROTOCOL 32.
+
+## rf112: World Shaper (a very, very rare Mythic survey that terraforms)
+
+Jams asked for it and chose "push and pull". Delivery `world_shaper` (Mythic only, weight 1; self-only,
+utility/navigation, so senses apply). Casting raises the survey model (48 blocks around, so each column is a 4x4
+patch) that stands 60 s. While it stands, look at a spot on it: **cast raises the real land there, sneak-cast
+lowers it** (`SurveyRules.SHAPE_RAISE/LOWER`, through cast bindings only while you're aiming at the model,
+`nav.Shaper.aimed`). Each press heaves a soft mound 2 blocks high at the middle, tapering over 1.25 columns
+(`SurveyRules.shapeAmount`), at 0.4 Mana a block, even on cooldown; each press keeps the model up 60 s more.
+- Raising: the surface block rides up on a column of what was under it; entities standing there ride up too.
+  Lowering: the surface block sinks onto what's left; dug-out blocks drop as merged stacks at your feet.
+- Never touches unbreakable blocks, block entities, fluids, logs, leaves or non-full blocks; asks
+  `mayInteract`, spawn protection and a Forge `BreakEvent` (claim mods) per column. Under a roof or underground
+  the model is a slice and can't shape ("open sky" message).
+- Server keeps each shaper's model (`nav.Shaper.Model`, a core `SandTable` traced with `SandTable.aim`); after a
+  press it re-samples the land and sends `SurveyPacket` with `reshape` set, and the client's standing model
+  heaves column by column to match (`SandTable.reshape`, sand spilling). SurveyPacket gained `life` and
+  `reshape`. PROTOCOL 33.
+- `ExportShippedData` now also leaves `data/relicforge/relicforge/reagent` alone (alchemy's data).

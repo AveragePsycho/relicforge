@@ -34,6 +34,27 @@ public final class SurveyRules {
     public static final int SLICE_STEP = 6, SLICE_WALL = 6, SLICE_DEPTH = 6;
     public static final float SLICE_TILT = 50;
 
+    /**
+     * World Shaper (rf112, Jams: a very, very rare Mythic survey that terraforms through the miniature; "push
+     * and pull"): look at a spot on your standing model and cast to raise the real land there, sneak-cast to
+     * lower it. Each press heaves a soft mound {@link #SHAPE_STEP} blocks at the middle of the column's patch,
+     * tapering out over {@link #SHAPE_SPREAD} columns, at {@link #SHAPE_COST} Mana a block. The model stands
+     * {@link #SHAPER_TICKS} and every press keeps it up that long again.
+     */
+    public static final double SHAPER_RADIUS = 48;
+    public static final int SHAPER_TICKS = 1200, SHAPE_STEP = 2;
+    public static final double SHAPE_SPREAD = 1.25, SHAPE_COST = 0.4, SHAPE_AIM = 6;
+    public static final String SHAPE_RAISE = "shape_raise", SHAPE_LOWER = "shape_lower";
+    public static final int SHAPE_PRIORITY = 6;
+
+    /** Blocks a press moves the column at dx, dz from the patch's middle (falls off to 0 at {@code radius}). */
+    public static int shapeAmount(double dx, double dz, double radius) {
+        double d = Math.sqrt(dx * dx + dz * dz) / radius;
+        if (d >= 1) return 0;
+        double f = 1 - d * d;
+        return (int) Math.round(SHAPE_STEP * f * f * (3 - 2 * f) / 1.0);
+    }
+
     /** The land the map shows and the pulse reaches, in blocks out from you: 32 at Common, +16 a tier. */
     public static double radius(Rarity rarity) {
         return 32 + 16 * rarity.ordinal();

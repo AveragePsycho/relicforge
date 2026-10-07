@@ -236,6 +236,7 @@ public final class DemoRelics {
             spec("vanish", Rarity.UNCOMMON, "vanish", none(), none(), none(), e("void")),
             spec("survey", Rarity.UNCOMMON, "survey", none(), none(), none(), e("earth")),
             spec("waymark", Rarity.UNCOMMON, "waymark", none(), none(), none(), e("verdant")),
+            spec("world_shaper", Rarity.MYTHIC, "world_shaper", none(), none(), none(), e("earth")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

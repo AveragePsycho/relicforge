@@ -55,7 +55,9 @@ public final class Survey {
         ServerLevel level = player.serverLevel();
         // rf109: what the relic's senses ask for (core.nav.Sense).
         List<Sense> senses = Sense.of(genome.payloads());
-        double radius = SurveyRules.radius(genome.rarity()) * Sense.rangeScale(senses);
+        // rf112: World Shaper (a Mythic survey) shows a smaller patch, close enough to shape.
+        boolean shaper = genome.delivery().equals("world_shaper");
+        double radius = (shaper ? SurveyRules.SHAPER_RADIUS : SurveyRules.radius(genome.rarity())) * Sense.rangeScale(senses);
         double span = SandTable.span(radius);
         int n = SandTable.CELLS;
         int[] heights = new int[n * n], colours = new int[n * n];
@@ -77,23 +79,7 @@ public final class Survey {
                 }
             }
         }
-        for (int j = 0; j < n && !slice; j++) {
-            for (int i = 0; i < n; i++) {
-                int x = (int) Math.floor(player.getX() + (i + 0.5 - n / 2.0) * span);
-                int z = (int) Math.floor(player.getZ() + (j + 0.5 - n / 2.0) * span);
-                BlockPos top = surface(level, x, z, py, roofed);
-                int k = j * n + i;
-                if (top == null) {
-                    heights[k] = py - 8;
-                    colours[k] = 0x2A2622;
-                    continue;
-                }
-                heights[k] = top.getY();
-                BlockState s = level.getBlockState(top);
-                MapColor mc = s.getMapColor(level, top);
-                colours[k] = mc == MapColor.NONE ? 0x8A8A8A : mc.col;
-            }
-        }
+        if (!slice) sampleSurface(level, player.getX(), player.getZ(), py, span, heights, colours);
         // The model stands on the ground a couple of blocks in front of you.
         Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
         Vec3 at = player.position().add(look.scale(2.2));
@@ -139,12 +125,40 @@ public final class Survey {
         // The map shows your waymark's flag if you have one; the thread to it is the waymark relic's.
         BlockPos mark = waymark(player);
         VisualProfile look2 = VisualProfile.of(genome.seed(), genome.elements(), genome.delivery(), genome.rarity().ordinal());
-        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new SurveyPacket(
+        int life = shaper && !slice ? SurveyRules.SHAPER_TICKS : SurveyRules.TABLE_TICKS;
+        SurveyPacket packet = new SurveyPacket(
                 player.getId(), origin[0], origin[1], origin[2], player.getX(), player.getY(), player.getZ(), radius, heights, colours,
                 pins, mark == null ? null : new int[]{mark.getX(), mark.getY(), mark.getZ()}, dusted,
-                look2.primary(), level.getGameTime() ^ genome.seed()));
+                look2.primary(), level.getGameTime() ^ genome.seed(), life, false);
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), packet);
+        if (shaper && !slice) Shaper.raised(player, packet);
+        else if (shaper) {
+            player.displayClientMessage(Component.translatable("message.relicforge.shaper.open_sky").withStyle(ChatFormatting.GRAY), true);
+        }
         level.playSound(null, origin[0], origin[1], origin[2], SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 1.0f, 0.6f);
         level.playSound(null, origin[0], origin[1], origin[2], SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 0.8f, 0.8f);
+    }
+
+    /** The land's height and colour per column of a surface map centred on cx, cz. */
+    static void sampleSurface(ServerLevel level, double cx, double cz, int py, double span, int[] heights, int[] colours) {
+        int n = SandTable.CELLS;
+        for (int j = 0; j < n; j++) {
+            for (int i = 0; i < n; i++) {
+                int x = (int) Math.floor(cx + (i + 0.5 - n / 2.0) * span);
+                int z = (int) Math.floor(cz + (j + 0.5 - n / 2.0) * span);
+                BlockPos top = surface(level, x, z, py, false);
+                int k = j * n + i;
+                if (top == null) {
+                    heights[k] = py - 8;
+                    colours[k] = 0x2A2622;
+                    continue;
+                }
+                heights[k] = top.getY();
+                BlockState s = level.getBlockState(top);
+                MapColor mc = s.getMapColor(level, top);
+                colours[k] = mc == MapColor.NONE ? 0x8A8A8A : mc.col;
+            }
+        }
     }
 
     /** Underground: open sky is well above you (or the sky can't be seen from where you stand). */

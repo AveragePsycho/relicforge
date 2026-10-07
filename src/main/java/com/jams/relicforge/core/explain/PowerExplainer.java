@@ -246,6 +246,14 @@ public final class PowerExplainer {
                         signedPct(com.jams.relicforge.core.form.BodyScale.speed(s) - 1), signedPct(com.jams.relicforge.core.form.BodyScale.damage(s) - 1),
                         num(com.jams.relicforge.core.form.BodyScale.reach(s))));
             }
+            case "world_shaper" -> {
+                // rf112: the model, then how it shapes.
+                out.add(Line.of(Section.DELIVERY, "delivery.world_shaper", num(com.jams.relicforge.core.nav.SurveyRules.SHAPER_RADIUS
+                        * com.jams.relicforge.core.nav.Sense.rangeScale(com.jams.relicforge.core.nav.Sense.of(g.payloads()))),
+                        secs(com.jams.relicforge.core.nav.SurveyRules.SHAPER_TICKS)));
+                out.add(Line.of(Section.DELIVERY, "delivery.world_shaper.shape", num(com.jams.relicforge.core.nav.SurveyRules.SHAPE_STEP),
+                        num(com.jams.relicforge.core.nav.SurveyRules.SHAPE_COST)));
+            }
             case "waymark" -> {
                 // rf107: the thread, then the stake.
                 out.add(Line.of(Section.DELIVERY, "delivery.waymark", num(com.jams.relicforge.core.nav.Trail.REACH

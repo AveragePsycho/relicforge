@@ -53,6 +53,11 @@ public final class PressBindings {
                     com.jams.relicforge.core.control.ChainRules.RELEASE_PRIORITY, Input.CAST, Input.SNEAK_CAST));
         }
         if (secondaryUseful) actions.add(Action.of(CastBindings.SECONDARY, SECONDARY_PRIORITY, Input.SNEAK_CAST));
+        // rf112: World Shaper: while you look at your standing model, cast raises the land there, sneak-cast lowers it.
+        if (genome.delivery().equals("world_shaper") && com.jams.relicforge.nav.Shaper.aimed(player)) {
+            actions.add(Action.of(com.jams.relicforge.core.nav.SurveyRules.SHAPE_RAISE, com.jams.relicforge.core.nav.SurveyRules.SHAPE_PRIORITY, Input.CAST));
+            actions.add(Action.of(com.jams.relicforge.core.nav.SurveyRules.SHAPE_LOWER, com.jams.relicforge.core.nav.SurveyRules.SHAPE_PRIORITY, Input.SNEAK_CAST));
+        }
         // rf107: a waymark relic's sneak-cast drives its stake.
         if (genome.delivery().equals("waymark")) actions.add(Action.of(com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION,
                 com.jams.relicforge.core.nav.SurveyRules.WAYMARK_PRIORITY, Input.SNEAK_CAST));

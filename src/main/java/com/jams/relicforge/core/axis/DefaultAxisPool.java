@@ -391,6 +391,8 @@ public final class DefaultAxisPool {
         delivery(pool, "survey", 3, Rarity.UNCOMMON, tags("self_only", "utility", "navigation"), "Survey", "Wayfinder", "Compass");
         // rf107: the waymark, split from the survey (Jams): a stake you drive and a thread that leads back to it.
         delivery(pool, "waymark", 3, Rarity.UNCOMMON, tags("self_only", "utility", "navigation"), "Waymark", "Thread", "Homing");
+        // rf112: World Shaper, a very, very rare Mythic survey that terraforms through its model (nav.Shaper).
+        delivery(pool, "world_shaper", 1, Rarity.MYTHIC, tags("self_only", "utility", "navigation"), "Shaper", "Worldwright", "Demiurge");
         // rf109: navigation senses, payloads only a survey or waymark takes (core.nav.Sense; nav.Survey reads them).
         for (com.jams.relicforge.core.nav.Sense s : com.jams.relicforge.core.nav.Sense.values()) {
             composed(pool, s.id, 4, tags("utility", "navigation", "sense"), tags("navigation"), none(), fx("sense", "kind", s.id));

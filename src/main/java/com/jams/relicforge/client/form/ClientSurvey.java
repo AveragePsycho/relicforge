@@ -49,6 +49,7 @@ public final class ClientSurvey {
     private record Pulse(double x, double y, double z, double radius, int[] age) {}
 
     private static final List<SandTable> TABLES = new ArrayList<>();
+    private static final Map<Integer, SandTable> BY_CASTER = new HashMap<>();
     private static final List<Clew> CLEWS = new ArrayList<>();
     private static final List<Pulse> PULSES = new ArrayList<>();
     /** Entity id to the client tick its dust is gone. */
@@ -59,10 +60,21 @@ public final class ClientSurvey {
     public static void survey(SurveyPacket m) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        if (m.reshape()) {
+            // rf112: World Shaper: the caster's standing model heaves to the shaped land.
+            SandTable standing = BY_CASTER.get(m.caster());
+            if (standing != null && TABLES.contains(standing)) {
+                standing.reshape(m.heights(), m.colours());
+                standing.extend(m.life());
+            }
+            return;
+        }
         if (TABLES.size() >= MAX_TABLES) TABLES.remove(0);
-        TABLES.add(new SandTable(new double[]{m.ox(), m.oy(), m.oz()}, m.cx(), m.cz(), SandTable.span(m.radius()),
+        SandTable table = new SandTable(new double[]{m.ox(), m.oy(), m.oz()}, m.cx(), m.cz(), SandTable.span(m.radius()),
                 m.heights(), m.colours(), m.pins(), m.mark() == null ? null : new double[]{m.mark()[0] + 0.5, m.mark()[1], m.mark()[2] + 0.5},
-                SurveyRules.TABLE_TICKS, m.seed()));
+                m.life(), m.seed());
+        TABLES.add(table);
+        BY_CASTER.put(m.caster(), table);
         PULSES.add(new Pulse(m.cx(), m.cy(), m.cz(), m.radius(), new int[1]));
         for (int id : m.dusted()) DUSTED.put(id, ticks + SurveyRules.DUST_TICKS + (long) PULSE_TICKS);
     }
@@ -90,6 +102,7 @@ public final class ClientSurvey {
 
     private static void clear() {
         TABLES.clear();
+        BY_CASTER.clear();
         CLEWS.clear();
         PULSES.clear();
         DUSTED.clear();
@@ -119,6 +132,7 @@ public final class ClientSurvey {
             t.setPins(moved);
         }
         TABLES.removeIf(SandTable::gone);
+        BY_CASTER.values().removeIf(t -> !TABLES.contains(t));
         for (Clew c : CLEWS) c.tick();
         CLEWS.removeIf(Clew::gone);
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();

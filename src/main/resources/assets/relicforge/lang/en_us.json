@@ -2120,5 +2120,12 @@
   "demo.relicforge.survey_quarry": "Cast at night: only monsters get pins on the map, and they glow through walls so you can see what's coming.",
   "demo.relicforge.survey_prospect": "Cast in a cave: crystal pins in each ore's colour show the veins around you, diamonds and all.",
   "demo.relicforge.waymark_grave": "Die somewhere, respawn, then cast: the thread rolls off along the way back to your things.",
-  "demo.relicforge.waymark_hearth": "Cast when you're lost: the thread leads home to your bed."
+  "demo.relicforge.waymark_hearth": "Cast when you're lost: the thread leads home to your bed.",
+  "relicforge.delivery.world_shaper": "World Shaper",
+  "explain.relicforge.delivery.world_shaper": "Cast to raise a sand model of the land %s blocks around you, which stands for %ss.",
+  "explain.relicforge.delivery.world_shaper.shape": "While it stands, look at a spot on the model: cast to raise the real land there, sneak-cast to lower it, a mound up to %s blocks high a press, at %s Mana a block. Dug-out blocks drop at your feet.",
+  "tooltip.relicforge.delivery_hint.world_shaper": "Cast for a model; cast or sneak-cast on it to raise or lower the land",
+  "message.relicforge.shaper.open_sky": "The land can only be shaped under open sky",
+  "message.relicforge.shaper.stuck": "That ground won't move",
+  "demo.relicforge.world_shaper": "Cast on open ground: a sand model of the land rises in front of you. Look at a spot on it and cast: the real hill there heaves up out of the ground, and the model heaves with it. Sneak-cast to dig a hollow; what's dug out drops at your feet."
 }

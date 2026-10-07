@@ -78,6 +78,11 @@ public final class CastingService {
             com.jams.relicforge.effect.ChainService.letGo(player);
             return;
         }
+        // rf112: World Shaper pushing or pulling the land through its model (Mana a block, even while it recharges).
+        if (com.jams.relicforge.core.nav.SurveyRules.SHAPE_RAISE.equals(action) || com.jams.relicforge.core.nav.SurveyRules.SHAPE_LOWER.equals(action)) {
+            com.jams.relicforge.nav.Shaper.shape(player, com.jams.relicforge.core.nav.SurveyRules.SHAPE_RAISE.equals(action));
+            return;
+        }
         // rf101: sneak-cast with a survey relic drives the waymark (free, even while it recharges).
         if (com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION.equals(action)) {
             com.jams.relicforge.nav.Survey.mark(player);

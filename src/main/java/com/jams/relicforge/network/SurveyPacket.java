@@ -12,10 +12,12 @@ import java.util.function.Supplier;
 
 /**
  * Server to client (rf101): someone surveyed. The map's land (heights and colours per column), its pins, the
- * waymark's flag (if any), and what the dust settles on.
+ * waymark's flag (if any), and what the dust settles on. With {@code reshape} (rf112, World Shaper) it's the same
+ * map's land after shaping: the caster's standing model heaves to it rather than a new one rising.
  */
 public record SurveyPacket(int caster, double ox, double oy, double oz, double cx, double cy, double cz, double radius,
-                           int[] heights, int[] colours, List<SandTable.Pin> pins, int[] mark, List<Integer> dusted, int colour, long seed) {
+                           int[] heights, int[] colours, List<SandTable.Pin> pins, int[] mark, List<Integer> dusted, int colour, long seed,
+                           int life, boolean reshape) {
     private static final int MAX_PINS = 96, MAX_DUST = 64;
 
     public static void encode(SurveyPacket m, FriendlyByteBuf buf) {
@@ -44,6 +46,8 @@ public record SurveyPacket(int caster, double ox, double oy, double oz, double c
         for (int id : m.dusted) buf.writeVarInt(id);
         buf.writeInt(m.colour);
         buf.writeLong(m.seed);
+        buf.writeVarInt(m.life);
+        buf.writeBoolean(m.reshape);
     }
 
     public static SurveyPacket decode(FriendlyByteBuf buf) {
@@ -76,7 +80,9 @@ public record SurveyPacket(int caster, double ox, double oy, double oz, double c
         }
         int colour = buf.readInt();
         long seed = buf.readLong();
-        return new SurveyPacket(caster, ox, oy, oz, cx, cy, cz, radius, heights, colours, pins, mark, dusted, colour, seed);
+        int life = Math.min(buf.readVarInt(), 20 * 600);
+        boolean reshape = buf.readBoolean();
+        return new SurveyPacket(caster, ox, oy, oz, cx, cy, cz, radius, heights, colours, pins, mark, dusted, colour, seed, life, reshape);
     }
 
     public static void handle(SurveyPacket msg, Supplier<NetworkEvent.Context> ctx) {
