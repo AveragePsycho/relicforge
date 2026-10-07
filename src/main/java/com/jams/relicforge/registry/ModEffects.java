@@ -71,6 +71,15 @@ public final class ModEffects {
     public static final RegistryObject<MobEffect> MIRRORED = EFFECTS.register("mirrored",
             () -> new RelicEffect(MobEffectCategory.BENEFICIAL, 0xD0F0FF));
 
+    /**
+     * Shrunk and Grown (rf88): the body eases to the size its level gives (core.form.BodyScale; level = tier,
+     * 0 Common to 4 Mythic). Everything the size changes lives in form.BodyScales.
+     */
+    public static final RegistryObject<MobEffect> SHRUNK = EFFECTS.register("shrunk",
+            () -> new RelicEffect(MobEffectCategory.NEUTRAL, 0x7AC8E8));
+    public static final RegistryObject<MobEffect> GROWN = EFFECTS.register("grown",
+            () -> new RelicEffect(MobEffectCategory.NEUTRAL, 0xD88A3A));
+
     /** MobEffect's constructor is protected. */
     public static class RelicEffect extends MobEffect {
         public RelicEffect(MobEffectCategory category, int color) {

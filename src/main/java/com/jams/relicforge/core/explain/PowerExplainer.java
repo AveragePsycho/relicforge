@@ -210,6 +210,23 @@ public final class PowerExplainer {
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
             case "fold", "recall", "waygate", "call_storm" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "resize" -> {
+                // rf88: grow or shrink by element, to the tier's size; what the size changes.
+                int tier = g.rarity().ordinal();
+                boolean grows = com.jams.relicforge.core.form.BodyScale.grows(g.elements());
+                double s = grows ? com.jams.relicforge.core.form.BodyScale.grown(tier) : com.jams.relicforge.core.form.BodyScale.shrunk(tier);
+                out.add(Line.of(Section.DELIVERY, grows ? "delivery.resize.grow" : "delivery.resize.shrink", num(s),
+                        signedPct(com.jams.relicforge.core.form.BodyScale.speed(s) - 1), signedPct(com.jams.relicforge.core.form.BodyScale.damage(s) - 1),
+                        num(com.jams.relicforge.core.form.BodyScale.reach(s))));
+            }
+            case "veil" -> {
+                // rf87: the form its element picks, what still hurts it, and what passing through creatures does.
+                com.jams.relicforge.core.form.VeilForm form = com.jams.relicforge.core.form.VeilForm.of(g.elements());
+                out.add(Line.of(Section.DELIVERY, "delivery.veil." + form.id()));
+                out.add(Line.of(Section.DELIVERY, "delivery.veil.ends"));
+                double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get());
+                if (share > 0) out.add(Line.of(Section.DELIVERY, "delivery.veil.touch"));
+            }
             case "raise_dead" -> out.add(Line.of(Section.DELIVERY, "delivery.raise_dead", range, num(DeliveryRules.RAISE_RADIUS)));
             default -> out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
         }
@@ -294,7 +311,7 @@ public final class PowerExplainer {
         Key type = new Key("explain.relicforge.damage_type." + damageType(g.elements().isEmpty() ? "" : g.elements().get(0)));
         double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get());
         if (share <= 0) {
-            if (!g.delivery().equals("self_transform")) out.add(Line.of(Section.DAMAGE, "damage.none"));
+            if (!g.delivery().equals("self_transform") && !g.delivery().equals("veil")) out.add(Line.of(Section.DAMAGE, "damage.none"));
             return;
         }
         double perHit = cp.damage() * share;
@@ -361,12 +378,28 @@ public final class PowerExplainer {
                 case "terrain_spikes" -> out.add(Line.of(Section.EFFECT, "payload.terrain_spikes", String.valueOf(fx.spikeCount()),
                         num(cp.damage() * DeliveryRules.SKEWER_SHARE), secs(DeliveryRules.SKEWER_TICKS),
                         fx.permanentTerrain() ? new Key("explain.relicforge.never") : secs(DeliveryRules.TERRAIN_TICKS)));
-                case "barrier" -> out.add(Line.of(Section.EFFECT, "payload.barrier", secs(cp.sustained() ? 60 : 200)));
-                case "heal" -> out.add(Line.of(Section.EFFECT, "payload.heal", num(cp.damage() * 0.4)));
-                case "haste", "invisibility", "phase" -> out.add(Line.of(Section.EFFECT, "payload." + p, selfBuff));
+                case "barrier" -> out.add(Line.of(Section.EFFECT, "payload.barrier",
+                        num(com.jams.relicforge.core.support.SupportRules.barrierPoints(cp.damage(), 1, 1, cp.sustained(), 0)),
+                        secs(cp.sustained() ? com.jams.relicforge.core.support.SupportRules.SUSTAINED_BARRIER_TICKS
+                                : com.jams.relicforge.core.support.SupportRules.BARRIER_TICKS)));
+                case "heal" -> out.add(Line.of(Section.EFFECT, "payload.heal", num(cp.damage() * com.jams.relicforge.core.support.SupportRules.HEAL_SHARE)));
+                case "haste", "invisibility" -> out.add(Line.of(Section.EFFECT, "payload." + p, selfBuff));
+                // rf87: a brief intangible form (the veil's, picked by element), or held for as long as a sustained cast runs.
+                case "phase" -> out.add(Line.of(Section.EFFECT, "payload.phase." + com.jams.relicforge.core.form.VeilForm.of(g.elements()).id(),
+                        cp.sustained() ? selfBuff : secs(com.jams.relicforge.core.form.VeilForm.phaseTicks(g.rarity()))));
                 default -> {} // burst_damage and stacking_affliction are covered by the damage and affliction lines
             }
         }
+        if (supports(g)) out.add(Line.of(Section.EFFECT, "support.aim", num(com.jams.relicforge.core.support.SupportRules.FOCUS_RANGE)));
+    }
+
+    /** Payloads that help rather than harm, which can be handed to an ally by looking at them. */
+    static final java.util.Set<String> SUPPORT_PAYLOADS = java.util.Set.of("heal", "haste", "barrier", "ward", "rally", "cleanse",
+            "bolster", "invigorate");
+
+    static boolean supports(RelicGenome g) {
+        for (String p : g.payloads()) if (SUPPORT_PAYLOADS.contains(p)) return true;
+        return false;
     }
 
     // --- composed payloads and motifs (written as data) --------------------------------------
@@ -475,8 +508,11 @@ public final class PowerExplainer {
                     : Key.of("effect.ward.self", num(cp.damage() * e.num("share", 0.3)), secs(Primitives.seconds(e, 10, sus) * 20));
             case "cleanse" -> t.equals("allies") ? Key.of("effect.cleanse.allies", allies)
                     : t.equals("self") ? Key.of("effect.cleanse.self") : Key.of("effect.cleanse");
-            case "drain", "restore" -> Key.of("effect." + e.type(), num(cp.damage() * e.num("share", 0.3)),
-                    new Key("resource.relicforge." + e.str("resource", "mana")));
+            case "drain", "restore" -> t.equals("allies") && e.type().equals("restore")
+                    ? Key.of("effect.restore.allies", allies, num(cp.damage() * e.num("share", 0.3)),
+                            new Key("resource.relicforge." + e.str("resource", "mana")))
+                    : Key.of("effect." + e.type(), num(cp.damage() * e.num("share", 0.3)),
+                            new Key("resource.relicforge." + e.str("resource", "mana")));
             case "root", "fear", "confuse", "disarm", "time_slow", "puppet", "mark" ->
                     Key.of("effect." + e.type(), secs(Primitives.seconds(e, 4, sus) * 20));
             case "stun" -> Key.of("effect.stun", secs(Primitives.seconds(e, 1.5, sus) * 20));
@@ -632,6 +668,12 @@ public final class PowerExplainer {
 
     static String secs(double ticks) {
         return num(ticks / 20.0);
+    }
+
+    /** "+38%" or "-21%". */
+    static String signedPct(double fraction) {
+        long p = Math.round(fraction * 100);
+        return (p >= 0 ? "+" : "") + p + "%";
     }
 
     static String pct(double fraction) {

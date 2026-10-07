@@ -116,6 +116,8 @@ public final class CastingService {
             return;
         }
         core.markStateDirty();
+        // An intangible form breaks when anything but the form's own relic goes off (rf87).
+        com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
 
         switch (profile.mode()) {
@@ -169,6 +171,8 @@ public final class CastingService {
             }
         }
         core.markStateDirty();
+        // An intangible form breaks when anything but the form's own relic goes off (rf87).
+        com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
@@ -187,6 +191,7 @@ public final class CastingService {
             return;
         }
         core.markStateDirty();
+        com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         core.setSecondaryCooldown(slot, SECONDARY_COOLDOWN);
         long now = player.level().getGameTime();
         switch (fx.secondary()) {
@@ -262,6 +267,11 @@ public final class CastingService {
             Vec3 hand = player.getEyePosition().add(0, -0.3, 0).add(player.getLookAngle().scale(0.6));
             Visuals.charge(ctx, hand, (float) Math.min(1.0, held / (double) EffectProfile.OVERCHARGE_MAX_TICKS));
         }
+    }
+
+    /** Switches a toggled relic off as if its owner had pressed it again (rf87: a broken form). */
+    public static void switchOff(ServerPlayer player, SpatialCore core, int slot) {
+        if (core.isToggled(slot)) endSustained(player, core, slot, core.profile(slot), null);
     }
 
     private static void endSustained(ServerPlayer player, SpatialCore core, int slot, CastProfile profile, Component reason) {

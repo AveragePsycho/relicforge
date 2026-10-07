@@ -29,9 +29,9 @@ public final class StackSync {
     /** From the living tick, server side. */
     public static void tick(LivingEntity entity, Afflictions a) {
         if (entity.tickCount % CHECK_TICKS != 0) return;
-        boolean empty = a.isEmpty();
+        boolean empty = a.isEmpty() && !com.jams.relicforge.support.SupportService.hasBarrier(entity);
         if (empty && !a.synced) return;
-        List<StackEntry> entries = empty ? List.of() : entries(a);
+        List<StackEntry> entries = empty ? List.of() : entries(entity, a);
         int key = StackEntry.changeKey(entries);
         boolean refresh = !entries.isEmpty() && (entity.tickCount % REFRESH_TICKS == 0 || timerRestarted(entries, a, entity.tickCount));
         if (key == a.syncKey && a.synced == !entries.isEmpty() && !refresh) return;
@@ -56,13 +56,15 @@ public final class StackSync {
     /** A player started seeing {@code entity}: show them its stacks at once. */
     public static void sendTo(ServerPlayer player, LivingEntity entity) {
         Afflictions.get(entity).ifPresent(a -> {
-            if (a.isEmpty()) return;
-            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StackSyncPacket(entity.getId(), entries(a)));
+            if (a.isEmpty() && !com.jams.relicforge.support.SupportService.hasBarrier(entity)) return;
+            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StackSyncPacket(entity.getId(), entries(entity, a)));
         });
     }
 
-    static List<StackEntry> entries(Afflictions a) {
+    static List<StackEntry> entries(LivingEntity entity, Afflictions a) {
         List<StackEntry> out = new ArrayList<>();
+        StackEntry barrier = com.jams.relicforge.support.SupportService.stackEntry(entity);
+        if (barrier != null) out.add(barrier);
         signatures(out, a.blessings, StackEntry.Kind.BLESSING);
         signatures(out, a.marks, StackEntry.Kind.MARK);
         for (Map.Entry<Long, Afflictions.RelicStacks> e : a.stacks.entrySet()) {

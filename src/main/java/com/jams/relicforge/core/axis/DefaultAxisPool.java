@@ -321,6 +321,23 @@ public final class DefaultAxisPool {
         form(pool, "halberd", 6, tags("wielded"), tags("melee", "heavy", "reach"), "Halberd", "Poleaxe", "Bardiche");
         form(pool, "staff", 6, tags("wielded"), tags("melee", "focus"), "Staff", "Quarterstaff", "Crook");
         form(pool, "claws", 6, tags("wielded"), tags("melee", "combo"), "Claws", "Talons", "Katars");
+        // Support (rf86), added last so every earlier entry keeps its order.
+        composed(pool, "bolster", 4, tags("support", "defense"), none(), none(),
+                fx("mob_effect", "effect", "minecraft:resistance", "seconds", 8, "amplifier", 0, "target", "allies"),
+                fx("ward", "share", 0.15, "seconds", 8, "target", "allies"));
+        composed(pool, "invigorate", 4, tags("support", "heal"), none(), none(),
+                fx("mob_effect", "effect", "minecraft:regeneration", "seconds", 6, "amplifier", 0, "target", "allies"),
+                fx("restore", "resource", "stamina", "share", 0.4, "target", "allies"));
+        // rf87: an intangible form (core.form.VeilForm), switched on and off; its element picks shade, gas,
+        // lightning or thought. Last, so every earlier entry keeps its order.
+        delivery(pool, "veil", 3, Rarity.RARE, tags("self_only", "toggle", "mobility", "veil"), "Shade", "Wraith", "Vapour");
+        // rf88: Shrink and Grow (core.form.BodyScale). A toggle that resizes you (grow or shrink by element), a payload
+        // that shrinks what it hits, and a support payload that grows you and your allies.
+        delivery(pool, "resize", 4, Rarity.UNCOMMON, tags("self_only", "toggle", "mobility", "resize"), "Stature", "Colossus", "Mote");
+        composed(pool, "shrink", 4, tags("control", "debuff"), none(), tags("self_only"),
+                fx("mob_effect", "effect", "relicforge:shrunk", "seconds", 8, "amplifier", 1));
+        composed(pool, "grow", 3, tags("support"), none(), none(),
+                fx("mob_effect", "effect", "relicforge:grown", "seconds", 10, "amplifier", 0, "target", "allies"));
 
         // --- rf89: what an orbit carries (last, so every earlier entry keeps its order) ----------------
         // Orbiting constructs roll one of these (core.conjure.OrbitSpec); a formless orbit is blades.

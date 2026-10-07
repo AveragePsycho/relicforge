@@ -34,7 +34,9 @@ public record StackEntry(Kind kind, long key, String icon, String name, int colo
         /** Frozen in a Cryo-Prison. */
         PRISON(true),
         /** Sundered: takes more damage from everything. */
-        SUNDER(true);
+        SUNDER(true),
+        /** Behind a barrier shell (support powers): stacks are tenths of its strength left. */
+        BARRIER(false);
 
         private final boolean harmful;
 
@@ -70,8 +72,9 @@ public record StackEntry(Kind kind, long key, String icon, String name, int colo
         return max <= 0 ? 0 : Math.min(1.0, (double) stacks / max);
     }
 
-    /** Blessings first, then afflictions, payoff stacks, damage over time and states; fullest first within a kind. */
-    public static final Comparator<StackEntry> ORDER = Comparator.<StackEntry>comparingInt(e -> e.kind().ordinal() == 1 ? -1 : e.kind().ordinal())
+    /** A barrier, then blessings, then afflictions, payoff stacks, damage over time and states; fullest first within a kind. */
+    public static final Comparator<StackEntry> ORDER = Comparator.<StackEntry>comparingInt(e -> e.kind() == Kind.BARRIER ? -2
+                    : e.kind().ordinal() == 1 ? -1 : e.kind().ordinal())
             .thenComparing(Comparator.comparingDouble(StackEntry::fill).reversed())
             .thenComparingLong(StackEntry::key);
 

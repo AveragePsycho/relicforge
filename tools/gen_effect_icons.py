@@ -84,12 +84,25 @@ def stunned(d, c, k):      # three stars circling a dizzy head
             pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
         d.polygon(P(*pts), fill=c, outline=k)
 
+def shrunk(d, c, k):       # a small figure with arrows pressing in
+    d.ellipse(P((7.6, 6.6), (10.4, 9.4)), fill=c)
+    d.rectangle(P((7.8, 9.5), (10.2, 13)), fill=c)
+    for (x0, y0, x1, y1) in [(1, 1, 5, 5), (17, 1, 13, 5), (1, 17, 5, 13), (17, 17, 13, 13)]:
+        d.line(P((x0, y0), (x1, y1)), fill=k, width=int(1.6 * S))
+        d.polygon(P((x1, y1), (x1 - (x1 - x0) * 0.6, y1), (x1, y1 - (y1 - y0) * 0.6)), fill=k)
+
+def grown(d, c, k):        # a big figure with arrows pushing out
+    d.ellipse(P((6, 1.5), (12, 7.5)), fill=c)
+    d.rectangle(P((5.5, 8), (12.5, 16.5)), fill=c)
+    for (x0, y0, x1, y1) in [(4, 4, 1, 1), (14, 4, 17, 1), (4, 14, 1, 17), (14, 14, 17, 17)]:
+        d.line(P((x0, y0), (x1, y1)), fill=k, width=int(1.4 * S))
+
 for name, col, fn in [
     ('vulnerable', (0x9A, 0x3C, 0xFF), vulnerable), ('marked', (0xFF, 0xD0, 0x40), marked),
     ('shredded', (0xB0, 0x8A, 0x5A), shredded), ('rooted', (0x7B, 0x5A, 0x3A), rooted),
     ('disarmed', (0xA8, 0xA8, 0xB0), disarmed), ('time_slowed', (0x55, 0xAA, 0xFF), time_slowed),
     ('feared', (0xC8, 0xB8, 0xE0), feared), ('confused', (0xC0, 0x80, 0xFF), confused),
     ('puppeted', (0xE0, 0x40, 0x80), puppeted), ('mirrored', (0xD0, 0xF0, 0xFF), mirrored),
-    ('stunned', (0xE8, 0xD8, 0x6A), stunned)]:
+    ('stunned', (0xE8, 0xD8, 0x6A), stunned), ('shrunk', (0x7A, 0xC8, 0xE8), shrunk), ('grown', (0xD8, 0x8A, 0x3A), grown)]:
     icon(name, col, fn)
 print('ok')
