@@ -1,0 +1,379 @@
+#!/usr/bin/env python3
+"""Offline stills of the Metamorph relic's shapes (rf117): Facsimile parts grafted onto a player, and the new parts
+on their own. Run from the repo root after tools/gen_facsimile.py:
+
+    python3 tools/preview_shapes.py            ->  tools/preview/shapes_on_player.png, tools/preview/shape_parts.png
+
+Grafts are placed with the numbers in core.shape.GraftPlace and core.shape.Shape (keep them in step). The player is
+drawn in plain colours (no vanilla skin is available offline); grafts use the real atlas and the biomass skin,
+tinted as the client tints them. Orthographic, painter's algorithm, one quad per texel.
+"""
+import json, math, os, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, os.path.dirname(__file__))
+import gen_facsimile as G  # noqa: E402  (REGIONS, TILED)
+
+DATA = 'src/main/resources/data/relicforge/relicforge/facsimile'
+ATLAS = Image.open('src/main/resources/assets/relicforge/textures/entity/facsimile.png').convert('RGBA')
+OUT = 'tools/preview'
+
+
+# --- matrices (row vectors are not used: M @ [x, y, z, 1]) -------------------------------------------------------
+
+def T(x, y, z):
+    m = np.eye(4); m[:3, 3] = (x, y, z); return m
+
+
+def S(x, y, z):
+    return np.diag([x, y, z, 1.0])
+
+
+def R(xd, yd, zd):
+    """Z, then Y, then X (M = Rz Ry Rx), degrees: as Mat4.rotate and a model part."""
+    def rx(a):
+        c, s = math.cos(a), math.sin(a); m = np.eye(4); m[1, 1] = c; m[1, 2] = -s; m[2, 1] = s; m[2, 2] = c; return m
+    def ry(a):
+        c, s = math.cos(a), math.sin(a); m = np.eye(4); m[0, 0] = c; m[0, 2] = s; m[2, 0] = -s; m[2, 2] = c; return m
+    def rz(a):
+        c, s = math.cos(a), math.sin(a); m = np.eye(4); m[0, 0] = c; m[0, 1] = -s; m[1, 0] = s; m[1, 1] = c; return m
+    return rz(math.radians(zd)) @ ry(math.radians(yd)) @ rx(math.radians(xd))
+
+
+TO_MODEL = S(-1, -1, 1)
+
+# GraftPlace.of / shoulder / elbow
+PLACES = {
+    'head': ('head', (0, -8, 0), (0, 0, 0)),
+    'back': ('body', (0, 4, 2), (90, 0, 0)),
+    'chest': ('body', (0, 4.5, -2), (-90, 0, 0)),
+    'shoulder_l': ('arm_l', (1, -2, 0), (0, 0, 25)),
+    'shoulder_r': ('arm_r', (-1, -2, 0), (0, 0, -25)),
+}
+
+# Shape: (slot, arm, growths, graftWidth, graftLength)
+SHAPES = {
+    'claws': ('arms', 'claws', [], 1.8, 0.62),
+    'blade': ('arms', 'blade', [], 1.8, 0.6),
+    'hammerfist': ('arms', 'hammerfist', [], 0.95, 0.62),
+    'whipfist': ('arms', 'whipfist', [], 1.8, 0.62),
+    'tendrils': ('arms', 'grasping', ['tendrils@back'], 1.7, 0.6),
+    'carapace': ('hide', '', ['carapace@back', 'carapace@chest', 'bone_spurs@shoulder_l', 'bone_spurs@shoulder_r'], 1, 1),
+    'bone_shield': ('hide', 'bone_shield', [], 1.6, 0.62),
+    'musclemass': ('hide', 'swollen', ['hump@back'], 1.0, 0.62),
+    'many_eyes': ('senses', '', ['eye_cluster@head', 'eye_cluster@shoulder_r', 'eye_stalk@back'], 1, 1),
+}
+
+
+def place_root(where, width=1.0, length=1.0):
+    mount, at, rot = PLACES[where]
+    return mount, T(*at) @ TO_MODEL @ R(*rot) @ S(width, length, width)
+
+
+def shoulder_root(left, width, length):
+    return ('arm_l' if left else 'arm_r'), T(1 if left else -1, -2, 0) @ TO_MODEL @ S(width, length, width)
+
+
+def elbow_root(left, width, length):
+    return ('arm_l' if left else 'arm_r'), T(1 if left else -1, 3, 0) @ TO_MODEL @ S(width, length, width)
+
+
+# --- parts --------------------------------------------------------------------------------------------------------
+
+_parts = {}
+
+
+def load(slot, pid):
+    k = (slot, pid)
+    if k not in _parts:
+        with open(f'{DATA}/{slot}/{pid}.json') as f:
+            _parts[k] = json.load(f)
+    return _parts[k]
+
+
+def mirrored(cubes):
+    out = []
+    for c in cubes:
+        faces = {('west' if k == 'east' else 'east' if k == 'west' else k): v for k, v in c.get('faces', {}).items()}
+        out.append({'from': [-c['to'][0], c['from'][1], c['from'][2]], 'to': [-c['from'][0], c['to'][1], c['to'][2]],
+                    'mat': c['mat'], 'faces': faces})
+    return out
+
+
+def graft(part, mirror):
+    """core.shape.Graft.of"""
+    out, index = [], {}
+    for b in part['bones']:
+        parent = index.get(b.get('parent'), -1) if b.get('parent') else -1
+        ps = out[parent]['stretch'] if parent >= 0 else 1
+        pivot = [b['pivot'][0], b['pivot'][1] * ps, b['pivot'][2]]
+        rot = list(b.get('rot', [0, 0, 0]))
+        stretch = b.get('stretch', [1, 1])[0]
+        cubes = b['cubes']
+        if mirror:
+            pivot[0] = -pivot[0]; rot[1] = -rot[1]; rot[2] = -rot[2]; cubes = mirrored(cubes)
+        index[b['name']] = len(out)
+        out.append({'name': b['name'], 'parent': parent, 'pivot': pivot, 'rot': rot, 'stretch': stretch, 'role': b['role'],
+                    'cubes': cubes})
+    return out
+
+
+def frames(bones, root, extra=None):
+    f = []
+    for i, b in enumerate(bones):
+        base = root if b['parent'] < 0 else f[b['parent']]
+        e = (extra or {}).get(b['name'], (0, 0, 0))
+        f.append(base @ T(*b['pivot']) @ R(b['rot'][0] + e[0], b['rot'][1] + e[1], b['rot'][2] + e[2]))
+    return f
+
+
+# --- drawing --------------------------------------------------------------------------------------------------------
+
+class Scene:
+    def __init__(self):
+        self.quads = []  # (depth, [pts], rgb)
+
+    def add_quad(self, pts, rgb, normal):
+        self.quads.append((pts, rgb, normal))
+
+
+FACE_CORNERS = {
+    # TL, TR, BL (as FacsimileModel.cube: texture top-left first, seen from outside)
+    'north': lambda x0, y0, z0, x1, y1, z1: ((x1, y1, z0), (x0, y1, z0), (x1, y0, z0)),
+    'south': lambda x0, y0, z0, x1, y1, z1: ((x0, y1, z1), (x1, y1, z1), (x0, y0, z1)),
+    'west': lambda x0, y0, z0, x1, y1, z1: ((x0, y1, z0), (x0, y1, z1), (x0, y0, z0)),
+    'east': lambda x0, y0, z0, x1, y1, z1: ((x1, y1, z1), (x1, y1, z0), (x1, y0, z1)),
+    'up': lambda x0, y0, z0, x1, y1, z1: ((x0, y1, z0), (x1, y1, z0), (x0, y1, z1)),
+    'down': lambda x0, y0, z0, x1, y1, z1: ((x1, y0, z0), (x0, y0, z0), (x1, y0, z1)),
+}
+
+
+def mul_rgb(c, t):
+    return tuple(int(c[i] * t[i] / 255) for i in range(3))
+
+
+def texel_grid(region, w, h, salt):
+    x, y, rw, rh = G.REGIONS[region]
+    if region in G.TILED:
+        tw, th = max(1, min(rw, round(w))), max(1, min(rh, round(h)))
+        r = (salt * 2654435761) & 0xFFFFFFFF
+        ox, oy = r % (rw - tw + 1), (r >> 12) % (rh - th + 1)
+        return [[ATLAS.getpixel((x + ox + i, y + oy + j)) for i in range(tw)] for j in range(th)]
+    n = 16
+    return [[ATLAS.getpixel((x + int((i + 0.5) * rw / n), y + int((j + 0.5) * rh / n))) for i in range(n)] for j in range(n)]
+
+
+def draw_cube(scene, m, cube, stretch, skin, tint, salt):
+    (x0, y0, z0), (x1, y1, z1) = cube['from'], cube['to']
+    y0, y1 = y0 * stretch, y1 * stretch
+    dims = {'north': (x1 - x0, y1 - y0), 'south': (x1 - x0, y1 - y0), 'west': (z1 - z0, y1 - y0), 'east': (z1 - z0, y1 - y0),
+            'up': (x1 - x0, z1 - z0), 'down': (x1 - x0, z1 - z0)}
+    for fi, (face, corners) in enumerate(FACE_CORNERS.items()):
+        mat = cube.get('faces', {}).get(face, cube['mat'])
+        is_skin = mat == 'skin' or mat not in G.REGIONS
+        region = skin if is_skin else mat
+        tl, tr, bl = [np.array(m @ np.array([*p, 1.0]))[:3] for p in corners(x0, y0, z0, x1, y1, z1)]
+        w, h = dims[face]
+        grid = texel_grid(region, w, h, salt * 7 + fi)
+        rows, cols = len(grid), len(grid[0])
+        du, dv = (tr - tl) / cols, (bl - tl) / rows
+        normal = np.cross(bl - tl, tr - tl)  # outward
+        for j in range(rows):
+            for i in range(cols):
+                c = grid[j][i]
+                if c[3] < 128:
+                    continue
+                rgb = mul_rgb(c, tint) if is_skin else c[:3]
+                p = tl + du * i + dv * j
+                scene.add_quad([p, p + du, p + du + dv, p + dv], rgb, normal)
+
+
+def draw_part(scene, root, bones, skin, tint, extra=None, only=None, salt=0):
+    f = frames(bones, root, extra)
+    for i, b in enumerate(bones):
+        if only and b['name'] not in only:
+            continue
+        for k, c in enumerate(b['cubes']):
+            draw_cube(scene, f[i] @ S(1, b['stretch'], 1), c, 1.0, skin, tint, salt + i * 977 + k * 131)
+    return f
+
+
+def flat_box(scene, m, fr, to, rgb):
+    (x0, y0, z0), (x1, y1, z1) = fr, to
+    for face, corners in FACE_CORNERS.items():
+        tl, tr, bl = [np.array(m @ np.array([*p, 1.0]))[:3] for p in corners(x0, y0, z0, x1, y1, z1)]
+        br = tr + bl - tl
+        scene.add_quad([tl, tr, br, bl], rgb, np.cross(bl - tl, tr - tl))
+
+
+# --- the player ------------------------------------------------------------------------------------------------------
+
+SKIN_RGB, SHIRT, PANTS, HAIR, EYES = (198, 150, 118), (60, 168, 180), (58, 60, 140), (64, 40, 24), (60, 70, 160)
+
+
+def player_parts(pose):
+    """Model parts: name -> matrix (model space, Y down, front -Z)."""
+    a = pose.get
+    return {
+        'head': T(0, 0, 0) @ R(a('head_x', 0), a('head_y', 0), 0),
+        'body': T(0, 0, 0),
+        'arm_l': T(5, 2, 0) @ R(a('arm_l_x', 0), 0, a('arm_l_z', -6)),
+        'arm_r': T(-5, 2, 0) @ R(a('arm_r_x', 0), 0, a('arm_r_z', 6)),
+        'leg_l': T(1.9, 12, 0) @ R(a('leg_l_x', 0), 0, 0),
+        'leg_r': T(-1.9, 12, 0) @ R(a('leg_r_x', 0), 0, 0),
+    }
+
+
+def draw_player(scene, world, parts, hide_arms=False):
+    flat_box(scene, world @ parts['head'], (-4, -8, -4), (4, 0, 4), SKIN_RGB)
+    flat_box(scene, world @ parts['head'], (-4.05, -8.05, -4.05), (4.05, -6, 4.05), HAIR)
+    flat_box(scene, world @ parts['head'], (-3, -4, -4.06), (-1, -3, -4.0), EYES)
+    flat_box(scene, world @ parts['head'], (1, -4, -4.06), (3, -3, -4.0), EYES)
+    flat_box(scene, world @ parts['body'], (-4, 0, -2), (4, 12, 2), SHIRT)
+    if not hide_arms:
+        flat_box(scene, world @ parts['arm_l'], (-1, -2, -2), (3, 10, 2), SHIRT)
+        flat_box(scene, world @ parts['arm_l'], (-1.02, 4, -2.02), (3.02, 10.02, 2.02), SKIN_RGB)
+        flat_box(scene, world @ parts['arm_r'], (-3, -2, -2), (1, 10, 2), SHIRT)
+        flat_box(scene, world @ parts['arm_r'], (-3.02, 4, -2.02), (1.02, 10.02, 2.02), SKIN_RGB)
+    flat_box(scene, world @ parts['leg_l'], (-2, 0, -2), (2, 12, 2), PANTS)
+    flat_box(scene, world @ parts['leg_r'], (-2, 0, -2), (2, 12, 2), PANTS)
+
+
+def wear(scene, world, parts, shapes, tint, skin='skin_biomass'):
+    """Draws the shapes on the player (ClientShapes does the same in game)."""
+    arms = next((s for s in shapes if SHAPES[s][0] == 'arms'), None)
+    hide = next((s for s in shapes if SHAPES[s][0] == 'hide'), None)
+    swell = 1.2 if hide == 'musclemass' else 1.0
+    arm_shape = arms or (hide if hide == 'musclemass' else None)
+    lower_frames = {}
+    if arm_shape:
+        _, part_id, _, w, l = SHAPES[arm_shape]
+        part = load('arm', part_id)
+        for left in (True, False):
+            mount, root = shoulder_root(left, w * swell, l * swell)
+            bones = graft(part, not left)
+            f = draw_part(scene, world @ parts[mount] @ root, bones, skin, tint, salt=11 if left else 13)
+            lower_frames[left] = (f[[b['name'] for b in bones].index('lower')], w * swell, l * swell)
+    for s in shapes:
+        slot, part_id, growths, w, l = SHAPES[s]
+        if s == 'bone_shield':
+            part = load('arm', 'bone_shield')
+            bones = graft(part, False)
+            shield = bones[[b['name'] for b in bones].index('shield')]
+            if True in lower_frames:
+                frame = lower_frames[True][0]
+            else:
+                mount, root = elbow_root(True, w, l)
+                frame = world @ parts[mount] @ root
+            for k, c in enumerate(shield['cubes']):
+                draw_cube(scene, frame @ T(*shield['pivot']) @ S(1, shield['stretch'], 1), c, 1.0, skin, tint, 900 + k)
+        for g in growths:
+            gid, where = g.split('@')
+            mount, root = place_root(where)
+            draw_part(scene, world @ parts[mount] @ root, graft(load('growth', gid), False), skin, tint, salt=hash(g) & 0xFFFF)
+    return arm_shape is not None
+
+
+def render(scene, size, view, scale, center):
+    img = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    light = np.array([0.35, -0.75, -0.55]); light /= np.linalg.norm(light)
+    items = []
+    for pts, rgb, normal in scene.quads:
+        vp = [view @ np.array([*p, 1.0]) for p in pts]
+        n = view[:3, :3] @ normal
+        if n[2] > 1e-9:
+            continue  # facing away (the camera looks along +Z)
+        nl = np.linalg.norm(n)
+        shade = 0.55 + 0.45 * max(0.0, -float(np.dot(n / nl, light))) if nl > 0 else 1
+        depth = sum(v[2] for v in vp) / 4
+        items.append((depth, [(center[0] + v[0] * scale, center[1] + v[1] * scale) for v in vp],
+                      tuple(min(255, int(c * shade)) for c in rgb)))
+    items.sort(key=lambda t: -t[0])
+    for _, poly, rgb in items:
+        d.polygon(poly, fill=rgb + (255,), outline=rgb + (255,))
+    return img
+
+
+def view_matrix(yaw, pitch):
+    return R(pitch, 0, 0) @ R(0, yaw, 0)
+
+
+ELEMENT_TINT = (255, 214, 214)
+
+
+def label(img, text):
+    d = ImageDraw.Draw(img)
+    try:
+        font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 18)
+    except OSError:
+        font = ImageFont.load_default()
+    d.text((10, 8), text, fill=(235, 230, 220, 255), font=font)
+
+
+def panel(shapes, title, pose=None, yaw=-32, size=(300, 420), scale=11, tint=ELEMENT_TINT):
+    sc = Scene()
+    pose = pose or {}
+    parts = player_parts(pose)
+    world = np.eye(4)
+    tmp = Scene()
+    hide_arms = wear(tmp, world, parts, shapes, tint)
+    draw_player(sc, world, parts, hide_arms=hide_arms)
+    sc.quads += tmp.quads
+    img = render(sc, size, view_matrix(yaw, -12), scale, (size[0] / 2, size[1] * 0.3))
+    bg = Image.new('RGBA', size, (38, 36, 44, 255))
+    bg.alpha_composite(img)
+    label(bg, title)
+    return bg
+
+
+def part_panel(slot, pid, title, yaw=-35, size=(260, 300), scale=9, extra_rot=(0, 0, 0)):
+    sc = Scene()
+    bones = graft(load(slot, pid), False)
+    root = TO_MODEL @ R(*extra_rot)
+    draw_part(sc, root, bones, 'skin_biomass' if slot != 'skin' else pid, (255, 255, 255))
+    pts = np.array([p for q in sc.quads for p in q[0]])
+    view = view_matrix(yaw, -15)
+    vp = np.array([(view @ np.array([*p, 1.0]))[:2] for p in pts])
+    mid = (vp.min(0) + vp.max(0)) / 2
+    span = (vp.max(0) - vp.min(0)).max()
+    s = min(scale, (min(size) - 60) / max(1e-6, span))
+    img = render(sc, size, view, s, (size[0] / 2 - mid[0] * s, size[1] / 2 + 12 - mid[1] * s))
+    bg = Image.new('RGBA', size, (38, 36, 44, 255))
+    bg.alpha_composite(img)
+    label(bg, title)
+    return bg
+
+
+def sheet(panels, cols, path):
+    w, h = panels[0].size
+    rows = (len(panels) + cols - 1) // cols
+    out = Image.new('RGBA', (w * cols, h * rows), (20, 20, 24, 255))
+    for i, p in enumerate(panels):
+        out.paste(p, ((i % cols) * w, (i // cols) * h))
+    out.save(path)
+    print('wrote', path)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    swing = {'arm_r_x': -70, 'arm_l_x': 20}
+    shapes = [(['claws'], 'Claws', swing), (['blade'], 'Blade', swing), (['hammerfist'], 'Hammerfist', swing),
+              (['whipfist'], 'Whipfist', None), (['tendrils'], 'Tendrils', None), (['carapace'], 'Carapace', None),
+              (['bone_shield'], 'Bone shield', {'arm_l_x': -35}), (['musclemass'], 'Musclemass', None),
+              (['many_eyes'], 'Many eyes', None), (['claws', 'carapace', 'many_eyes'], 'Claws + carapace + eyes', swing),
+              (['hammerfist', 'musclemass'], 'Hammerfist + musclemass', None),
+              (['blade', 'bone_shield', 'many_eyes'], 'Blade + shield + eyes', {'arm_l_x': -35})]
+    sheet([panel(s, t, p) for s, t, p in shapes], 4, f'{OUT}/shapes_on_player.png')
+    back = [panel(['tendrils'], 'Tendrils (back)', yaw=150), panel(['carapace'], 'Carapace (back)', yaw=150),
+            panel(['musclemass'], 'Musclemass (back)', yaw=150), panel(['many_eyes'], 'Many eyes (back)', yaw=150)]
+    sheet(back, 4, f'{OUT}/shapes_on_player_back.png')
+    parts = [('arm', 'claws', 'claws (arm)'), ('arm', 'hammerfist', 'hammerfist (arm)'), ('arm', 'whipfist', 'whipfist (arm)'),
+             ('arm', 'bone_shield', 'bone_shield (arm)'), ('growth', 'tendrils', 'tendrils (growth)'),
+             ('growth', 'carapace', 'carapace (growth)'), ('growth', 'hump', 'hump (growth)')]
+    sheet([part_panel(*p) for p in parts], 4, f'{OUT}/shape_parts.png')
+
+
+if __name__ == '__main__':
+    main()

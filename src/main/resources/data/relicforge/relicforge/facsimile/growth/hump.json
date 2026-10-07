@@ -1,0 +1,97 @@
+{
+ "weight": 8,
+ "excludes": [
+  "sea"
+ ],
+ "stats": {
+  "health": 6,
+  "knockback": 0.25,
+  "speed": -0.01
+ },
+ "affinity": [
+  "knockback",
+  "burst_damage",
+  "element:force"
+ ],
+ "attach": [
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "hump",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4,
+      0,
+      -3.2
+     ],
+     "to": [
+      4,
+      2.4,
+      2.8
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -3.2,
+      2.4,
+      -2.6
+     ],
+     "to": [
+      3.2,
+      4.2,
+      2.2
+     ],
+     "mat": "muscle"
+    },
+    {
+     "from": [
+      -2.2,
+      4.2,
+      -1.8
+     ],
+     "to": [
+      2.2,
+      5.2,
+      1.4
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -4.3,
+      0.6,
+      -0.4
+     ],
+     "to": [
+      4.3,
+      1.4,
+      0.4
+     ],
+     "mat": "muscle"
+    },
+    {
+     "from": [
+      -0.4,
+      1.0,
+      -3.5
+     ],
+     "to": [
+      0.4,
+      4.6,
+      -2.6
+     ],
+     "mat": "muscle"
+    }
+   ]
+  }
+ ]
+}

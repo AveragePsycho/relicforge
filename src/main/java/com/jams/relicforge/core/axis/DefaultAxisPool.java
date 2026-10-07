@@ -3,6 +3,7 @@ package com.jams.relicforge.core.axis;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.shape.ShapeRoll;
 
 import java.util.List;
 import java.util.Map;
@@ -397,6 +398,10 @@ public final class DefaultAxisPool {
         for (com.jams.relicforge.core.nav.Sense s : com.jams.relicforge.core.nav.Sense.values()) {
             composed(pool, s.id, 4, tags("utility", "navigation", "sense"), tags("navigation"), none(), fx("sense", "kind", s.id));
         }
+        // rf117 (last, so every earlier entry keeps its order): Metamorph, a rare toggle that grows Facsimile parts on you
+        // (core.shape; shape.ShapeService). Its payloads land on what its arms hit (so it takes touch payloads); it runs
+        // on Stamina, as the body does the work.
+        delivery(pool, ShapeRoll.DELIVERY, 2, Rarity.UNCOMMON, tags("touch", "toggle", "physical", "metamorph"), "Biomass", "Chimera", "Mantle");
         return pool;
     }
 

@@ -151,7 +151,8 @@ public final class BodyAssembly {
         }
     }
 
-    private static List<BodyPart.Cube> mirrored(List<BodyPart.Cube> cubes) {
+    /** Cubes mirrored left to right (a right limb from a left one), east and west faces swapped. */
+    public static List<BodyPart.Cube> mirrored(List<BodyPart.Cube> cubes) {
         List<BodyPart.Cube> out = new ArrayList<>(cubes.size());
         for (BodyPart.Cube c : cubes) {
             Map<String, String> faces = new HashMap<>();

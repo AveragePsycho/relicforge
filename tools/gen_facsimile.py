@@ -433,6 +433,70 @@ part("arm", "grasping", 8, provides=["grasping"], stats={"health": 2}, affinity=
                  stretch=(1.0, 1.15), role="lower"),
             hand("hand", "lower", -11, palm_w=2.6, finger_count=4, finger_len=7, thick=0.5)])
 
+# --- rf117: the Metamorph relic's shapes (core.shape: Prototype-style grafts on a player), which grow on Facsimiles too.
+
+# Claws: three long hooked talons of bone where the fingers were, spurs along the back of the forearm ("blade": a
+# raking sweep that leaves you bleeding).
+talons = []
+for i, x in enumerate((-0.9, 0.0, 0.9)):
+    talons += [bone(f"talon{i}", [cube((-0.28, -5.5, -0.38), (0.28, 0, 0.38), "bone")], parent="hand", pivot=(x, -2.4, -0.1),
+                    rot=(8, 0, (1 - i) * 7), role="claw"),
+               bone(f"hook{i}", [cube((-0.22, -3.2, -0.3), (0.22, 0, 0.3), "bone")], parent=f"talon{i}", pivot=(0, -5.5, 0),
+                    rot=(38, 0, 0), role="claw")]
+talons.append(bone("thumb", [cube((-0.25, -3.5, -0.3), (0.25, 0, 0.3), "bone")], parent="hand", pivot=(-1.4, -1.2, -0.2),
+                   rot=(20, 0, 30), role="claw"))
+part("arm", "claws", 8, provides=["claws"], stats={"attack": 1.5, "speed": 0.01}, affinity=["shred", "damage_over_time", "element:blood"],
+     attacks=["blade"],
+     bones=[bone("upper", [cube((-1, -10, -1), (1, 0, 1))], rot=(0, 0, -6), stretch=(1.0, 1.12), role="upper"),
+            bone("lower", [cube((-0.95, -9, -0.95), (0.95, 0, 0.95)),
+                           cube((-0.25, -7, 0.9), (0.25, -5.6, 1.9), "bone"), cube((-0.25, -4.5, 0.9), (0.25, -3.3, 1.7), "bone"),
+                           cube((-0.2, -2.2, 0.9), (0.2, -1.4, 1.5), "bone")],
+                 parent="upper", pivot=(0, -10, 0), rot=(8, 0, 0), stretch=(1.0, 1.15), role="lower"),
+            bone("hand", [cube((-1.3, -2.4, -0.7), (1.3, 0, 0.7)), cube((-1.4, -0.8, -0.8), (1.4, 0, 0.8), "muscle")],
+                 parent="lower", pivot=(0, -9, 0), role="end")] + talons)
+
+# Hammerfist: the hand swallowed into a club of gristle and bone, knuckled with plates ("slam": brought down on the
+# ground, a shockwave you have to jump).
+knuckles = [cube((x - 0.7, -5, -3.9), (x + 0.7, -2, -3.0), "bone") for x in (-2.4, -0.8, 0.8, 2.4)]
+part("arm", "hammerfist", 7, provides=["hammer"], stats={"attack": 3.5, "health": 2, "speed": -0.02},
+     affinity=["burst_damage", "ground_eruption", "knockback", "element:earth"], attacks=["slam"],
+     bones=[bone("upper", [cube((-2, -9, -2), (2, 0, 2))], rot=(0, 0, -10), role="upper"),
+            bone("lower", [cube((-2.4, -8, -2.4), (2.4, 0, 2.4)), cube((-2.7, -3, -2.7), (2.7, -1.5, 2.7), "muscle")],
+                 parent="upper", pivot=(0, -9, 0), rot=(8, 0, 0), role="lower"),
+            bone("fist", [cube((-3.4, -6.5, -3.0), (3.4, 0, 3.0), "muscle"), cube((-3.7, -7.2, -3.3), (3.7, -5.6, 3.3), "bone"),
+                          cube((-3.9, -5, -1.5), (-3.2, -1, 1.5), "bone"), cube((3.2, -5, -1.5), (3.9, -1, 1.5), "bone"),
+                          cube((-2.8, -1, -2.8), (2.8, 0, 2.8)), cube((-2, -6, 3.0), (2, -2, 3.6), "bone")] + knuckles,
+                 parent="lower", pivot=(0, -8, 0), role="end")])
+
+# Whipfist: past the elbow the arm comes apart into a rope of ringed links ending in a hooked blade; it hangs and
+# swings ("tether": the blade lashes out, hooks you and it hauls you in). Free arms only: nothing walks on a whip.
+whip = [bone("upper", [cube((-1, -9, -1), (1, 0, 1))], rot=(0, 0, -6), role="upper"),
+        bone("lower", [cube((-0.9, -3.2, -0.9), (0.9, 0, 0.9)), cube((-1.1, -1.2, -1.1), (1.1, -0.4, 1.1), "muscle")],
+             parent="upper", pivot=(0, -9, 0), rot=(10, 0, 0), role="lower")]
+prev, drop = "lower", -3.2
+for i, w in enumerate((0.8, 0.72, 0.64, 0.56)):
+    whip.append(bone(f"link{i}", [cube((-w, -3, -w), (w, 0, w)), cube((-w - 0.2, -1.1, -w - 0.2), (w + 0.2, -0.4, w + 0.2), "muscle")],
+                     parent=prev, pivot=(0, drop, 0), rot=(8, 0, 3 if i % 2 else -3), role="link"))
+    prev, drop = f"link{i}", -3
+whip.append(bone("tip", [cube((-0.2, -4.5, -1.0), (0.2, 0, 0.7), "bone"), cube((-0.18, -5.6, 0.0), (0.18, -4.2, 1.6), "bone"),
+                         cube((-0.15, -2.6, 0.7), (0.15, -1.8, 1.4), "bone"), cube((-0.5, -0.6, -0.5), (0.5, 0, 0.5), "muscle")],
+                 parent=prev, pivot=(0, -3, 0), rot=(-6, 0, 0), role="link_end"))
+part("arm", "whipfist", 6, provides=["whip"], excludes=["family:crawler", "family:many", "family:dragger"], stats={"attack": 1},
+     affinity=["pull", "tether", "chain", "element:blood"], attacks=["tether"], bones=whip)
+
+# A bone shield: an ordinary arm with a curved plate of fused bone grown out along the outside of the forearm. It turns
+# blows from the front (the plate is the "shield" bone; a Metamorph's bone shield grows only that).
+shield = [cube((-2.4, -9.5, -3.2), (-1.6, -0.5, 3.2), "bone"),
+          cube((-2.0, -9.0, -4.2), (-1.2, -1.0, -3.2), "bone"), cube((-2.0, -9.0, 3.2), (-1.2, -1.0, 4.2), "bone"),
+          cube((-2.6, -8.5, -0.5), (-2.4, -1.5, 0.5), "muscle")]
+shield += [cube((-3.4, y, -0.3), (-2.4, y + 0.6, 0.3), "bone") for y in (-8, -5.3, -2.6)]
+part("arm", "bone_shield", 7, provides=["shielded"], stats={"armor": 3, "health": 2}, affinity=["shield", "barrier", "element:earth"],
+     bones=[bone("upper", [cube((-1.1, -11, -1.1), (1.1, 0, 1.1))], rot=(0, 0, -6), stretch=(1.0, 1.12), role="upper"),
+            bone("lower", [cube((-1, -10, -1), (1, 0, 1))], parent="upper", pivot=(0, -11, 0), rot=(10, 0, 0),
+                 stretch=(1.0, 1.15), role="lower"),
+            bone("shield", shield, parent="lower", pivot=(0, 0, 0), role="shield"),
+            hand("hand", "lower", -10, finger_len=4.5)])
+
 # ---------------------------------------------------------------------------------------------
 # legs (left; hang from the hip)
 
@@ -523,6 +587,41 @@ part("growth", "spit_gland", 8, affinity=["element:corrosive", "damage_over_time
      bones=[bone("gland", [cube((-2, 0, -2), (2, 3.5, 2), "gum"), cube((-1.5, 3.5, -1.5), (1.5, 4.5, 1.5), "muscle")], role="gland"),
             bone("nozzle", [cube((-0.8, 0, -0.8), (0.8, 2.5, 0.8), "skin", {"up": "dark"})], parent="gland", pivot=(0, 4.5, 0),
                  rot=(-30, 0, 0), role="twitch")])
+
+# --- rf117: the Metamorph relic's hides and tendrils (core.shape), which grow on Facsimiles too.
+
+# Tendrils: four ropes of sinew grown out of it, swaying, each ending in a hook of bone (role cord: they hang and swing).
+tendril_bones = []
+# (Their roots lean towards the socket's -Z, which on a back is up: they arch up over the shoulders.)
+for t, (x, z, rx, rz) in enumerate(((-1.6, 0.6, -38, 30), (1.4, -0.4, -48, -34), (-0.4, -1.2, -58, 10), (0.6, 1.4, -25, -12))):
+    prev = None
+    for k, w in enumerate((0.7, 0.6, 0.5, 0.4)):
+        name = f"t{t}_{k}"
+        tendril_bones.append(bone(name, [cube((-w, 0, -w), (w, 2.8, w)), cube((-w - 0.15, 1.6, -w - 0.15), (w + 0.15, 2.1, w + 0.15), "muscle")],
+                                  parent=prev, pivot=(x, 0, z) if prev is None else (0, 2.8, 0),
+                                  rot=(rx, 0, rz) if prev is None else (-12, 0, 6 if k % 2 else -6), role="cord"))
+        prev = name
+    tendril_bones.append(bone(f"t{t}_hook", [cube((-0.2, 0, -0.2), (0.2, 1.8, 0.2), "bone"), cube((-0.18, 1.2, -1.2), (0.18, 1.8, 0.2), "bone")],
+                              parent=prev, pivot=(0, 2.8, 0), role="cord_end"))
+part("growth", "tendrils", 8, affinity=["pull", "puppet", "touch", "element:blood"], attach=["back", "side_l", "side_r"],
+     bones=tendril_bones)
+
+# A carapace: overlapping plates of bone laid over the back or chest like shingles, a ridge of spines down the middle.
+plates_ = []
+for i in range(3):
+    z0 = -4.4 + i * 2.8
+    plates_ += [cube((-3.7 + i * 0.2, 0, z0), (3.7 - i * 0.2, 1.0, z0 + 3.4), "bone"),
+                cube((-0.35, 1.0, z0 + 0.8), (0.35, 2.2 - i * 0.2, z0 + 1.8), "bone")]
+plates_ += [cube((-3.9, 0, -4.6), (-3.3, 0.7, 4.2), "muscle"), cube((3.3, 0, -4.6), (3.9, 0.7, 4.2), "muscle")]
+part("growth", "carapace", 9, stats={"armor": 4, "speed": -0.01}, affinity=["shield", "barrier", "element:earth"],
+     attach=["back", "chest"], bones=[bone("plates", plates_)])
+
+# A hump: a great knot of corded muscle swollen up over the shoulders, heavy and hard to stop.
+part("growth", "hump", 8, stats={"health": 6, "knockback": 0.25, "speed": -0.01}, affinity=["knockback", "burst_damage", "element:force"],
+     attach=["back"],
+     bones=[bone("hump", [cube((-4, 0, -3.2), (4, 2.4, 2.8)), cube((-3.2, 2.4, -2.6), (3.2, 4.2, 2.2), "muscle"),
+                          cube((-2.2, 4.2, -1.8), (2.2, 5.2, 1.4)), cube((-4.3, 0.6, -0.4), (4.3, 1.4, 0.4), "muscle"),
+                          cube((-0.4, 1.0, -3.5), (0.4, 4.6, -2.6), "muscle")])])
 
 # --- rf49: aerial, aquatic and more -----------------------------------------------------------
 
@@ -1215,6 +1314,10 @@ for sid, w, tints, aff in [("waxy", 20, ["#ffffff", "#f4ebe3", "#efe9dc", "#e9ef
                            ("ashen", 12, ["#ffffff", "#e6e2dc"], ["element:fire", "element:earth"])]:
     part("skin", sid, w, affinity=aff, skin={"material": "skin_" + sid, "tints": tints})
 
+# rf117: biomass, black flesh corded with red sinew, the Metamorph relic's grafts (and now and then a Facsimile's).
+part("skin", "biomass", 6, affinity=["element:blood", "element:necrotic", "lifesteal"],
+     skin={"material": "skin_biomass", "tints": ["#ffffff", "#f0e0e0", "#e8e8f0"]})
+
 # Drowned and swollen with it: only on a body that breathes water.
 part("skin", "waterlogged", 60, shared=True, requires_any=["aquatic"], excludes=["family:fish"], affinity=["element:water"],
      skin={"material": "skin_waterlogged", "tints": ["#ffffff", "#e2ebee", "#dde6dc"]})
@@ -1254,6 +1357,8 @@ REGIONS = {
     "glow": (480, 256, 16, 16), "eye_fish": (480, 272, 16, 16), "fang": (480, 288, 32, 8),
     # rf55: hides that have been through something.
     "skin_torn_hide": (0, 320, 64, 64), "skin_patchwork": (64, 320, 64, 64),
+    # rf117: the Metamorph relic's biomass.
+    "skin_biomass": (128, 320, 64, 64),
 }
 # Materials drawn from somewhere other than the atlas (a player's skin), by the renderer.
 SPECIAL = ("player_head", "player_hat")
@@ -1261,7 +1366,7 @@ SPECIAL = ("player_head", "player_hat")
 TILED = {"skin_waxy", "skin_mannequin", "skin_flayed", "skin_mottled", "skin_wallpaper", "skin_ashen", "bone", "dark", "gum",
          "cloth", "muscle", "teeth", "skin_waterlogged", "membrane", "pustule",
          "skin_shark_hide", "skin_scaled", "skin_tiger", "skin_spotted", "skin_abyss", "skin_pallid", "skin_drowned_flesh",
-         "fish_belly", "fin_ray", "glow", "fang", "skin_torn_hide", "skin_patchwork"}
+         "fish_belly", "fin_ray", "glow", "fang", "skin_torn_hide", "skin_patchwork", "skin_biomass"}
 
 rng = random.Random(1307)
 
@@ -1631,6 +1736,23 @@ def paint_atlas():
 
     fill(img, REGIONS["skin_torn_hide"], torn_hide)
     fill(img, REGIONS["skin_patchwork"], patchwork)
+
+    def biomass(x, y):
+        # Black, wet flesh corded with red sinew running every which way, glossy where it catches the light.
+        c = blend((22, 14, 16), (44, 22, 26), s2(x * 2, y * 2))
+        cord = min(abs(math.sin(x * 0.42 + s3(x, y + 11) * 6 + y * 0.12)),
+                   abs(math.sin(y * 0.3 + s3(x + 17, y) * 5 - x * 0.08)) + 0.12)
+        if cord < 0.22:
+            c = blend((190, 34, 36), (118, 14, 20), cord / 0.22)              # sinew
+        elif cord < 0.38:
+            c = blend(c, (78, 12, 18), 0.65)                                   # its sheath
+        k = s1(x * 1.6 + 5, y * 1.6 + 3)
+        if k > 0.82:
+            c = blend(c, (150, 120, 128), (k - 0.82) * 3)                       # a wet sheen
+        if (x * 7 + y * 13) % 41 == 0:
+            c = (8, 4, 6)                                                      # a pore
+        return c + (255,)
+    fill(img, REGIONS["skin_biomass"], biomass)
 
     fill(img, REGIONS["fish_belly"], lambda x, y: blend((232, 230, 222), (214, 212, 204), s1(x * 2, y * 2)) + (255,))
 

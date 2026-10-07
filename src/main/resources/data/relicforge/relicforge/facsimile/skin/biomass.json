@@ -1,0 +1,19 @@
+{
+ "weight": 6,
+ "excludes": [
+  "sea"
+ ],
+ "affinity": [
+  "element:blood",
+  "element:necrotic",
+  "lifesteal"
+ ],
+ "skin": {
+  "material": "skin_biomass",
+  "tints": [
+   "#ffffff",
+   "#f0e0e0",
+   "#e8e8f0"
+  ]
+ }
+}
