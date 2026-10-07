@@ -5,6 +5,7 @@ import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.ElementStyle;
 import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.visual.ConjureMotion;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -42,6 +43,10 @@ public final class TerrainSpikes {
 
     private static final Map<ResourceKey<Level>, Map<Long, SpikeOwner>> OWNERS = new HashMap<>();
     private static boolean melting;
+    /** Removing without the crumble (a domain's shell falls with its own visual, rf91). */
+    private static boolean silent;
+    /** ...and it was never cracked, so there are no cracks to clear (a packet saved per block). */
+    private static boolean uncracked;
 
     /**
      * Raises spikes around {@code center}: first one through each enemy in reach (nearest first), then
@@ -90,8 +95,8 @@ public final class TerrainSpikes {
         }
         if (placed > 0) {
             Visuals.eruption(ctx, center, radius);
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.7f);
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
+            RelicSounds.play(level, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.7f);
+            RelicSounds.play(level, center.x, center.y, center.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
         }
     }
 
@@ -140,12 +145,13 @@ public final class TerrainSpikes {
             foe.setDeltaMovement(0, Math.min(0, foe.getDeltaMovement().y), 0);
             foe.hurtMarked = true;
             if (!com.jams.relicforge.cast.EffectPrimitives.boss(foe)) {
-                foe.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks, 0, false, true), ctx.caster());
+                foe.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(),
+                        com.jams.relicforge.stats.StatEffects.statusTicks(foe, ModEffects.ROOTED.get(), ticks), 0, false, true), ctx.caster());
             }
         }
         Vec3 body = foe.getBoundingBox().getCenter();
         Visuals.send(level, com.jams.relicforge.network.VfxPacket.Kind.IMPACT, ctx.genome(), body, new Vec3(0, 0.6, 0), 0, 1);
-        level.playSound(null, body.x, body.y, body.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9f, 0.7f);
+        RelicSounds.play(level, body.x, body.y, body.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9f, 0.7f);
         return true;
     }
 
@@ -157,14 +163,62 @@ public final class TerrainSpikes {
         ServerLevel level = ctx.level();
         level.setBlock(pos, state, Block.UPDATE_ALL);
         OWNERS.computeIfAbsent(level.dimension(), k -> new HashMap<>()).put(pos.asLong(), new SpikeOwner(ctx.caster().getUUID(), ctx.genome()));
-        if (!permanent) level.scheduleTick(pos, state.getBlock(), ticks + level.random.nextInt(20));
+        if (!permanent) {
+            int melt = ticks + level.random.nextInt(20);
+            level.scheduleTick(pos, state.getBlock(), melt);
+            crack(level, pos, state, melt);
+        }
+    }
+
+    /**
+     * A conjured block that travels into place first (rf82): clients draw it pushing up out of the
+     * ground, sliding out along {@code from} (an offset from its place, in blocks) or, with {@code from}
+     * zero, growing in place, starting {@code delay} ticks from now. The real block goes in when it has
+     * arrived ({@link ConjureMotion#placeDelay}), if the space is still free; it melts {@code ticks}
+     * after that.
+     */
+    public static void conjureRising(CastContext ctx, BlockPos pos, BlockState state, boolean permanent, int ticks, Vec3 from, int delay) {
+        ServerLevel level = ctx.level();
+        Visuals.send(level, com.jams.relicforge.network.VfxPacket.Kind.CONJURE_RISE, ctx.genome(), Vec3.atLowerCornerOf(pos), from,
+                delay, Block.getId(state));
+        RelicScheduler.later(ConjureMotion.placeDelay(delay), () -> {
+            if (ctx.caster().isRemoved() || !level.isLoaded(pos)) return;
+            BlockState here = level.getBlockState(pos);
+            if (!here.canBeReplaced() || !here.getFluidState().isEmpty()) return;
+            if (!level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(pos), LivingEntity::isAlive).isEmpty()) return;
+            conjure(ctx, pos, state, permanent, ticks);
+        });
+    }
+
+    /**
+     * Shows the vanilla crack overlay on a temporary conjured block over its last
+     * {@link ConjureMotion#CRACK_TICKS}, deepening to the moment it melts at {@code melt} ticks from now.
+     */
+    private static void crack(ServerLevel level, BlockPos pos, BlockState state, int melt) {
+        if (melt <= ConjureMotion.CRACK_TICKS) return; // too short-lived to bother
+        int start = melt - ConjureMotion.CRACK_TICKS;
+        int every = 6;
+        RelicScheduler.repeat(start, ConjureMotion.CRACK_TICKS / every, every, i -> {
+            if (level.getBlockState(pos) != state) return;
+            int stage = ConjureMotion.crackStage(ConjureMotion.CRACK_TICKS - 1 - i * every);
+            if (stage >= 0) level.destroyBlockProgress(breakerId(pos), pos, stage);
+        });
+    }
+
+    /** The crack overlay is keyed by a breaker id; conjured blocks use a negative one per position (never an entity's). */
+    public static int breakerId(BlockPos pos) {
+        long l = pos.asLong();
+        return (int) (l ^ (l >>> 32)) | 0x80000000;
     }
 
     private static void place(ServerLevel level, Map<Long, SpikeOwner> owners, CastContext ctx, BlockPos pos, BlockState state,
                               boolean permanent, int meltTicks) {
         level.setBlock(pos, state, Block.UPDATE_ALL);
         owners.put(pos.asLong(), new SpikeOwner(ctx.caster().getUUID(), ctx.genome()));
-        if (!permanent) level.scheduleTick(pos, state.getBlock(), meltTicks);
+        if (!permanent) {
+            level.scheduleTick(pos, state.getBlock(), meltTicks);
+            crack(level, pos, state, meltTicks);
+        }
     }
 
     /** The first replaceable space with solid ground under it, searching a few blocks up and down. */
@@ -201,8 +255,28 @@ public final class TerrainSpikes {
         }
     }
 
-    /** Called whenever a spike block disappears. Breaking (not melting) triggers on-shatter. */
-    public static void onRemoved(ServerLevel level, BlockPos pos) {
+    /**
+     * Removes a conjured block quietly and without its crumble (rf91): an established domain's shell
+     * comes down by the thousand, and its clients draw the fall from one packet instead.
+     */
+    public static void vanish(ServerLevel level, BlockPos pos, boolean cracked) {
+        silent = true;
+        uncracked = !cracked;
+        try {
+            melt(level, pos);
+        } finally {
+            silent = false;
+            uncracked = false;
+        }
+    }
+
+    /**
+     * Called whenever a conjured block (spike, wall, rampart) disappears: it crumbles (rf82) and its
+     * cracks are cleared. Breaking (not melting) triggers on-shatter.
+     */
+    public static void onRemoved(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!uncracked) level.destroyBlockProgress(breakerId(pos), pos, -1);
+        if (!silent) Visuals.crumble(level, pos, state);
         Map<Long, SpikeOwner> owners = OWNERS.get(level.dimension());
         SpikeOwner owner = owners == null ? null : owners.remove(pos.asLong());
         if (owner == null || melting) return;

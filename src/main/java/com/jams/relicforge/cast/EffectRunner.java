@@ -27,7 +27,7 @@ public final class EffectRunner {
     private static final double ALLY_HEAL_RADIUS = 8;
 
     public static void fire(CastContext ctx) {
-        // Inside a nullification zone nothing fires, whoever casts it (rf80e).
+        // Inside a nullification zone nothing fires, whoever casts it (rf94e).
         if (com.jams.relicforge.effect.NullZones.nullified(ctx.caster())) return;
         // Composed motifs: a real cast is counted and may be empowered; pulses take the simple rules.
         if (ctx.sustained()) ctx = MotifRuntime.onPulse(ctx);
@@ -49,7 +49,7 @@ public final class EffectRunner {
             RelicScheduler.later(EffectProfile.ECHO_DELAY_TICKS, () -> {
                 LivingEntity caster = echo.caster();
                 if (caster.isRemoved() || !caster.isAlive() || caster.level() != echo.level()) return;
-                caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                com.jams.relicforge.effect.RelicSounds.play(caster.level(), caster.getX(), caster.getY(), caster.getZ(),
                         SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.5f, 1.8f);
                 fire(com.jams.relicforge.bearer.BearerService.reaim(echo)); // a mob aims at its target again
             });

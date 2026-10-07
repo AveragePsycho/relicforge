@@ -54,6 +54,10 @@ public final class CastingService {
             actionBar(player, Component.translatable("message.relicforge.not_cast").withStyle(ChatFormatting.GRAY));
             return;
         }
+        if (player.hasEffect(com.jams.relicforge.registry.ModEffects.STUNNED.get())) {
+            actionBar(player, Component.translatable("message.relicforge.stunned").withStyle(ChatFormatting.GRAY));
+            return;
+        }
         EffectProfile fx = EffectProfile.of(genome, RelicContent.pool(), core.book());
         // What this press means (rf72): the rite's actions and the sneak-cast secondary get their inputs
         // in one place (PressBindings), so neither shadows the other.
@@ -61,8 +65,14 @@ public final class CastingService {
         // holding sneak can't silently stop you building stacks.
         boolean nothingToDetonate = fx.secondary() == com.jams.relicforge.core.effect.SecondaryKind.DETONATE
                 && AfflictionService.carriersNear(player.serverLevel(), player.position(), SECONDARY_RADIUS, genome.seed(), player) == 0;
-        var bindings = PressBindings.of(player, genome, fx.secondary() != null && !nothingToDetonate);
+        boolean orbiting = profile.mode() == CastMode.TOGGLE && core.isToggled(slot) && Orbits.up(player, genome);
+        var bindings = PressBindings.of(player, genome, fx.secondary() != null && !nothingToDetonate, orbiting);
         String action = bindings.idFor(PressBindings.input(player));
+        // rf89: sneak-cast while an orbit is up hurls one of its constructs.
+        if (com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_ACTION.equals(action)) {
+            Orbits.loose(player, genome, profile);
+            return;
+        }
         // Sneak + cast on the secondary: available even while the relic recharges.
         if (com.jams.relicforge.core.cast.CastBindings.SECONDARY.equals(action)) {
             secondary(player, core, slot, genome, profile, fx);
@@ -112,6 +122,8 @@ public final class CastingService {
             return;
         }
         core.markStateDirty();
+        // An intangible form breaks when anything but the form's own relic goes off (rf87).
+        com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
 
         switch (profile.mode()) {
@@ -165,6 +177,8 @@ public final class CastingService {
             }
         }
         core.markStateDirty();
+        // An intangible form breaks when anything but the form's own relic goes off (rf87).
+        com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
@@ -183,6 +197,7 @@ public final class CastingService {
             return;
         }
         core.markStateDirty();
+        com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         core.setSecondaryCooldown(slot, SECONDARY_COOLDOWN);
         long now = player.level().getGameTime();
         switch (fx.secondary()) {
@@ -264,11 +279,17 @@ public final class CastingService {
         }
     }
 
+    /** Switches a toggled relic off as if its owner had pressed it again (rf87: a broken form). */
+    public static void switchOff(ServerPlayer player, SpatialCore core, int slot) {
+        if (core.isToggled(slot)) endSustained(player, core, slot, core.profile(slot), null);
+    }
+
     private static void endSustained(ServerPlayer player, SpatialCore core, int slot, CastProfile profile, Component reason) {
         boolean wasToggle = core.isToggled(slot);
-        // A telekinetic grip is thrown the moment the channel ends (rf80c).
+        // A telekinetic grip is thrown the moment the channel ends (rf94c).
         if (core.channeling() == slot) com.jams.relicforge.effect.Telekinesis.release(player);
         core.setToggled(slot, false);
+        if (wasToggle && core.genome(slot) != null) Orbits.end(player, core.genome(slot));
         if (core.channeling() == slot) core.setChanneling(-1);
         if (profile != null) core.setCooldown(slot, profile.cooldownTicks());
         if (wasToggle) sound(player, SoundEvents.BEACON_DEACTIVATE, 1.4f);
@@ -288,6 +309,6 @@ public final class CastingService {
     }
 
     private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.7f, pitch);
+        com.jams.relicforge.effect.RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.7f, pitch);
     }
 }

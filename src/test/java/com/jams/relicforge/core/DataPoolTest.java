@@ -66,7 +66,9 @@ class DataPoolTest {
             assertEquals(f.getValue(), Files.readString(p), f.getKey() + " is out of date: run ExportShippedData");
         }
         try (var walk = Files.walk(root)) {
-            long count = walk.filter(Files::isRegularFile).filter(f -> !f.startsWith(root.resolve("facsimile"))).count();
+            long count = walk.filter(Files::isRegularFile).filter(f -> !f.startsWith(root.resolve("facsimile")))
+                    // Runes are written by tools/gen_runes.py (rf85) and checked by RuneTest.
+                    .filter(f -> !f.startsWith(root.resolve("rune"))).count();
             assertEquals(expected.size(), (int) count, "stray shipped files");
         }
     }

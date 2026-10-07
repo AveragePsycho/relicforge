@@ -87,16 +87,14 @@ public final class EffectPrimitives {
         return switch (e.target()) {
             case "self" -> List.of(caster);
             case "allies" -> {
+                // Spread from whoever the support went to (the ally being looked at, or the caster): them,
+                // and the caster's allies around them (rf80, support/Allies).
+                LivingEntity focus = com.jams.relicforge.support.SupportService.focus(ctx);
                 List<LivingEntity> out = new ArrayList<>();
-                out.add(caster);
-                AABB near = caster.getBoundingBox().inflate(Primitives.ALLY_RADIUS);
-                if (caster instanceof Player) {
-                    for (Player p : ctx.level().getEntitiesOfClass(Player.class, near,
-                            p -> p != caster && p.isAlive() && caster.isAlliedTo(p))) out.add(p);
-                } else {
-                    // A mob's allies are whoever its powers spare: its team, and fellow monsters.
-                    out.addAll(ctx.level().getEntitiesOfClass(LivingEntity.class, near,
-                            o -> o != caster && o.isAlive() && Casters.spares(caster, o)));
+                out.add(focus);
+                if (focus != caster) out.add(caster);
+                for (LivingEntity o : com.jams.relicforge.support.Allies.near(caster, focus.position(), Primitives.ALLY_RADIUS)) {
+                    if (!out.contains(o)) out.add(o);
                 }
                 yield out;
             }
@@ -129,8 +127,10 @@ public final class EffectPrimitives {
                     return;
                 }
                 int ticks = ticks(ctx, e, 5);
+                boolean support = !e.target().equals("target") && !e.target().equals("area");
                 for (LivingEntity r : recipients(ctx, e, target)) {
                     r.addEffect(new MobEffectInstance(effect, ticks, e.integer("amplifier", 0), false, true), caster);
+                    if (support) com.jams.relicforge.support.SupportService.buff(ctx, r, effect, ticks);
                 }
             }
             case "knockback" -> {
@@ -160,17 +160,17 @@ public final class EffectPrimitives {
                 double amount = ctx.profile().damage() * e.num("share", 0.2) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
                 for (LivingEntity r : recipients(ctx, e, target)) {
                     VariantHealth.heal(r, amount);
-                    Visuals.heal(ctx, r);
+                    if (!ctx.sustained() || caster.tickCount % 20 == 0) Visuals.heal(ctx, r);
                 }
             }
             case "ward" -> {
-                // Absorption worth share of the relic's damage, as the vanilla effect (4 points a level), so it fades on time.
+                // A barrier shell worth share of the relic's damage, never less than 4 points (two hearts) of the bearer's health.
                 double amount = ctx.profile().damage() * e.num("share", 0.3) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
                 int ticks = ticks(ctx, e, 10);
                 for (LivingEntity r : recipients(ctx, e, target)) {
-                    int levels = Math.max(1, (int) Math.round(VariantHealth.toVanilla(r, amount) / 4.0));
-                    r.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ticks, Math.min(9, levels - 1), false, true), caster);
-                    Visuals.heal(ctx, r);
+                    double floor = 4 * VariantHealth.density(r);
+                    double held = com.jams.relicforge.core.support.SupportRules.capped(amount, VariantHealth.max(r));
+                    com.jams.relicforge.support.SupportService.barrier(ctx, r, Math.max(floor, held), ticks);
                 }
             }
             case "cleanse" -> {
@@ -188,7 +188,11 @@ public final class EffectPrimitives {
             case "drain" -> {
                 if (target != null) Casters.drain(target, resource(e), ctx.profile().damage() * e.num("share", 0.3) * power);
             }
-            case "restore" -> restore(caster, resource(e), ctx.profile().damage() * e.num("share", 0.3) * power);
+            case "restore" -> {
+                double amount = ctx.profile().damage() * e.num("share", 0.3) * power;
+                if (e.target().equals("allies")) for (LivingEntity r : recipients(ctx, e, target)) restore(r, resource(e), amount);
+                else restore(caster, resource(e), amount);
+            }
             case "root" -> status(target, ModEffects.ROOTED.get(), ticks(ctx, e, 3), 0, caster);
             case "disarm" -> status(target, ModEffects.DISARMED.get(), ticks(ctx, e, 4), 0, caster);
             case "vulnerable" -> status(target, ModEffects.VULNERABLE.get(), ticks(ctx, e, 6), e.integer("amplifier", 0), caster);
@@ -203,6 +207,10 @@ public final class EffectPrimitives {
                     ControlEffects.remember(target, caster);
                     status(target, ModEffects.FEARED.get(), ticks(ctx, e, 4), 0, caster);
                 }
+            }
+            case "stun" -> {
+                // rf81: a short daze (Vitality resists it); bosses don't reel.
+                if (target != null && !boss(target)) status(target, ModEffects.STUNNED.get(), ticks(ctx, e, 1.5), 0, caster);
             }
             case "confuse" -> {
                 if (target != null && !boss(target)) {
@@ -281,18 +289,18 @@ public final class EffectPrimitives {
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
             }
-            // Quicksand (rf80d): effect.Quicksand.
+            // Quicksand (rf94d): effect.Quicksand.
             case "quicksand" -> com.jams.relicforge.effect.Quicksand.open(ctx, point, e.num("radius", 3),
                     com.jams.relicforge.core.control.QuicksandRules.ticks(Primitives.seconds(e, 6, ctx.sustained())));
-            // Duel (rf80f): caster and target into the relic's own arena, to the death.
+            // Duel (rf94f): caster and target into the relic's own arena, to the death.
             case "duel" -> {
                 if (target != null && target != caster) com.jams.relicforge.effect.DuelService.challenge(ctx, target,
                         (int) Math.round(e.num("seconds", 60) * 20));
             }
-            // Nullification (rf80e): a ring of dead stones where no relic works.
+            // Nullification (rf94e): a ring of dead stones where no relic works.
             case "nullify" -> com.jams.relicforge.effect.NullZones.open(ctx, point, e.num("radius", 4),
                     com.jams.relicforge.core.control.NullRules.ticks(e.num("seconds", 5)));
-            // Binding (rf80): effect.ChainService.
+            // Binding (rf94): effect.ChainService.
             case "chain" -> {
                 if (target != null && target != caster) com.jams.relicforge.effect.ChainService.chain(ctx, target,
                         com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2), ctx.genome().rarity().ordinal()),
@@ -335,7 +343,7 @@ public final class EffectPrimitives {
     private static void status(@Nullable LivingEntity target, MobEffect effect, int ticks, int amplifier, LivingEntity source) {
         if (target == null || !target.isAlive()) return;
         if (target instanceof Player) ticks = Math.min(ticks, playerCap(effect));
-        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, ticks);
+        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, effect, ticks);
         target.addEffect(new MobEffectInstance(effect, ticks, amplifier, false, true), source);
     }
 
@@ -345,6 +353,7 @@ public final class EffectPrimitives {
      */
     private static int playerCap(MobEffect effect) {
         if (effect == ModEffects.PUPPETED.get()) return 40;
+        if (effect == ModEffects.STUNNED.get()) return 30;
         if (effect == ModEffects.FEARED.get() || effect == ModEffects.CONFUSED.get()) return 60;
         if (effect == ModEffects.ROOTED.get() || effect == ModEffects.TIME_SLOWED.get() || effect == ModEffects.DISARMED.get()) return 50;
         return Integer.MAX_VALUE;
@@ -362,7 +371,7 @@ public final class EffectPrimitives {
     /** Everything within the radius (but the caster) is dragged toward the centre, harder the further out. */
     private static void gravityWell(CastContext ctx, Vec3 center, double radius, int ticks, double strength) {
         ServerLevel level = ctx.level();
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.5f, 1.8f);
+        com.jams.relicforge.effect.RelicSounds.play(level, center.x, center.y, center.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.5f, 1.8f);
         RelicScheduler.repeat(1, ticks, 1, i -> {
             if (Casters.gone(ctx.caster())) return;
             if (i % 6 == 0) {
@@ -392,7 +401,7 @@ public final class EffectPrimitives {
         caster.teleportTo(b.x, b.y, b.z);
         target.teleportTo(a.x, a.y, a.z);
         target.hurtMarked = true;
-        ctx.level().playSound(null, a.x, a.y, a.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 1.3f);
-        ctx.level().playSound(null, b.x, b.y, b.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.9f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), a.x, a.y, a.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 1.3f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), b.x, b.y, b.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.9f);
     }
 }

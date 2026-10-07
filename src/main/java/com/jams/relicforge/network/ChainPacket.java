@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Server to client (rf80): the chains holding a creature (effect.ChainService), sent when they change
+ * Server to client (rf94): the chains holding a creature (effect.ChainService), sent when they change
  * and every half second while they hold, so newcomers catch up and a lost binding times out.
  *
  * @param mode  {@link #UPDATE}, or how the chains go: {@link #END_SNAP} (broken, they fall) or

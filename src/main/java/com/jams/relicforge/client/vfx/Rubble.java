@@ -88,7 +88,7 @@ public final class Rubble {
     }
 
     /** The block under {@code at} (or {@code fallback} if it has no model), and where it is. */
-    static BlockPos groundBlock(ClientLevel level, Vec3 at) {
+    public static BlockPos groundBlock(ClientLevel level, Vec3 at) {
         BlockPos.MutableBlockPos p = BlockPos.containing(at.x, at.y + 0.5, at.z).mutable();
         for (int i = 0; i < 4; i++) {
             BlockState s = level.getBlockState(p);

@@ -5,6 +5,8 @@ import com.jams.relicforge.core.effect.EffectProfile;
 import com.jams.relicforge.effect.AfflictionService;
 import com.jams.relicforge.effect.SignatureService;
 import com.jams.relicforge.effect.MotifEffects;
+import com.jams.relicforge.core.support.SupportRules;
+import com.jams.relicforge.support.SupportService;
 import com.jams.relicforge.variant.VariantHealth;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.effect.MobEffect;
@@ -29,26 +31,60 @@ public final class PayloadApplier {
         };
     }
 
-    /** Payloads that act on the caster. Runs once per firing. */
+    /**
+     * Payloads that act on the caster. Runs once per firing. Heal, haste and barrier are support: they
+     * land on the ally the caster is looking at instead, and centred and zone powers also reach allies
+     * around the caster ({@link SupportService#recipients}).
+     */
     public static void applySelf(CastContext ctx) {
         LivingEntity caster = ctx.caster();
         int duration = ctx.sustained() ? 40 : 100;
+        List<LivingEntity> helped = null;
         for (String payload : ctx.genome().payloads()) {
             if (!isSelfPayload(payload)) continue;
             switch (payload) {
-                case "heal" -> VariantHealth.heal(caster, ctx.profile().damage() * 0.4 * ctx.intensity()
-                        * com.jams.relicforge.stats.StatEffects.healing(caster));
-                case "haste" -> effect(caster, MobEffects.MOVEMENT_SPEED, duration, 1);
-                case "invisibility" -> effect(caster, MobEffects.INVISIBILITY, duration, 0);
-                case "phase" -> {                // true intangibility is a later set piece (needs mixins)
-                    effect(caster, MobEffects.INVISIBILITY, duration, 0);
-                    effect(caster, MobEffects.DAMAGE_RESISTANCE, duration, 2);
+                case "heal" -> {
+                    double amount = ctx.profile().damage() * SupportRules.HEAL_SHARE * ctx.intensity()
+                            * com.jams.relicforge.stats.StatEffects.healing(caster);
+                    for (LivingEntity r : helped = recipients(ctx, helped)) {
+                        VariantHealth.heal(r, amount);
+                        if (!ctx.sustained() || caster.tickCount % 20 == 0) Visuals.heal(ctx, r);
+                    }
                 }
-                case "barrier" -> effect(caster, MobEffects.ABSORPTION, ctx.sustained() ? 60 : 200, 1);
+                case "haste" -> {
+                    for (LivingEntity r : helped = recipients(ctx, helped)) {
+                        effect(r, MobEffects.MOVEMENT_SPEED, duration, 1);
+                        SupportService.buff(ctx, r, MobEffects.MOVEMENT_SPEED, duration);
+                    }
+                }
+                case "invisibility" -> effect(caster, MobEffects.INVISIBILITY, duration, 0);
+                case "phase" -> {
+                    // rf87: a player takes the intangible form the relic's element picks; a mob keeps the old stand-in.
+                    if (caster instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        com.jams.relicforge.form.FormService.phase(sp, ctx.genome(),
+                                ctx.sustained() ? duration : com.jams.relicforge.core.form.VeilForm.phaseTicks(ctx.genome().rarity()));
+                    } else {
+                        effect(caster, MobEffects.INVISIBILITY, duration, 0);
+                        effect(caster, MobEffects.DAMAGE_RESISTANCE, duration, 2);
+                    }
+                }
+                case "barrier" -> {
+                    double healing = com.jams.relicforge.stats.StatEffects.healing(caster);
+                    int ticks = ctx.sustained() ? SupportRules.SUSTAINED_BARRIER_TICKS : SupportRules.BARRIER_TICKS;
+                    for (LivingEntity r : helped = recipients(ctx, helped)) {
+                        double points = SupportRules.barrierPoints(ctx.profile().damage(), ctx.intensity(), healing,
+                                ctx.sustained(), VariantHealth.max(r));
+                        SupportService.barrier(ctx, r, points, ticks);
+                    }
+                }
                 default -> {}
             }
         }
         EffectPrimitives.applyToSelf(ctx, EffectPrimitives.payloadEffects(ctx.genome()));
+    }
+
+    private static List<LivingEntity> recipients(CastContext ctx, List<LivingEntity> known) {
+        return known != null ? known : SupportService.recipients(ctx);
     }
 
     /** Payloads that act on one target. Returns the variant damage dealt, for healing effects. */
@@ -158,7 +194,7 @@ public final class PayloadApplier {
     }
 
     private static void effect(LivingEntity target, MobEffect effect, int ticks, int amplifier) {
-        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, ticks);
+        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, effect, ticks);
         target.addEffect(new MobEffectInstance(effect, ticks, amplifier, false, true));
     }
 }

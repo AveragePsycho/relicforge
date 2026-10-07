@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "15";
+    private static final String PROTOCOL = "22"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: chains, telekinesis, null zones, duels
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -75,15 +75,44 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(ForgeFxPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(ForgeFxPacket::encode).decoder(ForgeFxPacket::decode)
                 .consumerMainThread(ForgeFxPacket::handle).add();
-        // Necromancy (rf58, protocol 11).
-        CHANNEL.messageBuilder(OssuaryRecipePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(OssuaryRecipePacket::encode).decoder(OssuaryRecipePacket::decode)
-                .consumerMainThread(OssuaryRecipePacket::handle).add();
+        // Relic panels (rf83, protocol 15; took the place of the ossuary's own packet).
+        CHANNEL.messageBuilder(PanelActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(PanelActionPacket::encode).decoder(PanelActionPacket::decode)
+                .consumerMainThread(PanelActionPacket::handle).add();
         // The stack display (rf71, protocol 14).
         CHANNEL.messageBuilder(StackSyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(StackSyncPacket::encode).decoder(StackSyncPacket::decode)
                 .consumerMainThread(StackSyncPacket::handle).add();
-        // Chains (rf80, protocol 15).
+        CHANNEL.messageBuilder(OpenPanelPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(OpenPanelPacket::encode).decoder(OpenPanelPacket::decode)
+                .consumerMainThread(OpenPanelPacket::handle).add();
+        CHANNEL.messageBuilder(PanelPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PanelPacket::encode).decoder(PanelPacket::decode)
+                .consumerMainThread(PanelPacket::handle).add();
+        // Support powers: barrier shells and buff tablets (rf86, protocol 16).
+        CHANNEL.messageBuilder(SupportPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SupportPacket::encode).decoder(SupportPacket::decode)
+                .consumerMainThread(SupportPacket::handle).add();
+        // Intangible forms (rf87, protocol 17).
+        CHANNEL.messageBuilder(FormPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FormPacket::encode).decoder(FormPacket::decode)
+                .consumerMainThread(FormPacket::handle).add();
+        CHANNEL.messageBuilder(FormFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FormFxPacket::encode).decoder(FormFxPacket::decode)
+                .consumerMainThread(FormFxPacket::handle).add();
+        // Shrink and Grow (rf88).
+        CHANNEL.messageBuilder(ScalePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ScalePacket::encode).decoder(ScalePacket::decode)
+                .consumerMainThread(ScalePacket::handle).add();
+        // Carved faces (rf90, protocol 19).
+        CHANNEL.messageBuilder(InscriptionSyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(InscriptionSyncPacket::encode).decoder(InscriptionSyncPacket::decode)
+                .consumerMainThread(InscriptionSyncPacket::handle).add();
+        // Arrays firing (rf92, protocol 21).
+        CHANNEL.messageBuilder(ArrayFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ArrayFxPacket::encode).decoder(ArrayFxPacket::decode)
+                .consumerMainThread(ArrayFxPacket::handle).add();
+        // Chains and telekinesis (rf94, protocol 22).
         CHANNEL.messageBuilder(ChainPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ChainPacket::encode).decoder(ChainPacket::decode)
                 .consumerMainThread(ChainPacket::handle).add();

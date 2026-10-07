@@ -1,0 +1,138 @@
+package com.jams.relicforge.core.rune;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Every kind of rune the runtime can carry out (rf85), like core.compose.Primitives for payloads. A
+ * rune (a datapack entry, {@link RuneDef}) names one of these as its type and may change its numbers;
+ * new runes need no code unless they need a new type. Parameters in brackets, with defaults.
+ *
+ * <pre>
+ * WHEN (triggers; any of them fires the array, or all with "and")
+ *   ward      [radius 3]      a creature the array would pick comes within radius
+ *   tripwire  [length 8]      a creature crosses the line straight out from the face
+ *   pressure  []              something stands on the carved block
+ *   sight     [range 16]      a creature the array would pick is in plain sight of the face
+ *   pulse     [seconds 2]     on its own, every so often
+ *   signal    []              another array's signal reaches it (within 8 blocks)
+ *   struck    []              the carved block is hit, by a blow or a projectile
+ *   powered   []              the carved block gains redstone power
+ *   stocked   []              the container it's carved on holds something
+ *   ripe      [radius 4]      a crop within radius is fully grown
+ *   and       []              (logic) every trigger must hold at once
+ *   not       []              (logic) the next trigger counts when it does NOT hold
+ * WHO (selectors; never the carver, their allies or their thralls)
+ *   enemies   []   monsters, and players only where PvP is on      monsters []   players []   animals []
+ *   undead    []   items [] (item entities, for machines)
+ *   nearest   []   weakest []   strongest []   all [max 6]           how many, and which, it picks
+ * WHAT (actions, all of them each firing)
+ *   emit      [share 1]       the focus relic's hit (payloads, damage, stacks) lands on each target
+ *   bolt      [share 1]       the focus's projectile flies from the face at each target (a turret)
+ *   spike     [share 0.8]     a spike of the focus's element bursts up under each target
+ *   snare     [seconds 3]     each target is rooted        slow [seconds 4]   each target is slowed
+ *   pull      [strength 1]    push [strength 1]
+ *   signal    []              sends a signal to arrays within 8 blocks (they fire next tick)
+ *   pulse_out [ticks 10]      the carved block gives redstone power for a moment
+ *   latch     []              the carved block's redstone power flips on or off
+ *   shove     [distance 1]    the block in front of the face slides away from it (a piston)
+ *   ferry     [count 16]      items move from the container it's carved on to the container it faces (up to 8 blocks)
+ *   harvest   [radius 4]      ripe crops within radius are reaped and replanted; drops go to the carved container if any
+ *   sow       [radius 4]      empty farmland within radius is planted from the carved container
+ *   craft     []              the item framed on the carved block is crafted from the carved container, into it
+ *   kindle    [seconds 10]    the face sheds light
+ * HOW (modifiers on the whole array)
+ *   amplify   [power 1.5, cost 2]    repeat [times 2]    delay [seconds 1]    fork [count 2, cost 1.6]
+ *   lead      []   aims ahead of moving targets       widen [mult 1.5]  radius, length and range
+ *   extend    [mult 1.5]  durations                    quicken [mult 0.6] pulse period and rest
+ *   hidden    []   the carving can't be seen until it fires       every [n 3]  fires on every nth trigger
+ * </pre>
+ */
+public final class RuneTypes {
+    private RuneTypes() {}
+
+    /**
+     * One type.
+     *
+     * @param args      the parameters its line fills in, in order
+     * @param focus     needs a focus relic to work (its hit, projectile or element)
+     * @param targets   acts on what the WHO clause picks
+     * @param cost      charge per firing (for a focus type, plus the focus's own cast cost x share)
+     */
+    public record Type(String id, Clause clause, Map<String, Object> defaults, List<String> args, boolean focus, boolean targets,
+                       double cost) {}
+
+    private static final Map<String, Type> TYPES = new LinkedHashMap<>();
+
+    private static void t(String id, Clause c, boolean focus, boolean targets, double cost, Object... kv) {
+        Map<String, Object> d = new LinkedHashMap<>();
+        java.util.List<String> args = new java.util.ArrayList<>();
+        for (int i = 0; i + 1 < kv.length; i += 2) {
+            d.put((String) kv[i], kv[i + 1]);
+            args.add((String) kv[i]);
+        }
+        TYPES.put(c.id() + ":" + id, new Type(id, c, d, args, focus, targets, cost));
+    }
+
+    static {
+        t("ward", Clause.WHEN, false, false, 0, "radius", 3.0);
+        t("tripwire", Clause.WHEN, false, false, 0, "length", 8.0);
+        t("pressure", Clause.WHEN, false, false, 0);
+        t("sight", Clause.WHEN, false, false, 0, "range", 16.0);
+        t("pulse", Clause.WHEN, false, false, 0, "seconds", 2.0);
+        t("signal", Clause.WHEN, false, false, 0);
+        t("struck", Clause.WHEN, false, false, 0);
+        t("powered", Clause.WHEN, false, false, 0);
+        t("stocked", Clause.WHEN, false, false, 0);
+        t("ripe", Clause.WHEN, false, false, 0, "radius", 4.0);
+        t("and", Clause.WHEN, false, false, 0);
+        t("not", Clause.WHEN, false, false, 0);
+
+        for (String f : List.of("enemies", "monsters", "players", "animals", "undead", "items", "nearest", "weakest", "strongest")) {
+            t(f, Clause.WHO, false, false, 0);
+        }
+        t("all", Clause.WHO, false, false, 0, "max", 6.0);
+
+        t("emit", Clause.WHAT, true, true, 0, "share", 1.0);
+        t("bolt", Clause.WHAT, true, true, 0, "share", 1.0);
+        t("spike", Clause.WHAT, true, true, 0, "share", 0.8);
+        t("snare", Clause.WHAT, false, true, 3, "seconds", 3.0);
+        t("slow", Clause.WHAT, false, true, 2, "seconds", 4.0);
+        t("pull", Clause.WHAT, false, true, 2, "strength", 1.0);
+        t("push", Clause.WHAT, false, true, 2, "strength", 1.0);
+        t("signal", Clause.WHAT, false, false, 0.5);
+        t("pulse_out", Clause.WHAT, false, false, 0.5, "ticks", 10.0);
+        t("latch", Clause.WHAT, false, false, 0.5);
+        t("shove", Clause.WHAT, false, false, 4, "distance", 1.0);
+        t("ferry", Clause.WHAT, false, false, 2, "count", 16.0);
+        t("harvest", Clause.WHAT, false, false, 3, "radius", 4.0);
+        t("sow", Clause.WHAT, false, false, 2, "radius", 4.0);
+        t("craft", Clause.WHAT, false, false, 5);
+        t("kindle", Clause.WHAT, false, false, 1, "seconds", 10.0);
+
+        t("amplify", Clause.HOW, false, false, 0, "power", 1.5, "cost", 2.0);
+        t("repeat", Clause.HOW, false, false, 0, "times", 2.0);
+        t("delay", Clause.HOW, false, false, 0, "seconds", 1.0);
+        t("fork", Clause.HOW, false, false, 0, "count", 2.0, "cost", 1.6);
+        t("lead", Clause.HOW, false, false, 0);
+        t("widen", Clause.HOW, false, false, 0, "mult", 1.5);
+        t("extend", Clause.HOW, false, false, 0, "mult", 1.5);
+        t("quicken", Clause.HOW, false, false, 0, "mult", 0.6);
+        t("hidden", Clause.HOW, false, false, 0);
+        t("every", Clause.HOW, false, false, 0, "n", 3.0);
+    }
+
+    /** The type {@code id} of a clause, or null if there's none. */
+    public static Type get(Clause clause, String id) {
+        return TYPES.get(clause.id() + ":" + id);
+    }
+
+    public static java.util.Collection<Type> all() {
+        return java.util.Collections.unmodifiableCollection(TYPES.values());
+    }
+
+    /** Selectors that say which kind of thing (the rest say how many and which). */
+    public static final List<String> FILTERS = List.of("enemies", "monsters", "players", "animals", "undead", "items");
+    public static final List<String> PICKS = List.of("nearest", "weakest", "strongest", "all");
+}

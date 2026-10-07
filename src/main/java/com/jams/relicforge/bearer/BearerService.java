@@ -46,7 +46,7 @@ public final class BearerService {
     private static final int TOGGLE_PULSE = 20;
     private static final int ORBIT_PULSE = 10;
     private static final double FIGHT_RANGE = 32;
-    private static final Set<String> SUPPORT = Set.of("heal", "barrier", "ward", "haste", "invisibility", "phase", "cleanse", "rally");
+    private static final Set<String> SUPPORT = Set.of("heal", "barrier", "ward", "haste", "invisibility", "phase", "cleanse", "rally", "bolster", "invigorate");
 
     // --- choosing -------------------------------------------------------------------------------
 
@@ -116,12 +116,12 @@ public final class BearerService {
                     range = p.range();
                 }
                 case TELEKINESIS -> {
-                    // A bearer's grip lifts you and throws you when it lets go (rf80c).
+                    // A bearer's grip lifts you and throws you when it lets go (rf94c).
                     reach = BearerRules.Reach.RANGED;
                     range = Math.min(p.range(), 12);
                 }
                 case GRAPPLE -> {
-                    // A bearer's hook is thrown at you: it reels you in to its feet (rf80b).
+                    // A bearer's hook is thrown at you: it reels you in to its feet (rf94b).
                     reach = BearerRules.Reach.RANGED;
                     range = Math.min(p.range(), 16);
                 }
@@ -159,7 +159,7 @@ public final class BearerService {
                 }
             }
         }
-        if (com.jams.relicforge.effect.NullZones.nullified(mob)) blocked = true; // nothing works in a null zone (rf80e)
+        if (com.jams.relicforge.effect.NullZones.nullified(mob)) blocked = true; // nothing works in a null zone (rf94e)
         boolean ready = !blocked && b.cooldown(slot) == 0 && affordable(mob, b, g, p);
         boolean on = b.toggled == slot || b.channeling == slot;
         boolean supportive = reach == BearerRules.Reach.SELF
@@ -185,7 +185,7 @@ public final class BearerService {
         b.windupTicks = 0;
         b.windupTotal = BearerRules.windupTicks(g.rarity(), b.profile(slot).sustained());
         mob.getNavigation().stop();
-        mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_PREPARE_ATTACK, SoundSource.HOSTILE,
+        com.jams.relicforge.effect.RelicSounds.play(mob.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_PREPARE_ATTACK, SoundSource.HOSTILE,
                 0.9f, 0.8f + 0.1f * g.rarity().ordinal());
     }
 
@@ -198,7 +198,7 @@ public final class BearerService {
         if (mob.level() instanceof ServerLevel level) {
             Vec3 hand = Casters.hand(mob);
             level.sendParticles(ParticleTypes.SMOKE, hand.x, hand.y, hand.z, 12, 0.2, 0.2, 0.2, 0.02);
-            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.8f, 1.4f);
+            com.jams.relicforge.effect.RelicSounds.play(level, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.8f, 1.4f);
         }
     }
 
@@ -288,10 +288,11 @@ public final class BearerService {
 
     private static void endSustained(Mob mob, RelicBearer b, int slot) {
         boolean toggle = b.toggled == slot;
+        if (toggle && b.genome(slot) != null) com.jams.relicforge.cast.Orbits.end(mob, b.genome(slot));
         if (b.toggled == slot) b.toggled = -1;
         if (b.channeling == slot) b.channeling = -1;
         b.setCooldown(slot, cooldown(mob, b.profile(slot)));
-        if (toggle) mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.6f, 1.4f);
+        if (toggle) com.jams.relicforge.effect.RelicSounds.play(mob.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.6f, 1.4f);
     }
 
     // --- firing -----------------------------------------------------------------------------------
@@ -329,12 +330,12 @@ public final class BearerService {
             case CHANNEL -> {
                 b.channeling = slot;
                 b.channelTicks = 0;
-                mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 0.7f, 1.6f);
+                com.jams.relicforge.effect.RelicSounds.play(mob.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 0.7f, 1.6f);
             }
             case TOGGLE -> {
                 b.toggled = slot;
                 b.toggleIdle = 0;
-                mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.7f, 1.4f);
+                com.jams.relicforge.effect.RelicSounds.play(mob.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.7f, 1.4f);
             }
         }
     }

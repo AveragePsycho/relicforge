@@ -39,7 +39,8 @@ public final class ModItems {
     public static final Map<String, RegistryObject<? extends ConjuredItem>> CONJURED = new LinkedHashMap<>();
 
     static {
-        for (String f : List.of("blade", "greataxe", "hammer", "spear", "chakram", "shield", "gauntlet")) {
+        for (String f : List.of("blade", "greataxe", "hammer", "spear", "chakram", "shield", "gauntlet",
+                "dagger", "greatsword", "katana", "rapier", "scythe", "mace", "halberd", "staff", "claws")) {
             CONJURED.put(f, ITEMS.register("conjured_" + f, () -> new ConjuredWeaponItem(conjured(1), f)));
         }
         CONJURED.put("bow", ITEMS.register("conjured_bow", () -> new ConjuredBowItem(conjured(1), "bow")));
@@ -114,6 +115,7 @@ public final class ModItems {
             case PICKAXE -> new com.jams.relicforge.artifact.ArtifactPickaxeItem(k, wears);
             case SHOVEL -> new com.jams.relicforge.artifact.ArtifactShovelItem(k, wears);
             case HOE -> new com.jams.relicforge.artifact.ArtifactHoeItem(k, wears);
+            case AWL -> new com.jams.relicforge.artifact.ArtifactAwlItem(k, wears);
             case BOW -> new com.jams.relicforge.artifact.ArtifactBowItem(wears);
             case RING, AMULET, CHARM -> new com.jams.relicforge.artifact.ArtifactTrinketItem(k, new Item.Properties().stacksTo(1));
         };

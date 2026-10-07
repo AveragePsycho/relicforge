@@ -42,7 +42,7 @@ import java.util.Set;
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
- * Binding (rf80; numbers in core.control.ChainRules):
+ * Binding (rf94; numbers in core.control.ChainRules):
  *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
  *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
  *   quicksand     [radius, seconds, target]     (target "point") the ground where it lands turns to sinking sand; the Deep
@@ -73,7 +73,7 @@ public final class Primitives {
 
     public static final List<String> EFFECTS = List.of("damage", "mob_effect", "knockback", "pull", "launch", "ignite",
             "heal", "ward", "cleanse", "drain", "restore", "root", "fear", "confuse", "disarm", "vulnerable", "mark", "shred",
-            "time_slow", "puppet", "gravity_well", "swap", "area", "self_damage",
+            "time_slow", "puppet", "stun", "gravity_well", "swap", "area", "self_damage",
             "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
             "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel");
 

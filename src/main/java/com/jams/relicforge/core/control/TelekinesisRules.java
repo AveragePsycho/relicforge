@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.control;
 
 /**
- * The numbers behind the telekinesis delivery (rf80c): hold the cast to grip what you aim at (a
+ * The numbers behind the telekinesis delivery (rf94c): hold the cast to grip what you aim at (a
  * creature, or a loose block torn out of the ground) and carry it in the air in front of you; let go
  * and it is thrown along your aim. Ticks throughout; distances in blocks.
  */

@@ -128,8 +128,8 @@ public final class WaygateService {
         }
         draw(level, pair, pair.a, pair.aFacing);
         if (pair.b != null) draw(level, pair, pair.b, pair.bFacing);
-        level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.7f, 1.4f);
-        level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.15f, 1.8f);
+        com.jams.relicforge.effect.RelicSounds.play(level, spot.x, spot.y, spot.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.7f, 1.4f);
+        com.jams.relicforge.effect.RelicSounds.play(level, spot.x, spot.y, spot.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.15f, 1.8f);
     }
 
     /** Where a gate stands near {@code at}: on the floor below it (a few blocks at most), in free space. */
@@ -185,13 +185,13 @@ public final class WaygateService {
 
     /** A low hum now and then, so an open gate can be heard round a corner. */
     private static void hum(ServerLevel level, Vec3 gate) {
-        level.playSound(null, gate.x, gate.y + 1, gate.z, SoundEvents.PORTAL_AMBIENT, SoundSource.AMBIENT, 0.12f, 1.6f);
+        com.jams.relicforge.effect.RelicSounds.play(level, gate.x, gate.y + 1, gate.z, SoundEvents.PORTAL_AMBIENT, SoundSource.AMBIENT, 0.12f, 1.6f);
     }
 
     private static void close(ServerLevel level, Pair pair, Vec3 gate, Vec3 facing) {
         Vec3 c = middle(gate);
         Visuals.send(level, VfxPacket.Kind.PORTAL_CLOSE, pair.genome, c, c.add(facing), DRAWN_HALF_WIDTH, DRAWN_HALF_HEIGHT);
-        level.playSound(null, gate.x, gate.y, gate.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.6f, 1.5f);
+        com.jams.relicforge.effect.RelicSounds.play(level, gate.x, gate.y, gate.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.6f, 1.5f);
     }
 
     /** Sends whoever just stepped into one gate out of the other. */
@@ -231,8 +231,8 @@ public final class WaygateService {
         else e.teleportTo(x, y, z);
         e.fallDistance = 0;
         Visuals.send(level, VfxPacket.Kind.BLINK, pair.genome, was, e.position(), 0.8f, 1);
-        level.playSound(null, was.x, was.y, was.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6f, 1.6f);
-        level.playSound(null, x, y, z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6f, 1.2f);
+        com.jams.relicforge.effect.RelicSounds.play(level, was.x, was.y, was.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6f, 1.6f);
+        com.jams.relicforge.effect.RelicSounds.play(level, x, y, z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6f, 1.2f);
     }
 
     private static void tell(ServerPlayer p, Component text) {

@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.visual;
 
 /**
- * Hanging chains (rf80), for Chained and for tethers: a verlet rope of links that sags under its own
+ * Hanging chains (rf94), for Chained and for tethers: a verlet rope of links that sags under its own
  * weight, goes taut when its ends pull apart, rattles when kicked, and, once snapped, falls and piles
  * on the ground. The client draws one link per segment. Ticks throughout; distances in blocks.
  */

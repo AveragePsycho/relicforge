@@ -149,7 +149,7 @@ Keeps compatibility: no inflated heart counts.
   - Instant: pay, fire, cool down.
   - Channel (`channel` tag, beams): hold V; drains per tick, pulses every 5 ticks.
   - Toggle (`toggle` tag: aura, orbiting constructs, domain): press V to switch on and again to
-    switch off; drains per tick, pulses every second (orbits every half second). Ends when the
+    switch off; drains per tick, pulses every second (orbits every half second, and their constructs hit by contact). Ends when the
     resource runs dry. Switching off is allowed during cooldown; cooldown starts when it ends.
 - Deliveries tagged `physical` (touch, thrown spear) cost Stamina; everything else costs Mana.
 - Costs, damage, cooldowns, ranges and radii are derived from rarity, complexity, level,
@@ -260,8 +260,8 @@ Every effect is built from three layers, all derived on the client from the reli
 | --- | --- | --- | --- |
 | dash_strike | Common | dash, physical | Dash up to 9 blocks along your aim (kept mostly level), stopping at walls, hitting everything your body passes through. |
 | blink | Uncommon | blink, area, mobility | Teleport up to 14 blocks to where you look (as near as your body fits) and burst in a 3 block radius on arrival. |
-| wall | Uncommon | ground, terrain, construct | Raise a see-through wall across your aim, about 7 wide and 2 to 3 high, of tinted crystal blocks that melt like spikes (permanent_terrain keeps them). Whatever it rises under is thrown back. Projectiles stop against it. |
-| rampart | Uncommon | ground, terrain, construct | The opaque variant: tinted masonry that blocks sight as well as movement, tougher to break. Same size and timing as the wall. |
+| wall | Uncommon | ground, terrain, construct | Raise a see-through wall across your aim, about 7 wide and 2 to 3 high, of the element's crystal (see "Conjured blocks" below) that melt like spikes (permanent_terrain keeps them). Whatever it rises under is thrown back. Projectiles stop against it. |
+| rampart | Uncommon | ground, terrain, construct | The opaque variant: the element's masonry, which blocks sight as well as movement, tougher to break. Same size and timing as the wall. |
 | ground_trap | Common | ground, area, construct, trap | Set a glyph that waits up to 30 s and erupts on the first valid creature to step in. Up to 3 per player; the oldest fizzles. |
 | sweeping_arc | Common | area, arc | Cut 140 degrees in front of you out to 4.5 blocks. |
 | sentinel | Rare | construct, summon, projectile | Summon a floating sentinel for 12 s that fires the relic's bolt at the nearest valid target in sight every 1.5 s. Up to 2 per player. |
@@ -282,6 +282,27 @@ roll on dashes and walls.
   loses its footing and shatters a tick later (pointed dripstone in reverse), each break able to set off
   the relic's on-shatter blast. Breaking the tip leaves the base. Melting takes base and tip together,
   quietly.
+
+## Conjured blocks (rf82)
+
+Walls, ramparts and the hand-raised structures (pillar, barricade, bridge, dome) are made of the element's own
+material, not a tinted cube. Every element has a see-through **crystal** (wall, bridge, dome) and an opaque
+**masonry** (rampart, pillar, barricade): neutral pale ashlar / clear quartz, water tide stone / held water, fire
+magma basalt / obsidian glass, ice packed ice brick / clear bubbled ice, earth fieldstone / amber, corrosive
+acid-etched stone / acid glass, force white ashlar / pressure glass, psychic rune stone / amethyst, lightning
+fulgurite / fused glass, blood clotted flesh-stone / congealed blood, void starry obsidian / void glass, spatial
+grid tiles / faceted teal glass, necrotic bone brick / grave glass. Magma seams, lightning fractures, runes and void
+stars glow at full brightness (a second model layer with Forge face data light 15). Each element sounds like its
+material and gives off its own light. Textures and models come from `tools/gen_conjured_blocks.py`.
+
+- **Arriving.** A block isn't placed at once. Its column shoves up out of the ground as one piece (the middle
+  column first, rippling outward 2 ticks a column), throwing turf chunks aside and heaving the ground at its foot;
+  a bridge lays itself out span by span from the edge; a dome grows ring by ring from the ground up. Clients draw
+  the block on its way (`client/vfx/ConjuredRise`) and the server sets the real block when it arrives, about a
+  third of a second later (`core/visual/ConjureMotion`), if the space is still free.
+- **Leaving.** In its last 3 seconds a temporary block cracks through the ten vanilla crack stages. When it melts
+  or is broken, masonry crumbles into lit chunks of itself and crystal shatters into glassy shards (spikes crumble
+  too). With `physicalVfx` off, blocks appear and vanish as before, with block dust.
 
 ## Explanations and the test suite (built)
 
@@ -304,12 +325,38 @@ what the item is; only conjured deliveries roll one, and it is named for it ("Fr
 
 | Delivery (tag) | Kind | Forms |
 |---|---|---|
-| conjured_armament (`wielded`) | weapon held 20 to 30 s by rarity, unlimited hits | blade, greataxe, hammer, spear, bow, chakram, shield, gauntlet |
+| conjured_armament (`wielded`) | weapon held 20 to 30 s by rarity, unlimited hits | blade, greataxe, hammer, spear, bow, chakram, shield, gauntlet, dagger, greatsword, katana, rapier, scythe, mace, halberd, staff, claws |
 | thrown_spear (`hurled`), lobbed_flask (`lobbed`) | 3 throws (4 from Rare), hold to wind up | javelin, harpoon / flask, grenade |
 | conjured_trap (`placed`) | 2 traps (3 from Rare), set by hand | glyph, mine, totem, snare |
 | conjured_structure (`placeable`) | 2 structures (3 from Rare), raised by hand | pillar, barricade, bridge, dome |
 
 The instant wall, rampart and ground trap deliveries stay as they were, alongside the hand-placed versions.
+
+**Orbiting constructs (rf89).** The orbit delivery rolls a form too (kind tag `orbiting`; a formless orbit from
+before is blades), and its constructs are real objects that hit only what they pass through
+(`core.conjure.OrbitSpec`, `cast.Orbits`, `client.vfx.OrbitRender`):
+
+| Form | Ring | Hit |
+|---|---|---|
+| blades | 3 (4 from Rare) conjured blades, flat with their edges out, 0.25 rad/tick | light cuts, a small shove |
+| spears | 3 conjured spears chasing point first, 0.18 rad/tick | harder thrusts, shoved aside |
+| boulders | 2 (3 from Rare) tumbling blocks of the element's masonry, 0.11 rad/tick | heavy blows that batter away; projectiles that meet one are knocked out of the air |
+| shards | 5 (6 from Rare) small crystals of the element's crystal, 0.3 rad/tick | many light nicks |
+
+- Positions come from game time (`angle = speed * time + i * 2pi / n`), so the server's hits and the client's
+  drawing agree with no phase sent. Each pulse (half a second) sends the ring's state and checks contacts every tick
+  until the next; a creature is hit once per pass. A creature on the ring takes the same relic per second as
+  the old pulse gave anything in reach (`hitShare = 1 / passesPerSecond`), so boulders land big blows and shards
+  small ones.
+- **Hurling:** sneak-cast while the ring is up throws the construct nearest your aim (up to 24 blocks, 150% of a
+  second's worth, knocked along its flight); it grows back 3 s after it lands. Bound through `PressBindings`
+  (action `orbit_loose`, above the relic's sneak-cast secondary, which is used with the ring down).
+- **Physical look:** the ring tears up out of the turf when it switches on (block rings: rubble and a heave
+  under each; weapon rings condense out of the element), scrapes chips off any block a construct grinds through,
+  and when it ends the blocks fall and break with the speed they had, crystal shatters and weapons fade. A hurled
+  blade or spear lodges, quivering, where it strikes a wall; a boulder lobs and crumbles; shards shatter. Weapons
+  are the conjured blade and spear item models, tinted the relic's colour and drawn with entity lighting; blocks
+  are the rf82 element blocks. Mockup: `tools/mock_orbit.py`.
 
 - **Forms are axis entries** (`AxisType.FORM`, `requiresAny` = the delivery's kind tag). They add
   tags (melee, heavy, shockwave, ranged, returning, guard, combo, tether, volatile, pulsing...) that
@@ -320,7 +367,15 @@ The instant wall, rampart and ground trap deliveries stay as they were, alongsid
   blade sweeps every third hit in a row; greataxe cleaves beside the target; hammer hits send a
   ground shockwave; spear has +1.5 reach; bow draws and looses relic bolts; chakram is thrown and
   flies back, cutting both ways; shield blocks and bashes the attacker; gauntlet's fourth punch in a
-  row is a finisher. Javelins fly flat, harpoons drag their victim to you, flasks leave a puddle,
+  row is a finisher. The rf84 forms, one per artifact weapon kind: dagger hits from behind land
+  double; a greatsword's full swing tears a rift along the ground ahead (5 blocks, the turf heaving
+  where it runs, everything over it hit once at 60%); a katana held sheathed for 3 s draws for double
+  and cuts on through to the next creature in line; a rapier's third hit in a row on the same
+  creature is a 2.2x thrust; a scythe reaps a 3.5-block arc at 40%, drags what it hits a step closer
+  and heals you if the cut kills; a mace's full swing stuns (1 s, not bosses) with a small
+  shockwave; a halberd braced against something running at you hits 1.8x and throws it back; a
+  staff's right-click looses the relic's bolt (60%, 1.25 s cooldown); claws' right-click pounces on
+  the creature you're looking at within 7 blocks and rakes it for a full hit, with no fall damage. Javelins fly flat, harpoons drag their victim to you, flasks leave a puddle,
   grenades burst wider. Glyphs wait; mines are small, hit at 130% and launch; totems pulse every 2 s;
   snares root. Pillars hurl what stands beside them, barricades rise across your facing, bridges
   stretch level from the edge you click, domes close a crystal shell.
@@ -362,7 +417,8 @@ The instant wall, rampart and ground trap deliveries stay as they were, alongsid
   the arrow ahead; in third person it's shifted forward and in so the grip sits in the hand. The spear is a long two-grip war spear.
 - **Better Combat (optional).** Melee forms ship Better Combat weapon_attributes
   (data/relicforge/weapon_attributes): blade = sword, greataxe = double_axe, hammer = hammer,
-  spear = spear, gauntlet = fist, chakram = cutlass. Data only, so nothing changes without Better
+  spear = spear, gauntlet = fist, chakram = cutlass, dagger = dagger, greatsword = claymore,
+  katana = katana, rapier = rapier, scythe = scythe, mace = mace, halberd = glaive, staff = battlestaff, claws = claw. Data only, so nothing changes without Better
   Combat. With it installed (compat.BetterCombatCompat): its movesets supply reach, so ours is
   dropped; its sweeps replace the greataxe's cleave; every creature a swing hits gets the relic,
   but a swing counts once towards streaks and fires its form effect once. Shield, bow and
@@ -1234,6 +1290,22 @@ set bonuses and the stat sheet, so any of them can hook into any other.
 - **The Assimilation Tonic** takes back all your points. It's crafted shapelessly from a glass
   bottle, 2 amethyst shards, a ghast tear and a golden carrot, and is a 3D bottle model.
 
+#### Resisting crowd control (rf81)
+
+Each kind of control is resisted by one attribute: **Resolve** shrugs off fear, **Might** tears free of roots,
+**Intellect** sees through confusion (and puppeting, and vanilla nausea), **Vitality** keeps you on your feet through a
+stun. Every point does two things: a chance to shrug a fresh control off entirely (60% x (1 - e^(-points/45)), about 21%
+at 30 points, 47% at 90) and a shorter hold when it lands (cut by up to half: 50% x (1 - e^(-points/60))). General status
+resistance still shortens every harmful effect on top. A creature that shrugs a control off is spared it for as long as it
+would have lasted (10 to 100 ticks), so a zone re-applying it can't reroll until it sticks; refreshing a control already
+held doesn't roll. Shrugging off shows: roots burst clods of the ground underfoot, fear blows off as ash with a steadying
+breath, confusion's glyphs scatter, a stun throws sparks with a clang; players read "Your Resolve holds" on the action bar.
+Facsimiles have no level, so their body stands in: Might from attack and heft, Vitality from health, Resolve from armour and
+height, Intellect from their rarest relic, half again for a Mutant. Other creatures have no points.
+
+**Stunned** (new, from the `stun` effect primitive, 1.5 s by default, at most 1.5 s on players): can't walk, jump, swing or
+cast, a creature drops its target and any relic it was winding up gutters out.
+
 ### 3. Player level: Variant Assimilation (built in rf34, see above)
 
 - **A separate XP track.** Vanilla XP stays for enchanting.
@@ -1609,10 +1681,172 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
 - **Look:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker.
 
+## Relic panels (built in rf83)
+
+User's ask: complex relic effects (fold, necromancy) shouldn't depend on prebuilt screens; UI should be generated on the
+fly so relics and artifacts can offer deeper choices.
+
+- A part of a relic with options describes a **page** (core `ui/panel`): a tree of widgets (column, row, heading, text,
+  button, choice, toggle, slider, input, gauge, preview, strip, spacer), texts as translation keys. The server builds the
+  panel; one client screen draws any panel; every use comes back as a `PanelAction` (page, widget, value).
+- **Safety:** an action is checked against the panel as the server would build it at that moment (the widget exists, is
+  enabled, the value is one it offers), then the part applies it and still checks the world. "View" widgets (which room
+  is open) only change what the player sees, kept per player and page source.
+- **Hooks:** a rite implements `RiteHandler.panel` and `apply` (like `actions` for cast bindings); anything else registers
+  a `RelicPanels.PageSource`. Opening: G for the selected core relic, or sneak-use a relic in hand.
+- **Pages so far:** the ossuary (necromancy) and rooms (pocket realm: name, access, unfold from the threshold or inside).
+- **Look:** walnut and brass frame, the relic's colour as accent, animated open and tab change, hover glow, confirm-twice
+  danger buttons, 3D previews.
+
+## Runic Awling (designed rf83; Jams's answers 2026-10-07)
+
+Carve runes into the world with an **Awl** (a new artifact kind, tool category; material sets rune tier, rank sets runes
+per array and live arrays, affixes unlock rune families). Using it on a block face opens the face's **slate** (a panel
+page showing the face's texture under a hex dot lattice); drag between dots to draw strokes, each read as a rune by its
+turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
+- **Language:** an array reads as clauses, **When** (ward, tripwire, pressure, sight, pulse, signal-in, struck), **Who**
+  (kind, side, pick), **What** (emit the focus's payload, bolts, spikes, snares, pull, push, redstone, move blocks, ferry
+  items, farm, craft) and **How** (amplify, repeat, delay, fork, aim, hold). Arrays link by signal runes with AND/OR/NOT,
+  count and latch runes, which is how machines get logic. A full Hex-style stack language comes later as a Mythic awl unlock.
+- **Power:** a **focus relic** sits in the array's socket as a real item on the block (out of the core while set) and
+  supplies element, damage and payload through `CastProfile`; Mana poured in (hold use) or shards charge it.
+- **Constructs:** traps (the block heaves, the payload bursts out), turrets (the top block of a pillar lifts and turns,
+  recoils on firing the focus's projectile), machines (redstone in/out, block movers, item ferries, and full automation:
+  farming and crafting runes).
+- **Physical VFX:** carving cuts real grooves with dust and chips; charging fills the grooves with the focus's substance
+  (flowing water or blood, ice crystals, embers, cracks, bent air, bone spurs); runes drain as the charge drops.
+- **Limits:** runes per array 6/9/12/16/24 by awl rank, 4-12 live arrays per player, 4 links per array, a shared budget
+  of 64 array executions per tick per level (round robin), at most one firing per 5 ticks per array, signal loops wait a
+  tick. Carving checks build permission like folds; arrays never hurt their carver; inscriptions live in chunk data by
+  block and face.
+- **Rune core (built rf85):** `core/rune` (see HANDOFF rf85); runes are datapack JSON from `tools/gen_runes.py`.
+- **Awl, slate and carving (built rf90):** see HANDOFF rf90.
+- **Runtime and traps (built rf92):** see HANDOFF rf92. Machine runes (signals, movers, ferrying, farming, crafting) are step 6.
+- **Build order:** panels (rf83), rune core (rf85), awl + slate + carving (rf90), runtime + traps (rf92), turrets, machines, Smith's Guide pages.
+
+## Support powers (built in rf86)
+
+Heal, haste, barrier and the composed support payloads (ward, rally, cleanse, bolster, invigorate) are aimed.
+- **Who gets it** (`support/Allies`, `support/SupportService.focus`): cast while looking at an ally within 24
+  blocks (look ray widened 0.6 around hitboxes, walls block it) and the "lands on you" payloads go to them; "allies"
+  effects spread from them (them, you, and your allies within 8 blocks of them). Centred and zone deliveries (auras,
+  domains, rain) also reach your allies within 8 blocks of you. An ally, for a player: any other player unless both
+  are on scoreboard teams that aren't allied, plus your pets, thralls and dominated creatures. For mobs: who they spare.
+- **Barriers** (`core/support/SupportRules`): a shell that soaks damage after armour and absorption
+  (`LivingDamageEvent`, low priority; `/kill` and void go through). Worth 30 + the relic's damage, times intensity and
+  healing, capped at 60% of the bearer's pool; 10 s cast, 3 s renewed by a toggle's pulses (half strength). Barriers
+  don't stack: a stronger one replaces, a weaker one changes nothing (a cheap toggle can't keep a strong shell up),
+  and an equal renewal regrows a damaged shell. The ward primitive is now a barrier too (capped the same way, never
+  under 2 hearts). The look ray only picks an ally it actually crosses. Shown in the stack display as a Barrier row (tenths left).
+- **The look** (`core/visual/ShellShape`, `client/vfx/Shells`, `SupportDraw`): 18 to 48 thick hex plates on an
+  ellipsoid round the bearer, wearing a block texture per element (granite, magma, amethyst, cut copper, crying
+  obsidian, bone, andesite) or tinted glass (ice, water, corrosive, force, spatial, blood). Plates fly from the
+  giver's hand (or in from around you) and lock in; each blow knocks loose the plate facing it as a real chunk or
+  shard; broken shells burst, faded ones drop their plates. First person shows only your lower plates.
+- **Healing** (`client/vfx/Mending`): chips of the same material arc from the healer's hand (or gather from around
+  you) and press into the body, sinking away; the first to land clicks. The old glowing motes stay only with
+  `physicalVfx` off.
+- **Buffs**: every helpful effect a relic hands out (except invisibility) is a small tablet of the material circling
+  its bearer with the buff's glyph inlaid in bright glass (`ShellShape.glyph`); it crumbles when the buff ends.
+  Not drawn for yourself in first person.
+- **New payloads**: bolster (Resistance I 8 s + a small barrier) and invigorate (Regeneration I 6 s + Stamina).
+- Sync: `network/SupportPacket` (protocol 16): barrier fraction, element, seed, events RAISE/HIT/BREAK/FADE with the
+  giver's hand or the blow's direction, and the buff tablets.
+
+## Intangible forms (built in rf87)
+
+User's ask: shade, thought, lightning and gaseous forms that make the caster intangible to attacks, held to the physical
+VFX standard. Jams chose that a form still takes damage of its **bane** element and nothing else.
+
+- **The relic.** Delivery `veil` (Rare and up, weight 3; tags self_only, toggle, mobility): cast to switch the form on,
+  Mana drains while it lasts, cast again to come back. The relic's first element picks the form (`core.form.VeilForm`):
+  | Form | Elements | Bane | Moves |
+  |---|---|---|---|
+  | Shade | void, necrotic, blood | fire | 35% faster |
+  | Gaseous | corrosive, water, ice, earth, fire (smoke) | force and explosions (and relic kinetic damage) | 20% slower, 15% gravity, a 0.6 x 0.6 box that fits one-block gaps, no fall damage |
+  | Lightning | lightning | water (and drowning) | 25% faster; sprinting zips 4.5 blocks along your aim every 0.8 s |
+  | Thought | psychic, spatial, force | psychic | hovers 0.55 over the ground (sinking slowly over drops), walking pace; creatures over 8 blocks away drop you at once |
+- **Rules** (`form.FormService`): nothing hurts a form (attacks, fire, falls, drowning alike) unless it carries the bane
+  or ignores invulnerability (void, /kill), as Jams chose ("immune to everything except one element"). Melee, shooting or throwing anything by hand, or any other relic actually going off (not a press on cooldown), breaks the form (and switches the
+  veil off). Mobs can't take you as a new target, and ones already after you lose the trail after 3 s. Creatures you
+  pass through (gas: within 1.1 blocks of the cloud) take the relic's payloads once a second, so damage payloads on a
+  veil mean something. The `phase` payload is a brief form for players: 2.5 s (Common, Uncommon), 3 s Rare, 4 s Fabled,
+  5 s Mythic, or held while a sustained cast runs; mobs keep the old invisibility and Resistance III.
+- **Looks** (all physical, simulated per player on the client in `core.form`, drawn by `client.form` with the entity
+  translucent type so world light falls on them):
+  - Shade: a hooded shape of tattered black rags, 9 cloak strips, 6 hood strips and 4 sleeves under verlet physics.
+    They hang, swing and trail, drape round the body column, drag and lie on the ground, and fly aside when a blow
+    passes through.
+  - Gaseous: 40 lit puffs (lighter on top) churning round a low cloud, lagging when it moves and shedding a trail
+    that spreads; heavy gases creep on the floor, smoke rises and sheds embers.
+  - Lightning: the bones re-traced every other tick in jagged arcs, stray arcs to nearby blocks; footfalls burn
+    scorch marks into the ground (10 s) and spit beads of slag that bounce and cool from white to black; a zip draws
+    one long bolt and scorches both ends.
+  - Thought: eight carved stone tablets with glowing runes in two counter-turning rings and a crown where the face
+    was, pebbles hanging under the hover; tablets lag, tip in the draught and spin when struck.
+  - Gathering and leaving take about half a second (the cloth unravels from the tips, puffs thin, tablets drop in
+    turn). In first person you see your own form round you and no hands.
+
+## Shrink and Grow (built in rf88)
+
+User's ask: Shrink/Grow. Jams chose that it works on yourself and on targets.
+
+- **Sizes** (`core.form.BodyScale`): Grown by tier 1.35, 1.6, 2.0, 2.5, 3.0; Shrunk 0.75, 0.6, 0.45, 0.35, 0.25 (a
+  status's level is its tier). Both at once multiply. The body eases there (an eighth of the way per tick in log
+  space, about a second) and never grows into a space it doesn't fit.
+- **Sources:** delivery `resize` (Uncommon, toggle, self_only): switch on to take your tier's size; it grows for earth,
+  force, blood, fire, lightning and necrotic relics and shrinks for the rest. Payload `shrink` (Shrunk II for 8 s on what
+  it hits) and support payload `grow` (Grown I for 10 s on you and allies within 8 blocks). Packs can hand out
+  `relicforge:shrunk` and `relicforge:grown` at any level.
+- **What size changes** (`form.BodyScales`): the body box and eye height; speed x scale^0.35; melee damage x scale^0.8;
+  reach +2.2 x (scale - 1) blocks; step height +0.6 x (scale - 1) when grown; knockback resistance 0.35 x (scale - 1);
+  fall damage x scale when small. From 1.9x a giant tramples creatures under half its height (half its attack damage,
+  every half second each) and its footfalls kick up the ground and shake the view of anyone near.
+- **Looks** (`client.form.ClientScales`): the model scales from the feet; growing heaves the ground in a ring and throws
+  up real chunks of it with a bent-air wave and a shake; shrinking gives a small pop of air and a scatter of grit.
+  An intangible form scales with the body.
+
+## Domain establishment (built in rf91)
+
+Jams (2026-10-07) picked 1A 2A 3A 4A: a real dome in the overworld, a sure-hit beat, a new Mythic rite, and
+burnout, clashes and a simple-domain counter.
+- **The rite** (`core/rite/DomainRite`, kind `domain`): only the new Mythic delivery `domain_expansion` rolls it
+  (the old `domain` aura is unchanged). Radius 8 to 10, 14 to 18 s, a sure-hit every 1.5 to 2 s at 50 to 65% of a
+  cast, integrity 60 to 80, burnout 34 to 40 s; standing alone it is a block wider, 4 s longer, hits 15% harder,
+  20 sturdier and burns out 8 s less. Named by element ("the Buried Sanctum", "the Starless Expanse").
+- **The shell** (`core/rite/DomainRules.shell`): the outer skin of a ball centred on the caster's feet, so nothing
+  slips between its blocks (tested by flood fill). Masonry (`relic_rampart`) walls, a crystal (`relic_wall`) crown
+  above 60% of the radius. Only air, plants and fluids are replaced; ground and walls already there are part of it,
+  and below the feet that seals caves and cliff edges. Walls close from the ground up over 1.5 s, the crown last.
+  Whoever stands where a block lands is shoved to their side of the wall.
+- **Sealed in** (`rite/DomainService`): from inside, shell blocks and the ground inside can't be broken; ender
+  pearls, chorus fruit and endermen can't cross the wall either way; explosions don't break it or the ground inside.
+- **Cracked from outside**: a punch or weapon blow wears it by the attack's damage, digging a block by 8, an
+  explosion by 20, an arrow or other projectile by 4. Vanilla cracks spread around each blow, deeper as it wears
+  (`DomainRules.crackStage`), chips fly where it was struck, and at 0 it caves in.
+- **Sure-hit**: after the shell closes, every beat a shard tears out of the wall behind each enemy inside and flies
+  into them; when it lands, the relic's payload applies at the rite's share (damage, stacks, control, the lot). It
+  never misses. Enemies are whatever the relic may hit except your team and pets (players without teams are hit).
+- **Simple domain**: a target behind a barrier shell (support, rf86) takes only the damage share, which the shell
+  soaks; none of the rest of the payload lands.
+- **Clash**: casting where another player's domain would overlap compares power (relic damage x (1 + element power)
+  x integrity / 75). The stronger stands; the weaker collapses or never forms; within 5% both fall. The loser burns out.
+- **Burnout**: whenever it falls (time up, released by casting again, cracked, clash, caster gone), every relic slot
+  the caster has is put on at least the burnout cooldown.
+- **The look** (`client/vfx/DomainFx`, one `DOMAIN_OPEN` packet): the shell's blocks grind up out of the ground with
+  rubble and heaving turf where the wall breaks through, the crown growing shut; the floor inside plates over with
+  hexagonal tiles of the element's material (the same materials as the barrier shells), rippling outward from the
+  caster; sure-hit shards work loose from the wall, shedding chips, and burst into pieces on the target; when it
+  falls the shell comes down crown first in chunks of itself (flung outward if cracked), the tiles sinking away.
+  A title ("Domain Expansion" / its name) for every player inside.
+- Players only (mobs bearing such a relic don't cast it). Blocks carry a scheduled melt as a backstop, so a restart
+  mid-domain still clears them. Protocol 20.
+
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.
-- Player-authored graphs (Runic Glyph Array) need hard limits on size and executions per tick.
+- Player-authored graphs (Runic Glyph Array, now Runic Awling) need hard limits on size and executions per tick: see
+  "Runic Awling".
 - Custom set pieces: Neural Slip Stream noclip (needs mixins), Corvo's Blanket Fort (pocket
   dimension; see Compact Machines for prior art).
 - Facsimile: a Backrooms-like structure as its home; body parts as artifact materials.

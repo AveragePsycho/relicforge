@@ -377,6 +377,26 @@ def hoe():
     m.box([7.4, 15.6, 7.4], [8.6, 16.4, 8.6], 'gem')
     return m.json(weapon_display(0.8))
 
+def awl():
+    """A rune awl (rf90): a pear-shaped grip that fills the palm, a rank-banded ferrule, and a long
+    square-section spike tapering to a fine point, its last stretch dark from cutting stone."""
+    m = Model()
+    m.box([7.3, -2.2, 7.3], [8.7, -1.4, 8.7], 'gem')               # pommel stone
+    m.box([6.4, -1.4, 6.4], [9.6, 0.4, 9.6], 'wood')              # the bulb of the grip
+    m.box([6.0, 0.4, 6.0], [10.0, 3.0, 10.0], 'wood')
+    m.box([6.3, 3.0, 6.3], [9.7, 4.6, 9.7], 'wood')
+    m.box([6.7, 4.6, 6.7], [9.3, 5.8, 9.3], 'wood')
+    for y in (0.9, 2.2):                                          # grip grooves
+        m.box([5.9, y, 5.9], [10.1, y + 0.35, 10.1], 'leather')
+    m.box([6.9, 5.8, 6.9], [9.1, 7.0, 9.1], 'trim')               # ferrule, rank-banded
+    m.box([7.2, 7.0, 7.2], [8.8, 7.8, 8.8], 'metal')
+    # The spike: square, stepping thinner toward the point.
+    steps = [(7.8, 11.4, 1.2), (11.4, 14.6, 0.9), (14.6, 17.2, 0.65)]
+    for y0, y1, w in steps:
+        m.box([8 - w / 2, y0, 8 - w / 2], [8 + w / 2, y1, 8 + w / 2], 'metal')
+    m.box([7.8, 17.2, 7.8], [8.2, 18.8, 8.2], 'dark')             # the cutting tip
+    return m.json(weapon_display(0.85))
+
 def bow_model(pull):
     """A recurve of plated limbs. Arrow points +x; grip at the pivot. pull 0 = at rest, 1..3 drawn."""
     m = Model()
@@ -962,7 +982,7 @@ MODELS = {
     'blade': blade, 'battleaxe': battleaxe, 'hammer': hammer, 'spear': spear,
     'dagger': dagger, 'greatsword': greatsword, 'katana': katana, 'rapier': rapier, 'scythe': scythe,
     'mace': mace, 'polearm': polearm, 'staff': staff, 'claws': claws,
-    'pickaxe': pickaxe, 'shovel': shovel, 'hatchet': hatchet, 'hoe': hoe,
+    'pickaxe': pickaxe, 'shovel': shovel, 'hatchet': hatchet, 'hoe': hoe, 'awl': awl,
     'ring': ring, 'amulet': amulet, 'charm': charm,
 }
 

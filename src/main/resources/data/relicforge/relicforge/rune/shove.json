@@ -1,0 +1,12 @@
+{
+  "clause": "what",
+  "type": "shove",
+  "shape": "awwa",
+  "family": "wright",
+  "tier": 1,
+  "requires_any": [
+    "element:force",
+    "element:earth",
+    "element:spatial"
+  ]
+}

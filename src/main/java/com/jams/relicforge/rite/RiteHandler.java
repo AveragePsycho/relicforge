@@ -57,4 +57,24 @@ public interface RiteHandler {
         trigger(ctx, rite, Rite.FATAL, ctx.caster());
         return false;
     }
+
+    /**
+     * The page this rite adds to its relic's panel (rf83), or null for none: describe what the player
+     * may set as widgets (core.ui.panel.Widgets) and {@link #apply} what they do. {@code view} is this
+     * player's panel view (which room is open and the like); {@code stack} is the relic's own stack.
+     */
+    default com.jams.relicforge.core.ui.panel.Page panel(net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.item.ItemStack stack, com.jams.relicforge.core.relic.RelicGenome genome, Rite rite,
+            java.util.Map<String, String> view) {
+        return null;
+    }
+
+    /**
+     * A player used the rite's panel page (rf83). {@code action} has already been checked against the
+     * page as {@link #panel} builds it now, so it names a widget the page offers, enabled, with a value it
+     * allows; the handler still checks anything that depends on the world.
+     */
+    default void apply(net.minecraft.server.level.ServerPlayer player, net.minecraft.world.item.ItemStack stack,
+            com.jams.relicforge.core.relic.RelicGenome genome, Rite rite, com.jams.relicforge.core.ui.panel.PanelAction action,
+            java.util.Map<String, String> view) {}
 }

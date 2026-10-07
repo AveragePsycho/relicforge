@@ -41,7 +41,7 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 - Data-driven pools live in `src/main/resources/data/relicforge/relicforge/`: `delivery`,
   `element`, `form`, `modifier`, `motif`, `payload`, `synergies`, and `facsimile/<slot>/`.
 - rf58 packages: `rite/` (rite dispatch; rf63 adds the hourglass, waygate, tempest and dominion services), `realm/` (fold realms), `summon/` (thralls), `dimension/`
-  (our dimensions and portal-less travel, shared with the Backrooms work), `client/necro/` (ossuary screen).
+  (our dimensions and portal-less travel, shared with the Backrooms work), `panel/` + `client/panel/` (relic panels, rf83; the ossuary is a panel page now).
 - Generator scripts live in `tools/`.
   - `gen_facsimile.py` writes every Facsimile part JSON, the atlas
     `textures/entity/facsimile.png` and `FacsimileAtlas.java`. Edit parts there, never in the JSON.
@@ -1591,3 +1591,307 @@ via reflection). The GLSL compiles and was rendered against a synthetic scene on
 `/mnt/project-files/relic-vfx/physical/rf79_bent_air.gif`. **Check in game:** a force eruption/rupture in front of
 trees or pillars (edges kink as the ring passes), a wave behind a wall (hidden), F1 and third person, a window resize,
 and with a shader pack on (no distortion, nothing broken).
+
+## rf80: repeated effects stop looping their sounds
+
+Coordinator task from Jams's big list: "a fix to prevent obnoxious sound looping on repeated effects from relics /
+afflictions / boons". Zones, prisons, channels, portals, auras, fears and held boons re-send their effect every few
+ticks, and every repeat replayed its sound at full volume (the glide even stacked several seconds-long elytra winds).
+- **Core** `core/sound/SoundGate` (`SoundGateTest`, 344 core tests): the same sound in the same 4-block cell within 4
+  ticks is dropped (a burst of hits is one sound); while it keeps repeating (gaps under 40 ticks) each repeat is 20%
+  quieter down to 40% and wanders ±4% in pitch; a 2 s pause makes it fresh; at most 8 repeats start per tick (rf81:
+  fresh sounds always play).
+  Long samples pass their own gap (`admit(key, now, minGap)`).
+- **Server** `effect/RelicSounds.play(level, x, y, z, sound, source, volume, pitch[, minGap])`: one gate per dimension.
+  Every `playSound(null, ...)` in `effect/`, `cast/`, `bearer/`, `rite/`, `summon/` and `StatEffects` goes through it.
+  **New effect code must use `RelicSounds.play`, not `level.playSound(null, ...)`.**
+- **Client** `client/vfx/ClientSounds`: `Fx.sound` (every VFX recipe), crystals, liquid pops; `ClientSounds.follow` keys a
+  sound by its owner instead of place (glide wind once per 80 ticks, cling grit per 7, the fear heartbeat).
+- Tempest's rain hum has a 60-tick gap. Workshop minigame and Facsimile body sounds are untouched.
+- **Check in game:** stand in a lingering zone for 10 s (sound settles, never vanishes), glide (one soft wind, not a
+  roar), get feared for a while, fire a fast channel/beam, spam one relic (first casts full, then softer, a 2 s pause
+  restores it).
+
+## rf81: stats resist crowd control (and a Stunned effect)
+
+Coordinator task from Jams's list: high Resolve resists fear, Might root, Intellect confusion, Vitality stun, for players
+and Facsimiles. Design asked on a card in the thread; built on the recommended "chance + shorter" (see DESIGN.md
+"Resisting crowd control"). Core `core/stats/ControlResist` (`ControlResistTest`, 348 core tests).
+
+**The hook other systems use** (`effect/ControlResistance`; Chained, Quicksand and later control effects must use it):
+1. `ControlResistance.register(MyEffects.CHAINED::get, Control.ROOT)` once; every fresh `addEffect` of it, from any
+   source, then rolls the shrug-off (`MobEffectEvent.Applicable`) and honours the grace window.
+2. Pass its length through `StatEffects.statusTicks(target, effect, ticks)` before `addEffect` (status resistance plus
+   the control cut). `EffectPrimitives.status` and `PayloadApplier` already do.
+3. Control that isn't a mob effect (blocks holding a creature, a scripted pull, sinking): call
+   `ControlResistance.tryResist(target, Control.X, ticks)` first and skip the control on `true` (the cue plays for you),
+   and size it with `ControlResistance.ticks(target, Control.X, ticks)`.
+4. `ControlResistance.points(entity, attribute)` reads players' points (level + gear) and a Facsimile's body numbers.
+
+Registered now: feared (FEAR), rooted (ROOT), confused, puppeted and vanilla nausea (CONFUSION), stunned (STUN).
+**Stunned** (`ModEffects.STUNNED`, icon in `tools/gen_effect_icons.py`): the new `stun` primitive (1.5 s, players capped at
+30 ticks, not on bosses). No movement, jumping, melee swings (`LivingAttackEvent` on melee damage types only, `AttackEntityEvent`) or casts (`CastingService`
+action bar); mobs drop their target and a bearer's wind-up is interrupted; sparks circle the head. Not in any shipped
+relic pool yet: datapacks and composed payloads can use `{"type": "stun", "seconds": 1.5}`.
+The ice prison affliction is left as it was (not counted as a root).
+**Check in game:** put 40+ points in Might and get rooted repeatedly (some shrug, clods burst, others shorter); same for
+Resolve vs a fear relic; `/effect give @s relicforge:stunned 3` (can't move/swing/cast; with Vitality it may be shrugged).
+## rf82: conjured blocks in each element's material, rising, cracking and crumbling
+
+Jams asked for better conjured blocks (thread "Conjuration and kinesis", piece 1 of 5: then the remaining weapon
+forms, orbiting weapons and blocks, plant control, and element kinesis after a design talk). Jams picked "element
+materials" over keeping the tint. Full description in DESIGN.md ("Conjured blocks").
+- **New:** `tools/gen_conjured_blocks.py` (26 textures in `textures/block/conjured/`, 8 glow layers, models
+  `relic_{wall,rampart}_<element>.json`, blockstates by element with four Y turns; preview
+  `tools/preview/conjured_blocks.png`), `core/visual/ConjureMotion` (+ test, 342 core tests), `client/vfx/ConjuredRise`,
+  `VfxPacket` kinds `CONJURE_RISE` and `CRUMBLE`, `TerrainSpikes.conjureRising` and crack overlay,
+  `RelicWallBlock.getSoundType`/`light`, mockup `tools/mock_conjured_rise.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** walls, ramparts and structures are no longer tinted (block colours now only on spikes); the wall and
+  rise visuals drop their glowing columns when `physicalVfx` is on; resonance follows the rising anchor block.
+- **Verified:** whole mod compiles against real Forge 47.4.23 + Lodestone; `forge_data` face light checked in the
+  Forge sources. **Check in game:** a wall and a rampart of a few elements (fire seams glow in the dark), a pillar
+  and barricade rising, a bridge laying out, a dome growing, cracks in the last 3 s, crumbling chunks and ice
+  shards, breaking one by hand, standing in a wall's path (shoved, the block skipped), `physicalVfx` off.
+
+## rf83: relic panels (procedural relic UI), step 1 of Runic Awling
+
+Jams asked (2026-10-07) for the Runic Awling system plus a procedural UI that replaces prebuilt rite screens. Design,
+mockups and Jams's answers (1C clauses now + stack language later as a Mythic awl unlock, 2A slate screen, 3A socketed
+focus + Mana, 4A Awl artifact, 5C full automation, 6A panels first): `/mnt/project-files/runic-awling/` and DESIGN.md
+"Relic panels" and "Runic Awling". This step builds the panels.
+- **Core** `core/ui/panel`: `Widget` (kind, id, props, children), `Widgets` (every kind and what it takes), `Txt`
+  (texts travel as translation keys + args, the client translates), `Page`, `Panel` (JSON), `PanelAction.check` (an action
+  must name an enabled widget the panel offers right now, with a value it allows), `PanelLayout` (columns, weighted rows,
+  per-kind heights; text wraps through a `Sizer`). Pages: `core/summon/OssuaryPanel`, `core/realm/RoomsPanel`. `PanelTest`
+  (7 tests: JSON round trip, action checks, layout never spills or overlaps, every offered ossuary action keeps the rules,
+  forged actions change nothing, rooms page, every key translated).
+- **Server** `panel/RelicPanels`: builds a relic's panel from its page sources (the rite first, via new
+  `RiteHandler.panel` / `apply`; others `register`), keeps each player's view (which room is open) per source, checks every
+  action against a freshly built panel, applies it, answers with the panel as it now stands. Packets `OpenPanelPacket`,
+  `PanelPacket`, `PanelActionPacket` (protocol 15); `OssuaryRecipePacket` and `client/necro/OssuaryScreen` are gone.
+- **Client** `client/panel/PanelScreen`: one renderer for every page (walnut and brass, the relic's colour as accent,
+  open and tab animations, hover glow, animated gauges, confirm-twice buttons, typing in inputs, sliders, scrolling, a
+  turning 3D Facsimile preview). **G** (new key "Relic panel") opens the selected core relic's panel; sneak-use of any relic
+  with a panel opens it too.
+- **Ossuary page**: same choices as the old screen (body, six part slots, growths, reset), applied as you click.
+- **Rooms page** (new, fold relics): every room the relic holds (quilted rooms side by side), name it, see where its
+  threshold is, size, who's inside, set who may enter (only me / me and allies / anyone; rooms from before stay "anyone"),
+  unfold it from its threshold or from inside (confirm twice; rests like a cast). `Realm` gained `name` and `access`.
+- Previews of the layout: `/mnt/project-files/runic-awling/panel_ossuary.png`, `panel_rooms.png` (drawn from the real
+  layout, mock font and figure). **Check in game:** G with a necromancer and a fold relic selected; the ossuary with grafts
+  (preview updates on each click); rename a room, set it to only me and try entering as a second player; unfold from the
+  panel at the threshold and from inside a quilted room; G on a relic with nothing to set (action-bar message).
+- **Next (Runic Awling):** step 2 rune core (`core/rune`: hex lattice, stroke reader, rune JSON, clause compiler with
+  limits), then the Awl artifact, slate (a panel widget), carving, traps, turrets, machines.
+
+## rf84: the nine remaining conjured weapon forms
+
+Piece 2 of the "Conjuration and kinesis" thread: every artifact weapon kind can now be conjured. New forms
+(`DefaultAxisPool`, appended last; shipped data re-exported): dagger, greatsword, katana, rapier, scythe, mace,
+halberd, staff, claws, each with one trick (DESIGN.md, "Behaviour per form"; numbers in `ConjuredSpec`).
+- **New:** nine 3D models from `tools/gen_conjured_models.py` (preview `tools/preview/conjured_forms.png`), Better
+  Combat weapon_attributes for each, lang, explainer lines and demo relics. `ConjuredWeaponItem.use` handles the
+  staff bolt and the claws pounce; the greatsword rift reuses the ground shockwave (heave + rubble).
+- **Note:** running `gen_conjured_models.py` re-encodes the older textures and strips trailing newlines from older
+  models; only the nine new models were committed.
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
+  form in hand (first and third person), the greatsword rift, katana sheathe-draw, scythe pull, mace stun, claws
+  pounce, and with Better Combat installed.
+
+## rf85: the rune core (Runic Awling step 2)
+
+Pure Java in `core/rune`, no game side yet (`RuneTest`, 10 tests). Design: DESIGN.md "Runic Awling".
+- **Strokes** (`Hex`, `Stroke`): dots on an axial hex lattice joined neighbour to neighbour, never along one edge twice.
+  A stroke's shape is its turn letters (Hex Casting's: w straight, q left, a sharp left, d sharp right, e right);
+  `canonical` takes the lesser of it and its reverse, so a rune reads the same turned any way or drawn from either end.
+- **Runes** (`RuneDef`, `RuneBook`, `RuneData`, `RuneTypes`): 49 shipped in `data/relicforge/relicforge/rune/`, written by
+  `tools/gen_runes.py` (edit the table there; it checks every shape is drawable, fits a slate and reads unlike every
+  other). Each names a clause and a type (`RuneTypes` lists every type and its parameters) and may change numbers, need
+  an awl tier, an awl family (lapidary, wright, verdant, grave) or focus tags. Datapacks add, replace or disable runes;
+  two runes with one shape are refused. Loaded with the axis files (`AxisDataLoader` -> `RelicContent.runes()`).
+- **Compiler** (`ArrayCompiler`, `Program`): clauses in order WHEN, WHO, WHAT, HOW; "and" between triggers, "not" before
+  one; one pick; the awl's tier, families and rune count (`Awl`: 6/9/12/16/24 by rank); runes that borrow the focus need
+  one with the right tags (`Focus`). HOW folds into numbers (widen radius/length/range, extend durations, quicken pulse and
+  rest, amplify, repeat, fork, delay, every, lead, hidden). Cost: each action's own plus 0.6 of the focus's cast per
+  share, times amplify, fork and repeat. Plain-language lines for the slate (`rune.relicforge.*` keys).
+- **Scheduler**: at most 64 array runs per tick per level, round robin; signals reach the 4 nearest listening arrays
+  within 8 blocks and are heard next tick, so loops can't run away.
+- **Next:** step 3, the Awl artifact, the slate as a panel page, carving into block faces (chunk data by block and face).
+
+## rf86: support powers (aimed help, barrier shells, mending chips, buff tablets)
+
+Jams (2026-10-07): pure support abilities: barriers on caster or teammate, direct healing, buffing teammates, held to
+the physical VFX standard. Design in DESIGN.md "Support powers".
+- **Aimed:** look at an ally as you cast and heal, haste, barrier and the support payloads go to them
+  (`support/Allies`, `SupportService.focus`). Default picked: with no scoreboard teams every player counts as an ally,
+  since team buffs never reached anyone in a world without teams before.
+- **Barrier shells** replace Absorption for the barrier payload and the ward primitive: plates of the element's
+  material that are knocked off by each blow (`core/support/SupportRules`, `core/visual/ShellShape`,
+  `client/vfx/Shells`). Barrier row in the stack display (`StackEntry.Kind.BARRIER`).
+- **Healing** is chips of the material knitting into the body (`client/vfx/Mending`), thrown from your hand to a friend.
+- **Buffs** are carved tablets circling the bearer, crumbling when the buff ends.
+- **New payloads** bolster and invigorate (added last in `DefaultAxisPool`; the shipped data was re-exported, which
+  renumbers later entries' order). Protocol 16 (`SupportPacket`).
+- **Verified:** core 368/368 (new `SupportTest`), whole mod compiles against real Forge 47.4.23 + Lodestone.
+  A review pass fixed: standing inside a friend picking them wherever you looked, shells showing on invisible
+  bearers, shells lost after a dimension change, ward ignoring the cap, a toggle keeping a strong shell up forever,
+  sprites stale after F3+T, shells vanishing on death.
+- **Open:** on a PvP server without teams, area support also reaches other players near you (aimed help is your
+  choice). Say if teamless PvP matters and it can be limited to scoreboard teams there.
+- **Check in game:** a barrier relic cast on yourself and while looking at a friend (plates fly from your hand), hits
+  from the side and from a fall (plates knocked off that side / from below), the shell breaking and fading, a stone vs
+  a glass shell at night (dark), first person (only the lower plates); a heal on a friend (chips arc to them) and on
+  yourself; rally or bolster near a friend (tablets circling both, crumbling after 8 s); a toggled barrier aura
+  (shell regrows each pulse); the Barrier row in the stack HUD.
+
+## rf87: intangible forms (shade, gas, lightning, thought)
+
+Jams's thread "Caster forms and mobility", piece 1 of 5 (then Shrink/Grow, True Flight, light/invisibility/truesight,
+navigation; plan in /mnt/project-files/caster-forms/plan.md). Jams chose: a form still takes its **bane** element and
+nothing else; Shrink/Grow works on yourself and on targets; True Flight is a passive boon. Full description in
+DESIGN.md ("Intangible forms").
+- **New:** delivery `veil` (Rare, toggle, self_only; appended last in `DefaultAxisPool`), core `core/form`
+  (`VeilForm` rules and numbers, `BodyFrame` joints, `FormBody` with `ShadeCloth`, `GasCloud`, `ArcBody`,
+  `RuneTablets`, all pure Java and tested in `VeilFormTest`), server `form/FormService` (state follows the toggled
+  veil slot or a phase, banes in `LivingAttackEvent`, breaking on melee/shots/other casts, mobs losing the trail,
+  speed and gravity modifiers, lightning zips) and `form/FormShapes` (the gaseous form's 0.6 box via
+  `EntityEvent.Size`, both sides), packets `FormPacket` and `FormFxPacket` (protocol 17), client
+  `client/form/ClientForms` (cancels `RenderPlayerEvent.Pre`, draws the body lit by the world, first-person view,
+  no hands, thought hover) and `FormDraw`.
+- **Changed:** the `phase` payload is now a brief form for players (2.5-5 s by rarity; mobs keep invisibility +
+  Resistance); `CastingService.press` breaks a form before any other cast; `CastingService.switchOff`;
+  `Targeting` hits what a veil passes through every pulse. Six demo relics (`veil_*`, `phase`).
+- **Previews:** `/mnt/project-files/caster-forms/*.gif` rendered from the real core classes (harness in the session
+  scratchpad: a Java dump fed to `tools/mock_physical_vfx.py`).
+- **Check in game:** each demo relic: the player model is replaced, the form follows walking/turning/crouching and
+  looks lit by the world (dark in caves); zombies' blows and arrows pass through (the form flinches, a soft sound);
+  fire hurts a shade, a creeper hurts gas, water hurts lightning; the gas form fits under a 1-block gap and drifts
+  down; lightning zips when sprinting and leaves scorches; thought hovers over ground and sinks over drops; hitting
+  a mob or casting another relic breaks it; mobs drop you after 3 s; first person shows no hands. Watch for the
+  thought hover feeling floaty (`ClientForms.hover`) and the gas eye height (0.45).
+
+## rf88: Shrink and Grow
+
+Piece 2 of the "Caster forms and mobility" thread. Jams chose: on yourself and on targets. Full description in
+DESIGN.md ("Shrink and Grow").
+- **New:** delivery `resize` (Uncommon toggle; grows for earth/force/blood/fire/lightning/necrotic, shrinks
+  otherwise), payloads `shrink` (Shrunk II 8 s on what it hits) and `grow` (Grown I 10 s on you and allies), effects
+  `ModEffects.SHRUNK`/`GROWN` (icons in `tools/gen_effect_icons.py`), core `core/form/BodyScale` (+ `BodyScaleTest`),
+  server `form/BodyScales` (eases to the wanted size, refuses to grow into blocks, box and eye height via
+  `EntityEvent.Size` after `FormShapes`, attribute modifiers, trample, fall damage), `ScalePacket`, client
+  `client/form/ClientScales` (eased size, model scaled from the feet in `RenderLivingEvent`, heave + chunks on
+  growing, air pop on shrinking, giant footfalls). Forms scale with the body.
+- **rf87 fixes from review:** mobs really can't take a formed player as a new target (and brain mobs forget them);
+  arrows loading from disk and relic projectiles don't break a form; a form breaks only when another power actually
+  goes off (not on a press on cooldown); thought hover can't climb (a hop at most) and gives way to flying,
+  swimming, ladders, gliding and riding; FormService/BodyScales clear on server stop.
+- **Not compiled against real Forge:** the device link failed twice this session, so only the sandbox javac
+  (own symbols) and core tests (362) ran. If IntelliJ flags anything in `form/`, `client/form/` or the edits in
+  `CastingService`, `Targeting`, `PayloadApplier`, it's from rf87-rf88.
+- **Check in game:** the resize demos (grow 2.5x: ground heaves, steps shake, small mobs trampled; can't grow under
+  a low roof; shrink 0.35x: pop, fits under slabs, soft landings), shrink bolt on a zombie, grow near a friend.
+
+## rf89: orbiting constructs are real weapons and blocks
+
+Piece 3 of the "Conjuration and kinesis" thread. Jams picked "rolled forms": orbits roll blades, spears, boulders or
+crystal shards. Full description in DESIGN.md ("Orbiting constructs").
+- **New:** `core/conjure/OrbitSpec` (+ `OrbitSpecTest`), `cast/Orbits` (contact hits per tick, boulders swat
+  projectiles, the hurl, ring state), `client/vfx/OrbitRender` (3D constructs, assembly, scraping, shedding, flights
+  and lodged weapons), `VfxPacket` kinds `ORBIT_HIT`, `ORBIT_LOOSE`, `ORBIT_END` (`ORBIT` now carries the ring's
+  state), four orbit forms appended to the pool (shipped data re-exported), demos and explainer lines,
+  mockup `tools/mock_orbit.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** orbits no longer hit everything within reach each pulse; the old crescent visual is gone.
+  `PressBindings.of` takes whether an orbit is up. Mobs with orbits get the same ring (they don't hurl).
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
+  form's look and spin direction (blade edges out, spear points leading), hits only on contact, boulders stopping
+  skeleton arrows, scraping chips off walls, sneak-cast hurl (lodging, crumbling, shattering) and regrowth, toggling
+  off, a mob with an orbit, `physicalVfx` off.
+
+## rf90: the Awl, the slate and carving runes into block faces (Runic Awling step 3)
+
+Design: DESIGN.md "Runic Awling". Arrays are carved and charged now; they don't fire yet (step 4, the runtime).
+- **Panels for anything** (`panel/Panels`): a panel is about a subject string with a resolver per prefix
+  ("relic:<seed>" in `RelicPanels`, "face:<dimension>|<pos>|<face>" in `rune/InscriptionService`). Sessions, view
+  state, the action check and refreshes moved there from `RelicPanels`; `Panel.subject` is a string now.
+- **The Awl** (`ArtifactKind.AWL`, tool, `artifact/ArtifactAwlItem`): bases `scribing_awl` and `graver`, a 3D model
+  from `tools/gen_artifact_models.py`. Material tier = the rune tier it cuts, rarity = rank (runes per array, arrays
+  kept live), affixes `awl_wright`, `awl_verdant`, `awl_lapidary` open those families (`Awl.of`; a grave family
+  affix waits for grave runes). Mines stone at a third of a pickaxe's speed. Use it on a block face to open the slate.
+- **The slate** (`core/rune/Slate` lattice on a face, `core/rune/SlatePanel` page, `slate` widget): drag dot to dot
+  to pencil a rune in (kept in the panel's view; a shape no rune has, or one the awl can't cut, crumbles with a
+  message), the array read back in plain words with its problems, Undo, Clear, Carve (cuts the pencilled runes,
+  1 durability each, checks `mayBuild`, spawn protection and a probing `BreakEvent`), Scrape last, the focus socket
+  (pick a relic from your pack; it leaves the pack until taken back) and Pour (20 Mana into the charge; 200-800 by rank).
+- **Storage** (`rune/Inscription`, `rune/InscriptionData`): per level SavedData by block and face. Breaking the
+  block (or an explosion, or placing a block there) loses the carving and drops the focus.
+- **In the world** (`network/InscriptionSyncPacket`, protocol 19; `client/rune/ClientInscriptions`): sent per chunk
+  as it comes into view and on every change. Grooves are the block's own texture sunk dark with a shadowed upper wall
+  and a lit lower bevel (entity render type, world light); the charge lies in them in the focus's colour, filling
+  in carving order. Cutting throws real chips of the block (`Rubble.throwChunk`) and block dust; scraping fewer.
+- **Tests:** `SlateTest` (8). Mockups: /mnt/project-files/runic-awling/panel_slate.png, groove_face.png.
+- **Check in game:** an awl drops or forges; use it on stone: the slate shows the stone; draw ward, enemies, bolt and
+  Carve: grooves appear with chips flying; set a relic, Pour: the grooves fill with its colour; break the block: the
+  relic drops. Another player sees the grooves but can't change them.
+- **Next:** step 4, the runtime: triggers, picks and actions through the focus, traps first (the block heaves).
+
+## rf91: domain establishment (a JJK-style domain expansion)
+
+Jams (2026-10-07): "Static Domain Establishment (styled like Jujutsu Kaisen)", answers 1A 2A 3A 4A. Full description
+in DESIGN.md ("Domain establishment").
+- **New:** delivery `domain_expansion` (Mythic, added last in `DefaultAxisPool`; shipped data re-exported), rite
+  `core/rite/DomainRite` + `DomainRules` (+ `DomainTest`), server `rite/DomainService` (registered in `RiteRuntime`,
+  player-only), client `client/vfx/DomainFx`, `VfxPacket` kinds `DOMAIN_OPEN/CLOSE/STRIKE` (protocol 20),
+  `TerrainSpikes.vanish` (removal without the per-block crumble), `ConjuredRise` ghost cap raised to 900.
+- **Verified:** core 394/394, whole mod compiles against real Forge 47.4.23 + Lodestone.
+- **Review fixes:** a clash's winner builds over the loser's falling shell (no ring of holes); the shell's layer is
+  protected wherever it's natural ground (no digging or blasting through it, digging from outside wears it); anything
+  that still gets out (a door left in the wall, a power) is put back; logging out still burns your relics out; an
+  old backstop melt can't open a newer shell; crack packets only when cracks deepen, none to clear uncracked blocks.
+- **Defaults picked:** the dome is a full sphere's skin (seals caves under you too); players without scoreboard teams
+  are hit by the sure-hit (it's a fight power); casting again while it stands releases it (and burns out); one
+  domain per player.
+- **Check in game:** the `domain_expansion` demo relic among zombies: walls grind up and the crown closes, the
+  title shows, the floor tiles over, a shard flies into each zombie every couple of seconds. Inside, try to dig
+  out, pearl out, and break the wall (all refused). From outside, punch/dig/shoot/TNT the wall: cracks spread and
+  it caves in at 0. A friend with a barrier shell inside (the shard only chips the shell). Two players casting
+  domains next to each other (clash). After it falls, every relic slot is on cooldown. Watch the frame rate while
+  the shell rises (several hundred ghost blocks at once) and while the floor is down (~200 tiles).
+
+## rf92: carved arrays fire (Runic Awling step 4: the runtime and traps)
+
+- **Runtime** (`rune/ArrayRuntime`): each level tick, the live arrays (carved with no problem, a focus when their runes
+  borrow one, in a ticking chunk) run round robin within `Scheduler.BUDGET` (64). Timing is pure in
+  `core/rune/ArrayClock` (`ArrayClockTest`): triggers with and/or/not, rest after each trigger, cost paid up front,
+  "every" skips, delays and repeats queued `REPEAT_GAP` (4) ticks apart; picks nearest, weakest, strongest or all
+  (times fork). Compiled programs are cached on the `Inscription` until it or the runes change.
+- **Triggers now:** ward, tripwire (along the face's normal), pressure (the block space in front of the face),
+  sight (in front, line of sight), pulse, struck (a player's blow or a projectile on the block), powered (redstone),
+  stocked (a container block with items). Signals and ripeness wait for step 6.
+- **Who:** enemies (monsters, and players when PvP is on), monsters, players (PvP only), animals, undead. Never the
+  carver, their thralls or pets, creative or spectating players.
+- **Actions now:** emit (the focus's payload on the target), bolt (the focus's real projectile, leading if asked),
+  spike (an eruption under the target, lifting it, with the payload), snare (rooted), slow, pull, push. The focus is
+  cast by a stand-in (`FakePlayer` "[Rune Array]" per carver per level) at the face, so the carver's stats and
+  artifacts don't follow; mobs hit can't target the stand-in.
+- **Firing VFX** (`network/ArrayFxPacket`, protocol 21): the carved block jolts out of its wall and settles (a copy
+  drawn pushed out along the face, grooves riding with it), grit and chips fly from the grooves, a floor trap
+  heaves the ground round it; ward and pressure traps also erupt with the focus's own trap burst. The grooves drain
+  as the charge is spent. Hidden arrays (the hidden rune) show their grooves and slate to their carver only.
+- **Check in game:** carve ward, enemies, emit on a floor with a fire relic set and charge poured: a zombie walking
+  over takes the payload, the block jolts, the floor heaves; sight + bolt on a wall shoots the relic's projectile;
+  pressure + snare + spike; pulse on its own; struck by punching the block; with amplify, repeat, delay, every.
+- **Next:** step 5, turrets (a lifted head on a pillar that tracks and recoils).
+
+## rf93: held blessings stop pulsing
+
+Jams (after rf80): "the sound looping is still in, particularly on boons affecting the player where the VFX plays on a
+pulse loop along with a sound effect". Cause: while a signature blessing (and a dominion on a mob) lasts, the server
+sent a `SWIRL` packet every second, and the client replayed the full transformation swirl each time: a column of light,
+a ring, a spiral of particles and the relic's cast sound. rf80's sound gate only faded it to 40%; it still beat.
+- `SWIRL` with strength below 1 now plays `RelicVfx.held`: no sound, no column or ring. A few flecks of the element
+  shed off the body's surface and drift the way the element moves (embers rise, drops and grit fall), living 26 to 42
+  ticks so each second's flecks overlap the last into a steady trickle; one in five pulses a single fleck catches the
+  light. Sized to the creature: senders pass `position + (0, height, 0)` as `b` and half the width as the radius.
+- The one-off swirl when a blessing fills (`onFull`, strength 1) is unchanged.
+- **Check in game:** hold a mend/shell/radiance blessing for 10 s (no repeating sound, no flashing column, faint
+  flecks), on a Facsimile too; a dominated mob looks the same.

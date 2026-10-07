@@ -34,7 +34,7 @@ import java.util.List;
 import static com.jams.relicforge.client.vfx.Fx.RANDOM;
 
 /**
- * Nullification zones on the client (rf80e): a ring of dead basalt standing stones that shoulder up
+ * Nullification zones on the client (rf94e): a ring of dead basalt standing stones that shoulder up
  * out of the ground with the turf heaving and clods thrown off them, stand matte and unlit by any
  * glow while ash sifts down inside, then crack and crumble back into rubble. Real geometry, lit like
  * an entity. Also answers {@link #nullified} for the local player's own movement boons.

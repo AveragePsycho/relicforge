@@ -93,13 +93,14 @@ public class RelicSpikeBlock extends Block {
             level.destroyBlock(pos, false);
             return;
         }
-        if (!state.getValue(PERMANENT)) TerrainSpikes.melt(level, pos);
+        // A standing domain's shell isn't melted by an older backstop left on the same spot (rf91).
+        if (!state.getValue(PERMANENT) && !com.jams.relicforge.rite.DomainService.standing(level, pos)) TerrainSpikes.melt(level, pos);
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
-            TerrainSpikes.onRemoved(serverLevel, pos);
+            TerrainSpikes.onRemoved(serverLevel, pos, state);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

@@ -68,7 +68,7 @@ public final class BearerArms {
             mob.setItemSlot(EquipmentSlot.MAINHAND, stack);
             b.conjuredUntil = now + spec.lifetimeTicks();
             Visuals.conjure(level, g, hand, ctx.look());
-            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1f, 1.1f);
+            com.jams.relicforge.effect.RelicSounds.play(level, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1f, 1.1f);
             return;
         }
 
@@ -79,7 +79,7 @@ public final class BearerArms {
                 Visuals.conjure(level, g, hand, ctx.look());
                 RelicProjectile.launch(ctx, ctx.look(), ctx.intensity() * spec.hitIntensity() * share);
                 boolean lobbed = spec.form().equals("flask") || spec.form().equals("grenade");
-                level.playSound(null, mob.getX(), mob.getY(), mob.getZ(),
+                com.jams.relicforge.effect.RelicSounds.play(level, mob.getX(), mob.getY(), mob.getZ(),
                         bow ? SoundEvents.ARROW_SHOOT : lobbed ? SoundEvents.SPLASH_POTION_THROW : SoundEvents.TRIDENT_THROW,
                         SoundSource.HOSTILE, 1f, 1f);
             }

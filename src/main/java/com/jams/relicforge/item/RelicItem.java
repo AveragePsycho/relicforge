@@ -42,17 +42,18 @@ public class RelicItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (RelicNbt.fromStack(stack).isEmpty()) return InteractionResultHolder.pass(stack);
-        // Sneak and use a necromancer relic: shape its next thrall at the ossuary (rf58).
-        com.jams.relicforge.core.relic.RelicGenome held = RelicNbt.fromStack(stack).get();
-        if (player.isShiftKeyDown() && held.signature().rite().kind().equals(com.jams.relicforge.core.rite.NecromancyRite.ID)) {
-            if (com.jams.relicforge.summon.ThrallService.ossuary(stack).isEmpty()) {
-                if (!level.isClientSide()) player.displayClientMessage(Component.translatable("message.relicforge.ossuary.empty")
-                        .withStyle(ChatFormatting.GRAY), true);
-            } else if (level.isClientSide()) {
-                boolean offhand = hand == InteractionHand.OFF_HAND;
-                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.necro.OssuaryScreen.open(offhand));
+        // Sneak and use: the relic's panel (rf83), when it has something to set (the ossuary, a fold's rooms).
+        if (player.isShiftKeyDown()) {
+            if (level.isClientSide()) return InteractionResultHolder.success(stack);
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp && com.jams.relicforge.panel.RelicPanels.offers(sp, stack)) {
+                com.jams.relicforge.panel.RelicPanels.open(sp, RelicNbt.fromStack(stack).get().seed());
+                return InteractionResultHolder.success(stack);
             }
-            return InteractionResultHolder.success(stack);
+            com.jams.relicforge.core.relic.RelicGenome held = RelicNbt.fromStack(stack).get();
+            if (held.signature().rite().kind().equals(com.jams.relicforge.core.rite.NecromancyRite.ID)) {
+                player.displayClientMessage(Component.translatable("message.relicforge.ossuary.empty").withStyle(ChatFormatting.GRAY), true);
+                return InteractionResultHolder.success(stack);
+            }
         }
         if (level.isClientSide()) return InteractionResultHolder.success(stack);
         return SpatialCore.get(player).map(core -> {
@@ -237,11 +238,11 @@ public class RelicItem extends Item {
             int strikes = com.jams.relicforge.cast.Infusions.BASE_STRIKES
                     + com.jams.relicforge.core.cast.CastProfile.of(g, RelicContent.pool()).extraTargets();
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint.touch", strikes).withStyle(ChatFormatting.DARK_AQUA));
-        } else if (g.hasForm()) {
+        } else if (g.hasForm() && !delivery.equals("orbiting_constructs")) {
             tooltip.add(Component.translatable("tooltip.relicforge.conjure_hint." + com.jams.relicforge.item.ConjuredItem.kindKey(g))
                     .withStyle(ChatFormatting.DARK_AQUA));
-        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate",
-                "call_storm", "grapple", "telekinesis").contains(delivery)) {
+        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate", "veil", "resize",
+                "call_storm", "orbiting_constructs", "domain_expansion", "grapple", "telekinesis").contains(delivery)) {
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }
 

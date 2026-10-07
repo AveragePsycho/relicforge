@@ -1,0 +1,7 @@
+{
+  "order": 30,
+  "weight": 2,
+  "min_rarity": "mythic",
+  "provides": ["area", "centered", "rite:domain", "rite_cast", "zone"],
+  "words": ["Expansion", "Enclosure", "Precinct"]
+}

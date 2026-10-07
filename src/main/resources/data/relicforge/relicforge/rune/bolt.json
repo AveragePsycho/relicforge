@@ -1,0 +1,9 @@
+{
+  "clause": "what",
+  "type": "bolt",
+  "shape": "wwqww",
+  "tier": 1,
+  "requires_any": [
+    "projectile"
+  ]
+}

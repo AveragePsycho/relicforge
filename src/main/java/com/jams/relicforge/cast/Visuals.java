@@ -25,6 +25,15 @@ public final class Visuals {
                 packet);
     }
 
+    /** A conjured block crumbling (rf82). Needs no relic: the block's state says what it was made of. */
+    public static void crumble(ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        Vec3 c = Vec3.atCenterOf(pos);
+        VfxPacket packet = new VfxPacket(Kind.CRUMBLE, 0, 0, "", java.util.List.of(), c, c, 0,
+                net.minecraft.world.level.block.Block.getId(state));
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(c.x, c.y, c.z, VIEW_RANGE, level.dimension())),
+                packet);
+    }
+
     private static void send(CastContext ctx, Kind kind, Vec3 a, Vec3 b, float radius, float strength) {
         send(ctx.level(), kind, ctx.genome(), a, b, radius, strength);
     }
@@ -99,8 +108,23 @@ public final class Visuals {
         send(ctx, Kind.ERUPTION, center, center, (float) radius, 1);
     }
 
-    public static void orbit(CastContext ctx, Vec3 center, double radius) {
-        send(ctx, Kind.ORBIT, center, center, (float) radius, ctx.caster().tickCount * 0.25f);
+    /** The orbit's ring is up (rf89): who carries it, which constructs are away, and whether it just formed. */
+    public static void orbit(CastContext ctx, double radius, int missingMask, int form, boolean fresh) {
+        LivingEntity c = ctx.caster();
+        send(ctx, Kind.ORBIT, c.position(), new Vec3(c.getId(), missingMask, form + (fresh ? 16 : 0)), (float) radius, 0);
+    }
+
+    public static void orbitHit(CastContext ctx, Vec3 at, Vec3 motion, int form, boolean swat) {
+        send(ctx, Kind.ORBIT_HIT, at, motion, 0, form + (swat ? 8 : 0));
+    }
+
+    public static void orbitLoose(CastContext ctx, Vec3 from, Vec3 to, int ticks, int construct, int form, boolean onBlock) {
+        send(ctx, Kind.ORBIT_LOOSE, from, to, ticks, construct * 16 + (onBlock ? 8 : 0) + form);
+    }
+
+    public static void orbitEnd(CastContext ctx) {
+        LivingEntity c = ctx.caster();
+        send(ctx, Kind.ORBIT_END, c.position(), new Vec3(c.getId(), 0, 0), 0, 0);
     }
 
     public static void swirl(CastContext ctx, Vec3 feet) {
@@ -119,8 +143,10 @@ public final class Visuals {
         send(ctx, Kind.CHARGE, hand, hand, 1.2f, fraction);
     }
 
+    /** Healing knitting into {@code who}: thrown from the caster's hand when it's someone else (b), else from around them. */
     public static void heal(CastContext ctx, LivingEntity who) {
-        send(ctx, Kind.HEAL, who.position(), who.position(), who.getBbWidth(), who.getBbHeight());
+        Vec3 from = who == ctx.caster() ? who.position() : ctx.hand();
+        send(ctx, Kind.HEAL, who.position(), from, who.getBbWidth(), who.getBbHeight());
     }
 
     // --- conjuration ----------------------------------------------------------------------------

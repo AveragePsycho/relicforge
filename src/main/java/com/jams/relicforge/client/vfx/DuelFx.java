@@ -16,7 +16,7 @@ import java.util.List;
 import static com.jams.relicforge.client.vfx.Fx.RANDOM;
 
 /**
- * Duels on the client (rf80f), all in thrown earth rather than light: the ground closes over the two
+ * Duels on the client (rf94f), all in thrown earth rather than light: the ground closes over the two
  * of them where they stand and drags them under; in the arena the turf heaves as they land and the
  * walls shoulder up course by course, shedding grit; back home the ground bursts open and gives them up.
  */

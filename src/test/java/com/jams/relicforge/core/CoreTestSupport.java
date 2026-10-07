@@ -33,7 +33,7 @@ final class CoreTestSupport {
             if (!com.jams.relicforge.core.generation.RelicComposer.deliveryFitsRoles(d, roles)) return "delivery " + g.delivery() + " for roles " + roles;
             tags.addAll(d.provides());
         }
-        String bad = tags.contains("conjured") == g.hasForm() ? null : "form '" + g.form() + "' on delivery " + g.delivery();
+        String bad = (tags.contains("conjured") || tags.contains("orbiting")) == g.hasForm() ? null : "form '" + g.form() + "' on delivery " + g.delivery();
         if (bad == null && g.hasForm()) bad = check(pool, g, AxisType.FORM, List.of(g.form()), tags);
         for (String r : roles) tags.addAll(pool.require(AxisType.ROLE, r).provides());
         if (bad == null && !g.trigger().isEmpty()) bad = check(pool, g, AxisType.TRIGGER, List.of(g.trigger()), tags);

@@ -1,0 +1,9 @@
+{
+  "order": 69,
+  "weight": 4,
+  "provides": ["defense", "support"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:resistance", "seconds": 8, "amplifier": 0, "target": "allies"},
+    {"type": "ward", "share": 0.15, "seconds": 8, "target": "allies"}
+  ]
+}

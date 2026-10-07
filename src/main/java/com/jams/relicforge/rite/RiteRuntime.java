@@ -32,7 +32,8 @@ public final class RiteRuntime {
 
     private static final Map<String, RiteHandler> HANDLERS = new ConcurrentHashMap<>();
     /** Rites a creature bearing the relic can't perform on a cast (BearerService): places and time are a player's. */
-    public static final Set<String> PLAYER_ONLY = Set.of(PocketRealmRite.ID, WaygateRite.ID, HourglassRite.ID);
+    public static final Set<String> PLAYER_ONLY = Set.of(PocketRealmRite.ID, WaygateRite.ID, HourglassRite.ID,
+            com.jams.relicforge.core.rite.DomainRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
@@ -50,12 +51,25 @@ public final class RiteRuntime {
                     com.jams.relicforge.core.relic.RelicGenome genome, Rite rite) {
                 return RealmService.actions(player, genome, rite);
             }
+
+            @Override
+            public com.jams.relicforge.core.ui.panel.Page panel(ServerPlayer player, net.minecraft.world.item.ItemStack stack,
+                    com.jams.relicforge.core.relic.RelicGenome genome, Rite rite, java.util.Map<String, String> view) {
+                return RealmService.panel(player, genome, rite, view);
+            }
+
+            @Override
+            public void apply(ServerPlayer player, net.minecraft.world.item.ItemStack stack, com.jams.relicforge.core.relic.RelicGenome genome,
+                    Rite rite, com.jams.relicforge.core.ui.panel.PanelAction action, java.util.Map<String, String> view) {
+                RealmService.apply(player, genome, rite, action, view);
+            }
         });
         register(NecromancyRite.ID, ThrallService.HANDLER);
         register(HourglassRite.ID, HourglassService.HANDLER);
         register(WaygateRite.ID, WaygateService.HANDLER);
         register(TempestRite.ID, TempestService.HANDLER);
         register(DominionRite.ID, DominionService.HANDLER);
+        register(com.jams.relicforge.core.rite.DomainRite.ID, DomainService.HANDLER);
     }
 
     public static void register(String kind, RiteHandler handler) {

@@ -1,0 +1,250 @@
+package com.jams.relicforge.core.rune;
+
+import com.jams.relicforge.core.ui.panel.Txt;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Reads the strokes carved on a face into a {@link Program} (rf85), or says what's wrong with them.
+ * The grammar is the four clauses in order (WHEN, WHO, WHAT, HOW): at least one trigger and one
+ * action; "and" sits between two triggers, "not" before one; one pick at most. Then the awl must cut
+ * every rune (tier, family, how many) and the focus must suit the runes that borrow it.
+ */
+public final class ArrayCompiler {
+    private ArrayCompiler() {}
+
+    /** Most copies a firing can make (repeats times forks). */
+    public static final int MAX_COPIES = 6;
+    /** Least ticks between firings, whatever quickens it. */
+    public static final int MIN_REST = 5, BASE_REST = 10;
+    /** A focus action costs this share of the focus's own cast: an array is charged ahead, so it's cheaper. */
+    public static final double FOCUS_COST_SHARE = 0.6;
+
+    /** What's wrong: the stroke it's about (-1: the whole array), a key under rune.relicforge.error, its arguments. */
+    public record Problem(int stroke, String key, List<Object> args) {
+        public Map<String, Object> text() {
+            return Txt.of("rune.relicforge.error." + key, args.toArray());
+        }
+    }
+
+    /** The runes read (null where a stroke reads as none), and the program or the problems. */
+    public record Result(List<RuneDef> runes, Program program, List<Problem> problems) {
+        public boolean ok() {
+            return program != null;
+        }
+    }
+
+    /**
+     * @param focus the relic set in the array, or null for none (an array can be carved before it has one;
+     *              runes that borrow it are then a problem)
+     */
+    public static Result compile(List<Stroke> strokes, RuneBook book, Awl awl, Focus focus) {
+        List<RuneDef> runes = new ArrayList<>();
+        List<Problem> problems = new ArrayList<>();
+        for (int i = 0; i < strokes.size(); i++) {
+            Stroke s = strokes.get(i);
+            String bad = s.problem();
+            RuneDef r = bad == null ? book.read(s) : null;
+            runes.add(r);
+            if (bad != null) problems.add(new Problem(i, "stroke_" + bad, List.of()));
+            else if (r == null) problems.add(new Problem(i, "unknown", List.of()));
+        }
+        if (strokes.size() > awl.maxRunes()) problems.add(new Problem(-1, "too_many", List.of((double) awl.maxRunes())));
+
+        // Order, and what the awl and focus allow.
+        Clause last = Clause.WHEN;
+        for (int i = 0; i < runes.size(); i++) {
+            RuneDef r = runes.get(i);
+            if (r == null) continue;
+            if (r.clause().ordinal() < last.ordinal()) {
+                problems.add(new Problem(i, "order", List.of(Txt.of("rune.relicforge.clause." + r.clause().id()),
+                        Txt.of("rune.relicforge.clause." + last.id()))));
+            }
+            if (r.clause().ordinal() > last.ordinal()) last = r.clause();
+            if (r.tier() > awl.tier()) problems.add(new Problem(i, "tier", List.of(Txt.of("rune.relicforge.tier." + r.tier()))));
+            else if (!r.family().isEmpty() && !awl.families().contains(r.family())) {
+                problems.add(new Problem(i, "family", List.of(Txt.of("rune.relicforge.family." + r.family()))));
+            }
+            RuneTypes.Type t = r.kind();
+            if (t.focus() && focus == null) problems.add(new Problem(i, "no_focus", List.of()));
+            else if (focus != null && !focus.hasAny(r.requiresAny())) {
+                problems.add(new Problem(i, "focus_lacks", List.of(String.join(", ", r.requiresAny()))));
+            } else if (focus == null && !r.requiresAny().isEmpty()) problems.add(new Problem(i, "no_focus", List.of()));
+        }
+
+        // WHEN: triggers, "and" between two, "not" before one.
+        List<Program.Step> triggers = new ArrayList<>();
+        boolean all = false, negateNext = false;
+        RuneDef prevWhen = null;
+        List<Integer> whenIdx = new ArrayList<>();
+        for (int i = 0; i < runes.size(); i++) if (runes.get(i) != null && runes.get(i).clause() == Clause.WHEN) whenIdx.add(i);
+        for (int k = 0; k < whenIdx.size(); k++) {
+            int i = whenIdx.get(k);
+            RuneDef r = runes.get(i);
+            switch (r.type()) {
+                case "and" -> {
+                    boolean between = prevWhen != null && !logic(prevWhen) && k + 1 < whenIdx.size() && !"and".equals(runes.get(whenIdx.get(k + 1)).type());
+                    if (!between) problems.add(new Problem(i, "and", List.of()));
+                    all = true;
+                }
+                case "not" -> {
+                    boolean before = k + 1 < whenIdx.size() && !logic(runes.get(whenIdx.get(k + 1)));
+                    if (!before) problems.add(new Problem(i, "not", List.of()));
+                    negateNext = true;
+                }
+                default -> {
+                    triggers.add(new Program.Step(r.type(), negateNext, params(r)));
+                    negateNext = false;
+                }
+            }
+            prevWhen = r;
+        }
+        if (triggers.isEmpty()) problems.add(new Problem(-1, "no_trigger", List.of()));
+        if (!triggers.isEmpty() && triggers.stream().allMatch(Program.Step::negated)) problems.add(new Problem(-1, "only_not", List.of()));
+
+        // WHO.
+        List<String> filters = new ArrayList<>();
+        String pick = null;
+        int max = 1;
+        for (int i = 0; i < runes.size(); i++) {
+            RuneDef r = runes.get(i);
+            if (r == null || r.clause() != Clause.WHO) continue;
+            if (RuneTypes.PICKS.contains(r.type())) {
+                if (pick != null) problems.add(new Problem(i, "two_picks", List.of()));
+                pick = r.type();
+                if (r.type().equals("all")) max = (int) Math.max(1, Math.min(12, r.num("max", 6)));
+            } else if (!filters.contains(r.type())) {
+                filters.add(r.type());
+            }
+        }
+
+        // WHAT.
+        List<Program.Step> actions = new ArrayList<>();
+        List<RuneDef> actionRunes = new ArrayList<>();
+        for (RuneDef r : runes) {
+            if (r == null || r.clause() != Clause.WHAT) continue;
+            actions.add(new Program.Step(r.type(), false, params(r)));
+            actionRunes.add(r);
+        }
+        if (actions.isEmpty()) problems.add(new Problem(-1, "no_action", List.of()));
+        boolean targets = actionRunes.stream().anyMatch(r -> r.kind().targets())
+                || triggers.stream().anyMatch(t -> t.type().equals("ward") || t.type().equals("sight") || t.type().equals("tripwire"));
+        if (targets && filters.isEmpty()) filters.add("enemies");
+        if (pick == null) pick = "nearest";
+
+        // HOW, folded.
+        double power = 1, costMul = 1, widen = 1, extend = 1, quicken = 1;
+        int repeats = 1, forks = 1, delay = 0, every = 1;
+        boolean lead = false, hidden = false;
+        for (RuneDef r : runes) {
+            if (r == null || r.clause() != Clause.HOW) continue;
+            switch (r.type()) {
+                case "amplify" -> {
+                    power *= r.num("power", 1.5);
+                    costMul *= r.num("cost", 2);
+                }
+                case "repeat" -> repeats *= (int) Math.max(1, r.num("times", 2));
+                case "delay" -> delay += (int) Math.round(r.num("seconds", 1) * 20);
+                case "fork" -> {
+                    forks *= (int) Math.max(1, r.num("count", 2));
+                    costMul *= r.num("cost", 1.6);
+                }
+                case "lead" -> lead = true;
+                case "widen" -> widen *= r.num("mult", 1.5);
+                case "extend" -> extend *= r.num("mult", 1.5);
+                case "quicken" -> quicken *= r.num("mult", 0.6);
+                case "hidden" -> hidden = true;
+                case "every" -> every = Math.max(every, (int) Math.max(2, Math.min(8, r.num("n", 3))));
+                default -> {}
+            }
+        }
+        if (repeats * forks > MAX_COPIES) problems.add(new Problem(-1, "too_much", List.of((double) MAX_COPIES)));
+
+        if (!problems.isEmpty()) return new Result(runes, null, problems);
+
+        triggers = scale(triggers, widen, extend, quicken, true);
+        actions = scale(actions, widen, extend, quicken, false);
+        double cost = 0;
+        for (int i = 0; i < actions.size(); i++) {
+            RuneTypes.Type t = actionRunes.get(i).kind();
+            cost += t.cost() + (t.focus() && focus != null ? focus.castCost() * actions.get(i).num("share", 1) * FOCUS_COST_SHARE : 0);
+        }
+        cost = Math.max(0.5, Math.round(cost * costMul * repeats * 10) / 10.0);
+        int rest = Math.max(MIN_REST, (int) Math.round(BASE_REST * quicken));
+        Program.Mods mods = new Program.Mods(power, repeats, delay, forks, lead, hidden, every);
+        Program p = new Program(triggers, all, filters, pick, max, actions, mods, cost, rest, strokes.size(), List.of());
+        return new Result(runes, new Program(triggers, all, filters, pick, max, actions, mods, cost, rest, strokes.size(), lines(p)),
+                List.of());
+    }
+
+    private static boolean logic(RuneDef r) {
+        return r.type().equals("and") || r.type().equals("not");
+    }
+
+    private static Map<String, Double> params(RuneDef r) {
+        Map<String, Double> m = new LinkedHashMap<>();
+        for (String k : r.kind().args()) m.put(k, r.num(k, 0));
+        return m;
+    }
+
+    private static List<Program.Step> scale(List<Program.Step> steps, double widen, double extend, double quicken, boolean when) {
+        List<Program.Step> out = new ArrayList<>();
+        for (Program.Step s : steps) {
+            Map<String, Double> p = new LinkedHashMap<>(s.params());
+            for (String k : List.of("radius", "length", "range")) if (p.containsKey(k)) p.put(k, round(p.get(k) * widen));
+            if (p.containsKey("seconds")) {
+                if (when && s.type().equals("pulse")) p.put("seconds", Math.max(MIN_REST / 20.0, round(p.get("seconds") * quicken)));
+                else if (!when) p.put("seconds", round(p.get("seconds") * extend));
+            }
+            out.add(new Program.Step(s.type(), s.negated(), p));
+        }
+        return out;
+    }
+
+    private static double round(double v) {
+        return Math.round(v * 100) / 100.0;
+    }
+
+    /** The program in plain words: a line for when, who, each action, each twist, and the cost. */
+    static List<Map<String, Object>> lines(Program p) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        Map<String, Object> when = null;
+        for (Program.Step t : p.triggers()) {
+            Map<String, Object> one = stepText(Clause.WHEN, t);
+            if (t.negated()) one = Txt.of("rune.relicforge.not", one);
+            when = when == null ? one : Txt.of(p.all() ? "rune.relicforge.join.and" : "rune.relicforge.join.or", when, one);
+        }
+        if (when != null) out.add(Txt.of("rune.relicforge.line.when", when));
+        if (p.picks()) {
+            Map<String, Object> kinds = null;
+            for (String f : p.filters()) {
+                Map<String, Object> one = Txt.of("rune.relicforge.who." + f);
+                kinds = kinds == null ? one : Txt.of("rune.relicforge.join.or", kinds, one);
+            }
+            out.add(p.pick().equals("all")
+                    ? Txt.of("rune.relicforge.line.who_all", (double) p.max(), kinds)
+                    : Txt.of("rune.relicforge.line.who", Txt.of("rune.relicforge.pick." + p.pick()), kinds));
+        }
+        for (Program.Step a : p.actions()) out.add(stepText(Clause.WHAT, a));
+        Program.Mods m = p.mods();
+        if (m.power() != 1) out.add(Txt.of("rune.relicforge.how.amplify", Math.round(m.power() * 100) / 100.0));
+        if (m.repeats() > 1) out.add(Txt.of("rune.relicforge.how.repeat", (double) m.repeats()));
+        if (m.forks() > 1) out.add(Txt.of("rune.relicforge.how.fork", (double) m.forks()));
+        if (m.delay() > 0) out.add(Txt.of("rune.relicforge.how.delay", m.delay() / 20.0));
+        if (m.lead()) out.add(Txt.of("rune.relicforge.how.lead"));
+        if (m.hidden()) out.add(Txt.of("rune.relicforge.how.hidden"));
+        if (m.every() > 1) out.add(Txt.of("rune.relicforge.how.every", (double) m.every()));
+        out.add(Txt.of("rune.relicforge.line.cost", p.cost(), p.restTicks() / 20.0));
+        return out;
+    }
+
+    private static Map<String, Object> stepText(Clause c, Program.Step s) {
+        RuneTypes.Type t = RuneTypes.get(c, s.type());
+        List<Object> args = new ArrayList<>();
+        if (t != null) for (String k : t.args()) args.add(s.num(k, 0));
+        return Txt.of("rune.relicforge." + c.id() + "." + s.type(), args.toArray());
+    }
+}

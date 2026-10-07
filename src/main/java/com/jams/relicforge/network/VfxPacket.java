@@ -35,9 +35,30 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         STORM_CLOUD, STORM_STRIKE,
         /** A standing portal (rf67): a its centre, b one block along its facing, radius and strength its half width and height. */
         PORTAL, PORTAL_CLOSE,
-        /** A nullification zone (rf80e): a its centre, radius its size, b.x and b.y its age and life in ticks. */
+        /**
+         * A conjured block on its way into place (rf82): a its block's corner, b where it starts from (an offset in
+         * blocks; zero to grow in place), radius its delay in ticks, strength its block state id.
+         */
+        CONJURE_RISE,
+        /** A conjured block crumbling as it melts or breaks (rf82): a its centre, strength its block state id. */
+        CRUMBLE,
+        /**
+         * Orbiting constructs (rf89; {@code ORBIT} is the ring's state, sent each pulse: a the caster's feet, b
+         * (caster entity id, mask of constructs away being hurled, form index + 16 when the ring just formed), radius
+         * the ring's). A construct striking something: a where, b the way it was moving, strength the form index (+ 8
+         * when it swatted a projectile). One hurled: a from, b to, radius its flight in ticks, strength
+         * construct * 16 + 8 if it lands on a block + form index. The ring ending: a the caster's feet, b (entity id, 0, 0).
+         */
+        ORBIT_HIT, ORBIT_LOOSE, ORBIT_END,
+        /**
+         * An established domain (rf91). OPEN: a its centre block's corner, radius its radius, strength how long it
+         * stands (ticks). CLOSE: the same centre and radius, strength 1 if it was cracked open. STRIKE: a sure-hit
+         * shard torn from the wall at a, landing on b after radius ticks.
+         */
+        DOMAIN_OPEN, DOMAIN_CLOSE, DOMAIN_STRIKE,
+        /** A nullification zone (rf94e): a its centre, radius its size, b.x and b.y its age and life in ticks. */
         NULL_ZONE,
-        /** A duel (rf80f): the ground takes someone (a their feet, radius and strength their width and height), the arena
+        /** A duel (rf94f): the ground takes someone (a their feet, radius and strength their width and height), the arena
          *  rises (a its centre, radius its size, strength -1 the landing or the wall course) and the ground gives them back. */
         DUEL_TAKE, DUEL_ARENA, DUEL_RETURN
     }

@@ -47,7 +47,7 @@ public final class StatEffects {
 
     public static void critFlourish(ServerLevel level, LivingEntity target) {
         level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 12, 0.3, 0.3, 0.3, 0.3);
-        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9f, 1.1f);
+        com.jams.relicforge.effect.RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9f, 1.1f);
     }
 
     /** What a healer's heals and wards are worth: 1 + healing power. */
@@ -59,6 +59,17 @@ public final class StatEffects {
     public static int statusTicks(LivingEntity target, int ticks) {
         if (!(target instanceof Player p)) return ticks;
         return (int) Math.max(1, Math.round(ticks * (1 - StatValues.effective(p, Stats.STATUS_RESIST))));
+    }
+
+    /**
+     * As {@link #statusTicks(LivingEntity, int)}, and if the effect is a kind of control (fear, root,
+     * confusion, stun: see {@link com.jams.relicforge.effect.ControlResistance}) also cut by the
+     * attribute that resists it (rf81).
+     */
+    public static int statusTicks(LivingEntity target, net.minecraft.world.effect.MobEffect effect, int ticks) {
+        int t = statusTicks(target, ticks);
+        var control = com.jams.relicforge.effect.ControlResistance.controlOf(effect);
+        return control == null ? t : com.jams.relicforge.effect.ControlResistance.ticks(target, control, t);
     }
 
     /**

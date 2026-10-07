@@ -51,6 +51,7 @@ public final class Rites {
         register(new WaygateRite());
         register(new TempestRite());
         register(new DominionRite());
+        register(new DomainRite());
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

@@ -95,7 +95,7 @@ public final class ModBlocks {
                     .isViewBlocking((state, level, pos) -> false)
                     .pushReaction(PushReaction.DESTROY)));
 
-    /** Ground turned to quicksand (rf80d): drawn as the block it was, sets back into it on its own. */
+    /** Ground turned to quicksand (rf94d): drawn as the block it was, sets back into it on its own. */
     public static final RegistryObject<com.jams.relicforge.block.QuicksandBlock> QUICKSAND = BLOCKS.register("quicksand",
             () -> new com.jams.relicforge.block.QuicksandBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.SAND)
@@ -116,7 +116,7 @@ public final class ModBlocks {
                     .sound(SoundType.AMETHYST)
                     .noOcclusion()
                     .noLootTable()
-                    .lightLevel(state -> 6)
+                    .lightLevel(state -> RelicWallBlock.light(state, false))
                     .isViewBlocking((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false)
                     .pushReaction(PushReaction.BLOCK), false));
@@ -128,6 +128,7 @@ public final class ModBlocks {
                     .strength(3.0f)
                     .sound(SoundType.DEEPSLATE_BRICKS)
                     .noLootTable()
+                    .lightLevel(state -> RelicWallBlock.light(state, true))
                     .pushReaction(PushReaction.BLOCK), true));
 
     // --- the Backrooms, Level 0 (backrooms/). Unbreakable, no items, no drops: the place itself. ---

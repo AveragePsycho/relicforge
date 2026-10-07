@@ -16,7 +16,7 @@ import java.util.Set;
  *   projectile, channel, area, zone, ground, touch, construct, multi  (delivery shape)
  *   dash, blink, trap, arc, summon   movement and conjuring deliveries (see cast.Movement, cast.Conjuring)
  *   rite_cast  casting performs the relic's signature rite (rf58): fold (a pocket realm), raise_dead (necromancy),
- *              recall (hourglass), waygate (linked gates), call_storm (a tempest) (rf63)
+ *              recall (hourglass), waygate (linked gates), call_storm (a tempest) (rf63), domain_expansion (a domain, rf91)
  *   realm      a pocket realm relic (gates the spacious modifier)
  *   rite:<kind>  binds the relic's signature to that rite kind (core.rite.Rites): always rolled when it fits
  *   centered   the effect is anchored on the caster but hits others (auras, orbits)
@@ -45,7 +45,7 @@ public final class DefaultAxisPool {
         delivery(pool, "rain_zone", 6, Rarity.UNCOMMON, tags("zone", "area", "lingers"), "Deluge", "Downpour", "Maelstrom");
         delivery(pool, "aura", 7, Rarity.COMMON, tags("zone", "centered", "toggle"), "Aura", "Halo", "Mantle");
         delivery(pool, "touch", 8, Rarity.COMMON, tags("touch", "physical"), "Grasp", "Palm", "Touch");
-        delivery(pool, "orbiting_constructs", 5, Rarity.UNCOMMON, tags("centered", "construct", "toggle"), "Cyclone", "Orbit", "Carousel");
+        delivery(pool, "orbiting_constructs", 5, Rarity.UNCOMMON, tags("centered", "construct", "toggle", "orbiting"), "Cyclone", "Orbit", "Carousel");
         delivery(pool, "thrown_spear", 7, Rarity.COMMON, tags("projectile", "construct", "physical", "conjured", "throwable", "hurled"), "Javelin", "Spear", "Harpoon");
         delivery(pool, "cone", 8, Rarity.COMMON, tags("area"), "Spray", "Gust", "Blast");
         delivery(pool, "chain", 5, Rarity.UNCOMMON, tags("projectile", "multi"), "Arc", "Chain", "Relay");
@@ -310,7 +310,48 @@ public final class DefaultAxisPool {
         pool.add(new AxisEntry("quilted", AxisType.MOTIF, 12, Rarity.MYTHIC, none(), tags("realm"), none(),
                 List.of("of Quilts", "of Patchwork")));
 
-        // --- rf80 binding and control (last, so every earlier entry keeps its order) -----------------
+        // --- rf84: the remaining weapon forms (last, so every earlier entry keeps its order) -------
+        // One per artifact weapon kind the armament couldn't conjure yet, each with its own trick.
+        form(pool, "dagger", 8, tags("wielded"), tags("melee", "finesse"), "Dagger", "Dirk", "Stiletto");
+        form(pool, "greatsword", 7, tags("wielded"), tags("melee", "heavy"), "Greatsword", "Claymore", "Zweihander");
+        form(pool, "katana", 7, tags("wielded"), tags("melee", "finesse"), "Katana", "Tachi", "Odachi");
+        form(pool, "rapier", 7, tags("wielded"), tags("melee", "finesse", "reach"), "Rapier", "Estoc", "Smallsword");
+        form(pool, "scythe", 6, tags("wielded"), tags("melee", "heavy", "reap"), "Scythe", "Reaper", "Harvester");
+        form(pool, "mace", 7, tags("wielded"), tags("melee", "heavy", "shockwave"), "Mace", "Morningstar", "Flail");
+        form(pool, "halberd", 6, tags("wielded"), tags("melee", "heavy", "reach"), "Halberd", "Poleaxe", "Bardiche");
+        form(pool, "staff", 6, tags("wielded"), tags("melee", "focus"), "Staff", "Quarterstaff", "Crook");
+        form(pool, "claws", 6, tags("wielded"), tags("melee", "combo"), "Claws", "Talons", "Katars");
+        // Support (rf86), added last so every earlier entry keeps its order.
+        composed(pool, "bolster", 4, tags("support", "defense"), none(), none(),
+                fx("mob_effect", "effect", "minecraft:resistance", "seconds", 8, "amplifier", 0, "target", "allies"),
+                fx("ward", "share", 0.15, "seconds", 8, "target", "allies"));
+        composed(pool, "invigorate", 4, tags("support", "heal"), none(), none(),
+                fx("mob_effect", "effect", "minecraft:regeneration", "seconds", 6, "amplifier", 0, "target", "allies"),
+                fx("restore", "resource", "stamina", "share", 0.4, "target", "allies"));
+        // rf87: an intangible form (core.form.VeilForm), switched on and off; its element picks shade, gas,
+        // lightning or thought. Last, so every earlier entry keeps its order.
+        delivery(pool, "veil", 3, Rarity.RARE, tags("self_only", "toggle", "mobility", "veil"), "Shade", "Wraith", "Vapour");
+        // rf88: Shrink and Grow (core.form.BodyScale). A toggle that resizes you (grow or shrink by element), a payload
+        // that shrinks what it hits, and a support payload that grows you and your allies.
+        delivery(pool, "resize", 4, Rarity.UNCOMMON, tags("self_only", "toggle", "mobility", "resize"), "Stature", "Colossus", "Mote");
+        composed(pool, "shrink", 4, tags("control", "debuff"), none(), tags("self_only"),
+                fx("mob_effect", "effect", "relicforge:shrunk", "seconds", 8, "amplifier", 1));
+        composed(pool, "grow", 3, tags("support"), none(), none(),
+                fx("mob_effect", "effect", "relicforge:grown", "seconds", 10, "amplifier", 0, "target", "allies"));
+
+        // --- rf89: what an orbit carries (last, so every earlier entry keeps its order) ----------------
+        // Orbiting constructs roll one of these (core.conjure.OrbitSpec); a formless orbit is blades.
+        form(pool, "blades", 8, tags("orbiting"), tags("orbit:blades"), "Bladering", "Sawring", "Whirlblades");
+        form(pool, "spears", 6, tags("orbiting"), tags("orbit:spears"), "Spearwheel", "Lancering", "Pikewheel");
+        form(pool, "boulders", 6, tags("orbiting"), tags("orbit:boulders"), "Moons", "Millstones", "Boulders");
+        form(pool, "shards", 6, tags("orbiting"), tags("orbit:shards"), "Shardstorm", "Splinterring", "Glasswhirl");
+
+        // Domain establishment (rf91), added last so every earlier entry keeps its order: casting closes a sphere
+        // of the relic's material over everyone around you (core.rite.DomainRite). The older "domain" aura stays as it is.
+        delivery(pool, "domain_expansion", 2, Rarity.MYTHIC, tags("rite_cast", "zone", "centered", "area", "rite:domain"),
+                "Expansion", "Enclosure", "Precinct");
+
+        // --- rf94 binding and control (last, so every earlier entry keeps its order) -----------------
         // Chains burst from the blocks around what it hits and hold it until it struggles free (core.control.ChainRules).
         composed(pool, "chained", 4, tags("control"), none(), tags("self_only"), fx("chain", "count", 2, "seconds", 6));
         // A hook on a chain: reels you to the terrain it bites, or a creature it catches to your feet (cast.Targeting GRAPPLE).

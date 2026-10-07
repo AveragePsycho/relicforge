@@ -56,7 +56,7 @@ public final class AirDistortion extends MultiInstancePostProcessor<AirDistortio
     }
 
     /**
-     * A standing bubble of bent air round something held (rf80c, telekinesis): it follows
+     * A standing bubble of bent air round something held (rf94c, telekinesis): it follows
      * {@code centre} each frame until {@code centre} gives null. {@code radius} is the bubble's size.
      */
     public static void lens(java.util.function.Supplier<Vec3> centre, float radius, float strength) {

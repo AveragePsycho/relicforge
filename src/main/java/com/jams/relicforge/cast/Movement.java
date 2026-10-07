@@ -75,7 +75,7 @@ public final class Movement {
         if (dest == null) dest = from;
 
         double radius = ctx.profile().radius() * BLINK_BURST_SHARE;
-        level.playSound(null, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6f, 1.4f);
+        com.jams.relicforge.effect.RelicSounds.play(level, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6f, 1.4f);
         land(p, dest, Vec3.ZERO);
         Visuals.blink(ctx, from, dest, radius);
         return new Targeting.Hit(Targeting.inArea(ctx, dest, radius), dest, 1.0, true);

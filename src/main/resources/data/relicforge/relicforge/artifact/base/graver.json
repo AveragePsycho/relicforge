@@ -1,0 +1,9 @@
+{
+  "kind": "awl",
+  "weight": 5,
+  "numbers": {"damage": 3, "durability": 280, "speed": 1.4},
+  "implicits": [
+    {"stat": "finesse", "min": 1, "max": 2}
+  ],
+  "words": ["Graver", "Burin"]
+}

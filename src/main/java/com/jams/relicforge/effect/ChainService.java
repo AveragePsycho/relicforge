@@ -39,7 +39,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Chains between creatures and the world (rf80). Chained: chains burst from the blocks around a
+ * Chains between creatures and the world (rf94). Chained: chains burst from the blocks around a
  * creature and hold it until it has struggled each one loose (numbers in core.control.ChainRules).
  * Each chain keeps the point it holds (a little above the creature's feet) within its length of the
  * block it bit into, so a creature held from every side can't move, and one held by a single chain can

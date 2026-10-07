@@ -1,0 +1,350 @@
+package com.jams.relicforge.rune;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.PayloadApplier;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.rune.ArrayClock;
+import com.jams.relicforge.core.rune.Program;
+import com.jams.relicforge.core.rune.Scheduler;
+import com.jams.relicforge.entity.Facsimile;
+import com.jams.relicforge.entity.RelicProjectile;
+import com.jams.relicforge.network.ArrayFxPacket;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.registry.ModEffects;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobType;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Carved arrays at work (rf92, Runic Awling step 4): each tick a level's live arrays (carved without a
+ * problem, in a ticking chunk) are served round robin within {@link Scheduler#BUDGET}; each senses its
+ * triggers, pays its charge, and its firings go off when {@link ArrayClock} says. The focus's payload,
+ * bolt and spikes go out as the focus relic cast by the array itself (a stand-in caster at the face,
+ * never its carver, so a carver's own arrays can't hurt them, and their stats don't follow them home).
+ * Machine runes (signals, movers, ferrying, farming, crafting) come in step 6.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class ArrayRuntime {
+    private ArrayRuntime() {}
+
+    /** How far an array whose triggers have no reach of their own (a pulse, a blow) picks targets. */
+    static final double REACH = 8;
+    /** A blow counts as "struck" this long. */
+    static final int STRUCK_TICKS = 10;
+    /** Charge lost before clients are told again (the grooves' fill). */
+    private static final double SYNC_STEP = 0.02;
+
+    private static final Map<ResourceKey<Level>, Scheduler> SCHEDULERS = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Map<Long, Long>> STRUCK = new HashMap<>();
+
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        long now = level.getGameTime();
+        Map<Long, Long> struck = STRUCK.get(level.dimension());
+        if (struck != null && now % 100 == 0) struck.values().removeIf(t -> now - t > STRUCK_TICKS);
+        InscriptionData data = InscriptionData.get(level);
+        if (data.isEmpty()) return;
+        Map<Long, InscriptionData.Face> live = new HashMap<>();
+        for (InscriptionData.Face f : data.all()) {
+            Inscription ins = f.inscription();
+            if (!ins.live() || !level.isPositionEntityTicking(f.pos())) continue;
+            if (ins.clock.resting(now) && ins.clock.idle()) continue;
+            live.put(f.pos().asLong() * 6 + f.face().ordinal(), f);
+        }
+        if (live.isEmpty()) return;
+        Scheduler s = SCHEDULERS.computeIfAbsent(level.dimension(), k -> new Scheduler());
+        for (long id : s.pick(live.keySet())) run(level, data, live.get(id), now);
+    }
+
+    private static void run(ServerLevel level, InscriptionData data, InscriptionData.Face f, long now) {
+        Inscription ins = f.inscription();
+        Program p = ins.compiled().program();
+        Sense sense = new Sense(level, f.pos(), f.face(), p, ins, now);
+        if (!ins.clock.resting(now) && ArrayClock.holds(p, sense::holds) && ins.clock.trigger(now, p, ins.charge)) {
+            double before = ins.charge;
+            ins.charge = Math.max(0, ins.charge - p.cost());
+            data.setDirty();
+            double max = com.jams.relicforge.core.rune.SlatePanel.MAX_CHARGE[ins.awl.rank()];
+            if (Math.floor(before / max / SYNC_STEP) != Math.floor(ins.charge / max / SYNC_STEP) || ins.charge < p.cost()) {
+                InscriptionService.sync(level, f.pos(), f.face());
+            }
+        }
+        for (int i = ins.clock.due(now); i > 0; i--) fire(level, sense, ins, p);
+    }
+
+    // --- firing --------------------------------------------------------------------------------------
+
+    private static void fire(ServerLevel level, Sense sense, Inscription ins, Program p) {
+        List<LivingEntity> targets = p.picks()
+                ? ArrayClock.pick(sense.pool().stream()
+                        .map(e -> new ArrayClock.Candidate<LivingEntity>(e, Math.sqrt(e.distanceToSqr(sense.at)), e.getHealth())).toList(),
+                        p.pick(), Math.max(1, p.max()) * Math.max(1, p.mods().forks()))
+                : List.of();
+        RelicGenome g = ins.focusGenome();
+        FakePlayer caster = g == null ? null : caster(level, ins.owner, sense);
+        boolean fired = false;
+        for (Program.Step a : p.actions()) {
+            double share = a.num("share", 1) * p.mods().power();
+            for (LivingEntity t : targets) {
+                Vec3 aim = aim(sense.at, t, p.mods().lead());
+                switch (a.type()) {
+                    case "emit" -> {
+                        if (caster == null) continue;
+                        CastContext ctx = context(caster, g, sense, aim, share);
+                        PayloadApplier.applyTo(ctx, t);
+                        Visuals.strike(ctx, t, sense.at);
+                    }
+                    case "bolt" -> {
+                        if (caster == null) continue;
+                        CastContext ctx = context(caster, g, sense, aim, share);
+                        RelicProjectile.launchFrom(ctx, sense.at.add(sense.normal.scale(0.4)), aim, share);
+                    }
+                    case "spike" -> {
+                        if (caster == null) continue;
+                        CastContext ctx = context(caster, g, sense, aim, share);
+                        Visuals.eruption(ctx, t.position(), 0.9);
+                        PayloadApplier.applyTo(ctx, t);
+                        if (!t.getType().is(net.minecraftforge.common.Tags.EntityTypes.BOSSES)) {
+                            t.setDeltaMovement(t.getDeltaMovement().add(0, 0.45, 0));
+                            t.hurtMarked = true;
+                        }
+                    }
+                    case "snare" -> t.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks(a, "seconds", 3), 0));
+                    case "slow" -> t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks(a, "seconds", 4), 1));
+                    case "pull", "push" -> {
+                        Vec3 to = sense.at.subtract(t.position());
+                        double len = Math.max(0.5, to.length());
+                        double k = (0.5 * a.num("strength", 1) + 0.2) * (a.type().equals("pull") ? 1 : -1);
+                        t.setDeltaMovement(t.getDeltaMovement().add(to.x / len * k, 0.2, to.z / len * k));
+                        t.hurtMarked = true;
+                    }
+                    default -> {
+                        continue;   // machine runes: step 6
+                    }
+                }
+                fired = true;
+                // Mobs hit by an array can't hunt the stand-in that cast it.
+                if (t instanceof Mob m && caster != null && m.getTarget() == caster) m.setTarget(null);
+            }
+        }
+        if (fired) {
+            ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(sense.pos)),
+                    new ArrayFxPacket(sense.pos.asLong(), (byte) sense.face.get3DDataValue(), InscriptionService.focusColor(ins.focus)));
+            if (g != null && p.triggers().stream().anyMatch(t -> t.type().equals("pressure") || t.type().equals("ward"))) {
+                Visuals.trap(level, g, sense.at, 1.2, true);
+            }
+        }
+    }
+
+    private static int ticks(Program.Step a, String key, double fallback) {
+        return (int) Math.round(a.num(key, fallback) * 20);
+    }
+
+    private static CastContext context(FakePlayer caster, RelicGenome g, Sense sense, Vec3 aim, double intensity) {
+        caster.setYRot((float) Math.toDegrees(Math.atan2(-aim.x, aim.z)));
+        caster.setXRot((float) Math.toDegrees(-Math.asin(Math.max(-1, Math.min(1, aim.y)))));
+        return CastContext.of(caster, g, intensity).from(sense.at.subtract(0, caster.getEyeHeight(), 0), aim);
+    }
+
+    /** Toward {@code t}'s middle, ahead of it when the array leads its targets. */
+    static Vec3 aim(Vec3 from, LivingEntity t, boolean lead) {
+        Vec3 at = t.position().add(0, t.getBbHeight() * 0.55, 0);
+        if (lead) at = at.add(t.getDeltaMovement().scale(Math.min(20, from.distanceTo(at) / 1.5)));
+        Vec3 d = at.subtract(from);
+        return d.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : d.normalize();
+    }
+
+    /** The stand-in that casts an array's focus: one per carver per level, standing at the face. */
+    private static FakePlayer caster(ServerLevel level, UUID owner, Sense sense) {
+        UUID id = UUID.nameUUIDFromBytes(("relicforge:array:" + owner).getBytes(StandardCharsets.UTF_8));
+        FakePlayer fake = FakePlayerFactory.get(level, new GameProfile(id, "[Rune Array]"));
+        fake.setPos(sense.at.x, sense.at.y - fake.getEyeHeight(), sense.at.z);
+        return fake;
+    }
+
+    // --- sensing -------------------------------------------------------------------------------------
+
+    /** What one array senses this tick, worked out as its triggers ask. */
+    static final class Sense {
+        final ServerLevel level;
+        final BlockPos pos;
+        final Direction face;
+        final Program p;
+        final Inscription ins;
+        final long now;
+        /** The face's centre and its outward normal. */
+        final Vec3 at, normal;
+        private List<LivingEntity> near;
+
+        Sense(ServerLevel level, BlockPos pos, Direction face, Program p, Inscription ins, long now) {
+            this.level = level;
+            this.pos = pos;
+            this.face = face;
+            this.p = p;
+            this.ins = ins;
+            this.now = now;
+            this.normal = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
+            this.at = Vec3.atCenterOf(pos).add(normal.scale(0.51));
+        }
+
+        double reach() {
+            double r = REACH;
+            for (Program.Step t : p.triggers()) {
+                r = Math.max(r, switch (t.type()) {
+                    case "ward" -> t.num("radius", 3);
+                    case "tripwire" -> t.num("length", 8);
+                    case "sight" -> t.num("range", 16);
+                    default -> 0;
+                });
+            }
+            return Math.min(r, 32);
+        }
+
+        /** Creatures within reach the array may sense and pick (its WHO filters; never its carver or theirs). */
+        List<LivingEntity> near() {
+            if (near == null) near = level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(reach()), this::counts);
+            return near;
+        }
+
+        boolean counts(LivingEntity e) {
+            if (!e.isAlive() || e.isSpectator() || e instanceof FakePlayer) return false;
+            if (e.getUUID().equals(ins.owner)) return false;
+            if (e instanceof Player pl && pl.isCreative()) return false;
+            if (e instanceof Facsimile f && ins.owner.equals(f.thrallOwner())) return false;
+            if (e instanceof TamableAnimal pet && ins.owner.equals(pet.getOwnerUUID())) return false;
+            boolean pvp = level.getServer().isPvpAllowed();
+            if (p.filters().isEmpty()) return !(e instanceof Player) || pvp;
+            for (String f : p.filters()) {
+                boolean ok = switch (f) {
+                    case "enemies" -> e instanceof Enemy || (e instanceof Player && pvp);
+                    case "monsters" -> e instanceof Enemy;
+                    case "players" -> e instanceof Player && pvp;
+                    case "animals" -> e instanceof Animal;
+                    case "undead" -> e.getMobType() == MobType.UNDEAD;
+                    default -> false;
+                };
+                if (ok) return true;
+            }
+            return false;
+        }
+
+        boolean holds(Program.Step t) {
+            return switch (t.type()) {
+                case "ward" -> near().stream().anyMatch(e -> inWard(e, t));
+                case "tripwire" -> near().stream().anyMatch(e -> onWire(e, t));
+                case "pressure" -> near().stream().anyMatch(this::pressing);
+                case "sight" -> near().stream().anyMatch(e -> seen(e, t.num("range", 16)));
+                case "pulse" -> ins.clock.pulse(now, (int) Math.round(t.num("seconds", 2) * 20));
+                case "struck" -> {
+                    Long when = STRUCK.getOrDefault(level.dimension(), Map.of()).get(pos.asLong());
+                    yield when != null && now - when <= STRUCK_TICKS;
+                }
+                case "powered" -> level.hasNeighborSignal(pos);
+                case "stocked" -> level.getBlockEntity(pos) instanceof Container c && !c.isEmpty();
+                default -> false;   // signals and ripeness: step 6
+            };
+        }
+
+        private boolean inWard(LivingEntity e, Program.Step t) {
+            double r = t.num("radius", 3);
+            return e.getBoundingBox().distanceToSqr(at) <= r * r;
+        }
+
+        private boolean onWire(LivingEntity e, Program.Step t) {
+            Vec3 end = at.add(normal.scale(t.num("length", 8)));
+            AABB bb = e.getBoundingBox().inflate(0.1);
+            return bb.contains(at) || bb.clip(at, end).isPresent();
+        }
+
+        private boolean pressing(LivingEntity e) {
+            return e.getBoundingBox().intersects(new AABB(pos.relative(face)).deflate(0.02));
+        }
+
+        private boolean seen(LivingEntity e, double range) {
+            Vec3 eye = e.getEyePosition();
+            Vec3 d = eye.subtract(at);
+            if (d.lengthSqr() > range * range || d.normalize().dot(normal) < 0.15) return false;
+            BlockHitResult hit = level.clip(new ClipContext(at.add(normal.scale(0.1)), eye, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+            return hit.getType() == HitResult.Type.MISS;
+        }
+
+        /** Who a firing may pick: whoever set off a sensing trigger, or (for a pulse, a blow, power) anyone in sight in front. */
+        List<LivingEntity> pool() {
+            List<LivingEntity> out = new ArrayList<>();
+            boolean spatial = false;
+            for (Program.Step t : p.triggers()) {
+                if (t.negated()) continue;
+                switch (t.type()) {
+                    case "ward" -> { spatial = true; near().stream().filter(e -> inWard(e, t)).forEach(out::add); }
+                    case "tripwire" -> { spatial = true; near().stream().filter(e -> onWire(e, t)).forEach(out::add); }
+                    case "pressure" -> { spatial = true; near().stream().filter(this::pressing).forEach(out::add); }
+                    case "sight" -> { spatial = true; near().stream().filter(e -> seen(e, t.num("range", 16))).forEach(out::add); }
+                    default -> { }
+                }
+            }
+            if (!spatial) near().stream().filter(e -> seen(e, REACH)).forEach(out::add);
+            return out.stream().distinct().toList();
+        }
+    }
+
+    // --- blows on carved blocks ----------------------------------------------------------------------
+
+    static void struck(Level level, BlockPos pos) {
+        if (level instanceof ServerLevel sl) STRUCK.computeIfAbsent(sl.dimension(), k -> new HashMap<>()).put(pos.asLong(), sl.getGameTime());
+    }
+
+    @SubscribeEvent
+    public static void onLeftClick(PlayerInteractEvent.LeftClickBlock event) {
+        if (!event.getLevel().isClientSide()) struck(event.getLevel(), event.getPos());
+    }
+
+    @SubscribeEvent
+    public static void onImpact(ProjectileImpactEvent event) {
+        if (event.getRayTraceResult() instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK) {
+            struck(event.getProjectile().level(), b.getBlockPos());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        SCHEDULERS.clear();
+        STRUCK.clear();
+    }
+}
