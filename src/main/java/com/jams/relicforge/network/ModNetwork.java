@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "14";
+    private static final String PROTOCOL = "15";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -75,14 +75,20 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(ForgeFxPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(ForgeFxPacket::encode).decoder(ForgeFxPacket::decode)
                 .consumerMainThread(ForgeFxPacket::handle).add();
-        // Necromancy (rf58, protocol 11).
-        CHANNEL.messageBuilder(OssuaryRecipePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(OssuaryRecipePacket::encode).decoder(OssuaryRecipePacket::decode)
-                .consumerMainThread(OssuaryRecipePacket::handle).add();
+        // Relic panels (rf83, protocol 15; took the place of the ossuary's own packet).
+        CHANNEL.messageBuilder(PanelActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(PanelActionPacket::encode).decoder(PanelActionPacket::decode)
+                .consumerMainThread(PanelActionPacket::handle).add();
         // The stack display (rf71, protocol 14).
         CHANNEL.messageBuilder(StackSyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(StackSyncPacket::encode).decoder(StackSyncPacket::decode)
                 .consumerMainThread(StackSyncPacket::handle).add();
+        CHANNEL.messageBuilder(OpenPanelPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(OpenPanelPacket::encode).decoder(OpenPanelPacket::decode)
+                .consumerMainThread(OpenPanelPacket::handle).add();
+        CHANNEL.messageBuilder(PanelPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(PanelPacket::encode).decoder(PanelPacket::decode)
+                .consumerMainThread(PanelPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {
