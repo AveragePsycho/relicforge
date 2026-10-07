@@ -1807,6 +1807,95 @@ crystal shards. Full description in DESIGN.md ("Orbiting constructs").
   skeleton arrows, scraping chips off walls, sneak-cast hurl (lodging, crumbling, shattering) and regrowth, toggling
   off, a mob with an orbit, `physicalVfx` off.
 
+## rf90: the Awl, the slate and carving runes into block faces (Runic Awling step 3)
+
+Design: DESIGN.md "Runic Awling". Arrays are carved and charged now; they don't fire yet (step 4, the runtime).
+- **Panels for anything** (`panel/Panels`): a panel is about a subject string with a resolver per prefix
+  ("relic:<seed>" in `RelicPanels`, "face:<dimension>|<pos>|<face>" in `rune/InscriptionService`). Sessions, view
+  state, the action check and refreshes moved there from `RelicPanels`; `Panel.subject` is a string now.
+- **The Awl** (`ArtifactKind.AWL`, tool, `artifact/ArtifactAwlItem`): bases `scribing_awl` and `graver`, a 3D model
+  from `tools/gen_artifact_models.py`. Material tier = the rune tier it cuts, rarity = rank (runes per array, arrays
+  kept live), affixes `awl_wright`, `awl_verdant`, `awl_lapidary` open those families (`Awl.of`; a grave family
+  affix waits for grave runes). Mines stone at a third of a pickaxe's speed. Use it on a block face to open the slate.
+- **The slate** (`core/rune/Slate` lattice on a face, `core/rune/SlatePanel` page, `slate` widget): drag dot to dot
+  to pencil a rune in (kept in the panel's view; a shape no rune has, or one the awl can't cut, crumbles with a
+  message), the array read back in plain words with its problems, Undo, Clear, Carve (cuts the pencilled runes,
+  1 durability each, checks `mayBuild`, spawn protection and a probing `BreakEvent`), Scrape last, the focus socket
+  (pick a relic from your pack; it leaves the pack until taken back) and Pour (20 Mana into the charge; 200-800 by rank).
+- **Storage** (`rune/Inscription`, `rune/InscriptionData`): per level SavedData by block and face. Breaking the
+  block (or an explosion, or placing a block there) loses the carving and drops the focus.
+- **In the world** (`network/InscriptionSyncPacket`, protocol 19; `client/rune/ClientInscriptions`): sent per chunk
+  as it comes into view and on every change. Grooves are the block's own texture sunk dark with a shadowed upper wall
+  and a lit lower bevel (entity render type, world light); the charge lies in them in the focus's colour, filling
+  in carving order. Cutting throws real chips of the block (`Rubble.throwChunk`) and block dust; scraping fewer.
+- **Tests:** `SlateTest` (8). Mockups: /mnt/project-files/runic-awling/panel_slate.png, groove_face.png.
+- **Check in game:** an awl drops or forges; use it on stone: the slate shows the stone; draw ward, enemies, bolt and
+  Carve: grooves appear with chips flying; set a relic, Pour: the grooves fill with its colour; break the block: the
+  relic drops. Another player sees the grooves but can't change them.
+- **Next:** step 4, the runtime: triggers, picks and actions through the focus, traps first (the block heaves).
+
+## rf91: domain establishment (a JJK-style domain expansion)
+
+Jams (2026-10-07): "Static Domain Establishment (styled like Jujutsu Kaisen)", answers 1A 2A 3A 4A. Full description
+in DESIGN.md ("Domain establishment").
+- **New:** delivery `domain_expansion` (Mythic, added last in `DefaultAxisPool`; shipped data re-exported), rite
+  `core/rite/DomainRite` + `DomainRules` (+ `DomainTest`), server `rite/DomainService` (registered in `RiteRuntime`,
+  player-only), client `client/vfx/DomainFx`, `VfxPacket` kinds `DOMAIN_OPEN/CLOSE/STRIKE` (protocol 20),
+  `TerrainSpikes.vanish` (removal without the per-block crumble), `ConjuredRise` ghost cap raised to 900.
+- **Verified:** core 394/394, whole mod compiles against real Forge 47.4.23 + Lodestone.
+- **Review fixes:** a clash's winner builds over the loser's falling shell (no ring of holes); the shell's layer is
+  protected wherever it's natural ground (no digging or blasting through it, digging from outside wears it); anything
+  that still gets out (a door left in the wall, a power) is put back; logging out still burns your relics out; an
+  old backstop melt can't open a newer shell; crack packets only when cracks deepen, none to clear uncracked blocks.
+- **Defaults picked:** the dome is a full sphere's skin (seals caves under you too); players without scoreboard teams
+  are hit by the sure-hit (it's a fight power); casting again while it stands releases it (and burns out); one
+  domain per player.
+- **Check in game:** the `domain_expansion` demo relic among zombies: walls grind up and the crown closes, the
+  title shows, the floor tiles over, a shard flies into each zombie every couple of seconds. Inside, try to dig
+  out, pearl out, and break the wall (all refused). From outside, punch/dig/shoot/TNT the wall: cracks spread and
+  it caves in at 0. A friend with a barrier shell inside (the shard only chips the shell). Two players casting
+  domains next to each other (clash). After it falls, every relic slot is on cooldown. Watch the frame rate while
+  the shell rises (several hundred ghost blocks at once) and while the floor is down (~200 tiles).
+
+## rf92: carved arrays fire (Runic Awling step 4: the runtime and traps)
+
+- **Runtime** (`rune/ArrayRuntime`): each level tick, the live arrays (carved with no problem, a focus when their runes
+  borrow one, in a ticking chunk) run round robin within `Scheduler.BUDGET` (64). Timing is pure in
+  `core/rune/ArrayClock` (`ArrayClockTest`): triggers with and/or/not, rest after each trigger, cost paid up front,
+  "every" skips, delays and repeats queued `REPEAT_GAP` (4) ticks apart; picks nearest, weakest, strongest or all
+  (times fork). Compiled programs are cached on the `Inscription` until it or the runes change.
+- **Triggers now:** ward, tripwire (along the face's normal), pressure (the block space in front of the face),
+  sight (in front, line of sight), pulse, struck (a player's blow or a projectile on the block), powered (redstone),
+  stocked (a container block with items). Signals and ripeness wait for step 6.
+- **Who:** enemies (monsters, and players when PvP is on), monsters, players (PvP only), animals, undead. Never the
+  carver, their thralls or pets, creative or spectating players.
+- **Actions now:** emit (the focus's payload on the target), bolt (the focus's real projectile, leading if asked),
+  spike (an eruption under the target, lifting it, with the payload), snare (rooted), slow, pull, push. The focus is
+  cast by a stand-in (`FakePlayer` "[Rune Array]" per carver per level) at the face, so the carver's stats and
+  artifacts don't follow; mobs hit can't target the stand-in.
+- **Firing VFX** (`network/ArrayFxPacket`, protocol 21): the carved block jolts out of its wall and settles (a copy
+  drawn pushed out along the face, grooves riding with it), grit and chips fly from the grooves, a floor trap
+  heaves the ground round it; ward and pressure traps also erupt with the focus's own trap burst. The grooves drain
+  as the charge is spent. Hidden arrays (the hidden rune) show their grooves and slate to their carver only.
+- **Check in game:** carve ward, enemies, emit on a floor with a fire relic set and charge poured: a zombie walking
+  over takes the payload, the block jolts, the floor heaves; sight + bolt on a wall shoots the relic's projectile;
+  pressure + snare + spike; pulse on its own; struck by punching the block; with amplify, repeat, delay, every.
+- **Next:** step 5, turrets (a lifted head on a pillar that tracks and recoils).
+
+## rf93: held blessings stop pulsing
+
+Jams (after rf80): "the sound looping is still in, particularly on boons affecting the player where the VFX plays on a
+pulse loop along with a sound effect". Cause: while a signature blessing (and a dominion on a mob) lasts, the server
+sent a `SWIRL` packet every second, and the client replayed the full transformation swirl each time: a column of light,
+a ring, a spiral of particles and the relic's cast sound. rf80's sound gate only faded it to 40%; it still beat.
+- `SWIRL` with strength below 1 now plays `RelicVfx.held`: no sound, no column or ring. A few flecks of the element
+  shed off the body's surface and drift the way the element moves (embers rise, drops and grit fall), living 26 to 42
+  ticks so each second's flecks overlap the last into a steady trickle; one in five pulses a single fleck catches the
+  light. Sized to the creature: senders pass `position + (0, height, 0)` as `b` and half the width as the radius.
+- The one-off swirl when a blessing fills (`onFull`, strength 1) is unchanged.
+- **Check in game:** hold a mend/shell/radiance blessing for 10 s (no repeating sound, no flashing column, faint
+  flecks), on a Facsimile too; a dominated mob looks the same.
+
 ## rf94: the verdant element (plant control)
 
 Piece 4 of the "Conjuration and kinesis" thread. Jams picked "verdant element". Full description in DESIGN.md

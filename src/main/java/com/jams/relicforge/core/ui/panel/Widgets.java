@@ -25,6 +25,8 @@ import java.util.Map;
  *   preview  [type, data, height]  type "body": a Facsimile body (data: its genome as JSON), turning with the mouse
  *   strip    [options, selected, view, height]   tiles side by side (option "w": relative width); value: a tile's value
  *   spacer   [height]
+ *   slate    [block, carved, draft, height]   the rune lattice over a block face (core.rune.Slate): carved and
+ *                                  draft strokes (Stroke.encode); value: one new stroke, encoded
  * </pre>
  *
  * Any widget takes "enabled" (false: shown greyed, refuses actions). A choice or strip with "view"
@@ -36,10 +38,10 @@ public final class Widgets {
 
     public static final String COLUMN = "column", ROW = "row", HEADING = "heading", TEXT = "text", BUTTON = "button",
             CHOICE = "choice", TOGGLE = "toggle", SLIDER = "slider", INPUT = "input", GAUGE = "gauge", PREVIEW = "preview",
-            STRIP = "strip", SPACER = "spacer";
+            STRIP = "strip", SPACER = "spacer", SLATE = "slate";
 
     /** Kinds a player can act on. */
-    public static final List<String> ACTIVE = List.of(BUTTON, CHOICE, TOGGLE, SLIDER, INPUT, STRIP);
+    public static final List<String> ACTIVE = List.of(BUTTON, CHOICE, TOGGLE, SLIDER, INPUT, STRIP, SLATE);
 
     private static Widget w(String kind, String id, Object... kv) {
         Map<String, Object> p = new LinkedHashMap<>();
@@ -121,6 +123,12 @@ public final class Widgets {
     /** Tiles side by side; each option may carry "w" (relative width) and "color". */
     public static Widget strip(String id, List<Map<String, Object>> tiles, String selected, int height) {
         return w(STRIP, id, "options", List.copyOf(tiles), "selected", selected, "height", (double) height);
+    }
+
+    /** A slate showing block {@code block}'s face (its registry id) with strokes cut and pencilled in. */
+    public static Widget slate(String id, String block, List<String> carved, List<String> draft, int height, boolean enabled) {
+        return w(SLATE, id, "block", block, "carved", List.copyOf(carved), "draft", List.copyOf(draft), "height", (double) height,
+                "enabled", enabled);
     }
 
     public static Widget spacer(int height) {

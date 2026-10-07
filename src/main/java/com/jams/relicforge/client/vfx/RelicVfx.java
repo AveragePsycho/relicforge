@@ -65,7 +65,10 @@ public final class RelicVfx {
             case ORBIT_END -> OrbitRender.end(f, a, b);
             case VINES -> Vines.wrap(f, a, b.x, b.y, (int) Math.round(b.z));
             case SPROUT -> Vines.sprout(f, a, r);
-            case SWIRL -> swirl(f, a);
+            case SWIRL -> {
+                if (s < 1) held(f, a, r, (float) (b.y - a.y));
+                else swirl(f, a);
+            }
             case ZONE_RAIN -> zone(f, a, r, true);
             case ZONE_PUDDLE -> zone(f, a, r, false);
             case MARKS -> marks(f, a, r, (int) s);
@@ -100,6 +103,9 @@ public final class RelicVfx {
             case PORTAL_CLOSE -> portalClose(f, a, b, r, s);
             case CONJURE_RISE -> conjureRise(f, a, b, (int) r, (int) s);
             case CRUMBLE -> crumble(level, a, (int) s);
+            case DOMAIN_OPEN -> DomainFx.open(level, a, (int) r, (int) s, p.elements());
+            case DOMAIN_CLOSE -> DomainFx.close(level, a, (int) r, s >= 0.5f, p.elements());
+            case DOMAIN_STRIKE -> DomainFx.strike(level, a, b, (int) r, p.elements());
         }
     }
 
@@ -659,6 +665,36 @@ public final class RelicVfx {
         f.impactSound(c, 1.0f);
         ScreenFx.impact(ground, f.primary(), 0.4f + 0.2f * f.grandeur(), radius + 10);
         bentAir(f, ground.add(0, 0.2, 0), radius * 1.2f, 0.35f, true);
+    }
+
+    /**
+     * A blessing (or a dominion) being held, sent once a second while it lasts (rf82). It used to replay
+     * the whole transformation swirl, column, ring and cast sound every second, which read as a loop.
+     * Now it's quiet and continuous: a few flecks of the element shed off the body, drifting the way the
+     * element moves (embers rise, drops and grit fall), with lifetimes longer than the pulse so they
+     * overlap into a steady trickle instead of a beat; now and then a fleck catches the light. No sound.
+     *
+     * @param halfWidth the creature's half width
+     * @param tall      its height (older senders send 0: a person's)
+     */
+    private static void held(Fx f, Vec3 feet, float halfWidth, float tall) {
+        double body = Math.max(0.3, halfWidth + 0.1), height = tall > 0.2 ? tall : 1.8;
+        int n = 1 + RANDOM.nextInt(Math.max(1, f.count(2.5)));
+        for (int i = 0; i < n; i++) {
+            ElementLook l = f.anyLook();
+            double ang = RANDOM.nextDouble() * Math.PI * 2;
+            double y = feet.y + height * (0.25 + RANDOM.nextDouble() * 0.65);
+            double x = feet.x + Math.cos(ang) * body, z = feet.z + Math.sin(ang) * body;
+            double drift = l.bodyRise() > 0 ? 0.008 + l.bodyRise() * 0.5 : -0.012;
+            f.body(l, 0.32f + RANDOM.nextFloat() * 0.12f, 26 + RANDOM.nextInt(16))
+                    .setMotion(Math.cos(ang) * 0.006 + jitter(0.003), drift, Math.sin(ang) * 0.006 + jitter(0.003))
+                    .spawn(f.level, x, y, z);
+        }
+        if (RANDOM.nextFloat() < 0.2f) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2;
+            f.accent(f.anyLook()).setMotion(0, 0.004, 0)
+                    .spawn(f.level, feet.x + Math.cos(ang) * body * 0.9, feet.y + height * (0.4 + RANDOM.nextDouble() * 0.4), feet.z + Math.sin(ang) * body * 0.9);
+        }
     }
 
     /** Self transformations: the element spirals up the body inside a column of light. */

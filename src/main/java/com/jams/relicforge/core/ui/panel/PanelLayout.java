@@ -11,7 +11,7 @@ import java.util.List;
 public final class PanelLayout {
     private PanelLayout() {}
 
-    public static final int GAP = 4, ROW_GAP = 8, HEADING = 14, BUTTON = 18, OPTION = 16, LABEL = 11, TOGGLE = 16, FIELD = 16,
+    public static final int GAP = 4, ROW_GAP = 8, HEADING = 14, BUTTON = 18, OPTION = 16, LABEL = 11, TOGGLE = 16, FIELD = 16, SLATE = 168,
             GAUGE = 14, STRIP = 24;
 
     /** Measures wrapped text: the client's font, or a fixed-width stand-in in tests. */
@@ -56,6 +56,7 @@ public final class PanelLayout {
             case Widgets.SLIDER, Widgets.INPUT -> LABEL + FIELD;
             case Widgets.GAUGE -> GAUGE;
             case Widgets.PREVIEW, Widgets.SPACER -> (int) w.num("height", 0);
+            case Widgets.SLATE -> (int) w.num("height", SLATE);
             case Widgets.STRIP -> (int) w.num("height", STRIP);
             default -> 0;
         };

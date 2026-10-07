@@ -211,6 +211,8 @@ public final class DemoRelics {
             spec("resize_shrink", Rarity.FABLED, "resize", p("haste"), none(), none(), e("void")),
             spec("shrink", Rarity.UNCOMMON, "bolt", p("shrink"), none(), none(), e("psychic")),
             spec("grow", Rarity.UNCOMMON, "self_transform", p("grow"), none(), none(), e("earth")),
+            // --- domain establishment (rf91) -------------------------------------------------------------
+            spec("domain_expansion", Rarity.MYTHIC, "domain_expansion", p("burst_damage"), none(), none(), e("earth")),
             // --- hybrids: two roles on one relic -----------------------------------------------------
             new Spec("hybrid_cast_struck", Rarity.RARE, "bolt", "", p("burst_damage"), none(), none(), e("ice"), null,
                     List.of("active", "reactive"), "struck", ""),

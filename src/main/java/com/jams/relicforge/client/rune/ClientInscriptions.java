@@ -1,0 +1,356 @@
+package com.jams.relicforge.client.rune;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.client.vfx.RelicRenderTypes;
+import com.jams.relicforge.client.vfx.Rubble;
+import com.jams.relicforge.core.rune.Hex;
+import com.jams.relicforge.core.rune.Slate;
+import com.jams.relicforge.core.rune.Stroke;
+import com.jams.relicforge.client.vfx.Heave;
+import com.jams.relicforge.network.ArrayFxPacket;
+import com.jams.relicforge.network.InscriptionSyncPacket;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraftforge.client.RenderTypeHelper;
+import net.minecraftforge.client.model.data.ModelData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * Carved faces as the client knows them (rf90), and their grooves. A rune is cut into the stone, not
+ * painted on it: each line is the block's own texture sunk dark, with a shadowed upper wall and a lit
+ * lower lip, so it takes the world's light like the block does. The charge lies in the grooves as the
+ * focus's colour, filling them in the order they were cut and draining back as it's spent. Newly cut
+ * lines throw chips of the block off the face.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
+public final class ClientInscriptions {
+    private ClientInscriptions() {}
+
+    record Face(BlockPos pos, Direction dir, List<Stroke> strokes, float fill, int color, boolean hidden, int owner) {}
+
+    private static final Map<Long, Map<Long, EnumMap<Direction, Face>>> CHUNKS = new HashMap<>();
+    private static final double RANGE = 48;
+    /** Half the groove's width, and its walls', in blocks. */
+    private static final double HALF = 0.021, WALL = 0.009;
+    private static final RenderType BLOCKS = RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS);
+    private static final RenderType FILL = RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE);
+    private static final Random RANDOM = new Random();
+
+    public static void receive(InscriptionSyncPacket msg) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        if (msg.full()) CHUNKS.remove(msg.chunk());
+        Map<Long, EnumMap<Direction, Face>> chunk = CHUNKS.computeIfAbsent(msg.chunk(), k -> new HashMap<>());
+        for (InscriptionSyncPacket.Entry e : msg.entries()) {
+            BlockPos pos = BlockPos.of(e.pos());
+            Direction dir = Direction.from3DDataValue(e.face());
+            List<Stroke> strokes = new ArrayList<>();
+            if (!e.strokes().isEmpty()) {
+                for (String s : e.strokes().split("\\|")) {
+                    Stroke st = Stroke.decode(s);
+                    if (st != null) strokes.add(st);
+                }
+            }
+            EnumMap<Direction, Face> faces = chunk.computeIfAbsent(e.pos(), k -> new EnumMap<>(Direction.class));
+            Face old = faces.get(dir);
+            int had = old == null ? 0 : old.strokes().size();
+            if (!msg.full()) {
+                if (strokes.size() > had) chips(level, pos, dir, strokes.subList(had, strokes.size()), 3);
+                else if (strokes.size() < had && old != null) chips(level, pos, dir, old.strokes().subList(strokes.size(), had), 1);
+            }
+            if (strokes.isEmpty() && e.color() == 0) faces.remove(dir);
+            else faces.put(dir, new Face(pos, dir, strokes, e.fill(), e.color(), e.hidden(), e.owner()));
+            if (faces.isEmpty()) chunk.remove(e.pos());
+        }
+        if (chunk.isEmpty()) CHUNKS.remove(msg.chunk());
+    }
+
+    // --- firing (rf92) -------------------------------------------------------------------------------
+
+    /** Faces jolting out after firing (pos * 6 + face), and when they fired. */
+    private static final Map<Long, Long> JOLTS = new HashMap<>();
+    private static final float JOLT_TICKS = 9, JOLT = 0.2f;
+
+    private static long key(BlockPos pos, Direction dir) {
+        return pos.asLong() * 6 + dir.ordinal();
+    }
+
+    /** An array fired: its block jolts out of its wall and settles, and its grooves spit grit. */
+    public static void fired(ArrayFxPacket msg) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        BlockPos pos = BlockPos.of(msg.pos());
+        Direction dir = Direction.from3DDataValue(msg.face());
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir()) return;
+        JOLTS.put(key(pos, dir), level.getGameTime());
+        Map<Long, EnumMap<Direction, Face>> chunk = CHUNKS.get(ChunkPos.asLong(pos));
+        EnumMap<Direction, Face> faces = chunk == null ? null : chunk.get(pos.asLong());
+        Face f = faces == null ? null : faces.get(dir);
+        if (f != null && !f.hidden()) chips(level, pos, dir, f.strokes(), 1);
+        Vec3 c = Vec3.atCenterOf(pos).add(dir.getStepX() * 0.55, dir.getStepY() * 0.55, dir.getStepZ() * 0.55);
+        for (int i = 0; i < 10; i++) {
+            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), c.x + (RANDOM.nextDouble() - 0.5) * 0.8,
+                    c.y + (RANDOM.nextDouble() - 0.5) * 0.8, c.z + (RANDOM.nextDouble() - 0.5) * 0.8,
+                    dir.getStepX() * 0.1, 0.05 + dir.getStepY() * 0.1, dir.getStepZ() * 0.1);
+        }
+        if (dir == Direction.UP) Heave.start(level, Vec3.atCenterOf(pos).add(0, 0.5, 0), 2.4f, 0.14f);
+        level.playLocalSound(pos, state.getSoundType().getHitSound(), SoundSource.BLOCKS, 1f, 0.6f, false);
+    }
+
+    /** How far the face stands out of its block now (0 when still). */
+    private static float jolt(long key, float now) {
+        Long born = JOLTS.get(key);
+        if (born == null) return 0;
+        float age = now - born;
+        if (age > JOLT_TICKS || age < 0) {
+            JOLTS.remove(key);
+            return 0;
+        }
+        // Out fast, back slower with a small bounce.
+        float t = age / JOLT_TICKS;
+        return JOLT * (float) (Math.sin(Math.PI * Math.min(1, t * 1.6)) * (t < 0.625 ? 1 : 0)
+                + (t >= 0.625 ? 0.18 * Math.sin(Math.PI * (t - 0.625) / 0.375) : 0));
+    }
+
+    /** The jolting block itself: a copy drawn pushed out along the face (the real one never moves). */
+    private static void joltBlock(ClientLevel level, PoseStack stack, MultiBufferSource.BufferSource buffers, Vec3 cam, BlockPos pos,
+                                  Direction dir, float out, java.util.Set<RenderType> used) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getRenderShape() != RenderShape.MODEL) return;
+        BlockRenderDispatcher blocks = Minecraft.getInstance().getBlockRenderer();
+        stack.pushPose();
+        stack.translate(pos.getX() - cam.x + 0.5 + dir.getStepX() * out, pos.getY() - cam.y + 0.5 + dir.getStepY() * out,
+                pos.getZ() - cam.z + 0.5 + dir.getStepZ() * out);
+        // A hair larger across, so its sides don't flicker against the real block's.
+        float a = 1.004f;
+        stack.scale(dir.getStepX() != 0 ? 1 : a, dir.getStepY() != 0 ? 1 : a, dir.getStepZ() != 0 ? 1 : a);
+        stack.translate(-0.5, -0.5, -0.5);
+        BakedModel model = blocks.getBlockModel(state);
+        RandomSource random = RandomSource.create(state.getSeed(pos));
+        for (RenderType chunkType : model.getRenderTypes(state, random, ModelData.EMPTY)) {
+            RenderType type = RenderTypeHelper.getEntityRenderType(chunkType, false);
+            used.add(type);
+            blocks.renderBatched(state, pos, level, stack, buffers.getBuffer(type), false, random, ModelData.EMPTY, chunkType);
+        }
+        stack.popPose();
+    }
+
+    @SubscribeEvent
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        if (event.getLevel().isClientSide()) CHUNKS.remove(event.getChunk().getPos().toLong());
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            CHUNKS.clear();
+            JOLTS.clear();
+        }
+    }
+
+    /** Where face point {@code u, v} lies in the world, lifted {@code lift} off the face. */
+    private static Vec3 at(Face f, double u, double v, double lift) {
+        double[] p = Slate.point(f.dir().getName(), u, v);
+        return new Vec3(f.pos().getX() + p[0] + f.dir().getStepX() * lift, f.pos().getY() + p[1] + f.dir().getStepY() * lift,
+                f.pos().getZ() + p[2] + f.dir().getStepZ() * lift);
+    }
+
+    /** Chips of the block flicked off along {@code strokes} (more for a cut, fewer for a scrape). */
+    private static void chips(ClientLevel level, BlockPos pos, Direction dir, List<Stroke> strokes, int perSegment) {
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir()) return;
+        Face f = new Face(pos, dir, strokes, 0, 0, false, 0);
+        int budget = 48;
+        for (Stroke s : strokes) {
+            for (int i = 0; i + 1 < s.points().size() && budget > 0; i++) {
+                double[] a = Slate.uv(s.points().get(i)), b = Slate.uv(s.points().get(i + 1));
+                for (int k = 0; k < perSegment && budget-- > 0; k++) {
+                    double t = RANDOM.nextDouble();
+                    Vec3 p = at(f, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.04);
+                    Vec3 out = new Vec3(dir.getStepX(), dir.getStepY(), dir.getStepZ());
+                    Vec3 vel = out.scale(0.06 + RANDOM.nextDouble() * 0.08)
+                            .add((RANDOM.nextDouble() - 0.5) * 0.12, 0.04 + RANDOM.nextDouble() * 0.06, (RANDOM.nextDouble() - 0.5) * 0.12);
+                    Rubble.throwChunk(level, state, pos, p, vel, 0.035f + RANDOM.nextFloat() * 0.035f, 10 + RANDOM.nextInt(20));
+                    level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), p.x, p.y, p.z, vel.x, vel.y, vel.z);
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS || CHUNKS.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) return;
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack.Pose last = event.getPoseStack().last();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        float now = level.getGameTime() + event.getPartialTick();
+        if (!JOLTS.isEmpty()) {
+            java.util.Set<RenderType> used = new java.util.HashSet<>();
+            for (Long k : List.copyOf(JOLTS.keySet())) {
+                float out = jolt(k, now);
+                if (out > 0.005f) joltBlock(level, event.getPoseStack(), buffers, cam, BlockPos.of(Math.floorDiv(k, 6)),
+                        Direction.values()[(int) Math.floorMod(k, 6L)], out, used);
+            }
+            for (RenderType t : used) buffers.endBatch(t);
+        }
+        VertexConsumer blocks = buffers.getBuffer(BLOCKS);
+        List<Face> filled = new ArrayList<>();
+        Map<Face, Float> outs = new HashMap<>();
+        int camChunkX = ((int) Math.floor(cam.x)) >> 4, camChunkZ = ((int) Math.floor(cam.z)) >> 4, reach = (int) (RANGE / 16) + 1;
+        for (Map.Entry<Long, Map<Long, EnumMap<Direction, Face>>> c : CHUNKS.entrySet()) {
+            if (Math.abs(ChunkPos.getX(c.getKey()) - camChunkX) > reach || Math.abs(ChunkPos.getZ(c.getKey()) - camChunkZ) > reach) continue;
+            for (EnumMap<Direction, Face> faces : c.getValue().values()) {
+                for (Face f : faces.values()) {
+                    if (f.strokes().isEmpty() || f.pos().distToCenterSqr(cam) > RANGE * RANGE) continue;
+                    // A hidden array shows only to whoever cut it.
+                    if (f.hidden() && (mc.player == null || mc.player.getUUID().hashCode() != f.owner())) continue;
+                    BlockState state = level.getBlockState(f.pos());
+                    if (state.isAir()) continue;
+                    // Faces turned away can't be seen.
+                    Vec3 n = new Vec3(f.dir().getStepX(), f.dir().getStepY(), f.dir().getStepZ());
+                    Vec3 toCam = cam.subtract(at(f, 0.5, 0.5, 0));
+                    if (toCam.dot(n) <= 0) continue;
+                    TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
+                    int light = LevelRenderer.getLightColor(level, f.pos().relative(f.dir()));
+                    float out = JOLTS.isEmpty() ? 0 : jolt(key(f.pos(), f.dir()), now);
+                    if (out > 0) outs.put(f, out);
+                    double lift = 0.0015 + Math.sqrt(toCam.lengthSqr()) * 0.00012 + out;
+                    grooves(blocks, last, cam, f, sprite, light, lift);
+                    if (f.fill() > 0.001 && f.color() != 0) filled.add(f);
+                }
+            }
+        }
+        buffers.endBatch(BLOCKS);
+        if (filled.isEmpty()) return;
+        VertexConsumer fill = buffers.getBuffer(FILL);
+        for (Face f : filled) {
+            Vec3 toCam = cam.subtract(at(f, 0.5, 0.5, 0));
+            fillGrooves(fill, last, cam, f, LevelRenderer.getLightColor(level, f.pos().relative(f.dir())),
+                    0.0025 + Math.sqrt(toCam.lengthSqr()) * 0.00016 + outs.getOrDefault(f, 0f));
+        }
+        buffers.endBatch(FILL);
+    }
+
+    private static void grooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, TextureAtlasSprite sprite, int light, double lift) {
+        for (Stroke s : f.strokes()) {
+            List<Hex> pts = s.points();
+            for (int i = 0; i + 1 < pts.size(); i++) {
+                double[] a = Slate.uv(pts.get(i)), b = Slate.uv(pts.get(i + 1));
+                double du = b[0] - a[0], dv = b[1] - a[1], len = Math.hypot(du, dv);
+                if (len < 1e-6) continue;
+                du /= len;
+                dv /= len;
+                // Across the line; "down" is the side that faces the light from above.
+                double pu = -dv, pv = du;
+                if (pv < 0 || (pv == 0 && pu < 0)) {
+                    pu = -pu;
+                    pv = -pv;
+                }
+                double ext = HALF;
+                double[] a0 = {a[0] - du * ext, a[1] - dv * ext}, b0 = {b[0] + du * ext, b[1] + dv * ext};
+                // The floor, sunk dark.
+                band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, -HALF, HALF, 0.42f);
+                // The upper wall in deep shadow, the lower one sloping up into the light.
+                band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, -HALF - WALL, -HALF, 0.26f);
+                band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, HALF, HALF + WALL, 0.78f);
+            }
+        }
+    }
+
+    /** A strip along a segment (a, b), from {@code w0} to {@code w1} across it, textured with the block's own face. */
+    private static void band(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, TextureAtlasSprite sprite, int light, double lift,
+                             double[] a, double[] b, double pu, double pv, double w0, double w1, float shade) {
+        double[][] uv = {
+                {a[0] + pu * w0, a[1] + pv * w0}, {b[0] + pu * w0, b[1] + pv * w0},
+                {b[0] + pu * w1, b[1] + pv * w1}, {a[0] + pu * w1, a[1] + pv * w1}};
+        int c = (int) (shade * 255);
+        quad(vc, pose, cam, f, uv, lift, c, c, c, light, sprite);
+    }
+
+    private static void fillGrooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, int light, double lift) {
+        double total = 0;
+        for (Stroke s : f.strokes()) {
+            for (int i = 0; i + 1 < s.points().size(); i++) {
+                double[] a = Slate.uv(s.points().get(i)), b = Slate.uv(s.points().get(i + 1));
+                total += Math.hypot(b[0] - a[0], b[1] - a[1]);
+            }
+        }
+        double left = total * f.fill();
+        int r = (f.color() >> 16) & 0xFF, g = (f.color() >> 8) & 0xFF, bl = f.color() & 0xFF;
+        // Deep where it pools, paler along the middle where it catches the light.
+        int dr = r * 3 / 5, dg = g * 3 / 5, db = bl * 3 / 5;
+        int hr = Math.min(255, r + 40), hg = Math.min(255, g + 40), hb = Math.min(255, bl + 40);
+        for (Stroke s : f.strokes()) {
+            for (int i = 0; i + 1 < s.points().size() && left > 0; i++) {
+                double[] a = Slate.uv(s.points().get(i)), b = Slate.uv(s.points().get(i + 1));
+                double len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+                if (len < 1e-6) continue;
+                double t = Math.min(1, left / len);
+                left -= len;
+                double du = (b[0] - a[0]) / len, dv = (b[1] - a[1]) / len, pu = -dv, pv = du;
+                double ext = HALF * 0.7;
+                double[] a0 = {a[0] - du * ext, a[1] - dv * ext}, b0 = {a[0] + (b[0] - a[0]) * t + du * ext * t, a[1] + (b[1] - a[1]) * t + dv * ext * t};
+                double w = HALF * 0.78;
+                quad(vc, pose, cam, f, new double[][] {
+                        {a0[0] - pu * w, a0[1] - pv * w}, {b0[0] - pu * w, b0[1] - pv * w},
+                        {b0[0] + pu * w, b0[1] + pv * w}, {a0[0] + pu * w, a0[1] + pv * w}}, lift, dr, dg, db, light, null);
+                double h = HALF * 0.28;
+                quad(vc, pose, cam, f, new double[][] {
+                        {a0[0] - pu * h, a0[1] - pv * h}, {b0[0] - pu * h, b0[1] - pv * h},
+                        {b0[0] + pu * h, b0[1] + pv * h}, {a0[0] + pu * h, a0[1] + pv * h}}, lift * 1.4, hr, hg, hb, light, null);
+            }
+        }
+    }
+
+    private static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, double[][] uv, double lift, int r, int g, int b,
+                             int light, TextureAtlasSprite sprite) {
+        Matrix4f m = pose.pose();
+        Matrix3f nm = pose.normal();
+        float nx = f.dir().getStepX(), ny = f.dir().getStepY(), nz = f.dir().getStepZ();
+        for (double[] p : uv) {
+            Vec3 w = at(f, p[0], p[1], lift).subtract(cam);
+            float tu = sprite == null ? 0.5f : sprite.getU(Math.max(0, Math.min(16, p[0] * 16)));
+            float tv = sprite == null ? 0.5f : sprite.getV(Math.max(0, Math.min(16, p[1] * 16)));
+            vc.vertex(m, (float) w.x, (float) w.y, (float) w.z).color(r, g, b, 255).uv(tu, tv)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nm, nx, ny, nz).endVertex();
+        }
+    }
+}

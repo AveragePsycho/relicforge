@@ -133,6 +133,9 @@ public final class DefaultArtifactPool {
         base(b, "spade", ArtifactKind.SHOVEL, nums("damage", 4.5, "speed", 1.0, "durability", 250), lines(), "Shovel", "Spade");
         base(b, "hatchet", ArtifactKind.HATCHET, nums("damage", 8, "speed", 0.9, "durability", 250), lines(), "Hatchet", "Felling Axe");
         base(b, "scythe_hoe", ArtifactKind.HOE, nums("damage", 1, "speed", 3, "durability", 250), lines(), "Hoe", "Sickle");
+        // rf90: awls carve rune arrays (core.rune.Awl: material tier, rarity as rank, awl_* affixes open families).
+        base(b, "scribing_awl", ArtifactKind.AWL, nums("damage", 2.5, "speed", 1.6, "durability", 300), lines(StatLine.of("intellect", 1, 2)), "Awl", "Scribe");
+        base(b, "graver", ArtifactKind.AWL, nums("damage", 3, "speed", 1.4, "durability", 280), lines(StatLine.of("finesse", 1, 2)), "Graver", "Burin");
         // Trinkets: each leans on one attribute.
         base(b, "band", ArtifactKind.RING, nums(), lines(StatLine.of("finesse", 2, 4)), "Band", "Loop");
         base(b, "signet", ArtifactKind.RING, nums(), lines(StatLine.of("intellect", 2, 4)), "Signet", "Seal");
@@ -298,6 +301,14 @@ public final class DefaultArtifactPool {
         affix(a, "of_impact", ArtifactAffix.Kind.GEAR, 5, Rarity.UNCOMMON, ARMOR, EnumSet.of(ArtifactKind.BOOTS), "", "of Impact", lines(), List.of(),
                 List.of(rule("landing", Map.of(), EffectSpec.of("area", "radius", 3, "effects",
                         List.of(EffectSpec.of("damage", "share", 0.5), EffectSpec.of("knockback", "strength", 1))))));
+        // rf90: an awl's rune families (core.rune.Awl.of reads the "awl_" ids). Stat affixes, so each lends a line too.
+        Set<ArtifactCategory> tool = EnumSet.of(ArtifactCategory.TOOL);
+        affix(a, "awl_wright", ArtifactAffix.Kind.STAT, 8, Rarity.COMMON, tool, EnumSet.of(ArtifactKind.AWL), "Wright's", "",
+                List.of(StatLine.of("intellect", 1, 2)), List.of(), List.of());
+        affix(a, "awl_verdant", ArtifactAffix.Kind.STAT, 7, Rarity.COMMON, tool, EnumSet.of(ArtifactKind.AWL), "", "of the Green Hand",
+                List.of(StatLine.of("spirit", 1, 2)), List.of(), List.of());
+        affix(a, "awl_lapidary", ArtifactAffix.Kind.STAT, 6, Rarity.UNCOMMON, tool, EnumSet.of(ArtifactKind.AWL), "Lapidary's", "",
+                List.of(StatLine.of("finesse", 1, 2)), List.of(), List.of());
         gear(a, "of_the_sprinter", 4, Rarity.COMMON, ARMOR, "", "of the Sprinter",
                 rule("sprint_start", Map.of("cooldown", 10), EffectSpec.of("mob_effect", "effect", "minecraft:speed", "seconds", 4, "amplifier", 0, "target", "self")));
         gear(a, "of_vigor", 4, Rarity.UNCOMMON, TRINKET, "", "of Vigor", rule("interval", Map.of("seconds", 10), EffectSpec.of("heal", "share", 0.08, "target", "self")));
