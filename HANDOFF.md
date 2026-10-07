@@ -1528,3 +1528,21 @@ Jams: braced hands lag behind the torso and clip badly; keep them in front.
   133 of 151), still braced 157/160, plus one-wall walks at 0.05, 0.13 and 0.16 blocks a tick; whole
   mod compiles against real Forge 47.4.23. **Not in game yet:** a tall biped in a 2-wide tunnel and a
   low cave, walking and chasing.
+
+## rf76: ice grows real crystals
+
+Jams (rf73 playtest): rubble and heave work well, "onto the next element". Ice is next, then water.
+- **Core** (`core/visual/CrystalShape`, `CrystalShapeTest`, 333 tests): cluster layout (one main spike and 3 to 7
+  smaller ones leaning out), the encasing ring for a frozen creature (spikes leaning in), the overshoot growth over 4
+  ticks, and per-facet glass shading (Minecraft's entity lights, a specular glint, an edge-on rim).
+- **Client:** `client/vfx/Crystals` draws clusters as six-sided prisms with tips in `RelicRenderTypes.GLASSY`
+  (translucent, lightmapped, sorted, depth written; plain white texture `textures/vfx/white.png`), with a frost patch
+  under each. Clusters shatter after their hold (amethyst-break sound) into shards: `Rubble.throwShard`, glassy
+  tetrahedra that bounce like chunks and melt instead of sinking.
+- **Where** (`RelicVfx.iceGrowth`, ice relics only): impacts near the ground (one cluster plus a few), eruptions
+  (clusters across the area, growing outward with the heave timing), shockwaves and ruptures (a ring). `shatter`
+  throws shards for every relic. `prison`: a ring of ice around the prisoner, renewed by the server's 10-tick repeats
+  and shattering (glass sound) about 16 ticks after the prison ends; the old dome is kept only with `physicalVfx` off.
+- **Preview** of the real layouts: /mnt/project-files/relic-vfx/physical/ice_crystals_ingame_layout.png.
+- **Check in game:** an ice projectile on grass, an ice eruption, a freeze (ring stands, shatters when it thaws),
+  shards in a dark cave (they should darken), crystals seen through water or leaves (sorting).

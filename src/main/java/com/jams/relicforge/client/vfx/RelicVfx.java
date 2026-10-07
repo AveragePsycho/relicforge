@@ -223,6 +223,7 @@ public final class RelicVfx {
                     .spawn(f.level, x, f.groundY(x, ground.y, z) + 0.1, z);
         }
         groundBreak(f, ground, radius, 0.9f, Vec3.ZERO, 0.5f);
+        iceGrowth(f, ground, radius, 0.8f, true);
         f.decal(f.look(), ground, Math.min(2.5f, radius * 0.6f), 50);
         f.impactSound(at, 0.8f);
         ScreenFx.impact(ground, f.primary(), 0.3f + 0.05f * radius, radius + 8);
@@ -349,6 +350,33 @@ public final class RelicVfx {
         if (heave > 0) Heave.start(f.level, ground, radius * 1.1f, heave);
     }
 
+    /**
+     * Ice relics grow real crystals where they hit the ground (rf76): one cluster at the heart and more
+     * across {@code radius} (or along its edge, for a {@code ring}), each punching up as the wave
+     * reaches it, standing a moment, then shattering into shards ({@link Crystals}).
+     */
+    private static void iceGrowth(Fx f, Vec3 ground, float radius, float size, boolean ring) {
+        if (!com.jams.relicforge.client.ClientConfig.physicalVfx() || !f.is("ice")) return;
+        int rgb = iceColour(f);
+        int hold = 26 + RANDOM.nextInt(10);
+        if (!ring) Crystals.cluster(f.level, ground, size, 0, hold, rgb);
+        int n = Math.min(12, ring ? Math.round(radius * 2.5f) : Math.round(radius * 1.5f));
+        for (int i = 0; i < n; i++) {
+            double ang = ring ? (i + RANDOM.nextDouble() * 0.4) / n * Math.PI * 2 : RANDOM.nextDouble() * Math.PI * 2;
+            double rr = ring ? radius * (0.8 + RANDOM.nextDouble() * 0.15) : radius * (0.35 + 0.6 * Math.sqrt(RANDOM.nextDouble()));
+            double x = ground.x + Math.cos(ang) * rr, z = ground.z + Math.sin(ang) * rr;
+            Vec3 at = new Vec3(x, f.groundY(x, ground.y, z), z);
+            // Rings grow outward with the heave (GroundMotion.WAVE_TICKS_PER_BLOCK).
+            int delay = Math.round((float) rr * GroundMotion.WAVE_TICKS_PER_BLOCK);
+            Crystals.cluster(f.level, at, size * (0.55 + RANDOM.nextDouble() * 0.45), delay, hold + delay / 2, rgb);
+        }
+    }
+
+    /** Ice takes the relic's highlight only faintly: it should still read as ice. */
+    private static int iceColour(Fx f) {
+        return ColorMath.mix(f.highlight(), 0xBFE9FF, 0.65f);
+    }
+
     /** A projectile lands: flash, shockwave, debris flung off the surface, a scorch or splash, the impact sound. */
     private static void impact(Fx f, Vec3 at, Vec3 motion, float splash) {
         float size = 1.0f + 0.25f * f.grandeur() + splash * 0.25f;
@@ -370,6 +398,7 @@ public final class RelicVfx {
         }
         if (nearGround) {
             groundBreak(f, ground, ring, 0.6f + 0.15f * f.grandeur() + splash * 0.1f, motion, 0);
+            iceGrowth(f, ground, Math.max(1.0f, ring * 0.5f), 1.1f + 0.4f * f.grandeur(), false);
             f.decal(f.look(), ground, 0.9f + splash * 0.35f, 60 + 20 * f.rarity);
             if (splash > 0) for (int i = 1; i < f.looks.size(); i++) f.decal(f.look(i), ground.add(jitter(0.6), 0, jitter(0.6)), 0.7f, 50);
         }
@@ -570,6 +599,7 @@ public final class RelicVfx {
                     .setMotion(jitter(0.02), 0.03, jitter(0.02)).spawn(f.level, x, y + 0.3, z);
         }
         groundBreak(f, ground, radius, 1.0f + 0.3f * f.grandeur(), Vec3.ZERO, 0.6f);
+        iceGrowth(f, ground, radius, 1.1f + 0.5f * f.grandeur(), false);
         f.decal(f.look(), ground, Math.min(3.5f, radius * 0.8f), 80);
         for (int i = 0; i < Math.min(5, (int) radius); i++) {
             f.decal(f.anyLook(), ground.add(jitter(radius * 0.7), 0, jitter(radius * 0.7)), 1.0f, 60);
@@ -627,7 +657,13 @@ public final class RelicVfx {
     /** A frost shell: a glassy sphere and frost crystals around the prisoner. */
     private static void prison(Fx f, Vec3 feet, float width, float height) {
         Vec3 mid = feet.add(0, height / 2, 0);
-        WorldFx.dome(mid, Math.max(width, height) * 0.7f, ColorMath.mix(f.highlight(), 0xCFF4FF, 0.5f), 16, 0.3f, true);
+        if (com.jams.relicforge.client.ClientConfig.physicalVfx()) {
+            // rf76: real ice rings the prisoner; the server repeats this every 10 ticks, so 16 holds it
+            // standing until the prison ends, then it shatters.
+            Crystals.encase(f.level, feet, width, height, 16, iceColour(f));
+        } else {
+            WorldFx.dome(mid, Math.max(width, height) * 0.7f, ColorMath.mix(f.highlight(), 0xCFF4FF, 0.5f), 16, 0.3f, true);
+        }
         ElementLook ice = ElementLook.of("ice");
         double r = width * 0.75 + 0.2;
         for (int i = 0; i < f.count(5); i++) {
@@ -661,6 +697,7 @@ public final class RelicVfx {
         }
         if (nearGround) {
             groundBreak(f, ground, radius, 1.0f + 0.2f * f.grandeur(), Vec3.ZERO, 0);
+            iceGrowth(f, ground, radius, 1.0f + 0.3f * f.grandeur(), true);
             f.decal(f.look(), ground, Math.min(3f, radius), 70);
         }
         f.impactSound(at, 1.1f);
@@ -675,6 +712,13 @@ public final class RelicVfx {
         }
         WorldFx.flash(at, 1.0f, ColorMath.mix(f.highlight(), 0xFFFFFF, 0.5f), 8);
         WorldFx.shockwave(f.onGround(at), radius, f.highlight(), 12);
+        if (com.jams.relicforge.client.ClientConfig.physicalVfx()) {
+            int rgb = iceColour(f);
+            for (int i = 0, n = Math.min(24, f.count(12)); i < n; i++) {
+                Rubble.throwShard(at.add(jitter(0.3), jitter(0.3), jitter(0.3)),
+                        randomDir().scale(0.12 + RANDOM.nextDouble() * 0.16).add(0, 0.1, 0), 0.06f + RANDOM.nextFloat() * 0.1f, rgb);
+            }
+        }
         f.sound(ice.impactSound(), at, 0.9f, 1.1f);
         ScreenFx.impact(at, f.highlight(), 0.25f, 8);
     }

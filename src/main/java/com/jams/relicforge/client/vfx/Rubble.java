@@ -71,8 +71,20 @@ public final class Rubble {
             int c = mc.getBlockColors().getColor(state, level, from, 0);
             if (c != -1) tint = c;
         }
+        add(new Body(pos, velocity, size, sprite, tint, -1, restTicks));
+    }
+
+    /**
+     * Throws one ice shard (rf76): a glassy tetrahedron of {@code rgb} that bounces like a chunk, then
+     * melts away (shrinks) instead of sinking.
+     */
+    public static void throwShard(Vec3 pos, Vec3 velocity, float size, int rgb) {
+        add(new Body(pos, velocity, size, null, 0xFFFFFF, rgb, 10 + Fx.RANDOM.nextInt(16)));
+    }
+
+    private static void add(Body b) {
         if (BODIES.size() >= MAX_BODIES) BODIES.remove(0);
-        BODIES.add(new Body(pos, velocity, size, sprite, tint, restTicks));
+        BODIES.add(b);
     }
 
     /** The block under {@code at} (or {@code fallback} if it has no model), and where it is. */
@@ -113,8 +125,17 @@ public final class Rubble {
         PoseStack.Pose last = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer blocks = buffers.getBuffer(Sheets.cutoutBlockSheet());
-        for (Body b : BODIES) b.render(mc.level, blocks, last.pose(), last.normal(), cam, pt);
+        boolean glassy = false;
+        for (Body b : BODIES) {
+            if (b.sprite != null) b.render(mc.level, blocks, last.pose(), last.normal(), cam, pt);
+            else glassy = true;
+        }
         buffers.endBatch(Sheets.cutoutBlockSheet());
+        if (glassy) {
+            VertexConsumer shards = buffers.getBuffer(RelicRenderTypes.GLASSY);
+            for (Body b : BODIES) if (b.sprite == null) b.renderShard(mc.level, shards, last.pose(), cam, pt);
+            buffers.endBatch(RelicRenderTypes.GLASSY);
+        }
         VertexConsumer shadows = buffers.getBuffer(SHADOW_TYPE);
         for (Body b : BODIES) b.shadow(shadows, last.pose(), cam, pt);
         buffers.endBatch(SHADOW_TYPE);
@@ -142,12 +163,15 @@ public final class Rubble {
         final TextureAtlasSprite sprite;
         final float u0, v0, uvSpan;
         final int tint;
+        /** An ice shard's colour, or -1 for a chunk of block. */
+        final int glassRgb;
         final int restTicks;
         boolean resting;
         int restAge, age;
         double floorY = Double.NaN;
 
-        Body(Vec3 pos, Vec3 vel, float size, TextureAtlasSprite sprite, int tint, int restTicks) {
+        Body(Vec3 pos, Vec3 vel, float size, TextureAtlasSprite sprite, int tint, int glassRgb, int restTicks) {
+            this.glassRgb = glassRgb;
             this.pos = this.prevPos = pos;
             this.vel = vel;
             this.size = size;
@@ -158,7 +182,7 @@ public final class Rubble {
             rot.rotateXYZ(r.nextFloat() * 6.3f, r.nextFloat() * 6.3f, r.nextFloat() * 6.3f);
             prevRot.set(rot);
             spinAxis = new Vector3f(r.nextFloat() - 0.5f, r.nextFloat() - 0.5f, r.nextFloat() - 0.5f).normalize();
-            spin = 0.25f + r.nextFloat() * 0.4f;
+            spin = (glassRgb >= 0 ? 0.4f : 0.25f) + r.nextFloat() * 0.4f;
             // A patch of the texture as big as the chunk, somewhere on the face.
             uvSpan = Mth.clamp(size * 16, 2, 16);
             u0 = r.nextFloat() * (16 - uvSpan);
@@ -172,7 +196,8 @@ public final class Rubble {
             prevRot.set(rot);
             if (resting) {
                 restAge++;
-                if (restAge > restTicks) pos = pos.add(0, -size / SINK_TICKS, 0);
+                // Chunks sink back into the ground; shards melt where they lie.
+                if (restAge > restTicks && glassRgb < 0) pos = pos.add(0, -size / SINK_TICKS, 0);
                 return restAge <= restTicks + SINK_TICKS && age < 1200;
             }
             vel = vel.add(0, -GroundMotion.GRAVITY, 0).scale(GroundMotion.AIR_DRAG);
@@ -235,6 +260,27 @@ public final class Rubble {
                             .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(normalMat, n.x, n.y, n.z).endVertex();
                 }
             }
+        }
+
+        /** A shard: a glassy tetrahedron, shrinking as it melts. */
+        void renderShard(ClientLevel level, VertexConsumer vc, Matrix4f pose, Vec3 cam, float pt) {
+            Vec3 at = prevPos.lerp(pos, pt);
+            Quaternionf q = new Quaternionf(prevRot).slerp(rot, pt);
+            float s = size * 0.6f;
+            if (resting && restAge > restTicks) s *= 1 - Mth.clamp((restAge - restTicks + pt) / SINK_TICKS, 0, 1);
+            if (s < 0.005f) return;
+            int light = LevelRenderer.getLightColor(level, BlockPos.containing(at.x, at.y + 0.3, at.z));
+            Vec3[] v = new Vec3[4];
+            float[][] corners = {{1, 1.6f, 1}, {-1, -1, 1}, {-1, 1, -1}, {1, -1, -1}};
+            Vector3f p = new Vector3f();
+            for (int i = 0; i < 4; i++) {
+                q.transform(p.set(corners[i][0], corners[i][1], corners[i][2]).mul(s));
+                v[i] = at.add(p.x, p.y, p.z);
+            }
+            Crystals.facet(vc, pose, cam, light, glassRgb, 0.8f, v[0], v[1], v[2]);
+            Crystals.facet(vc, pose, cam, light, glassRgb, 0.8f, v[0], v[3], v[1]);
+            Crystals.facet(vc, pose, cam, light, glassRgb, 0.8f, v[0], v[2], v[3]);
+            Crystals.facet(vc, pose, cam, light, glassRgb, 0.8f, v[1], v[3], v[2]);
         }
 
         /** A soft dark disc on the floor below, fading and spreading with height. */
