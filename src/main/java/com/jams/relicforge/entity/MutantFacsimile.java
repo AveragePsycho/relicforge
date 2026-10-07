@@ -93,6 +93,11 @@ public class MutantFacsimile extends Facsimile {
     /** Client: ticks it has been seen rising, and how far it has walked since its last footfall. */
     private int emergeSeen;
     private double strideLeft;
+    /** rf127: whose Behemoth it is (rank.Behemoth), or null; a mount has no relics, no boss bar and no will. */
+    @Nullable
+    private UUID mountOf;
+    private int mountShown, riderless;
+    private boolean mountLeaping, mountLanded;
 
     public MutantFacsimile(EntityType<? extends MutantFacsimile> type, Level level) {
         super(type, level);
@@ -201,6 +206,7 @@ public class MutantFacsimile extends Facsimile {
     /** Two Rares to start with, a few levels up; its Fabled one awakens when it first mutates. */
     @Override
     protected void arm(ServerLevel level, RandomSource random) {
+        if (mountOf != null) return;
         RelicBearer b = RelicBearer.get(this).orElse(null);
         BodyStats s = stats();
         if (b == null || s == null) return;
@@ -278,6 +284,10 @@ public class MutantFacsimile extends Facsimile {
             tickEmerging(sl);
             return;
         }
+        if (mountOf != null) {
+            tickMount(sl);
+            return;
+        }
         LivingEntity target = getTarget();
         boolean has = target != null && target.isAlive();
         if (has && !hadTarget) darkness(sl, 100);   // it has found you
@@ -333,7 +343,7 @@ public class MutantFacsimile extends Facsimile {
         }
         if (emergeTicks <= 0) {
             flag(4, false);
-            MutantMoves.roar(this, MutantMoves.ROAR_RADIUS * rangeScale() * 0.6);
+            if (mountOf == null) MutantMoves.roar(this, MutantMoves.ROAR_RADIUS * rangeScale() * 0.6);
             sounds().play(FacsimileSounds.Cue.ROAR);
         }
     }
@@ -434,6 +444,7 @@ public class MutantFacsimile extends Facsimile {
     /** Its relics stay with it; it leaves heaps of shards, steered by its body. */
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        if (mountOf != null) return;
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (!recentlyHit) return;
         BodyStats s = stats();
@@ -443,12 +454,127 @@ public class MutantFacsimile extends Facsimile {
         spawnAtLocation(RelicShardItem.create(Rarity.RARE, affinity, loot.rareShards()));
     }
 
+    // --- a Behemoth (rf127, rank.Behemoth) ----------------------------------------------------------
+
+    /** Ticks a Behemoth takes to rise out of the ground under its rider (a wild one takes {@link Mutant#EMERGE_TICKS}). */
+    public static final int MOUNT_RISE = 24;
+
+    /**
+     * A Behemoth for {@code rider}: it rises out of the ground where they stand and they climb on when it's up.
+     * No relics, no boss bar, no loot, no will of its own: it goes where its rider steers (see {@link #tickMount}).
+     */
+    @Nullable
+    public static MutantFacsimile behemoth(ServerLevel level, ServerPlayer rider) {
+        MutantFacsimile m = ModEntities.MUTANT_FACSIMILE.get().create(level);
+        if (m == null) return null;
+        m.mountOf = rider.getUUID();
+        m.xpReward = 0;
+        m.moveTo(rider.getX(), rider.getY(), rider.getZ(), rider.getYRot(), 0);
+        m.finalizeSpawn(level, level.getCurrentDifficultyAt(rider.blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
+        m.emergeTicks = MOUNT_RISE;
+        m.goalSelector.disableControlFlag(net.minecraft.world.entity.ai.goal.Goal.Flag.MOVE);
+        m.goalSelector.disableControlFlag(net.minecraft.world.entity.ai.goal.Goal.Flag.LOOK);
+        m.goalSelector.disableControlFlag(net.minecraft.world.entity.ai.goal.Goal.Flag.JUMP);
+        m.targetSelector.disableControlFlag(net.minecraft.world.entity.ai.goal.Goal.Flag.TARGET);
+        level.addFreshEntity(m);
+        return m;
+    }
+
+    public boolean isMount() {
+        return mountOf != null;
+    }
+
+    @Nullable
+    public UUID mountOf() {
+        return mountOf;
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return mountOf == null && super.shouldDropLoot();
+    }
+
+    @Override
+    public boolean isAlliedTo(net.minecraft.world.entity.Entity other) {
+        return mountOf != null && other.getUUID().equals(mountOf) || super.isAlliedTo(other);
+    }
+
+    /** Its rider climbs on once it's up; then it goes where they steer, the way they face. */
+    private void tickMount(ServerLevel sl) {
+        setTarget(null);
+        if (mountShown > 0 && --mountShown == 0) setMove(null, FacsimileKit.Phase.NONE);
+        if (mountLeaping && onGround() && getDeltaMovement().y <= 0.01) {
+            mountLeaping = false;
+            mountLanded = true;
+            setMove(FacsimileKit.Move.LEAP, FacsimileKit.Phase.RECOVER);
+            mountShown = 8;
+        }
+        Player rider = getFirstPassenger() instanceof Player p ? p : null;
+        if (rider == null) {
+            Player owner = sl.getPlayerByUUID(mountOf);
+            if (riderless == 0 && owner != null && owner.isAlive() && owner.distanceTo(this) < 6) {
+                owner.startRiding(this, true);
+                riderless = 1;
+                return;
+            }
+            if (++riderless > 40) discard();   // left alone (or loaded back in with no one to ride it)
+            return;
+        }
+        riderless = 1;
+        float yaw = rider.getYRot();
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+        double fwd = rider.zza, side = rider.xxa;
+        if (Math.abs(fwd) + Math.abs(side) < 0.05) {
+            getNavigation().stop();
+            getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
+            setZza(0);
+            setXxa(0);
+            return;
+        }
+        Vec3 forward = Vec3.directionFromRotation(0, yaw);
+        Vec3 left = forward.yRot((float) (Math.PI / 2));
+        Vec3 dir = forward.scale(fwd).add(left.scale(side)).normalize();
+        getMoveControl().setWantedPosition(getX() + dir.x * 4, getY(), getZ() + dir.z * 4, fwd < 0 ? 0.6 : 1.1);
+        if (horizontalCollision && onGround()) getJumpControl().jump();
+    }
+
+    /** It slams the ground at {@code at}: the look and the sound (rank.Behemoth does the hitting). */
+    public void mountSlam(Vec3 at, double radius) {
+        setMove(FacsimileKit.Move.SLAM, FacsimileKit.Phase.ACTIVE);
+        mountShown = 10;
+        swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        sounds().play(FacsimileSounds.Cue.SLAM);
+        if (level() instanceof ServerLevel sl) MutantMoves.dust(sl, at, radius);
+    }
+
+    /** It leaps for {@code target}; {@link #mountLanded} says when it comes down. */
+    public void mountLeap(Vec3 target) {
+        setMove(FacsimileKit.Move.LEAP, FacsimileKit.Phase.ACTIVE);
+        mountShown = 0;
+        mountLeaping = true;
+        sounds().play(FacsimileSounds.Cue.LEAP);
+        MutantMoves.leap(this, target);
+    }
+
+    public boolean mountLeaping() {
+        return mountLeaping;
+    }
+
+    /** True once, the tick a leap comes down. */
+    public boolean mountLanded() {
+        boolean was = mountLanded;
+        mountLanded = false;
+        return was;
+    }
+
     // --- the boss bar -------------------------------------------------------------------------------
 
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        bossEvent.addPlayer(player);
+        if (mountOf == null) bossEvent.addPlayer(player);
     }
 
     @Override
@@ -471,6 +597,7 @@ public class MutantFacsimile extends Facsimile {
         tag.putInt("Stage", stage);
         tag.putInt("Emerge", emergeTicks);
         tag.putInt("Party", party);
+        if (mountOf != null) tag.putUUID("MountOf", mountOf);
         ListTag list = new ListTag();
         for (UUID id : sheds) list.add(NbtUtils.createUUID(id));
         tag.put("Sheds", list);
@@ -482,6 +609,7 @@ public class MutantFacsimile extends Facsimile {
         stage = tag.getInt("Stage");
         emergeTicks = tag.getInt("Emerge");
         party = Math.max(1, tag.getInt("Party"));
+        if (tag.hasUUID("MountOf")) mountOf = tag.getUUID("MountOf");
         flag(4, emergeTicks > 0);
         sheds.clear();
         for (Tag t : tag.getList("Sheds", Tag.TAG_INT_ARRAY)) sheds.add(NbtUtils.loadUUID(t));

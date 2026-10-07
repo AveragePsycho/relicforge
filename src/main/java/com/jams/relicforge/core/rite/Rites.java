@@ -58,6 +58,9 @@ public final class Rites {
         register(new TidalWallRite());
         register(new DoppelgangerRite()); // rf126
         register(new FamiliarRite());
+        register(new PossessionRite()); // rf127
+        register(new SiegeEngineRite());
+        register(new SlipStreamRite());
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

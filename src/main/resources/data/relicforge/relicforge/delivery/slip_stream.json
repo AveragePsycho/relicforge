@@ -1,0 +1,7 @@
+{
+  "order": 64,
+  "weight": 3,
+  "min_rarity": "fabled",
+  "provides": ["area", "ground", "rite:slip_stream", "rite_cast", "set_piece"],
+  "words": ["Slip", "Noclip", "Passage"]
+}

@@ -43,6 +43,9 @@ public final class CastingService {
     private static final double SECONDARY_RADIUS = 24;
 
     public static void press(ServerPlayer player, SpatialCore core, int slot) {
+        // rf127: riding what you possess or a Behemoth, a press is its strike; beside your siege engine, its shot.
+        if (com.jams.relicforge.rank.Possession.press(player) || com.jams.relicforge.rank.Behemoth.press(player)
+                || com.jams.relicforge.rank.SiegeEngine.press(player, core, slot)) return;
         RelicGenome genome = core.genome(slot);
         CastProfile profile = core.profile(slot);
         if (genome == null || profile == null) {

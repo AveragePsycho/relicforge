@@ -38,12 +38,21 @@ public final class ClientControlFx {
         if (player.hasEffect(ModEffects.CONFUSED.get())) in.leftImpulse = -in.leftImpulse;
     }
 
+    private static boolean rideJumped;
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         var player = mc.player;
-        if (player == null || mc.isPaused() || !player.hasEffect(ModEffects.FEARED.get())) return;
+        if (player == null || mc.isPaused()) return;
+        // rf127: jumping while riding something that isn't steered the vanilla way (a possessed creature, a Behemoth).
+        boolean jump = player.isPassenger() && player.input != null && player.input.jumping;
+        if (jump && !rideJumped && player.getVehicle() instanceof net.minecraft.world.entity.Mob m && m.getControllingPassenger() != player) {
+            com.jams.relicforge.network.ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.RideJumpPacket());
+        }
+        rideJumped = jump;
+        if (!player.hasEffect(ModEffects.FEARED.get())) return;
         if (player.tickCount % 18 == 0) {
             ScreenFx.shake(0.35f, 8);
             // rf80: through the sound gate, so a long fear's heartbeat settles back instead of pounding at full volume.

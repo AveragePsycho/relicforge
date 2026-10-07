@@ -38,6 +38,9 @@ public final class RiteRuntime {
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
     static {
+        register(com.jams.relicforge.core.rite.PossessionRite.ID, com.jams.relicforge.rank.Possession.HANDLER); // rf127
+        register(com.jams.relicforge.core.rite.SiegeEngineRite.ID, com.jams.relicforge.rank.SiegeEngine.HANDLER);
+        register(com.jams.relicforge.core.rite.SlipStreamRite.ID, com.jams.relicforge.rank.SlipStream.HANDLER);
         register(PocketRealmRite.ID, new RiteHandler() {
             @Override
             public Targeting.Hit cast(CastContext ctx, Rite rite) {

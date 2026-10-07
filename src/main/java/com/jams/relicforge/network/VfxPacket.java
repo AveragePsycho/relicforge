@@ -159,7 +159,33 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * A familiar (rf126, rank.Familiar): a where it is, b its owner's middle, radius its height; strength 1 as it
          * hatches, 0 as it goes back into the relic.
          */
-        FAMILIAR
+        FAMILIAR,
+        /**
+         * Undoing (rf127, rank.Undoing): with strength 0 or more, a the centre, radius its reach, strength the wind's
+         * ticks; with strength below 0, one block put back at a (its state id is -1 - strength).
+         */
+        UNDOING,
+        /**
+         * Possession (rf127, rank.Possession): a the possessor's eyes (or the creature, as they wake), b the creature's
+         * middle (or their body), radius the creature's height; strength 1 as they go in, 0 as they wake.
+         */
+        POSSESSION,
+        /**
+         * A Behemoth (rf127, rank.Behemoth): strength 1 it rises at a (radius its width), 2 a slam at a (radius its
+         * reach), 0 it crumbles at a (radius its width, b.y its height).
+         */
+        BEHEMOTH,
+        /**
+         * A siege engine (rf127, rank.SiegeEngine): strength 3 it rises at a facing b (radius its height); 0 a ballista
+         * shot from a along b; 1 a trebuchet's boulder from a to b over radius ticks; 2 the boulder lands at a (radius
+         * the blast).
+         */
+        SIEGE,
+        /**
+         * Slip Stream (rf127, rank.SlipStream) at a, the player radius tall: strength 0 sinking into a wall facing b,
+         * 1 coming out of one facing b, 2 sinking through the floor, 3 rising out of it.
+         */
+        SLIP
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

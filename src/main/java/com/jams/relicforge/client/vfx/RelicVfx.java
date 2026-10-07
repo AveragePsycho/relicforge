@@ -141,6 +141,11 @@ public final class RelicVfx {
             case SECOND_SKY -> SecondSkyFx.state(f, a, b, r, (int) s);
             case DOPPELGANGER -> SummonFx.doppelganger(f, a, b, r, s >= 0.5f);
             case FAMILIAR -> SummonFx.familiar(f, a, b, r, s >= 0.5f);
+            case UNDOING -> UndoingFx.play(f, a, r, (int) s);
+            case POSSESSION -> RideFx.possession(f, a, b, r, s >= 0.5f);
+            case BEHEMOTH -> RideFx.behemoth(f, a, b, r, (int) s);
+            case SIEGE -> SiegeFx.play(f, a, b, r, (int) s);
+            case SLIP -> SlipFx.play(f, a, b, r, (int) s);
         }
     }
 

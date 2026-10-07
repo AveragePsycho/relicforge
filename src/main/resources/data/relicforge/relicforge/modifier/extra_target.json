@@ -1,5 +1,5 @@
 {
-  "order": 166,
+  "order": 169,
   "weight": 5,
   "requires_any": ["channel", "projectile", "touch"]
 }

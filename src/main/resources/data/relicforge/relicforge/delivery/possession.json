@@ -1,0 +1,7 @@
+{
+  "order": 62,
+  "weight": 3,
+  "min_rarity": "fabled",
+  "provides": ["area", "control", "ground", "rite:possession", "rite_cast", "set_piece"],
+  "words": ["Possession", "Tenancy", "Haunting"]
+}

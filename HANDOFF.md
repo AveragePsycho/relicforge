@@ -2575,3 +2575,33 @@ Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIFs: `tools/mock_ran
   (thrall rosters rejoin); the altar feeding a Forge Heart and its tooltip count.
 - **Next:** batch 3: Possession, Siege engine, Slip Stream, Undoing, Behemoth. Then twin relics (T5).
 
+
+## rf127: Fabled and Mythic batch 3 (Undoing, Behemoth, Possession, Siege engine, Slip Stream)
+
+Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIFs: `tools/mock_rank3.py` -> project files
+`fabled-mythic/undoing.gif`, `behemoth.gif`, `siege.gif`, `slip_stream.gif`.
+
+- **Core:** calamities `UndoingCalamity`, `BehemothCalamity`; rites `PossessionRite`, `SiegeEngineRite`
+  (`TREBUCHET` elements, `CREW_REACH`), `SlipStreamRite` (`surfacing`, pure). Entries last in `DefaultAxisPool`;
+  shipped data re-exported.
+- **Server:** `rank/Undoing` (a recorder only around watchers: block changes from break/place/explosion events and
+  creature snapshots every 4 ticks; playback newest first through `mayInteract`), `rank/Behemoth` (spawns
+  `MutantFacsimile.behemoth`: a mount mode with no relics, boss bar, loot or will, `tickMount` steers from the
+  rider's `xxa`/`zza`, `mountSlam`/`mountLeap`; the mount flag is saved and a riderless mount discards itself),
+  `rank/Possession` (a `Doppelganger.makeHusk` body lying in your skin; the mob's goal flags MOVE/LOOK/JUMP/TARGET
+  are disabled and it is steered with `MoveControl.setWantedPosition`), `rank/SiegeEngine` (RELIC_WALL/RAMPART
+  blocks via `TerrainSpikes.conjureRising`, so they melt; ballista bolts are `RelicProjectile.launchArms(..., "")`),
+  `rank/SlipStream` (wall: first two-high room within depth; floor: `Backrooms.drop` plus a `RelicforgeSlip`
+  persisted tag; surfacing clears the return point).
+- **Hooks:** the top of `CastingService.press` gives a press to Possession, Behemoth or a nearby siege engine
+  first. `RideJumpPacket` (client `ClientControlFx`): the jump key while riding a Mob you don't control, since
+  vanilla's `jumping` field isn't readable. Protocol 41.
+- **Client:** `UndoingFx`, `RideFx` (possession, behemoth), `SiegeFx` (the boulder is a Rubble chunk thrown with
+  the velocity solved from Rubble's gravity and drag to land on the target after the server's flight ticks, plus a
+  trail tracker), `SlipFx`.
+- **Tests:** `RankTest` 13 (10 kinds, surfacing, trebuchet elements).
+- **Check in game:** possession on a flying mob (a bee, a phantom) and a water mob;
+  the rider camera on a Behemoth and its leap; that a Behemoth never shows a boss bar and never drops shards;
+  Undoing with TNT (blocks come back, chests don't); siege engine sneak-use by another player; Slip Stream in the
+  Nether (comes up under the roof) and through a one-block wall.
+- **Next:** twin relics (T5).

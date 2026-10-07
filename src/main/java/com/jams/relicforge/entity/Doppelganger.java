@@ -41,6 +41,8 @@ public class Doppelganger extends PathfinderMob {
 
     private int left = 400;
     private double castPower = 0.5;
+    /** rf127: the body a possessor left behind (rank.Possession): lying still, no AI, its hurts are theirs. */
+    private boolean husk;
 
     public Doppelganger(EntityType<? extends Doppelganger> type, Level level) {
         super(type, level);
@@ -72,6 +74,25 @@ public class Doppelganger extends PathfinderMob {
         entityData.set(OWNER, Optional.of(owner.getUUID()));
         left = ticks;
         castPower = power;
+    }
+
+    /** It becomes the body its owner left lying here while they possess something (rf127, rank.Possession). */
+    public void makeHusk() {
+        husk = true;
+        setNoAi(true);
+        setPose(net.minecraft.world.entity.Pose.SLEEPING);
+        refreshDimensions();
+    }
+
+    public boolean husk() {
+        return husk;
+    }
+
+    @Override
+    public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) {
+        // Lying down, but still as big a target as a body on the ground is (vanilla sleeping is a 0.2 speck).
+        return pose == net.minecraft.world.entity.Pose.SLEEPING ? net.minecraft.world.entity.EntityDimensions.scalable(1.4f, 0.45f)
+                : super.getDimensions(pose);
     }
 
     public Optional<UUID> ownerId() {
@@ -135,6 +156,7 @@ public class Doppelganger extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         tag.putInt("Left", left);
         tag.putDouble("CastPower", castPower);
+        if (husk) tag.putBoolean("Husk", true);
         ownerId().ifPresent(id -> tag.putUUID("Owner", id));
     }
 
@@ -143,6 +165,7 @@ public class Doppelganger extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         left = tag.getInt("Left");
         castPower = tag.contains("CastPower") ? tag.getDouble("CastPower") : 0.5;
+        if (tag.getBoolean("Husk")) makeHusk();
         if (tag.hasUUID("Owner")) entityData.set(OWNER, Optional.of(tag.getUUID("Owner")));
     }
 

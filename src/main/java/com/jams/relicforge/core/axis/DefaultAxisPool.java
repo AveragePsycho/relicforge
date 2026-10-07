@@ -444,6 +444,13 @@ public final class DefaultAxisPool {
                 "Double", "Twin", "Reflection");
         delivery(pool, "familiar", 3, Rarity.FABLED, tags("rite_cast", "summon", "ground", "area", "set_piece", "rite:familiar"),
                 "Familiar", "Whelp", "Companion");
+        // --- rf127: batch 3 -------------------------------------------------------------------------
+        delivery(pool, "possession", 3, Rarity.FABLED, tags("rite_cast", "control", "ground", "area", "set_piece", "rite:possession"),
+                "Possession", "Tenancy", "Haunting");
+        delivery(pool, "siege_engine", 3, Rarity.FABLED, tags("rite_cast", "construct", "projectile", "area", "set_piece", "rite:siege_engine"),
+                "Siege", "Engine", "Battery");
+        delivery(pool, "slip_stream", 3, Rarity.FABLED, tags("rite_cast", "ground", "area", "set_piece", "rite:slip_stream"),
+                "Slip", "Noclip", "Passage");
         return pool;
     }
 

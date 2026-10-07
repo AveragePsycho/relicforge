@@ -1,5 +1,5 @@
 {
-  "order": 73,
+  "order": 76,
   "weight": 4,
   "provides": ["construct", "defense"],
   "requires_any": ["centered", "ground", "self_only", "zone"]

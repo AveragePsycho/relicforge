@@ -52,7 +52,11 @@ final class MutantMoves {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), f);
             }
         }
-        // The ground breaking up in a ring, and a puff of dust at the middle.
+        dust(sl, at, radius);
+    }
+
+    /** The ground breaking up in a ring, and a puff of dust at the middle (rf127: a Behemoth's slam too). */
+    static void dust(ServerLevel sl, Vec3 at, double radius) {
         BlockPos below = BlockPos.containing(at.x, at.y - 0.5, at.z);
         BlockState ground = sl.getBlockState(below);
         if (ground.isAir()) ground = sl.getBlockState(below.below());

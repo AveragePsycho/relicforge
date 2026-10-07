@@ -1,5 +1,5 @@
 {
-  "order": 95,
+  "order": 98,
   "weight": 4,
   "provides": ["exotic", "rite:necromancy", "summon"],
   "excludes": ["self_only"],

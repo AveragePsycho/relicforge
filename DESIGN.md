@@ -2159,8 +2159,28 @@ third less.
 - **Forge Heart** (Mythic motif, M11): feed it relics at the Spatial Core's altar and it keeps one payload, motif
   or element of each that it lacks and that fits, four in all.
 
-Numbers: `core/rank/RankRules`. Server: `rank/`. Not yet built: batch 3 (Possession, Siege engine, Slip Stream,
-Undoing, Behemoth) and twin relics.
+**rf127, batch 3.**
+- **Undoing** (calamity, M5): everything within 24-28 blocks winds back 8-10 s over two seconds while you watch it
+  run backwards: broken, placed and blown-up blocks go back newest first, every creature (you too) walks back
+  along its path and gets back the health it had. The dead stay dead; block entities and ores aren't restored, and
+  every block goes through your right to change it. The recorder only runs near someone carrying one.
+- **Behemoth** (calamity, M6): a Mutant Facsimile body rises out of the ground under you and you ride it for
+  25-30 s. Movement keys steer it, a cast press slams the ground ahead (the relic's payloads at 1.5-2x, everything
+  near thrown) once a second, jump makes it leap 9 blocks and land in a smaller slam. Blows meant for you land on
+  it. It has no relics, no boss bar, no loot, and crumbles when its time is up or you get off.
+- **Possession** (Fabled delivery, F2): look at a creature (not a boss, up to 40-60 max health, 80-100 on a Mythic)
+  within 16 blocks and cast: your body drops where you stand and you ride it, unseen, for 15-25 s. Movement keys
+  walk it, jump makes it jump, a cast press makes it strike what you look at (its own attack plus the relic's
+  payloads). Blows meant for you land on it; a blow on your body lands on you and wakes you; sneak to wake early.
+- **Siege engine** (Fabled delivery, F11): raises a ballista (a trebuchet for earth, force, fire and ice) of
+  conjured blocks for 45-60 s. Pressing the relic's cast beside it fires (its reload, not the set piece's
+  cooldown): a heavy bolt, or a boulder of the element lobbed up to 64 blocks that lands in a 3.5 block blast.
+  Anyone can sneak-use it to fire.
+- **Slip Stream** (Fabled delivery, F12): face a wall and you sink into it and come out the far side (through 8-12
+  blocks, 16 on a Mythic). Look down and you drop into the Backrooms; cast there and you come up in the world
+  above, 8 blocks displaced for every block you walked below.
+
+Numbers: `core/rank/RankRules`. Server: `rank/`. Not yet built: twin relics.
 
 ## Alchemy (in progress, rf108 on)
 

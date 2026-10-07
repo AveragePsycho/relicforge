@@ -28,7 +28,7 @@ class RankTest {
     private final RelicGenerator generator = new RelicGenerator(pool);
     private final Fusion fusion = new Fusion(pool);
 
-    private static final Set<String> FABLED_IDS = Set.of("stasis_field", "inversion", "conduit", "usurp", "fault_line", "tidal_wall", "doppelganger", "familiar"); // rf125, rf126
+    private static final Set<String> FABLED_IDS = Set.of("stasis_field", "inversion", "conduit", "usurp", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream"); // rf125, rf126, rf127
 
     private boolean carriesFabled(RelicGenome g) {
         return FABLED_IDS.contains(g.delivery()) || g.payloads().stream().anyMatch(FABLED_IDS::contains)
@@ -116,6 +116,29 @@ class RankTest {
     }
 
     @Test
+    void slipStreamSurfacesAStrideAwayPerBlockWalked() {
+        long[] at = com.jams.relicforge.core.rite.SlipStreamRite.surfacing(100, -40, 3, -2.5);
+        int k = com.jams.relicforge.core.rite.SlipStreamRite.STRIDE;
+        assertEquals(100 + 3 * k, at[0]);
+        assertEquals(-40 - Math.round(2.5 * k), at[1]);
+        long[] still = com.jams.relicforge.core.rite.SlipStreamRite.surfacing(7, 9, 0, 0);
+        assertArrayEquals(new long[]{7, 9}, still);
+    }
+
+    @Test
+    void siegeEnginesAreTrebuchetsForHeavyElements() {
+        for (long seed = 0; seed < 4000; seed++) {
+            RelicGenome g = generator.generate(Rarity.FABLED, Seeds.mix(seed), Set.of());
+            if (!g.delivery().equals("siege_engine")) continue;
+            var rite = g.signature().rite();
+            assertEquals("siege_engine", rite.kind());
+            boolean treb = !g.elements().isEmpty() && com.jams.relicforge.core.rite.SiegeEngineRite.TREBUCHET.contains(g.elements().get(0));
+            assertEquals(treb ? 1 : 0, rite.integer("kind", -1), g.elements().toString());
+            assertTrue(CastProfile.of(g, pool).cooldownTicks() >= CastProfile.SET_PIECE_COOLDOWN);
+        }
+    }
+
+    @Test
     void legacyRelicsKeepTheirFirstCalamities() {
         for (long seed = 0; seed < 400; seed++) {
             String kind = Calamities.roll(Seeds.mix(seed), Rarity.MYTHIC, List.of("fire"), true).kind();
@@ -134,7 +157,7 @@ class RankTest {
             kinds.add(m.rank().calamity().kind());
             assertFalse(generator.generate(Rarity.FABLED, Seeds.mix(seed), Set.of()).rank().hasCalamity());
         }
-        assertEquals(8, kinds.size()); // rf125: singularity, unbound, pantheon; rf126: blight, second sky
+        assertEquals(10, kinds.size()); // rf125: singularity, unbound, pantheon; rf126: blight, second sky; rf127: undoing, behemoth
     }
 
     @Test
