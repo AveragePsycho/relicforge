@@ -1,6 +1,17 @@
 package com.jams.relicforge.core.guide;
 
+import com.jams.relicforge.core.guide.visual.AssimilationDemo;
+import com.jams.relicforge.core.guide.visual.AttributeSheet;
 import com.jams.relicforge.core.guide.visual.AuraDemo;
+import com.jams.relicforge.core.guide.visual.BackroomsEntry;
+import com.jams.relicforge.core.guide.visual.BackroomsMap;
+import com.jams.relicforge.core.guide.visual.BargainCards;
+import com.jams.relicforge.core.guide.visual.ElementWheel;
+import com.jams.relicforge.core.guide.visual.EntryGrid;
+import com.jams.relicforge.core.guide.visual.RelicAnatomy;
+import com.jams.relicforge.core.guide.visual.RoleDemo;
+import com.jams.relicforge.core.guide.visual.TwinDemo;
+import com.jams.relicforge.core.guide.visual.UnleashDemo;
 import com.jams.relicforge.core.guide.visual.AidsDemo;
 import com.jams.relicforge.core.guide.visual.AthanorDemo;
 import com.jams.relicforge.core.guide.visual.LabMap;
@@ -152,9 +163,7 @@ final class GuideContent {
                 .page(AltarDemo::new, cap("stages", "altar"))
                 .page(RuneDemo::new, cap("stages", "table"))
                 .page(QuenchDemo::new, cap("stages", "trough"))
-                .page(MediaCompare::new, cap("stages", "media"));
-
-        book.addChapter("heat", Icon.of("forge_tongs"))
+                .page(MediaCompare::new, cap("stages", "media"))
                 .page(HeatHudDemo::new, cap("heat", "cooling"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("forge_tongs"), "item.relicforge.forge_tongs",
                         "", "minecraft:iron_ingot", "",
@@ -176,13 +185,14 @@ final class GuideContent {
                         step(null, Icon.block("forge_anvil", "resonant"), "workshop.relicforge.tier.resonant",
                                 List.of(Icon.block("forge_anvil", "tempered"), Icon.of("minecraft:netherite_ingot"), Icon.shard("rare", 3))))),
                         cap("upgrades", "how"))
-                .page(TierTable::new, cap("upgrades", "tiers"));
-
-        book.addChapter("repair", Icon.of("minecraft:iron_pickaxe").detail("damage:0.6"))
+                .page(TierTable::new, cap("upgrades", "tiers"))
                 .page(RepairDemo::new, cap("repair", "anvil"));
 
         book.addChapter("relics", Icon.relic("mythic"))
                 .page(RadialDemo::new, cap("relics", "cast"))
+                .page(RelicAnatomy::new, cap("relics", "anatomy"))
+                .page(RoleDemo::new, cap("relics", "roles"))
+                .page(ElementWheel::new, cap("relics", "elements"))
                 .page(CoreHudDemo::new, cap("relics", "hud"))
                 .page(ShardFuseDemo::new, cap("relics", "fuse"))
                 .page(SacrificeDemo::new, cap("relics", "level"))
@@ -196,6 +206,19 @@ final class GuideContent {
                 .page(SignatureKinds::new, cap("signatures", "kinds"))
                 .page(ImprintDemo::new, cap("signatures", "imprint"))
                 .page(AuraDemo::new, cap("signatures", "aura"));
+
+        book.addChapter("ranks", Icon.relic("mythic"))
+                .page(() -> grid("guide.relicforge.ui.ranks.set_pieces", 3, Draw.rank(3),
+                        "relicforge.delivery.", List.of("stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar",
+                                "possession", "siege_engine", "slip_stream"),
+                        List.of("relicforge.motif.conduit", "relicforge.payload.usurp", "guide.relicforge.ui.set.foresight")),
+                        cap("ranks", "set_pieces"))
+                .page(UnleashDemo::new, cap("ranks", "unleash"))
+                .page(() -> grid("guide.relicforge.ui.ranks.calamities", 2, Draw.rank(4), "calamity.relicforge.",
+                        List.of("world_stop", "starfall", "armoury", "singularity", "unbound", "pantheon", "blight", "second_sky",
+                                "undoing", "behemoth"), List.of()), cap("ranks", "calamities"))
+                .page(BargainCards::new, cap("ranks", "bargains"))
+                .page(TwinDemo::new, cap("ranks", "awakening"));
 
         book.addChapter("martial", Icon.artifact("katana", "iron", "rare"))
                 .page(MartialDemo::new, cap("martial", "arts"))
@@ -241,6 +264,14 @@ final class GuideContent {
                 .page(SealRunesDemo::new, cap("alchemy", "seals"))
                 .page(DoseDemo::new, cap("alchemy", "doses"));
 
+        book.addChapter("character", Icon.of("minecraft:experience_bottle"))
+                .page(AssimilationDemo::new, cap("character", "level"))
+                .page(AttributeSheet::new, cap("character", "attributes"))
+                .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("assimilation_tonic"), "item.relicforge.assimilation_tonic",
+                        "minecraft:glass_bottle", "minecraft:amethyst_shard", "minecraft:amethyst_shard",
+                        "minecraft:ghast_tear", "minecraft:golden_carrot", "",
+                        "", "", ""))), cap("character", "tonic"));
+
         book.addChapter("facsimiles", Icon.of("facsimile_eye"))
                 .page(() -> new CreatureShowcase("facsimile"), cap("facsimiles", "intro"))
                 .page(() -> new ThreatList(List.of("blade", "hands", "lunge", "spit", "brood", "maw", "blisters", "cord")),
@@ -252,11 +283,30 @@ final class GuideContent {
                         new DropGrid.Row("guide.relicforge.ui.drops.parts", List.of("facsimile_membrane", "facsimile_gill", "facsimile_fin",
                                 "facsimile_rib", "facsimile_bile", "facsimile_cord")),
                         new DropGrid.Row("guide.relicforge.ui.drops.sunken", List.of("facsimile_fang", "facsimile_scale", "facsimile_fluke",
-                                "facsimile_lure", "facsimile_barbel", "megalodon_jaw")))), cap("facsimiles", "drops"));
+                                "facsimile_lure", "facsimile_barbel", "megalodon_jaw")))), cap("facsimiles", "drops"))
+                .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("mutant_effigy"), "item.relicforge.mutant_effigy",
+                        "facsimile_remains", "facsimile_remains", "facsimile_remains",
+                        "facsimile_remains", "relic_shard", "facsimile_remains",
+                        "facsimile_remains", "facsimile_remains", "facsimile_remains"))), cap("facsimiles", "mutant"));
+
+        book.addChapter("backrooms", Icon.of("minecraft:yellow_carpet"))
+                .page(BackroomsEntry::new, cap("backrooms", "ways_in"))
+                .page(BackroomsMap::new, cap("backrooms", "level0"));
 
         book.addChapter("death", Icon.of("minecraft:totem_of_undying"))
                 .page(DeathSplit::new, cap("death", "split"))
                 .page(VoidRescue::new, cap("death", "keepsakes"));
+    }
+
+    /**
+     * A grid of named things: {@code ids} named {@code prefix + id} with the hint {@code guide.relicforge.ui.hint.<id>},
+     * then {@code extra} keys (named by themselves, hinted by {@code <key>.hint} under {@code guide.relicforge.ui.hint.}).
+     */
+    private static EntryGrid grid(String header, int cols, int colour, String prefix, List<String> ids, List<String> extra) {
+        List<EntryGrid.Entry> entries = new java.util.ArrayList<>();
+        for (String id : ids) entries.add(new EntryGrid.Entry(prefix + id, "guide.relicforge.ui.hint." + id));
+        for (String key : extra) entries.add(new EntryGrid.Entry(key, "guide.relicforge.ui.hint." + key.substring(key.lastIndexOf('.') + 1)));
+        return new EntryGrid(header, entries, cols, colour);
     }
 
     /** Every artifact material, for hovering. */
