@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "14";
+    private static final String PROTOCOL = "15";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -83,6 +83,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(StackSyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(StackSyncPacket::encode).decoder(StackSyncPacket::decode)
                 .consumerMainThread(StackSyncPacket::handle).add();
+        // Support powers: barrier shells and buff tablets (protocol 15).
+        CHANNEL.messageBuilder(SupportPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SupportPacket::encode).decoder(SupportPacket::decode)
+                .consumerMainThread(SupportPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

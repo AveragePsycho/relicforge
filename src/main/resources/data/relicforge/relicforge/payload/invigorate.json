@@ -1,0 +1,9 @@
+{
+  "order": 65,
+  "weight": 4,
+  "provides": ["heal", "support"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:regeneration", "seconds": 6, "amplifier": 0, "target": "allies"},
+    {"type": "restore", "resource": "stamina", "share": 0.4, "target": "allies"}
+  ]
+}

@@ -338,12 +338,25 @@ public final class PowerExplainer {
                 case "terrain_spikes" -> out.add(Line.of(Section.EFFECT, "payload.terrain_spikes", String.valueOf(fx.spikeCount()),
                         num(cp.damage() * DeliveryRules.SKEWER_SHARE), secs(DeliveryRules.SKEWER_TICKS),
                         fx.permanentTerrain() ? new Key("explain.relicforge.never") : secs(DeliveryRules.TERRAIN_TICKS)));
-                case "barrier" -> out.add(Line.of(Section.EFFECT, "payload.barrier", secs(cp.sustained() ? 60 : 200)));
-                case "heal" -> out.add(Line.of(Section.EFFECT, "payload.heal", num(cp.damage() * 0.4)));
+                case "barrier" -> out.add(Line.of(Section.EFFECT, "payload.barrier",
+                        num(com.jams.relicforge.core.support.SupportRules.barrierPoints(cp.damage(), 1, 1, cp.sustained(), 0)),
+                        secs(cp.sustained() ? com.jams.relicforge.core.support.SupportRules.SUSTAINED_BARRIER_TICKS
+                                : com.jams.relicforge.core.support.SupportRules.BARRIER_TICKS)));
+                case "heal" -> out.add(Line.of(Section.EFFECT, "payload.heal", num(cp.damage() * com.jams.relicforge.core.support.SupportRules.HEAL_SHARE)));
                 case "haste", "invisibility", "phase" -> out.add(Line.of(Section.EFFECT, "payload." + p, selfBuff));
                 default -> {} // burst_damage and stacking_affliction are covered by the damage and affliction lines
             }
         }
+        if (supports(g)) out.add(Line.of(Section.EFFECT, "support.aim", num(com.jams.relicforge.core.support.SupportRules.FOCUS_RANGE)));
+    }
+
+    /** Payloads that help rather than harm, which can be handed to an ally by looking at them. */
+    static final java.util.Set<String> SUPPORT_PAYLOADS = java.util.Set.of("heal", "haste", "barrier", "ward", "rally", "cleanse",
+            "bolster", "invigorate");
+
+    static boolean supports(RelicGenome g) {
+        for (String p : g.payloads()) if (SUPPORT_PAYLOADS.contains(p)) return true;
+        return false;
     }
 
     // --- composed payloads and motifs (written as data) --------------------------------------
@@ -452,8 +465,11 @@ public final class PowerExplainer {
                     : Key.of("effect.ward.self", num(cp.damage() * e.num("share", 0.3)), secs(Primitives.seconds(e, 10, sus) * 20));
             case "cleanse" -> t.equals("allies") ? Key.of("effect.cleanse.allies", allies)
                     : t.equals("self") ? Key.of("effect.cleanse.self") : Key.of("effect.cleanse");
-            case "drain", "restore" -> Key.of("effect." + e.type(), num(cp.damage() * e.num("share", 0.3)),
-                    new Key("resource.relicforge." + e.str("resource", "mana")));
+            case "drain", "restore" -> t.equals("allies") && e.type().equals("restore")
+                    ? Key.of("effect.restore.allies", allies, num(cp.damage() * e.num("share", 0.3)),
+                            new Key("resource.relicforge." + e.str("resource", "mana")))
+                    : Key.of("effect." + e.type(), num(cp.damage() * e.num("share", 0.3)),
+                            new Key("resource.relicforge." + e.str("resource", "mana")));
             case "root", "fear", "confuse", "disarm", "time_slow", "puppet", "mark" ->
                     Key.of("effect." + e.type(), secs(Primitives.seconds(e, 4, sus) * 20));
             case "vulnerable" -> Key.of("effect.vulnerable", secs(Primitives.seconds(e, 6, sus) * 20),

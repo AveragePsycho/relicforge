@@ -310,6 +310,14 @@ public final class DefaultAxisPool {
         pool.add(new AxisEntry("quilted", AxisType.MOTIF, 12, Rarity.MYTHIC, none(), tags("realm"), none(),
                 List.of("of Quilts", "of Patchwork")));
 
+        // Support (rf80), added last so every earlier entry keeps its order.
+        composed(pool, "bolster", 4, tags("support", "defense"), none(), none(),
+                fx("mob_effect", "effect", "minecraft:resistance", "seconds", 8, "amplifier", 0, "target", "allies"),
+                fx("ward", "share", 0.15, "seconds", 8, "target", "allies"));
+        composed(pool, "invigorate", 4, tags("support", "heal"), none(), none(),
+                fx("mob_effect", "effect", "minecraft:regeneration", "seconds", 6, "amplifier", 0, "target", "allies"),
+                fx("restore", "resource", "stamina", "share", 0.4, "target", "allies"));
+
         return pool;
     }
 

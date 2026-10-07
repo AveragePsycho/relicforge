@@ -87,16 +87,14 @@ public final class EffectPrimitives {
         return switch (e.target()) {
             case "self" -> List.of(caster);
             case "allies" -> {
+                // Spread from whoever the support went to (the ally being looked at, or the caster): them,
+                // and the caster's allies around them (rf80, support/Allies).
+                LivingEntity focus = com.jams.relicforge.support.SupportService.focus(ctx);
                 List<LivingEntity> out = new ArrayList<>();
-                out.add(caster);
-                AABB near = caster.getBoundingBox().inflate(Primitives.ALLY_RADIUS);
-                if (caster instanceof Player) {
-                    for (Player p : ctx.level().getEntitiesOfClass(Player.class, near,
-                            p -> p != caster && p.isAlive() && caster.isAlliedTo(p))) out.add(p);
-                } else {
-                    // A mob's allies are whoever its powers spare: its team, and fellow monsters.
-                    out.addAll(ctx.level().getEntitiesOfClass(LivingEntity.class, near,
-                            o -> o != caster && o.isAlive() && Casters.spares(caster, o)));
+                out.add(focus);
+                if (focus != caster) out.add(caster);
+                for (LivingEntity o : com.jams.relicforge.support.Allies.near(caster, focus.position(), Primitives.ALLY_RADIUS)) {
+                    if (!out.contains(o)) out.add(o);
                 }
                 yield out;
             }
@@ -129,8 +127,10 @@ public final class EffectPrimitives {
                     return;
                 }
                 int ticks = ticks(ctx, e, 5);
+                boolean support = !e.target().equals("target") && !e.target().equals("area");
                 for (LivingEntity r : recipients(ctx, e, target)) {
                     r.addEffect(new MobEffectInstance(effect, ticks, e.integer("amplifier", 0), false, true), caster);
+                    if (support) com.jams.relicforge.support.SupportService.buff(ctx, r, effect, ticks);
                 }
             }
             case "knockback" -> {
@@ -160,17 +160,16 @@ public final class EffectPrimitives {
                 double amount = ctx.profile().damage() * e.num("share", 0.2) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
                 for (LivingEntity r : recipients(ctx, e, target)) {
                     VariantHealth.heal(r, amount);
-                    Visuals.heal(ctx, r);
+                    if (!ctx.sustained() || caster.tickCount % 20 == 0) Visuals.heal(ctx, r);
                 }
             }
             case "ward" -> {
-                // Absorption worth share of the relic's damage, as the vanilla effect (4 points a level), so it fades on time.
+                // A barrier shell worth share of the relic's damage, never less than 4 points (two hearts) of the bearer's health.
                 double amount = ctx.profile().damage() * e.num("share", 0.3) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
                 int ticks = ticks(ctx, e, 10);
                 for (LivingEntity r : recipients(ctx, e, target)) {
-                    int levels = Math.max(1, (int) Math.round(VariantHealth.toVanilla(r, amount) / 4.0));
-                    r.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ticks, Math.min(9, levels - 1), false, true), caster);
-                    Visuals.heal(ctx, r);
+                    double floor = 4 * VariantHealth.density(r);
+                    com.jams.relicforge.support.SupportService.barrier(ctx, r, Math.max(floor, amount), ticks);
                 }
             }
             case "cleanse" -> {
@@ -188,7 +187,11 @@ public final class EffectPrimitives {
             case "drain" -> {
                 if (target != null) Casters.drain(target, resource(e), ctx.profile().damage() * e.num("share", 0.3) * power);
             }
-            case "restore" -> restore(caster, resource(e), ctx.profile().damage() * e.num("share", 0.3) * power);
+            case "restore" -> {
+                double amount = ctx.profile().damage() * e.num("share", 0.3) * power;
+                if (e.target().equals("allies")) for (LivingEntity r : recipients(ctx, e, target)) restore(r, resource(e), amount);
+                else restore(caster, resource(e), amount);
+            }
             case "root" -> status(target, ModEffects.ROOTED.get(), ticks(ctx, e, 3), 0, caster);
             case "disarm" -> status(target, ModEffects.DISARMED.get(), ticks(ctx, e, 4), 0, caster);
             case "vulnerable" -> status(target, ModEffects.VULNERABLE.get(), ticks(ctx, e, 6), e.integer("amplifier", 0), caster);

@@ -119,8 +119,10 @@ public final class Visuals {
         send(ctx, Kind.CHARGE, hand, hand, 1.2f, fraction);
     }
 
+    /** Healing knitting into {@code who}: thrown from the caster's hand when it's someone else (b), else from around them. */
     public static void heal(CastContext ctx, LivingEntity who) {
-        send(ctx, Kind.HEAL, who.position(), who.position(), who.getBbWidth(), who.getBbHeight());
+        Vec3 from = who == ctx.caster() ? who.position() : ctx.hand();
+        send(ctx, Kind.HEAL, who.position(), from, who.getBbWidth(), who.getBbHeight());
     }
 
     // --- conjuration ----------------------------------------------------------------------------
