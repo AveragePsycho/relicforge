@@ -169,7 +169,9 @@ public final class ShadeCloth extends FormBody {
             for (int i = 0; i < shown; i++) {
                 double[] a = pts[i], b = pts[i + 1];
                 double[] dir = norm(sub(b, a));
-                double[] side = norm(cross(dir, s.outward(a, pts)));
+                // Hanging, a strip faces out from the body; trailing or lying flat it turns its face up,
+                // so it lies on the ground instead of standing on its edge through it.
+                double[] side = Math.abs(dir[1]) < 0.8 ? norm(cross(dir, v(0, 1, 0))) : norm(cross(dir, s.outward(a, pts)));
                 double wa = s.width(i), wb = s.width(i + 1);
                 double[] a0 = add(a, scale(side, -wa / 2)), a1 = add(a, scale(side, wa / 2));
                 double[] b0 = add(b, scale(side, -wb / 2 + s.notch[i + 1])), b1 = add(b, scale(side, wb / 2 - s.notch[i + 1]));

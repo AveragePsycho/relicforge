@@ -1646,6 +1646,40 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
 - **Look:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker.
 
+## Intangible forms (built in rf83)
+
+User's ask: shade, thought, lightning and gaseous forms that make the caster intangible to attacks, held to the physical
+VFX standard. Jams chose that a form still takes damage of its **bane** element and nothing else.
+
+- **The relic.** Delivery `veil` (Rare and up, weight 3; tags self_only, toggle, mobility): cast to switch the form on,
+  Mana drains while it lasts, cast again to come back. The relic's first element picks the form (`core.form.VeilForm`):
+  | Form | Elements | Bane | Moves |
+  |---|---|---|---|
+  | Shade | void, necrotic, blood | fire | 35% faster |
+  | Gaseous | corrosive, water, ice, earth, fire (smoke) | force and explosions (and relic kinetic damage) | 20% slower, 15% gravity, a 0.6 x 0.6 box that fits one-block gaps, no fall damage |
+  | Lightning | lightning | water (and drowning) | 25% faster; sprinting zips 4.5 blocks along your aim every 0.8 s |
+  | Thought | psychic, spatial, force | psychic | hovers 0.55 over the ground (sinking slowly over drops), walking pace; creatures over 8 blocks away drop you at once |
+- **Rules** (`form.FormService`): every attack passes through unless it carries the bane or ignores invulnerability
+  (void, /kill). Melee, shooting or throwing anything, or casting any other relic, breaks the form (and switches the
+  veil off). Mobs can't take you as a new target, and ones already after you lose the trail after 3 s. Creatures you
+  pass through (gas: within 1.1 blocks of the cloud) take the relic's payloads once a second, so damage payloads on a
+  veil mean something. The `phase` payload is a brief form for players: 2.5 s (Common, Uncommon), 3 s Rare, 4 s Fabled,
+  5 s Mythic, or held while a sustained cast runs; mobs keep the old invisibility and Resistance III.
+- **Looks** (all physical, simulated per player on the client in `core.form`, drawn by `client.form` with the entity
+  translucent type so world light falls on them):
+  - Shade: a hooded shape of tattered black rags, 9 cloak strips, 6 hood strips and 4 sleeves under verlet physics.
+    They hang, swing and trail, drape round the body column, drag and lie on the ground, and fly aside when a blow
+    passes through.
+  - Gaseous: 40 lit puffs (lighter on top) churning round a low cloud, lagging when it moves and shedding a trail
+    that spreads; heavy gases creep on the floor, smoke rises and sheds embers.
+  - Lightning: the bones re-traced every other tick in jagged arcs, stray arcs to nearby blocks; footfalls burn
+    scorch marks into the ground (10 s) and spit beads of slag that bounce and cool from white to black; a zip draws
+    one long bolt and scorches both ends.
+  - Thought: eight carved stone tablets with glowing runes in two counter-turning rings and a crown where the face
+    was, pebbles hanging under the hover; tablets lag, tip in the draught and spin when struck.
+  - Gathering and leaving take about half a second (the cloth unravels from the tips, puffs thin, tablets drop in
+    turn). In first person you see your own form round you and no hands.
+
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.

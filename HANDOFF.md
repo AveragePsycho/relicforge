@@ -1652,3 +1652,29 @@ materials" over keeping the tint. Full description in DESIGN.md ("Conjured block
   Forge sources. **Check in game:** a wall and a rampart of a few elements (fire seams glow in the dark), a pillar
   and barricade rising, a bridge laying out, a dome growing, cracks in the last 3 s, crumbling chunks and ice
   shards, breaking one by hand, standing in a wall's path (shoved, the block skipped), `physicalVfx` off.
+
+## rf83: intangible forms (shade, gas, lightning, thought)
+
+Jams's thread "Caster forms and mobility", piece 1 of 5 (then Shrink/Grow, True Flight, light/invisibility/truesight,
+navigation; plan in /mnt/project-files/caster-forms/plan.md). Jams chose: a form still takes its **bane** element and
+nothing else; Shrink/Grow works on yourself and on targets; True Flight is a passive boon. Full description in
+DESIGN.md ("Intangible forms").
+- **New:** delivery `veil` (Rare, toggle, self_only; appended last in `DefaultAxisPool`), core `core/form`
+  (`VeilForm` rules and numbers, `BodyFrame` joints, `FormBody` with `ShadeCloth`, `GasCloud`, `ArcBody`,
+  `RuneTablets`, all pure Java and tested in `VeilFormTest`), server `form/FormService` (state follows the toggled
+  veil slot or a phase, banes in `LivingAttackEvent`, breaking on melee/shots/other casts, mobs losing the trail,
+  speed and gravity modifiers, lightning zips) and `form/FormShapes` (the gaseous form's 0.6 box via
+  `EntityEvent.Size`, both sides), packets `FormPacket` and `FormFxPacket` (protocol 15), client
+  `client/form/ClientForms` (cancels `RenderPlayerEvent.Pre`, draws the body lit by the world, first-person view,
+  no hands, thought hover) and `FormDraw`.
+- **Changed:** the `phase` payload is now a brief form for players (2.5-5 s by rarity; mobs keep invisibility +
+  Resistance); `CastingService.press` breaks a form before any other cast; `CastingService.switchOff`;
+  `Targeting` hits what a veil passes through every pulse. Six demo relics (`veil_*`, `phase`).
+- **Previews:** `/mnt/project-files/caster-forms/*.gif` rendered from the real core classes (harness in the session
+  scratchpad: a Java dump fed to `tools/mock_physical_vfx.py`).
+- **Check in game:** each demo relic: the player model is replaced, the form follows walking/turning/crouching and
+  looks lit by the world (dark in caves); zombies' blows and arrows pass through (the form flinches, a soft sound);
+  fire hurts a shade, a creeper hurts gas, water hurts lightning; the gas form fits under a 1-block gap and drifts
+  down; lightning zips when sprinting and leaves scorches; thought hovers over ground and sinks over drops; hitting
+  a mob or casting another relic breaks it; mobs drop you after 3 s; first person shows no hands. Watch for the
+  thought hover feeling floaty (`ClientForms.hover`) and the gas eye height (0.45).
