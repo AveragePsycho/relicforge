@@ -2626,3 +2626,30 @@ Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIF: `tools/mock_rank
   a swap while one of them rides something; the shared barrier with absorption hearts.
 
 - **Test tab (rf128b):** `DemoRelics.RANKED` adds a Mythic per calamity, a Fabled per bargain, an awakened relic and the twins (the creative tab ties the pair).
+
+## rf131: UI quality pass (radial menu, character sheet)
+
+- **Radial menu rebuilt:** `core/ui/RadialArt` (pure, fills only) draws a ring of ten walnut wedges around a
+  brass-ringed hub. Rims say the state (gold selected, green toggled or channelling, the relic's rank colour while
+  pointed at); the pointed-at wedge eases outwards; cooldowns are a shade sinking out of the wedge; switched-off relics
+  are dimmed red with the slash over the icon. The hub shows the pointed-at (or selected) relic at twice size, with a
+  notch aiming at its wedge; slot numbers sit outside the ring. The ring opens with a quick grow. Wedges are rasterised
+  once per size into runs and drawn inside `drawManaged`. `RadialMenuScreen` keeps all its input behaviour (hold and
+  release, click, 1-0, right-click mute or unequip, shift unequip, movement while open).
+- **Readout plaque** under the ring (`core/ui/ForgeFrame.plaque`, the rank colour along its top): name, what it
+  does, role state, then the key hints, which now fit the relic pointed at (reactive or passive: "switch off / on";
+  a cast relic: "unequip"; an empty slot: just how to pick). The old single-line hint ran off narrow screens.
+  The ring shrinks (`RadialArt.layout`, outer radius 54 to 90) so the ring, plaque and hotbar never overlap.
+- **Character sheet (J)** redrawn in the relic-panel look via `core/ui/ForgeFrame` (window, rules, bars): title between
+  rules, an XP bar, attribute plates with the total right-aligned and a brass + plate (lit only with points to spend,
+  click sound), stats with right-aligned values, trimmed names, striped rows, a hover highlight and a scrollbar; the
+  Spatial Core button is a brass plate. Vanilla grey buttons are gone from it.
+- **Lang:** `screen.relicforge.radial_hint` split into `radial_hint.pick/switch/unequip`; character `stats_title`,
+  `attributes`; `character.level` and `character.stats` reworded.
+- **Previews:** `tools/ui_preview/RadialPreview.java` and `CharacterPreview.java` (compile with
+  `tools/guide_preview/GuidePreview.java` against core; they reuse its image canvas). Stills in project files `ui-pass/`.
+- **Tests:** `RadialArtTest` 4 (pointing picks the wedge, clockwise from the top, fits windows 320x240 up, no overlap).
+- **Not changed:** the Smith's Guide `RadialDemo` still shows the old look (guide thread's area); it could draw with
+  `RadialArt` now.
+- **Check in game:** the ring at GUI scale 4 on 1080p; items rendering at twice size in the hub; that `drawManaged`
+  batching keeps the ring under the items.
