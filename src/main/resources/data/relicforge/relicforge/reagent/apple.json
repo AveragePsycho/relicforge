@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:apple",
+  "aspects": {
+    "health": 0.5
+  },
+  "toxicity": 0.5,
+  "fineness": 0.3,
+  "bloom": 0.0,
+  "volatility": 0.0
+}

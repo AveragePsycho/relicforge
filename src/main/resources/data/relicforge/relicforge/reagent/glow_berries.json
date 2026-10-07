@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:glow_berries",
+  "aspects": {
+    "thirst": 1.0
+  },
+  "element": "verdant",
+  "toxicity": 1,
+  "fineness": 0.2,
+  "bloom": 0.22,
+  "volatility": 0.05
+}

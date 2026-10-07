@@ -1,0 +1,12 @@
+{
+  "item": "relicforge:facsimile_eye",
+  "aspects": {
+    "night_vision": 1.2,
+    "intellect": 0.8
+  },
+  "element": "psychic",
+  "toxicity": 3,
+  "fineness": 0.3,
+  "bloom": 0.82,
+  "volatility": 0.15
+}

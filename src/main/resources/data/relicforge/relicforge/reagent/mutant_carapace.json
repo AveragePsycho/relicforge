@@ -1,0 +1,14 @@
+{
+  "item": "relicforge:mutant_carapace",
+  "aspects": {
+    "shell": 2.0,
+    "ward": 1.2,
+    "resolve": 0.8
+  },
+  "element": "earth",
+  "rarity": "rare",
+  "toxicity": 4,
+  "fineness": 0.7,
+  "bloom": 0.09,
+  "volatility": 0.1
+}

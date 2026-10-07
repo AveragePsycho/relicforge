@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:rotten_flesh",
+  "aspects": {
+    "rot": 1.0
+  },
+  "element": "necrotic",
+  "toxicity": 3,
+  "fineness": 0.25,
+  "bloom": 0.38,
+  "volatility": 0.1
+}

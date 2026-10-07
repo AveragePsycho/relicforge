@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:wither_rose",
+  "aspects": {
+    "doom": 1.5
+  },
+  "element": "necrotic",
+  "toxicity": 4,
+  "fineness": 0.4,
+  "bloom": 0.95,
+  "volatility": 0.3
+}

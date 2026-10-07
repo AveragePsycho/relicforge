@@ -1,0 +1,12 @@
+{
+  "item": "relicforge:facsimile_sinew",
+  "aspects": {
+    "stamina": 1.5,
+    "might": 0.6
+  },
+  "element": "blood",
+  "toxicity": 2,
+  "fineness": 0.25,
+  "bloom": 0.01,
+  "volatility": 0.15
+}

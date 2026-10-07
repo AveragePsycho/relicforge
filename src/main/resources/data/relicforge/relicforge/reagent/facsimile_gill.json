@@ -1,0 +1,11 @@
+{
+  "item": "relicforge:facsimile_gill",
+  "aspects": {
+    "water_breathing": 2.0
+  },
+  "element": "water",
+  "toxicity": 2,
+  "fineness": 0.3,
+  "bloom": 0.5,
+  "volatility": 0.05
+}

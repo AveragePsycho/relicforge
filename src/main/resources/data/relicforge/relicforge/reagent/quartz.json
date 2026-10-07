@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:quartz",
+  "aspects": {
+    "expose": 1.0
+  },
+  "element": "force",
+  "toxicity": 1,
+  "fineness": 0.85,
+  "bloom": 0.66,
+  "volatility": 0.05
+}

@@ -1,0 +1,12 @@
+{
+  "item": "relicforge:facsimile_bile",
+  "aspects": {
+    "rot": 1.5,
+    "sour": 0.8
+  },
+  "element": "corrosive",
+  "toxicity": 5,
+  "fineness": 0.1,
+  "bloom": 0.24,
+  "volatility": 0.35
+}

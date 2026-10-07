@@ -1,0 +1,11 @@
+{
+  "item": "relicforge:facsimile_membrane",
+  "aspects": {
+    "quicken": 1.2,
+    "finesse": 0.6
+  },
+  "toxicity": 2,
+  "fineness": 0.4,
+  "bloom": 0.68,
+  "volatility": 0.1
+}

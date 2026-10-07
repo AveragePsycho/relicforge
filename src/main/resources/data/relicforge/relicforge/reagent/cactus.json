@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:cactus",
+  "aspects": {
+    "spite": 1.0
+  },
+  "element": "verdant",
+  "toxicity": 1,
+  "fineness": 0.3,
+  "bloom": 0.32,
+  "volatility": 0.05
+}

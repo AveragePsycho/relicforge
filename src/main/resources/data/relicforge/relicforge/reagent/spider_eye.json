@@ -1,0 +1,12 @@
+{
+  "item": "minecraft:spider_eye",
+  "aspects": {
+    "sour": 1.0,
+    "weaken": 0.4
+  },
+  "element": "corrosive",
+  "toxicity": 3,
+  "fineness": 0.35,
+  "bloom": 0.26,
+  "volatility": 0.2
+}

@@ -1,0 +1,11 @@
+{
+  "item": "relicforge:facsimile_lure",
+  "aspects": {
+    "radiance": 1.5,
+    "night_vision": 0.5
+  },
+  "toxicity": 2,
+  "fineness": 0.4,
+  "bloom": 0.2,
+  "volatility": 0.2
+}

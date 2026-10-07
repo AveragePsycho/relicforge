@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:blaze_powder",
+  "aspects": {
+    "fervor": 1.2
+  },
+  "element": "fire",
+  "toxicity": 2,
+  "fineness": 0.8,
+  "bloom": 0.04,
+  "volatility": 0.4
+}

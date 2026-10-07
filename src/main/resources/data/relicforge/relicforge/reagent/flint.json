@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:flint",
+  "aspects": {
+    "keen": 1.0
+  },
+  "element": "earth",
+  "toxicity": 1,
+  "fineness": 0.75,
+  "bloom": 0.1,
+  "volatility": 0.05
+}

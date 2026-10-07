@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:dried_kelp",
+  "aspects": {
+    "water_breathing": 1.0
+  },
+  "element": "water",
+  "toxicity": 0.5,
+  "fineness": 0.4,
+  "bloom": 0.48,
+  "volatility": 0.0
+}

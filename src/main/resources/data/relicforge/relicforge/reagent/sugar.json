@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:sugar",
+  "aspects": {
+    "stamina": 1.0,
+    "quicken": 0.3
+  },
+  "toxicity": 1,
+  "fineness": 0.95,
+  "bloom": 0.18,
+  "volatility": 0.05
+}

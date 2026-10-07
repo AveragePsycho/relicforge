@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:brown_mushroom",
+  "aspects": {
+    "shrink": 1.2
+  },
+  "element": "verdant",
+  "toxicity": 2,
+  "fineness": 0.5,
+  "bloom": 0.1,
+  "volatility": 0.1
+}

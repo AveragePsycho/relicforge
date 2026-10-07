@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:golden_carrot",
+  "aspects": {
+    "vitality": 1.0,
+    "health": 0.3
+  },
+  "toxicity": 1,
+  "fineness": 0.4,
+  "bloom": 0.12,
+  "volatility": 0.0
+}
