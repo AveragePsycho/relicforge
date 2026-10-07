@@ -2818,7 +2818,40 @@ recess (neighbour faces); partitions (joins, the 1.5-block collision); water sta
 monitor glow; a Facsimile following through the Penrose stair; the Duel stands rising with the last course and
 clearing at the end. **Not done:** levels past Level 0; the pocket realm (captured terrain) is unchanged.
 
-## rf137: Facsimiles quality pass (mimic forms and camouflage, legs, dying on a wall)
+
+## rf137: Metamorph quality pass (knitting, full body's feet, eyes, carapace, hammerfist, shape wheel)
+
+Quality pass on the rf122 Metamorph shapes (coordinator's quality-pass thread). Stills and GIFs in project files
+`metamorph/quality-pass/`.
+- **Knitting:** grafts grow out of their mount bone by bone (`core/shape/Graft.knit`, root first, each bone after its
+  parent, overlapping 1.5 bones; `Graft.frames(..., grow)` scales a part-grown bone about its pivot). A grafted arm
+  starts at 45% width and thickens as it sets; bones still knitting writhe (`GraftDraw.curl`, 55 degrees at the start,
+  none once set). `ShapeRules.KNIT_TICKS` 8 to 12 so it reads.
+- **Full body:** the client-only puppet now runs the Facsimile's client presentation ticks each tick
+  (`Facsimile.tickPresentation`: surface, step, footing, clearance, lean), so its feet plant and stride and its hands
+  brace instead of skating; `ClientShapes.tickPuppet` also copies swing and hurt state. A throw there marks the puppet
+  broken and draws the player plainly, as a draw failure already did.
+- **Many eyes:** new growth `eye_spread` (bulging eyes in a ragged patch of skin and sinew, weight 9 so Facsimiles roll
+  it too) over both temples and the nape (`GraftPlace` `temple_l/r`, `nape`); the eye stalk leans up over the shoulder
+  (`upper_back`). Replaces the boxy crown cluster and the floating shoulder cluster.
+- **Carapace:** shoulder `bone_spurs` replaced by new growth `pauldron` (bone shingles capping the arm and dropping down
+  its outer side, two raked spurs; weight 0, the carapace's alone) at `shoulder_cap_l/r`. Right-side places carry
+  `Place.mirror`, and their growths are drawn mirrored.
+- **Hammerfist** (shared with Facsimiles): less bare bone. The club is gristle bound in two sinew bands; bone only at
+  the knuckle studs, a three-ridge cap, side plates and a back plate.
+- **Shape wheel** redrawn with the radial menu's `RadialArt` ring and `ForgeFrame` plaque: wedges tinted by slot and
+  rimmed gold while worn, slot names under shape names, the Biomass bar (with the full body's cost marked) in the plaque.
+  Fix: the full body in the hub is only chosen by a click or its number key, never by letting go of cast over the
+  middle (where the cursor starts, so a quick tap of cast used to spend 50 Biomass and burn out every relic).
+  Offline: `tools/ui_preview/ShapeWheelPreview.java` (compile with `GuidePreview.java`, as `RadialPreview`).
+- **Previews:** `tools/preview_shapes.py` now z-buffers (painter's sorting hid flush plates behind the shirt) and mirrors
+  the knit; `--knit` writes `shape_knit*.gif` and strips.
+- **Tests:** `ShapeTest` +2 (knit order and ends, unchanged when whole; right places mirror; pauldron never on a
+  Facsimile; eyes across the head); `eye_spread` added to the parts Facsimiles must roll.
+- **Check in game:** the full body's feet planting while you sprint and jump (it's moved by your position, not its own
+  physics); eye patches flush on the temples with hats and helmets; pauldrons over armour; knitting in first person.
+
+## rf138: Facsimiles quality pass (mimic forms and camouflage, legs, dying on a wall)
 
 Survey (offline renders of rolled bodies and every part, `/mnt/project-files/facsimile-quality/`): legs were the
 plainest parts (five, mostly two boxes and a slab), the mimic used four of its seven disguises and had no

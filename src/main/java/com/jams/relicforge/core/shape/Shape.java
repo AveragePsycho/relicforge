@@ -13,8 +13,8 @@ import java.util.Optional;
  *   <li><b>senses</b> open on your head and shoulders.</li>
  * </ul>
  * {@code arm} is the arm part grafted onto both shoulders (or, for a hide that lives on one arm, the part its piece is
- * taken from); {@code growths} are growth parts as {@code part@where}, where is {@code head}, {@code back},
- * {@code shoulder_l}, {@code shoulder_r} or {@code chest}. A shape's affinity is its parts' own affinity lists put
+ * taken from); {@code growths} are growth parts as {@code part@where}, where is a {@link GraftPlace} (the head's crown,
+ * temples or nape, the back or chest, a shoulder or its cap). A shape's affinity is its parts' own affinity lists put
  * together (see {@link ShapeRoll}).
  *
  * @param graftWidth  how much thicker the grafted arm is drawn than the part (a Facsimile arm is 2 pixels, yours 4)
@@ -26,10 +26,10 @@ public enum Shape {
     HAMMERFIST("hammerfist", Slot.ARMS, "hammerfist", List.of(), 0.95, 0.62),
     WHIPFIST("whipfist", Slot.ARMS, "whipfist", List.of(), 1.8, 0.62),
     TENDRILS("tendrils", Slot.ARMS, "grasping", List.of("tendrils@back"), 1.7, 0.6),
-    CARAPACE("carapace", Slot.HIDE, "", List.of("carapace@back", "carapace@chest", "bone_spurs@shoulder_l", "bone_spurs@shoulder_r"), 1, 1),
+    CARAPACE("carapace", Slot.HIDE, "", List.of("carapace@back", "carapace@chest", "pauldron@shoulder_cap_l", "pauldron@shoulder_cap_r"), 1, 1),
     BONE_SHIELD("bone_shield", Slot.HIDE, "bone_shield", List.of(), 1.6, 0.62),
     MUSCLEMASS("musclemass", Slot.HIDE, "swollen", List.of("hump@back"), 1.0, 0.62),
-    MANY_EYES("many_eyes", Slot.SENSES, "", List.of("eye_cluster@head", "eye_cluster@shoulder_r", "eye_stalk@back"), 1, 1);
+    MANY_EYES("many_eyes", Slot.SENSES, "", List.of("eye_spread@temple_l", "eye_spread@temple_r", "eye_spread@nape", "eye_stalk@upper_back"), 1, 1);
 
     public enum Slot { ARMS, HIDE, SENSES }
 

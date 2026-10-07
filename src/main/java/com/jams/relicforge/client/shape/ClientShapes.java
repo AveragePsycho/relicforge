@@ -227,8 +227,18 @@ public final class ClientShapes {
         f.tickCount = p.tickCount;
         f.attackAnim = p.attackAnim;
         f.oAttackAnim = p.oAttackAnim;
+        f.swinging = p.swinging;
+        f.swingTime = p.swingTime;
+        f.hurtTime = p.hurtTime;
         float moved = (float) Mth.length(f.getX() - f.xo, 0, f.getZ() - f.zo);
         f.walkAnimation.update(Math.min(moved * 4, 1), 0.4f);
+        // Its feet plant and stride, its hands brace and its blows lean in, as a real one's would (rf137: it used to skate).
+        try {
+            f.tickPresentation();
+        } catch (RuntimeException ex) {
+            RelicForge.LOGGER.warn("Couldn't move a metamorph's full body's limbs; drawing players plainly from now on", ex);
+            puppetBroken = true;
+        }
     }
 
     // --- drawing ------------------------------------------------------------------------------------------

@@ -908,7 +908,7 @@ relic is rolled from axes, so no two match.
 - The mod's own parts and the texture atlas come from `tools/gen_facsimile.py` (which also writes
   `core.facsimile.FacsimileAtlas`). 6 plans (upright, hunched, crawler, dragger, stacked,
   centipede), 6 torsos, 10 heads (blank, many eyes, vertical mouth, backwards, upside down, long
-  neck, a hand for a head, a grin, a mask, a slack jaw), 6 arms, 9 legs (rf137: human, backward knee, stilts, hand feet, stumps, turned feet, tiptoe,
+  neck, a hand for a head, a grin, a mask, a slack jaw), 6 arms, 9 legs (rf138: human, backward knee, stilts, hand feet, stumps, turned feet, tiptoe,
   flayed, spindle; every leg has a knee or hock, a calf and toes), 8 growths (eye
   clusters, mouths, extra hands, bone spurs, teeth, antlers, a face on the body, an eye stalk, a
   brood sac, a spit gland; plus blade and grasping arms and a lamprey head),
@@ -1125,15 +1125,15 @@ It looks 6 blocks out and 3 up and down, finds a spot where a thing belongs and 
 | Door | a 2-high doorway in a built wall | a door it saw, else one of the wall's wood | breathes; turns to face you; hung on the wrong side |
 | Pillar | floor to a 2 to 4 high ceiling | the room's other pillars, else its ceiling | breathes; one block of the wrong thing |
 | Wall | a gap in a wall line | the wall's own blocks | breathes; one block of the wrong thing |
-| Seat (rf137) | against one built wall | stairs it saw, else stairs of the wall | breathes; turns to face you (any way, the stairs with it); on the ceiling half |
-| Barrel (rf137) | against a built wall | a barrel | breathes; stood on its lid |
-| Young tree (rf137) | on soil under open sky, among trees | the trees' own log and leaves | breathes; one leaf block of another tree; a log lying sideways in the trunk |
+| Seat (rf138) | against one built wall | stairs it saw, else stairs of the wall | breathes; turns to face you (any way, the stairs with it); on the ceiling half |
+| Barrel (rf138) | against a built wall | a barrel | breathes; stood on its lid |
+| Young tree (rf138) | on soil under open sky, among trees | the trees' own log and leaves | breathes; one leaf block of another tree; a log lying sideways in the trunk |
 
 Natural spawns are out of the sky's sight, or under it only with a trunk within four blocks (to stand as a tree).
 Disguised it is solid, silent, shadowless and pinned; it comes out within 2.5 blocks (5 with your back turned),
 when used or when hit, the blocks cracking away as the body unfolds, and its first blow counts 1.5x.
 
-**Camouflage (rf137):** out of its disguise its skin takes on the block it's pressed closest against
+**Camouflage (rf138):** out of its disguise its skin takes on the block it's pressed closest against
 (`Disguise.camo`, looked up every second on the server, synced as `CAMO`), like a chameleon: its skin faces drawn
 again in that block's texture, one block texel per body pixel (`client/facsimile/MimicCamoLayer`,
 `FacsimileModel#renderCamo`). Keeping still it comes in to 95% over about a second and a half; moving or hurt it
@@ -2074,6 +2074,9 @@ weakened creature devours it for health and Biomass, which pays the upkeep first
 to let the whole body go for 18 s: a Facsimile body (`core.shape.ApexBody`) drawn in your place, 3.2 blocks tall,
 that tears apart in a Devastator when it ends and burns out every relic for 30 s. The new parts also roll on
 Facsimiles with their own moves (claws blade, hammerfist slam, whipfist tether, bone shield frontal guard).
+rf137 polish: grafts knit out bone by bone, writhing as they set; the full body's feet plant as it walks; many eyes
+open flush over the temples and nape; the carapace caps the shoulders in pauldrons; the full body in the wheel's hub
+takes a click, so letting go of cast never spends it.
 
 ## Martial arts: Stamina special attacks (built in rf123)
 

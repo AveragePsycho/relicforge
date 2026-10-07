@@ -43,13 +43,19 @@ def R(xd, yd, zd):
 
 TO_MODEL = S(-1, -1, 1)
 
-# GraftPlace.of / shoulder / elbow
+# GraftPlace.of / shoulder / elbow: (mount, at, rot, mirror)
 PLACES = {
-    'head': ('head', (0, -8, 0), (0, 0, 0)),
-    'back': ('body', (0, 4, 2), (90, 0, 0)),
-    'chest': ('body', (0, 4.5, -2), (-90, 0, 0)),
-    'shoulder_l': ('arm_l', (1, -2, 0), (0, 0, 25)),
-    'shoulder_r': ('arm_r', (-1, -2, 0), (0, 0, -25)),
+    'head': ('head', (0, -8, 0), (0, 0, 0), False),
+    'temple_l': ('head', (4, -4.5, 0.5), (0, 0, 90), False),
+    'temple_r': ('head', (-4, -4.5, 0.5), (0, 0, -90), True),
+    'nape': ('head', (0, -3.5, 4), (90, 0, 0), False),
+    'back': ('body', (0, 4, 2), (90, 0, 0), False),
+    'upper_back': ('body', (-1.8, 2, 2), (38, 0, 0), False),
+    'chest': ('body', (0, 4.5, -2), (-90, 0, 0), False),
+    'shoulder_l': ('arm_l', (1, -2, 0), (0, 0, 25), False),
+    'shoulder_r': ('arm_r', (-1, -2, 0), (0, 0, -25), True),
+    'shoulder_cap_l': ('arm_l', (1, -2, 0), (0, 0, 0), False),
+    'shoulder_cap_r': ('arm_r', (-1, -2, 0), (0, 0, 0), True),
 }
 
 # Shape: (slot, arm, growths, graftWidth, graftLength)
@@ -59,16 +65,16 @@ SHAPES = {
     'hammerfist': ('arms', 'hammerfist', [], 0.95, 0.62),
     'whipfist': ('arms', 'whipfist', [], 1.8, 0.62),
     'tendrils': ('arms', 'grasping', ['tendrils@back'], 1.7, 0.6),
-    'carapace': ('hide', '', ['carapace@back', 'carapace@chest', 'bone_spurs@shoulder_l', 'bone_spurs@shoulder_r'], 1, 1),
+    'carapace': ('hide', '', ['carapace@back', 'carapace@chest', 'pauldron@shoulder_cap_l', 'pauldron@shoulder_cap_r'], 1, 1),
     'bone_shield': ('hide', 'bone_shield', [], 1.6, 0.62),
     'musclemass': ('hide', 'swollen', ['hump@back'], 1.0, 0.62),
-    'many_eyes': ('senses', '', ['eye_cluster@head', 'eye_cluster@shoulder_r', 'eye_stalk@back'], 1, 1),
+    'many_eyes': ('senses', '', ['eye_spread@temple_l', 'eye_spread@temple_r', 'eye_spread@nape', 'eye_stalk@upper_back'], 1, 1),
 }
 
 
 def place_root(where, width=1.0, length=1.0):
-    mount, at, rot = PLACES[where]
-    return mount, T(*at) @ TO_MODEL @ R(*rot) @ S(width, length, width)
+    mount, at, rot, mirror = PLACES[where]
+    return mount, T(*at) @ TO_MODEL @ R(*rot) @ S(width, length, width), mirror
 
 
 def shoulder_root(left, width, length):
@@ -119,12 +125,37 @@ def graft(part, mirror):
     return out
 
 
-def frames(bones, root, extra=None):
+def knit(bones, k, overlap=1.5):
+    """core.shape.Graft.knit: root first, each bone after its parent."""
+    depth = []
+    for b in bones:
+        depth.append(0 if b['parent'] < 0 else depth[b['parent']] + 1)
+    t = max(0.0, min(1.0, k)) * (max(depth) + overlap)
+    return [max(0.0, min(1.0, (t - d) / overlap)) for d in depth]
+
+
+def curl(bones, grow, age, salt):
+    """GraftDraw.curl: bones still knitting writhe, the less grown the more."""
+    out = {}
+    phase = (salt & 1023) / 97
+    for i, b in enumerate(bones):
+        loose = 1 - grow[i]
+        if loose <= 0 or b['parent'] < 0:
+            continue
+        a = 55 * loose
+        out[b['name']] = (math.sin(age * 0.9 + i * 1.7 + phase) * a, 0, math.cos(age * 0.7 + i * 2.3 + phase) * a * 0.6)
+    return out
+
+
+def frames(bones, root, extra=None, grow=None):
     f = []
     for i, b in enumerate(bones):
         base = root if b['parent'] < 0 else f[b['parent']]
         e = (extra or {}).get(b['name'], (0, 0, 0))
-        f.append(base @ T(*b['pivot']) @ R(b['rot'][0] + e[0], b['rot'][1] + e[1], b['rot'][2] + e[2]))
+        m = base @ T(*b['pivot']) @ R(b['rot'][0] + e[0], b['rot'][1] + e[1], b['rot'][2] + e[2])
+        if grow is not None and grow[i] < 1:
+            g = max(0.02, grow[i]); m = m @ S(g, g, g)
+        f.append(m)
     return f
 
 
@@ -189,10 +220,12 @@ def draw_cube(scene, m, cube, stretch, skin, tint, salt):
                 scene.add_quad([p, p + du, p + du + dv, p + dv], rgb, normal)
 
 
-def draw_part(scene, root, bones, skin, tint, extra=None, only=None, salt=0):
-    f = frames(bones, root, extra)
+def draw_part(scene, root, bones, skin, tint, extra=None, only=None, salt=0, grow=None):
+    f = frames(bones, root, extra, grow)
     for i, b in enumerate(bones):
         if only and b['name'] not in only:
+            continue
+        if grow is not None and grow[i] <= 0.02:
             continue
         for k, c in enumerate(b['cubes']):
             draw_cube(scene, f[i] @ S(1, b['stretch'], 1), c, 1.0, skin, tint, salt + i * 977 + k * 131)
@@ -240,20 +273,22 @@ def draw_player(scene, world, parts, hide_arms=False):
     flat_box(scene, world @ parts['leg_r'], (-2, 0, -2), (2, 12, 2), PANTS)
 
 
-def wear(scene, world, parts, shapes, tint, skin='skin_biomass'):
-    """Draws the shapes on the player (ClientShapes does the same in game)."""
+def wear(scene, world, parts, shapes, tint, skin='skin_biomass', k=1.0, age=0.0):
+    """Draws the shapes on the player (ClientShapes does the same in game), knit k of the way (GraftDraw)."""
     arms = next((s for s in shapes if SHAPES[s][0] == 'arms'), None)
     hide = next((s for s in shapes if SHAPES[s][0] == 'hide'), None)
     swell = 1.2 if hide == 'musclemass' else 1.0
     arm_shape = arms or (hide if hide == 'musclemass' else None)
     lower_frames = {}
-    if arm_shape:
+    if arm_shape and k > 0.01:
         _, part_id, _, w, l = SHAPES[arm_shape]
         part = load('arm', part_id)
         for left in (True, False):
-            mount, root = shoulder_root(left, w * swell, l * swell)
+            mount, root = shoulder_root(left, w * swell * (0.45 + 0.55 * k), l * swell)
             bones = graft(part, not left)
-            f = draw_part(scene, world @ parts[mount] @ root, bones, skin, tint, salt=11 if left else 13)
+            grow = knit(bones, k)
+            f = draw_part(scene, world @ parts[mount] @ root, bones, skin, tint, salt=11 if left else 13, grow=grow,
+                          extra=curl(bones, grow, age, 11 if left else 13))
             lower_frames[left] = (f[[b['name'] for b in bones].index('lower')], w * swell, l * swell)
     for s in shapes:
         slot, part_id, growths, w, l = SHAPES[s]
@@ -266,34 +301,59 @@ def wear(scene, world, parts, shapes, tint, skin='skin_biomass'):
             else:
                 mount, root = elbow_root(True, w, l)
                 frame = world @ parts[mount] @ root
-            for k, c in enumerate(shield['cubes']):
-                draw_cube(scene, frame @ T(*shield['pivot']) @ S(1, shield['stretch'], 1), c, 1.0, skin, tint, 900 + k)
+            if k > 0.01:
+                for n, c in enumerate(shield['cubes']):
+                    draw_cube(scene, frame @ T(*shield['pivot']) @ S(k, shield['stretch'] * k, k), c, 1.0, skin, tint, 900 + n)
         for g in growths:
             gid, where = g.split('@')
-            mount, root = place_root(where)
-            draw_part(scene, world @ parts[mount] @ root, graft(load('growth', gid), False), skin, tint, salt=hash(g) & 0xFFFF)
-    return arm_shape is not None
+            mount, root, mirror = place_root(where)
+            bones = graft(load('growth', gid), mirror)
+            grow = knit(bones, k)
+            salt = sum(ord(ch) * 31 ** i for i, ch in enumerate(g)) & 0xFFFF
+            draw_part(scene, world @ parts[mount] @ root, bones, skin, tint, salt=salt, grow=grow, extra=curl(bones, grow, age, salt))
+    return arm_shape is not None and k > 0.45
 
 
-def render(scene, size, view, scale, center):
-    img = Image.new('RGBA', size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
+def render(scene, size, view, scale, center, ss=2):
+    """Z-buffered (painter's sorting put flush plates behind the shirt), supersampled ss times."""
+    W, H = size[0] * ss, size[1] * ss
+    color = np.zeros((H, W, 4), np.uint8)
+    zbuf = np.full((H, W), np.inf)
     light = np.array([0.35, -0.75, -0.55]); light /= np.linalg.norm(light)
-    items = []
     for pts, rgb, normal in scene.quads:
-        vp = [view @ np.array([*p, 1.0]) for p in pts]
         n = view[:3, :3] @ normal
         if n[2] > 1e-9:
             continue  # facing away (the camera looks along +Z)
         nl = np.linalg.norm(n)
         shade = 0.55 + 0.45 * max(0.0, -float(np.dot(n / nl, light))) if nl > 0 else 1
-        depth = sum(v[2] for v in vp) / 4
-        items.append((depth, [(center[0] + v[0] * scale, center[1] + v[1] * scale) for v in vp],
-                      tuple(min(255, int(c * shade)) for c in rgb)))
-    items.sort(key=lambda t: -t[0])
-    for _, poly, rgb in items:
-        d.polygon(poly, fill=rgb + (255,), outline=rgb + (255,))
-    return img
+        c = np.array([min(255, int(v * shade)) for v in rgb] + [255], np.uint8)
+        vp = np.array([(view @ np.array([*p, 1.0]))[:3] for p in pts])
+        sx = (center[0] + vp[:, 0] * scale) * ss
+        sy = (center[1] + vp[:, 1] * scale) * ss
+        sz = vp[:, 2]
+        for a, b, d in ((0, 1, 2), (0, 2, 3)):
+            x0, x1 = int(max(0, np.floor(min(sx[a], sx[b], sx[d])))), int(min(W - 1, np.ceil(max(sx[a], sx[b], sx[d]))))
+            y0, y1 = int(max(0, np.floor(min(sy[a], sy[b], sy[d])))), int(min(H - 1, np.ceil(max(sy[a], sy[b], sy[d]))))
+            if x1 < x0 or y1 < y0:
+                continue
+            den = (sy[b] - sy[d]) * (sx[a] - sx[d]) + (sx[d] - sx[b]) * (sy[a] - sy[d])
+            if abs(den) < 1e-9:
+                continue
+            gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+            l0 = ((sy[b] - sy[d]) * (gx - sx[d]) + (sx[d] - sx[b]) * (gy - sy[d])) / den
+            l1 = ((sy[d] - sy[a]) * (gx - sx[d]) + (sx[a] - sx[d]) * (gy - sy[d])) / den
+            l2 = 1 - l0 - l1
+            eps = -1e-4
+            inside = (l0 >= eps) & (l1 >= eps) & (l2 >= eps)
+            if not inside.any():
+                continue
+            z = l0 * sz[a] + l1 * sz[b] + l2 * sz[d] - 1e-3 * (1 if nl > 0 else 0)
+            region = zbuf[y0:y1 + 1, x0:x1 + 1]
+            win = inside & (z < region)
+            region[win] = z[win]
+            color[y0:y1 + 1, x0:x1 + 1][win] = c
+    img = Image.fromarray(color, 'RGBA')
+    return img.resize(size, Image.LANCZOS) if ss > 1 else img
 
 
 def view_matrix(yaw, pitch):
@@ -312,13 +372,13 @@ def label(img, text):
     d.text((10, 8), text, fill=(235, 230, 220, 255), font=font)
 
 
-def panel(shapes, title, pose=None, yaw=-32, size=(300, 420), scale=11, tint=ELEMENT_TINT):
+def panel(shapes, title, pose=None, yaw=-32, size=(300, 420), scale=11, tint=ELEMENT_TINT, k=1.0, age=0.0):
     sc = Scene()
     pose = pose or {}
     parts = player_parts(pose)
     world = np.eye(4)
     tmp = Scene()
-    hide_arms = wear(tmp, world, parts, shapes, tint)
+    hide_arms = wear(tmp, world, parts, shapes, tint, k=k, age=age)
     draw_player(sc, world, parts, hide_arms=hide_arms)
     sc.quads += tmp.quads
     img = render(sc, size, view_matrix(yaw, -12), scale, (size[0] / 2, size[1] * 0.3))
@@ -367,12 +427,34 @@ def main():
               (['blade', 'bone_shield', 'many_eyes'], 'Blade + shield + eyes', {'arm_l_x': -35})]
     sheet([panel(s, t, p) for s, t, p in shapes], 4, f'{OUT}/shapes_on_player.png')
     back = [panel(['tendrils'], 'Tendrils (back)', yaw=150), panel(['carapace'], 'Carapace (back)', yaw=150),
-            panel(['musclemass'], 'Musclemass (back)', yaw=150), panel(['many_eyes'], 'Many eyes (back)', yaw=150)]
+            panel(['musclemass'], 'Musclemass (back)', yaw=150), panel(['many_eyes'], 'Many eyes (back)', yaw=150),
+            panel(['many_eyes'], 'Many eyes (side)', yaw=-95), panel(['carapace', 'claws'], 'Carapace + claws (side)', yaw=-80),
+            panel(['hammerfist'], 'Hammerfist (front)', yaw=-10, pose={'arm_r_x': -80}),
+            panel(['carapace', 'many_eyes', 'hammerfist'], 'Carapace + eyes + hammer', yaw=150)]
     sheet(back, 4, f'{OUT}/shapes_on_player_back.png')
     parts = [('arm', 'claws', 'claws (arm)'), ('arm', 'hammerfist', 'hammerfist (arm)'), ('arm', 'whipfist', 'whipfist (arm)'),
              ('arm', 'bone_shield', 'bone_shield (arm)'), ('growth', 'tendrils', 'tendrils (growth)'),
-             ('growth', 'carapace', 'carapace (growth)'), ('growth', 'hump', 'hump (growth)')]
+             ('growth', 'carapace', 'carapace (growth)'), ('growth', 'hump', 'hump (growth)'),
+             ('growth', 'eye_spread', 'eye_spread (growth)'), ('growth', 'pauldron', 'pauldron (growth)')]
     sheet([part_panel(*p) for p in parts], 4, f'{OUT}/shape_parts.png')
+    if '--knit' in sys.argv:
+        knit_gif(['claws', 'carapace', 'many_eyes'], 'Knitting: claws + carapace + eyes', f'{OUT}/shape_knit.gif')
+        knit_gif(['hammerfist', 'musclemass'], 'Knitting: hammerfist + musclemass', f'{OUT}/shape_knit_hammer.gif')
+
+
+def knit_gif(shapes, title, path, ticks=12, hold=10):
+    """ShapeRules.KNIT_TICKS frames growing (two per tick), held, then unknitting; and a strip of stills beside it."""
+    frames_ = []
+    steps = ticks * 2
+    seq = [i / steps for i in range(steps + 1)] + [1.0] * hold + [1 - i / steps for i in range(1, steps + 1)] + [0.0] * 4
+    for n, k in enumerate(seq):
+        e = k * k * (3 - 2 * k)  # ClientShapes.Entry.grown eases
+        frames_.append(panel(shapes, title, yaw=-32, k=e, age=n * 0.5).convert('P', palette=Image.ADAPTIVE))
+    frames_[0].save(path, save_all=True, append_images=frames_[1:], duration=50, loop=0)
+    print('wrote', path)
+    strip = [panel(shapes, f'knit {int(k * 100)}%', yaw=-32, k=k * k * (3 - 2 * k), age=k * 12, size=(240, 400), scale=10)
+             for k in (0.15, 0.3, 0.45, 0.6, 0.8, 1.0)]
+    sheet(strip, 6, path.replace('.gif', '_strip.png'))
 
 
 if __name__ == '__main__':

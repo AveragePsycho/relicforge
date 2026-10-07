@@ -4,38 +4,48 @@ import com.jams.relicforge.client.ModKeys;
 import com.jams.relicforge.core.shape.Shape;
 import com.jams.relicforge.core.shape.ShapeRules;
 import com.jams.relicforge.core.shape.Worn;
+import com.jams.relicforge.core.ui.ForgeFrame;
+import com.jams.relicforge.core.ui.RadialArt;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.ShapeSelectPacket;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A metamorph relic's shape wheel (rf122): hold cast to open it, point at a shape and let go to grow it (or shed it, if
- * it's already out); its slot's other shape is shed. A Mythic relic's full body sits in the middle once there's
- * Biomass enough. Clicking picks too; number keys pick by position.
+ * A metamorph relic's shape wheel (rf122; rf137 in the radial menu's walnut and brass, {@link RadialArt}): hold cast to
+ * open it, point at a shape and let go to grow it (or shed it, if it's already out); its slot's other shape is shed.
+ * Each wedge is tinted by its slot (arms, hide, senses) and rimmed gold while worn. A Mythic relic's full body sits in
+ * the hub once there's Biomass enough, and is only ever chosen by clicking it (or its number key): letting go over the
+ * middle, where the cursor starts, picks nothing, so a quick tap of cast can't spend your Biomass and burn your relics.
+ * Clicking picks too; number keys pick by position. A plaque under the ring names the shape and holds the Biomass bar.
  */
 public class ShapeWheelScreen extends Screen {
-    private static final int RADIUS = 66;
-    private static final int DEAD_ZONE = 20;
-    private static final int BOX = 16;
     private static final String APEX = Shape.APEX;
+    private static final int OPEN_MS = 110;
 
     private final int slot;
     private final List<Shape> shapes;
+    private final float[] push;
+    /** A shape's index, {@code shapes.size()} for the hub (the full body), or -1. */
     private int hovered = -1;
     private boolean closing;
+    private final long openedAt = Util.getMillis();
+    private long lastFrame;
 
     public ShapeWheelScreen(int slot, List<Shape> shapes) {
         super(Component.translatable("screen.relicforge.shape_wheel"));
         this.slot = slot;
         this.shapes = new ArrayList<>(shapes);
+        this.push = new float[Math.max(1, shapes.size())];
     }
 
     @Override
@@ -45,13 +55,13 @@ public class ShapeWheelScreen extends Screen {
 
     @Override
     public void tick() {
-        if (!castHeld()) pickAndClose(hovered);
+        if (!castHeld()) release();
     }
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
         if (ModKeys.CAST.matches(keyCode, scanCode)) {
-            pickAndClose(hovered);
+            release();
             return true;
         }
         return super.keyReleased(keyCode, scanCode, modifiers);
@@ -59,7 +69,8 @@ public class ShapeWheelScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode >= GLFW.GLFW_KEY_1 && keyCode < GLFW.GLFW_KEY_1 + shapes.size()) {
+        int n = shapes.size() + (apexOffered() ? 1 : 0);
+        if (keyCode >= GLFW.GLFW_KEY_1 && keyCode < GLFW.GLFW_KEY_1 + n) {
             pickAndClose(keyCode - GLFW.GLFW_KEY_1);
             return true;
         }
@@ -72,6 +83,11 @@ public class ShapeWheelScreen extends Screen {
         if (at == -1) return super.mouseReleased(mouseX, mouseY, button);
         pickAndClose(at);
         return true;
+    }
+
+    /** Letting go of cast: grows the shape pointed at; never the full body (that takes a click). */
+    private void release() {
+        pickAndClose(hovered >= 0 && hovered < shapes.size() ? hovered : -1);
     }
 
     /** @param i a shape's index, {@code shapes.size()} for the full body, -1 for nothing */
@@ -96,56 +112,115 @@ public class ShapeWheelScreen extends Screen {
     }
 
     private int at(double mouseX, double mouseY) {
-        double dx = mouseX - width / 2.0, dy = mouseY - height / 2.0;
-        if (dx * dx + dy * dy < DEAD_ZONE * DEAD_ZONE) return apexOffered() ? shapes.size() : -1;
         if (shapes.isEmpty()) return -1;
-        double angle = Math.atan2(dy, dx) + Math.PI / 2;
-        double step = Math.PI * 2 / shapes.size();
-        angle = (angle + step / 2 + Math.PI * 2) % (Math.PI * 2);
-        return (int) (angle / step) % shapes.size();
+        RadialArt.Layout l = RadialArt.layout(width, height);
+        int i = RadialArt.slotAt(l, shapes.size(), mouseX, mouseY);
+        if (i >= 0) return i;
+        double dx = mouseX - l.cx(), dy = mouseY - l.cy();
+        return apexOffered() && dx * dx + dy * dy <= l.hub() * l.hub() ? shapes.size() : -1;
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        int n = shapes.size();
+        if (n == 0) return;
+        RadialArt.Layout l = RadialArt.layout(width, height);
         hovered = at(mouseX, mouseY);
-        int cx = width / 2, cy = height / 2;
+        int cx = l.cx(), cy = l.cy();
+        long now = Util.getMillis();
+        float dt = lastFrame == 0 ? 0 : Math.min(0.1f, (now - lastFrame) / 1000f);
+        lastFrame = now;
+        for (int i = 0; i < n; i++) push[i] += ((i == hovered ? 1 : 0) - push[i]) * (1 - (float) Math.exp(-22 * dt));
+
         Worn worn = ClientShapes.ownWorn();
-        boolean apex = ClientShapes.ownApex();
-        for (int i = 0; i < shapes.size(); i++) {
+        RadialArt.Slot[] wedges = new RadialArt.Slot[n];
+        for (int i = 0; i < n; i++) {
             Shape s = shapes.get(i);
-            double angle = -Math.PI / 2 + i * Math.PI * 2 / shapes.size();
-            int x = cx + (int) Math.round(Math.cos(angle) * RADIUS), y = cy + (int) Math.round(Math.sin(angle) * RADIUS);
-            boolean out = worn != null && worn.has(s);
-            g.fill(x - BOX, y - BOX, x + BOX, y + BOX, i == hovered ? 0xD0402028 : 0xA0140A0C);
-            g.drawCenteredString(font, Component.translatable("shape.relicforge." + s.id + ".short"), x, y - 4, slotColor(s.slot));
-            g.renderOutline(x - BOX, y - BOX, 2 * BOX, 2 * BOX, out ? 0xFFFF5A4A : i == hovered ? 0xFFFFFFFF : 0x60FFFFFF);
-            g.drawString(font, String.valueOf(i + 1), x + BOX - 6, y + BOX - 9, 0xFF888888, true);
+            wedges[i] = new RadialArt.Slot(true, slotColor(s.slot) & 0xFFFFFF, worn != null && worn.has(s), false, false, 0);
         }
+        float t = Math.min(1, (now - openedAt) / (float) OPEN_MS), grow = 1 - (1 - t) * (1 - t) * (1 - t);
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0);
+        g.pose().scale(0.86f + 0.14f * grow, 0.86f + 0.14f * grow, 1);
+        g.pose().translate(-cx, -cy, 0);
+        g.drawManaged(() -> RadialArt.draw(g::fill, l, wedges, hovered < n ? hovered : -1, push));
+
+        for (int i = 0; i < n; i++) {
+            Shape s = shapes.get(i);
+            int[] p = RadialArt.at(l, i, n, l.iconRadius() + RadialArt.PUSH * push[i]);
+            g.drawCenteredString(font, Component.translatable("shape.relicforge." + s.id + ".short"), p[0], p[1] - 8,
+                    i == hovered ? 0xFFFFFFFF : slotColor(s.slot));
+            g.drawCenteredString(font, Component.translatable("screen.relicforge.shape_wheel.slot." + s.slot.name().toLowerCase()), p[0], p[1] + 2,
+                    ForgeFrame.MUTED);
+            int[] q = RadialArt.at(l, i, n, l.numberRadius() + RadialArt.PUSH * push[i]);
+            String num = String.valueOf(i + 1);
+            g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, wedges[i].selected() ? 0xFFFFD24A : i == hovered ? 0xFFFFFFFF : 0xFFB8AE9C, true);
+        }
+        // The hub: the full body, when the relic can let it go.
         if (apexOffered()) {
+            boolean apex = ClientShapes.ownApex();
             boolean can = apex || ClientShapes.biomass() >= ShapeRules.APEX_BIOMASS;
-            boolean hot = hovered == shapes.size();
-            g.fill(cx - DEAD_ZONE, cy - 7, cx + DEAD_ZONE, cy + 7, hot ? 0xD0601010 : 0xA0200608);
+            boolean hot = hovered == n;
+            if (hot) g.fill(cx - l.hub() + 4, cy - 6, cx + l.hub() - 4, cy + 7, 0x60601010);
             g.drawCenteredString(font, Component.translatable(apex ? "screen.relicforge.shape_wheel.apex_end" : "shape.relicforge.apex.short"),
-                    cx, cy - 4, can ? 0xFFFF6A5A : 0xFF6A4040);
+                    cx, cy - 4, !can ? 0xFF6A4040 : hot ? 0xFFFFFFFF : 0xFFFF6A5A);
+            String num = String.valueOf(n + 1);
+            g.drawString(font, num, cx - font.width(num) / 2 + 1, cy + 6, 0xFF8A7A6A, false);
         }
-        // What the hovered shape does, and the Biomass you have.
-        int info = cy + RADIUS + BOX + 8;
-        if (hovered >= 0 && hovered < shapes.size()) {
-            Shape s = shapes.get(hovered);
-            g.drawCenteredString(font, Component.translatable("shape.relicforge." + s.id).withStyle(ChatFormatting.RED), cx, info, 0xFFFFFFFF);
-            g.drawCenteredString(font, Component.translatable("shape.relicforge." + s.id + ".desc").withStyle(ChatFormatting.GRAY), cx, info + 11, 0xFFFFFFFF);
-        } else if (hovered == shapes.size()) {
-            g.drawCenteredString(font, Component.translatable("shape.relicforge.apex").withStyle(ChatFormatting.DARK_RED), cx, info, 0xFFFFFFFF);
-            g.drawCenteredString(font, Component.translatable("shape.relicforge.apex.desc", (int) ShapeRules.APEX_BIOMASS,
-                    ShapeRules.APEX_TICKS / 20, ShapeRules.APEX_BURNOUT / 20).withStyle(ChatFormatting.GRAY), cx, info + 11, 0xFFFFFFFF);
-        }
-        int bw = 120, by = cy - RADIUS - BOX - 16;
-        float frac = (float) (ClientShapes.biomass() / ShapeRules.BIOMASS_MAX);
-        g.fill(cx - bw / 2, by, cx + bw / 2, by + 5, 0xA0200608);
-        g.fill(cx - bw / 2, by, cx - bw / 2 + Math.round(bw * frac), by + 5, 0xFF9A1A1A);
-        g.drawCenteredString(font, Component.translatable("screen.relicforge.shape_wheel.biomass", (int) ClientShapes.biomass()),
-                cx, by - 10, 0xFFCC8888);
+        g.pose().popPose();
+        drawInfo(g, l);
         super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    /** The plaque under the ring: what the pointed-at shape (or the full body) does, the Biomass bar, and how to pick. */
+    private void drawInfo(GuiGraphics g, RadialArt.Layout l) {
+        int n = shapes.size();
+        List<Component> lines = new ArrayList<>();
+        int accent = ForgeFrame.BRASS_DARK & 0xFFFFFF;
+        if (hovered >= 0 && hovered < n) {
+            Shape s = shapes.get(hovered);
+            accent = slotColor(s.slot) & 0xFFFFFF;
+            lines.add(Component.translatable("shape.relicforge." + s.id).withStyle(ChatFormatting.RED));
+            lines.add(Component.translatable("shape.relicforge." + s.id + ".desc"));
+        } else if (hovered == n) {
+            accent = 0x9A1A1A;
+            lines.add(Component.translatable("shape.relicforge.apex").withStyle(ChatFormatting.DARK_RED));
+            lines.add(Component.translatable("shape.relicforge.apex.desc", (int) ShapeRules.APEX_BIOMASS, ShapeRules.APEX_TICKS / 20,
+                    ShapeRules.APEX_BURNOUT / 20));
+        } else {
+            lines.add(Component.translatable("screen.relicforge.shape_wheel").withStyle(ChatFormatting.RED));
+        }
+        List<FormattedCharSequence> hint = new ArrayList<>();
+        int wrap = Math.min(width - 24, RadialArt.HINT_W);
+        hint.addAll(font.split(Component.translatable("screen.relicforge.shape_wheel.hint"), wrap));
+        if (apexOffered()) hint.addAll(font.split(Component.translatable("screen.relicforge.shape_wheel.apex_hint"), wrap));
+        Component biomass = Component.translatable("screen.relicforge.shape_wheel.biomass", (int) ClientShapes.biomass());
+        int w = 140;
+        for (Component c : lines) w = Math.max(w, font.width(c));
+        for (FormattedCharSequence c : hint) w = Math.max(w, font.width(c));
+        w = Math.min(width - 8, w + 16);
+        int h = lines.size() * 10 + 10 + 14 + hint.size() * 10 + 2, x = l.cx() - w / 2, y = l.plaqueY();
+        ForgeFrame.plaque(g::fill, x, y, w, h, accent);
+        int ty = y + 5;
+        for (int i = 0; i < lines.size(); i++, ty += 10) {
+            g.drawCenteredString(font, lines.get(i), l.cx(), ty, i == 0 ? 0xFFFFFFFF : ForgeFrame.INK);
+        }
+        // Biomass: the bar, with how much the full body costs marked on it when the relic has one.
+        int bw = Math.min(110, w - 70), bx = x + 8, by = ty + 2;
+        float frac = (float) (ClientShapes.biomass() / ShapeRules.BIOMASS_MAX);
+        ForgeFrame.bar(g::fill, bx, by, bw, 5, frac, 0xFFC03030, 0xFF6A1010);
+        if (ClientShapes.canApex()) {
+            int mark = bx + (int) Math.round(bw * ShapeRules.APEX_BIOMASS / ShapeRules.BIOMASS_MAX);
+            g.fill(mark, by - 2, mark + 1, by + 7, ForgeFrame.BRASS_LIGHT);
+        }
+        g.drawString(font, biomass, bx + bw + 6, by - 1, 0xFFCC8888, false);
+        ty += 14;
+        ForgeFrame.rule(g::fill, x + 8, x + w - 8, ty + 1);
+        ty += 5;
+        for (FormattedCharSequence line : hint) {
+            g.drawString(font, line, l.cx() - font.width(line) / 2, ty, ForgeFrame.MUTED, false);
+            ty += 10;
+        }
     }
 
     private static int slotColor(Shape.Slot slot) {

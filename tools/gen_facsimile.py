@@ -463,9 +463,14 @@ part("arm", "hammerfist", 7, provides=["hammer"], stats={"attack": 3.5, "health"
      bones=[bone("upper", [cube((-2, -9, -2), (2, 0, 2))], rot=(0, 0, -10), role="upper"),
             bone("lower", [cube((-2.4, -8, -2.4), (2.4, 0, 2.4)), cube((-2.7, -3, -2.7), (2.7, -1.5, 2.7), "muscle")],
                  parent="upper", pivot=(0, -9, 0), rot=(8, 0, 0), role="lower"),
-            bone("fist", [cube((-3.4, -6.5, -3.0), (3.4, 0, 3.0), "muscle"), cube((-3.7, -7.2, -3.3), (3.7, -5.6, 3.3), "bone"),
-                          cube((-3.9, -5, -1.5), (-3.2, -1, 1.5), "bone"), cube((3.2, -5, -1.5), (3.9, -1, 1.5), "bone"),
-                          cube((-2.8, -1, -2.8), (2.8, 0, 2.8)), cube((-2, -6, 3.0), (2, -2, 3.6), "bone")] + knuckles,
+            # (rf137: less bare bone. The club is gristle bound in bands of sinew; bone shows only where it strikes: knuckle
+            # studs in front, a cracked cap of three ridges under it, two plates down its sides and one on its back.)
+            bone("fist", [cube((-3.4, -6.5, -3.0), (3.4, 0, 3.0), "muscle"),
+                          cube((-3.55, -4.4, -3.15), (3.55, -3.6, 3.15)), cube((-3.55, -1.9, -3.15), (3.55, -1.2, 3.15)),
+                          cube((-2.9, -7.2, -2.6), (-1.1, -6.3, 2.6), "bone"), cube((-0.8, -7.4, -2.8), (0.8, -6.3, 2.8), "bone"),
+                          cube((1.1, -7.2, -2.6), (2.9, -6.3, 2.6), "bone"),
+                          cube((-3.9, -5.6, -1.2), (-3.3, -2.4, 1.2), "bone"), cube((3.3, -5.6, -1.2), (3.9, -2.4, 1.2), "bone"),
+                          cube((-2.8, -1, -2.8), (2.8, 0, 2.8)), cube((-1.6, -5.8, 3.0), (1.6, -2.6, 3.6), "bone")] + knuckles,
                  parent="lower", pivot=(0, -8, 0), role="end")])
 
 # Whipfist: past the elbow the arm comes apart into a rope of ringed links ending in a hooked blade; it hangs and
@@ -500,7 +505,7 @@ part("arm", "bone_shield", 7, provides=["shielded"], stats={"armor": 3, "health"
 # ---------------------------------------------------------------------------------------------
 # legs (left; hang from the hip)
 #
-# rf137 (quality pass): every leg has a knee, a calf or a hock, and toes, so it reads as a leg at a glance; the
+# rf138 (quality pass): every leg has a knee, a calf or a hock, and toes, so it reads as a leg at a glance; the
 # pivots, lengths and soles are unchanged (the IK and every saved body stand as before). New: turned_feet,
 # tiptoe, flayed and spindle.
 
@@ -637,6 +642,15 @@ part("growth", "eye_cluster", 14, affinity=["beam", "element:psychic"], attach=A
      bones=[bone("base", [cube((-2, 0, -2), (2, 0.8, 2))] + [cube((x - s / 2, 0.8, z - s / 2), (x + s / 2, 0.8 + s, z + s / 2), "eye")
                                                              for x, z, s in eyes])])
 
+# rf137: eyes torn open in the flesh: a few bulging eyes, big and small, set flush in a ragged patch of skin and sinew.
+# A Metamorph's many eyes open these over your temples, nape and shoulders; Facsimiles grow them anywhere.
+spread_eyes = [(-1.0, 0.6, 1.6, 0.75), (1.0, -1.2, 1.2, 0.6), (0.3, 1.5, 0.8, 0.5), (-1.7, -1.1, 0.7, 0.45), (1.7, 0.7, 0.6, 0.4)]
+part("growth", "eye_spread", 9, affinity=["beam", "sentinel", "element:psychic"], attach=ANY_BODY + ["crown"],
+     bones=[bone("patch", [cube((-2.2, 0, -1.6), (1.4, 0.35, 2.2)), cube((-1.0, 0, -2.4), (2.3, 0.3, 0.4)),
+                           cube((1.4, 0, 0.9), (2.7, 0.22, 1.3), "muscle"), cube((-2.9, 0, -0.7), (-2.2, 0.22, 0.1), "muscle"),
+                           cube((-0.3, 0, 2.2), (0.2, 0.22, 3.0), "muscle")]
+                 + [cube((x - d / 2, 0.15, z - d / 2), (x + d / 2, 0.15 + b, z + d / 2), "eye") for x, z, d, b in spread_eyes])])
+
 part("growth", "mouth", 12, affinity=["drain_stamina", "lifesteal", "element:blood"], attach=ANY_BODY,
      bones=[bone("lips", [cube((-2.5, 0, -1.2), (2.5, 0.8, 1.2), "skin", {"up": "mouth_teeth"})], role="jaw")])
 
@@ -718,6 +732,16 @@ part("growth", "hump", 8, stats={"health": 6, "knockback": 0.25, "speed": -0.01}
      bones=[bone("hump", [cube((-4, 0, -3.2), (4, 2.4, 2.8)), cube((-3.2, 2.4, -2.6), (3.2, 4.2, 2.2), "muscle"),
                           cube((-2.2, 4.2, -1.8), (2.2, 5.2, 1.4)), cube((-4.3, 0.6, -0.4), (4.3, 1.4, 0.4), "muscle"),
                           cube((-0.4, 1.0, -3.5), (0.4, 4.6, -2.6), "muscle")])])
+
+# rf137: a pauldron: shingles of bone capping a Metamorph's shoulder and dropping down its outer side (-X), two short
+# spurs raking back off the top. Grown only by a Metamorph's carapace (weight 0: no Facsimile rolls it).
+part("growth", "pauldron", 0, stats={"armor": 2}, affinity=["shield", "barrier", "element:earth"], attach=["side_l", "side_r"],
+     bones=[bone("cap", [cube((-2.5, 0, -2.6), (2.3, 0.8, 2.6), "bone"), cube((-2.9, 0.6, -2.2), (0.9, 1.4, 2.2), "bone"),
+                         cube((-2.7, -0.4, -2.7), (2.5, 0.15, 2.7), "muscle"),
+                         cube((-3.4, -3.6, -2.5), (-2.5, 0.8, 2.5), "bone"), cube((-3.7, -5.6, -2.1), (-3.0, -3.2, 2.1), "bone"),
+                         cube((-3.5, -3.9, -2.3), (-2.9, -3.4, 2.3), "muscle")]),
+            bone("spur0", [cube((-0.35, 0, -0.35), (0.35, 3.2, 0.35), "bone")], parent="cap", pivot=(-1.9, 1.3, 0.9), rot=(25, 0, 35)),
+            bone("spur1", [cube((-0.3, 0, -0.3), (0.3, 2.3, 0.3), "bone")], parent="cap", pivot=(-1.0, 1.3, -0.8), rot=(18, 0, 28))])
 
 # --- rf49: aerial, aquatic and more -----------------------------------------------------------
 
