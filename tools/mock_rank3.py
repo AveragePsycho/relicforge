@@ -233,14 +233,14 @@ def scene_slip(frames):
     wall = {(x, y, z) for x in range(-2, 3) for y in range(0, 3) for z in (2, 3, 4)}
     start, sink, out_at = 12, 8, 26
     for f in range(64):
-        r = M.R((7.5, 3.4, -3.0), (0.0, 1.0, 3.2), fov=60)
+        r = M.R((5.5, 3.2, -4.5), (0.0, 1.0, 2.5), fov=60) if f < out_at - 4 else M.R((5.5, 3.2, 11.0), (0.0, 1.0, 5.0), fov=60)
         M.stage(r)
         for b in sorted(wall): M.block(r, b, 'stone', 'stone')
         if f < start: p = np.array((0.5, 0, 0.2 + f * 0.08))
         elif f < start + sink: p = np.array((0.5, 0, 1.2 + (f - start) / sink * 0.9))
         elif f < out_at: p = None
         else: p = np.array((0.5, 0, 5.4 + min(1, (f - out_at) / 10) * 1.2))
-        if p is not None: body(r, p, 'skin', 'shirt', 'pants', face=3.14 if f < out_at else 3.14)
+        if p is not None: body(r, p, 'skin', 'shirt', 'pants', face=3.14)
         for face_z, t0 in ((2.0, start), (5.0, out_at - 2)):
             if t0 <= f < t0 + 16:
                 k = (f - t0) / 16
@@ -249,7 +249,7 @@ def scene_slip(frames):
                     for j in range(20):
                         a = j / 20 * math.tau
                         spark(r, (0.5 + math.cos(a) * rr * 0.7, 1.0 + math.sin(a) * rr, face_z - 0.02 if face_z < 3 else face_z + 0.02),
-                              0.12, (0.6, 0.85, 1.0), (1 - k) * (0.9 - ring * 0.2))
+                              0.24, (0.55, 0.85, 1.0), min(1, (1 - k) * (1.3 - ring * 0.25)))
                 for j in range(8):
                     spark(r, (0.5 + rng.uniform(-0.35, 0.35), rng.uniform(0, 1.9), face_z + (-0.05 if face_z < 3 else 0.05)), 0.18, (0.85, 0.95, 1.0), 0.7 * (1 - k))
         r.flush()
@@ -265,7 +265,7 @@ def main(out):
     T['gpants'] = solid((0.3, 0.27, 0.32), 0.08, seed=8)
     os.makedirs(out, exist_ok=True)
     only = sys.argv[2:] or ['undoing', 'behemoth', 'siege', 'slip']
-    stills = {'undoing': 56, 'behemoth': 60, 'siege': 50, 'slip': 16}
+    stills = {'undoing': 56, 'behemoth': 60, 'siege': 50, 'slip': 15}
     names = {'undoing': 'undoing', 'behemoth': 'behemoth', 'siege': 'siege', 'slip': 'slip_stream'}
     for key in only:
         frames = []
