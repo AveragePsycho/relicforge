@@ -2041,6 +2041,9 @@ weakened creature devours it for health and Biomass, which pays the upkeep first
 to let the whole body go for 18 s: a Facsimile body (`core.shape.ApexBody`) drawn in your place, 3.2 blocks tall,
 that tears apart in a Devastator when it ends and burns out every relic for 30 s. The new parts also roll on
 Facsimiles with their own moves (claws blade, hammerfist slam, whipfist tether, bone shield frontal guard).
+rf133 polish: grafts knit out bone by bone, writhing as they set; the full body's feet plant as it walks; many eyes
+open flush over the temples and nape; the carapace caps the shoulders in pauldrons; the full body in the wheel's hub
+takes a click, so letting go of cast never spends it.
 
 ## Martial arts: Stamina special attacks (built in rf123)
 
