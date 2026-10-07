@@ -284,27 +284,21 @@ def hammer():
     return m.json(weapon_display(0.7))
 
 def spear():
-    """A long war spear: well over twice a sword's reach in hand, as its +1.5 reach suggests. A broad
-    leaf head with a bright midrib, bevelled thin toward its edges, on a gold-bound socket."""
+    """A long war spear: well over twice a sword's reach in hand, as its +1.5 reach suggests."""
     m = Model()
     m.box([7.25, -8, 7.25], [8.75, -6.75, 8.75], 'iron')    # butt spike
     m.box([7.6, -9, 7.6], [8.4, -8, 8.4], 'iron')
-    haft(m, -6.75, 22.5, w=1.2)
+    haft(m, -6.75, 24.5, w=1.2)
     grip(m, -1, 3.5, 1.7)
     grip(m, 9, 11, 1.6)                                     # second grip for the off hand
-    m.box([6.6, 20.5, 7.8], [9.4, 21.25, 8.2], 'leather')   # pennant tie
-    m.box([7, 21.5, 7], [9, 22.5, 9], 'gold')                # binding
-    m.box([7.2, 22.5, 7.2], [8.8, 24, 8.8], 'iron')         # socket
-    m.box([6.9, 23.25, 6.9], [9.1, 23.75, 9.1], 'gold')
-    # The leaf: (bottom, top, half-width). Each tier has a full-thickness middle and thin bevelled edges.
-    tiers = [(24, 25, 1.4), (25, 26.5, 2.4), (26.5, 28.5, 2.8), (28.5, 30, 2.2), (30, 31, 1.4), (31, 32, 0.6)]
-    for (y0, y1, hw) in tiers:
-        inner = max(0.5, hw - 0.7)
-        m.box([8 - inner, y0, 7.45], [8 + inner, y1, 8.55], 'glow')
-        if hw > inner:
-            m.box([8 - hw, y0, 7.7], [8 - inner, y1, 8.3], 'glow')
-            m.box([8 + inner, y0, 7.7], [8 + hw, y1, 8.3], 'glow')
-    m.box([7.65, 24, 7.3], [8.35, 31, 8.7], 'core')         # midrib
+    m.box([7, 24, 7], [9, 25.25, 9], 'gold')                # collar
+    m.box([7.2, 25.25, 7.2], [8.8, 25.75, 8.8], 'iron')
+    m.box([6.5, 25.75, 7.5], [9.5, 28.25, 8.5], 'glow')     # leaf head
+    m.box([7, 28.25, 7.5], [9, 30.25, 8.5], 'glow')
+    m.box([7.5, 30.25, 7.6], [8.5, 31.75, 8.4], 'glow')
+    m.box([7.6, 25.75, 7.25], [8.4, 30.75, 8.75], 'core')   # ridge
+    m.box([5.75, 25.75, 7.7], [6.5, 26.75, 8.3], 'glow'); m.box([9.5, 25.75, 7.7], [10.25, 26.75, 8.3], 'glow')
+    m.box([6.6, 22.5, 7.8], [9.4, 23.25, 8.2], 'leather')   # pennant tie
     return m.json(weapon_display(0.5))
 
 def javelin():

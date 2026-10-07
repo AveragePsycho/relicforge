@@ -2653,10 +2653,11 @@ Before/after renders: project files `ability-models/heads_before_after.png`, `co
   face shading (still full-bright via forge_data), so blades and heads show their form instead of reading as flat
   orange; the bright core strips stay unshaded. Shields, bow, flask, chakram and the devices stay evenly lit. The
   glow texture is a little brighter to make up for the shaded sides.
-- **Reshaped:** spear (broad bevelled leaf head with midrib), javelin (long bodkin head), harpoon (barbed head with
+- **Reshaped:** javelin (long bodkin head), harpoon (barbed head with
   flukes on a crossbar, line ring and wound line instead of the rope blob), mace (flanges stepping out to the
   middle, collars), scythe (iron back, deeper heel), staff (big point-up crystal turned on its corner between four
   prongs), claws (slim bracer, knuckle bar, three blades curving forward), blade/greatsword/dagger (bevelled edges).
+  The spear keeps its original pointed head (rf131b, Jams preferred it); it only gets the shading.
 - **Generator:** reruns no longer churn files: textures are only rewritten when their pixels change and model JSON
   keeps its trailing newline.
 - **Flight:** a thrown conjured javelin or harpoon flies as its own model pointed along its heading; a chakram
@@ -2691,6 +2692,34 @@ Before/after renders: project files `ability-models/heads_before_after.png`, `co
   `RadialArt` now.
 - **Check in game:** the ring at GUI scale 4 on 1080p; items rendering at twice size in the hub; that `drawManaged`
   batching keeps the ring under the items.
+
+## rf133: ability effects quality pass (the physical layer for fire, lightning, necrotic and psychic)
+
+Continues the physical VFX study (rf73-rf79), whose list ended with "scorch for fire and lightning, necrotic bone
+spurs, psychic rune tablets". Earth, ice, the liquids, force and verdant had a physical layer; these four elements
+were still only sprites. All behind the `physicalVfx` client config, client only, no protocol change.
+Mock GIFs: `tools/mock_element_marks.sh` (layouts come from the real core classes via `tools/mock_marks/MarksDump.java`)
+-> project files `relic-vfx/elements/`.
+
+- **Fire scorch:** `client/vfx/Scorch` + `core/visual/ScorchShape`. Any fire ground mark of size 0.6+ (`Fx.decal`, so
+  impacts, eruptions, ruptures, zones; rain drops don't) leaves a ragged soot blotch for 20 s, drawn in 0.25-block
+  cells each on its own block top (never floats over a step, skips water), alpha smooth across corners; embers
+  flicker in it for up to 9 s with smoke curling off them. Marks of the same kind landing on each other renew rather
+  than stack (max 48).
+- **Lightning burns:** a branching Lichtenberg figure that flashes white hot, cools through the relic's highlight
+  in 1.5 s, then stays as soot. From lightning ground marks, hitscan lightning rays that ground (`RelicVfx.strikeMark`)
+  and tempest strikes.
+- **Necrotic bone spurs:** `client/vfx/BoneSpurs` + `core/visual/BoneShape`. Curved horns in the bone block's texture,
+  rotting toward the relic's colour at the root, punch up (turf clods thrown), stand over a rot stain, then sink
+  shedding bone chunks. Ring deliveries grow a ribcage curling in over the area.
+- **Psychic rune tablets:** `client/vfx/RuneTablets` + `core/visual/TabletShape`. Deepslate-tile slabs with a hex-walk
+  glyph glowing in the relic's highlight wrench out of the ground, circle the spot and bob, then drop and break
+  (chunks, glyph flare). Ring deliveries raise a standing circle facing in.
+- **Hook:** `RelicVfx.growths` replaces the four `iceGrowth` call sites (impact, eruption, rupture, the ring one) and
+  adds spurs/tablets beside the ice crystals.
+- **Tests:** `ElementMarksTest` 5.
+- **Check in game:** scorch on slabs, stairs and snow layers; a fire zone over a minute (marks should renew, not
+  pile up); lightning burns under shader packs; spur and tablet lighting at night; FPS with a Mythic fire rain.
 ## rf134: Smith's Guide quality pass (coverage, chapters, radial page)
 
 The guide had not kept up since rf57's standing rule: nothing on what a relic is made of, roles, elements, Fabled and
