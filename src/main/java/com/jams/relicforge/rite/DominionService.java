@@ -158,7 +158,7 @@ public final class DominionService {
                 if (foe == null && mob.distanceToSqr(master) > 36) mob.getNavigation().moveTo(master, 1.1);
             }
             if (mob.tickCount % 20 == 0 && mob.level() instanceof ServerLevel level) {
-                Visuals.send(level, VfxPacket.Kind.SWIRL, b.genome(), mob.position(), mob.position(), 0.5f, 0.4f);
+                Visuals.send(level, VfxPacket.Kind.SWIRL, b.genome(), mob.position(), mob.position().add(0, mob.getBbHeight(), 0), mob.getBbWidth() / 2, 0.4f);
             }
         }
     }
