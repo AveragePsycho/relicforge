@@ -15,7 +15,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Truesight (rf99), a passive boon: within its reach you see what hides. Invisible creatures and
+ * Truesight (rf100), a passive boon: within its reach you see what hides. Invisible creatures and
  * vanished players are drawn whole, armour and all; a player in an intangible form shows their body
  * inside it; a mimic's disguise shows the thing crouched in it; hidden rune arrays show their cuts.
  * Only on the client of whoever has it.

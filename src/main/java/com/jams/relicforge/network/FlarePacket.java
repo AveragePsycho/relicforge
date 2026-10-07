@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Server to client (rf99): a flare started here; the client flies it from the same start and seed. */
+/** Server to client (rf100): a flare started here; the client flies it from the same start and seed. */
 public record FlarePacket(double x, double y, double z, long seed, int ticks, int rarity, List<String> elements) {
 
     public static void encode(FlarePacket msg, FriendlyByteBuf buf) {

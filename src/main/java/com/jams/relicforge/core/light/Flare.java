@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * A flare (rf99): a burning core that pops up from where the power lands, opens a little canopy and
+ * A flare (rf100): a burning core that pops up from where the power lands, opens a little canopy and
  * hangs, drifting slowly down and swaying, lighting everything around it for real (the server keeps a
  * light block on it). Pure Java and deterministic from its start and seed, so the server (which only
  * needs where it is) and every client (which also draws it) agree on its path.

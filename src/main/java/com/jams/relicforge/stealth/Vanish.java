@@ -30,7 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Invisibility (rf99): a {@code vanish} relic switched on hides you completely, armour, held items and
+ * Invisibility (rf100): a {@code vanish} relic switched on hides you completely, armour, held items and
  * all, for as long as it stays on and its Mana holds out (Jams: "until you strike"). Striking, shooting
  * or casting any other relic reveals you and switches it off. Creatures can't pick you out from more
  * than {@link #NOTICE} blocks away, and drop you if they're already further. Watchers draw only a shimmer

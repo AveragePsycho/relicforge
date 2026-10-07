@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The flare primitive (rf99): a flare pops up from where the power lands and hangs there burning
+ * The flare primitive (rf100): a flare pops up from where the power lands and hangs there burning
  * ({@link Flare}), lighting the area for real: a {@link com.jams.relicforge.block.FlareLightBlock} rides
  * along at the flame, only ever in open air. Clients get the flare's start and seed and fly the same path.
  */

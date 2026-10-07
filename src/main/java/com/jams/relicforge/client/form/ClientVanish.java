@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Invisibility on the client (rf99): a vanished player isn't drawn at all, armour and held items
+ * Invisibility on the client (rf100): a vanished player isn't drawn at all, armour and held items
  * included. What gives them away is physical: the air bends round them as they move (the rf79 shader),
  * and they leave footprints pressed into sand, snow, gravel and mud. Truesight sees them whole
  * ({@link ClientTruesight}).

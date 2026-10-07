@@ -76,15 +76,47 @@ public final class Sand {
             double slump = top ? QuicksandRules.slump(pos.getX(), pos.getZ(), time, time - q.born()) : 0;
             stack.pushPose();
             stack.translate(0, -slump, 0);
-            BakedModel model = blocks.getBlockModel(state);
-            random.setSeed(state.getSeed(pos));
-            for (RenderType chunkType : model.getRenderTypes(state, random, ModelData.EMPTY)) {
-                RenderType type = RenderTypeHelper.getEntityRenderType(chunkType, false);
-                // The real level and position: its own biome tint and light.
-                blocks.renderBatched(state, pos, level, stack, buffers.getBuffer(type), true, random, ModelData.EMPTY, chunkType);
-            }
+            drawBlock(q, state, pos, level, stack, buffers);
             if (top) sheen(stack, buffers.getBuffer(RelicRenderTypes.GLASSY), light, pos, time);
             stack.popPose();
+        }
+
+        /**
+         * The block it was, quad by quad (the way orbiting boulders are drawn), each face lit from the space
+         * it faces. Faces against solid ground or other sand are left out; nothing hides the rest.
+         */
+        private void drawBlock(QuicksandBlockEntity q, BlockState state, BlockPos pos, Level level, PoseStack stack, MultiBufferSource buffers) {
+            BakedModel model = blocks.getBlockModel(state);
+            net.minecraft.client.color.block.BlockColors colors = Minecraft.getInstance().getBlockColors();
+            int tint = colors.getColor(state, level, pos, 0);
+            float tr = tint == -1 ? 1f : ((tint >> 16) & 255) / 255f, tg = tint == -1 ? 1f : ((tint >> 8) & 255) / 255f,
+                    tb = tint == -1 ? 1f : (tint & 255) / 255f;
+            random.setSeed(state.getSeed(pos));
+            for (RenderType chunkType : model.getRenderTypes(state, random, ModelData.EMPTY)) {
+                VertexConsumer vc = buffers.getBuffer(RenderTypeHelper.getEntityRenderType(chunkType, false));
+                for (net.minecraft.core.Direction dir : DIRECTIONS) {
+                    if (dir != null && hidden(level, pos.relative(dir))) continue;
+                    BlockPos lit = dir == null ? pos.above() : pos.relative(dir);
+                    int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, lit);
+                    random.setSeed(state.getSeed(pos));
+                    for (net.minecraft.client.renderer.block.model.BakedQuad quad : model.getQuads(state, dir, random, ModelData.EMPTY, chunkType)) {
+                        float shade = level.getShade(quad.getDirection(), quad.isShade());
+                        boolean tinted = quad.isTinted();
+                        vc.putBulkData(stack.last(), quad, (tinted ? tr : 1f) * shade, (tinted ? tg : 1f) * shade, (tinted ? tb : 1f) * shade,
+                                1f, light, OverlayTexture.NO_OVERLAY, false);
+                    }
+                }
+            }
+        }
+
+        private static final net.minecraft.core.Direction[] DIRECTIONS = {null, net.minecraft.core.Direction.DOWN,
+                net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH,
+                net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST};
+
+        /** A face against solid ground or more sand can't be seen. */
+        private static boolean hidden(Level level, BlockPos next) {
+            BlockState s = level.getBlockState(next);
+            return s.is(com.jams.relicforge.registry.ModBlocks.QUICKSAND.get()) || s.canOcclude();
         }
 
         /** A thin dark wet film over the top, its gloss coming and going with the swell. */

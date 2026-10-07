@@ -2016,3 +2016,44 @@ jump to take off, Stamina drains while airborne.
   **Check in game:** each demo (`boon_flight_wings`, `_hover`, `_soar`); a dedicated server for 10 s of hovering
   (no kick); landing folds the wings; others see your wings; the explainer lines.
 
+## rf99: element kinesis (held mass)
+
+Piece 5 of the "Conjuration and kinesis" thread. Jams picked "held mass" and "borrow". Full description in DESIGN.md
+("Element kinesis").
+- **New:** delivery `kinesis` (pool last), `core/kinesis/KinesisRules`, `core/visual/KinesisShape` (+ `KinesisTest`),
+  `cast/Kinesis` (pulse from `Targeting` shape `KINESIS`; release from `CastingService.release` through
+  `PressBindings.releaseAction`; drop from `endSustained`; mobs hurl in `BearerService.endSustained`),
+  `effect/BorrowedBlocks` (saved data, returns blocks), `client/vfx/KinesisFx`, `VfxPacket` kinds `KINESIS_*`
+  (protocol 24), `LiquidShape.LAVA`, `Conjuring.wall(ctx, point, look, half)`, `Fx.elements`, explainer lines,
+  tooltip hint, five demos (`kinesis_earth/water/ice/blood/lava`), mockup `tools/mock_kinesis.py`
+  (GIF in /mnt/project-files/conjured/).
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
+  demo; the mass following your aim; hurl, sneak-release wall and whip; holes filling back in 5 s; a block placed in a
+  hole stays (the borrowed one is lost); quitting mid-hold (blocks back after reload); spawn protection and claims;
+  mob griefing off for monsters; `physicalVfx` off.
+
+
+## rf100: light and stealth (flare, Vanish, Truesight)
+
+Jams's thread "Caster forms and mobility", piece 4 of 5 (first part; a dusk zone and a prism beam may follow).
+- **Flare** (composed payload `flare`, utility/light, on area, ground, projectile and zone deliveries): where the
+  power lands a flare pops up 4 blocks, opens a little canopy and drifts down burning for its seconds (20 by
+  default), dripping sparks and smoke, then the spent casing drops (`core.light.Flare`, deterministic from a seed so
+  clients fly the same path). It lights the area for real: an invisible `flare_light` block (light 15, no shape,
+  replaceable) rides along at the flame, only in air, and removes itself on its own scheduled tick once
+  `effect.Flares` stops holding it (so a crash or unload never leaves stray lights). `FlarePacket`,
+  `client.form.ClientLights`.
+- **Vanish** (delivery `vanish`, Uncommon, self-only toggle; Jams chose "until you strike"): switched on you are
+  wholly invisible, armour and held items too, while Mana drains as a toggle. Striking, shooting or casting any
+  other relic reveals you and switches it off (`stealth.Vanish.reveal`, also called next to every
+  `FormService.breakForm` in CastingService). Creatures can't pick you out beyond 2.5 blocks (`Vanish.NOTICE`) and
+  drop you if they're already further. Watchers see only a shimmer of bent air as you move and your footprints in
+  soft ground, which fade (`client.form.ClientVanish`). `VanishPacket` to trackers and self.
+- **Truesight** (boon `truesight`, senses, Uncommon; reach 12 blocks at Common +4 per tier, cap 32): within reach
+  you see vanished players, bodies inside intangible forms, disguised mimics (reveal forced) and hidden rune arrays
+  (`client.form.ClientTruesight`, hooks in ClientForms, ClientInscriptions and FacsimileRenderer).
+- PROTOCOL 27.
+- **Verified:** core tests pass; whole mod compiles against real Forge (shared jars). **Check in game:** demos
+  `flare`, `vanish`, `boon_truesight`; a flare in a cave (light moves with it, gone after); vanish then hit a mob
+  (revealed, toggle off); a zombie losing you at range; footprints on sand; truesight against a vanished second
+  player and a mimic.

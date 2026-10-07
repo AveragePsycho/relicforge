@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Server to client (rf99): a player vanished or was revealed. */
+/** Server to client (rf100): a player vanished or was revealed. */
 public record VanishPacket(int entityId, boolean hidden) {
     public static void encode(VanishPacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.entityId);

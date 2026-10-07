@@ -15,7 +15,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The light a flare sheds (rf99): an invisible, untouchable block of full light kept where the flare
+ * The light a flare sheds (rf100): an invisible, untouchable block of full light kept where the flare
  * hangs ({@link Flares}). It checks every second that a flare still holds it and takes itself away
  * otherwise, so a crash or a restart never leaves stray light behind.
  */

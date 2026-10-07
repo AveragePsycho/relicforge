@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Light powers on the client (rf99): flares flown from the server's start and seed and drawn with their
+ * Light powers on the client (rf100): flares flown from the server's start and seed and drawn with their
  * canopy, casing, flame, smoke and sparks. The light itself is the server's block, so the world lights
  * up as it does for any lamp.
  */

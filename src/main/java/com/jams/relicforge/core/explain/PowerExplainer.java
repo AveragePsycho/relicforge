@@ -198,6 +198,22 @@ public final class PowerExplainer {
                 out.add(Line.of(Section.DELIVERY, "delivery.orbit_loose", num(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_RANGE),
                         secs(com.jams.relicforge.core.conjure.OrbitSpec.REGROW_TICKS)));
             }
+            case "kinesis" -> {
+                // rf99: a held mass of real material; let go to hurl it, sneak to shape it; what it takes goes back.
+                com.jams.relicforge.core.kinesis.KinesisRules.Material m = com.jams.relicforge.core.kinesis.KinesisRules.material(g.elements());
+                int tier = g.rarity().ordinal();
+                out.add(Line.of(Section.DELIVERY, "delivery.kinesis." + m.id(), num(com.jams.relicforge.core.kinesis.KinesisRules.capacity(tier)),
+                        num(com.jams.relicforge.core.kinesis.KinesisRules.GATHER_RADIUS), pct(com.jams.relicforge.core.kinesis.KinesisRules.contactShare(1))));
+                out.add(Line.of(Section.DELIVERY, "delivery.kinesis.hurl", num(com.jams.relicforge.core.kinesis.KinesisRules.HURL_RANGE),
+                        pct(com.jams.relicforge.core.kinesis.KinesisRules.hurlShare(1)), pct(com.jams.relicforge.core.kinesis.KinesisRules.hurlShare(0))));
+                if (m.solid) out.add(Line.of(Section.DELIVERY, "delivery.kinesis.wall",
+                        String.valueOf(2 * com.jams.relicforge.core.kinesis.KinesisRules.wallHalf(1) + 1)));
+                else out.add(Line.of(Section.DELIVERY, "delivery.kinesis.whip", num(com.jams.relicforge.core.kinesis.KinesisRules.whipReach(0)),
+                        num(com.jams.relicforge.core.kinesis.KinesisRules.whipReach(1)), pct(com.jams.relicforge.core.kinesis.KinesisRules.whipShare(1))));
+                if (m != com.jams.relicforge.core.kinesis.KinesisRules.Material.BLOOD) {
+                    out.add(Line.of(Section.DELIVERY, "delivery.kinesis.borrow", secs(com.jams.relicforge.core.kinesis.KinesisRules.RETURN_TICKS)));
+                }
+            }
             case "touch" -> out.add(Line.of(Section.DELIVERY, "delivery.touch",
                     String.valueOf(DeliveryRules.TOUCH_BASE_STRIKES + cp.extraTargets()),
                     secs(DeliveryRules.TOUCH_DURATION_TICKS * dur), pct(DeliveryRules.STRIKE_INTENSITY)));
@@ -230,7 +246,7 @@ public final class PowerExplainer {
                         signedPct(com.jams.relicforge.core.form.BodyScale.speed(s) - 1), signedPct(com.jams.relicforge.core.form.BodyScale.damage(s) - 1),
                         num(com.jams.relicforge.core.form.BodyScale.reach(s))));
             }
-            // rf99: hidden until you strike; creatures closer than this still notice you (stealth.Vanish.NOTICE).
+            // rf100: hidden until you strike; creatures closer than this still notice you (stealth.Vanish.NOTICE).
             case "vanish" -> out.add(Line.of(Section.DELIVERY, "delivery.vanish", num(2.5)));
             case "veil" -> {
                 // rf87: a parry: the form its element picks and for how long, what still hurts it, and the riposte.

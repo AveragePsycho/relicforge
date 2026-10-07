@@ -108,7 +108,7 @@ public final class ModBlocks {
                     .isViewBlocking((state, level, pos) -> true)
                     .pushReaction(PushReaction.BLOCK)));
 
-    /** The light a flare sheds (rf99): invisible, untouchable, full light; takes itself away once no flare holds it. */
+    /** The light a flare sheds (rf100): invisible, untouchable, full light; takes itself away once no flare holds it. */
     public static final RegistryObject<com.jams.relicforge.block.FlareLightBlock> FLARE_LIGHT = BLOCKS.register("flare_light",
             () -> new com.jams.relicforge.block.FlareLightBlock(BlockBehaviour.Properties.of()
                     .replaceable()

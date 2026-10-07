@@ -65,7 +65,12 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         NULL_ZONE,
         /** A duel (rf97f): the ground takes someone (a their feet, radius and strength their width and height), the arena
          *  rises (a its centre, radius its size, strength -1 the landing or the wall course) and the ground gives them back. */
-        DUEL_TAKE, DUEL_ARENA, DUEL_RETURN
+        DUEL_TAKE, DUEL_ARENA, DUEL_RETURN,
+        /**
+         * Element kinesis (rf99, cast.Kinesis): a held mass's state (MASS), material pulled into it (PULL), the mass let go
+         * (THROW), cracked as a whip (WHIP), and a borrowed block going back (RETURN). See cast.Visuals for each one's fields.
+         */
+        KINESIS_MASS, KINESIS_PULL, KINESIS_THROW, KINESIS_WHIP, KINESIS_RETURN
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {
