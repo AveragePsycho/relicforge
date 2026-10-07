@@ -191,6 +191,8 @@ public final class ArtMotion {
 
     private static final Pose OVERHEAD = p(-172, 0, 4, -168, 0, -4, 0, -8);
     private static final Pose READY = p(-55, 10, 10, -45, -10, -10);
+    private static final Pose IMPALE_BACK = new Pose(20, -55, 40, -40, 10, -20, 55, -8, 0, 0, 2);
+    private static final Pose IMPALE_THRUST = new Pose(60, 50, 40, -50, 20, -20, -55, 8, 0, 0, 2);
 
     /**
      * The motion for an art's phase. {@code hits} is how many strikes a flurry throws (others ignore it); {@code
@@ -224,10 +226,11 @@ public final class ArtMotion {
             case SHOVE -> new B().k(0, new Pose(-60, 10, 20, -60, -10, -20, 0, -10, 0, -30, 0))
                     .cut(4, new Pose(-40, 30, 40, -40, -30, -40, 0, -14, 0, 95, 0))
                     .k(12, Pose.REST).once();
-            case WHIRLWIND -> new B().k(0, new Pose(-90, 85, 80, -90, -85, -80, 0, 0, 0, 0, 0))
-                    .cut(4, new Pose(-90, 85, 80, -90, -85, -80, 0, 0, 120, 0, 0))
-                    .cut(8, new Pose(-90, 85, 80, -90, -85, -80, 0, 0, 240, 0, 0))
-                    .cut(12, new Pose(-90, 85, 80, -90, -85, -80, 0, 0, 360, 0, 0)).loop(0);
+            // Arms flung out level to both sides, the blade held flat ahead of the right hand: the body turns under them.
+            case WHIRLWIND -> new B().k(0, new Pose(20, 0, 88, 10, 0, -88, 0, 5, 0, 0, 0))
+                    .cut(4, new Pose(20, 0, 88, 10, 0, -88, 0, 5, 120, 0, 0))
+                    .cut(8, new Pose(20, 0, 88, 10, 0, -88, 0, 5, 240, 0, 0))
+                    .cut(12, new Pose(20, 0, 88, 10, 0, -88, 0, 5, 360, 0, 0)).loop(0);
             case LAUNCHER -> phase == Phase.FOLLOW
                     ? new B().k(0, OVERHEAD).cut(5, p(-20, 0, 0, -30, 0, 0, 0, 30)).k(12, Pose.REST).once()
                     : new B().k(0, new Pose(-10, 20, 15, -20, 0, -10, 15, 10, 0, 0, 4))
@@ -240,9 +243,11 @@ public final class ArtMotion {
                     ? new B().k(0, p(-100, 30, 20, -30, 0, -10)).k(3, p(-70, 0, 10, -30, 0, -10)).k(10, Pose.REST).once()
                     : new B().k(0, new Pose(-165, 40, 30, -60, -20, -20, 30, -10, 0, 0, 0))
                     .cut(5, new Pose(-60, -10, 10, -30, 0, -10, -25, 15, 0, 0, 0)).k(14, Pose.REST).once();
-            case IMPALE -> new B().k(0, p(-80, 30, 20, -60, 0, -10, 25, 0))
-                    .cut(3, new Pose(-92, -5, 0, -40, 10, -20, -10, 18, 0, 0, 2)).k(12, p(-88, 0, 0, -40, 0, -20, -5, 12))
-                    .k(18, Pose.REST).once();
+            // A stab: the point drawn back level at the hip, the shoulders turned away, then driven straight ahead as the
+            // torso snaps round, and held out while whatever's on it is carried.
+            case IMPALE -> phase == Phase.DRAW
+                    ? new B().k(0, Pose.REST).k(3, IMPALE_BACK).k(8, IMPALE_BACK).loop(3)
+                    : new B().k(0, IMPALE_BACK).cut(2, IMPALE_THRUST).k(12, IMPALE_THRUST).k(20, Pose.REST).once();
             case LEAP_SLAM -> phase == Phase.FOLLOW
                     ? new B().k(0, OVERHEAD).cut(3, new Pose(-20, 0, 0, -25 * off - 10, 0, 0, 0, 28, 0, 0, 5))
                     .k(10, new Pose(-20, 0, 0, -20, 0, 0, 0, 20, 0, 0, 4)).k(18, Pose.REST).once()

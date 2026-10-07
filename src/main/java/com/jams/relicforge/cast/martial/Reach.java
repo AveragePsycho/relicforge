@@ -199,45 +199,83 @@ public final class Reach {
         CastContext ctx = s.ctx;
         LivingEntity c = s.caster;
         ServerLevel level = ctx.level();
-        s.pose(ArtMotion.Phase.STRIKE);
         Vec3 look = ctx.look();
-        Vec3 dir = new Vec3(look.x, Math.max(-0.3, Math.min(0.3, look.y)), look.z);
-        if (dir.lengthSqr() < 1e-4) dir = Martial.flatLook(ctx);
-        dir = dir.normalize();
+        Vec3 flat = new Vec3(look.x, Math.max(-0.3, Math.min(0.3, look.y)), look.z);
+        Vec3 dir = (flat.lengthSqr() < 1e-4 ? Martial.flatLook(ctx) : flat).normalize();
         double lunge = (s.favoured() ? MartialRules.IMPALE_LUNGE_FAVOURED : MartialRules.IMPALE_LUNGE) * ctx.profile().range() / 24.0;
-        double reach = Math.max(1.5, s.reach() - 1.5);
+        int lungeTicks = Math.max(2, (int) Math.ceil(lunge / MartialRules.IMPALE_SPEED));
+        double reach = Math.max(1.2, s.reach() - 1.5);
         Vec3 from = c.position();
-        AABB box = c.getBoundingBox();
-        Vec3 to = from;
-        LivingEntity skewered = null;
-        for (double d = 0.25; d <= lunge; d += 0.25) {
-            Vec3 candidate = from.add(dir.scale(d));
-            AABB moved = box.move(candidate.subtract(from));
-            AABB point = moved.expandTowards(dir.scale(reach));
-            List<LivingEntity> met = level.getEntitiesOfClass(LivingEntity.class, point, e -> Targeting.isValidTarget(ctx, e));
-            if (!met.isEmpty()) {
-                skewered = met.stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(candidate))).orElse(null);
-                break;
-            }
-            if (!level.noCollision(c, moved)) break;
-            to = candidate;
-        }
-        Movement.place(c, level, to, c.getYRot(), c.getXRot());
-        c.setDeltaMovement(dir.scale(0.2));
-        c.hurtMarked = true;
-        Visuals.dash(ctx, from, to);
+        // The point held back, then a real run: you charge along your aim until the point finds someone.
+        s.pose(ArtMotion.Phase.DRAW);
         Strikes.sound(c, SoundEvents.TRIDENT_THROW, 0.7f);
-        if (skewered == null) return;
-        LivingEntity t = skewered;
-        Vec3 carry = dir;
-        s.hit(t, s.art.weapon, s.art.relic, t.position());
-        Visuals.strike(ctx, t, c.getEyePosition());
-        if (!t.isAlive() || EffectPrimitives.boss(t) || ControlResistance.tryResist(t, ControlResist.Control.STUN, 20)) return;
-        // Skewered: driven on along the thrust; whatever it meets, it meets hard.
-        double speed = MartialRules.IMPALE_CARRY / 6.0;
-        t.setDeltaMovement(carry.scale(speed).add(0, 0.12, 0));
-        t.hurtMarked = true;
-        Footwork.watchSlam(s, t, 8, 1.0, false);
+        Footwork.LEAPING.add(c.getUUID());
+        LivingEntity[] skewered = {null};
+        int[] carried = {0};
+        ArtTicker.start(age -> {
+            if (Casters.gone(c) || c.level() != level) {
+                Footwork.LEAPING.remove(c.getUUID());
+                return false;
+            }
+            LivingEntity t = skewered[0];
+            if (t == null) {
+                if (age >= lungeTicks || (age > 0 && c.horizontalCollision)) {
+                    // Nothing met: the thrust goes into the air and the run spends itself.
+                    s.pose(ArtMotion.Phase.STRIKE);
+                    c.setDeltaMovement(dir.scale(0.25).add(0, c.getDeltaMovement().y, 0));
+                    c.hurtMarked = true;
+                    Visuals.dash(ctx, from, c.position());
+                    RelicScheduler.later(10, () -> Footwork.LEAPING.remove(c.getUUID()));
+                    return false;
+                }
+                c.setDeltaMovement(dir.scale(MartialRules.IMPALE_SPEED).add(0, Math.min(0, c.getDeltaMovement().y), 0));
+                c.hurtMarked = true;
+                AABB point = c.getBoundingBox().expandTowards(dir.scale(reach + MartialRules.IMPALE_SPEED));
+                LivingEntity met = level.getEntitiesOfClass(LivingEntity.class, point, e -> Targeting.isValidTarget(ctx, e)).stream()
+                        .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(c))).orElse(null);
+                if (met == null) return true;
+                // Run through: the thrust lands, and whatever can be carried is driven on with you.
+                s.pose(ArtMotion.Phase.STRIKE);
+                Visuals.dash(ctx, from, c.position());
+                s.hit(met, s.art.weapon, s.art.relic, met.position());
+                Visuals.strike(ctx, met, c.getEyePosition());
+                Strikes.sound(c, SoundEvents.TRIDENT_HIT, 1.0f);
+                if (!met.isAlive() || EffectPrimitives.boss(met) || ControlResistance.tryResist(met, ControlResist.Control.STUN, 20)) {
+                    c.setDeltaMovement(dir.scale(0.2));
+                    c.hurtMarked = true;
+                    RelicScheduler.later(10, () -> Footwork.LEAPING.remove(c.getUUID()));
+                    return false;
+                }
+                skewered[0] = met;
+                Footwork.watchSlam(s, met, MartialRules.IMPALE_CARRY_TICKS + 10, 1.0, false);
+                return true;
+            }
+            // Carrying: both of you keep going; the creature stays on the point until something stops it.
+            boolean stopped = !t.isAlive() || t.horizontalCollision || c.horizontalCollision
+                    || ++carried[0] > MartialRules.IMPALE_CARRY_TICKS;
+            if (stopped) {
+                if (t.isAlive()) {
+                    // Thrown off the point with what's left of the run.
+                    t.setDeltaMovement(dir.scale(MartialRules.IMPALE_RELEASE).add(0, 0.18, 0));
+                    t.hurtMarked = true;
+                }
+                c.setDeltaMovement(dir.scale(0.15));
+                c.hurtMarked = true;
+                RelicScheduler.later(10, () -> Footwork.LEAPING.remove(c.getUUID()));
+                return false;
+            }
+            Vec3 v = dir.scale(MartialRules.IMPALE_CARRY_SPEED);
+            c.setDeltaMovement(v.add(0, Math.min(0, c.getDeltaMovement().y), 0));
+            c.hurtMarked = true;
+            Vec3 hold = c.position().add(dir.scale(c.getBbWidth() * 0.5 + t.getBbWidth() * 0.5 + 0.5));
+            if (t.position().distanceToSqr(hold) > 1.0 && level.noCollision(t, t.getBoundingBox().move(hold.subtract(t.position())))) {
+                t.teleportTo(hold.x, Math.max(hold.y, t.getY()), hold.z);
+            }
+            t.setDeltaMovement(v.add(0, 0.04, 0));
+            t.hurtMarked = true;
+            t.fallDistance = 0;
+            return true;
+        });
     }
 
     // --- severance ------------------------------------------------------------------------------------

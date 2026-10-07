@@ -48,6 +48,7 @@ public final class MartialDemo extends Anim {
         return switch (a) {
             case HEAVY_BLOW, SEVERANCE -> List.of(new Step(Phase.DRAW, 24), new Step(Phase.STRIKE, strike));
             case WHIRLWIND -> List.of(new Step(Phase.STRIKE, 40));
+            case IMPALE -> List.of(new Step(Phase.DRAW, 10), new Step(Phase.STRIKE, strike));
             case GRAB -> List.of(new Step(Phase.HOLD, 24), new Step(Phase.FOLLOW, 24));
             case LEAP_SLAM -> List.of(new Step(Phase.DRAW, 14), new Step(Phase.FOLLOW, 30));
             case LAUNCHER, REND, RIPOSTE -> List.of(new Step(Phase.STRIKE, Math.min(strike, 22)), new Step(Phase.FOLLOW, 24));

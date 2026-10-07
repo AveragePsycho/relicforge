@@ -97,7 +97,10 @@ public final class MartialRules {
     public static final int RECALL_PRIORITY = 5;
 
     // --- impale ---------------------------------------------------------------------------------
-    public static final double IMPALE_LUNGE = 6, IMPALE_LUNGE_FAVOURED = 8, IMPALE_CARRY = 6;
+    public static final double IMPALE_LUNGE = 6, IMPALE_LUNGE_FAVOURED = 8;
+    /** The charge runs this fast (blocks a tick); a skewered creature is driven on at this speed for this long, then flung. */
+    public static final double IMPALE_SPEED = 1.2, IMPALE_CARRY_SPEED = 0.85, IMPALE_RELEASE = 0.9;
+    public static final int IMPALE_CARRY_TICKS = 8;
 
     // --- leap slam ------------------------------------------------------------------------------
     public static final double LEAP_RANGE = 10, LEAP_RADIUS_FAVOURED = 1.5;
