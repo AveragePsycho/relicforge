@@ -7,6 +7,7 @@ import com.jams.relicforge.core.nav.Trail;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.visual.VisualProfile;
 import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.network.ClewPacket;
 import com.jams.relicforge.network.SurveyPacket;
 import com.jams.relicforge.network.WaymarkPacket;
 import net.minecraft.ChatFormatting;
@@ -111,19 +112,12 @@ public final class Survey {
             dusted.add(e.getId());
         }
 
+        // The map shows your waymark's flag if you have one; the thread to it is the waymark relic's.
         BlockPos mark = waymark(player);
-        List<int[]> route = List.of();
-        boolean arrives = false;
-        if (mark != null) {
-            Trail.Route r = Trail.find((x, y, z) -> solid(level, x, y, z),
-                    new int[]{player.getBlockX(), player.getBlockY(), player.getBlockZ()}, new int[]{mark.getX(), mark.getY(), mark.getZ()});
-            route = r.points();
-            arrives = r.arrives();
-        }
         VisualProfile look2 = VisualProfile.of(genome.seed(), genome.elements(), genome.delivery(), genome.rarity().ordinal());
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new SurveyPacket(
                 player.getId(), origin[0], origin[1], origin[2], player.getX(), player.getY(), player.getZ(), radius, heights, colours,
-                pins, mark == null ? null : new int[]{mark.getX(), mark.getY(), mark.getZ()}, route, arrives, dusted,
+                pins, mark == null ? null : new int[]{mark.getX(), mark.getY(), mark.getZ()}, dusted,
                 look2.primary(), level.getGameTime() ^ genome.seed()));
         level.playSound(null, origin[0], origin[1], origin[2], SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 1.0f, 0.6f);
         level.playSound(null, origin[0], origin[1], origin[2], SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 0.8f, 0.8f);
@@ -217,7 +211,33 @@ public final class Survey {
 
     // --- the waymark -----------------------------------------------------------------------------
 
-    /** Sneak-cast: drive the stake where you're looking (or where you stand). */
+    /**
+     * The waymark relic's cast (rf107, split from the survey at Jams's ask): a ball of thread rolls along the
+     * walking route to your stake. With no stake in this dimension yet, the cast drives one instead.
+     */
+    public static void thread(ServerPlayer player, RelicGenome genome) {
+        BlockPos mark = waymark(player);
+        if (mark == null) {
+            mark(player);
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        Trail.Route r = Trail.find((x, y, z) -> solid(level, x, y, z),
+                new int[]{player.getBlockX(), player.getBlockY(), player.getBlockZ()}, new int[]{mark.getX(), mark.getY(), mark.getZ()});
+        if (r.points().size() < 2) {
+            player.displayClientMessage(Component.translatable("message.relicforge.waymark.no_way").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        VisualProfile look = VisualProfile.of(genome.seed(), genome.elements(), genome.delivery(), genome.rarity().ordinal());
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                new ClewPacket(r.points(), r.arrives(), look.primary()));
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1.0f, 0.8f);
+        if (!r.arrives()) {
+            player.displayClientMessage(Component.translatable("message.relicforge.waymark.partway").withStyle(ChatFormatting.GRAY), true);
+        }
+    }
+
+    /** Sneak-cast with a waymark relic: drive the stake where you're looking (or where you stand). */
     public static void mark(ServerPlayer player) {
         HitResult hit = player.pick(SurveyRules.WAYMARK_REACH, 1f, false);
         BlockPos at = hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK

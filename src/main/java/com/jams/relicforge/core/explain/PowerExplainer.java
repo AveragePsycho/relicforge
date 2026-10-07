@@ -246,10 +246,14 @@ public final class PowerExplainer {
                         signedPct(com.jams.relicforge.core.form.BodyScale.speed(s) - 1), signedPct(com.jams.relicforge.core.form.BodyScale.damage(s) - 1),
                         num(com.jams.relicforge.core.form.BodyScale.reach(s))));
             }
+            case "waymark" -> {
+                // rf107: the thread, then the stake.
+                out.add(Line.of(Section.DELIVERY, "delivery.waymark", num(com.jams.relicforge.core.nav.Trail.REACH)));
+                out.add(Line.of(Section.DELIVERY, "delivery.waymark.mark"));
+            }
             case "survey" -> {
                 // rf101: what the map covers, then the waymark.
                 out.add(Line.of(Section.DELIVERY, "delivery.survey", num(com.jams.relicforge.core.nav.SurveyRules.radius(g.rarity()))));
-                out.add(Line.of(Section.DELIVERY, "delivery.survey.mark"));
                 out.add(Line.of(Section.DELIVERY, "delivery.survey.slice"));
             }
             // rf100: hidden until you strike; creatures closer than this still notice you (stealth.Vanish.NOTICE).

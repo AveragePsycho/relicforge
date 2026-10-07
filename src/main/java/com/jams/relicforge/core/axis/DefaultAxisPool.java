@@ -389,6 +389,8 @@ public final class DefaultAxisPool {
         boon(pool, "truesight", 4, Rarity.UNCOMMON, "senses", false, "Truesight", "Clarity", "Unveiling");
         // rf101: navigation, a cast relic (Jams): a sand map, a thread to your waymark, dust on what's near (nav.Survey).
         delivery(pool, "survey", 3, Rarity.UNCOMMON, tags("self_only", "utility", "navigation"), "Survey", "Wayfinder", "Compass");
+        // rf107: the waymark, split from the survey (Jams): a stake you drive and a thread that leads back to it.
+        delivery(pool, "waymark", 3, Rarity.UNCOMMON, tags("self_only", "utility", "navigation"), "Waymark", "Thread", "Homing");
         return pool;
     }
 

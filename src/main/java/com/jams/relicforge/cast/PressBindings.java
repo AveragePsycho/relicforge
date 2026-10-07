@@ -53,8 +53,8 @@ public final class PressBindings {
                     com.jams.relicforge.core.control.ChainRules.RELEASE_PRIORITY, Input.CAST, Input.SNEAK_CAST));
         }
         if (secondaryUseful) actions.add(Action.of(CastBindings.SECONDARY, SECONDARY_PRIORITY, Input.SNEAK_CAST));
-        // rf101: a survey relic's sneak-cast drives its waymark stake.
-        if (genome.delivery().equals("survey")) actions.add(Action.of(com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION,
+        // rf107: a waymark relic's sneak-cast drives its stake.
+        if (genome.delivery().equals("waymark")) actions.add(Action.of(com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION,
                 com.jams.relicforge.core.nav.SurveyRules.WAYMARK_PRIORITY, Input.SNEAK_CAST));
         if (orbiting) actions.add(Action.of(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_ACTION,
                 com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_PRIORITY, Input.SNEAK_CAST));

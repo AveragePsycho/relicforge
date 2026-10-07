@@ -2162,3 +2162,12 @@ a wall when two of the three blocks from your feet up are solid, drawn tall in t
 top, else the floor (up to 6 down) in the floor's colour, darkened; deeper drops are dark. Look steeply down or up
 (pitch over 50 degrees) as you cast for the slice 6 blocks below or above. Pins only count creatures within 8
 blocks up or down. Numbers in `core.nav.SurveyRules` (SLICE_*). Explainer line `delivery.survey.slice`.
+
+## rf107: the waymark is its own relic (split from the survey)
+
+Jams: separate the waymark stake and the map into two relic effects.
+- `survey` now only raises the map (with your waymark's flag on it if you have one) and sends the dust pulse.
+- New delivery **`waymark`** (Uncommon, self-only, utility/navigation): cast rolls the thread along the route to
+  your stake (`nav.Survey.thread`, `ClewPacket`); with no stake in this dimension, the cast drives one. Sneak-cast
+  drives the stake where you look (the cast binding moved from survey to waymark). `/waymark x y z` unchanged.
+  Messages when no way is found or the route only gets partway. Demo `waymark`. PROTOCOL 31.

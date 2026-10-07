@@ -5,8 +5,9 @@ import com.jams.relicforge.core.relic.Rarity;
 /**
  * The numbers behind a survey relic (rf101, Navigation: Jams chose a cast relic). Casting raises a
  * {@link SandTable} of the land around you, rolls a {@link Clew} toward your waymark, and sends a pulse of dust
- * out across the ground that settles on everyone and everything it reaches. Sneak-casting drives the waymark
- * stake where you look ({@link #WAYMARK_ACTION}, through core.cast.CastBindings).
+ * out across the ground that settles on everyone and everything it reaches. The waymark is its own relic
+ * (rf107, Jams): casting rolls the thread to your stake, sneak-casting drives the stake where you look
+ * ({@link #WAYMARK_ACTION}, through core.cast.CastBindings).
  */
 public final class SurveyRules {
     private SurveyRules() {}
