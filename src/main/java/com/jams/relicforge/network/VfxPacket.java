@@ -49,7 +49,13 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * when it swatted a projectile). One hurled: a from, b to, radius its flight in ticks, strength
          * construct * 16 + 8 if it lands on a block + form index. The ring ending: a the caster's feet, b (entity id, 0, 0).
          */
-        ORBIT_HIT, ORBIT_LOOSE, ORBIT_END
+        ORBIT_HIT, ORBIT_LOOSE, ORBIT_END,
+        /**
+         * An established domain (rf91). OPEN: a its centre block's corner, radius its radius, strength how long it
+         * stands (ticks). CLOSE: the same centre and radius, strength 1 if it was cracked open. STRIKE: a sure-hit
+         * shard torn from the wall at a, landing on b after radius ticks.
+         */
+        DOMAIN_OPEN, DOMAIN_CLOSE, DOMAIN_STRIKE
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

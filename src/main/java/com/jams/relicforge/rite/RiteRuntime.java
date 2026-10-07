@@ -32,7 +32,8 @@ public final class RiteRuntime {
 
     private static final Map<String, RiteHandler> HANDLERS = new ConcurrentHashMap<>();
     /** Rites a creature bearing the relic can't perform on a cast (BearerService): places and time are a player's. */
-    public static final Set<String> PLAYER_ONLY = Set.of(PocketRealmRite.ID, WaygateRite.ID, HourglassRite.ID);
+    public static final Set<String> PLAYER_ONLY = Set.of(PocketRealmRite.ID, WaygateRite.ID, HourglassRite.ID,
+            com.jams.relicforge.core.rite.DomainRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
@@ -68,6 +69,7 @@ public final class RiteRuntime {
         register(WaygateRite.ID, WaygateService.HANDLER);
         register(TempestRite.ID, TempestService.HANDLER);
         register(DominionRite.ID, DominionService.HANDLER);
+        register(com.jams.relicforge.core.rite.DomainRite.ID, DomainService.HANDLER);
     }
 
     public static void register(String kind, RiteHandler handler) {

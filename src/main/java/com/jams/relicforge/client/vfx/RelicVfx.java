@@ -98,6 +98,9 @@ public final class RelicVfx {
             case PORTAL_CLOSE -> portalClose(f, a, b, r, s);
             case CONJURE_RISE -> conjureRise(f, a, b, (int) r, (int) s);
             case CRUMBLE -> crumble(level, a, (int) s);
+            case DOMAIN_OPEN -> DomainFx.open(level, a, (int) r, (int) s, p.elements());
+            case DOMAIN_CLOSE -> DomainFx.close(level, a, (int) r, s >= 0.5f, p.elements());
+            case DOMAIN_STRIKE -> DomainFx.strike(level, a, b, (int) r, p.elements());
         }
     }
 

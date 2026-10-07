@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "21"; // rf92: arrays firing (ArrayFxPacket)
+    private static final String PROTOCOL = "21"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket)
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
