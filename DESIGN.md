@@ -908,7 +908,8 @@ relic is rolled from axes, so no two match.
 - The mod's own parts and the texture atlas come from `tools/gen_facsimile.py` (which also writes
   `core.facsimile.FacsimileAtlas`). 6 plans (upright, hunched, crawler, dragger, stacked,
   centipede), 6 torsos, 10 heads (blank, many eyes, vertical mouth, backwards, upside down, long
-  neck, a hand for a head, a grin, a mask, a slack jaw), 6 arms, 5 legs, 8 growths (eye
+  neck, a hand for a head, a grin, a mask, a slack jaw), 6 arms, 9 legs (rf136: human, backward knee, stilts, hand feet, stumps, turned feet, tiptoe,
+  flayed, spindle; every leg has a knee or hock, a calf and toes), 8 growths (eye
   clusters, mouths, extra hands, bone spurs, teeth, antlers, a face on the body, an eye stalk, a
   brood sac, a spit gland; plus blade and grasping arms and a lamprey head),
   6 skins (waxy, mannequin, flayed, mottled, wallpaper, ashen), 6 gaits, 6 quirks.
@@ -1112,6 +1113,31 @@ relic is rolled from axes, so no two match.
   (`BodyClearance`: the body shifts out of what it's drawn in, the legs folding to take it up).
 - **Hitboxes (rf65, `HitParts`):** you hit what you see. Each head, arm, leg and trunk segment has its own
   box where it is; a blow on any of them is a blow on the Facsimile.
+
+## The Mimic Facsimile (built)
+
+A Facsimile trying to be a thing, and getting it slightly wrong (`entity/MimicFacsimile`, `core/facsimile/Disguise`).
+It looks 6 blocks out and 3 up and down, finds a spot where a thing belongs and copies the materials it sees:
+
+| Form | Where | Made of | Its flaw (one of) |
+|---|---|---|---|
+| Ore seam | a nook in rock | the rock's own ore (deepslate ore in deepslate), leaning to diamond and gold | breathes; ore in the wrong rock |
+| Door | a 2-high doorway in a built wall | a door it saw, else one of the wall's wood | breathes; turns to face you; hung on the wrong side |
+| Pillar | floor to a 2 to 4 high ceiling | the room's other pillars, else its ceiling | breathes; one block of the wrong thing |
+| Wall | a gap in a wall line | the wall's own blocks | breathes; one block of the wrong thing |
+| Seat (rf136) | against one built wall | stairs it saw, else stairs of the wall | breathes; turns to face you (any way, the stairs with it); on the ceiling half |
+| Barrel (rf136) | against a built wall | a barrel | breathes; stood on its lid |
+| Young tree (rf136) | on soil under open sky, among trees | the trees' own log and leaves | breathes; one leaf block of another tree; a log lying sideways in the trunk |
+
+Natural spawns are out of the sky's sight, or under it only with a trunk within four blocks (to stand as a tree).
+Disguised it is solid, silent, shadowless and pinned; it comes out within 2.5 blocks (5 with your back turned),
+when used or when hit, the blocks cracking away as the body unfolds, and its first blow counts 1.5x.
+
+**Camouflage (rf136):** out of its disguise its skin takes on the block it's pressed closest against
+(`Disguise.camo`, looked up every second on the server, synced as `CAMO`), like a chameleon: its skin faces drawn
+again in that block's texture, one block texel per body pixel (`client/facsimile/MimicCamoLayer`,
+`FacsimileModel#renderCamo`). Keeping still it comes in to 95% over about a second and a half; moving or hurt it
+thins to a 40% shimmer that ripples down its bones. Eyes, mouths and teeth never camouflage. Truesight sees through it.
 
 ## The Mutant Facsimile (built): a boss
 

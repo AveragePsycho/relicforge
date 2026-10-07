@@ -2780,3 +2780,30 @@ Facsimile with water breathing for the ride.
   leaves?); rider camera while flying fast; a sea one in deep water (does the rider sit sensibly on a fish?) and on
   land; wading a land one through a lake; that the action bar line doesn't fight cast messages.
 
+## rf136: Facsimiles quality pass (mimic forms and camouflage, legs, dying on a wall)
+
+Survey (offline renders of rolled bodies and every part, `/mnt/project-files/facsimile-quality/`): legs were the
+plainest parts (five, mostly two boxes and a slab), the mimic used four of its seven disguises and had no
+camouflage, and a known renderer bug remained.
+- **Mimic disguises:** `MimicFacsimile.FORMS` is every form: seats, barrels and young trees join ore, doors,
+  pillars and walls. `Disguise#facing` now turns every block's facing by the same amount (a seat's stairs face its
+  back, so the old replace never turned them); `Disguise#towards` lets a seat turn any way and a door only along
+  its doorway. A barrel's flaws are breathes or flipped (on its lid, `facing=down`), no longer turns.
+  Natural spawns may be under the sky when a trunk is within four blocks (`amongTrees`).
+- **Mimic camouflage:** synced `CAMO` block id (server, every 20 ticks out of disguise), client `camo` easing
+  (`CAMO_STILL` 0.95 after 10 still ticks, `CAMO_MOVING` 0.4), `MimicCamoLayer` + `FacsimileModel#renderCamo`
+  (entityTranslucent on the block atlas, the block's particle sprite tiled 16 px, faces inflated 0.02, leaves
+  tinted by biome). Details in DESIGN.md, "The Mimic Facsimile".
+- **Legs** (`tools/gen_facsimile.py`): human, backward_knee, stilts, hand_feet and stumps keep their pivots and
+  lengths but gain knees, calves, hocks, toes and nails; new turned_feet (heels first), tiptoe (on its toes),
+  flayed (muscle and shinbone, a hanging flap) and spindle (an insect's three-joint leg). Stumps never pair with
+  backward_knee or tiptoe (`excludes leg:...`): the short foot hung on stairs (2 of 498 bodies before, 0 now).
+- **Dying on a wall:** `FacsimileRenderer#setupRotations` does the vanilla yaw itself on a wall or ceiling, then
+  the surface turn, then the death tip-over or Dinnerbone flip in the body's own frame.
+- Tests: `DisguiseTest` +1 (seat turning, barrel flaws). 567/567. Whole mod compiles against the real Forge jars.
+- **Not verified in game:** the camouflage's look (sprite tiling on small cubes, translucency sorting against
+  water and particles), seats, barrels and trees disguised (stairs and leaves models, tree hitbox 4 to 5 high),
+  the new legs walking, a climber dying on a wall.
+- Preview tools are scratch only: a core `Dump` of posed bodies plus Python renderers on `tools/preview_shapes.py`.
+  Vanilla block textures for offline previews: `/mnt/project-files/build-jars/client-extra.jar` (assets).
+
