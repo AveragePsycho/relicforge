@@ -1,0 +1,6 @@
+{
+  "order": 38,
+  "weight": 6,
+  "provides": ["heavy", "martial", "physical"],
+  "words": ["Blow", "Crusher", "Haymaker"]
+}

@@ -70,7 +70,18 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * Element kinesis (rf99, cast.Kinesis): a held mass's state (MASS), material pulled into it (PULL), the mass let go
          * (THROW), cracked as a whip (WHIP), and a borrowed block going back (RETURN). See cast.Visuals for each one's fields.
          */
-        KINESIS_MASS, KINESIS_PULL, KINESIS_THROW, KINESIS_WHIP, KINESIS_RETURN
+        KINESIS_MASS, KINESIS_PULL, KINESIS_THROW, KINESIS_WHIP, KINESIS_RETURN,
+        /**
+         * Martial arts (cast.martial). WAVE: a flying slash from a, b its velocity a tick, radius its half width,
+         * strength its flight in ticks. THROW: a weapon in flight from a to b over radius ticks; strength the thrower's
+         * entity id * 4 + 0 out, 1 stuck, 2 coming home. SEAM: severance's cut from a to b, radius 0 for the tell or the
+         * seam's life in ticks. CUTS: a thousand cuts round a, radius its size, strength its ticks. ROAR: a warcry at a,
+         * radius its reach. MARK: a rend mark on the creature at a (strength its entity id, radius the marks it carries),
+         * or the marks ruptured (radius -1). GUARD: a riposte's guard at a facing b (radius 0 raised, 1 a parry). STEP:
+         * a blade dance's flicker from a to b. SLAM: a creature slammed at a, b the way it was flying, radius its size.
+         * LAUNCH: a creature thrown up from a, b its velocity.
+         */
+        ART_WAVE, ART_THROW, ART_SEAM, ART_CUTS, ART_ROAR, ART_MARK, ART_GUARD, ART_STEP, ART_SLAM, ART_LAUNCH
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

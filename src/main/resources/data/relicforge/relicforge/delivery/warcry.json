@@ -1,0 +1,7 @@
+{
+  "order": 49,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["area", "centered", "martial", "physical"],
+  "words": ["Warcry", "Roar", "Bellow"]
+}

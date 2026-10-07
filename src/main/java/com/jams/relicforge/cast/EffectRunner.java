@@ -34,7 +34,9 @@ public final class EffectRunner {
         else if (!ctx.echo() && ctx.depth() == 0) ctx = MotifRuntime.onCast(ctx);
         // The muzzle: element flash and cast sound at the hand. Touch draws its own infusion instead.
         boolean conjures = Conjured.conjures(ctx);
-        if (!ctx.sustained() && !conjures && Targeting.shapeOf(ctx.genome().delivery()) != Targeting.Shape.TOUCH) {
+        Targeting.Shape shape = Targeting.shapeOf(ctx.genome().delivery());
+        // A martial art is swung, not cast: its weapon trail and blows are its visuals.
+        if (!ctx.sustained() && !conjures && shape != Targeting.Shape.TOUCH && shape != Targeting.Shape.MARTIAL) {
             Visuals.cast(ctx, ctx.hand(), ctx.look());
         }
         if (!ctx.fromAfar()) PayloadApplier.applySelf(ctx); // an afterimage doesn't buff or heal you again

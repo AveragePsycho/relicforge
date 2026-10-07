@@ -1,5 +1,5 @@
 {
-  "order": 196,
+  "order": 213,
   "weight": 8,
   "provides": ["boon", "boon:movement", "physical_boon"],
   "words": ["Glide", "Wings", "Drift"]

@@ -1,0 +1,7 @@
+{
+  "order": 45,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["martial", "physical", "thrown"],
+  "words": ["Throw", "Toss", "Boomerang"]
+}

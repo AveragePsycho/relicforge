@@ -1,5 +1,5 @@
 {
-  "order": 143,
+  "order": 160,
   "weight": 6,
   "requires_any": ["wielded"]
 }

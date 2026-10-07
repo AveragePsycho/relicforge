@@ -1,6 +1,6 @@
 {
   "order": 18,
   "weight": 7,
-  "provides": ["arc", "area"],
+  "provides": ["arc", "area", "martial", "physical"],
   "words": ["Sweep", "Crescent", "Scythe"]
 }

@@ -70,6 +70,7 @@ public final class RelicVfx {
             case KINESIS_THROW -> KinesisFx.release(f, a, b);
             case KINESIS_WHIP -> KinesisFx.whip(f, a, b, r, (int) s);
             case KINESIS_RETURN -> KinesisFx.returned(level, a, (int) s);
+            case ART_WAVE, ART_THROW, ART_SEAM, ART_CUTS, ART_ROAR, ART_MARK, ART_GUARD, ART_STEP, ART_SLAM, ART_LAUNCH -> MartialFx.play(f, p);
             case SWIRL -> {
                 if (s < 1) held(f, a, r, (float) (b.y - a.y));
                 else swirl(f, a);
@@ -238,7 +239,7 @@ public final class RelicVfx {
     }
 
     /** Ground shockwave: a hard ring racing out, rubble kicked up along it, the camera jolts. */
-    private static void shockwave(Fx f, Vec3 at, float radius) {
+    static void shockwave(Fx f, Vec3 at, float radius) {
         Vec3 ground = f.onGround(at);
         WorldFx.shockwave(ground, radius, f.highlight(), 12);
         WorldFx.shockwave(ground, radius * 0.6f, f.primary(), 9);
@@ -364,12 +365,12 @@ public final class RelicVfx {
      * Bent air (rf79): force blasts bend the view through their shell; other elements only on their
      * heaviest blasts, at {@code otherStrength} (0 for force only). See {@link AirDistortion}.
      */
-    private static void bentAir(Fx f, Vec3 at, float radius, float otherStrength, boolean ground) {
+    static void bentAir(Fx f, Vec3 at, float radius, float otherStrength, boolean ground) {
         float s = f.is("force") ? 1.0f : otherStrength;
         if (s > 0) AirDistortion.wave(at, radius, s * (0.8f + 0.2f * f.grandeur()), ground);
     }
 
-    private static void groundBreak(Fx f, Vec3 ground, float radius, float power, Vec3 push, float heaveFloor) {
+    static void groundBreak(Fx f, Vec3 ground, float radius, float power, Vec3 push, float heaveFloor) {
         if (!com.jams.relicforge.client.ClientConfig.physicalVfx()) return;
         java.util.List<String> ids = new java.util.ArrayList<>();
         for (ElementLook l : f.looks) ids.add(l.id());
@@ -399,7 +400,7 @@ public final class RelicVfx {
      * across {@code radius} (or along its edge, for a {@code ring}), each punching up as the wave
      * reaches it, standing a moment, then shattering into shards ({@link Crystals}).
      */
-    private static void iceGrowth(Fx f, Vec3 ground, float radius, float size, boolean ring) {
+    static void iceGrowth(Fx f, Vec3 ground, float radius, float size, boolean ring) {
         if (!com.jams.relicforge.client.ClientConfig.physicalVfx() || !f.is("ice")) return;
         int rgb = iceColour(f);
         int hold = 26 + RANDOM.nextInt(10);
@@ -469,7 +470,7 @@ public final class RelicVfx {
     }
 
     /** A hit landing on one creature (hitscan, chains, payoffs): a smaller impact without the ground mark. */
-    private static void burst(Fx f, Vec3 at, int base, float spread) {
+    static void burst(Fx f, Vec3 at, int base, float spread) {
         int n = Math.max(4, f.count(base * 0.6));
         for (int i = 0; i < n; i++) {
             ElementLook l = f.look(i);
@@ -765,7 +766,7 @@ public final class RelicVfx {
     }
 
     /** The big one: payoffs, delayed detonations, forging. Double shockwave, a bright core, a storm of debris. */
-    private static void rupture(Fx f, Vec3 at, float radius) {
+    static void rupture(Fx f, Vec3 at, float radius) {
         WorldFx.flash(at, 1.6f + radius * 0.3f, f.primary(), 12);
         WorldFx.dome(at, radius * 0.6f, f.highlight(), 10, 0.35f, true);
         Vec3 ground = f.onGround(at);
@@ -839,7 +840,7 @@ public final class RelicVfx {
     }
 
     /** A charged strike lands: a crescent swipe, a burst at the contact point, a shockwave at the feet. */
-    private static void strike(Fx f, Vec3 at, Vec3 from, float targetWidth) {
+    static void strike(Fx f, Vec3 at, Vec3 from, float targetWidth) {
         Vec3 dir = at.subtract(from);
         if (dir.lengthSqr() < 1e-6) dir = new Vec3(1, 0, 0);
         dir = dir.normalize();

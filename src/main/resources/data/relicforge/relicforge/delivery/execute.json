@@ -1,0 +1,7 @@
+{
+  "order": 50,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["heavy", "martial", "physical"],
+  "words": ["Execution", "Guillotine", "Coup"]
+}

@@ -1,0 +1,7 @@
+{
+  "order": 44,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["mark", "martial", "physical"],
+  "words": ["Rend", "Lacerations", "Flaying"]
+}

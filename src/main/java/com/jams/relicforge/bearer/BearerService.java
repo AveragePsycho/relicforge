@@ -75,6 +75,9 @@ public final class BearerService {
         ConjuredSpec spec = BearerArms.spec(g);
         if (spec != null) return !BearerArms.wields(spec) || canMelee(mob);
         if (Targeting.shapeOf(g.delivery()) == Targeting.Shape.TOUCH) return canMelee(mob);
+        // A martial art needs a fighter's hands; only a warcry is just a voice.
+        com.jams.relicforge.core.martial.MartialArt art = com.jams.relicforge.core.martial.MartialArt.byId(g.delivery());
+        if (art != null) return art == com.jams.relicforge.core.martial.MartialArt.WARCRY || canMelee(mob);
         return true;
     }
 
@@ -141,6 +144,29 @@ public final class BearerService {
                 case DASH, BLINK -> {
                     reach = BearerRules.Reach.GAP_CLOSER;
                     range = p.range();
+                }
+                case MARTIAL -> {
+                    // The martial set: blows that leave the blade are thrown from afar, lunges and leaps close the gap,
+                    // the rest are swung up close.
+                    com.jams.relicforge.core.martial.MartialArt art = com.jams.relicforge.core.martial.MartialArt.byId(g.delivery());
+                    switch (art) {
+                        case CRESCENT_WAVE, WEAPON_THROW, SEVERANCE -> {
+                            reach = BearerRules.Reach.RANGED;
+                            range = 14;
+                        }
+                        case IMPALE, LEAP_SLAM, BLADE_DANCE -> {
+                            reach = BearerRules.Reach.GAP_CLOSER;
+                            range = art == com.jams.relicforge.core.martial.MartialArt.IMPALE ? 6 : 9;
+                        }
+                        case WARCRY, WHIRLWIND, THOUSAND_CUTS, SWEEPING_ARC -> {
+                            reach = BearerRules.Reach.CLOSE;
+                            range = 4;
+                        }
+                        default -> {
+                            reach = BearerRules.Reach.CLOSE;
+                            range = 3;
+                        }
+                    }
                 }
                 case SELF -> {
                     reach = BearerRules.Reach.SELF;

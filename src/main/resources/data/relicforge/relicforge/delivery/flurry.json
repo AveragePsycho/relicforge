@@ -1,0 +1,6 @@
+{
+  "order": 39,
+  "weight": 6,
+  "provides": ["combo", "martial", "physical"],
+  "words": ["Flurry", "Barrage", "Hailstorm"]
+}

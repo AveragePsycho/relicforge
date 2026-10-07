@@ -61,6 +61,16 @@ public final class PressBindings {
         // rf107: a waymark relic's sneak-cast drives its stake.
         if (genome.delivery().equals("waymark")) actions.add(Action.of(com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION,
                 com.jams.relicforge.core.nav.SurveyRules.WAYMARK_PRIORITY, Input.SNEAK_CAST));
+        // The martial set: follow a launch, rupture rend's marks (sneak-cast), call a thrown weapon home (either press).
+        if (com.jams.relicforge.cast.martial.Martial.is(genome)) {
+            if (com.jams.relicforge.cast.martial.Strikes.canFollow(player, genome)) actions.add(Action.of(
+                    com.jams.relicforge.core.martial.MartialRules.FOLLOW_ACTION, com.jams.relicforge.core.martial.MartialRules.FOLLOW_PRIORITY, Input.SNEAK_CAST));
+            if (com.jams.relicforge.cast.martial.Strikes.hasMarks(player, genome)) actions.add(Action.of(
+                    com.jams.relicforge.core.martial.MartialRules.REND_ACTION, com.jams.relicforge.core.martial.MartialRules.REND_PRIORITY, Input.SNEAK_CAST));
+            if (com.jams.relicforge.cast.martial.Reach.isOut(player, genome)) actions.add(Action.of(
+                    com.jams.relicforge.core.martial.MartialRules.RECALL_ACTION, com.jams.relicforge.core.martial.MartialRules.RECALL_PRIORITY,
+                    Input.CAST, Input.SNEAK_CAST));
+        }
         if (orbiting) actions.add(Action.of(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_ACTION,
                 com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_PRIORITY, Input.SNEAK_CAST));
         return CastBindings.assign(actions);

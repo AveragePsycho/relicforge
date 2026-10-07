@@ -29,6 +29,8 @@ import com.jams.relicforge.core.guide.visual.DropGrid;
 import com.jams.relicforge.core.guide.visual.FlightDemo;
 import com.jams.relicforge.core.guide.visual.HeatDemo;
 import com.jams.relicforge.core.guide.visual.HeatHudDemo;
+import com.jams.relicforge.core.guide.visual.MartialDemo;
+import com.jams.relicforge.core.guide.visual.MartialList;
 import com.jams.relicforge.core.guide.visual.MediaCompare;
 import com.jams.relicforge.core.guide.visual.QualityDemo;
 import com.jams.relicforge.core.guide.visual.QuenchDemo;
@@ -186,6 +188,10 @@ final class GuideContent {
                 .page(SignatureParts::new, cap("signatures", "parts"))
                 .page(SignatureDepth::new, cap("signatures", "depth"))
                 .page(StackHudDemo::new, cap("signatures", "hud"));
+
+        book.addChapter("martial", Icon.artifact("katana", "iron", "rare"))
+                .page(MartialDemo::new, cap("martial", "arts"))
+                .page(MartialList::new, cap("martial", "list"));
 
         book.addChapter("runes", Icon.artifact("awl", "iron", "rare"))
                 .page(SlateDemo::new, cap("runes", "slate"))

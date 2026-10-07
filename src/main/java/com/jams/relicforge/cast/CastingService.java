@@ -88,6 +88,20 @@ public final class CastingService {
             com.jams.relicforge.nav.Survey.mark(player);
             return;
         }
+        // The martial set: an air strike after a launch, rupturing rend's marks, calling a thrown weapon home. Free and
+        // available while the relic recharges: the cast that set them up paid.
+        if (com.jams.relicforge.core.martial.MartialRules.FOLLOW_ACTION.equals(action)) {
+            com.jams.relicforge.cast.martial.Strikes.follow(player);
+            return;
+        }
+        if (com.jams.relicforge.core.martial.MartialRules.REND_ACTION.equals(action)) {
+            com.jams.relicforge.cast.martial.Strikes.rupture(player);
+            return;
+        }
+        if (com.jams.relicforge.core.martial.MartialRules.RECALL_ACTION.equals(action)) {
+            com.jams.relicforge.cast.martial.Reach.recall(player);
+            return;
+        }
         // Sneak + cast on the secondary: available even while the relic recharges.
         if (com.jams.relicforge.core.cast.CastBindings.SECONDARY.equals(action)) {
             secondary(player, core, slot, genome, profile, fx);
@@ -122,14 +136,17 @@ public final class CastingService {
         ResourcePool pool = core.pool(profile.resource());
         // blood_pact (and any composed cost_to_health): instant casts are paid in health instead.
         double bloodShare = profile.mode() == CastMode.INSTANT ? MotifRuntime.costToHealth(fx) : 0;
-        // Overcharge: pressing starts charging; the cast fires on release (see releaseCharge).
-        if (profile.mode() == CastMode.INSTANT && fx.overcharge()) {
+        // Overcharge: pressing starts charging; the cast fires on release (see releaseCharge). The charged martial arts
+        // (heavy blow, severance) always work this way: the press draws back, the release strikes.
+        boolean drawn = com.jams.relicforge.cast.martial.Martial.charged(genome);
+        if (profile.mode() == CastMode.INSTANT && (fx.overcharge() || drawn)) {
             if (bloodShare <= 0 && !pool.canAfford(profile.cost())) {
                 actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
                 return;
             }
             core.startCharging(slot, player.level().getGameTime());
-            sound(player, SoundEvents.EVOKER_PREPARE_ATTACK, 1.2f);
+            if (drawn) com.jams.relicforge.cast.martial.Martial.draw(player, genome);
+            sound(player, drawn ? SoundEvents.ARMOR_EQUIP_CHAIN : SoundEvents.EVOKER_PREPARE_ATTACK, drawn ? 0.7f : 1.2f);
             actionBar(player, Component.translatable("message.relicforge.charging", genome.name()).withStyle(ChatFormatting.YELLOW));
             return;
         }
@@ -212,7 +229,8 @@ public final class CastingService {
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
-        sound(player, SoundEvents.WARDEN_SONIC_BOOM, (float) (2.0 - 0.4 * factor)); // overcharged release: a deep crack
+        // Overcharged release: a deep crack (a martial art makes its own sound as it lands).
+        if (!com.jams.relicforge.cast.martial.Martial.is(genome)) sound(player, SoundEvents.WARDEN_SONIC_BOOM, (float) (2.0 - 0.4 * factor));
     }
 
     private static void secondary(ServerPlayer player, SpatialCore core, int slot, RelicGenome genome,
@@ -321,6 +339,8 @@ public final class CastingService {
         boolean wasToggle = core.isToggled(slot);
         // A telekinetic grip is thrown the moment the channel ends (rf97c).
         if (core.channeling() == slot) com.jams.relicforge.effect.Telekinesis.release(player);
+        // A held martial art: a grab throws what it holds, a whirlwind stops spinning.
+        if (core.channeling() == slot && core.genome(slot) != null) com.jams.relicforge.cast.martial.Martial.endChannel(player, core.genome(slot));
         core.setToggled(slot, false);
         if (wasToggle && core.genome(slot) != null) Orbits.end(player, core.genome(slot));
         if (core.genome(slot) != null) Kinesis.end(player, core.genome(slot)); // a hold that ended any other way drops its mass

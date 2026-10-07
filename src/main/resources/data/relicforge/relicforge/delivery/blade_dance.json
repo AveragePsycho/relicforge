@@ -1,0 +1,7 @@
+{
+  "order": 52,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["martial", "multi", "physical"],
+  "words": ["Dance", "Waltz", "Thousand Steps"]
+}

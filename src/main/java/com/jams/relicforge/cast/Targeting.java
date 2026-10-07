@@ -25,7 +25,8 @@ import java.util.Set;
 public final class Targeting {
     private Targeting() {}
 
-    public enum Shape { PROJECTILE, HITSCAN, BEAM, CONE, AREA_AT_POINT, AROUND_SELF, TOUCH, SELF, DASH, BLINK, WALL, TRAP, ARC, SUMMON, RITE, GRAPPLE, TELEKINESIS, KINESIS }
+    /** MARTIAL: a martial art (cast.martial.Martial), which swings the held weapon and resolves its own hits. */
+    public enum Shape { PROJECTILE, HITSCAN, BEAM, CONE, AREA_AT_POINT, AROUND_SELF, TOUCH, SELF, DASH, BLINK, WALL, TRAP, ARC, SUMMON, RITE, GRAPPLE, TELEKINESIS, KINESIS, MARTIAL }
 
     /**
      * @param targets        creatures hit now (empty for projectiles, which resolve on impact)
@@ -47,6 +48,7 @@ public final class Targeting {
     private static final double ARC_COS = Math.cos(Math.toRadians(70));
 
     public static Shape shapeOf(String delivery) {
+        if (com.jams.relicforge.core.martial.MartialArt.is(delivery)) return Shape.MARTIAL; // Sweeping Arc included
         return switch (delivery) {
             case "bolt", "thrown_spear", "lobbed_flask" -> Shape.PROJECTILE;
             case "beam" -> Shape.BEAM;
@@ -231,6 +233,7 @@ public final class Targeting {
                 yield Hit.none();
             }
             case RITE -> com.jams.relicforge.rite.RiteRuntime.cast(ctx);
+            case MARTIAL -> com.jams.relicforge.cast.martial.Martial.fire(ctx);
             case KINESIS -> {
                 // rf99: the mass strikes what it touches itself; letting go throws or shapes it (Kinesis).
                 Kinesis.pulse(ctx);
