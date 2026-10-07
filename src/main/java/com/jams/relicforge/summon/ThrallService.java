@@ -111,6 +111,35 @@ public final class ThrallService {
             subject.getPersistentData().putBoolean(RISEN, true);
             raise(ctx.caster(), ctx.genome(), rite, remainsOf(subject), null, ctx.level(), subject.position());
         }
+
+        /** The ossuary page (rf83; before, its own screen): only once there are remains to shape. */
+        @Override
+        public com.jams.relicforge.core.ui.panel.Page panel(net.minecraft.server.level.ServerPlayer player, ItemStack stack,
+                RelicGenome genome, Rite rite, java.util.Map<String, String> view) {
+            Ossuary o = ossuary(stack);
+            if (o.isEmpty()) return null;
+            ThrallSpec spec = ThrallSpec.of(rite);
+            String body = null;
+            java.util.List<String> refused = java.util.List.of();
+            try {
+                var pool = com.jams.relicforge.RelicContent.bodies();
+                Grafting.Result r = Grafting.build(pool, ThrallBodies.all(pool, o), o.recipe(), spec.grafts());
+                body = r.body().toJson();
+                refused = r.refused();
+            } catch (RuntimeException e) {
+                // A remains whose parts this server lacks: no preview, the raise still checks the recipe.
+            }
+            return com.jams.relicforge.core.summon.OssuaryPanel.page(o, spec, body, refused, view);
+        }
+
+        @Override
+        public void apply(net.minecraft.server.level.ServerPlayer player, ItemStack stack, RelicGenome genome, Rite rite,
+                com.jams.relicforge.core.ui.panel.PanelAction action, java.util.Map<String, String> view) {
+            Ossuary o = ossuary(stack);
+            if (o.isEmpty()) return;
+            Ossuary next = com.jams.relicforge.core.summon.OssuaryPanel.apply(o, ThrallSpec.of(rite), action, view);
+            if (!next.equals(o)) setOssuary(stack, next);
+        }
     };
 
     // --- remains ---------------------------------------------------------------------------------------

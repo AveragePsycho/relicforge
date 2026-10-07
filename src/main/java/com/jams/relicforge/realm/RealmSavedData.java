@@ -35,9 +35,29 @@ public final class RealmSavedData extends SavedData {
      * @param quarter the caster's facing then (core.realm.CaptureVolume#rotate)
      * @param foldedAt game time it was folded (for the rite's cooldown)
      * @param slot    its room in the cell (rf64): 0, or further east for a fold joined onto earlier ones
+     * @param name    what its owner called it on the relic's panel (rf83), "" for none
+     * @param access  who besides its owner may step in (rf83): core.realm.RoomsPanel ACCESS_OWNER, _ALLIES or _ANYONE
      */
     public record Realm(UUID owner, long relic, int cell, RealmSpec spec, ResourceKey<Level> origin, BlockPos anchor, int quarter,
-                        long foldedAt, int slot) {
+                        long foldedAt, int slot, String name, String access) {
+        public Realm(UUID owner, long relic, int cell, RealmSpec spec, ResourceKey<Level> origin, BlockPos anchor, int quarter,
+                     long foldedAt, int slot) {
+            this(owner, relic, cell, spec, origin, anchor, quarter, foldedAt, slot, "", com.jams.relicforge.core.realm.RoomsPanel.ACCESS_ANYONE);
+        }
+
+        public Realm named(String n) {
+            return new Realm(owner, relic, cell, spec, origin, anchor, quarter, foldedAt, slot, n, access);
+        }
+
+        public Realm withAccess(String a) {
+            return new Realm(owner, relic, cell, spec, origin, anchor, quarter, foldedAt, slot, name, a);
+        }
+
+        /** Stable while it stands: its cell and room. */
+        public String key() {
+            return cell + ":" + slot;
+        }
+
         /**
          * Where the threshold stands: in the floor layer under the anchor when the floor went with the
          * realm and left a hole, else at the anchor (a copy, or a space the world regrew).
@@ -112,6 +132,15 @@ public final class RealmSavedData extends SavedData {
         setDirty();
     }
 
+    /** Puts {@code next} in the place of {@code old} (a rename or new access, rf83). */
+    public void replace(Realm old, Realm next) {
+        int i = realms.indexOf(old);
+        if (i >= 0) {
+            realms.set(i, next);
+            setDirty();
+        }
+    }
+
     /** Forgets a realm and frees its cell once no joined room is left in it (its blocks are already gone). */
     public void remove(Realm r) {
         if (realms.remove(r)) {
@@ -146,6 +175,8 @@ public final class RealmSavedData extends SavedData {
             t.putInt("Quarter", r.quarter());
             t.putLong("FoldedAt", r.foldedAt());
             t.putInt("Slot", r.slot());
+            if (!r.name().isEmpty()) t.putString("Name", r.name());
+            t.putString("Access", r.access());
             list.add(t);
         }
         tag.put("Realms", list);
@@ -164,7 +195,9 @@ public final class RealmSavedData extends SavedData {
             if (origin == null || !t.hasUUID("Owner")) continue;
             d.realms.add(new Realm(t.getUUID("Owner"), t.getLong("Relic"), t.getInt("Cell"), readSpec(t.getCompound("Spec")),
                     ResourceKey.create(Registries.DIMENSION, origin), NbtUtils.readBlockPos(t.getCompound("Anchor")),
-                    t.getInt("Quarter"), t.getLong("FoldedAt"), t.getInt("Slot")));
+                    t.getInt("Quarter"), t.getLong("FoldedAt"), t.getInt("Slot"), t.getString("Name"),
+                    // Rooms saved before rf83 let anyone in, up to the guest limit.
+                    com.jams.relicforge.core.realm.RoomsPanel.access(t.getString("Access"))));
         }
         for (int c : tag.getIntArray("Free")) d.free.add(c);
         d.nextCell = tag.getInt("Next");
