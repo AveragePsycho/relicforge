@@ -1,7 +1,0 @@
-{
-  "order": 157,
-  "weight": 6,
-  "provides": ["heavy", "melee", "reach"],
-  "requires_any": ["wielded"],
-  "words": ["Halberd", "Poleaxe", "Bardiche"]
-}

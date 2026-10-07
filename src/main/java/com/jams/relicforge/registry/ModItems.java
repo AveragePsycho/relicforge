@@ -39,8 +39,7 @@ public final class ModItems {
     public static final Map<String, RegistryObject<? extends ConjuredItem>> CONJURED = new LinkedHashMap<>();
 
     static {
-        for (String f : List.of("blade", "greataxe", "hammer", "spear", "chakram", "shield", "gauntlet",
-                "dagger", "greatsword", "katana", "rapier", "scythe", "mace", "halberd", "staff", "claws")) {
+        for (String f : List.of("blade", "greataxe", "hammer", "spear", "chakram", "shield", "gauntlet")) {
             CONJURED.put(f, ITEMS.register("conjured_" + f, () -> new ConjuredWeaponItem(conjured(1), f)));
         }
         CONJURED.put("bow", ITEMS.register("conjured_bow", () -> new ConjuredBowItem(conjured(1), "bow")));

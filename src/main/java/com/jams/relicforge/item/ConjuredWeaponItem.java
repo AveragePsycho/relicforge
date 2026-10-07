@@ -24,10 +24,9 @@ import net.minecraftforge.common.ToolActions;
 import java.util.UUID;
 
 /**
- * Wielded forms: blade, greataxe, hammer, spear, chakram, shield, gauntlet, and since rf84 dagger,
- * greatsword, katana, rapier, scythe, mace, halberd, staff and claws. Weapon-like damage, speed and
- * reach per form; every hit also delivers the relic (see ConjuredForms.meleeHit). Right-click: the
- * chakram is thrown and flies back, the shield blocks, the staff looses a bolt, the claws pounce.
+ * Wielded forms: blade, greataxe, hammer, spear, chakram, shield and gauntlet. Weapon-like
+ * damage, speed and reach per form; every hit also delivers the relic (see ConjuredForms.meleeHit).
+ * The chakram is thrown with right-click and flies back; the shield blocks with right-click.
  */
 public class ConjuredWeaponItem extends ConjuredItem {
     private static final UUID REACH_UUID = UUID.fromString("6f0c2b1e-3d0a-4c55-9d8e-5f1c0b7a2e61");
@@ -85,17 +84,6 @@ public class ConjuredWeaponItem extends ConjuredItem {
                 player.swing(hand);
                 return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
             }
-            case "staff", "claws" -> {
-                if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.pass(stack);
-                if (!level.isClientSide()) {
-                    ServerPlayer p = user(player, stack);
-                    if (p == null) return InteractionResultHolder.fail(stack);
-                    if (form().equals("staff")) ConjuredForms.focus(p, stack);
-                    else ConjuredForms.pounce(p, stack);
-                }
-                player.swing(hand);
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-            }
             default -> {
                 return InteractionResultHolder.pass(stack);
             }
@@ -115,10 +103,6 @@ public class ConjuredWeaponItem extends ConjuredItem {
     @Override
     public boolean canPerformAction(ItemStack stack, ToolAction action) {
         if (form().equals("shield")) return ToolActions.DEFAULT_SHIELD_ACTIONS.contains(action);
-        // The bladed swingers sweep like a sword without Better Combat (as ArtifactKind.sweeps does).
-        return action == ToolActions.SWORD_SWEEP && switch (form()) {
-            case "blade", "greatsword", "katana", "scythe" -> true;
-            default -> false;
-        };
+        return action == ToolActions.SWORD_SWEEP && form().equals("blade");
     }
 }

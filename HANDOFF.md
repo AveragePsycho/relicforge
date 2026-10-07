@@ -1684,16 +1684,23 @@ focus + Mana, 4A Awl artifact, 5C full automation, 6A panels first): `/mnt/proje
 - **Next (Runic Awling):** step 2 rune core (`core/rune`: hex lattice, stroke reader, rune JSON, clause compiler with
   limits), then the Awl artifact, slate (a panel widget), carving, traps, turrets, machines.
 
-## rf84: the nine remaining conjured weapon forms
 
-Piece 2 of the "Conjuration and kinesis" thread: every artifact weapon kind can now be conjured. New forms
-(`DefaultAxisPool`, appended last; shipped data re-exported): dagger, greatsword, katana, rapier, scythe, mace,
-halberd, staff, claws, each with one trick (DESIGN.md, "Behaviour per form"; numbers in `ConjuredSpec`).
-- **New:** nine 3D models from `tools/gen_conjured_models.py` (preview `tools/preview/conjured_forms.png`), Better
-  Combat weapon_attributes for each, lang, explainer lines and demo relics. `ConjuredWeaponItem.use` handles the
-  staff bolt and the claws pounce; the greatsword rift reuses the ground shockwave (heave + rubble).
-- **Note:** running `gen_conjured_models.py` re-encodes the older textures and strips trailing newlines from older
-  models; only the nine new models were committed.
-- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
-  form in hand (first and third person), the greatsword rift, katana sheathe-draw, scythe pull, mace stun, claws
-  pounce, and with Better Combat installed.
+## rf84: the rune core (Runic Awling step 2)
+
+Pure Java in `core/rune`, no game side yet (`RuneTest`, 10 tests). Design: DESIGN.md "Runic Awling".
+- **Strokes** (`Hex`, `Stroke`): dots on an axial hex lattice joined neighbour to neighbour, never along one edge twice.
+  A stroke's shape is its turn letters (Hex Casting's: w straight, q left, a sharp left, d sharp right, e right);
+  `canonical` takes the lesser of it and its reverse, so a rune reads the same turned any way or drawn from either end.
+- **Runes** (`RuneDef`, `RuneBook`, `RuneData`, `RuneTypes`): 49 shipped in `data/relicforge/relicforge/rune/`, written by
+  `tools/gen_runes.py` (edit the table there; it checks every shape is drawable, fits a slate and reads unlike every
+  other). Each names a clause and a type (`RuneTypes` lists every type and its parameters) and may change numbers, need
+  an awl tier, an awl family (lapidary, wright, verdant, grave) or focus tags. Datapacks add, replace or disable runes;
+  two runes with one shape are refused. Loaded with the axis files (`AxisDataLoader` -> `RelicContent.runes()`).
+- **Compiler** (`ArrayCompiler`, `Program`): clauses in order WHEN, WHO, WHAT, HOW; "and" between triggers, "not" before
+  one; one pick; the awl's tier, families and rune count (`Awl`: 6/9/12/16/24 by rank); runes that borrow the focus need
+  one with the right tags (`Focus`). HOW folds into numbers (widen radius/length/range, extend durations, quicken pulse and
+  rest, amplify, repeat, fork, delay, every, lead, hidden). Cost: each action's own plus 0.6 of the focus's cast per
+  share, times amplify, fork and repeat. Plain-language lines for the slate (`rune.relicforge.*` keys).
+- **Scheduler**: at most 64 array runs per tick per level, round robin; signals reach the 4 nearest listening arrays
+  within 8 blocks and are heard next tick, so loops can't run away.
+- **Next:** step 3, the Awl artifact, the slate as a panel page, carving into block faces (chunk data by block and face).

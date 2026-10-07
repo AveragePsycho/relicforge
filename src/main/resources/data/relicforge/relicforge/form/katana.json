@@ -1,7 +1,0 @@
-{
-  "order": 153,
-  "weight": 7,
-  "provides": ["finesse", "melee"],
-  "requires_any": ["wielded"],
-  "words": ["Katana", "Tachi", "Odachi"]
-}

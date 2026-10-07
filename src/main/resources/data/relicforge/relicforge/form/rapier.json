@@ -1,7 +1,0 @@
-{
-  "order": 154,
-  "weight": 7,
-  "provides": ["finesse", "melee", "reach"],
-  "requires_any": ["wielded"],
-  "words": ["Rapier", "Estoc", "Smallsword"]
-}

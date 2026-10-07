@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Writes the shipped rune JSON (data/relicforge/relicforge/rune/<id>.json) and checks every shape:
+drawable (no edge twice), small enough for a slate, and unlike every other rune from either end.
+Edit the table here, not the JSON. Shapes are turn letters (core.rune.Stroke): w straight, q left,
+a sharp left, d sharp right, e right."""
+import json, os, sys
+
+# id: (clause, type, shape, family, tier, requires_any, params)
+RUNES = {
+    # WHEN
+    "ward":       ("when", "ward", "qaq", "", 0, [], {}),
+    "far_ward":   ("when", "ward", "qaqw", "", 2, [], {"radius": 6}),
+    "tripwire":   ("when", "tripwire", "ww", "", 0, [], {}),
+    "pressure":   ("when", "pressure", "aa", "", 0, [], {}),
+    "sight":      ("when", "sight", "wqw", "", 1, [], {}),
+    "pulse":      ("when", "pulse", "qqqqq", "", 0, [], {}),
+    "hearing":    ("when", "signal", "wdw", "", 0, [], {}),
+    "struck":     ("when", "struck", "eae", "", 0, [], {}),
+    "powered":    ("when", "powered", "wwqa", "wright", 0, [], {}),
+    "stocked":    ("when", "stocked", "qwwq", "wright", 0, [], {}),
+    "ripe":       ("when", "ripe", "aqwqa", "verdant", 0, [], {}),
+    "and":        ("when", "and", "a", "", 0, [], {}),
+    "not":        ("when", "not", "q", "", 0, [], {}),
+    # WHO
+    "enemies":    ("who", "enemies", "dad", "", 0, [], {}),
+    "monsters":   ("who", "monsters", "dwd", "", 0, [], {}),
+    "players":    ("who", "players", "qqa", "", 0, [], {}),
+    "animals":    ("who", "animals", "awe", "", 0, [], {}),
+    "undead":     ("who", "undead", "dqd", "", 0, [], {}),
+    "items":      ("who", "items", "wwew", "wright", 0, [], {}),
+    "nearest":    ("who", "nearest", "w", "", 0, [], {}),
+    "weakest":    ("who", "weakest", "ea", "", 0, [], {}),
+    "strongest":  ("who", "strongest", "qd", "", 0, [], {}),
+    "all":        ("who", "all", "aqa", "", 1, [], {}),
+    # WHAT
+    "emit":       ("what", "emit", "qwq", "", 0, [], {}),
+    "bolt":       ("what", "bolt", "wwqww", "", 1, ["projectile"], {}),
+    "spike":      ("what", "spike", "adaa", "", 1, [], {}),
+    "snare":      ("what", "snare", "eqe", "", 0, [], {}),
+    "slow":       ("what", "slow", "qeeq", "", 0, [], {}),
+    "pull":       ("what", "pull", "waa", "", 0, [], {}),
+    "push":       ("what", "push", "wdd", "", 0, [], {}),
+    "signal":     ("what", "signal", "awaw", "", 0, [], {}),
+    "pulse_out":  ("what", "pulse_out", "wwe", "wright", 0, [], {}),
+    "latch":      ("what", "latch", "wwaw", "wright", 0, [], {}),
+    "shove":      ("what", "shove", "awwa", "wright", 1, ["element:force", "element:earth", "element:spatial"], {}),
+    "ferry":      ("what", "ferry", "qwwwq", "wright", 0, [], {}),
+    "harvest":    ("what", "harvest", "aeaea", "verdant", 0, [], {}),
+    "sow":        ("what", "sow", "eaeqe", "verdant", 0, [], {}),
+    "craft":      ("what", "craft", "adada", "wright", 2, [], {}),
+    "kindle":     ("what", "kindle", "qqqq", "lapidary", 0, [], {}),
+    # HOW
+    "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
+    "repeat":     ("how", "repeat", "qq", "", 1, [], {}),
+    "delay":      ("how", "delay", "eww", "", 0, [], {}),
+    "fork":       ("how", "fork", "aw", "", 1, [], {}),
+    "lead":       ("how", "lead", "wwqq", "lapidary", 1, [], {}),
+    "widen":      ("how", "widen", "dwa", "", 0, [], {}),
+    "extend":     ("how", "extend", "qwe", "", 0, [], {}),
+    "quicken":    ("how", "quicken", "ewq", "", 2, [], {}),
+    "hidden":     ("how", "hidden", "dwdw", "lapidary", 0, [], {}),
+    "every":      ("how", "every", "qaqd", "", 0, [], {}),
+}
+
+DIRS = [(1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1)]
+TURN = {"w": 0, "q": 1, "a": 2, "s": 3, "d": 4, "e": 5}
+SWAP = {"q": "e", "e": "q", "a": "d", "d": "a", "w": "w"}
+
+def canonical(s):
+    r = "".join(SWAP[c] for c in reversed(s))
+    return min(s, r)
+
+def path(shape):
+    p = [(0, 0)]; d = 0
+    p.append((DIRS[d][0], DIRS[d][1]))
+    for c in shape:
+        d = (d + TURN[c]) % 6
+        q, r = p[-1]
+        p.append((q + DIRS[d][0], r + DIRS[d][1]))
+    return p
+
+def check():
+    bad = []; seen = {}
+    for rid, (clause, typ, shape, *_rest) in RUNES.items():
+        pts = path(shape); edges = set()
+        for a, b in zip(pts, pts[1:]):
+            e = tuple(sorted([a, b]))
+            if e in edges: bad.append(f"{rid}: {shape} retraces an edge")
+            edges.add(e)
+        qs = [q for q, r in pts]; rs = [r for q, r in pts]
+        if max(qs) - min(qs) > 7 or max(rs) - min(rs) > 7: bad.append(f"{rid}: {shape} is too big for a slate")
+        c = canonical(shape)
+        if c in seen: bad.append(f"{rid}: {shape} reads like {seen[c]}")
+        seen[c] = rid
+    return bad
+
+if __name__ == "__main__":
+    problems = check()
+    if problems:
+        print("\n".join(problems)); sys.exit(1)
+    out = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/data/relicforge/relicforge/rune")
+    os.makedirs(out, exist_ok=True)
+    for f in os.listdir(out):
+        if f.endswith(".json"): os.remove(os.path.join(out, f))
+    for rid, (clause, typ, shape, family, tier, req, params) in RUNES.items():
+        o = {"clause": clause, "type": typ, "shape": shape}
+        if family: o["family"] = family
+        if tier: o["tier"] = tier
+        if req: o["requires_any"] = req
+        if params: o["params"] = params
+        with open(os.path.join(out, rid + ".json"), "w") as fh:
+            fh.write(json.dumps(o, indent=2) + "\n")
+    print(f"{len(RUNES)} runes written")
