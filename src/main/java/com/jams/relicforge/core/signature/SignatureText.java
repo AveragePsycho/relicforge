@@ -71,7 +71,7 @@ public final class SignatureText {
         return v < 10 && Math.abs(v - Math.round(v)) > 0.05 ? String.format(Locale.ROOT, "%.1f", v) : whole(v);
     }
 
-    private static String whole(double v) {
+    public static String whole(double v) {
         return String.format(Locale.ROOT, "%.0f", v);
     }
 }

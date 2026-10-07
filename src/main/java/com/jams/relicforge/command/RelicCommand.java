@@ -400,6 +400,7 @@ public final class RelicCommand {
         RelicGenome result = RelicContent.fusion().fuse(h.genomes(), RelicContent.worldSalt(c.getSource().getServer()));
         for (int slot : h.slots()) player.getInventory().setItem(slot, ItemStack.EMPTY);
         give(player, RelicNbt.toStack(result));
+        com.jams.relicforge.rank.SingularMythics.forged(player.server, result);
         c.getSource().sendSuccess(() -> Component.literal("Forged " + result.name() + " (" + result.rarity().id()
                 + ", level " + result.level() + ")"), false);
         return 1;

@@ -70,6 +70,8 @@ public final class RiteRuntime {
         register(TempestRite.ID, TempestService.HANDLER);
         register(DominionRite.ID, DominionService.HANDLER);
         register(com.jams.relicforge.core.rite.DomainRite.ID, DomainService.HANDLER);
+        register(com.jams.relicforge.core.rite.StasisRite.ID, com.jams.relicforge.rank.SetPieces.STASIS); // rf118
+        register(com.jams.relicforge.core.rite.InversionRite.ID, com.jams.relicforge.rank.SetPieces.INVERSION);
     }
 
     public static void register(String kind, RiteHandler handler) {

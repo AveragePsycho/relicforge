@@ -65,7 +65,7 @@ public final class SignatureService {
 
     /** A relic hit {@code target} (PayloadApplier, after the hit; the target is alive). */
     public static void onRelicHit(CastContext ctx, LivingEntity target) {
-        Signature sig = ctx.genome().signature();
+        Signature sig = com.jams.relicforge.core.rank.RankRules.signature(ctx.genome());
         if (!sig.stacked() || !sig.affliction() || ctx.depth() > 0 || !target.isAlive()) return; // a lone rite has no stacks (rf63)
         if (sig.trigger().equals("blow")) return; // laid by melee blows instead (rf71)
         lay(ctx, sig, target);
@@ -75,7 +75,7 @@ public final class SignatureService {
     public static void onBlow(LivingEntity attacker, LivingEntity victim) {
         if (attacker.level().isClientSide() || !victim.isAlive()) return;
         for (RelicGenome g : equipped(attacker)) {
-            Signature sig = g.signature();
+            Signature sig = com.jams.relicforge.core.rank.RankRules.signature(g);
             if (sig.stacked() && sig.affliction() && sig.trigger().equals("blow")) lay(CastContext.of(attacker, g, 1.0), sig, victim);
         }
     }
@@ -112,7 +112,7 @@ public final class SignatureService {
 
     private static Afflictions.SignatureStacks mark(CastContext ctx, Afflictions a) {
         Afflictions.SignatureStacks s = a.marks.computeIfAbsent(ctx.genome().seed(), k -> new Afflictions.SignatureStacks());
-        s.sig = ctx.genome().signature();
+        s.sig = com.jams.relicforge.core.rank.RankRules.signature(ctx.genome());
         s.genome = ctx.genome();
         s.owner = ctx.caster().getUUID();
         s.refDamage = ctx.profile().damage();
@@ -271,7 +271,7 @@ public final class SignatureService {
         if (bearer.level().isClientSide() || !bearer.isAlive()) return;
         if (!(bearer instanceof Player) && SignatureParts.PLAYER_ONLY_TRIGGERS.contains(trigger)) return;
         for (RelicGenome g : equipped(bearer)) {
-            Signature sig = g.signature();
+            Signature sig = com.jams.relicforge.core.rank.RankRules.signature(g);
             if (!sig.stacked() || !sig.blessing() || !sig.trigger().equals(trigger)) continue;
             Afflictions.get(bearer).ifPresent(a -> {
                 Afflictions.SignatureStacks s = blessing(bearer, a, g);
@@ -286,7 +286,7 @@ public final class SignatureService {
     private static Afflictions.SignatureStacks blessing(LivingEntity bearer, Afflictions a, RelicGenome g) {
         Afflictions.SignatureStacks s = a.blessings.computeIfAbsent(g.seed(), k -> new Afflictions.SignatureStacks());
         if (s.genome != g) {
-            s.sig = g.signature();
+            s.sig = com.jams.relicforge.core.rank.RankRules.signature(g);
             s.genome = g;
             s.owner = bearer.getUUID();
             s.refDamage = CastProfile.of(g, RelicContent.pool(), CastContext.book(bearer)).damage();

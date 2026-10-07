@@ -1,0 +1,8 @@
+{
+  "order": 131,
+  "weight": 4,
+  "min_rarity": "fabled",
+  "provides": ["conduit"],
+  "excludes": ["channel", "rite_cast", "self_only", "set_piece", "toggle"],
+  "words": ["of Conduits", "of the Circuit", "of Relays"]
+}

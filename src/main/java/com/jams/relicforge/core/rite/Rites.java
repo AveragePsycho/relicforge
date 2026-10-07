@@ -52,6 +52,8 @@ public final class Rites {
         register(new TempestRite());
         register(new DominionRite());
         register(new DomainRite());
+        register(new StasisRite());     // rf118: Fabled set pieces
+        register(new InversionRite());
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

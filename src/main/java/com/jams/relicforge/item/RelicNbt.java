@@ -107,6 +107,11 @@ public final class RelicNbt {
         if (!g.boon().isEmpty()) t.putString("Boon", g.boon());
         // The signature (rf50) is saved whole, so a later generator never changes a relic's.
         t.put("Signature", writeSignature(g.signature()));
+        // rf118: a Mythic's calamity and a Fabled or Mythic relic's price. Absent on older relics (see read).
+        CompoundTag rank = new CompoundTag();
+        if (g.rank().hasCalamity()) rank.put("Rite", writeRite(g.rank().calamity()));
+        if (g.rank().hasBargain()) rank.putString("Bargain", g.rank().bargain());
+        t.put("Rank", rank);
         return t;
     }
 
@@ -184,6 +189,14 @@ public final class RelicNbt {
         }
     }
 
+    /** Saved rank traits, or null for a relic from before rf118 (a Mythic then composes its calamity from the seed). */
+    @javax.annotation.Nullable
+    public static com.jams.relicforge.core.rank.RankTraits readRank(CompoundTag relic) {
+        if (!relic.contains("Rank", Tag.TAG_COMPOUND)) return null;
+        CompoundTag r = relic.getCompound("Rank");
+        return new com.jams.relicforge.core.rank.RankTraits(readRite(r), r.getString("Bargain"));
+    }
+
     public static Optional<RelicGenome> read(CompoundTag t) {
         try {
             List<Mutation> dormant = new ArrayList<>();
@@ -214,7 +227,8 @@ public final class RelicNbt {
                     t.contains("Roles") ? readStrings(t, "Roles") : com.jams.relicforge.core.role.Roles.DEFAULT,
                     t.getString("Trigger"),
                     t.getString("Boon"),
-                    readSignature(t)));
+                    readSignature(t),
+                    readRank(t)));
         } catch (IllegalArgumentException | NullPointerException e) {
             RelicForge.LOGGER.warn("Unreadable relic NBT {}: {}", t, e.toString());
             return Optional.empty();

@@ -42,6 +42,8 @@ public record CastProfile(
 ) {
     private static final double[] BASE_COST = {5, 10, 15, 25, 40};
     private static final double[] BASE_DAMAGE = {15, 25, 40, 70, 110};
+    /** rf118: the least a Fabled set piece (tag set_piece) waits between casts: 20 s. */
+    public static final int SET_PIECE_COOLDOWN = 400;
 
     public boolean sustained() {
         return mode != CastMode.INSTANT;
@@ -96,6 +98,7 @@ public record CastProfile(
         double damage = BASE_DAMAGE[tier] * g.potency() * (1 + 0.1 * (g.level() - 1))
                 * Math.pow(1.25, g.activeCount(Mutation.Kind.POTENCY));
         if (modifiers.contains("costly_amplify")) damage *= 1.4;
+        damage *= com.jams.relicforge.core.rank.RankRules.damageScale(g); // rf118: a bargain's price buys power
 
         double cost;
         double perSecond;
@@ -116,6 +119,8 @@ public record CastProfile(
             cooldown = Math.max(cooldown, com.jams.relicforge.core.form.VeilForm.parryTicks(g.rarity())
                     + com.jams.relicforge.core.form.VeilForm.PARRY_COOLDOWN);
         }
+        // rf118: a Fabled set piece (stasis field, inversion) is big and controllable, never spammable.
+        if (tags.contains("set_piece")) cooldown = Math.max(cooldown, SET_PIECE_COOLDOWN);
 
         double range = tags.contains("channel") ? 16
                 : tags.contains("touch") ? 3.5

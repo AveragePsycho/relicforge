@@ -46,6 +46,9 @@ public final class ClientInput {
         while (ModKeys.PANEL.consumeClick()) {
             if (mc.screen == null) ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.OpenPanelPacket(true, 0));
         }
+        while (ModKeys.UNLEASH.consumeClick()) {
+            if (mc.screen == null) ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.UnleashPacket(ClientCoreState.selected));
+        }
         while (ModKeys.CORE.consumeClick()) {
             if (mc.screen == null) ModNetwork.CHANNEL.sendToServer(new OpenCorePacket());
         }

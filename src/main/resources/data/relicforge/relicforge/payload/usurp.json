@@ -1,0 +1,7 @@
+{
+  "order": 92,
+  "weight": 3,
+  "min_rarity": "fabled",
+  "provides": ["control", "usurp"],
+  "excludes": ["self_only"]
+}

@@ -32,6 +32,9 @@ import java.util.Objects;
  *                  and nothing else has no delivery (empty), payloads or motifs
  * @param signature its one-of-a-kind named effect (core.signature, rf50). Pass null to compose it from
  *                  the seed; a saved relic passes the one it was saved with, so it never changes
+ * @param rank      what its rank adds (core.rank, rf118): a Mythic's calamity and a Fabled or Mythic relic's
+ *                  price. Pass null for a relic saved before rf118: a Mythic then composes its calamity from
+ *                  the seed and nothing takes on a price
  */
 public record RelicGenome(
         long seed,
@@ -50,7 +53,8 @@ public record RelicGenome(
         List<String> roles,
         String trigger,
         String boon,
-        com.jams.relicforge.core.signature.Signature signature
+        com.jams.relicforge.core.signature.Signature signature,
+        com.jams.relicforge.core.rank.RankTraits rank
 ) {
     public RelicGenome {
         Objects.requireNonNull(rarity);
@@ -78,6 +82,16 @@ public record RelicGenome(
             components.add(trigger);
             signature = com.jams.relicforge.core.signature.SignatureGenerator.generate(seed, rarity, roles, elements, delivery, components);
         }
+        rank = (rank == null ? com.jams.relicforge.core.rank.RankTraits.legacy(seed, rarity, elements) : rank).fitted(rarity);
+    }
+
+    /** A relic with a known signature and the rank traits it would have had before rf118 (see {@code rank}). */
+    public RelicGenome(long seed, Rarity rarity, int level, double potency, String delivery, String form, List<String> payloads,
+                       List<String> motifs, List<String> modifiers, List<String> elements, List<Mutation> dormant,
+                       List<Long> lineage, String name, List<String> roles, String trigger, String boon,
+                       com.jams.relicforge.core.signature.Signature signature) {
+        this(seed, rarity, level, potency, delivery, form, payloads, motifs, modifiers, elements, dormant, lineage, name,
+                roles, trigger, boon, signature, null);
     }
 
     /** A relic whose signature is composed from its seed. */
@@ -85,7 +99,7 @@ public record RelicGenome(
                        List<String> motifs, List<String> modifiers, List<String> elements, List<Mutation> dormant,
                        List<Long> lineage, String name, List<String> roles, String trigger, String boon) {
         this(seed, rarity, level, potency, delivery, form, payloads, motifs, modifiers, elements, dormant, lineage, name,
-                roles, trigger, boon, null);
+                roles, trigger, boon, null, null);
     }
 
     /** An active relic, as every relic was before the role axis. */
@@ -105,13 +119,19 @@ public record RelicGenome(
 
     public RelicGenome withLevel(int newLevel) {
         return new RelicGenome(seed, rarity, newLevel, potency, delivery, form, payloads, motifs, modifiers,
-                elements, dormant, lineage, name, roles, trigger, boon, signature);
+                elements, dormant, lineage, name, roles, trigger, boon, signature, rank);
     }
 
     /** The same relic with another potency (the forge workshop's quality and quench set it). */
     public RelicGenome withPotency(double newPotency) {
         return new RelicGenome(seed, rarity, level, newPotency, delivery, form, payloads, motifs, modifiers,
-                elements, dormant, lineage, name, roles, trigger, boon, signature);
+                elements, dormant, lineage, name, roles, trigger, boon, signature, rank);
+    }
+
+    /** The same relic with other rank traits (forging and generation set them, rf118). */
+    public RelicGenome withRank(com.jams.relicforge.core.rank.RankTraits newRank) {
+        return new RelicGenome(seed, rarity, level, potency, delivery, form, payloads, motifs, modifiers,
+                elements, dormant, lineage, name, roles, trigger, boon, signature, newRank);
     }
 
     /** Cast by its owner (the radial menu and the cast key work on it). */

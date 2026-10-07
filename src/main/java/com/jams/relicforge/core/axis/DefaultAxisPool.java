@@ -397,6 +397,19 @@ public final class DefaultAxisPool {
         for (com.jams.relicforge.core.nav.Sense s : com.jams.relicforge.core.nav.Sense.values()) {
             composed(pool, s.id, 4, tags("utility", "navigation", "sense"), tags("navigation"), none(), fx("sense", "kind", s.id));
         }
+
+        // --- rf118: Fabled-only entries (last, so every earlier entry keeps its order) ----------------
+        // Set pieces (core.rite.StasisRite, InversionRite): big, controllable, with a 20 s floor on their cooldown.
+        delivery(pool, "stasis_field", 3, Rarity.FABLED, tags("rite_cast", "zone", "area", "set_piece", "rite:stasis"),
+                "Stasis", "Stillness", "Standstill");
+        delivery(pool, "inversion", 3, Rarity.FABLED, tags("rite_cast", "zone", "area", "set_piece", "rite:inversion"),
+                "Inversion", "Overturning", "Upheaval");
+        // Conduit: an instant cast also fires the instant relics in the two neighbouring core slots (rank.Conduit).
+        pool.add(new AxisEntry("conduit", AxisType.MOTIF, 4, Rarity.FABLED, tags("conduit"), none(),
+                tags("channel", "toggle", "rite_cast", "set_piece", "self_only"), List.of("of Conduits", "of the Circuit", "of Relays")));
+        // Usurp: a hit borrows the relic its target bears (rank.Usurp).
+        pool.add(new AxisEntry("usurp", AxisType.PAYLOAD, 3, Rarity.FABLED, tags("usurp", "control"), none(), tags("self_only"),
+                List.of()));
         return pool;
     }
 

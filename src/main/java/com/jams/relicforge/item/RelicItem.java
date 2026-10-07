@@ -145,11 +145,44 @@ public class RelicItem extends Item {
             wrap(tooltip, Component.translatable(line.key(), args).getString(), "• ", colour(line.section()));
         }
         explainSignature(g, tooltip);
+        explainRank(g, tooltip);
+    }
+
+    /** A Mythic's calamity with its real numbers, and a price and what it buys (rf118). */
+    public static void explainRank(RelicGenome g, List<Component> tooltip) {
+        com.jams.relicforge.core.rank.RankTraits rank = g.rank();
+        if (rank.hasCalamity()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.calamity_header", com.jams.relicforge.core.rank.Calamities.name(rank.calamity()))
+                    .withStyle(ChatFormatting.GOLD, ChatFormatting.UNDERLINE));
+            double damage = com.jams.relicforge.core.cast.CastProfile.of(g, RelicContent.pool()).damage();
+            wrap(tooltip, Component.translatable("calamity.relicforge.unleash",
+                    com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.RankRules.CALAMITY_COST),
+                    com.jams.relicforge.core.rank.RankRules.restSeconds(g)).getString(), "• ", ChatFormatting.GOLD);
+            com.jams.relicforge.core.rank.Calamities.get(rank.calamity().kind()).ifPresent(k -> {
+                for (com.jams.relicforge.core.signature.SignatureText.Line line : k.explain(rank.calamity(), damage)) {
+                    Object[] args = line.args().stream().map(RelicItem::argument).toArray();
+                    if (line.key().endsWith(".burnout")) args = new Object[]{String.valueOf(com.jams.relicforge.core.rank.RankRules.burnoutSeconds(g))};
+                    wrap(tooltip, Component.translatable(line.key(), args).getString(), "• ", ChatFormatting.GOLD);
+                }
+            });
+        }
+        if (rank.hasBargain()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.bargain_header").withStyle(ChatFormatting.RED, ChatFormatting.UNDERLINE));
+            wrap(tooltip, Component.translatable("bargain.relicforge." + rank.bargain() + ".price").getString(), "• ", ChatFormatting.RED);
+            wrap(tooltip, Component.translatable("bargain.relicforge.power",
+                    com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.RankRules.BARGAIN_POWER - 1)).getString(),
+                    "• ", ChatFormatting.RED);
+        }
+        if (com.jams.relicforge.core.rank.RankRules.awakened(g)) {
+            wrap(tooltip, Component.translatable("tooltip.relicforge.awakened_explain",
+                    com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.RankRules.AWAKEN_SIGNATURE - 1)).getString(),
+                    "• ", ChatFormatting.GOLD);
+        }
     }
 
     /** The signature's rules with real numbers (rf50), under its name. */
     public static void explainSignature(RelicGenome g, List<Component> tooltip) {
-        com.jams.relicforge.core.signature.Signature sig = g.signature();
+        com.jams.relicforge.core.signature.Signature sig = com.jams.relicforge.core.rank.RankRules.signature(g);
         if (sig.inert()) return;
         ChatFormatting c = sig.riteOnly() ? ChatFormatting.GOLD : sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA;
         tooltip.add(Component.translatable("tooltip.relicforge.signature_header", sig.name()).withStyle(c, ChatFormatting.UNDERLINE));
@@ -227,6 +260,23 @@ public class RelicItem extends Item {
         if (!sig.inert()) {
             tooltip.add(Component.translatable("tooltip.relicforge.signature." + sig.kindId(), sig.name())
                     .withStyle(sig.riteOnly() ? ChatFormatting.GOLD : sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA));
+        }
+        // rf118: what the rank adds: a Mythic's calamity, a price, and the awakening at level 15.
+        com.jams.relicforge.core.rank.RankTraits rank = g.rank();
+        if (rank.hasCalamity()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.calamity",
+                    com.jams.relicforge.core.rank.Calamities.name(rank.calamity()),
+                    Component.translatable("calamity.relicforge." + rank.calamity().kind())).withStyle(ChatFormatting.GOLD));
+        }
+        if (rank.hasBargain()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.bargain",
+                    Component.translatable("bargain.relicforge." + rank.bargain())).withStyle(ChatFormatting.RED));
+        }
+        if (g.rarity().atLeast(Rarity.FABLED)) {
+            tooltip.add(com.jams.relicforge.core.rank.RankRules.awakened(g)
+                    ? Component.translatable("tooltip.relicforge.awakened").withStyle(ChatFormatting.GOLD)
+                    : Component.translatable("tooltip.relicforge.awakens", com.jams.relicforge.core.rank.RankRules.AWAKEN_LEVEL)
+                            .withStyle(ChatFormatting.DARK_GRAY));
         }
         if (fx.secondary() != null) {
             tooltip.add(Component.translatable("tooltip.relicforge.secondary." + fx.secondary().name().toLowerCase(Locale.ROOT))

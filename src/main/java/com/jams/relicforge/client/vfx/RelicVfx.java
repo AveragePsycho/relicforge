@@ -115,6 +115,15 @@ public final class RelicVfx {
             case DUEL_TAKE -> DuelFx.take(f.level, a, r, s);
             case DUEL_ARENA -> DuelFx.arena(f.level, p.seed(), p.elements(), a, (int) r, (int) s);
             case DUEL_RETURN -> DuelFx.giveBack(f.level, a, r, s);
+            case STILL_OPEN -> StillTimeFx.open(f, a, b, r, s);
+            case STILL_CLOSE -> StillTimeFx.close(f, a, b, r);
+            case STILL_HIT -> StillTimeFx.hit(f, a, b, r, s >= 0.5f);
+            case STAR_MARK -> StarfallFx.mark(f, a, b, r, (int) s);
+            case STAR_FALL -> StarfallFx.fall(f, a, b, r, (int) s);
+            case STAR_IMPACT -> StarfallFx.impact(f, a, r);
+            case ARMS_LODGE -> ArmouryFx.lodge(f, a, b, (int) r, s >= 0.5f);
+            case INVERSION -> InversionFx.state(f, a, b, r, (int) s);
+            case USURP -> UsurpFx.play(f, a, b, r);
         }
     }
 

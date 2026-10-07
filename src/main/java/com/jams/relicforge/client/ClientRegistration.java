@@ -83,6 +83,7 @@ public final class ClientRegistration {
     public static void clientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             com.jams.relicforge.client.vfx.AirDistortion.register();
+            com.jams.relicforge.client.vfx.StillTimeShader.register(); // rf118
             MenuScreens.register(ModMenus.RELIC_FORGE.get(), RelicForgeScreen::new);
             MenuScreens.register(ModMenus.CORE.get(), CoreScreen::new);
             MenuScreens.register(ModMenus.ATHANOR.get(), com.jams.relicforge.client.alchemy.AthanorScreen::new);

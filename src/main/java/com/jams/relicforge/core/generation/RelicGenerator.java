@@ -59,12 +59,16 @@ public final class RelicGenerator {
         Set<String> tags = new LinkedHashSet<>();
         String deliveryId = "";
         String form = "";
+        AxisEntry lean = null;
         if (delivered) {
             List<AxisEntry> deliveries = new ArrayList<>();
             for (AxisEntry e : pool.entries(AxisType.DELIVERY)) {
                 if (e.fits(rarity, Set.of()) && RelicComposer.deliveryFitsRoles(e, roles)) deliveries.add(e);
             }
-            AxisEntry delivery = rng.fork("delivery").pickWeighted(deliveries, weight);
+            // rf118: a Fabled relic may be built around a Fabled set piece (core.rank.RankRules).
+            lean = com.jams.relicforge.core.rank.RankRules.fabledEntry(pool, rarity, deliveries, rng.fork("rank_lean"));
+            AxisEntry delivery = lean != null && lean.axis() == AxisType.DELIVERY ? lean
+                    : rng.fork("delivery").pickWeighted(deliveries, weight);
             if (delivery == null) throw new IllegalStateException("no delivery available for " + rarity.id());
             deliveryId = delivery.id();
             tags.addAll(delivery.provides());
@@ -80,7 +84,9 @@ public final class RelicGenerator {
         List<String> modifiers = new ArrayList<>();
         List<String> elements = new ArrayList<>();
         if (delivered) {
+            composer.placeLean(lean, AxisType.PAYLOAD, rarity, tags, payloads);
             composer.fill(pool.entries(AxisType.PAYLOAD), rarity, tags, payloads, rarity.payloadSlots, rng.fork("payload"), weight);
+            composer.placeLean(lean, AxisType.MOTIF, rarity, tags, motifs);
             composer.fill(pool.entries(AxisType.MOTIF), rarity, tags, motifs, rarity.motifSlots, rng.fork("motif"), weight);
             composer.fill(pool.entries(AxisType.MODIFIER), rarity, tags, modifiers, rarity.modifierSlots, rng.fork("modifier"), weight);
         } else {

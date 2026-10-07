@@ -70,7 +70,33 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * Element kinesis (rf99, cast.Kinesis): a held mass's state (MASS), material pulled into it (PULL), the mass let go
          * (THROW), cracked as a whip (WHIP), and a borrowed block going back (RETURN). See cast.Visuals for each one's fields.
          */
-        KINESIS_MASS, KINESIS_PULL, KINESIS_THROW, KINESIS_WHIP, KINESIS_RETURN
+        KINESIS_MASS, KINESIS_PULL, KINESIS_THROW, KINESIS_WHIP, KINESIS_RETURN,
+        /**
+         * Stopped time (rf118, rank.StillTime). OPEN: a its centre, b (caster entity id, ticks, kind: 0 the World Stops,
+         * 1 a stasis field), radius its size, strength how hard held blows land. CLOSE: the same centre, b (caster id, 0,
+         * kind). HIT: a blow held on a creature at a, struck from b, radius its weight (0 to 4), strength 1 when it lands.
+         */
+        STILL_OPEN, STILL_CLOSE, STILL_HIT,
+        /**
+         * Starfall (rf118, rank.Starfall). MARK: a the strike point, b where the star shows in the sky, radius the crater,
+         * strength ticks until it lands.
+         * FALL: the meteor from a to b, radius the crater, strength its flight in ticks. IMPACT: a the strike point,
+         * radius the crater (sent before the ground is taken, so the client can throw it).
+         */
+        STAR_MARK, STAR_FALL, STAR_IMPACT,
+        /** A thrown Armoury weapon striking (rf118): a where, b its motion, radius its form index, strength 1 if it hit a creature. */
+        ARMS_LODGE,
+        /**
+         * An inversion bubble (rf118, rank.Inversion), repeated while it stands: a its centre, b the way gravity
+         * points in it scaled by (the caster's entity id + 2), radius its size, strength ticks left (0: it ends).
+         * Strength -1 is a creature slamming into what it fell onto instead: a where, b the way back out, radius how hard (0-1).
+         */
+        INVERSION,
+        /**
+         * A relic usurped (rf118, rank.Usurp): a where it was taken from, b.x the usurper's entity id, b.y 1 when it
+         * breaks into a kept shard, radius the victim's height. The packet's genome is the relic taken.
+         */
+        USURP
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

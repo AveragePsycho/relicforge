@@ -236,7 +236,7 @@ public final class PowerExplainer {
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
-            case "fold", "recall", "waygate", "call_storm", "domain_expansion" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
                 int tier = g.rarity().ordinal();
@@ -444,6 +444,8 @@ public final class PowerExplainer {
                 // rf87: a parry: a moment in the veil's form (picked by element), however the relic is cast.
                 case "phase" -> out.add(Line.of(Section.EFFECT, "payload.phase." + com.jams.relicforge.core.form.VeilForm.of(g.elements()).id(),
                         secs(com.jams.relicforge.core.form.VeilForm.parryTicks(g.rarity()))));
+                case "usurp" -> out.add(Line.of(Section.EFFECT, "payload.usurp", secs(com.jams.relicforge.core.rank.RankRules.USURP_TICKS),
+                        secs(com.jams.relicforge.core.rank.RankRules.USURP_REST)));
                 default -> {} // burst_damage and stacking_affliction are covered by the damage and affliction lines
             }
         }
@@ -696,6 +698,8 @@ public final class PowerExplainer {
         if (fx.echo()) out.add(Line.of(Section.MOTIF, "motif.echo_recast", secs(EffectProfile.ECHO_DELAY_TICKS), pct(EffectProfile.ECHO_POWER)));
         if (fx.shatter()) out.add(Line.of(Section.MOTIF, "motif.on_shatter_trigger", num(Math.max(25, cp.damage() * 0.3)), num(3)));
         if (g.activeMotifs().contains("deep")) out.add(Line.of(Section.MOTIF, "motif.deep"));
+        if (g.activeMotifs().contains("conduit")) out.add(Line.of(Section.MOTIF, "motif.conduit",
+                pct(com.jams.relicforge.core.rank.RankRules.CONDUIT_POWER), secs(com.jams.relicforge.core.rank.RankRules.CONDUIT_STEP)));
         formMotifLines(g, out);
         ruleLines(g, cp, fx, out);
     }

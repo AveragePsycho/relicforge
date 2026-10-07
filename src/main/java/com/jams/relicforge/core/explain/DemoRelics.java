@@ -237,6 +237,11 @@ public final class DemoRelics {
             spec("survey", Rarity.UNCOMMON, "survey", none(), none(), none(), e("earth")),
             spec("waymark", Rarity.UNCOMMON, "waymark", none(), none(), none(), e("verdant")),
             spec("world_shaper", Rarity.MYTHIC, "world_shaper", none(), none(), none(), e("earth")),
+            // --- rf118: Fabled-only entries ------------------------------------------------------------
+            spec("stasis_field", Rarity.FABLED, "stasis_field", p("burst_damage"), none(), none(), e("psychic")),
+            spec("inversion", Rarity.FABLED, "inversion", p("burst_damage"), none(), none(), e("spatial")),
+            spec("conduit", Rarity.FABLED, "bolt", p("burst_damage"), mo("conduit"), none(), e("lightning")),
+            spec("usurp", Rarity.FABLED, "bolt", p("burst_damage", "usurp"), none(), none(), e("void")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

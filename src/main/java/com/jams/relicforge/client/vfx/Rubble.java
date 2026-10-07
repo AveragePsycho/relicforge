@@ -200,6 +200,8 @@ public final class Rubble {
                 if (restAge > restTicks && glassRgb < 0) pos = pos.add(0, -size / SINK_TICKS, 0);
                 return restAge <= restTicks + SINK_TICKS && age < 1200;
             }
+            Vec3 turned = InversionFx.gravity(level, pos); // rf118: inside an inversion, chunks fall the other way
+            if (turned != null) return tumble(level, turned);
             vel = vel.add(0, -GroundMotion.GRAVITY, 0).scale(GroundMotion.AIR_DRAG);
             double h = size * 0.4;
             AABB box = new AABB(pos.x - h, pos.y - h, pos.z - h, pos.x + h, pos.y + h, pos.z + h);
@@ -226,6 +228,26 @@ public final class Rubble {
             if (age % 4 == 1) floorY = floorBelow(level);
             // Fell out of the world, or flew off: let it go.
             return age < 400 && pos.y > level.getMinBuildHeight() - 8;
+        }
+
+        /**
+         * A tick under turned gravity ({@code down}, a unit axis): it falls that way, bounces off whatever
+         * it meets and never comes to rest, so when the bubble goes it drops back down like everything else.
+         */
+        private boolean tumble(ClientLevel level, Vec3 down) {
+            vel = vel.add(down.scale(GroundMotion.GRAVITY)).scale(GroundMotion.AIR_DRAG);
+            double h = size * 0.4;
+            AABB box = new AABB(pos.x - h, pos.y - h, pos.z - h, pos.x + h, pos.y + h, pos.z + h);
+            Vec3 moved = Entity.collideBoundingBox(null, vel, box, level, List.of());
+            pos = pos.add(moved);
+            double vx = moved.x != vel.x ? GroundMotion.rebound(vel.x) : vel.x;
+            double vy = moved.y != vel.y ? GroundMotion.rebound(vel.y) : vel.y;
+            double vz = moved.z != vel.z ? GroundMotion.rebound(vel.z) : vel.z;
+            if (!moved.equals(vel)) spin *= GroundMotion.SPIN_KEEP;
+            vel = new Vec3(vx, vy, vz);
+            if (spin > 0.01f) rot.premul(new Quaternionf().rotateAxis(spin, spinAxis));
+            floorY = Double.NaN; // no contact shadow on a wall or a ceiling
+            return age < 400;
         }
 
         private double floorBelow(ClientLevel level) {

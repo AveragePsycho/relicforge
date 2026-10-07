@@ -155,6 +155,7 @@ public final class PayloadApplier {
                     }
                     case "drain_mana" -> drain(ctx, target, ResourceKind.MANA);
                     case "drain_stamina" -> drain(ctx, target, ResourceKind.STAMINA);
+                    case "usurp" -> com.jams.relicforge.rank.Usurp.hit(ctx, target); // rf118: borrow the relic it bears
                     default -> {}
                 }
             }

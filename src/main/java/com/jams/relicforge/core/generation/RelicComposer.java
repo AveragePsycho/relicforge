@@ -50,6 +50,16 @@ public final class RelicComposer {
         }
     }
 
+    /**
+     * Puts a Fabled lean pick (rf118, core.rank.RankRules) first in its axis's list, if it is of that axis
+     * and fits the relic so far, adding its tags.
+     */
+    public void placeLean(AxisEntry lean, AxisType axis, Rarity rarity, Set<String> tags, List<String> chosen) {
+        if (lean == null || lean.axis() != axis || chosen.contains(lean.id()) || !lean.fits(rarity, tags)) return;
+        chosen.add(0, lean.id());
+        tags.addAll(lean.provides());
+    }
+
     /** Tags contributed by a set of already chosen entries. */
     public Set<String> tagsOf(AxisType axis, Collection<String> ids) {
         Set<String> tags = new LinkedHashSet<>();
@@ -249,10 +259,19 @@ public final class RelicComposer {
     public RelicGenome build(long seed, Rarity rarity, int level, String delivery, String form, List<String> payloads,
                              List<String> motifs, List<String> modifiers, List<String> elements,
                              Set<String> tags, List<Long> lineage, SeededRandom rng, List<String> roles, String trigger, String boon) {
+        return build(seed, rarity, level, delivery, form, payloads, motifs, modifiers, elements, tags, lineage, rng, roles, trigger,
+                boon, com.jams.relicforge.core.rank.RankTraits.roll(seed, rarity, elements));
+    }
+
+    /** As above with the rank traits already decided (forging inherits them, rf118). */
+    public RelicGenome build(long seed, Rarity rarity, int level, String delivery, String form, List<String> payloads,
+                             List<String> motifs, List<String> modifiers, List<String> elements,
+                             Set<String> tags, List<Long> lineage, SeededRandom rng, List<String> roles, String trigger, String boon,
+                             com.jams.relicforge.core.rank.RankTraits rank) {
         double potency = rng.fork("potency").nextDouble(0.85, 1.15);
         List<Mutation> dormant = rollMutations(rarity, tags, motifs, modifiers, rng.fork("mutations"));
         String name = name(delivery, form, elements, motifs, roles, trigger, boon, rng.fork("name"));
         return new RelicGenome(seed, rarity, level, potency, delivery, form, payloads, motifs, modifiers, elements,
-                dormant, lineage, name, roles, trigger, boon);
+                dormant, lineage, name, roles, trigger, boon, null, rank);
     }
 }

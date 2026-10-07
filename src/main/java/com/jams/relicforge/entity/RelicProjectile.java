@@ -39,6 +39,8 @@ public class RelicProjectile extends Projectile {
     /** The genome, synced so the client can draw the relic's own trail. */
     private static final EntityDataAccessor<CompoundTag> GENOME = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.INT);
+    /** rf118: the conjured weapon form it flies as (Armoury of Ages), "" for an ordinary relic shot. */
+    private static final EntityDataAccessor<String> ARMS = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.STRING);
 
     public enum Kind {
         BOLT(1.6, 0.0, 0.0),
@@ -126,6 +128,31 @@ public class RelicProjectile extends Projectile {
         return p;
     }
 
+    /**
+     * A conjured weapon of {@code form} thrown from {@code start} (rf118, Armoury of Ages): flies flat like a
+     * spear and is drawn as the weapon itself; it lands the relic's payload at {@code intensity}.
+     */
+    public static RelicProjectile launchArms(CastContext ctx, Vec3 start, Vec3 direction, double intensity, String form) {
+        RelicProjectile p = new RelicProjectile(ModEntities.RELIC_PROJECTILE.get(), ctx.level());
+        p.setOwner(ctx.caster());
+        p.genome = ctx.genome();
+        p.intensity = intensity;
+        p.echo = true; // a calamity's weapons never echo
+        p.cachedContext = ctx.withIntensity(intensity);
+        p.entityData.set(KIND, Kind.SPEAR.ordinal());
+        p.entityData.set(GENOME, RelicNbt.write(ctx.genome()));
+        p.entityData.set(ARMS, form);
+        p.setPos(start.x, start.y, start.z);
+        p.shoot(direction.x, direction.y, direction.z, (float) (Kind.SPEAR.speed * 1.15), 0.6f);
+        ctx.level().addFreshEntity(p);
+        return p;
+    }
+
+    /** The conjured weapon form it flies as, "" for none. */
+    public String arms() {
+        return entityData.get(ARMS);
+    }
+
     public Kind kind() {
         int i = entityData.get(KIND);
         return Kind.values()[Math.max(0, Math.min(Kind.values().length - 1, i))];
@@ -135,6 +162,7 @@ public class RelicProjectile extends Projectile {
     protected void defineSynchedData() {
         entityData.define(GENOME, new CompoundTag());
         entityData.define(KIND, 0);
+        entityData.define(ARMS, "");
     }
 
     @Override
@@ -244,6 +272,12 @@ public class RelicProjectile extends Projectile {
                 targets.addAll(Targeting.inArea(ctx, at, splash));
             } else if (direct != null) {
                 targets.add(direct);
+            }
+            if (!arms().isEmpty()) {
+                // rf118: a thrown weapon lodges where it struck the ground, or breaks on what it hit.
+                Visuals.send((net.minecraft.server.level.ServerLevel) level(), com.jams.relicforge.network.VfxPacket.Kind.ARMS_LODGE,
+                        ctx.genome(), at, getDeltaMovement(), com.jams.relicforge.core.rank.ArmouryCalamity.WEAPON_FORMS.indexOf(arms()),
+                        direct != null ? 1 : 0);
             }
             Visuals.impact(ctx, at, getDeltaMovement(), splash);
             EffectRunner.resolve(ctx, targets, at);

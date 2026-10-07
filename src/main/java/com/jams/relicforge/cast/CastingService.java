@@ -54,6 +54,11 @@ public final class CastingService {
             actionBar(player, Component.translatable("message.relicforge.not_cast").withStyle(ChatFormatting.GRAY));
             return;
         }
+        // rf118: a bargained neighbour's price (core.rank.Bargains.SEALED).
+        if (com.jams.relicforge.rank.BargainService.sealed(core, slot)) {
+            actionBar(player, Component.translatable("message.relicforge.bargain.sealed", slot + 1).withStyle(ChatFormatting.DARK_RED));
+            return;
+        }
         if (player.hasEffect(com.jams.relicforge.registry.ModEffects.STUNNED.get())) {
             actionBar(player, Component.translatable("message.relicforge.stunned").withStyle(ChatFormatting.GRAY));
             return;
@@ -151,8 +156,16 @@ public final class CastingService {
 
         switch (profile.mode()) {
             case INSTANT -> {
-                EffectRunner.fire(CastContext.of(player, genome, profile, 1.0, false, 0)); // the cast visual carries its sound
-                core.setCooldown(slot, profile.cooldownTicks());
+                // rf118: a usurping relic casts the relic it borrowed, and waits that relic's cooldown too.
+                var borrowed = com.jams.relicforge.rank.Usurp.borrowed(player, genome);
+                if (borrowed != null) {
+                    EffectRunner.fire(CastContext.of(player, borrowed.genome(), borrowed.profile(), 1.0, false, 0));
+                    core.setCooldown(slot, Math.max(profile.cooldownTicks(), borrowed.profile().cooldownTicks()));
+                } else {
+                    EffectRunner.fire(CastContext.of(player, genome, profile, 1.0, false, 0)); // the cast visual carries its sound
+                    core.setCooldown(slot, profile.cooldownTicks());
+                }
+                com.jams.relicforge.rank.Conduit.fired(player, core, slot, genome); // rf118: the neighbours fire too
             }
             case CHANNEL -> {
                 int previous = core.channeling();

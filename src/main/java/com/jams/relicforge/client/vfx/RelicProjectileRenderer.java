@@ -54,11 +54,23 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         }
 
         Vec3 heading = entity.getDeltaMovement();
-        if (entity.kind() == RelicProjectile.Kind.SPEAR && heading.lengthSqr() > 1e-6) {
+        if (entity.kind() == RelicProjectile.Kind.SPEAR && entity.arms().isEmpty() && heading.lengthSqr() > 1e-6) {
             Vec3 dir = heading.normalize();
             List<Vec3> shaft = List.of(pos.subtract(dir.scale(1.1)), pos.add(dir.scale(0.5)));
             VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
             d.ribbon(beam, shaft, 0.12f, 0.3f, ColorMath.mix(v.highlight(), 0xFFFFFF, 0.3f), 0.5f, 1f, 0, 1.5f);
+        }
+
+        // rf118: an Armoury of Ages weapon flies as the weapon itself, with only the faint ribbon behind it.
+        String arms = entity.arms();
+        if (!arms.isEmpty()) {
+            Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(0, 0, 1);
+            poseStack.pushPose();
+            float spin = ArmouryFx.spins(arms) ? -time * 0.9f : 0f;
+            ArmouryFx.draw(poseStack, buffers, ArmouryFx.stack(g, arms), dir, spin, light, mc.level);
+            poseStack.popPose();
+            super.render(entity, yaw, partialTick, poseStack, buffers, light);
+            return;
         }
 
         // rf77: a liquid relic flies as a body of its liquid, with only a faint glow behind it.

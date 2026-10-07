@@ -32,6 +32,10 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
     public static CastContext of(LivingEntity caster, RelicGenome genome, CastProfile profile, double intensity,
                                  boolean sustained, int pulseTicks) {
         List<ElementStyle> styles = genome.elements().stream().map(ElementStyle::of).toList();
+        // rf118: a hungering relic that hasn't been fed sulks at half power.
+        if (caster instanceof net.minecraft.world.entity.player.Player p && com.jams.relicforge.rank.BargainService.sulking(p, genome)) {
+            intensity *= com.jams.relicforge.core.rank.Bargains.SULK_POWER;
+        }
         return new CastContext(caster, (ServerLevel) caster.level(), genome, profile, EffectProfile.of(genome, RelicContent.pool(), book(caster)),
                 intensity, sustained, 0, false, pulseTicks, styles, null, null);
     }

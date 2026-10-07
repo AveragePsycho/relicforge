@@ -41,6 +41,10 @@ public final class ModKeys {
     public static final KeyMapping PANEL = new KeyMapping("key.relicforge.panel",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
 
+    /** Unleash the selected Mythic relic's calamity (rf118). */
+    public static final KeyMapping UNLEASH = new KeyMapping("key.relicforge.unleash",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(CHARACTER);
@@ -49,5 +53,6 @@ public final class ModKeys {
         event.register(CAST);
         event.register(CORE);
         event.register(PANEL);
+        event.register(UNLEASH);
     }
 }

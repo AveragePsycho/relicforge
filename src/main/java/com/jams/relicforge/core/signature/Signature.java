@@ -164,4 +164,16 @@ public record Signature(int version, String name, Side side, String element, Str
         return sb.append('/').append(consume).append('/').append(scaling).append('/').append(decay).append('/')
                 .append(maxStacks).append('/').append(twist).append('/').append(rite.describe()).toString();
     }
+
+    /**
+     * The same signature with its facets and consume rule {@code factor} times as strong (rf118: a bargain's
+     * power and a Fabled or Mythic relic's awakening). Stacks, timings and the rite stay as they are.
+     */
+    public Signature scaled(double factor) {
+        if (factor == 1) return this;
+        List<Facet> f = new java.util.ArrayList<>(facets.size());
+        for (Facet x : facets) f.add(new Facet(x.kind(), x.atFull() * factor));
+        return new Signature(version, name, side, element, trigger, f, consume, consumePower * factor, scaling, decay, maxStacks,
+                durationTicks, twist, rite);
+    }
 }
