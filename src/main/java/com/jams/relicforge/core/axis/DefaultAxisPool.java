@@ -372,6 +372,8 @@ public final class DefaultAxisPool {
         composed(pool, "duel", 2, tags("control", "duel"), tags("projectile", "touch", "dash"),
                 tags("self_only", "centered", "toggle", "channel", "multi", "area", "conjured"), fx("duel", "seconds", 60));
 
+        // rf98: True Flight, a passive boon (Jams): wings, hover or soar by element (core.flight.FlightStyle).
+        boon(pool, "flight", 3, Rarity.RARE, "movement", true, "Wings", "Flight", "Skyward");
         return pool;
     }
 

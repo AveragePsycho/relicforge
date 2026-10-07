@@ -19,7 +19,7 @@ import java.util.function.Supplier;
  * server ({@code role.BoonService}). The server only charges for boons the player actually has on.
  */
 public record BoonPacket(Action action, float dx, float dy, float dz) {
-    public enum Action { DOUBLE_JUMP, DASH, GLIDE_START, GLIDE_STOP, CLING_START, CLING_STOP, KICK }
+    public enum Action { DOUBLE_JUMP, DASH, GLIDE_START, GLIDE_STOP, CLING_START, CLING_STOP, KICK, FLIGHT_START, FLIGHT_STOP, BEAT }
 
     /** No direction (jumps, stops). */
     public BoonPacket(Action action) {
@@ -83,6 +83,10 @@ public record BoonPacket(Action action, float dx, float dy, float dz) {
                 }
                 case GLIDE_STOP -> core.setGliding(false);
                 case CLING_STOP -> core.setClinging(false);
+                // True Flight (rf98): flight.FlightService checks, charges and tells everyone else.
+                case FLIGHT_START -> com.jams.relicforge.flight.FlightService.start(player, core);
+                case FLIGHT_STOP -> com.jams.relicforge.flight.FlightService.stop(player, core);
+                case BEAT -> com.jams.relicforge.flight.FlightService.beat(player, core);
                 case KICK -> {
                     if (core.clinging()) show(player, core, l.boon("wall_cling"), BoonCue.KICK, msg.dir());
                     core.setClinging(false);

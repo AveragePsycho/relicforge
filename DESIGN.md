@@ -1884,6 +1884,17 @@ feel in the world, not glows.
 Root-like control (Chained, Quicksand) rolls the Might resistance from rf81. Bosses refuse the ones that would move
 or take them (telekinesis, duel).
 
+## True Flight (built in rf98)
+
+- **What:** a passive boon (Jams's choice): always ready, double-tap jump in the air to take off, Stamina each
+  second you're up (and per wingbeat), land to stop. Rare and up; players only.
+- **Three styles by element:** wings (blood, necrotic, fire, earth, verdant): each jump is a wingbeat, sneak
+  dives; hover (force, spatial, psychic, lightning): steady and precise, jump climbs, sneak sinks; soar (water,
+  ice, void, corrosive): an elytra's glide from the look, dive for speed, jump to beat.
+- **Physical, not glowing:** wings of the element's own material that beat, fold and shed real bits (feathers,
+  embers, pebbles, shards, leaves, drips, tatters) which fall and lie; vapour trails off a fast soarer's tips; a
+  hover's downwash scatters the ground's dust and loose chunks and bends the air.
+
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.

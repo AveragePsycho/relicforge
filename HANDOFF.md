@@ -1924,7 +1924,7 @@ Jams's two follow-ups in the "Caster forms and mobility" thread (2026-10-07).
 - **Walk cadence.** `BodyScale.cadence(s) = speed(s) / s`; `client.form.ClientScales.pace` keeps that share of
   each tick's walk-cycle advance (giants' legs swing slowly, tiny bodies patter). `WalkAnimationState` has no
   position setter, so it adds the difference with one `update(extra, 1)` and restores the speed with `setSpeed`.
-- **Not compiled against real Forge** (same as rf87-rf88). **Check in game:** cast the veil as a zombie swings
+- **Verified:** the whole mod (rf87, rf88 and this) compiles against real Forge 47.4.23 + Lodestone with the shared jars in `/mnt/project-files/build-jars/jars/`, 0 errors. **Check in game:** cast the veil as a zombie swings
   (the blow passes, the zombie takes the payload), cast again at once (nothing for 2 s); walk at 3x and 0.25x.
 
 ## rf96: the verdant element (plant control)
@@ -1982,3 +1982,37 @@ All new pool entries are at the end of `DefaultAxisPool` (shipped data re-export
   zombies, walk on it yourself, Deep entombing. Stand in a null zone and try to cast, dash, double jump, fire a
   bolt in from outside. Duel a zombie: arena look, walls rising, kill it (drops at home), lose to it, wait out
   60 s, log out mid-duel and back in. Watch frame rate with several chained creatures.
+
+## rf98: True Flight (a passive boon: wings, hover or soar)
+
+Jams's thread "Caster forms and mobility", piece 3 of 5. Jams chose a **passive boon**: always ready, double-tap
+jump to take off, Stamina drains while airborne.
+- **Boon** `flight` (Rare+, weight 3, physical, SUSTAINED 5 Stamina/s; magnitude = top airspeed, 10 blocks/s at
+  Common +2 per tier, cap 20). Not for mobs (BearerRules.MOB_BOONS leaves it out). Style by first element
+  (`core.flight.FlightStyle`): **wings** blood/necrotic/fire/earth/verdant (cruise 0.8x), **hover**
+  force/spatial/psychic/lightning (0.5x), **soar** water/ice/void/corrosive (1x, up to 1.5x in a dive).
+- **Controls** (`client.BoonInput.fly`, physics in `core.flight.FlightMotion`): double-tap jump in the air takes
+  off (checked before double jump, so the second tap is flight's). Wings: jump = a wingbeat (2 Stamina, every 6
+  ticks at most), sneak folds them for a dive. Hover: hold jump to climb, sneak to sink, move keys drift. Soar:
+  vanilla's elytra sums on the look; jump = a wingbeat. Touching ground (after 6 ticks), water, lava, riding,
+  an elytra or running dry lands. `FlightMotion.undoAir` takes vanilla's own air drag and gravity back out, so the
+  flight decides each tick's motion exactly.
+- **Kick guard:** a dedicated server kicks a survival player who hasn't dropped 1/32 of a block in one tick for
+  80 ticks with nothing under them. `FlightMotion.KickGuard` dips 0.05 for one tick every 60 without a drop and
+  gives it back the next: no `mayfly` (which would be saved to the player's file).
+- **Server** `flight.FlightService`: start (refuses and sends STOP if no boon/Stamina), per-tick drain and landing
+  (from `BoonService.tick`), beat charge, `FlightPacket` (START/BEAT/STOP) to trackers, StartTracking, stop on
+  dimension change and respawn. `BoonPacket` gained FLIGHT_START, FLIGHT_STOP, BEAT. `SpatialCore.flying()`.
+- **Looks** (`client.form.ClientFlight`, `core.flight.WingRig`): three-bone wings on the back. Feathered (fire:
+  charred with burning tips, shedding embers and feathers; earth: slate plates, shedding pebbles that bounce;
+  ice: glassy blades, shedding shards; verdant: leaves) or membranes on finger bones (blood, necrotic torn,
+  water translucent, void, corrosive torn; dripping or shedding tatters). They grow out of the back on take-off,
+  beat with the tips lagging, fold for a dive, sweep back as a soarer speeds up (vapour trails from the tips),
+  and fold away on landing. Shed bits see-saw down and lie where they land. The body leans into flight (a soarer
+  nearly flat), turned about the hips in `RenderLivingEvent.Pre`. Hover has no wings: a downwash blows the
+  ground's own dust (block particles), loose chunks (`Rubble`) and bent air (`AirDistortion`) outwards.
+- **Verified:** core tests (FlightTest: styles, undoAir, hover/wings/soar physics, kick guard, every material's
+  wings grow, shed, stay above the floor and fold away); whole mod compiles against real Forge (shared jars).
+  **Check in game:** each demo (`boon_flight_wings`, `_hover`, `_soar`); a dedicated server for 10 s of hovering
+  (no kick); landing folds the wings; others see your wings; the explainer lines.
+

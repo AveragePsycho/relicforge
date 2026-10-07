@@ -2032,5 +2032,11 @@
   "message.relicforge.duel_time": "Time: the duel is over and nobody fell",
   "message.relicforge.duel_fallen": "%s has fallen",
   "demo.relicforge.duel_fire": "Hit a mob with the bolt: you're both pulled under into a scorched ring of blackstone and magma, its walls rising round you. Fight to the death, or wait out the 60 seconds.",
-  "demo.relicforge.duel_ice": "Touch a mob: the arena is an ice rink lit from below. Each relic rolls its own arena, so another ice relic gets a different ring."
+  "demo.relicforge.duel_ice": "Touch a mob: the arena is an ice rink lit from below. Each relic rolls its own arena, so another ice relic gets a different ring.",
+  "explain.relicforge.boon.flight.wings": "Double-tap jump to spread your wings and take off; you cruise at %s blocks a second. Each press of jump is a wingbeat (%s Stamina more), and holding sneak folds them for a dive. Land to fold them away.",
+  "explain.relicforge.boon.flight.hover": "Double-tap jump to rise and hover on bent air: hold jump to climb, sneak to sink, and drift where you walk at up to %s blocks a second. Land to stop.",
+  "explain.relicforge.boon.flight.soar": "Double-tap jump to take off on swept wings and soar like an elytra at up to %s blocks a second, more in a dive: look down to gather speed, pull up to climb, and press jump for a wingbeat (%s Stamina).",
+  "demo.relicforge.boon_flight_wings": "Double-tap jump: charred wings unfold and lift you. Tap jump to beat them, burning feathers drifting down; hold sneak to dive; land to fold them away.",
+  "demo.relicforge.boon_flight_hover": "Double-tap jump: you rise on bent air that blows the ground's dust outwards. Hold jump to climb, sneak to sink, walk to drift.",
+  "demo.relicforge.boon_flight_soar": "Jump from a height and double-tap jump: swept ice wings open. Look down to dive and gain speed, up to climb; vapour trails from the tips. Tap jump to beat."
 }
