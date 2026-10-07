@@ -308,6 +308,10 @@ public class RelicItem extends Item {
                     : Component.translatable("tooltip.relicforge.awakens", com.jams.relicforge.core.rank.RankRules.AWAKEN_LEVEL)
                             .withStyle(ChatFormatting.DARK_GRAY));
         }
+        if (com.jams.relicforge.core.rank.ForgeHeart.is(g)) { // rf126
+            tooltip.add(Component.translatable("tooltip.relicforge.forge_heart", Sacrifice.heartFed(stack),
+                    com.jams.relicforge.core.rank.ForgeHeart.CAP).withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         if (fx.secondary() != null) {
             tooltip.add(Component.translatable("tooltip.relicforge.secondary." + fx.secondary().name().toLowerCase(Locale.ROOT))
                     .withStyle(ChatFormatting.DARK_AQUA));

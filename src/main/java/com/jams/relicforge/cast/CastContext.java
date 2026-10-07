@@ -36,6 +36,8 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
         if (caster instanceof net.minecraft.world.entity.player.Player p && com.jams.relicforge.rank.BargainService.sulking(p, genome)) {
             intensity *= com.jams.relicforge.core.rank.Bargains.SULK_POWER;
         }
+        // rf126: under a Second Sky its caster's relics hit harder.
+        intensity *= com.jams.relicforge.rank.SecondSky.boost(caster);
         return new CastContext(caster, (ServerLevel) caster.level(), genome, profile, EffectProfile.of(genome, RelicContent.pool(), book(caster)),
                 intensity, sustained, 0, false, pulseTicks, styles, null, null);
     }

@@ -248,6 +248,9 @@ public final class DemoRelics {
             spec("fault_line", Rarity.FABLED, "fault_line", p("burst_damage"), none(), none(), e("earth")),
             spec("tidal_wall", Rarity.FABLED, "tidal_wall", p("burst_damage"), none(), none(), e("water")),
             passive("foresight", Rarity.FABLED, "foresight", e("psychic")),
+            spec("doppelganger", Rarity.FABLED, "doppelganger", p("burst_damage"), none(), none(), e("psychic")), // rf126
+            spec("familiar", Rarity.FABLED, "familiar", p("burst_damage"), none(), none(), e("fire")),
+            spec("forge_heart", Rarity.MYTHIC, "bolt", p("burst_damage"), mo("forge_heart"), none(), e("fire")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),
             spec("survey_prospect", Rarity.UNCOMMON, "survey", p("prospect"), none(), none(), e("earth")),
             spec("waymark_grave", Rarity.UNCOMMON, "waymark", p("grave"), none(), none(), e("necrotic")),

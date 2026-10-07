@@ -73,6 +73,13 @@ public final class ModEntities {
                     .updateInterval(10)
                     .build(RelicForge.id("thrown_flask").toString()));
 
+    /** A double of a player, fighting beside them for a while (rf126, the Doppelganger set piece). */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.Doppelganger>> DOPPELGANGER = ENTITIES.register("doppelganger",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.Doppelganger>of(com.jams.relicforge.entity.Doppelganger::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f)
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("doppelganger").toString()));
+
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD)
     public static final class Events {
         private Events() {}
@@ -84,6 +91,7 @@ public final class ModEntities {
             event.put(WINGED_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(MUTANT_FACSIMILE.get(), com.jams.relicforge.entity.MutantFacsimile.createAttributes().build());
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
+            event.put(DOPPELGANGER.get(), com.jams.relicforge.entity.Doppelganger.createAttributes().build());
         }
 
         @net.minecraftforge.eventbus.api.SubscribeEvent

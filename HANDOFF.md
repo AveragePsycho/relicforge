@@ -2551,3 +2551,27 @@ under "Fabled and Mythic ranks". Mock GIFs: `tools/mock_rank2.py` -> project fil
   channelled relics.
 - **Next batches:** 2: Blight, Second Sky, Forge Heart, Doppelganger, Familiar. 3: Possession, Siege engine,
   Slip Stream, Undoing, Behemoth. Then twin relics (T5).
+
+## rf126: Fabled and Mythic batch 2 (Blight, Second Sky, Doppelganger, Familiar, Forge Heart)
+
+Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIFs: `tools/mock_rank2.py blight sky` -> project files
+`fabled-mythic/blight.gif`, `second_sky.gif`.
+
+- **Core:** calamities `BlightCalamity` (with `spread(element)` and `steer`) and `SecondSkyCalamity`; rites
+  `DoppelgangerRite`, `FamiliarRite`; `ForgeHeart` (motif `forge_heart`, Mythic; `feed` takes one coherent entry).
+  The coherence check moved from the tests into `core/relic/Coherence` (CoreTestSupport delegates). Entries last in
+  `DefaultAxisPool`; shipped data re-exported.
+- **Server:** `rank/Blight` (columns change through `Earthworks.takeable`, so claims hold; it recedes newest first;
+  put back on server stopping), `rank/SecondSky` (`boost` is read in `CastContext.of`), `rank/Doppelgangers`
+  (entity `entity/Doppelganger`, registered in `ModEntities`, casts lent relics through the bearer goal;
+  `BearerService.power` uses its own power), `rank/Familiar` (a `ThrallService.raise` with the kin perk; a recast
+  recalls it). The Forge Heart feeds in `item/Sacrifice.perform`; the eaten count is the stack tag `RelicHeartFed`
+  (tooltip line).
+- **Client:** `BlightFx`, `SecondSkyFx` (a `SKY_WASH` render type drawn at AFTER_SKY, fog colour and distance),
+  `SummonFx`, `DoppelgangerRenderer` (owner's skin via `FacsimileFaceLayer.skinOf`, slim arms, armour). Protocol 40.
+- **Tests:** `RankTest` 11 (Blight ground for every element and steering, Forge Heart coherence and cap, 8 kinds).
+- **Check in game:** the sky wash with shader packs and at the edge of the circle; Blight across water (ice) and
+  claimed land; that a Doppelganger never drops gear or relics and fades on logout; Familiar recall after a restart
+  (thrall rosters rejoin); the altar feeding a Forge Heart and its tooltip count.
+- **Next:** batch 3: Possession, Siege engine, Slip Stream, Undoing, Behemoth. Then twin relics (T5).
+

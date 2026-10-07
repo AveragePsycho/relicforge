@@ -378,7 +378,9 @@ public final class BearerService {
     }
 
     static double power(Mob mob) {
-        double scale = mob instanceof com.jams.relicforge.entity.Facsimile f ? f.castPower() : 1;
+        double scale = mob instanceof com.jams.relicforge.entity.Facsimile f ? f.castPower()
+                : mob instanceof com.jams.relicforge.entity.Doppelganger d ? d.castPower() : 1;
+        if (mob instanceof com.jams.relicforge.entity.Doppelganger) return scale; // a lent relic: the rite's power, whatever the difficulty
         return BearerRules.power(mob.level().getDifficulty().getId()) * scale;
     }
 

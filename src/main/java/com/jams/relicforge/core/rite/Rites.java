@@ -56,6 +56,8 @@ public final class Rites {
         register(new InversionRite());
         register(new FaultLineRite());  // rf125
         register(new TidalWallRite());
+        register(new DoppelgangerRite()); // rf126
+        register(new FamiliarRite());
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

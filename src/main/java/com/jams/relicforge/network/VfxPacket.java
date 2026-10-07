@@ -138,7 +138,28 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         TIDE,
         /** A perfect parry (rf125, rank.Foresight): a where the blow was met, b the way it came from. */
-        PERFECT_PARRY
+        PERFECT_PARRY,
+        /**
+         * Blight (rf126, rank.Blight), one column at a time: a the top of the column; b.x 0 when it's eaten (strength
+         * the block that was there), 1 when it's covered (strength the new block), 2 when it recedes (strength the
+         * blight's block). Strength -1 is where it starts.
+         */
+        BLIGHT,
+        /**
+         * Second Sky (rf126, rank.SecondSky), repeated while it holds: a where it was unleashed, b.x the caster's entity
+         * id, radius its size, strength ticks left (0: it ends).
+         */
+        SECOND_SKY,
+        /**
+         * A doppelganger (rf126, rank.Doppelgangers): a where it stands, b its owner's feet, radius its height; strength
+         * 1 as it stands up out of their shadow, 0 as it comes apart.
+         */
+        DOPPELGANGER,
+        /**
+         * A familiar (rf126, rank.Familiar): a where it is, b its owner's middle, radius its height; strength 1 as it
+         * hatches, 0 as it goes back into the relic.
+         */
+        FAMILIAR
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

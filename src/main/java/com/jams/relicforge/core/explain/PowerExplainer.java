@@ -242,7 +242,7 @@ public final class PowerExplainer {
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
-            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
                 int tier = g.rarity().ordinal();
@@ -764,6 +764,8 @@ public final class PowerExplainer {
         if (g.activeMotifs().contains("deep")) out.add(Line.of(Section.MOTIF, "motif.deep"));
         if (g.activeMotifs().contains("conduit")) out.add(Line.of(Section.MOTIF, "motif.conduit",
                 pct(com.jams.relicforge.core.rank.RankRules.CONDUIT_POWER), secs(com.jams.relicforge.core.rank.RankRules.CONDUIT_STEP)));
+        if (g.activeMotifs().contains(com.jams.relicforge.core.rank.ForgeHeart.ID)) out.add(Line.of(Section.MOTIF, "motif.forge_heart",
+                String.valueOf(com.jams.relicforge.core.rank.ForgeHeart.CAP))); // rf126
         formMotifLines(g, out);
         ruleLines(g, cp, fx, out);
     }

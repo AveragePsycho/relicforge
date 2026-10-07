@@ -28,7 +28,7 @@ class RankTest {
     private final RelicGenerator generator = new RelicGenerator(pool);
     private final Fusion fusion = new Fusion(pool);
 
-    private static final Set<String> FABLED_IDS = Set.of("stasis_field", "inversion", "conduit", "usurp", "fault_line", "tidal_wall"); // rf125: fault line, tidal wall
+    private static final Set<String> FABLED_IDS = Set.of("stasis_field", "inversion", "conduit", "usurp", "fault_line", "tidal_wall", "doppelganger", "familiar"); // rf125, rf126
 
     private boolean carriesFabled(RelicGenome g) {
         return FABLED_IDS.contains(g.delivery()) || g.payloads().stream().anyMatch(FABLED_IDS::contains)
@@ -71,6 +71,51 @@ class RankTest {
     }
 
     @Test
+    void blightHasGroundForEveryElementAndRacesTheWayYouLook() {
+        for (AxisEntry e : pool.entries(AxisType.ELEMENT)) {
+            var spread = com.jams.relicforge.core.rank.BlightCalamity.spread(e.id());
+            assertTrue(spread.block().startsWith("minecraft:"), e.id());
+            assertEquals(spread.kind() == com.jams.relicforge.core.rank.BlightCalamity.Kind.EAT, spread.block().equals("minecraft:air"), e.id());
+        }
+        double ahead = com.jams.relicforge.core.rank.BlightCalamity.steer(1, 0, 1, 0);
+        double side = com.jams.relicforge.core.rank.BlightCalamity.steer(0, 1, 1, 0);
+        double behind = com.jams.relicforge.core.rank.BlightCalamity.steer(-1, 0, 1, 0);
+        assertEquals(4, ahead, 1e-9);
+        assertEquals(1, side, 1e-9);
+        assertEquals(1, behind, 1e-9);
+    }
+
+    @Test
+    void forgeHeartEatsCoherentlyUpToItsCap() {
+        RelicGenome heart = null;
+        for (long seed = 0; seed < 20000 && heart == null; seed++) {
+            RelicGenome g = generator.generate(Rarity.MYTHIC, Seeds.mix(seed), Set.of());
+            if (com.jams.relicforge.core.rank.ForgeHeart.is(g)) heart = g;
+        }
+        assertNotNull(heart, "some Mythic rolls a Forge Heart");
+        int eaten = 0;
+        for (long seed = 0; seed < 400 && eaten < com.jams.relicforge.core.rank.ForgeHeart.CAP + 2; seed++) {
+            RelicGenome food = generator.generate(Rarity.RARE, Seeds.mix(seed + 7), Set.of());
+            var meal = com.jams.relicforge.core.rank.ForgeHeart.feed(heart, food, eaten, pool);
+            if (eaten >= com.jams.relicforge.core.rank.ForgeHeart.CAP) {
+                assertTrue(meal.isEmpty(), "full");
+                break;
+            }
+            if (meal.isEmpty()) continue;
+            RelicGenome after = meal.get().after();
+            assertNull(CoreTestSupport.firstIncoherence(pool, after), after.toString());
+            int before = heart.payloads().size() + heart.motifs().size() + heart.elements().size();
+            assertEquals(before + 1, after.payloads().size() + after.motifs().size() + after.elements().size());
+            assertEquals(heart.seed(), after.seed());
+            heart = after;
+            eaten++;
+        }
+        assertEquals(com.jams.relicforge.core.rank.ForgeHeart.CAP, eaten);
+        assertFalse(com.jams.relicforge.core.rank.ForgeHeart.feed(generator.generate(Rarity.RARE, 1, Set.of()), heart, 0, pool).isPresent(),
+                "only a Forge Heart eats");
+    }
+
+    @Test
     void legacyRelicsKeepTheirFirstCalamities() {
         for (long seed = 0; seed < 400; seed++) {
             String kind = Calamities.roll(Seeds.mix(seed), Rarity.MYTHIC, List.of("fire"), true).kind();
@@ -89,7 +134,7 @@ class RankTest {
             kinds.add(m.rank().calamity().kind());
             assertFalse(generator.generate(Rarity.FABLED, Seeds.mix(seed), Set.of()).rank().hasCalamity());
         }
-        assertEquals(6, kinds.size()); // rf125: singularity, unbound, pantheon
+        assertEquals(8, kinds.size()); // rf125: singularity, unbound, pantheon; rf126: blight, second sky
     }
 
     @Test

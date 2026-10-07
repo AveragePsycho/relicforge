@@ -74,6 +74,8 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.InversionRite.ID, com.jams.relicforge.rank.SetPieces.INVERSION);
         register(com.jams.relicforge.core.rite.FaultLineRite.ID, com.jams.relicforge.rank.FaultLine.HANDLER); // rf125
         register(com.jams.relicforge.core.rite.TidalWallRite.ID, com.jams.relicforge.rank.TidalWall.HANDLER);
+        register(com.jams.relicforge.core.rite.DoppelgangerRite.ID, com.jams.relicforge.rank.Doppelgangers.HANDLER); // rf126
+        register(com.jams.relicforge.core.rite.FamiliarRite.ID, com.jams.relicforge.rank.Familiar.HANDLER);
     }
 
     public static void register(String kind, RiteHandler handler) {

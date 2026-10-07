@@ -1,0 +1,208 @@
+package com.jams.relicforge.entity;
+
+import com.jams.relicforge.bearer.RelicBearer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.target.TargetGoal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.Level;
+
+import javax.annotation.Nullable;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * A Doppelganger (rf126, core.rite.DoppelgangerRite, rank.Doppelgangers): a double of a player, wearing their skin
+ * (client.DoppelgangerRenderer) and copies of their armour and weapons. It fights what fights its owner (or what
+ * its owner fights, or the nearest monster), stays near them, and casts the relics it was lent through the
+ * ordinary bearer goal (at the rite's power, {@link #castPower}). It drops nothing and fades when its time is up
+ * or its owner is gone.
+ */
+public class Doppelganger extends PathfinderMob {
+    private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(Doppelganger.class,
+            EntityDataSerializers.OPTIONAL_UUID);
+
+    private int left = 400;
+    private double castPower = 0.5;
+
+    public Doppelganger(EntityType<? extends Doppelganger> type, Level level) {
+        super(type, level);
+        setPersistenceRequired();
+        for (net.minecraft.world.entity.EquipmentSlot s : net.minecraft.world.entity.EquipmentSlot.values()) setDropChance(s, 0);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.32)
+                .add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.FOLLOW_RANGE, 24).add(Attributes.ARMOR, 0);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(OWNER, Optional.empty());
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.25, true));
+        goalSelector.addGoal(3, new KeepNearGoal());
+        goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(0, new DefendGoal());
+    }
+
+    public void bind(LivingEntity owner, int ticks, double power) {
+        entityData.set(OWNER, Optional.of(owner.getUUID()));
+        left = ticks;
+        castPower = power;
+    }
+
+    public Optional<UUID> ownerId() {
+        return entityData.get(OWNER);
+    }
+
+    @Nullable
+    public LivingEntity owner() {
+        UUID id = ownerId().orElse(null);
+        if (id == null) return null;
+        return level() instanceof ServerLevel sl && sl.getEntity(id) instanceof LivingEntity le ? le
+                : level().getPlayerByUUID(id);
+    }
+
+    /** The power its lent relics cast at (see bearer.BearerService.power). */
+    public double castPower() {
+        return castPower;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide()) return;
+        LivingEntity o = owner();
+        if (--left <= 0 || o == null || !o.isAlive() || o.level() != level()) {
+            com.jams.relicforge.rank.Doppelgangers.fade(this);
+        }
+    }
+
+    @Override
+    public boolean isAlliedTo(Entity other) {
+        if (ownerId().isPresent() && other.getUUID().equals(ownerId().get())) return true;
+        if (other instanceof Doppelganger d && d.ownerId().equals(ownerId())) return true;
+        return super.isAlliedTo(other);
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return !isAlliedTo(target) && super.canAttack(target);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        // Its relics are lent: none of them drop.
+        RelicBearer.get(this).ifPresent(RelicBearer::clear);
+        super.die(source);
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return false;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Left", left);
+        tag.putDouble("CastPower", castPower);
+        ownerId().ifPresent(id -> tag.putUUID("Owner", id));
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        left = tag.getInt("Left");
+        castPower = tag.contains("CastPower") ? tag.getDouble("CastPower") : 0.5;
+        if (tag.hasUUID("Owner")) entityData.set(OWNER, Optional.of(tag.getUUID("Owner")));
+    }
+
+    /** Stays within a few blocks of its owner when it has nothing to fight. */
+    private final class KeepNearGoal extends Goal {
+        KeepNearGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity o = owner();
+            return o != null && getTarget() == null && distanceToSqr(o) > 16;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity o = owner();
+            if (o == null) return;
+            if (distanceToSqr(o) > 400) teleportTo(o.getX(), o.getY(), o.getZ());
+            else getNavigation().moveTo(o, 1.2);
+        }
+    }
+
+    /** Whatever hurt its owner, else whatever its owner hit, else the nearest monster near them. */
+    private final class DefendGoal extends TargetGoal {
+        private LivingEntity pick;
+
+        DefendGoal() {
+            super(Doppelganger.this, false);
+            setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (tickCount % 5 != 0) return false;
+            LivingEntity o = owner();
+            if (o == null) return false;
+            pick = null;
+            if (o.getLastHurtByMob() != null && o.getLastHurtByMob().isAlive() && Doppelganger.this.canAttack(o.getLastHurtByMob())) pick = o.getLastHurtByMob();
+            else if (o.getLastHurtMob() != null && o.getLastHurtMob().isAlive() && Doppelganger.this.canAttack(o.getLastHurtMob())) pick = o.getLastHurtMob();
+            else {
+                List<Mob> near = level().getEntitiesOfClass(Mob.class, o.getBoundingBox().inflate(14),
+                        m -> m instanceof Enemy && m.isAlive() && Doppelganger.this.canAttack(m));
+                double best = Double.MAX_VALUE;
+                for (Mob m : near) {
+                    double d = m.distanceToSqr(Doppelganger.this);
+                    if (d < best) {
+                        best = d;
+                        pick = m;
+                    }
+                }
+            }
+            return pick != null && pick != getTarget();
+        }
+
+        @Override
+        public void start() {
+            setTarget(pick);
+            super.start();
+        }
+    }
+}

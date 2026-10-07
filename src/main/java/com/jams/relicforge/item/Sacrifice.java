@@ -67,18 +67,57 @@ public final class Sacrifice {
         Optional<Plan> plan = preview(target, fodder);
         if (genome.isEmpty() || plan.isEmpty() || plan.get().used() == 0) return Optional.empty();
         int cleared = 0;
+        List<RelicGenome> eaten = new java.util.ArrayList<>();
         for (int i = 0; i < fodder.size() && cleared < plan.get().used(); i++) {
-            if (RelicNbt.fromStack(fodder.get(i)).isPresent()) {
+            Optional<RelicGenome> fg = RelicNbt.fromStack(fodder.get(i));
+            if (fg.isPresent()) {
+                eaten.add(fg.get());
                 clearFodder.accept(i);
                 cleared++;
             }
         }
         RelicNbt.setProgress(target, genome.get(), plan.get().after());
+        // rf126: a Forge Heart keeps an entry of each relic it eats.
+        if (com.jams.relicforge.core.rank.ForgeHeart.is(genome.get())) feast(player, target, genome.get(), eaten);
         // Feeding relics at the altar is assimilation too (depth pass, step 2).
         int levels = plan.get().after().level() - plan.get().before().level();
         if (levels > 0) com.jams.relicforge.stats.StatService.award(player, (long) levels * com.jams.relicforge.core.stats.Assimilation.PER_ALTAR_LEVEL);
         if (player.level() instanceof ServerLevel level) feedback(player, level, genome.get(), plan.get());
         return plan;
+    }
+
+    /** Stack tag counting what a Forge Heart has eaten. */
+    public static final String HEART = "RelicHeartFed";
+
+    public static int heartFed(ItemStack stack) {
+        return stack.getTag() == null ? 0 : stack.getTag().getInt(HEART);
+    }
+
+    private static void feast(ServerPlayer player, ItemStack target, RelicGenome heart, List<RelicGenome> meals) {
+        RelicGenome now = heart;
+        int fed = heartFed(target);
+        for (RelicGenome food : meals) {
+            var meal = com.jams.relicforge.core.rank.ForgeHeart.feed(now, food, fed, com.jams.relicforge.RelicContent.pool());
+            if (meal.isEmpty()) continue;
+            now = meal.get().after();
+            fed++;
+            player.sendSystemMessage(Component.translatable("message.relicforge.forge_heart.ate", name(heart),
+                    Component.translatable("relicforge." + meal.get().axis().id() + "." + meal.get().entry()), name(food))
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        if (now == heart) {
+            if (fed >= com.jams.relicforge.core.rank.ForgeHeart.CAP) player.displayClientMessage(
+                    Component.translatable("message.relicforge.forge_heart.full", name(heart)).withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        target.getOrCreateTag().put(RelicNbt.ROOT, RelicNbt.write(now));
+        target.getOrCreateTag().putInt(HEART, fed);
+        if (player.level() instanceof ServerLevel level) {
+            Vec3 chest = player.position().add(0, player.getBbHeight() * 0.6, 0);
+            level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.8f, 0.6f);
+            level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.2f, 0.8f);
+            Visuals.send(level, VfxPacket.Kind.RUPTURE, now, chest, chest, 2.0f, 1);
+        }
     }
 
     private static void feedback(ServerPlayer player, ServerLevel level, RelicGenome genome, Plan plan) {

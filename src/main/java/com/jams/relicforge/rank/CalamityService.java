@@ -54,6 +54,8 @@ public final class CalamityService {
         register(com.jams.relicforge.core.rank.SingularityCalamity.ID, Singularity.HANDLER);
         register(com.jams.relicforge.core.rank.UnboundCalamity.ID, Unbound.HANDLER);
         register(com.jams.relicforge.core.rank.PantheonCalamity.ID, Pantheon.HANDLER);
+        register(com.jams.relicforge.core.rank.BlightCalamity.ID, Blight.HANDLER); // rf126
+        register(com.jams.relicforge.core.rank.SecondSkyCalamity.ID, SecondSky.HANDLER);
     }
 
     public static void register(String kind, CalamityHandler handler) {

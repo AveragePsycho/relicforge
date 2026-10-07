@@ -37,7 +37,7 @@ public class FacsimileFaceLayer extends RenderLayer<Facsimile, FacsimileModel> {
                 LivingEntityRenderer.getOverlayCoords(entity, 0));
     }
 
-    static ResourceLocation skinOf(UUID id) {
+    public static ResourceLocation skinOf(UUID id) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
             Player p = mc.level.getPlayerByUUID(id);

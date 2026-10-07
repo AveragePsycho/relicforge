@@ -24,6 +24,8 @@ public final class Calamities {
         register(new SingularityCalamity()); // rf125
         register(new UnboundCalamity());
         register(new PantheonCalamity());
+        register(new BlightCalamity()); // rf126
+        register(new SecondSkyCalamity());
     }
 
     /** The kinds rf124 shipped with: a relic saved before then composes its calamity among these only, so it keeps it. */

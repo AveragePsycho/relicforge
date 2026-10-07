@@ -1,5 +1,5 @@
 {
-  "order": 91,
+  "order": 93,
   "weight": 3,
   "provides": ["exotic", "mobility"],
   "requires_any": ["channel", "projectile", "touch"],

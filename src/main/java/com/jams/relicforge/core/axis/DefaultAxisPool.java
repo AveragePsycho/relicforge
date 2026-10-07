@@ -436,6 +436,14 @@ public final class DefaultAxisPool {
         delivery(pool, "tidal_wall", 3, Rarity.FABLED, tags("rite_cast", "zone", "area", "set_piece", "rite:tidal_wall"),
                 "Tide", "Surge", "Breaker");
         boon(pool, "foresight", 3, Rarity.FABLED, "stance", true, "Foresight", "Premonition", "Presage");
+        // --- rf126: batch 2 (last, so every earlier entry keeps its order) ----------------------------
+        // The Forge Heart: a Mythic relic that eats relics at the altar and keeps an entry of each (core.rank.ForgeHeart).
+        pool.add(new AxisEntry("forge_heart", AxisType.MOTIF, 2, Rarity.MYTHIC, tags("forge_heart"), none(), none(),
+                List.of("of the Forge Heart", "of the Hungry Anvil", "of Many Relics")));
+        delivery(pool, "doppelganger", 3, Rarity.FABLED, tags("rite_cast", "summon", "ground", "area", "set_piece", "rite:doppelganger"),
+                "Double", "Twin", "Reflection");
+        delivery(pool, "familiar", 3, Rarity.FABLED, tags("rite_cast", "summon", "ground", "area", "set_piece", "rite:familiar"),
+                "Familiar", "Whelp", "Companion");
         return pool;
     }
 

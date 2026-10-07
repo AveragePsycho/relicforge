@@ -1,0 +1,7 @@
+{
+  "order": 60,
+  "weight": 3,
+  "min_rarity": "fabled",
+  "provides": ["area", "ground", "rite:doppelganger", "rite_cast", "set_piece", "summon"],
+  "words": ["Double", "Twin", "Reflection"]
+}

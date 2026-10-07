@@ -1,5 +1,5 @@
 {
-  "order": 85,
+  "order": 87,
   "weight": 5,
   "provides": ["debuff"],
   "excludes": ["self_only"],

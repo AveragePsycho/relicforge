@@ -2144,7 +2144,23 @@ third less.
   also lands your relic's payloads. No allies and nothing to sway: nothing is spent.
 - Relics from before rf125 keep the calamity they had (they still compose from the first three).
 
-Numbers: `core/rank/RankRules`. Server: `rank/`. Not yet built: the other brainstorm ideas, and twin relics.
+**rf126, batch 2.**
+- **Blight** (calamity, M7): the element creeps over the ground from where you aim for 18-22 s, 6-9 columns a tick,
+  up to 24-32 blocks out, fastest the way you look (so you steer it). Ground turns to the element's stuff (packed
+  ice that freezes water, moss, magma, soul soil, blackstone, amethyst, ...); a corrosive relic eats it away. Things
+  standing on it are gnawed every second with a touch of the element. It all goes back when it ends.
+- **Second Sky** (calamity, M10): for 28-32 s the sky over 64 blocks turns the element's (painted over the real
+  sky, fog to match, its weather falling: embers, shards, rain, lightning flicker, an unlit void that pulls the fog
+  in). Everything under the open sky but you is worn every 2 s; your relics hit 20-30% harder meanwhile.
+- **Doppelganger** (Fabled delivery, F3): a double in your skin and copies of your gear, with 50-70% of your
+  health, fights beside you for 18-22 s and casts your other self-casting relics at 50-60% power.
+- **Familiar** (Fabled delivery, F9): hatches a small Facsimile of the relic's element (the same creature every
+  time for that relic), a thrall with the kin perk that grows with the relic's level. Cast again to call it back.
+- **Forge Heart** (Mythic motif, M11): feed it relics at the Spatial Core's altar and it keeps one payload, motif
+  or element of each that it lacks and that fits, four in all.
+
+Numbers: `core/rank/RankRules`. Server: `rank/`. Not yet built: batch 3 (Possession, Siege engine, Slip Stream,
+Undoing, Behemoth) and twin relics.
 
 ## Alchemy (in progress, rf108 on)
 

@@ -58,6 +58,20 @@ public final class RelicRenderTypes extends RenderType {
                     .setDepthTestState(NO_DEPTH_TEST)
                     .createCompositeState(false));
 
+    /**
+     * A see-through wash of colour drawn over the sky (rf126, SecondSkyFx): blended, not added, so it can darken;
+     * no depth test or write, so the world drawn after it covers it.
+     */
+    public static final RenderType SKY_WASH = create("relicforge_sky_wash",
+            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .setDepthTestState(NO_DEPTH_TEST)
+                    .createCompositeState(false));
+
     public static RenderType additive(ResourceLocation texture) {
         return ADDITIVE.apply(texture);
     }

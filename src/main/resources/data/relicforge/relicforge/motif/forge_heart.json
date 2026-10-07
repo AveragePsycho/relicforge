@@ -1,0 +1,7 @@
+{
+  "order": 157,
+  "weight": 2,
+  "min_rarity": "mythic",
+  "provides": ["forge_heart"],
+  "words": ["of the Forge Heart", "of the Hungry Anvil", "of Many Relics"]
+}

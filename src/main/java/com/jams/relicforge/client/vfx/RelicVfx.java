@@ -137,6 +137,10 @@ public final class RelicVfx {
             case FAULT -> FaultFx.column(f, a, b, r, Math.round(s));
             case TIDE -> TideFx.front(f, a, b, r, s);
             case PERFECT_PARRY -> ForesightFx.parry(f, a, b);
+            case BLIGHT -> BlightFx.play(f, a, b, Math.round(s));
+            case SECOND_SKY -> SecondSkyFx.state(f, a, b, r, (int) s);
+            case DOPPELGANGER -> SummonFx.doppelganger(f, a, b, r, s >= 0.5f);
+            case FAMILIAR -> SummonFx.familiar(f, a, b, r, s >= 0.5f);
         }
     }
 

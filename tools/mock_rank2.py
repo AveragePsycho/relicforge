@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Mockups of the rf125 Fabled rites and Mythic calamities. Run from the repo root:
-python3 tools/mock_rank2.py [out_dir] [scene...]  ->  singularity.gif, fault_line.gif, tidal_wall.gif (+ stills)
+python3 tools/mock_rank2.py [out_dir] [scene...]  ->  singularity.gif, fault_line.gif, tidal_wall.gif (rf125),
+blight.gif, second_sky.gif (rf126) (+ stills)
 
 Same rasteriser and helpers as mock_rank.py; numbers follow core.rank.SingularityCalamity, core.rite.FaultLineRite
 and core.rite.TidalWallRite. These show the look and timing (client.vfx.SingularityFx, FaultFx, TideFx), not the
@@ -245,6 +246,92 @@ def scene_tide(frames):
         frames.append(r.image())
 
 
+# --- Blight (rf126) --------------------------------------------------------------------------
+
+def scene_blight(frames):
+    caster = np.array((-1.0, 0.0, -4.5))
+    origin = (0, 2)
+    reach, per_tick = 9, 5
+    rng = np.random.default_rng(13)
+    cells, front = {}, []
+    zs = [dict(p=np.array(p, float)) for p in ((2.5, 0, 4.5), (-2.5, 0, 5.5), (4.0, 0, 1.0))]
+    look = np.array((0.35, 0.94))  # the caster looks ahead and a little right: the front races that way
+    for f in range(90):
+        r = M.R((5.5, 5.5, -8.0), (0.5, -0.5, 2.5), fov=60)
+        M.stage(r, skip=set(cells))
+        for (x, z), born in cells.items():
+            k = min(1, (f - born) / 4)
+            ending = f >= 70
+            if ending and (f - 70) * 6 > len(cells) - list(cells).index((x, z)):
+                r.quad((x, 0, z), (x + 1, 0, z), (x + 1, 0, z + 1), (x, 0, z + 1), np.ones(3), 'grass_top')
+                continue
+            moss = np.array((0.35, 0.55, 0.2)) * (0.6 + 0.4 * k) + np.array((0.0, 0.1, 0.0)) * (1 - k)
+            r.quad((x, 0, z), (x + 1, 0, z), (x + 1, 0, z + 1), (x, 0, z + 1), moss, 'grass_top')
+            if (x * 7 + z * 3) % 5 == 0 and k >= 1 and not ending:
+                M.cube_mesh(r, (x + 0.5, 0.12, z + 0.5), 0.25, M.rot((0, 1, 0), x + z), 'grass_side', tint=(0.4, 0.8, 0.3))
+        body(r, caster, 'skin', 'shirt', 'pants', face=0.35)
+        if f == 4:
+            cells[origin] = f; front.append(origin)
+        if 4 < f < 70:
+            took = 0
+            for _ in range(per_tick * 8):
+                if took >= per_tick: break
+                fx, fz = front[rng.integers(len(front))]
+                dx, dz = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)][rng.integers(8)]
+                ln = math.hypot(dx, dz)
+                steer = 1 + 3 * max(0, (dx * look[0] + dz * look[1]) / ln)
+                if rng.random() * 4 > steer: continue
+                c = (fx + dx, fz + dz)
+                if c in cells or math.hypot(c[0] - origin[0], c[1] - origin[1]) > reach or not (-10 <= c[0] < 10 and -6 <= c[1] < 7): continue
+                cells[c] = f; front.append(c); took += 1
+                for i in range(2):
+                    r.billboard((c[0] + 0.5 + rng.uniform(-0.3, 0.3), 0.3, c[1] + 0.5), 0.35, np.array((0.5, 0.85, 0.35)), 'puff', 0.6, 'alpha')
+        if f == 4:
+            M.disc(r, (origin[0] + 0.5, 0, origin[1] + 0.5), 3, (0.5, 1.0, 0.4), 0.4, y=0.03, mode='add')
+        for z in zs:
+            on = (int(math.floor(z['p'][0])), int(math.floor(z['p'][2]))) in cells and f < 70
+            zombie(r, z['p'], face=3.6, hurt=on and f % 20 < 3)
+            if on:
+                for i in range(3):
+                    spark(r, z['p'] + (rng.uniform(-0.3, 0.3), rng.uniform(0, 0.4), rng.uniform(-0.3, 0.3)), 0.08, (0.5, 0.9, 0.3), 0.7)
+        r.flush()
+        frames.append(r.image())
+
+
+# --- Second Sky (rf126) ----------------------------------------------------------------------
+
+def scene_sky(frames):
+    caster = np.array((-1.0, 0.0, -1.0))
+    rng = np.random.default_rng(17)
+    zs = [dict(p=np.array(p, float)) for p in ((3.0, 0, 4.0), (-3.0, 0, 5.0))]
+    embers = []
+    for f in range(84):
+        r = M.R((2.0, 2.6, -7.5), (0.0, 2.6, 3.0), fov=66)
+        # The wash over the sky: red-orange, darker at the top, fading in and out.
+        k = min(1, max(0, (f - 6) / 20)) * (1 - min(1, max(0, (f - 66) / 16)))
+        yy = np.linspace(0, 1, M.RH)[:, None, None]
+        top, low = np.array((0.25, 0.04, 0.02)), np.array((0.85, 0.35, 0.1))
+        wash = top * (1 - yy) + low * yy
+        r.col = r.col * (1 - 0.85 * k) + wash * 0.85 * k
+        M.stage(r)
+        body(r, caster, 'skin', 'shirt', 'pants', face=0.0)
+        for z in zs:
+            zombie(r, z['p'], face=3.4, hurt=k > 0.5 and f % 40 < 3)
+        if k > 0.05:
+            for _ in range(int(14 * k)):
+                embers.append(dict(p=np.array((rng.uniform(-9, 9), rng.uniform(7, 10), rng.uniform(-3, 9))), v=np.array((rng.uniform(-0.03, 0.03), -0.12, 0))))
+        for e in embers:
+            e['p'] = e['p'] + e['v']
+        embers[:] = [e for e in embers if e['p'][1] > 0]
+        for e in embers:
+            spark(r, e['p'], 0.07, (1.0, 0.6, 0.2), 0.9)
+        if f == 6:
+            spark(r, caster + (0, 1, 0), 3.0, (1.0, 0.6, 0.3), 0.7)
+        r.flush()
+        img = r.image()
+        frames.append(img)
+
+
 def main(out):
     T = M.TEX
     T['skin'] = solid((0.78, 0.6, 0.45)); T['shirt'] = solid((0.2, 0.62, 0.68)); T['pants'] = solid((0.22, 0.24, 0.55))
@@ -252,9 +339,9 @@ def main(out):
     T['zhurt'] = solid((0.85, 0.3, 0.3), seed=5)
     T['water_glass'] = solid((0.45, 0.7, 0.95), 0.05, seed=12)
     os.makedirs(out, exist_ok=True)
-    only = sys.argv[2:] or ['singularity', 'fault', 'tide']
-    stills = {'singularity': 50, 'fault': 40, 'tide': 26}
-    names = {'singularity': 'singularity', 'fault': 'fault_line', 'tide': 'tidal_wall'}
+    only = sys.argv[2:] or ['singularity', 'fault', 'tide', 'blight', 'sky']
+    stills = {'singularity': 50, 'fault': 40, 'tide': 26, 'blight': 60, 'sky': 50}
+    names = {'singularity': 'singularity', 'fault': 'fault_line', 'tide': 'tidal_wall', 'blight': 'blight', 'sky': 'second_sky'}
     for key in only:
         frames = []
         globals()['scene_' + key](frames)
