@@ -161,6 +161,7 @@ public final class PayloadApplier {
 
         // --- composed payloads (written as data) -----------------------------------------
         if (!resisted) EffectPrimitives.applyToTarget(ctx, EffectPrimitives.payloadEffects(ctx.genome()), target);
+        if (!resisted) Verdant.entangle(ctx, target); // rf94: verdant hits root in vines
         MotifRuntime.afterHit(ctx, target, !target.isAlive());
 
         // --- per-hit motifs --------------------------------------------------------------

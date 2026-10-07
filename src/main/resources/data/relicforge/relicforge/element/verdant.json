@@ -1,0 +1,6 @@
+{
+  "order": 137,
+  "weight": 10,
+  "provides": ["element:verdant"],
+  "words": ["Verdant", "Thornbound", "Overgrown"]
+}

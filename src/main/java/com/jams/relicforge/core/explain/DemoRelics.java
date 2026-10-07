@@ -94,6 +94,9 @@ public final class DemoRelics {
             // rf89: what an orbit carries
             conj("orbit_spears", Rarity.RARE, "orbiting_constructs", "spears", p("burst_damage"), none(), none(), e("lightning")),
             conj("orbit_boulders", Rarity.RARE, "orbiting_constructs", "boulders", p("knockback"), none(), none(), e("earth")),
+            // rf94: the verdant element
+            spec("verdant_bolt", Rarity.RARE, "bolt", p("burst_damage"), none(), none(), e("verdant")),
+            spec("verdant_eruption", Rarity.RARE, "ground_eruption", p("burst_damage"), none(), none(), e("verdant", "earth")),
             conj("orbit_shards", Rarity.RARE, "orbiting_constructs", "shards", p("burst_damage"), none(), none(), e("ice")),
             // --- conjured forms: throwables ------------------------------------------------------
             conj("javelin", Rarity.UNCOMMON, "thrown_spear", "javelin", p("burst_damage"), none(), m("armor_piercing"), e("earth")),

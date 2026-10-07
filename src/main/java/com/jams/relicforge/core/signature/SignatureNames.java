@@ -39,7 +39,8 @@ public final class SignatureNames {
             Map.entry("blood", List.of("Bleed", "Vein", "Ichor")),
             Map.entry("void", List.of("Hollow", "Null", "Gloom")),
             Map.entry("spatial", List.of("Creases", "Folds", "Seams")),
-            Map.entry("necrotic", List.of("Grave-Rot", "Pallor", "Mould")));
+            Map.entry("necrotic", List.of("Grave-Rot", "Pallor", "Mould")),
+            Map.entry("verdant", List.of("Thorns", "Creepers", "Bramble")));
 
     private static final List<String> DEFAULT_NOUN = List.of("Blight", "Curse", "Taint");
 
@@ -55,7 +56,8 @@ public final class SignatureNames {
             Map.entry("blood", List.of("Blood's", "the Vein's", "Kin's")),
             Map.entry("void", List.of("Void's", "the Abyss's", "Night's")),
             Map.entry("spatial", List.of("the Fold's", "Elsewhere's", "the Seam's")),
-            Map.entry("necrotic", List.of("the Grave's", "the Ossuary's", "Dusk's")));
+            Map.entry("necrotic", List.of("the Grave's", "the Ossuary's", "Dusk's")),
+            Map.entry("verdant", List.of("the Grove's", "Spring's", "the Bramble's")));
 
     private static final List<String> DEFAULT_OWNER = List.of("the Relic's", "the Forge's", "Old");
 

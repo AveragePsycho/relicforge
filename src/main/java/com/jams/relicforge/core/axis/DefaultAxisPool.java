@@ -346,6 +346,9 @@ public final class DefaultAxisPool {
         form(pool, "boulders", 6, tags("orbiting"), tags("orbit:boulders"), "Moons", "Millstones", "Boulders");
         form(pool, "shards", 6, tags("orbiting"), tags("orbit:shards"), "Shardstorm", "Splinterring", "Glasswhirl");
 
+        // --- rf94: the verdant element (last, so every earlier entry keeps its order) ------------------
+        element(pool, "verdant", "Verdant", "Thornbound", "Overgrown");
+
         return pool;
     }
 
@@ -374,7 +377,14 @@ public final class DefaultAxisPool {
                 .set("necrotic", "blood", 2)
                 .set("necrotic", "void", 1)
                 .set("necrotic", "corrosive", 1)
-                .set("necrotic", "fire", -2);
+                .set("necrotic", "fire", -2)
+                .set("verdant", "water", 2)       // rf94: roots drink
+                .set("verdant", "earth", 2)
+                .set("verdant", "blood", 1)
+                .set("verdant", "fire", -3)
+                .set("verdant", "necrotic", -2)
+                .set("verdant", "corrosive", -2)
+                .set("verdant", "ice", -1);
     }
 
     // --- helpers ----------------------------------------------------------------------------

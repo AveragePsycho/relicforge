@@ -49,7 +49,12 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * when it swatted a projectile). One hurled: a from, b to, radius its flight in ticks, strength
          * construct * 16 + 8 if it lands on a block + form index. The ring ending: a the caster's feet, b (entity id, 0, 0).
          */
-        ORBIT_HIT, ORBIT_LOOSE, ORBIT_END
+        ORBIT_HIT, ORBIT_LOOSE, ORBIT_END,
+        /**
+         * The verdant element (rf94): vines holding a creature (a its feet, b (width, height, hold ticks), strength its
+         * entity id), and tendrils bursting out of the ground round a strike (a the point, radius its size).
+         */
+        VINES, SPROUT
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

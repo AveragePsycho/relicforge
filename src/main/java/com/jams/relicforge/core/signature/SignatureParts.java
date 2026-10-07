@@ -216,7 +216,8 @@ public final class SignatureParts {
             Map.entry("blood", Set.of("leech", "siphon", "sour", "mend", "rescue", "fervor", "bleed", "thirst", "cull")),
             Map.entry("void", Set.of("weaken", "reap", "ward", "guard", "doom", "implode", "shell")),
             Map.entry("spatial", Set.of("expose", "seize", "contagion", "quicken", "guard", "anchor", "implode")),
-            Map.entry("necrotic", Set.of("rot", "sour", "contagion", "reap", "spite", "doom", "cull", "thirst")));
+            Map.entry("necrotic", Set.of("rot", "sour", "contagion", "reap", "spite", "doom", "cull", "thirst")),
+            Map.entry("verdant", Set.of("seize", "anchor", "mend", "leech", "slow", "ward", "rally", "poise")));
 
     public static final int FAVOUR_MULTIPLIER = 3;
 

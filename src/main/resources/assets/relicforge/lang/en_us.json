@@ -1942,5 +1942,18 @@
   "relicforge.form.shards": "Shards",
   "demo.relicforge.orbit_spears": "Toggle on near mobs. Lightning spears chase each other round you and shove what they run through. Sneak-cast to hurl one where you aim.",
   "demo.relicforge.orbit_boulders": "Toggle on, then have a skeleton shoot at you. Three earth boulders grind round you, batter mobs away and knock arrows out of the air.",
-  "demo.relicforge.orbit_shards": "Toggle on near mobs. A swarm of ice shards whirls round you, nicking everything they pass. Toggle off and they shatter."
+  "demo.relicforge.orbit_shards": "Toggle on near mobs. A swarm of ice shards whirls round you, nicking everything they pass. Toggle off and they shatter.",
+  "relicforge.element.verdant": "Verdant",
+  "death.attack.relicforge.verdant": "%1$s was strangled by vines",
+  "death.attack.relicforge.verdant.player": "%1$s was strangled by %2$s's vines",
+  "explain.relicforge.damage_type.verdant": "verdant",
+  "stat.relicforge.verdant_power": "Verdant Power",
+  "stat.relicforge.verdant_power.desc": "More damage from verdant relics.",
+  "attribute.name.relicforge.verdant_power": "Verdant Power",
+  "stat.relicforge.verdant_resistance": "Verdant Resistance",
+  "stat.relicforge.verdant_resistance.desc": "Less verdant damage taken (adds to Element Resistance, under its cap).",
+  "attribute.name.relicforge.verdant_resistance": "Verdant Resistance",
+  "explain.relicforge.element.verdant": "Verdant: vines burst out of the ground and root what it hits (up to %ss by strength; then it can't be rooted again for %ss). Where it strikes the ground, up to %s crops, saplings and grass within %s blocks grow as if bone-mealed.",
+  "demo.relicforge.verdant_bolt": "Fire at a mob: vines burst out of the turf and twist up its legs, holding it for a second or two. Fire at a wheat field to ripen it.",
+  "demo.relicforge.verdant_eruption": "Cast on a crowd: tendrils arch out of the ground and every mob caught is rooted; saplings in reach shoot up into trees."
 }

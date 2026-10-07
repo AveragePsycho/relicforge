@@ -35,10 +35,12 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> SPATIAL = key("spatial");
     /** rf58: rot. */
     public static final ResourceKey<DamageType> NECROTIC = key("necrotic");
+    /** rf94: thorns and strangling vines. */
+    public static final ResourceKey<DamageType> VERDANT = key("verdant");
 
     public static final List<ResourceKey<DamageType>> ALL =
             List.of(SLASHING, PIERCING, SCALDING, COLD, CORROSIVE, CHEMICAL_BURN, PSYCHIC, KINETIC, SHOCK, VOID, HEMORRHAGE,
-                    SPATIAL, NECROTIC);
+                    SPATIAL, NECROTIC, VERDANT);
 
     /** Marks damage dealt by the relic system. Used for resistances, popups and death messages. */
     public static final TagKey<DamageType> VARIANT = TagKey.create(Registries.DAMAGE_TYPE, RelicForge.id("variant"));

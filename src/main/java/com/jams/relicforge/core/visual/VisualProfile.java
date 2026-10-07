@@ -57,7 +57,8 @@ public record VisualProfile(int primary, int secondary, int highlight, Motion mo
             Map.entry("blood", 0xB3122E),
             Map.entry("void", 0x5B4A8A),
             Map.entry("spatial", 0x7FE0D0),
-            Map.entry("necrotic", 0x9CAF88));
+            Map.entry("necrotic", 0x9CAF88),
+            Map.entry("verdant", 0x5DBB3F));
 
     /**
      * Particle count multiplier per rarity tier (Common..Mythic). Every recipe multiplies its
@@ -101,6 +102,7 @@ public record VisualProfile(int primary, int secondary, int highlight, Motion mo
         switch (element) {
             case "psychic", "void", "spatial" -> { if (m == Motion.SWIRL) w += 6; }
             case "necrotic" -> { if (m == Motion.DRIFT) w += 4; if (m == Motion.DRIP) w += 3; }
+            case "verdant" -> { if (m == Motion.DRIFT) w += 5; if (m == Motion.SURGE) w += 2; }
             case "force" -> { if (m == Motion.PULSE) w += 6; }
             case "fire" -> { if (m == Motion.DRIFT) w += 4; if (m == Motion.SURGE) w += 3; }
             case "ice", "earth", "lightning" -> { if (m == Motion.FRACTURE) w += 6; }

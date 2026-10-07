@@ -67,6 +67,7 @@ public final class EffectRunner {
             boolean spikesNow = !ctx.sustained() || ctx.caster().tickCount % 60 == 0;
             if (ctx.hasPayload("terrain_spikes") && spikesNow) TerrainSpikes.erupt(ctx, point, avoidCenter);
             if (spikesNow) EffectPrimitives.applyAtPoint(ctx, EffectPrimitives.payloadEffects(ctx.genome()), point);
+            Verdant.grow(ctx, point, ctx.profile().radius()); // rf94: things grow where verdant strikes
             if (!ctx.sustained()) {
                 EffectProfile fx = ctx.effects();
                 if (fx.lingeringZone()) {

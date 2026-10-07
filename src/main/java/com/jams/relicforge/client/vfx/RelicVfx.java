@@ -63,6 +63,8 @@ public final class RelicVfx {
             case ORBIT_HIT -> OrbitRender.hit(f, a, b, (int) s);
             case ORBIT_LOOSE -> OrbitRender.loose(f, a, b, (int) r, (int) s);
             case ORBIT_END -> OrbitRender.end(f, a, b);
+            case VINES -> Vines.wrap(f, a, b.x, b.y, (int) Math.round(b.z));
+            case SPROUT -> Vines.sprout(f, a, r);
             case SWIRL -> swirl(f, a);
             case ZONE_RAIN -> zone(f, a, r, true);
             case ZONE_PUDDLE -> zone(f, a, r, false);

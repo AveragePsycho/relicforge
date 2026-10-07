@@ -33,7 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * (permanent_terrain modifier) stay.
  */
 public class RelicSpikeBlock extends Block {
-    public static final IntegerProperty ELEMENT = IntegerProperty.create("element", 0, 12); // ElementStyle.INDEXED
+    public static final IntegerProperty ELEMENT = IntegerProperty.create("element", 0, 13); // ElementStyle.INDEXED
     public static final BooleanProperty PERMANENT = BooleanProperty.create("permanent");
     /** The upper, pointed half. Walls (a subclass) never set it. */
     public static final BooleanProperty TIP = BooleanProperty.create("tip");

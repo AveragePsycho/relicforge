@@ -1806,3 +1806,18 @@ crystal shards. Full description in DESIGN.md ("Orbiting constructs").
   form's look and spin direction (blade edges out, spear points leading), hits only on contact, boulders stopping
   skeleton arrows, scraping chips off walls, sneak-cast hurl (lodging, crumbling, shattering) and regrowth, toggling
   off, a mob with an orbit, `physicalVfx` off.
+
+## rf94: the verdant element (plant control)
+
+Piece 4 of the "Conjuration and kinesis" thread. Jams picked "verdant element". Full description in DESIGN.md
+("The verdant element").
+- **New:** element `verdant` appended last to the pool and to `ElementStyle.INDEXED` (index 13; `RelicSpikeBlock.ELEMENT`
+  now 0..13), damage type `relicforge:verdant`, `core/effect/VerdantRules`, `core/visual/VineShape` (+ `VerdantTest`),
+  `cast/Verdant` (rooting in `PayloadApplier.applyTo`, growth in `EffectRunner.resolve`), `client/vfx/Vines`,
+  `VfxPacket` kinds `VINES` and `SPROUT`, the `leaf` particle (`tools/gen_particles.py`), verdant conjured blocks
+  (`tools/gen_conjured_blocks.py`), demos, explainer line, mockup `tools/mock_verdant.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** every per-element table (names, signatures, stats, volatility, ground motion, shells, reactive
+  element triggers, body scale grows, wall sounds).
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** a verdant
+  bolt rooting a zombie (vines climbing, holding, withering), a ground strike on wheat and saplings, claims and spawn
+  protection blocking growth, verdant walls and ramparts, status resistance shortening the root, `physicalVfx` off.
