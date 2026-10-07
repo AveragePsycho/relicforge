@@ -69,7 +69,9 @@ public final class ArrayCompiler {
                 problems.add(new Problem(i, "family", List.of(Txt.of("rune.relicforge.family." + r.family()))));
             }
             RuneTypes.Type t = r.kind();
-            if (t.focus() && focus == null) problems.add(new Problem(i, "no_focus", List.of()));
+            if (r.clause() == Clause.WHEN && RuneTypes.SEAL_ONLY.contains(r.type())) problems.add(new Problem(i, "seal_only", List.of()));
+            if (t.focus() && focus != null && focus.brew()) problems.add(new Problem(i, "focus_brew", List.of()));
+            else if (t.focus() && focus == null) problems.add(new Problem(i, "no_focus", List.of()));
             else if (focus != null && !focus.hasAny(r.requiresAny())) {
                 problems.add(new Problem(i, "focus_lacks", List.of(String.join(", ", r.requiresAny()))));
             } else if (focus == null && !r.requiresAny().isEmpty()) problems.add(new Problem(i, "no_focus", List.of()));

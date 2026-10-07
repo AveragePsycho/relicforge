@@ -144,7 +144,12 @@ public final class ArrayRuntime {
                 : List.of();
         RelicGenome g = ins.focusGenome();
         FakePlayer caster = g == null ? null : caster(level, ins.owner, sense);
-        boolean fired = false, turret = Turrets.is(level, sense.pos, sense.face, ins);
+        boolean fired = false, turret = Turrets.is(level, sense.pos, sense.face, ins), dosed = false;
+        // A flask in the socket (rf114): its brew, while it has doses.
+        com.jams.relicforge.core.alchemy.Brew dosing = com.jams.relicforge.alchemy.Doses.brew(ins.focus);
+        double fresh = dosing == null ? 0 : dosing.freshness(com.jams.relicforge.alchemy.BrewNbt.daysOld(ins.focus, level.getGameTime()));
+        LivingEntity owner = level.getPlayerByUUID(ins.owner);
+        int colour = InscriptionService.focusColor(ins.focus);
         for (Program.Step a : p.actions()) {
             RuneTypes.Type type = RuneTypes.get(Clause.WHAT, a.type());
             if (type != null && !type.targets()) {
@@ -181,6 +186,12 @@ public final class ArrayRuntime {
                             t.hurtMarked = true;
                         }
                     }
+                    case "dose" -> {
+                        if (dosing == null) continue;
+                        com.jams.relicforge.alchemy.AlchemyService.dose(t, dosing,
+                                com.jams.relicforge.core.alchemy.Brewing.SPLASH_STRENGTH * share * fresh, owner != null ? owner : t);
+                        dosed = true;
+                    }
                     case "snare" -> t.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks(a, "seconds", 3), 0));
                     case "slow" -> t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks(a, "seconds", 4), 1));
                     case "pull", "push" -> {
@@ -199,9 +210,13 @@ public final class ArrayRuntime {
                 if (t instanceof Mob m && caster != null && m.getTarget() == caster) m.setTarget(null);
             }
         }
+        if (dosed) {
+            if (com.jams.relicforge.alchemy.Doses.spend(level, sense.pos, sense.face, ins)) InscriptionService.sync(level, sense.pos, sense.face);
+            data.setDirty();
+        }
         if (fired) {
             ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(sense.pos)),
-                    new ArrayFxPacket(sense.pos.asLong(), (byte) sense.face.get3DDataValue(), InscriptionService.focusColor(ins.focus)));
+                    new ArrayFxPacket(sense.pos.asLong(), (byte) sense.face.get3DDataValue(), colour));
             if (g != null && p.triggers().stream().anyMatch(t -> t.type().equals("pressure") || t.type().equals("ward"))) {
                 Visuals.trap(level, g, sense.at, 1.2, true);
             }

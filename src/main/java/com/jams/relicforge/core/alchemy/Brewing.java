@@ -62,6 +62,8 @@ public final class Brewing {
     /** An oil: blows per coat by rank, stacks to full, and how long a stack lasts. */
     public static final int[] OIL_BLOWS = {8, 12, 16, 20, 24};
     public static final int OIL_STACKS = 5, OIL_STACK_TICKS = 160;
+    /** Doses a flask gives an array as its focus, by rank (rf114). */
+    public static final int[] DOSES = {3, 4, 5, 6, 8};
     /** Toxicity a brew can carry. */
     public static final double MIN_TOXICITY = 2, MAX_TOXICITY = 60;
     /** A scorched reagent's drawback: souring at this value for this long. */

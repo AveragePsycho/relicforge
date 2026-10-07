@@ -75,7 +75,7 @@ public final class SlatePanel {
         return out;
     }
 
-    static void setDraft(Map<String, String> view, List<Stroke> draft) {
+    public static void setDraft(Map<String, String> view, List<Stroke> draft) {
         if (draft.isEmpty()) view.remove(DRAFT);
         else view.put(DRAFT, String.join("|", draft.stream().map(Stroke::encode).toList()));
     }

@@ -96,12 +96,18 @@ public final class InscriptionService {
     }
 
     public static Focus focus(ItemStack stack) {
+        // A flask (rf114): only dose runes can use it.
+        var brew = com.jams.relicforge.alchemy.BrewNbt.fromStack(stack);
+        if (com.jams.relicforge.alchemy.Doses.isFlask(stack)) return new Focus(Set.of(Focus.BREW, "brew_" + brew.get().form().id()), 0);
         RelicGenome g = RelicNbt.fromStack(stack).orElse(null);
         if (g == null) return null;
         return new Focus(RelicTags.of(g, RelicContent.pool()), CastProfile.of(g, RelicContent.pool()).cost());
     }
 
     static int focusColor(ItemStack stack) {
+        if (com.jams.relicforge.alchemy.Doses.isFlask(stack)) {
+            return com.jams.relicforge.alchemy.BrewNbt.fromStack(stack).map(com.jams.relicforge.alchemy.BrewColours::of).orElse(0);
+        }
         RelicGenome g = RelicNbt.fromStack(stack).orElse(null);
         return g == null ? 0 : VisualProfile.of(g.seed(), g.elements(), g.delivery(), g.rarity().ordinal()).primary();
     }
@@ -155,7 +161,7 @@ public final class InscriptionService {
         var inv = player.getInventory();
         for (int i = 0; i < inv.items.size(); i++) {
             ItemStack s = inv.items.get(i);
-            if (s.getItem() instanceof RelicItem && RelicNbt.fromStack(s).isPresent()) {
+            if ((s.getItem() instanceof RelicItem && RelicNbt.fromStack(s).isPresent()) || com.jams.relicforge.alchemy.Doses.isFlask(s)) {
                 candidates.add(new SlatePanel.Candidate(i, Txt.lit(s.getHoverName().getString())));
             }
         }
@@ -215,9 +221,11 @@ public final class InscriptionService {
                 var inv = player.getInventory();
                 if (slot < 0 || slot >= inv.items.size() || (ins != null && !ins.focus.isEmpty())) return;
                 ItemStack stack = inv.items.get(slot);
-                if (!(stack.getItem() instanceof RelicItem) || RelicNbt.fromStack(stack).isEmpty()) return;
+                boolean flask = com.jams.relicforge.alchemy.Doses.isFlask(stack);
+                if (!flask && (!(stack.getItem() instanceof RelicItem) || RelicNbt.fromStack(stack).isEmpty())) return;
                 if (ins == null) ins = new Inscription(player.getUUID(), held != null ? held : BARE);
                 ins.focus = stack.split(1);
+                if (flask) com.jams.relicforge.alchemy.Doses.fill(ins.focus);
                 ins.changed();
                 data.put(pos, face, ins);
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 1f, 0.9f);

@@ -127,8 +127,13 @@ public class FlaskItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        BrewNbt.fromStack(stack).ifPresentOrElse(
-                b -> tooltip.addAll(BrewText.lines(b, b.freshness(level == null ? 0 : BrewNbt.daysOld(stack, level.getGameTime())))),
+        BrewNbt.fromStack(stack).ifPresentOrElse(b -> {
+                    tooltip.addAll(com.jams.relicforge.alchemy.Seals.lines(stack, b.form()));
+                    int doses = com.jams.relicforge.alchemy.Doses.left(stack);
+                    if (doses > 0) tooltip.add(Component.translatable("tooltip.relicforge.doses", doses,
+                            com.jams.relicforge.core.alchemy.Brewing.DOSES[b.rarity().ordinal()]).withStyle(ChatFormatting.AQUA));
+                    tooltip.addAll(BrewText.lines(b, b.freshness(level == null ? 0 : BrewNbt.daysOld(stack, level.getGameTime()))));
+                },
                 () -> tooltip.add(Component.translatable("item.relicforge.flask.empty").withStyle(ChatFormatting.GRAY)));
     }
 }

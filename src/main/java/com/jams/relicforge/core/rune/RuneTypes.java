@@ -23,6 +23,9 @@ import java.util.Map;
  *   ripe      [radius 4]      a crop within radius is fully grown
  *   and       []              (logic) every trigger must hold at once
  *   not       []              (logic) the next trigger counts when it does NOT hold
+ *   wounded   [share 0.4]     (seals only) the bearer falls below this share of their health
+ *   cast      []              (seals only) the bearer casts a relic
+ *   burning   []              (seals only) the bearer catches fire
  * WHO (selectors; never the carver, their allies or their thralls)
  *   enemies   []   monsters, and players only where PvP is on      monsters []   players []   animals []
  *   undead    []   items [] (item entities, for machines)
@@ -42,6 +45,7 @@ import java.util.Map;
  *   sow       [radius 4]      empty farmland within radius is planted from the carved container
  *   craft     []              the item framed on the carved block is crafted from the carved container, into it
  *   kindle    [seconds 10]    the face sheds light
+ *   dose      [share 1]       the brew set as the focus touches each target, and one of its doses is spent (rf114)
  * HOW (modifiers on the whole array)
  *   amplify   [power 1.5, cost 2]    repeat [times 2]    delay [seconds 1]    fork [count 2, cost 1.6]
  *   lead      []   aims ahead of moving targets       widen [mult 1.5]  radius, length and range
@@ -88,6 +92,9 @@ public final class RuneTypes {
         t("ripe", Clause.WHEN, false, false, 0, "radius", 4.0);
         t("and", Clause.WHEN, false, false, 0);
         t("not", Clause.WHEN, false, false, 0);
+        t("wounded", Clause.WHEN, false, false, 0, "share", 0.4);
+        t("cast", Clause.WHEN, false, false, 0);
+        t("burning", Clause.WHEN, false, false, 0);
 
         for (String f : List.of("enemies", "monsters", "players", "animals", "undead", "items", "nearest", "weakest", "strongest")) {
             t(f, Clause.WHO, false, false, 0);
@@ -110,6 +117,7 @@ public final class RuneTypes {
         t("sow", Clause.WHAT, false, false, 2, "radius", 4.0);
         t("craft", Clause.WHAT, false, false, 5);
         t("kindle", Clause.WHAT, false, false, 1, "seconds", 10.0);
+        t("dose", Clause.WHAT, false, true, 1, "share", 1.0);
 
         t("amplify", Clause.HOW, false, false, 0, "power", 1.5, "cost", 2.0);
         t("repeat", Clause.HOW, false, false, 0, "times", 2.0);
@@ -135,4 +143,10 @@ public final class RuneTypes {
     /** Selectors that say which kind of thing (the rest say how many and which). */
     public static final List<String> FILTERS = List.of("enemies", "monsters", "players", "animals", "undead", "items");
     public static final List<String> PICKS = List.of("nearest", "weakest", "strongest", "all");
+    /** Triggers about a flask's bearer: a seal's (core.alchemy.SealRunes), never an array's (rf114). */
+    public static final List<String> SEAL_ONLY = List.of("wounded", "cast", "burning");
+    /** Triggers a seal may use: its own, and the array ones that make sense for a bearer. */
+    public static final List<String> SEAL_WHEN = List.of("wounded", "cast", "burning", "struck", "pulse", "sight");
+    /** Twists a seal may take. */
+    public static final List<String> SEAL_HOW = List.of("amplify", "delay", "every");
 }

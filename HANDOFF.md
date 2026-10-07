@@ -2273,3 +2273,24 @@ lowers it** (`SurveyRules.SHAPE_RAISE/LOWER`, through cast bindings only while y
 - **Next:** step 5, rune seals (a When clause carved into the seal: the flask drinks itself) and array doses; then
   step 6, the Smith's Guide chapter.
 
+## rf114: alchemy, step 5 (rune seals and array doses)
+
+- **Runes:** `tools/gen_runes.py` adds Wounded (`dqdq`), Casting (`wqqw`, tier 1), Burning (`eqwqe`) as seal-only
+  When runes (`RuneTypes.SEAL_ONLY`; `ArrayCompiler` says `seal_only`) and Dose (`qeqe`, What, needs a `brew` focus).
+  `Focus.BREW` marks a flask focus; `ArrayCompiler` turns down emit/bolt/spike on one (`focus_brew`). The guide's
+  `RuneTable` lists them (rows a touch tighter to fit).
+- **Seals:** `core/alchemy/SealRunes` compiles (one When from `RuneTypes.SEAL_WHEN`, twists from `SEAL_HOW`, room
+  `SealRunes.MAX` by rank); `core/alchemy/SealPanel` is the bench's slate page (pencil, Press, Break).
+  `alchemy/Seals` resolves the `seal:<pos>` panel (opened from `LabService.useStation` when an awl is held), stamps
+  `RelicforgeSeal` on the flasks, and runs the triggers: a per-player watch for wounded/burning/sight/pulse each
+  tick, `LivingHurtEvent` for struck, `Seals.cast` from both cast paths in `CastingService`. Tooltip lines from
+  `Seals.lines`. `AlchemyService.drink` takes a strength and a toxicity multiplier.
+- **Doses:** `alchemy/Doses` (`RelicforgeDoses` on the socketed flask, `Brewing.DOSES`); `InscriptionService` offers
+  flasks as focus candidates and fills them on setting; `ArrayRuntime.fire` doses targets
+  (`AlchemyService.dose`) and spends one per firing.
+- **Look:** sealed flasks wear a wax cap and a stamped wax medallion (`tools/gen_flask.py`, `stamp.png`, the
+  `relicforge:sealed` item property).
+- Tests: `SealRunesTest` (8).
+- **Check in game:** seal a stack of healing draughts with Wounded, take damage below 40%; a Struck splash; an oil
+  with Casting; Amplify's tooltip; a flask in an array with Ward + Dose spending its doses down to an empty socket.
+- **Next:** step 6, the Smith's Guide chapter on alchemy, with stills and GIFs.

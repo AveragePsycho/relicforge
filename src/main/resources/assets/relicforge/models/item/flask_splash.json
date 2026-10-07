@@ -7,6 +7,7 @@
   "cork": "relicforge:item/flask/cork",
   "wax": "relicforge:item/flask/wax",
   "cord": "relicforge:item/flask/cord",
+  "stamp": "relicforge:item/flask/stamp",
   "particle": "relicforge:item/flask/glass"
  },
  "display": {

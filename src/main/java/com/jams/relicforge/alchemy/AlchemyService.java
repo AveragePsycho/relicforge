@@ -94,10 +94,15 @@ public final class AlchemyService {
 
     /** A draught drunk. */
     public static void drink(LivingEntity drinker, Brew brew, double freshness) {
+        drink(drinker, brew, freshness, 1);
+    }
+
+    /** A draught drunk at {@code strength}, {@code toxic} times as toxic (an amplified seal's, rf114). */
+    public static void drink(LivingEntity drinker, Brew brew, double strength, double toxic) {
         if (!(drinker.level() instanceof ServerLevel level)) return;
         boolean wasPoisoned = poisoned(drinker);
-        apply(drinker, brew, Form.DRAUGHT, freshness, drinker, wasPoisoned);
-        addToxicity(drinker, brew.toxicity());
+        apply(drinker, brew, Form.DRAUGHT, strength, drinker, wasPoisoned);
+        addToxicity(drinker, brew.toxicity() * toxic);
         burst(level, drinker.position().add(0, drinker.getBbHeight() * 0.6, 0), brew, 10, 0.3);
         RelicSounds.play(level, drinker.getX(), drinker.getY(), drinker.getZ(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.7f, 1.1f);
     }
@@ -114,6 +119,13 @@ public final class AlchemyService {
         }
         level.levelEvent(2002, BlockPos.containing(at), BrewColours.of(brew)); // vanilla's splash: glass and coloured mist
         burst(level, at, brew, 24, r * 0.4);
+    }
+
+    /** One dose of an array's brew (rf114): it touches {@code target} like the middle of a splash. */
+    public static void dose(LivingEntity target, Brew brew, double strength, LivingEntity source) {
+        if (!(target.level() instanceof ServerLevel level) || !target.isAffectedByPotions()) return;
+        apply(target, brew, Form.SPLASH, strength, source, poisoned(target));
+        burst(level, target.position().add(0, target.getBbHeight() * 0.6, 0), brew, 12, 0.3);
     }
 
     /** A coat of oil laid on a weapon from a flask. */

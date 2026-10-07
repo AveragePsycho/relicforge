@@ -7,8 +7,15 @@ import java.util.Set;
  * and what one cast of it costs, so a firing that borrows its hit costs in proportion.
  */
 public record Focus(Set<String> tags, double castCost) {
+    /** The tag of a flask set as the focus (rf114): only dose runes can use it. */
+    public static final String BREW = "brew";
+
     public Focus {
         tags = Set.copyOf(tags);
+    }
+
+    public boolean brew() {
+        return tags.contains(BREW);
     }
 
     public boolean hasAny(java.util.List<String> wanted) {

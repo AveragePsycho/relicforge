@@ -7,6 +7,7 @@
   "cork": "relicforge:item/flask/cork",
   "wax": "relicforge:item/flask/wax",
   "cord": "relicforge:item/flask/cord",
+  "stamp": "relicforge:item/flask/stamp",
   "particle": "relicforge:item/flask/glass"
  },
  "display": {
@@ -916,6 +917,26 @@
     "relicforge:form": 1.0
    },
    "model": "relicforge:item/flask_oil"
+  },
+  {
+   "predicate": {
+    "relicforge:sealed": 1.0
+   },
+   "model": "relicforge:item/flask_sealed"
+  },
+  {
+   "predicate": {
+    "relicforge:form": 0.5,
+    "relicforge:sealed": 1.0
+   },
+   "model": "relicforge:item/flask_splash_sealed"
+  },
+  {
+   "predicate": {
+    "relicforge:form": 1.0,
+    "relicforge:sealed": 1.0
+   },
+   "model": "relicforge:item/flask_oil_sealed"
   }
  ]
 }

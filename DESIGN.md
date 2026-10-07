@@ -1978,6 +1978,18 @@ of a focus); 4A shard essences, Facsimile parts and vanilla reagents; 5A draught
   bumps; Clarity = heart caught x purity squared), Seal (choose the form; pour wax to the line, press the swinging
   stamp; Seal sets keep days 3..15). The server clamps scores and turns down results faster than the game can be
   played (a quarter of each game's honest least). Brewing mastery: +1% window per finished brew, to 25%.
+- **Rune seals (rf114, `core/alchemy/SealRunes`, `SealPanel`, `alchemy/Seals`):** at the Sealing Bench with an awl in
+  hand and flasks in the off hand, runes are pressed into the wax on a slate (the whole stack takes the seal; the awl
+  takes a point of wear per rune). One When rune about the bearer: Wounded (below 40% health, as it crosses), Casting
+  (a relic cast), Burning (catching fire), and the array runes Struck, Pulse (every 10 s for the plain rune) and
+  Sight (an enemy in plain sight within 16). Room by awl rank 1/2/2/3/3 for twists: Amplify (x1.5 strength, x2
+  toxicity), Delay, Every. A sealed flask in the hotbar or off hand goes off on its own, one from the stack, then
+  rests 3 s: a draught drinks itself (not past the toxicity cap), a splash bursts at its bearer's feet, an oil coats
+  the blade in hand (not without one). Wounded, Casting and Burning can't go in an array.
+- **Array doses (rf114, `alchemy/Doses`):** a flask can be set in an array's focus socket. It holds 3/4/5/6/8 doses
+  by rank; the Dose rune (What, `qeqe`) touches each target like the middle of a splash (x0.75, by freshness and
+  Amplify) and spends one dose a firing; the last leaves the socket empty. A brew focus feeds only Dose (emit, bolt
+  and spike need a relic).
 
 ## Open questions and known gaps
 

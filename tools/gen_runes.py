@@ -21,6 +21,10 @@ RUNES = {
     "ripe":       ("when", "ripe", "aqwqa", "verdant", 0, [], {}),
     "and":        ("when", "and", "a", "", 0, [], {}),
     "not":        ("when", "not", "q", "", 0, [], {}),
+    # WHEN, for flask seals only (rf114): the bearer, not a block
+    "wounded":    ("when", "wounded", "dqdq", "", 0, [], {}),
+    "casting":    ("when", "cast", "wqqw", "", 1, [], {}),
+    "burning":    ("when", "burning", "eqwqe", "", 0, [], {}),
     # WHO
     "enemies":    ("who", "enemies", "dad", "", 0, [], {}),
     "monsters":   ("who", "monsters", "dwd", "", 0, [], {}),
@@ -49,6 +53,7 @@ RUNES = {
     "sow":        ("what", "sow", "eaeqe", "verdant", 0, [], {}),
     "craft":      ("what", "craft", "adada", "wright", 2, [], {}),
     "kindle":     ("what", "kindle", "qqqq", "lapidary", 0, [], {}),
+    "dose":       ("what", "dose", "qeqe", "", 0, ["brew"], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

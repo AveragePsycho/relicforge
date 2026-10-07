@@ -1,0 +1,8 @@
+{
+  "clause": "what",
+  "type": "dose",
+  "shape": "qeqe",
+  "requires_any": [
+    "brew"
+  ]
+}

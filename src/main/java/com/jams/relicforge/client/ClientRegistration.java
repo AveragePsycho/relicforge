@@ -90,6 +90,9 @@ public final class ClientRegistration {
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.FLASK.get(), RelicForge.id("form"),
                     (stack, level, entity, seed) -> com.jams.relicforge.alchemy.BrewNbt.fromStack(stack)
                             .map(b -> b.form().ordinal() * 0.5f).orElse(0f));
+            // A sealed flask wears its wax (rf114).
+            net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.FLASK.get(), RelicForge.id("sealed"),
+                    (stack, level, entity, seed) -> stack.getTagElement(com.jams.relicforge.alchemy.Seals.TAG) != null ? 1f : 0f);
             // The conjured bow draws back as you pull (frames from its model overrides); the shield raises when blocking.
             var bow = com.jams.relicforge.registry.ModItems.conjured("bow");
             net.minecraft.client.renderer.item.ItemProperties.register(bow, new net.minecraft.resources.ResourceLocation("pull"),

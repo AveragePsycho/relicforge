@@ -151,6 +151,8 @@ public final class LabService {
 
     public static void useStation(ServerPlayer player, BlockPos pos, BlockState state, LabStation station) {
         if (WorkshopService.tryUpgrade(player, pos, state)) return;
+        // An awl at the Sealing Bench presses runes into the flasks in the off hand (rf114).
+        if (station == LabStation.SEALING_BENCH && Seals.openAt(player, pos)) return;
         InteractionHand hand = vesselHand(player);
         WorkshopTier tier = Workshop.tierAt(player.level(), pos);
         if (hand == null) {

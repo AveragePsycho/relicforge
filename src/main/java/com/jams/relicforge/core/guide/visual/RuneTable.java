@@ -20,15 +20,15 @@ public final class RuneTable implements Visual {
     public static final String[][][] RUNES = {
             {{"ward", "qaq"}, {"far_ward", "qaqw"}, {"tripwire", "ww"}, {"pressure", "aa"}, {"sight", "wqw"}, {"pulse", "qqqqq"},
                     {"hearing", "wdw"}, {"struck", "eae"}, {"powered", "wwqa"}, {"stocked", "qwwq"}, {"ripe", "aqwqa"}, {"and", "a"},
-                    {"not", "q"}},
+                    {"not", "q"}, {"wounded", "dqdq"}, {"casting", "wqqw"}, {"burning", "eqwqe"}},
             {{"enemies", "dad"}, {"monsters", "dwd"}, {"players", "qqa"}, {"animals", "awe"}, {"undead", "dqd"}, {"items", "wwew"},
                     {"nearest", "w"}, {"weakest", "ea"}, {"strongest", "qd"}, {"all", "aqa"}},
             {{"emit", "qwq"}, {"bolt", "wwqww"}, {"spike", "adaa"}, {"snare", "eqe"}, {"slow", "qeeq"}, {"pull", "waa"}, {"push", "wdd"},
                     {"signal", "awaw"}, {"pulse_out", "wwe"}, {"latch", "wwaw"}, {"shove", "awwa"}, {"ferry", "qwwwq"},
-                    {"harvest", "aeaea"}, {"sow", "eaeqe"}, {"craft", "adada"}, {"kindle", "qqqq"}},
+                    {"harvest", "aeaea"}, {"sow", "eaeqe"}, {"craft", "adada"}, {"kindle", "qqqq"}, {"dose", "qeqe"}},
             {{"amplify", "wawaw"}, {"repeat", "qq"}, {"delay", "eww"}, {"fork", "aw"}, {"lead", "wwqq"}, {"widen", "dwa"},
                     {"extend", "qwe"}, {"quicken", "ewq"}, {"hidden", "dwdw"}, {"every", "qaqd"}}};
-    private static final float ROW = 6.6f, TEXT = 0.6f;
+    private static final float ROW = 6.2f, TEXT = 0.6f;
     private static final int CARD_W = 72, CARD_H = 70;
 
     @Override

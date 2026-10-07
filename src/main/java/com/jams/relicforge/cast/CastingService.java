@@ -147,6 +147,7 @@ public final class CastingService {
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
+        com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
 
         switch (profile.mode()) {
             case INSTANT -> {
@@ -208,6 +209,7 @@ public final class CastingService {
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
+        com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
         sound(player, SoundEvents.WARDEN_SONIC_BOOM, (float) (2.0 - 0.4 * factor)); // overcharged release: a deep crack
