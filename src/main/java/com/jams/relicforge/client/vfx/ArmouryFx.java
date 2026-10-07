@@ -59,18 +59,27 @@ public final class ArmouryFx {
         });
     }
 
-    /** Points a weapon's model along {@code dir}: item models hold the blade along their diagonal. */
+    /**
+     * Points a weapon's model along {@code dir}. The conjured weapons are modelled upright, pommel to point up +y
+     * (only their hand display transforms lay them on the sword diagonal), and drawn here with no display
+     * transform, so +y is the axis to turn onto the heading.
+     */
     static Quaternionf along(Vec3 dir) {
-        return new Quaternionf().rotationTo(new Vector3f(1, 1, 0).normalize(), new Vector3f((float) dir.x, (float) dir.y, (float) dir.z).normalize());
+        return new Quaternionf().rotationTo(new Vector3f(0, 1, 0), new Vector3f((float) dir.x, (float) dir.y, (float) dir.z).normalize());
     }
 
     /** Draws a weapon at the pose's origin pointing along {@code dir}, turning about it by {@code spin}. */
     static void draw(PoseStack stack, MultiBufferSource buffers, ItemStack item, Vec3 dir, float spin, int light, ClientLevel level) {
+        draw(stack, buffers, item, dir, spin, 1.5f, light, level);
+    }
+
+    /** As {@link #draw}, at {@code scale} (1 = the model's own size, a block per 16 model units). */
+    static void draw(PoseStack stack, MultiBufferSource buffers, ItemStack item, Vec3 dir, float spin, float scale, int light, ClientLevel level) {
         stack.pushPose();
         Vector3f axis = new Vector3f((float) dir.x, (float) dir.y, (float) dir.z).normalize();
         stack.mulPose(new Quaternionf().rotateAxis(spin, axis));
         stack.mulPose(along(dir));
-        stack.scale(1.5f, 1.5f, 1.5f);
+        stack.scale(scale, scale, scale);
         Minecraft.getInstance().getItemRenderer().renderStatic(item, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, stack, buffers,
                 level, 0);
         stack.popPose();
