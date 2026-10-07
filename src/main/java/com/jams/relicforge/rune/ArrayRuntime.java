@@ -60,7 +60,7 @@ import java.util.UUID;
  * triggers, pays its charge, and its firings go off when {@link ArrayClock} says. The focus's payload,
  * bolt and spikes go out as the focus relic cast by the array itself (a stand-in caster at the face,
  * never its carver, so a carver's own arrays can't hurt them, and their stats don't follow them home).
- * Machine runes (signals, redstone, movers, ferrying, farming, crafting) are {@link Machines} (rf95): they
+ * Machine runes (signals, redstone, movers, ferrying, farming, crafting) are {@link Machines} (rf102): they
  * run once per firing, not once per target.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)

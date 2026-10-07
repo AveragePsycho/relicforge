@@ -67,6 +67,7 @@ public class RelicWallBlock extends RelicSpikeBlock {
             case "fire" -> opaque ? SoundType.BASALT : SoundType.GLASS;
             case "earth" -> opaque ? SoundType.STONE : SoundType.AMETHYST;
             case "necrotic" -> opaque ? SoundType.BONE_BLOCK : SoundType.GLASS;
+            case "verdant" -> opaque ? SoundType.MANGROVE_ROOTS : SoundType.AZALEA_LEAVES;
             case "blood" -> opaque ? SoundType.MUD_BRICKS : SoundType.HONEY_BLOCK;
             case "corrosive" -> opaque ? SoundType.STONE : SoundType.SLIME_BLOCK;
             case "void" -> opaque ? SoundType.DEEPSLATE : SoundType.AMETHYST;

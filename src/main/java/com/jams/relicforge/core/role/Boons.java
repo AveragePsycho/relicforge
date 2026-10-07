@@ -58,12 +58,15 @@ public final class Boons {
         spec("stride", Group.MOVEMENT, Usage.ALWAYS, true, 0.06, 0.5, 0.15, 1.25, "blocks", false);    // extra step height
         spec("swiftness", Group.MOVEMENT, Usage.ALWAYS, true, 0.1, 0.1, 0.05, 0.4, "share", false);    // walking speed added
         spec("water_walk", Group.MOVEMENT, Usage.ALWAYS, false, 0.12, 1, 0, 1, "none", false);
+        // rf98: True Flight. Double-tap jump to take off; Stamina each second you're up. Top airspeed, blocks a second.
+        spec("flight", Group.MOVEMENT, Usage.SUSTAINED, true, 5, 10, 2, 20, "blocks", false);
         // Senses and survival.
         spec("night_sight", Group.SENSES, Usage.ALWAYS, false, 0.08, 1, 0, 1, "none", false);
         spec("gills", Group.SENSES, Usage.ALWAYS, false, 0.1, 1, 0, 1, "none", false);
         spec("fireproof", Group.SENSES, Usage.ALWAYS, false, 0.2, 1, 0, 1, "none", false);
         spec("ore_sense", Group.SENSES, Usage.ALWAYS, false, 0.12, 6, 2.5, 18, "blocks", true);       // sensing radius
         spec("life_sense", Group.SENSES, Usage.ALWAYS, false, 0.1, 12, 5, 36, "blocks", true);
+        spec("truesight", Group.SENSES, Usage.ALWAYS, false, 0.12, 12, 4, 32, "blocks", true);      // rf100: how far you see what hides
         spec("lantern", Group.SENSES, Usage.ALWAYS, false, 0.06, 10, 1.25, 15, "level", false);       // light level
         // Work and gathering.
         spec("quarry", Group.WORK, Usage.ALWAYS, true, 0.1, 0.2, 0.1, 0.8, "share", false);           // mining speed added

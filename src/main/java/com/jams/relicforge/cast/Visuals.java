@@ -122,6 +122,45 @@ public final class Visuals {
         send(ctx, Kind.ORBIT_LOOSE, from, to, ticks, construct * 16 + (onBlock ? 8 : 0) + form);
     }
 
+    /** Vines holding {@code target} for {@code ticks} (rf96): b is (its width, its height, ticks). */
+    public static void vines(CastContext ctx, LivingEntity target, int ticks) {
+        send(ctx, Kind.VINES, target.position(), new Vec3(target.getBbWidth(), target.getBbHeight(), ticks), 0, target.getId());
+    }
+
+    /** Tendrils bursting out of the ground round a verdant strike (rf96). */
+    public static void sprout(CastContext ctx, Vec3 at, double radius) {
+        send(ctx, Kind.SPROUT, at, at, (float) radius, 0);
+    }
+
+    /** A kinesis mass's state (rf99), each pulse: b is (caster id, volume, material index), radius how full it is. */
+    public static void kinesisMass(CastContext ctx, Vec3 center, int casterId, double volume, int material, float fill) {
+        send(ctx, Kind.KINESIS_MASS, center, new Vec3(casterId, volume, material), fill, 0);
+    }
+
+    /** Material torn from {@code from} toward the mass at {@code to} (rf99): strength its block state id, -1 for blood. */
+    public static void kinesisPull(CastContext ctx, Vec3 from, Vec3 to, int casterId, int stateId) {
+        send(ctx, Kind.KINESIS_PULL, from, to, casterId, stateId);
+    }
+
+    /** The mass let go (rf99): a where it goes, b (caster id, volume, mode: 0 hurled, 1 slammed into a wall, 2 dropped). */
+    public static void kinesisThrow(CastContext ctx, Vec3 to, int casterId, double volume, int mode) {
+        send(ctx, Kind.KINESIS_THROW, to, new Vec3(casterId, volume, mode), 0, 0);
+    }
+
+    /** A liquid mass cracked as a whip (rf99): a the shoulder, b the way ahead, radius its reach, strength the caster's id. */
+    public static void kinesisWhip(CastContext ctx, Vec3 origin, Vec3 dir, double reach, int casterId, int material) {
+        send(ctx, Kind.KINESIS_WHIP, origin, dir, (float) reach, casterId);
+    }
+
+    /** A borrowed block knitting back into its place (rf99). Needs no relic: the state says what it is. */
+    public static void kinesisReturn(ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        Vec3 c = Vec3.atCenterOf(pos);
+        VfxPacket packet = new VfxPacket(Kind.KINESIS_RETURN, 0, 0, "", java.util.List.of(), c, c, 0,
+                net.minecraft.world.level.block.Block.getId(state));
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(c.x, c.y, c.z, VIEW_RANGE, level.dimension())),
+                packet);
+    }
+
     public static void orbitEnd(CastContext ctx) {
         LivingEntity c = ctx.caster();
         send(ctx, Kind.ORBIT_END, c.position(), new Vec3(c.getId(), 0, 0), 0, 0);

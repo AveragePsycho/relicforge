@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * What machine arrays move, seen moving (rf95): ferried, reaped, sown and crafted items arc through the
+ * What machine arrays move, seen moving (rf102): ferried, reaped, sown and crafted items arc through the
  * air from where they were to where they went, tumbling, and land with a puff; a signal is a chip of the
  * carved block flicked to the array that hears it, which clacks off its face and drops as rubble. The
  * real items moved at once on the server; these are only the show. Client only.

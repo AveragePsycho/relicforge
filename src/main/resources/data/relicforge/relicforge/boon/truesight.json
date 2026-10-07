@@ -1,0 +1,7 @@
+{
+  "order": 209,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["boon", "boon:senses"],
+  "words": ["Truesight", "Clarity", "Unveiling"]
+}

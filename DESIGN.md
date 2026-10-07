@@ -318,6 +318,54 @@ material and gives off its own light. Textures and models come from `tools/gen_c
   "Test:" note saying what to do and what should happen. Where a seeded roll matters (which payoff a
   stack relic gets, which secondary), the first seed that rolls the wanted outcome is used.
 
+## The verdant element (rf96)
+
+The thirteenth element (Jams picked "verdant element" for plant control). Green, piercing-like `verdant` damage,
+leaf particles, synergy with water and earth (+2) and blood (+1), conflict with fire (-3), necrotic and corrosive (-2)
+and ice (-1). Its own stats (Verdant Power and Resistance), names, signature parts, stack names (Thorned Overgrowth)
+and support-shell material (mangrove roots). Conjured blocks: root masonry (bark blocks bound in pale roots, moss in
+the joints) and a living lattice (a vine weave you can see through). Numbers in `core.effect.VerdantRules`.
+- **Rooting vines:** a verdant hit (not one too weak to count) roots its target in vines for 1 to 2 s by strength
+  (a sustained pulse 0.6 s; bosses never), after which it can't be rooted again for 3 s. Status resistance shortens it.
+- **Growth:** where a verdant power strikes the ground, up to 6 crops, saplings, grass and the like within 3 blocks
+  grow as if bone-mealed (players only, only where they could use bone meal; sustained powers every 2 s).
+- **Look (`core.visual.VineShape`, `client.vfx.Vines`):** vines are real geometry: tapered four-sided stems of moss
+  and bark with azalea leaf cards, bursting out of the turf (throwing chunks of it, packet `VINES`), twisting up the
+  rooted creature's legs, then withering, dropping their leaves and sinking back. A ground strike throws up a ring of
+  tendrils that arch out and back down (`SPROUT`) with a heave. Mockup: `tools/mock_verdant.py`.
+
+## Element kinesis (rf99)
+
+The `kinesis` delivery (Uncommon+, held like a beam) moves real material instead of conjuring it. Jams picked
+"held mass" and "borrow". Numbers in `core.kinesis.KinesisRules`; server `cast.Kinesis`; client `client.vfx.KinesisFx`.
+- **Material** is the lead element's: water and corrosive draw water sources, ice draws water (freezing it into ice)
+  or ice and snow, blood and necrotic draw blood out of living (not undead) creatures, hurting them, fire draws lava
+  or magma blocks, and everything else (earth, force, psychic, verdant...) tears up natural ground (dirt, stone,
+  sand, gravel, terracotta, nylium...) with nothing on top and nothing a player placed, never from under the caster.
+  With nothing to hand it gathers a slow trickle.
+- **Hold:** each pulse pulls 1 block (water 2, blood 0.5 a creature from up to 3; +1 from Rare) from within 7 blocks
+  into a mass that hangs before you (2.2 blocks plus its radius, short of walls) and follows your aim. It holds 4, 6,
+  9, 13 or 18 blocks by rarity. It strikes what it touches at most every half second (35% of a cast when full).
+- **Let go** (cast bindings): plain, it is hurled up to 28 blocks where you look and bursts as 60% (a scrap) to 200%
+  (full) of a cast on everything round where it lands, ground effects included. Bound to sneak, it is shaped: a solid
+  mass slams down into a conjured wall up to 5 blocks long across your aim; a liquid one cracks as a whip 3 to 7
+  blocks long across 140 degrees in front of you (50% to 130% of a cast), throwing what it catches aside. Anything
+  else ending the hold drops it. A monster hurls its mass at its target when its channel ends.
+- **Borrowed, never taken (`effect.BorrowedBlocks`):** a block or fluid source pulled out of the world is saved per
+  dimension with when it goes back: 5 s after the mass is spent (after the wall falls, for a wall), staggered so the
+  ground knits back. While held its return keeps being put off by 2 s past the latest pulse, so a crash or a lost mass
+  still returns everything. It only goes back into air or loose liquid, never over something built since. A player
+  borrows only where they could break the block (spawn protection, claims via `BlockEvent.BreakEvent`); a monster
+  only with mob griefing on.
+- **Look (`core.visual.KinesisShape`):** a solid mass is a clump of the very blocks it tore up, real block models
+  packed round its middle, each turning on its own axis while the clump rolls, shedding grit; blocks tear out of the
+  ground with their own break dust and fly in on an arc. A liquid mass is one wobbling glassy body (water, corrosive,
+  blood, or new glowing lava `LiquidShape.LAVA`) that drips; liquid rises in strings of gouts. Hurled solids burst
+  into physical rubble over a heave of the ground (ice also shatters into shards); liquids burst, crown and puddle.
+  The whip is a rope of the liquid whose tip trails the sweep and flings drops. Returning blocks grind back up into
+  their holes. Your own mass follows your aim every frame. Packets `KINESIS_MASS/PULL/THROW/WHIP/RETURN`.
+  Mockup: `tools/mock_kinesis.py`.
+
 ## Conjuration (built)
 
 Some relics hand you the power as an item instead of firing it. A sixth axis, the **form**, says
@@ -1722,7 +1770,8 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
 - **Rune core (built rf85):** `core/rune` (see HANDOFF rf85); runes are datapack JSON from `tools/gen_runes.py`.
 - **Awl, slate and carving (built rf90):** see HANDOFF rf90.
 - **Runtime and traps (built rf92):** see HANDOFF rf92.
-- **Turrets (built rf94):** see HANDOFF rf94. Machine runes (signals, movers, ferrying, farming, crafting) are step 6.
+- **Turrets (built rf94):** see HANDOFF rf94.
+- **Machines (built rf102):** see HANDOFF rf102. Machine runes run once per firing; redstone and light go through an invisible field block in front of the face; every moved item is seen flying.
 - **Build order:** panels (rf83), rune core (rf85), awl + slate + carving (rf90), runtime + traps (rf92), turrets (rf94), machines, Smith's Guide pages.
 
 ## Support powers (built in rf86)
@@ -1759,8 +1808,12 @@ Heal, haste, barrier and the composed support payloads (ward, rally, cleanse, bo
 User's ask: shade, thought, lightning and gaseous forms that make the caster intangible to attacks, held to the physical
 VFX standard. Jams chose that a form still takes damage of its **bane** element and nothing else.
 
-- **The relic.** Delivery `veil` (Rare and up, weight 3; tags self_only, toggle, mobility): cast to switch the form on,
-  Mana drains while it lasts, cast again to come back. The relic's first element picks the form (`core.form.VeilForm`):
+- **Parries, not states (Jams, rf95).** A form never lasts: a `veil` cast or a `phase` payload is a parry of
+  0.5 s (Common) to 1 s (Mythic) (`VeilForm.parryTicks`), then no form of any kind for 2 s after it ends
+  (`PARRY_COOLDOWN`), so parries can't be chained into immunity. A veil's parry strikes back once: the first
+  creature whose blow passes through takes the relic's payloads. (Built in rf87 as a toggle; rf95 replaced that.)
+- **The relic.** Delivery `veil` (Rare and up, weight 3; tags self_only, mobility): cast just before a blow lands.
+  The relic's first element picks the form (`core.form.VeilForm`):
   | Form | Elements | Bane | Moves |
   |---|---|---|---|
   | Shade | void, necrotic, blood | fire | 35% faster |
@@ -1842,6 +1895,52 @@ burnout, clashes and a simple-domain counter.
   A title ("Domain Expansion" / its name) for every player inside.
 - Players only (mobs bearing such a relic don't cast it). Blocks carry a scheduled melt as a backstop, so a restart
   mid-domain still clears them. Protocol 20.
+
+## Binding and control (built in rf97)
+
+Jams asked for six control powers, held "to the standard of the more physical relic VFX": things you can see and
+feel in the world, not glows.
+- **Chained.** Chains burst out of the blocks around the target and hold it to them. It struggles, and the chains
+  snap one by one (bigger creatures and higher Might snap them sooner; a player breaks them by swinging at them).
+  A chained creature can't move until every chain is broken or the hold runs out.
+- **Grapple.** The same chain as a movement tool: a hook that bites terrain and reels you to it, or catches a
+  creature and yanks it to your feet. Sneak to pay out line, jump to let go.
+- **Telekinesis.** Hold to lift a creature or tear a block out of the ground; it floats where you look; let go
+  to hurl it. Thrown things take a beating when they slam into something.
+- **Quicksand.** The ground liquefies: creatures wade, sink, and smother if it closes over their heads. The caster
+  walks on it. Jumping climbs out. The Deep motif makes it deeper, and a creature still under when it sets is
+  entombed.
+- **Nullification.** A ring of dead standing stones: inside, no relic works for anyone, its caster included.
+- **Duel.** Caster and target are dragged into an arena of the relic's own (rolled from its seed and element) to
+  fight to the death; if nobody falls in 60 s, both come back.
+
+Root-like control (Chained, Quicksand) rolls the Might resistance from rf81. Bosses refuse the ones that would move
+or take them (telekinesis, duel).
+
+## True Flight (built in rf98)
+
+- **What:** a passive boon (Jams's choice): always ready, double-tap jump in the air to take off, Stamina each
+  second you're up (and per wingbeat), land to stop. Rare and up; players only.
+- **Three styles by element:** wings (blood, necrotic, fire, earth, verdant): each jump is a wingbeat, sneak
+  dives; hover (force, spatial, psychic, lightning): steady and precise, jump climbs, sneak sinks; soar (water,
+  ice, void, corrosive): an elytra's glide from the look, dive for speed, jump to beat.
+- **Physical, not glowing:** wings of the element's own material that beat, fold and shed real bits (feathers,
+  embers, pebbles, shards, leaves, drips, tatters) which fall and lie; vapour trails off a fast soarer's tips; a
+  hover's downwash scatters the ground's dust and loose chunks and bends the air.
+
+## Light and stealth (built in rf100)
+
+Light is physical: a flare is a thing that pops up, hangs under a canopy and drifts down, and its light is a real
+block light that moves with it. Invisibility is "until you strike" (Jams): a toggle that hides you completely and
+drains Mana, broken by any attack or other cast; close creatures still notice you, and you leave footprints and a
+shimmer. Truesight is a senses boon that sees through every hiding in the mod (vanish, forms, mimics, hidden arrays).
+
+## Navigation (built in rf101)
+
+A cast relic (Jams): casting raises a sand model of the land around you with pins for everyone in it, rolls a
+ball of thread along the walking route to your waymark, and sends a ring of dust out that settles on what it
+finds. Sneak-cast or `/waymark x y z` sets the waymark. Everything is a physical thing in the world: sand, pins,
+thread, pegs, a stake.
 
 ## Open questions and known gaps
 

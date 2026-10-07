@@ -252,6 +252,7 @@ public record EffectProfile(
             case "void" -> "Hollow";
             case "spatial" -> "Folded";
             case "necrotic" -> "Grave";
+            case "verdant" -> "Thorned";
             default -> "Strange";
         };
     }
@@ -269,6 +270,7 @@ public record EffectProfile(
             case "void" -> "Hollowing";
             case "spatial" -> "Creases";
             case "necrotic" -> "Rot";
+            case "verdant" -> "Overgrowth";
             default -> "Marks";
         };
     }

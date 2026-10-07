@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The air just in front of a carved face while its array is giving redstone power or light (rf95): a
+ * The air just in front of a carved face while its array is giving redstone power or light (rf102): a
  * pulse_out or latch rune powers it (and, through it, the carved block, like a lever on a wall), a
  * kindle rune makes it shine while the face smoulders. Nothing to see, touch or pick up; anything
  * placed or flowing there takes its place, and it goes when the carving does

@@ -328,9 +328,9 @@ public final class DefaultAxisPool {
         composed(pool, "invigorate", 4, tags("support", "heal"), none(), none(),
                 fx("mob_effect", "effect", "minecraft:regeneration", "seconds", 6, "amplifier", 0, "target", "allies"),
                 fx("restore", "resource", "stamina", "share", 0.4, "target", "allies"));
-        // rf87: an intangible form (core.form.VeilForm), switched on and off; its element picks shade, gas,
+        // rf87: an intangible form (core.form.VeilForm) for a parry's moment; its element picks shade, gas,
         // lightning or thought. Last, so every earlier entry keeps its order.
-        delivery(pool, "veil", 3, Rarity.RARE, tags("self_only", "toggle", "mobility", "veil"), "Shade", "Wraith", "Vapour");
+        delivery(pool, "veil", 3, Rarity.RARE, tags("self_only", "mobility", "veil"), "Shade", "Wraith", "Vapour");
         // rf88: Shrink and Grow (core.form.BodyScale). A toggle that resizes you (grow or shrink by element), a payload
         // that shrinks what it hits, and a support payload that grows you and your allies.
         delivery(pool, "resize", 4, Rarity.UNCOMMON, tags("self_only", "toggle", "mobility", "resize"), "Stature", "Colossus", "Mote");
@@ -351,6 +351,44 @@ public final class DefaultAxisPool {
         delivery(pool, "domain_expansion", 2, Rarity.MYTHIC, tags("rite_cast", "zone", "centered", "area", "rite:domain"),
                 "Expansion", "Enclosure", "Precinct");
 
+        // --- rf96: the verdant element (last, so every earlier entry keeps its order) ------------------
+        element(pool, "verdant", "Verdant", "Thornbound", "Overgrown");
+
+        // --- rf97 binding and control (last, so every earlier entry keeps its order) -----------------
+        // Chains burst from the blocks around what it hits and hold it until it struggles free (core.control.ChainRules).
+        composed(pool, "chained", 4, tags("control"), none(), tags("self_only"), fx("chain", "count", 2, "seconds", 6));
+        // A hook on a chain: reels you to the terrain it bites, or a creature it catches to your feet (cast.Targeting GRAPPLE).
+        delivery(pool, "grapple", 5, Rarity.UNCOMMON, tags("grapple", "mobility"), "Grapnel", "Hook", "Tether");
+        // The ground where it lands turns to quicksand (block.QuicksandBlock); Deep makes the pit deeper and it entombs.
+        composed(pool, "quicksand", 4, tags("control", "quicksand"), tags("area", "ground", "projectile", "zone"), tags("self_only"),
+                fx("quicksand", "radius", 3, "seconds", 6, "target", "point"));
+        motif(pool, "deep", 6, none(), tags("quicksand"), "of the Deep", "of Sinking");
+        // Hold to grip a creature or tear a block loose and carry it; let go to throw it (effect.Telekinesis).
+        delivery(pool, "telekinesis", 4, Rarity.UNCOMMON, tags("channel", "telekinesis"), "Grip", "Reach", "Hand");
+        // Where it lands, a ring of dead stones rises and no relic works inside it, yours included (effect.NullZones).
+        composed(pool, "nullify", 3, tags("control", "nullify"), tags("area", "ground", "projectile", "zone"),
+                tags("self_only", "centered", "toggle", "channel"), fx("nullify", "radius", 4, "seconds", 5, "target", "point"));
+        // What it hits and you are taken into an arena of the relic's own to fight to the death (effect.DuelService).
+        composed(pool, "duel", 2, tags("control", "duel"), tags("projectile", "touch", "dash"),
+                tags("self_only", "centered", "toggle", "channel", "multi", "area", "conjured"), fx("duel", "seconds", 60));
+
+        // rf98: True Flight, a passive boon (Jams): wings, hover or soar by element (core.flight.FlightStyle).
+        boon(pool, "flight", 3, Rarity.RARE, "movement", true, "Wings", "Flight", "Skyward");
+
+        // --- rf99: element kinesis (last, so every earlier entry keeps its order) ---------------------
+        // Hold to pull real material out of the world into a mass you steer; let go to hurl it, sneak to shape it
+        // (cast.Kinesis, core.kinesis.KinesisRules). The lead element picks the material.
+        delivery(pool, "kinesis", 5, Rarity.UNCOMMON, tags("channel", "kinesis", "construct", "projectile", "area"),
+                "Kinesis", "Heave", "Grip");
+
+        // rf100: light and stealth (after kinesis, so every earlier entry keeps its order).
+        // A flare that hangs where the power lands and lights the area for real (effect.Flares).
+        composed(pool, "flare", 4, tags("utility", "light"), tags("area", "ground", "projectile", "zone"), tags("self_only"),
+                fx("flare", "seconds", 20, "target", "point"));
+        delivery(pool, "vanish", 3, Rarity.UNCOMMON, tags("self_only", "toggle", "stealth"), "Shroud", "Vanishing", "Unseen");
+        boon(pool, "truesight", 4, Rarity.UNCOMMON, "senses", false, "Truesight", "Clarity", "Unveiling");
+        // rf101: navigation, a cast relic (Jams): a sand map, a thread to your waymark, dust on what's near (nav.Survey).
+        delivery(pool, "survey", 3, Rarity.UNCOMMON, tags("self_only", "utility", "navigation"), "Survey", "Wayfinder", "Compass");
         return pool;
     }
 
@@ -379,7 +417,14 @@ public final class DefaultAxisPool {
                 .set("necrotic", "blood", 2)
                 .set("necrotic", "void", 1)
                 .set("necrotic", "corrosive", 1)
-                .set("necrotic", "fire", -2);
+                .set("necrotic", "fire", -2)
+                .set("verdant", "water", 2)       // rf96: roots drink
+                .set("verdant", "earth", 2)
+                .set("verdant", "blood", 1)
+                .set("verdant", "fire", -3)
+                .set("verdant", "necrotic", -2)
+                .set("verdant", "corrosive", -2)
+                .set("verdant", "ice", -1);
     }
 
     // --- helpers ----------------------------------------------------------------------------

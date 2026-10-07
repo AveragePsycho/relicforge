@@ -73,6 +73,11 @@ public final class CastingService {
             Orbits.loose(player, genome, profile);
             return;
         }
+        // rf101: sneak-cast with a survey relic drives the waymark (free, even while it recharges).
+        if (com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION.equals(action)) {
+            com.jams.relicforge.nav.Survey.mark(player);
+            return;
+        }
         // Sneak + cast on the secondary: available even while the relic recharges.
         if (com.jams.relicforge.core.cast.CastBindings.SECONDARY.equals(action)) {
             secondary(player, core, slot, genome, profile, fx);
@@ -85,6 +90,12 @@ public final class CastingService {
         // Switching a toggle off is always allowed, even on cooldown.
         if (profile.mode() == CastMode.TOGGLE && core.isToggled(slot)) {
             endSustained(player, core, slot, profile, null);
+            return;
+        }
+        if (com.jams.relicforge.effect.NullZones.nullified(player)) {
+            actionBar(player, Component.translatable("message.relicforge.nullified").withStyle(ChatFormatting.DARK_GRAY));
+            com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
+                    .add(player.getLookAngle().scale(0.6)));
             return;
         }
         if (core.cooldown(slot) > 0) {
@@ -118,6 +129,7 @@ public final class CastingService {
         core.markStateDirty();
         // An intangible form breaks when anything but the form's own relic goes off (rf87).
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
+        com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
 
         switch (profile.mode()) {
@@ -141,6 +153,11 @@ public final class CastingService {
     }
 
     public static void release(ServerPlayer player, SpatialCore core, int slot) {
+        if (core.channeling() == slot && core.genome(slot) != null && Kinesis.is(core.genome(slot))) {
+            // rf99: letting go of a kinesis hold throws its mass, or (bound to sneak) shapes it.
+            boolean shape = com.jams.relicforge.core.kinesis.KinesisRules.SHAPE_ACTION.equals(PressBindings.releaseAction(player));
+            Kinesis.release(player, core.genome(slot), core.profile(slot), shape);
+        }
         if (core.channeling() == slot) endSustained(player, core, slot, core.profile(slot), null);
         if (core.chargingSlot() == slot) releaseCharge(player, core, slot);
     }
@@ -173,6 +190,7 @@ public final class CastingService {
         core.markStateDirty();
         // An intangible form breaks when anything but the form's own relic goes off (rf87).
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
+        com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
@@ -192,6 +210,7 @@ public final class CastingService {
         }
         core.markStateDirty();
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
+        com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         core.setSecondaryCooldown(slot, SECONDARY_COOLDOWN);
         long now = player.level().getGameTime();
         switch (fx.secondary()) {
@@ -228,6 +247,10 @@ public final class CastingService {
             if (genome == null || profile == null || !player.isAlive()) {
                 core.setToggled(slot, false);
                 if (core.channeling() == slot) core.setChanneling(-1);
+                continue;
+            }
+            if (com.jams.relicforge.effect.NullZones.nullified(player)) {
+                endSustained(player, core, slot, profile, Component.translatable("message.relicforge.nullified"));
                 continue;
             }
             ResourcePool pool = core.pool(profile.resource());
@@ -276,8 +299,11 @@ public final class CastingService {
 
     private static void endSustained(ServerPlayer player, SpatialCore core, int slot, CastProfile profile, Component reason) {
         boolean wasToggle = core.isToggled(slot);
+        // A telekinetic grip is thrown the moment the channel ends (rf97c).
+        if (core.channeling() == slot) com.jams.relicforge.effect.Telekinesis.release(player);
         core.setToggled(slot, false);
         if (wasToggle && core.genome(slot) != null) Orbits.end(player, core.genome(slot));
+        if (core.genome(slot) != null) Kinesis.end(player, core.genome(slot)); // a hold that ended any other way drops its mass
         if (core.channeling() == slot) core.setChanneling(-1);
         if (profile != null) core.setCooldown(slot, profile.cooldownTicks());
         if (wasToggle) sound(player, SoundEvents.BEACON_DEACTIVATE, 1.4f);

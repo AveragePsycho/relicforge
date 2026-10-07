@@ -35,13 +35,13 @@ public final class Inscription {
     public final ArrayClock clock = new ArrayClock();
     /** The entity a turret's head watches (rf94; -1 for none), as last told to clients. */
     public int watching = -1;
-    /** When it last heard a signal (rf95; not saved, a signal is only heard the tick after it's sent). */
+    /** When it last heard a signal (rf102; not saved, a signal is only heard the tick after it's sent). */
     public long heardAt = Long.MIN_VALUE;
-    /** Its latch rune has the carved block powered (rf95). */
+    /** Its latch rune has the carved block powered (rf102). */
     public boolean latched;
-    /** Game times its pulse_out power and kindled light run out (rf95; 0 for none). */
+    /** Game times its pulse_out power and kindled light run out (rf102; 0 for none). */
     public long pulseUntil, litUntil;
-    /** When its ripe trigger last looked over its crops, and what it saw (rf95; it looks twice a second). */
+    /** When its ripe trigger last looked over its crops, and what it saw (rf102; it looks twice a second). */
     public long ripeLooked = Long.MIN_VALUE;
     public boolean ripeSeen;
     private ArrayCompiler.Result compiled;

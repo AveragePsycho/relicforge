@@ -84,7 +84,8 @@ public final class DomainRite implements RiteKind {
             Map.entry("blood", List.of("Crimson", "Vein-woven", "Sanguine")),
             Map.entry("spatial", List.of("Infinite", "Folded", "Endless")),
             Map.entry("force", List.of("Crushing", "Unyielding", "Iron")),
-            Map.entry("corrosive", List.of("Rotting", "Caustic", "Festering")));
+            Map.entry("corrosive", List.of("Rotting", "Caustic", "Festering")),
+            Map.entry("verdant", List.of("Overgrown", "Thorned", "Rooted")));
 
     private static final List<String> NOUN = List.of("Domain", "Expanse", "Sanctum", "Precinct", "Enclosure");
 

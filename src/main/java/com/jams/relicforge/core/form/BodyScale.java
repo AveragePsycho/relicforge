@@ -16,7 +16,7 @@ public final class BodyScale {
     public static final double[] SHRINK = {0.75, 0.6, 0.45, 0.35, 0.25};
 
     /** Elements whose resize relics grow the caster; the rest shrink. */
-    public static final Set<String> GROWING = Set.of("earth", "force", "blood", "fire", "lightning", "necrotic");
+    public static final Set<String> GROWING = Set.of("earth", "force", "blood", "fire", "lightning", "necrotic", "verdant");
 
     public static boolean grows(java.util.List<String> elements) {
         return elements.isEmpty() || GROWING.contains(elements.get(0));
@@ -51,6 +51,15 @@ public final class BodyScale {
     /** Movement speed multiplier: long legs stride further, tiny ones scurry but cover less. */
     public static double speed(double scale) {
         return Math.pow(scale, 0.35);
+    }
+
+    /**
+     * How fast the walk cycle runs compared with a normal body covering the same ground: strides grow
+     * with the body but ground speed only by {@link #speed}, so a giant's legs swing slowly and a tiny
+     * body's patter (Jams). Steps per tick go as speed over stride length.
+     */
+    public static double cadence(double scale) {
+        return speed(scale) / scale;
     }
 
     /** Melee damage multiplier: weight behind the blow. */

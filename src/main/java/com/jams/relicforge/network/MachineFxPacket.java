@@ -10,7 +10,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * Server to client (rf95): something a machine array moved, flying from {@code from} to {@code to}: an
+ * Server to client (rf102): something a machine array moved, flying from {@code from} to {@code to}: an
  * item ferried, reaped, sown or crafted ({@code stack}), or for a signal a chip of the carved block
  * ({@code block}, a block state id) flicked to the array that hears it.
  */

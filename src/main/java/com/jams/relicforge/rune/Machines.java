@@ -46,7 +46,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Machine runes (rf95, Runic Awling step 6): what an array does to the world rather than to creatures.
+ * Machine runes (rf102, Runic Awling step 6): what an array does to the world rather than to creatures.
  * Each runs once per firing (not per target). Signals hop to linked arrays; pulse_out, latch and kindle
  * work through a {@link RuneFieldBlock} in front of the face; shove slides a block like a piston; ferry,
  * harvest, sow and craft move items, and every item they move is seen flying ({@link MachineFxPacket}).

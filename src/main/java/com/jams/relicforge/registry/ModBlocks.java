@@ -82,7 +82,7 @@ public final class ModBlocks {
                     .isViewBlocking((state, level, pos) -> false)
                     .pushReaction(PushReaction.BLOCK)));
 
-    /** The air in front of a carved face giving power or light (rf95). Invisible, untouchable, no item. */
+    /** The air in front of a carved face giving power or light (rf102). Invisible, untouchable, no item. */
     public static final RegistryObject<com.jams.relicforge.block.RuneFieldBlock> RUNE_FIELD = BLOCKS.register("rune_field",
             () -> new com.jams.relicforge.block.RuneFieldBlock(BlockBehaviour.Properties.of()
                     .replaceable()
@@ -105,6 +105,30 @@ public final class ModBlocks {
                     // A skewering spike stands inside a creature: it must never smother it.
                     .isSuffocating((state, level, pos) -> false)
                     .isViewBlocking((state, level, pos) -> false)
+                    .pushReaction(PushReaction.DESTROY)));
+
+    /** Ground turned to quicksand (rf97d): drawn as the block it was, sets back into it on its own. */
+    public static final RegistryObject<com.jams.relicforge.block.QuicksandBlock> QUICKSAND = BLOCKS.register("quicksand",
+            () -> new com.jams.relicforge.block.QuicksandBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SAND)
+                    .strength(-1f, 3600000f)
+                    .sound(SoundType.MUD)
+                    .noOcclusion()
+                    .noLootTable()
+                    .dynamicShape()
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> true)
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /** The light a flare sheds (rf100): invisible, untouchable, full light; takes itself away once no flare holds it. */
+    public static final RegistryObject<com.jams.relicforge.block.FlareLightBlock> FLARE_LIGHT = BLOCKS.register("flare_light",
+            () -> new com.jams.relicforge.block.FlareLightBlock(BlockBehaviour.Properties.of()
+                    .replaceable()
+                    .noCollission()
+                    .noOcclusion()
+                    .noLootTable()
+                    .strength(-1f, 3600000f)
+                    .lightLevel(s -> 15)
                     .pushReaction(PushReaction.DESTROY)));
 
     /** Conjured wall segment from the wall delivery. Like spikes: no item, no drops, melts away. */

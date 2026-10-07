@@ -1910,3 +1910,208 @@ a ring, a spiral of particles and the relic's cast sound. rf80's sound gate only
   pour charge: the head rises; walk a zombie past: the head follows it with a lag and fires, recoiling; the
   projectile leaves the barrel. Break the lower block: it stays a turret until the face next syncs (known gap).
 - **Next:** step 6, machines (signals and links, ripe, pulse_out, latch, shove, ferry, harvest, sow, craft, kindle).
+
+## rf95: forms are parries; walk cadence follows size
+
+Jams's two follow-ups in the "Caster forms and mobility" thread (2026-10-07).
+- **Forms are parries, never a state.** `veil` lost its toggle tag: a cast is a parry of `VeilForm.parryTicks`
+  (10/12/14/17/20 ticks by rarity), as is the `phase` payload (sustained casts no longer hold it). After a parry
+  ends, `FormService.phase` refuses another for `PARRY_COOLDOWN` (40 ticks), whatever relic asks. The old touch
+  damage on sustained pulses is gone; instead a veil's parry ripostes: the first living attacker whose blow is
+  cancelled takes the relic's payloads (`FormService.riposte`, via `EffectRunner.resolve`). Mobs' phase stand-in
+  (invisibility + resistance) also lasts only the parry. The toggle path in `FormService` (veilSlot, switchOff on
+  break) is gone. Explainer and lang lines say "Cast to parry: for Xs ...".
+- **Walk cadence.** `BodyScale.cadence(s) = speed(s) / s`; `client.form.ClientScales.pace` keeps that share of
+  each tick's walk-cycle advance (giants' legs swing slowly, tiny bodies patter). `WalkAnimationState` has no
+  position setter, so it adds the difference with one `update(extra, 1)` and restores the speed with `setSpeed`.
+- **Verified:** the whole mod (rf87, rf88 and this) compiles against real Forge 47.4.23 + Lodestone with the shared jars in `/mnt/project-files/build-jars/jars/`, 0 errors. **Check in game:** cast the veil as a zombie swings
+  (the blow passes, the zombie takes the payload), cast again at once (nothing for 2 s); walk at 3x and 0.25x.
+
+## rf96: the verdant element (plant control)
+
+Piece 4 of the "Conjuration and kinesis" thread. Jams picked "verdant element". Full description in DESIGN.md
+("The verdant element").
+- **New:** element `verdant` appended last to the pool and to `ElementStyle.INDEXED` (index 13; `RelicSpikeBlock.ELEMENT`
+  now 0..13), damage type `relicforge:verdant`, `core/effect/VerdantRules`, `core/visual/VineShape` (+ `VerdantTest`),
+  `cast/Verdant` (rooting in `PayloadApplier.applyTo`, growth in `EffectRunner.resolve`), `client/vfx/Vines`,
+  `VfxPacket` kinds `VINES` and `SPROUT`, the `leaf` particle (`tools/gen_particles.py`), verdant conjured blocks
+  (`tools/gen_conjured_blocks.py`), demos, explainer line, mockup `tools/mock_verdant.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** every per-element table (names, signatures, stats, volatility, ground motion, shells, reactive
+  element triggers, body scale grows, wall sounds).
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** a verdant
+  bolt rooting a zombie (vines climbing, holding, withering), a ground strike on wheat and saplings, claims and spawn
+  protection blocking growth, verdant walls and ramparts, status resistance shortening the root, `physicalVfx` off.
+
+## rf97: binding and control (Chained, grapple, telekinesis, quicksand, nullification, duels)
+
+Jams's list (2026-10-07), to the physical VFX standard. Full description in DESIGN.md ("Binding and control").
+All new pool entries are at the end of `DefaultAxisPool` (shipped data re-exported); protocol 22.
+- **rf97 Chained** (payload `chained`, primitive `chain` [count, seconds]): `core/control/ChainRules`,
+  `core/visual/ChainShape` (verlet rope, `ChainTest`), `effect/ChainService` (bindings for every style),
+  `network/ChainPacket` + `ChainWrenchPacket`, `client/vfx/Chains`. Chains lance out of the blocks round the target
+  (real vanilla chain links, lit), sag, rattle and snap one at a time as it struggles (bigger creatures and Might
+  struggle harder; a chained player breaks a chain by swinging). Snapped chains fall and pile, then sink. The fresh
+  root is the one rf81 roll against Might; the hold is sized by `StatEffects.statusTicks(target, ROOTED, t)`.
+- **rf97b Grapple** (delivery `grapple`): a hook on a chain. Bites terrain: reels you in (sneak pays out, jump lets
+  go with a leap). Catches a creature: yanks it to your feet. Let-go is jump, so it needs no extra cast binding.
+- **rf97c Telekinesis** (delivery `telekinesis`, channel): `core/control/TelekinesisRules`, `effect/Telekinesis`,
+  `network/TelekinesisPacket`, `client/vfx/Grip`. Hold to grip a creature (not bosses) or tear a block loose
+  (players only, mobGriefing, hardness under 3, no block entity); it floats where you look inside a lens of bent
+  air shedding grit; let go to throw it (it slams into what it hits). Release is the channel ending.
+- **rf97d Quicksand** (payload `quicksand`, motif `deep`): `core/control/QuicksandRules`, `block/QuicksandBlock(Entity)`,
+  `effect/Quicksand`, `client/vfx/Sand`. The ground's surface turns to sand drawn as the block it was, slumped and
+  heaving under a wet sheen; creatures wade, sink and smother; the caster walks on it; jump to climb (Might). It
+  sets back on its own and pushes everyone up (Deep: four deep, and a mob still under stays entombed). Needs
+  mobGriefing. Mobs roll rf81 root resistance once at first contact (`Quicksand.resists`); players rely on Might.
+- **rf97e Nullification** (payload `nullify`): `core/control/NullRules` (`NullZoneTest`), `effect/NullZones`,
+  `client/vfx/NullStones`, `VfxPacket.NULL_ZONE`. A ring of basalt standing stones heaves up; inside, no relic
+  works for anyone: `EffectRunner.fire` returns, presses fizzle with "Nothing answers here", channels and toggles
+  go out, bearers can't cast, relic projectiles die at the edge, a telekinetic grip drops, boons don't answer.
+- **rf97f Duel** (payload `duel`, single-target deliveries, player casters): `core/control/DuelRules` (`DuelTest`),
+  `effect/DuelService`, `client/vfx/DuelFx`, `VfxPacket.DUEL_TAKE/ARENA/RETURN`. Jams's picks: to the death, 60 s
+  limit, arena rolled per relic. Arenas are built in the pocket dimension at x -4096 (minus 64 per slot), z 8192,
+  off the realm grid, so the pocket's keeper sends anyone stranded there home. Eleven themes by element (scorched
+  ring, ice rink, blood pit, ossuary, foundry...), round or 6/8/12-sided, 9 to 13 blocks, pillars for cover, floor
+  patterns. The ground closes over both; the walls rise round them course by course; the winner is given back 3 s
+  after a kill (the ground bursts). The fallen's drops and XP land where they were taken from. Leaving the arena
+  any other way forfeits. Torn down after.
+- **Verified:** core tests and a whole-mod compile against real Forge 47.4.23 + Lodestone (0 errors). Nothing run in game yet.
+- **Check in game:** each has a demo relic (`chained`, `grapple`, `telekinesis`, `quicksand`, `quicksand_deep`,
+  `nullify`, `duel_fire`, `duel_ice`). Chain a zombie and a big mob (struggle speeds), get chained as a player and
+  swing. Grapple up a cliff and onto a mob. Grip a mob and a dirt block, throw both into a wall. Quicksand under
+  zombies, walk on it yourself, Deep entombing. Stand in a null zone and try to cast, dash, double jump, fire a
+  bolt in from outside. Duel a zombie: arena look, walls rising, kill it (drops at home), lose to it, wait out
+  60 s, log out mid-duel and back in. Watch frame rate with several chained creatures.
+
+## rf98: True Flight (a passive boon: wings, hover or soar)
+
+Jams's thread "Caster forms and mobility", piece 3 of 5. Jams chose a **passive boon**: always ready, double-tap
+jump to take off, Stamina drains while airborne.
+- **Boon** `flight` (Rare+, weight 3, physical, SUSTAINED 5 Stamina/s; magnitude = top airspeed, 10 blocks/s at
+  Common +2 per tier, cap 20). Not for mobs (BearerRules.MOB_BOONS leaves it out). Style by first element
+  (`core.flight.FlightStyle`): **wings** blood/necrotic/fire/earth/verdant (cruise 0.8x), **hover**
+  force/spatial/psychic/lightning (0.5x), **soar** water/ice/void/corrosive (1x, up to 1.5x in a dive).
+- **Controls** (`client.BoonInput.fly`, physics in `core.flight.FlightMotion`): double-tap jump in the air takes
+  off (checked before double jump, so the second tap is flight's). Wings: jump = a wingbeat (2 Stamina, every 6
+  ticks at most), sneak folds them for a dive. Hover: hold jump to climb, sneak to sink, move keys drift. Soar:
+  vanilla's elytra sums on the look; jump = a wingbeat. Touching ground (after 6 ticks), water, lava, riding,
+  an elytra or running dry lands. `FlightMotion.undoAir` takes vanilla's own air drag and gravity back out, so the
+  flight decides each tick's motion exactly.
+- **Kick guard:** a dedicated server kicks a survival player who hasn't dropped 1/32 of a block in one tick for
+  80 ticks with nothing under them. `FlightMotion.KickGuard` dips 0.05 for one tick every 60 without a drop and
+  gives it back the next: no `mayfly` (which would be saved to the player's file).
+- **Server** `flight.FlightService`: start (refuses and sends STOP if no boon/Stamina), per-tick drain and landing
+  (from `BoonService.tick`), beat charge, `FlightPacket` (START/BEAT/STOP) to trackers, StartTracking, stop on
+  dimension change and respawn. `BoonPacket` gained FLIGHT_START, FLIGHT_STOP, BEAT. `SpatialCore.flying()`.
+- **Looks** (`client.form.ClientFlight`, `core.flight.WingRig`): three-bone wings on the back. Feathered (fire:
+  charred with burning tips, shedding embers and feathers; earth: slate plates, shedding pebbles that bounce;
+  ice: glassy blades, shedding shards; verdant: leaves) or membranes on finger bones (blood, necrotic torn,
+  water translucent, void, corrosive torn; dripping or shedding tatters). They grow out of the back on take-off,
+  beat with the tips lagging, fold for a dive, sweep back as a soarer speeds up (vapour trails from the tips),
+  and fold away on landing. Shed bits see-saw down and lie where they land. The body leans into flight (a soarer
+  nearly flat), turned about the hips in `RenderLivingEvent.Pre`. Hover has no wings: a downwash blows the
+  ground's own dust (block particles), loose chunks (`Rubble`) and bent air (`AirDistortion`) outwards.
+- **Verified:** core tests (FlightTest: styles, undoAir, hover/wings/soar physics, kick guard, every material's
+  wings grow, shed, stay above the floor and fold away); whole mod compiles against real Forge (shared jars).
+  **Check in game:** each demo (`boon_flight_wings`, `_hover`, `_soar`); a dedicated server for 10 s of hovering
+  (no kick); landing folds the wings; others see your wings; the explainer lines.
+
+## rf99: element kinesis (held mass)
+
+Piece 5 of the "Conjuration and kinesis" thread. Jams picked "held mass" and "borrow". Full description in DESIGN.md
+("Element kinesis").
+- **New:** delivery `kinesis` (pool last), `core/kinesis/KinesisRules`, `core/visual/KinesisShape` (+ `KinesisTest`),
+  `cast/Kinesis` (pulse from `Targeting` shape `KINESIS`; release from `CastingService.release` through
+  `PressBindings.releaseAction`; drop from `endSustained`; mobs hurl in `BearerService.endSustained`),
+  `effect/BorrowedBlocks` (saved data, returns blocks), `client/vfx/KinesisFx`, `VfxPacket` kinds `KINESIS_*`
+  (protocol 24), `LiquidShape.LAVA`, `Conjuring.wall(ctx, point, look, half)`, `Fx.elements`, explainer lines,
+  tooltip hint, five demos (`kinesis_earth/water/ice/blood/lava`), mockup `tools/mock_kinesis.py`
+  (GIF in /mnt/project-files/conjured/).
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
+  demo; the mass following your aim; hurl, sneak-release wall and whip; holes filling back in 5 s; a block placed in a
+  hole stays (the borrowed one is lost); quitting mid-hold (blocks back after reload); spawn protection and claims;
+  mob griefing off for monsters; `physicalVfx` off.
+
+
+## rf100: light and stealth (flare, Vanish, Truesight)
+
+Jams's thread "Caster forms and mobility", piece 4 of 5 (first part; a dusk zone and a prism beam may follow).
+- **Flare** (composed payload `flare`, utility/light, on area, ground, projectile and zone deliveries): where the
+  power lands a flare pops up 4 blocks, opens a little canopy and drifts down burning for its seconds (20 by
+  default), dripping sparks and smoke, then the spent casing drops (`core.light.Flare`, deterministic from a seed so
+  clients fly the same path). It lights the area for real: an invisible `flare_light` block (light 15, no shape,
+  replaceable) rides along at the flame, only in air, and removes itself on its own scheduled tick once
+  `effect.Flares` stops holding it (so a crash or unload never leaves stray lights). `FlarePacket`,
+  `client.form.ClientLights`.
+- **Vanish** (delivery `vanish`, Uncommon, self-only toggle; Jams chose "until you strike"): switched on you are
+  wholly invisible, armour and held items too, while Mana drains as a toggle. Striking, shooting or casting any
+  other relic reveals you and switches it off (`stealth.Vanish.reveal`, also called next to every
+  `FormService.breakForm` in CastingService). Creatures can't pick you out beyond 2.5 blocks (`Vanish.NOTICE`) and
+  drop you if they're already further. Watchers see only a shimmer of bent air as you move and your footprints in
+  soft ground, which fade (`client.form.ClientVanish`). `VanishPacket` to trackers and self.
+- **Truesight** (boon `truesight`, senses, Uncommon; reach 12 blocks at Common +4 per tier, cap 32): within reach
+  you see vanished players, bodies inside intangible forms, disguised mimics (reveal forced) and hidden rune arrays
+  (`client.form.ClientTruesight`, hooks in ClientForms, ClientInscriptions and FacsimileRenderer).
+- PROTOCOL 27.
+- **Verified:** core tests pass; whole mod compiles against real Forge (shared jars). **Check in game:** demos
+  `flare`, `vanish`, `boon_truesight`; a flare in a cave (light moves with it, gone after); vanish then hit a mob
+  (revealed, toggle off); a zombie losing you at range; footprints on sand; truesight against a vanished second
+  player and a mimic.
+
+## rf101: Navigation (a survey relic: sand map, thread to your waymark, dust)
+
+Jams's thread "Caster forms and mobility", piece 5 of 5. Jams chose a **cast relic**.
+- **Delivery** `survey` (Uncommon, self-only, utility/navigation). Radius 32 blocks at Common, +16 a tier
+  (`core.nav.SurveyRules`). Server `nav.Survey`.
+- **Cast:** a sand model of the land (`core.nav.SandTable`, 24x24 columns sampled from the heightmap, or the floor
+  near you under a roof, coloured by map colour, relief-shaded) heaves up out of the ground 2 blocks in front of
+  you, column by column from the middle, stands 13 s, then slumps back from the rim, sand trickling off. Pins:
+  brass with a turning ring for you, blue for players, red for monsters, pale for the rest (vanished players get
+  none); the client keeps each pin on its creature while it can see it. A red flag marks your waymark, or leans
+  out from the rim the way to go when it's off the map. A ring of dust rolls out over the ground to the radius,
+  kicking up the ground's own grit, and sand dust keeps falling off everything it found for 10 s.
+- **Thread** (`core.nav.Trail` + `core.nav.Clew`): A* over standable blocks (step up 1, drop up to 3, no corner
+  cutting) within 64 blocks; a far or walled-off waymark gets the route to the reached spot closest to it. A ball
+  of red thread (the relic's colour worked in) rolls along it, unspooling a thread pegged down every 6 blocks;
+  after 30 s it's reeled back in.
+- **Waymark:** sneak-cast drives the stake where you look (96 blocks, else at your feet) through cast bindings
+  (`SurveyRules.WAYMARK_ACTION`, priority 5, above the secondary); free and allowed on cooldown. Or
+  `/waymark x y z` (anyone), `/waymark clear`. Kept in the player's persistent data per dimension, copied on death.
+  Your own client draws the stake (a wooden post with a rippling red pennant) within 192 blocks.
+- `SurveyPacket`, `WaymarkPacket`, `client.form.ClientSurvey`. PROTOCOL 28.
+- **Verified:** NavTest (route straight, round a wall, up stairs not cliffs, far waymark leads the right way,
+  flyers start from the ground, map stays on its square above the ground and goes, thread lies on the ground and
+  is reeled in, sneak-cast binds to the waymark above the secondary); whole mod compiles against real Forge.
+  **Check in game:** demo `survey`; pins following mobs; the map in a cave and the Nether; `/waymark` then cast
+  from 100 blocks away (the thread leads off the right way); waymark after death and in another dimension.
+
+## rf102: machine arrays (Runic Awling step 6)
+
+- **Machine runes run once per firing** (`rune/Machines`), not once per target; `ArrayRuntime.fire` hands every WHAT
+  rune whose type doesn't act on targets (`RuneTypes.Type.targets`) to it.
+- **Signals.** `signal` (WHAT) reaches the carver's own nearest 4 listening arrays within 8 blocks
+  (`Scheduler.links`); they hear it from the next tick for `HEARING_TICKS` (10), and the `signal` trigger holds while
+  they do (cleared when it fires). A chip of the carved block is flicked from face to face and clacks off as rubble.
+- **Redstone and light** go through `block/RuneFieldBlock`, an invisible, replaceable, collisionless block in the air in
+  front of the face (only ever placed in air; gone when neither is wanted, when the carving is scraped or lost, or
+  when the carved block changes). `pulse_out` powers it for `ticks`, `latch` flips it, `kindle` lights it (15) for
+  `seconds` while embers and smoke creep out of the cuts. It strongly powers the carved block (like a lever on a
+  wall) and weakly its neighbours. The `powered` trigger ignores its own field, so a latch can't set itself off.
+  Timers live on `Inscription` (pulseUntil, litUntil, latched; saved) and run out in `ArrayRuntime.onLevelTick`.
+- **shove** slides the block in front one block per hop with a real moving piston (`distance` hops, `SLIDE_GAP` 3
+  ticks apart); never block entities, unbreakables, obsidian, or a carved block.
+- **ferry** moves up to `count` items from the carved container (any item handler) to the first container it faces
+  within 8 blocks. **harvest** reaps ripe crops, nether wart, cocoa and berries within `radius` of the block in front
+  (16 per firing), replants and sends drops into the carved container (else drops them). **sow** plants bare farmland
+  from the carved container. **craft** makes the item in a frame on the carved block from the carved container's
+  items (any crafting recipe for it), puts it back in, and turns the frame's item a notch. **ripe** (WHEN) looks over
+  its crops twice a second.
+- **Seen moving:** every moved item flies in a tumbling arc and lands with a puff (`network/MachineFxPacket`,
+  `client/rune/ClientFlights`, protocol 29).
+- **Check in game:** a chest with a face carved `pulse, ferry` facing another chest 3 blocks off: items arc across.
+  A face carved `powered, latch` beside a button and lamp: the lamp toggles. Two arrays: `struck, signal` and
+  `signal, kindle`: hit the first, a chip flies and the second smoulders and lights up. Farmland with a chest carved
+  `ripe, harvest, sow`. A chest carved `stocked, craft` with planks inside and a stick in a frame on it.
+- **Known gaps:** machine runes don't check claims around them (the carving itself was checked); the `items` WHO rune
+  still does nothing.
+- **Next:** step 7, Smith's Guide pages for the awl, slate and runes.

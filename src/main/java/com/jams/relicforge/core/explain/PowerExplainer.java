@@ -111,7 +111,14 @@ public final class PowerExplainer {
             case "double_jump", "lantern" -> out.add(Line.of(Section.ROLE, "boon." + b, String.valueOf((int) m)));
             case "glide", "slow_fall", "swiftness", "quarry", "thorns", "bloodthirst", "evasion" -> out.add(Line.of(Section.ROLE, "boon." + b, pct(m)));
             case "bulwark" -> out.add(Line.of(Section.ROLE, "boon.bulwark", pct(m), num(rp.bulwarkArmor(g.rarity()))));
-            case "wall_cling", "dash", "stride", "ore_sense", "life_sense", "magnetism", "long_reach" -> out.add(Line.of(Section.ROLE, "boon." + b, num(m)));
+            case "wall_cling", "dash", "stride", "ore_sense", "life_sense", "magnetism", "long_reach", "truesight" -> out.add(Line.of(Section.ROLE, "boon." + b, num(m)));
+            case "flight" -> {
+                // rf98: how this relic flies (by element), its cruising speed and the price of a wingbeat.
+                com.jams.relicforge.core.flight.FlightStyle style = com.jams.relicforge.core.flight.FlightStyle.of(g.elements());
+                if (style.winged()) out.add(Line.of(Section.ROLE, "boon.flight." + style.id(), num(m * style.speedShare),
+                        num(com.jams.relicforge.core.flight.FlightMotion.BEAT_COST)));
+                else out.add(Line.of(Section.ROLE, "boon.flight." + style.id(), num(m * style.speedShare)));
+            }
             default -> out.add(Line.of(Section.ROLE, "boon." + b));
         }
         for (String e : g.elements()) {
@@ -191,6 +198,22 @@ public final class PowerExplainer {
                 out.add(Line.of(Section.DELIVERY, "delivery.orbit_loose", num(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_RANGE),
                         secs(com.jams.relicforge.core.conjure.OrbitSpec.REGROW_TICKS)));
             }
+            case "kinesis" -> {
+                // rf99: a held mass of real material; let go to hurl it, sneak to shape it; what it takes goes back.
+                com.jams.relicforge.core.kinesis.KinesisRules.Material m = com.jams.relicforge.core.kinesis.KinesisRules.material(g.elements());
+                int tier = g.rarity().ordinal();
+                out.add(Line.of(Section.DELIVERY, "delivery.kinesis." + m.id(), num(com.jams.relicforge.core.kinesis.KinesisRules.capacity(tier)),
+                        num(com.jams.relicforge.core.kinesis.KinesisRules.GATHER_RADIUS), pct(com.jams.relicforge.core.kinesis.KinesisRules.contactShare(1))));
+                out.add(Line.of(Section.DELIVERY, "delivery.kinesis.hurl", num(com.jams.relicforge.core.kinesis.KinesisRules.HURL_RANGE),
+                        pct(com.jams.relicforge.core.kinesis.KinesisRules.hurlShare(1)), pct(com.jams.relicforge.core.kinesis.KinesisRules.hurlShare(0))));
+                if (m.solid) out.add(Line.of(Section.DELIVERY, "delivery.kinesis.wall",
+                        String.valueOf(2 * com.jams.relicforge.core.kinesis.KinesisRules.wallHalf(1) + 1)));
+                else out.add(Line.of(Section.DELIVERY, "delivery.kinesis.whip", num(com.jams.relicforge.core.kinesis.KinesisRules.whipReach(0)),
+                        num(com.jams.relicforge.core.kinesis.KinesisRules.whipReach(1)), pct(com.jams.relicforge.core.kinesis.KinesisRules.whipShare(1))));
+                if (m != com.jams.relicforge.core.kinesis.KinesisRules.Material.BLOOD) {
+                    out.add(Line.of(Section.DELIVERY, "delivery.kinesis.borrow", secs(com.jams.relicforge.core.kinesis.KinesisRules.RETURN_TICKS)));
+                }
+            }
             case "touch" -> out.add(Line.of(Section.DELIVERY, "delivery.touch",
                     String.valueOf(DeliveryRules.TOUCH_BASE_STRIKES + cp.extraTargets()),
                     secs(DeliveryRules.TOUCH_DURATION_TICKS * dur), pct(DeliveryRules.STRIKE_INTENSITY)));
@@ -198,6 +221,10 @@ public final class PowerExplainer {
             case "chain" -> out.add(Line.of(Section.DELIVERY, "delivery.chain", range, String.valueOf(shots - 1), num(DeliveryRules.CHAIN_HOP)));
             case "self_transform" -> out.add(Line.of(Section.DELIVERY, "delivery.self_transform"));
             case "dash_strike" -> out.add(Line.of(Section.DELIVERY, "delivery.dash_strike", range));
+            case "telekinesis" -> out.add(Line.of(Section.DELIVERY, "delivery.telekinesis", range,
+                    num(com.jams.relicforge.core.control.TelekinesisRules.throwSpeed(g.rarity().ordinal()) * 20),
+                    pct(com.jams.relicforge.core.control.TelekinesisRules.SLAM_SHARE)));
+            case "grapple" -> out.add(Line.of(Section.DELIVERY, "delivery.grapple", range, secs(com.jams.relicforge.core.control.ChainRules.GRAPPLE_TICKS)));
             case "blink" -> out.add(Line.of(Section.DELIVERY, "delivery.blink", range, num(cp.radius() * DeliveryRules.BLINK_BURST_SHARE)));
             case "wall", "rampart" -> out.add(Line.of(Section.DELIVERY, "delivery." + d,
                     String.valueOf(2 * (int) Math.round(cp.radius()) + 1), String.valueOf(DeliveryRules.wallHeight(g)), range,
@@ -219,11 +246,18 @@ public final class PowerExplainer {
                         signedPct(com.jams.relicforge.core.form.BodyScale.speed(s) - 1), signedPct(com.jams.relicforge.core.form.BodyScale.damage(s) - 1),
                         num(com.jams.relicforge.core.form.BodyScale.reach(s))));
             }
+            case "survey" -> {
+                // rf101: what the map covers, then the waymark.
+                out.add(Line.of(Section.DELIVERY, "delivery.survey", num(com.jams.relicforge.core.nav.SurveyRules.radius(g.rarity()))));
+                out.add(Line.of(Section.DELIVERY, "delivery.survey.mark"));
+            }
+            // rf100: hidden until you strike; creatures closer than this still notice you (stealth.Vanish.NOTICE).
+            case "vanish" -> out.add(Line.of(Section.DELIVERY, "delivery.vanish", num(2.5)));
             case "veil" -> {
-                // rf87: the form its element picks, what still hurts it, and what passing through creatures does.
+                // rf87: a parry: the form its element picks and for how long, what still hurts it, and the riposte.
                 com.jams.relicforge.core.form.VeilForm form = com.jams.relicforge.core.form.VeilForm.of(g.elements());
-                out.add(Line.of(Section.DELIVERY, "delivery.veil." + form.id()));
-                out.add(Line.of(Section.DELIVERY, "delivery.veil.ends"));
+                out.add(Line.of(Section.DELIVERY, "delivery.veil." + form.id(), secs(com.jams.relicforge.core.form.VeilForm.parryTicks(g.rarity()))));
+                out.add(Line.of(Section.DELIVERY, "delivery.veil.ends", secs(com.jams.relicforge.core.form.VeilForm.PARRY_COOLDOWN)));
                 double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get());
                 if (share > 0) out.add(Line.of(Section.DELIVERY, "delivery.veil.touch"));
             }
@@ -337,6 +371,13 @@ public final class PowerExplainer {
         } else {
             out.add(Line.of(Section.DAMAGE, g.delivery().equals("touch") ? "damage.per_strike" : "damage.per_hit", num(perHit), type));
         }
+        if (g.elements().contains("verdant")) {
+            // rf96: vines root what it hits; things grow where it strikes the ground.
+            out.add(Line.of(Section.EFFECT, "element.verdant", secs(com.jams.relicforge.core.effect.VerdantRules.rootTicks(1, false)),
+                    secs(com.jams.relicforge.core.effect.VerdantRules.IMMUNE_TICKS),
+                    String.valueOf(com.jams.relicforge.core.effect.VerdantRules.GROW_LIMIT),
+                    num(com.jams.relicforge.core.effect.VerdantRules.GROW_RADIUS)));
+        }
     }
 
     /** The damage type each element deals (see ElementStyle in the runtime). */
@@ -353,6 +394,7 @@ public final class PowerExplainer {
             case "void" -> "void";
             case "spatial" -> "spatial";
             case "necrotic" -> "necrotic";
+            case "verdant" -> "verdant";
             default -> "kinetic";
         };
     }
@@ -384,9 +426,9 @@ public final class PowerExplainer {
                                 : com.jams.relicforge.core.support.SupportRules.BARRIER_TICKS)));
                 case "heal" -> out.add(Line.of(Section.EFFECT, "payload.heal", num(cp.damage() * com.jams.relicforge.core.support.SupportRules.HEAL_SHARE)));
                 case "haste", "invisibility" -> out.add(Line.of(Section.EFFECT, "payload." + p, selfBuff));
-                // rf87: a brief intangible form (the veil's, picked by element), or held for as long as a sustained cast runs.
+                // rf87: a parry: a moment in the veil's form (picked by element), however the relic is cast.
                 case "phase" -> out.add(Line.of(Section.EFFECT, "payload.phase." + com.jams.relicforge.core.form.VeilForm.of(g.elements()).id(),
-                        cp.sustained() ? selfBuff : secs(com.jams.relicforge.core.form.VeilForm.phaseTicks(g.rarity()))));
+                        secs(com.jams.relicforge.core.form.VeilForm.parryTicks(g.rarity()))));
                 default -> {} // burst_damage and stacking_affliction are covered by the damage and affliction lines
             }
         }
@@ -536,6 +578,13 @@ public final class PowerExplainer {
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
             case "raise_thrall", "command_thralls" -> Key.of("effect." + e.type());
             case "grave_mark", "banish" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
+            case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
+                    String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
+            case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));
+            case "flare" -> Key.of("effect.flare", secs(Primitives.seconds(e, 20, sus) * 20));
+            case "nullify" -> Key.of("effect.nullify", num(e.num("radius", 4)), secs(e.num("seconds", 5) * 20));
+            case "chain" -> Key.of("effect.chain", String.valueOf(com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2),
+                    g.rarity().ordinal())), secs(e.num("seconds", 6) * 20));
             default -> Key.of("effect.unknown", new Literal(e.type()));
         };
     }
@@ -617,6 +666,7 @@ public final class PowerExplainer {
         if (fx.execute()) out.add(Line.of(Section.MOTIF, "motif.execute_threshold", pct(EffectProfile.EXECUTE_HEALTH_FRACTION)));
         if (fx.echo()) out.add(Line.of(Section.MOTIF, "motif.echo_recast", secs(EffectProfile.ECHO_DELAY_TICKS), pct(EffectProfile.ECHO_POWER)));
         if (fx.shatter()) out.add(Line.of(Section.MOTIF, "motif.on_shatter_trigger", num(Math.max(25, cp.damage() * 0.3)), num(3)));
+        if (g.activeMotifs().contains("deep")) out.add(Line.of(Section.MOTIF, "motif.deep"));
         formMotifLines(g, out);
         ruleLines(g, cp, fx, out);
     }

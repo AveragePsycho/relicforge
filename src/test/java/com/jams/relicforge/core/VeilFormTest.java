@@ -49,13 +49,14 @@ class VeilFormTest {
     }
 
     @Test
-    void phaseLastsLongerAtHigherRarity() {
+    void aFormIsAParryNeverAState() {
         int last = 0;
         for (Rarity r : Rarity.values()) {
-            assertTrue(VeilForm.phaseTicks(r) >= last);
-            last = VeilForm.phaseTicks(r);
+            assertTrue(VeilForm.parryTicks(r) > last, "longer at higher rarity");
+            last = VeilForm.parryTicks(r);
+            assertTrue(last <= 20, "a second at most");
+            assertTrue(VeilForm.PARRY_COOLDOWN >= 2 * last, "never immune for more than a third of the time");
         }
-        assertEquals(100, VeilForm.phaseTicks(Rarity.MYTHIC));
     }
 
     @Test

@@ -321,6 +321,27 @@ for y in range(16):
 im.save('src/main/resources/assets/relicforge/textures/block/relic_wall.png')
 print('extras ok')
 
+# --- leaf (rf96, verdant): small leaves with a midrib, a few shapes and turns ------------------
+frames = []
+for i, (w, h, ang) in enumerate([(5.5, 11, 0.3), (4.5, 9, -0.5), (6.5, 10, 1.1), (4, 8, -1.3)]):
+    im = canvas(16); d = ImageDraw.Draw(im)
+    cx, cy = 8, 8
+    ca, sa = math.cos(ang), math.sin(ang)
+    def rot(x, y): return (cx + x * ca - y * sa, cy + x * sa + y * ca)
+    pts = []
+    for k in range(48):
+        t = k / 48 * 2 * math.pi
+        x = w / 2 * math.sin(t) * (0.55 + 0.45 * math.cos(t)) * (1.15 if math.sin(t) > 0 else 1)
+        y = -h / 2 * math.cos(t)
+        pts.append(rot(x, y))
+    poly(d, pts, (200, 200, 200, 255))
+    line(d, [rot(0, -h / 2 + 0.6), rot(0, h / 2 + 1.2)], (255, 255, 255, 255), 0.7)
+    for v in (-0.2, 0.15):
+        line(d, [rot(0, v * h), rot(w * 0.3, v * h - 1.6)], (240, 240, 240, 255), 0.45)
+        line(d, [rot(0, v * h + 1), rot(-w * 0.3, v * h - 0.6)], (240, 240, 240, 255), 0.45)
+    frames.append(finish(im, 16, 0.06))
+save('leaf', frames)
+
 # --- conjured rampart block: opaque masonry, tinted by element at runtime -------------------
 mr = random.Random(21)
 im = Image.new('RGBA', (16, 16)); px = im.load()
