@@ -2116,6 +2116,15 @@ Jams's thread "Caster forms and mobility", piece 5 of 5. Jams chose a **cast rel
   still does nothing.
 - **Next:** step 7, Smith's Guide pages for the awl, slate and runes.
 
+## rf103: flight fixes (Jams's playtest)
+
+- **Flight now costs Stamina:** Stamina regen (8/s) was outpacing flight's drain (5/s at most), so it felt free.
+  Stamina no longer regenerates while flying (`CastingService.tick`); a full bar is about 20 s of flight, less
+  with wingbeats.
+- **Bigger wings with longer feathers** (`WingRig`): bones 0.46/0.66/0.60 (were 0.36/0.50/0.46), primaries up to
+  1.0 long (were 0.58), more feathers per bone (4/9/9) and a denser covert row.
+- **Your own wings aren't drawn in first person** (a soarer's lay flat across the view); what they shed still shows.
+
 ## rf104: Smith's Guide chapter for Runic Awling (step 7)
 
 - New chapter `runes` ("Runic Awling", after Signatures) in `core/guide/GuideContent`, four pages:

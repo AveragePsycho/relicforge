@@ -61,7 +61,6 @@ class KinesisTest {
     void borrowedBlocksAlwaysGoBack() {
         assertTrue(KinesisRules.RETURN_TICKS > 0);
         assertTrue(KinesisRules.HOLD_GRACE >= 20, "a lost mass's blocks still come back on their own");
-        assertTrue(KinesisRules.TRICKLE < KinesisRules.gather(Material.BLOOD, 0) * 2);
     }
 
     @Test

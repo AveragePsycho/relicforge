@@ -31,7 +31,7 @@ public final class WingRig {
 
     private record Look(Clad clad, Shed shed, int main, int under, int edge, float alpha, boolean glowEdge, double torn, double size) {}
 
-    private static final double[] BONE = {0.36, 0.50, 0.46};
+    private static final double[] BONE = {0.46, 0.66, 0.60};
     private static final double[] FOLD_AZ = {70, 92, 98}, FOLD_EL = {-35, -58, -66};
     private static final double[] OPEN_AZ = {14, 18, 26}, SWEEP_AZ = {22, 30, 40};
     /** Held open: the shoulders raised, the hands level, as wings are drawn on a figure that stands upright. */
@@ -207,7 +207,7 @@ public final class WingRig {
         for (int i = 0; i < 3; i++) strip(sink, p.joints[i], p.joints[i + 1], p.chord[i], 0.05 * s, look.under, 1f);
         int n = 0;
         // Tertials on the upper arm, secondaries on the forearm, primaries on the hand.
-        int[] count = {3, 7, 7};
+        int[] count = {4, 9, 9};
         for (int i = 0; i < 3; i++) {
             for (int k = 0; k < count[i]; k++) {
                 double f = (k + 0.5) / count[i];
@@ -216,28 +216,28 @@ public final class WingRig {
                 double len;
                 if (i == 2) {
                     fan = 18 + 60 * f;
-                    len = 0.40 + 0.18 * f;
+                    len = 0.66 + 0.34 * f;
                 } else if (i == 1) {
                     fan = 2 + 14 * f;
-                    len = 0.30 + 0.06 * f;
+                    len = 0.50 + 0.12 * f;
                 } else {
                     fan = -8 + 6 * f;
-                    len = 0.22 + 0.05 * f;
+                    len = 0.36 + 0.08 * f;
                 }
                 double ang = Math.toRadians(lerp(84, fan, sp));
                 double[] dir = add(scale(p.chord[i], Math.cos(ang)), scale(p.dir[i], Math.sin(ang)));
-                feather(sink, base, dir, p.dir[i], len * s * jitter(n++), 0.085 * s, look.main, look.alpha, true);
+                feather(sink, base, dir, p.dir[i], len * s * jitter(n++), 0.095 * s, look.main, look.alpha, true);
             }
         }
         // Coverts: a short row lying over the roots, a shade lighter, so the wing reads in layers.
         double[] lift = normalize(cross(p.dir[1], p.chord[1]));
         for (int i = 1; i < 3; i++) {
-            for (int k = 0; k < 5; k++) {
-                double f = (k + 0.3) / 5;
+            for (int k = 0; k < 7; k++) {
+                double f = (k + 0.3) / 7;
                 double[] base = add(lerp3(p.joints[i], p.joints[i + 1], f), scale(lift, 0.012 * s));
                 double ang = Math.toRadians(lerp(84, 10 + 25 * f * (i - 1), sp));
                 double[] dir = add(scale(p.chord[i], Math.cos(ang)), scale(p.dir[i], Math.sin(ang)));
-                feather(sink, base, dir, p.dir[i], 0.17 * s, 0.09 * s, mix(look.main, look.edge, 0.25), look.alpha, false);
+                feather(sink, base, dir, p.dir[i], 0.26 * s, 0.10 * s, mix(look.main, look.edge, 0.25), look.alpha, false);
             }
         }
     }

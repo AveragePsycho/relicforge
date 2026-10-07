@@ -103,6 +103,12 @@ public final class CastingService {
                     genome.name(), String.format(Locale.ROOT, "%.1f", core.cooldown(slot) / 20.0)));
             return;
         }
+        // rf99: kinesis needs its material near (Jams): no water by a water relic, no cast, nothing spent.
+        if (Kinesis.is(genome) && !Kinesis.available(player, genome, profile)) {
+            actionBar(player, Component.translatable("message.relicforge.kinesis_nothing."
+                    + com.jams.relicforge.core.kinesis.KinesisRules.material(genome.elements()).id()).withStyle(ChatFormatting.GRAY));
+            return;
+        }
         ResourcePool pool = core.pool(profile.resource());
         // blood_pact (and any composed cost_to_health): instant casts are paid in health instead.
         double bloodShare = profile.mode() == CastMode.INSTANT ? MotifRuntime.costToHealth(fx) : 0;
@@ -234,6 +240,8 @@ public final class CastingService {
 
     public static void tick(ServerPlayer player, SpatialCore core) {
         for (ResourceKind kind : ResourceKind.values()) {
+            // Stamina doesn't come back while you're flying: True Flight's drain would be smaller than the regen.
+            if (kind == ResourceKind.STAMINA && core.flying()) continue;
             core.pool(kind).regen(SpatialCore.regen(player, kind), SpatialCore.max(player, kind));
         }
         core.tickCooldowns();

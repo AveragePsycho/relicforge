@@ -342,7 +342,8 @@ The `kinesis` delivery (Uncommon+, held like a beam) moves real material instead
   or ice and snow, blood and necrotic draw blood out of living (not undead) creatures, hurting them, fire draws lava
   or magma blocks, and everything else (earth, force, psychic, verdant...) tears up natural ground (dirt, stone,
   sand, gravel, terracotta, nylium...) with nothing on top and nothing a player placed, never from under the caster.
-  With nothing to hand it gathers a slow trickle.
+  Ice also takes snow (layers, blocks, powder snow). With none of its material within 7 blocks of where the mass
+  would hang, it can't be cast at all (no cost, a line saying what's missing); a monster just waits.
 - **Hold:** each pulse pulls 1 block (water 2, blood 0.5 a creature from up to 3; +1 from Rare) from within 7 blocks
   into a mass that hangs before you (2.2 blocks plus its radius, short of walls) and follows your aim. It holds 4, 6,
   9, 13 or 18 blocks by rarity. It strikes what it touches at most every half second (35% of a cast when full).

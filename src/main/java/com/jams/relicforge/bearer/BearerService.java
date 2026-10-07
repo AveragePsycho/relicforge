@@ -330,6 +330,10 @@ public final class BearerService {
                 b.setCooldown(slot, cooldown(mob, p));
             }
             case CHANNEL -> {
+                if (com.jams.relicforge.cast.Kinesis.is(g) && !com.jams.relicforge.cast.Kinesis.available(mob, g, p)) {
+                    b.setCooldown(slot, 40); // nothing near to draw on: try again later
+                    return;
+                }
                 b.channeling = slot;
                 b.channelTicks = 0;
                 com.jams.relicforge.effect.RelicSounds.play(mob.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 0.7f, 1.6f);
