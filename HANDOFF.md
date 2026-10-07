@@ -2198,3 +2198,11 @@ destination sense in the relic's order decides where the thread leads (none: you
 - **hearth**: red box pin on your bed; thread home (respawn point, else world spawn in the overworld).
 New pin kinds ORE/CACHE/GRAVE/HOME and a per-pin colour (`SandTable.Pin.rgb`). `nav.Seek` finds things.
 Demos `survey_quarry`, `survey_prospect`, `waymark_grave`, `waymark_hearth`. PROTOCOL 32.
+
+## rf110: the grapple chain settles, and swings have to be pumped
+
+Jams's playtest: the chain was too springy and the keys steered the swing too hard. `ChainRules.swing`'s
+pull no longer stacks on speed already heading for the hook (a caught fall stops at the chain's length
+instead of bouncing back into slack), and it is softer (GRAPPLE_PULL 0.2, max 0.25). SWING_PUSH is 0.008
+(was 0.03): one pass of the keys barely lifts the swing, so crossing a chasm means pumping back and
+forth. Tests: `aFallCaughtByTheChainDoesNotBounce`, `oneSwingOfPumpingIsNotEnough`.
