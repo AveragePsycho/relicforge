@@ -1,6 +1,12 @@
 package com.jams.relicforge.rune;
 
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.rune.ArrayClock;
+import com.jams.relicforge.core.rune.ArrayCompiler;
 import com.jams.relicforge.core.rune.Awl;
+import com.jams.relicforge.core.rune.RuneBook;
+import com.jams.relicforge.item.RelicNbt;
 import com.jams.relicforge.core.rune.Stroke;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -25,9 +31,47 @@ public final class Inscription {
     public double charge;
     public Awl awl;
 
+    /** Its timing as it runs (rf92; not saved: a restart lets every array fire afresh). */
+    public final ArrayClock clock = new ArrayClock();
+    private ArrayCompiler.Result compiled;
+    private RuneBook compiledWith;
+    private RelicGenome focusGenome;
+    private boolean focusRead;
+
     public Inscription(UUID owner, Awl awl) {
         this.owner = owner;
         this.awl = awl;
+    }
+
+    /** Its strokes compiled against the runes loaded now (kept until it or the runes change). */
+    public ArrayCompiler.Result compiled() {
+        RuneBook book = RelicContent.runes();
+        if (compiled == null || compiledWith != book) {
+            compiled = ArrayCompiler.compile(strokes, book, awl, InscriptionService.focus(focus));
+            compiledWith = book;
+        }
+        return compiled;
+    }
+
+    /** The focus relic's genome, or null. */
+    public RelicGenome focusGenome() {
+        if (!focusRead) {
+            focusGenome = focus.isEmpty() ? null : RelicNbt.fromStack(focus).orElse(null);
+            focusRead = true;
+        }
+        return focusGenome;
+    }
+
+    /** Its strokes or focus changed: compile again when next asked. */
+    public void changed() {
+        compiled = null;
+        focusRead = false;
+    }
+
+    /** Ready to run: carved without a problem (a focus too, when its runes borrow one). */
+    public boolean live() {
+        ArrayCompiler.Result r = compiled();
+        return !strokes.isEmpty() && r.program() != null && r.problems().isEmpty();
     }
 
     public boolean empty() {

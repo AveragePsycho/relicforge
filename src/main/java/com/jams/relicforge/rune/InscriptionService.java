@@ -161,7 +161,9 @@ public final class InscriptionService {
         }
         double mana = SpatialCore.get(player).map(c -> c.pool(ResourceKind.MANA).current()).orElse(0.0);
         String block = String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(pos).getBlock()));
-        return new SlatePanel.State(block, ins == null ? List.of() : ins.strokes, awl, held != null, mine, focus,
+        // A hidden array shows its carver only; to anyone else the face looks bare.
+        boolean hidden = ins != null && !mine && ins.compiled().program() != null && ins.compiled().program().mods().hidden();
+        return new SlatePanel.State(block, ins == null || hidden ? List.of() : ins.strokes, awl, held != null, mine, focus,
                 focus == null ? null : Txt.lit(ins.focus.getHoverName().getString()), ins == null ? 0 : ins.charge, mana, candidates);
     }
 
@@ -187,6 +189,7 @@ public final class InscriptionService {
                 if (ins == null) ins = new Inscription(player.getUUID(), held);
                 ins.awl = held;
                 ins.strokes.addAll(draft);
+                ins.changed();
                 data.put(pos, face, ins);
                 SlatePanel.clearDraft(view);
                 player.getMainHandItem().hurtAndBreak(draft.size(), player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
@@ -196,6 +199,7 @@ public final class InscriptionService {
             case SlatePanel.SCRAPE -> {
                 if (ins == null || ins.strokes.isEmpty() || !mayCarve(player, level, pos)) return;
                 ins.strokes.remove(ins.strokes.size() - 1);
+                ins.changed();
                 if (ins.empty()) data.remove(pos, face);
                 else data.setDirty();
                 level.playSound(null, pos, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 1f, 0.7f);
@@ -214,6 +218,7 @@ public final class InscriptionService {
                 if (!(stack.getItem() instanceof RelicItem) || RelicNbt.fromStack(stack).isEmpty()) return;
                 if (ins == null) ins = new Inscription(player.getUUID(), held != null ? held : BARE);
                 ins.focus = stack.split(1);
+                ins.changed();
                 data.put(pos, face, ins);
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 1f, 0.9f);
                 sync(level, pos, face);
@@ -222,6 +227,7 @@ public final class InscriptionService {
                 if (ins == null || ins.focus.isEmpty()) return;
                 ItemStack back = ins.focus;
                 ins.focus = ItemStack.EMPTY;
+                ins.changed();
                 if (!player.getInventory().add(back)) player.drop(back, false);
                 if (ins.empty()) data.remove(pos, face);
                 else data.setDirty();
@@ -276,9 +282,12 @@ public final class InscriptionService {
     // --- keeping clients in step ----------------------------------------------------------------
 
     static InscriptionSyncPacket.Entry entry(BlockPos pos, Direction face, Inscription ins) {
-        if (ins == null) return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), "", 0f, 0);
+        if (ins == null) return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), "", 0f, 0, false, 0);
         float fill = (float) Math.min(1, ins.charge / SlatePanel.MAX_CHARGE[ins.awl.rank()]);
-        return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), ins.encoded(), fill, focusColor(ins.focus));
+        var r = ins.compiled();
+        boolean hidden = r.program() != null && r.program().mods().hidden();
+        return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), ins.encoded(), fill, focusColor(ins.focus),
+                hidden, ins.owner.hashCode());
     }
 
     /** Tells everyone who can see it how this face now looks. */

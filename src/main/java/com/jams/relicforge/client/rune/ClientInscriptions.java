@@ -6,7 +6,16 @@ import com.jams.relicforge.client.vfx.Rubble;
 import com.jams.relicforge.core.rune.Hex;
 import com.jams.relicforge.core.rune.Slate;
 import com.jams.relicforge.core.rune.Stroke;
+import com.jams.relicforge.client.vfx.Heave;
+import com.jams.relicforge.network.ArrayFxPacket;
 import com.jams.relicforge.network.InscriptionSyncPacket;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraftforge.client.RenderTypeHelper;
+import net.minecraftforge.client.model.data.ModelData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -51,7 +60,7 @@ import java.util.Random;
 public final class ClientInscriptions {
     private ClientInscriptions() {}
 
-    record Face(BlockPos pos, Direction dir, List<Stroke> strokes, float fill, int color) {}
+    record Face(BlockPos pos, Direction dir, List<Stroke> strokes, float fill, int color, boolean hidden, int owner) {}
 
     private static final Map<Long, Map<Long, EnumMap<Direction, Face>>> CHUNKS = new HashMap<>();
     private static final double RANGE = 48;
@@ -84,10 +93,81 @@ public final class ClientInscriptions {
                 else if (strokes.size() < had && old != null) chips(level, pos, dir, old.strokes().subList(strokes.size(), had), 1);
             }
             if (strokes.isEmpty() && e.color() == 0) faces.remove(dir);
-            else faces.put(dir, new Face(pos, dir, strokes, e.fill(), e.color()));
+            else faces.put(dir, new Face(pos, dir, strokes, e.fill(), e.color(), e.hidden(), e.owner()));
             if (faces.isEmpty()) chunk.remove(e.pos());
         }
         if (chunk.isEmpty()) CHUNKS.remove(msg.chunk());
+    }
+
+    // --- firing (rf92) -------------------------------------------------------------------------------
+
+    /** Faces jolting out after firing (pos * 6 + face), and when they fired. */
+    private static final Map<Long, Long> JOLTS = new HashMap<>();
+    private static final float JOLT_TICKS = 9, JOLT = 0.2f;
+
+    private static long key(BlockPos pos, Direction dir) {
+        return pos.asLong() * 6 + dir.ordinal();
+    }
+
+    /** An array fired: its block jolts out of its wall and settles, and its grooves spit grit. */
+    public static void fired(ArrayFxPacket msg) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        BlockPos pos = BlockPos.of(msg.pos());
+        Direction dir = Direction.from3DDataValue(msg.face());
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir()) return;
+        JOLTS.put(key(pos, dir), level.getGameTime());
+        Map<Long, EnumMap<Direction, Face>> chunk = CHUNKS.get(ChunkPos.asLong(pos));
+        EnumMap<Direction, Face> faces = chunk == null ? null : chunk.get(pos.asLong());
+        Face f = faces == null ? null : faces.get(dir);
+        if (f != null && !f.hidden()) chips(level, pos, dir, f.strokes(), 1);
+        Vec3 c = Vec3.atCenterOf(pos).add(dir.getStepX() * 0.55, dir.getStepY() * 0.55, dir.getStepZ() * 0.55);
+        for (int i = 0; i < 10; i++) {
+            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), c.x + (RANDOM.nextDouble() - 0.5) * 0.8,
+                    c.y + (RANDOM.nextDouble() - 0.5) * 0.8, c.z + (RANDOM.nextDouble() - 0.5) * 0.8,
+                    dir.getStepX() * 0.1, 0.05 + dir.getStepY() * 0.1, dir.getStepZ() * 0.1);
+        }
+        if (dir == Direction.UP) Heave.start(level, Vec3.atCenterOf(pos).add(0, 0.5, 0), 2.4f, 0.14f);
+        level.playLocalSound(pos, state.getSoundType().getHitSound(), SoundSource.BLOCKS, 1f, 0.6f, false);
+    }
+
+    /** How far the face stands out of its block now (0 when still). */
+    private static float jolt(long key, float now) {
+        Long born = JOLTS.get(key);
+        if (born == null) return 0;
+        float age = now - born;
+        if (age > JOLT_TICKS || age < 0) {
+            JOLTS.remove(key);
+            return 0;
+        }
+        // Out fast, back slower with a small bounce.
+        float t = age / JOLT_TICKS;
+        return JOLT * (float) (Math.sin(Math.PI * Math.min(1, t * 1.6)) * (t < 0.625 ? 1 : 0)
+                + (t >= 0.625 ? 0.18 * Math.sin(Math.PI * (t - 0.625) / 0.375) : 0));
+    }
+
+    /** The jolting block itself: a copy drawn pushed out along the face (the real one never moves). */
+    private static void joltBlock(ClientLevel level, PoseStack stack, MultiBufferSource.BufferSource buffers, Vec3 cam, BlockPos pos,
+                                  Direction dir, float out, java.util.Set<RenderType> used) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getRenderShape() != RenderShape.MODEL) return;
+        BlockRenderDispatcher blocks = Minecraft.getInstance().getBlockRenderer();
+        stack.pushPose();
+        stack.translate(pos.getX() - cam.x + 0.5 + dir.getStepX() * out, pos.getY() - cam.y + 0.5 + dir.getStepY() * out,
+                pos.getZ() - cam.z + 0.5 + dir.getStepZ() * out);
+        // A hair larger across, so its sides don't flicker against the real block's.
+        float a = 1.004f;
+        stack.scale(dir.getStepX() != 0 ? 1 : a, dir.getStepY() != 0 ? 1 : a, dir.getStepZ() != 0 ? 1 : a);
+        stack.translate(-0.5, -0.5, -0.5);
+        BakedModel model = blocks.getBlockModel(state);
+        RandomSource random = RandomSource.create(state.getSeed(pos));
+        for (RenderType chunkType : model.getRenderTypes(state, random, ModelData.EMPTY)) {
+            RenderType type = RenderTypeHelper.getEntityRenderType(chunkType, false);
+            used.add(type);
+            blocks.renderBatched(state, pos, level, stack, buffers.getBuffer(type), false, random, ModelData.EMPTY, chunkType);
+        }
+        stack.popPose();
     }
 
     @SubscribeEvent
@@ -97,7 +177,10 @@ public final class ClientInscriptions {
 
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel().isClientSide()) CHUNKS.clear();
+        if (event.getLevel().isClientSide()) {
+            CHUNKS.clear();
+            JOLTS.clear();
+        }
     }
 
     /** Where face point {@code u, v} lies in the world, lifted {@code lift} off the face. */
@@ -111,7 +194,7 @@ public final class ClientInscriptions {
     private static void chips(ClientLevel level, BlockPos pos, Direction dir, List<Stroke> strokes, int perSegment) {
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return;
-        Face f = new Face(pos, dir, strokes, 0, 0);
+        Face f = new Face(pos, dir, strokes, 0, 0, false, 0);
         int budget = 48;
         for (Stroke s : strokes) {
             for (int i = 0; i + 1 < s.points().size() && budget > 0; i++) {
@@ -138,14 +221,27 @@ public final class ClientInscriptions {
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose last = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        float now = level.getGameTime() + event.getPartialTick();
+        if (!JOLTS.isEmpty()) {
+            java.util.Set<RenderType> used = new java.util.HashSet<>();
+            for (Long k : List.copyOf(JOLTS.keySet())) {
+                float out = jolt(k, now);
+                if (out > 0.005f) joltBlock(level, event.getPoseStack(), buffers, cam, BlockPos.of(Math.floorDiv(k, 6)),
+                        Direction.values()[(int) Math.floorMod(k, 6L)], out, used);
+            }
+            for (RenderType t : used) buffers.endBatch(t);
+        }
         VertexConsumer blocks = buffers.getBuffer(BLOCKS);
         List<Face> filled = new ArrayList<>();
+        Map<Face, Float> outs = new HashMap<>();
         int camChunkX = ((int) Math.floor(cam.x)) >> 4, camChunkZ = ((int) Math.floor(cam.z)) >> 4, reach = (int) (RANGE / 16) + 1;
         for (Map.Entry<Long, Map<Long, EnumMap<Direction, Face>>> c : CHUNKS.entrySet()) {
             if (Math.abs(ChunkPos.getX(c.getKey()) - camChunkX) > reach || Math.abs(ChunkPos.getZ(c.getKey()) - camChunkZ) > reach) continue;
             for (EnumMap<Direction, Face> faces : c.getValue().values()) {
                 for (Face f : faces.values()) {
                     if (f.strokes().isEmpty() || f.pos().distToCenterSqr(cam) > RANGE * RANGE) continue;
+                    // A hidden array shows only to whoever cut it.
+                    if (f.hidden() && (mc.player == null || mc.player.getUUID().hashCode() != f.owner())) continue;
                     BlockState state = level.getBlockState(f.pos());
                     if (state.isAir()) continue;
                     // Faces turned away can't be seen.
@@ -154,7 +250,9 @@ public final class ClientInscriptions {
                     if (toCam.dot(n) <= 0) continue;
                     TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
                     int light = LevelRenderer.getLightColor(level, f.pos().relative(f.dir()));
-                    double lift = 0.0015 + Math.sqrt(toCam.lengthSqr()) * 0.00012;
+                    float out = JOLTS.isEmpty() ? 0 : jolt(key(f.pos(), f.dir()), now);
+                    if (out > 0) outs.put(f, out);
+                    double lift = 0.0015 + Math.sqrt(toCam.lengthSqr()) * 0.00012 + out;
                     grooves(blocks, last, cam, f, sprite, light, lift);
                     if (f.fill() > 0.001 && f.color() != 0) filled.add(f);
                 }
@@ -166,7 +264,7 @@ public final class ClientInscriptions {
         for (Face f : filled) {
             Vec3 toCam = cam.subtract(at(f, 0.5, 0.5, 0));
             fillGrooves(fill, last, cam, f, LevelRenderer.getLightColor(level, f.pos().relative(f.dir())),
-                    0.0025 + Math.sqrt(toCam.lengthSqr()) * 0.00016);
+                    0.0025 + Math.sqrt(toCam.lengthSqr()) * 0.00016 + outs.getOrDefault(f, 0f));
         }
         buffers.endBatch(FILL);
     }

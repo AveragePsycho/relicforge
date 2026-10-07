@@ -1833,3 +1833,28 @@ Design: DESIGN.md "Runic Awling". Arrays are carved and charged now; they don't 
   Carve: grooves appear with chips flying; set a relic, Pour: the grooves fill with its colour; break the block: the
   relic drops. Another player sees the grooves but can't change them.
 - **Next:** step 4, the runtime: triggers, picks and actions through the focus, traps first (the block heaves).
+
+## rf92: carved arrays fire (Runic Awling step 4: the runtime and traps)
+
+- **Runtime** (`rune/ArrayRuntime`): each level tick, the live arrays (carved with no problem, a focus when their runes
+  borrow one, in a ticking chunk) run round robin within `Scheduler.BUDGET` (64). Timing is pure in
+  `core/rune/ArrayClock` (`ArrayClockTest`): triggers with and/or/not, rest after each trigger, cost paid up front,
+  "every" skips, delays and repeats queued `REPEAT_GAP` (4) ticks apart; picks nearest, weakest, strongest or all
+  (times fork). Compiled programs are cached on the `Inscription` until it or the runes change.
+- **Triggers now:** ward, tripwire (along the face's normal), pressure (the block space in front of the face),
+  sight (in front, line of sight), pulse, struck (a player's blow or a projectile on the block), powered (redstone),
+  stocked (a container block with items). Signals and ripeness wait for step 6.
+- **Who:** enemies (monsters, and players when PvP is on), monsters, players (PvP only), animals, undead. Never the
+  carver, their thralls or pets, creative or spectating players.
+- **Actions now:** emit (the focus's payload on the target), bolt (the focus's real projectile, leading if asked),
+  spike (an eruption under the target, lifting it, with the payload), snare (rooted), slow, pull, push. The focus is
+  cast by a stand-in (`FakePlayer` "[Rune Array]" per carver per level) at the face, so the carver's stats and
+  artifacts don't follow; mobs hit can't target the stand-in.
+- **Firing VFX** (`network/ArrayFxPacket`, protocol 21): the carved block jolts out of its wall and settles (a copy
+  drawn pushed out along the face, grooves riding with it), grit and chips fly from the grooves, a floor trap
+  heaves the ground round it; ward and pressure traps also erupt with the focus's own trap burst. The grooves drain
+  as the charge is spent. Hidden arrays (the hidden rune) show their grooves and slate to their carver only.
+- **Check in game:** carve ward, enemies, emit on a floor with a fire relic set and charge poured: a zombie walking
+  over takes the payload, the block jolts, the floor heaves; sight + bolt on a wall shoots the relic's projectile;
+  pressure + snare + spike; pulse on its own; struck by punching the block; with amplify, repeat, delay, every.
+- **Next:** step 5, turrets (a lifted head on a pillar that tracks and recoils).

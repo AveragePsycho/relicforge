@@ -17,8 +17,11 @@ import java.util.function.Supplier;
 public record InscriptionSyncPacket(long chunk, boolean full, List<Entry> entries) {
     private static final int MAX_STROKES = 1 << 14, MAX_ENTRIES = 4096;
 
-    /** One face: its block, which face, its strokes (encoded, "|" between), how full it is, and its focus's colour. */
-    public record Entry(long pos, byte face, String strokes, float fill, int color) {}
+    /**
+     * One face: its block, which face, its strokes (encoded, "|" between), how full it is, its focus's colour,
+     * and whether its carver hid it (rf92: then only the carver, {@code owner} being their UUID's hash, sees it).
+     */
+    public record Entry(long pos, byte face, String strokes, float fill, int color, boolean hidden, int owner) {}
 
     public static void encode(InscriptionSyncPacket msg, FriendlyByteBuf buf) {
         buf.writeLong(msg.chunk);
@@ -30,6 +33,8 @@ public record InscriptionSyncPacket(long chunk, boolean full, List<Entry> entrie
             buf.writeUtf(e.strokes, MAX_STROKES);
             buf.writeFloat(e.fill);
             buf.writeInt(e.color);
+            buf.writeBoolean(e.hidden);
+            buf.writeInt(e.owner);
         }
     }
 
@@ -38,7 +43,8 @@ public record InscriptionSyncPacket(long chunk, boolean full, List<Entry> entrie
         boolean full = buf.readBoolean();
         int n = Math.min(buf.readVarInt(), MAX_ENTRIES);
         List<Entry> entries = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) entries.add(new Entry(buf.readLong(), buf.readByte(), buf.readUtf(MAX_STROKES), buf.readFloat(), buf.readInt()));
+        for (int i = 0; i < n; i++) entries.add(new Entry(buf.readLong(), buf.readByte(), buf.readUtf(MAX_STROKES), buf.readFloat(), buf.readInt(),
+                buf.readBoolean(), buf.readInt()));
         return new InscriptionSyncPacket(chunk, full, entries);
     }
 

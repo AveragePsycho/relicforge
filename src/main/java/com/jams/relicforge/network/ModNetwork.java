@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "19"; // rf90: carved faces (InscriptionSyncPacket)
+    private static final String PROTOCOL = "21"; // rf92: arrays firing (ArrayFxPacket)
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -108,6 +108,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(InscriptionSyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(InscriptionSyncPacket::encode).decoder(InscriptionSyncPacket::decode)
                 .consumerMainThread(InscriptionSyncPacket::handle).add();
+        // Arrays firing (rf92, protocol 21).
+        CHANNEL.messageBuilder(ArrayFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ArrayFxPacket::encode).decoder(ArrayFxPacket::decode)
+                .consumerMainThread(ArrayFxPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

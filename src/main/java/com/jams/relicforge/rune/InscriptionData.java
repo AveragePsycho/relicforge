@@ -64,6 +64,10 @@ public final class InscriptionData extends SavedData {
         return out;
     }
 
+    public boolean isEmpty() {
+        return byChunk.isEmpty();
+    }
+
     public List<Face> inChunk(long chunk) {
         List<Face> out = new ArrayList<>();
         Map<BlockPos, EnumMap<Direction, Inscription>> c = byChunk.get(chunk);
