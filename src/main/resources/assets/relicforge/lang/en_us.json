@@ -2070,6 +2070,7 @@
   "relicforge.delivery.survey": "Survey",
   "explain.relicforge.delivery.survey": "Cast to raise a sand map of the land %s blocks around you, with pins for every player and creature on it, and send a ring of dust out that settles on them. A thread rolls out along the way to your waymark.",
   "explain.relicforge.delivery.survey.mark": "Sneak-cast to drive your waymark stake where you're looking (or type /waymark x y z).",
+  "explain.relicforge.delivery.survey.slice": "Underground, under a roof or in the Backrooms the map is a slice: a floor plan of the level you stand on. Look steeply down or up as you cast for the level below or above.",
   "tooltip.relicforge.delivery_hint.survey": "Cast for a map; sneak-cast to set your waymark",
   "message.relicforge.waymark.set": "Waymark set at %s, %s, %s",
   "message.relicforge.waymark.cleared": "Waymark pulled up",

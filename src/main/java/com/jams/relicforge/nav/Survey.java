@@ -57,7 +57,23 @@ public final class Survey {
         int[] heights = new int[n * n], colours = new int[n * n];
         boolean roofed = level.dimensionType().hasCeiling();
         int py = player.getBlockY();
-        for (int j = 0; j < n; j++) {
+        // Underground, under a roof or in the Backrooms the map is a slice (Jams): a floor plan of the level you're
+        // on. Look steeply down or up while casting for the level below or above.
+        boolean slice = roofed || underground(level, player);
+        if (slice) {
+            span = Math.min(span, SurveyRules.SLICE_SPAN);
+            radius = span * n / 2;
+            float pitch = player.getXRot();
+            int layer = py + (pitch > SurveyRules.SLICE_TILT ? -SurveyRules.SLICE_STEP : pitch < -SurveyRules.SLICE_TILT ? SurveyRules.SLICE_STEP : 0);
+            for (int j = 0; j < n; j++) {
+                for (int i = 0; i < n; i++) {
+                    int x = (int) Math.floor(player.getX() + (i + 0.5 - n / 2.0) * span);
+                    int z = (int) Math.floor(player.getZ() + (j + 0.5 - n / 2.0) * span);
+                    sliceCell(level, x, layer, z, heights, colours, j * n + i);
+                }
+            }
+        }
+        for (int j = 0; j < n && !slice; j++) {
             for (int i = 0; i < n; i++) {
                 int x = (int) Math.floor(player.getX() + (i + 0.5 - n / 2.0) * span);
                 int z = (int) Math.floor(player.getZ() + (j + 0.5 - n / 2.0) * span);
@@ -81,7 +97,7 @@ public final class Survey {
         double[] origin = floor == null ? new double[]{player.getX(), player.getY(), player.getZ()}
                 : new double[]{at.x, floor.getY(), at.z};
 
-        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 48, radius),
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, slice ? SurveyRules.SLICE_STEP + 2 : 48, radius),
                 e -> e.isAlive() && !e.isSpectator() && e != player && !com.jams.relicforge.stealth.Vanish.hidden(e));
         near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
         List<SandTable.Pin> pins = new ArrayList<>();
@@ -111,6 +127,59 @@ public final class Survey {
                 look2.primary(), level.getGameTime() ^ genome.seed()));
         level.playSound(null, origin[0], origin[1], origin[2], SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 1.0f, 0.6f);
         level.playSound(null, origin[0], origin[1], origin[2], SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 0.8f, 0.8f);
+    }
+
+    /** Underground: open sky is well above you (or the sky can't be seen from where you stand). */
+    private static boolean underground(ServerLevel level, ServerPlayer player) {
+        BlockPos at = player.blockPosition();
+        return !level.canSeeSky(at.above())
+                && level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) > at.getY() + SurveyRules.SLICE_DEPTH;
+    }
+
+    /**
+     * One column of a slice at {@code layer} (feet height): a wall stands tall in the stone's own colour, cut
+     * clean and a shade paler on top; open ground sits at its floor (a pit or step down shows lower) in the
+     * floor's colour, darkened so the passages read.
+     */
+    private static void sliceCell(ServerLevel level, int x, int layer, int z, int[] heights, int[] colours, int k) {
+        if (!level.hasChunkAt(new BlockPos(x, layer, z))) {
+            heights[k] = layer;
+            colours[k] = 0x2A2622;
+            return;
+        }
+        int solid = 0;
+        BlockPos wall = null;
+        for (int dy = 0; dy < 3; dy++) {
+            if (solid(level, x, layer + dy, z)) {
+                solid++;
+                if (wall == null) wall = new BlockPos(x, layer + dy, z);
+            }
+        }
+        if (solid >= 2) {
+            heights[k] = layer + SurveyRules.SLICE_WALL;
+            colours[k] = shade(colourOf(level, wall), 1.15);
+            return;
+        }
+        for (int dy = 0; dy >= -SurveyRules.SLICE_STEP; dy--) {
+            if (solid(level, x, layer + dy - 1, z)) {
+                heights[k] = layer + dy - 1;
+                colours[k] = shade(colourOf(level, new BlockPos(x, layer + dy - 1, z)), 0.8);
+                return;
+            }
+        }
+        // A drop deeper than the slice: dark.
+        heights[k] = layer - SurveyRules.SLICE_STEP - 2;
+        colours[k] = 0x1A1816;
+    }
+
+    private static int colourOf(ServerLevel level, BlockPos p) {
+        MapColor mc = level.getBlockState(p).getMapColor(level, p);
+        return mc == MapColor.NONE ? 0x8A8A8A : mc.col;
+    }
+
+    private static int shade(int rgb, double k) {
+        int r = (int) Math.min(255, ((rgb >> 16) & 0xFF) * k), g = (int) Math.min(255, ((rgb >> 8) & 0xFF) * k), b = (int) Math.min(255, (rgb & 0xFF) * k);
+        return (r << 16) | (g << 8) | b;
     }
 
     /** The top block of the land at x, z (a cave's floor under a roof, searched near your height). */

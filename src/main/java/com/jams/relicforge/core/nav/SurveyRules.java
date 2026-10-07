@@ -22,6 +22,17 @@ public final class SurveyRules {
     /** How long the dust stays on what the pulse found, in ticks. */
     public static final int DUST_TICKS = 200;
 
+    /**
+     * Slices (Jams: still useful in a cave or the Backrooms): underground the map is a floor plan of your level.
+     * A column is a wall when two of the three blocks from your feet up are solid. Each column is at most
+     * {@link #SLICE_SPAN} blocks, so passages show. {@link #SLICE_STEP} blocks is how far a floor may drop and
+     * still read as floor, and how far up or down looking steeply moves the slice; walls are drawn
+     * {@link #SLICE_WALL} above your level so they stand clear of the floors.
+     */
+    public static final double SLICE_SPAN = 1.0;
+    public static final int SLICE_STEP = 6, SLICE_WALL = 6, SLICE_DEPTH = 6;
+    public static final float SLICE_TILT = 50;
+
     /** The land the map shows and the pulse reaches, in blocks out from you: 32 at Common, +16 a tier. */
     public static double radius(Rarity rarity) {
         return 32 + 16 * rarity.ordinal();

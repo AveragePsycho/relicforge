@@ -250,6 +250,7 @@ public final class PowerExplainer {
                 // rf101: what the map covers, then the waymark.
                 out.add(Line.of(Section.DELIVERY, "delivery.survey", num(com.jams.relicforge.core.nav.SurveyRules.radius(g.rarity()))));
                 out.add(Line.of(Section.DELIVERY, "delivery.survey.mark"));
+                out.add(Line.of(Section.DELIVERY, "delivery.survey.slice"));
             }
             // rf100: hidden until you strike; creatures closer than this still notice you (stealth.Vanish.NOTICE).
             case "vanish" -> out.add(Line.of(Section.DELIVERY, "delivery.vanish", num(2.5)));

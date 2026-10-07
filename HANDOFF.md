@@ -2124,3 +2124,13 @@ Jams's thread "Caster forms and mobility", piece 5 of 5. Jams chose a **cast rel
 - **Bigger wings with longer feathers** (`WingRig`): bones 0.46/0.66/0.60 (were 0.36/0.50/0.46), primaries up to
   1.0 long (were 0.58), more feathers per bone (4/9/9) and a denser covert row.
 - **Your own wings aren't drawn in first person** (a soarer's lay flat across the view); what they shed still shows.
+
+## rf106: survey slices (underground floor plans)
+
+Jams: a survey should stay useful in a cave or the Backrooms. Under a roof (`has_ceiling`, so the Backrooms and
+the Nether), or underground (no sky above you and the surface more than 6 blocks up), the map is a **slice**: a
+floor plan of your level (`nav.Survey.sliceCell`). Each column is 1 block (so the map covers 24x24 blocks); it's
+a wall when two of the three blocks from your feet up are solid, drawn tall in the stone's colour with a paler cut
+top, else the floor (up to 6 down) in the floor's colour, darkened; deeper drops are dark. Look steeply down or up
+(pitch over 50 degrees) as you cast for the slice 6 blocks below or above. Pins only count creatures within 8
+blocks up or down. Numbers in `core.nav.SurveyRules` (SLICE_*). Explainer line `delivery.survey.slice`.
