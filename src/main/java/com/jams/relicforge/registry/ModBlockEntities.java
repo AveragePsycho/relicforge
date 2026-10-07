@@ -17,7 +17,7 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<RelicForgeBlockEntity>> RELIC_FORGE = BLOCK_ENTITIES.register("relic_forge",
             () -> BlockEntityType.Builder.of(RelicForgeBlockEntity::new, ModBlocks.RELIC_FORGE.get()).build(null));
 
-    /** Quicksand (rf96d): remembers the block it was and when it sets. */
+    /** Quicksand (rf97d): remembers the block it was and when it sets. */
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.QuicksandBlockEntity>> QUICKSAND =
             BLOCK_ENTITIES.register("quicksand", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.QuicksandBlockEntity::new,

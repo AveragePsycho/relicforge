@@ -42,7 +42,7 @@ import java.util.Set;
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
- * Binding (rf96; numbers in core.control.ChainRules):
+ * Binding (rf97; numbers in core.control.ChainRules):
  *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
  *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
  *   quicksand     [radius, seconds, target]     (target "point") the ground where it lands turns to sinking sand; the Deep

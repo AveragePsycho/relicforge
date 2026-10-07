@@ -95,7 +95,7 @@ public final class ModBlocks {
                     .isViewBlocking((state, level, pos) -> false)
                     .pushReaction(PushReaction.DESTROY)));
 
-    /** Ground turned to quicksand (rf96d): drawn as the block it was, sets back into it on its own. */
+    /** Ground turned to quicksand (rf97d): drawn as the block it was, sets back into it on its own. */
     public static final RegistryObject<com.jams.relicforge.block.QuicksandBlock> QUICKSAND = BLOCKS.register("quicksand",
             () -> new com.jams.relicforge.block.QuicksandBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.SAND)

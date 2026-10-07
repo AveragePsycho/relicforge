@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.control;
 
 /**
- * The numbers behind Quicksand (rf96d): the ground where the power lands turns to sucking sand for a
+ * The numbers behind Quicksand (rf97d): the ground where the power lands turns to sucking sand for a
  * while. Creatures in it wade slowly and sink; once their heads go under they start to smother; when it
  * sets again they are pushed back up on top, except that with the Deep motif the pit is deeper and a
  * creature (never a player) still under when it sets stays entombed. The caster walks on it as ground.

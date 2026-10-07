@@ -56,9 +56,14 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * shard torn from the wall at a, landing on b after radius ticks.
          */
         DOMAIN_OPEN, DOMAIN_CLOSE, DOMAIN_STRIKE,
-        /** A nullification zone (rf96e): a its centre, radius its size, b.x and b.y its age and life in ticks. */
+        /**
+         * The verdant element (rf96): vines holding a creature (a its feet, b (width, height, hold ticks), strength its
+         * entity id), and tendrils bursting out of the ground round a strike (a the point, radius its size).
+         */
+        VINES, SPROUT,
+        /** A nullification zone (rf97e): a its centre, radius its size, b.x and b.y its age and life in ticks. */
         NULL_ZONE,
-        /** A duel (rf96f): the ground takes someone (a their feet, radius and strength their width and height), the arena
+        /** A duel (rf97f): the ground takes someone (a their feet, radius and strength their width and height), the arena
          *  rises (a its centre, radius its size, strength -1 the landing or the wall course) and the ground gives them back. */
         DUEL_TAKE, DUEL_ARENA, DUEL_RETURN
     }

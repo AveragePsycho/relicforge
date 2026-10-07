@@ -1927,32 +1927,47 @@ Jams's two follow-ups in the "Caster forms and mobility" thread (2026-10-07).
 - **Not compiled against real Forge** (same as rf87-rf88). **Check in game:** cast the veil as a zombie swings
   (the blow passes, the zombie takes the payload), cast again at once (nothing for 2 s); walk at 3x and 0.25x.
 
-## rf96: binding and control (Chained, grapple, telekinesis, quicksand, nullification, duels)
+## rf96: the verdant element (plant control)
+
+Piece 4 of the "Conjuration and kinesis" thread. Jams picked "verdant element". Full description in DESIGN.md
+("The verdant element").
+- **New:** element `verdant` appended last to the pool and to `ElementStyle.INDEXED` (index 13; `RelicSpikeBlock.ELEMENT`
+  now 0..13), damage type `relicforge:verdant`, `core/effect/VerdantRules`, `core/visual/VineShape` (+ `VerdantTest`),
+  `cast/Verdant` (rooting in `PayloadApplier.applyTo`, growth in `EffectRunner.resolve`), `client/vfx/Vines`,
+  `VfxPacket` kinds `VINES` and `SPROUT`, the `leaf` particle (`tools/gen_particles.py`), verdant conjured blocks
+  (`tools/gen_conjured_blocks.py`), demos, explainer line, mockup `tools/mock_verdant.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** every per-element table (names, signatures, stats, volatility, ground motion, shells, reactive
+  element triggers, body scale grows, wall sounds).
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** a verdant
+  bolt rooting a zombie (vines climbing, holding, withering), a ground strike on wheat and saplings, claims and spawn
+  protection blocking growth, verdant walls and ramparts, status resistance shortening the root, `physicalVfx` off.
+
+## rf97: binding and control (Chained, grapple, telekinesis, quicksand, nullification, duels)
 
 Jams's list (2026-10-07), to the physical VFX standard. Full description in DESIGN.md ("Binding and control").
 All new pool entries are at the end of `DefaultAxisPool` (shipped data re-exported); protocol 22.
-- **rf96 Chained** (payload `chained`, primitive `chain` [count, seconds]): `core/control/ChainRules`,
+- **rf97 Chained** (payload `chained`, primitive `chain` [count, seconds]): `core/control/ChainRules`,
   `core/visual/ChainShape` (verlet rope, `ChainTest`), `effect/ChainService` (bindings for every style),
   `network/ChainPacket` + `ChainWrenchPacket`, `client/vfx/Chains`. Chains lance out of the blocks round the target
   (real vanilla chain links, lit), sag, rattle and snap one at a time as it struggles (bigger creatures and Might
   struggle harder; a chained player breaks a chain by swinging). Snapped chains fall and pile, then sink. The fresh
   root is the one rf81 roll against Might; the hold is sized by `StatEffects.statusTicks(target, ROOTED, t)`.
-- **rf96b Grapple** (delivery `grapple`): a hook on a chain. Bites terrain: reels you in (sneak pays out, jump lets
+- **rf97b Grapple** (delivery `grapple`): a hook on a chain. Bites terrain: reels you in (sneak pays out, jump lets
   go with a leap). Catches a creature: yanks it to your feet. Let-go is jump, so it needs no extra cast binding.
-- **rf96c Telekinesis** (delivery `telekinesis`, channel): `core/control/TelekinesisRules`, `effect/Telekinesis`,
+- **rf97c Telekinesis** (delivery `telekinesis`, channel): `core/control/TelekinesisRules`, `effect/Telekinesis`,
   `network/TelekinesisPacket`, `client/vfx/Grip`. Hold to grip a creature (not bosses) or tear a block loose
   (players only, mobGriefing, hardness under 3, no block entity); it floats where you look inside a lens of bent
   air shedding grit; let go to throw it (it slams into what it hits). Release is the channel ending.
-- **rf96d Quicksand** (payload `quicksand`, motif `deep`): `core/control/QuicksandRules`, `block/QuicksandBlock(Entity)`,
+- **rf97d Quicksand** (payload `quicksand`, motif `deep`): `core/control/QuicksandRules`, `block/QuicksandBlock(Entity)`,
   `effect/Quicksand`, `client/vfx/Sand`. The ground's surface turns to sand drawn as the block it was, slumped and
   heaving under a wet sheen; creatures wade, sink and smother; the caster walks on it; jump to climb (Might). It
   sets back on its own and pushes everyone up (Deep: four deep, and a mob still under stays entombed). Needs
   mobGriefing. Mobs roll rf81 root resistance once at first contact (`Quicksand.resists`); players rely on Might.
-- **rf96e Nullification** (payload `nullify`): `core/control/NullRules` (`NullZoneTest`), `effect/NullZones`,
+- **rf97e Nullification** (payload `nullify`): `core/control/NullRules` (`NullZoneTest`), `effect/NullZones`,
   `client/vfx/NullStones`, `VfxPacket.NULL_ZONE`. A ring of basalt standing stones heaves up; inside, no relic
   works for anyone: `EffectRunner.fire` returns, presses fizzle with "Nothing answers here", channels and toggles
   go out, bearers can't cast, relic projectiles die at the edge, a telekinetic grip drops, boons don't answer.
-- **rf96f Duel** (payload `duel`, single-target deliveries, player casters): `core/control/DuelRules` (`DuelTest`),
+- **rf97f Duel** (payload `duel`, single-target deliveries, player casters): `core/control/DuelRules` (`DuelTest`),
   `effect/DuelService`, `client/vfx/DuelFx`, `VfxPacket.DUEL_TAKE/ARENA/RETURN`. Jams's picks: to the death, 60 s
   limit, arena rolled per relic. Arenas are built in the pocket dimension at x -4096 (minus 64 per slot), z 8192,
   off the realm grid, so the pocket's keeper sends anyone stranded there home. Eleven themes by element (scorched

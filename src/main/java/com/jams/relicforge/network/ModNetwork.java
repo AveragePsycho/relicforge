@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "23"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf96: turrets; rf96: chains, telekinesis, null zones, duels
+    private static final String PROTOCOL = "24"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -116,7 +116,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(TurretPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(TurretPacket::encode).decoder(TurretPacket::decode)
                 .consumerMainThread(TurretPacket::handle).add();
-        // Chains and telekinesis (rf96, protocol 23).
+        // Chains and telekinesis (rf97, protocol 23).
         CHANNEL.messageBuilder(ChainPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ChainPacket::encode).decoder(ChainPacket::decode)
                 .consumerMainThread(ChainPacket::handle).add();

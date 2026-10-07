@@ -351,7 +351,10 @@ public final class DefaultAxisPool {
         delivery(pool, "domain_expansion", 2, Rarity.MYTHIC, tags("rite_cast", "zone", "centered", "area", "rite:domain"),
                 "Expansion", "Enclosure", "Precinct");
 
-        // --- rf96 binding and control (last, so every earlier entry keeps its order) -----------------
+        // --- rf96: the verdant element (last, so every earlier entry keeps its order) ------------------
+        element(pool, "verdant", "Verdant", "Thornbound", "Overgrown");
+
+        // --- rf97 binding and control (last, so every earlier entry keeps its order) -----------------
         // Chains burst from the blocks around what it hits and hold it until it struggles free (core.control.ChainRules).
         composed(pool, "chained", 4, tags("control"), none(), tags("self_only"), fx("chain", "count", 2, "seconds", 6));
         // A hook on a chain: reels you to the terrain it bites, or a creature it catches to your feet (cast.Targeting GRAPPLE).
@@ -397,7 +400,14 @@ public final class DefaultAxisPool {
                 .set("necrotic", "blood", 2)
                 .set("necrotic", "void", 1)
                 .set("necrotic", "corrosive", 1)
-                .set("necrotic", "fire", -2);
+                .set("necrotic", "fire", -2)
+                .set("verdant", "water", 2)       // rf96: roots drink
+                .set("verdant", "earth", 2)
+                .set("verdant", "blood", 1)
+                .set("verdant", "fire", -3)
+                .set("verdant", "necrotic", -2)
+                .set("verdant", "corrosive", -2)
+                .set("verdant", "ice", -1);
     }
 
     // --- helpers ----------------------------------------------------------------------------

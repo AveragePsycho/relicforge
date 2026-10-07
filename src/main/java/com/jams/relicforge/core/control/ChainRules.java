@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.control;
 
 /**
- * The numbers behind Chained (rf96): chains burst from the blocks around a creature and hold it
+ * The numbers behind Chained (rf97): chains burst from the blocks around a creature and hold it
  * where it stands until it has struggled every one of them loose. Each chain has its own health;
  * the bound creature's struggle wears down one chain at a time (the weakest first, so they snap one
  * by one), stronger creatures faster. Ticks throughout; distances in blocks.
@@ -93,7 +93,7 @@ public final class ChainRules {
         return out;
     }
 
-    // --- grappling (rf96b) ------------------------------------------------------------------------
+    // --- grappling (rf97b) ------------------------------------------------------------------------
 
     /** A grapple hangs on for at most this long. */
     public static final int GRAPPLE_TICKS = 160;

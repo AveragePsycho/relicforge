@@ -16,7 +16,7 @@ public final class BodyScale {
     public static final double[] SHRINK = {0.75, 0.6, 0.45, 0.35, 0.25};
 
     /** Elements whose resize relics grow the caster; the rest shrink. */
-    public static final Set<String> GROWING = Set.of("earth", "force", "blood", "fire", "lightning", "necrotic");
+    public static final Set<String> GROWING = Set.of("earth", "force", "blood", "fire", "lightning", "necrotic", "verdant");
 
     public static boolean grows(java.util.List<String> elements) {
         return elements.isEmpty() || GROWING.contains(elements.get(0));

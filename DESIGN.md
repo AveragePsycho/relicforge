@@ -318,6 +318,22 @@ material and gives off its own light. Textures and models come from `tools/gen_c
   "Test:" note saying what to do and what should happen. Where a seeded roll matters (which payoff a
   stack relic gets, which secondary), the first seed that rolls the wanted outcome is used.
 
+## The verdant element (rf96)
+
+The thirteenth element (Jams picked "verdant element" for plant control). Green, piercing-like `verdant` damage,
+leaf particles, synergy with water and earth (+2) and blood (+1), conflict with fire (-3), necrotic and corrosive (-2)
+and ice (-1). Its own stats (Verdant Power and Resistance), names, signature parts, stack names (Thorned Overgrowth)
+and support-shell material (mangrove roots). Conjured blocks: root masonry (bark blocks bound in pale roots, moss in
+the joints) and a living lattice (a vine weave you can see through). Numbers in `core.effect.VerdantRules`.
+- **Rooting vines:** a verdant hit (not one too weak to count) roots its target in vines for 1 to 2 s by strength
+  (a sustained pulse 0.6 s; bosses never), after which it can't be rooted again for 3 s. Status resistance shortens it.
+- **Growth:** where a verdant power strikes the ground, up to 6 crops, saplings, grass and the like within 3 blocks
+  grow as if bone-mealed (players only, only where they could use bone meal; sustained powers every 2 s).
+- **Look (`core.visual.VineShape`, `client.vfx.Vines`):** vines are real geometry: tapered four-sided stems of moss
+  and bark with azalea leaf cards, bursting out of the turf (throwing chunks of it, packet `VINES`), twisting up the
+  rooted creature's legs, then withering, dropping their leaves and sinking back. A ground strike throws up a ring of
+  tendrils that arch out and back down (`SPROUT`) with a heave. Mockup: `tools/mock_verdant.py`.
+
 ## Conjuration (built)
 
 Some relics hand you the power as an item instead of firing it. A sixth axis, the **form**, says
@@ -1847,7 +1863,7 @@ burnout, clashes and a simple-domain counter.
 - Players only (mobs bearing such a relic don't cast it). Blocks carry a scheduled melt as a backstop, so a restart
   mid-domain still clears them. Protocol 20.
 
-## Binding and control (built in rf96)
+## Binding and control (built in rf97)
 
 Jams asked for six control powers, held "to the standard of the more physical relic VFX": things you can see and
 feel in the world, not glows.

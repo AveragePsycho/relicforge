@@ -51,7 +51,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * Duels (rf96f), server side. The caster and what they hit are taken out of the world into an arena
+ * Duels (rf97f), server side. The caster and what they hit are taken out of the world into an arena
  * rolled from the relic (core.control.DuelRules), built in the pocket dimension off the realm grid,
  * and fight to the death; the winner is sent back a few seconds after the kill, or both are when
  * time runs out. Whatever the fallen drop turns up back where they were taken from, so nothing is

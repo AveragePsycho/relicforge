@@ -220,6 +220,23 @@
         "model": "relicforge:block/relic_wall_necrotic",
         "y": 270
       }
+    ],
+    "element=13": [
+      {
+        "model": "relicforge:block/relic_wall_verdant"
+      },
+      {
+        "model": "relicforge:block/relic_wall_verdant",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_verdant",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_verdant",
+        "y": 270
+      }
     ]
   }
 }

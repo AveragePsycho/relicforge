@@ -341,6 +341,13 @@ public final class PowerExplainer {
         } else {
             out.add(Line.of(Section.DAMAGE, g.delivery().equals("touch") ? "damage.per_strike" : "damage.per_hit", num(perHit), type));
         }
+        if (g.elements().contains("verdant")) {
+            // rf96: vines root what it hits; things grow where it strikes the ground.
+            out.add(Line.of(Section.EFFECT, "element.verdant", secs(com.jams.relicforge.core.effect.VerdantRules.rootTicks(1, false)),
+                    secs(com.jams.relicforge.core.effect.VerdantRules.IMMUNE_TICKS),
+                    String.valueOf(com.jams.relicforge.core.effect.VerdantRules.GROW_LIMIT),
+                    num(com.jams.relicforge.core.effect.VerdantRules.GROW_RADIUS)));
+        }
     }
 
     /** The damage type each element deals (see ElementStyle in the runtime). */
@@ -357,6 +364,7 @@ public final class PowerExplainer {
             case "void" -> "void";
             case "spatial" -> "spatial";
             case "necrotic" -> "necrotic";
+            case "verdant" -> "verdant";
             default -> "kinetic";
         };
     }

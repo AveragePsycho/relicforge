@@ -27,7 +27,7 @@ public final class EffectRunner {
     private static final double ALLY_HEAL_RADIUS = 8;
 
     public static void fire(CastContext ctx) {
-        // Inside a nullification zone nothing fires, whoever casts it (rf96e).
+        // Inside a nullification zone nothing fires, whoever casts it (rf97e).
         if (com.jams.relicforge.effect.NullZones.nullified(ctx.caster())) return;
         // Composed motifs: a real cast is counted and may be empowered; pulses take the simple rules.
         if (ctx.sustained()) ctx = MotifRuntime.onPulse(ctx);
@@ -69,6 +69,7 @@ public final class EffectRunner {
             boolean spikesNow = !ctx.sustained() || ctx.caster().tickCount % 60 == 0;
             if (ctx.hasPayload("terrain_spikes") && spikesNow) TerrainSpikes.erupt(ctx, point, avoidCenter);
             if (spikesNow) EffectPrimitives.applyAtPoint(ctx, EffectPrimitives.payloadEffects(ctx.genome()), point);
+            Verdant.grow(ctx, point, ctx.profile().radius()); // rf96: things grow where verdant strikes
             if (!ctx.sustained()) {
                 EffectProfile fx = ctx.effects();
                 if (fx.lingeringZone()) {

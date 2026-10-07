@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Duels (rf96f): the caster and what they hit are taken out of the world into an arena of the relic's
+ * Duels (rf97f): the caster and what they hit are taken out of the world into an arena of the relic's
  * own, rolled from its seed and element (an ice rink, a scorched ring, a blood pit...), and fight to
  * the death. If nobody has died when time runs out, both are sent back. This class lays the arena out;
  * effect.DuelService builds it, block by block names it gives, and runs the fight. Distances in blocks.
@@ -86,7 +86,7 @@ public final class DuelRules {
             case "lightning" -> new Theme[]{Theme.FOUNDRY};
             case "void", "spatial" -> new Theme[]{Theme.ABYSS};
             case "psychic" -> new Theme[]{Theme.GEODE};
-            case "corrosive" -> new Theme[]{Theme.MIRE};
+            case "corrosive", "verdant" -> new Theme[]{Theme.MIRE};
             case "force" -> new Theme[]{Theme.PIT, Theme.COLOSSEUM};
             default -> Theme.values();
         };

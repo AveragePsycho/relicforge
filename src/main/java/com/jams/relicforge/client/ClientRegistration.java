@@ -38,7 +38,7 @@ public final class ClientRegistration {
                 com.jams.relicforge.client.workshop.StationGemRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.WORKSHOP_STATION.get(),
                 com.jams.relicforge.client.workshop.StationGemRenderer::new);
-        // Quicksand (rf96d): drawn as the block it was, slumped and wet.
+        // Quicksand (rf97d): drawn as the block it was, slumped and wet.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.QUICKSAND.get(),
                 com.jams.relicforge.client.vfx.Sand.Renderer::new);
     }

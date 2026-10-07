@@ -6,7 +6,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Client to server (rf96): a chained player swung at their chains (ChainService.wrench; the server rate-limits it). */
+/** Client to server (rf97): a chained player swung at their chains (ChainService.wrench; the server rate-limits it). */
 public record ChainWrenchPacket() {
 
     public static void encode(ChainWrenchPacket msg, FriendlyByteBuf buf) {}
