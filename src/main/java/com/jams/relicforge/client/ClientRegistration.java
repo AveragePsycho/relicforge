@@ -64,7 +64,7 @@ public final class ClientRegistration {
     public static void registerReloadListeners(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager ->
                 com.jams.relicforge.client.armor.ArtifactArmorModels.clear());
-        // Support plates cache their block sprites (rf84).
+        // Support plates cache their block sprites (rf85).
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager ->
                 com.jams.relicforge.client.vfx.SupportDraw.forget());
     }

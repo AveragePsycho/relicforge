@@ -1,0 +1,9 @@
+{
+  "clause": "when",
+  "type": "ward",
+  "shape": "qaqw",
+  "tier": 2,
+  "params": {
+    "radius": 6
+  }
+}

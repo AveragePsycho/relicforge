@@ -1684,9 +1684,10 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   of 64 array executions per tick per level (round robin), at most one firing per 5 ticks per array, signal loops wait a
   tick. Carving checks build permission like folds; arrays never hurt their carver; inscriptions live in chunk data by
   block and face.
-- **Build order:** panels (rf83), rune core, awl + slate + carving, traps, turrets, machines, Smith's Guide pages.
+- **Rune core (built rf84):** `core/rune` (see HANDOFF rf84); runes are datapack JSON from `tools/gen_runes.py`.
+- **Build order:** panels (rf83), rune core (rf84), awl + slate + carving, traps, turrets, machines, Smith's Guide pages.
 
-## Support powers (built in rf84)
+## Support powers (built in rf85)
 
 Heal, haste, barrier and the composed support payloads (ward, rally, cleanse, bolster, invigorate) are aimed.
 - **Who gets it** (`support/Allies`, `support/SupportService.focus`): cast while looking at an ally within 24
