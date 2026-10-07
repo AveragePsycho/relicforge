@@ -3060,5 +3060,13 @@
   "guide.relicforge.ui.backrooms.piece.endless_hall.tip": "The same zigzag hall, again and again.",
   "guide.relicforge.ui.backrooms.piece.upside_down_room": "Upside down",
   "guide.relicforge.ui.backrooms.piece.upside_down_room.tip": "A room built on its ceiling.",
+  "guide.relicforge.ui.backrooms.piece.cubicles": "Cubicles",
+  "guide.relicforge.ui.backrooms.piece.cubicles.tip": "An office floor nobody works on. Some monitors are still on.",
+  "guide.relicforge.ui.backrooms.piece.flooded_room": "Flooded room",
+  "guide.relicforge.ui.backrooms.piece.flooded_room.tip": "A block deep in still water, most of the lights drowned.",
+  "guide.relicforge.ui.backrooms.piece.door_gallery": "Door gallery",
+  "guide.relicforge.ui.backrooms.piece.door_gallery.tip": "Doors on both sides, as far as the light goes. One might open.",
+  "guide.relicforge.ui.backrooms.piece.stairs_to_nowhere": "Stairs to nowhere",
+  "guide.relicforge.ui.backrooms.piece.stairs_to_nowhere.tip": "One flight runs into the ceiling; the other ends at a door halfway up the wall.",
   "guide.relicforge.ui.radial.pick": "Let go of R to pick"
 }
