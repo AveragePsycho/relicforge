@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:cobweb",
+  "aspects": {
+    "slow": 1.5
+  },
+  "toxicity": 1,
+  "fineness": 0.2,
+  "bloom": 0.9,
+  "volatility": 0.0
+}

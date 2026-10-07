@@ -50,6 +50,15 @@ public final class RelicContent {
 
     public static com.jams.relicforge.core.rune.RuneBook runes() { return runes; }
 
+    /** Alchemy's reagents (rf106), from relicforge/reagent/*.json. */
+    private static volatile com.jams.relicforge.core.alchemy.ReagentBook reagents = new com.jams.relicforge.core.alchemy.ReagentBook();
+
+    public static void installReagents(com.jams.relicforge.core.alchemy.ReagentBook newReagents) {
+        reagents = newReagents;
+    }
+
+    public static com.jams.relicforge.core.alchemy.ReagentBook reagents() { return reagents; }
+
     /** Artifact bases, materials, affixes and sets (depth pass, step 3); the datapack's replace these on load. */
     private static volatile com.jams.relicforge.core.artifact.ArtifactPool artifacts = com.jams.relicforge.core.artifact.DefaultArtifactPool.create();
     private static volatile com.jams.relicforge.core.artifact.ArtifactGenerator artifactGenerator =

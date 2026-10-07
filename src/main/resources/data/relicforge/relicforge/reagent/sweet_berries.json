@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:sweet_berries",
+  "aspects": {
+    "bleed": 1.0
+  },
+  "element": "verdant",
+  "toxicity": 1,
+  "fineness": 0.2,
+  "bloom": 0.02,
+  "volatility": 0.05
+}

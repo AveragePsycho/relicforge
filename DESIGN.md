@@ -1943,6 +1943,30 @@ ball of thread along the walking route to your waymark, and sends a ring of dust
 finds. Sneak-cast or `/waymark x y z` sets the waymark. Everything is a physical thing in the world: sand, pins,
 thread, pegs, a stake.
 
+## Alchemy (in progress, rf108 on)
+
+Jams (2026-10-07): an alchemy system in the workshop's minigame style, mixed with Runic Awling; potions lend
+effects, buffs, afflictions, restore Mana and Stamina. Full design: project file `alchemy/alchemy-design.md`.
+Jams's answers: 1A separate lab (Athanor hub + Mortar, Crucible, Alembic, Sealing bench) that borrows the forge's
+Resonance Altar for multi-element brews; 2A effects composed from ingredient aspects, discovered by experiment, the
+Athanor previews; 3A rune seals (a When clause: the flask drinks itself) and array doses (a flask in an array instead
+of a focus); 4A shard essences, Facsimile parts and vanilla reagents; 5A draught, splash and weapon oil first;
+6A a toxicity meter.
+
+- **Core (`core/alchemy`, rf108):** `Aspects` (signature facets, mana/stamina/health, elixirs, cleanse, oddities,
+  invert, potency), `Reagent` and `ReagentBook` (datapack `relicforge/reagent/*.json`, written by
+  `tools/gen_reagents.py`; a relic shard is an essence: its element and rank), `Base` (water, honey, spirit),
+  `BrewPlan` (the Athanor's contents), `Brewing` (composition, toxicity, names, grading, signatures for play),
+  `BrewState`, `AlchemyStage` (grind, steep, resonance with 2+ elements, distil, seal), `Brew`, `Toxicity`.
+- **Composition:** aspects weighing 0.75+ are candidates; facets the lead element favours weigh x1.15 and are worth
+  x1.1; the heaviest fill the rank's slots (1/2/2/3/4), sharing the budget (1, 0.65, 0.5, 0.42); saturation at
+  weight 3. Facet value = FACET_REFERENCE x BUDGET[rank] x share x saturation x potency (capped at x1.25 for quality,
+  base and potency together; never past FACET_CAP or the strongest relic of the rank). Restores 15..45% of max at
+  once plus half again over 8 s; elixirs 2..6 points for 3..8 min; draught facets 60..180 s; splash x0.75 for a
+  third of the time within 3 blocks; oil 8..24 blows, 5 stacks per coat, 8 s a stack.
+- **Toxicity:** reagents' own plus 3 per effect share, times base, x0.6..1.4 by clarity, x1.3 Flawed; 2..60 a
+  draught. Cap 100; kept as a Toxicity effect's remaining time (60 ticks a point), drains faster with Vitality.
+
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.

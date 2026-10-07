@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:redstone",
+  "aspects": {
+    "potency": 1.0
+  },
+  "element": "lightning",
+  "toxicity": 1,
+  "fineness": 0.95,
+  "bloom": 0.03,
+  "volatility": 0.2
+}

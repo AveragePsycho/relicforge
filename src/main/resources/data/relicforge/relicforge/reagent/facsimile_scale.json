@@ -1,0 +1,12 @@
+{
+  "item": "relicforge:facsimile_scale",
+  "aspects": {
+    "ward": 1.2,
+    "resolve": 0.5
+  },
+  "element": "water",
+  "toxicity": 2,
+  "fineness": 0.7,
+  "bloom": 0.47,
+  "volatility": 0.0
+}

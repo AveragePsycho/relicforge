@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:magma_cream",
+  "aspects": {
+    "fire_resist": 1.2
+  },
+  "element": "fire",
+  "toxicity": 1,
+  "fineness": 0.3,
+  "bloom": 0.05,
+  "volatility": 0.25
+}

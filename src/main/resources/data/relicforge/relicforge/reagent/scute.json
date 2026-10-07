@@ -1,0 +1,12 @@
+{
+  "item": "minecraft:scute",
+  "aspects": {
+    "shell": 1.4,
+    "ward": 0.3
+  },
+  "element": "water",
+  "toxicity": 1,
+  "fineness": 0.3,
+  "bloom": 0.45,
+  "volatility": 0.0
+}

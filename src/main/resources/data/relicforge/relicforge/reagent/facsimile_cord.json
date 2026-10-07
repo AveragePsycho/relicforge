@@ -1,0 +1,10 @@
+{
+  "item": "relicforge:facsimile_cord",
+  "aspects": {
+    "anchor": 1.5
+  },
+  "toxicity": 2,
+  "fineness": 0.2,
+  "bloom": 0.88,
+  "volatility": 0.05
+}

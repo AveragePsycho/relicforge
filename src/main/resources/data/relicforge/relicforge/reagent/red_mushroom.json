@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:red_mushroom",
+  "aspects": {
+    "grow": 1.2
+  },
+  "element": "verdant",
+  "toxicity": 2,
+  "fineness": 0.5,
+  "bloom": 0.0,
+  "volatility": 0.1
+}

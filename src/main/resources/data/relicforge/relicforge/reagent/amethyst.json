@@ -1,0 +1,12 @@
+{
+  "item": "minecraft:amethyst_shard",
+  "aspects": {
+    "intellect": 1.0,
+    "mana": 0.3
+  },
+  "element": "psychic",
+  "toxicity": 1,
+  "fineness": 0.8,
+  "bloom": 0.8,
+  "volatility": 0.1
+}

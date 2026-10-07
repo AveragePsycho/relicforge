@@ -1,0 +1,11 @@
+{
+  "item": "relicforge:facsimile_barbel",
+  "aspects": {
+    "thirst": 1.5
+  },
+  "element": "blood",
+  "toxicity": 3,
+  "fineness": 0.3,
+  "bloom": 0.96,
+  "volatility": 0.15
+}

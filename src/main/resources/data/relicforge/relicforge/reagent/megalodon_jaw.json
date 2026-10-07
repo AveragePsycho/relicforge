@@ -1,0 +1,13 @@
+{
+  "item": "relicforge:megalodon_jaw",
+  "aspects": {
+    "thirst": 2.0,
+    "fervor": 1.0
+  },
+  "element": "blood",
+  "rarity": "rare",
+  "toxicity": 4,
+  "fineness": 0.8,
+  "bloom": 0.99,
+  "volatility": 0.25
+}

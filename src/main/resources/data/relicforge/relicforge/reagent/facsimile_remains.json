@@ -1,0 +1,12 @@
+{
+  "item": "relicforge:facsimile_remains",
+  "aspects": {
+    "doom": 1.0,
+    "spite": 0.8
+  },
+  "element": "necrotic",
+  "toxicity": 4,
+  "fineness": 0.5,
+  "bloom": 0.4,
+  "volatility": 0.2
+}

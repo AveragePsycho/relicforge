@@ -2171,3 +2171,11 @@ Jams: separate the waymark stake and the map into two relic effects.
   your stake (`nav.Survey.thread`, `ClewPacket`); with no stake in this dimension, the cast drives one. Sneak-cast
   drives the stake where you look (the cast binding moved from survey to waymark). `/waymark x y z` unchanged.
   Messages when no way is found or the route only gets partway. Demo `waymark`. PROTOCOL 31.
+
+## rf108: alchemy, step 1 (the core)
+
+Jams asked for alchemy (design and answers in DESIGN.md "Alchemy"). Step 1 is the pure core, `core/alchemy`:
+reagents from `relicforge/reagent/*.json` (68 shipped, written by `tools/gen_reagents.py`; loaded with the axis data
+into `RelicContent.reagents()`), the brew plan, composition into effects, toxicity, grading and the signatures that
+let a brew's facets ride the relic stack code. Tests: `AlchemyTest` (13). Nothing in game uses it yet; next is the
+flask, drinking and the effects.

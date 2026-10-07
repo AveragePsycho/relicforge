@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:rabbit_foot",
+  "aspects": {
+    "quicken": 1.5
+  },
+  "toxicity": 1,
+  "fineness": 0.4,
+  "bloom": 0.35,
+  "volatility": 0.1
+}

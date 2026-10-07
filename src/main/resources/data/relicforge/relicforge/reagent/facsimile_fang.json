@@ -1,0 +1,12 @@
+{
+  "item": "relicforge:facsimile_fang",
+  "aspects": {
+    "sting": 1.5,
+    "sour": 0.5
+  },
+  "element": "corrosive",
+  "toxicity": 3,
+  "fineness": 0.85,
+  "bloom": 0.27,
+  "volatility": 0.2
+}

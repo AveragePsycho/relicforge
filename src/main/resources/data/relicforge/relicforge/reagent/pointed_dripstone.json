@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:pointed_dripstone",
+  "aspects": {
+    "sting": 1.0
+  },
+  "element": "earth",
+  "toxicity": 1,
+  "fineness": 0.8,
+  "bloom": 0.08,
+  "volatility": 0.05
+}

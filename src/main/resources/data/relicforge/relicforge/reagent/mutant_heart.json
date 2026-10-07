@@ -1,0 +1,14 @@
+{
+  "item": "relicforge:mutant_heart",
+  "aspects": {
+    "health": 2.5,
+    "vitality": 1.5,
+    "mend": 1.0
+  },
+  "element": "blood",
+  "rarity": "rare",
+  "toxicity": 5,
+  "fineness": 0.2,
+  "bloom": 0.0,
+  "volatility": 0.3
+}

@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:glistering_melon_slice",
+  "aspects": {
+    "health": 1.2
+  },
+  "toxicity": 1,
+  "fineness": 0.4,
+  "bloom": 0.02,
+  "volatility": 0.0
+}

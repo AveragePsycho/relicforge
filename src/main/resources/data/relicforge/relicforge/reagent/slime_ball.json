@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:slime_ball",
+  "aspects": {
+    "anchor": 1.0,
+    "slow": 0.4
+  },
+  "toxicity": 1,
+  "fineness": 0.15,
+  "bloom": 0.28,
+  "volatility": 0.05
+}

@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:milk_bucket",
+  "aspects": {
+    "cleanse": 1.5
+  },
+  "toxicity": 0,
+  "fineness": 0.5,
+  "bloom": 0.5,
+  "volatility": 0.0
+}

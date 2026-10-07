@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:prismarine_crystals",
+  "aspects": {
+    "mana_regen": 1.0
+  },
+  "element": "water",
+  "toxicity": 1,
+  "fineness": 0.85,
+  "bloom": 0.54,
+  "volatility": 0.0
+}

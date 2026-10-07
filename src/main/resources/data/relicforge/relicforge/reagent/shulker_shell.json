@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:shulker_shell",
+  "aspects": {
+    "ward": 1.5
+  },
+  "element": "spatial",
+  "toxicity": 2,
+  "fineness": 0.35,
+  "bloom": 0.72
+}
