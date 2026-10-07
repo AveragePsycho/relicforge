@@ -262,4 +262,19 @@ class AlchemyTest {
         assertEquals(0.9, b.freshness(5), 1e-9);
         assertEquals(0.5, b.freshness(100));
     }
+
+    @Test
+    void sampleBrewsCoverEveryFormAndKind() {
+        Set<Form> forms = new HashSet<>();
+        Set<Aspects.Kind> kinds = new HashSet<>();
+        for (Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {
+            assertFalse(b.effects().isEmpty(), b.name());
+            assertTrue(b.toxicity() >= Brewing.MIN_TOXICITY && b.toxicity() <= Brewing.MAX_TOXICITY, b.name());
+            assertTrue(b.name().startsWith(b.form().title + " of "), b.name());
+            forms.add(b.form());
+            for (BrewEffect e : b.effects()) kinds.add(e.kind());
+        }
+        assertEquals(Set.of(Form.values()), forms);
+        for (Aspects.Kind k : Aspects.Kind.values()) if (k != Aspects.Kind.SPECIAL) assertTrue(kinds.contains(k), "no sample " + k);
+    }
 }

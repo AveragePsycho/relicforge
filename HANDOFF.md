@@ -2179,3 +2179,27 @@ reagents from `relicforge/reagent/*.json` (68 shipped, written by `tools/gen_rea
 into `RelicContent.reagents()`), the brew plan, composition into effects, toxicity, grading and the signatures that
 let a brew's facets ride the relic stack code. Tests: `AlchemyTest` (13). Nothing in game uses it yet; next is the
 flask, drinking and the effects.
+
+## rf111: alchemy, step 2 (flasks and what brews do)
+
+- **The flask** (`item/FlaskItem`, `relicforge:flask`): its brew in NBT (`alchemy/BrewNbt`, with the game time it
+  was brewed for freshness). A draught is drunk (32 ticks); a splash flask is thrown (`entity/ThrownFlask`, bursts
+  over 3 blocks with vanilla's coloured splash); an oil is used with a melee weapon in the other hand and coats it
+  (`RelicforgeOil` on the weapon, with its blows left; tooltip line on the weapon). 3D models by form
+  (`tools/gen_flask.py`: round draught, squat splash with a cord grip, slim wax-sealed oil vial; the liquid is
+  tinted with the brew's colour, `alchemy/BrewColours`). Fourteen sample brews in the creative tab
+  (`core.alchemy.SampleBrews`).
+- **In play** (`alchemy/AlchemyService`): facets go on `Afflictions.blessings` / `marks` keyed by the brew, as a
+  stand-in relic genome and the signature from `Brewing.signature`, so they show on the stack display and the relic
+  signature code works them (draught/splash full at once; an oil lays a stack a blow, its blessings on the wielder).
+  Reserves restore at once plus a Replenish tail; elixirs are effects that raise one attribute (or mana regen x10%,
+  stamina regen x10%, status resist +3% a point); cleanse strips harmful effects, afflictions and damage over time;
+  oddities are vanilla water breathing, night vision, fire resistance, or Shrunk/Grown.
+- **Toxicity:** the Toxicity effect's time is the number (60 ticks a point); milk doesn't clear it; Vitality takes
+  extra off every 5 s (`alchemy/AlchemyEvents`). Past 100: nausea and poison, restoratives stop. A thin strip over
+  the Mana/Stamina bars shows it (`CoreHudOverlay.toxicity`).
+- **Effects** (`registry/AlchemyEffects`): toxicity, replenish_mana/stamina/health, elixir_* (nine); icons in
+  `tools/gen_effect_icons.py`. Drinking a new effect names it once ("New brew effect learned"), kept in the
+  player's persistent data for the guide later.
+- **Check in game:** each sample flask (drink, throw, coat a sword and hit things); the stack display shows a
+  draught's blessings; toxicity strip and poisoning past 100; flask models in hand, on the ground and thrown.

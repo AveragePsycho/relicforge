@@ -60,7 +60,8 @@ public final class CoreHudOverlay {
         double maxMana = SpatialCore.max(player, ResourceKind.MANA);
         double maxStamina = SpatialCore.max(player, ResourceKind.STAMINA);
         boolean resourcesFull = ClientCoreState.mana >= maxMana - 0.01 && ClientCoreState.stamina >= maxStamina - 0.01;
-        if (!ClientCoreState.anyEquipped() && resourcesFull) {
+        net.minecraft.world.effect.MobEffectInstance tox = player.getEffect(com.jams.relicforge.registry.AlchemyEffects.TOXICITY.get());
+        if (!ClientCoreState.anyEquipped() && resourcesFull && tox == null) {
             shown[0] = shown[1] = trail[0] = trail[1] = -1;
             return;
         }
@@ -94,6 +95,21 @@ public final class CoreHudOverlay {
         long pulse = now / 250;
         bar(g, mc.font, bx, y, l.barWidth, 0, ClientCoreState.mana, maxMana, MANA_TOP, MANA_BOTTOM, MANA_TRAIL, MANA_EDGE, pulse);
         bar(g, mc.font, bx, y + BAR_H, l.barWidth, 1, ClientCoreState.stamina, maxStamina, STAM_TOP, STAM_BOTTOM, STAM_TRAIL, STAM_EDGE, pulse);
+        if (tox != null) toxicity(g, bx + GLYPH, y - 4, l.barWidth, com.jams.relicforge.core.alchemy.Toxicity.fromTicks(tox.getDuration()), pulse);
+    }
+
+    /**
+     * Alchemy's toxicity (rf108): a thin strip over the bars, green filling to the cap; past it the strip is full
+     * and flashes red.
+     */
+    private static void toxicity(GuiGraphics g, int x, int y, int w, double tox, long pulse) {
+        double share = Math.min(1, tox / com.jams.relicforge.core.alchemy.Toxicity.CAP);
+        boolean over = com.jams.relicforge.core.alchemy.Toxicity.poisoned(tox);
+        g.fill(x - 1, y - 1, x + w + 1, y + 3, 0xC0101810);
+        int fill = (int) Math.round(w * share);
+        int colour = over ? ((pulse & 1) == 0 ? 0xFFD03030 : 0xFF801818) : share > 0.75 ? 0xFFB8C030 : 0xFF6CB040;
+        g.fill(x, y, x + fill, y + 2, colour);
+        g.fill(x, y, x + fill, y + 1, 0x40FFFFFF);
     }
 
     /** Where the panel goes and how wide its bars are, for a scaled screen size. */

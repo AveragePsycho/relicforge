@@ -43,6 +43,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FACSIMILE_REMAINS.get());
                 output.accept(ModItems.MUTANT_EFFIGY.get());
                 output.accept(ModItems.ASSIMILATION_TONIC.get());
+                for (com.jams.relicforge.core.alchemy.Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {
+                    output.accept(com.jams.relicforge.item.FlaskItem.of(b, 0));
+                }
                 for (Rarity rarity : new Rarity[]{Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
                     output.accept(RelicShardItem.create(rarity, Set.of(), 1));
                 }

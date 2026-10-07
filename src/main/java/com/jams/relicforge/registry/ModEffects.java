@@ -80,6 +80,10 @@ public final class ModEffects {
     public static final RegistryObject<MobEffect> GROWN = EFFECTS.register("grown",
             () -> new RelicEffect(MobEffectCategory.NEUTRAL, 0xD88A3A));
 
+    static {
+        AlchemyEffects.init(); // alchemy's effects (rf108) register on the same list
+    }
+
     /** MobEffect's constructor is protected. */
     public static class RelicEffect extends MobEffect {
         public RelicEffect(MobEffectCategory category, int color) {
