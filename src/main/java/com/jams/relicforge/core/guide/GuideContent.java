@@ -5,6 +5,10 @@ import com.jams.relicforge.core.guide.visual.ArmourClasses;
 import com.jams.relicforge.core.guide.visual.WeaponRack;
 import com.jams.relicforge.core.guide.visual.AltarDemo;
 import com.jams.relicforge.core.guide.visual.AnvilDemo;
+import com.jams.relicforge.core.guide.visual.ArrayDemo;
+import com.jams.relicforge.core.guide.visual.MachineDemo;
+import com.jams.relicforge.core.guide.visual.RuneTable;
+import com.jams.relicforge.core.guide.visual.SlateDemo;
 import com.jams.relicforge.core.guide.visual.CoreHudDemo;
 import com.jams.relicforge.core.guide.visual.Cover;
 import com.jams.relicforge.core.guide.visual.CraftGrid;
@@ -172,6 +176,12 @@ final class GuideContent {
                 .page(SignatureParts::new, cap("signatures", "parts"))
                 .page(SignatureDepth::new, cap("signatures", "depth"))
                 .page(StackHudDemo::new, cap("signatures", "hud"));
+
+        book.addChapter("runes", Icon.artifact("awl", "iron", "rare"))
+                .page(SlateDemo::new, cap("runes", "slate"))
+                .page(ArrayDemo::new, cap("runes", "arrays"))
+                .page(MachineDemo::new, cap("runes", "machines"))
+                .page(RuneTable::new, cap("runes", "list"));
 
         book.addChapter("facsimiles", Icon.of("facsimile_eye"))
                 .page(() -> new CreatureShowcase("facsimile"), cap("facsimiles", "intro"))
