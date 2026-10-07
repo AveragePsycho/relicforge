@@ -1942,3 +1942,19 @@ Piece 4 of the "Conjuration and kinesis" thread. Jams picked "verdant element". 
   bolt rooting a zombie (vines climbing, holding, withering), a ground strike on wheat and saplings, claims and spawn
   protection blocking growth, verdant walls and ramparts, status resistance shortening the root, `physicalVfx` off.
 
+## rf99: element kinesis (held mass)
+
+Piece 5 of the "Conjuration and kinesis" thread. Jams picked "held mass" and "borrow". Full description in DESIGN.md
+("Element kinesis").
+- **New:** delivery `kinesis` (pool last), `core/kinesis/KinesisRules`, `core/visual/KinesisShape` (+ `KinesisTest`),
+  `cast/Kinesis` (pulse from `Targeting` shape `KINESIS`; release from `CastingService.release` through
+  `PressBindings.releaseAction`; drop from `endSustained`; mobs hurl in `BearerService.endSustained`),
+  `effect/BorrowedBlocks` (saved data, returns blocks), `client/vfx/KinesisFx`, `VfxPacket` kinds `KINESIS_*`
+  (protocol 24), `LiquidShape.LAVA`, `Conjuring.wall(ctx, point, look, half)`, `Fx.elements`, explainer lines,
+  tooltip hint, five demos (`kinesis_earth/water/ice/blood/lava`), mockup `tools/mock_kinesis.py`
+  (GIF in /mnt/project-files/conjured/).
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
+  demo; the mass following your aim; hurl, sneak-release wall and whip; holes filling back in 5 s; a block placed in a
+  hole stays (the borrowed one is lost); quitting mid-hold (blocks back after reload); spawn protection and claims;
+  mob griefing off for monsters; `physicalVfx` off.
+

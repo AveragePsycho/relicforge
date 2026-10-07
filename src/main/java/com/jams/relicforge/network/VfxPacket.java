@@ -60,7 +60,12 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * The verdant element (rf96): vines holding a creature (a its feet, b (width, height, hold ticks), strength its
          * entity id), and tendrils bursting out of the ground round a strike (a the point, radius its size).
          */
-        VINES, SPROUT
+        VINES, SPROUT,
+        /**
+         * Element kinesis (rf99, cast.Kinesis): a held mass's state (MASS), material pulled into it (PULL), the mass let go
+         * (THROW), cracked as a whip (WHIP), and a borrowed block going back (RETURN). See cast.Visuals for each one's fields.
+         */
+        KINESIS_MASS, KINESIS_PULL, KINESIS_THROW, KINESIS_WHIP, KINESIS_RETURN
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

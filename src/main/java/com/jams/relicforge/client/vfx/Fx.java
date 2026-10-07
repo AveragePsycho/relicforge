@@ -45,9 +45,12 @@ final class Fx {
     final int rarity;
     final String delivery;
     final long seed;
+    /** The relic's element ids, lead first (rf99: kinesis picks its material from them). */
+    final List<String> elements;
 
     Fx(ClientLevel level, long seed, List<String> elements, String delivery, int rarity) {
         this.level = level;
+        this.elements = List.copyOf(elements);
         this.v = VisualProfile.of(seed, elements, delivery, rarity);
         List<ElementLook> l = new ArrayList<>();
         for (String e : elements) l.add(ElementLook.of(e));

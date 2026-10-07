@@ -141,6 +141,11 @@ public final class CastingService {
     }
 
     public static void release(ServerPlayer player, SpatialCore core, int slot) {
+        if (core.channeling() == slot && core.genome(slot) != null && Kinesis.is(core.genome(slot))) {
+            // rf99: letting go of a kinesis hold throws its mass, or (bound to sneak) shapes it.
+            boolean shape = com.jams.relicforge.core.kinesis.KinesisRules.SHAPE_ACTION.equals(PressBindings.releaseAction(player));
+            Kinesis.release(player, core.genome(slot), core.profile(slot), shape);
+        }
         if (core.channeling() == slot) endSustained(player, core, slot, core.profile(slot), null);
         if (core.chargingSlot() == slot) releaseCharge(player, core, slot);
     }
@@ -278,6 +283,7 @@ public final class CastingService {
         boolean wasToggle = core.isToggled(slot);
         core.setToggled(slot, false);
         if (wasToggle && core.genome(slot) != null) Orbits.end(player, core.genome(slot));
+        if (core.genome(slot) != null) Kinesis.end(player, core.genome(slot)); // a hold that ended any other way drops its mass
         if (core.channeling() == slot) core.setChanneling(-1);
         if (profile != null) core.setCooldown(slot, profile.cooldownTicks());
         if (wasToggle) sound(player, SoundEvents.BEACON_DEACTIVATE, 1.4f);

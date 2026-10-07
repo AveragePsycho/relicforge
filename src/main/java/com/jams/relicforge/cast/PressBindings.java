@@ -53,6 +53,16 @@ public final class PressBindings {
         return CastBindings.assign(actions);
     }
 
+    /**
+     * What letting go of a held kinesis cast means (rf99): bound to sneak, the mass is shaped
+     * ({@link com.jams.relicforge.core.kinesis.KinesisRules#SHAPE_ACTION}); otherwise it's hurled (null).
+     */
+    @Nullable
+    public static String releaseAction(ServerPlayer player) {
+        return CastBindings.assign(List.of(Action.of(com.jams.relicforge.core.kinesis.KinesisRules.SHAPE_ACTION,
+                com.jams.relicforge.core.kinesis.KinesisRules.SHAPE_PRIORITY, Input.SNEAK_CAST))).idFor(input(player));
+    }
+
     public static Input input(ServerPlayer player) {
         return player.isShiftKeyDown() ? Input.SNEAK_CAST : Input.CAST;
     }

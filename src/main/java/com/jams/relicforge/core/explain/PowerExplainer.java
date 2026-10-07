@@ -191,6 +191,22 @@ public final class PowerExplainer {
                 out.add(Line.of(Section.DELIVERY, "delivery.orbit_loose", num(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_RANGE),
                         secs(com.jams.relicforge.core.conjure.OrbitSpec.REGROW_TICKS)));
             }
+            case "kinesis" -> {
+                // rf99: a held mass of real material; let go to hurl it, sneak to shape it; what it takes goes back.
+                com.jams.relicforge.core.kinesis.KinesisRules.Material m = com.jams.relicforge.core.kinesis.KinesisRules.material(g.elements());
+                int tier = g.rarity().ordinal();
+                out.add(Line.of(Section.DELIVERY, "delivery.kinesis." + m.id(), num(com.jams.relicforge.core.kinesis.KinesisRules.capacity(tier)),
+                        num(com.jams.relicforge.core.kinesis.KinesisRules.GATHER_RADIUS), pct(com.jams.relicforge.core.kinesis.KinesisRules.contactShare(1))));
+                out.add(Line.of(Section.DELIVERY, "delivery.kinesis.hurl", num(com.jams.relicforge.core.kinesis.KinesisRules.HURL_RANGE),
+                        pct(com.jams.relicforge.core.kinesis.KinesisRules.hurlShare(1)), pct(com.jams.relicforge.core.kinesis.KinesisRules.hurlShare(0))));
+                if (m.solid) out.add(Line.of(Section.DELIVERY, "delivery.kinesis.wall",
+                        String.valueOf(2 * com.jams.relicforge.core.kinesis.KinesisRules.wallHalf(1) + 1)));
+                else out.add(Line.of(Section.DELIVERY, "delivery.kinesis.whip", num(com.jams.relicforge.core.kinesis.KinesisRules.whipReach(0)),
+                        num(com.jams.relicforge.core.kinesis.KinesisRules.whipReach(1)), pct(com.jams.relicforge.core.kinesis.KinesisRules.whipShare(1))));
+                if (m != com.jams.relicforge.core.kinesis.KinesisRules.Material.BLOOD) {
+                    out.add(Line.of(Section.DELIVERY, "delivery.kinesis.borrow", secs(com.jams.relicforge.core.kinesis.KinesisRules.RETURN_TICKS)));
+                }
+            }
             case "touch" -> out.add(Line.of(Section.DELIVERY, "delivery.touch",
                     String.valueOf(DeliveryRules.TOUCH_BASE_STRIKES + cp.extraTargets()),
                     secs(DeliveryRules.TOUCH_DURATION_TICKS * dur), pct(DeliveryRules.STRIKE_INTENSITY)));

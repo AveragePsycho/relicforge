@@ -65,6 +65,11 @@ public final class RelicVfx {
             case ORBIT_END -> OrbitRender.end(f, a, b);
             case VINES -> Vines.wrap(f, a, b.x, b.y, (int) Math.round(b.z));
             case SPROUT -> Vines.sprout(f, a, r);
+            case KINESIS_MASS -> KinesisFx.mass(f, a, b, r);
+            case KINESIS_PULL -> KinesisFx.pull(f, a, b, (int) r, (int) s);
+            case KINESIS_THROW -> KinesisFx.release(f, a, b);
+            case KINESIS_WHIP -> KinesisFx.whip(f, a, b, r, (int) s);
+            case KINESIS_RETURN -> KinesisFx.returned(level, a, (int) s);
             case SWIRL -> {
                 if (s < 1) held(f, a, r, (float) (b.y - a.y));
                 else swirl(f, a);

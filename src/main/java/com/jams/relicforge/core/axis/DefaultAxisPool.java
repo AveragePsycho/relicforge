@@ -354,6 +354,12 @@ public final class DefaultAxisPool {
         // --- rf96: the verdant element (last, so every earlier entry keeps its order) ------------------
         element(pool, "verdant", "Verdant", "Thornbound", "Overgrown");
 
+        // --- rf99: element kinesis (last, so every earlier entry keeps its order) ---------------------
+        // Hold to pull real material out of the world into a mass you steer; let go to hurl it, sneak to shape it
+        // (cast.Kinesis, core.kinesis.KinesisRules). The lead element picks the material.
+        delivery(pool, "kinesis", 5, Rarity.UNCOMMON, tags("channel", "kinesis", "construct", "projectile", "area"),
+                "Kinesis", "Heave", "Grip");
+
         return pool;
     }
 

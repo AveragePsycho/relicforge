@@ -1,0 +1,7 @@
+{
+  "order": 31,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["area", "channel", "construct", "kinesis", "projectile"],
+  "words": ["Kinesis", "Heave", "Grip"]
+}

@@ -30,6 +30,8 @@ public final class LiquidShape {
     public static final Liquid WATER = new Liquid("water", 0x3F86E8, 0.62f, 0x1E2A1E, 0.35f, 120, 0f, false);
     public static final Liquid BLOOD = new Liquid("blood", 0x8A1016, 0.9f, 0x4A0608, 0.6f, 400, 1f, false);
     public static final Liquid CORROSIVE = new Liquid("corrosive", 0x86D93A, 0.75f, 0x4E4A12, 0.5f, 240, 0.4f, true);
+    /** Lava a fire kinesis mass draws (rf99): glowing, thick, and it leaves a dark crust. */
+    public static final Liquid LAVA = new Liquid("lava", 0xF26A1B, 0.95f, 0x2B211C, 0.7f, 300, 0.85f, true);
 
     /** The relic's liquid, if it has one: the first liquid element wins. */
     public static Liquid of(List<String> elements) {

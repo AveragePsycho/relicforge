@@ -334,6 +334,38 @@ the joints) and a living lattice (a vine weave you can see through). Numbers in 
   rooted creature's legs, then withering, dropping their leaves and sinking back. A ground strike throws up a ring of
   tendrils that arch out and back down (`SPROUT`) with a heave. Mockup: `tools/mock_verdant.py`.
 
+## Element kinesis (rf99)
+
+The `kinesis` delivery (Uncommon+, held like a beam) moves real material instead of conjuring it. Jams picked
+"held mass" and "borrow". Numbers in `core.kinesis.KinesisRules`; server `cast.Kinesis`; client `client.vfx.KinesisFx`.
+- **Material** is the lead element's: water and corrosive draw water sources, ice draws water (freezing it into ice)
+  or ice and snow, blood and necrotic draw blood out of living (not undead) creatures, hurting them, fire draws lava
+  or magma blocks, and everything else (earth, force, psychic, verdant...) tears up natural ground (dirt, stone,
+  sand, gravel, terracotta, nylium...) with nothing on top and nothing a player placed, never from under the caster.
+  With nothing to hand it gathers a slow trickle.
+- **Hold:** each pulse pulls 1 block (water 2, blood 0.5 a creature from up to 3; +1 from Rare) from within 7 blocks
+  into a mass that hangs before you (2.2 blocks plus its radius, short of walls) and follows your aim. It holds 4, 6,
+  9, 13 or 18 blocks by rarity. It strikes what it touches at most every half second (35% of a cast when full).
+- **Let go** (cast bindings): plain, it is hurled up to 28 blocks where you look and bursts as 60% (a scrap) to 200%
+  (full) of a cast on everything round where it lands, ground effects included. Bound to sneak, it is shaped: a solid
+  mass slams down into a conjured wall up to 5 blocks long across your aim; a liquid one cracks as a whip 3 to 7
+  blocks long across 140 degrees in front of you (50% to 130% of a cast), throwing what it catches aside. Anything
+  else ending the hold drops it. A monster hurls its mass at its target when its channel ends.
+- **Borrowed, never taken (`effect.BorrowedBlocks`):** a block or fluid source pulled out of the world is saved per
+  dimension with when it goes back: 5 s after the mass is spent (after the wall falls, for a wall), staggered so the
+  ground knits back. While held its return keeps being put off by 2 s past the latest pulse, so a crash or a lost mass
+  still returns everything. It only goes back into air or loose liquid, never over something built since. A player
+  borrows only where they could break the block (spawn protection, claims via `BlockEvent.BreakEvent`); a monster
+  only with mob griefing on.
+- **Look (`core.visual.KinesisShape`):** a solid mass is a clump of the very blocks it tore up, real block models
+  packed round its middle, each turning on its own axis while the clump rolls, shedding grit; blocks tear out of the
+  ground with their own break dust and fly in on an arc. A liquid mass is one wobbling glassy body (water, corrosive,
+  blood, or new glowing lava `LiquidShape.LAVA`) that drips; liquid rises in strings of gouts. Hurled solids burst
+  into physical rubble over a heave of the ground (ice also shatters into shards); liquids burst, crown and puddle.
+  The whip is a rope of the liquid whose tip trails the sweep and flings drops. Returning blocks grind back up into
+  their holes. Your own mass follows your aim every frame. Packets `KINESIS_MASS/PULL/THROW/WHIP/RETURN`.
+  Mockup: `tools/mock_kinesis.py`.
+
 ## Conjuration (built)
 
 Some relics hand you the power as an item instead of firing it. A sixth axis, the **form**, says

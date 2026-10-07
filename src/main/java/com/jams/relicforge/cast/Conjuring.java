@@ -67,8 +67,12 @@ public final class Conjuring {
 
     /** A wall across the aim at {@code point}: 2 to 3 high, about 2 x radius wide. Whoever it rises under is hit. */
     public static Targeting.Hit wall(CastContext ctx, Vec3 point, Vec3 look) {
+        return wall(ctx, point, look, Math.max(1, (int) Math.round(ctx.profile().radius())));
+    }
+
+    /** As {@link #wall(CastContext, Vec3, Vec3)}, {@code 2 * half + 1} blocks long (rf99: a kinesis mass's wall). */
+    public static Targeting.Hit wall(CastContext ctx, Vec3 point, Vec3 look, int half) {
         Vec3 flat = flat(look);
-        int half = Math.max(1, (int) Math.round(ctx.profile().radius()));
         boolean masonry = ctx.genome().delivery().equals("rampart");
         // Stand the wall a little in front of the impact so it doesn't bury itself in a hillside.
         Vec3 center = point.subtract(flat.scale(0.5));

@@ -97,6 +97,12 @@ public final class DemoRelics {
             // rf96: the verdant element
             spec("verdant_bolt", Rarity.RARE, "bolt", p("burst_damage"), none(), none(), e("verdant")),
             spec("verdant_eruption", Rarity.RARE, "ground_eruption", p("burst_damage"), none(), none(), e("verdant", "earth")),
+            // rf99: element kinesis, one per material
+            spec("kinesis_earth", Rarity.RARE, "kinesis", p("burst_damage"), none(), none(), e("earth")),
+            spec("kinesis_water", Rarity.RARE, "kinesis", p("burst_damage"), none(), none(), e("water")),
+            spec("kinesis_ice", Rarity.RARE, "kinesis", p("burst_damage"), none(), none(), e("ice")),
+            spec("kinesis_blood", Rarity.RARE, "kinesis", p("burst_damage"), none(), none(), e("blood")),
+            spec("kinesis_lava", Rarity.RARE, "kinesis", p("burst_damage", "ignite"), none(), none(), e("fire")),
             conj("orbit_shards", Rarity.RARE, "orbiting_constructs", "shards", p("burst_damage"), none(), none(), e("ice")),
             // --- conjured forms: throwables ------------------------------------------------------
             conj("javelin", Rarity.UNCOMMON, "thrown_spear", "javelin", p("burst_damage"), none(), m("armor_piercing"), e("earth")),
