@@ -3,6 +3,7 @@ package com.jams.relicforge.core.axis;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.shape.ShapeRoll;
 
 import java.util.List;
 import java.util.Map;
@@ -399,6 +400,18 @@ public final class DefaultAxisPool {
         for (com.jams.relicforge.core.nav.Sense s : com.jams.relicforge.core.nav.Sense.values()) {
             composed(pool, s.id, 4, tags("utility", "navigation", "sense"), tags("navigation"), none(), fx("sense", "kind", s.id));
         }
+        // rf118: waygate motifs (core.rite.WaygateRite, core.gate.GateSpec), last so every earlier entry keeps its order.
+        // Gates throw whoever steps out; gates home and portals cross dimensions; a breather for you and your allies.
+        pool.add(new AxisEntry("slingshot", AxisType.MOTIF, 12, Rarity.RARE, none(), tags("rite:waygate"), none(),
+                List.of("of Slingshots", "of the Catapult")));
+        pool.add(new AxisEntry("far_shore", AxisType.MOTIF, 12, Rarity.FABLED, none(), tags("rite:waygate"), none(),
+                List.of("of Far Shores", "of Other Skies")));
+        pool.add(new AxisEntry("waystation", AxisType.MOTIF, 10, Rarity.FABLED, none(), tags("rite:waygate"), none(),
+                List.of("of Waystations", "of Respite")));
+        // rf122 (last, so every earlier entry keeps its order): Metamorph, a rare toggle that grows Facsimile parts on you
+        // (core.shape; shape.ShapeService). Its payloads land on what its arms hit (so it takes touch payloads); it runs
+        // on Stamina, as the body does the work.
+        delivery(pool, ShapeRoll.DELIVERY, 2, Rarity.UNCOMMON, tags("touch", "toggle", "physical", "metamorph"), "Biomass", "Chimera", "Mantle");
         // The martial arts (Jams, 2026-10-07; last, so every earlier entry keeps its order): special attacks that swing
         // what you hold, cost Stamina and still deliver the relic (core.martial.MartialArt, cast.martial.Martial).
         for (com.jams.relicforge.core.martial.MartialArt a : com.jams.relicforge.core.martial.MartialArt.values()) {

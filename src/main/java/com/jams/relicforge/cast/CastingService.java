@@ -88,6 +88,11 @@ public final class CastingService {
             com.jams.relicforge.nav.Survey.mark(player);
             return;
         }
+        // rf122: sneak-cast with a metamorph relic on makes its arms' move (it has its own cooldown).
+        if (com.jams.relicforge.core.shape.ShapeRules.MOVE_ACTION.equals(action)) {
+            com.jams.relicforge.shape.ShapeService.special(player, core, slot);
+            return;
+        }
         // The martial set: an air strike after a launch, rupturing rend's marks, calling a thrown weapon home. Free and
         // available while the relic recharges: the cast that set them up paid.
         if (com.jams.relicforge.core.martial.MartialRules.FOLLOW_ACTION.equals(action)) {
@@ -164,6 +169,7 @@ public final class CastingService {
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
+        com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
 
         switch (profile.mode()) {
@@ -226,6 +232,7 @@ public final class CastingService {
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
+        com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
@@ -292,7 +299,10 @@ public final class CastingService {
                 continue;
             }
             ResourcePool pool = core.pool(profile.resource());
-            if (!pool.trySpend(profile.costPerSecond() / 20.0)) {
+            double drain = profile.costPerSecond() / 20.0;
+            // rf122: a metamorph relic's upkeep grows with the shapes out, and Biomass pays it first.
+            if (genome.delivery().equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) drain = com.jams.relicforge.shape.ShapeService.upkeep(player, drain);
+            if (drain > 0 && !pool.trySpend(drain)) {
                 endSustained(player, core, slot, profile,
                         Component.translatable("message.relicforge.ran_dry", genome.name(), resourceName(profile.resource())));
                 continue;

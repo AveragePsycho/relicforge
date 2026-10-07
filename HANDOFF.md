@@ -2325,3 +2325,156 @@ Jams: about 3 s on average, cooldowns balanced to match. `VeilForm.parryTicks` i
 at Mythic (50/55/60/65/70 ticks, average 3 s); the lockout after a parry (`PARRY_COOLDOWN`) is 7 s (was 2 s), so a
 form is up at most a third of the time. A veil relic's own cooldown is now the parry plus the lockout
 (`CastProfile`), so it never shows ready while a cast would be refused. Applies to all four forms.
+
+## rf118: waygates on the relic panel: checkpoints and permanent portals
+
+Jams asked for the waygate to use the G panel: two-way gates at Rare, one checkpoint at Fabled, permanent checkpoints
+with portals between them at Mythic, plus motifs and anything else that makes it hit harder.
+- **Tiers** (`core/gate/GateSpec`, read from the rite with the rarity filling in for relics forged before rf118):
+  Rare is the cast pair, both ways. Fabled keeps 1 checkpoint; sneak-cast opens a gate home to it from any distance
+  (`WaygateRite.actions`: cast = `gate_open`, sneak-cast = `gate_home` only when a checkpoint is reachable, so the
+  secondary keeps sneak otherwise). Mythic keeps 4 (6 alone) and each can hold a permanent portal to another.
+- **Panel page** `gates` (`core/gate/GatesPanel`, `RiteHandler.panel/apply` in `WaygateService`): open gates and
+  Close; checkpoints strip, name, where, Portal leads to (Mythic; a new portal is two-way unless the far end already
+  leads somewhere; other dimensions greyed without Far Shore), Open a gate here, Sneak-cast to here, Move it here,
+  Remove, Set a checkpoint here (not in folds or the Backrooms).
+- **Saved:** `rite/WaygateSavedData` (`relicforge_waygates` on the overworld): checkpoints, plus per relic a `Keeper`
+  (passage, motifs, colours, home) refreshed whenever the relic is cast or its panel opens, so portals work with the
+  relic stowed or its owner offline (allies-only portals then pass only the owner's pets and thralls).
+- **Passing** (all gates): walkers come out turned by the angle between the two facings (`core/gate/GateTurn`) and
+  keep their motion; projectiles (same dimension) and item entities pass; one global held set means nobody bounces
+  between a gate home and a portal on the same checkpoint. Cross-dimension creatures and items use `changeDimension`.
+- **Motifs** (`slingshot` Rare+, `far_shore` Fabled+, `waystation` Fabled+, all `requires_any rite:waygate`, at the
+  end of `DefaultAxisPool`; shipped data re-exported, so other entries' `order` numbers moved by 3).
+- Tests: `WaygateTest` (6). Whole mod compiles against Forge.
+- **Check in game:** a Fabled waygate: G, set a checkpoint, walk far, sneak-cast, walk through and back. A Mythic one:
+  three checkpoints, portals A->B and B->C, walk the chain; arrows through a pair; a slingshot fling and landing; a Far
+  Shore checkpoint in the Nether; drop an item into a portal.
+
+## rf119: signatures without stacks (brands, vows, bonds, legacies)
+
+Jams's ask: declutter the excess of signature afflictions and blessings with alternate signatures. Design and
+answers: project files `signatures/signature-declutter-design.md`; details in DESIGN.md "Signatures without stacks".
+- **Core:** `core/signature/Tenet` (the part), `Tenets` (kinds, numbers, composing, names, explanations),
+  `TenetBook` (bonds, legacies and kept vows as profile modifiers). `Signature` gains `tenet`, `kindId()` returns
+  its kind, `asleep(rarity, level)` for Commons below level 5. Generator VERSION 5. `RelicTags` adds `relic:<seed>`.
+- **Runtime:** `effect/TenetService` (brands, vows, bond echoes, legacy tallies, the per-second shares and book);
+  hooks in `SignatureService` (`live`, relic hits, blows, attributes), `SignatureEvents` (hurt, heal, death),
+  `AfflictionService.tick`, `StackSync`, `CastingService` (`onCast`), `SpatialCore.setTenetBook`. Saved in
+  `RelicNbt` ("Tenet"); a legacy's tally on the relic item ("LegacyTally").
+- **Shown:** tooltip lines, `StackEntry.Kind.BRAND` and `VOW` (protocol 35), two new glyphs (`thrift_coin`,
+  `celerity_clock`; the rest borrow stack glyphs), Smith's Guide page `SignatureKinds` (GIF in project files
+  `signatures/sig_kinds.gif`), lang keys `signature.relicforge.{brand,vow,bond,legacy}.*`.
+- **Tests:** `TenetTest` (kind shares, determinism, caps, text, one stack system, sleeping Commons, bond counts and
+  gifts, legacy steps, vow book); `SignatureTest` and `RiteTest` skip tenets where they check stacks.
+- **Check in game:** a brand cell over a creature, a vow cell lighting and going dark, a bond's cooldown or damage
+  change with matching relics equipped, a legacy tally growing on the tooltip, a Common relic's signature waking at
+  level 5. Tuning knobs are all in `Tenets`.
+- **rf118b:** the checkpoint end of an open gate home pulsed: the network loop drew its resting slit while the gate
+  drew it wide, and the client eased between the two. The network now leaves a checkpoint to the gate home on it.
+
+
+## rf120: imprint signatures
+
+Jams: "on with imprint". The fifth signature kind without stacks: a relic leaves something on the ground (cinders,
+snare, mine, wellspring, sanctum, mire) where a kill, a relic hit, a blow you take or your sprinting puts it.
+Details in DESIGN.md "Signatures without stacks" (Imprint).
+- **Core:** `Tenet.IMPRINT`; parts, numbers, names and lines in `Tenets` (SOURCES, MARKS, RIDERS, RESONANT).
+  Stacks now weigh 60 against 15 per kind (measured: stacks 38% at Common to 30% at Mythic, each kind 8-13%).
+- **Runtime:** `effect/ImprintService` (placing, the level tick, snares and mines, cinders, mire, wellspring, lure,
+  burst, swell); `TenetService` places them (impact in `onRelicHit`, struck in `onHurt`, kill in `onKill`, trail each
+  second) and adds sanctum and resonant to the bearer's shares. `Afflictions.lastImprint`, `trailPos`.
+- **Shown:** tooltip "Signature imprint" (green), lang `signature.relicforge.imprint.*`, Smith's Guide sixth
+  Signatures page `ImprintDemo` (GIF in project files `signatures/imprint.gif`).
+- **Check in game:** the puddle and trap visuals read as imprints; a mine or snare going off under a mob; cinders and
+  mire on a crowd; a wellspring healing; trail spacing while sprinting.
+
+## rf121: aura signatures
+
+Jams: "On with Aura's, ensure that the current aura delivery is dealt with appropriately, is it sufficiently unique
+compared to the theoretical signature?" The sixth and last planned signature kind without stacks: a small free field
+always around the bearer. The design's first idea (enemies slowed, allies healed nearby) was what the aura delivery
+with a slow or heal payload already does, so the effects were changed to ones no payload has. Details in DESIGN.md
+"Signatures without stacks" (Aura, and Against the aura delivery).
+- **Core:** `Tenet.AURA`; parts, numbers, names and lines in `Tenets` (AURA_EFFECTS falter/hush/stillness/repulse/
+  warden, SHAPES still/wounded/crowded, OUTPOUR, `auraValue`, `shapeBoost`). `pickKind` now takes the delivery id:
+  a relic with the `aura` delivery never rolls one. Stacks weigh 70 against 15 per kind.
+- **Runtime:** `effect/AuraService` (falter on `LivingAttackEvent`, hush on heal, stillness on
+  `ProjectileImpactEvent`, warden on hurt at LOWEST, repulse and the ring in the level tick); TenetService refreshes
+  the fields each second and calls `onKill` for outpour. The ring is `VfxPacket.Kind.RING` with strength below 0,
+  which `RelicVfx` draws as the ground edge alone (no protocol change).
+- **Shown:** tooltip "Signature aura" (yellow), lang `signature.relicforge.aura.*`, Smith's Guide seventh Signatures
+  page `AuraDemo`: the delivery and the signature side by side (GIF in project files `signatures/aura.gif`).
+- **Check in game:** falter misses on zombies; stillness against skeleton arrows (the arrow should bounce off, not
+  hang in the air); repulse strength (0.8-1.4 a shove) not flinging mobs too far; warden with a tamed wolf; hush
+  against a witch drinking; the edge ring is visible but quiet.
+
+## rf122: Metamorph (Prototype-style self transformations)
+
+Jams's ask: a rare relic of Prototype-inspired self transformations, more forms at higher rarity, built from the
+Facsimile parts. Design and answers (1A to 7A): project files `metamorph/metamorph-design.md`; summary in DESIGN.md
+"Metamorph". Stills: `metamorph/shapes_on_player.png`, `metamorph/apex_bodies.png`, `metamorph/guide_page.gif`.
+- **Core:** `core/shape/` (`Shape`, `ShapeRoll`, `Worn`, `ShapeRules` (every number), `Graft`, `GraftPlace`,
+  `ApexBody`). Delivery `metamorph` added last in `DefaultAxisPool` (shipped data re-exported).
+- **New Facsimile parts** (`tools/gen_facsimile.py`): arms claws, hammerfist, whipfist, bone_shield; growths
+  tendrils, carapace, hump; skin biomass. They roll on Facsimiles too: hammerfist gives SLAM (KitTest allows it),
+  whip links sway (`BodyAnimator`), a bone shield halves blows from in front (`BodyTraits.shielded`, `Facsimile.hurt`).
+- **Server:** `shape/ShapeService` (state from the core each tick, attributes, on-hit effects, moves, bone shield and
+  parry, spurs, bleed, seize and throw, consume, Biomass in persistent data, the full body, Devastator, burnout,
+  sync). Hooks: `Targeting` (SELF), `PressBindings` (`shape_move` on sneak-cast), `CastingService` (move, upkeep),
+  `BodyScales.wanted` (full-body size), `RelicScheduler.clear`.
+- **Client:** `client/shape/` (`ClientShapes` state, knitting, first-person arm, full-body puppet; `GraftDraw` and
+  `GraftLayer` for the grafts; `ShapeFx`; `ShapeWheelScreen`). `ClientInput` holds cast 6 ticks for the wheel on a
+  metamorph relic. `SenseRenderer` life sense for many eyes; `CoreHudOverlay` Biomass strip. `FacsimileModel`'s
+  cube drawing is now public static for the grafts. Packets `ShapePacket`, `ShapeFxPacket`, `ShapeSelectPacket`
+  (protocol 36).
+- **Text:** tooltip shapes line, `PowerExplainer` lines, demo relics `metamorph` and `metamorph_apex`, guide page
+  `relics.metamorph` (`MetamorphDemo`), lang `shape.relicforge.*`, `message.relicforge.shape.*`.
+- **Tests:** `ShapeTest`. Offline stills: `tools/preview_shapes.py`.
+- **Check in game:** grafts follow arm swings in third person and sit right in first person; arms vanish when you
+  hold something and knit back; the full-body puppet walks and turns with you (it's a client-only Facsimile, never
+  ticked: its feet don't plant); Devastator and burnout; a slam from height; lash pulling you to a wall; seize and
+  throw; devouring a beaten zombie. Tuning is all in `ShapeRules`.
+
+
+## rf123: martial arts (17 Stamina special attacks)
+
+Jams's ask was attack deliveries to match the casters. The design and answers (1A-6A&B, so all 16 arts plus both
+Mythics) are in project files `martial-arts/martial-arts-design.md`. The summary is in DESIGN.md under "Martial arts".
+
+- **Core** (`core/martial/`):
+  - `MartialArt`, `WeaponClass`, `MartialRules` (every number), `ArtMotion` (keyframes, weapon tip), `LeapPlan`.
+  - The deliveries are added last in `DefaultAxisPool`. `sweeping_arc` was retagged as martial. `echo_recast`
+    excludes martial. Riposte's tag is `parry`, not `guard`, so the shield-only riposte motif can't roll on it.
+  - `StatBook` physical scope includes `martial`. `CastProfile` sets the channel mode and the cooldown floor.
+- **Server** (`cast/martial/`):
+  - `Martial` dispatches the arts and holds `Swing`, the weapon and relic hit.
+  - `Strikes`: sweep, heavy, flurry, whirlwind, launcher, rend, execute, riposte.
+  - `Reach`: wave, throw, impale, severance.
+  - `Footwork`: slams, shove, leap, grab, warcry, blade dance, thousand cuts.
+  - `ArtTicker` runs per-tick jobs.
+  - Hooks:
+    - `Targeting` gets Shape `MARTIAL`;
+    - `CastingService` handles charged draw, the follow, rend and recall actions, and the channel end;
+    - `PressBindings` adds follow and rend (sneak-cast) and recall (either press);
+    - `BearerService` decides when mobs can use arts.
+- **Client:**
+  - `client/vfx/ArtPoses` handles poses, lean and spin, the first-person hand, the hidden thrown weapon and trails.
+  - `client/vfx/MartialFx` handles the `ART_*` VFX kinds.
+  - `WorldFx.addShape` lets package shapes register.
+  - Packet `ArtPacket`; protocol 37.
+- **Text:**
+  - `PowerExplainer.martialLines` adds the art line, the swing line and the favoured line;
+  - lang keys `relicforge.delivery.*`, `explain.relicforge.delivery.*` and `delivery_hint.*`;
+  - guide chapter `martial` (`MartialDemo` plays every art's keyframes; `MartialList`).
+- **Tests:** `MartialArtTest`.
+- **Check in game:**
+  - poses and trails line up with the held item in third person;
+  - the first-person hand sweep feels right;
+  - the thrown weapon renders and the hand hides it while out;
+  - leap landing distance;
+  - grab carry on slopes;
+  - riposte against skeleton arrows;
+  - severance through walls;
+  - the thousand cuts hold on players.
+  - All tuning is in `MartialRules` and `ArtMotion`.

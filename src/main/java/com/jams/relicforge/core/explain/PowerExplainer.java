@@ -271,6 +271,17 @@ public final class PowerExplainer {
                         * com.jams.relicforge.core.nav.Sense.rangeScale(com.jams.relicforge.core.nav.Sense.of(g.payloads())))));
                 out.add(Line.of(Section.DELIVERY, "delivery.survey.slice"));
             }
+            case "metamorph" -> {
+                // rf122: the shapes, devouring, and (Mythic) the full body.
+                out.add(Line.of(Section.DELIVERY, "delivery.metamorph"));
+                out.add(Line.of(Section.DELIVERY, "delivery.metamorph.consume", num(com.jams.relicforge.core.shape.ShapeRules.CONSUME_FLAT), num(12)));
+                if (com.jams.relicforge.core.shape.ShapeRoll.hasApex(g)) {
+                    out.add(Line.of(Section.DELIVERY, "delivery.metamorph.apex", num(com.jams.relicforge.core.shape.ShapeRules.APEX_BIOMASS),
+                            secs(com.jams.relicforge.core.shape.ShapeRules.APEX_TICKS),
+                            num(com.jams.relicforge.core.shape.ShapeRules.devastatorDamage(cp.damage())),
+                            secs(com.jams.relicforge.core.shape.ShapeRules.APEX_BURNOUT)));
+                }
+            }
             // rf100: hidden until you strike; creatures closer than this still notice you (stealth.Vanish.NOTICE).
             case "vanish" -> out.add(Line.of(Section.DELIVERY, "delivery.vanish", num(2.5)));
             case "veil" -> {

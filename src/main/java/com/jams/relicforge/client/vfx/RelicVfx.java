@@ -55,7 +55,11 @@ public final class RelicVfx {
             case BEAM -> line(f, a, b, true);
             case BURST -> burst(f, a, (int) s, r);
             case IMPACT -> impact(f, a, b, r);
-            case RING -> area(f, a, r);
+            // rf121: an Aura signature's field is only its faint edge on the ground (strength below 0), never the delivery's dome.
+            case RING -> {
+                if (s < 0) WorldFx.edge(f.onGround(a), r, f.highlight(), 24);
+                else area(f, a, r);
+            }
             case CONE -> cone(f, a, b, r);
             case RAIN -> rain(f, a, r, 1.0f, true);
             case ERUPTION -> eruption(f, a, r);

@@ -16,13 +16,17 @@ import java.util.Set;
  *   <li><b>finned</b>: swims fast ({@link #swimSpeed});</li>
  *   <li><b>blistered</b>: its blisters burst into a sickening cloud when it's hit, and all at once
  *       when it dies;</li>
+ *   <li><b>shielded</b> (rf122: a bone shield arm): blows from in front land at {@link #SHIELD_SHARE};</li>
  *   <li><b>fish</b> (a fish or eel body, the Sunken Facsimile): water-bound. Fast in the water, it
  *       flounders on land, slow, drying out, and flops its way back to the nearest water.</li>
  * </ul>
  */
-public record BodyTraits(boolean winged, boolean aquatic, boolean finned, boolean blistered, boolean fish) {
+public record BodyTraits(boolean winged, boolean aquatic, boolean finned, boolean blistered, boolean fish, boolean shielded) {
 
-    public static final BodyTraits NONE = new BodyTraits(false, false, false, false, false);
+    public static final BodyTraits NONE = new BodyTraits(false, false, false, false, false, false);
+
+    /** A shielded body takes this share of a blow from in front (within {@link #SHIELD_COS} of its facing). */
+    public static final double SHIELD_SHARE = 0.5, SHIELD_COS = 0.34;
 
     /** Out of the water, a fish dries: this long before it starts to hurt, then a point of damage every {@link #DRY_EVERY} ticks. */
     public static final int DRY_GRACE = 300, DRY_EVERY = 30;
@@ -31,7 +35,7 @@ public record BodyTraits(boolean winged, boolean aquatic, boolean finned, boolea
         Set<String> tags = new HashSet<>();
         for (BodyPart p : BodyStats.parts(pool, g)) tags.addAll(p.provides());
         return new BodyTraits(tags.contains("winged"), tags.contains("aquatic"), tags.contains("finned"), tags.contains("blistered"),
-                tags.contains("family:fish"));
+                tags.contains("family:fish"), tags.contains("shielded"));
     }
 
     /** Its swimming speed, times a player's (Forge's swim speed attribute): gills alone are a strong swimmer, a fin is fast, a fish faster. */

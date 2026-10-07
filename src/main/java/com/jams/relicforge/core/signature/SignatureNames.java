@@ -81,6 +81,11 @@ public final class SignatureNames {
             Map.entry("rally", List.of("Rally", "Chorus", "Banner")),
             Map.entry("overdrive", List.of("Overdrive", "Frenzy", "Rush")));
 
+    /** An element's owner word ("Frost's", "the Tide's"), for the signatures that build no stacks (rf119). */
+    public static String owner(String element, SeededRandom rng) {
+        return rng.pick(BLESSING_OWNER.getOrDefault(element, DEFAULT_OWNER));
+    }
+
     /** A lone rite whose kind gives no name (rf63): its element's rite, such as "Storm's Rite". */
     public static String riteName(String element, SeededRandom rng) {
         return rng.pick(BLESSING_OWNER.getOrDefault(element, DEFAULT_OWNER)) + " Rite";

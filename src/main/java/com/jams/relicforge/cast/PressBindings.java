@@ -61,6 +61,10 @@ public final class PressBindings {
         // rf107: a waymark relic's sneak-cast drives its stake.
         if (genome.delivery().equals("waymark")) actions.add(Action.of(com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION,
                 com.jams.relicforge.core.nav.SurveyRules.WAYMARK_PRIORITY, Input.SNEAK_CAST));
+        // rf122: with a metamorph relic on, sneak-cast is its arms' move.
+        if (genome.delivery().equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY) && com.jams.relicforge.shape.ShapeService.on(player, genome.seed())) {
+            actions.add(Action.of(com.jams.relicforge.core.shape.ShapeRules.MOVE_ACTION, com.jams.relicforge.core.shape.ShapeRules.MOVE_PRIORITY, Input.SNEAK_CAST));
+        }
         // The martial set: follow a launch, rupture rend's marks (sneak-cast), call a thrown weapon home (either press).
         if (com.jams.relicforge.cast.martial.Martial.is(genome)) {
             if (com.jams.relicforge.cast.martial.Strikes.canFollow(player, genome)) actions.add(Action.of(

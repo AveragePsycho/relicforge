@@ -1,5 +1,5 @@
 {
-  "order": 53,
+  "order": 54,
   "weight": 2,
   "min_rarity": "mythic",
   "provides": ["area", "heavy", "martial", "physical"],

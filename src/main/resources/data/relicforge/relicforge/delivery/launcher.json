@@ -1,5 +1,5 @@
 {
-  "order": 43,
+  "order": 44,
   "weight": 4,
   "min_rarity": "uncommon",
   "provides": ["control", "martial", "physical"],

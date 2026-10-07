@@ -590,6 +590,84 @@ User's ask: more variety in boons and afflictions, and a UI that shows stacks on
   - Client config: `showOwnStacks`, `showCreatureStacks`, `creatureStackRange`.
   - Smith's Guide: a fourth Signatures page shows it; the parts page lists the new parts.
 
+## Signatures without stacks: brands, vows, bonds, legacies (built in rf119)
+
+User's ask: declutter the excess of signature afflictions and boons by giving relics other kinds of signature.
+Design discussed in project files `signatures/signature-declutter-design.md`; Jams's answers: new kinds (1A),
+first batch Brand, Vow, Bond and Legacy (2), stacks stay the most common kind at about 40% (3A), Commons sleep
+until level 5 (4B), one stack system per relic (5A), blessings that copy role boons left alone (6C), vows may
+carry real prices (7A).
+
+- **What it is.** A signature's 15th part, a `Tenet` (`core.signature`): a kind and a bag of numbers and strings,
+  saved whole under `Signature` (`Tenet` compound), like a rite. A tenet signature has no trigger, facets, consume
+  rule or stacks; `kindId()` is the tenet's kind; its side is only its colour (a brand harms).
+- **Which relics get one** (`Tenets.pickKind`, generator VERSION 5): a relic with no rite rolls stacks with weight
+  50 or each of the four kinds with 15, so stacks land near 40% and each kind near 15%. Each element leans to one
+  kind (x2: ice, corrosive, void brand; fire, force, blood vow; water, psychic, lightning, spatial bond; earth,
+  necrotic, verdant legacy). A pure boon leans away from brands and toward legacies.
+- **One stack system per relic.** A relic with the `stacking_affliction` payload or the `stack_threshold_payoff`
+  motif never rolls a stacked signature; with a rite, the rite stands alone.
+- **Sleeping Commons.** From version 5, a Common relic's signature does nothing below level 5 (`Signature.asleep`,
+  `SignatureService.live`). The tooltip says so. Older signatures never sleep.
+- **Depth and balance** (`Tenets`, all numbers there): the rarity budget, less the Mythic twist's cost, shared between
+  parts with reference values and hard caps, as for stacks. Uncommon adds the second clause, Fabled a second effect
+  (65% each), Mythic a twist.
+- **Brand.** A relic hit (a pure boon: your melee blows) marks the target for 8-18 s; another hit renews it. No count.
+  Effects: exposed (takes more from you), hobbled (slower), sapped (deals less), blighted (heals less). Payoffs:
+  pyre (dies branded: burst), passing (dies branded: the brand jumps to 1-4 enemies), harvest (dies branded: you heal),
+  reckoning (hit it again after 3 s branded: it bursts and the brand ends). Twist wildfire: a new brand catches the
+  nearest other enemy. Runtime: `Afflictions.brands`, `TenetService`; hobbled joins slow, blighted joins sour.
+- **Vow.** An oath kept for 2 s holds: unscathed (not hurt for 5-8 s), fasting (not eaten for 120-240 s), solitary
+  (no ally or pet within 16), unarmoured, relentless (a blow every 4-6 s), nocturnal (light 7 or less), sunlit,
+  empty-handed. Rewards while it holds: might, aegis, swiftness, thrift, vigour, celerity; harder oaths pay more.
+  Uncommon up: 60% carry a price paid kept or not (scarred, frail, brittle, leaden, ravenous) that makes the reward
+  60% bigger, never one that cancels it. Twist ardent: kept 20 s unbroken, rewards x1.5. Creatures can't keep
+  fasting or empty-handed.
+- **Bond.** Counts kindred (other relics sharing an element, up to 5), contrast (elements the others have and it
+  lacks, up to 5) or solitude (empty and muted core slots, up to 9). The gift grows with the count and goes to its
+  own relic, by its roles: force, haste, thrift (cast), reflex (reactive), surge, lightness (passive). Echo,
+  Uncommon up: relay (casting another relic shaves its cooldown), chorus (casting it shaves what it counts),
+  shelter (with all it can count, less damage taken). Twist bound: the relics it counts share the gift.
+- **Legacy.** Tallies a deed on the relic item (`LegacyTally`, players only, kept for good): slayer (kills, 10 a
+  step), caster (casts, 25), endurer (damage taken, 150), wanderer (blocks walked, 800), striker (blows and hits,
+  40). Each step grows edge, ease, haste (its relic), surge (its boon), vigour or hide (you), up to a cap. Twist
+  boundless: half again as far.
+- **Profiles.** Bonds, legacies and kept thrift or celerity vows are profile modifiers: `TenetBook` builds a
+  `RuleBook` the Spatial Core adds to its stat and artifact books (`setTenetBook`, refreshed each second). A
+  relic answers to `relic:<seed>` in `RelicTags` for these. The bearer's own changes (might, aegis, shelter,
+  hide, prices) are worked out each second into `Afflictions.tenet*` and read by the hurt, heal and attribute hooks.
+- **Shown.** Tooltip "Signature brand / vow / bond / legacy: Name" with the rules under Shift; a legacy shows its
+  tally and steps. Stack display: a brand is a crimson cell without a bar; a held vow a gold cell without a bar
+  (`StackEntry.Kind.BRAND`, `VOW`, protocol 35). Smith's Guide: a fifth Signatures page (`SignatureKinds`).
+- **Imprint (built in rf120).** Leaves something on the ground for 6-13 s, 3-5 at once per relic (oldest goes
+  first), reach 1.5-2.5 blocks. Sources: kill (where it fell, worth x1.3), trail (every 2.5 blocks while sprinting,
+  at most every 1.5 s, x0.8), impact (a relic hit, at the target's feet, every 2 s), struck (at your feet, every
+  3 s). Marks: cinders (burns enemies in it), snare (roots the first to step on it, then spent), mine (bursts
+  under the first, then spent), wellspring (heals you and allies), sanctum (you take less in it), mire (slows).
+  Fabled: two marks, never two spent ones. Uncommon up, a rider: lure (draws enemies within 5 blocks), burst
+  (bursts when it runs out unspent), swell (grows to x1.6 as it lasts). Twist resonant: standing by one, +15%
+  damage. Corrosive and verdant lean to imprints. Runtime `effect/ImprintService` (per level, in memory, not
+  saved); visuals reuse the zone puddle and trap VFX. With five kinds, stacks weigh 60 against 15 each.
+- **Aura (built in rf121).** A small field always around the bearer while equipped: free, never switched off,
+  reach 3 blocks at Common to 5 at Mythic. It hits nothing; it changes what happens in it. Effects: falter
+  (enemies in it miss a share of their blows at you and your allies), hush (enemies in it heal less), stillness
+  (projectiles at you or allies in it turn aside, rolled once each), repulse (enemies that come in are thrown
+  back out, each once every 3 s), warden (allies in it take less; you take half of what they're spared). Fabled:
+  two effects. Uncommon up, a shape that makes it x1.6 when met (costs 20% of the budget): still (stood still
+  2 s), wounded (under half health), crowded (per enemy in it, full at 3). Every effect has a hard ceiling. Twist
+  outpour: a kill doubles its reach for 5 s. Psychic and spatial lean to auras (taken from bond). Works against
+  monsters and what hunts you, never players (falter and stillness still guard you from a player's blow or
+  arrow). Runtime `effect/AuraService` (fields refreshed each second from TenetService, the hooks on attack,
+  heal, projectile impact and hurt, repulse in the level tick). Shown only as a faint edge on the ground.
+  - **Against the aura delivery.** The delivery (`aura`, words Aura/Halo/Mantle) is a toggled zone that costs
+    mana each second and hits everything inside with the relic's payloads, drawn as a dome. The signature is
+    free, always on, smaller, applies no payload and does only things no payload does (a blow missing outright,
+    a projectile turned, an ally's hurt shared), so the two never repeat each other. A relic with the aura
+    delivery never rolls an Aura signature (`Tenets.AURA_DELIVERY`), and Aura names never use the delivery's
+    words. With six kinds, stacks weigh 70 against 15 each (measured: stacks 38% at Common to 29% at Mythic,
+    each kind 7-11%).
+- **Not built yet:** creatures' bonds lend no profile changes and creatures keep no legacy tally.
+
 ## Signature rites (built in rf58)
 
 User's ask: let signatures cover complex effects, such as Corvo's Blanket Fort (real space taken into a pocket
@@ -668,6 +746,14 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   twin; the second, up to 24-64 blocks away (x1.5 alone), links them for 20-50 s (x1.5 alone). Who passes: you
   (Rare), your allies, pets, thralls and servants (Fabled), anything but bosses (Mythic); alone one step wider.
   You must step out of a gate before it takes you again.
+  **rf118:** gates are doorways, both ways at every tier: you come out of the far gate facing out of it, still
+  moving, and arrows, bolts and dropped items pass too. **Fabled** keeps one checkpoint, set on the relic panel (G):
+  sneak-cast (or the panel) opens a gate in front of you whose twin stands on the checkpoint, at any distance in the
+  same dimension. **Mythic** keeps 4 checkpoints (6 alone), named, each with an optional permanent portal to another
+  (two-way by default), open with nobody casting while a player is within 64 blocks; the panel picks which one
+  sneak-cast goes home to. Motifs (waygate only): **Slingshot** (Rare up: thrown on at 1.25 blocks a tick with a lift,
+  no fall damage), **Far Shore** (Fabled up: gates home and portals cross dimensions), **Waystation** (Fabled up: you
+  and your allies step out with 6 s of Regeneration I and Speed I).
 - **Tempest** (from Rare; lightning leans to it, water and force a little). A storm over the bearer strikes the
   nearest enemy (whatever is after the bearer first) every 1.5/1.25/1 s for 60-80% of a relic hit in the relic's
   damage type, within 10-14 blocks; the lightning is only for show. Cast (`call_storm`, 8-14 s), kill or consume
@@ -1942,6 +2028,67 @@ A cast relic (Jams): casting raises a sand model of the land around you with pin
 ball of thread along the walking route to your waymark, and sends a ring of dust out that settles on what it
 finds. Sneak-cast or `/waymark x y z` sets the waymark. Everything is a physical thing in the world: sand, pins,
 thread, pegs, a stake.
+
+## Metamorph: Prototype-style shapes (built in rf122)
+
+A Rare-and-up toggle relic (delivery `metamorph`, Stamina, touch payloads) that grows Facsimile parts out of your
+own body, designed with Jams (2026-10-07; project files `metamorph/metamorph-design.md`, answers 1A to 7A). Shapes
+come from the relic's seed (Uncommon 1, Rare 2, Fabled 3, Mythic 4, leaning to the relic's axes through the parts'
+affinity) and sit in three slots worn together: arms (claws, blade, hammerfist, whipfist, tendrils; only while
+the main hand is empty), hide (carapace, bone shield, musclemass) and senses (many eyes). Hold cast for the shape
+wheel, tap to switch on or off; sneak-cast is the arms' move (pounce, whirl, slam, lash, seize). Sneak-attacking a
+weakened creature devours it for health and Biomass, which pays the upkeep first. A Mythic relic spends 50 Biomass
+to let the whole body go for 18 s: a Facsimile body (`core.shape.ApexBody`) drawn in your place, 3.2 blocks tall,
+that tears apart in a Devastator when it ends and burns out every relic for 30 s. The new parts also roll on
+Facsimiles with their own moves (claws blade, hammerfist slam, whipfist tether, bone shield frontal guard).
+
+## Martial arts: Stamina special attacks (built in rf123)
+
+Jams asked for special-attack deliveries to match the caster ones (design and answers 1A-6A&B:
+project files `martial-arts/martial-arts-design.md`). Seventeen arts were added, and Sweeping Arc joins them. Each one is a
+Stamina delivery tagged `physical` and `martial`.
+
+**How a hit works.** An art swings the weapon in hand. Bare-handed, you punch. Each hit deals two halves:
+- the weapon half: the weapon's attack damage times the art's multiplier, and it runs the weapon's own on-hit effects;
+- the relic half: the relic's payloads at the art's share.
+
+A favoured weapon class adds 25% to both halves and a flourish. Creatures in the air take 30% more from any art.
+Physical Power scales arts (scope `martial`). An art's cooldown has a floor, set per art. Echo recast never rolls
+on an art.
+
+**The arts.** Common:
+- Sweeping Arc
+- Heavy Blow (charged; a full wind-up stuns and breaks shields)
+- Flurry (5 cuts)
+- Crescent Wave (a flying slash)
+- Shove (a kick into walls and other creatures)
+
+Uncommon:
+- Whirlwind (channel)
+- Launcher (sneak-cast to follow it into the air)
+- Rend (marks; sneak-cast to rupture them)
+- Weapon Throw (cast again to recall)
+- Impale (lunge and carry)
+- Leap Slam
+- Grab (channel; let go to hurl)
+- Warcry (taunts, or frightens with psychic, void, necrotic or blood)
+
+Rare:
+- Execute (scales with the target's missing health; a kill refunds)
+- Riposte (a guard that parries melee and reflects projectiles)
+- Blade Dance
+
+Mythic:
+- Severance (charged; a line cut through walls)
+- Thousand Cuts (everything near is held still, then shatters)
+
+**Where things live:**
+- Numbers: `core/martial/MartialRules`.
+- Data: `MartialArt` (weights, rarity, mode, multipliers, affinities), `WeaponClass`.
+- Motion: `ArtMotion` (keyframed poses and where the weapon tip goes), `LeapPlan`.
+- Server: `cast/martial/` (`Martial`, `Strikes`, `Reach`, `Footwork`, `ArtTicker`).
+- Client: `client/vfx/ArtPoses` (body poses through a custom arm pose, lean and spin, the first-person hand, and
+  trails drawn along the actual tip path) and `MartialFx` (waves, thrown weapons, seams, cuts, marks, guards).
 
 ## Alchemy (in progress, rf108 on)
 

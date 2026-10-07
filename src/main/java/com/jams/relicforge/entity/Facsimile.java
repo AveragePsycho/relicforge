@@ -2049,6 +2049,16 @@ public class Facsimile extends Monster {
                 }
             }
         }
+        // rf122: a bone shield arm takes the edge off blows from in front.
+        if (!level().isClientSide() && traits().shielded() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_SHIELD)
+                && source.getSourcePosition() != null) {
+            Vec3 to = source.getSourcePosition().subtract(position()).multiply(1, 0, 1);
+            Vec3 facing = Vec3.directionFromRotation(0, yBodyRot);
+            if (to.lengthSqr() > 1e-4 && to.normalize().dot(facing) >= BodyTraits.SHIELD_COS) {
+                amount *= (float) BodyTraits.SHIELD_SHARE;
+                level().playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, getSoundSource(), 0.8f, 0.7f);
+            }
+        }
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide()) {
             hurtSinceTick = true;

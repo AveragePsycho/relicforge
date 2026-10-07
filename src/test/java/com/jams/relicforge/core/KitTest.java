@@ -101,7 +101,8 @@ class KitTest {
         }
         Set<Move> fromParts = EnumSet.allOf(Move.class);
         fromParts.removeAll(FacsimileKit.BOSS);
-        assertEquals(fromParts, seen, "every move rolls on some body, and no body rolls a mutant's own");
+        fromParts.add(Move.SLAM);   // rf122: a hammerfist slams too
+        assertEquals(fromParts, seen, "every move rolls on some body, and no body rolls a mutant's own but the hammerfist's slam");
         for (long seed = 0; seed < 300; seed++) {
             BodyGenome m = BodyGenerator.minion(pool, seed);
             assertTrue(m.scale() >= 0.45 && m.scale() <= 0.55, "small: " + m.scale());
