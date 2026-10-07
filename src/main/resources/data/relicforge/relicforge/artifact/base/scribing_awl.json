@@ -1,0 +1,9 @@
+{
+  "kind": "awl",
+  "weight": 5,
+  "numbers": {"damage": 2.5, "durability": 300, "speed": 1.6},
+  "implicits": [
+    {"stat": "intellect", "min": 1, "max": 2}
+  ],
+  "words": ["Awl", "Scribe"]
+}

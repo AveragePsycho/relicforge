@@ -271,6 +271,7 @@ public final class BearerService {
 
     private static void endSustained(Mob mob, RelicBearer b, int slot) {
         boolean toggle = b.toggled == slot;
+        if (toggle && b.genome(slot) != null) com.jams.relicforge.cast.Orbits.end(mob, b.genome(slot));
         if (b.toggled == slot) b.toggled = -1;
         if (b.channeling == slot) b.channeling = -1;
         b.setCooldown(slot, cooldown(mob, b.profile(slot)));

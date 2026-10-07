@@ -459,7 +459,7 @@ public final class SignatureService {
             // Radiance (rf71): enemies close by burn.
             if (second && s.sig.has("radiance") && entity.isAlive()) radiate(entity, s, s.sig.value("radiance", n) * s.refDamage);
             if (second && !entity.isInvisible()) {
-                Visuals.send(level, VfxPacket.Kind.SWIRL, s.genome, entity.position(), entity.position(), 0.5f, 0.4f);
+                Visuals.send(level, VfxPacket.Kind.SWIRL, s.genome, entity.position(), entity.position().add(0, entity.getBbHeight(), 0), entity.getBbWidth() / 2, 0.4f);
             }
         }
         if (changed || second) updateAttributes(entity, a);

@@ -1,0 +1,7 @@
+{
+  "order": 169,
+  "weight": 6,
+  "provides": ["orbit:boulders"],
+  "requires_any": ["orbiting"],
+  "words": ["Moons", "Millstones", "Boulders"]
+}

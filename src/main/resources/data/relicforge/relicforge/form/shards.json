@@ -1,0 +1,7 @@
+{
+  "order": 170,
+  "weight": 6,
+  "provides": ["orbit:shards"],
+  "requires_any": ["orbiting"],
+  "words": ["Shardstorm", "Splinterring", "Glasswhirl"]
+}

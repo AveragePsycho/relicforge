@@ -38,8 +38,18 @@ public final class PressBindings {
      *                        with nothing marked nearby wouldn't, so it doesn't take the input)
      */
     public static Bindings of(ServerPlayer player, RelicGenome genome, boolean secondaryUseful) {
+        return of(player, genome, secondaryUseful, false);
+    }
+
+    /**
+     * @param orbiting the relic is an orbit and its ring is up: sneak-cast hurls a construct (rf89), above the
+     *                 secondary, which is used with the ring down
+     */
+    public static Bindings of(ServerPlayer player, RelicGenome genome, boolean secondaryUseful, boolean orbiting) {
         List<Action> actions = new ArrayList<>(riteActions(player, genome));
         if (secondaryUseful) actions.add(Action.of(CastBindings.SECONDARY, SECONDARY_PRIORITY, Input.SNEAK_CAST));
+        if (orbiting) actions.add(Action.of(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_ACTION,
+                com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_PRIORITY, Input.SNEAK_CAST));
         return CastBindings.assign(actions);
     }
 

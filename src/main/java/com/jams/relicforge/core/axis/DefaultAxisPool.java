@@ -16,7 +16,7 @@ import java.util.Set;
  *   projectile, channel, area, zone, ground, touch, construct, multi  (delivery shape)
  *   dash, blink, trap, arc, summon   movement and conjuring deliveries (see cast.Movement, cast.Conjuring)
  *   rite_cast  casting performs the relic's signature rite (rf58): fold (a pocket realm), raise_dead (necromancy),
- *              recall (hourglass), waygate (linked gates), call_storm (a tempest) (rf63)
+ *              recall (hourglass), waygate (linked gates), call_storm (a tempest) (rf63), domain_expansion (a domain, rf91)
  *   realm      a pocket realm relic (gates the spacious modifier)
  *   rite:<kind>  binds the relic's signature to that rite kind (core.rite.Rites): always rolled when it fits
  *   centered   the effect is anchored on the caster but hits others (auras, orbits)
@@ -45,7 +45,7 @@ public final class DefaultAxisPool {
         delivery(pool, "rain_zone", 6, Rarity.UNCOMMON, tags("zone", "area", "lingers"), "Deluge", "Downpour", "Maelstrom");
         delivery(pool, "aura", 7, Rarity.COMMON, tags("zone", "centered", "toggle"), "Aura", "Halo", "Mantle");
         delivery(pool, "touch", 8, Rarity.COMMON, tags("touch", "physical"), "Grasp", "Palm", "Touch");
-        delivery(pool, "orbiting_constructs", 5, Rarity.UNCOMMON, tags("centered", "construct", "toggle"), "Cyclone", "Orbit", "Carousel");
+        delivery(pool, "orbiting_constructs", 5, Rarity.UNCOMMON, tags("centered", "construct", "toggle", "orbiting"), "Cyclone", "Orbit", "Carousel");
         delivery(pool, "thrown_spear", 7, Rarity.COMMON, tags("projectile", "construct", "physical", "conjured", "throwable", "hurled"), "Javelin", "Spear", "Harpoon");
         delivery(pool, "cone", 8, Rarity.COMMON, tags("area"), "Spray", "Gust", "Blast");
         delivery(pool, "chain", 5, Rarity.UNCOMMON, tags("projectile", "multi"), "Arc", "Chain", "Relay");
@@ -338,6 +338,18 @@ public final class DefaultAxisPool {
                 fx("mob_effect", "effect", "relicforge:shrunk", "seconds", 8, "amplifier", 1));
         composed(pool, "grow", 3, tags("support"), none(), none(),
                 fx("mob_effect", "effect", "relicforge:grown", "seconds", 10, "amplifier", 0, "target", "allies"));
+
+        // --- rf89: what an orbit carries (last, so every earlier entry keeps its order) ----------------
+        // Orbiting constructs roll one of these (core.conjure.OrbitSpec); a formless orbit is blades.
+        form(pool, "blades", 8, tags("orbiting"), tags("orbit:blades"), "Bladering", "Sawring", "Whirlblades");
+        form(pool, "spears", 6, tags("orbiting"), tags("orbit:spears"), "Spearwheel", "Lancering", "Pikewheel");
+        form(pool, "boulders", 6, tags("orbiting"), tags("orbit:boulders"), "Moons", "Millstones", "Boulders");
+        form(pool, "shards", 6, tags("orbiting"), tags("orbit:shards"), "Shardstorm", "Splinterring", "Glasswhirl");
+
+        // Domain establishment (rf91), added last so every earlier entry keeps its order: casting closes a sphere
+        // of the relic's material over everyone around you (core.rite.DomainRite). The older "domain" aura stays as it is.
+        delivery(pool, "domain_expansion", 2, Rarity.MYTHIC, tags("rite_cast", "zone", "centered", "area", "rite:domain"),
+                "Expansion", "Enclosure", "Precinct");
 
         return pool;
     }

@@ -115,6 +115,7 @@ public final class ModItems {
             case PICKAXE -> new com.jams.relicforge.artifact.ArtifactPickaxeItem(k, wears);
             case SHOVEL -> new com.jams.relicforge.artifact.ArtifactShovelItem(k, wears);
             case HOE -> new com.jams.relicforge.artifact.ArtifactHoeItem(k, wears);
+            case AWL -> new com.jams.relicforge.artifact.ArtifactAwlItem(k, wears);
             case BOW -> new com.jams.relicforge.artifact.ArtifactBowItem(wears);
             case RING, AMULET, CHARM -> new com.jams.relicforge.artifact.ArtifactTrinketItem(k, new Item.Properties().stacksTo(1));
         };

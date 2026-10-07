@@ -29,7 +29,7 @@ public record Program(List<Step> triggers, boolean all, List<String> filters, St
      * The HOW clause, folded together.
      *
      * @param power   multiplier on the focus's hit
-     * @param repeats times each firing happens (a tick apart)
+     * @param repeats times each firing happens ({@link ArrayClock#REPEAT_GAP} ticks apart)
      * @param delay   ticks between the trigger and the firing
      * @param forks   targets' worth of copies each focus action makes (a split)
      * @param every   fires on every nth trigger (1: each)

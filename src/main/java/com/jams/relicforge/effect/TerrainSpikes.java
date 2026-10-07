@@ -43,6 +43,10 @@ public final class TerrainSpikes {
 
     private static final Map<ResourceKey<Level>, Map<Long, SpikeOwner>> OWNERS = new HashMap<>();
     private static boolean melting;
+    /** Removing without the crumble (a domain's shell falls with its own visual, rf91). */
+    private static boolean silent;
+    /** ...and it was never cracked, so there are no cracks to clear (a packet saved per block). */
+    private static boolean uncracked;
 
     /**
      * Raises spikes around {@code center}: first one through each enemy in reach (nearest first), then
@@ -202,7 +206,7 @@ public final class TerrainSpikes {
     }
 
     /** The crack overlay is keyed by a breaker id; conjured blocks use a negative one per position (never an entity's). */
-    private static int breakerId(BlockPos pos) {
+    public static int breakerId(BlockPos pos) {
         long l = pos.asLong();
         return (int) (l ^ (l >>> 32)) | 0x80000000;
     }
@@ -252,12 +256,27 @@ public final class TerrainSpikes {
     }
 
     /**
+     * Removes a conjured block quietly and without its crumble (rf91): an established domain's shell
+     * comes down by the thousand, and its clients draw the fall from one packet instead.
+     */
+    public static void vanish(ServerLevel level, BlockPos pos, boolean cracked) {
+        silent = true;
+        uncracked = !cracked;
+        try {
+            melt(level, pos);
+        } finally {
+            silent = false;
+            uncracked = false;
+        }
+    }
+
+    /**
      * Called whenever a conjured block (spike, wall, rampart) disappears: it crumbles (rf82) and its
      * cracks are cleared. Breaking (not melting) triggers on-shatter.
      */
     public static void onRemoved(ServerLevel level, BlockPos pos, BlockState state) {
-        level.destroyBlockProgress(breakerId(pos), pos, -1);
-        Visuals.crumble(level, pos, state);
+        if (!uncracked) level.destroyBlockProgress(breakerId(pos), pos, -1);
+        if (!silent) Visuals.crumble(level, pos, state);
         Map<Long, SpikeOwner> owners = OWNERS.get(level.dimension());
         SpikeOwner owner = owners == null ? null : owners.remove(pos.asLong());
         if (owner == null || melting) return;

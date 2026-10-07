@@ -1,6 +1,15 @@
 package com.jams.relicforge.client.panel;
 
 import com.jams.relicforge.core.facsimile.BodyGenome;
+import com.jams.relicforge.core.rune.Hex;
+import com.jams.relicforge.core.rune.Slate;
+import com.jams.relicforge.core.rune.Stroke;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.registries.ForgeRegistries;
 import com.jams.relicforge.core.ui.panel.Page;
 import com.jams.relicforge.core.ui.panel.Panel;
 import com.jams.relicforge.core.ui.panel.PanelLayout;
@@ -67,6 +76,10 @@ public class PanelScreen extends Screen {
     /** Smoothed per widget: hover glow and gauge fill. */
     private final Map<String, Float> hover = new HashMap<>(), fill = new HashMap<>();
     private final Map<String, Facsimile> previews = new HashMap<>();
+    /** The stroke being drawn on a slate (rf90), which slate, and one sent but not yet answered. */
+    private final List<Hex> drawing = new ArrayList<>();
+    private String drawingOn;
+    private List<Hex> sent = List.of();
 
     public PanelScreen(Panel panel) {
         super(text(panel.title()));
@@ -82,11 +95,12 @@ public class PanelScreen extends Screen {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof PanelScreen s && s.panel.relic() == p.relic()) s.update(p);
+        if (mc.screen instanceof PanelScreen s && s.panel.subject().equals(p.subject())) s.update(p);
         else if (open && mc.screen == null) mc.setScreen(new PanelScreen(p));
     }
 
     private void update(Panel next) {
+        sent = List.of();
         String pageId = page() == null ? null : page().id();
         panel = next;
         tab = 0;
@@ -166,7 +180,7 @@ public class PanelScreen extends Screen {
         g.fill(x - 1, y - 1, r + 1, b + 1, EDGE);
         g.fillGradient(x, y, r, b, WOOD_TOP, WOOD_BOTTOM);
         // Grain: faint horizontal streaks, fixed per panel.
-        long seed = panel.relic();
+        long seed = panel.subject().hashCode();
         for (int i = 0; i < 14; i++) {
             seed = seed * 6364136223846793005L + 1442695040888963407L;
             int gy = y + 4 + (int) ((seed >>> 33) % Math.max(1, height - 8));
@@ -275,7 +289,118 @@ public class PanelScreen extends Screen {
             }
             case Widgets.PREVIEW -> preview(g, p, w, mx, my);
             case Widgets.STRIP -> strip(g, p, w, mx, my, accent);
+            case Widgets.SLATE -> slate(g, p, w, mx, my, accent);
             default -> {}
+        }
+    }
+
+    // --- the slate (rf90) -----------------------------------------------------------------------------
+
+    /** The square the slate fills: x, y, side. */
+    private static int[] slateBox(PanelLayout.Placed p) {
+        int side = Math.min(p.w(), p.h());
+        return new int[] {p.x() + (p.w() - side) / 2, p.y(), side};
+    }
+
+    /** A slate dot's place on screen. */
+    private static double[] dotAt(int[] box, Hex h) {
+        double[] uv = Slate.uv(h);
+        return new double[] {box[0] + uv[0] * box[2], box[1] + uv[1] * box[2]};
+    }
+
+    /** The slate dot under the mouse, or null when it's not near enough to one. */
+    private static Hex dotUnder(int[] box, double mx, double my) {
+        double sp = Slate.SPACING * box[2];
+        Hex h = Hex.nearest(mx - box[0] - box[2] / 2.0, my - box[1] - box[2] / 2.0, sp);
+        if (!Slate.on(h)) return null;
+        double[] at = dotAt(box, h);
+        return Math.hypot(at[0] - mx, at[1] - my) <= sp * 0.42 ? h : null;
+    }
+
+    private void slate(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my, int accent) {
+        int[] box = slateBox(p);
+        int x = box[0], y = box[1], side = box[2];
+        // The face itself, its texture blown up, a little shaded so the lines read.
+        g.fill(x - 2, y - 2, x + side + 2, y + side + 2, EDGE);
+        ResourceLocation id = ResourceLocation.tryParse(w.str("block", "minecraft:stone"));
+        Block block = id == null ? null : ForgeRegistries.BLOCKS.getValue(id);
+        if (block != null && minecraft != null) {
+            BlockState state = block.defaultBlockState();
+            TextureAtlasSprite sprite = minecraft.getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
+            g.blit(x, y, 0, side, side, sprite);
+        }
+        g.fillGradient(x, y, x + side, y + side, 0x30000000, 0x60000000);
+        g.renderOutline(x - 1, y - 1, side + 2, side + 2, w.enabled() ? BRASS : BRASS_DARK);
+        double sp = Slate.SPACING * side;
+        // Cut runes: a dark groove with a lit lower lip.
+        for (Object o : w.list("carved")) {
+            Stroke st = Stroke.decode(String.valueOf(o));
+            if (st != null) path(g, box, st.points(), 3.2f, 0xE0140E08, 0x70FFF2D8);
+        }
+        // Pencilled runes: chalk.
+        for (Object o : w.list("draft")) {
+            Stroke st = Stroke.decode(String.valueOf(o));
+            if (st != null) path(g, box, st.points(), 2.2f, 0xD8EDE6D6, 0);
+        }
+        if (!sent.isEmpty()) path(g, box, sent, 2.2f, 0x90EDE6D6, 0);
+        // Dots, brighter near the pointer.
+        Hex under = w.enabled() ? dotUnder(box, mx, my) : null;
+        for (Hex h : Slate.dots()) {
+            double[] at = dotAt(box, h);
+            double d = Math.hypot(at[0] - mx, at[1] - my) / (sp * 3);
+            int a = (int) Mth.clamp(110 + (1 - d) * 140, 90, 250);
+            int c = h.equals(under) ? accent : (a << 24) | 0xE8DCC4;
+            int r = h.equals(under) ? 2 : 1;
+            g.fill((int) at[0] - r, (int) at[1] - r, (int) at[0] + r + (r == 1 ? 1 : 0), (int) at[1] + r + (r == 1 ? 1 : 0), c);
+        }
+        // The stroke under the pointer.
+        if (w.id().equals(drawingOn) && !drawing.isEmpty()) {
+            path(g, box, drawing, 2.6f, accent, 0);
+            double[] last = dotAt(box, drawing.get(drawing.size() - 1));
+            line(g, last[0], last[1], mx, my, 1.2f, (accent & 0xFFFFFF) | 0x80000000);
+        }
+    }
+
+    /** Lines through the dots of a stroke; {@code lip}, if set, a lit edge just below each. */
+    private void path(GuiGraphics g, int[] box, List<Hex> pts, float width, int color, int lip) {
+        for (int i = 0; i + 1 < pts.size(); i++) {
+            double[] a = dotAt(box, pts.get(i)), b = dotAt(box, pts.get(i + 1));
+            if (lip != 0) line(g, a[0], a[1] + width * 0.55, b[0], b[1] + width * 0.55, 1f, lip);
+            line(g, a[0], a[1], b[0], b[1], width, color);
+        }
+        for (Hex h : pts) {
+            double[] at = dotAt(box, h);
+            int r = Math.max(1, Math.round(width / 2));
+            g.fill((int) Math.round(at[0]) - r, (int) Math.round(at[1]) - r, (int) Math.round(at[0]) + r, (int) Math.round(at[1]) + r, color);
+        }
+    }
+
+    private static void line(GuiGraphics g, double x0, double y0, double x1, double y1, float width, int color) {
+        double len = Math.hypot(x1 - x0, y1 - y0);
+        if (len < 0.5) return;
+        g.pose().pushPose();
+        g.pose().translate(x0, y0, 0);
+        g.pose().mulPose(Axis.ZP.rotation((float) Math.atan2(y1 - y0, x1 - x0)));
+        // Drawn at 4x and scaled down, so thin lines stay smooth.
+        g.pose().scale(0.25f, 0.25f, 1);
+        int hw = Math.max(1, Math.round(width * 2));
+        g.fill(0, -hw, (int) Math.round(len * 4), hw, color);
+        g.pose().popPose();
+    }
+
+    private void slateDrag(double mx, double my) {
+        for (PanelLayout.Placed p : placed) {
+            if (!p.widget().id().equals(drawingOn)) continue;
+            Hex h = dotUnder(slateBox(p), mx, my);
+            if (h == null || drawing.isEmpty() || h.equals(drawing.get(drawing.size() - 1))) return;
+            if (drawing.size() >= 2 && h.equals(drawing.get(drawing.size() - 2))) {
+                drawing.remove(drawing.size() - 1);                       // backing up undoes a step
+                play(SoundEvents.CALCITE_HIT, 0.7f);
+            } else if (drawing.get(drawing.size() - 1).dirTo(h) >= 0 && drawing.size() <= Stroke.MAX_STEPS) {
+                drawing.add(h);
+                play(SoundEvents.CALCITE_HIT, 0.9f + drawing.size() * 0.03f);
+            }
+            return;
         }
     }
 
@@ -492,6 +617,15 @@ public class PanelScreen extends Screen {
                     dragValue = sliderValue(p, w, mx);
                 }
                 case Widgets.INPUT -> clickedInput = w.id();
+                case Widgets.SLATE -> {
+                    Hex h = dotUnder(slateBox(p), mx, my);
+                    if (h != null) {
+                        drawing.clear();
+                        drawing.add(h);
+                        drawingOn = w.id();
+                        play(SoundEvents.CALCITE_HIT, 0.9f);
+                    }
+                }
                 case Widgets.STRIP -> {
                     int[] xs = tileEdges(p, w.options());
                     for (int t = 0; t < w.options().size(); t++) {
@@ -536,6 +670,10 @@ public class PanelScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (drawingOn != null) {
+            slateDrag(mx, my);
+            return true;
+        }
         if (dragging != null) {
             for (PanelLayout.Placed p : placed) if (p.widget().id().equals(dragging)) dragValue = sliderValue(p, p.widget(), mx);
             return true;
@@ -545,6 +683,17 @@ public class PanelScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        if (drawingOn != null) {
+            Widget w = find(drawingOn);
+            if (w != null && drawing.size() >= 2) {
+                sent = List.copyOf(drawing);
+                send(w, new Stroke(sent).encode());
+                play(SoundEvents.STONE_HIT, 1.2f);
+            }
+            drawing.clear();
+            drawingOn = null;
+            return true;
+        }
         if (dragging != null) {
             Widget w = find(dragging);
             if (w != null && Math.abs(dragValue - w.num("value", 0)) > 1e-9) send(w, Txt.number(dragValue));
@@ -602,7 +751,7 @@ public class PanelScreen extends Screen {
     private void send(Widget w, String value) {
         Page p = page();
         if (p == null) return;
-        ModNetwork.CHANNEL.sendToServer(new PanelActionPacket(panel.relic(), p.id(), w.id(), value));
+        ModNetwork.CHANNEL.sendToServer(new PanelActionPacket(panel.subject(), p.id(), w.id(), value));
     }
 
     private void play(SoundEvent sound, float pitch) {

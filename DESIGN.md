@@ -149,7 +149,7 @@ Keeps compatibility: no inflated heart counts.
   - Instant: pay, fire, cool down.
   - Channel (`channel` tag, beams): hold V; drains per tick, pulses every 5 ticks.
   - Toggle (`toggle` tag: aura, orbiting constructs, domain): press V to switch on and again to
-    switch off; drains per tick, pulses every second (orbits every half second). Ends when the
+    switch off; drains per tick, pulses every second (orbits every half second, and their constructs hit by contact). Ends when the
     resource runs dry. Switching off is allowed during cooldown; cooldown starts when it ends.
 - Deliveries tagged `physical` (touch, thrown spear) cost Stamina; everything else costs Mana.
 - Costs, damage, cooldowns, ranges and radii are derived from rarity, complexity, level,
@@ -331,6 +331,32 @@ what the item is; only conjured deliveries roll one, and it is named for it ("Fr
 | conjured_structure (`placeable`) | 2 structures (3 from Rare), raised by hand | pillar, barricade, bridge, dome |
 
 The instant wall, rampart and ground trap deliveries stay as they were, alongside the hand-placed versions.
+
+**Orbiting constructs (rf89).** The orbit delivery rolls a form too (kind tag `orbiting`; a formless orbit from
+before is blades), and its constructs are real objects that hit only what they pass through
+(`core.conjure.OrbitSpec`, `cast.Orbits`, `client.vfx.OrbitRender`):
+
+| Form | Ring | Hit |
+|---|---|---|
+| blades | 3 (4 from Rare) conjured blades, flat with their edges out, 0.25 rad/tick | light cuts, a small shove |
+| spears | 3 conjured spears chasing point first, 0.18 rad/tick | harder thrusts, shoved aside |
+| boulders | 2 (3 from Rare) tumbling blocks of the element's masonry, 0.11 rad/tick | heavy blows that batter away; projectiles that meet one are knocked out of the air |
+| shards | 5 (6 from Rare) small crystals of the element's crystal, 0.3 rad/tick | many light nicks |
+
+- Positions come from game time (`angle = speed * time + i * 2pi / n`), so the server's hits and the client's
+  drawing agree with no phase sent. Each pulse (half a second) sends the ring's state and checks contacts every tick
+  until the next; a creature is hit once per pass. A creature on the ring takes the same relic per second as
+  the old pulse gave anything in reach (`hitShare = 1 / passesPerSecond`), so boulders land big blows and shards
+  small ones.
+- **Hurling:** sneak-cast while the ring is up throws the construct nearest your aim (up to 24 blocks, 150% of a
+  second's worth, knocked along its flight); it grows back 3 s after it lands. Bound through `PressBindings`
+  (action `orbit_loose`, above the relic's sneak-cast secondary, which is used with the ring down).
+- **Physical look:** the ring tears up out of the turf when it switches on (block rings: rubble and a heave
+  under each; weapon rings condense out of the element), scrapes chips off any block a construct grinds through,
+  and when it ends the blocks fall and break with the speed they had, crystal shatters and weapons fade. A hurled
+  blade or spear lodges, quivering, where it strikes a wall; a boulder lobs and crumbles; shards shatter. Weapons
+  are the conjured blade and spear item models, tinted the relic's colour and drawn with entity lighting; blocks
+  are the rf82 element blocks. Mockup: `tools/mock_orbit.py`.
 
 - **Forms are axis entries** (`AxisType.FORM`, `requiresAny` = the delivery's kind tag). They add
   tags (melee, heavy, shockwave, ranged, returning, guard, combo, tether, volatile, pulsing...) that
@@ -1694,7 +1720,9 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   tick. Carving checks build permission like folds; arrays never hurt their carver; inscriptions live in chunk data by
   block and face.
 - **Rune core (built rf85):** `core/rune` (see HANDOFF rf85); runes are datapack JSON from `tools/gen_runes.py`.
-- **Build order:** panels (rf83), rune core (rf85), awl + slate + carving, traps, turrets, machines, Smith's Guide pages.
+- **Awl, slate and carving (built rf90):** see HANDOFF rf90.
+- **Runtime and traps (built rf92):** see HANDOFF rf92. Machine runes (signals, movers, ferrying, farming, crafting) are step 6.
+- **Build order:** panels (rf83), rune core (rf85), awl + slate + carving (rf90), runtime + traps (rf92), turrets, machines, Smith's Guide pages.
 
 ## Support powers (built in rf86)
 
@@ -1781,6 +1809,42 @@ User's ask: Shrink/Grow. Jams chose that it works on yourself and on targets.
 - **Looks** (`client.form.ClientScales`): the model scales from the feet; growing heaves the ground in a ring and throws
   up real chunks of it with a bent-air wave and a shake; shrinking gives a small pop of air and a scatter of grit.
   An intangible form scales with the body.
+
+## Domain establishment (built in rf91)
+
+Jams (2026-10-07) picked 1A 2A 3A 4A: a real dome in the overworld, a sure-hit beat, a new Mythic rite, and
+burnout, clashes and a simple-domain counter.
+- **The rite** (`core/rite/DomainRite`, kind `domain`): only the new Mythic delivery `domain_expansion` rolls it
+  (the old `domain` aura is unchanged). Radius 8 to 10, 14 to 18 s, a sure-hit every 1.5 to 2 s at 50 to 65% of a
+  cast, integrity 60 to 80, burnout 34 to 40 s; standing alone it is a block wider, 4 s longer, hits 15% harder,
+  20 sturdier and burns out 8 s less. Named by element ("the Buried Sanctum", "the Starless Expanse").
+- **The shell** (`core/rite/DomainRules.shell`): the outer skin of a ball centred on the caster's feet, so nothing
+  slips between its blocks (tested by flood fill). Masonry (`relic_rampart`) walls, a crystal (`relic_wall`) crown
+  above 60% of the radius. Only air, plants and fluids are replaced; ground and walls already there are part of it,
+  and below the feet that seals caves and cliff edges. Walls close from the ground up over 1.5 s, the crown last.
+  Whoever stands where a block lands is shoved to their side of the wall.
+- **Sealed in** (`rite/DomainService`): from inside, shell blocks and the ground inside can't be broken; ender
+  pearls, chorus fruit and endermen can't cross the wall either way; explosions don't break it or the ground inside.
+- **Cracked from outside**: a punch or weapon blow wears it by the attack's damage, digging a block by 8, an
+  explosion by 20, an arrow or other projectile by 4. Vanilla cracks spread around each blow, deeper as it wears
+  (`DomainRules.crackStage`), chips fly where it was struck, and at 0 it caves in.
+- **Sure-hit**: after the shell closes, every beat a shard tears out of the wall behind each enemy inside and flies
+  into them; when it lands, the relic's payload applies at the rite's share (damage, stacks, control, the lot). It
+  never misses. Enemies are whatever the relic may hit except your team and pets (players without teams are hit).
+- **Simple domain**: a target behind a barrier shell (support, rf86) takes only the damage share, which the shell
+  soaks; none of the rest of the payload lands.
+- **Clash**: casting where another player's domain would overlap compares power (relic damage x (1 + element power)
+  x integrity / 75). The stronger stands; the weaker collapses or never forms; within 5% both fall. The loser burns out.
+- **Burnout**: whenever it falls (time up, released by casting again, cracked, clash, caster gone), every relic slot
+  the caster has is put on at least the burnout cooldown.
+- **The look** (`client/vfx/DomainFx`, one `DOMAIN_OPEN` packet): the shell's blocks grind up out of the ground with
+  rubble and heaving turf where the wall breaks through, the crown growing shut; the floor inside plates over with
+  hexagonal tiles of the element's material (the same materials as the barrier shells), rippling outward from the
+  caster; sure-hit shards work loose from the wall, shedding chips, and burst into pieces on the target; when it
+  falls the shell comes down crown first in chunks of itself (flung outward if cracked), the tiles sinking away.
+  A title ("Domain Expansion" / its name) for every player inside.
+- Players only (mobs bearing such a relic don't cast it). Blocks carry a scheduled melt as a backstop, so a restart
+  mid-domain still clears them. Protocol 20.
 
 ## Open questions and known gaps
 

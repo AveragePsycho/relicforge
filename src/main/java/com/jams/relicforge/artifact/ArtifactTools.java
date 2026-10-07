@@ -17,7 +17,7 @@ final class ArtifactTools {
 
     static TagKey<Block> mineable(ArtifactKind kind) {
         return switch (kind) {
-            case PICKAXE -> BlockTags.MINEABLE_WITH_PICKAXE;
+            case PICKAXE, AWL -> BlockTags.MINEABLE_WITH_PICKAXE;
             case SHOVEL -> BlockTags.MINEABLE_WITH_SHOVEL;
             case HOE -> BlockTags.MINEABLE_WITH_HOE;
             default -> BlockTags.MINEABLE_WITH_AXE;
@@ -40,6 +40,7 @@ final class ArtifactTools {
         if (p == null) return 1f;
         double s = p.number("mining_speed");
         if (s <= 0) s = 4; // the battleaxe chops, slowly
+        if (kind == ArtifactKind.AWL) s *= 0.35; // an awl chips stone, it doesn't quarry it
         return (float) s;
     }
 
