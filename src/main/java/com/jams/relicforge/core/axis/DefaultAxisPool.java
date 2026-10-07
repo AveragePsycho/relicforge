@@ -310,6 +310,10 @@ public final class DefaultAxisPool {
         pool.add(new AxisEntry("quilted", AxisType.MOTIF, 12, Rarity.MYTHIC, none(), tags("realm"), none(),
                 List.of("of Quilts", "of Patchwork")));
 
+        // rf83: an intangible form (core.form.VeilForm), switched on and off; its element picks shade, gas,
+        // lightning or thought. Last, so every earlier entry keeps its order.
+        delivery(pool, "veil", 3, Rarity.RARE, tags("self_only", "toggle", "mobility", "veil"), "Shade", "Wraith", "Vapour");
+
         return pool;
     }
 

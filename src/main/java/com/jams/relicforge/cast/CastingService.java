@@ -54,6 +54,8 @@ public final class CastingService {
             actionBar(player, Component.translatable("message.relicforge.not_cast").withStyle(ChatFormatting.GRAY));
             return;
         }
+        // An intangible form breaks when you cast anything but the form's own relic (rf83).
+        com.jams.relicforge.form.FormService.breakForm(player, slot);
         EffectProfile fx = EffectProfile.of(genome, RelicContent.pool(), core.book());
         // What this press means (rf72): the rite's actions and the sneak-cast secondary get their inputs
         // in one place (PressBindings), so neither shadows the other.
@@ -252,6 +254,11 @@ public final class CastingService {
             Vec3 hand = player.getEyePosition().add(0, -0.3, 0).add(player.getLookAngle().scale(0.6));
             Visuals.charge(ctx, hand, (float) Math.min(1.0, held / (double) EffectProfile.OVERCHARGE_MAX_TICKS));
         }
+    }
+
+    /** Switches a toggled relic off as if its owner had pressed it again (rf83: a broken form). */
+    public static void switchOff(ServerPlayer player, SpatialCore core, int slot) {
+        if (core.isToggled(slot)) endSustained(player, core, slot, core.profile(slot), null);
     }
 
     private static void endSustained(ServerPlayer player, SpatialCore core, int slot, CastProfile profile, Component reason) {

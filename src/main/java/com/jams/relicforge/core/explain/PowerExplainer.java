@@ -203,6 +203,14 @@ public final class PowerExplainer {
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
             case "fold", "recall", "waygate", "call_storm" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "veil" -> {
+                // rf83: the form its element picks, what still hurts it, and what passing through creatures does.
+                com.jams.relicforge.core.form.VeilForm form = com.jams.relicforge.core.form.VeilForm.of(g.elements());
+                out.add(Line.of(Section.DELIVERY, "delivery.veil." + form.id()));
+                out.add(Line.of(Section.DELIVERY, "delivery.veil.ends"));
+                double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get());
+                if (share > 0) out.add(Line.of(Section.DELIVERY, "delivery.veil.touch"));
+            }
             case "raise_dead" -> out.add(Line.of(Section.DELIVERY, "delivery.raise_dead", range, num(DeliveryRules.RAISE_RADIUS)));
             default -> out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
         }
@@ -271,7 +279,7 @@ public final class PowerExplainer {
         Key type = new Key("explain.relicforge.damage_type." + damageType(g.elements().isEmpty() ? "" : g.elements().get(0)));
         double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get());
         if (share <= 0) {
-            if (!g.delivery().equals("self_transform")) out.add(Line.of(Section.DAMAGE, "damage.none"));
+            if (!g.delivery().equals("self_transform") && !g.delivery().equals("veil")) out.add(Line.of(Section.DAMAGE, "damage.none"));
             return;
         }
         double perHit = cp.damage() * share;
@@ -340,7 +348,10 @@ public final class PowerExplainer {
                         fx.permanentTerrain() ? new Key("explain.relicforge.never") : secs(DeliveryRules.TERRAIN_TICKS)));
                 case "barrier" -> out.add(Line.of(Section.EFFECT, "payload.barrier", secs(cp.sustained() ? 60 : 200)));
                 case "heal" -> out.add(Line.of(Section.EFFECT, "payload.heal", num(cp.damage() * 0.4)));
-                case "haste", "invisibility", "phase" -> out.add(Line.of(Section.EFFECT, "payload." + p, selfBuff));
+                case "haste", "invisibility" -> out.add(Line.of(Section.EFFECT, "payload." + p, selfBuff));
+                // rf83: a brief intangible form (the veil's, picked by element), or held for as long as a sustained cast runs.
+                case "phase" -> out.add(Line.of(Section.EFFECT, "payload.phase." + com.jams.relicforge.core.form.VeilForm.of(g.elements()).id(),
+                        cp.sustained() ? selfBuff : secs(com.jams.relicforge.core.form.VeilForm.phaseTicks(g.rarity()))));
                 default -> {} // burst_damage and stacking_affliction are covered by the damage and affliction lines
             }
         }

@@ -55,7 +55,7 @@ public final class Targeting {
             case "cone" -> Shape.CONE;
             case "aura", "orbiting_constructs", "domain" -> Shape.AROUND_SELF;
             case "touch" -> Shape.TOUCH;
-            case "self_transform" -> Shape.SELF;
+            case "self_transform", "veil" -> Shape.SELF;
             case "dash_strike" -> Shape.DASH;
             case "blink" -> Shape.BLINK;
             case "wall", "rampart" -> Shape.WALL;
@@ -165,6 +165,16 @@ public final class Targeting {
                 yield new Hit(inArea(ctx, feet, radius), feet, 1.0, true);
             }
             case SELF -> {
+                if (delivery.equals("veil")) {
+                    // rf83: an intangible form draws itself; what it passes through takes the relic each pulse.
+                    double inflate = com.jams.relicforge.core.form.VeilForm.of(ctx.genome().elements()) == com.jams.relicforge.core.form.VeilForm.GASEOUS
+                            ? com.jams.relicforge.core.form.VeilForm.GAS_TOUCH_INFLATE : com.jams.relicforge.core.form.VeilForm.TOUCH_INFLATE;
+                    List<LivingEntity> touched = ctx.sustained()
+                            ? ctx.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(inflate),
+                                    e -> e != caster && isValidTarget(ctx, e))
+                            : List.of();
+                    yield new Hit(touched, null, 1.0, true);
+                }
                 Visuals.swirl(ctx, feet);
                 yield new Hit(List.of(), feet, 1.0, true);
             }

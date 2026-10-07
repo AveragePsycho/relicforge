@@ -40,9 +40,15 @@ public final class PayloadApplier {
                         * com.jams.relicforge.stats.StatEffects.healing(caster));
                 case "haste" -> effect(caster, MobEffects.MOVEMENT_SPEED, duration, 1);
                 case "invisibility" -> effect(caster, MobEffects.INVISIBILITY, duration, 0);
-                case "phase" -> {                // true intangibility is a later set piece (needs mixins)
-                    effect(caster, MobEffects.INVISIBILITY, duration, 0);
-                    effect(caster, MobEffects.DAMAGE_RESISTANCE, duration, 2);
+                case "phase" -> {
+                    // rf83: a player takes the intangible form the relic's element picks; a mob keeps the old stand-in.
+                    if (caster instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        com.jams.relicforge.form.FormService.phase(sp, ctx.genome(),
+                                ctx.sustained() ? duration : com.jams.relicforge.core.form.VeilForm.phaseTicks(ctx.genome().rarity()));
+                    } else {
+                        effect(caster, MobEffects.INVISIBILITY, duration, 0);
+                        effect(caster, MobEffects.DAMAGE_RESISTANCE, duration, 2);
+                    }
                 }
                 case "barrier" -> effect(caster, MobEffects.ABSORPTION, ctx.sustained() ? 60 : 200, 1);
                 default -> {}
