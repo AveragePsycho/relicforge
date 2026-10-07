@@ -1696,5 +1696,12 @@
   "relicforge.delivery.telekinesis": "Telekinesis",
   "explain.relicforge.delivery.telekinesis": "Hold the cast to grip what you aim at, up to %s blocks away: a creature, or a loose block torn out of the ground. It floats in front of you wherever you look, taking the power's hits as you hold it. Let go to throw it at %s blocks a second; whatever it slams into, and the thing itself, take up to %s of a hit. Players slip the grip after 2s; bosses can't be gripped.",
   "tooltip.relicforge.delivery_hint.telekinesis": "Hold to grip a creature or tear a block loose; let go to throw it",
-  "demo.relicforge.telekinesis": "Hold cast on a mob: it lifts off the ground and floats where you look. Release to hurl it into a wall. Try it on a dirt block too: it tears loose and flies."
+  "demo.relicforge.telekinesis": "Hold cast on a mob: it lifts off the ground and floats where you look. Release to hurl it into a wall. Try it on a dirt block too: it tears loose and flies.",
+  "block.relicforge.quicksand": "Quicksand",
+  "relicforge.payload.quicksand": "Quicksand",
+  "relicforge.motif.deep": "Deep",
+  "explain.relicforge.effect.quicksand": "The ground within %s blocks of where it lands turns to quicksand for %ss, %s blocks deep: creatures wade at a crawl and sink, and smother once their heads go under. You walk on it as ground. Jump to climb out (Might helps). When it sets, anyone in it is pushed back up.",
+  "explain.relicforge.motif.deep": "Deep: its quicksand goes twice as deep and drags harder, and a creature still under when it sets stays entombed there (players are always pushed out).",
+  "demo.relicforge.quicksand": "Cast at the ground near mobs: the earth slumps and they sink to their waists, wading at a crawl. You can walk across it. Step in as another player and jump to climb out.",
+  "demo.relicforge.quicksand_deep": "The Deep motif: the pit is four blocks deep and drags harder. Mobs still under when it sets are entombed."
 }

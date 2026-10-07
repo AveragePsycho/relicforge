@@ -281,6 +281,9 @@ public final class EffectPrimitives {
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
             }
+            // Quicksand (rf80d): effect.Quicksand.
+            case "quicksand" -> com.jams.relicforge.effect.Quicksand.open(ctx, point, e.num("radius", 3),
+                    com.jams.relicforge.core.control.QuicksandRules.ticks(Primitives.seconds(e, 6, ctx.sustained())));
             // Binding (rf80): effect.ChainService.
             case "chain" -> {
                 if (target != null && target != caster) com.jams.relicforge.effect.ChainService.chain(ctx, target,

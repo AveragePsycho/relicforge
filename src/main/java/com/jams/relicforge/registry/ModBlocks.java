@@ -95,6 +95,19 @@ public final class ModBlocks {
                     .isViewBlocking((state, level, pos) -> false)
                     .pushReaction(PushReaction.DESTROY)));
 
+    /** Ground turned to quicksand (rf80d): drawn as the block it was, sets back into it on its own. */
+    public static final RegistryObject<com.jams.relicforge.block.QuicksandBlock> QUICKSAND = BLOCKS.register("quicksand",
+            () -> new com.jams.relicforge.block.QuicksandBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SAND)
+                    .strength(-1f, 3600000f)
+                    .sound(SoundType.MUD)
+                    .noOcclusion()
+                    .noLootTable()
+                    .dynamicShape()
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> true)
+                    .pushReaction(PushReaction.BLOCK)));
+
     /** Conjured wall segment from the wall delivery. Like spikes: no item, no drops, melts away. */
     public static final RegistryObject<RelicWallBlock> RELIC_WALL = BLOCKS.register("relic_wall",
             () -> new RelicWallBlock(BlockBehaviour.Properties.of()

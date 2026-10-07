@@ -191,7 +191,9 @@ public final class DemoRelics {
             // --- binding and control (rf80) ----------------------------------------------------------
             spec("chained", Rarity.RARE, "bolt", p("chained"), none(), none(), e("earth")),
             spec("grapple", Rarity.UNCOMMON, "grapple", p("burst_damage"), none(), none(), e("force")),
-            spec("telekinesis", Rarity.RARE, "telekinesis", p("burst_damage"), none(), none(), e("psychic"))
+            spec("telekinesis", Rarity.RARE, "telekinesis", p("burst_damage"), none(), none(), e("psychic")),
+            spec("quicksand", Rarity.UNCOMMON, "ground_eruption", p("quicksand"), none(), none(), e("earth")),
+            spec("quicksand_deep", Rarity.RARE, "ground_eruption", p("quicksand"), mo("deep"), none(), e("earth"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {

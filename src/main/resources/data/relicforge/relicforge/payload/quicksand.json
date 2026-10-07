@@ -1,0 +1,10 @@
+{
+  "order": 67,
+  "weight": 4,
+  "provides": ["control", "quicksand"],
+  "requires_any": ["area", "ground", "projectile", "zone"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "quicksand", "radius": 3, "seconds": 6, "target": "point"}
+  ]
+}

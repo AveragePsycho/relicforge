@@ -315,6 +315,10 @@ public final class DefaultAxisPool {
         composed(pool, "chained", 4, tags("control"), none(), tags("self_only"), fx("chain", "count", 2, "seconds", 6));
         // A hook on a chain: reels you to the terrain it bites, or a creature it catches to your feet (cast.Targeting GRAPPLE).
         delivery(pool, "grapple", 5, Rarity.UNCOMMON, tags("grapple", "mobility"), "Grapnel", "Hook", "Tether");
+        // The ground where it lands turns to quicksand (block.QuicksandBlock); Deep makes the pit deeper and it entombs.
+        composed(pool, "quicksand", 4, tags("control", "quicksand"), tags("area", "ground", "projectile", "zone"), tags("self_only"),
+                fx("quicksand", "radius", 3, "seconds", 6, "target", "point"));
+        motif(pool, "deep", 6, none(), tags("quicksand"), "of the Deep", "of Sinking");
         // Hold to grip a creature or tear a block loose and carry it; let go to throw it (effect.Telekinesis).
         delivery(pool, "telekinesis", 4, Rarity.UNCOMMON, tags("channel", "telekinesis"), "Grip", "Reach", "Hand");
 

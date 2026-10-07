@@ -480,6 +480,8 @@ public final class PowerExplainer {
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
             case "raise_thrall", "command_thralls" -> Key.of("effect." + e.type());
             case "grave_mark", "banish" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
+            case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
+                    String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
             case "chain" -> Key.of("effect.chain", String.valueOf(com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2),
                     g.rarity().ordinal())), secs(e.num("seconds", 6) * 20));
             default -> Key.of("effect.unknown", new Literal(e.type()));
@@ -563,6 +565,7 @@ public final class PowerExplainer {
         if (fx.execute()) out.add(Line.of(Section.MOTIF, "motif.execute_threshold", pct(EffectProfile.EXECUTE_HEALTH_FRACTION)));
         if (fx.echo()) out.add(Line.of(Section.MOTIF, "motif.echo_recast", secs(EffectProfile.ECHO_DELAY_TICKS), pct(EffectProfile.ECHO_POWER)));
         if (fx.shatter()) out.add(Line.of(Section.MOTIF, "motif.on_shatter_trigger", num(Math.max(25, cp.damage() * 0.3)), num(3)));
+        if (g.activeMotifs().contains("deep")) out.add(Line.of(Section.MOTIF, "motif.deep"));
         formMotifLines(g, out);
         ruleLines(g, cp, fx, out);
     }
