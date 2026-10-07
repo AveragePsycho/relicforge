@@ -106,10 +106,13 @@ public final class ChainRules {
     /** A creature's own grapple (no one to hold its keys) pays out at most this far past where it caught. */
     public static final double GRAPPLE_PAY_OUT_MAX = 6;
     /** A taut grapple pulls with this share of how far past its length the body is, per tick, up to {@link #GRAPPLE_PULL_MAX}. */
-    public static final double GRAPPLE_PULL = 0.35;
-    public static final double GRAPPLE_PULL_MAX = 0.45;
-    /** Swinging: movement keys push along the arc this hard a tick; the swing keeps this share of the speed air drag would take. */
-    public static final double SWING_PUSH = 0.03, SWING_CARRY = 0.07, SWING_MAX_SPEED = 2.2;
+    public static final double GRAPPLE_PULL = 0.2;
+    public static final double GRAPPLE_PULL_MAX = 0.25;
+    /**
+     * Swinging: movement keys push along the arc this hard a tick (rf106: gentle, so a big swing is pumped
+     * up over several passes, not steered into); the swing keeps this share of the speed air drag would take.
+     */
+    public static final double SWING_PUSH = 0.008, SWING_CARRY = 0.07, SWING_MAX_SPEED = 2.2;
     /** Press-to-release action id (rf72 cast bindings): casting the grapple again while hooked lets go. */
     public static final String RELEASE_ACTION = "grapple_release";
     public static final int RELEASE_PRIORITY = 5;
@@ -154,7 +157,10 @@ public final class ChainRules {
             vy += ny * away;
             vz += nz * away;
         }
-        double p = pull(d - length);
+        // The pull brings it back up to the chain's length but never stacks on speed it already has
+        // towards the hook, so a stretched chain settles instead of springing (rf106).
+        double toward = vx * nx + vy * ny + vz * nz;
+        double p = Math.max(0, pull(d - length) - toward);
         vx += nx * p;
         vy += ny * p;
         vz += nz * p;

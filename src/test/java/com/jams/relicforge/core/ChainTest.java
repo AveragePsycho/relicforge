@@ -182,11 +182,11 @@ class ChainTest {
     void pumpingSwingsHigher() {
         double[] anchor = {0, 20, 0};
         double[] start = {3, 20 - Math.sqrt(64 - 9), 0};
-        double[][] still = fly(start, new double[]{0, 0, 0}, anchor, 8, new double[]{0, 0, 0}, 200);
+        double[][] still = fly(start, new double[]{0, 0, 0}, anchor, 8, new double[]{0, 0, 0}, 400);
         // Pump along the swing: push the way it's moving.
         double[] pos = start.clone(), vel = {0, 0, 0};
         double reach = 0;
-        for (int i = 0; i < 200; i++) {
+        for (int i = 0; i < 400; i++) {
             double[] wish = {Math.signum(vel[0]), 0, 0};
             double[][] r = fly(pos, vel, anchor, 8, wish, 1);
             pos = r[0];
@@ -195,6 +195,42 @@ class ChainTest {
         }
         double stillReach = Math.max(Math.abs(still[2][2]), Math.abs(still[2][3]));
         assertTrue(reach > stillReach + 1, "pumped " + reach + " vs " + stillReach);
+    }
+
+    @Test
+    void aFallCaughtByTheChainDoesNotBounce() {
+        // Dropped from the hook straight down onto an 8-block chain: it stops at the chain's length, and
+        // doesn't spring back up into slack and drop onto it again (rf106).
+        double[] anchor = {0, 20, 0};
+        double[] pos = {0, 19.9, 0}, vel = {0, 0, 0};
+        boolean caught = false;
+        double rebound = 0;
+        for (int i = 0; i < 100; i++) {
+            double[][] r = fly(pos, vel, anchor, 8, new double[]{0, 0, 0}, 1);
+            pos = r[0];
+            vel = r[1];
+            double d = anchor[1] - pos[1];
+            if (d >= 8) caught = true;
+            if (caught) rebound = Math.max(rebound, 8 - d);
+        }
+        assertTrue(caught);
+        assertTrue(rebound < 0.4, "bounced " + rebound + " back up the chain");
+    }
+
+    @Test
+    void oneSwingOfPumpingIsNotEnough() {
+        // The keys only nudge the swing: half a swing of pushing barely lifts it; it takes pass after pass.
+        double[] anchor = {0, 20, 0};
+        double[] start = {3, 20 - Math.sqrt(64 - 9), 0};
+        double[] pos = start.clone(), vel = {0, 0, 0};
+        double reach = 0;
+        for (int i = 0; i < 35; i++) {
+            double[][] r = fly(pos, vel, anchor, 8, new double[]{Math.signum(vel[0]), 0, 0}, 1);
+            pos = r[0];
+            vel = r[1];
+            reach = Math.max(reach, Math.abs(pos[0]));
+        }
+        assertTrue(reach < 3 + 0.8, "one pass already reached " + reach);
     }
 
     @Test
