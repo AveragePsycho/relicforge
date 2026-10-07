@@ -1852,7 +1852,7 @@ feel in the world, not glows.
 - **Grapple.** The same chain as a movement tool: a hook that bites terrain and reels you to it, or catches a
   creature and yanks it to your feet. Sneak to pay out line, jump to let go.
 - **Telekinesis.** Hold to lift a creature or tear a block out of the ground; it floats where you look; let go
-  to hurl it. Thrown things hurt what they hit and what they hit them with.
+  to hurl it. Thrown things take a beating when they slam into something.
 - **Quicksand.** The ground liquefies: creatures wade, sink, and smother if it closes over their heads. The caster
   walks on it. Jumping climbs out. The Deep motif makes it deeper, and a creature still under when it sets is
   entombed.
