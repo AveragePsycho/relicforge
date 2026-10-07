@@ -1730,8 +1730,12 @@ Heal, haste, barrier and the composed support payloads (ward, rally, cleanse, bo
 User's ask: shade, thought, lightning and gaseous forms that make the caster intangible to attacks, held to the physical
 VFX standard. Jams chose that a form still takes damage of its **bane** element and nothing else.
 
-- **The relic.** Delivery `veil` (Rare and up, weight 3; tags self_only, toggle, mobility): cast to switch the form on,
-  Mana drains while it lasts, cast again to come back. The relic's first element picks the form (`core.form.VeilForm`):
+- **Parries, not states (Jams, rf94).** A form never lasts: a `veil` cast or a `phase` payload is a parry of
+  0.5 s (Common) to 1 s (Mythic) (`VeilForm.parryTicks`), then no form of any kind for 2 s after it ends
+  (`PARRY_COOLDOWN`), so parries can't be chained into immunity. A veil's parry strikes back once: the first
+  creature whose blow passes through takes the relic's payloads. (Built in rf87 as a toggle; rf94 replaced that.)
+- **The relic.** Delivery `veil` (Rare and up, weight 3; tags self_only, mobility): cast just before a blow lands.
+  The relic's first element picks the form (`core.form.VeilForm`):
   | Form | Elements | Bane | Moves |
   |---|---|---|---|
   | Shade | void, necrotic, blood | fire | 35% faster |

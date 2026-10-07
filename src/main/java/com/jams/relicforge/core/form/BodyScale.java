@@ -53,6 +53,15 @@ public final class BodyScale {
         return Math.pow(scale, 0.35);
     }
 
+    /**
+     * How fast the walk cycle runs compared with a normal body covering the same ground: strides grow
+     * with the body but ground speed only by {@link #speed}, so a giant's legs swing slowly and a tiny
+     * body's patter (Jams). Steps per tick go as speed over stride length.
+     */
+    public static double cadence(double scale) {
+        return speed(scale) / scale;
+    }
+
     /** Melee damage multiplier: weight behind the blow. */
     public static double damage(double scale) {
         return Math.pow(scale, 0.8);

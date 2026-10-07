@@ -1790,3 +1790,20 @@ DESIGN.md ("Shrink and Grow").
   `CastingService`, `Targeting`, `PayloadApplier`, it's from rf87-rf88.
 - **Check in game:** the resize demos (grow 2.5x: ground heaves, steps shake, small mobs trampled; can't grow under
   a low roof; shrink 0.35x: pop, fits under slabs, soft landings), shrink bolt on a zombie, grow near a friend.
+
+## rf94: forms are parries; walk cadence follows size
+
+Jams's two follow-ups in the "Caster forms and mobility" thread (2026-10-07).
+- **Forms are parries, never a state.** `veil` lost its toggle tag: a cast is a parry of `VeilForm.parryTicks`
+  (10/12/14/17/20 ticks by rarity), as is the `phase` payload (sustained casts no longer hold it). After a parry
+  ends, `FormService.phase` refuses another for `PARRY_COOLDOWN` (40 ticks), whatever relic asks. The old touch
+  damage on sustained pulses is gone; instead a veil's parry ripostes: the first living attacker whose blow is
+  cancelled takes the relic's payloads (`FormService.riposte`, via `EffectRunner.resolve`). Mobs' phase stand-in
+  (invisibility + resistance) also lasts only the parry. The toggle path in `FormService` (veilSlot, switchOff on
+  break) is gone. Explainer and lang lines say "Cast to parry: for Xs ...".
+- **Walk cadence.** `BodyScale.cadence(s) = speed(s) / s`; `client.form.ClientScales.pace` keeps that share of
+  each tick's walk-cycle advance (giants' legs swing slowly, tiny bodies patter). `WalkAnimationState` has no
+  position setter, so it adds the difference with one `update(extra, 1)` and restores the speed with `setSpeed`.
+- **Not compiled against real Forge** (same as rf87-rf88). **Check in game:** cast the veil as a zombie swings
+  (the blow passes, the zombie takes the payload), cast again at once (nothing for 2 s); walk at 3x and 0.25x.
+

@@ -92,15 +92,20 @@ public enum VeilForm {
     public static final double HOVER_REACH = 4.0;
 
     /**
-     * How long the phase payload's brief form lasts on an instant self cast, in ticks: 3 s at Rare up to
-     * 5 s at Mythic (2.5 s below Rare).
+     * A form is a parry, never a state (Jams, 2026-10-07): a veil cast or a phase payload slips you into it
+     * for this many ticks, long enough to let one blow or volley pass through: half a second at Common up
+     * to a second at Mythic.
      */
-    public static int phaseTicks(Rarity rarity) {
+    public static int parryTicks(Rarity rarity) {
         return switch (rarity) {
-            case COMMON, UNCOMMON -> 50;
-            case RARE -> 60;
-            case FABLED -> 80;
-            case MYTHIC -> 100;
+            case COMMON -> 10;
+            case UNCOMMON -> 12;
+            case RARE -> 14;
+            case FABLED -> 17;
+            case MYTHIC -> 20;
         };
     }
+
+    /** Ticks after a parry ends before another can begin, whatever relic casts it (no chaining parries into immunity). */
+    public static final int PARRY_COOLDOWN = 40;
 }

@@ -59,13 +59,14 @@ public final class PayloadApplier {
                 }
                 case "invisibility" -> effect(caster, MobEffects.INVISIBILITY, duration, 0);
                 case "phase" -> {
-                    // rf87: a player takes the intangible form the relic's element picks; a mob keeps the old stand-in.
+                    // rf87: a parry: a player takes the intangible form the relic's element picks for a moment;
+                    // a mob keeps the old stand-in, as briefly.
+                    int parry = com.jams.relicforge.core.form.VeilForm.parryTicks(ctx.genome().rarity());
                     if (caster instanceof net.minecraft.server.level.ServerPlayer sp) {
-                        com.jams.relicforge.form.FormService.phase(sp, ctx.genome(),
-                                ctx.sustained() ? duration : com.jams.relicforge.core.form.VeilForm.phaseTicks(ctx.genome().rarity()));
+                        com.jams.relicforge.form.FormService.phase(sp, ctx.genome(), parry);
                     } else {
-                        effect(caster, MobEffects.INVISIBILITY, duration, 0);
-                        effect(caster, MobEffects.DAMAGE_RESISTANCE, duration, 2);
+                        effect(caster, MobEffects.INVISIBILITY, parry, 0);
+                        effect(caster, MobEffects.DAMAGE_RESISTANCE, parry, 2);
                     }
                 }
                 case "barrier" -> {

@@ -213,10 +213,10 @@ public final class PowerExplainer {
                         num(com.jams.relicforge.core.form.BodyScale.reach(s))));
             }
             case "veil" -> {
-                // rf87: the form its element picks, what still hurts it, and what passing through creatures does.
+                // rf87: a parry: the form its element picks and for how long, what still hurts it, and the riposte.
                 com.jams.relicforge.core.form.VeilForm form = com.jams.relicforge.core.form.VeilForm.of(g.elements());
-                out.add(Line.of(Section.DELIVERY, "delivery.veil." + form.id()));
-                out.add(Line.of(Section.DELIVERY, "delivery.veil.ends"));
+                out.add(Line.of(Section.DELIVERY, "delivery.veil." + form.id(), secs(com.jams.relicforge.core.form.VeilForm.parryTicks(g.rarity()))));
+                out.add(Line.of(Section.DELIVERY, "delivery.veil.ends", secs(com.jams.relicforge.core.form.VeilForm.PARRY_COOLDOWN)));
                 double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get());
                 if (share > 0) out.add(Line.of(Section.DELIVERY, "delivery.veil.touch"));
             }
@@ -377,9 +377,9 @@ public final class PowerExplainer {
                                 : com.jams.relicforge.core.support.SupportRules.BARRIER_TICKS)));
                 case "heal" -> out.add(Line.of(Section.EFFECT, "payload.heal", num(cp.damage() * com.jams.relicforge.core.support.SupportRules.HEAL_SHARE)));
                 case "haste", "invisibility" -> out.add(Line.of(Section.EFFECT, "payload." + p, selfBuff));
-                // rf87: a brief intangible form (the veil's, picked by element), or held for as long as a sustained cast runs.
+                // rf87: a parry: a moment in the veil's form (picked by element), however the relic is cast.
                 case "phase" -> out.add(Line.of(Section.EFFECT, "payload.phase." + com.jams.relicforge.core.form.VeilForm.of(g.elements()).id(),
-                        cp.sustained() ? selfBuff : secs(com.jams.relicforge.core.form.VeilForm.phaseTicks(g.rarity()))));
+                        secs(com.jams.relicforge.core.form.VeilForm.parryTicks(g.rarity()))));
                 default -> {} // burst_damage and stacking_affliction are covered by the damage and affliction lines
             }
         }
