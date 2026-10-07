@@ -93,19 +93,22 @@ public enum VeilForm {
 
     /**
      * A form is a parry, never a state (Jams, 2026-10-07): a veil cast or a phase payload slips you into it
-     * for this many ticks, long enough to let one blow or volley pass through: half a second at Common up
-     * to a second at Mythic.
+     * for this many ticks. Jams later asked for about three seconds on average: 2.5 s at Common up to 3.5 s at
+     * Mythic, long enough to slip through a flurry rather than a single blow.
      */
     public static int parryTicks(Rarity rarity) {
         return switch (rarity) {
-            case COMMON -> 10;
-            case UNCOMMON -> 12;
-            case RARE -> 14;
-            case FABLED -> 17;
-            case MYTHIC -> 20;
+            case COMMON -> 50;
+            case UNCOMMON -> 55;
+            case RARE -> 60;
+            case FABLED -> 65;
+            case MYTHIC -> 70;
         };
     }
 
-    /** Ticks after a parry ends before another can begin, whatever relic casts it (no chaining parries into immunity). */
-    public static final int PARRY_COOLDOWN = 40;
+    /**
+     * Ticks after a parry ends before another can begin, whatever relic casts it (no chaining parries into
+     * immunity): 7 s, so even a Mythic form is up at most a third of the time.
+     */
+    public static final int PARRY_COOLDOWN = 140;
 }

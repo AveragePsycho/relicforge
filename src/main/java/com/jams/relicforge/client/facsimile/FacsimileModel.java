@@ -145,7 +145,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                     if (special) playerCube(vc, cm, n, cube, p.stretch(), light, overlay);
                 } else if (!special || (!wearing && cube.mat().equals("player_head"))) {
                     // (Bare, a borrowed head is skin; its hat layer only ever comes with a face.)
-                    cube(vc, cm, n, cube, p.stretch(), light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + i * 977L + c * 131L);
+                    cube(skinMaterial, vc, cm, n, cube, p.stretch(), light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + i * 977L + c * 131L);
                 }
                 c++;
             }
@@ -154,7 +154,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     }
 
     /** A core frame (row major) as a JOML matrix (column major). */
-    private static Matrix4f matrix(Mat4 f) {
+    public static Matrix4f matrix(Mat4 f) {
         return new Matrix4f(
                 (float) f.get(0, 0), (float) f.get(1, 0), (float) f.get(2, 0), 0f,
                 (float) f.get(0, 1), (float) f.get(1, 1), (float) f.get(2, 1), 0f,
@@ -163,7 +163,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     }
 
     /** The turn part of a frame, for normals: a frame may be stretched or swollen, so each axis is scaled back to unit length. */
-    private static Matrix3f rotation(Mat4 f) {
+    public static Matrix3f rotation(Mat4 f) {
         float[] c = new float[9];
         for (int col = 0; col < 3; col++) {
             double x = f.get(0, col), y = f.get(1, col), z = f.get(2, col);
@@ -178,8 +178,12 @@ public class FacsimileModel extends EntityModel<Facsimile> {
 
     private static final String[] FACES = {"north", "south", "west", "east", "up", "down"};
 
-    private void cube(VertexConsumer vc, Matrix4f m, Matrix3f n, BodyPart.Cube c, double stretch, int light, int overlay,
-                      float sr, float sg, float sb, float r, float g, float b, float a, long salt) {
+    /**
+     * One cube of a body (rf120: shared with the grafts a metamorph relic grows, client.shape.GraftDraw). Skin faces take
+     * {@code skinMaterial} tinted {@code (sr, sg, sb)}; others their own material in {@code (r, g, b)}.
+     */
+    public static void cube(String skinMaterial, VertexConsumer vc, Matrix4f m, Matrix3f n, BodyPart.Cube c, double stretch, int light, int overlay,
+                            float sr, float sg, float sb, float r, float g, float b, float a, long salt) {
         float x0 = (float) c.from()[0], y0 = (float) c.from()[1], z0 = (float) c.from()[2];
         float x1 = (float) c.to()[0], y1 = (float) c.to()[1], z1 = (float) c.to()[2];
         float dx = x1 - x0, dy = (float) ((y1 - y0) * stretch), dz = z1 - z0;

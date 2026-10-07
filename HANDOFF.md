@@ -2318,3 +2318,56 @@ lowers it** (`SurveyRules.SHAPE_RAISE/LOWER`, through cast bindings only while y
 - **Renderer:** `PREVIEW_OPTS='-Dmouse=x,y;x,y -DmouseEvery=22'` walks a pointer through picture coordinates
   (one point every N frames; `-1,-1` means no hover) so hover behaviour can be shown in a GIF.
 - GIFs: project files `alchemy/guide/lab_v2.gif`, `alchemy_recipes_hover.gif`, `workshop_recipes_hover.gif`.
+
+## rf117: longer parry forms
+
+Jams: about 3 s on average, cooldowns balanced to match. `VeilForm.parryTicks` is now 2.5 s at Common up to 3.5 s
+at Mythic (50/55/60/65/70 ticks, average 3 s); the lockout after a parry (`PARRY_COOLDOWN`) is 7 s (was 2 s), so a
+form is up at most a third of the time. A veil relic's own cooldown is now the parry plus the lockout
+(`CastProfile`), so it never shows ready while a cast would be refused. Applies to all four forms.
+
+## rf118: waygates on the relic panel: checkpoints and permanent portals
+
+Jams asked for the waygate to use the G panel: two-way gates at Rare, one checkpoint at Fabled, permanent checkpoints
+with portals between them at Mythic, plus motifs and anything else that makes it hit harder.
+- **Tiers** (`core/gate/GateSpec`, read from the rite with the rarity filling in for relics forged before rf118):
+  Rare is the cast pair, both ways. Fabled keeps 1 checkpoint; sneak-cast opens a gate home to it from any distance
+  (`WaygateRite.actions`: cast = `gate_open`, sneak-cast = `gate_home` only when a checkpoint is reachable, so the
+  secondary keeps sneak otherwise). Mythic keeps 4 (6 alone) and each can hold a permanent portal to another.
+- **Panel page** `gates` (`core/gate/GatesPanel`, `RiteHandler.panel/apply` in `WaygateService`): open gates and
+  Close; checkpoints strip, name, where, Portal leads to (Mythic; a new portal is two-way unless the far end already
+  leads somewhere; other dimensions greyed without Far Shore), Open a gate here, Sneak-cast to here, Move it here,
+  Remove, Set a checkpoint here (not in folds or the Backrooms).
+- **Saved:** `rite/WaygateSavedData` (`relicforge_waygates` on the overworld): checkpoints, plus per relic a `Keeper`
+  (passage, motifs, colours, home) refreshed whenever the relic is cast or its panel opens, so portals work with the
+  relic stowed or its owner offline (allies-only portals then pass only the owner's pets and thralls).
+- **Passing** (all gates): walkers come out turned by the angle between the two facings (`core/gate/GateTurn`) and
+  keep their motion; projectiles (same dimension) and item entities pass; one global held set means nobody bounces
+  between a gate home and a portal on the same checkpoint. Cross-dimension creatures and items use `changeDimension`.
+- **Motifs** (`slingshot` Rare+, `far_shore` Fabled+, `waystation` Fabled+, all `requires_any rite:waygate`, at the
+  end of `DefaultAxisPool`; shipped data re-exported, so other entries' `order` numbers moved by 3).
+- Tests: `WaygateTest` (6). Whole mod compiles against Forge.
+- **Check in game:** a Fabled waygate: G, set a checkpoint, walk far, sneak-cast, walk through and back. A Mythic one:
+  three checkpoints, portals A->B and B->C, walk the chain; arrows through a pair; a slingshot fling and landing; a Far
+  Shore checkpoint in the Nether; drop an item into a portal.
+
+## rf119: signatures without stacks (brands, vows, bonds, legacies)
+
+Jams's ask: declutter the excess of signature afflictions and blessings with alternate signatures. Design and
+answers: project files `signatures/signature-declutter-design.md`; details in DESIGN.md "Signatures without stacks".
+- **Core:** `core/signature/Tenet` (the part), `Tenets` (kinds, numbers, composing, names, explanations),
+  `TenetBook` (bonds, legacies and kept vows as profile modifiers). `Signature` gains `tenet`, `kindId()` returns
+  its kind, `asleep(rarity, level)` for Commons below level 5. Generator VERSION 5. `RelicTags` adds `relic:<seed>`.
+- **Runtime:** `effect/TenetService` (brands, vows, bond echoes, legacy tallies, the per-second shares and book);
+  hooks in `SignatureService` (`live`, relic hits, blows, attributes), `SignatureEvents` (hurt, heal, death),
+  `AfflictionService.tick`, `StackSync`, `CastingService` (`onCast`), `SpatialCore.setTenetBook`. Saved in
+  `RelicNbt` ("Tenet"); a legacy's tally on the relic item ("LegacyTally").
+- **Shown:** tooltip lines, `StackEntry.Kind.BRAND` and `VOW` (protocol 35), two new glyphs (`thrift_coin`,
+  `celerity_clock`; the rest borrow stack glyphs), Smith's Guide page `SignatureKinds` (GIF in project files
+  `signatures/sig_kinds.gif`), lang keys `signature.relicforge.{brand,vow,bond,legacy}.*`.
+- **Tests:** `TenetTest` (kind shares, determinism, caps, text, one stack system, sleeping Commons, bond counts and
+  gifts, legacy steps, vow book); `SignatureTest` and `RiteTest` skip tenets where they check stacks.
+- **Check in game:** a brand cell over a creature, a vow cell lighting and going dark, a bond's cooldown or damage
+  change with matching relics equipped, a legacy tally growing on the tooltip, a Common relic's signature waking at
+  level 5. Tuning knobs are all in `Tenets`.
+

@@ -47,7 +47,7 @@ import java.util.UUID;
 
 /**
  * Intangible forms on the server (rf87). Forms are parries, never a state (Jams): a {@code veil} cast or a
- * {@code phase} payload slips the player into one for half a second to a second ({@link VeilForm#parryTicks}),
+ * {@code phase} payload slips the player into one for 2.5 to 3.5 seconds ({@link VeilForm#parryTicks}),
  * then no new parry for {@link VeilForm#PARRY_COOLDOWN}. A veil's parry strikes back once: the first
  * creature whose blow passes through takes the relic's payloads. Every tick the wanted form is worked out
  * and the player's state follows it, so a parry ends however it ends (time, a strike, death, logout).

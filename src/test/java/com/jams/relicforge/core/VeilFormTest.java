@@ -54,7 +54,7 @@ class VeilFormTest {
         for (Rarity r : Rarity.values()) {
             assertTrue(VeilForm.parryTicks(r) > last, "longer at higher rarity");
             last = VeilForm.parryTicks(r);
-            assertTrue(last <= 20, "a second at most");
+            assertTrue(last <= 70, "3.5 seconds at most");
             assertTrue(VeilForm.PARRY_COOLDOWN >= 2 * last, "never immune for more than a third of the time");
         }
     }

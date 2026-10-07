@@ -17,6 +17,9 @@ public final class ClientInput {
 
     private static boolean castWasDown;
     private static int castSlot = -1;
+    /** rf120: a press on a metamorph relic waits to see whether it's a tap (cast) or a hold (its shape wheel). */
+    private static int pendingSlot = -1, pendingTicks;
+    private static final int WHEEL_HOLD = 6;
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -56,11 +59,32 @@ public final class ClientInput {
         // Edge-detect the cast key so channels know when they're released.
         boolean castDown = mc.screen == null && ModKeys.CAST.isDown();
         if (castDown && !castWasDown) {
-            castSlot = ClientCoreState.selected;
-            ModNetwork.CHANNEL.sendToServer(new CastPacket(castSlot, true));
-        } else if (!castDown && castWasDown && castSlot >= 0) {
-            ModNetwork.CHANNEL.sendToServer(new CastPacket(castSlot, false));
-            castSlot = -1;
+            int sel = ClientCoreState.selected;
+            com.jams.relicforge.core.relic.RelicGenome g = ClientCoreState.genome(sel);
+            if (g != null && g.delivery().equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY) && !mc.player.isShiftKeyDown()) {
+                pendingSlot = sel;
+                pendingTicks = 0;
+            } else {
+                castSlot = sel;
+                ModNetwork.CHANNEL.sendToServer(new CastPacket(castSlot, true));
+            }
+        } else if (castDown && pendingSlot >= 0) {
+            if (++pendingTicks >= WHEEL_HOLD) {
+                var g = ClientCoreState.genome(pendingSlot);
+                if (g != null) mc.setScreen(new com.jams.relicforge.client.shape.ShapeWheelScreen(pendingSlot,
+                        com.jams.relicforge.core.shape.ShapeRoll.roll(g, com.jams.relicforge.RelicContent.bodies())));
+                pendingSlot = -1;
+            }
+        } else if (!castDown && castWasDown) {
+            if (pendingSlot >= 0) {
+                // A tap: a plain cast (switches it on or off).
+                ModNetwork.CHANNEL.sendToServer(new CastPacket(pendingSlot, true));
+                ModNetwork.CHANNEL.sendToServer(new CastPacket(pendingSlot, false));
+                pendingSlot = -1;
+            } else if (castSlot >= 0) {
+                ModNetwork.CHANNEL.sendToServer(new CastPacket(castSlot, false));
+                castSlot = -1;
+            }
         }
         castWasDown = castDown;
     }

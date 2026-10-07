@@ -41,6 +41,10 @@ public final class ShapeRules {
         };
     }
 
+    /** Sneak-cast's binding while a metamorph relic is on: the arms' move (rf72 CastBindings), above the relic's secondary. */
+    public static final String MOVE_ACTION = "shape_move";
+    public static final int MOVE_PRIORITY = 4;
+
     // --- arms moves ----------------------------------------------------------------------------------
 
     /** Claws: each hit adds a bleeding stack, up to this many; each stack bleeds {@link #BLEED_PER_STACK} a second. */

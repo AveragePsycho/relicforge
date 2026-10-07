@@ -127,6 +127,7 @@ public final class BodyScales {
     public static double wanted(LivingEntity e) {
         double s = BodyScale.target(level(e, ModEffects.GROWN.get()), level(e, ModEffects.SHRUNK.get()));
         if (e instanceof ServerPlayer p) {
+            s *= com.jams.relicforge.shape.ShapeService.scale(p); // rf120: the full body stands as tall as its Facsimile
             SpatialCore core = SpatialCore.get(p).orElse(null);
             if (core != null) {
                 for (int i = 0; i < SpatialCore.SLOTS; i++) {

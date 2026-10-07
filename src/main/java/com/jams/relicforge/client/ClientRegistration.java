@@ -58,6 +58,17 @@ public final class ClientRegistration {
                 ModBlocks.workshop().toArray(net.minecraft.world.level.block.Block[]::new));
     }
 
+    /** rf120: a metamorph relic's grafts ride every player model. */
+    @SubscribeEvent
+    @SuppressWarnings("unchecked")
+    public static void addLayers(EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            if (event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r) {
+                r.addLayer(new com.jams.relicforge.client.shape.GraftLayer(r));
+            }
+        }
+    }
+
     /** Worn artifact armour's 3D models. */
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {

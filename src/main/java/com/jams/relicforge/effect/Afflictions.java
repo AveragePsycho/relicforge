@@ -62,6 +62,45 @@ public final class Afflictions {
         public double doomStored;
     }
 
+    /** A signature brand on this creature (rf119): one mark, no count. Keyed by relic seed. */
+    public static final class Brand {
+        public com.jams.relicforge.core.signature.Signature sig;
+        public RelicGenome genome;
+        public UUID owner;
+        public double refDamage;
+        public ElementStyle style;
+        public int ticksLeft;
+        /** Ticks it has worn this brand (reckoning waits on it). */
+        public int age;
+    }
+
+    /** A signature vow this creature keeps (rf119). Keyed by relic seed. */
+    public static final class Vow {
+        public com.jams.relicforge.core.signature.Signature sig;
+        public RelicGenome genome;
+        /** Ticks it has been kept unbroken. */
+        public int keptTicks;
+        /** Kept long enough to hold, and since when (game time). */
+        public boolean held;
+        public long heldSince;
+    }
+
+    /** Signature brands on this creature. */
+    public final Map<Long, Brand> brands = new HashMap<>();
+    /** Signature vows this creature keeps (one per equipped vow relic, held or not). */
+    public final Map<Long, Vow> vows = new HashMap<>();
+    /**
+     * What its tenets add up to now (rf119), worked out each second by TenetService: shares of damage it
+     * deals more, takes less (aegis, shelter, hide) and takes more (a brittle price); healing it gets less
+     * (scarred); speed up (swiftness) and down (leaden).
+     */
+    public double tenetMight, tenetWard, tenetBrittle, tenetScarred, tenetSwift, tenetLeaden;
+    /** Game time it was last hurt, last landed a blow or relic hit, and last ate (vows, rf119); 0 for not yet. */
+    public long lastHurt, lastBlow, lastAte;
+    /** Game time of the last strike a legacy counted, and where it stood a second ago (a wanderer's legacy). */
+    public long lastStrikeTally;
+    public net.minecraft.world.phys.Vec3 tenetPos;
+
     /** Signature afflictions on this creature. */
     public final Map<Long, SignatureStacks> marks = new HashMap<>();
     /** Signature blessings this creature bears. */
@@ -91,7 +130,8 @@ public final class Afflictions {
     public int syncedAt;
 
     public boolean isEmpty() {
-        return stacks.isEmpty() && dots.isEmpty() && prisonTicks <= 0 && sunderTicks <= 0 && marks.isEmpty() && blessings.isEmpty();
+        return stacks.isEmpty() && dots.isEmpty() && prisonTicks <= 0 && sunderTicks <= 0 && marks.isEmpty() && blessings.isEmpty()
+                && brands.isEmpty() && vows.isEmpty();
     }
 
     public boolean imprisoned() {

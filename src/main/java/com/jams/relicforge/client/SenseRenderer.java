@@ -113,7 +113,9 @@ public final class SenseRenderer {
         LocalPlayer player = mc.player;
         if (player == null) return;
         RoleLoadout l = ClientCoreState.loadout();
-        boolean life = l.has("life_sense");
+        // rf120: a metamorph's many eyes see the living too.
+        boolean eyes = com.jams.relicforge.client.shape.ClientShapes.seesLife();
+        boolean life = l.has("life_sense") || eyes;
         if (ores.isEmpty() && !life) return;
 
         Vec3 cam = event.getCamera().getPosition();
@@ -134,7 +136,8 @@ public final class SenseRenderer {
         }
 
         if (life) {
-            double range = l.magnitude("life_sense");
+            double range = Math.max(l.has("life_sense") ? l.magnitude("life_sense") : 0,
+                    eyes ? com.jams.relicforge.core.shape.ShapeRules.SIGHT_RANGE : 0);
             float pt = event.getPartialTick();
             for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range),
                     e -> e != player && e.isAlive() && !e.isSpectator() && e.distanceToSqr(player) <= range * range)) {
