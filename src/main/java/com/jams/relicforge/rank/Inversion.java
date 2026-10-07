@@ -30,7 +30,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The Inversion set piece in play (rf118, core.rite.InversionRite): a bubble where gravity points one way
+ * The Inversion set piece in play (rf124, core.rite.InversionRite): a bubble where gravity points one way
  * along an axis. Creatures and loose things inside (items, falling blocks, arrows, lit TNT) lose their own
  * gravity and fall that way instead; a creature that slams into what it falls onto takes a hit of the relic's
  * payloads. When the bubble goes, gravity comes back and whatever hung on the ceiling falls back down (and

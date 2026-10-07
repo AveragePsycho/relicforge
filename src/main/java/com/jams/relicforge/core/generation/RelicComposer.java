@@ -51,7 +51,7 @@ public final class RelicComposer {
     }
 
     /**
-     * Puts a Fabled lean pick (rf118, core.rank.RankRules) first in its axis's list, if it is of that axis
+     * Puts a Fabled lean pick (rf124, core.rank.RankRules) first in its axis's list, if it is of that axis
      * and fits the relic so far, adding its tags.
      */
     public void placeLean(AxisEntry lean, AxisType axis, Rarity rarity, Set<String> tags, List<String> chosen) {
@@ -263,7 +263,7 @@ public final class RelicComposer {
                 boon, com.jams.relicforge.core.rank.RankTraits.roll(seed, rarity, elements));
     }
 
-    /** As above with the rank traits already decided (forging inherits them, rf118). */
+    /** As above with the rank traits already decided (forging inherits them, rf124). */
     public RelicGenome build(long seed, Rarity rarity, int level, String delivery, String form, List<String> payloads,
                              List<String> motifs, List<String> modifiers, List<String> elements,
                              Set<String> tags, List<Long> lineage, SeededRandom rng, List<String> roles, String trigger, String boon,

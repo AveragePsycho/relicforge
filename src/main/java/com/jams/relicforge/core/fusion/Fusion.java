@@ -122,7 +122,7 @@ public final class Fusion {
                 delivery = rng.fork("fresh_delivery").pickWeighted(fresh, AxisEntry::weight);
             }
             if (delivery == null) throw new IllegalStateException("inputs have no known delivery");
-            // rf118: a Fabled result none of whose inputs brings a Fabled entry may rise to one (core.rank.RankRules).
+            // rf124: a Fabled result none of whose inputs brings a Fabled entry may rise to one (core.rank.RankRules).
             if (!inputsBringFabled(inputs)) {
                 List<AxisEntry> fitting = new ArrayList<>();
                 for (AxisEntry e : pool.entries(AxisType.DELIVERY)) {
@@ -154,7 +154,7 @@ public final class Fusion {
         }
         List<String> payloads = List.of(), motifs = List.of(), modifiers;
         if (delivered) {
-            // rf118: the Fabled lean's payload or motif takes its slot first, so what's inherited around it fits it.
+            // rf124: the Fabled lean's payload or motif takes its slot first, so what's inherited around it fits it.
             List<String> leanPayload = leanFirst(lean, AxisType.PAYLOAD, rarity, tags);
             payloads = withRest(leanPayload, inherit(AxisType.PAYLOAD, count(inputs, RelicGenome::payloads), rarity, tags,
                     rarity.payloadSlots - leanPayload.size(), rng.fork("payload"), true));
@@ -182,7 +182,7 @@ public final class Fusion {
                 roles, trigger, boon, com.jams.relicforge.core.rank.RankRules.inherit(inputs, seed, rarity, elements));
     }
 
-    /** Whether any input already carries a Fabled-pool delivery, payload or motif (rf118). */
+    /** Whether any input already carries a Fabled-pool delivery, payload or motif (rf124). */
     private boolean inputsBringFabled(List<RelicGenome> inputs) {
         AxisPool pool = composer.pool();
         for (RelicGenome g : inputs) {
@@ -193,7 +193,7 @@ public final class Fusion {
         return false;
     }
 
-    /** The Fabled lean, if it is of this axis and fits: it goes first (rf118). */
+    /** The Fabled lean, if it is of this axis and fits: it goes first (rf124). */
     private static List<String> leanFirst(AxisEntry lean, AxisType axis, Rarity rarity, Set<String> tags) {
         if (lean == null || lean.axis() != axis || !lean.fits(rarity, tags)) return List.of();
         tags.addAll(lean.provides());

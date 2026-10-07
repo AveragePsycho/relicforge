@@ -19,6 +19,10 @@ import java.util.Objects;
  * trigger, facets or consume rule, so no stacks at all. Its side then only says which way the relic
  * leans (a pure boon relic's is a blessing).
  *
+ * <p>Since rf119 a signature may instead be a {@link Tenet} (a brand, vow, bond or legacy): it builds no
+ * stacks either, and its side is only its colour (a brand harms, the others are the bearer's). From
+ * version 5 a Common relic's signature sleeps until the relic reaches {@link #WAKE_LEVEL}.
+ *
  * @param version       generator version that made it ({@link SignatureGenerator#VERSION})
  * @param name          display name
  * @param side          affliction (on targets) or blessing (on the bearer)
@@ -35,10 +39,27 @@ import java.util.Objects;
  * @param twist         a Mythic twist ("" for none): spread, linger or surge
  * @param rite          a complex effect at its heart (rf58, {@link Rite}): a pocket realm, necromancy, or
  *                      any kind registered in {@link com.jams.relicforge.core.rite.Rites}; {@link Rite#NONE} for none
+ * @param tenet         a signature that builds no stacks (rf119, {@link Tenet}); {@link Tenet#NONE} for none
  */
 public record Signature(int version, String name, Side side, String element, String trigger, List<Facet> facets,
                         String consume, double consumePower, String scaling, String decay, int maxStacks,
-                        int durationTicks, String twist, Rite rite) {
+                        int durationTicks, String twist, Rite rite, Tenet tenet) {
+
+    /** A signature without a tenet (as every one was before rf119). */
+    public Signature(int version, String name, Side side, String element, String trigger, List<Facet> facets, String consume,
+                     double consumePower, String scaling, String decay, int maxStacks, int durationTicks, String twist, Rite rite) {
+        this(version, name, side, element, trigger, facets, consume, consumePower, scaling, decay, maxStacks, durationTicks, twist,
+                rite, Tenet.NONE);
+    }
+
+    /** A signature that is a tenet and nothing else (rf119). */
+    public static Signature of(int version, String name, String element, Tenet tenet) {
+        return new Signature(version, name, Tenets.side(tenet.kind()), element, "", List.of(), "", 0, SignatureParts.STEADY,
+                SignatureParts.FADE, 1, 20, "", Rite.NONE, tenet);
+    }
+
+    /** From version 5, a Common relic's signature sleeps until the relic reaches this level (rf119). */
+    public static final int WAKE_LEVEL = 5;
 
     /** A signature without a rite (as every one was before rf58). */
     public Signature(int version, String name, Side side, String element, String trigger, List<Facet> facets, String consume,
@@ -82,11 +103,29 @@ public record Signature(int version, String name, Side side, String element, Str
         durationTicks = Math.max(20, durationTicks);
         twist = Objects.requireNonNullElse(twist, "");
         rite = Objects.requireNonNullElse(rite, Rite.NONE);
+        tenet = Objects.requireNonNullElse(tenet, Tenet.NONE);
+    }
+
+    public boolean hasTenet() {
+        return !tenet.none();
+    }
+
+    /** Whether it is a tenet of this kind (brand, vow, bond or legacy). */
+    public boolean is(String tenetKind) {
+        return tenet.is(tenetKind);
+    }
+
+    /**
+     * Asleep on a relic of this rarity and level (rf119): a Common relic's signature, from version 5,
+     * does nothing until the relic reaches {@link #WAKE_LEVEL}. Older signatures never sleep.
+     */
+    public boolean asleep(com.jams.relicforge.core.relic.Rarity rarity, int level) {
+        return version >= 5 && rarity == com.jams.relicforge.core.relic.Rarity.COMMON && level < WAKE_LEVEL && !inert();
     }
 
     /** Does nothing (see {@link #NONE}). */
     public boolean inert() {
-        return facets.isEmpty() && consume.isEmpty() && rite.none();
+        return facets.isEmpty() && consume.isEmpty() && rite.none() && tenet.none();
     }
 
     public boolean hasRite() {
@@ -103,9 +142,9 @@ public record Signature(int version, String name, Side side, String element, Str
         return hasRite() && !stacked();
     }
 
-    /** What kind of signature it reads as: "affliction", "blessing", or "rite" for a lone rite. */
+    /** What kind of signature it reads as: "affliction", "blessing", "rite" for a lone rite, or a tenet's kind. */
     public String kindId() {
-        return riteOnly() ? "rite" : side.id();
+        return hasTenet() ? tenet.kind() : riteOnly() ? "rite" : side.id();
     }
 
     public boolean affliction() {
@@ -162,11 +201,12 @@ public record Signature(int version, String name, Side side, String element, Str
         StringBuilder sb = new StringBuilder(side.id()).append('/').append(trigger);
         for (Facet f : facets) sb.append('/').append(f.kind());
         return sb.append('/').append(consume).append('/').append(scaling).append('/').append(decay).append('/')
-                .append(maxStacks).append('/').append(twist).append('/').append(rite.describe()).toString();
+                .append(maxStacks).append('/').append(twist).append('/').append(rite.describe())
+                .append('/').append(tenet.describe()).toString();
     }
 
     /**
-     * The same signature with its facets and consume rule {@code factor} times as strong (rf118: a bargain's
+     * The same signature with its facets and consume rule {@code factor} times as strong (rf124: a bargain's
      * power and a Fabled or Mythic relic's awakening). Stacks, timings and the rite stay as they are.
      */
     public Signature scaled(double factor) {

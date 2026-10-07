@@ -22,7 +22,7 @@ import static com.jams.relicforge.client.vfx.Fx.RANDOM;
 import static com.jams.relicforge.client.vfx.Fx.jitter;
 
 /**
- * Stopped time on the client (rf118, rank.StillTime). Creatures inside a field stop ticking here too,
+ * Stopped time on the client (rf124, rank.StillTime). Creatures inside a field stop ticking here too,
  * so they hang mid-step instead of walking on the spot, and so does your own body if you're caught
  * (you can still look around). The world inside drains to grey through {@link StillTimeShader}; when the
  * world stops, the colours invert for a moment as the edge sweeps out. Dust hangs in the air. Blows on

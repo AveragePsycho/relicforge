@@ -1,0 +1,6 @@
+{
+  "order": 41,
+  "weight": 6,
+  "provides": ["area", "martial", "physical", "wave"],
+  "words": ["Wave", "Windcut", "Gale"]
+}

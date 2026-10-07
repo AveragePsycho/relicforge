@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundSource;
 import java.util.Set;
 
 /**
- * The Conduit motif, a Fabled entry (rf118): an instant cast of a conduit relic also fires the instant
+ * The Conduit motif, a Fabled entry (rf124): an instant cast of a conduit relic also fires the instant
  * relics in the two core slots beside it, the one before first, at {@link RankRules#CONDUIT_POWER} of their
  * power and {@link RankRules#CONDUIT_STEP} ticks apart, as one combo. Slot order in the core becomes a build
  * choice. A neighbour only joins when it is ready: off cooldown, not muted or sealed, an instant cast that

@@ -19,7 +19,7 @@ import static com.jams.relicforge.client.vfx.Fx.RANDOM;
 import static com.jams.relicforge.client.vfx.Fx.jitter;
 
 /**
- * A relic usurped (rf118, rank.Usurp). Its colours are pulled out of the one who bore it as a ribbon of light
+ * A relic usurped (rf124, rank.Usurp). Its colours are pulled out of the one who bore it as a ribbon of light
  * that arcs over to the usurper's hand, while a dark smoke settles where it was (it has gone dim for them).
  * When the one it was taken from dies while it's borrowed, it bursts into glassy shards and one stays.
  */

@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** The calamity kinds (rf118). Every Mythic relic rolls one from its seed; no other rank has any. */
+/** The calamity kinds (rf124). Every Mythic relic rolls one from its seed; no other rank has any. */
 public final class Calamities {
     private Calamities() {}
 

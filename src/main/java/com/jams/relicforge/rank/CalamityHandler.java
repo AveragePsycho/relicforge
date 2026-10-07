@@ -4,7 +4,7 @@ import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.core.rite.Rite;
 
 /**
- * What a calamity kind (core.rank.CalamityKind, rf118) does in the world. Register one per kind in
+ * What a calamity kind (core.rank.CalamityKind, rf124) does in the world. Register one per kind in
  * {@link CalamityService}. A handler that keeps going after the unleash (a stopped world, a rain of
  * weapons) calls {@link CalamityService#ended} when it's over; the burnout starts then.
  */

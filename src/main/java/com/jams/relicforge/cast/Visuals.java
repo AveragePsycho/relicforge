@@ -38,7 +38,12 @@ public final class Visuals {
         send(ctx.level(), kind, ctx.genome(), a, b, radius, strength);
     }
 
-    /** Muzzle flash and the element's cast sound at the hand. */
+    /** A martial art's world visual (the ART_* kinds; see VfxPacket.Kind for each one's fields). */
+    public static void art(CastContext ctx, Kind kind, Vec3 a, Vec3 b, double radius, double strength) {
+        send(ctx, kind, a, b, (float) radius, (float) strength);
+    }
+
+        /** Muzzle flash and the element's cast sound at the hand. */
     public static void cast(CastContext ctx, Vec3 hand, Vec3 look) {
         send(ctx, Kind.CAST, hand, look, 0, (float) ctx.intensity());
     }

@@ -7,7 +7,7 @@ import com.jams.relicforge.core.signature.SignatureText;
 import java.util.List;
 
 /**
- * One kind of Mythic calamity (rf118): the second power every Mythic relic carries beside its own cast,
+ * One kind of Mythic calamity (rf124): the second power every Mythic relic carries beside its own cast,
  * unleashed with its own key. A calamity changes a whole area for a moment, then every relic its caster
  * holds burns out ({@link RankRules#burnoutSeconds}). It is stored as a {@link Rite} (kind, trigger
  * {@link #UNLEASH}, numbers), so it saves and syncs like one; the Minecraft half is a

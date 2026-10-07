@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.guide;
 
+import com.jams.relicforge.core.guide.visual.AuraDemo;
 import com.jams.relicforge.core.guide.visual.AidsDemo;
 import com.jams.relicforge.core.guide.visual.AthanorDemo;
 import com.jams.relicforge.core.guide.visual.LabMap;
@@ -29,7 +30,10 @@ import com.jams.relicforge.core.guide.visual.DropGrid;
 import com.jams.relicforge.core.guide.visual.FlightDemo;
 import com.jams.relicforge.core.guide.visual.HeatDemo;
 import com.jams.relicforge.core.guide.visual.HeatHudDemo;
+import com.jams.relicforge.core.guide.visual.MartialDemo;
+import com.jams.relicforge.core.guide.visual.MartialList;
 import com.jams.relicforge.core.guide.visual.MediaCompare;
+import com.jams.relicforge.core.guide.visual.MetamorphDemo;
 import com.jams.relicforge.core.guide.visual.QualityDemo;
 import com.jams.relicforge.core.guide.visual.QuenchDemo;
 import com.jams.relicforge.core.guide.visual.RadialDemo;
@@ -42,6 +46,8 @@ import com.jams.relicforge.core.guide.visual.SacrificeDemo;
 import com.jams.relicforge.core.guide.visual.ShardFuseDemo;
 import com.jams.relicforge.core.guide.visual.SignatureDemo;
 import com.jams.relicforge.core.guide.visual.SignatureDepth;
+import com.jams.relicforge.core.guide.visual.SignatureKinds;
+import com.jams.relicforge.core.guide.visual.ImprintDemo;
 import com.jams.relicforge.core.guide.visual.StackHudDemo;
 import com.jams.relicforge.core.guide.visual.SignatureParts;
 import com.jams.relicforge.core.guide.visual.SizeChart;
@@ -179,13 +185,21 @@ final class GuideContent {
                 .page(RadialDemo::new, cap("relics", "cast"))
                 .page(CoreHudDemo::new, cap("relics", "hud"))
                 .page(ShardFuseDemo::new, cap("relics", "fuse"))
-                .page(SacrificeDemo::new, cap("relics", "level"));
+                .page(SacrificeDemo::new, cap("relics", "level"))
+                .page(MetamorphDemo::new, cap("relics", "metamorph"));
 
         book.addChapter("signatures", Icon.relic("fabled"))
                 .page(SignatureDemo::new, cap("signatures", "stacks"))
                 .page(SignatureParts::new, cap("signatures", "parts"))
                 .page(SignatureDepth::new, cap("signatures", "depth"))
-                .page(StackHudDemo::new, cap("signatures", "hud"));
+                .page(StackHudDemo::new, cap("signatures", "hud"))
+                .page(SignatureKinds::new, cap("signatures", "kinds"))
+                .page(ImprintDemo::new, cap("signatures", "imprint"))
+                .page(AuraDemo::new, cap("signatures", "aura"));
+
+        book.addChapter("martial", Icon.artifact("katana", "iron", "rare"))
+                .page(MartialDemo::new, cap("martial", "arts"))
+                .page(MartialList::new, cap("martial", "list"));
 
         book.addChapter("runes", Icon.artifact("awl", "iron", "rare"))
                 .page(SlateDemo::new, cap("runes", "slate"))

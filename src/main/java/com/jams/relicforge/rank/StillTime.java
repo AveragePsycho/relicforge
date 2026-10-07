@@ -37,7 +37,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Stopped time (rf118), shared by the World Stops calamity and the Stasis field set piece. Inside a
+ * Stopped time (rf124), shared by the World Stops calamity and the Stasis field set piece. Inside a
  * field, nothing but its caster moves: creatures don't tick (no steps, no AI, no breath), arrows,
  * thrown things, dropped items and falling blocks hang where they are, lit TNT holds its fuse, and other
  * players are held in place. The caster's own shots fly a block and a half and then hang too, and all of

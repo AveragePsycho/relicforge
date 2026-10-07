@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The World Stops (rf118, idea M1): for a few seconds only the caster moves. Every creature, arrow and
+ * The World Stops (rf124, idea M1): for a few seconds only the caster moves. Every creature, arrow and
  * falling block within reach hangs where it is; blows struck while time is stopped are held and land all
  * at once when it starts again. Parameters: seconds, radius, held (how much of each held blow lands:
  * more than a plain hit, since they pile up), burnout.

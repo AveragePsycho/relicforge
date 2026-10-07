@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The Stasis field, a Fabled set piece (rf118): a sphere at the aimed point where everything stops.
+ * The Stasis field, a Fabled set piece (rf124): a sphere at the aimed point where everything stops.
  * Creatures, arrows, falling sand and lit TNT hang where they are; your own shots fly into it and hang at
  * its edge, and all of it goes on its way when the field ends. Blows struck at anything held land together
  * then, a little harder (rank.StillTime, shared with the World Stops). Only the {@code stasis_field}

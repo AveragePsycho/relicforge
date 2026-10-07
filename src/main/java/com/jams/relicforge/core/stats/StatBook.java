@@ -29,7 +29,7 @@ public final class StatBook {
         }
         double physical = values.getOrDefault(Stats.PHYSICAL_POWER, 0.0);
         if (physical != 0) {
-            mods.add(ProfileModifier.multiply("damage", 1 + physical, Scope.anyOf("touch", "conjured")));
+            mods.add(ProfileModifier.multiply("damage", 1 + physical, Scope.anyOf("touch", "conjured", "martial")));
             mods.add(ProfileModifier.multiply("boon_magnitude", 1 + physical, Scope.anyOf("physical_boon")));
         }
         double cdr = Stats.get(values, Stats.COOLDOWN_RECOVERY);

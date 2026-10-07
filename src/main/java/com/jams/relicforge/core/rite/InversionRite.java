@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Inversion, a Fabled set piece (rf118): a bubble at the aimed point where gravity points the way you were
+ * Inversion, a Fabled set piece (rf124): a bubble at the aimed point where gravity points the way you were
  * looking when you cast it, snapped to the nearest axis. Look up and everything in it falls onto the
  * ceiling; look ahead and it falls sideways into the far wall; look down and it is slammed into the floor.
  * Creatures take a hit of the relic's payloads when they land hard, and when it ends whatever was on the

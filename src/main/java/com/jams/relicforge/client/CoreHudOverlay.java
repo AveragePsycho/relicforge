@@ -96,6 +96,17 @@ public final class CoreHudOverlay {
         bar(g, mc.font, bx, y, l.barWidth, 0, ClientCoreState.mana, maxMana, MANA_TOP, MANA_BOTTOM, MANA_TRAIL, MANA_EDGE, pulse);
         bar(g, mc.font, bx, y + BAR_H, l.barWidth, 1, ClientCoreState.stamina, maxStamina, STAM_TOP, STAM_BOTTOM, STAM_TRAIL, STAM_EDGE, pulse);
         if (tox != null) toxicity(g, bx + GLYPH, y - 4, l.barWidth, com.jams.relicforge.core.alchemy.Toxicity.fromTicks(tox.getDuration()), pulse);
+        if (com.jams.relicforge.client.shape.ClientShapes.ownWorn() != null) biomass(g, bx + GLYPH, y + 2 * BAR_H + 1, l.barWidth);
+    }
+
+    /** A metamorph's Biomass (rf122): a thin dark red strip under the bars while the relic is on. */
+    private static void biomass(GuiGraphics g, int x, int y, int w) {
+        double share = Math.min(1, com.jams.relicforge.client.shape.ClientShapes.biomass() / com.jams.relicforge.core.shape.ShapeRules.BIOMASS_MAX);
+        g.fill(x - 1, y - 1, x + w + 1, y + 3, 0xC0180808);
+        int fill = (int) Math.round(w * share);
+        boolean apex = share >= com.jams.relicforge.core.shape.ShapeRules.APEX_BIOMASS / com.jams.relicforge.core.shape.ShapeRules.BIOMASS_MAX;
+        g.fill(x, y, x + fill, y + 2, apex ? 0xFFC02424 : 0xFF7A1414);
+        g.fill(x, y, x + fill, y + 1, 0x30FFFFFF);
     }
 
     /**

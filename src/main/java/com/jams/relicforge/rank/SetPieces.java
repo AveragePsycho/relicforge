@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * The Fabled set pieces in play (rf118): where each is cast, and the handlers rite.RiteRuntime runs for
+ * The Fabled set pieces in play (rf124): where each is cast, and the handlers rite.RiteRuntime runs for
  * them. A set piece lands where you aim, on the first creature the aim passes or one block short of the
  * first block, never farther than its range.
  */

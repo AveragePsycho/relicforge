@@ -34,7 +34,7 @@ import static com.jams.relicforge.client.vfx.Fx.RANDOM;
 import static com.jams.relicforge.client.vfx.Fx.jitter;
 
 /**
- * Starfall on the client (rf118, rank.Starfall). The mark: a ring burning on the ground the size of the
+ * Starfall on the client (rf124, rank.Starfall). The mark: a ring burning on the ground the size of the
  * blast and a star in the sky over it, brightening. The fall: a tumbling clump of the relic's own material
  * (real block models, lit from inside) crossing the sky, shedding smoke and embers and bending the air
  * round it. The impact: the ground the crater takes is thrown as physical rubble with the meteor's broken

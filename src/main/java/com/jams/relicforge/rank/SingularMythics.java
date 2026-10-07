@@ -11,7 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Singular Mythics (rf118, Jams's 4A: a rule, off by default): with the game rule
+ * Singular Mythics (rf124, Jams's 4A: a rule, off by default): with the game rule
  * {@code relicforgeSingularMythics} on, each calamity belongs to one relic in the world, the one forged
  * last. Any older relic carrying it goes quiet: it still casts, but its calamity won't come.
  * Claims are made when a relic is forged (or, for a relic nobody forged since the rule was set, on its

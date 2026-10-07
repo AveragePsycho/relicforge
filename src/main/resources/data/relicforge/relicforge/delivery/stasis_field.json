@@ -1,5 +1,5 @@
 {
-  "order": 38,
+  "order": 56,
   "weight": 3,
   "min_rarity": "fabled",
   "provides": ["area", "rite:stasis", "rite_cast", "set_piece", "zone"],

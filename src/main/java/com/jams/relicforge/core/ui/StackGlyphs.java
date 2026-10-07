@@ -295,6 +295,27 @@ public final class StackGlyphs {
                 ".#+#.#+#.",
                 ".#++.++#.",
                 "..#####..");
+        // --- vows (rf119): the two rewards no stack effect already draws ------------------------------
+        g("thrift_coin",              // a coin
+                "..#####..",
+                ".#+++++#.",
+                "#++###++#",
+                "#+#+++++#",
+                "#+#+++++#",
+                "#+#+++++#",
+                "#++###++#",
+                ".#+++++#.",
+                "..#####..");
+        g("celerity_clock",           // a clock face, its hand swept forward
+                "..#####..",
+                ".#+++++#.",
+                "#+++#+++#",
+                "#+++#+++#",
+                "#+++##++#",
+                "#++++++##",
+                "#+++++++#",
+                ".#+++++#.",
+                "..#####..");
         g("stacks",                   // anything else: three bars
                 ".........",
                 ".#######.",
@@ -308,16 +329,25 @@ public final class StackGlyphs {
     }
 
     /** Glyph ids that aren't stack effects (states, payoffs and the fallback). */
-    public static final Set<String> STATES = Set.of("cascade", "prison", "rupture", "sunder", "dot", "stacks");
+    public static final Set<String> STATES = Set.of("cascade", "prison", "rupture", "sunder", "dot", "stacks", "thrift_coin",
+            "celerity_clock");
+
+    /**
+     * Brands and vows (rf119) borrow the glyph of the stack effect they echo: a hobbling brand the slow
+     * hourglass, a vow of might fervor's flame.
+     */
+    private static final Map<String, String> ALIAS = Map.of("exposed", "expose", "hobbled", "slow", "sapped", "weaken",
+            "blighted", "sour", "might", "fervor", "aegis", "ward", "swiftness", "quicken", "vigour", "mend",
+            "thrift", "thrift_coin", "celerity", "celerity_clock");
 
     /** The glyph for {@code id}, or the three bars for anything unknown (a datapack's payoff). */
     public static String[] glyph(String id) {
-        String[] g = GLYPHS.get(id);
+        String[] g = GLYPHS.get(ALIAS.getOrDefault(id, id));
         return g != null ? g : GLYPHS.get("stacks");
     }
 
     public static boolean has(String id) {
-        return GLYPHS.containsKey(id);
+        return GLYPHS.containsKey(ALIAS.getOrDefault(id, id));
     }
 
     public static Set<String> ids() {

@@ -324,6 +324,12 @@ public final class BodyAnimator {
             if ((b.kind() == BodyAssembly.Kind.ARM || b.kind() == BodyAssembly.Kind.LEG) && b.role().equals("twitch")) {
                 twitch(o, age, in.seed(), i);
             }
+            // rf122: a whipfist's links sway behind one another, wider towards the tip.
+            if (b.kind() == BodyAssembly.Kind.ARM && (b.role().equals("link") || b.role().equals("link_end"))) {
+                double reach = 6 + Math.max(0, b.chain() - 2) * 2.5;
+                o[0] += Math.sin(age * 0.17 - b.chain() * 0.8 + i) * reach;
+                o[2] += Math.cos(age * 0.12 - b.chain() * 0.7 + i) * reach * 0.5;
+            }
         }
         return out;
     }

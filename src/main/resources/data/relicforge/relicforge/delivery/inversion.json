@@ -1,5 +1,5 @@
 {
-  "order": 39,
+  "order": 57,
   "weight": 3,
   "min_rarity": "fabled",
   "provides": ["area", "rite:inversion", "rite_cast", "set_piece", "zone"],

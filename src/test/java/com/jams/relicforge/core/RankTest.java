@@ -22,7 +22,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The rank rules (rf118): Fabled leans and set pieces, Mythic calamities, Bargains, awakening. */
+/** The rank rules (rf124): Fabled leans and set pieces, Mythic calamities, Bargains, awakening. */
 class RankTest {
     private final AxisPool pool = DefaultAxisPool.create();
     private final RelicGenerator generator = new RelicGenerator(pool);

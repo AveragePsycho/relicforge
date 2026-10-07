@@ -42,7 +42,7 @@ public record CastProfile(
 ) {
     private static final double[] BASE_COST = {5, 10, 15, 25, 40};
     private static final double[] BASE_DAMAGE = {15, 25, 40, 70, 110};
-    /** rf118: the least a Fabled set piece (tag set_piece) waits between casts: 20 s. */
+    /** rf124: the least a Fabled set piece (tag set_piece) waits between casts: 20 s. */
     public static final int SET_PIECE_COOLDOWN = 400;
 
     public boolean sustained() {
@@ -82,8 +82,10 @@ public record CastProfile(
         addTags(pool, AxisType.MOTIF, motifs, tags);
         addTags(pool, AxisType.MODIFIER, modifiers, tags);
 
+        com.jams.relicforge.core.martial.MartialArt art = com.jams.relicforge.core.martial.MartialArt.byId(g.delivery());
         CastMode mode = tags.contains("toggle") ? CastMode.TOGGLE
                 : tags.contains("channel") ? CastMode.CHANNEL
+                : art != null && art.mode == com.jams.relicforge.core.martial.MartialArt.Mode.CHANNEL ? CastMode.CHANNEL // whirlwind, grab
                 : CastMode.INSTANT;
         ResourceKind resource = tags.contains("physical") ? ResourceKind.STAMINA : ResourceKind.MANA;
 
@@ -98,7 +100,7 @@ public record CastProfile(
         double damage = BASE_DAMAGE[tier] * g.potency() * (1 + 0.1 * (g.level() - 1))
                 * Math.pow(1.25, g.activeCount(Mutation.Kind.POTENCY));
         if (modifiers.contains("costly_amplify")) damage *= 1.4;
-        damage *= com.jams.relicforge.core.rank.RankRules.damageScale(g); // rf118: a bargain's price buys power
+        damage *= com.jams.relicforge.core.rank.RankRules.damageScale(g); // rf124: a bargain's price buys power
 
         double cost;
         double perSecond;
@@ -112,6 +114,8 @@ public record CastProfile(
             cost = perSecond;
             cooldown = mode == CastMode.TOGGLE ? 40 : 20;
         }
+        // A martial art waits at least its own floor (a flurry can't be thrown back to back like a bolt).
+        if (art != null) cooldown = com.jams.relicforge.core.martial.MartialRules.cooldown(art, cooldown);
         if (modifiers.contains("quick_cast")) cooldown = (int) Math.round(cooldown * 0.7);
         // A veil's parry and the lockout after it (core.form.VeilForm) are its real cooldown: the relic waits them
         // out too, so it never shows ready while a cast would only be refused.
@@ -119,7 +123,7 @@ public record CastProfile(
             cooldown = Math.max(cooldown, com.jams.relicforge.core.form.VeilForm.parryTicks(g.rarity())
                     + com.jams.relicforge.core.form.VeilForm.PARRY_COOLDOWN);
         }
-        // rf118: a Fabled set piece (stasis field, inversion) is big and controllable, never spammable.
+        // rf124: a Fabled set piece (stasis field, inversion) is big and controllable, never spammable.
         if (tags.contains("set_piece")) cooldown = Math.max(cooldown, SET_PIECE_COOLDOWN);
 
         double range = tags.contains("channel") ? 16

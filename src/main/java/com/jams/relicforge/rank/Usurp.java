@@ -35,7 +35,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The Usurp payload, a Fabled entry (rf118): a hit on a creature or player that bears relics borrows one of
+ * The Usurp payload, a Fabled entry (rf124): a hit on a creature or player that bears relics borrows one of
  * them (an instant one, the one they have up if it's a player) for {@link RankRules#USURP_TICKS}. It goes dim
  * for them, on cooldown for as long, and the usurping relic casts it instead of itself until the borrow runs
  * out. Kill the one you took it from while you still hold it and their relic leaves a shard of itself (its

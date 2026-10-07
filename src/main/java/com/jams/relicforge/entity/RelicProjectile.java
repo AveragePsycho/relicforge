@@ -39,7 +39,7 @@ public class RelicProjectile extends Projectile {
     /** The genome, synced so the client can draw the relic's own trail. */
     private static final EntityDataAccessor<CompoundTag> GENOME = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.INT);
-    /** rf118: the conjured weapon form it flies as (Armoury of Ages), "" for an ordinary relic shot. */
+    /** rf124: the conjured weapon form it flies as (Armoury of Ages), "" for an ordinary relic shot. */
     private static final EntityDataAccessor<String> ARMS = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.STRING);
 
     public enum Kind {
@@ -129,7 +129,7 @@ public class RelicProjectile extends Projectile {
     }
 
     /**
-     * A conjured weapon of {@code form} thrown from {@code start} (rf118, Armoury of Ages): flies flat like a
+     * A conjured weapon of {@code form} thrown from {@code start} (rf124, Armoury of Ages): flies flat like a
      * spear and is drawn as the weapon itself; it lands the relic's payload at {@code intensity}.
      */
     public static RelicProjectile launchArms(CastContext ctx, Vec3 start, Vec3 direction, double intensity, String form) {
@@ -274,7 +274,7 @@ public class RelicProjectile extends Projectile {
                 targets.add(direct);
             }
             if (!arms().isEmpty()) {
-                // rf118: a thrown weapon lodges where it struck the ground, or breaks on what it hit.
+                // rf124: a thrown weapon lodges where it struck the ground, or breaks on what it hit.
                 Visuals.send((net.minecraft.server.level.ServerLevel) level(), com.jams.relicforge.network.VfxPacket.Kind.ARMS_LODGE,
                         ctx.genome(), at, getDeltaMovement(), com.jams.relicforge.core.rank.ArmouryCalamity.WEAPON_FORMS.indexOf(arms()),
                         direct != null ? 1 : 0);

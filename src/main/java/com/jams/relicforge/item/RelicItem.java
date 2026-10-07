@@ -148,7 +148,7 @@ public class RelicItem extends Item {
         explainRank(g, tooltip);
     }
 
-    /** A Mythic's calamity with its real numbers, and a price and what it buys (rf118). */
+    /** A Mythic's calamity with its real numbers, and a price and what it buys (rf124). */
     public static void explainRank(RelicGenome g, List<Component> tooltip) {
         com.jams.relicforge.core.rank.RankTraits rank = g.rank();
         if (rank.hasCalamity()) {
@@ -184,12 +184,28 @@ public class RelicItem extends Item {
     public static void explainSignature(RelicGenome g, List<Component> tooltip) {
         com.jams.relicforge.core.signature.Signature sig = com.jams.relicforge.core.rank.RankRules.signature(g);
         if (sig.inert()) return;
-        ChatFormatting c = sig.riteOnly() ? ChatFormatting.GOLD : sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA;
+        ChatFormatting c = signatureColour(sig);
         tooltip.add(Component.translatable("tooltip.relicforge.signature_header", sig.name()).withStyle(c, ChatFormatting.UNDERLINE));
+        if (sig.asleep(g.rarity(), g.level())) {
+            wrap(tooltip, Component.translatable("signature.relicforge.asleep", com.jams.relicforge.core.signature.Signature.WAKE_LEVEL).getString(),
+                    "• ", ChatFormatting.GRAY);
+        }
         double damage = com.jams.relicforge.core.cast.CastProfile.of(g, RelicContent.pool()).damage();
         for (com.jams.relicforge.core.signature.SignatureText.Line line : com.jams.relicforge.core.signature.SignatureText.explain(sig, damage)) {
             wrap(tooltip, Component.translatable(line.key(), line.args().stream().map(RelicItem::argument).toArray()).getString(), "• ", c);
         }
+    }
+
+    /** A signature's colour: affliction and brand teal, blessing and vow pink, rite and legacy gold, bond aqua (rf119), imprint green (rf120), aura yellow (rf121). */
+    public static ChatFormatting signatureColour(com.jams.relicforge.core.signature.Signature sig) {
+        return switch (sig.kindId()) {
+            case "rite", "legacy" -> ChatFormatting.GOLD;
+            case "blessing", "vow" -> ChatFormatting.LIGHT_PURPLE;
+            case "bond" -> ChatFormatting.AQUA;
+            case "imprint" -> ChatFormatting.GREEN;
+            case "aura" -> ChatFormatting.YELLOW;
+            default -> ChatFormatting.DARK_AQUA;
+        };
     }
 
     public static Object argument(Object arg) {
@@ -258,10 +274,24 @@ public class RelicItem extends Item {
         }
         com.jams.relicforge.core.signature.Signature sig = g.signature();
         if (!sig.inert()) {
+            boolean asleep = sig.asleep(g.rarity(), g.level());
             tooltip.add(Component.translatable("tooltip.relicforge.signature." + sig.kindId(), sig.name())
-                    .withStyle(sig.riteOnly() ? ChatFormatting.GOLD : sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA));
+                    .withStyle(asleep ? ChatFormatting.DARK_GRAY : signatureColour(sig)));
+            if (asleep) {
+                tooltip.add(Component.translatable("tooltip.relicforge.signature_asleep", com.jams.relicforge.core.signature.Signature.WAKE_LEVEL)
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            } else if (sig.is(com.jams.relicforge.core.signature.Tenet.LEGACY)) {
+                // rf119: how far its legacy has grown, from the tally kept on the item.
+                com.jams.relicforge.core.signature.Tenet t = sig.tenet();
+                double tally = com.jams.relicforge.effect.TenetService.tally(stack);
+                tooltip.add(Component.translatable("tooltip.relicforge.legacy_tally",
+                                String.format(Locale.ROOT, "%.0f", tally),
+                                com.jams.relicforge.core.signature.Tenets.steps(t, tally, ""),
+                                com.jams.relicforge.core.signature.Tenets.maxSteps(t, ""))
+                        .withStyle(ChatFormatting.GOLD));
+            }
         }
-        // rf118: what the rank adds: a Mythic's calamity, a price, and the awakening at level 15.
+        // rf124: what the rank adds: a Mythic's calamity, a price, and the awakening at level 15.
         com.jams.relicforge.core.rank.RankTraits rank = g.rank();
         if (rank.hasCalamity()) {
             tooltip.add(Component.translatable("tooltip.relicforge.calamity",
@@ -291,9 +321,23 @@ public class RelicItem extends Item {
         } else if (g.hasForm() && !delivery.equals("orbiting_constructs")) {
             tooltip.add(Component.translatable("tooltip.relicforge.conjure_hint." + com.jams.relicforge.item.ConjuredItem.kindKey(g))
                     .withStyle(ChatFormatting.DARK_AQUA));
-        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate", "veil", "vanish", "survey", "waymark", "world_shaper", "resize",
+        } else if (com.jams.relicforge.core.martial.MartialArt.is(delivery)) {
+            tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
+        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate", "veil", "vanish", "survey", "waymark", "world_shaper", "metamorph", "resize",
                 "call_storm", "orbiting_constructs", "domain_expansion", "grapple", "telekinesis", "kinesis").contains(delivery)) {
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
+        }
+
+        // rf122: the shapes a metamorph relic can grow (and a Mythic one's full body).
+        if (delivery.equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) {
+            net.minecraft.network.chat.MutableComponent shapes = Component.empty();
+            List<com.jams.relicforge.core.shape.Shape> rolled = com.jams.relicforge.core.shape.ShapeRoll.roll(g, RelicContent.bodies());
+            for (int i = 0; i < rolled.size(); i++) {
+                if (i > 0) shapes.append(", ");
+                shapes.append(Component.translatable("shape.relicforge." + rolled.get(i).id));
+            }
+            if (com.jams.relicforge.core.shape.ShapeRoll.hasApex(g)) shapes.append(", ").append(Component.translatable("shape.relicforge.apex"));
+            tooltip.add(Component.translatable("tooltip.relicforge.shapes", shapes).withStyle(ChatFormatting.DARK_RED));
         }
 
         // A necromancer's ossuary (rf58): what it holds, and the body its next thrall wears.

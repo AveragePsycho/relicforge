@@ -31,7 +31,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Unleashing a Mythic relic's calamity (rf118): its own key (Unleash, B by default) on the selected
+ * Unleashing a Mythic relic's calamity (rf124): its own key (Unleash, B by default) on the selected
  * relic. It costs {@link RankRules#CALAMITY_COST} of the relic's resource pool, rests
  * {@link RankRules#restSeconds} from the unleash, and when it ends every relic its caster holds burns
  * out for {@link RankRules#burnoutSeconds} (Domain Expansion's burnout, reused). Players only.

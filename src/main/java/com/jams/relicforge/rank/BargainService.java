@@ -28,7 +28,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The prices bargained relics charge while they sit in the core (rf118, core.rank.Bargains): a fifth of
+ * The prices bargained relics charge while they sit in the core (rf124, core.rank.Bargains): a fifth of
  * max health held, Facsimiles drawn in, hunger, halved healing, a sealed neighbour slot, and a relic that
  * sulks without kills. What the price buys (more damage) is in CastProfile.
  */

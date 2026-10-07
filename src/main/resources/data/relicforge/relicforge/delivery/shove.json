@@ -1,0 +1,6 @@
+{
+  "order": 42,
+  "weight": 5,
+  "provides": ["control", "martial", "physical"],
+  "words": ["Kick", "Shove", "Repulse"]
+}

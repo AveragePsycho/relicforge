@@ -28,7 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Armoury of Ages (rf118, core.rank.ArmouryCalamity): gates open in a fan in the air behind the caster
+ * Armoury of Ages (rf124, core.rank.ArmouryCalamity): gates open in a fan in the air behind the caster
  * and stay where they opened; for a few seconds conjured weapons of every form fly out of them at
  * whatever the caster is looking at. Each is a real thrown relic ({@link RelicProjectile}, flying as
  * that form's weapon) carrying the relic's payload at the calamity's share; one that misses lodges in

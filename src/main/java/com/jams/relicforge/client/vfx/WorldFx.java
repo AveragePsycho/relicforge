@@ -115,6 +115,11 @@ public final class WorldFx {
         }
     }
 
+    /** For shapes made elsewhere in this package (MartialFx's flying slashes and seams). */
+    static void addShape(Shape s) {
+        add(s);
+    }
+
     private static void add(Shape s) {
         var level = Minecraft.getInstance().level;
         if (level == null) return;

@@ -23,7 +23,7 @@ import static com.jams.relicforge.client.vfx.Fx.RANDOM;
 import static com.jams.relicforge.client.vfx.Fx.jitter;
 
 /**
- * Inversion on the client (rf118, rank.Inversion). The bubble is a lens of bent air with a faint skin; inside
+ * Inversion on the client (rf124, rank.Inversion). The bubble is a lens of bent air with a faint skin; inside
  * it, thin streaks fall the way gravity points, chips of the floor peel up and tumble onto the ceiling or the
  * far wall ({@link Rubble} asks {@link #gravity}), and dust drifts the same way. You are pulled too if you're
  * caught in someone else's bubble (your own never pulls you): your movement is your client's, so the pull

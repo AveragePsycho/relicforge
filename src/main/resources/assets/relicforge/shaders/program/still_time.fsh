@@ -1,6 +1,6 @@
 #version 150
 
-// Stopped time (rf118). Inside each field the world loses its colour: everything the field holds turns
+// Stopped time (rf124). Inside each field the world loses its colour: everything the field holds turns
 // to grey, a moment of inverted colour first for the World Stops, and the field's edge is a thin bright
 // shell that bends what's seen through it as it sweeps out. Fields come from StillTimeShader.java, eight
 // floats each: centre relative to the camera (xyz), current radius, edge width, grey (0..1), invert (0..1),

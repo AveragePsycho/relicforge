@@ -13,7 +13,7 @@ import team.lodestar.lodestone.systems.postprocess.PostProcessHandler;
 import java.util.function.BiConsumer;
 
 /**
- * The screen pass behind stopped time (rf118, {@link StillTimeFx}): inside a field the world turns grey
+ * The screen pass behind stopped time (rf124, {@link StillTimeFx}): inside a field the world turns grey
  * (inverted for a moment first when the world stops) and the field's edge bends the air as it sweeps
  * out. Shader shaders/program/still_time.fsh. Off with a shader pack in use or with screenDistortion off;
  * the freezing itself doesn't need it.

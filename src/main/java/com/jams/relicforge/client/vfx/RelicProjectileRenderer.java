@@ -61,7 +61,7 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
             d.ribbon(beam, shaft, 0.12f, 0.3f, ColorMath.mix(v.highlight(), 0xFFFFFF, 0.3f), 0.5f, 1f, 0, 1.5f);
         }
 
-        // rf118: an Armoury of Ages weapon flies as the weapon itself, with only the faint ribbon behind it.
+        // rf124: an Armoury of Ages weapon flies as the weapon itself, with only the faint ribbon behind it.
         String arms = entity.arms();
         if (!arms.isEmpty()) {
             Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(0, 0, 1);

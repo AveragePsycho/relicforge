@@ -35,7 +35,7 @@ import static com.jams.relicforge.client.vfx.Fx.RANDOM;
 import static com.jams.relicforge.client.vfx.Fx.jitter;
 
 /**
- * Armoury of Ages on the client (rf118). Weapons in flight are drawn by {@link RelicProjectileRenderer}
+ * Armoury of Ages on the client (rf124). Weapons in flight are drawn by {@link RelicProjectileRenderer}
  * as the conjured weapon itself ({@link #draw}); here, one that struck the ground stands lodged in it at
  * the angle it came in, then crumbles into its element; one that struck a creature breaks on it.
  */

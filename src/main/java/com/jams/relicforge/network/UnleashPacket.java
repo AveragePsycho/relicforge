@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** The Unleash key was pressed for a slot (rf118): its Mythic calamity. */
+/** The Unleash key was pressed for a slot (rf124): its Mythic calamity. */
 public record UnleashPacket(int slot) {
     public static void encode(UnleashPacket msg, FriendlyByteBuf buf) {
         buf.writeByte(msg.slot);

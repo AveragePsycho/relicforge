@@ -30,7 +30,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Starfall (rf118, core.rank.StarfallCalamity): a mark on the ground where you look, a light growing in
+ * Starfall (rf124, core.rank.StarfallCalamity): a mark on the ground where you look, a light growing in
  * the sky over it, then a meteor of the relic's own material comes down and gouges a crater. Everything
  * near takes the relic's payload at the impact's strength, falling off to the rim, and is flung away.
  * What the crater took grows back bottom up after {@link #REGROW_SECONDS} unless the relic keeps its

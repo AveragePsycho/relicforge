@@ -200,7 +200,7 @@ public final class Rubble {
                 if (restAge > restTicks && glassRgb < 0) pos = pos.add(0, -size / SINK_TICKS, 0);
                 return restAge <= restTicks + SINK_TICKS && age < 1200;
             }
-            Vec3 turned = InversionFx.gravity(level, pos); // rf118: inside an inversion, chunks fall the other way
+            Vec3 turned = InversionFx.gravity(level, pos); // rf124: inside an inversion, chunks fall the other way
             if (turned != null) return tumble(level, turned);
             vel = vel.add(0, -GroundMotion.GRAVITY, 0).scale(GroundMotion.AIR_DRAG);
             double h = size * 0.4;

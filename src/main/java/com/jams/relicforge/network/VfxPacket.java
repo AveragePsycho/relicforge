@@ -72,28 +72,39 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         KINESIS_MASS, KINESIS_PULL, KINESIS_THROW, KINESIS_WHIP, KINESIS_RETURN,
         /**
-         * Stopped time (rf118, rank.StillTime). OPEN: a its centre, b (caster entity id, ticks, kind: 0 the World Stops,
+         * Martial arts (cast.martial). WAVE: a flying slash from a, b its velocity a tick, radius its half width,
+         * strength its flight in ticks. THROW: a weapon in flight from a to b over radius ticks; strength the thrower's
+         * entity id * 4 + 0 out, 1 stuck, 2 coming home. SEAM: severance's cut from a to b, radius 0 for the tell or the
+         * seam's life in ticks. CUTS: a thousand cuts round a, radius its size, strength its ticks. ROAR: a warcry at a,
+         * radius its reach. MARK: a rend mark on the creature at a (strength its entity id, radius the marks it carries),
+         * or the marks ruptured (radius -1). GUARD: a riposte's guard at a facing b (radius 0 raised, 1 a parry). STEP:
+         * a blade dance's flicker from a to b. SLAM: a creature slammed at a, b the way it was flying, radius its size.
+         * LAUNCH: a creature thrown up from a, b its velocity.
+         */
+        ART_WAVE, ART_THROW, ART_SEAM, ART_CUTS, ART_ROAR, ART_MARK, ART_GUARD, ART_STEP, ART_SLAM, ART_LAUNCH,
+        /**
+         * Stopped time (rf124, rank.StillTime). OPEN: a its centre, b (caster entity id, ticks, kind: 0 the World Stops,
          * 1 a stasis field), radius its size, strength how hard held blows land. CLOSE: the same centre, b (caster id, 0,
          * kind). HIT: a blow held on a creature at a, struck from b, radius its weight (0 to 4), strength 1 when it lands.
          */
         STILL_OPEN, STILL_CLOSE, STILL_HIT,
         /**
-         * Starfall (rf118, rank.Starfall). MARK: a the strike point, b where the star shows in the sky, radius the crater,
+         * Starfall (rf124, rank.Starfall). MARK: a the strike point, b where the star shows in the sky, radius the crater,
          * strength ticks until it lands.
          * FALL: the meteor from a to b, radius the crater, strength its flight in ticks. IMPACT: a the strike point,
          * radius the crater (sent before the ground is taken, so the client can throw it).
          */
         STAR_MARK, STAR_FALL, STAR_IMPACT,
-        /** A thrown Armoury weapon striking (rf118): a where, b its motion, radius its form index, strength 1 if it hit a creature. */
+        /** A thrown Armoury weapon striking (rf124): a where, b its motion, radius its form index, strength 1 if it hit a creature. */
         ARMS_LODGE,
         /**
-         * An inversion bubble (rf118, rank.Inversion), repeated while it stands: a its centre, b the way gravity
+         * An inversion bubble (rf124, rank.Inversion), repeated while it stands: a its centre, b the way gravity
          * points in it scaled by (the caster's entity id + 2), radius its size, strength ticks left (0: it ends).
          * Strength -1 is a creature slamming into what it fell onto instead: a where, b the way back out, radius how hard (0-1).
          */
         INVERSION,
         /**
-         * A relic usurped (rf118, rank.Usurp): a where it was taken from, b.x the usurper's entity id, b.y 1 when it
+         * A relic usurped (rf124, rank.Usurp): a where it was taken from, b.x the usurper's entity id, b.y 1 when it
          * breaks into a kept shard, radius the victim's height. The packet's genome is the relic taken.
          */
         USURP

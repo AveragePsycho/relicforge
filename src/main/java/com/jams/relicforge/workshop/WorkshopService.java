@@ -586,7 +586,7 @@ public final class WorkshopService {
             if (relic != null) {
                 relic = relic.withPotency(Grading.potency(relic.potency(), o));
                 result = RelicNbt.toStack(relic);
-                com.jams.relicforge.rank.SingularMythics.forged(player.server, relic); // rf118
+                com.jams.relicforge.rank.SingularMythics.forged(player.server, relic); // rf124
                 name = Component.literal(relic.name()).withStyle(RelicItem.color(relic.rarity()));
             }
         } else {

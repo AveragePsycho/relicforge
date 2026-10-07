@@ -65,7 +65,7 @@ public final class FacsimileKit {
         LUNGE("lunge", 2.5, 7.5, 16, 8, 14, 90, true, 4),
         SPIT("spit", 4.5, 16, 16, 2, 10, 80, true, 3),
         BROOD("brood", 0, 24, 40, 2, 16, 360, false, 4),
-        // A mutant's own (never from parts).
+        // A mutant's own (never from parts, but for a hammerfist's slam, rf122).
         SLAM("slam", 0, 3.2, 18, 4, 18, 120, false, 5),
         LEAP("leap", 4, 12, 22, 40, 22, 200, true, 4),
         THROW("throw", 0, 2.2, 12, 20, 16, 220, true, 3),

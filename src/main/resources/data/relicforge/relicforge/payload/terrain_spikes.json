@@ -1,5 +1,5 @@
 {
-  "order": 50,
+  "order": 68,
   "weight": 5,
   "provides": ["damage", "terrain"],
   "requires_any": ["area", "ground", "projectile"]

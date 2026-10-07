@@ -1,0 +1,7 @@
+{
+  "order": 55,
+  "weight": 2,
+  "min_rarity": "mythic",
+  "provides": ["area", "centered", "martial", "physical"],
+  "words": ["Thousand Cuts", "Shatterpoint", "Stillness"]
+}

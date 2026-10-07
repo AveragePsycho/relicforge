@@ -1,0 +1,7 @@
+{
+  "order": 49,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["control", "grab", "martial", "physical"],
+  "words": ["Seize", "Clutch", "Hurl"]
+}

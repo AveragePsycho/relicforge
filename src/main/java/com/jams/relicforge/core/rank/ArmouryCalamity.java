@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Armoury of Ages (rf118, idea M5): gates open in the air behind the caster and the conjured weapons of
+ * Armoury of Ages (rf124, idea M5): gates open in the air behind the caster and the conjured weapons of
  * every form pour out of them at whatever the caster looks at, for a few seconds. Each weapon is a real
  * thrown conjured weapon (the relic's material) and lands the relic's payload at a share of a hit.
  * Parameters: seconds, gates (open at once), rate (weapons a second), share (of a relic hit per weapon),

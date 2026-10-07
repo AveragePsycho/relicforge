@@ -6,7 +6,7 @@ import com.jams.relicforge.core.relic.Rarity;
 import java.util.List;
 
 /**
- * Bargains (rf118, the book's whole premise): a Fabled or Mythic relic may come with a price, paid while
+ * Bargains (rf124, the book's whole premise): a Fabled or Mythic relic may come with a price, paid while
  * it sits in the core, in exchange for more power than its rank gives ({@link RankRules#BARGAIN_POWER}).
  * The price is part of the relic, rolled from its seed and saved with it; forging can carry one over.
  */

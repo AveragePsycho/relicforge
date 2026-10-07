@@ -27,6 +27,7 @@ public final class SignatureText {
      */
     public static List<Line> explain(Signature s, double refDamage) {
         List<Line> out = new ArrayList<>();
+        if (s.hasTenet()) return Tenets.explain(s.tenet(), s.name(), refDamage); // rf119: no stacks
         if (s.riteOnly()) {
             // A lone rite (rf63): its own lines are the whole story.
             com.jams.relicforge.core.rite.Rites.get(s.rite().kind())
@@ -67,7 +68,7 @@ public final class SignatureText {
     }
 
     /** Small amounts keep a decimal (a bleed of 0.6 a block), larger ones are whole. */
-    static String amount(double v) {
+    public static String amount(double v) {
         return v < 10 && Math.abs(v - Math.round(v)) > 0.05 ? String.format(Locale.ROOT, "%.1f", v) : whole(v);
     }
 

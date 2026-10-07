@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * What makes the top two ranks more than "Rare with more slots" (rf118, Jams's answers 1A to 5A):
+ * What makes the top two ranks more than "Rare with more slots" (rf124, Jams's answers 1A to 5A):
  * <ul>
  *   <li><b>Fabled set pieces.</b> Entries whose lowest rarity is Fabled (inversion, stasis field, conduit,
  *       usurp...) are big, controllable powers with ordinary cooldowns. A Fabled relic rolls one with

@@ -54,7 +54,7 @@ public final class CastingService {
             actionBar(player, Component.translatable("message.relicforge.not_cast").withStyle(ChatFormatting.GRAY));
             return;
         }
-        // rf118: a bargained neighbour's price (core.rank.Bargains.SEALED).
+        // rf124: a bargained neighbour's price (core.rank.Bargains.SEALED).
         if (com.jams.relicforge.rank.BargainService.sealed(core, slot)) {
             actionBar(player, Component.translatable("message.relicforge.bargain.sealed", slot + 1).withStyle(ChatFormatting.DARK_RED));
             return;
@@ -93,6 +93,25 @@ public final class CastingService {
             com.jams.relicforge.nav.Survey.mark(player);
             return;
         }
+        // rf122: sneak-cast with a metamorph relic on makes its arms' move (it has its own cooldown).
+        if (com.jams.relicforge.core.shape.ShapeRules.MOVE_ACTION.equals(action)) {
+            com.jams.relicforge.shape.ShapeService.special(player, core, slot);
+            return;
+        }
+        // The martial set: an air strike after a launch, rupturing rend's marks, calling a thrown weapon home. Free and
+        // available while the relic recharges: the cast that set them up paid.
+        if (com.jams.relicforge.core.martial.MartialRules.FOLLOW_ACTION.equals(action)) {
+            com.jams.relicforge.cast.martial.Strikes.follow(player);
+            return;
+        }
+        if (com.jams.relicforge.core.martial.MartialRules.REND_ACTION.equals(action)) {
+            com.jams.relicforge.cast.martial.Strikes.rupture(player);
+            return;
+        }
+        if (com.jams.relicforge.core.martial.MartialRules.RECALL_ACTION.equals(action)) {
+            com.jams.relicforge.cast.martial.Reach.recall(player);
+            return;
+        }
         // Sneak + cast on the secondary: available even while the relic recharges.
         if (com.jams.relicforge.core.cast.CastBindings.SECONDARY.equals(action)) {
             secondary(player, core, slot, genome, profile, fx);
@@ -127,14 +146,17 @@ public final class CastingService {
         ResourcePool pool = core.pool(profile.resource());
         // blood_pact (and any composed cost_to_health): instant casts are paid in health instead.
         double bloodShare = profile.mode() == CastMode.INSTANT ? MotifRuntime.costToHealth(fx) : 0;
-        // Overcharge: pressing starts charging; the cast fires on release (see releaseCharge).
-        if (profile.mode() == CastMode.INSTANT && fx.overcharge()) {
+        // Overcharge: pressing starts charging; the cast fires on release (see releaseCharge). The charged martial arts
+        // (heavy blow, severance) always work this way: the press draws back, the release strikes.
+        boolean drawn = com.jams.relicforge.cast.martial.Martial.charged(genome);
+        if (profile.mode() == CastMode.INSTANT && (fx.overcharge() || drawn)) {
             if (bloodShare <= 0 && !pool.canAfford(profile.cost())) {
                 actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
                 return;
             }
             core.startCharging(slot, player.level().getGameTime());
-            sound(player, SoundEvents.EVOKER_PREPARE_ATTACK, 1.2f);
+            if (drawn) com.jams.relicforge.cast.martial.Martial.draw(player, genome);
+            sound(player, drawn ? SoundEvents.ARMOR_EQUIP_CHAIN : SoundEvents.EVOKER_PREPARE_ATTACK, drawn ? 0.7f : 1.2f);
             actionBar(player, Component.translatable("message.relicforge.charging", genome.name()).withStyle(ChatFormatting.YELLOW));
             return;
         }
@@ -152,11 +174,12 @@ public final class CastingService {
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
+        com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
 
         switch (profile.mode()) {
             case INSTANT -> {
-                // rf118: a usurping relic casts the relic it borrowed, and waits that relic's cooldown too.
+                // rf124: a usurping relic casts the relic it borrowed, and waits that relic's cooldown too.
                 var borrowed = com.jams.relicforge.rank.Usurp.borrowed(player, genome);
                 if (borrowed != null) {
                     EffectRunner.fire(CastContext.of(player, borrowed.genome(), borrowed.profile(), 1.0, false, 0));
@@ -165,7 +188,7 @@ public final class CastingService {
                     EffectRunner.fire(CastContext.of(player, genome, profile, 1.0, false, 0)); // the cast visual carries its sound
                     core.setCooldown(slot, profile.cooldownTicks());
                 }
-                com.jams.relicforge.rank.Conduit.fired(player, core, slot, genome); // rf118: the neighbours fire too
+                com.jams.relicforge.rank.Conduit.fired(player, core, slot, genome); // rf124: the neighbours fire too
             }
             case CHANNEL -> {
                 int previous = core.channeling();
@@ -222,10 +245,12 @@ public final class CastingService {
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
+        com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
-        sound(player, SoundEvents.WARDEN_SONIC_BOOM, (float) (2.0 - 0.4 * factor)); // overcharged release: a deep crack
+        // Overcharged release: a deep crack (a martial art makes its own sound as it lands).
+        if (!com.jams.relicforge.cast.martial.Martial.is(genome)) sound(player, SoundEvents.WARDEN_SONIC_BOOM, (float) (2.0 - 0.4 * factor));
     }
 
     private static void secondary(ServerPlayer player, SpatialCore core, int slot, RelicGenome genome,
@@ -287,7 +312,10 @@ public final class CastingService {
                 continue;
             }
             ResourcePool pool = core.pool(profile.resource());
-            if (!pool.trySpend(profile.costPerSecond() / 20.0)) {
+            double drain = profile.costPerSecond() / 20.0;
+            // rf122: a metamorph relic's upkeep grows with the shapes out, and Biomass pays it first.
+            if (genome.delivery().equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) drain = com.jams.relicforge.shape.ShapeService.upkeep(player, drain);
+            if (drain > 0 && !pool.trySpend(drain)) {
                 endSustained(player, core, slot, profile,
                         Component.translatable("message.relicforge.ran_dry", genome.name(), resourceName(profile.resource())));
                 continue;
@@ -334,6 +362,8 @@ public final class CastingService {
         boolean wasToggle = core.isToggled(slot);
         // A telekinetic grip is thrown the moment the channel ends (rf97c).
         if (core.channeling() == slot) com.jams.relicforge.effect.Telekinesis.release(player);
+        // A held martial art: a grab throws what it holds, a whirlwind stops spinning.
+        if (core.channeling() == slot && core.genome(slot) != null) com.jams.relicforge.cast.martial.Martial.endChannel(player, core.genome(slot));
         core.setToggled(slot, false);
         if (wasToggle && core.genome(slot) != null) Orbits.end(player, core.genome(slot));
         if (core.genome(slot) != null) Kinesis.end(player, core.genome(slot)); // a hold that ended any other way drops its mass

@@ -65,7 +65,7 @@ public final class RelicGenerator {
             for (AxisEntry e : pool.entries(AxisType.DELIVERY)) {
                 if (e.fits(rarity, Set.of()) && RelicComposer.deliveryFitsRoles(e, roles)) deliveries.add(e);
             }
-            // rf118: a Fabled relic may be built around a Fabled set piece (core.rank.RankRules).
+            // rf124: a Fabled relic may be built around a Fabled set piece (core.rank.RankRules).
             lean = com.jams.relicforge.core.rank.RankRules.fabledEntry(pool, rarity, deliveries, rng.fork("rank_lean"));
             AxisEntry delivery = lean != null && lean.axis() == AxisType.DELIVERY ? lean
                     : rng.fork("delivery").pickWeighted(deliveries, weight);

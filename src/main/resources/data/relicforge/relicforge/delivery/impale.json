@@ -1,0 +1,7 @@
+{
+  "order": 47,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["lunge", "martial", "physical"],
+  "words": ["Impaler", "Skewer", "Pin"]
+}

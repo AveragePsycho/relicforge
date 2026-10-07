@@ -1,0 +1,7 @@
+{
+  "order": 43,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["area", "centered", "martial", "physical"],
+  "words": ["Whirlwind", "Spin", "Vortex"]
+}

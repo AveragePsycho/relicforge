@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Starfall (rf118, idea M3): mark a spot and a meteor of the relic's own material falls on it. It
+ * Starfall (rf124, idea M3): mark a spot and a meteor of the relic's own material falls on it. It
  * gouges a crater, flings what stood there and leaves its broken shell glowing in the hole; the crater
  * regrows like a fold's space (a relic with permanent_terrain keeps it). Parameters: delay (seconds
  * from the mark to the strike), crater (radius in blocks), impact (the blast, as relic hits), range

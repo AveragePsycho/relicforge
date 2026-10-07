@@ -1,5 +1,5 @@
 {
-  "order": 145,
+  "order": 166,
   "weight": 5,
   "requires_any": ["conjured"]
 }

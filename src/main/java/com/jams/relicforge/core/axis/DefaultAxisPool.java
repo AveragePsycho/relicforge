@@ -3,6 +3,7 @@ package com.jams.relicforge.core.axis;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.shape.ShapeRoll;
 
 import java.util.List;
 import java.util.Map;
@@ -56,7 +57,8 @@ public final class DefaultAxisPool {
         delivery(pool, "wall", 5, Rarity.UNCOMMON, tags("ground", "terrain", "construct"), "Wall", "Prism", "Pane");
         delivery(pool, "rampart", 4, Rarity.UNCOMMON, tags("ground", "terrain", "construct"), "Rampart", "Bulwark", "Barricade");
         delivery(pool, "ground_trap", 5, Rarity.COMMON, tags("ground", "area", "construct", "trap"), "Snare", "Mine", "Sigil");
-        delivery(pool, "sweeping_arc", 7, Rarity.COMMON, tags("area", "arc"), "Sweep", "Crescent", "Scythe");
+        // A martial art since the martial set (Jams): it swings your weapon and costs Stamina (core.martial.MartialArt).
+        delivery(pool, "sweeping_arc", 7, Rarity.COMMON, com.jams.relicforge.core.martial.MartialArt.SWEEPING_ARC.tags(), "Sweep", "Crescent", "Scythe");
         delivery(pool, "sentinel", 3, Rarity.RARE, tags("construct", "summon", "projectile"), "Sentinel", "Turret", "Totem");
         // Conjuration: the cast hands you the power as an item; its form decides what the item is.
         delivery(pool, "conjured_armament", 8, Rarity.COMMON, tags("conjured", "wielded", "physical"), "Armament", "Arsenal");
@@ -156,7 +158,8 @@ public final class DefaultAxisPool {
         motif(pool, "execute_threshold", 4, none(), tags("damage"), "of Mercy", "of Endings");
         motif(pool, "overcharge", 5, none(), tags("projectile", "channel", "area"), "of Overload", "of Excess");
         // Echoes repeat a cast; a conjured cast would only re-conjure the same item, so they never roll there.
-        pool.add(new AxisEntry("echo_recast", AxisType.MOTIF, 4, Rarity.COMMON, none(), none(), tags("conjured", "rite_cast"), List.of("of Echoes", "of Encores")));
+        // Nor on a martial art: a second flurry or leap out of nowhere would only throw the body around.
+        pool.add(new AxisEntry("echo_recast", AxisType.MOTIF, 4, Rarity.COMMON, none(), none(), tags("conjured", "rite_cast", "martial"), List.of("of Echoes", "of Encores")));
         // Composed motifs: rules built from triggers, conditions and actions, as a datapack would write them.
         // Triggers.
         rule(pool, "reaping", 5, tags("damage"), none(), new String[]{"of Reaping", "of the Harvest"},
@@ -397,8 +400,25 @@ public final class DefaultAxisPool {
         for (com.jams.relicforge.core.nav.Sense s : com.jams.relicforge.core.nav.Sense.values()) {
             composed(pool, s.id, 4, tags("utility", "navigation", "sense"), tags("navigation"), none(), fx("sense", "kind", s.id));
         }
+        // rf118: waygate motifs (core.rite.WaygateRite, core.gate.GateSpec), last so every earlier entry keeps its order.
+        // Gates throw whoever steps out; gates home and portals cross dimensions; a breather for you and your allies.
+        pool.add(new AxisEntry("slingshot", AxisType.MOTIF, 12, Rarity.RARE, none(), tags("rite:waygate"), none(),
+                List.of("of Slingshots", "of the Catapult")));
+        pool.add(new AxisEntry("far_shore", AxisType.MOTIF, 12, Rarity.FABLED, none(), tags("rite:waygate"), none(),
+                List.of("of Far Shores", "of Other Skies")));
+        pool.add(new AxisEntry("waystation", AxisType.MOTIF, 10, Rarity.FABLED, none(), tags("rite:waygate"), none(),
+                List.of("of Waystations", "of Respite")));
+        // rf122 (last, so every earlier entry keeps its order): Metamorph, a rare toggle that grows Facsimile parts on you
+        // (core.shape; shape.ShapeService). Its payloads land on what its arms hit (so it takes touch payloads); it runs
+        // on Stamina, as the body does the work.
+        delivery(pool, ShapeRoll.DELIVERY, 2, Rarity.UNCOMMON, tags("touch", "toggle", "physical", "metamorph"), "Biomass", "Chimera", "Mantle");
+        // The martial arts (Jams, 2026-10-07; last, so every earlier entry keeps its order): special attacks that swing
+        // what you hold, cost Stamina and still deliver the relic (core.martial.MartialArt, cast.martial.Martial).
+        for (com.jams.relicforge.core.martial.MartialArt a : com.jams.relicforge.core.martial.MartialArt.values()) {
+            if (a.added()) delivery(pool, a.id, a.weight, a.minRarity, a.tags(), a.nouns.toArray(String[]::new));
+        }
 
-        // --- rf118: Fabled-only entries (last, so every earlier entry keeps its order) ----------------
+        // --- rf124: Fabled-only entries (last, so every earlier entry keeps its order) ----------------
         // Set pieces (core.rite.StasisRite, InversionRite): big, controllable, with a 20 s floor on their cooldown.
         delivery(pool, "stasis_field", 3, Rarity.FABLED, tags("rite_cast", "zone", "area", "set_piece", "rite:stasis"),
                 "Stasis", "Stillness", "Standstill");

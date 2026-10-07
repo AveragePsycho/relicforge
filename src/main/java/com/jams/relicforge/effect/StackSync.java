@@ -67,6 +67,7 @@ public final class StackSync {
         if (barrier != null) out.add(barrier);
         signatures(out, a.blessings, StackEntry.Kind.BLESSING);
         signatures(out, a.marks, StackEntry.Kind.MARK);
+        TenetService.entries(entity, a, out); // rf119: brands and held vows, one cell each, no count
         for (Map.Entry<Long, Afflictions.RelicStacks> e : a.stacks.entrySet()) {
             Afflictions.RelicStacks s = e.getValue();
             if (s.effects == null || s.state.stacks() <= 0) continue;

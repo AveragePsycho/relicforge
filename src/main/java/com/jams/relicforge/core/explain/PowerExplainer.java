@@ -181,6 +181,11 @@ public final class PowerExplainer {
         int shots = 1 + cp.extraTargets();
         double dur = DeliveryRules.durationScale(g);
         String d = g.delivery();
+        com.jams.relicforge.core.martial.MartialArt art = com.jams.relicforge.core.martial.MartialArt.byId(d);
+        if (art != null) {
+            martialLines(g, cp, art, out);
+            return;
+        }
         switch (d) {
             case "beam" -> out.add(Line.of(Section.DELIVERY, "delivery.beam", range, String.valueOf(shots)));
             case "bolt", "thrown_spear" -> out.add(Line.of(Section.DELIVERY, "delivery." + d,
@@ -266,6 +271,17 @@ public final class PowerExplainer {
                         * com.jams.relicforge.core.nav.Sense.rangeScale(com.jams.relicforge.core.nav.Sense.of(g.payloads())))));
                 out.add(Line.of(Section.DELIVERY, "delivery.survey.slice"));
             }
+            case "metamorph" -> {
+                // rf122: the shapes, devouring, and (Mythic) the full body.
+                out.add(Line.of(Section.DELIVERY, "delivery.metamorph"));
+                out.add(Line.of(Section.DELIVERY, "delivery.metamorph.consume", num(com.jams.relicforge.core.shape.ShapeRules.CONSUME_FLAT), num(12)));
+                if (com.jams.relicforge.core.shape.ShapeRoll.hasApex(g)) {
+                    out.add(Line.of(Section.DELIVERY, "delivery.metamorph.apex", num(com.jams.relicforge.core.shape.ShapeRules.APEX_BIOMASS),
+                            secs(com.jams.relicforge.core.shape.ShapeRules.APEX_TICKS),
+                            num(com.jams.relicforge.core.shape.ShapeRules.devastatorDamage(cp.damage())),
+                            secs(com.jams.relicforge.core.shape.ShapeRules.APEX_BURNOUT)));
+                }
+            }
             // rf100: hidden until you strike; creatures closer than this still notice you (stealth.Vanish.NOTICE).
             case "vanish" -> out.add(Line.of(Section.DELIVERY, "delivery.vanish", num(2.5)));
             case "veil" -> {
@@ -279,6 +295,53 @@ public final class PowerExplainer {
             case "raise_dead" -> out.add(Line.of(Section.DELIVERY, "delivery.raise_dead", range, num(DeliveryRules.RAISE_RADIUS)));
             default -> out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
         }
+    }
+
+    /**
+     * Martial arts (cast.martial): what the art does, then how it uses the weapon in hand, then what a favoured weapon
+     * adds. The numbers come from {@link com.jams.relicforge.core.martial.MartialRules}, the same ones the arts use.
+     */
+    private static void martialLines(RelicGenome g, CastProfile cp, com.jams.relicforge.core.martial.MartialArt art, List<Line> out) {
+        String radius = num(cp.radius());
+        double rangeScale = cp.range() / 24.0;
+        String key = "delivery." + art.id;
+        switch (art) {
+            case SWEEPING_ARC -> out.add(Line.of(Section.DELIVERY, key, radius));
+            case HEAVY_BLOW -> out.add(Line.of(Section.DELIVERY, key, num(com.jams.relicforge.core.martial.MartialRules.heavyWeapon(2)),
+                    secs(EffectProfile.OVERCHARGE_MAX_TICKS), secs(com.jams.relicforge.core.martial.MartialRules.HEAVY_STUN_TICKS)));
+            case FLURRY -> out.add(Line.of(Section.DELIVERY, key, String.valueOf(com.jams.relicforge.core.martial.MartialRules.FLURRY_HITS)));
+            case CRESCENT_WAVE -> out.add(Line.of(Section.DELIVERY, key,
+                    num(com.jams.relicforge.core.martial.MartialRules.waveRange(cp.range(), false)),
+                    num(2 * com.jams.relicforge.core.martial.MartialRules.waveHalfWidth(cp.radius(), false))));
+            case SHOVE -> out.add(Line.of(Section.DELIVERY, key, pct(com.jams.relicforge.core.martial.MartialRules.SLAM_SHARE)));
+            case WHIRLWIND -> out.add(Line.of(Section.DELIVERY, key));
+            case LAUNCHER -> out.add(Line.of(Section.DELIVERY, key, secs(com.jams.relicforge.core.martial.MartialRules.FOLLOW_WINDOW),
+                    pct(com.jams.relicforge.core.martial.MartialRules.AIRBORNE_BONUS)));
+            case REND -> out.add(Line.of(Section.DELIVERY, key, String.valueOf(com.jams.relicforge.core.martial.MartialRules.REND_CHARGES),
+                    secs(com.jams.relicforge.core.martial.MartialRules.REND_TICKS)));
+            case WEAPON_THROW -> out.add(Line.of(Section.DELIVERY, key, num(com.jams.relicforge.core.martial.MartialRules.THROW_RANGE * rangeScale),
+                    pct(com.jams.relicforge.core.martial.MartialRules.RECALL_SHARE), secs(com.jams.relicforge.core.martial.MartialRules.THROW_HOLD_TICKS)));
+            case IMPALE -> out.add(Line.of(Section.DELIVERY, key, num(com.jams.relicforge.core.martial.MartialRules.IMPALE_LUNGE * rangeScale)));
+            case LEAP_SLAM -> out.add(Line.of(Section.DELIVERY, key, num(com.jams.relicforge.core.martial.MartialRules.LEAP_RANGE * rangeScale), radius));
+            case GRAB -> out.add(Line.of(Section.DELIVERY, key, secs(com.jams.relicforge.core.martial.MartialRules.GRAB_MAX_TICKS)));
+            case WARCRY -> out.add(Line.of(Section.DELIVERY, key, num(com.jams.relicforge.core.martial.MartialRules.WARCRY_RADIUS * cp.radius() / 4.0),
+                    secs(com.jams.relicforge.core.martial.MartialRules.WARCRY_EDGE_TICKS * DeliveryRules.durationScale(g)),
+                    new Key(!g.elements().isEmpty() && com.jams.relicforge.core.martial.MartialRules.frightens(g.elements().get(0))
+                            ? "explain.relicforge.delivery.warcry.fear" : "explain.relicforge.delivery.warcry.taunt")));
+            case EXECUTE -> out.add(Line.of(Section.DELIVERY, key, num(com.jams.relicforge.core.martial.MartialRules.executeScale(0.9))));
+            case RIPOSTE -> out.add(Line.of(Section.DELIVERY, key, secs(com.jams.relicforge.core.martial.MartialRules.GUARD_TICKS)));
+            case BLADE_DANCE -> out.add(Line.of(Section.DELIVERY, key,
+                    String.valueOf(com.jams.relicforge.core.martial.MartialRules.DANCE_TARGETS + cp.extraTargets() - 2),
+                    num(com.jams.relicforge.core.martial.MartialRules.DANCE_REACH)));
+            case SEVERANCE -> out.add(Line.of(Section.DELIVERY, key, num(com.jams.relicforge.core.martial.MartialRules.severLength(cp.range()))));
+            case THOUSAND_CUTS -> out.add(Line.of(Section.DELIVERY, key,
+                    num(com.jams.relicforge.core.martial.MartialRules.CUTS_RADIUS * cp.radius() / 4.0),
+                    secs(com.jams.relicforge.core.martial.MartialRules.CUTS_TICKS)));
+        }
+        if (art.weapon > 0) out.add(Line.of(Section.DELIVERY, "delivery.martial.swing", num(art.weapon), pct(art.relic)));
+        else out.add(Line.of(Section.DELIVERY, "delivery.martial.no_swing", pct(art.relic)));
+        if (!art.affinity.isEmpty()) out.add(Line.of(Section.DELIVERY, "delivery.martial.favoured." + art.id,
+                pct(com.jams.relicforge.core.martial.MartialRules.AFFINITY_BONUS)));
     }
 
     /** Conjured relics: what the cast hands you, then what its form does. */

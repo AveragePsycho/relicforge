@@ -4,7 +4,7 @@ import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.core.rite.Rite;
 import net.minecraft.server.level.ServerPlayer;
 
-/** The World Stops (rf118, core.rank.WorldStopCalamity): a still field round the caster, wide and long. */
+/** The World Stops (rf124, core.rank.WorldStopCalamity): a still field round the caster, wide and long. */
 final class WorldStop {
     private WorldStop() {}
 
