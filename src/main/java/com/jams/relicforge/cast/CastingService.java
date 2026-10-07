@@ -103,6 +103,12 @@ public final class CastingService {
                     genome.name(), String.format(Locale.ROOT, "%.1f", core.cooldown(slot) / 20.0)));
             return;
         }
+        // rf99: kinesis needs its material near (Jams): no water by a water relic, no cast, nothing spent.
+        if (Kinesis.is(genome) && !Kinesis.available(player, genome, profile)) {
+            actionBar(player, Component.translatable("message.relicforge.kinesis_nothing."
+                    + com.jams.relicforge.core.kinesis.KinesisRules.material(genome.elements()).id()).withStyle(ChatFormatting.GRAY));
+            return;
+        }
         ResourcePool pool = core.pool(profile.resource());
         // blood_pact (and any composed cost_to_health): instant casts are paid in health instead.
         double bloodShare = profile.mode() == CastMode.INSTANT ? MotifRuntime.costToHealth(fx) : 0;

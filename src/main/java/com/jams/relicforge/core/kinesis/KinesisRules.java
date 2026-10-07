@@ -46,7 +46,8 @@ public final class KinesisRules {
     /**
      * The material for a relic's elements: the first element that names one wins. Water and corrosive draw
      * water, ice freezes it, blood and necrotic draw blood, fire draws lava; everything else (earth, force,
-     * psychic, verdant and the rest) heaves the ground.
+     * psychic, verdant and the rest) heaves the ground. Ice also takes snow (layers, blocks, powder). With none of its
+     * material within {@link #GATHER_RADIUS} of where the mass would hang, a kinesis relic can't be cast at all.
      */
     public static Material material(List<String> elements) {
         for (String e : elements) {
@@ -74,8 +75,6 @@ public final class KinesisRules {
         return m.perPulse + (rarity >= 2 ? (m == Material.BLOOD ? 0.25 : 1) : 0);
     }
 
-    /** Pulled in per pulse when there's nothing to draw on (no water near, the ground protected): a trickle. */
-    public static final double TRICKLE = 0.3;
     /** How far round the mass (and the caster) material is drawn from. */
     public static final double GATHER_RADIUS = 7;
     /** Blood is drawn from at most this many creatures a pulse. */
