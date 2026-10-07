@@ -1,9 +1,225 @@
 {
-  "multipart": [
-    {
-      "apply": {
-        "model": "relicforge:block/relic_wall"
+  "variants": {
+    "element=0": [
+      {
+        "model": "relicforge:block/relic_wall_neutral"
+      },
+      {
+        "model": "relicforge:block/relic_wall_neutral",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_neutral",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_neutral",
+        "y": 270
       }
-    }
-  ]
+    ],
+    "element=1": [
+      {
+        "model": "relicforge:block/relic_wall_water"
+      },
+      {
+        "model": "relicforge:block/relic_wall_water",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_water",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_water",
+        "y": 270
+      }
+    ],
+    "element=2": [
+      {
+        "model": "relicforge:block/relic_wall_fire"
+      },
+      {
+        "model": "relicforge:block/relic_wall_fire",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_fire",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_fire",
+        "y": 270
+      }
+    ],
+    "element=3": [
+      {
+        "model": "relicforge:block/relic_wall_ice"
+      },
+      {
+        "model": "relicforge:block/relic_wall_ice",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_ice",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_ice",
+        "y": 270
+      }
+    ],
+    "element=4": [
+      {
+        "model": "relicforge:block/relic_wall_earth"
+      },
+      {
+        "model": "relicforge:block/relic_wall_earth",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_earth",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_earth",
+        "y": 270
+      }
+    ],
+    "element=5": [
+      {
+        "model": "relicforge:block/relic_wall_corrosive"
+      },
+      {
+        "model": "relicforge:block/relic_wall_corrosive",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_corrosive",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_corrosive",
+        "y": 270
+      }
+    ],
+    "element=6": [
+      {
+        "model": "relicforge:block/relic_wall_force"
+      },
+      {
+        "model": "relicforge:block/relic_wall_force",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_force",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_force",
+        "y": 270
+      }
+    ],
+    "element=7": [
+      {
+        "model": "relicforge:block/relic_wall_psychic"
+      },
+      {
+        "model": "relicforge:block/relic_wall_psychic",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_psychic",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_psychic",
+        "y": 270
+      }
+    ],
+    "element=8": [
+      {
+        "model": "relicforge:block/relic_wall_lightning"
+      },
+      {
+        "model": "relicforge:block/relic_wall_lightning",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_lightning",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_lightning",
+        "y": 270
+      }
+    ],
+    "element=9": [
+      {
+        "model": "relicforge:block/relic_wall_blood"
+      },
+      {
+        "model": "relicforge:block/relic_wall_blood",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_blood",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_blood",
+        "y": 270
+      }
+    ],
+    "element=10": [
+      {
+        "model": "relicforge:block/relic_wall_void"
+      },
+      {
+        "model": "relicforge:block/relic_wall_void",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_void",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_void",
+        "y": 270
+      }
+    ],
+    "element=11": [
+      {
+        "model": "relicforge:block/relic_wall_spatial"
+      },
+      {
+        "model": "relicforge:block/relic_wall_spatial",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_spatial",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_spatial",
+        "y": 270
+      }
+    ],
+    "element=12": [
+      {
+        "model": "relicforge:block/relic_wall_necrotic"
+      },
+      {
+        "model": "relicforge:block/relic_wall_necrotic",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_wall_necrotic",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_wall_necrotic",
+        "y": 270
+      }
+    ]
+  }
 }

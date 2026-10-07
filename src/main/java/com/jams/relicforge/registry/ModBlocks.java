@@ -103,7 +103,7 @@ public final class ModBlocks {
                     .sound(SoundType.AMETHYST)
                     .noOcclusion()
                     .noLootTable()
-                    .lightLevel(state -> 6)
+                    .lightLevel(state -> RelicWallBlock.light(state, false))
                     .isViewBlocking((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false)
                     .pushReaction(PushReaction.BLOCK), false));
@@ -115,6 +115,7 @@ public final class ModBlocks {
                     .strength(3.0f)
                     .sound(SoundType.DEEPSLATE_BRICKS)
                     .noLootTable()
+                    .lightLevel(state -> RelicWallBlock.light(state, true))
                     .pushReaction(PushReaction.BLOCK), true));
 
     // --- the Backrooms, Level 0 (backrooms/). Unbreakable, no items, no drops: the place itself. ---

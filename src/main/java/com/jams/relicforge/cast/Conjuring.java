@@ -3,6 +3,7 @@ package com.jams.relicforge.cast;
 import com.jams.relicforge.block.RelicSpikeBlock;
 import com.jams.relicforge.core.cast.DeliveryRules;
 import com.jams.relicforge.core.conjure.ConjuredSpec;
+import com.jams.relicforge.core.visual.ConjureMotion;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.item.ConjuredItem;
 import net.minecraft.core.Direction;
@@ -77,7 +78,7 @@ public final class Conjuring {
             return new Targeting.Hit(Targeting.inArea(ctx, center, half), center, 1.0, false);
         }
         List<LivingEntity> hit = wallAt(ctx, center, flat, half, DeliveryRules.wallHeight(ctx.genome()),
-                state(ctx, masonry), (int) (DeliveryRules.TERRAIN_TICKS * durationScale(ctx)), new int[1]);
+                state(ctx, masonry), (int) (DeliveryRules.TERRAIN_TICKS * durationScale(ctx)), new java.util.ArrayList<>());
         return new Targeting.Hit(hit, center, 1.0, false);
     }
 
@@ -99,7 +100,7 @@ public final class Conjuring {
      * the creatures it rose under, already thrown back away from the caster.
      */
     private static List<LivingEntity> wallAt(CastContext ctx, Vec3 center, Vec3 flat, int half, int height, BlockState state, int ticks,
-                                             int[] placedOut) {
+                                             List<BlockPos> placedOut) {
         ServerLevel level = ctx.level();
         Vec3 across = new Vec3(-flat.z, 0, flat.x);
         boolean permanent = ctx.effects().permanentTerrain();
@@ -111,11 +112,16 @@ public final class Conjuring {
             Vec3 at = center.add(across.scale(k));
             BlockPos column = TerrainSpikes.groundAt(level, BlockPos.containing(at));
             if (column == null) continue;
-            for (int h = 0; h < height; h++) {
+            int rows = 0;
+            while (rows < height && placeable(level, column.above(rows))) rows++;
+            // The column shoves up out of the ground as one piece, the middle first, rippling outward.
+            Vec3 from = new Vec3(0, -rows, 0);
+            int delay = ConjureMotion.riseDelay(k, 0);
+            for (int h = 0; h < rows; h++) {
                 BlockPos pos = column.above(h);
-                if (!placeable(level, pos)) break;
                 if (occupied(level, pos)) continue; // shove, don't entomb
-                TerrainSpikes.conjure(ctx, pos, state, permanent, ticks + Math.abs(k) * 2);
+                TerrainSpikes.conjureRising(ctx, pos, state, permanent, ticks + delay, from, delay);
+                placedOut.add(pos);
                 placed++;
             }
         }
@@ -126,7 +132,6 @@ public final class Conjuring {
             e.hurtMarked = true;
         }
         if (placed > 0) Visuals.wall(ctx, center, across, half);
-        placedOut[0] = placed;
         return placed > 0 ? hit : List.of();
     }
 
@@ -348,11 +353,13 @@ public final class Conjuring {
             case "pillar" -> {
                 // Rises from where you click; what stands next to it is hurled up and away.
                 BlockState state = state(ctx, true);
-                for (int h = 0; h < ConjuredSpec.PILLAR_HEIGHT + (wider ? 1 : 0); h++) {
+                int rows = 0;
+                while (rows < ConjuredSpec.PILLAR_HEIGHT + (wider ? 1 : 0) && placeable(level, base.above(rows))
+                        && level.mayInteract(p, base.above(rows))) rows++;
+                for (int h = 0; h < rows; h++) {
                     BlockPos pos = base.above(h);
-                    if (!placeable(level, pos) || !level.mayInteract(p, pos)) break;
                     if (occupied(level, pos)) continue;
-                    TerrainSpikes.conjure(ctx, pos, state, permanent, ticks);
+                    TerrainSpikes.conjureRising(ctx, pos, state, permanent, ticks, new Vec3(0, -rows, 0), 0);
                     placed.add(pos);
                 }
                 if (!placed.isEmpty()) {
@@ -367,19 +374,10 @@ public final class Conjuring {
             }
             case "barricade" -> {
                 Vec3 flat = new Vec3(facing.getStepX(), 0, facing.getStepZ());
-                int[] count = new int[1];
-                struck.addAll(wallAt(ctx, center, flat, 2 + (wider ? 1 : 0), DeliveryRules.wallHeight(g), state(ctx, true), ticks, count));
-                if (count[0] > 0) {
-                    // Anchor (for resonance) on one of the barricade's own blocks near the click.
-                    BlockPos anchor = base;
-                    for (int dy = -2; dy <= 2; dy++) {
-                        if (level.getBlockState(base.above(dy)).is(ModBlocks.RELIC_RAMPART.get())) {
-                            anchor = base.above(dy);
-                            break;
-                        }
-                    }
-                    placed.add(anchor);
-                }
+                List<BlockPos> laid = new java.util.ArrayList<>();
+                struck.addAll(wallAt(ctx, center, flat, 2 + (wider ? 1 : 0), DeliveryRules.wallHeight(g), state(ctx, true), ticks, laid));
+                // Anchor (for resonance) on the barricade's own block nearest the click.
+                laid.stream().min(java.util.Comparator.comparingDouble(b -> b.distSqr(base))).ifPresent(placed::add);
             }
             case "bridge" -> {
                 // A walkway out from the edge you click, level with it.
@@ -387,11 +385,14 @@ public final class Conjuring {
                 BlockPos start = face == Direction.UP ? clicked.relative(dir) : clicked.relative(face);
                 int length = ConjuredSpec.BRIDGE_LENGTH + (g.activeModifiers().contains("extended_range") ? 4 : 0);
                 BlockState state = state(ctx, false);
+                // Each span slides out of the one behind it, laid like track.
+                Vec3 back = new Vec3(-dir.getStepX(), -dir.getStepY(), -dir.getStepZ());
                 for (int i = 0; i < length; i++) {
                     BlockPos pos = start.relative(dir, i);
                     if (!placeable(level, pos) || !level.mayInteract(p, pos)) break;
                     if (occupied(level, pos)) continue;
-                    TerrainSpikes.conjure(ctx, pos, state, permanent, ticks + i * 3);
+                    int delay = ConjureMotion.extrudeDelay(i);
+                    TerrainSpikes.conjureRising(ctx, pos, state, permanent, ticks + i * 3, back, delay);
                     placed.add(pos);
                 }
             }
@@ -404,7 +405,8 @@ public final class Conjuring {
                     if (d < r - 0.5 || d >= r + 0.5) continue;
                     BlockPos pos = base.offset(dx, dy, dz);
                     if (!placeable(level, pos) || occupied(level, pos) || !level.mayInteract(p, pos)) continue;
-                    TerrainSpikes.conjure(ctx, pos, state, permanent, ticks + dy * 4);
+                    // The shell grows ring by ring from the ground up.
+                    TerrainSpikes.conjureRising(ctx, pos, state, permanent, ticks + dy * 4, Vec3.ZERO, ConjureMotion.growDelay(dy));
                     placed.add(pos);
                 }
             }
@@ -423,11 +425,12 @@ public final class Conjuring {
     /** resonance: a standing structure hums, pulsing the relic at whatever comes near. */
     private static void resonate(CastContext ctx, BlockPos anchor, Vec3 center, int ticks) {
         ServerLevel level = ctx.level();
-        BlockState anchorState = level.getBlockState(anchor);
+        // The structure is still rising when this is set up (rf80): it hums whenever its anchor block stands.
         CastContext hum = ctx.withIntensity(ctx.intensity() / ConjuredSpec.RISE_SHARE * ConjuredSpec.RESONANCE_SHARE);
         int pulses = ticks / ConjuredSpec.RESONANCE_INTERVAL;
         RelicScheduler.repeat(ConjuredSpec.RESONANCE_INTERVAL, pulses, ConjuredSpec.RESONANCE_INTERVAL, i -> {
-            if (ctx.caster().isRemoved() || level.getBlockState(anchor) != anchorState) return;
+            if (ctx.caster().isRemoved()) return;
+            if (!(level.getBlockState(anchor).getBlock() instanceof RelicSpikeBlock)) return;
             pulse(hum, center, ConjuredSpec.RESONANCE_RADIUS + 1.5);
         });
     }

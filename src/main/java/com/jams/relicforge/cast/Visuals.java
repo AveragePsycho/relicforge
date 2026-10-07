@@ -25,6 +25,15 @@ public final class Visuals {
                 packet);
     }
 
+    /** A conjured block crumbling (rf80). Needs no relic: the block's state says what it was made of. */
+    public static void crumble(ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        Vec3 c = Vec3.atCenterOf(pos);
+        VfxPacket packet = new VfxPacket(Kind.CRUMBLE, 0, 0, "", java.util.List.of(), c, c, 0,
+                net.minecraft.world.level.block.Block.getId(state));
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(c.x, c.y, c.z, VIEW_RANGE, level.dimension())),
+                packet);
+    }
+
     private static void send(CastContext ctx, Kind kind, Vec3 a, Vec3 b, float radius, float strength) {
         send(ctx.level(), kind, ctx.genome(), a, b, radius, strength);
     }

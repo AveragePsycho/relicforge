@@ -1591,3 +1591,20 @@ via reflection). The GLSL compiles and was rendered against a synthetic scene on
 `/mnt/project-files/relic-vfx/physical/rf79_bent_air.gif`. **Check in game:** a force eruption/rupture in front of
 trees or pillars (edges kink as the ring passes), a wave behind a wall (hidden), F1 and third person, a window resize,
 and with a shader pack on (no distortion, nothing broken).
+
+## rf80: conjured blocks in each element's material, rising, cracking and crumbling
+
+Jams asked for better conjured blocks (thread "Conjuration and kinesis", piece 1 of 5: then the remaining weapon
+forms, orbiting weapons and blocks, plant control, and element kinesis after a design talk). Jams picked "element
+materials" over keeping the tint. Full description in DESIGN.md ("Conjured blocks").
+- **New:** `tools/gen_conjured_blocks.py` (26 textures in `textures/block/conjured/`, 8 glow layers, models
+  `relic_{wall,rampart}_<element>.json`, blockstates by element with four Y turns; preview
+  `tools/preview/conjured_blocks.png`), `core/visual/ConjureMotion` (+ test, 342 core tests), `client/vfx/ConjuredRise`,
+  `VfxPacket` kinds `CONJURE_RISE` and `CRUMBLE`, `TerrainSpikes.conjureRising` and crack overlay,
+  `RelicWallBlock.getSoundType`/`light`, mockup `tools/mock_conjured_rise.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** walls, ramparts and structures are no longer tinted (block colours now only on spikes); the wall and
+  rise visuals drop their glowing columns when `physicalVfx` is on; resonance follows the rising anchor block.
+- **Verified:** whole mod compiles against real Forge 47.4.23 + Lodestone; `forge_data` face light checked in the
+  Forge sources. **Check in game:** a wall and a rampart of a few elements (fire seams glow in the dark), a pillar
+  and barricade rising, a bridge laying out, a dome growing, cracks in the last 3 s, crumbling chunks and ice
+  shards, breaking one by hand, standing in a wall's path (shoved, the block skipped), `physicalVfx` off.

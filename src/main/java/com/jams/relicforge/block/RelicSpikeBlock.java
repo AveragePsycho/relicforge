@@ -99,7 +99,7 @@ public class RelicSpikeBlock extends Block {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
-            TerrainSpikes.onRemoved(serverLevel, pos);
+            TerrainSpikes.onRemoved(serverLevel, pos, state);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

@@ -34,7 +34,14 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         /** The tempest rite (rf63): the cloud over the bearer (radius its size) and a strike from it (a to b). */
         STORM_CLOUD, STORM_STRIKE,
         /** A standing portal (rf67): a its centre, b one block along its facing, radius and strength its half width and height. */
-        PORTAL, PORTAL_CLOSE
+        PORTAL, PORTAL_CLOSE,
+        /**
+         * A conjured block on its way into place (rf80): a its block's corner, b where it starts from (an offset in
+         * blocks; zero to grow in place), radius its delay in ticks, strength its block state id.
+         */
+        CONJURE_RISE,
+        /** A conjured block crumbling as it melts or breaks (rf80): a its centre, strength its block state id. */
+        CRUMBLE
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {
