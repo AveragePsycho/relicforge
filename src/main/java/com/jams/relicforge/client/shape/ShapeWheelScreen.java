@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A metamorph relic's shape wheel (rf122; rf133 in the radial menu's walnut and brass, {@link RadialArt}): hold cast to
+ * A metamorph relic's shape wheel (rf122; rf135 in the radial menu's walnut and brass, {@link RadialArt}): hold cast to
  * open it, point at a shape and let go to grow it (or shed it, if it's already out); its slot's other shape is shed.
  * Each wedge is tinted by its slot (arms, hide, senses) and rimmed gold while worn. A Mythic relic's full body sits in
  * the hub once there's Biomass enough, and is only ever chosen by clicking it (or its number key): letting go over the

@@ -9,7 +9,7 @@ import java.util.regex.*;
 import javax.imageio.ImageIO;
 
 /**
- * Renders the Metamorph shape wheel offline (rf133; the same RadialArt and layout ShapeWheelScreen uses, its text placed
+ * Renders the Metamorph shape wheel offline (rf135; the same RadialArt and layout ShapeWheelScreen uses, its text placed
  * as the screen places it). args: width height hovered out.png [scale] [biomass]; hovered is a shape's index, 4 for the
  * hub (the full body), -1 for nothing. Shows a Mythic relic with claws, carapace, many eyes and blade, claws and eyes out.
  */
