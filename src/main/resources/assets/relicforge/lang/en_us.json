@@ -1711,6 +1711,7 @@
   "message.relicforge.rite.domain.clash_even": "The domains tear each other apart",
   "title.relicforge.domain": "Domain Expansion",
   "block.relicforge.fold_threshold": "Fold Threshold",
+  "block.relicforge.rune_field": "Rune Field",
   "block.relicforge.fold_membrane": "Fold Membrane",
   "entity.relicforge.thrall": "Risen %s",
   "entity.relicforge.grave": "Buried Dead",
