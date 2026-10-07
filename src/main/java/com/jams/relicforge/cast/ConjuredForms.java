@@ -163,7 +163,7 @@ public final class ConjuredForms {
                     target.push(push.x * 1.1, 0.4, push.z * 1.1);
                     target.hurtMarked = true;
                     Visuals.shockwave(ctx, at, 2.0);
-                    p.level().playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 0.6f);
+                    com.jams.relicforge.effect.RelicSounds.play(p.level(), at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 0.6f);
                 }
             }
             default -> {}
@@ -182,7 +182,7 @@ public final class ConjuredForms {
             e.hurtMarked = true;
         }
         Visuals.shockwave(wave, at, radius);
-        ctx.level().playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.35f, 1.6f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.35f, 1.6f);
         deliver(wave, others, at);
     }
 
@@ -193,7 +193,7 @@ public final class ConjuredForms {
             CastContext wave = ctx.withIntensity(ctx.intensity() * ConjuredSpec.AFTERSHOCK_SHARE);
             List<LivingEntity> hit = Targeting.inArea(wave, at, ConjuredSpec.AFTERSHOCK_RADIUS);
             Visuals.shockwave(wave, at, ConjuredSpec.AFTERSHOCK_RADIUS);
-            ctx.level().playSound(null, at.x, at.y, at.z, SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.PLAYERS, 0.4f, 1.4f);
+            com.jams.relicforge.effect.RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.PLAYERS, 0.4f, 1.4f);
             for (LivingEntity e : hit) e.invulnerableTime = 0;
             EffectRunner.resolve(wave, hit, at);
         });
@@ -226,7 +226,7 @@ public final class ConjuredForms {
             attacker.hurtMarked = true;
         }
         Visuals.strike(ctx, attacker, p.getEyePosition());
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, riposte ? 0.6f : 1.2f);
+        com.jams.relicforge.effect.RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, riposte ? 0.6f : 1.2f);
         deliver(ctx, attacker);
     }
 
@@ -251,7 +251,7 @@ public final class ConjuredForms {
             }
         }
         Visuals.cast(ctx, Targeting.handPos(p), look);
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1f, 1.2f + 0.3f * draw);
+        com.jams.relicforge.effect.RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1f, 1.2f + 0.3f * draw);
     }
 
     // --- throwables ---------------------------------------------------------------------------
@@ -274,7 +274,7 @@ public final class ConjuredForms {
             }
         }
         boolean lobbed = spec.form().equals("flask") || spec.form().equals("grenade");
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), lobbed ? SoundEvents.SPLASH_POTION_THROW : SoundEvents.TRIDENT_THROW,
+        com.jams.relicforge.effect.RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), lobbed ? SoundEvents.SPLASH_POTION_THROW : SoundEvents.TRIDENT_THROW,
                 SoundSource.PLAYERS, 1f, 0.9f + 0.3f * charge);
         Visuals.cast(ctx, Targeting.handPos(p), look);
         return true;
@@ -293,7 +293,7 @@ public final class ConjuredForms {
                 direct.hurtMarked = true;
             }
             Visuals.tether(ctx, Targeting.handPos(ctx.caster()), direct.getBoundingBox().getCenter());
-            ctx.level().playSound(null, at.x, at.y, at.z, SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.PLAYERS, 1f, 0.7f);
+            com.jams.relicforge.effect.RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.PLAYERS, 1f, 0.7f);
         }
         if (g.activeMotifs().contains("tether")) tether(ctx, direct);
         if (g.activeMotifs().contains("ricochet")) ricochet(ctx, direct);
@@ -337,7 +337,7 @@ public final class ConjuredForms {
         Vec3 start = Targeting.handPos(p);
         Vec3 end = Targeting.blockEnd(ctx, p.getEyePosition(), dir, range);
         p.getCooldowns().addCooldown(stack.getItem(), ConjuredSpec.CHAKRAM_COOLDOWN);
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.7f, 1.6f);
+        com.jams.relicforge.effect.RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.7f, 1.6f);
 
         final double outSpeed = 1.4, backSpeed = 1.6;
         Vec3[] pos = {start};
@@ -362,7 +362,7 @@ public final class ConjuredForms {
                 if (toEnd.length() <= outSpeed) {
                     next = end;
                     returning[0] = true;
-                    level.playSound(null, end.x, end.y, end.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.6f, 1.6f);
+                    com.jams.relicforge.effect.RelicSounds.play(level, end.x, end.y, end.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.6f, 1.6f);
                 } else {
                     next = here.add(toEnd.normalize().scale(outSpeed));
                 }

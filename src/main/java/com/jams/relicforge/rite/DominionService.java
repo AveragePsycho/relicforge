@@ -77,7 +77,7 @@ public final class DominionService {
         mob.removeEffect(net.minecraft.world.effect.MobEffects.WEAKNESS);
         Visuals.tether(ctx, master.getEyePosition(), mob.getBoundingBox().getCenter());
         Visuals.send(ctx.level(), VfxPacket.Kind.SWIRL, ctx.genome(), mob.position(), mob.position(), 1.0f, 1);
-        ctx.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_PREPARE_WOLOLO, SoundSource.PLAYERS, 0.7f, 1.3f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_PREPARE_WOLOLO, SoundSource.PLAYERS, 0.7f, 1.3f);
         if (master instanceof ServerPlayer p) {
             p.displayClientMessage(Component.translatable("message.relicforge.rite.dominion", mob.getDisplayName())
                     .withStyle(ChatFormatting.LIGHT_PURPLE), true);

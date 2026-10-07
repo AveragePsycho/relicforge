@@ -1591,3 +1591,22 @@ via reflection). The GLSL compiles and was rendered against a synthetic scene on
 `/mnt/project-files/relic-vfx/physical/rf79_bent_air.gif`. **Check in game:** a force eruption/rupture in front of
 trees or pillars (edges kink as the ring passes), a wave behind a wall (hidden), F1 and third person, a window resize,
 and with a shader pack on (no distortion, nothing broken).
+
+## rf80: repeated effects stop looping their sounds
+
+Coordinator task from Jams's big list: "a fix to prevent obnoxious sound looping on repeated effects from relics /
+afflictions / boons". Zones, prisons, channels, portals, auras, fears and held boons re-send their effect every few
+ticks, and every repeat replayed its sound at full volume (the glide even stacked several seconds-long elytra winds).
+- **Core** `core/sound/SoundGate` (`SoundGateTest`, 344 core tests): the same sound in the same 4-block cell within 4
+  ticks is dropped (a burst of hits is one sound); while it keeps repeating (gaps under 40 ticks) each repeat is 20%
+  quieter down to 40% and wanders ±4% in pitch; a 2 s pause makes it fresh; at most 8 gated sounds start per tick.
+  Long samples pass their own gap (`admit(key, now, minGap)`).
+- **Server** `effect/RelicSounds.play(level, x, y, z, sound, source, volume, pitch[, minGap])`: one gate per dimension.
+  Every `playSound(null, ...)` in `effect/`, `cast/`, `bearer/`, `rite/`, `summon/` and `StatEffects` goes through it.
+  **New effect code must use `RelicSounds.play`, not `level.playSound(null, ...)`.**
+- **Client** `client/vfx/ClientSounds`: `Fx.sound` (every VFX recipe), crystals, liquid pops; `ClientSounds.follow` keys a
+  sound by its owner instead of place (glide wind once per 80 ticks, cling grit per 7, the fear heartbeat).
+- Tempest's rain hum has a 60-tick gap. Workshop minigame and Facsimile body sounds are untouched.
+- **Check in game:** stand in a lingering zone for 10 s (sound settles, never vanishes), glide (one soft wind, not a
+  roar), get feared for a while, fire a fast channel/beam, spam one relic (first casts full, then softer, a 2 s pause
+  restores it).

@@ -81,7 +81,7 @@ public final class ControlEffects {
             amount *= (float) MARK_MULTIPLIER;
             victim.removeEffect(ModEffects.MARKED.get());
             if (victim.level() instanceof ServerLevel level) {
-                level.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.4f);
+                RelicSounds.play(level, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.4f);
             }
         }
         event.setAmount(amount);
@@ -121,7 +121,7 @@ public final class ControlEffects {
     }
 
     private static void chime(LivingEntity victim) {
-        victim.level().playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE,
+        RelicSounds.play(victim.level(), victim.getX(), victim.getY(), victim.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE,
                 SoundSource.PLAYERS, 1f, 1.8f);
     }
 

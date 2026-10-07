@@ -200,7 +200,7 @@ public final class SignatureService {
         VariantHealth.hurt(target, com.jams.relicforge.registry.ModDamageTypes.source(level, s.style.damage(), owner), stored);
         Vec3 at = target.getBoundingBox().getCenter();
         Visuals.send(level, VfxPacket.Kind.BURST, s.genome, at, at, target.getBbWidth() * 0.6f, 16);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1f, 0.5f);
+        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1f, 0.5f);
         if (owner != null) tell(owner, "doom", s.sig);
     }
 
@@ -546,7 +546,7 @@ public final class SignatureService {
     }
 
     private static void sound(LivingEntity at, SoundEvent sound, float pitch) {
-        at.level().playSound(null, at.getX(), at.getY(), at.getZ(), sound, SoundSource.PLAYERS, 0.9f, pitch);
+        RelicSounds.play(at.level(), at.getX(), at.getY(), at.getZ(), sound, SoundSource.PLAYERS, 0.9f, pitch);
     }
 
     private static void tell(LivingEntity who, String what, Signature sig) {

@@ -160,6 +160,6 @@ public final class Banishment {
 
     private static void puff(ServerLevel level, Vec3 at, float height) {
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + height * 0.5, at.z, 30, 0.3, height * 0.4, 0.3, 0.06);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.HOSTILE, 0.8f, 1.4f);
+        com.jams.relicforge.effect.RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.HOSTILE, 0.8f, 1.4f);
     }
 }

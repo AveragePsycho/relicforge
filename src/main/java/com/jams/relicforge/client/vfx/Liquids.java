@@ -332,7 +332,7 @@ public final class Liquids {
             double ang = k * Math.PI * 2 / REACH_STEPS, rr = Math.sqrt(Fx.RANDOM.nextDouble()) * reach[k] * 0.85;
             bubbles.add(new double[]{center.x + Math.cos(ang) * rr, center.y + 0.02, center.z + Math.sin(ang) * rr, now});
             if (Fx.RANDOM.nextFloat() < 0.15f) {
-                level.playLocalSound(center.x, center.y, center.z, SoundEvents.LAVA_POP, SoundSource.PLAYERS, 0.15f, 1.6f + Fx.RANDOM.nextFloat() * 0.3f, false);
+                ClientSounds.play(level, center.x, center.y, center.z, SoundEvents.LAVA_POP, SoundSource.PLAYERS, 0.15f, 1.6f + Fx.RANDOM.nextFloat() * 0.3f);
             }
         }
 

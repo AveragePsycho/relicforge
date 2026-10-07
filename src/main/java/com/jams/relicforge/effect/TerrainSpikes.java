@@ -90,8 +90,8 @@ public final class TerrainSpikes {
         }
         if (placed > 0) {
             Visuals.eruption(ctx, center, radius);
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.7f);
-            level.playSound(null, center.x, center.y, center.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
+            RelicSounds.play(level, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.7f);
+            RelicSounds.play(level, center.x, center.y, center.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
         }
     }
 
@@ -145,7 +145,7 @@ public final class TerrainSpikes {
         }
         Vec3 body = foe.getBoundingBox().getCenter();
         Visuals.send(level, com.jams.relicforge.network.VfxPacket.Kind.IMPACT, ctx.genome(), body, new Vec3(0, 0.6, 0), 0, 1);
-        level.playSound(null, body.x, body.y, body.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9f, 0.7f);
+        RelicSounds.play(level, body.x, body.y, body.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.9f, 0.7f);
         return true;
     }
 

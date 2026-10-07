@@ -47,7 +47,7 @@ public final class EffectRunner {
             RelicScheduler.later(EffectProfile.ECHO_DELAY_TICKS, () -> {
                 LivingEntity caster = echo.caster();
                 if (caster.isRemoved() || !caster.isAlive() || caster.level() != echo.level()) return;
-                caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                com.jams.relicforge.effect.RelicSounds.play(caster.level(), caster.getX(), caster.getY(), caster.getZ(),
                         SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.5f, 1.8f);
                 fire(com.jams.relicforge.bearer.BearerService.reaim(echo)); // a mob aims at its target again
             });

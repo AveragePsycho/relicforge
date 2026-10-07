@@ -46,7 +46,9 @@ public final class ClientControlFx {
         if (player == null || mc.isPaused() || !player.hasEffect(ModEffects.FEARED.get())) return;
         if (player.tickCount % 18 == 0) {
             ScreenFx.shake(0.35f, 8);
-            player.playSound(SoundEvents.WARDEN_HEARTBEAT, 0.8f, 1.3f);
+            // rf80: through the sound gate, so a long fear's heartbeat settles back instead of pounding at full volume.
+            com.jams.relicforge.client.vfx.ClientSounds.follow(mc.level, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.WARDEN_HEARTBEAT, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.3f, player.getId(), 4);
         }
     }
 }

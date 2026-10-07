@@ -276,6 +276,6 @@ public final class CastingService {
     }
 
     private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.7f, pitch);
+        com.jams.relicforge.effect.RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.7f, pitch);
     }
 }

@@ -47,7 +47,7 @@ public final class StatEffects {
 
     public static void critFlourish(ServerLevel level, LivingEntity target) {
         level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 12, 0.3, 0.3, 0.3, 0.3);
-        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9f, 1.1f);
+        com.jams.relicforge.effect.RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9f, 1.1f);
     }
 
     /** What a healer's heals and wards are worth: 1 + healing power. */

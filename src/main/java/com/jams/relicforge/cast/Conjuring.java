@@ -175,13 +175,13 @@ public final class Conjuring {
         while (mine.size() > max) mine.removeFirst().done = true; // the oldest fizzles
 
         Visuals.trap(level, ctx.genome(), point, radius, false);
-        level.playSound(null, point.x, point.y, point.z, SoundEvents.TRIPWIRE_ATTACH, SoundSource.PLAYERS, 0.8f, 0.7f);
+        com.jams.relicforge.effect.RelicSounds.play(level, point.x, point.y, point.z, SoundEvents.TRIPWIRE_ATTACH, SoundSource.PLAYERS, 0.8f, 0.7f);
         trap.fire = () -> {
             if (trap.done) return;
             trap.done = true;
             mine.remove(trap);
             Visuals.trap(level, ctx.genome(), point, radius, true);
-            level.playSound(null, point.x, point.y, point.z,
+            com.jams.relicforge.effect.RelicSounds.play(level, point.x, point.y, point.z,
                     form.equals("mine") ? SoundEvents.GENERIC_EXPLODE : SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 1f, 0.9f);
             onTrigger.accept(Targeting.inArea(ctx, point, radius));
             if (ctx.genome().activeMotifs().contains("tripwire")) tripwire(ctx, trap);
@@ -298,7 +298,7 @@ public final class Conjuring {
         int interval = ctx.genome().activeMotifs().contains("resonance") ? ConjuredSpec.TOTEM_INTERVAL / 2 : ConjuredSpec.TOTEM_INTERVAL;
         double radius = ConjuredSpec.TOTEM_RADIUS * ctx.profile().radius() / 2.5;
         Visuals.summon(level, ctx.genome(), head, true);
-        level.playSound(null, point.x, point.y, point.z, SoundEvents.AMETHYST_CLUSTER_PLACE, SoundSource.PLAYERS, 1f, 0.6f);
+        com.jams.relicforge.effect.RelicSounds.play(level, point.x, point.y, point.z, SoundEvents.AMETHYST_CLUSTER_PLACE, SoundSource.PLAYERS, 1f, 0.6f);
         totem.fire = () -> pulse(ctx, point, radius);
         int pulses = spec.deviceTicks() / 10;
         RelicScheduler.repeat(10, pulses, 10, i -> {
@@ -318,7 +318,7 @@ public final class Conjuring {
         List<LivingEntity> inside = Targeting.inArea(ctx, point, radius);
         Visuals.ring(ctx, point.add(0, 0.15, 0), radius);
         if (inside.isEmpty()) return;
-        ctx.level().playSound(null, point.x, point.y, point.z, SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.6f, 1.6f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), point.x, point.y, point.z, SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.6f, 1.6f);
         for (LivingEntity e : inside) Visuals.line(ctx, point.add(0, 1.3, 0), e.getBoundingBox().getCenter(), 2);
         EffectRunner.resolve(ctx, inside, point);
     }
@@ -413,7 +413,7 @@ public final class Conjuring {
         if (placed.isEmpty()) return false;
 
         Visuals.rise(ctx, center, spec.form().equals("pillar") ? ConjuredSpec.PILLAR_HEIGHT : 1.5);
-        level.playSound(null, center.x, center.y, center.z, spec.form().equals("bridge") || spec.form().equals("dome")
+        com.jams.relicforge.effect.RelicSounds.play(level, center.x, center.y, center.z, spec.form().equals("bridge") || spec.form().equals("dome")
                 ? SoundEvents.AMETHYST_BLOCK_PLACE : SoundEvents.DEEPSLATE_BRICKS_PLACE, SoundSource.PLAYERS, 1f, 0.8f);
         if (!struck.isEmpty()) EffectRunner.resolve(ctx, struck, center);
         if (g.activeMotifs().contains("resonance")) resonate(ctx, placed.get(0), center, ticks);
@@ -471,7 +471,7 @@ public final class Conjuring {
                     RelicProjectile.launchFrom(ctx, at.add(dir.scale(0.5)), dir, 0.6);
                 }
             }
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.SHULKER_SHOOT, SoundSource.PLAYERS, 0.6f, 1.3f);
+            com.jams.relicforge.effect.RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.SHULKER_SHOOT, SoundSource.PLAYERS, 0.6f, 1.3f);
         });
     }
 
