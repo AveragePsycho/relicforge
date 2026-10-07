@@ -337,9 +337,8 @@ def glow(x, y, n):
 def whisker(x, y, n): return tuple(c + n(6) for c in mix((150, 138, 110), (112, 100, 78), (x + y) % 4 / 4))
 
 def jawbone(x, y, n):
-    # Old, yellowed bone (the teeth are the bright enamel against it), cracked across in places.
-    v = 196 + n(9) - (y % 5 == 0) * 18
-    return v, v - 10, v - 36
+    v = 224 + n(10) - (y % 5 == 0) * 14
+    return v, v - 4, v - 22
 
 ITEM_TEX = dict(sharkskin=sharkskin, fish_scale=fish_scale, scale_rim=scale_rim, fluke_web=fluke_web, glow=glow,
                 whisker=whisker, jawbone=jawbone, membrane=membrane, gill_flesh=gill_flesh, gill_red=gill_red, fin_web=fin_web, bile=bile, cord=cord, gem=gem, crystal=crystal, crystal_tip=crystal_tip, brass=brass, rock=rock, bone=bone,
@@ -700,18 +699,18 @@ def facsimile_fin():
     m = Model('item/model')
     m.box([3, 0, 6.75], [15, 1.75, 9.25], 'gill_flesh')
     m.box([3.75, 1.75, 7.25], [14.25, 2.25, 8.75], 'gill_flesh')
-    lean = ('z', 22.5, [8, 2, 8])
+    def lean(x): return ('z', 22.5, [x, 1.5, 8])   # each piece leans about its own foot, so none lifts off the base
     spars = ((5, 11.5), (7.5, 10.25), (10, 8.75), (12.5, 7))
     for x, h in spars:
-        m.box([x - 0.6, 1.5, 7.4], [x + 0.6, 1.5 + h, 8.6], 'bone', lean)
-        m.box([x - 0.85, 1.5 + h * 0.45, 7.2], [x + 0.85, 2.2 + h * 0.45, 8.8], 'bone', lean)   # a knuckle
-        m.box([x - 0.4, 1.5 + h, 7.6], [x + 0.4, 2.5 + h, 8.4], 'bone_dark', lean)              # the claw tip
+        m.box([x - 0.6, 1.5, 7.4], [x + 0.6, 1.5 + h, 8.6], 'bone', lean(x))
+        m.box([x - 0.85, 1.5 + h * 0.45, 7.2], [x + 0.85, 2.2 + h * 0.45, 8.8], 'bone', lean(x))   # a knuckle
+        m.box([x - 0.4, 1.5 + h, 7.6], [x + 0.4, 2.5 + h, 8.4], 'bone_dark', lean(x))              # the claw tip
     # The web: a sheet between each pair, as high as the shorter spar less a scallop, and a trailing flap.
     for (x0, h0), (x1, h1) in zip(spars, spars[1:]):
         h = min(h0, h1)
-        m.box([x0 + 0.6, 1.5, 7.8], [x1 - 0.6, 1.5 + h - 1.5, 8.2], 'fin_web', lean)
-        m.box([x0 + 0.6, 1.5 + h - 1.5, 7.8], [x0 + 1.4, 1.5 + h - 0.4, 8.2], 'fin_web', lean)
-    m.box([13.1, 1.5, 7.8], [14.5, 5, 8.2], 'fin_web', lean)
+        m.box([x0 + 0.6, 1.5, 7.8], [x1 - 0.6, 1.5 + h - 1.5, 8.2], 'fin_web', lean((x0 + x1) / 2))
+        m.box([x0 + 0.6, 1.5 + h - 1.5, 7.8], [x0 + 1.4, 1.5 + h - 0.4, 8.2], 'fin_web', lean((x0 + x1) / 2))
+    m.box([13.1, 1.5, 7.8], [14.5, 5, 8.2], 'fin_web', lean(13.8))
     return item_json(m, object_display(0.9, (15, -30, 0), -0.5), 'fin_web')
 
 def facsimile_rib():
@@ -839,37 +838,19 @@ def facsimile_barbel():
     return item_json(m, object_display(0.95, (10, -30, 0), -1), 'whisker')
 
 def megalodon_jaw():
-    """A megalodon's jaw: a rounded arch of bone laid flat, gum along its crest and a row of broad
-    serrated teeth standing out of it, biggest at the front."""
+    """A megalodon's jaw: a great arch of bone, rows of serrated teeth standing up all round it."""
     m = Model('item/model')
-    # The arch's left half as (heading, length) links from the hinge forward; heading 0 runs +z, 90 runs +x.
-    links = [(0, 3), (0, 3), (22.5, 2), (45, 2), (67.5, 2), (90, 1.47)]
-    x, z, segs = 2.5, 2.0, []
-    for h, ln in links:
-        a = math.radians(h); nx, nz = x + ln * math.sin(a), z + ln * math.cos(a)
-        segs.append(((x + nx) / 2, (z + nz) / 2, h, ln)); x, z = nx, nz
-    def along(cx, cz, h, ln, w, y0, y1, mat, faces=None):
-        """A box ln long and w wide centred on (cx, cz), turned to heading h (mirrored halves pass -h)."""
-        if abs(h) <= 45:
-            frm, to, rot = [cx - w / 2, y0, cz - ln / 2], [cx + w / 2, y1, cz + ln / 2], h
-        else:
-            frm, to, rot = [cx - ln / 2, y0, cz - w / 2], [cx + ln / 2, y1, cz + w / 2], h - 90 if h > 0 else h + 90
-        return m.box(frm, to, mat, ('y', rot, [cx, y0, cz]) if rot else None, faces=faces)
-    def tooth(cx, cz, h, y0, size):
-        """A broad triangle of enamel, flat along the arch: stacked tapering blocks and a serrated point."""
-        for i, f in enumerate((1.0, 0.7, 0.42, 0.18)):
-            along(cx, cz, h, 2.0 * size * f + 0.3, 0.55, y0 + i * size * 0.9, y0 + (i + 1) * size * 0.9 + 0.05, 'enamel')
-    for side in (1, -1):
-        for cx, cz, h, ln in segs:
-            if side < 0: cx = 16 - cx
-            along(cx, cz, side * h, ln + 0.3, 2.6, 0, 2.5, 'jawbone')
-            along(cx, cz, side * h, ln + 0.3, 1.6, 2.5, 3, 'heart_dark', faces=('up', 'north', 'south', 'east', 'west'))
-        # Teeth: every link carries one, mid-link; the front ones biggest.
-        for i, (cx, cz, h, ln) in enumerate(segs):
-            if side < 0: cx = 16 - cx
-            tooth(cx, cz, side * h, 2.9, 0.75 + 0.12 * i)
-        hx = 2.5 if side > 0 else 13.5
-        m.box([hx - 1.75, 0, 0.75], [hx + 1.75, 3.5, 3.25], 'jawbone')                  # the hinge, thick
+    # The arch, laid flat: two sides and the front, the hinge ends thick.
+    m.box([1, 0, 3], [3, 3, 13], 'jawbone')
+    m.box([13, 0, 3], [15, 3, 13], 'jawbone')
+    m.box([3, 0, 11], [13, 3, 13.5], 'jawbone')
+    m.box([0.5, 0, 2], [3.5, 4, 4.5], 'jawbone')
+    m.box([12.5, 0, 2], [15.5, 4, 4.5], 'jawbone')
+    teeth = [(2, z) for z in (5, 7, 9, 11)] + [(14, z) for z in (5, 7, 9, 11)] + [(x, 12.25) for x in (4.5, 6.5, 8.5, 10.5)]
+    for i, (x, z) in enumerate(teeth):
+        h = 3.5 if i % 2 else 2.75
+        m.box([x - 0.75, 3, z - 0.5], [x + 0.75, 3 + h, z + 0.5], 'enamel')
+        m.box([x - 0.35, 3 + h, z - 0.3], [x + 0.35, 4 + h, z + 0.3], 'enamel')
     return item_json(m, object_display(0.85, (40, -30, 0), 0), 'jawbone')
 
 def workpiece():
