@@ -2307,3 +2307,14 @@ lowers it** (`SurveyRules.SHAPE_RAISE/LOWER`, through cast bindings only while y
   rendered with `tools/preview_models.py`). The chapter's GIFs are in project files `alchemy/guide/`.
 - **Check in game:** open the guide's Alchemy chapter; icons (the flasks especially) and text sizes in the real font.
 - Alchemy's six steps are done. Open: playtesting and balance.
+
+## rf116: guide polish (lab page and recipe tabs)
+
+- **Lab page** (`LabMap`) now mirrors the forge's `WorkshopMap`: the Athanor in a 6-block ring, numbered stations
+  (mortar, crucible, altar, alembic, sealing bench), a player carrying the brew vessel round them, and a step list
+  on the right. Hovering a station icon shows what that step does (`guide.relicforge.ui.alchemy.does.*`).
+- **Recipe pages** (`CraftGrid` with more than one recipe) show a tab row of result icons. Hovering a tab shows that
+  recipe at once and pauses the cycle; otherwise it cycles faster than before. A single recipe keeps the old layout.
+- **Renderer:** `PREVIEW_OPTS='-Dmouse=x,y;x,y -DmouseEvery=22'` walks a pointer through picture coordinates
+  (one point every N frames; `-1,-1` means no hover) so hover behaviour can be shown in a GIF.
+- GIFs: project files `alchemy/guide/lab_v2.gif`, `alchemy_recipes_hover.gif`, `workshop_recipes_hover.gif`.

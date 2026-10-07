@@ -6,66 +6,75 @@ import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.guide.Icon;
 
 /**
- * The alchemy lab from above (rf114): the Athanor in the middle, its four stations around it within six blocks,
- * and the brew vessel carried round them in order: Mortar, Crucible, the forge's Resonance Altar (for a brew of
- * two or more elements), Alembic, Sealing Bench. Then the flasks come out.
+ * The alchemy lab from above, laid out like the forge's {@link WorkshopMap} (rf116): the Athanor in the middle,
+ * the four stations and the forge's Resonance Altar round it inside the six-block ring, and the brew vessel carried
+ * from the Athanor to each in turn, its brew taking colour as it goes. At the Sealing Bench it comes out as flasks.
  */
 public final class LabMap extends Anim {
-    /** Athanor, then each stop in order; the last is where the flasks come out. */
-    private static final String[] STOPS = {"athanor", "mortar", "crucible", "resonance_altar", "alembic", "sealing_bench", ""};
-    private static final String[] STAGES = {"", "grind", "steep", "resonance", "distil", "seal", ""};
-    private static final int[][] AT = {{124, 46}, {40, 14}, {208, 14}, {208, 54}, {208, 94}, {40, 94}, {124, 98}};
-    private static final int LEG = 26, STAY = 30, OUT = 30;
-    private static final int ROUND = (STOPS.length - 1) * (LEG + STAY) + OUT;
+    static final String[] STATIONS = {"mortar", "crucible", "resonance_altar", "alembic", "sealing_bench"};
+    static final String[] STEPS = {"grind", "steep", "resonate", "distil", "seal"};
+    private static final int HOLD = 34, MOVE = 16, LEG = HOLD + MOVE;
 
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
-        float t = time(partial) % ROUND;
-        // Six blocks from the Athanor.
-        Draw.dashedRing(c, x + 124, y + 56, 104, 50, 0x60E8D25A, time(partial) * 0.04f);
-        AlchemyArt.small(c, "guide.relicforge.ui.alchemy.within", x + 124, y + 2, 0.6f, Draw.WARN);
-        int leg = (int) (t / (LEG + STAY));
-        float into = t - leg * (LEG + STAY);
-        // The path so far.
-        for (int i = 0; i + 1 < STOPS.length; i++) {
-            int[] a = AT[i], b = AT[i + 1];
-            boolean walked = i < leg || (i == leg && into >= LEG);
-            Draw.line(c, x + a[0], y + a[1] + 8, x + b[0], y + b[1] + 8, walked ? 0x90E89A3C : 0x403A3150, 1);
+        float t = time(partial);
+        int cx = x + 76, cy = y + 60;
+        double rx = 62, ry = 42;
+        Draw.dashedRing(c, cx, cy, rx + 8, ry + 8, 0x905FD0C0, t * 0.1f);
+        c.text("guide.relicforge.ui.six_blocks", cx + (int) rx - 22, cy + (int) ry + 4, 0xFF5FD0C0);
+        double[][] at = new double[6][];
+        at[0] = new double[]{cx, cy};
+        for (int i = 0; i < 5; i++) {
+            double a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+            at[i + 1] = new double[]{cx + Math.cos(a) * rx, cy + Math.sin(a) * ry};
         }
-        int working = into >= LEG ? leg + 1 : -1;
-        for (int i = 0; i + 1 < STOPS.length; i++) {
-            int[] p = AT[i];
-            int size = i == 0 ? 24 : 20;
-            if (i == working) Draw.ring(c, x + p[0], y + p[1] + 8, 13, Draw.alpha(Draw.EMBER, 0.6 + 0.4 * Math.sin(t * 0.3)), 1);
-            c.icon(Icon.block(STOPS[i], "crude"), x + p[0] - size / 2, y + p[1] + 8 - size / 2, size / 16f);
-            AlchemyArt.small(c, "block.relicforge." + STOPS[i], x + p[0], y + p[1] + 8 + size / 2 + 1, 0.55f, i == working ? Draw.WHITE : Draw.TEXT);
-            if (i > 0) c.scaled("=" + i, x + p[0] - 15, y + p[1] - 1, 0.6f, Draw.EMBER);
+        // Which leg of the round the brew is on: 0 at the Athanor, 1..5 at the stations.
+        int round = LEG * 6;
+        float r = t % round;
+        int leg = (int) (r / LEG);
+        float into = r - leg * LEG;
+        int stop = leg;
+        for (int i = 0; i < 5; i++) Draw.line(c, at[i][0], at[i][1], at[i + 1][0], at[i + 1][1], 0x405FD0C0, 1);
+        // Blocks; the altar is only for brews of two or more elements, so it's drawn fainter.
+        Draw.disc(c, cx, cy + 2, 13, Draw.alpha(0xFF5FD0C0, 0.18 + (stop == 0 ? 0.2 : 0)));
+        c.icon(Icon.block("athanor", "").note("guide.relicforge.ui.alchemy.does.begin"), cx - 12, cy - 12, 1.5f);
+        for (int i = 0; i < 5; i++) {
+            int bx = (int) at[i + 1][0], by = (int) at[i + 1][1];
+            boolean here = stop == i + 1 && into < HOLD;
+            if (here) Draw.disc(c, bx, by, 13, Draw.alpha(Draw.EMBER, 0.3 + 0.15 * Math.sin(t * 0.5)));
+            c.icon(Icon.block(STATIONS[i], "").note("guide.relicforge.ui.alchemy.does." + STEPS[i]), bx - 10, by - 10, 1.25f);
+            c.fill(bx + 6, by - 13, bx + 14, by - 5, here ? Draw.EMBER : Draw.FRAME);
+            c.text("=" + (i + 1), bx + 8, by - 13, here ? 0xFF2A1A0A : Draw.TEXT);
         }
-        AlchemyArt.small(c, "guide.relicforge.ui.alchemy.two_elements", x + AT[3][0], y + AT[3][1] + 8 + 19, 0.5f, Draw.MUTED);
-        // The vessel, carried from stop to stop; it works at each for a moment.
-        boolean out = leg > STOPS.length - 2 || leg == STOPS.length - 2 && into >= LEG;
-        if (out) into = leg > STOPS.length - 2 ? into + STAY : into - LEG;
-        if (!out) {
-            int[] a = AT[leg], b = AT[leg + 1];
-            float k = Math.min(1, into / LEG);
-            k = k * k * (3 - 2 * k);
-            int vx = Math.round(a[0] + (b[0] - a[0]) * k), vy = Math.round(a[1] + (b[1] - a[1]) * k) + 8;
-            if (into >= LEG) {
-                vx = b[0] + (b[0] > 124 ? -18 : 18);
-                vy = b[1] + 8;
-                float work = (into - LEG) / STAY;
-                Draw.bar(c, x + vx - 10, y + vy - 17, 20, 2, work, Draw.EMBER);
-                Draw.pill(c, "guide.relicforge.ui.alchemy.stage." + STAGES[leg + 1], x + (vx < 124 ? vx + 34 : vx - 34), y + vy - 4, Draw.EMBER);
-            }
-            c.icon(Icon.of("brew_vessel"), x + vx - 7, y + vy - 7 - 6, 0.85f);
+        // The vessel: resting, then carried to the next stop.
+        double wx, wy;
+        if (into < HOLD || leg == 5) {
+            wx = at[stop][0];
+            wy = at[stop][1];
         } else {
-            // Out come the flasks.
-            float k = Math.min(1, into / 10f);
-            for (int f = 0; f < 3; f++) {
-                int fx = x + 124 - 26 + f * 18, fy = y + 98 + 8 - 8 - (int) (k * 6);
-                c.icon(Icon.brew(AlchemyArt.SAMPLE_MANA, false), fx, fy - 8, 1);
-            }
-            if (into < 14) Draw.sparkle(c, x + 150, y + 90, 4, Draw.WHITE);
+            double f = (into - HOLD) / MOVE, e = f * f * (3 - 2 * f);
+            wx = at[stop][0] + (at[stop + 1][0] - at[stop][0]) * e;
+            wy = at[stop][1] + (at[stop + 1][1] - at[stop][1]) * e;
+        }
+        int brew = stop == 0 ? 0xFF6A8FB8 : Draw.lerp(0xFF6A8FB8, AlchemyArt.LIGHTNING, Math.min(1, stop / 4.0));
+        Draw.disc(c, wx, wy + 8, 6, Draw.alpha(brew, 0.4));
+        Draw.player(c, (int) wx - 9, (int) wy + 14, 16);
+        if (leg == 5 && into > 10) {
+            // Sealed: out come the flasks.
+            float k = Math.min(1, (into - 10) / 10f);
+            for (int f = 0; f < 3; f++) c.icon(Icon.brew(AlchemyArt.SAMPLE_QUICK, false), (int) wx - 14 + f * 9, (int) wy - 4 - (int) (k * 6), 0.6f);
+        } else {
+            c.icon(Icon.of("brew_vessel"), (int) wx - 4, (int) wy - 2, 0.75f);
+        }
+        // The step under way, on the right.
+        int lx = x + 160, ly = y + 16;
+        for (int i = 0; i <= 5; i++) {
+            boolean now = i == stop;
+            String key = "guide.relicforge.ui.alchemy.step." + (i == 0 ? "begin" : STEPS[i - 1]);
+            int col = now ? Draw.EMBER : i < stop ? Draw.MUTED : 0xFF5B4A7A;
+            if (now) c.fill(lx - 4, ly + i * 15 - 3, lx - 2, ly + i * 15 + 10, Draw.EMBER);
+            c.text(i == 0 ? "=•" : "=" + i, lx, ly + i * 15, col);
+            c.text(key, lx + 10, ly + i * 15, now ? Draw.TEXT : col);
         }
     }
 }

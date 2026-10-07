@@ -107,6 +107,10 @@ public class GuidePreview {
             } catch (Exception e) { throw new RuntimeException(e); }
             if (icon.count() > 1) str(String.valueOf(icon.count()), x + 16 * scale - 7, y + 16 * scale - 8, 1, 0xFFFFFFFF);
         }
+        int mx = -1000, my = -1000;
+        public boolean hovering(int x, int y, int w, int h) {
+            return mx >= x && mx < x + w && my >= y && my < y + h;
+        }
         public void tip(int x, int y, int w, int h, String key, Object... args) {}
         public void clip(int x, int y, int w, int h) { g.setClip(x * S, y * S, w * S, h * S); }
         public void unclip() { g.setClip(null); }
@@ -130,7 +134,19 @@ public class GuidePreview {
             Img c = new Img(W, H, S);
             c.fill(0, 0, W, H, 0xFF1C1822);
             c.fill(2, 2, W - 2, 4 + GuideBook.VISUAL_H + 2, 0xFF141118);
+            // -Dmouse="x,y;x,y;..." (page coordinates, -1,-1 for none) with -DmouseEvery=<frames> walks a pointer.
+            String[] path = System.getProperty("mouse", "").isEmpty() ? new String[0] : System.getProperty("mouse").split(";");
+            if (path.length > 0) {
+                String[] mp = path[(f / Integer.getInteger("mouseEvery", 20)) % path.length].split(",");
+                c.mx = 4 + Integer.parseInt(mp[0].trim());
+                c.my = 4 + Integer.parseInt(mp[1].trim());
+            }
             v.draw(c, 4, 4, GuideBook.VISUAL_W, GuideBook.VISUAL_H, 0);
+            if (c.mx > 0) {
+                int[] rows = {1, 2, 3, 4, 5, 6, 7, 4, 2};
+                for (int i = 0; i < rows.length; i++) c.fill(c.mx - 1, c.my + i - 1, c.mx + rows[i] + 1, c.my + i + 1, 0xFF000000);
+                for (int i = 0; i < rows.length; i++) c.fill(c.mx, c.my + i, c.mx + rows[i], c.my + i + 1, 0xFFFFFFFF);
+            }
             c.paragraph(p.caption(), 6, GuideBook.VISUAL_H + 10, GuideBook.VISUAL_W - 4, 0xFFE4DCF2);
             ImageIO.write(c.img, "png", new File(out, String.format("f%04d.png", f)));
             for (int t = 0; t < step; t++) v.tick();
