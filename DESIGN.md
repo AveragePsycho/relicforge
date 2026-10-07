@@ -590,6 +590,58 @@ User's ask: more variety in boons and afflictions, and a UI that shows stacks on
   - Client config: `showOwnStacks`, `showCreatureStacks`, `creatureStackRange`.
   - Smith's Guide: a fourth Signatures page shows it; the parts page lists the new parts.
 
+## Signatures without stacks: brands, vows, bonds, legacies (built in rf118)
+
+User's ask: declutter the excess of signature afflictions and boons by giving relics other kinds of signature.
+Design discussed in project files `signatures/signature-declutter-design.md`; Jams's answers: new kinds (1A),
+first batch Brand, Vow, Bond and Legacy (2), stacks stay the most common kind at about 40% (3A), Commons sleep
+until level 5 (4B), one stack system per relic (5A), blessings that copy role boons left alone (6C), vows may
+carry real prices (7A).
+
+- **What it is.** A signature's 15th part, a `Tenet` (`core.signature`): a kind and a bag of numbers and strings,
+  saved whole under `Signature` (`Tenet` compound), like a rite. A tenet signature has no trigger, facets, consume
+  rule or stacks; `kindId()` is the tenet's kind; its side is only its colour (a brand harms).
+- **Which relics get one** (`Tenets.pickKind`, generator VERSION 5): a relic with no rite rolls stacks with weight
+  50 or each of the four kinds with 15, so stacks land near 40% and each kind near 15%. Each element leans to one
+  kind (x2: ice, corrosive, void brand; fire, force, blood vow; water, psychic, lightning, spatial bond; earth,
+  necrotic, verdant legacy). A pure boon leans away from brands and toward legacies.
+- **One stack system per relic.** A relic with the `stacking_affliction` payload or the `stack_threshold_payoff`
+  motif never rolls a stacked signature; with a rite, the rite stands alone.
+- **Sleeping Commons.** From version 5, a Common relic's signature does nothing below level 5 (`Signature.asleep`,
+  `SignatureService.live`). The tooltip says so. Older signatures never sleep.
+- **Depth and balance** (`Tenets`, all numbers there): the rarity budget, less the Mythic twist's cost, shared between
+  parts with reference values and hard caps, as for stacks. Uncommon adds the second clause, Fabled a second effect
+  (65% each), Mythic a twist.
+- **Brand.** A relic hit (a pure boon: your melee blows) marks the target for 8-18 s; another hit renews it. No count.
+  Effects: exposed (takes more from you), hobbled (slower), sapped (deals less), blighted (heals less). Payoffs:
+  pyre (dies branded: burst), passing (dies branded: the brand jumps to 1-4 enemies), harvest (dies branded: you heal),
+  reckoning (hit it again after 3 s branded: it bursts and the brand ends). Twist wildfire: a new brand catches the
+  nearest other enemy. Runtime: `Afflictions.brands`, `TenetService`; hobbled joins slow, blighted joins sour.
+- **Vow.** An oath kept for 2 s holds: unscathed (not hurt for 5-8 s), fasting (not eaten for 120-240 s), solitary
+  (no ally or pet within 16), unarmoured, relentless (a blow every 4-6 s), nocturnal (light 7 or less), sunlit,
+  empty-handed. Rewards while it holds: might, aegis, swiftness, thrift, vigour, celerity; harder oaths pay more.
+  Uncommon up: 60% carry a price paid kept or not (scarred, frail, brittle, leaden, ravenous) that makes the reward
+  60% bigger, never one that cancels it. Twist ardent: kept 20 s unbroken, rewards x1.5. Creatures can't keep
+  fasting or empty-handed.
+- **Bond.** Counts kindred (other relics sharing an element, up to 5), contrast (elements the others have and it
+  lacks, up to 5) or solitude (empty and muted core slots, up to 9). The gift grows with the count and goes to its
+  own relic, by its roles: force, haste, thrift (cast), reflex (reactive), surge, lightness (passive). Echo,
+  Uncommon up: relay (casting another relic shaves its cooldown), chorus (casting it shaves what it counts),
+  shelter (with all it can count, less damage taken). Twist bound: the relics it counts share the gift.
+- **Legacy.** Tallies a deed on the relic item (`LegacyTally`, players only, kept for good): slayer (kills, 10 a
+  step), caster (casts, 25), endurer (damage taken, 150), wanderer (blocks walked, 800), striker (blows and hits,
+  40). Each step grows edge, ease, haste (its relic), surge (its boon), vigour or hide (you), up to a cap. Twist
+  boundless: half again as far.
+- **Profiles.** Bonds, legacies and kept thrift or celerity vows are profile modifiers: `TenetBook` builds a
+  `RuleBook` the Spatial Core adds to its stat and artifact books (`setTenetBook`, refreshed each second). A
+  relic answers to `relic:<seed>` in `RelicTags` for these. The bearer's own changes (might, aegis, shelter,
+  hide, prices) are worked out each second into `Afflictions.tenet*` and read by the hurt, heal and attribute hooks.
+- **Shown.** Tooltip "Signature brand / vow / bond / legacy: Name" with the rules under Shift; a legacy shows its
+  tally and steps. Stack display: a brand is a crimson cell without a bar; a held vow a gold cell without a bar
+  (`StackEntry.Kind.BRAND`, `VOW`, protocol 35). Smith's Guide: a fifth Signatures page (`SignatureKinds`).
+- **Not built yet:** Aura and Imprint (in the design, not chosen for the first batch); creatures' bonds lend no
+  profile changes and creatures keep no legacy tally.
+
 ## Signature rites (built in rf58)
 
 User's ask: let signatures cover complex effects, such as Corvo's Blanket Fort (real space taken into a pocket

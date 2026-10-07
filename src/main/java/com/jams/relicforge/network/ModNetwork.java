@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "34"; // rf113: alchemy lab stages; rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays; rf105: grapple chain length from the client; rf107: waymark thread; rf109: survey pin colours; rf112: world shaper
+    private static final String PROTOCOL = "35"; // rf118: brand and vow rows on the stack display; rf113: alchemy lab stages; rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays; rf105: grapple chain length from the client; rf107: waymark thread; rf109: survey pin colours; rf112: world shaper
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);

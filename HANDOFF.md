@@ -2325,3 +2325,24 @@ Jams: about 3 s on average, cooldowns balanced to match. `VeilForm.parryTicks` i
 at Mythic (50/55/60/65/70 ticks, average 3 s); the lockout after a parry (`PARRY_COOLDOWN`) is 7 s (was 2 s), so a
 form is up at most a third of the time. A veil relic's own cooldown is now the parry plus the lockout
 (`CastProfile`), so it never shows ready while a cast would be refused. Applies to all four forms.
+
+## rf118: signatures without stacks (brands, vows, bonds, legacies)
+
+Jams's ask: declutter the excess of signature afflictions and blessings with alternate signatures. Design and
+answers: project files `signatures/signature-declutter-design.md`; details in DESIGN.md "Signatures without stacks".
+- **Core:** `core/signature/Tenet` (the part), `Tenets` (kinds, numbers, composing, names, explanations),
+  `TenetBook` (bonds, legacies and kept vows as profile modifiers). `Signature` gains `tenet`, `kindId()` returns
+  its kind, `asleep(rarity, level)` for Commons below level 5. Generator VERSION 5. `RelicTags` adds `relic:<seed>`.
+- **Runtime:** `effect/TenetService` (brands, vows, bond echoes, legacy tallies, the per-second shares and book);
+  hooks in `SignatureService` (`live`, relic hits, blows, attributes), `SignatureEvents` (hurt, heal, death),
+  `AfflictionService.tick`, `StackSync`, `CastingService` (`onCast`), `SpatialCore.setTenetBook`. Saved in
+  `RelicNbt` ("Tenet"); a legacy's tally on the relic item ("LegacyTally").
+- **Shown:** tooltip lines, `StackEntry.Kind.BRAND` and `VOW` (protocol 35), two new glyphs (`thrift_coin`,
+  `celerity_clock`; the rest borrow stack glyphs), Smith's Guide page `SignatureKinds` (GIF in project files
+  `signatures/sig_kinds.gif`), lang keys `signature.relicforge.{brand,vow,bond,legacy}.*`.
+- **Tests:** `TenetTest` (kind shares, determinism, caps, text, one stack system, sleeping Commons, bond counts and
+  gifts, legacy steps, vow book); `SignatureTest` and `RiteTest` skip tenets where they check stacks.
+- **Check in game:** a brand cell over a creature, a vow cell lighting and going dark, a bond's cooldown or damage
+  change with matching relics equipped, a legacy tally growing on the tooltip, a Common relic's signature waking at
+  level 5. Tuning knobs are all in `Tenets`.
+

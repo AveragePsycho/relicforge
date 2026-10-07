@@ -65,7 +65,9 @@ public final class SpatialCore {
     /** What the worn artifacts lend the relics (relic affixes, set modifiers); set by ArtifactService. Not saved. */
     private com.jams.relicforge.core.compose.RuleBook artifactBook = com.jams.relicforge.core.compose.RuleBook.EMPTY;
     private boolean artifactsDirty = true;
-    /** statBook plus artifactBook. */
+    /** What the equipped relics' tenets lend (rf118: bonds, legacies, kept vows); set by TenetService. Not saved. */
+    private com.jams.relicforge.core.compose.RuleBook tenetBook = com.jams.relicforge.core.compose.RuleBook.EMPTY;
+    /** statBook plus artifactBook plus tenetBook. */
     private com.jams.relicforge.core.compose.RuleBook book = com.jams.relicforge.core.compose.RuleBook.EMPTY;
     /** Reactive and passive slots switched off from the radial menu (bit i for slot i). Saved. */
     private int mutedMask;
@@ -230,7 +232,7 @@ public final class SpatialCore {
     public void setArtifactBook(com.jams.relicforge.core.compose.RuleBook book) {
         if (book.equals(artifactBook)) return;
         artifactBook = book;
-        this.book = statBook.plus(artifactBook);
+        this.book = statBook.plus(artifactBook).plus(tenetBook);
         refreshLoadout();
         stateDirty = true;
     }
@@ -281,7 +283,16 @@ public final class SpatialCore {
     public void setStatBook(com.jams.relicforge.core.compose.RuleBook book) {
         if (book.equals(statBook)) return;
         statBook = book;
-        this.book = statBook.plus(artifactBook);
+        this.book = statBook.plus(artifactBook).plus(tenetBook);
+        refreshLoadout();
+        stateDirty = true;
+    }
+
+    /** New tenet changes (rf118): every relic's profile and the boons are worked out again. */
+    public void setTenetBook(com.jams.relicforge.core.compose.RuleBook book) {
+        if (book.equals(tenetBook)) return;
+        tenetBook = book;
+        this.book = statBook.plus(artifactBook).plus(tenetBook);
         refreshLoadout();
         stateDirty = true;
     }

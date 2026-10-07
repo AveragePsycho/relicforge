@@ -135,7 +135,33 @@ public final class RelicNbt {
         t.putInt("Duration", s.durationTicks());
         if (!s.twist().isEmpty()) t.putString("Twist", s.twist());
         if (s.hasRite()) t.put("Rite", writeRite(s.rite()));
+        if (s.hasTenet()) t.put("Tenet", writeTenet(s.tenet()));
         return t;
+    }
+
+    /** A tenet (rf118) is a kind and its numbers and strings, saved as they are. */
+    public static CompoundTag writeTenet(com.jams.relicforge.core.signature.Tenet tenet) {
+        CompoundTag t = new CompoundTag();
+        t.putString("Kind", tenet.kind());
+        CompoundTag params = new CompoundTag();
+        for (var e : tenet.params().entrySet()) {
+            if (e.getValue() instanceof Double d) params.putDouble(e.getKey(), d);
+            else if (e.getValue() instanceof String str) params.putString(e.getKey(), str);
+        }
+        t.put("Params", params);
+        return t;
+    }
+
+    public static com.jams.relicforge.core.signature.Tenet readTenet(CompoundTag sig) {
+        if (!sig.contains("Tenet", Tag.TAG_COMPOUND)) return com.jams.relicforge.core.signature.Tenet.NONE;
+        CompoundTag t = sig.getCompound("Tenet");
+        CompoundTag p = t.getCompound("Params");
+        java.util.Map<String, Object> params = new java.util.LinkedHashMap<>();
+        for (String key : p.getAllKeys()) {
+            if (p.contains(key, Tag.TAG_STRING)) params.put(key, p.getString(key));
+            else if (p.contains(key, Tag.TAG_ANY_NUMERIC)) params.put(key, p.getDouble(key));
+        }
+        return new com.jams.relicforge.core.signature.Tenet(t.getString("Kind"), params);
     }
 
     /** A rite (rf58) is a kind, a trigger and its numbers and strings, saved as they are. */
@@ -178,7 +204,7 @@ public final class RelicNbt {
             }
             return new Signature(t.getInt("Version"), t.getString("Name"), Signature.Side.byId(t.getString("Side")),
                     t.getString("Element"), t.getString("Trigger"), facets, t.getString("Consume"), t.getDouble("ConsumePower"),
-                    t.getString("Scaling"), t.getString("Decay"), t.getInt("MaxStacks"), t.getInt("Duration"), t.getString("Twist"), readRite(t));
+                    t.getString("Scaling"), t.getString("Decay"), t.getInt("MaxStacks"), t.getInt("Duration"), t.getString("Twist"), readRite(t), readTenet(t));
         } catch (IllegalArgumentException e) {
             return null;
         }

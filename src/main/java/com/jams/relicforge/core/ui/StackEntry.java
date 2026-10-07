@@ -36,7 +36,11 @@ public record StackEntry(Kind kind, long key, String icon, String name, int colo
         /** Sundered: takes more damage from everything. */
         SUNDER(true),
         /** Behind a barrier shell (support powers): stacks are tenths of its strength left. */
-        BARRIER(false);
+        BARRIER(false),
+        /** A signature brand on it (rf118): one mark, no count. */
+        BRAND(true),
+        /** A signature vow it keeps, while it holds (rf118). */
+        VOW(false);
 
         private final boolean harmful;
 
@@ -72,9 +76,16 @@ public record StackEntry(Kind kind, long key, String icon, String name, int colo
         return max <= 0 ? 0 : Math.min(1.0, (double) stacks / max);
     }
 
-    /** A barrier, then blessings, then afflictions, payoff stacks, damage over time and states; fullest first within a kind. */
-    public static final Comparator<StackEntry> ORDER = Comparator.<StackEntry>comparingInt(e -> e.kind() == Kind.BARRIER ? -2
-                    : e.kind().ordinal() == 1 ? -1 : e.kind().ordinal())
+    /**
+     * A barrier, then blessings and vows, then afflictions and brands, payoff stacks, damage over time and
+     * states; fullest first within a kind.
+     */
+    public static final Comparator<StackEntry> ORDER = Comparator.<StackEntry>comparingInt(e -> switch (e.kind()) {
+                case BARRIER -> -2;
+                case BLESSING, VOW -> -1;
+                case BRAND -> 0;
+                default -> e.kind().ordinal();
+            })
             .thenComparing(Comparator.comparingDouble(StackEntry::fill).reversed())
             .thenComparingLong(StackEntry::key);
 

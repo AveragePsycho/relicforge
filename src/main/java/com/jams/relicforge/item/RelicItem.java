@@ -151,12 +151,26 @@ public class RelicItem extends Item {
     public static void explainSignature(RelicGenome g, List<Component> tooltip) {
         com.jams.relicforge.core.signature.Signature sig = g.signature();
         if (sig.inert()) return;
-        ChatFormatting c = sig.riteOnly() ? ChatFormatting.GOLD : sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA;
+        ChatFormatting c = signatureColour(sig);
         tooltip.add(Component.translatable("tooltip.relicforge.signature_header", sig.name()).withStyle(c, ChatFormatting.UNDERLINE));
+        if (sig.asleep(g.rarity(), g.level())) {
+            wrap(tooltip, Component.translatable("signature.relicforge.asleep", com.jams.relicforge.core.signature.Signature.WAKE_LEVEL).getString(),
+                    "• ", ChatFormatting.GRAY);
+        }
         double damage = com.jams.relicforge.core.cast.CastProfile.of(g, RelicContent.pool()).damage();
         for (com.jams.relicforge.core.signature.SignatureText.Line line : com.jams.relicforge.core.signature.SignatureText.explain(sig, damage)) {
             wrap(tooltip, Component.translatable(line.key(), line.args().stream().map(RelicItem::argument).toArray()).getString(), "• ", c);
         }
+    }
+
+    /** A signature's colour: affliction and brand teal, blessing and vow pink, rite and legacy gold, bond aqua (rf118). */
+    public static ChatFormatting signatureColour(com.jams.relicforge.core.signature.Signature sig) {
+        return switch (sig.kindId()) {
+            case "rite", "legacy" -> ChatFormatting.GOLD;
+            case "blessing", "vow" -> ChatFormatting.LIGHT_PURPLE;
+            case "bond" -> ChatFormatting.AQUA;
+            default -> ChatFormatting.DARK_AQUA;
+        };
     }
 
     public static Object argument(Object arg) {
@@ -225,8 +239,22 @@ public class RelicItem extends Item {
         }
         com.jams.relicforge.core.signature.Signature sig = g.signature();
         if (!sig.inert()) {
+            boolean asleep = sig.asleep(g.rarity(), g.level());
             tooltip.add(Component.translatable("tooltip.relicforge.signature." + sig.kindId(), sig.name())
-                    .withStyle(sig.riteOnly() ? ChatFormatting.GOLD : sig.blessing() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.DARK_AQUA));
+                    .withStyle(asleep ? ChatFormatting.DARK_GRAY : signatureColour(sig)));
+            if (asleep) {
+                tooltip.add(Component.translatable("tooltip.relicforge.signature_asleep", com.jams.relicforge.core.signature.Signature.WAKE_LEVEL)
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            } else if (sig.is(com.jams.relicforge.core.signature.Tenet.LEGACY)) {
+                // rf118: how far its legacy has grown, from the tally kept on the item.
+                com.jams.relicforge.core.signature.Tenet t = sig.tenet();
+                double tally = com.jams.relicforge.effect.TenetService.tally(stack);
+                tooltip.add(Component.translatable("tooltip.relicforge.legacy_tally",
+                                String.format(Locale.ROOT, "%.0f", tally),
+                                com.jams.relicforge.core.signature.Tenets.steps(t, tally, ""),
+                                com.jams.relicforge.core.signature.Tenets.maxSteps(t, ""))
+                        .withStyle(ChatFormatting.GOLD));
+            }
         }
         if (fx.secondary() != null) {
             tooltip.add(Component.translatable("tooltip.relicforge.secondary." + fx.secondary().name().toLowerCase(Locale.ROOT))

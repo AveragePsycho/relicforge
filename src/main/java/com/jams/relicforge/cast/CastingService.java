@@ -147,6 +147,7 @@ public final class CastingService {
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
+        com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf118: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
 
         switch (profile.mode()) {
@@ -209,6 +210,7 @@ public final class CastingService {
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
+        com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf118: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());

@@ -299,6 +299,7 @@ public final class AfflictionService {
             if (second && a.sunderGenome != null) Visuals.sunder(level, a.sunderGenome, entity);
         }
         SignatureService.tick(entity, a);
+        TenetService.tick(entity, a); // rf118: brands
         if (entity.tickCount % 200 == 0) a.pendingFuses.clear(); // safety net for fuses whose task never ran
     }
 
