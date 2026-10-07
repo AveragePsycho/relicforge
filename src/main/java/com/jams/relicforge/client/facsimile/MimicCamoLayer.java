@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,8 +39,9 @@ public class MimicCamoLayer extends RenderLayer<Facsimile, FacsimileModel> {
         if (state == null) return;
         Minecraft mc = Minecraft.getInstance();
         TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModel(state).getParticleIcon(ModelData.EMPTY);
-        // Grass and leaves take the colour of where it stands, as the blocks about it do.
-        int rgb = mc.getBlockColors().getColor(state, m.level(), m.blockPosition(), 0);
+        // Leaves take the colour of where it stands, as the leaves about it do. (Only leaves: a grass block's
+        // sprite here is its dirt, which mustn't turn green.)
+        int rgb = state.is(BlockTags.LEAVES) ? mc.getBlockColors().getColor(state, m.level(), m.blockPosition(), 0) : -1;
         if (rgb == -1) rgb = 0xFFFFFF;
         // Moving, it shimmers: a ripple of more and less camouflage running down its bones.
         float shimmer = Math.max(0, 1 - (camo - MimicFacsimile.CAMO_MOVING) / (MimicFacsimile.CAMO_STILL - MimicFacsimile.CAMO_MOVING));

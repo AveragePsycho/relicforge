@@ -53,9 +53,14 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
      */
     @Override
     protected void setupRotations(Facsimile entity, PoseStack pose, float ageInTicks, float yaw, float partialTicks) {
-        super.setupRotations(entity, pose, ageInTicks, yaw, partialTicks);
         double[][] turn = entity.surfaceTurn(partialTicks);
-        if (turn != null) {
+        if (turn == null) super.setupRotations(entity, pose, ageInTicks, yaw, partialTicks);
+        else {
+            // On a wall or a ceiling the vanilla turns are done here instead, so the death tip-over and a
+            // Dinnerbone flip happen in the body's own frame, after it's turned onto what it's on (super does
+            // them before, which tipped a dying climber over sideways off the wall).
+            if (isShaking(entity)) yaw += (float) (Math.cos(entity.tickCount * 3.25) * Math.PI * 0.4);
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - yaw));
             // Here the pose is already turned by the body's yaw: take that back out of the whole turn.
             double[] r = turn[0], off = turn[1];
             double a = Math.toRadians(180 - yaw), c = Math.cos(a), s = Math.sin(a);
@@ -71,6 +76,13 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
                     (float) (inv[6] * off[0] + inv[7] * off[1] + inv[8] * off[2]));
             double[] q = SurfaceFrame.quat(tilt);
             pose.mulPose(new Quaternionf((float) q[0], (float) q[1], (float) q[2], (float) q[3]));
+            if (entity.deathTime > 0) {
+                float f = Math.min(1, net.minecraft.util.Mth.sqrt((entity.deathTime + partialTicks - 1) / 20f * 1.6f));
+                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(f * getFlipDegrees(entity)));
+            } else if (isEntityUpsideDown(entity)) {
+                pose.translate(0, entity.getBbHeight() + 0.1f, 0);
+                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
+            }
             return;
         }
         float pitch = entity.leanPitch(partialTicks), bank = entity.bank(partialTicks);
