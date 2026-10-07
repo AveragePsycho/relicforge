@@ -296,8 +296,10 @@ def gill_red(x, y, n):
     return tuple(c + n(8) for c in ((178, 40, 52) if (x + y) % 3 else (130, 24, 36)))
 
 def fin_web(x, y, n):
-    t = 0.5 + 0.5 * math.sin(x * 1.1)
-    return tuple(c + n(5) for c in mix((214, 196, 170), (186, 160, 138), t))
+    # Thin skin with the light coming through: rosy, darker fine rays running up it.
+    if x % 4 == 1: return 150 + n(5), 92 + n(4), 96 + n(4)
+    t = 0.5 + 0.5 * math.sin(y * 0.6)
+    return tuple(c + n(5) for c in mix((214, 158, 150), (190, 130, 128), t))
 
 def bile(x, y, n):
     d = math.hypot(x - 5, y - 5)
@@ -323,8 +325,10 @@ def fish_scale(x, y, n):
 def scale_rim(x, y, n): return tuple(c + n(5) for c in (236, 240, 244))
 
 def fluke_web(x, y, n):
-    t = 0.5 + 0.5 * math.sin(y * 1.2)
-    return tuple(c + n(5) for c in mix((138, 148, 160), (104, 114, 128), t))
+    # The pale underside of the hide, fine rays fanning through it.
+    if (x + y // 3) % 5 == 0: return tuple(c + n(4) for c in (150, 160, 172))
+    t = 0.5 + 0.5 * math.sin(y * 0.9)
+    return tuple(c + n(5) for c in mix((204, 212, 220), (176, 186, 198), t))
 
 def glow(x, y, n):
     d = math.hypot(x - 7.5, y - 7.5)
@@ -333,8 +337,9 @@ def glow(x, y, n):
 def whisker(x, y, n): return tuple(c + n(6) for c in mix((150, 138, 110), (112, 100, 78), (x + y) % 4 / 4))
 
 def jawbone(x, y, n):
-    v = 224 + n(10) - (y % 5 == 0) * 14
-    return v, v - 4, v - 22
+    # Old, yellowed bone (the teeth are the bright enamel against it), cracked across in places.
+    v = 196 + n(9) - (y % 5 == 0) * 18
+    return v, v - 10, v - 36
 
 ITEM_TEX = dict(sharkskin=sharkskin, fish_scale=fish_scale, scale_rim=scale_rim, fluke_web=fluke_web, glow=glow,
                 whisker=whisker, jawbone=jawbone, membrane=membrane, gill_flesh=gill_flesh, gill_red=gill_red, fin_web=fin_web, bile=bile, cord=cord, gem=gem, crystal=crystal, crystal_tip=crystal_tip, brass=brass, rock=rock, bone=bone,
@@ -592,10 +597,12 @@ def facsimile_sinew():
 def facsimile_tooth():
     """A big fang with a forked root, curving toward +x as it tapers to a point; front faces +z."""
     m = Model('item/model')
-    m.box([5.25, 0, 7], [7.25, 3, 9], 'root')                           # forked root
-    m.box([8.75, 0, 7], [10.75, 3, 9], 'root')
+    # Forked root: two short prongs tapering in toward each other, so it reads as a root, not legs.
+    m.box([5.75, 0.5, 7.25], [7.5, 3, 8.75], 'root', ('z', 22.5, [6.6, 3, 8]))
+    m.box([8.5, 0.5, 7.25], [10.25, 3, 8.75], 'root', ('z', -22.5, [9.4, 3, 8]))
     m.box([5, 2.5, 6.75], [11, 4.75, 9.25], 'root')
-    m.box([4.75, 4.5, 6.5], [11.25, 5.5, 9.5], 'enamel')                # collar at the gum line
+    m.box([4.75, 4.25, 6.5], [11.25, 5.25, 9.5], 'heart_dark')          # torn gum still round the neck
+    m.box([5.25, 5.25, 6.6], [10.75, 5.75, 9.4], 'enamel')
     m.box([5, 5.5, 6.6], [11, 9, 9.4], 'enamel')                        # crown, straight
     # Bending: each segment hangs off the top centre of the last.
     m.box([5.6, 8.75, 6.85], [10.4, 12.5, 9.15], 'enamel', ('z', -22.5, [8, 9, 8]))
@@ -688,15 +695,23 @@ def facsimile_gill():
     return item_json(m, object_display(0.9, (40, -30, 0), 0), 'gill_flesh')
 
 def facsimile_fin():
-    """A fin of fingers: four jointed spars rising from a strip of flesh, swept back, webbed between."""
+    """A fin of fingers: four jointed spars rising from a ridge of flesh, swept back, the skin stretched
+    between them in a sheet that dips between each pair."""
     m = Model('item/model')
-    m.box([2, 0, 6.5], [14, 2, 9.5], 'gill_flesh')
+    m.box([3, 0, 6.75], [15, 1.75, 9.25], 'gill_flesh')
+    m.box([3.75, 1.75, 7.25], [14.25, 2.25, 8.75], 'gill_flesh')
     lean = ('z', 22.5, [8, 2, 8])
-    for x, h in ((4, 11), (6.5, 10), (9, 8.5), (11.5, 6.5)):
+    spars = ((5, 11.5), (7.5, 10.25), (10, 8.75), (12.5, 7))
+    for x, h in spars:
         m.box([x - 0.6, 1.5, 7.4], [x + 0.6, 1.5 + h, 8.6], 'bone', lean)
-        m.box([x - 0.85, 1.5 + h * 0.5, 7.2], [x + 0.85, 2.3 + h * 0.5, 8.8], 'bone', lean)   # a knuckle
-    for x0, x1, h in ((4.6, 5.9, 9.5), (7.1, 8.4, 8), (9.6, 10.9, 6)):
-        m.box([x0, 1.5, 7.85], [x1, 1.5 + h, 8.15], 'fin_web', lean)
+        m.box([x - 0.85, 1.5 + h * 0.45, 7.2], [x + 0.85, 2.2 + h * 0.45, 8.8], 'bone', lean)   # a knuckle
+        m.box([x - 0.4, 1.5 + h, 7.6], [x + 0.4, 2.5 + h, 8.4], 'bone_dark', lean)              # the claw tip
+    # The web: a sheet between each pair, as high as the shorter spar less a scallop, and a trailing flap.
+    for (x0, h0), (x1, h1) in zip(spars, spars[1:]):
+        h = min(h0, h1)
+        m.box([x0 + 0.6, 1.5, 7.8], [x1 - 0.6, 1.5 + h - 1.5, 8.2], 'fin_web', lean)
+        m.box([x0 + 0.6, 1.5 + h - 1.5, 7.8], [x0 + 1.4, 1.5 + h - 0.4, 8.2], 'fin_web', lean)
+    m.box([13.1, 1.5, 7.8], [14.5, 5, 8.2], 'fin_web', lean)
     return item_json(m, object_display(0.9, (15, -30, 0), -0.5), 'fin_web')
 
 def facsimile_rib():
@@ -769,16 +784,36 @@ def facsimile_scale():
     m.box([11.5, 1, 11.5], [13.5, 2.5, 13.5], 'sharkskin', ('y', 45, [12.5, 1, 12.5]))
     return item_json(m, object_display(0.9, (45, -30, 0), 0), 'fish_scale')
 
+def chain(m, x, y, z, links, mat, up=True, dz=None):
+    """Bend a limb out of straight links, each hung off the end of the last: links = [(angle, length, width)],
+    angles about z (positive leans toward -x going up, toward +x going down). Returns the end point."""
+    for angle, ln, w in links:
+        d = dz if dz is not None else w
+        if up:
+            m.box([x - w / 2, y - 0.2, z - d / 2], [x + w / 2, y + ln, z + d / 2], mat, ('z', angle, [x, y, z]) if angle else None)
+            a = math.radians(angle); x, y = x - ln * math.sin(a), y + ln * math.cos(a)
+        else:
+            m.box([x - w / 2, y - ln, z - d / 2], [x + w / 2, y + 0.2, z + d / 2], mat, ('z', angle, [x, y, z]) if angle else None)
+            a = math.radians(angle); x, y = x + ln * math.sin(a), y - ln * math.cos(a)
+    return x, y
+
 def facsimile_fluke():
-    """A tail fin cut off at the wrist of the tail: a crescent of webbing on bony rays."""
+    """A tail fin cut off at the wrist of the tail: two swept lobes of webbing in a crescent, their
+    leading edges thick with hide, on the stump of the tail."""
     m = Model('item/model')
-    m.box([6.5, 0, 7], [9.5, 3, 9], 'sharkskin')                                    # the stump of the tail
-    for (x0, x1, y0, y1) in ((5.5, 10.5, 3, 5), (4.5, 11.5, 5, 7), (3.5, 6.5, 7, 9.5), (9.5, 12.5, 7, 9.5),
-                             (2.5, 5, 9.5, 12.5), (11, 13.5, 9.5, 12.5), (2, 3.75, 12.5, 14.5), (12.25, 14, 12.5, 14.5)):
-        m.box([x0, y0, 7.5], [x1, y1, 8.5], 'fluke_web')
-    for x, lean in ((4, 22.5), (12, -22.5)):
-        m.box([x - 0.4, 4, 7.4], [x + 0.4, 13.5, 8.6], 'bone', ('z', lean, [x, 4, 8]))
-    return item_json(m, object_display(0.95, (10, -30, 0), -1.5), 'fluke_web')
+    m.box([6.75, 0, 6.75], [9.25, 3.5, 9.25], 'sharkskin')                           # the stump of the tail
+    m.box([6.25, 0, 7.25], [9.75, 2.5, 8.75], 'sharkskin')
+    m.box([7, 0, 6.85], [9, 0.6, 9.15], 'heart_dark', faces=('down', 'north', 'south', 'east', 'west'))  # the cut
+    m.box([5.5, 3, 7.4], [10.5, 5.5, 8.6], 'fluke_web')                               # the root of the fin
+    for side in (-1, 1):
+        # The lobe: broad at the root, tapering and sweeping up to a point; the leading edge (the outer,
+        # lower one) thick with hide, offset out from the lobe's centre line.
+        links = [(-45, 3.5, 4.4), (-45, 2.5, 3.2), (-22.5, 2.5, 2.2), (0, 2, 1.1)]
+        chain(m, 8 + side * 1.4, 4, 8, [(side * a, ln, w) for a, ln, w in links], 'fluke_web', dz=0.8)
+        o = 1.55
+        chain(m, 8 + side * (1.4 + o * 0.707), 4 - o * 0.707, 8,
+              [(side * -45, 5.6, 1.0), (side * -22.5, 2.4, 0.9), (0, 2.0, 0.6)], 'sharkskin', dz=1.3)
+    return item_json(m, object_display(0.95, (10, -30, 0), -1), 'fluke_web')
 
 def facsimile_lure():
     """An angler's lure on a stub of its rod: a glowing bulb that still lights the dark."""
@@ -790,28 +825,51 @@ def facsimile_lure():
     return item_json(m, object_display(0.95, (15, -30, 0), -1), 'glow')
 
 def facsimile_barbel():
-    """A pair of whiskers torn off at the lip, hanging limp and curling at the tips."""
+    """Whiskers torn off at the lip: a scrap of lip with three feelers hanging from it, long and limp,
+    tapering and curling at the tips."""
     m = Model('item/model')
-    m.box([5.5, 12, 6.5], [10.5, 14, 9.5], 'gill_flesh')                            # a scrap of lip
-    for x, ln in ((6.5, 9), (9.5, 7)):
-        m.box([x - 0.5, 12 - ln, 7.5], [x + 0.5, 12, 8.5], 'whisker')
-        m.box([x - 0.5, 11.5 - ln, 7.5], [x + 1.75, 12.5 - ln, 8.5], 'whisker', ('z', -22.5, [x, 12 - ln, 8]))
+    rounded(m, 7.75, 13.25, 8, 2.75, 1.75, 2.25, 'gill_flesh')                         # a scrap of lip
+    m.box([4.5, 11.75, 7], [10.5, 12.5, 9], 'heart_dark', faces=('down', 'north', 'south', 'east', 'west'))  # the torn edge
+    chain(m, 5.5, 12, 8, [(0, 2.5, 1.1), (22.5, 2.5, 1.0), (45, 2, 0.9), (22.5, 2, 0.8), (0, 1.5, 0.7),
+                          (-22.5, 1.5, 0.6), (-45, 1.2, 0.5)], 'whisker', up=False)
+    chain(m, 8, 12, 8.5, [(22.5, 2, 1.0), (0, 2.5, 0.9), (-22.5, 2, 0.8), (0, 2, 0.7), (22.5, 1.5, 0.6),
+                          (45, 1.2, 0.5)], 'whisker', up=False)
+    chain(m, 10, 12.5, 7.5, [(45, 2, 0.9), (22.5, 2.5, 0.8), (0, 2, 0.7), (-22.5, 1.5, 0.6), (-45, 1, 0.5)],
+          'whisker', up=False)
     return item_json(m, object_display(0.95, (10, -30, 0), -1), 'whisker')
 
 def megalodon_jaw():
-    """A megalodon's jaw: a great arch of bone, rows of serrated teeth standing up all round it."""
+    """A megalodon's jaw: a rounded arch of bone laid flat, gum along its crest and a row of broad
+    serrated teeth standing out of it, biggest at the front."""
     m = Model('item/model')
-    # The arch, laid flat: two sides and the front, the hinge ends thick.
-    m.box([1, 0, 3], [3, 3, 13], 'jawbone')
-    m.box([13, 0, 3], [15, 3, 13], 'jawbone')
-    m.box([3, 0, 11], [13, 3, 13.5], 'jawbone')
-    m.box([0.5, 0, 2], [3.5, 4, 4.5], 'jawbone')
-    m.box([12.5, 0, 2], [15.5, 4, 4.5], 'jawbone')
-    teeth = [(2, z) for z in (5, 7, 9, 11)] + [(14, z) for z in (5, 7, 9, 11)] + [(x, 12.25) for x in (4.5, 6.5, 8.5, 10.5)]
-    for i, (x, z) in enumerate(teeth):
-        h = 3.5 if i % 2 else 2.75
-        m.box([x - 0.75, 3, z - 0.5], [x + 0.75, 3 + h, z + 0.5], 'enamel')
-        m.box([x - 0.35, 3 + h, z - 0.3], [x + 0.35, 4 + h, z + 0.3], 'enamel')
+    # The arch's left half as (heading, length) links from the hinge forward; heading 0 runs +z, 90 runs +x.
+    links = [(0, 3), (0, 3), (22.5, 2), (45, 2), (67.5, 2), (90, 1.47)]
+    x, z, segs = 2.5, 2.0, []
+    for h, ln in links:
+        a = math.radians(h); nx, nz = x + ln * math.sin(a), z + ln * math.cos(a)
+        segs.append(((x + nx) / 2, (z + nz) / 2, h, ln)); x, z = nx, nz
+    def along(cx, cz, h, ln, w, y0, y1, mat, faces=None):
+        """A box ln long and w wide centred on (cx, cz), turned to heading h (mirrored halves pass -h)."""
+        if abs(h) <= 45:
+            frm, to, rot = [cx - w / 2, y0, cz - ln / 2], [cx + w / 2, y1, cz + ln / 2], h
+        else:
+            frm, to, rot = [cx - ln / 2, y0, cz - w / 2], [cx + ln / 2, y1, cz + w / 2], h - 90 if h > 0 else h + 90
+        return m.box(frm, to, mat, ('y', rot, [cx, y0, cz]) if rot else None, faces=faces)
+    def tooth(cx, cz, h, y0, size):
+        """A broad triangle of enamel, flat along the arch: stacked tapering blocks and a serrated point."""
+        for i, f in enumerate((1.0, 0.7, 0.42, 0.18)):
+            along(cx, cz, h, 2.0 * size * f + 0.3, 0.55, y0 + i * size * 0.9, y0 + (i + 1) * size * 0.9 + 0.05, 'enamel')
+    for side in (1, -1):
+        for cx, cz, h, ln in segs:
+            if side < 0: cx = 16 - cx
+            along(cx, cz, side * h, ln + 0.3, 2.6, 0, 2.5, 'jawbone')
+            along(cx, cz, side * h, ln + 0.3, 1.6, 2.5, 3, 'heart_dark', faces=('up', 'north', 'south', 'east', 'west'))
+        # Teeth: every link carries one, mid-link; the front ones biggest.
+        for i, (cx, cz, h, ln) in enumerate(segs):
+            if side < 0: cx = 16 - cx
+            tooth(cx, cz, side * h, 2.9, 0.75 + 0.12 * i)
+        hx = 2.5 if side > 0 else 13.5
+        m.box([hx - 1.75, 0, 0.75], [hx + 1.75, 3.5, 3.25], 'jawbone')                  # the hinge, thick
     return item_json(m, object_display(0.85, (40, -30, 0), 0), 'jawbone')
 
 def workpiece():

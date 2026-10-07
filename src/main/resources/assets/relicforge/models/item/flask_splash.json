@@ -184,16 +184,6 @@
      "texture": "#liquid",
      "tintindex": 0
     },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#liquid",
-     "tintindex": 0
-    },
     "down": {
      "uv": [
       0,
@@ -341,16 +331,6 @@
      ],
      "texture": "#liquid",
      "tintindex": 0
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#liquid",
-     "tintindex": 0
     }
    }
   },
@@ -394,15 +374,6 @@
      "texture": "#glass"
     },
     "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#glass"
-    },
-    "up": {
      "uv": [
       0,
       0,
@@ -546,15 +517,6 @@
       16
      ],
      "texture": "#glass"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#glass"
     }
    }
   },
@@ -614,15 +576,6 @@
       16
      ],
      "texture": "#glass"
-    },
-    "down": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#glass"
     }
    }
   },
@@ -666,24 +619,6 @@
      "texture": "#glass"
     },
     "west": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#glass"
-    },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#glass"
-    },
-    "down": {
      "uv": [
       0,
       0,
