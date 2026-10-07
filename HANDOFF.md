@@ -2626,3 +2626,68 @@ Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIF: `tools/mock_rank
   a swap while one of them rides something; the shared barrier with absorption hearts.
 
 - **Test tab (rf128b):** `DemoRelics.RANKED` adds a Mythic per calamity, a Fabled per bargain, an awakened relic and the twins (the creative tab ties the pair).
+
+## rf129: worn armour quality pass (textures, faces, scale mirror)
+
+Part of the quality pass Jams asked for (2026-10-07). Everything is in `tools/armor_kit.py` / `tools/gen_armor_model.py`;
+the armour PNGs and `ArtifactArmorMesh` are regenerated. Renders: project files `armour/quality-pass/`.
+- **Materials:** mail is interlocked rings (a lit diamond round a dark eye, rows offset) instead of a 1-px checkerboard;
+  scale is rounded 4x4 scales with dark corners and a shadowed rim instead of a brick/cobble look; cloth has a faint
+  twill and smoother folds instead of a stony checker. Every set using them (cloth, chain, scale, the mail parts) changes.
+- **Faces:** plate's visor slit and heavy's cross slit glow only from Fabled (they read as eyebrows at low ranks); plate's
+  snout breaths are vent columns and heavy's are two grilles beside the breath ridge (both read as cartoon faces before).
+- **Cloth hood:** the inside falls into shadow round the face (no rank box framing it); a seam runs down the back.
+- **Plate back:** shoulder straps, a spine and a waist strap with a buckle replace the crossed straps (which read as a face).
+  The top two faulds keep their rank trim for Fabled and Mythic, so mid ranks are less striped.
+- **Leather:** solid dyed stitching instead of dotted rank trim (arms, legs, cuffs, bracers, brim); the cap band is plain
+  with a brass buckle on the side; strap rows alternate less.
+- **Scale coat:** a brass breast mirror (round disc, a rank stone in it from Rare), the set's missing focal point.
+- **Check in game:** the mail and scale patterns tinted by each material (iron, gold, diamond, netherite), especially
+  netherite where the dark notches may go black; the breast mirror's cut corners from the side.
+## rf131: ability models quality pass (conjured weapons)
+
+Before/after renders: project files `ability-models/heads_before_after.png`, `conjured_all_before.png`,
+`conjured_all_after.png` (made with `tools/preview_models.py`'s renderer).
+
+- **Shading:** wielded conjured weapons (`SHADED` in `tools/gen_conjured_models.py`) now let their glow material take
+  face shading (still full-bright via forge_data), so blades and heads show their form instead of reading as flat
+  orange; the bright core strips stay unshaded. Shields, bow, flask, chakram and the devices stay evenly lit. The
+  glow texture is a little brighter to make up for the shaded sides.
+- **Reshaped:** spear (broad bevelled leaf head with midrib), javelin (long bodkin head), harpoon (barbed head with
+  flukes on a crossbar, line ring and wound line instead of the rope blob), mace (flanges stepping out to the
+  middle, collars), scythe (iron back, deeper heel), staff (big point-up crystal turned on its corner between four
+  prongs), claws (slim bracer, knuckle bar, three blades curving forward), blade/greatsword/dagger (bevelled edges).
+- **Generator:** reruns no longer churn files: textures are only rewritten when their pixels change and model JSON
+  keeps its trailing newline.
+- **Flight:** a thrown conjured javelin or harpoon flies as its own model pointed along its heading; a chakram
+  spins flat; a flask or grenade tumbles (`RelicProjectileRenderer`). Fixed `ArmouryFx.along`: the conjured models
+  are upright (+y), not diagonal, so Armoury of Ages weapons in flight and lodged in the ground were turned 45
+  degrees off their heading.
+- **Check in game:** the shaded glow still reads as glowing in a dark cave; claws on the fist in third person; a
+  lodged Armoury spear's depth in the ground (the model's centre is its grip area, so long weapons sink deeper).
+## rf132: UI quality pass (radial menu, character sheet)
+
+- **Radial menu rebuilt:** `core/ui/RadialArt` (pure, fills only) draws a ring of ten walnut wedges around a
+  brass-ringed hub. Rims say the state (gold selected, green toggled or channelling, the relic's rank colour while
+  pointed at); the pointed-at wedge eases outwards; cooldowns are a shade sinking out of the wedge; switched-off relics
+  are dimmed red with the slash over the icon. The hub shows the pointed-at (or selected) relic at twice size, with a
+  notch aiming at its wedge; slot numbers sit outside the ring. The ring opens with a quick grow. Wedges are rasterised
+  once per size into runs and drawn inside `drawManaged`. `RadialMenuScreen` keeps all its input behaviour (hold and
+  release, click, 1-0, right-click mute or unequip, shift unequip, movement while open).
+- **Readout plaque** under the ring (`core/ui/ForgeFrame.plaque`, the rank colour along its top): name, what it
+  does, role state, then the key hints, which now fit the relic pointed at (reactive or passive: "switch off / on";
+  a cast relic: "unequip"; an empty slot: just how to pick). The old single-line hint ran off narrow screens.
+  The ring shrinks (`RadialArt.layout`, outer radius 54 to 90) so the ring, plaque and hotbar never overlap.
+- **Character sheet (J)** redrawn in the relic-panel look via `core/ui/ForgeFrame` (window, rules, bars): title between
+  rules, an XP bar, attribute plates with the total right-aligned and a brass + plate (lit only with points to spend,
+  click sound), stats with right-aligned values, trimmed names, striped rows, a hover highlight and a scrollbar; the
+  Spatial Core button is a brass plate. Vanilla grey buttons are gone from it.
+- **Lang:** `screen.relicforge.radial_hint` split into `radial_hint.pick/switch/unequip`; character `stats_title`,
+  `attributes`; `character.level` and `character.stats` reworded.
+- **Previews:** `tools/ui_preview/RadialPreview.java` and `CharacterPreview.java` (compile with
+  `tools/guide_preview/GuidePreview.java` against core; they reuse its image canvas). Stills in project files `ui-pass/`.
+- **Tests:** `RadialArtTest` 4 (pointing picks the wedge, clockwise from the top, fits windows 320x240 up, no overlap).
+- **Not changed:** the Smith's Guide `RadialDemo` still shows the old look (guide thread's area); it could draw with
+  `RadialArt` now.
+- **Check in game:** the ring at GUI scale 4 on 1080p; items rendering at twice size in the hub; that `drawManaged`
+  batching keeps the ring under the items.

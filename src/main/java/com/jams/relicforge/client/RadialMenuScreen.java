@@ -2,6 +2,8 @@ package com.jams.relicforge.client;
 
 import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.ui.ForgeFrame;
+import com.jams.relicforge.core.ui.RadialArt;
 import com.jams.relicforge.item.RelicItem;
 import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.network.ModNetwork;
@@ -11,29 +13,38 @@ import com.jams.relicforge.network.UnequipPacket;
 import com.jams.relicforge.spatial.SpatialCore;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * Hold the radial key to open, point at a relic, release to select it.
+ * Hold the radial key to open, point at a relic, release to select it. The ring is drawn by
+ * {@link RadialArt} (walnut wedges in the forge's brass, the pointed-at one pushed out in its rank's
+ * colour); a plaque under it names the relic and what it does, with the key hints.
  * Left-click also selects and number keys 1-0 pick a slot directly. Right-click switches a reactive
  * or passive relic off or back on (a cast relic has nothing to switch, so right-click unequips it);
  * sneak + right-click always unequips. Muted slots are greyed out.
  * Movement keys keep working while it is open, so a relic can be picked mid-stride.
  */
 public class RadialMenuScreen extends Screen {
-    private static final int RADIUS = 72;
-    private static final int DEAD_ZONE = 22;
-    private static final int BOX = 12;
+    /** How long the ring takes to grow open. */
+    private static final long OPEN_MS = 120;
 
     private int hovered = -1;
+    /** How far each wedge sits pushed out, eased towards 1 for the pointed-at one. */
+    private final float[] push = new float[SpatialCore.SLOTS];
+    private final long openedAt = Util.getMillis();
+    private long lastFrame;
     private boolean closing;
 
     public RadialMenuScreen() {
@@ -133,73 +144,122 @@ public class RadialMenuScreen extends Screen {
     }
 
     private int slotAt(double mouseX, double mouseY) {
-        double dx = mouseX - width / 2.0;
-        double dy = mouseY - height / 2.0;
-        if (dx * dx + dy * dy < DEAD_ZONE * DEAD_ZONE) return -1;
-        double angle = Math.atan2(dy, dx) + Math.PI / 2;        // 0 at the top, clockwise
-        double step = Math.PI * 2 / SpatialCore.SLOTS;
-        angle = (angle + step / 2 + Math.PI * 2) % (Math.PI * 2);
-        return (int) (angle / step) % SpatialCore.SLOTS;
+        return RadialArt.slotAt(RadialArt.layout(width, height), SpatialCore.SLOTS, mouseX, mouseY);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        hovered = slotAt(mouseX, mouseY);
-        int cx = width / 2;
-        int cy = height / 2;
+        int n = SpatialCore.SLOTS;
+        RadialArt.Layout l = RadialArt.layout(width, height);
+        hovered = RadialArt.slotAt(l, n, mouseX, mouseY);
+        int cx = l.cx(), cy = l.cy();
 
-        for (int i = 0; i < SpatialCore.SLOTS; i++) {
-            double angle = -Math.PI / 2 + i * Math.PI * 2 / SpatialCore.SLOTS;
-            int x = cx + (int) Math.round(Math.cos(angle) * RADIUS);
-            int y = cy + (int) Math.round(Math.sin(angle) * RADIUS);
-            boolean isHovered = i == hovered;
+        long now = Util.getMillis();
+        float dt = lastFrame == 0 ? 0 : Math.min(0.1f, (now - lastFrame) / 1000f);
+        lastFrame = now;
+        for (int i = 0; i < n; i++) push[i] += ((i == hovered ? 1 : 0) - push[i]) * (1 - (float) Math.exp(-22 * dt));
 
-            g.fill(x - BOX, y - BOX, x + BOX, y + BOX, isHovered ? 0xC0404060 : 0x90101018);
+        RadialArt.Slot[] slots = new RadialArt.Slot[n];
+        for (int i = 0; i < n; i++) slots[i] = slot(i);
 
+        // Opens with a quick grow from the middle.
+        float t = Math.min(1, (now - openedAt) / (float) OPEN_MS), grow = 1 - (1 - t) * (1 - t) * (1 - t);
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0);
+        g.pose().scale(0.86f + 0.14f * grow, 0.86f + 0.14f * grow, 1);
+        g.pose().translate(-cx, -cy, 0);
+        g.drawManaged(() -> RadialArt.draw(g::fill, l, slots, hovered, push));
+
+        for (int i = 0; i < n; i++) {
+            int[] p = RadialArt.at(l, i, n, l.iconRadius() + RadialArt.PUSH * push[i]);
             ItemStack stack = ClientCoreState.stack(i);
-            CastProfile profile = ClientCoreState.profile(i);
             if (!stack.isEmpty()) {
-                g.renderItem(stack, x - 8, y - 8);
-                int cd = ClientCoreState.cooldown(i);
-                if (cd > 0 && profile != null && profile.cooldownTicks() > 0) {
-                    int h = (int) Math.ceil(2 * BOX * Math.min(1.0, cd / (double) profile.cooldownTicks()));
-                    g.fill(x - BOX, y + BOX - h, x + BOX, y + BOX, 0x90000000);
-                }
-                if (ClientCoreState.isMuted(i)) {
-                    // Switched off: greyed over, with a slash (lighter for a cast relic, which still casts).
-                    RelicGenome mg = ClientCoreState.genome(i);
-                    g.fill(x - BOX, y - BOX, x + BOX, y + BOX, mg != null && mg.isActive() ? 0x50202020 : 0xA0202020);
-                    for (int k = -BOX + 2; k < BOX - 2; k++) g.fill(x + k, y - k - 1, x + k + 1, y - k + 1, 0xC0FF5050);
+                g.renderItem(stack, p[0] - 8, p[1] - 8);
+                if (slots[i].muted()) {
+                    for (int k = -7; k < 7; k++) g.fill(p[0] + k, p[1] - k - 1, p[0] + k + 1, p[1] - k + 1, 0xD0FF5050);
                 }
             }
-            int outline = ClientCoreState.isToggled(i) || ClientCoreState.channeling == i ? 0xFF55FF77
-                    : i == ClientCoreState.selected ? 0xFFFFD24A
-                    : isHovered ? 0xFFFFFFFF : 0x60FFFFFF;
-            g.renderOutline(x - BOX, y - BOX, 2 * BOX, 2 * BOX, outline);
-            g.drawString(font, String.valueOf((i + 1) % 10), x + BOX - 6, y + BOX - 8, 0xFFAAAAAA, true);
+            int[] q = RadialArt.at(l, i, n, l.numberRadius() + RadialArt.PUSH * push[i]);
+            String num = String.valueOf((i + 1) % 10);
+            int colour = slots[i].selected() ? 0xFFFFD24A : i == hovered ? 0xFFFFFFFF : stack.isEmpty() ? 0xFF6A6058 : 0xFFB8AE9C;
+            g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, colour, true);
         }
 
+        // The hub shows the pointed-at relic (or the selected one) large.
         int info = hovered >= 0 ? hovered : ClientCoreState.selected;
-        drawInfo(g, cx, cy, info);
+        ItemStack shown = ClientCoreState.stack(info);
+        g.pose().pushPose();
+        if (!shown.isEmpty()) {
+            float s = Math.min(2f, (l.hub() - 4) / 9f);
+            g.pose().translate(cx - 8 * s, cy - 8 * s, 0);
+            g.pose().scale(s, s, 1);
+            g.renderItem(shown, 0, 0);
+        } else {
+            String num = String.valueOf((info + 1) % 10);
+            g.pose().translate(cx - font.width(num) + 1, cy - 8, 0);
+            g.pose().scale(2, 2, 1);
+            g.drawString(font, num, 0, 0, 0xFF5A4E44, false);
+        }
+        g.pose().popPose();
+        g.pose().popPose();
+
+        drawInfo(g, l, info);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    private void drawInfo(GuiGraphics g, int cx, int cy, int slot) {
+    private static RadialArt.Slot slot(int i) {
+        ItemStack stack = ClientCoreState.stack(i);
+        boolean active = ClientCoreState.isToggled(i) || ClientCoreState.channeling == i;
+        boolean selected = i == ClientCoreState.selected;
+        if (stack.isEmpty()) return new RadialArt.Slot(false, 0xFFFFFF, selected, false, false, 0);
+        RelicGenome genome = ClientCoreState.genome(i);
+        Integer rgb = genome == null ? null : RelicItem.color(genome.rarity()).getColor();
+        CastProfile profile = ClientCoreState.profile(i);
+        int cd = ClientCoreState.cooldown(i);
+        double cooldown = cd > 0 && profile != null && profile.cooldownTicks() > 0 ? Math.min(1.0, cd / (double) profile.cooldownTicks()) : 0;
+        return new RadialArt.Slot(true, rgb == null ? 0xFFFFFF : rgb, selected, active, ClientCoreState.isMuted(i), cooldown);
+    }
+
+    /** A plaque under the ring naming the relic and what it does, with the key hints under a rule. */
+    private void drawInfo(GuiGraphics g, RadialArt.Layout l, int slot) {
         RelicGenome genome = ClientCoreState.genome(slot);
         CastProfile profile = ClientCoreState.profile(slot);
+        List<Component> lines = new ArrayList<>();
+        int accent = ForgeFrame.BRASS_DARK & 0xFFFFFF;
         if (genome == null || profile == null) {
-            g.drawCenteredString(font, Component.translatable("screen.relicforge.empty_slot", slot + 1)
-                    .withStyle(ChatFormatting.GRAY), cx, cy - 4, 0xFFFFFFFF);
+            lines.add(Component.translatable("screen.relicforge.empty_slot", slot + 1).withStyle(ChatFormatting.GRAY));
         } else {
-            g.drawCenteredString(font, Component.literal(genome.name()).withStyle(RelicItem.color(genome.rarity())),
-                    cx, cy - 10, 0xFFFFFFFF);
-            g.drawCenteredString(font, genome.isActive() ? describe(profile) : describeRole(genome, slot), cx, cy + 2, 0xFFBBBBBB);
-            if (genome.isActive() && (genome.isReactive() || genome.isPassive())) {
-                g.drawCenteredString(font, roleState(genome, slot), cx, cy + 14, 0xFF999999);
-            }
+            ChatFormatting rank = RelicItem.color(genome.rarity());
+            if (rank.getColor() != null) accent = rank.getColor();
+            lines.add(Component.literal(genome.name()).withStyle(rank));
+            lines.add(genome.isActive() ? describe(profile) : describeRole(genome, slot));
+            if (genome.isActive() && (genome.isReactive() || genome.isPassive())) lines.add(roleState(genome, slot));
         }
-        g.drawCenteredString(font, Component.translatable("screen.relicforge.radial_hint").withStyle(ChatFormatting.DARK_GRAY),
-                cx, cy + RADIUS + BOX + 8, 0xFFFFFFFF);
+        List<FormattedCharSequence> hint = new ArrayList<>();
+        int wrap = Math.min(width - 24, RadialArt.HINT_W);
+        // The right-click hint fits the relic pointed at: reactives and passives switch, cast relics unequip.
+        String rightClick = genome == null ? null : genome.isReactive() || genome.isPassive()
+                ? "screen.relicforge.radial_hint.switch" : "screen.relicforge.radial_hint.unequip";
+        for (String key : rightClick == null ? new String[] {"screen.relicforge.radial_hint.pick"}
+                : new String[] {"screen.relicforge.radial_hint.pick", rightClick}) {
+            hint.addAll(font.split(Component.translatable(key), wrap));
+        }
+        int w = 0;
+        for (Component c : lines) w = Math.max(w, font.width(c));
+        for (FormattedCharSequence c : hint) w = Math.max(w, font.width(c));
+        w = Math.min(width - 8, w + 16);
+        int h = lines.size() * 10 + 10 + hint.size() * 10 + 2, x = l.cx() - w / 2, y = l.plaqueY();
+        ForgeFrame.plaque(g::fill, x, y, w, h, accent);
+        int ty = y + 5;
+        for (int i = 0; i < lines.size(); i++, ty += 10) {
+            g.drawCenteredString(font, lines.get(i), l.cx(), ty, i == 0 ? 0xFFFFFFFF : ForgeFrame.INK);
+        }
+        ForgeFrame.rule(g::fill, x + 8, x + w - 8, ty + 1);
+        ty += 5;
+        for (FormattedCharSequence line : hint) {
+            g.drawString(font, line, l.cx() - font.width(line) / 2, ty, ForgeFrame.MUTED, false);
+            ty += 10;
+        }
     }
 
     /** What a relic that isn't cast does, and whether it's on. */

@@ -254,15 +254,6 @@
      ],
      "texture": "#glass"
     },
-    "up": {
-     "uv": [
-      0,
-      0,
-      16,
-      16
-     ],
-     "texture": "#glass"
-    },
     "down": {
      "uv": [
       0,
