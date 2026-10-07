@@ -33,6 +33,7 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.MUTANT_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.MIMIC_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.FACSIMILE_SPIT.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.THROWN_FLASK.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         // Upgraded Hearth and Resonance Altar: the tier's item floating over them.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.RELIC_FORGE.get(),
                 com.jams.relicforge.client.workshop.StationGemRenderer::new);
@@ -84,6 +85,10 @@ public final class ClientRegistration {
             com.jams.relicforge.client.vfx.AirDistortion.register();
             MenuScreens.register(ModMenus.RELIC_FORGE.get(), RelicForgeScreen::new);
             MenuScreens.register(ModMenus.CORE.get(), CoreScreen::new);
+            // A flask's model by its form (rf108): draught 0, splash 0.5, oil 1.
+            net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.FLASK.get(), RelicForge.id("form"),
+                    (stack, level, entity, seed) -> com.jams.relicforge.alchemy.BrewNbt.fromStack(stack)
+                            .map(b -> b.form().ordinal() * 0.5f).orElse(0f));
             // The conjured bow draws back as you pull (frames from its model overrides); the shield raises when blocking.
             var bow = com.jams.relicforge.registry.ModItems.conjured("bow");
             net.minecraft.client.renderer.item.ItemProperties.register(bow, new net.minecraft.resources.ResourceLocation("pull"),

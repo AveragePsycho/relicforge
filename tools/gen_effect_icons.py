@@ -105,4 +105,52 @@ for name, col, fn in [
     ('puppeted', (0xE0, 0x40, 0x80), puppeted), ('mirrored', (0xD0, 0xF0, 0xFF), mirrored),
     ('stunned', (0xE8, 0xD8, 0x6A), stunned), ('shrunk', (0x7A, 0xC8, 0xE8), shrunk), ('grown', (0xD8, 0x8A, 0x3A), grown)]:
     icon(name, col, fn)
+
+# --- alchemy (rf108) ---------------------------------------------------------------------------------
+
+def flask_shape(d, c, k):  # a round flask with a neck, liquid in c
+    d.ellipse(P((3, 6), (15, 17)), fill=k)
+    d.rectangle(P((7, 1.5), (11, 7.5)), fill=k)
+    d.ellipse(P((4.2, 7.2), (13.8, 15.8)), fill=(255, 255, 255, 70))
+    d.chord(P((4.2, 7.2), (13.8, 15.8)), 200, 340, fill=c)
+    d.rectangle(P((7.6, 1), (10.4, 2.6)), fill=(150, 100, 60, 255))
+
+def toxicity(d, c, k):     # a bubbling flask
+    flask_shape(d, c, k)
+    for x, y, r in [(7, 11, 1.2), (10.5, 9.5, 0.9), (9, 13.5, 0.8)]:
+        d.ellipse(P((x - r, y - r), (x + r, y + r)), fill=k)
+
+def plus(d, k, at=(13.5, 4.5)):
+    x, y = at
+    d.rectangle(P((x - 2.6, y - 0.8), (x + 2.6, y + 0.8)), fill=(255, 255, 255, 255))
+    d.rectangle(P((x - 0.8, y - 2.6), (x + 0.8, y + 2.6)), fill=(255, 255, 255, 255))
+
+def replenish_mana(d, c, k):     # a crystal, plus
+    d.polygon(P((7, 3), (11, 7), (7, 16), (3, 7)), fill=k)
+    d.polygon(P((7, 4.4), (10, 7.2), (7, 14.2), (4, 7.2)), fill=c)
+    plus(d, k)
+
+def replenish_stamina(d, c, k):  # a bolt, plus
+    d.polygon(P((8.5, 2), (3.5, 10), (7, 10), (5, 16.5), (11.5, 7.5), (8, 7.5), (10, 2)), fill=c, outline=k)
+    plus(d, k)
+
+def replenish_health(d, c, k):   # a heart, plus
+    d.ellipse(P((2, 5), (8, 11)), fill=c)
+    d.ellipse(P((6, 5), (12, 11)), fill=c)
+    d.polygon(P((2.3, 9), (11.7, 9), (7, 15.5)), fill=c)
+    plus(d, k)
+
+def elixir(d, c, k):       # a flask with a rising chevron
+    flask_shape(d, c, k)
+    d.line(P((6, 13), (9, 10), (12, 13)), fill=(255, 255, 255, 255), width=int(1.4 * S))
+
+for name, col, fn in [
+    ('toxicity', (0x7C, 0xA0, 0x40), toxicity), ('replenish_mana', (0x4A, 0x8C, 0xFF), replenish_mana),
+    ('replenish_stamina', (0xF0, 0xC0, 0x40), replenish_stamina), ('replenish_health', (0xE0, 0x40, 0x60), replenish_health),
+    ('elixir_might', (0xC0, 0x39, 0x2B), elixir), ('elixir_finesse', (0x2E, 0xCC, 0x71), elixir),
+    ('elixir_vitality', (0xE6, 0x7E, 0x22), elixir), ('elixir_intellect', (0x34, 0x98, 0xDB), elixir),
+    ('elixir_spirit', (0x9B, 0x59, 0xB6), elixir), ('elixir_resolve', (0x95, 0xA5, 0xA6), elixir),
+    ('elixir_mana_regen', (0x5D, 0xAD, 0xE2), elixir), ('elixir_stamina_regen', (0xF5, 0xB0, 0x41), elixir),
+    ('elixir_status_resist', (0xAA, 0xB7, 0xB8), elixir)]:
+    icon(name, col, fn)
 print('ok')

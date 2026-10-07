@@ -150,6 +150,10 @@ public final class ModItems {
     public static final RegistryObject<Item> MUTANT_HEART = ITEMS.register("mutant_heart",
             () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
 
+    /** Alchemy (rf108): a flask of a brew, drunk, thrown or wiped on a weapon by its form. */
+    public static final RegistryObject<com.jams.relicforge.item.FlaskItem> FLASK = ITEMS.register("flask",
+            () -> new com.jams.relicforge.item.FlaskItem(new Item.Properties().stacksTo(16)));
+
     public static final RegistryObject<BlockItem> RELIC_FORGE = ITEMS.register("relic_forge",
             () -> new BlockItem(ModBlocks.RELIC_FORGE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BELLOWS_FURNACE = ITEMS.register("bellows_furnace",

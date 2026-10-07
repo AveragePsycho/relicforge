@@ -65,6 +65,14 @@ public final class ModEntities {
                     .updateInterval(10)
                     .build(RelicForge.id("facsimile_spit").toString()));
 
+    /** A thrown splash flask (alchemy, rf108). */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.ThrownFlask>> THROWN_FLASK = ENTITIES.register("thrown_flask",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.ThrownFlask>of(com.jams.relicforge.entity.ThrownFlask::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build(RelicForge.id("thrown_flask").toString()));
+
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD)
     public static final class Events {
         private Events() {}

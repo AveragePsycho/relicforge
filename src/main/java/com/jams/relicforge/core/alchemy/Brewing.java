@@ -55,8 +55,8 @@ public final class Brewing {
     /** A reserve's tail: half as much again, over this long. */
     public static final int TAIL_TICKS = 160;
     public static final double TAIL_SHARE = 0.5;
-    /** The relic damage a brew's rot, sting and radiance are shares of, by rank. */
-    public static final double[] REF_DAMAGE = {4, 5, 6, 7.5, 9};
+    /** The damage (variant health) a brew's rot, sting, radiance and bleed are shares of, by rank: four fifths of a relic's. */
+    public static final double[] REF_DAMAGE = {12, 20, 32, 56, 88};
     /** A splash: radius, strength and share of the duration. */
     public static final double SPLASH_RADIUS = 3.0, SPLASH_STRENGTH = 0.75, SPLASH_TIME = 1 / 3.0;
     /** An oil: blows per coat by rank, stacks to full, and how long a stack lasts. */

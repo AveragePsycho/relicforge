@@ -28,6 +28,10 @@ public final class RelicItemColors {
 
     @SubscribeEvent
     public static void register(RegisterColorHandlersEvent.Item event) {
+        // Alchemy (rf108): a flask's liquid takes its brew's colour.
+        event.register((stack, tint) -> tint != 0 ? -1
+                : com.jams.relicforge.alchemy.BrewNbt.fromStack(stack).map(com.jams.relicforge.alchemy.BrewColours::of).orElse(0x9FC4E8),
+                com.jams.relicforge.registry.ModItems.FLASK.get());
         event.register((stack, tintIndex) -> tintIndex != 0 ? -1
                         : RelicNbt.fromStack(stack).map(RelicItemColors::colorOf).orElse(0xFFFFFF),
                 ModItems.RELIC.get());

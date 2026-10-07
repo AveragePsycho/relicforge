@@ -2199,6 +2199,38 @@ destination sense in the relic's order decides where the thread leads (none: you
 New pin kinds ORE/CACHE/GRAVE/HOME and a per-pin colour (`SandTable.Pin.rgb`). `nav.Seek` finds things.
 Demos `survey_quarry`, `survey_prospect`, `waymark_grave`, `waymark_hearth`. PROTOCOL 32.
 
+## rf110: the grapple chain settles, and swings have to be pumped
+
+Jams's playtest: the chain was too springy and the keys steered the swing too hard. `ChainRules.swing`'s
+pull no longer stacks on speed already heading for the hook (a caught fall stops at the chain's length
+instead of bouncing back into slack), and it is softer (GRAPPLE_PULL 0.2, max 0.25). SWING_PUSH is 0.008
+(was 0.03): one pass of the keys barely lifts the swing, so crossing a chasm means pumping back and
+forth. Tests: `aFallCaughtByTheChainDoesNotBounce`, `oneSwingOfPumpingIsNotEnough`.
+
+## rf111: alchemy, step 2 (flasks and what brews do)
+
+- **The flask** (`item/FlaskItem`, `relicforge:flask`): its brew in NBT (`alchemy/BrewNbt`, with the game time it
+  was brewed for freshness). A draught is drunk (32 ticks); a splash flask is thrown (`entity/ThrownFlask`, bursts
+  over 3 blocks with vanilla's coloured splash); an oil is used with a melee weapon in the other hand and coats it
+  (`RelicforgeOil` on the weapon, with its blows left; tooltip line on the weapon). 3D models by form
+  (`tools/gen_flask.py`: round draught, squat splash with a cord grip, slim wax-sealed oil vial; the liquid is
+  tinted with the brew's colour, `alchemy/BrewColours`). Fourteen sample brews in the creative tab
+  (`core.alchemy.SampleBrews`).
+- **In play** (`alchemy/AlchemyService`): facets go on `Afflictions.blessings` / `marks` keyed by the brew, as a
+  stand-in relic genome and the signature from `Brewing.signature`, so they show on the stack display and the relic
+  signature code works them (draught/splash full at once; an oil lays a stack a blow, its blessings on the wielder).
+  Reserves restore at once plus a Replenish tail; elixirs are effects that raise one attribute (or mana regen x10%,
+  stamina regen x10%, status resist +3% a point); cleanse strips harmful effects, afflictions and damage over time;
+  oddities are vanilla water breathing, night vision, fire resistance, or Shrunk/Grown.
+- **Toxicity:** the Toxicity effect's time is the number (60 ticks a point); milk doesn't clear it; Vitality takes
+  extra off every 5 s (`alchemy/AlchemyEvents`). Past 100: nausea and poison, restoratives stop. A thin strip over
+  the Mana/Stamina bars shows it (`CoreHudOverlay.toxicity`).
+- **Effects** (`registry/AlchemyEffects`): toxicity, replenish_mana/stamina/health, elixir_* (nine); icons in
+  `tools/gen_effect_icons.py`. Drinking a new effect names it once ("New brew effect learned"), kept in the
+  player's persistent data for the guide later.
+- **Check in game:** each sample flask (drink, throw, coat a sword and hit things); the stack display shows a
+  draught's blessings; toxicity strip and poisoning past 100; flask models in hand, on the ground and thrown.
+
 ## rf112: World Shaper (a very, very rare Mythic survey that terraforms)
 
 Jams asked for it and chose "push and pull". Delivery `world_shaper` (Mythic only, weight 1; self-only,
