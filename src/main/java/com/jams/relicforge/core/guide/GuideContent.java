@@ -1,6 +1,16 @@
 package com.jams.relicforge.core.guide;
 
 import com.jams.relicforge.core.guide.visual.AidsDemo;
+import com.jams.relicforge.core.guide.visual.AthanorDemo;
+import com.jams.relicforge.core.guide.visual.LabMap;
+import com.jams.relicforge.core.guide.visual.GrindDemo;
+import com.jams.relicforge.core.guide.visual.SteepDemo;
+import com.jams.relicforge.core.guide.visual.DistilDemo;
+import com.jams.relicforge.core.guide.visual.SealBenchDemo;
+import com.jams.relicforge.core.guide.visual.FormsDemo;
+import com.jams.relicforge.core.guide.visual.ToxicityDemo;
+import com.jams.relicforge.core.guide.visual.SealRunesDemo;
+import com.jams.relicforge.core.guide.visual.DoseDemo;
 import com.jams.relicforge.core.guide.visual.ArmourClasses;
 import com.jams.relicforge.core.guide.visual.WeaponRack;
 import com.jams.relicforge.core.guide.visual.AltarDemo;
@@ -182,6 +192,40 @@ final class GuideContent {
                 .page(ArrayDemo::new, cap("runes", "arrays"))
                 .page(MachineDemo::new, cap("runes", "machines"))
                 .page(RuneTable::new, cap("runes", "list"));
+
+        book.addChapter("alchemy", Icon.brew(0, false))
+                .page(LabMap::new, cap("alchemy", "lab"))
+                .page(() -> new CraftGrid(List.of(
+                        CraftGrid.shaped(Icon.of("athanor"), "block.relicforge.athanor",
+                                "minecraft:copper_ingot", "minecraft:brewing_stand", "minecraft:copper_ingot",
+                                "minecraft:stone_bricks", "minecraft:furnace", "minecraft:stone_bricks",
+                                "minecraft:stone_bricks", "minecraft:stone_bricks", "minecraft:stone_bricks"),
+                        CraftGrid.shaped(Icon.of("mortar"), "block.relicforge.mortar",
+                                "minecraft:calcite", "", "minecraft:stick",
+                                "minecraft:calcite", "minecraft:calcite", "minecraft:calcite",
+                                "", "minecraft:oak_log", ""),
+                        CraftGrid.shaped(Icon.of("crucible"), "block.relicforge.crucible",
+                                "minecraft:copper_ingot", "", "minecraft:copper_ingot",
+                                "minecraft:copper_ingot", "minecraft:copper_ingot", "minecraft:copper_ingot",
+                                "minecraft:iron_ingot", "minecraft:campfire", "minecraft:iron_ingot"),
+                        CraftGrid.shaped(Icon.of("alembic"), "block.relicforge.alembic",
+                                "minecraft:copper_ingot", "minecraft:copper_ingot", "minecraft:glass",
+                                "minecraft:copper_ingot", "", "minecraft:glass",
+                                "minecraft:campfire", "minecraft:glass", "minecraft:glass"),
+                        CraftGrid.shaped(Icon.of("sealing_bench"), "block.relicforge.sealing_bench",
+                                "minecraft:candle", "minecraft:honeycomb", "minecraft:candle",
+                                "minecraft:oak_planks", "minecraft:oak_planks", "minecraft:oak_planks",
+                                "minecraft:oak_planks", "", "minecraft:oak_planks"))),
+                        cap("alchemy", "recipes"))
+                .page(AthanorDemo::new, cap("alchemy", "athanor"))
+                .page(GrindDemo::new, cap("alchemy", "grind"))
+                .page(SteepDemo::new, cap("alchemy", "steep"))
+                .page(DistilDemo::new, cap("alchemy", "distil"))
+                .page(SealBenchDemo::new, cap("alchemy", "seal"))
+                .page(FormsDemo::new, cap("alchemy", "forms"))
+                .page(ToxicityDemo::new, cap("alchemy", "toxicity"))
+                .page(SealRunesDemo::new, cap("alchemy", "seals"))
+                .page(DoseDemo::new, cap("alchemy", "doses"));
 
         book.addChapter("facsimiles", Icon.of("facsimile_eye"))
                 .page(() -> new CreatureShowcase("facsimile"), cap("facsimiles", "intro"))

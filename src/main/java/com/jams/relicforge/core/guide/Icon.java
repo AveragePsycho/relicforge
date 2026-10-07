@@ -30,6 +30,11 @@ public record Icon(String item, int count, String detail, String note) {
         return new Icon("relic", 1, rank, "");
     }
 
+    /** A flask of one of the ready-made brews (core.alchemy.SampleBrews, by index), sealed or not (rf114). */
+    public static Icon brew(int sample, boolean sealed) {
+        return new Icon("flask", 1, "sample:" + sample + (sealed ? ":sealed" : ""), "");
+    }
+
     public static Icon block(String id, String tier) {
         return new Icon(id, 1, tier, "");
     }

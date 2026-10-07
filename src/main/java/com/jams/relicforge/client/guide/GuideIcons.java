@@ -56,6 +56,23 @@ final class GuideIcons {
                 case "relic_shard" -> {
                     return RelicShardItem.create(Rarity.byId(d.isEmpty() ? "common" : d), Set.of(), count);
                 }
+                case "flask" -> {
+                    if (!d.startsWith("sample:")) break;
+                    String[] p = d.split(":");
+                    var samples = com.jams.relicforge.core.alchemy.SampleBrews.all();
+                    ItemStack s = com.jams.relicforge.item.FlaskItem.of(samples.get(Math.floorMod(Integer.parseInt(p[1]), samples.size())), 0);
+                    if (p.length > 2 && p[2].equals("sealed")) {
+                        // A Wounded seal, as the guide's seal page presses it.
+                        CompoundTag t = s.getOrCreateTagElement(com.jams.relicforge.alchemy.Seals.TAG);
+                        t.putString("When", "wounded");
+                        t.putDouble("Arg", 0.4);
+                        t.putDouble("Power", 1);
+                        t.putDouble("Toxic", 1);
+                        t.putInt("Every", 1);
+                    }
+                    s.setCount(count);
+                    return s;
+                }
                 default -> {
                 }
             }

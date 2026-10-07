@@ -1990,6 +1990,9 @@ of a focus); 4A shard essences, Facsimile parts and vanilla reagents; 5A draught
   by rank; the Dose rune (What, `qeqe`) touches each target like the middle of a splash (x0.75, by freshness and
   Amplify) and spends one dose a firing; the last leaves the socket empty. A brew focus feeds only Dose (emit, bolt
   and spike need a relic).
+- **Smith's Guide (rf115):** an Alchemy chapter of eleven pages: the lab's layout, the recipes, loading the Athanor,
+  the four games played on the real game classes (Grind, Steep, Distil, Seal), the three forms, the toxicity meter,
+  rune seals and array doses (`core/guide/visual/*Demo`, `LabMap`, shared art in `AlchemyArt`).
 
 ## Open questions and known gaps
 

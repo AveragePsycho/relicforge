@@ -2294,3 +2294,16 @@ lowers it** (`SurveyRules.SHAPE_RAISE/LOWER`, through cast bindings only while y
 - **Check in game:** seal a stack of healing draughts with Wounded, take damage below 40%; a Struck splash; an oil
   with Casting; Amplify's tooltip; a flask in an array with Ward + Dose spending its doses down to an empty socket.
 - **Next:** step 6, the Smith's Guide chapter on alchemy, with stills and GIFs.
+
+## rf115: alchemy, step 6 (the Smith's Guide chapter)
+
+- **Chapter "alchemy"** in `GuideContent`, after Runic Awling: `LabMap`, a `CraftGrid` of the five lab blocks,
+  `AthanorDemo` (a real `SampleBrews` brew filling the preview), `GrindDemo`, `SteepDemo`, `DistilDemo`,
+  `SealBenchDemo` (each drives the real core game with a ghost player), `FormsDemo`, `ToxicityDemo`,
+  `SealRunesDemo` (the Wounded rune drawn on the real lattice, then a seal breaking), `DoseDemo`. Shared drawing in
+  `visual/AlchemyArt`. `Icon.brew(sample, sealed)` names a sample-brew flask; `client/guide/GuideIcons` makes it.
+- **Offline page renderer:** `tools/guide_preview/render.sh <chapter> <page> <frames> <ticks> <name>` draws any guide
+  page into `build/guide_preview/<name>.gif` (a Java `Canvas` onto an image; icons from `tools/guide_preview/icons`,
+  rendered with `tools/preview_models.py`). The chapter's GIFs are in project files `alchemy/guide/`.
+- **Check in game:** open the guide's Alchemy chapter; icons (the flasks especially) and text sizes in the real font.
+- Alchemy's six steps are done. Open: playtesting and balance.

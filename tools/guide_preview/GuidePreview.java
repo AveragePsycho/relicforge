@@ -1,0 +1,139 @@
+import com.jams.relicforge.core.guide.*;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.file.*;
+import java.util.*;
+import java.util.List;
+import java.util.regex.*;
+import javax.imageio.ImageIO;
+
+/** Renders guide pages into PNG frames, for stills and GIFs. args: chapter page frames step out [scale] */
+public class GuidePreview {
+    static Map<String, String> LANG = new HashMap<>();
+    static Path ICONS = Path.of(System.getProperty("icons", "tools/guide_preview/icons"));
+
+    static int glyph(char ch) {
+        if ("i!.,:;'|".indexOf(ch) >= 0) return 2;
+        if (ch == 'l' || ch == '`') return 3;
+        if ("It[] ".indexOf(ch) >= 0) return 4;
+        if ("fk<>\"()*{}".indexOf(ch) >= 0) return 5;
+        if ("@~".indexOf(ch) >= 0) return 7;
+        return 6;
+    }
+
+    static final class Img implements com.jams.relicforge.core.guide.Canvas {
+        final BufferedImage img;
+        final Graphics2D g;
+        final int S;
+        Img(int w, int h, int s) {
+            S = s;
+            img = new BufferedImage(w * s, h * s, BufferedImage.TYPE_INT_ARGB);
+            g = img.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 8 * s));
+        }
+        String resolve(String key, Object... args) {
+            if (key.startsWith("=")) return key.substring(1);
+            String v = LANG.getOrDefault(key, key);
+            for (Object a : args) v = v.replaceFirst("%s", Matcher.quoteReplacement(String.valueOf(a)));
+            return v.replace("%%", "%");
+        }
+        public void fill(int a, int b, int c, int d, int argb) {
+            g.setColor(new Color(argb, true));
+            g.fillRect(Math.min(a, c) * S, Math.min(b, d) * S, Math.abs(c - a) * S, Math.abs(d - b) * S);
+        }
+        void str(String s, float x, float y, float sc, int argb) {
+            g.setColor(new Color(argb | 0xFF000000, true));
+            Font f = g.getFont();
+            g.setFont(f.deriveFont(8f * S * sc));
+            float cx = x * S;
+            for (char ch : s.toCharArray()) {
+                g.drawString(String.valueOf(ch), cx, (y + 7.5f * sc) * S);
+                cx += glyph(ch) * S * sc;
+            }
+            g.setFont(f);
+        }
+        public int text(String key, int x, int y, int argb, Object... args) {
+            String s = resolve(key, args);
+            str(s, x, y, 1, argb);
+            return width(key, args);
+        }
+        public int width(String key, Object... args) {
+            int w = 0;
+            for (char ch : resolve(key, args).toCharArray()) w += glyph(ch);
+            return w;
+        }
+        public void scaled(String key, float x, float y, float scale, int argb, Object... args) {
+            str(resolve(key, args), x, y, scale, argb);
+        }
+        public int paragraph(String key, int x, int y, int w, int argb) {
+            String text = resolve(key);
+            List<String> lines = new ArrayList<>();
+            StringBuilder line = new StringBuilder();
+            for (String word : text.split(" ")) {
+                String cand = line.length() == 0 ? word : line + " " + word;
+                int cw = 0;
+                for (char ch : cand.toCharArray()) cw += glyph(ch);
+                if (cw > w && line.length() > 0) { lines.add(line.toString()); line = new StringBuilder(word); } else line = new StringBuilder(cand);
+            }
+            lines.add(line.toString());
+            for (int i = 0; i < lines.size(); i++) str(lines.get(i), x, y + i * 10, 1, argb);
+            return lines.size() * 10;
+        }
+        public void icon(Icon icon, int x, int y, float scale) {
+            String path = icon.item().substring(icon.item().indexOf(':') + 1);
+            String det = icon.detail().replace(':', '_');
+            File f = ICONS.resolve(path + (det.isEmpty() ? "" : "_" + det) + ".png").toFile();
+            if (!f.exists()) f = ICONS.resolve(path + ".png").toFile();
+            if (!f.exists()) f = Path.of("src/main/resources/assets/relicforge/textures/item/" + path + ".png").toFile();
+            int size = Math.round(16 * scale * S);
+            try {
+                if (f.exists()) {
+                    BufferedImage im = ImageIO.read(f);
+                    Object hint = RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR;
+                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, im.getWidth() > 32 ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : hint);
+                    g.drawImage(im, x * S, y * S, size, size, null);
+                } else {
+                    int h = path.hashCode();
+                    g.setColor(new Color(0x60 + (h & 0x7F), 0x60 + ((h >> 8) & 0x7F), 0x60 + ((h >> 16) & 0x7F)));
+                    g.fillRect(x * S + S, y * S + S, size - 2 * S, size - 2 * S);
+                    g.setColor(Color.WHITE);
+                    Font fo = g.getFont();
+                    g.setFont(fo.deriveFont(5f * S));
+                    g.drawString(path.length() > 5 ? path.substring(0, 5) : path, x * S + S, y * S + size / 2);
+                    g.setFont(fo);
+                }
+            } catch (Exception e) { throw new RuntimeException(e); }
+            if (icon.count() > 1) str(String.valueOf(icon.count()), x + 16 * scale - 7, y + 16 * scale - 8, 1, 0xFFFFFFFF);
+        }
+        public void tip(int x, int y, int w, int h, String key, Object... args) {}
+        public void clip(int x, int y, int w, int h) { g.setClip(x * S, y * S, w * S, h * S); }
+        public void unclip() { g.setClip(null); }
+    }
+
+    public static void main(String[] a) throws Exception {
+        String json = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
+        Matcher m = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
+        while (m.find()) LANG.put(m.group(1), m.group(2).replace("\\\"", "\""));
+        String chapter = a[0];
+        int page = Integer.parseInt(a[1]), frames = Integer.parseInt(a[2]), step = Integer.parseInt(a[3]);
+        String out = a[4];
+        int S = a.length > 5 ? Integer.parseInt(a[5]) : 2;
+        GuideBook book = GuideBook.fresh();
+        GuideChapter ch = book.chapters().stream().filter(c -> c.id.equals(chapter)).findFirst().orElseThrow();
+        GuidePage p = ch.pages().get(page);
+        Visual v = p.visual().get();
+        int W = GuideBook.VISUAL_W + 8, H = GuideBook.VISUAL_H + 8 + 46;
+        new File(out).mkdirs();
+        for (int f = 0; f < frames; f++) {
+            Img c = new Img(W, H, S);
+            c.fill(0, 0, W, H, 0xFF1C1822);
+            c.fill(2, 2, W - 2, 4 + GuideBook.VISUAL_H + 2, 0xFF141118);
+            v.draw(c, 4, 4, GuideBook.VISUAL_W, GuideBook.VISUAL_H, 0);
+            c.paragraph(p.caption(), 6, GuideBook.VISUAL_H + 10, GuideBook.VISUAL_W - 4, 0xFFE4DCF2);
+            ImageIO.write(c.img, "png", new File(out, String.format("f%04d.png", f)));
+            for (int t = 0; t < step; t++) v.tick();
+        }
+    }
+}
