@@ -1,7 +1,6 @@
 package com.jams.relicforge.form;
 
 import com.jams.relicforge.RelicForge;
-import com.jams.relicforge.cast.CastingService;
 import com.jams.relicforge.cast.Movement;
 import com.jams.relicforge.core.form.VeilForm;
 import com.jams.relicforge.core.relic.RelicGenome;
@@ -9,7 +8,6 @@ import com.jams.relicforge.network.FormFxPacket;
 import com.jams.relicforge.network.FormPacket;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.registry.ModDamageTypes;
-import com.jams.relicforge.spatial.SpatialCore;
 import com.jams.relicforge.stats.StatEffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -48,10 +46,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Intangible forms on the server (rf87). A player is in a form while a {@code veil} relic is toggled on
- * in their core, or for a few seconds after a {@code phase} payload. Every tick the wanted form is worked
- * out from those and the player's state follows it, so ending a toggle any way at all (switched off,
- * run dry, death, logout) ends the form too.
+ * Intangible forms on the server (rf87). Forms are parries, never a state (Jams): a {@code veil} cast or a
+ * {@code phase} payload slips the player into one for half a second to a second ({@link VeilForm#parryTicks}),
+ * then no new parry for {@link VeilForm#PARRY_COOLDOWN}. A veil's parry strikes back once: the first
+ * creature whose blow passes through takes the relic's payloads. Every tick the wanted form is worked out
+ * and the player's state follows it, so a parry ends however it ends (time, a strike, death, logout).
  *
  * In a form: attacks pass through unless they carry its bane ({@link VeilForm#hurtBy}) or ignore
  * invulnerability; melee, shooting, throwing or casting another relic breaks it; mobs can't pick you
@@ -65,20 +64,24 @@ public final class FormService {
     private static final UUID SPEED_ID = UUID.fromString("6f1d8a0e-5c1b-4d1e-9f6a-80a1f0c0f001");
     private static final UUID GRAVITY_ID = UUID.fromString("6f1d8a0e-5c1b-4d1e-9f6a-80a1f0c0f002");
 
-    /** A form a player is in: which, from which relic (its slot, or -1 for a phase), since when. */
+    /** A form a player is in: which, from which relic, since when ({@code slot} is always -1 since forms became parries). */
     private record State(VeilForm form, long seed, int rarity, List<String> elements, int slot, long since) {
         boolean same(State o) {
             return o != null && o.form == form && o.seed == seed && o.slot == slot;
         }
     }
 
-    /** A phase payload's form, held until {@code until}. */
-    private record Phase(VeilForm form, long seed, int rarity, List<String> elements, long until) {}
+    /** A parry's form (a veil cast or a phase payload), held until {@code until}. */
+    private record Phase(VeilForm form, RelicGenome genome, long until) {}
 
     private static final Map<UUID, State> ACTIVE = new HashMap<>();
     private static final Map<UUID, Phase> PHASES = new HashMap<>();
     private static final Map<UUID, Long> LAST_MISS = new HashMap<>();
     private static final Map<UUID, Long> LAST_ZIP = new HashMap<>();
+    /** When each player's last parry ended (or was broken): the next waits {@link VeilForm#PARRY_COOLDOWN}. */
+    private static final Map<UUID, Long> PARRY_ENDED = new HashMap<>();
+    /** Players whose current parry has already struck back at an attacker. */
+    private static final java.util.Set<UUID> RIPOSTED = new java.util.HashSet<>();
 
     @Nullable
     public static VeilForm formOf(Player p) {
@@ -90,25 +93,27 @@ public final class FormService {
         return e instanceof Player p && !p.level().isClientSide() && ACTIVE.containsKey(p.getUUID());
     }
 
-    /** The phase payload: {@code ticks} in the form the relic's element picks (renewed, not stacked). */
+    /**
+     * A parry: {@code ticks} in the form the relic's element picks. Never renewed or stacked: one parry
+     * at a time, and none until {@link VeilForm#PARRY_COOLDOWN} after the last ended, so forms can't be
+     * chained into lasting immunity.
+     */
     public static void phase(ServerPlayer player, RelicGenome genome, int ticks) {
-        long until = player.level().getGameTime() + ticks;
-        Phase old = PHASES.get(player.getUUID());
-        if (old != null && old.seed == genome.seed() && old.until > until) return;
-        PHASES.put(player.getUUID(), new Phase(VeilForm.of(genome.elements()), genome.seed(), genome.rarity().ordinal(),
-                genome.elements(), until));
+        UUID id = player.getUUID();
+        long now = player.level().getGameTime();
+        if (PHASES.containsKey(id)) return;
+        Long ended = PARRY_ENDED.get(id);
+        if (ended != null && now - ended < VeilForm.PARRY_COOLDOWN) return;
+        PHASES.put(id, new Phase(VeilForm.of(genome.elements()), genome, now + ticks));
+        RIPOSTED.remove(id);
         update(player);
     }
 
-    /**
-     * Breaks the player's form (they struck out or cast something else): the veil relic switches off, a
-     * phase ends. Casting the veil relic itself switches it off the usual way, so pass its slot to keep it.
-     */
+    /** Breaks the player's form (they struck out or cast something): the parry ends at once. */
     public static void breakForm(ServerPlayer player, int keepSlot, boolean byCast) {
         State s = ACTIVE.get(player.getUUID());
-        if (s == null || (s.slot >= 0 && s.slot == keepSlot)) return;
+        if (s == null) return;
         PHASES.remove(player.getUUID());
-        if (s.slot >= 0) SpatialCore.get(player).ifPresent(core -> CastingService.switchOff(player, core, s.slot));
         update(player);
         player.displayClientMessage(Component.translatable(byCast ? "message.relicforge.veil.broken_cast" : "message.relicforge.veil.broken")
                 .withStyle(ChatFormatting.GRAY), true);
@@ -119,7 +124,7 @@ public final class FormService {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        if (!ACTIVE.containsKey(player.getUUID()) && !PHASES.containsKey(player.getUUID()) && !anyVeil(player)) return;
+        if (!ACTIVE.containsKey(player.getUUID()) && !PHASES.containsKey(player.getUUID())) return;
         update(player);
         State s = ACTIVE.get(player.getUUID());
         if (s == null) return;
@@ -129,35 +134,19 @@ public final class FormService {
         if (now % 10 == 0) shake(player, s, now);
     }
 
-    private static boolean anyVeil(ServerPlayer player) {
-        return SpatialCore.get(player).map(core -> veilSlot(core) >= 0).orElse(false);
-    }
-
-    private static int veilSlot(SpatialCore core) {
-        for (int i = 0; i < SpatialCore.SLOTS; i++) {
-            RelicGenome g = core.genome(i);
-            if (g != null && core.isToggled(i) && g.delivery().equals("veil")) return i;
-        }
-        return -1;
-    }
-
     private static void update(ServerPlayer player) {
         UUID id = player.getUUID();
         long now = player.level().getGameTime();
         State want = null;
         if (player.isAlive()) {
-            SpatialCore core = SpatialCore.get(player).orElse(null);
-            int slot = core == null ? -1 : veilSlot(core);
-            if (slot >= 0) {
-                RelicGenome g = core.genome(slot);
-                want = new State(VeilForm.of(g.elements()), g.seed(), g.rarity().ordinal(), g.elements(), slot, now);
-            } else {
-                Phase ph = PHASES.get(id);
-                if (ph != null && ph.until > now) want = new State(ph.form, ph.seed, ph.rarity, ph.elements, -1, now);
-                else PHASES.remove(id);
-            }
+            Phase ph = PHASES.get(id);
+            if (ph != null && ph.until > now) {
+                RelicGenome g = ph.genome;
+                want = new State(ph.form, g.seed(), g.rarity().ordinal(), g.elements(), -1, now);
+            } else PHASES.remove(id);
         } else PHASES.remove(id);
         State had = ACTIVE.get(id);
+        if (had != null && want == null) PARRY_ENDED.put(id, now);
         if (want == null ? had == null : want.same(had)) return;
         if (want == null) ACTIVE.remove(id);
         else ACTIVE.put(id, had != null && had.form == want.form ? new State(want.form, want.seed, want.rarity, want.elements, want.slot, had.since) : want);
@@ -216,6 +205,17 @@ public final class FormService {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
                 new FormFxPacket(player.getId(), FormFxPacket.MISS, at.x, at.y, at.z, 0, 0, 0));
         sound(player, missSound(s.form), 1.0f + player.getRandom().nextFloat() * 0.3f);
+        riposte(player, source);
+    }
+
+    /** A veil relic's parry strikes back once: the first creature whose blow passes through takes its payloads. */
+    private static void riposte(ServerPlayer player, DamageSource source) {
+        Phase ph = PHASES.get(player.getUUID());
+        if (ph == null || !ph.genome.delivery().equals("veil") || RIPOSTED.contains(player.getUUID())) return;
+        if (!(source.getEntity() instanceof LivingEntity attacker) || attacker == player || !attacker.isAlive()) return;
+        RIPOSTED.add(player.getUUID());
+        com.jams.relicforge.cast.EffectRunner.resolve(com.jams.relicforge.cast.CastContext.of(player, ph.genome, 1.0),
+                List.of(attacker), attacker.position().add(0, attacker.getBbHeight() * 0.5, 0));
     }
 
     /** The element of a blow, as the forms' banes see it: force also covers relic kinetic damage. */
@@ -316,6 +316,8 @@ public final class FormService {
         PHASES.remove(id);
         LAST_MISS.remove(id);
         LAST_ZIP.remove(id);
+        PARRY_ENDED.remove(id);
+        RIPOSTED.remove(id);
     }
 
     @SubscribeEvent
@@ -358,5 +360,7 @@ public final class FormService {
         PHASES.clear();
         LAST_MISS.clear();
         LAST_ZIP.clear();
+        PARRY_ENDED.clear();
+        RIPOSTED.clear();
     }
 }

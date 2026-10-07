@@ -1896,7 +1896,38 @@ a ring, a spiral of particles and the relic's cast sound. rf80's sound gate only
 - **Check in game:** hold a mend/shell/radiance blessing for 10 s (no repeating sound, no flashing column, faint
   flecks), on a Facsimile too; a dominated mob looks the same.
 
-## rf94: the verdant element (plant control)
+## rf94: turrets (Runic Awling step 5)
+
+- **What makes one** (`rune/Turrets`): an array with a bolt rune, carved on the top face of a pillar two or more full
+  blocks tall, with room above, live (its focus set). It shoots the focus's real projectile from its barrel's mouth.
+- **The head** (`client/rune/ClientTurrets`): built of the top block's own texture (collar, squat head with a brow,
+  barrel, darker muzzle). It grinds up out of the block with chips when the turret wakes (its focus is set), turns
+  after what the server says it watches (`network/TurretPacket`, protocol 22, sent when the nearest pickable target
+  changes) with a short lag, sweeps slowly when idle, and on firing the barrel slides in, the head nods up and grit
+  puffs from the mouth (`ArrayFxPacket` on a turret recoils instead of jolting the block). Mockup:
+  /mnt/project-files/runic-awling/turret_head.png.
+- **Check in game:** two stone blocks stacked; on the top face carve sight, enemies, bolt; set a projectile relic and
+  pour charge: the head rises; walk a zombie past: the head follows it with a lag and fires, recoiling; the
+  projectile leaves the barrel. Break the lower block: it stays a turret until the face next syncs (known gap).
+- **Next:** step 6, machines (signals and links, ripe, pulse_out, latch, shove, ferry, harvest, sow, craft, kindle).
+
+## rf95: forms are parries; walk cadence follows size
+
+Jams's two follow-ups in the "Caster forms and mobility" thread (2026-10-07).
+- **Forms are parries, never a state.** `veil` lost its toggle tag: a cast is a parry of `VeilForm.parryTicks`
+  (10/12/14/17/20 ticks by rarity), as is the `phase` payload (sustained casts no longer hold it). After a parry
+  ends, `FormService.phase` refuses another for `PARRY_COOLDOWN` (40 ticks), whatever relic asks. The old touch
+  damage on sustained pulses is gone; instead a veil's parry ripostes: the first living attacker whose blow is
+  cancelled takes the relic's payloads (`FormService.riposte`, via `EffectRunner.resolve`). Mobs' phase stand-in
+  (invisibility + resistance) also lasts only the parry. The toggle path in `FormService` (veilSlot, switchOff on
+  break) is gone. Explainer and lang lines say "Cast to parry: for Xs ...".
+- **Walk cadence.** `BodyScale.cadence(s) = speed(s) / s`; `client.form.ClientScales.pace` keeps that share of
+  each tick's walk-cycle advance (giants' legs swing slowly, tiny bodies patter). `WalkAnimationState` has no
+  position setter, so it adds the difference with one `update(extra, 1)` and restores the speed with `setSpeed`.
+- **Not compiled against real Forge** (same as rf87-rf88). **Check in game:** cast the veil as a zombie swings
+  (the blow passes, the zombie takes the payload), cast again at once (nothing for 2 s); walk at 3x and 0.25x.
+
+## rf96: the verdant element (plant control)
 
 Piece 4 of the "Conjuration and kinesis" thread. Jams picked "verdant element". Full description in DESIGN.md
 ("The verdant element").
@@ -1910,3 +1941,4 @@ Piece 4 of the "Conjuration and kinesis" thread. Jams picked "verdant element". 
 - **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** a verdant
   bolt rooting a zombie (vines climbing, holding, withering), a ground strike on wheat and saplings, claims and spawn
   protection blocking growth, verdant walls and ramparts, status resistance shortening the root, `physicalVfx` off.
+

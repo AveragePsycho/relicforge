@@ -293,7 +293,7 @@ def masonry(el, rnd):
         t.vary(per_id(rnd, ids, 0.1) + noise(rnd, 0.03))
         hi = np.zeros((N, N), bool); hi[0::4, :] = True; hi[:, 0::4] = True
         t.shade(hi & ~m, 1.2); t.paint(m, hexrgb(0x9FF2E6))
-    elif el == 'verdant':  # root masonry (rf94): dark bark blocks bound in a weave of pale roots, moss in the joints
+    elif el == 'verdant':  # root masonry (rf96): dark bark blocks bound in a weave of pale roots, moss in the joints
         t = Tex(hexrgb(0x4A3524))
         m, ids, hi = bricks(4, 8, 4)
         t.vary(per_id(rnd, ids, 0.1) + noise(rnd, 0.06))
@@ -405,7 +405,7 @@ def crystal(el, rnd):
         t = pane(0x5FD6C6, 0.4)
         g = np.zeros((N, N), bool); g[::4, :] = True; g[:, ::4] = True
         t.paint(g, hexrgb(0xC4FFF6), 0.62)
-    elif el == 'verdant':  # living lattice (rf94): a weave of green vines with leaves, open between the strands
+    elif el == 'verdant':  # living lattice (rf96): a weave of green vines with leaves, open between the strands
         t = pane(0x3E7A2A, 0.0)
         t.a[:] = 0.0
         vine = np.zeros((N, N), bool)

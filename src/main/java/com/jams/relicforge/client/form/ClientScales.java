@@ -46,6 +46,8 @@ public final class ClientScales {
     private static final class Size {
         double now = 1, last = 1, target = 1;
         int lastStep;
+        /** The walk cycle's position as this class last left it (NaN before the first tick). */
+        float walk = Float.NaN;
     }
 
     private static final Map<Integer, Size> SIZES = new HashMap<>();
@@ -106,8 +108,31 @@ public final class ClientScales {
                 it.remove();
                 continue;
             }
-            if (e instanceof LivingEntity living && s.now >= BodyScale.QUAKE_FROM) stomp(mc.level, living, s);
+            if (e instanceof LivingEntity living) {
+                pace(living, s);
+                if (s.now >= BodyScale.QUAKE_FROM) stomp(mc.level, living, s);
+            }
         }
+    }
+
+    /**
+     * Runs the walk cycle at the size's cadence: of what vanilla advanced it this tick, keeps
+     * {@link BodyScale#cadence} of it. The animation state has no setter for its position, so it is moved
+     * with one extra {@code update} at full blend, then the swing speed is put back as it was.
+     */
+    private static void pace(LivingEntity e, Size s) {
+        var walk = e.walkAnimation;
+        float pos = walk.position();
+        if (!Float.isNaN(s.walk)) {
+            float advanced = pos - s.walk;
+            float extra = (float) (advanced * (BodyScale.cadence(s.now) - 1));
+            if (Math.abs(advanced) < 2 && extra != 0) {
+                float speed = walk.speed();
+                walk.update(extra, 1f);
+                walk.setSpeed(speed);
+            }
+        }
+        s.walk = walk.position();
     }
 
     // --- drawing: scaled from the feet ------------------------------------------------------------------

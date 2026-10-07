@@ -35,7 +35,7 @@ public final class ModParticles {
     public static final RegistryObject<LodestoneWorldParticleType> CRACK = register("crack");
     /** Soft cloud with real transparency: the smoke and dust that is drawn solid, not as light. */
     public static final RegistryObject<LodestoneWorldParticleType> PUFF = register("puff");
-    /** rf94: leaves, for the verdant element. */
+    /** rf96: leaves, for the verdant element. */
     public static final RegistryObject<LodestoneWorldParticleType> LEAF = register("leaf");
 
     public static final List<RegistryObject<LodestoneWorldParticleType>> ALL =

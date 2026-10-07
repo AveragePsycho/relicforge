@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The verdant element (rf94): in the pool, its rules, and the shape of its vines. */
+/** The verdant element (rf96): in the pool, its rules, and the shape of its vines. */
 class VerdantTest {
 
     @Test

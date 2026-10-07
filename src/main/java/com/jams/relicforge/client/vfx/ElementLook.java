@@ -77,7 +77,7 @@ public record ElementLook(String id,
             case "necrotic" -> new ElementLook("necrotic", ModParticles.PUFF, ModParticles.SPLATTER, ModParticles.BUBBLE, ModParticles.SPLATTER,
                     false, false, 0.9f, -0.01f, false, false,
                     () -> SoundEvents.ZOMBIE_INFECT, () -> SoundEvents.SCULK_BLOCK_BREAK, 0.8f, 0.7f);
-            // rf94: leaves that flutter down, torn turf, the creak of roots.
+            // rf96: leaves that flutter down, torn turf, the creak of roots.
             case "verdant" -> new ElementLook("verdant", ModParticles.LEAF, ModParticles.LEAF, ModParticles.PUFF, ModParticles.CRACK,
                     false, false, 0.25f, 0f, false, false,
                     () -> SoundEvents.AZALEA_LEAVES_BREAK, () -> SoundEvents.ROOTED_DIRT_BREAK, 0.9f, 0.8f);

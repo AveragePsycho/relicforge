@@ -281,20 +281,20 @@ public final class InscriptionService {
 
     // --- keeping clients in step ----------------------------------------------------------------
 
-    static InscriptionSyncPacket.Entry entry(BlockPos pos, Direction face, Inscription ins) {
-        if (ins == null) return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), "", 0f, 0, false, 0);
+    static InscriptionSyncPacket.Entry entry(ServerLevel level, BlockPos pos, Direction face, Inscription ins) {
+        if (ins == null) return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), "", 0f, 0, false, 0, false);
         float fill = (float) Math.min(1, ins.charge / SlatePanel.MAX_CHARGE[ins.awl.rank()]);
         var r = ins.compiled();
         boolean hidden = r.program() != null && r.program().mods().hidden();
         return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), ins.encoded(), fill, focusColor(ins.focus),
-                hidden, ins.owner.hashCode());
+                hidden, ins.owner.hashCode(), Turrets.is(level, pos, face, ins));
     }
 
     /** Tells everyone who can see it how this face now looks. */
     public static void sync(ServerLevel level, BlockPos pos, Direction face) {
         Inscription ins = InscriptionData.get(level).get(pos, face);
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(pos)),
-                new InscriptionSyncPacket(ChunkPos.asLong(pos), false, List.of(entry(pos, face, ins))));
+                new InscriptionSyncPacket(ChunkPos.asLong(pos), false, List.of(entry(level, pos, face, ins))));
     }
 
     @SubscribeEvent
@@ -302,7 +302,7 @@ public final class InscriptionService {
         List<InscriptionData.Face> faces = InscriptionData.get(event.getLevel()).inChunk(event.getPos().toLong());
         if (faces.isEmpty()) return;
         List<InscriptionSyncPacket.Entry> entries = new ArrayList<>();
-        for (InscriptionData.Face f : faces) entries.add(entry(f.pos(), f.face(), f.inscription()));
+        for (InscriptionData.Face f : faces) entries.add(entry(event.getLevel(), f.pos(), f.face(), f.inscription()));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(event::getPlayer), new InscriptionSyncPacket(event.getPos().toLong(), true, entries));
     }
 

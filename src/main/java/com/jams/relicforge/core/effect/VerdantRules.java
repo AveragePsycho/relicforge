@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.effect;
 
 /**
- * What the verdant element does besides its damage (rf94). Its hits sprout vines that root what they
+ * What the verdant element does besides its damage (rf96). Its hits sprout vines that root what they
  * hit for a moment (then it can't be rooted again for a while, so a stream of hits can't hold anything
  * forever); where it strikes the ground, crops ripen, saplings grow and grass spreads, as bone meal would.
  * Ticks throughout.

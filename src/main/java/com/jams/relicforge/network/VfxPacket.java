@@ -57,7 +57,7 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         DOMAIN_OPEN, DOMAIN_CLOSE, DOMAIN_STRIKE,
         /**
-         * The verdant element (rf94): vines holding a creature (a its feet, b (width, height, hold ticks), strength its
+         * The verdant element (rf96): vines holding a creature (a its feet, b (width, height, hold ticks), strength its
          * entity id), and tendrils bursting out of the ground round a strike (a the point, radius its size).
          */
         VINES, SPROUT

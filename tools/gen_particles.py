@@ -321,7 +321,7 @@ for y in range(16):
 im.save('src/main/resources/assets/relicforge/textures/block/relic_wall.png')
 print('extras ok')
 
-# --- leaf (rf94, verdant): small leaves with a midrib, a few shapes and turns ------------------
+# --- leaf (rf96, verdant): small leaves with a midrib, a few shapes and turns ------------------
 frames = []
 for i, (w, h, ang) in enumerate([(5.5, 11, 0.3), (4.5, 9, -0.5), (6.5, 10, 1.1), (4, 8, -1.3)]):
     im = canvas(16); d = ImageDraw.Draw(im)

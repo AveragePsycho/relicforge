@@ -35,7 +35,7 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> SPATIAL = key("spatial");
     /** rf58: rot. */
     public static final ResourceKey<DamageType> NECROTIC = key("necrotic");
-    /** rf94: thorns and strangling vines. */
+    /** rf96: thorns and strangling vines. */
     public static final ResourceKey<DamageType> VERDANT = key("verdant");
 
     public static final List<ResourceKey<DamageType>> ALL =

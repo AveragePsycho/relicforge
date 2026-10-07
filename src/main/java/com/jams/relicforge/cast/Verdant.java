@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The verdant element at work (rf94, {@link VerdantRules}): its hits root what they strike in vines that
+ * The verdant element at work (rf96, {@link VerdantRules}): its hits root what they strike in vines that
  * burst out of the ground, and where it strikes the ground things grow for real, as bone meal would
  * (only where the caster could use bone meal, and only for players).
  */

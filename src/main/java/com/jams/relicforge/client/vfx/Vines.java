@@ -35,7 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The verdant element's vines as real geometry (rf94, {@link VineShape}): woody stems with leaves that
+ * The verdant element's vines as real geometry (rf96, {@link VineShape}): woody stems with leaves that
  * burst out of the turf (throwing chunks of it), twist up whatever they root, hold, then wither, shedding
  * leaves, and sink back. A strike on the ground throws up a ring of arching tendrils. Stems are tapered
  * four-sided tubes textured with moss, leaves are azalea leaf cards, all drawn with entity lighting.

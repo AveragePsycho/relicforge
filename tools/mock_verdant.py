@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mockup of the verdant element (rf94). Run from the repo root:
+"""Mockup of the verdant element (rf96). Run from the repo root:
 python3 tools/mock_verdant.py [out_dir]  ->  verdant.gif, verdant_still.png
 
 Uses the software rasteriser in mock_physical_vfx.py. Shapes follow core.visual.VineShape: a verdant bolt

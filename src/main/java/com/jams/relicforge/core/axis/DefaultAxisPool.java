@@ -328,9 +328,9 @@ public final class DefaultAxisPool {
         composed(pool, "invigorate", 4, tags("support", "heal"), none(), none(),
                 fx("mob_effect", "effect", "minecraft:regeneration", "seconds", 6, "amplifier", 0, "target", "allies"),
                 fx("restore", "resource", "stamina", "share", 0.4, "target", "allies"));
-        // rf87: an intangible form (core.form.VeilForm), switched on and off; its element picks shade, gas,
+        // rf87: an intangible form (core.form.VeilForm) for a parry's moment; its element picks shade, gas,
         // lightning or thought. Last, so every earlier entry keeps its order.
-        delivery(pool, "veil", 3, Rarity.RARE, tags("self_only", "toggle", "mobility", "veil"), "Shade", "Wraith", "Vapour");
+        delivery(pool, "veil", 3, Rarity.RARE, tags("self_only", "mobility", "veil"), "Shade", "Wraith", "Vapour");
         // rf88: Shrink and Grow (core.form.BodyScale). A toggle that resizes you (grow or shrink by element), a payload
         // that shrinks what it hits, and a support payload that grows you and your allies.
         delivery(pool, "resize", 4, Rarity.UNCOMMON, tags("self_only", "toggle", "mobility", "resize"), "Stature", "Colossus", "Mote");
@@ -351,7 +351,7 @@ public final class DefaultAxisPool {
         delivery(pool, "domain_expansion", 2, Rarity.MYTHIC, tags("rite_cast", "zone", "centered", "area", "rite:domain"),
                 "Expansion", "Enclosure", "Precinct");
 
-        // --- rf94: the verdant element (last, so every earlier entry keeps its order) ------------------
+        // --- rf96: the verdant element (last, so every earlier entry keeps its order) ------------------
         element(pool, "verdant", "Verdant", "Thornbound", "Overgrown");
 
         return pool;
@@ -383,7 +383,7 @@ public final class DefaultAxisPool {
                 .set("necrotic", "void", 1)
                 .set("necrotic", "corrosive", 1)
                 .set("necrotic", "fire", -2)
-                .set("verdant", "water", 2)       // rf94: roots drink
+                .set("verdant", "water", 2)       // rf96: roots drink
                 .set("verdant", "earth", 2)
                 .set("verdant", "blood", 1)
                 .set("verdant", "fire", -3)

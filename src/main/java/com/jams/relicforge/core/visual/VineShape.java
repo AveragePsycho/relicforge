@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The verdant element's vines (rf94). When a verdant hit roots something, a few vines burst out of the
+ * The verdant element's vines (rf96). When a verdant hit roots something, a few vines burst out of the
  * ground round its feet and twist up its legs; when the root ends they wither and drop. A verdant impact
  * on the ground throws up a ring of tendrils that arch out and sink back. Shapes here, drawn by
  * client.vfx.Vines; ticks throughout, distances in blocks, positions relative to the feet or the impact.
