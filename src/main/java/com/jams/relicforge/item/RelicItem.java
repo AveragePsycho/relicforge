@@ -275,7 +275,7 @@ public class RelicItem extends Item {
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }
 
-        // rf120: the shapes a metamorph relic can grow (and a Mythic one's full body).
+        // rf121: the shapes a metamorph relic can grow (and a Mythic one's full body).
         if (delivery.equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) {
             net.minecraft.network.chat.MutableComponent shapes = Component.empty();
             List<com.jams.relicforge.core.shape.Shape> rolled = com.jams.relicforge.core.shape.ShapeRoll.roll(g, RelicContent.bodies());

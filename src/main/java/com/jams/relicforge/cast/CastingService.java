@@ -88,7 +88,7 @@ public final class CastingService {
             com.jams.relicforge.nav.Survey.mark(player);
             return;
         }
-        // rf120: sneak-cast with a metamorph relic on makes its arms' move (it has its own cooldown).
+        // rf121: sneak-cast with a metamorph relic on makes its arms' move (it has its own cooldown).
         if (com.jams.relicforge.core.shape.ShapeRules.MOVE_ACTION.equals(action)) {
             com.jams.relicforge.shape.ShapeService.special(player, core, slot);
             return;
@@ -282,7 +282,7 @@ public final class CastingService {
             }
             ResourcePool pool = core.pool(profile.resource());
             double drain = profile.costPerSecond() / 20.0;
-            // rf120: a metamorph relic's upkeep grows with the shapes out, and Biomass pays it first.
+            // rf121: a metamorph relic's upkeep grows with the shapes out, and Biomass pays it first.
             if (genome.delivery().equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) drain = com.jams.relicforge.shape.ShapeService.upkeep(player, drain);
             if (drain > 0 && !pool.trySpend(drain)) {
                 endSustained(player, core, slot, profile,

@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Metamorph on the client (rf120): what each player has grown ({@link ShapePacket}), knitting in and out over
+ * Metamorph on the client (rf121): what each player has grown ({@link ShapePacket}), knitting in and out over
  * {@link ShapeRules#KNIT_TICKS}; their grafts drawn on their model ({@link GraftLayer}, {@link GraftDraw}), on your own
  * arm in first person, and as the full body a Facsimile puppet drawn in the player's place.
  */

@@ -27,7 +27,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The Metamorph relic's shapes (rf117): what rolls, what it's made of, and the full body a Mythic one becomes. */
+/** The Metamorph relic's shapes (rf121): what rolls, what it's made of, and the full body a Mythic one becomes. */
 class ShapeTest {
 
     private static RelicGenome relic(long seed, Rarity rarity, List<String> payloads, List<String> elements) {

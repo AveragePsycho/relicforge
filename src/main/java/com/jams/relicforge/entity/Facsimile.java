@@ -2049,7 +2049,7 @@ public class Facsimile extends Monster {
                 }
             }
         }
-        // rf120: a bone shield arm takes the edge off blows from in front.
+        // rf121: a bone shield arm takes the edge off blows from in front.
         if (!level().isClientSide() && traits().shielded() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_SHIELD)
                 && source.getSourcePosition() != null) {
             Vec3 to = source.getSourcePosition().subtract(position()).multiply(1, 0, 1);

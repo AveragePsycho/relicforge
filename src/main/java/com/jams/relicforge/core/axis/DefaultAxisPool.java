@@ -406,7 +406,7 @@ public final class DefaultAxisPool {
                 List.of("of Far Shores", "of Other Skies")));
         pool.add(new AxisEntry("waystation", AxisType.MOTIF, 10, Rarity.FABLED, none(), tags("rite:waygate"), none(),
                 List.of("of Waystations", "of Respite")));
-        // rf120 (last, so every earlier entry keeps its order): Metamorph, a rare toggle that grows Facsimile parts on you
+        // rf121 (last, so every earlier entry keeps its order): Metamorph, a rare toggle that grows Facsimile parts on you
         // (core.shape; shape.ShapeService). Its payloads land on what its arms hit (so it takes touch payloads); it runs
         // on Stamina, as the body does the work.
         delivery(pool, ShapeRoll.DELIVERY, 2, Rarity.UNCOMMON, tags("touch", "toggle", "physical", "metamorph"), "Biomass", "Chimera", "Mantle");

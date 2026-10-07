@@ -433,7 +433,7 @@ part("arm", "grasping", 8, provides=["grasping"], stats={"health": 2}, affinity=
                  stretch=(1.0, 1.15), role="lower"),
             hand("hand", "lower", -11, palm_w=2.6, finger_count=4, finger_len=7, thick=0.5)])
 
-# --- rf117: the Metamorph relic's shapes (core.shape: Prototype-style grafts on a player), which grow on Facsimiles too.
+# --- rf121: the Metamorph relic's shapes (core.shape: Prototype-style grafts on a player), which grow on Facsimiles too.
 
 # Claws: three long hooked talons of bone where the fingers were, spurs along the back of the forearm ("blade": a
 # raking sweep that leaves you bleeding).
@@ -588,7 +588,7 @@ part("growth", "spit_gland", 8, affinity=["element:corrosive", "damage_over_time
             bone("nozzle", [cube((-0.8, 0, -0.8), (0.8, 2.5, 0.8), "skin", {"up": "dark"})], parent="gland", pivot=(0, 4.5, 0),
                  rot=(-30, 0, 0), role="twitch")])
 
-# --- rf117: the Metamorph relic's hides and tendrils (core.shape), which grow on Facsimiles too.
+# --- rf121: the Metamorph relic's hides and tendrils (core.shape), which grow on Facsimiles too.
 
 # Tendrils: four ropes of sinew grown out of it, swaying, each ending in a hook of bone (role cord: they hang and swing).
 tendril_bones = []
@@ -1314,7 +1314,7 @@ for sid, w, tints, aff in [("waxy", 20, ["#ffffff", "#f4ebe3", "#efe9dc", "#e9ef
                            ("ashen", 12, ["#ffffff", "#e6e2dc"], ["element:fire", "element:earth"])]:
     part("skin", sid, w, affinity=aff, skin={"material": "skin_" + sid, "tints": tints})
 
-# rf117: biomass, black flesh corded with red sinew, the Metamorph relic's grafts (and now and then a Facsimile's).
+# rf121: biomass, black flesh corded with red sinew, the Metamorph relic's grafts (and now and then a Facsimile's).
 part("skin", "biomass", 6, affinity=["element:blood", "element:necrotic", "lifesteal"],
      skin={"material": "skin_biomass", "tints": ["#ffffff", "#f0e0e0", "#e8e8f0"]})
 
@@ -1357,7 +1357,7 @@ REGIONS = {
     "glow": (480, 256, 16, 16), "eye_fish": (480, 272, 16, 16), "fang": (480, 288, 32, 8),
     # rf55: hides that have been through something.
     "skin_torn_hide": (0, 320, 64, 64), "skin_patchwork": (64, 320, 64, 64),
-    # rf117: the Metamorph relic's biomass.
+    # rf121: the Metamorph relic's biomass.
     "skin_biomass": (128, 320, 64, 64),
 }
 # Materials drawn from somewhere other than the atlas (a player's skin), by the renderer.

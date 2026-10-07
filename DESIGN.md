@@ -2011,7 +2011,7 @@ ball of thread along the walking route to your waymark, and sends a ring of dust
 finds. Sneak-cast or `/waymark x y z` sets the waymark. Everything is a physical thing in the world: sand, pins,
 thread, pegs, a stake.
 
-## Metamorph: Prototype-style shapes (built in rf120)
+## Metamorph: Prototype-style shapes (built in rf121)
 
 A Rare-and-up toggle relic (delivery `metamorph`, Stamina, touch payloads) that grows Facsimile parts out of your
 own body, designed with Jams (2026-10-07; project files `metamorph/metamorph-design.md`, answers 1A to 7A). Shapes

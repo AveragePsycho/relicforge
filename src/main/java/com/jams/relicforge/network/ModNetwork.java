@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "36"; // rf120: metamorph shapes; rf119: brand and vow rows on the stack display; rf113: alchemy lab stages; rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays; rf105: grapple chain length from the client; rf107: waymark thread; rf109: survey pin colours; rf112: world shaper
+    private static final String PROTOCOL = "36"; // rf121: metamorph shapes; rf119: brand and vow rows on the stack display; rf113: alchemy lab stages; rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays; rf105: grapple chain length from the client; rf107: waymark thread; rf109: survey pin colours; rf112: world shaper
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -159,7 +159,7 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(MachineFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(MachineFxPacket::encode).decoder(MachineFxPacket::decode)
                 .consumerMainThread(MachineFxPacket::handle).add();
-        // Metamorph (rf120, protocol 36).
+        // Metamorph (rf121, protocol 36).
         CHANNEL.messageBuilder(ShapePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ShapePacket::encode).decoder(ShapePacket::decode)
                 .consumerMainThread(ShapePacket::handle).add();

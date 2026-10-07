@@ -237,7 +237,7 @@ public final class DemoRelics {
             spec("survey", Rarity.UNCOMMON, "survey", none(), none(), none(), e("earth")),
             spec("waymark", Rarity.UNCOMMON, "waymark", none(), none(), none(), e("verdant")),
             spec("world_shaper", Rarity.MYTHIC, "world_shaper", none(), none(), none(), e("earth")),
-            // --- Metamorph (rf120) ---------------------------------------------------------------------
+            // --- Metamorph (rf121) ---------------------------------------------------------------------
             spec("metamorph", Rarity.RARE, "metamorph", p("burst_damage"), none(), none(), e("blood")),
             spec("metamorph_apex", Rarity.MYTHIC, "metamorph", p("burst_damage"), none(), none(), e("earth")),
             spec("survey_quarry", Rarity.UNCOMMON, "survey", p("quarry"), none(), none(), e("earth")),

@@ -6,7 +6,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Client to server (rf120): picked a shape (or the full body, "apex") on a metamorph relic's wheel, for core slot {@code slot}. */
+/** Client to server (rf121): picked a shape (or the full body, "apex") on a metamorph relic's wheel, for core slot {@code slot}. */
 public record ShapeSelectPacket(int slot, String shape) {
     public static void encode(ShapeSelectPacket msg, FriendlyByteBuf buf) {
         buf.writeByte(msg.slot);

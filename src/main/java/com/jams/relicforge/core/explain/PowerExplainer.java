@@ -267,7 +267,7 @@ public final class PowerExplainer {
                 out.add(Line.of(Section.DELIVERY, "delivery.survey.slice"));
             }
             case "metamorph" -> {
-                // rf120: the shapes, devouring, and (Mythic) the full body.
+                // rf121: the shapes, devouring, and (Mythic) the full body.
                 out.add(Line.of(Section.DELIVERY, "delivery.metamorph"));
                 out.add(Line.of(Section.DELIVERY, "delivery.metamorph.consume", num(com.jams.relicforge.core.shape.ShapeRules.CONSUME_FLAT), num(12)));
                 if (com.jams.relicforge.core.shape.ShapeRoll.hasApex(g)) {

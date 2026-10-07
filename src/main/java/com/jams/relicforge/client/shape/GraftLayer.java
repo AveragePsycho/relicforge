@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.world.entity.HumanoidArm;
 
-/** A player's grafts (rf120), drawn as a layer so they ride the model parts' pose this frame ({@link GraftDraw}). */
+/** A player's grafts (rf121), drawn as a layer so they ride the model parts' pose this frame ({@link GraftDraw}). */
 public class GraftLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     public GraftLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);

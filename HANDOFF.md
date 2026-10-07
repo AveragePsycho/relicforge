@@ -2389,7 +2389,7 @@ Details in DESIGN.md "Signatures without stacks" (Imprint).
 - **Check in game:** the puddle and trap visuals read as imprints; a mine or snare going off under a mob; cinders and
   mire on a crowd; a wellspring healing; trail spacing while sprinting.
 
-## rf120: Metamorph (Prototype-style self transformations)
+## rf121: Metamorph (Prototype-style self transformations)
 
 Jams's ask: a rare relic of Prototype-inspired self transformations, more forms at higher rarity, built from the
 Facsimile parts. Design and answers (1A to 7A): project files `metamorph/metamorph-design.md`; summary in DESIGN.md

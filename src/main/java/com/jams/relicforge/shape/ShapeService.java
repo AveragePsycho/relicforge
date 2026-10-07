@@ -72,7 +72,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Metamorph on the server (rf120, designed with Jams 2026-10-07): a toggled {@code metamorph} relic grows the shapes
+ * Metamorph on the server (rf121, designed with Jams 2026-10-07): a toggled {@code metamorph} relic grows the shapes
  * its owner picked on the wheel ({@link Worn}) out of their body. Every tick the wanted state is worked out from the
  * core and the body follows it, so the shapes end however the relic ends (switched off, run dry, unequipped, death).
  *

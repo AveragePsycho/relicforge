@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * Server to client (rf120): a shape's move went off. {@code (x, y, z)} is where it happened and {@code (x2, y2, z2)}
+ * Server to client (rf121): a shape's move went off. {@code (x, y, z)} is where it happened and {@code (x2, y2, z2)}
  * where it reached (a lash's hook, a throw's direction); {@code size} is a radius or strength.
  */
 public record ShapeFxPacket(int entityId, int kind, double x, double y, double z, double x2, double y2, double z2, float size) {
