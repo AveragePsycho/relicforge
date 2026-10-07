@@ -2318,3 +2318,10 @@ lowers it** (`SurveyRules.SHAPE_RAISE/LOWER`, through cast bindings only while y
 - **Renderer:** `PREVIEW_OPTS='-Dmouse=x,y;x,y -DmouseEvery=22'` walks a pointer through picture coordinates
   (one point every N frames; `-1,-1` means no hover) so hover behaviour can be shown in a GIF.
 - GIFs: project files `alchemy/guide/lab_v2.gif`, `alchemy_recipes_hover.gif`, `workshop_recipes_hover.gif`.
+
+## rf117: longer parry forms
+
+Jams: about 3 s on average, cooldowns balanced to match. `VeilForm.parryTicks` is now 2.5 s at Common up to 3.5 s
+at Mythic (50/55/60/65/70 ticks, average 3 s); the lockout after a parry (`PARRY_COOLDOWN`) is 7 s (was 2 s), so a
+form is up at most a third of the time. A veil relic's own cooldown is now the parry plus the lockout
+(`CastProfile`), so it never shows ready while a cast would be refused. Applies to all four forms.

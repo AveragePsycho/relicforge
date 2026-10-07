@@ -110,6 +110,12 @@ public record CastProfile(
             cooldown = mode == CastMode.TOGGLE ? 40 : 20;
         }
         if (modifiers.contains("quick_cast")) cooldown = (int) Math.round(cooldown * 0.7);
+        // A veil's parry and the lockout after it (core.form.VeilForm) are its real cooldown: the relic waits them
+        // out too, so it never shows ready while a cast would only be refused.
+        if (g.delivery().equals("veil")) {
+            cooldown = Math.max(cooldown, com.jams.relicforge.core.form.VeilForm.parryTicks(g.rarity())
+                    + com.jams.relicforge.core.form.VeilForm.PARRY_COOLDOWN);
+        }
 
         double range = tags.contains("channel") ? 16
                 : tags.contains("touch") ? 3.5
