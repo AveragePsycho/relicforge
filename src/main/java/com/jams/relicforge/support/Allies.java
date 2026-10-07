@@ -1,0 +1,84 @@
+package com.jams.relicforge.support;
+
+import com.jams.relicforge.cast.Casters;
+import com.jams.relicforge.core.support.SupportRules;
+import com.jams.relicforge.entity.Facsimile;
+import com.jams.relicforge.rite.DominionService;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Who a caster's support powers count as allies.
+ *
+ * <p>For a player: other players, unless scoreboard teams set you apart (both on teams that aren't
+ * allied), plus their tamed pets, their thralls and whatever serves them through dominion. With no
+ * teams, every player is a friend to heal; that's how most worlds are played. For a mob: whoever its
+ * powers spare ({@link Casters#spares}).
+ */
+public final class Allies {
+    private Allies() {}
+
+    public static boolean of(LivingEntity caster, LivingEntity other) {
+        if (other == caster) return true;
+        if (!other.isAlive() || other.isSpectator()) return false;
+        if (!(caster instanceof Player)) return Casters.spares(caster, other);
+        if (other instanceof Player) {
+            if (caster.getTeam() == null || other.getTeam() == null) return true;
+            return caster.isAlliedTo(other);
+        }
+        if (other instanceof TamableAnimal pet && pet.isOwnedBy(caster)) return true;
+        if (other instanceof Facsimile f && caster.getUUID().equals(f.thrallOwner())) return true;
+        if (DominionService.serves(other, caster)) return true;
+        return caster.isAlliedTo(other);
+    }
+
+    /** The caster's allies within {@code radius} of {@code center} (the caster too, if it's in range). */
+    public static List<LivingEntity> near(LivingEntity caster, Vec3 center, double radius) {
+        List<LivingEntity> out = new ArrayList<>();
+        double r2 = radius * radius;
+        for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
+                e -> of(caster, e))) {
+            if (e.position().distanceToSqr(center) <= r2) out.add(e);
+        }
+        return out;
+    }
+
+    /**
+     * The ally a player is looking at, within {@link SupportRules#FOCUS_RANGE} and in plain sight, or null.
+     * The look ray is widened a little around each hitbox so a moving friend is easy to pick.
+     */
+    @Nullable
+    public static LivingEntity lookedAt(LivingEntity caster) {
+        if (!(caster instanceof Player)) return null;
+        Vec3 eye = caster.getEyePosition();
+        Vec3 end = eye.add(caster.getLookAngle().scale(SupportRules.FOCUS_RANGE));
+        BlockHitResult wall = caster.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        double reach = wall.getType() == HitResult.Type.MISS ? SupportRules.FOCUS_RANGE : wall.getLocation().distanceTo(eye);
+        Vec3 stop = eye.add(caster.getLookAngle().scale(reach));
+        LivingEntity best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class,
+                new AABB(eye, stop).inflate(SupportRules.FOCUS_SLACK + 0.5), e -> e != caster && of(caster, e))) {
+            // Only the ray counts: standing inside a friend's widened box mustn't pick them wherever you look.
+            Optional<Vec3> hit = e.getBoundingBox().inflate(SupportRules.FOCUS_SLACK).clip(eye, stop);
+            if (hit.isEmpty()) continue;
+            double d = hit.get().distanceToSqr(eye);
+            if (d < bestDist) {
+                bestDist = d;
+                best = e;
+            }
+        }
+        return best;
+    }
+}

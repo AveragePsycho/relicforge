@@ -91,6 +91,10 @@ public final class DemoRelics {
             conj("halberd", Rarity.UNCOMMON, "conjured_armament", "halberd", p("burst_damage"), none(), none(), e("ice")),
             conj("staff", Rarity.UNCOMMON, "conjured_armament", "staff", p("burst_damage"), none(), none(), e("water")),
             conj("claws", Rarity.UNCOMMON, "conjured_armament", "claws", p("burst_damage"), none(), none(), e("blood")),
+            // rf89: what an orbit carries
+            conj("orbit_spears", Rarity.RARE, "orbiting_constructs", "spears", p("burst_damage"), none(), none(), e("lightning")),
+            conj("orbit_boulders", Rarity.RARE, "orbiting_constructs", "boulders", p("knockback"), none(), none(), e("earth")),
+            conj("orbit_shards", Rarity.RARE, "orbiting_constructs", "shards", p("burst_damage"), none(), none(), e("ice")),
             // --- conjured forms: throwables ------------------------------------------------------
             conj("javelin", Rarity.UNCOMMON, "thrown_spear", "javelin", p("burst_damage"), none(), m("armor_piercing"), e("earth")),
             conj("harpoon", Rarity.UNCOMMON, "thrown_spear", "harpoon", p("burst_damage"), none(), none(), e("blood")),
@@ -192,6 +196,18 @@ public final class DemoRelics {
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
             spec("call_storm", Rarity.FABLED, "call_storm", p("burst_damage"), none(), none(), e("lightning")),
             spec("dominate", Rarity.FABLED, "bolt", p("burst_damage", "dominate"), none(), none(), e("psychic")),
+            // --- intangible forms (rf87) -----------------------------------------------------------------
+            spec("veil_shade", Rarity.RARE, "veil", p("damage_over_time"), none(), none(), e("void")),
+            spec("veil_gas", Rarity.RARE, "veil", p("stacking_affliction"), none(), none(), e("corrosive")),
+            spec("veil_smoke", Rarity.RARE, "veil", p("ignite"), none(), none(), e("fire")),
+            spec("veil_lightning", Rarity.FABLED, "veil", p("burst_damage"), none(), none(), e("lightning")),
+            spec("veil_thought", Rarity.RARE, "veil", p("haste"), none(), none(), e("psychic")),
+            spec("phase", Rarity.RARE, "self_transform", p("phase"), none(), none(), e("necrotic")),
+            // --- Shrink and Grow (rf88) ---------------------------------------------------------------------
+            spec("resize_grow", Rarity.FABLED, "resize", p("burst_damage"), none(), none(), e("earth")),
+            spec("resize_shrink", Rarity.FABLED, "resize", p("haste"), none(), none(), e("void")),
+            spec("shrink", Rarity.UNCOMMON, "bolt", p("shrink"), none(), none(), e("psychic")),
+            spec("grow", Rarity.UNCOMMON, "self_transform", p("grow"), none(), none(), e("earth")),
             // --- hybrids: two roles on one relic -----------------------------------------------------
             new Spec("hybrid_cast_struck", Rarity.RARE, "bolt", "", p("burst_damage"), none(), none(), e("ice"), null,
                     List.of("active", "reactive"), "struck", ""),
@@ -255,6 +271,7 @@ public final class DemoRelics {
         return switch (delivery) {
             case "thrown_spear" -> "javelin";
             case "lobbed_flask" -> "flask";
+            case "orbiting_constructs" -> "blades";
             default -> "";
         };
     }

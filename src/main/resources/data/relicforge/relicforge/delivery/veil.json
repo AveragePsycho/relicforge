@@ -1,0 +1,7 @@
+{
+  "order": 28,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["mobility", "self_only", "toggle", "veil"],
+  "words": ["Shade", "Wraith", "Vapour"]
+}

@@ -59,7 +59,10 @@ public final class RelicVfx {
             case CONE -> cone(f, a, b, r);
             case RAIN -> rain(f, a, r, 1.0f, true);
             case ERUPTION -> eruption(f, a, r);
-            case ORBIT -> orbit(f, a, r, s);
+            case ORBIT -> OrbitRender.state(f, a, b, r);
+            case ORBIT_HIT -> OrbitRender.hit(f, a, b, (int) s);
+            case ORBIT_LOOSE -> OrbitRender.loose(f, a, b, (int) r, (int) s);
+            case ORBIT_END -> OrbitRender.end(f, a, b);
             case SWIRL -> swirl(f, a);
             case ZONE_RAIN -> zone(f, a, r, true);
             case ZONE_PUDDLE -> zone(f, a, r, false);
@@ -69,7 +72,7 @@ public final class RelicVfx {
             case RUPTURE -> rupture(f, a, r);
             case SHATTER -> shatter(f, a, r);
             case CHARGE -> charge(f, a, s);
-            case HEAL -> heal(f, a, r, s);
+            case HEAL -> heal(f, a, b, r, s, p.elements());
             case INFUSE -> infuse(f, a, b);
             case STRIKE -> strike(f, a, b, r);
             case DASH -> dash(f, a, b, r);
@@ -656,20 +659,6 @@ public final class RelicVfx {
         bentAir(f, ground.add(0, 0.2, 0), radius * 1.2f, 0.35f, true);
     }
 
-    /** Orbiting constructs: each blade cuts a bright crescent through its part of the orbit. */
-    private static void orbit(Fx f, Vec3 c, float radius, float phase) {
-        int blades = 3 + (f.rarity >= 3 ? 1 : 0);
-        for (int i = 0; i < blades; i++) {
-            double ang = phase + i * Math.PI * 2 / blades;
-            Vec3 dir = new Vec3(Math.cos(ang + Math.PI / 2), 0, Math.sin(ang + Math.PI / 2));
-            Vec3 tip = c.add(Math.cos(ang) * radius, Math.sin(phase * 0.7 + i) * 0.25, Math.sin(ang) * radius);
-            WorldFx.crescent(c.add(0, tip.y - c.y, 0), new Vec3(Math.cos(ang + 0.6), 0, Math.sin(ang + 0.6)), radius, 1.2f, 0.18f, f.primary(), 10);
-            WorldFx.flash(tip, 0.35f, f.highlight(), 4);
-            f.body(f.look(i), 1.0f, 8).setMotion(dir.scale(0.05)).spawn(f.level, tip.x, tip.y, tip.z);
-        }
-        WorldFx.edge(f.onGround(c.subtract(0, 1, 0)), radius, f.highlight(), 12);
-    }
-
     /** Self transformations: the element spirals up the body inside a column of light. */
     private static void swirl(Fx f, Vec3 feet) {
         WorldFx.pillar(feet, 2.4f, 1.2f, f.primary(), 14);
@@ -772,14 +761,21 @@ public final class RelicVfx {
         ScreenFx.impact(at, f.highlight(), 0.25f, 8);
     }
 
-    private static void heal(Fx f, Vec3 feet, float width, float height) {
+    /**
+     * Healing: chips of the relic's material knit into the body (thrown from {@code from}, the healer's
+     * hand, when healing someone else); see {@link Mending}. With physical VFX off, the old motes.
+     */
+    private static void heal(Fx f, Vec3 feet, Vec3 from, float width, float height, List<String> elements) {
+        if (com.jams.relicforge.client.ClientConfig.physicalVfx()) {
+            Mending.mend(f.level, feet, from, width, height, elements.isEmpty() ? "" : elements.get(0), 6 + f.rarity * 2);
+            return;
+        }
         int soft = ColorMath.mix(f.highlight(), 0x9CFFB0, 0.5f);
         WorldParticleBuilder motes = f.glow(0.9f, 20).setColorData(Fx.color(soft, f.highlight()));
         for (int i = 0; i < f.count(4); i++) {
             motes.setMotion(0, 0.04 + RANDOM.nextDouble() * 0.03, 0)
                     .spawn(f.level, feet.x + jitter(width), feet.y + RANDOM.nextDouble() * height, feet.z + jitter(width));
         }
-        WorldFx.pillar(feet, height + 0.4f, width + 0.4f, soft, 10);
     }
 
     // --- touch: charged strikes ----------------------------------------------------------------

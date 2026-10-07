@@ -46,7 +46,7 @@ public final class BearerService {
     private static final int TOGGLE_PULSE = 20;
     private static final int ORBIT_PULSE = 10;
     private static final double FIGHT_RANGE = 32;
-    private static final Set<String> SUPPORT = Set.of("heal", "barrier", "ward", "haste", "invisibility", "phase", "cleanse", "rally");
+    private static final Set<String> SUPPORT = Set.of("heal", "barrier", "ward", "haste", "invisibility", "phase", "cleanse", "rally", "bolster", "invigorate");
 
     // --- choosing -------------------------------------------------------------------------------
 
@@ -271,6 +271,7 @@ public final class BearerService {
 
     private static void endSustained(Mob mob, RelicBearer b, int slot) {
         boolean toggle = b.toggled == slot;
+        if (toggle && b.genome(slot) != null) com.jams.relicforge.cast.Orbits.end(mob, b.genome(slot));
         if (b.toggled == slot) b.toggled = -1;
         if (b.channeling == slot) b.channeling = -1;
         b.setCooldown(slot, cooldown(mob, b.profile(slot)));

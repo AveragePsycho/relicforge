@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "16";
+    private static final String PROTOCOL = "19"; // rf90: carved faces (InscriptionSyncPacket)
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -89,6 +89,22 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(PanelPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(PanelPacket::encode).decoder(PanelPacket::decode)
                 .consumerMainThread(PanelPacket::handle).add();
+        // Support powers: barrier shells and buff tablets (rf86, protocol 16).
+        CHANNEL.messageBuilder(SupportPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SupportPacket::encode).decoder(SupportPacket::decode)
+                .consumerMainThread(SupportPacket::handle).add();
+        // Intangible forms (rf87, protocol 17).
+        CHANNEL.messageBuilder(FormPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FormPacket::encode).decoder(FormPacket::decode)
+                .consumerMainThread(FormPacket::handle).add();
+        CHANNEL.messageBuilder(FormFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FormFxPacket::encode).decoder(FormFxPacket::decode)
+                .consumerMainThread(FormFxPacket::handle).add();
+        // Shrink and Grow (rf88).
+        CHANNEL.messageBuilder(ScalePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ScalePacket::encode).decoder(ScalePacket::decode)
+                .consumerMainThread(ScalePacket::handle).add();
+        // Carved faces (rf90, protocol 19).
         CHANNEL.messageBuilder(InscriptionSyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(InscriptionSyncPacket::encode).decoder(InscriptionSyncPacket::decode)
                 .consumerMainThread(InscriptionSyncPacket::handle).add();

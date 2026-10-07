@@ -64,6 +64,9 @@ public final class ClientRegistration {
     public static void registerReloadListeners(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager ->
                 com.jams.relicforge.client.armor.ArtifactArmorModels.clear());
+        // Support plates cache their block sprites (rf86).
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager ->
+                com.jams.relicforge.client.vfx.SupportDraw.forget());
     }
 
     /** Our sprites use Lodestone's particle class, so they take its colour, scale and render-type data. */

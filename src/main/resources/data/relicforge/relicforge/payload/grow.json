@@ -1,0 +1,8 @@
+{
+  "order": 69,
+  "weight": 3,
+  "provides": ["support"],
+  "effects": [
+    {"type": "mob_effect", "effect": "relicforge:grown", "seconds": 10, "amplifier": 0, "target": "allies"}
+  ]
+}

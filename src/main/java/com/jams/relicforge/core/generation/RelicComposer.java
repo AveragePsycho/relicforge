@@ -101,11 +101,11 @@ public final class RelicComposer {
     }
 
     /**
-     * Rolls a form for a conjured delivery: one whose kind tag ({@code wielded}, {@code hurled}...)
+     * Rolls a form for a conjured delivery or an orbit: one whose kind tag ({@code wielded}, {@code hurled}, {@code orbiting}...)
      * is among {@code tags}. Adds the form's tags. Returns "" when the delivery takes no form.
      */
     public String rollForm(Rarity rarity, Set<String> tags, SeededRandom rng, ToIntFunction<AxisEntry> weight) {
-        if (!tags.contains("conjured")) return "";
+        if (!tags.contains("conjured") && !tags.contains("orbiting")) return "";
         List<String> chosen = new ArrayList<>();
         fill(pool.entries(AxisType.FORM), rarity, tags, chosen, 1, rng, weight);
         return chosen.isEmpty() ? "" : chosen.get(0);

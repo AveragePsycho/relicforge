@@ -238,11 +238,11 @@ public class RelicItem extends Item {
             int strikes = com.jams.relicforge.cast.Infusions.BASE_STRIKES
                     + com.jams.relicforge.core.cast.CastProfile.of(g, RelicContent.pool()).extraTargets();
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint.touch", strikes).withStyle(ChatFormatting.DARK_AQUA));
-        } else if (g.hasForm()) {
+        } else if (g.hasForm() && !delivery.equals("orbiting_constructs")) {
             tooltip.add(Component.translatable("tooltip.relicforge.conjure_hint." + com.jams.relicforge.item.ConjuredItem.kindKey(g))
                     .withStyle(ChatFormatting.DARK_AQUA));
-        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate",
-                "call_storm").contains(delivery)) {
+        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate", "veil", "resize",
+                "call_storm", "orbiting_constructs").contains(delivery)) {
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }
 

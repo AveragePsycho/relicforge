@@ -1,0 +1,7 @@
+{
+  "order": 166,
+  "weight": 8,
+  "provides": ["orbit:blades"],
+  "requires_any": ["orbiting"],
+  "words": ["Bladering", "Sawring", "Whirlblades"]
+}
