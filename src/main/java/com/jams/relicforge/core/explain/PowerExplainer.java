@@ -191,6 +191,9 @@ public final class PowerExplainer {
             case "chain" -> out.add(Line.of(Section.DELIVERY, "delivery.chain", range, String.valueOf(shots - 1), num(DeliveryRules.CHAIN_HOP)));
             case "self_transform" -> out.add(Line.of(Section.DELIVERY, "delivery.self_transform"));
             case "dash_strike" -> out.add(Line.of(Section.DELIVERY, "delivery.dash_strike", range));
+            case "telekinesis" -> out.add(Line.of(Section.DELIVERY, "delivery.telekinesis", range,
+                    num(com.jams.relicforge.core.control.TelekinesisRules.throwSpeed(g.rarity().ordinal()) * 20),
+                    pct(com.jams.relicforge.core.control.TelekinesisRules.SLAM_SHARE)));
             case "grapple" -> out.add(Line.of(Section.DELIVERY, "delivery.grapple", range, secs(com.jams.relicforge.core.control.ChainRules.GRAPPLE_TICKS)));
             case "blink" -> out.add(Line.of(Section.DELIVERY, "delivery.blink", range, num(cp.radius() * DeliveryRules.BLINK_BURST_SHARE)));
             case "wall", "rampart" -> out.add(Line.of(Section.DELIVERY, "delivery." + d,

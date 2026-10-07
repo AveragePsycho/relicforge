@@ -25,7 +25,7 @@ import java.util.Set;
 public final class Targeting {
     private Targeting() {}
 
-    public enum Shape { PROJECTILE, HITSCAN, BEAM, CONE, AREA_AT_POINT, AROUND_SELF, TOUCH, SELF, DASH, BLINK, WALL, TRAP, ARC, SUMMON, RITE, GRAPPLE }
+    public enum Shape { PROJECTILE, HITSCAN, BEAM, CONE, AREA_AT_POINT, AROUND_SELF, TOUCH, SELF, DASH, BLINK, WALL, TRAP, ARC, SUMMON, RITE, GRAPPLE, TELEKINESIS }
 
     /**
      * @param targets        creatures hit now (empty for projectiles, which resolve on impact)
@@ -59,6 +59,7 @@ public final class Targeting {
             case "dash_strike" -> Shape.DASH;
             case "blink" -> Shape.BLINK;
             case "grapple" -> Shape.GRAPPLE;
+            case "telekinesis" -> Shape.TELEKINESIS;
             case "wall", "rampart" -> Shape.WALL;
             case "ground_trap" -> Shape.TRAP;
             case "sweeping_arc" -> Shape.ARC;
@@ -67,6 +68,7 @@ public final class Targeting {
             default -> {
                 Set<String> tags = RelicContent.pool().get(AxisType.DELIVERY, delivery).map(AxisEntry::provides).orElse(Set.of());
                 if (tags.contains("rite_cast")) yield Shape.RITE; // a datapack rite delivery
+                if (tags.contains("telekinesis")) yield Shape.TELEKINESIS;
                 if (tags.contains("channel")) yield Shape.BEAM;
                 if (tags.contains("touch")) yield Shape.TOUCH;
                 if (tags.contains("dash")) yield Shape.DASH;
@@ -178,6 +180,7 @@ public final class Targeting {
             case DASH -> Movement.dash(ctx);
             case BLINK -> Movement.blink(ctx);
             case GRAPPLE -> com.jams.relicforge.effect.ChainService.grapple(ctx);
+            case TELEKINESIS -> com.jams.relicforge.effect.Telekinesis.pulse(ctx);
             case WALL -> {
                 Vec3 point = blockEnd(ctx, eye, look, range);
                 yield Conjuring.wall(ctx, point, look);

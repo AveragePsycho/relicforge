@@ -1,5 +1,5 @@
 {
-  "order": 73,
+  "order": 74,
   "weight": 6,
   "requires_any": ["area", "lingering"],
   "words": ["of Stains", "of Residue"]

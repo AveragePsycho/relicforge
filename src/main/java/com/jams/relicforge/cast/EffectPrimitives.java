@@ -311,7 +311,7 @@ public final class EffectPrimitives {
             // Only powers that leave the hand: no free conjured weapons, no dashes or blinks moving you, no touch.
             Targeting.Shape shape = Targeting.shapeOf(g.delivery());
             if (shape == Targeting.Shape.DASH || shape == Targeting.Shape.BLINK || shape == Targeting.Shape.TOUCH
-                    || shape == Targeting.Shape.GRAPPLE) return;
+                    || shape == Targeting.Shape.GRAPPLE || shape == Targeting.Shape.TELEKINESIS) return;
             if (g.hasForm() || Roles.REACTIVE_EXCLUDES.stream().anyMatch(t -> RelicContent.pool().get(
                     com.jams.relicforge.core.axis.AxisType.DELIVERY, g.delivery()).map(e -> e.provides().contains(t)).orElse(false))) return;
             LAST_RELAY.put(player.getUUID(), now);

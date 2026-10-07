@@ -90,6 +90,9 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(ChainWrenchPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(ChainWrenchPacket::encode).decoder(ChainWrenchPacket::decode)
                 .consumerMainThread(ChainWrenchPacket::handle).add();
+        CHANNEL.messageBuilder(TelekinesisPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TelekinesisPacket::encode).decoder(TelekinesisPacket::decode)
+                .consumerMainThread(TelekinesisPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

@@ -315,6 +315,8 @@ public final class DefaultAxisPool {
         composed(pool, "chained", 4, tags("control"), none(), tags("self_only"), fx("chain", "count", 2, "seconds", 6));
         // A hook on a chain: reels you to the terrain it bites, or a creature it catches to your feet (cast.Targeting GRAPPLE).
         delivery(pool, "grapple", 5, Rarity.UNCOMMON, tags("grapple", "mobility"), "Grapnel", "Hook", "Tether");
+        // Hold to grip a creature or tear a block loose and carry it; let go to throw it (effect.Telekinesis).
+        delivery(pool, "telekinesis", 4, Rarity.UNCOMMON, tags("channel", "telekinesis"), "Grip", "Reach", "Hand");
 
         return pool;
     }

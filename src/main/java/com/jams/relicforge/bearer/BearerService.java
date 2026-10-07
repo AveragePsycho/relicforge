@@ -115,6 +115,11 @@ public final class BearerService {
                     reach = BearerRules.Reach.RANGED;
                     range = p.range();
                 }
+                case TELEKINESIS -> {
+                    // A bearer's grip lifts you and throws you when it lets go (rf80c).
+                    reach = BearerRules.Reach.RANGED;
+                    range = Math.min(p.range(), 12);
+                }
                 case GRAPPLE -> {
                     // A bearer's hook is thrown at you: it reels you in to its feet (rf80b).
                     reach = BearerRules.Reach.RANGED;

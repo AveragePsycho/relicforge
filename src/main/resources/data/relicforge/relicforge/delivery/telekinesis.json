@@ -1,0 +1,7 @@
+{
+  "order": 29,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["channel", "telekinesis"],
+  "words": ["Grip", "Reach", "Hand"]
+}

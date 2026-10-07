@@ -1692,5 +1692,9 @@
   "relicforge.delivery.grapple": "Grapple",
   "explain.relicforge.delivery.grapple": "Throws a hook on a chain up to %s blocks along your aim. If it bites into terrain it reels you in: you swing on the chain, sneak to pay it out, and jump to let go (it holds at most %ss). If it catches a creature it hits it and drags it to a stake at your feet.",
   "tooltip.relicforge.delivery_hint.grapple": "Cast at a wall or ceiling to swing on it; jump to let go, sneak to lower yourself",
-  "demo.relicforge.grapple": "Cast at a tree or a ceiling: the hook bites, the chain reels you in and you swing. Jump mid-swing to let go and fly; sneak to lower yourself. Cast at a mob to drag it to your feet."
+  "demo.relicforge.grapple": "Cast at a tree or a ceiling: the hook bites, the chain reels you in and you swing. Jump mid-swing to let go and fly; sneak to lower yourself. Cast at a mob to drag it to your feet.",
+  "relicforge.delivery.telekinesis": "Telekinesis",
+  "explain.relicforge.delivery.telekinesis": "Hold the cast to grip what you aim at, up to %s blocks away: a creature, or a loose block torn out of the ground. It floats in front of you wherever you look, taking the power's hits as you hold it. Let go to throw it at %s blocks a second; whatever it slams into, and the thing itself, take up to %s of a hit. Players slip the grip after 2s; bosses can't be gripped.",
+  "tooltip.relicforge.delivery_hint.telekinesis": "Hold to grip a creature or tear a block loose; let go to throw it",
+  "demo.relicforge.telekinesis": "Hold cast on a mob: it lifts off the ground and floats where you look. Release to hurl it into a wall. Try it on a dirt block too: it tears loose and flies."
 }
