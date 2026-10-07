@@ -46,6 +46,7 @@ public record PanelAction(String page, String widget, String value) {
             }
             case Widgets.INPUT -> value.length() <= (int) w.num("max", 32) && value.chars().noneMatch(Character::isISOControl)
                     ? null : "too long";
+            case Widgets.SLATE -> com.jams.relicforge.core.rune.Stroke.decode(value) != null ? null : "not a stroke";
             default -> "can't be used";
         };
     }

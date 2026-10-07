@@ -1,0 +1,48 @@
+package com.jams.relicforge.network;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * Server to client (rf90): carved faces in one chunk, so the client can cut their grooves. {@code full}:
+ * every face of the chunk (it just came into view); otherwise only these faces changed, and one with no
+ * strokes is gone.
+ */
+public record InscriptionSyncPacket(long chunk, boolean full, List<Entry> entries) {
+    private static final int MAX_STROKES = 1 << 14, MAX_ENTRIES = 4096;
+
+    /** One face: its block, which face, its strokes (encoded, "|" between), how full it is, and its focus's colour. */
+    public record Entry(long pos, byte face, String strokes, float fill, int color) {}
+
+    public static void encode(InscriptionSyncPacket msg, FriendlyByteBuf buf) {
+        buf.writeLong(msg.chunk);
+        buf.writeBoolean(msg.full);
+        buf.writeVarInt(msg.entries.size());
+        for (Entry e : msg.entries) {
+            buf.writeLong(e.pos);
+            buf.writeByte(e.face);
+            buf.writeUtf(e.strokes, MAX_STROKES);
+            buf.writeFloat(e.fill);
+            buf.writeInt(e.color);
+        }
+    }
+
+    public static InscriptionSyncPacket decode(FriendlyByteBuf buf) {
+        long chunk = buf.readLong();
+        boolean full = buf.readBoolean();
+        int n = Math.min(buf.readVarInt(), MAX_ENTRIES);
+        List<Entry> entries = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) entries.add(new Entry(buf.readLong(), buf.readByte(), buf.readUtf(MAX_STROKES), buf.readFloat(), buf.readInt()));
+        return new InscriptionSyncPacket(chunk, full, entries);
+    }
+
+    public static void handle(InscriptionSyncPacket msg, Supplier<NetworkEvent.Context> ctx) {
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.rune.ClientInscriptions.receive(msg));
+    }
+}

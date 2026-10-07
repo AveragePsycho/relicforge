@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "15";
+    private static final String PROTOCOL = "16";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -89,6 +89,9 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(PanelPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(PanelPacket::encode).decoder(PanelPacket::decode)
                 .consumerMainThread(PanelPacket::handle).add();
+        CHANNEL.messageBuilder(InscriptionSyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(InscriptionSyncPacket::encode).decoder(InscriptionSyncPacket::decode)
+                .consumerMainThread(InscriptionSyncPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

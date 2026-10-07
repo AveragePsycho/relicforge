@@ -1,0 +1,70 @@
+package com.jams.relicforge.rune;
+
+import com.jams.relicforge.core.rune.Awl;
+import com.jams.relicforge.core.rune.Stroke;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * One carved block face (rf90): who cut it, its strokes in order, the relic set in it as its focus,
+ * the charge poured in, and the awl it was last cut with (whose limits it keeps).
+ */
+public final class Inscription {
+    public final UUID owner;
+    public final List<Stroke> strokes = new ArrayList<>();
+    public ItemStack focus = ItemStack.EMPTY;
+    public double charge;
+    public Awl awl;
+
+    public Inscription(UUID owner, Awl awl) {
+        this.owner = owner;
+        this.awl = awl;
+    }
+
+    public boolean empty() {
+        return strokes.isEmpty() && focus.isEmpty();
+    }
+
+    /** The strokes as the client needs them: each encoded, "|" between. */
+    public String encoded() {
+        return String.join("|", strokes.stream().map(Stroke::encode).toList());
+    }
+
+    public CompoundTag save() {
+        CompoundTag t = new CompoundTag();
+        t.putUUID("Owner", owner);
+        ListTag list = new ListTag();
+        for (Stroke s : strokes) list.add(StringTag.valueOf(s.encode()));
+        t.put("Strokes", list);
+        if (!focus.isEmpty()) t.put("Focus", focus.save(new CompoundTag()));
+        t.putDouble("Charge", charge);
+        t.putInt("AwlTier", awl.tier());
+        t.putInt("AwlRank", awl.rank());
+        ListTag fam = new ListTag();
+        for (String f : awl.families()) fam.add(StringTag.valueOf(f));
+        t.put("AwlFamilies", fam);
+        return t;
+    }
+
+    public static Inscription load(CompoundTag t) {
+        Set<String> fam = new HashSet<>();
+        for (Tag f : t.getList("AwlFamilies", Tag.TAG_STRING)) fam.add(f.getAsString());
+        Inscription i = new Inscription(t.getUUID("Owner"), new Awl(t.getInt("AwlTier"), t.getInt("AwlRank"), fam));
+        for (Tag s : t.getList("Strokes", Tag.TAG_STRING)) {
+            Stroke st = Stroke.decode(s.getAsString());
+            if (st != null) i.strokes.add(st);
+        }
+        if (t.contains("Focus")) i.focus = ItemStack.of(t.getCompound("Focus"));
+        i.charge = t.getDouble("Charge");
+        return i;
+    }
+}

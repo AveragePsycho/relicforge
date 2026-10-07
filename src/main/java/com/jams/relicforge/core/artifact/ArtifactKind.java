@@ -32,6 +32,8 @@ public enum ArtifactKind {
     SHOVEL(ArtifactCategory.TOOL, "mainhand"),
     HATCHET(ArtifactCategory.TOOL, "mainhand"),
     HOE(ArtifactCategory.TOOL, "mainhand"),
+    /** Carves rune arrays into block faces (rf90, core.rune); mines stone slowly, like a chisel. */
+    AWL(ArtifactCategory.TOOL, "mainhand"),
     RING(ArtifactCategory.TRINKET, "ring"),
     AMULET(ArtifactCategory.TRINKET, "amulet"),
     CHARM(ArtifactCategory.TRINKET, "charm");
