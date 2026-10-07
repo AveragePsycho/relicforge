@@ -62,7 +62,8 @@ public class PanelScreen extends Screen {
     private long tabSince = Util.getMillis();
     private int scroll;
     private List<PanelLayout.Placed> placed = List.of();
-    private int bodyTop, bodyBottom, left, top, height;
+    // panelH, not height: a field named height hid the screen's own and squashed every panel to its smallest.
+    private int bodyTop, bodyBottom, left, top, panelH;
 
     /** The input being typed in, and what's typed so far. */
     private String focus;
@@ -127,12 +128,12 @@ public class PanelScreen extends Screen {
         int bodyW = W - PAD * 2;
         int contentH = p == null ? 0 : PanelLayout.height(p.body(), bodyW, this::textHeight);
         int tabs = panel.pages().size() > 1 ? TAB_H + 4 : 0;
-        height = Math.min(this.height - 16, HEADER + tabs + contentH + PAD * 2);
-        height = Math.max(height, HEADER + tabs + 40);
+        panelH = Math.min(this.height - 16, HEADER + tabs + contentH + PAD * 2);
+        panelH = Math.max(panelH, HEADER + tabs + 40);
         left = (width - W) / 2;
-        top = (this.height - height) / 2;
+        top = (this.height - panelH) / 2;
         bodyTop = top + HEADER + tabs + PAD / 2;
-        bodyBottom = top + height - PAD;
+        bodyBottom = top + panelH - PAD;
         scroll = Mth.clamp(scroll, 0, Math.max(0, contentH - (bodyBottom - bodyTop)));
         placed = p == null ? List.of() : PanelLayout.layout(p.body(), left + PAD, bodyTop - scroll, bodyW, this::textHeight);
         if (focus != null && find(focus) == null) focus = null;
@@ -156,7 +157,7 @@ public class PanelScreen extends Screen {
         float open = Mth.clamp((now - openedAt) / 160f, 0, 1);
         float ease = 1 - (1 - open) * (1 - open);
         g.pose().pushPose();
-        float cx = left + W / 2f, cy = top + height / 2f, s = 0.94f + 0.06f * ease;
+        float cx = left + W / 2f, cy = top + panelH / 2f, s = 0.94f + 0.06f * ease;
         g.pose().translate(cx, cy + (1 - ease) * 6, 0);
         g.pose().scale(s, s, 1);
         g.pose().translate(-cx, -cy, 0);
@@ -175,7 +176,7 @@ public class PanelScreen extends Screen {
     }
 
     private void frame(GuiGraphics g) {
-        int x = left, y = top, r = left + W, b = top + height;
+        int x = left, y = top, r = left + W, b = top + panelH;
         g.fill(x + 3, y + 4, r + 3, b + 4, 0x70000000);
         g.fill(x - 1, y - 1, r + 1, b + 1, EDGE);
         g.fillGradient(x, y, r, b, WOOD_TOP, WOOD_BOTTOM);
@@ -183,11 +184,11 @@ public class PanelScreen extends Screen {
         long seed = panel.subject().hashCode();
         for (int i = 0; i < 14; i++) {
             seed = seed * 6364136223846793005L + 1442695040888963407L;
-            int gy = y + 4 + (int) ((seed >>> 33) % Math.max(1, height - 8));
+            int gy = y + 4 + (int) ((seed >>> 33) % Math.max(1, panelH - 8));
             int gx = x + 3 + (int) ((seed >>> 13) % (W / 2));
             g.fill(gx, gy, gx + 40 + (int) ((seed >>> 50) % 120), gy + 1, 0x0CFFFFFF);
         }
-        g.renderOutline(x + 2, y + 2, W - 4, height - 4, BRASS);
+        g.renderOutline(x + 2, y + 2, W - 4, panelH - 4, BRASS);
         g.fill(x + 3, y + 3, r - 3, y + 4, 0x40FFFFFF);
         for (int[] c : new int[][] {{x + 4, y + 4}, {r - 6, y + 4}, {x + 4, b - 6}, {r - 6, b - 6}}) {
             g.fill(c[0], c[1], c[0] + 2, c[1] + 2, BRASS_LIGHT);
