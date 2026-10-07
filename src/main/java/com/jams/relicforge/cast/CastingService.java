@@ -234,6 +234,8 @@ public final class CastingService {
 
     public static void tick(ServerPlayer player, SpatialCore core) {
         for (ResourceKind kind : ResourceKind.values()) {
+            // Stamina doesn't come back while you're flying: True Flight's drain would be smaller than the regen.
+            if (kind == ResourceKind.STAMINA && core.flying()) continue;
             core.pool(kind).regen(SpatialCore.regen(player, kind), SpatialCore.max(player, kind));
         }
         core.tickCooldowns();
