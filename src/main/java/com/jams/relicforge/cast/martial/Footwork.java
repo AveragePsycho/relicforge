@@ -51,7 +51,7 @@ public final class Footwork {
     private Footwork() {}
 
     /** Casters mid-leap or mid-dance: no fall damage, and a dancer can't be struck. */
-    private static final Set<UUID> LEAPING = new HashSet<>();
+    static final Set<UUID> LEAPING = new HashSet<>();
     private static final Set<UUID> DANCING = new HashSet<>();
 
     // --- slams ----------------------------------------------------------------------------------------

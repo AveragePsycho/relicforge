@@ -32,6 +32,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -256,19 +257,37 @@ public final class ArtPoses {
         float now = now(event.getPartialTick());
         float w = p.weight(now);
         if (w <= 0) return;
-        // Sweep the hand across the view the way the weapon's point turns in the swing, measured against the rest pose.
-        double[] at = ArtMotion.weapon(p.pose(now), p.length, false);
-        double[] rest = ArtMotion.weapon(Pose.REST, p.length, false);
-        double yaw = Math.atan2(at[3] - at[0], at[5] - at[2]) - Math.atan2(rest[3] - rest[0], rest[5] - rest[2]);
-        double pitch = Math.atan2(at[4] - at[1], Math.hypot(at[3] - at[0], at[5] - at[2]))
-                - Math.atan2(rest[4] - rest[1], Math.hypot(rest[3] - rest[0], rest[5] - rest[2]));
-        yaw = Mth.wrapDegrees(Math.toDegrees(yaw));
-        pitch = Math.toDegrees(pitch);
-        float cap = 70;
+        // The held item turns exactly as the blade turns in the swing (measured against the rest pose, so a resting
+        // arm leaves the vanilla hand alone), pivoting on the hand, and the hand drifts part way with the grip.
+        float pitch = mc.player.getViewXRot(event.getPartialTick());
+        Pose now0 = p.pose(now);
+        double[] at = ArtMotion.weapon(now0, Math.max(0.35, p.length), false);
+        double[] rest = ArtMotion.weapon(Pose.REST, Math.max(0.35, p.length), false);
+        Vector3f gripNow = camera(now0, at[0], at[1], at[2], pitch), tipNow = camera(now0, at[3], at[4], at[5], pitch);
+        Vector3f gripRest = camera(Pose.REST, rest[0], rest[1], rest[2], pitch), tipRest = camera(Pose.REST, rest[3], rest[4], rest[5], pitch);
+        Vector3f from = new Vector3f(tipRest).sub(gripRest).normalize(), to = new Vector3f(tipNow).sub(gripNow).normalize();
+        Quaternionf turn = new Quaternionf().rotationTo(from, to);
+        Quaternionf q = new Quaternionf().slerp(turn, w);
+        Vector3f drift = new Vector3f(gripNow).sub(gripRest).mul(0.45f * w);
+        drift.set(Mth.clamp(drift.x, -0.45f, 0.45f), Mth.clamp(drift.y, -0.35f, 0.35f), Mth.clamp(drift.z, -0.4f, 0.25f));
         PoseStack ps = event.getPoseStack();
-        ps.mulPose(Axis.YP.rotationDegrees((float) Mth.clamp(yaw * 0.7, -cap, cap) * w));
-        ps.mulPose(Axis.XP.rotationDegrees((float) Mth.clamp(pitch * 0.5, -cap, cap) * w));
-        ps.mulPose(Axis.ZP.rotationDegrees((float) Mth.clamp(-yaw * 0.25, -30, 30) * w));
+        ps.translate(drift.x, drift.y, drift.z);
+        ps.translate(HAND.x, HAND.y, HAND.z);
+        ps.mulPose(q);
+        ps.translate(-HAND.x, -HAND.y, -HAND.z);
+    }
+
+    /** Where the first-person right hand sits, in camera space (ItemInHandRenderer's arm transform). */
+    private static final Vector3f HAND = new Vector3f(0.56f, -0.52f, -0.72f);
+
+    /**
+     * A point of the body's frame (x left, y up from the feet, z forward) in first-person camera space (x right, y up,
+     * looking down -z), through the art's lean and spin and the camera's pitch, relative to the eye.
+     */
+    private static Vector3f camera(Pose pose, double x, double y, double z, float pitchDeg) {
+        Vec3 world = place(x, y, z, pose, 0, 1, Vec3.ZERO);
+        Vector3f v = new Vector3f((float) -world.x, (float) (world.y - 1.62), (float) -world.z);
+        return v.rotateX((float) Math.toRadians(pitchDeg));
     }
 
     // --- the trail ------------------------------------------------------------------------------------

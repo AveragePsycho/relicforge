@@ -676,7 +676,9 @@ public final class MartialFx {
                 // End over end, the way it was thrown.
                 ps.mulPose(Axis.XP.rotationDegrees(age * (t.mode == 2 ? -42 : 42)));
             }
-            ps.mulPose(Axis.YP.rotationDegrees(-90));
+            // Item models in the fixed view point their tip up and to the left, (-1, 1, 0) (the display's 180 degree
+            // turn; our 3D weapons stand along +y with a -45 degree roll to match): turn that onto +z, the heading.
+            ps.mulPose(Axis.YP.rotationDegrees(90));
             int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at));
             mc.getItemRenderer().renderStatic(t.stack, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, t.owner);
             ps.popPose();
