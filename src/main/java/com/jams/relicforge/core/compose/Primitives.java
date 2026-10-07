@@ -75,7 +75,7 @@ public final class Primitives {
             "heal", "ward", "cleanse", "drain", "restore", "root", "fear", "confuse", "disarm", "vulnerable", "mark", "shred",
             "time_slow", "puppet", "stun", "gravity_well", "swap", "area", "self_damage",
             "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
-            "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare");
+            "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare", "sense");
 
     /** Actions about this relic's stacks on the target: they need a target that carries them. */
     public static final Set<String> STACK_ACTIONS = Set.of("add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify");

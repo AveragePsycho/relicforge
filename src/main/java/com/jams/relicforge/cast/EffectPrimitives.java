@@ -308,6 +308,8 @@ public final class EffectPrimitives {
             }
             // A flare (rf100): effect.Flares.
             case "flare" -> com.jams.relicforge.effect.Flares.light(ctx, point, ticks(ctx, e, 20));
+            // rf109: a navigation sense does nothing on its own; the survey or waymark reads it (nav.Survey).
+            case "sense" -> { }
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }

@@ -2180,6 +2180,33 @@ into `RelicContent.reagents()`), the brew plan, composition into effects, toxici
 let a brew's facets ride the relic stack code. Tests: `AlchemyTest` (13). Nothing in game uses it yet; next is the
 flask, drinking and the effects.
 
+## rf109: navigation senses (payloads for survey and waymark)
+
+Jams: "hostile seeking, expanded range and anything else" for survey and waymark. Seven payloads only those two
+deliveries take (requires the `navigation` tag; composed `sense` primitive is a no-op, `nav.Survey` reads the
+genome's payloads via `core.nav.Sense`). On a survey each changes what the map shows; on a waymark the first
+destination sense in the relic's order decides where the thread leads (none: your stake).
+- **quarry** (hostile seeking): map pins only monsters, which glow 10 s; thread to the nearest monster within 48.
+- **kin**: the same for players; thread to the nearest player within 256.
+- **farsight** (expanded range): map covers twice the land (slices too); thread searches twice as far (Trail reach
+  128, node cap scaled).
+- **prospect**: crystal pins on ore veins (scan up to 32 out, 12 up/down, one pin per vein, in each ore's colour);
+  thread to the best ore within 24 (`Sense.ORE_RANK`).
+- **cache**: box pins on chests/barrels (block entities that are Containers, loaded chunks only); thread to the
+  nearest unopened loot chest, else the nearest container.
+- **grave**: cross pin where you last died; thread back there (vanilla's last death location, same dimension).
+- **hearth**: red box pin on your bed; thread home (respawn point, else world spawn in the overworld).
+New pin kinds ORE/CACHE/GRAVE/HOME and a per-pin colour (`SandTable.Pin.rgb`). `nav.Seek` finds things.
+Demos `survey_quarry`, `survey_prospect`, `waymark_grave`, `waymark_hearth`. PROTOCOL 32.
+
+## rf110: the grapple chain settles, and swings have to be pumped
+
+Jams's playtest: the chain was too springy and the keys steered the swing too hard. `ChainRules.swing`'s
+pull no longer stacks on speed already heading for the hook (a caught fall stops at the chain's length
+instead of bouncing back into slack), and it is softer (GRAPPLE_PULL 0.2, max 0.25). SWING_PUSH is 0.008
+(was 0.03): one pass of the keys barely lifts the swing, so crossing a chasm means pumping back and
+forth. Tests: `aFallCaughtByTheChainDoesNotBounce`, `oneSwingOfPumpingIsNotEnough`.
+
 ## rf111: alchemy, step 2 (flasks and what brews do)
 
 - **The flask** (`item/FlaskItem`, `relicforge:flask`): its brew in NBT (`alchemy/BrewNbt`, with the game time it

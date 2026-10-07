@@ -46,6 +46,12 @@ public final class Trail {
     private record Node(int x, int y, int z, double g, double f, Node parent) {}
 
     public static Route find(Ground ground, int[] from, int[] to) {
+        return find(ground, from, to, REACH);
+    }
+
+    /** As {@link #find(Ground, int[], int[])}, searching {@code reach} blocks out (a far-sight waymark searches further). */
+    public static Route find(Ground ground, int[] from, int[] to, int reach) {
+        int maxNodes = (int) (MAX_NODES * Math.max(1, (reach / (double) REACH) * (reach / (double) REACH)));
         int[] start = settle(ground, from[0], from[1], from[2]);
         if (start == null) return Route.NONE;
         Map<Long, Double> best = new HashMap<>();
@@ -56,7 +62,7 @@ public final class Trail {
         Node closest = first;
         double closestH = first.f;
         int expanded = 0;
-        while (!open.isEmpty() && expanded < MAX_NODES) {
+        while (!open.isEmpty() && expanded < maxNodes) {
             Node n = open.poll();
             if (n.g > best.getOrDefault(key(n.x, n.y, n.z), Double.MAX_VALUE)) continue;
             expanded++;
@@ -70,7 +76,7 @@ public final class Trail {
             }
             for (int[] d : DIRS) {
                 int nx = n.x + d[0], nz = n.z + d[1];
-                if (Math.abs(nx - start[0]) > REACH || Math.abs(nz - start[2]) > REACH) continue;
+                if (Math.abs(nx - start[0]) > reach || Math.abs(nz - start[2]) > reach) continue;
                 int ny = step(ground, nx, n.y, nz);
                 if (ny == Integer.MIN_VALUE) continue;
                 boolean diagonal = d[0] != 0 && d[1] != 0;

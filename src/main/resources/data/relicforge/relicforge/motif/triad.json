@@ -1,5 +1,5 @@
 {
-  "order": 95,
+  "order": 102,
   "weight": 5,
   "excludes": ["channel", "toggle"],
   "words": ["of Threes", "of the Triad"],

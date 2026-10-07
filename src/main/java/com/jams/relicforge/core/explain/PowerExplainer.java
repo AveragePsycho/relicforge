@@ -248,12 +248,14 @@ public final class PowerExplainer {
             }
             case "waymark" -> {
                 // rf107: the thread, then the stake.
-                out.add(Line.of(Section.DELIVERY, "delivery.waymark", num(com.jams.relicforge.core.nav.Trail.REACH)));
+                out.add(Line.of(Section.DELIVERY, "delivery.waymark", num(com.jams.relicforge.core.nav.Trail.REACH
+                        * com.jams.relicforge.core.nav.Sense.rangeScale(com.jams.relicforge.core.nav.Sense.of(g.payloads())))));
                 out.add(Line.of(Section.DELIVERY, "delivery.waymark.mark"));
             }
             case "survey" -> {
                 // rf101: what the map covers, then the waymark.
-                out.add(Line.of(Section.DELIVERY, "delivery.survey", num(com.jams.relicforge.core.nav.SurveyRules.radius(g.rarity()))));
+                out.add(Line.of(Section.DELIVERY, "delivery.survey", num(com.jams.relicforge.core.nav.SurveyRules.radius(g.rarity())
+                        * com.jams.relicforge.core.nav.Sense.rangeScale(com.jams.relicforge.core.nav.Sense.of(g.payloads())))));
                 out.add(Line.of(Section.DELIVERY, "delivery.survey.slice"));
             }
             // rf100: hidden until you strike; creatures closer than this still notice you (stealth.Vanish.NOTICE).
@@ -587,6 +589,20 @@ public final class PowerExplainer {
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
             case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));
             case "flare" -> Key.of("effect.flare", secs(Primitives.seconds(e, 20, sus) * 20));
+            case "sense" -> {
+                // rf109: what it shows on a survey and where it leads a waymark.
+                String kind = e.str("kind", "quarry");
+                yield switch (kind) {
+                    case "quarry" -> Key.of("effect.sense.quarry", secs(com.jams.relicforge.core.nav.Sense.GLOW_TICKS),
+                            num(com.jams.relicforge.core.nav.Sense.SEEK_REACH));
+                    case "kin" -> Key.of("effect.sense.kin", secs(com.jams.relicforge.core.nav.Sense.GLOW_TICKS),
+                            num(com.jams.relicforge.core.nav.Sense.KIN_REACH));
+                    case "prospect" -> Key.of("effect.sense.prospect", num(com.jams.relicforge.core.nav.Sense.ORE_SCAN),
+                            num(com.jams.relicforge.core.nav.Sense.ORE_REACH));
+                    case "cache" -> Key.of("effect.sense.cache", num(com.jams.relicforge.core.nav.Sense.SEEK_REACH));
+                    default -> Key.of("effect.sense." + kind);
+                };
+            }
             case "nullify" -> Key.of("effect.nullify", num(e.num("radius", 4)), secs(e.num("seconds", 5) * 20));
             case "chain" -> Key.of("effect.chain", String.valueOf(com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2),
                     g.rarity().ordinal())), secs(e.num("seconds", 6) * 20));

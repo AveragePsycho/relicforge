@@ -23,7 +23,9 @@ public final class SandTable {
     private static final int MAX_GRAINS = 220;
 
     public enum PinKind {
-        SELF(0xC8A040), PLAYER(0x4A9BFF), HOSTILE(0xD23A2A), PASSIVE(0xE8E0C8);
+        SELF(0xC8A040), PLAYER(0x4A9BFF), HOSTILE(0xD23A2A), PASSIVE(0xE8E0C8),
+        /** rf109 senses: an ore vein (a crystal in the ore's colour), a chest, your grave, your bed. */
+        ORE(0xE0C050), CACHE(0x9A6A2A), GRAVE(0xE8E8E8), HOME(0xC03030);
 
         public final int colour;
 
@@ -33,7 +35,16 @@ public final class SandTable {
     }
 
     /** A pin at world x, z. {@code id} is the entity's, so the client can keep it on the creature as it moves. */
-    public record Pin(PinKind kind, int id, double x, double z) {}
+    public record Pin(PinKind kind, int id, double x, double z, int rgb) {
+        public Pin(PinKind kind, int id, double x, double z) {
+            this(kind, id, x, z, -1);
+        }
+
+        /** The pin's colour: its own (an ore's), else its kind's. */
+        public int colour() {
+            return rgb < 0 ? kind.colour : rgb;
+        }
+    }
 
     private final double[] origin;
     private final double centreX, centreZ, span;
@@ -210,7 +221,23 @@ public final class SandTable {
         int needle = 0x9A9AA2;
         sink.quad(p(x - w, foot[1], z), p(x + w, foot[1], z), p(x + w, tip[1], z), p(x - w, tip[1], z), needle, 1f);
         sink.quad(p(x, foot[1], z - w), p(x, foot[1], z + w), p(x, tip[1], z + w), p(x, tip[1], z - w), needle, 1f);
-        diamond(sink, tip, head * pop, pin.kind().colour);
+        int rgb = pin.colour();
+        switch (pin.kind()) {
+            case ORE -> {
+                // A little crystal: a tall diamond with a second turned through it.
+                diamond(sink, tip, head * 1.3 * pop, rgb);
+                double[] up = {tip[0], tip[1] + head * 0.6 * pop, tip[2]};
+                diamond(sink, up, head * 0.8 * pop, shade(rgb, 1.2));
+            }
+            case CACHE, HOME -> cube(sink, tip, head * 1.1 * pop, rgb);
+            case GRAVE -> {
+                // A small headstone cross.
+                double r = head * pop;
+                sink.quad(p(x - r * 0.35, tip[1] - r, z), p(x + r * 0.35, tip[1] - r, z), p(x + r * 0.35, tip[1] + r * 1.6, z), p(x - r * 0.35, tip[1] + r * 1.6, z), rgb, 1f);
+                sink.quad(p(x - r, tip[1] + r * 0.6, z), p(x + r, tip[1] + r * 0.6, z), p(x + r, tip[1] + r * 1.1, z), p(x - r, tip[1] + r * 1.1, z), rgb, 1f);
+            }
+            default -> diamond(sink, tip, head * pop, rgb);
+        }
         if (pin.kind() == PinKind.SELF) {
             // A little brass ring round your own pin's head, turning.
             double a = t * 0.08, r = head * 1.8 * pop;
@@ -246,6 +273,16 @@ public final class SandTable {
         double[] f0 = tip, f1 = {tip[0], tip[1] - 0.09 * pop, tip[2]};
         double[] fx = {tip[0] + 0.13 * pop, tip[1] - 0.045 * pop + wave, tip[2] + wave};
         sink.quad(f0, fx, fx, f1, 0xC02020, 1f);
+    }
+
+    private static void cube(MeshSink sink, double[] c, double r, int rgb) {
+        double x0 = c[0] - r, x1 = c[0] + r, y0 = c[1] - r, y1 = c[1] + r, z0 = c[2] - r, z1 = c[2] + r;
+        int side = shade(rgb, 0.8);
+        sink.quad(p(x0, y1, z0), p(x1, y1, z0), p(x1, y1, z1), p(x0, y1, z1), shade(rgb, 1.1), 1f);
+        sink.quad(p(x0, y0, z0), p(x1, y0, z0), p(x1, y1, z0), p(x0, y1, z0), side, 1f);
+        sink.quad(p(x0, y0, z1), p(x1, y0, z1), p(x1, y1, z1), p(x0, y1, z1), side, 1f);
+        sink.quad(p(x0, y0, z0), p(x0, y0, z1), p(x0, y1, z1), p(x0, y1, z0), rgb, 1f);
+        sink.quad(p(x1, y0, z0), p(x1, y0, z1), p(x1, y1, z1), p(x1, y1, z0), rgb, 1f);
     }
 
     private static void diamond(MeshSink sink, double[] c, double r, int rgb) {
