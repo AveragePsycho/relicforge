@@ -36,7 +36,10 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         /** A standing portal (rf67): a its centre, b one block along its facing, radius and strength its half width and height. */
         PORTAL, PORTAL_CLOSE,
         /** A nullification zone (rf80e): a its centre, radius its size, b.x and b.y its age and life in ticks. */
-        NULL_ZONE
+        NULL_ZONE,
+        /** A duel (rf80f): the ground takes someone (a their feet, radius and strength their width and height), the arena
+         *  rises (a its centre, radius its size, strength -1 the landing or the wall course) and the ground gives them back. */
+        DUEL_TAKE, DUEL_ARENA, DUEL_RETURN
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

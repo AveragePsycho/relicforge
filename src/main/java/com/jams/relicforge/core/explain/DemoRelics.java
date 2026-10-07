@@ -194,7 +194,9 @@ public final class DemoRelics {
             spec("telekinesis", Rarity.RARE, "telekinesis", p("burst_damage"), none(), none(), e("psychic")),
             spec("quicksand", Rarity.UNCOMMON, "ground_eruption", p("quicksand"), none(), none(), e("earth")),
             spec("quicksand_deep", Rarity.RARE, "ground_eruption", p("quicksand"), mo("deep"), none(), e("earth")),
-            spec("nullify", Rarity.UNCOMMON, "bolt", p("nullify"), none(), none(), e("earth"))
+            spec("nullify", Rarity.UNCOMMON, "bolt", p("nullify"), none(), none(), e("earth")),
+            spec("duel_fire", Rarity.RARE, "bolt", p("duel"), none(), none(), e("fire")),
+            spec("duel_ice", Rarity.RARE, "touch", p("duel"), none(), none(), e("ice"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {

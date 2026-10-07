@@ -324,6 +324,9 @@ public final class DefaultAxisPool {
         // Where it lands, a ring of dead stones rises and no relic works inside it, yours included (effect.NullZones).
         composed(pool, "nullify", 3, tags("control", "nullify"), tags("area", "ground", "projectile", "zone"),
                 tags("self_only", "centered", "toggle", "channel"), fx("nullify", "radius", 4, "seconds", 5, "target", "point"));
+        // What it hits and you are taken into an arena of the relic's own to fight to the death (effect.DuelService).
+        composed(pool, "duel", 2, tags("control", "duel"), tags("projectile", "touch", "dash"),
+                tags("self_only", "centered", "toggle", "channel", "multi", "area", "conjured"), fx("duel", "seconds", 60));
 
         return pool;
     }

@@ -1707,5 +1707,12 @@
   "relicforge.payload.nullify": "Nullification",
   "explain.relicforge.effect.nullify": "Where it lands, a ring of dead stones rises %s blocks out and stands for %ss. Inside it no relic works for anyone, you included: casts fizzle, channels and toggles go out, relic projectiles drop dead at the edge, and movement boons don't answer.",
   "message.relicforge.nullified": "Nothing answers here",
-  "demo.relicforge.nullify": "Fire it at the ground near a relic-bearing mob: a ring of basalt stones shoulders up and the mob can't cast inside it. Walk in yourself and try to cast, double jump or dash."
+  "demo.relicforge.nullify": "Fire it at the ground near a relic-bearing mob: a ring of basalt stones shoulders up and the mob can't cast inside it. Walk in yourself and try to cast, double jump or dash.",
+  "relicforge.payload.duel": "Duel",
+  "explain.relicforge.effect.duel": "What it hits and you are dragged under the ground into an arena of this relic's own, walled in, to fight to the death. The winner is given back where they stood a few seconds after the kill; if nobody falls within %ss, both are. Whatever the fallen drop turns up back where they were taken from. Bosses refuse, and only a player can call a duel.",
+  "message.relicforge.duel_clock": "Duel: %ss",
+  "message.relicforge.duel_time": "Time: the duel is over and nobody fell",
+  "message.relicforge.duel_fallen": "%s has fallen",
+  "demo.relicforge.duel_fire": "Hit a mob with the bolt: you're both pulled under into a scorched ring of blackstone and magma, its walls rising round you. Fight to the death, or wait out the 60 seconds.",
+  "demo.relicforge.duel_ice": "Touch a mob: the arena is an ice rink lit from below. Each relic rolls its own arena, so another ice relic gets a different ring."
 }

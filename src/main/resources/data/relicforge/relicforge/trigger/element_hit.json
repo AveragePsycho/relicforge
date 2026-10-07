@@ -1,5 +1,5 @@
 {
-  "order": 188,
+  "order": 189,
   "weight": 4,
   "min_rarity": "uncommon",
   "provides": ["trigger:element_hit"],

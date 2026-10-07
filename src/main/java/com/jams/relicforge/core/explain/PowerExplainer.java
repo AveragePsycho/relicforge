@@ -482,6 +482,7 @@ public final class PowerExplainer {
             case "grave_mark", "banish" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
             case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
+            case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));
             case "nullify" -> Key.of("effect.nullify", num(e.num("radius", 4)), secs(e.num("seconds", 5) * 20));
             case "chain" -> Key.of("effect.chain", String.valueOf(com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2),
                     g.rarity().ordinal())), secs(e.num("seconds", 6) * 20));

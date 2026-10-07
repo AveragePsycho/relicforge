@@ -1,0 +1,10 @@
+{
+  "order": 69,
+  "weight": 2,
+  "provides": ["control", "duel"],
+  "requires_any": ["dash", "projectile", "touch"],
+  "excludes": ["area", "centered", "channel", "conjured", "multi", "self_only", "toggle"],
+  "effects": [
+    {"type": "duel", "seconds": 60}
+  ]
+}

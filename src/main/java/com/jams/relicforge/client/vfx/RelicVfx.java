@@ -91,6 +91,9 @@ public final class RelicVfx {
             case PORTAL -> portal(f, a, b, r, s);
             case PORTAL_CLOSE -> portalClose(f, a, b, r, s);
             case NULL_ZONE -> NullStones.receive(f.level, p.seed(), a, r, (int) b.x, (int) b.y);
+            case DUEL_TAKE -> DuelFx.take(f.level, a, r, s);
+            case DUEL_ARENA -> DuelFx.arena(f.level, p.seed(), p.elements(), a, (int) r, (int) s);
+            case DUEL_RETURN -> DuelFx.giveBack(f.level, a, r, s);
         }
     }
 

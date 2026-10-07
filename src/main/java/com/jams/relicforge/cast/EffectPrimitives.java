@@ -284,6 +284,11 @@ public final class EffectPrimitives {
             // Quicksand (rf80d): effect.Quicksand.
             case "quicksand" -> com.jams.relicforge.effect.Quicksand.open(ctx, point, e.num("radius", 3),
                     com.jams.relicforge.core.control.QuicksandRules.ticks(Primitives.seconds(e, 6, ctx.sustained())));
+            // Duel (rf80f): caster and target into the relic's own arena, to the death.
+            case "duel" -> {
+                if (target != null && target != caster) com.jams.relicforge.effect.DuelService.challenge(ctx, target,
+                        (int) Math.round(e.num("seconds", 60) * 20));
+            }
             // Nullification (rf80e): a ring of dead stones where no relic works.
             case "nullify" -> com.jams.relicforge.effect.NullZones.open(ctx, point, e.num("radius", 4),
                     com.jams.relicforge.core.control.NullRules.ticks(e.num("seconds", 5)));
