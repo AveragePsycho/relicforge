@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Runes from datapacks, {@code relicforge/rune/<id>.json} (rf84; see {@link RuneDef}). Pure, like the
+ * Runes from datapacks, {@code relicforge/rune/<id>.json} (rf85; see {@link RuneDef}). Pure, like the
  * rite loader: the Minecraft side hands over the files (the same ones synced to clients) and installs
  * the book. Runes from other namespaces are ids "namespace:name".
  */

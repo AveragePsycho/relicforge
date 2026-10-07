@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A compiled array (rf84): what fires it, what it picks, what it does and how, with every number
+ * A compiled array (rf85): what fires it, what it picks, what it does and how, with every number
  * already worked out (widened, extended, quickened). The runtime only carries it out.
  *
  * @param all       every trigger must hold at once ("and"), else any one fires it

@@ -41,7 +41,7 @@ public final class RelicContent {
 
     public static com.jams.relicforge.core.facsimile.BodyPool bodies() { return bodies; }
 
-    /** Every rune that can be carved (rf84; Runic Awling), from relicforge/rune/*.json. */
+    /** Every rune that can be carved (rf85; Runic Awling), from relicforge/rune/*.json. */
     private static volatile com.jams.relicforge.core.rune.RuneBook runes = new com.jams.relicforge.core.rune.RuneBook();
 
     public static void installRunes(com.jams.relicforge.core.rune.RuneBook newRunes) {

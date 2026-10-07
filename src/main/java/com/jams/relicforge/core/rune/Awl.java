@@ -3,7 +3,7 @@ package com.jams.relicforge.core.rune;
 import java.util.Set;
 
 /**
- * What an awl lets its carver do (rf84): from its material and rank (the artifact's), and the rune
+ * What an awl lets its carver do (rf85): from its material and rank (the artifact's), and the rune
  * families its affixes open. Ranks run 0 (common) to 4 (mythic).
  *
  * @param tier     material tier, 0 wood ... 4 netherite: the rune tier it can cut

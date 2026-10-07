@@ -1,0 +1,7 @@
+{
+  "order": 156,
+  "weight": 7,
+  "provides": ["heavy", "melee", "shockwave"],
+  "requires_any": ["wielded"],
+  "words": ["Mace", "Morningstar", "Flail"]
+}

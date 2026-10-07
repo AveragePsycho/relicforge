@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Every rune that can be carved (rf84), found by its shape. Built from the shipped and datapack rune
+ * Every rune that can be carved (rf85), found by its shape. Built from the shipped and datapack rune
  * JSON (a pack can replace a rune by id or remove it with {@code "disabled": true}).
  */
 public final class RuneBook {

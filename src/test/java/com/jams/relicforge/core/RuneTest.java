@@ -27,7 +27,7 @@ import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Runic Awling's core (rf84): strokes, runes, the clause compiler, scheduling and signal links. */
+/** Runic Awling's core (rf85): strokes, runes, the clause compiler, scheduling and signal links. */
 class RuneTest {
     private static final Path RUNES = Path.of("src/main/resources/data/relicforge/relicforge/rune");
     private static final Awl MYTHIC = new Awl(4, 4, Set.of("lapidary", "wright", "verdant", "grave"));
