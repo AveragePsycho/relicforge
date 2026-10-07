@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "17";
+    private static final String PROTOCOL = "18";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);

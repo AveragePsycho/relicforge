@@ -41,7 +41,13 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         CONJURE_RISE,
         /** A conjured block crumbling as it melts or breaks (rf82): a its centre, strength its block state id. */
-        CRUMBLE
+        CRUMBLE,
+        /**
+         * An established domain (rf89). OPEN: a its centre block's corner, radius its radius, strength how long it
+         * stands (ticks). CLOSE: the same centre and radius, strength 1 if it was cracked open. STRIKE: a sure-hit
+         * shard torn from the wall at a, landing on b after radius ticks.
+         */
+        DOMAIN_OPEN, DOMAIN_CLOSE, DOMAIN_STRIKE
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

@@ -1790,3 +1790,26 @@ DESIGN.md ("Shrink and Grow").
   `CastingService`, `Targeting`, `PayloadApplier`, it's from rf87-rf88.
 - **Check in game:** the resize demos (grow 2.5x: ground heaves, steps shake, small mobs trampled; can't grow under
   a low roof; shrink 0.35x: pop, fits under slabs, soft landings), shrink bolt on a zombie, grow near a friend.
+
+## rf89: domain establishment (a JJK-style domain expansion)
+
+Jams (2026-10-07): "Static Domain Establishment (styled like Jujutsu Kaisen)", answers 1A 2A 3A 4A. Full description
+in DESIGN.md ("Domain establishment").
+- **New:** delivery `domain_expansion` (Mythic, added last in `DefaultAxisPool`; shipped data re-exported), rite
+  `core/rite/DomainRite` + `DomainRules` (+ `DomainTest`), server `rite/DomainService` (registered in `RiteRuntime`,
+  player-only), client `client/vfx/DomainFx`, `VfxPacket` kinds `DOMAIN_OPEN/CLOSE/STRIKE` (protocol 18),
+  `TerrainSpikes.vanish` (removal without the per-block crumble), `ConjuredRise` ghost cap raised to 900.
+- **Verified:** core 394/394, whole mod compiles against real Forge 47.4.23 + Lodestone.
+- **Review fixes:** a clash's winner builds over the loser's falling shell (no ring of holes); the shell's layer is
+  protected wherever it's natural ground (no digging or blasting through it, digging from outside wears it); anything
+  that still gets out (a door left in the wall, a power) is put back; logging out still burns your relics out; an
+  old backstop melt can't open a newer shell; crack packets only when cracks deepen, none to clear uncracked blocks.
+- **Defaults picked:** the dome is a full sphere's skin (seals caves under you too); players without scoreboard teams
+  are hit by the sure-hit (it's a fight power); casting again while it stands releases it (and burns out); one
+  domain per player.
+- **Check in game:** the `domain_expansion` demo relic among zombies: walls grind up and the crown closes, the
+  title shows, the floor tiles over, a shard flies into each zombie every couple of seconds. Inside, try to dig
+  out, pearl out, and break the wall (all refused). From outside, punch/dig/shoot/TNT the wall: cracks spread and
+  it caves in at 0. A friend with a barrier shell inside (the shard only chips the shell). Two players casting
+  domains next to each other (clash). After it falls, every relic slot is on cooldown. Watch the frame rate while
+  the shell rises (several hundred ghost blocks at once) and while the floor is down (~200 tiles).

@@ -1,5 +1,5 @@
 {
-  "order": 183,
+  "order": 184,
   "weight": 7,
   "provides": ["boon", "boon:work", "physical_boon"],
   "words": ["Pick", "Delve", "Quarry"]

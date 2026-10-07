@@ -16,7 +16,7 @@ import java.util.Set;
  *   projectile, channel, area, zone, ground, touch, construct, multi  (delivery shape)
  *   dash, blink, trap, arc, summon   movement and conjuring deliveries (see cast.Movement, cast.Conjuring)
  *   rite_cast  casting performs the relic's signature rite (rf58): fold (a pocket realm), raise_dead (necromancy),
- *              recall (hourglass), waygate (linked gates), call_storm (a tempest) (rf63)
+ *              recall (hourglass), waygate (linked gates), call_storm (a tempest) (rf63), domain_expansion (a domain, rf89)
  *   realm      a pocket realm relic (gates the spacious modifier)
  *   rite:<kind>  binds the relic's signature to that rite kind (core.rite.Rites): always rolled when it fits
  *   centered   the effect is anchored on the caster but hits others (auras, orbits)
@@ -338,6 +338,11 @@ public final class DefaultAxisPool {
                 fx("mob_effect", "effect", "relicforge:shrunk", "seconds", 8, "amplifier", 1));
         composed(pool, "grow", 3, tags("support"), none(), none(),
                 fx("mob_effect", "effect", "relicforge:grown", "seconds", 10, "amplifier", 0, "target", "allies"));
+
+        // Domain establishment (rf89), added last so every earlier entry keeps its order: casting closes a sphere
+        // of the relic's material over everyone around you (core.rite.DomainRite). The older "domain" aura stays as it is.
+        delivery(pool, "domain_expansion", 2, Rarity.MYTHIC, tags("rite_cast", "zone", "centered", "area", "rite:domain"),
+                "Expansion", "Enclosure", "Precinct");
 
         return pool;
     }

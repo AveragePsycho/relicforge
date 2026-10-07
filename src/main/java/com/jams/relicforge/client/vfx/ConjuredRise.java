@@ -40,7 +40,7 @@ import java.util.Set;
 public final class ConjuredRise {
     private ConjuredRise() {}
 
-    private static final int MAX_GHOSTS = 400;
+    private static final int MAX_GHOSTS = 900; // an established domain raises several hundred at once (rf89)
     private static final List<Ghost> ACTIVE = new ArrayList<>();
 
     /**
