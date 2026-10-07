@@ -191,6 +191,7 @@ public final class PowerExplainer {
             case "chain" -> out.add(Line.of(Section.DELIVERY, "delivery.chain", range, String.valueOf(shots - 1), num(DeliveryRules.CHAIN_HOP)));
             case "self_transform" -> out.add(Line.of(Section.DELIVERY, "delivery.self_transform"));
             case "dash_strike" -> out.add(Line.of(Section.DELIVERY, "delivery.dash_strike", range));
+            case "grapple" -> out.add(Line.of(Section.DELIVERY, "delivery.grapple", range, secs(com.jams.relicforge.core.control.ChainRules.GRAPPLE_TICKS)));
             case "blink" -> out.add(Line.of(Section.DELIVERY, "delivery.blink", range, num(cp.radius() * DeliveryRules.BLINK_BURST_SHARE)));
             case "wall", "rampart" -> out.add(Line.of(Section.DELIVERY, "delivery." + d,
                     String.valueOf(2 * (int) Math.round(cp.radius()) + 1), String.valueOf(DeliveryRules.wallHeight(g)), range,
@@ -476,6 +477,8 @@ public final class PowerExplainer {
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
             case "raise_thrall", "command_thralls" -> Key.of("effect." + e.type());
             case "grave_mark", "banish" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
+            case "chain" -> Key.of("effect.chain", String.valueOf(com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2),
+                    g.rarity().ordinal())), secs(e.num("seconds", 6) * 20));
             default -> Key.of("effect.unknown", new Literal(e.type()));
         };
     }

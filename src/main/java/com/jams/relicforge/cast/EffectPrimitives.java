@@ -281,6 +281,12 @@ public final class EffectPrimitives {
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
             }
+            // Binding (rf80): effect.ChainService.
+            case "chain" -> {
+                if (target != null && target != caster) com.jams.relicforge.effect.ChainService.chain(ctx, target,
+                        com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2), ctx.genome().rarity().ordinal()),
+                        ticks(ctx, e, 6));
+            }
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }
@@ -304,7 +310,8 @@ public final class EffectPrimitives {
             if (g == null || p == null || !g.isActive() || p.sustained()) return;
             // Only powers that leave the hand: no free conjured weapons, no dashes or blinks moving you, no touch.
             Targeting.Shape shape = Targeting.shapeOf(g.delivery());
-            if (shape == Targeting.Shape.DASH || shape == Targeting.Shape.BLINK || shape == Targeting.Shape.TOUCH) return;
+            if (shape == Targeting.Shape.DASH || shape == Targeting.Shape.BLINK || shape == Targeting.Shape.TOUCH
+                    || shape == Targeting.Shape.GRAPPLE) return;
             if (g.hasForm() || Roles.REACTIVE_EXCLUDES.stream().anyMatch(t -> RelicContent.pool().get(
                     com.jams.relicforge.core.axis.AxisType.DELIVERY, g.delivery()).map(e -> e.provides().contains(t)).orElse(false))) return;
             LAST_RELAY.put(player.getUUID(), now);

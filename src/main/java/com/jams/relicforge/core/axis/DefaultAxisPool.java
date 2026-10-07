@@ -310,6 +310,12 @@ public final class DefaultAxisPool {
         pool.add(new AxisEntry("quilted", AxisType.MOTIF, 12, Rarity.MYTHIC, none(), tags("realm"), none(),
                 List.of("of Quilts", "of Patchwork")));
 
+        // --- rf80 binding and control (last, so every earlier entry keeps its order) -----------------
+        // Chains burst from the blocks around what it hits and hold it until it struggles free (core.control.ChainRules).
+        composed(pool, "chained", 4, tags("control"), none(), tags("self_only"), fx("chain", "count", 2, "seconds", 6));
+        // A hook on a chain: reels you to the terrain it bites, or a creature it catches to your feet (cast.Targeting GRAPPLE).
+        delivery(pool, "grapple", 5, Rarity.UNCOMMON, tags("grapple", "mobility"), "Grapnel", "Hook", "Tether");
+
         return pool;
     }
 

@@ -187,7 +187,10 @@ public final class DemoRelics {
             new Spec("hybrid_cast_struck", Rarity.RARE, "bolt", "", p("burst_damage"), none(), none(), e("ice"), null,
                     List.of("active", "reactive"), "struck", ""),
             new Spec("hybrid_glide_landing", Rarity.RARE, "ground_eruption", "", p("burst_damage"), none(), none(), e("fire"), null,
-                    List.of("passive", "reactive"), "landing", "glide")
+                    List.of("passive", "reactive"), "landing", "glide"),
+            // --- binding and control (rf80) ----------------------------------------------------------
+            spec("chained", Rarity.RARE, "bolt", p("chained"), none(), none(), e("earth")),
+            spec("grapple", Rarity.UNCOMMON, "grapple", p("burst_damage"), none(), none(), e("force"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {

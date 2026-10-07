@@ -25,7 +25,7 @@ import java.util.Set;
 public final class Targeting {
     private Targeting() {}
 
-    public enum Shape { PROJECTILE, HITSCAN, BEAM, CONE, AREA_AT_POINT, AROUND_SELF, TOUCH, SELF, DASH, BLINK, WALL, TRAP, ARC, SUMMON, RITE }
+    public enum Shape { PROJECTILE, HITSCAN, BEAM, CONE, AREA_AT_POINT, AROUND_SELF, TOUCH, SELF, DASH, BLINK, WALL, TRAP, ARC, SUMMON, RITE, GRAPPLE }
 
     /**
      * @param targets        creatures hit now (empty for projectiles, which resolve on impact)
@@ -58,6 +58,7 @@ public final class Targeting {
             case "self_transform" -> Shape.SELF;
             case "dash_strike" -> Shape.DASH;
             case "blink" -> Shape.BLINK;
+            case "grapple" -> Shape.GRAPPLE;
             case "wall", "rampart" -> Shape.WALL;
             case "ground_trap" -> Shape.TRAP;
             case "sweeping_arc" -> Shape.ARC;
@@ -70,6 +71,7 @@ public final class Targeting {
                 if (tags.contains("touch")) yield Shape.TOUCH;
                 if (tags.contains("dash")) yield Shape.DASH;
                 if (tags.contains("blink")) yield Shape.BLINK;
+                if (tags.contains("grapple")) yield Shape.GRAPPLE;
                 if (tags.contains("trap")) yield Shape.TRAP;
                 if (tags.contains("arc")) yield Shape.ARC;
                 if (tags.contains("summon")) yield Shape.SUMMON;
@@ -175,6 +177,7 @@ public final class Targeting {
             }
             case DASH -> Movement.dash(ctx);
             case BLINK -> Movement.blink(ctx);
+            case GRAPPLE -> com.jams.relicforge.effect.ChainService.grapple(ctx);
             case WALL -> {
                 Vec3 point = blockEnd(ctx, eye, look, range);
                 yield Conjuring.wall(ctx, point, look);

@@ -1685,5 +1685,12 @@
   "message.relicforge.backrooms.dragged": "It steps back through the wall, and takes you with it",
   "message.relicforge.backrooms.command": "You noclip out of reality",
   "message.relicforge.backrooms.exit": "The door opens onto somewhere you know",
-  "message.relicforge.backrooms.locked": "Locked"
+  "message.relicforge.backrooms.locked": "Locked",
+  "relicforge.payload.chained": "Chained",
+  "explain.relicforge.effect.chain": "Chains burst from the blocks around what it hits (%s of them) and hold it where it stands for up to %ss; it must struggle every chain loose to move. Stronger creatures break free sooner; a bound player wrenches at a chain with each swing.",
+  "demo.relicforge.chained": "Shoot a mob standing near walls or on solid ground: chains burst out of the blocks around it and hold it. Watch it struggle them loose one by one. Try it on yourself with a friend: swing to wrench at your chains.",
+  "relicforge.delivery.grapple": "Grapple",
+  "explain.relicforge.delivery.grapple": "Throws a hook on a chain up to %s blocks along your aim. If it bites into terrain it reels you in: you swing on the chain, sneak to pay it out, and jump to let go (it holds at most %ss). If it catches a creature it hits it and drags it to a stake at your feet.",
+  "tooltip.relicforge.delivery_hint.grapple": "Cast at a wall or ceiling to swing on it; jump to let go, sneak to lower yourself",
+  "demo.relicforge.grapple": "Cast at a tree or a ceiling: the hook bites, the chain reels you in and you swing. Jump mid-swing to let go and fly; sneak to lower yourself. Cast at a mob to drag it to your feet."
 }

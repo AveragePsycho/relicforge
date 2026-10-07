@@ -1,0 +1,125 @@
+package com.jams.relicforge.core.control;
+
+/**
+ * The numbers behind Chained (rf80): chains burst from the blocks around a creature and hold it
+ * where it stands until it has struggled every one of them loose. Each chain has its own health;
+ * the bound creature's struggle wears down one chain at a time (the weakest first, so they snap one
+ * by one), stronger creatures faster. Ticks throughout; distances in blocks.
+ */
+public final class ChainRules {
+    private ChainRules() {}
+
+    /** A chain's health. A zombie-sized creature struggles one loose in about a second. */
+    public static final double CHAIN_HEALTH = 20;
+    /** How far a bound creature can stir from where it was caught. */
+    public static final double SLACK = 0.3;
+    /** Chains reach this far for something to bite into. */
+    public static final double REACH = 5;
+    /** The chains shoot out of their blocks over this many ticks before they hold. */
+    public static final int SHOOT_TICKS = 5;
+    /** Players are never held longer than this, whatever the relic says (control effects on players stay short). */
+    public static final int PLAYER_MAX_TICKS = 80;
+    /** Players struggle this much harder per point of Might. */
+    public static final double MIGHT_PER_POINT = 0.04;
+    /** A bound player's attack swing is a hard wrench on the weakest chain. */
+    public static final double WRENCH = 5;
+    /** Wrenches count at most this often. */
+    public static final int WRENCH_TICKS = 4;
+    /** Bosses tear their chains this many times faster. */
+    public static final double BOSS_STRUGGLE = 4;
+
+    /** Chains for a binding: the relic's base count, one more at Rare and Mythic (rarity ordinal 0 to 4), 1 to 6. */
+    public static int chains(int base, int rarity) {
+        return Math.max(1, Math.min(6, base + (rarity >= 2 ? 1 : 0) + (rarity >= 4 ? 1 : 0)));
+    }
+
+    /**
+     * Health a creature struggles off its chains each tick. {@code size} is its maximum health in
+     * vanilla points (20 is a zombie or a player): bigger creatures pull harder, within limits.
+     */
+    public static double struggle(double size, boolean boss) {
+        double s = Math.max(0.5, Math.min(3, Math.sqrt(Math.max(1, size) / 20)));
+        return boss ? s * BOSS_STRUGGLE : s;
+    }
+
+    /** A player's struggle per tick, with their Might. */
+    public static double playerStruggle(double might) {
+        return 0.8 * (1 + MIGHT_PER_POINT * Math.max(0, might));
+    }
+
+    /** A player's wrench (an attack swing while bound), with their Might. */
+    public static double wrench(double might) {
+        return WRENCH * (1 + MIGHT_PER_POINT * Math.max(0, might));
+    }
+
+    /**
+     * Which chain the struggle wears this tick: the alive one with the least health left (ties to
+     * the first), so they give one at a time; -1 when none is left.
+     */
+    public static int weakest(double[] health) {
+        int best = -1;
+        for (int i = 0; i < health.length; i++) {
+            if (health[i] <= 0) continue;
+            if (best < 0 || health[i] < health[best]) best = i;
+        }
+        return best;
+    }
+
+    /** Ticks a binding can last at most: the relic's seconds, or a player's cap. */
+    public static int holdTicks(double seconds, boolean player) {
+        int t = (int) Math.round(Math.max(1, seconds) * 20);
+        return player ? Math.min(PLAYER_MAX_TICKS, t) : t;
+    }
+
+    /**
+     * Where to look for anchors: {@code count} unit directions from the creature, spread evenly around
+     * it (a golden-angle turn each) and tipped down, so most chains bite into the floor and nearby walls
+     * and the odd one into a ceiling. {@code seed} turns the whole fan. Several candidates per chain, in
+     * order of preference; the runtime takes the first that hits a block not already taken.
+     */
+    public static double[][] directions(int count, long seed) {
+        int n = Math.max(1, count) * 3;
+        double[][] out = new double[n][];
+        double turn = (seed & 0xFFFF) / 65536.0 * Math.PI * 2;
+        double golden = Math.PI * (3 - Math.sqrt(5));
+        for (int i = 0; i < n; i++) {
+            // First pass: down and out (floor, wall feet); then level (walls); then up (ceilings).
+            int ring = i / Math.max(1, count);
+            double pitch = ring == 0 ? -0.75 : ring == 1 ? -0.1 : 0.7;
+            double yaw = turn + i * golden;
+            double c = Math.cos(pitch);
+            out[i] = new double[]{Math.cos(yaw) * c, Math.sin(pitch), Math.sin(yaw) * c};
+        }
+        return out;
+    }
+
+    // --- grappling (rf80b) ------------------------------------------------------------------------
+
+    /** A grapple hangs on for at most this long. */
+    public static final int GRAPPLE_TICKS = 160;
+    /** It reels in this much a tick, down to {@link #GRAPPLE_MIN}. */
+    public static final double GRAPPLE_REEL = 0.55;
+    public static final double GRAPPLE_MIN = 1.4;
+    /** Sneaking pays the chain out this much a tick (rappelling), up to {@link #GRAPPLE_PAY_OUT_MAX} past where it caught. */
+    public static final double GRAPPLE_PAY_OUT = 0.18;
+    public static final double GRAPPLE_PAY_OUT_MAX = 6;
+    /** A taut grapple pulls with this share of how far past its length the body is, per tick, up to {@link #GRAPPLE_PULL_MAX}. */
+    public static final double GRAPPLE_PULL = 0.35;
+    public static final double GRAPPLE_PULL_MAX = 0.45;
+    /** Letting go (jumping) adds this much upward speed, so a swing ends in a leap. */
+    public static final double GRAPPLE_LEAP = 0.42;
+    /** A creature caught by the hook is staked to the ground at your feet and reeled to it this fast. */
+    public static final double YANK_REEL = 0.9;
+    public static final double YANK_MIN = 1.2;
+    public static final int YANK_TICKS = 50;
+
+    /** Length a grapple aims for, {@code age} ticks after it caught from {@code start} away (reeling in, before any paying out). */
+    public static double reeled(double start, int age, double reel, double min) {
+        return Math.max(min, start - reel * Math.max(0, age - SHOOT_TICKS));
+    }
+
+    /** The pull a taut grapple gives this tick, for a body {@code over} blocks past the chain's length. */
+    public static double pull(double over) {
+        return over <= 0 ? 0 : Math.min(GRAPPLE_PULL_MAX, over * GRAPPLE_PULL);
+    }
+}

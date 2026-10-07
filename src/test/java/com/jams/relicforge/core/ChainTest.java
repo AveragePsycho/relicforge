@@ -1,0 +1,142 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.control.ChainRules;
+import com.jams.relicforge.core.visual.ChainShape;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Chained (rf80): the binding's numbers and the hanging chain. */
+class ChainTest {
+
+    @Test
+    void chainsGrowWithRarityWithinLimits() {
+        assertEquals(2, ChainRules.chains(2, 0));
+        assertEquals(2, ChainRules.chains(2, 1));
+        assertEquals(3, ChainRules.chains(2, 2));
+        assertEquals(4, ChainRules.chains(2, 4));
+        assertEquals(1, ChainRules.chains(0, 0));
+        assertEquals(6, ChainRules.chains(9, 4));
+    }
+
+    @Test
+    void biggerCreaturesStruggleHarderAndBossesHardest() {
+        double zombie = ChainRules.struggle(20, false), golem = ChainRules.struggle(100, false), chicken = ChainRules.struggle(4, false);
+        assertEquals(1, zombie, 1e-9);
+        assertTrue(golem > zombie && chicken < zombie);
+        assertTrue(ChainRules.struggle(300, true) >= ChainRules.struggle(300, false) * ChainRules.BOSS_STRUGGLE - 1e-9);
+        // A zombie works one chain loose in about a second.
+        assertEquals(20, ChainRules.CHAIN_HEALTH / zombie, 1e-9);
+        assertTrue(ChainRules.playerStruggle(50) > ChainRules.playerStruggle(0));
+        assertTrue(ChainRules.wrench(0) > ChainRules.playerStruggle(0) * ChainRules.WRENCH_TICKS);
+    }
+
+    @Test
+    void chainsGiveOneAtATime() {
+        assertEquals(1, ChainRules.weakest(new double[]{20, 5, 20}));
+        assertEquals(2, ChainRules.weakest(new double[]{0, 0, 3}));
+        assertEquals(-1, ChainRules.weakest(new double[]{0, 0}));
+        assertEquals(0, ChainRules.weakest(new double[]{7, 7}));
+    }
+
+    @Test
+    void playersAreHeldBriefly() {
+        assertEquals(ChainRules.PLAYER_MAX_TICKS, ChainRules.holdTicks(30, true));
+        assertEquals(120, ChainRules.holdTicks(6, false));
+    }
+
+    @Test
+    void anchorDirectionsAreUnitAndMostlyDown() {
+        double[][] d = ChainRules.directions(3, 1234);
+        assertEquals(9, d.length);
+        for (double[] v : d) assertEquals(1, Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), 1e-9);
+        for (int i = 0; i < 3; i++) assertTrue(d[i][1] < -0.5, "first choices bite into the floor");
+        for (int i = 6; i < 9; i++) assertTrue(d[i][1] > 0.5, "last choices go up");
+        // The first ring's directions are spread around, not bunched.
+        double minAngle = Math.PI;
+        for (int i = 0; i < 3; i++) for (int j = i + 1; j < 3; j++) {
+            double a = Math.atan2(d[i][2], d[i][0]) - Math.atan2(d[j][2], d[j][0]);
+            a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+            minAngle = Math.min(minAngle, a);
+        }
+        assertTrue(minAngle > 0.8, "spread " + minAngle);
+    }
+
+    @Test
+    void aSlackChainSagsAndKeepsItsLength() {
+        double[] a = {0, 5, 0}, b = {3, 5, 0};
+        ChainShape.Rope r = new ChainShape.Rope(a, b, 3 * ChainShape.SAG);
+        for (int t = 0; t < 200; t++) r.step(a, b, null);
+        assertTrue(r.sag() > 0.2, "sag " + r.sag());
+        double len = 0;
+        for (int i = 0; i < r.n - 1; i++) len += Math.sqrt(sq(r.x[i + 1] - r.x[i]) + sq(r.y[i + 1] - r.y[i]) + sq(r.z[i + 1] - r.z[i]));
+        assertEquals(r.length(), len, r.length() * 0.05);
+    }
+
+    @Test
+    void aStretchedChainGoesTaut() {
+        double[] a = {0, 5, 0};
+        ChainShape.Rope r = new ChainShape.Rope(a, new double[]{2, 5, 0}, 2.2);
+        double[] far = {4, 5, 0};
+        for (int t = 0; t < 100; t++) r.step(a, far, null);
+        assertTrue(r.sag() < 0.15, "taut chains barely sag: " + r.sag());
+        assertTrue(r.tension() > 0.98);
+    }
+
+    @Test
+    void aSnappedChainFallsAndRestsOnTheFloor() {
+        double[] a = {0, 3, 0}, b = {3, 3, 0};
+        ChainShape.Rope r = new ChainShape.Rope(a, b, 3.2);
+        for (int t = 0; t < 40; t++) r.step(a, b, null);
+        ChainShape.Rope[] halves = r.snap(r.n / 2);
+        assertFalse(halves[0].pinEnd);
+        assertFalse(halves[1].pinStart);
+        assertTrue(halves[1].pinEnd);
+        // Let go of the far end too: it falls to the floor at y = 1 and stays there.
+        halves[1].pinEnd = false;
+        ChainShape.Solid floor = (x, y, z) -> y < 1;
+        for (int t = 0; t < 200; t++) halves[1].step(null, null, floor);
+        for (int i = 0; i < halves[1].n; i++) assertTrue(halves[1].y[i] >= 0.99 && halves[1].y[i] < 1.2, "on the floor " + halves[1].y[i]);
+        // The anchored half hangs from its block.
+        for (int t = 0; t < 200; t++) halves[0].step(a, null, floor);
+        assertEquals(0, halves[0].x[0], 1e-9);
+        assertTrue(halves[0].y[halves[0].n - 1] < 3);
+    }
+
+    @Test
+    void theTipShootsOutAndArrives() {
+        assertEquals(0, ChainShape.shoot(0, 5), 1e-9);
+        assertEquals(1, ChainShape.shoot(5, 5), 1e-9);
+        assertTrue(ChainShape.shoot(2, 5) > 0.4);
+        double[][] ring = ChainShape.loop(0, 1, 0, 0.5, 4, 0);
+        assertEquals(0.5, ring[0][0], 1e-9);
+        assertEquals(0.5, ring[1][2], 1e-9);
+    }
+
+    private static double sq(double v) {
+        return v * v;
+    }
+
+    @Test
+    void aReeledChainKeepsItsShape() {
+        double[] a = {0, 5, 0}, b = {4, 5, 0};
+        ChainShape.Rope r = new ChainShape.Rope(a, b, 5);
+        for (int t = 0; t < 100; t++) r.step(a, b, null);
+        double sag = r.sag();
+        ChainShape.Rope longer = r.resized(6), shorter = r.resized(4.1);
+        assertTrue(longer.n > r.n && shorter.n < r.n);
+        assertEquals(sag, longer.sag(), 0.1);
+        assertEquals(r.x[0], shorter.x[0], 1e-9);
+        assertEquals(r.x[r.n - 1], shorter.x[shorter.n - 1], 1e-9);
+    }
+
+    @Test
+    void grapplesReelInAndPullHarderWhenStretched() {
+        assertEquals(10, ChainRules.reeled(10, ChainRules.SHOOT_TICKS, 0.5, 1.4), 1e-9);
+        assertEquals(9, ChainRules.reeled(10, ChainRules.SHOOT_TICKS + 2, 0.5, 1.4), 1e-9);
+        assertEquals(1.4, ChainRules.reeled(10, 500, 0.5, 1.4), 1e-9);
+        assertEquals(0, ChainRules.pull(-1), 1e-9);
+        assertTrue(ChainRules.pull(0.5) < ChainRules.pull(1));
+        assertEquals(ChainRules.GRAPPLE_PULL_MAX, ChainRules.pull(50), 1e-9);
+    }
+}

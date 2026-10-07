@@ -115,6 +115,11 @@ public final class BearerService {
                     reach = BearerRules.Reach.RANGED;
                     range = p.range();
                 }
+                case GRAPPLE -> {
+                    // A bearer's hook is thrown at you: it reels you in to its feet (rf80b).
+                    reach = BearerRules.Reach.RANGED;
+                    range = Math.min(p.range(), 16);
+                }
                 case CONE -> {
                     reach = BearerRules.Reach.RANGED;
                     range = Math.min(p.range(), 7);

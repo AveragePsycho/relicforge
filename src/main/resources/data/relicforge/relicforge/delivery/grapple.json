@@ -1,0 +1,7 @@
+{
+  "order": 28,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["grapple", "mobility"],
+  "words": ["Grapnel", "Hook", "Tether"]
+}
