@@ -7,10 +7,34 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
-/** The Backrooms' walls: one of three wallpapers, plain or with a baseboard along the bottom or the top. */
+/**
+ * The Backrooms' walls: one of three wallpapers, plain or with a baseboard along the bottom or the top,
+ * and sometimes something on it ({@link #DECOR}: an outlet, an air vent, a water streak, peeling paper)
+ * on the two faces across the wall line ({@link #AXIS}: x for a wall running east-west, decor on its
+ * north and south faces).
+ */
 public class WallpaperBlock extends Block {
     public static final IntegerProperty PATTERN = IntegerProperty.create("pattern", 0, 2);
     public static final EnumProperty<Trim> TRIM = EnumProperty.create("trim", Trim.class);
+
+    public static final EnumProperty<Decor> DECOR = EnumProperty.create("decor", Decor.class);
+    public static final EnumProperty<net.minecraft.core.Direction.Axis> AXIS = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS;
+
+    /** In the order of the layout's codes (core.backrooms.Tile PLAIN to PEEL). */
+    public enum Decor implements StringRepresentable {
+        NONE("none"), OUTLET("outlet"), VENT("vent"), STREAK("streak"), STREAK_END("streak_end"), PEEL("peel");
+
+        private final String id;
+
+        Decor(String id) {
+            this.id = id;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return id;
+        }
+    }
 
     public enum Trim implements StringRepresentable {
         NONE("none"), BASE("base"), CROWN("crown");
@@ -29,11 +53,12 @@ public class WallpaperBlock extends Block {
 
     public WallpaperBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(PATTERN, 0).setValue(TRIM, Trim.NONE));
+        registerDefaultState(stateDefinition.any().setValue(PATTERN, 0).setValue(TRIM, Trim.NONE)
+                .setValue(DECOR, Decor.NONE).setValue(AXIS, net.minecraft.core.Direction.Axis.X));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(PATTERN, TRIM);
+        builder.add(PATTERN, TRIM, DECOR, AXIS);
     }
 }

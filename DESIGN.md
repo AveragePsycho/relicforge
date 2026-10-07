@@ -1809,12 +1809,19 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   9 blocks cut per 72-block region so no grid repeats, every floor connected, holes that drop to the floor below.
   Each region and floor has a mood: halls, maze, open plan with pillars, dark (dead and flickering lights, more
   Facsimiles) or cramped (low ceilings), and one of three wallpapers.
-- **Strangeness** (set pieces, about one region in five per floor): the Penrose stairwell that climbs forever, an
+- **Strangeness** (set pieces, about one region in four per floor): the Penrose stairwell that climbs forever, an
   atrium of three flights where one hangs upside-down, a closet bigger on the inside, a hall that repeats however far
   you walk, and an upside-down room. They use folds: invisible, seamless relative teleports, tested so nothing you
-  can see changes as you pass one.
+  can see changes as you pass one. Folds carry whatever steps into them, so a Facsimile on your heels follows you.
+  Since rf136 also, without folds: a cubicle farm (partitions, desks, chairs, dead monitors, now and then one on), a
+  flooded room a block deep, a gallery of doors (one in three has an exit among them) and a room with stairs to
+  nowhere.
+- **Wear** (rf136, plain halls only): leaks (a stained ceiling tile that drips, water streaks down the wall, the carpet
+  damp under it and soaked at the heart), fallen-out ceiling tiles, ceiling and wall vents, outlets above the
+  baseboard, peeling paper. Dark and cramped regions are the worst kept, open plan the best.
 - **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
-- **Look:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker.
+- **Look and sound:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker, a constant 120 Hz
+  ballast hum and, now and then, something far off (a thud, footsteps, a door).
 
 ## Relic panels (built in rf83)
 
@@ -2041,7 +2048,7 @@ weakened creature devours it for health and Biomass, which pays the upkeep first
 to let the whole body go for 18 s: a Facsimile body (`core.shape.ApexBody`) drawn in your place, 3.2 blocks tall,
 that tears apart in a Devastator when it ends and burns out every relic for 30 s. The new parts also roll on
 Facsimiles with their own moves (claws blade, hammerfist slam, whipfist tether, bone shield frontal guard).
-rf136 polish: grafts knit out bone by bone, writhing as they set; the full body's feet plant as it walks; many eyes
+rf137 polish: grafts knit out bone by bone, writhing as they set; the full body's feet plant as it walks; many eyes
 open flush over the temples and nape; the carapace caps the shoulders in pauldrons; the full body in the wheel's hub
 takes a click, so letting go of cast never spends it.
 

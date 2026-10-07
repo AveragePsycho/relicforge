@@ -223,7 +223,7 @@ class ShapeTest {
         assertNotNull(BodyStats.class);
     }
 
-    /** rf136: grafts knit out of their mount bone by bone, root first, and are whole when done. */
+    /** rf137: grafts knit out of their mount bone by bone, root first, and are whole when done. */
     @Test
     void graftsKnitOutFromTheirRoot() throws IOException {
         BodyPool pool = FacsimileTest.pool();
@@ -257,7 +257,7 @@ class ShapeTest {
         }
     }
 
-    /** rf136: the places grafts grow, and the right side's drawn mirrored so a part made for the left reads the same. */
+    /** rf137: the places grafts grow, and the right side's drawn mirrored so a part made for the left reads the same. */
     @Test
     void graftPlacesMirrorOnTheRight() throws IOException {
         BodyPool pool = FacsimileTest.pool();

@@ -713,7 +713,7 @@ public class Facsimile extends Monster {
     }
 
     /**
-     * For a client-only stand-in that is never ticked (a Metamorph's full body, drawn in its player's place, rf136): what
+     * For a client-only stand-in that is never ticked (a Metamorph's full body, drawn in its player's place, rf137): what
      * {@link #tick} does on the client for the renderer, so its feet plant and step, its hands brace and it leans, while
      * whoever owns it moves it. Nothing else of a tick: no physics, no AI.
      */

@@ -18,6 +18,11 @@ public final class DuelRules {
     public static final int SETTLE_TICKS = 10, COURSE_TICKS = 3;
     /** Floor thickness under the fight, and the walls' height above it. */
     public static final int FLOOR_DEPTH = 2, WALL_HEIGHT = 4;
+    /**
+     * Tiers of stands stepping up and back from the wall's top (rf136), so the fight has an arena round
+     * it rather than a rim over the void; and the highest block anything of the arena reaches.
+     */
+    public static final int STANDS = 3, TOP = WALL_HEIGHT + STANDS + 1;
 
     /** What one block of the arena is. */
     public enum Part { AIR, FLOOR, ACCENT, WALL, PILLAR, LIGHT }
@@ -101,6 +106,11 @@ public final class DuelRules {
             return new double[]{Math.cos(a) * r, Math.sin(a) * r};
         }
 
+        /** How far out from the centre the arena reaches, stands included (for building and clearing it). */
+        public int reach() {
+            return radius + 1 + STANDS;
+        }
+
         /** Is (dx, dz) on the floor (inside the wall)? */
         public boolean inside(double dx, double dz) {
             return edge(dx, dz) <= radius - 1.0;
@@ -124,7 +134,7 @@ public final class DuelRules {
             // The wall is every block just outside the floor (any of its eight neighbours on it), so it's
             // closed however the outline falls on the grid: nothing slips out at a corner.
             boolean wall = !inside(dx, dz);
-            if (wall && !touchesFloor(dx, dz)) return Part.AIR;
+            if (wall && !touchesFloor(dx, dz)) return stand(dx, dy, dz);
             if (dy < -FLOOR_DEPTH) return Part.AIR;
             if (dy < 0) {
                 if (wall) return Part.WALL;
@@ -142,6 +152,27 @@ public final class DuelRules {
                     if (dy == p[2] && !theme.under) return Part.LIGHT;
                 }
             }
+            return Part.AIR;
+        }
+
+        /**
+         * The stands behind the wall: tier k (1 to {@link #STANDS}) has its seat at WALL_HEIGHT + k over a
+         * riser, so they climb away from the fight. Lamps stand along the back row (glow in the risers for
+         * themes lit from below), twelve round the ring.
+         */
+        private Part stand(int dx, int dy, int dz) {
+            double o = edge(dx, dz) - radius + 0.5;
+            if (o < 0 || o >= STANDS) return Part.AIR;
+            int tier = 1 + (int) Math.floor(o), seat = WALL_HEIGHT + tier;
+            boolean lamp = false;
+            if (tier == STANDS) {
+                double a = Math.atan2(dz, dx) - turn, slot = Math.PI * 2 / 12;
+                double off = a - slot * Math.round(a / slot);
+                lamp = Math.abs(off) * (radius + STANDS - 0.5) < 0.5;
+            }
+            if (dy == seat) return Part.PILLAR;
+            if (dy == seat - 1) return lamp && theme.under ? Part.LIGHT : Part.WALL;
+            if (dy == seat + 1 && lamp && !theme.under) return Part.LIGHT;
             return Part.AIR;
         }
 

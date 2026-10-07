@@ -41,13 +41,25 @@ public final class BackroomsPalette {
         int v = Tile.variant(code);
         return switch (Tile.kind(code)) {
             case Tile.AIR -> Blocks.AIR.defaultBlockState();
-            case Tile.CARPET -> ModBlocks.BACKROOMS_CARPET.get().defaultBlockState();
-            case Tile.CEILING, Tile.FILLER -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
+            case Tile.CARPET -> ModBlocks.BACKROOMS_CARPET.get().defaultBlockState().setValue(BackroomsCarpetBlock.DAMP, Math.min(2, v));
+            case Tile.CEILING -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState()
+                    .setValue(CeilingTileBlock.TILE, CeilingTileBlock.Kind.values()[Math.min(3, v)]);
+            case Tile.FILLER -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
+            case Tile.WATER -> Blocks.WATER.defaultBlockState();
+            case Tile.PARTITION -> ModBlocks.CUBICLE_PARTITION.get().defaultBlockState()
+                    .setValue(CubiclePartitionBlock.NORTH, (v & 1) != 0).setValue(CubiclePartitionBlock.EAST, (v & 2) != 0)
+                    .setValue(CubiclePartitionBlock.SOUTH, (v & 4) != 0).setValue(CubiclePartitionBlock.WEST, (v & 8) != 0);
+            case Tile.DESK -> ModBlocks.OFFICE_DESK.get().defaultBlockState().setValue(OfficeFurnitureBlock.FACING, direction(v & 3));
+            case Tile.CHAIR -> ModBlocks.OFFICE_CHAIR.get().defaultBlockState().setValue(OfficeFurnitureBlock.FACING, direction(v & 3));
+            case Tile.MONITOR -> ModBlocks.OFFICE_MONITOR.get().defaultBlockState().setValue(OfficeFurnitureBlock.FACING, direction(v & 3))
+                    .setValue(OfficeFurnitureBlock.LIT, (v & 4) != 0);
             case Tile.LEDGE -> ModBlocks.BACKROOMS_LEDGE.get().defaultBlockState();
             case Tile.WALL, Tile.BASEBOARD, Tile.CROWN -> ModBlocks.BACKROOMS_WALLPAPER.get().defaultBlockState()
-                    .setValue(WallpaperBlock.PATTERN, Math.min(2, v))
+                    .setValue(WallpaperBlock.PATTERN, Math.min(2, Tile.pattern(code)))
                     .setValue(WallpaperBlock.TRIM, Tile.kind(code) == Tile.BASEBOARD ? WallpaperBlock.Trim.BASE
-                            : Tile.kind(code) == Tile.CROWN ? WallpaperBlock.Trim.CROWN : WallpaperBlock.Trim.NONE);
+                            : Tile.kind(code) == Tile.CROWN ? WallpaperBlock.Trim.CROWN : WallpaperBlock.Trim.NONE)
+                    .setValue(WallpaperBlock.DECOR, WallpaperBlock.Decor.values()[Math.min(5, Tile.decor(code))])
+                    .setValue(WallpaperBlock.AXIS, Tile.alongZ(code) ? Direction.Axis.Z : Direction.Axis.X);
             case Tile.STAIR, Tile.STAIR_TOP -> ModBlocks.BACKROOMS_STAIRS.get().defaultBlockState()
                     .setValue(StairBlock.FACING, direction(v))
                     .setValue(StairBlock.HALF, Tile.kind(code) == Tile.STAIR_TOP ? Half.TOP : Half.BOTTOM);

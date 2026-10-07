@@ -1,0 +1,13 @@
+{
+  "backrooms.hum": {
+    "sounds": [{"name": "relicforge:backrooms/hum", "volume": 0.55}]
+  },
+  "backrooms.distant": {
+    "subtitle": "subtitles.relicforge.backrooms.distant",
+    "sounds": [
+      {"name": "relicforge:backrooms/distant_1", "volume": 0.5},
+      {"name": "relicforge:backrooms/distant_2", "volume": 0.45},
+      {"name": "relicforge:backrooms/distant_3", "volume": 0.5}
+    ]
+  }
+}

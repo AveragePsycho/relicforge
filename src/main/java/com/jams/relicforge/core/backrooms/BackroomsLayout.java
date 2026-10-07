@@ -180,7 +180,7 @@ public final class BackroomsLayout {
         for (int f = 0; f < FLOORS; f++) {
             if (out[f] != null) continue;
             SeededRandom rf = r.fork("floor" + f);
-            if (!rf.chance(0.22)) continue;
+            if (!rf.chance(0.26)) continue;
             Mood mood = mood(rx, rz, f);
             Piece pc = rf.pickWeighted(single, x -> (int) Math.round(100 * x.weight(mood)));
             if (pc != null) out[f] = fit(pc, rx, rz, f, cx, cz, rf);
@@ -510,21 +510,22 @@ public final class BackroomsLayout {
             return;
         }
         Column c = s.at(x, z);
-        int wall = Tile.of(Tile.WALL, c.pattern()), baseboard = Tile.of(Tile.BASEBOARD, c.pattern());
+        int ceiling = c.low() ? b + 4 : b + 5;
+        Wear wear = wear(s, x, z, c);
         if (c.hole()) {
             out.set(x, b, z, Tile.AIR);
             out.set(x, b - 1, z, Tile.AIR); // the ceiling of the floor below
         } else {
-            out.set(x, b, z, Tile.CARPET);
+            out.set(x, b, z, Tile.of(Tile.CARPET, wear.carpet));
         }
-        int ceiling = c.low() ? b + 4 : b + 5;
         for (int y = b + 1; y < ceiling; y++) {
             int t = Tile.AIR;
-            if (c.solid() != Solid.AIR) t = y == b + 1 ? baseboard : wall;
-            else if (c.lintel() && y == b + 4) t = wall;
+            if (c.solid() != Solid.AIR) t = Tile.wall(y == b + 1 ? Tile.BASEBOARD : Tile.WALL, c.pattern(), wear.wall(y - b, ceiling - b), wear.alongZ);
+            else if (c.lintel() && y == b + 4) t = Tile.of(Tile.WALL, c.pattern());
             if (c.door() != Door.NONE && (y == b + 1 || y == b + 2)) t = Tile.door(y == b + 2, c.doorFacing(), c.door() == Door.EXIT, c.pattern(), false);
             out.set(x, y, z, t);
         }
+        int wall = Tile.of(Tile.WALL, c.pattern());
         if (c.low()) {
             out.set(x, b + 5, z, Tile.FILLER);
             if (c.solid() != Solid.AIR) out.set(x, b + 4, z, wall);
@@ -533,10 +534,91 @@ public final class BackroomsLayout {
             case ON -> Tile.of(Tile.LIGHT, Tile.DOWN);
             case FLICKER -> Tile.of(Tile.LIGHT_FLICKER, Tile.DOWN);
             case DEAD -> Tile.of(Tile.LIGHT_DEAD, Tile.DOWN);
-            case NONE -> Tile.CEILING;
+            case NONE -> Tile.of(Tile.CEILING, wear.ceiling);
         };
         if (c.solid() != Solid.AIR) light = c.low() ? wall : Tile.CEILING;
         out.set(x, ceiling, z, light);
+    }
+
+    // ---- wear ------------------------------------------------------------------------------
+
+    /**
+     * The age of the place, one column at a time: leaks (a stained ceiling tile, a streak down the
+     * wall, the carpet damp underneath, darkest at the middle), ceiling tiles gone, air vents, outlets
+     * and peeling paper. Plain halls only (pieces draw their own); dark and cramped regions are the
+     * worst kept, open plan the best.
+     *
+     * @param carpet  a carpet variant
+     * @param ceiling a ceiling variant (only used where the ceiling is a plain tile)
+     */
+    record Wear(int carpet, int ceiling, boolean alongZ, int outlet, int vent, boolean streak, double peel, long salt) {
+        /** The wall decor at {@code ly} blocks over the carpet, under a ceiling {@code top} over it. */
+        int wall(int ly, int top) {
+            if (ly == 1) return outlet;
+            if (ly == top - 1) return vent != Tile.PLAIN ? vent : streak ? Tile.STREAK : Tile.PLAIN;
+            if (streak && ly == top - 2) return Tile.STREAK_END;
+            if (peel > 0 && ly >= 2 && unit(salt + ly) < peel) return Tile.PEEL;
+            return Tile.PLAIN;
+        }
+
+        private static double unit(long v) {
+            v = (v ^ (v >>> 33)) * 0xff51afd7ed558ccdL;
+            v = (v ^ (v >>> 33)) * 0xc4ceb9fe1a85ec53L;
+            return ((v ^ (v >>> 33)) >>> 11) * 0x1.0p-53;
+        }
+    }
+
+    /** How far a mood shifts the leak threshold down (more leaks) and scales peeling. */
+    private static double neglect(Mood m) {
+        return switch (m) {
+            case DARK -> 0.09;
+            case CRAMPED -> 0.06;
+            case MAZE -> 0.03;
+            case OPEN -> -0.05;
+            default -> 0.0;
+        };
+    }
+
+    /** Smooth value noise over (x, z) on one floor: about {@code scale} blocks from blob to blob, 0 to 1. */
+    double smooth(int x, int z, int floor, int scale, int salt) {
+        int gx = Math.floorDiv(x, scale), gz = Math.floorDiv(z, scale);
+        double fx = (Math.floorMod(x, scale) + 0.5) / scale, fz = (Math.floorMod(z, scale) + 0.5) / scale;
+        fx = fx * fx * (3 - 2 * fx);
+        fz = fz * fz * (3 - 2 * fz);
+        double a = hash01(gx, gz, floor, salt), b2 = hash01(gx + 1, gz, floor, salt);
+        double c = hash01(gx, gz + 1, floor, salt), d = hash01(gx + 1, gz + 1, floor, salt);
+        return (a + (b2 - a) * fx) + ((c + (d - c) * fx) - (a + (b2 - a) * fx)) * fz;
+    }
+
+    Wear wear(Sampler s, int x, int z, Column c) {
+        int floor = s.floor;
+        double n = neglect(c.mood());
+        // Leaks: the wettest blobs of a slow noise field. Two octaves so they don't come out round.
+        double wet = 0.7 * smooth(x, z, floor, 9, 21) + 0.3 * smooth(x, z, floor, 4, 22);
+        double leak = 0.66 - n;
+        int carpet = wet > leak + 0.07 ? Tile.MOLD : wet > leak ? Tile.DAMP : 0;
+        int ceiling = 0;
+        if (wet > leak + 0.03 && hash01(x, z, floor, 31) < 0.55) ceiling = Tile.STAINED;
+        else if (hash01(x, z, floor, 32) < 0.004 + n * 0.12) ceiling = Tile.MISSING;
+        else if (hash01(x, z, floor, 33) < 0.012) ceiling = Tile.VENT;
+        boolean alongZ = false;
+        int outlet = Tile.PLAIN, vent = Tile.PLAIN;
+        boolean streak = false;
+        double peel = 0;
+        long salt = 0;
+        if (c.solid() == Solid.WALL && c.door() == Door.NONE) {
+            int lx = s.locate(true, x)[1], lz = s.locate(false, z)[1];
+            if (lx == 0 ^ lz == 0) { // not a post
+                alongZ = lx == 0;
+                if (hash01(x, z, floor, 41) < 0.03) outlet = Tile.OUTLET;
+                if (hash01(x, z, floor, 42) < 0.01) vent = Tile.WALL_VENT;
+                streak = wet > leak - 0.03 && hash01(x, z, floor, 43) < 0.4;
+                double p = smooth(x, z, floor, 6, 44) - (0.8 - n * 1.5);
+                if (p > 0) peel = Math.min(0.5, p * 4);
+                salt = (long) (hash01(x, z, floor, 45) * (1L << 40));
+            }
+        }
+        return new Wear(carpet, ceiling, alongZ, outlet, vent, streak, peel, salt);
     }
 
     // ---- folds and arrival ----------------------------------------------------------------

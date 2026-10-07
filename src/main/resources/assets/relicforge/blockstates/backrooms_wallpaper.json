@@ -1,31 +1,373 @@
 {
   "variants": {
-    "pattern=0,trim=none": {
+    "axis=x,decor=none,pattern=0,trim=none": {
       "model": "relicforge:block/backrooms_wallpaper_0"
     },
-    "pattern=0,trim=base": {
+    "axis=z,decor=none,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0"
+    },
+    "axis=x,decor=outlet,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0_outlet"
+    },
+    "axis=z,decor=outlet,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0_outlet",
+      "y": 90
+    },
+    "axis=x,decor=vent,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0_vent"
+    },
+    "axis=z,decor=vent,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0_vent",
+      "y": 90
+    },
+    "axis=x,decor=streak,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0_streak"
+    },
+    "axis=z,decor=streak,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0_streak",
+      "y": 90
+    },
+    "axis=x,decor=streak_end,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0_streak_end"
+    },
+    "axis=z,decor=streak_end,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0_streak_end",
+      "y": 90
+    },
+    "axis=x,decor=peel,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0_peel"
+    },
+    "axis=z,decor=peel,pattern=0,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_0_peel",
+      "y": 90
+    },
+    "axis=x,decor=none,pattern=0,trim=base": {
       "model": "relicforge:block/backrooms_wallpaper_0_base"
     },
-    "pattern=0,trim=crown": {
+    "axis=z,decor=none,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base"
+    },
+    "axis=x,decor=outlet,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base_outlet"
+    },
+    "axis=z,decor=outlet,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base_outlet",
+      "y": 90
+    },
+    "axis=x,decor=vent,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base_vent"
+    },
+    "axis=z,decor=vent,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base_vent",
+      "y": 90
+    },
+    "axis=x,decor=streak,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base_streak"
+    },
+    "axis=z,decor=streak,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base_streak",
+      "y": 90
+    },
+    "axis=x,decor=streak_end,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base_streak_end"
+    },
+    "axis=z,decor=streak_end,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base_streak_end",
+      "y": 90
+    },
+    "axis=x,decor=peel,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base_peel"
+    },
+    "axis=z,decor=peel,pattern=0,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_0_base_peel",
+      "y": 90
+    },
+    "axis=x,decor=none,pattern=0,trim=crown": {
       "model": "relicforge:block/backrooms_wallpaper_0_crown"
     },
-    "pattern=1,trim=none": {
+    "axis=z,decor=none,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown"
+    },
+    "axis=x,decor=outlet,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown_outlet"
+    },
+    "axis=z,decor=outlet,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown_outlet",
+      "y": 90
+    },
+    "axis=x,decor=vent,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown_vent"
+    },
+    "axis=z,decor=vent,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown_vent",
+      "y": 90
+    },
+    "axis=x,decor=streak,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown_streak"
+    },
+    "axis=z,decor=streak,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown_streak",
+      "y": 90
+    },
+    "axis=x,decor=streak_end,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown_streak_end"
+    },
+    "axis=z,decor=streak_end,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown_streak_end",
+      "y": 90
+    },
+    "axis=x,decor=peel,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown_peel"
+    },
+    "axis=z,decor=peel,pattern=0,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_0_crown_peel",
+      "y": 90
+    },
+    "axis=x,decor=none,pattern=1,trim=none": {
       "model": "relicforge:block/backrooms_wallpaper_1"
     },
-    "pattern=1,trim=base": {
+    "axis=z,decor=none,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1"
+    },
+    "axis=x,decor=outlet,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1_outlet"
+    },
+    "axis=z,decor=outlet,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1_outlet",
+      "y": 90
+    },
+    "axis=x,decor=vent,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1_vent"
+    },
+    "axis=z,decor=vent,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1_vent",
+      "y": 90
+    },
+    "axis=x,decor=streak,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1_streak"
+    },
+    "axis=z,decor=streak,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1_streak",
+      "y": 90
+    },
+    "axis=x,decor=streak_end,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1_streak_end"
+    },
+    "axis=z,decor=streak_end,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1_streak_end",
+      "y": 90
+    },
+    "axis=x,decor=peel,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1_peel"
+    },
+    "axis=z,decor=peel,pattern=1,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_1_peel",
+      "y": 90
+    },
+    "axis=x,decor=none,pattern=1,trim=base": {
       "model": "relicforge:block/backrooms_wallpaper_1_base"
     },
-    "pattern=1,trim=crown": {
+    "axis=z,decor=none,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base"
+    },
+    "axis=x,decor=outlet,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base_outlet"
+    },
+    "axis=z,decor=outlet,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base_outlet",
+      "y": 90
+    },
+    "axis=x,decor=vent,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base_vent"
+    },
+    "axis=z,decor=vent,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base_vent",
+      "y": 90
+    },
+    "axis=x,decor=streak,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base_streak"
+    },
+    "axis=z,decor=streak,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base_streak",
+      "y": 90
+    },
+    "axis=x,decor=streak_end,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base_streak_end"
+    },
+    "axis=z,decor=streak_end,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base_streak_end",
+      "y": 90
+    },
+    "axis=x,decor=peel,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base_peel"
+    },
+    "axis=z,decor=peel,pattern=1,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_1_base_peel",
+      "y": 90
+    },
+    "axis=x,decor=none,pattern=1,trim=crown": {
       "model": "relicforge:block/backrooms_wallpaper_1_crown"
     },
-    "pattern=2,trim=none": {
+    "axis=z,decor=none,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown"
+    },
+    "axis=x,decor=outlet,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown_outlet"
+    },
+    "axis=z,decor=outlet,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown_outlet",
+      "y": 90
+    },
+    "axis=x,decor=vent,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown_vent"
+    },
+    "axis=z,decor=vent,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown_vent",
+      "y": 90
+    },
+    "axis=x,decor=streak,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown_streak"
+    },
+    "axis=z,decor=streak,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown_streak",
+      "y": 90
+    },
+    "axis=x,decor=streak_end,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown_streak_end"
+    },
+    "axis=z,decor=streak_end,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown_streak_end",
+      "y": 90
+    },
+    "axis=x,decor=peel,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown_peel"
+    },
+    "axis=z,decor=peel,pattern=1,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_1_crown_peel",
+      "y": 90
+    },
+    "axis=x,decor=none,pattern=2,trim=none": {
       "model": "relicforge:block/backrooms_wallpaper_2"
     },
-    "pattern=2,trim=base": {
+    "axis=z,decor=none,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2"
+    },
+    "axis=x,decor=outlet,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2_outlet"
+    },
+    "axis=z,decor=outlet,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2_outlet",
+      "y": 90
+    },
+    "axis=x,decor=vent,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2_vent"
+    },
+    "axis=z,decor=vent,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2_vent",
+      "y": 90
+    },
+    "axis=x,decor=streak,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2_streak"
+    },
+    "axis=z,decor=streak,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2_streak",
+      "y": 90
+    },
+    "axis=x,decor=streak_end,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2_streak_end"
+    },
+    "axis=z,decor=streak_end,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2_streak_end",
+      "y": 90
+    },
+    "axis=x,decor=peel,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2_peel"
+    },
+    "axis=z,decor=peel,pattern=2,trim=none": {
+      "model": "relicforge:block/backrooms_wallpaper_2_peel",
+      "y": 90
+    },
+    "axis=x,decor=none,pattern=2,trim=base": {
       "model": "relicforge:block/backrooms_wallpaper_2_base"
     },
-    "pattern=2,trim=crown": {
+    "axis=z,decor=none,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base"
+    },
+    "axis=x,decor=outlet,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base_outlet"
+    },
+    "axis=z,decor=outlet,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base_outlet",
+      "y": 90
+    },
+    "axis=x,decor=vent,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base_vent"
+    },
+    "axis=z,decor=vent,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base_vent",
+      "y": 90
+    },
+    "axis=x,decor=streak,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base_streak"
+    },
+    "axis=z,decor=streak,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base_streak",
+      "y": 90
+    },
+    "axis=x,decor=streak_end,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base_streak_end"
+    },
+    "axis=z,decor=streak_end,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base_streak_end",
+      "y": 90
+    },
+    "axis=x,decor=peel,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base_peel"
+    },
+    "axis=z,decor=peel,pattern=2,trim=base": {
+      "model": "relicforge:block/backrooms_wallpaper_2_base_peel",
+      "y": 90
+    },
+    "axis=x,decor=none,pattern=2,trim=crown": {
       "model": "relicforge:block/backrooms_wallpaper_2_crown"
+    },
+    "axis=z,decor=none,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown"
+    },
+    "axis=x,decor=outlet,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown_outlet"
+    },
+    "axis=z,decor=outlet,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown_outlet",
+      "y": 90
+    },
+    "axis=x,decor=vent,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown_vent"
+    },
+    "axis=z,decor=vent,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown_vent",
+      "y": 90
+    },
+    "axis=x,decor=streak,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown_streak"
+    },
+    "axis=z,decor=streak,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown_streak",
+      "y": 90
+    },
+    "axis=x,decor=streak_end,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown_streak_end"
+    },
+    "axis=z,decor=streak_end,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown_streak_end",
+      "y": 90
+    },
+    "axis=x,decor=peel,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown_peel"
+    },
+    "axis=z,decor=peel,pattern=2,trim=crown": {
+      "model": "relicforge:block/backrooms_wallpaper_2_crown_peel",
+      "y": 90
     }
   }
 }

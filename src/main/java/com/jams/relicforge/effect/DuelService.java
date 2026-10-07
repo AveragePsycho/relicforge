@@ -342,14 +342,14 @@ public final class DuelService {
 
     /** Lays the floor (and with {@code all}, everything). The walls and pillars rise course by course after. */
     private static void build(ServerLevel level, Duel d, boolean all) {
-        int r = d.arena.radius() + 1;
-        for (int dy = -DuelRules.FLOOR_DEPTH; dy < (all ? DuelRules.WALL_HEIGHT + 4 : 0); dy++) layer(level, d, dy, r);
+        int r = d.arena.reach();
+        for (int dy = -DuelRules.FLOOR_DEPTH; dy < (all ? DuelRules.TOP + 1 : 0); dy++) layer(level, d, dy, r);
     }
 
     private static void buildCourse(ServerLevel level, Duel d, int course) {
-        layer(level, d, course, d.arena.radius() + 1);
-        // The pillars are taller than a course on the last one: finish them with it.
-        if (course == DuelRules.WALL_HEIGHT) for (int dy = course + 1; dy < course + 4; dy++) layer(level, d, dy, d.arena.radius() + 1);
+        layer(level, d, course, d.arena.reach());
+        // The pillars and the stands are taller than a course on the last one: finish them with it.
+        if (course == DuelRules.WALL_HEIGHT) for (int dy = course + 1; dy <= DuelRules.TOP; dy++) layer(level, d, dy, d.arena.reach());
     }
 
     private static void layer(ServerLevel level, Duel d, int dy, int r) {
@@ -372,9 +372,9 @@ public final class DuelService {
 
     /** Takes the arena down again: every block of it, and anything left lying in it. */
     private static void teardown(ServerLevel level, Duel d) {
-        int r = d.arena.radius() + 1;
+        int r = d.arena.reach();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int dy = -DuelRules.FLOOR_DEPTH; dy < DuelRules.WALL_HEIGHT + 5; dy++) {
+        for (int dy = -DuelRules.FLOOR_DEPTH; dy <= Math.max(DuelRules.TOP, DuelRules.WALL_HEIGHT + 4); dy++) {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
                     p.set(d.center.getX() + dx, d.center.getY() + dy, d.center.getZ() + dz);
@@ -387,7 +387,7 @@ public final class DuelService {
     }
 
     private static void forceChunks(ServerLevel level, Duel d, boolean force) {
-        int r = d.arena.radius() + 2;
+        int r = d.arena.reach() + 1;
         for (int cx = (d.center.getX() - r) >> 4; cx <= (d.center.getX() + r) >> 4; cx++) {
             for (int cz = (d.center.getZ() - r) >> 4; cz <= (d.center.getZ() + r) >> 4; cz++) level.setChunkForced(cx, cz, force);
         }

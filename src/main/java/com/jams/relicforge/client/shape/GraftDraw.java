@@ -32,7 +32,7 @@ import java.util.Map;
  * from the shoulders in place of the vanilla arms (and follow every swing, as they ride the arm parts); a musclemass
  * swells them; a bone shield rides the off forearm; growths sprout from the head, back, chest and shoulders and writhe
  * a little. Everything knits out of its mount bone by bone ({@link Graft#knit}): thin sinew pours out first, writhing,
- * and thickens and sets into the part as it reaches the tip (rf136). {@code tools/preview_shapes.py} draws the same.
+ * and thickens and sets into the part as it reaches the tip (rf137). {@code tools/preview_shapes.py} draws the same.
  */
 public final class GraftDraw {
     private GraftDraw() {}

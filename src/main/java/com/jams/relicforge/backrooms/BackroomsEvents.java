@@ -11,7 +11,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -26,6 +29,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 
 /** The ways in, the folds, and what lives there. Server side. */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -88,9 +93,10 @@ public final class BackroomsEvents {
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !Backrooms.inside(level)) return;
-        if (level.getGameTime() % SPAWN_EVERY != 0 || level.getDifficulty() == Difficulty.PEACEFUL) return;
         BackroomsLayout layout = Backrooms.layout();
         if (layout == null) return;
+        carry(level, layout);
+        if (level.getGameTime() % SPAWN_EVERY != 0 || level.getDifficulty() == Difficulty.PEACEFUL) return;
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) continue;
             int floor = BackroomsLayout.floorOf((int) Math.floor(player.getY()));
@@ -99,6 +105,25 @@ public final class BackroomsEvents {
             int near = level.getEntitiesOfClass(Facsimile.class, new AABB(player.blockPosition()).inflate(48, 12, 48)).size();
             if (near >= (dark ? NEAR_DARK : NEAR)) continue;
             spawnNear(level, layout, s, player);
+        }
+    }
+
+    /**
+     * Folds take whatever else steps into them too: the Facsimile on your heels follows you round the
+     * Penrose stair, a thrown item or an arrow carries on. Only near players (nothing else is ticking).
+     */
+    private static void carry(ServerLevel level, BackroomsLayout layout) {
+        if (level.players().isEmpty()) return;
+        Set<Entity> seen = new HashSet<>();
+        for (ServerPlayer player : level.players()) {
+            AABB near = player.getBoundingBox().inflate(48, 16, 48);
+            for (Entity e : level.getEntities((Entity) null, near, e -> !(e instanceof Player) && !e.isPassenger() && !e.isVehicle() && e.isAlive())) {
+                if (!seen.add(e)) continue;
+                Piece.Fold f = layout.foldAt(e.getX(), e.getY(), e.getZ());
+                if (f == null) continue;
+                e.teleportTo(e.getX() + f.dx(), e.getY() + f.dy(), e.getZ() + f.dz());
+                if (e instanceof Mob mob) mob.getNavigation().stop(); // its path was laid on the other side
+            }
         }
     }
 
