@@ -2370,6 +2370,9 @@ answers: project files `signatures/signature-declutter-design.md`; details in DE
 - **Check in game:** a brand cell over a creature, a vow cell lighting and going dark, a bond's cooldown or damage
   change with matching relics equipped, a legacy tally growing on the tooltip, a Common relic's signature waking at
   level 5. Tuning knobs are all in `Tenets`.
+- **rf118b:** the checkpoint end of an open gate home pulsed: the network loop drew its resting slit while the gate
+  drew it wide, and the client eased between the two. The network now leaves a checkpoint to the gate home on it.
+
 
 ## rf120: imprint signatures
 

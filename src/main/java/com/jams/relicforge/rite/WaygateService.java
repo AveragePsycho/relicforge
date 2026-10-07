@@ -475,12 +475,21 @@ public final class WaygateService {
             if (tl != null && !k.far() && tl != level) tl = null;
             long t = level.getGameTime();
             // Spread the redraws so a network's packets don't all go out on one tick.
-            if ((t + (c.key().hashCode() & 7)) % REDRAW == 0) draw(level, Look.of(k), c.pos(), c.facing(), tl != null);
+            // A gate home standing open on it draws it wide itself: a slit drawn too would make it pulse.
+            if ((t + (c.key().hashCode() & 7)) % REDRAW == 0 && !homewardTo(c)) draw(level, Look.of(k), c.pos(), c.facing(), tl != null);
             if (tl != null && (t + (c.key().hashCode() & 63)) % 80 == 0) hum(level, c.pos());
             if (tl == null) continue;
             pass(new Gate(level, c.pos(), c.facing()), new Gate(tl, to.pos(), to.facing()),
                     new Rules(c.owner(), server.getPlayerList().getPlayer(c.owner()), k.passage(), k.fling(), k.rest(), Look.of(k)), seen, sent);
         }
+    }
+
+    /** Whether an open gate home has its twin on {@code c}. */
+    private static boolean homewardTo(Checkpoint c) {
+        for (Pair p : PAIRS.values()) {
+            if (p.homeward && p.b != null && c.dimension().equals(p.bDimension) && p.b.distanceToSqr(c.pos()) < 0.01) return true;
+        }
+        return false;
     }
 
     record Gate(ServerLevel level, Vec3 pos, Vec3 facing) {
