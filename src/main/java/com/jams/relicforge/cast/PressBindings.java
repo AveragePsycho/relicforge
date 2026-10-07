@@ -47,6 +47,11 @@ public final class PressBindings {
      */
     public static Bindings of(ServerPlayer player, RelicGenome genome, boolean secondaryUseful, boolean orbiting) {
         List<Action> actions = new ArrayList<>(riteActions(player, genome));
+        // Hanging on this relic's grapple (rf97b): casting it again lets go (sneak-cast if a rite already holds the plain press).
+        if (com.jams.relicforge.effect.ChainService.grappling(player, genome.seed())) {
+            actions.add(Action.of(com.jams.relicforge.core.control.ChainRules.RELEASE_ACTION,
+                    com.jams.relicforge.core.control.ChainRules.RELEASE_PRIORITY, Input.CAST, Input.SNEAK_CAST));
+        }
         if (secondaryUseful) actions.add(Action.of(CastBindings.SECONDARY, SECONDARY_PRIORITY, Input.SNEAK_CAST));
         if (orbiting) actions.add(Action.of(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_ACTION,
                 com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_PRIORITY, Input.SNEAK_CAST));

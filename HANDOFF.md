@@ -2016,3 +2016,18 @@ jump to take off, Stamina drains while airborne.
   **Check in game:** each demo (`boon_flight_wings`, `_hover`, `_soar`); a dedicated server for 10 s of hovering
   (no kick); landing folds the wings; others see your wings; the explainer lines.
 
+
+## rf101: quicksand drawn like heaving turf; the grapple is a real rope
+
+Jams (after rf97): quicksand blocks rendered see-through (twice: the block entity renderer showed nothing, both
+through `renderBatched` and quad by quad), and the grapple "isn't particularly nice to use ... letting the chain
+back out, swinging while on the end of a chain".
+- **Quicksand:** drawn in `client/vfx/Sand.render` (RenderLevelStageEvent AFTER_PARTICLES), the exact path `Heave`
+  uses for its block copies; loose blocks are tracked from `QuicksandBlockEntity.onLoad`. The BER does nothing.
+- **Grapple:** a pendulum rope (`ChainRules.swing`, tested). Hanging from terrain: hold jump to climb, hold sneak to
+  let the chain back out (up to 32 blocks), movement keys pump the swing; air drag on the swing is mostly given
+  back so it carries. Casting the relic again lets go (cast binding `grapple_release`, works on cooldown) and the
+  swing's speed carries you. The client owns its own chain length and tells the server (`ChainWrenchPacket` now
+  carries it; protocol 26). Lasts up to 30 s. Jump no longer lets go.
+- **Check in game:** quicksand on sand, stone and grass looks solid and slumped; hang from a ceiling, climb, let
+  out, pump a swing, cast to let go at the bottom of the arc and fly.

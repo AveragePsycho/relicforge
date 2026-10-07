@@ -139,4 +139,67 @@ class ChainTest {
         assertTrue(ChainRules.pull(0.5) < ChainRules.pull(1));
         assertEquals(ChainRules.GRAPPLE_PULL_MAX, ChainRules.pull(50), 1e-9);
     }
+
+    @Test
+    void theChainClimbsLetsOutAndHolds() {
+        assertEquals(5, ChainRules.length(5, false, false), 1e-9);
+        assertEquals(5, ChainRules.length(5, true, true), 1e-9);
+        assertEquals(5 - ChainRules.GRAPPLE_REEL, ChainRules.length(5, true, false), 1e-9);
+        assertEquals(5 + ChainRules.GRAPPLE_PAY_OUT, ChainRules.length(5, false, true), 1e-9);
+        assertEquals(ChainRules.GRAPPLE_MIN, ChainRules.length(ChainRules.GRAPPLE_MIN, true, false), 1e-9);
+        assertEquals(ChainRules.GRAPPLE_MAX_LENGTH, ChainRules.length(ChainRules.GRAPPLE_MAX_LENGTH, false, true), 1e-9);
+    }
+
+    /** Vanilla air physics around the swing: gravity 0.08, drag 0.98 vertical and 0.91 horizontal. */
+    private static double[][] fly(double[] pos, double[] vel, double[] anchor, double length, double[] wish, int ticks) {
+        double minY = pos[1], maxDist = 0, minX = pos[0], maxX = pos[0];
+        for (int i = 0; i < ticks; i++) {
+            pos = new double[]{pos[0] + vel[0], pos[1] + vel[1], pos[2] + vel[2]};
+            vel = new double[]{vel[0] * 0.91, (vel[1] - 0.08) * 0.98, vel[2] * 0.91};
+            vel = ChainRules.swing(pos, anchor, length, vel, wish, true);
+            double dx = pos[0] - anchor[0], dy = pos[1] - anchor[1], dz = pos[2] - anchor[2];
+            maxDist = Math.max(maxDist, Math.sqrt(dx * dx + dy * dy + dz * dz));
+            minY = Math.min(minY, pos[1]);
+            minX = Math.min(minX, pos[0]);
+            maxX = Math.max(maxX, pos[0]);
+        }
+        return new double[][]{pos, vel, {maxDist, minY, minX, maxX}};
+    }
+
+    @Test
+    void aBodyOnTheChainSwingsLikeAPendulum() {
+        // Let go of from level with the hook, 8 blocks out: it falls, the chain catches it, it swings through
+        // and up the far side, and the chain never stretches far past its length.
+        double[] anchor = {0, 20, 0};
+        double[][] r = fly(new double[]{8, 20, 0}, new double[]{0, 0, 0}, anchor, 8, new double[]{0, 0, 0}, 60);
+        double[] stats = r[2];
+        assertTrue(stats[0] < 8 + 0.8, "stretched to " + stats[0]);
+        assertTrue(stats[2] < -4, "swung through to the far side, reached x " + stats[2]);
+        assertTrue(stats[1] > 20 - 8 - 0.8, "never fell much below the bottom of the arc: " + stats[1]);
+    }
+
+    @Test
+    void pumpingSwingsHigher() {
+        double[] anchor = {0, 20, 0};
+        double[] start = {3, 20 - Math.sqrt(64 - 9), 0};
+        double[][] still = fly(start, new double[]{0, 0, 0}, anchor, 8, new double[]{0, 0, 0}, 200);
+        // Pump along the swing: push the way it's moving.
+        double[] pos = start.clone(), vel = {0, 0, 0};
+        double reach = 0;
+        for (int i = 0; i < 200; i++) {
+            double[] wish = {Math.signum(vel[0]), 0, 0};
+            double[][] r = fly(pos, vel, anchor, 8, wish, 1);
+            pos = r[0];
+            vel = r[1];
+            reach = Math.max(reach, Math.abs(pos[0]));
+        }
+        double stillReach = Math.max(Math.abs(still[2][2]), Math.abs(still[2][3]));
+        assertTrue(reach > stillReach + 1, "pumped " + reach + " vs " + stillReach);
+    }
+
+    @Test
+    void aSlackChainDoesNothing() {
+        double[] v = ChainRules.swing(new double[]{0, 15, 0}, new double[]{0, 20, 0}, 8, new double[]{0.3, -0.2, 0}, new double[]{1, 0, 0}, true);
+        assertArrayEquals(new double[]{0.3, -0.2, 0}, v, 1e-9);
+    }
 }
