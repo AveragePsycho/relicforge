@@ -2131,6 +2131,8 @@ Jams's thread "Caster forms and mobility", piece 5 of 5. Jams chose a **cast rel
   `visual/SlateDemo` (a ghost hand chalks ward, enemies, emit on a stone slate with the real dot grid and shapes
   from `core/rune`, carves each with chips, and the clauses fill in beside it), `visual/ArrayDemo` (a relic set into
   the face, Mana poured until the grooves fill, a zombie walks into the ward, the block jolts and the hit lands),
-  `visual/MachineDemo` (ferry wheat chest to chest, latch flips a lamp) and `visual/RuneTable` (every rune by clause).
+  `visual/MachineDemo` (ferry wheat chest to chest, latch flips a lamp) and `visual/RuneTable` (every rune by clause;
+  hovering one shows it carved into stone with a dot at its start, via the new `Canvas.hovering`; `RuneTest` keeps
+  its shapes in step with the shipped runes).
 - **Check in game:** open the Smith's Guide, Runic Awling chapter: the four pictures play and the captions fit.
 - **Next:** the Mythic stack language for awls (Jams: later).

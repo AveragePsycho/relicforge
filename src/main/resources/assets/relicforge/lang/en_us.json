@@ -1360,7 +1360,7 @@
   "guide.relicforge.page.runes.slate": "Use an Awl on any block face to open its slate. Drag from dot to dot to draw a rune, then Carve. An array reads When, then Who, then What, then How.",
   "guide.relicforge.page.runes.arrays": "Set a relic in the slate as its focus and pour in Mana. When its trigger holds, the array casts the focus itself and pays from its charge. A bolt array atop a pillar is a turret.",
   "guide.relicforge.page.runes.machines": "Machine runes work the world: signals between arrays, redstone, shoving blocks, ferrying items between containers, harvesting, sowing, and crafting whatever is framed on the block.",
-  "guide.relicforge.page.runes.list": "Every rune by clause. Some need an awl of the right family (Wright's, of the Green Hand, Lapidary's) or a better tier.",
+  "guide.relicforge.page.runes.list": "Every rune by clause; hover one to see how it is drawn (the dot marks where to start). Some need an awl of the right family or a better tier.",
   "guide.relicforge.ui.rune.when": "When",
   "guide.relicforge.ui.rune.who": "Who",
   "guide.relicforge.ui.rune.what": "What",
