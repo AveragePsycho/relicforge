@@ -1,0 +1,230 @@
+package com.jams.relicforge.nav;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.nav.SandTable;
+import com.jams.relicforge.core.nav.SurveyRules;
+import com.jams.relicforge.core.nav.Trail;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.visual.VisualProfile;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.network.SurveyPacket;
+import com.jams.relicforge.network.WaymarkPacket;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Navigation (rf101; Jams chose a cast relic): a {@code survey} relic. Casting raises a sand map of the land
+ * around you with pins in it for everyone and everything near ({@link SandTable}), rolls a ball of thread along
+ * the walking route to your waymark ({@link Trail}, {@code core.nav.Clew}) and sends a ring of dust out over the
+ * ground that settles on whatever it finds. Sneak-casting (or {@code /waymark x y z}) drives the waymark stake.
+ * The waymark is kept on the player (persistent data), per dimension it was set in, and survives death.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Survey {
+    private Survey() {}
+
+    private static final String WAYMARK = "relicforge.waymark";
+    private static final int MAX_PINS = 48;
+
+    public static void cast(ServerPlayer player, RelicGenome genome) {
+        ServerLevel level = player.serverLevel();
+        double radius = SurveyRules.radius(genome.rarity());
+        double span = SandTable.span(radius);
+        int n = SandTable.CELLS;
+        int[] heights = new int[n * n], colours = new int[n * n];
+        boolean roofed = level.dimensionType().hasCeiling();
+        int py = player.getBlockY();
+        for (int j = 0; j < n; j++) {
+            for (int i = 0; i < n; i++) {
+                int x = (int) Math.floor(player.getX() + (i + 0.5 - n / 2.0) * span);
+                int z = (int) Math.floor(player.getZ() + (j + 0.5 - n / 2.0) * span);
+                BlockPos top = surface(level, x, z, py, roofed);
+                int k = j * n + i;
+                if (top == null) {
+                    heights[k] = py - 8;
+                    colours[k] = 0x2A2622;
+                    continue;
+                }
+                heights[k] = top.getY();
+                BlockState s = level.getBlockState(top);
+                MapColor mc = s.getMapColor(level, top);
+                colours[k] = mc == MapColor.NONE ? 0x8A8A8A : mc.col;
+            }
+        }
+        // The model stands on the ground a couple of blocks in front of you.
+        Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 at = player.position().add(look.scale(2.2));
+        BlockPos floor = floorNear(level, BlockPos.containing(at.x, player.getY() + 1, at.z));
+        double[] origin = floor == null ? new double[]{player.getX(), player.getY(), player.getZ()}
+                : new double[]{at.x, floor.getY(), at.z};
+
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 48, radius),
+                e -> e.isAlive() && !e.isSpectator() && e != player && !com.jams.relicforge.stealth.Vanish.hidden(e));
+        near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
+        List<SandTable.Pin> pins = new ArrayList<>();
+        pins.add(new SandTable.Pin(SandTable.PinKind.SELF, player.getId(), player.getX(), player.getZ()));
+        List<Integer> dusted = new ArrayList<>();
+        for (LivingEntity e : near) {
+            if (pins.size() > MAX_PINS) break;
+            SandTable.PinKind kind = e instanceof Player ? SandTable.PinKind.PLAYER
+                    : e instanceof Enemy ? SandTable.PinKind.HOSTILE : SandTable.PinKind.PASSIVE;
+            pins.add(new SandTable.Pin(kind, e.getId(), e.getX(), e.getZ()));
+            dusted.add(e.getId());
+        }
+
+        BlockPos mark = waymark(player);
+        List<int[]> route = List.of();
+        boolean arrives = false;
+        if (mark != null) {
+            Trail.Route r = Trail.find((x, y, z) -> solid(level, x, y, z),
+                    new int[]{player.getBlockX(), player.getBlockY(), player.getBlockZ()}, new int[]{mark.getX(), mark.getY(), mark.getZ()});
+            route = r.points();
+            arrives = r.arrives();
+        }
+        VisualProfile look2 = VisualProfile.of(genome.seed(), genome.elements(), genome.delivery(), genome.rarity().ordinal());
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new SurveyPacket(
+                player.getId(), origin[0], origin[1], origin[2], player.getX(), player.getY(), player.getZ(), radius, heights, colours,
+                pins, mark == null ? null : new int[]{mark.getX(), mark.getY(), mark.getZ()}, route, arrives, dusted,
+                look2.primary(), level.getGameTime() ^ genome.seed()));
+        level.playSound(null, origin[0], origin[1], origin[2], SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 1.0f, 0.6f);
+        level.playSound(null, origin[0], origin[1], origin[2], SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 0.8f, 0.8f);
+    }
+
+    /** The top block of the land at x, z (a cave's floor under a roof, searched near your height). */
+    private static BlockPos surface(ServerLevel level, int x, int z, int nearY, boolean roofed) {
+        if (!level.hasChunkAt(new BlockPos(x, nearY, z))) return null;
+        if (!roofed) {
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            return new BlockPos(x, y, z);
+        }
+        for (int y = nearY + 12; y > nearY - 40; y--) {
+            BlockPos p = new BlockPos(x, y, z);
+            if (!level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()) return p;
+        }
+        return null;
+    }
+
+    /** The top of the ground at or under {@code from} (the model's floor), or null if none is close. */
+    private static BlockPos floorNear(ServerLevel level, BlockPos from) {
+        for (int dy = 0; dy > -6; dy--) {
+            BlockPos p = from.above(dy);
+            if (!solid(level, p.getX(), p.getY(), p.getZ())) {
+                if (solid(level, p.getX(), p.getY() - 1, p.getZ())) return p;
+            } else if (dy == 0) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static boolean solid(ServerLevel level, int x, int y, int z) {
+        BlockPos p = new BlockPos(x, y, z);
+        if (!level.hasChunkAt(p)) return true;
+        return !level.getBlockState(p).getCollisionShape(level, p).isEmpty();
+    }
+
+    // --- the waymark -----------------------------------------------------------------------------
+
+    /** Sneak-cast: drive the stake where you're looking (or where you stand). */
+    public static void mark(ServerPlayer player) {
+        HitResult hit = player.pick(SurveyRules.WAYMARK_REACH, 1f, false);
+        BlockPos at = hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK
+                ? b.getBlockPos().relative(b.getDirection()) : player.blockPosition();
+        setWaymark(player, at);
+    }
+
+    public static void setWaymark(ServerPlayer player, BlockPos at) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("x", at.getX());
+        tag.putInt("y", at.getY());
+        tag.putInt("z", at.getZ());
+        tag.putString("dim", player.level().dimension().location().toString());
+        player.getPersistentData().put(WAYMARK, tag);
+        sync(player);
+        player.level().playSound(null, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, SoundEvents.WOOD_HIT, SoundSource.PLAYERS, 1.0f, 0.7f);
+        player.displayClientMessage(Component.translatable("message.relicforge.waymark.set", at.getX(), at.getY(), at.getZ())
+                .withStyle(ChatFormatting.GOLD), true);
+    }
+
+    public static void clearWaymark(ServerPlayer player) {
+        player.getPersistentData().remove(WAYMARK);
+        sync(player);
+    }
+
+    /** This player's waymark, if they set one in the dimension they're in now. */
+    public static BlockPos waymark(ServerPlayer player) {
+        if (!player.getPersistentData().contains(WAYMARK)) return null;
+        CompoundTag t = player.getPersistentData().getCompound(WAYMARK);
+        if (!t.getString("dim").equals(player.level().dimension().location().toString())) return null;
+        return new BlockPos(t.getInt("x"), t.getInt("y"), t.getInt("z"));
+    }
+
+    /** Tells the player's client where their stake stands (nothing if it's in another dimension). */
+    public static void sync(ServerPlayer player) {
+        BlockPos at = waymark(player);
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                at == null ? WaymarkPacket.NONE : new WaymarkPacket(true, at.getX(), at.getY(), at.getZ()));
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) sync(sp);
+    }
+
+    @SubscribeEvent
+    public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) sync(sp);
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) sync(sp);
+    }
+
+    /** {@code /waymark x y z} sets it by coordinates (anyone may), {@code /waymark clear} pulls it up. */
+    @SubscribeEvent
+    public static void onCommands(net.minecraftforge.event.RegisterCommandsEvent event) {
+        event.getDispatcher().register(net.minecraft.commands.Commands.literal("waymark")
+                .then(net.minecraft.commands.Commands.literal("clear").executes(c -> {
+                    clearWaymark(c.getSource().getPlayerOrException());
+                    c.getSource().sendSuccess(() -> Component.translatable("message.relicforge.waymark.cleared"), false);
+                    return 1;
+                }))
+                .then(net.minecraft.commands.Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                        .executes(c -> {
+                            setWaymark(c.getSource().getPlayerOrException(),
+                                    net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(c, "pos"));
+                            return 1;
+                        })));
+    }
+
+    /** The waymark outlives death. */
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        CompoundTag old = event.getOriginal().getPersistentData();
+        if (old.contains(WAYMARK)) event.getEntity().getPersistentData().put(WAYMARK, old.getCompound(WAYMARK).copy());
+    }
+}

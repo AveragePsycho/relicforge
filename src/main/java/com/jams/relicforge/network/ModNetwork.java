@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "28"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: grapple chain length from the client
+    private static final String PROTOCOL = "29"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: grapple chain length from the client
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -138,6 +138,13 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(VanishPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(VanishPacket::encode).decoder(VanishPacket::decode)
                 .consumerMainThread(VanishPacket::handle).add();
+        // Navigation (rf101, protocol 28).
+        CHANNEL.messageBuilder(SurveyPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SurveyPacket::encode).decoder(SurveyPacket::decode)
+                .consumerMainThread(SurveyPacket::handle).add();
+        CHANNEL.messageBuilder(WaymarkPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(WaymarkPacket::encode).decoder(WaymarkPacket::decode)
+                .consumerMainThread(WaymarkPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

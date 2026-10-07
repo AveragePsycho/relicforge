@@ -387,6 +387,8 @@ public final class DefaultAxisPool {
                 fx("flare", "seconds", 20, "target", "point"));
         delivery(pool, "vanish", 3, Rarity.UNCOMMON, tags("self_only", "toggle", "stealth"), "Shroud", "Vanishing", "Unseen");
         boon(pool, "truesight", 4, Rarity.UNCOMMON, "senses", false, "Truesight", "Clarity", "Unveiling");
+        // rf101: navigation, a cast relic (Jams): a sand map, a thread to your waymark, dust on what's near (nav.Survey).
+        delivery(pool, "survey", 3, Rarity.UNCOMMON, tags("self_only", "utility", "navigation"), "Survey", "Wayfinder", "Compass");
         return pool;
     }
 

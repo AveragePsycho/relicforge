@@ -2058,8 +2058,35 @@ Jams's thread "Caster forms and mobility", piece 4 of 5 (first part; a dusk zone
   (revealed, toggle off); a zombie losing you at range; footprints on sand; truesight against a vanished second
   player and a mimic.
 
+## rf101: Navigation (a survey relic: sand map, thread to your waymark, dust)
 
-## rf101: quicksand drawn like heaving turf; the grapple is a real rope
+Jams's thread "Caster forms and mobility", piece 5 of 5. Jams chose a **cast relic**.
+- **Delivery** `survey` (Uncommon, self-only, utility/navigation). Radius 32 blocks at Common, +16 a tier
+  (`core.nav.SurveyRules`). Server `nav.Survey`.
+- **Cast:** a sand model of the land (`core.nav.SandTable`, 24x24 columns sampled from the heightmap, or the floor
+  near you under a roof, coloured by map colour, relief-shaded) heaves up out of the ground 2 blocks in front of
+  you, column by column from the middle, stands 13 s, then slumps back from the rim, sand trickling off. Pins:
+  brass with a turning ring for you, blue for players, red for monsters, pale for the rest (vanished players get
+  none); the client keeps each pin on its creature while it can see it. A red flag marks your waymark, or leans
+  out from the rim the way to go when it's off the map. A ring of dust rolls out over the ground to the radius,
+  kicking up the ground's own grit, and sand dust keeps falling off everything it found for 10 s.
+- **Thread** (`core.nav.Trail` + `core.nav.Clew`): A* over standable blocks (step up 1, drop up to 3, no corner
+  cutting) within 64 blocks; a far or walled-off waymark gets the route to the reached spot closest to it. A ball
+  of red thread (the relic's colour worked in) rolls along it, unspooling a thread pegged down every 6 blocks;
+  after 30 s it's reeled back in.
+- **Waymark:** sneak-cast drives the stake where you look (96 blocks, else at your feet) through cast bindings
+  (`SurveyRules.WAYMARK_ACTION`, priority 5, above the secondary); free and allowed on cooldown. Or
+  `/waymark x y z` (anyone), `/waymark clear`. Kept in the player's persistent data per dimension, copied on death.
+  Your own client draws the stake (a wooden post with a rippling red pennant) within 192 blocks.
+- `SurveyPacket`, `WaymarkPacket`, `client.form.ClientSurvey`. PROTOCOL 28.
+- **Verified:** NavTest (route straight, round a wall, up stairs not cliffs, far waymark leads the right way,
+  flyers start from the ground, map stays on its square above the ground and goes, thread lies on the ground and
+  is reeled in, sneak-cast binds to the waymark above the secondary); whole mod compiles against real Forge.
+  **Check in game:** demo `survey`; pins following mobs; the map in a cave and the Nether; `/waymark` then cast
+  from 100 blocks away (the thread leads off the right way); waymark after death and in another dimension.
+
+
+## rf102: quicksand drawn like heaving turf; the grapple is a real rope
 
 Jams (after rf97): quicksand blocks rendered see-through (twice: the block entity renderer showed nothing, both
 through `renderBatched` and quad by quad), and the grapple "isn't particularly nice to use ... letting the chain
@@ -2070,6 +2097,6 @@ back out, swinging while on the end of a chain".
   let the chain back out (up to 32 blocks), movement keys pump the swing; air drag on the swing is mostly given
   back so it carries. Casting the relic again lets go (cast binding `grapple_release`, works on cooldown) and the
   swing's speed carries you. The client owns its own chain length and tells the server (`ChainWrenchPacket` now
-  carries it; protocol 28). Lasts up to 30 s. Jump no longer lets go.
+  carries it; protocol 29). Lasts up to 30 s. Jump no longer lets go.
 - **Check in game:** quicksand on sand, stone and grass looks solid and slumped; hang from a ceiling, climb, let
   out, pump a swing, cast to let go at the bottom of the arc and fly.
