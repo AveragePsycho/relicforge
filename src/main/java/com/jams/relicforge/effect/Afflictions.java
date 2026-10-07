@@ -100,6 +100,9 @@ public final class Afflictions {
     /** Game time of the last strike a legacy counted, and where it stood a second ago (a wanderer's legacy). */
     public long lastStrikeTally;
     public net.minecraft.world.phys.Vec3 tenetPos;
+    /** Imprints (rf120): game time each relic last left one, and where the last trail one was left. */
+    public final Map<Long, Long> lastImprint = new HashMap<>();
+    public net.minecraft.world.phys.Vec3 trailPos;
 
     /** Signature afflictions on this creature. */
     public final Map<Long, SignatureStacks> marks = new HashMap<>();

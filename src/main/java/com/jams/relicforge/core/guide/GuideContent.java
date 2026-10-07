@@ -44,6 +44,7 @@ import com.jams.relicforge.core.guide.visual.ShardFuseDemo;
 import com.jams.relicforge.core.guide.visual.SignatureDemo;
 import com.jams.relicforge.core.guide.visual.SignatureDepth;
 import com.jams.relicforge.core.guide.visual.SignatureKinds;
+import com.jams.relicforge.core.guide.visual.ImprintDemo;
 import com.jams.relicforge.core.guide.visual.StackHudDemo;
 import com.jams.relicforge.core.guide.visual.SignatureParts;
 import com.jams.relicforge.core.guide.visual.SizeChart;
@@ -189,7 +190,8 @@ final class GuideContent {
                 .page(SignatureParts::new, cap("signatures", "parts"))
                 .page(SignatureDepth::new, cap("signatures", "depth"))
                 .page(StackHudDemo::new, cap("signatures", "hud"))
-                .page(SignatureKinds::new, cap("signatures", "kinds"));
+                .page(SignatureKinds::new, cap("signatures", "kinds"))
+                .page(ImprintDemo::new, cap("signatures", "imprint"));
 
         book.addChapter("runes", Icon.artifact("awl", "iron", "rare"))
                 .page(SlateDemo::new, cap("runes", "slate"))

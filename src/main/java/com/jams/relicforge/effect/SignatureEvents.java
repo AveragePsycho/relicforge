@@ -184,7 +184,7 @@ public final class SignatureEvents {
         });
         if (event.getSource().getEntity() instanceof LivingEntity killer && killer != dead) {
             SignatureService.gainBlessing(killer, "kill");
-            TenetService.onKill(killer);
+            TenetService.onKill(killer, dead);
         }
     }
 

@@ -639,8 +639,16 @@ carry real prices (7A).
 - **Shown.** Tooltip "Signature brand / vow / bond / legacy: Name" with the rules under Shift; a legacy shows its
   tally and steps. Stack display: a brand is a crimson cell without a bar; a held vow a gold cell without a bar
   (`StackEntry.Kind.BRAND`, `VOW`, protocol 35). Smith's Guide: a fifth Signatures page (`SignatureKinds`).
-- **Not built yet:** Aura and Imprint (in the design, not chosen for the first batch); creatures' bonds lend no
-  profile changes and creatures keep no legacy tally.
+- **Imprint (built in rf120).** Leaves something on the ground for 6-13 s, 3-5 at once per relic (oldest goes
+  first), reach 1.5-2.5 blocks. Sources: kill (where it fell, worth x1.3), trail (every 2.5 blocks while sprinting,
+  at most every 1.5 s, x0.8), impact (a relic hit, at the target's feet, every 2 s), struck (at your feet, every
+  3 s). Marks: cinders (burns enemies in it), snare (roots the first to step on it, then spent), mine (bursts
+  under the first, then spent), wellspring (heals you and allies), sanctum (you take less in it), mire (slows).
+  Fabled: two marks, never two spent ones. Uncommon up, a rider: lure (draws enemies within 5 blocks), burst
+  (bursts when it runs out unspent), swell (grows to x1.6 as it lasts). Twist resonant: standing by one, +15%
+  damage. Corrosive and verdant lean to imprints. Runtime `effect/ImprintService` (per level, in memory, not
+  saved); visuals reuse the zone puddle and trap VFX. With five kinds, stacks weigh 60 against 15 each.
+- **Not built yet:** Aura; creatures' bonds lend no profile changes and creatures keep no legacy tally.
 
 ## Signature rites (built in rf58)
 

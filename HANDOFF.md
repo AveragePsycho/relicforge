@@ -2370,6 +2370,24 @@ answers: project files `signatures/signature-declutter-design.md`; details in DE
 - **Check in game:** a brand cell over a creature, a vow cell lighting and going dark, a bond's cooldown or damage
   change with matching relics equipped, a legacy tally growing on the tooltip, a Common relic's signature waking at
   level 5. Tuning knobs are all in `Tenets`.
+- **rf118b:** the checkpoint end of an open gate home pulsed: the network loop drew its resting slit while the gate
+  drew it wide, and the client eased between the two. The network now leaves a checkpoint to the gate home on it.
+
+
+## rf120: imprint signatures
+
+Jams: "on with imprint". The fifth signature kind without stacks: a relic leaves something on the ground (cinders,
+snare, mine, wellspring, sanctum, mire) where a kill, a relic hit, a blow you take or your sprinting puts it.
+Details in DESIGN.md "Signatures without stacks" (Imprint).
+- **Core:** `Tenet.IMPRINT`; parts, numbers, names and lines in `Tenets` (SOURCES, MARKS, RIDERS, RESONANT).
+  Stacks now weigh 60 against 15 per kind (measured: stacks 38% at Common to 30% at Mythic, each kind 8-13%).
+- **Runtime:** `effect/ImprintService` (placing, the level tick, snares and mines, cinders, mire, wellspring, lure,
+  burst, swell); `TenetService` places them (impact in `onRelicHit`, struck in `onHurt`, kill in `onKill`, trail each
+  second) and adds sanctum and resonant to the bearer's shares. `Afflictions.lastImprint`, `trailPos`.
+- **Shown:** tooltip "Signature imprint" (green), lang `signature.relicforge.imprint.*`, Smith's Guide sixth
+  Signatures page `ImprintDemo` (GIF in project files `signatures/imprint.gif`).
+- **Check in game:** the puddle and trap visuals read as imprints; a mine or snare going off under a mob; cinders and
+  mire on a crowd; a wellspring healing; trail spacing while sprinting.
 
 ## rf120: Metamorph (Prototype-style self transformations)
 
