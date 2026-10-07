@@ -16,7 +16,7 @@ import java.util.function.Supplier;
  */
 public record SurveyPacket(int caster, double ox, double oy, double oz, double cx, double cy, double cz, double radius,
                            int[] heights, int[] colours, List<SandTable.Pin> pins, int[] mark, List<Integer> dusted, int colour, long seed) {
-    private static final int MAX_PINS = 64, MAX_DUST = 64;
+    private static final int MAX_PINS = 96, MAX_DUST = 64;
 
     public static void encode(SurveyPacket m, FriendlyByteBuf buf) {
         buf.writeVarInt(m.caster);
@@ -36,6 +36,7 @@ public record SurveyPacket(int caster, double ox, double oy, double oz, double c
             buf.writeVarInt(p.id());
             buf.writeDouble(p.x());
             buf.writeDouble(p.z());
+            buf.writeInt(p.rgb());
         }
         buf.writeBoolean(m.mark != null);
         if (m.mark != null) for (int k = 0; k < 3; k++) buf.writeVarInt(m.mark[k]);
@@ -63,7 +64,8 @@ public record SurveyPacket(int caster, double ox, double oy, double oz, double c
             int kind = buf.readByte();
             int id = buf.readVarInt();
             double x = buf.readDouble(), z = buf.readDouble();
-            if (k < MAX_PINS && kind >= 0 && kind < kinds.length) pins.add(new SandTable.Pin(kinds[kind], id, x, z));
+            int rgb = buf.readInt();
+            if (k < MAX_PINS && kind >= 0 && kind < kinds.length) pins.add(new SandTable.Pin(kinds[kind], id, x, z, rgb));
         }
         int[] mark = buf.readBoolean() ? new int[]{buf.readVarInt(), buf.readVarInt(), buf.readVarInt()} : null;
         int dc = buf.readVarInt();

@@ -1,5 +1,5 @@
 {
-  "order": 113,
+  "order": 120,
   "weight": 6,
   "requires_any": ["heavy", "shockwave", "volatile"],
   "words": ["of Aftershocks", "of Tremors"]

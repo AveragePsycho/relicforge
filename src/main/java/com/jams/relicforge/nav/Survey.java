@@ -2,6 +2,7 @@ package com.jams.relicforge.nav;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.nav.SandTable;
+import com.jams.relicforge.core.nav.Sense;
 import com.jams.relicforge.core.nav.SurveyRules;
 import com.jams.relicforge.core.nav.Trail;
 import com.jams.relicforge.core.relic.RelicGenome;
@@ -52,7 +53,9 @@ public final class Survey {
 
     public static void cast(ServerPlayer player, RelicGenome genome) {
         ServerLevel level = player.serverLevel();
-        double radius = SurveyRules.radius(genome.rarity());
+        // rf109: what the relic's senses ask for (core.nav.Sense).
+        List<Sense> senses = Sense.of(genome.payloads());
+        double radius = SurveyRules.radius(genome.rarity()) * Sense.rangeScale(senses);
         double span = SandTable.span(radius);
         int n = SandTable.CELLS;
         int[] heights = new int[n * n], colours = new int[n * n];
@@ -62,7 +65,7 @@ public final class Survey {
         // on. Look steeply down or up while casting for the level below or above.
         boolean slice = roofed || underground(level, player);
         if (slice) {
-            span = Math.min(span, SurveyRules.SLICE_SPAN);
+            span = Math.min(span, SurveyRules.SLICE_SPAN * Sense.rangeScale(senses));
             radius = span * n / 2;
             float pitch = player.getXRot();
             int layer = py + (pitch > SurveyRules.SLICE_TILT ? -SurveyRules.SLICE_STEP : pitch < -SurveyRules.SLICE_TILT ? SurveyRules.SLICE_STEP : 0);
@@ -104,13 +107,34 @@ public final class Survey {
         List<SandTable.Pin> pins = new ArrayList<>();
         pins.add(new SandTable.Pin(SandTable.PinKind.SELF, player.getId(), player.getX(), player.getZ()));
         List<Integer> dusted = new ArrayList<>();
+        // Quarry and kin narrow the creature pins to what they seek, and make it glow through walls a while.
+        boolean onlyHostile = senses.contains(Sense.QUARRY), onlyKin = senses.contains(Sense.KIN);
         for (LivingEntity e : near) {
             if (pins.size() > MAX_PINS) break;
             SandTable.PinKind kind = e instanceof Player ? SandTable.PinKind.PLAYER
                     : e instanceof Enemy ? SandTable.PinKind.HOSTILE : SandTable.PinKind.PASSIVE;
+            boolean sought = (onlyHostile && kind == SandTable.PinKind.HOSTILE) || (onlyKin && kind == SandTable.PinKind.PLAYER);
+            if ((onlyHostile || onlyKin) && !sought) continue;
             pins.add(new SandTable.Pin(kind, e.getId(), e.getX(), e.getZ()));
             dusted.add(e.getId());
+            if (sought) e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING,
+                    Sense.GLOW_TICKS, 0, false, false));
         }
+        BlockPos centre = player.blockPosition();
+        if (senses.contains(Sense.PROSPECT)) {
+            for (Seek.Vein v : Seek.veins(level, centre, (int) Math.min(radius, Sense.ORE_SCAN), 24)) {
+                pins.add(new SandTable.Pin(SandTable.PinKind.ORE, -1, v.pos().getX() + 0.5, v.pos().getZ() + 0.5, v.colour()));
+            }
+        }
+        if (senses.contains(Sense.CACHE)) {
+            for (BlockPos c : Seek.caches(level, centre, (int) radius, 24)) {
+                pins.add(new SandTable.Pin(SandTable.PinKind.CACHE, -1, c.getX() + 0.5, c.getZ() + 0.5));
+            }
+        }
+        BlockPos grave = senses.contains(Sense.GRAVE) ? Seek.grave(player) : null;
+        if (grave != null) pins.add(new SandTable.Pin(SandTable.PinKind.GRAVE, -1, grave.getX() + 0.5, grave.getZ() + 0.5));
+        BlockPos home = senses.contains(Sense.HEARTH) ? Seek.home(player) : null;
+        if (home != null) pins.add(new SandTable.Pin(SandTable.PinKind.HOME, -1, home.getX() + 0.5, home.getZ() + 0.5));
 
         // The map shows your waymark's flag if you have one; the thread to it is the waymark relic's.
         BlockPos mark = waymark(player);
@@ -216,14 +240,22 @@ public final class Survey {
      * walking route to your stake. With no stake in this dimension yet, the cast drives one instead.
      */
     public static void thread(ServerPlayer player, RelicGenome genome) {
-        BlockPos mark = waymark(player);
+        // rf109: a destination sense leads the thread somewhere else; far sight searches further.
+        List<Sense> senses = Sense.of(genome.payloads());
+        Sense dest = Sense.destination(senses);
+        BlockPos mark = dest == null ? waymark(player) : destination(player, dest);
         if (mark == null) {
-            mark(player);
+            if (dest == null) {
+                mark(player);
+            } else {
+                player.displayClientMessage(Component.translatable("message.relicforge.waymark.nothing." + dest.id).withStyle(ChatFormatting.GRAY), true);
+            }
             return;
         }
         ServerLevel level = player.serverLevel();
         Trail.Route r = Trail.find((x, y, z) -> solid(level, x, y, z),
-                new int[]{player.getBlockX(), player.getBlockY(), player.getBlockZ()}, new int[]{mark.getX(), mark.getY(), mark.getZ()});
+                new int[]{player.getBlockX(), player.getBlockY(), player.getBlockZ()}, new int[]{mark.getX(), mark.getY(), mark.getZ()},
+                (int) (Trail.REACH * Sense.rangeScale(senses)));
         if (r.points().size() < 2) {
             player.displayClientMessage(Component.translatable("message.relicforge.waymark.no_way").withStyle(ChatFormatting.GRAY), true);
             return;
@@ -235,6 +267,27 @@ public final class Survey {
         if (!r.arrives()) {
             player.displayClientMessage(Component.translatable("message.relicforge.waymark.partway").withStyle(ChatFormatting.GRAY), true);
         }
+    }
+
+    /** Where a destination sense leads, or null if it finds nothing. */
+    private static BlockPos destination(ServerPlayer player, Sense dest) {
+        return switch (dest) {
+            case QUARRY, KIN -> {
+                LivingEntity e = Seek.nearest(player, dest == Sense.KIN, dest == Sense.KIN ? Sense.KIN_REACH : Sense.SEEK_REACH);
+                yield e == null ? null : e.blockPosition();
+            }
+            case PROSPECT -> {
+                List<Seek.Vein> v = Seek.veins(player.serverLevel(), player.blockPosition(), Sense.ORE_REACH, 1);
+                yield v.isEmpty() ? null : v.get(0).pos();
+            }
+            case CACHE -> {
+                List<BlockPos> c = Seek.caches(player.serverLevel(), player.blockPosition(), Sense.SEEK_REACH, 1);
+                yield c.isEmpty() ? null : c.get(0);
+            }
+            case GRAVE -> Seek.grave(player);
+            case HEARTH -> Seek.home(player);
+            case FARSIGHT -> null;
+        };
     }
 
     /** Sneak-cast with a waymark relic: drive the stake where you're looking (or where you stand). */

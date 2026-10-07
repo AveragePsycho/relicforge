@@ -112,8 +112,9 @@ public final class ClientSurvey {
             // Pins keep up with what they stand for.
             List<SandTable.Pin> moved = new ArrayList<>();
             for (SandTable.Pin p : t.pins()) {
-                Entity e = level.getEntity(p.id());
-                moved.add(e == null || !e.isAlive() ? p : new SandTable.Pin(p.kind(), p.id(), e.getX(), e.getZ()));
+                // Only creatures move; ore, chests, graves and beds have no entity (id -1).
+                Entity e = p.id() < 0 ? null : level.getEntity(p.id());
+                moved.add(e == null || !e.isAlive() ? p : new SandTable.Pin(p.kind(), p.id(), e.getX(), e.getZ(), p.rgb()));
             }
             t.setPins(moved);
         }
