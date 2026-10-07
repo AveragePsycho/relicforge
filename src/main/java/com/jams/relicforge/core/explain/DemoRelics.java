@@ -253,7 +253,26 @@ public final class DemoRelics {
             spec("quicksand_deep", Rarity.RARE, "ground_eruption", p("quicksand"), mo("deep"), none(), e("earth")),
             spec("nullify", Rarity.UNCOMMON, "bolt", p("nullify"), none(), none(), e("earth")),
             spec("duel_fire", Rarity.RARE, "bolt", p("duel"), none(), none(), e("fire")),
-            spec("duel_ice", Rarity.RARE, "touch", p("duel"), none(), none(), e("ice"))
+            spec("duel_ice", Rarity.RARE, "touch", p("duel"), none(), none(), e("ice")),
+            // --- rf123: martial arts (swing a weapon; bare hands punch) ------------------------------
+            spec("heavy_blow", Rarity.COMMON, "heavy_blow", p("burst_damage"), none(), none(), e("earth")),
+            spec("flurry", Rarity.COMMON, "flurry", p("burst_damage"), none(), none(), e("lightning")),
+            spec("crescent_wave", Rarity.COMMON, "crescent_wave", p("burst_damage"), none(), none(), e("force")),
+            spec("shove", Rarity.COMMON, "shove", p("burst_damage"), none(), none(), e("force")),
+            spec("whirlwind", Rarity.UNCOMMON, "whirlwind", p("burst_damage"), none(), none(), e("ice")),
+            spec("launcher", Rarity.UNCOMMON, "launcher", p("burst_damage"), none(), none(), e("lightning")),
+            spec("rend", Rarity.UNCOMMON, "rend", p("burst_damage"), none(), none(), e("blood")),
+            spec("weapon_throw", Rarity.UNCOMMON, "weapon_throw", p("burst_damage"), none(), none(), e("fire")),
+            spec("impale", Rarity.UNCOMMON, "impale", p("burst_damage"), none(), none(), e("earth")),
+            spec("leap_slam", Rarity.UNCOMMON, "leap_slam", p("burst_damage"), none(), none(), e("earth")),
+            spec("grab", Rarity.UNCOMMON, "grab", p("burst_damage"), none(), none(), e("void")),
+            spec("warcry", Rarity.UNCOMMON, "warcry", p("burst_damage"), none(), none(), e("fire")),
+            spec("warcry_fear", Rarity.UNCOMMON, "warcry", p("burst_damage"), none(), none(), e("psychic")),
+            spec("execute", Rarity.RARE, "execute", p("burst_damage"), none(), none(), e("blood")),
+            spec("riposte", Rarity.RARE, "riposte", p("burst_damage"), none(), none(), e("ice")),
+            spec("blade_dance", Rarity.RARE, "blade_dance", p("burst_damage"), none(), none(), e("void")),
+            spec("severance", Rarity.MYTHIC, "severance", p("burst_damage"), none(), none(), e("void")),
+            spec("thousand_cuts", Rarity.MYTHIC, "thousand_cuts", p("burst_damage"), none(), none(), e("psychic"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {
