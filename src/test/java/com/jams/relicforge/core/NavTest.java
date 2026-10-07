@@ -4,6 +4,7 @@ import com.jams.relicforge.core.cast.CastBindings;
 import com.jams.relicforge.core.form.MeshSink;
 import com.jams.relicforge.core.nav.Clew;
 import com.jams.relicforge.core.nav.SandTable;
+import com.jams.relicforge.core.nav.Sense;
 import com.jams.relicforge.core.nav.SurveyRules;
 import com.jams.relicforge.core.nav.Trail;
 import com.jams.relicforge.core.relic.Rarity;
@@ -134,5 +135,27 @@ class NavTest {
         assertEquals(SurveyRules.WAYMARK_ACTION, b.idFor(CastBindings.Input.SNEAK_CAST));
         assertNull(b.idFor(CastBindings.Input.CAST), "a plain cast still surveys");
         assertTrue(SurveyRules.radius(Rarity.MYTHIC) > SurveyRules.radius(Rarity.COMMON));
+    }
+
+    @Test
+    void sensesPickWhereTheThreadLeadsAndHowFarItReaches() {
+        List<Sense> s = Sense.of(List.of("farsight", "grave", "quarry"));
+        assertEquals(List.of(Sense.FARSIGHT, Sense.GRAVE, Sense.QUARRY), s);
+        assertEquals(Sense.GRAVE, Sense.destination(s), "first destination in the relic's order");
+        assertNull(Sense.destination(List.of(Sense.FARSIGHT)), "far sight alone still goes to your stake");
+        assertEquals(2, Sense.rangeScale(s));
+        assertEquals(1, Sense.rangeScale(List.of(Sense.QUARRY)));
+        assertTrue(Sense.oreRank("deepslate_diamond_ore") < Sense.oreRank("iron_ore"));
+        assertEquals(-1, Sense.oreRank("diamond_block"));
+        assertEquals(-1, Sense.oreRank("stone"));
+        // A far waymark reaches twice as far out with far sight.
+        Trail.Route far = Trail.find(FLAT, new int[]{0, 64, 0}, new int[]{1000, 64, 0}, Trail.REACH * 2);
+        assertTrue(far.points().get(far.points().size() - 1)[0] > Trail.REACH + 10);
+    }
+
+    @Test
+    void anOrePinKeepsItsOwnColour() {
+        assertEquals(0x5CDBD5, new SandTable.Pin(SandTable.PinKind.ORE, -1, 0, 0, 0x5CDBD5).colour());
+        assertEquals(SandTable.PinKind.CACHE.colour, new SandTable.Pin(SandTable.PinKind.CACHE, -1, 0, 0).colour());
     }
 }

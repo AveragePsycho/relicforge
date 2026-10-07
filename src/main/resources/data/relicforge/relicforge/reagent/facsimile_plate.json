@@ -1,0 +1,12 @@
+{
+  "item": "relicforge:facsimile_plate",
+  "aspects": {
+    "shell": 1.5,
+    "ward": 0.6
+  },
+  "element": "earth",
+  "toxicity": 2,
+  "fineness": 0.6,
+  "bloom": 0.11,
+  "volatility": 0.05
+}

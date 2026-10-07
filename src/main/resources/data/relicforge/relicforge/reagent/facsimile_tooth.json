@@ -1,0 +1,11 @@
+{
+  "item": "relicforge:facsimile_tooth",
+  "aspects": {
+    "keen": 1.5,
+    "bleed": 0.5
+  },
+  "toxicity": 2,
+  "fineness": 0.85,
+  "bloom": 0.92,
+  "volatility": 0.05
+}

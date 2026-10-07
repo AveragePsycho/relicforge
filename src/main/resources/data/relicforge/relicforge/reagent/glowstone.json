@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:glowstone_dust",
+  "aspects": {
+    "radiance": 1.0,
+    "potency": 0.5
+  },
+  "toxicity": 2,
+  "fineness": 0.9,
+  "bloom": 0.16,
+  "volatility": 0.15
+}

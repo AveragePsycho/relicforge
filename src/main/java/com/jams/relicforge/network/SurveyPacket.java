@@ -12,12 +12,11 @@ import java.util.function.Supplier;
 
 /**
  * Server to client (rf101): someone surveyed. The map's land (heights and colours per column), its pins, the
- * route of the thread to their waymark (if any), and what the dust settles on.
+ * waymark's flag (if any), and what the dust settles on.
  */
 public record SurveyPacket(int caster, double ox, double oy, double oz, double cx, double cy, double cz, double radius,
-                           int[] heights, int[] colours, List<SandTable.Pin> pins, int[] mark, List<int[]> route,
-                           boolean arrives, List<Integer> dusted, int colour, long seed) {
-    private static final int MAX_ROUTE = 4096, MAX_PINS = 64, MAX_DUST = 64;
+                           int[] heights, int[] colours, List<SandTable.Pin> pins, int[] mark, List<Integer> dusted, int colour, long seed) {
+    private static final int MAX_PINS = 96, MAX_DUST = 64;
 
     public static void encode(SurveyPacket m, FriendlyByteBuf buf) {
         buf.writeVarInt(m.caster);
@@ -37,16 +36,10 @@ public record SurveyPacket(int caster, double ox, double oy, double oz, double c
             buf.writeVarInt(p.id());
             buf.writeDouble(p.x());
             buf.writeDouble(p.z());
+            buf.writeInt(p.rgb());
         }
         buf.writeBoolean(m.mark != null);
         if (m.mark != null) for (int k = 0; k < 3; k++) buf.writeVarInt(m.mark[k]);
-        buf.writeVarInt(m.route.size());
-        for (int[] p : m.route) {
-            buf.writeVarInt(p[0]);
-            buf.writeVarInt(p[1]);
-            buf.writeVarInt(p[2]);
-        }
-        buf.writeBoolean(m.arrives);
         buf.writeVarInt(m.dusted.size());
         for (int id : m.dusted) buf.writeVarInt(id);
         buf.writeInt(m.colour);
@@ -71,16 +64,10 @@ public record SurveyPacket(int caster, double ox, double oy, double oz, double c
             int kind = buf.readByte();
             int id = buf.readVarInt();
             double x = buf.readDouble(), z = buf.readDouble();
-            if (k < MAX_PINS && kind >= 0 && kind < kinds.length) pins.add(new SandTable.Pin(kinds[kind], id, x, z));
+            int rgb = buf.readInt();
+            if (k < MAX_PINS && kind >= 0 && kind < kinds.length) pins.add(new SandTable.Pin(kinds[kind], id, x, z, rgb));
         }
         int[] mark = buf.readBoolean() ? new int[]{buf.readVarInt(), buf.readVarInt(), buf.readVarInt()} : null;
-        int rc = buf.readVarInt();
-        List<int[]> route = new ArrayList<>();
-        for (int k = 0; k < rc; k++) {
-            int[] p = {buf.readVarInt(), buf.readVarInt(), buf.readVarInt()};
-            if (k < MAX_ROUTE) route.add(p);
-        }
-        boolean arrives = buf.readBoolean();
         int dc = buf.readVarInt();
         List<Integer> dusted = new ArrayList<>();
         for (int k = 0; k < dc; k++) {
@@ -89,7 +76,7 @@ public record SurveyPacket(int caster, double ox, double oy, double oz, double c
         }
         int colour = buf.readInt();
         long seed = buf.readLong();
-        return new SurveyPacket(caster, ox, oy, oz, cx, cy, cz, radius, heights, colours, pins, mark, route, arrives, dusted, colour, seed);
+        return new SurveyPacket(caster, ox, oy, oz, cx, cy, cz, radius, heights, colours, pins, mark, dusted, colour, seed);
     }
 
     public static void handle(SurveyPacket msg, Supplier<NetworkEvent.Context> ctx) {

@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:nautilus_shell",
+  "aspects": {
+    "status_resist": 1.5
+  },
+  "element": "water",
+  "toxicity": 1,
+  "fineness": 0.6,
+  "bloom": 0.5,
+  "volatility": 0.0
+}

@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:cocoa_beans",
+  "aspects": {
+    "stamina": 0.8
+  },
+  "toxicity": 0.5,
+  "fineness": 0.6,
+  "bloom": 0.06,
+  "volatility": 0.0
+}

@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:iron_ingot",
+  "aspects": {
+    "resolve": 1.0,
+    "poise": 0.6
+  },
+  "toxicity": 1,
+  "fineness": 0.9,
+  "bloom": 0.62,
+  "volatility": 0.0
+}

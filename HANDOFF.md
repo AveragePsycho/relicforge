@@ -2131,7 +2131,9 @@ Jams's thread "Caster forms and mobility", piece 5 of 5. Jams chose a **cast rel
   `visual/SlateDemo` (a ghost hand chalks ward, enemies, emit on a stone slate with the real dot grid and shapes
   from `core/rune`, carves each with chips, and the clauses fill in beside it), `visual/ArrayDemo` (a relic set into
   the face, Mana poured until the grooves fill, a zombie walks into the ward, the block jolts and the hit lands),
-  `visual/MachineDemo` (ferry wheat chest to chest, latch flips a lamp) and `visual/RuneTable` (every rune by clause).
+  `visual/MachineDemo` (ferry wheat chest to chest, latch flips a lamp) and `visual/RuneTable` (every rune by clause;
+  hovering one shows it carved into stone with a dot at its start, via the new `Canvas.hovering`; `RuneTest` keeps
+  its shapes in step with the shipped runes).
 - **Check in game:** open the Smith's Guide, Runic Awling chapter: the four pictures play and the captions fit.
 - **Next:** the Mythic stack language for awls (Jams: later).
 
@@ -2150,3 +2152,49 @@ back out, swinging while on the end of a chain".
   carries it; protocol 30). Lasts up to 30 s. Jump no longer lets go.
 - **Check in game:** quicksand on sand, stone and grass looks solid and slumped; hang from a ceiling, climb, let
   out, pump a swing, cast to let go at the bottom of the arc and fly.
+
+## rf106: survey slices (underground floor plans)
+
+Jams: a survey should stay useful in a cave or the Backrooms. Under a roof (`has_ceiling`, so the Backrooms and
+the Nether), or underground (no sky above you and the surface more than 6 blocks up), the map is a **slice**: a
+floor plan of your level (`nav.Survey.sliceCell`). Each column is 1 block (so the map covers 24x24 blocks); it's
+a wall when two of the three blocks from your feet up are solid, drawn tall in the stone's colour with a paler cut
+top, else the floor (up to 6 down) in the floor's colour, darkened; deeper drops are dark. Look steeply down or up
+(pitch over 50 degrees) as you cast for the slice 6 blocks below or above. Pins only count creatures within 8
+blocks up or down. Numbers in `core.nav.SurveyRules` (SLICE_*). Explainer line `delivery.survey.slice`.
+
+## rf107: the waymark is its own relic (split from the survey)
+
+Jams: separate the waymark stake and the map into two relic effects.
+- `survey` now only raises the map (with your waymark's flag on it if you have one) and sends the dust pulse.
+- New delivery **`waymark`** (Uncommon, self-only, utility/navigation): cast rolls the thread along the route to
+  your stake (`nav.Survey.thread`, `ClewPacket`); with no stake in this dimension, the cast drives one. Sneak-cast
+  drives the stake where you look (the cast binding moved from survey to waymark). `/waymark x y z` unchanged.
+  Messages when no way is found or the route only gets partway. Demo `waymark`. PROTOCOL 31.
+
+## rf108: alchemy, step 1 (the core)
+
+Jams asked for alchemy (design and answers in DESIGN.md "Alchemy"). Step 1 is the pure core, `core/alchemy`:
+reagents from `relicforge/reagent/*.json` (68 shipped, written by `tools/gen_reagents.py`; loaded with the axis data
+into `RelicContent.reagents()`), the brew plan, composition into effects, toxicity, grading and the signatures that
+let a brew's facets ride the relic stack code. Tests: `AlchemyTest` (13). Nothing in game uses it yet; next is the
+flask, drinking and the effects.
+
+## rf109: navigation senses (payloads for survey and waymark)
+
+Jams: "hostile seeking, expanded range and anything else" for survey and waymark. Seven payloads only those two
+deliveries take (requires the `navigation` tag; composed `sense` primitive is a no-op, `nav.Survey` reads the
+genome's payloads via `core.nav.Sense`). On a survey each changes what the map shows; on a waymark the first
+destination sense in the relic's order decides where the thread leads (none: your stake).
+- **quarry** (hostile seeking): map pins only monsters, which glow 10 s; thread to the nearest monster within 48.
+- **kin**: the same for players; thread to the nearest player within 256.
+- **farsight** (expanded range): map covers twice the land (slices too); thread searches twice as far (Trail reach
+  128, node cap scaled).
+- **prospect**: crystal pins on ore veins (scan up to 32 out, 12 up/down, one pin per vein, in each ore's colour);
+  thread to the best ore within 24 (`Sense.ORE_RANK`).
+- **cache**: box pins on chests/barrels (block entities that are Containers, loaded chunks only); thread to the
+  nearest unopened loot chest, else the nearest container.
+- **grave**: cross pin where you last died; thread back there (vanilla's last death location, same dimension).
+- **hearth**: red box pin on your bed; thread home (respawn point, else world spawn in the overworld).
+New pin kinds ORE/CACHE/GRAVE/HOME and a per-pin colour (`SandTable.Pin.rgb`). `nav.Seek` finds things.
+Demos `survey_quarry`, `survey_prospect`, `waymark_grave`, `waymark_hearth`. PROTOCOL 32.

@@ -1,0 +1,9 @@
+{
+  "order": 84,
+  "weight": 4,
+  "provides": ["navigation", "sense", "utility"],
+  "requires_any": ["navigation"],
+  "effects": [
+    {"type": "sense", "kind": "prospect"}
+  ]
+}

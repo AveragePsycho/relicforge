@@ -63,12 +63,14 @@ public final class ClientSurvey {
         TABLES.add(new SandTable(new double[]{m.ox(), m.oy(), m.oz()}, m.cx(), m.cz(), SandTable.span(m.radius()),
                 m.heights(), m.colours(), m.pins(), m.mark() == null ? null : new double[]{m.mark()[0] + 0.5, m.mark()[1], m.mark()[2] + 0.5},
                 SurveyRules.TABLE_TICKS, m.seed()));
-        if (m.route().size() > 1) {
-            if (CLEWS.size() >= MAX_CLEWS) CLEWS.remove(0);
-            CLEWS.add(new Clew(m.route(), m.arrives(), SurveyRules.CLEW_TICKS, thread(m.colour())));
-        }
         PULSES.add(new Pulse(m.cx(), m.cy(), m.cz(), m.radius(), new int[1]));
         for (int id : m.dusted()) DUSTED.put(id, ticks + SurveyRules.DUST_TICKS + (long) PULSE_TICKS);
+    }
+
+    public static void clew(com.jams.relicforge.network.ClewPacket m) {
+        if (Minecraft.getInstance().level == null || m.route().size() < 2) return;
+        if (CLEWS.size() >= MAX_CLEWS) CLEWS.remove(0);
+        CLEWS.add(new Clew(m.route(), m.arrives(), SurveyRules.CLEW_TICKS, thread(m.colour())));
     }
 
     public static void waymark(WaymarkPacket m) {
@@ -110,8 +112,9 @@ public final class ClientSurvey {
             // Pins keep up with what they stand for.
             List<SandTable.Pin> moved = new ArrayList<>();
             for (SandTable.Pin p : t.pins()) {
-                Entity e = level.getEntity(p.id());
-                moved.add(e == null || !e.isAlive() ? p : new SandTable.Pin(p.kind(), p.id(), e.getX(), e.getZ()));
+                // Only creatures move; ore, chests, graves and beds have no entity (id -1).
+                Entity e = p.id() < 0 ? null : level.getEntity(p.id());
+                moved.add(e == null || !e.isAlive() ? p : new SandTable.Pin(p.kind(), p.id(), e.getX(), e.getZ(), p.rgb()));
             }
             t.setPins(moved);
         }

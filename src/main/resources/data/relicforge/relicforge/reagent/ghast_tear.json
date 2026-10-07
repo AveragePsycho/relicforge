@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:ghast_tear",
+  "aspects": {
+    "mend": 1.5
+  },
+  "toxicity": 1,
+  "fineness": 0.6,
+  "bloom": 0.58,
+  "volatility": 0.05
+}

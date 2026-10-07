@@ -121,6 +121,11 @@ public final class GuiCanvas implements Canvas {
         g.disableScissor();
     }
 
+    @Override
+    public boolean hovering(int x, int y, int w, int h) {
+        return over(x, y, w, h);
+    }
+
     private boolean over(int x, int y, int w, int h) {
         return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }

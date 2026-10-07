@@ -241,7 +241,7 @@ public class RelicItem extends Item {
         } else if (g.hasForm() && !delivery.equals("orbiting_constructs")) {
             tooltip.add(Component.translatable("tooltip.relicforge.conjure_hint." + com.jams.relicforge.item.ConjuredItem.kindKey(g))
                     .withStyle(ChatFormatting.DARK_AQUA));
-        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate", "veil", "vanish", "survey", "resize",
+        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate", "veil", "vanish", "survey", "waymark", "resize",
                 "call_storm", "orbiting_constructs", "domain_expansion", "grapple", "telekinesis", "kinesis").contains(delivery)) {
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }

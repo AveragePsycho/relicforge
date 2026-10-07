@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:ink_sac",
+  "aspects": {
+    "leech": 1.0
+  },
+  "toxicity": 2,
+  "fineness": 0.3,
+  "bloom": 0.85,
+  "volatility": 0.05
+}

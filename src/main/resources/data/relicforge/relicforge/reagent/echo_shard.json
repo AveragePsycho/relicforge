@@ -1,0 +1,12 @@
+{
+  "item": "minecraft:echo_shard",
+  "aspects": {
+    "spirit": 2.0
+  },
+  "element": "void",
+  "rarity": "uncommon",
+  "toxicity": 2,
+  "fineness": 0.9,
+  "bloom": 0.76,
+  "volatility": 0.3
+}

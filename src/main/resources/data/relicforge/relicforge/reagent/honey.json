@@ -1,0 +1,8 @@
+{
+  "item": "minecraft:honey_bottle",
+  "base": "honey",
+  "toxicity": 0,
+  "fineness": 0.5,
+  "bloom": 0.12,
+  "volatility": 0.0
+}

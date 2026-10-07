@@ -1,0 +1,8 @@
+{
+  "item": "minecraft:experience_bottle",
+  "base": "spirit",
+  "toxicity": 0,
+  "fineness": 0.5,
+  "bloom": 0.3,
+  "volatility": 0.25
+}

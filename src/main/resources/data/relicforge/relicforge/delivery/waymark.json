@@ -1,0 +1,7 @@
+{
+  "order": 36,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["navigation", "self_only", "utility"],
+  "words": ["Waymark", "Thread", "Homing"]
+}

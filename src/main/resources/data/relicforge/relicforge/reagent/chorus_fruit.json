@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:chorus_fruit",
+  "aspects": {
+    "cleanse": 0.8
+  },
+  "element": "spatial",
+  "toxicity": 1,
+  "fineness": 0.3,
+  "bloom": 0.74,
+  "volatility": 0.2
+}

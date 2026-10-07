@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:glow_ink_sac",
+  "aspects": {
+    "night_vision": 1.2
+  },
+  "toxicity": 1,
+  "fineness": 0.3,
+  "bloom": 0.46,
+  "volatility": 0.05
+}

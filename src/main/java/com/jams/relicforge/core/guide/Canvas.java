@@ -36,6 +36,11 @@ public interface Canvas {
         return false;
     }
 
+    /** The mouse is over this box (false where there's no mouse, as in tests). */
+    default boolean hovering(int x, int y, int w, int h) {
+        return false;
+    }
+
     /** Until {@link #unclip}, nothing shows outside this box. */
     default void clip(int x, int y, int w, int h) {}
 

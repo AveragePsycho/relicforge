@@ -55,7 +55,7 @@ public final class Targeting {
             case "cone" -> Shape.CONE;
             case "aura", "orbiting_constructs", "domain" -> Shape.AROUND_SELF;
             case "touch" -> Shape.TOUCH;
-            case "self_transform", "veil", "vanish", "survey" -> Shape.SELF;
+            case "self_transform", "veil", "vanish", "survey", "waymark" -> Shape.SELF;
             case "dash_strike" -> Shape.DASH;
             case "blink" -> Shape.BLINK;
             case "grapple" -> Shape.GRAPPLE;
@@ -179,6 +179,11 @@ public final class Targeting {
                 // rf101: a survey shows the land; it touches nothing.
                 if (delivery.equals("survey")) {
                     if (caster instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.nav.Survey.cast(sp, ctx.genome());
+                    yield new Hit(List.of(), null, 1.0, true);
+                }
+                // rf107: a waymark relic rolls the thread to your stake.
+                if (delivery.equals("waymark")) {
+                    if (caster instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.nav.Survey.thread(sp, ctx.genome());
                     yield new Hit(List.of(), null, 1.0, true);
                 }
                 if (delivery.equals("veil")) {

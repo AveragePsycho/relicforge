@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:blaze_rod",
+  "aspects": {
+    "might": 1.0
+  },
+  "element": "fire",
+  "toxicity": 2,
+  "fineness": 0.55,
+  "bloom": 0.06,
+  "volatility": 0.35
+}

@@ -1,0 +1,11 @@
+{
+  "item": "relicforge:facsimile_fluke",
+  "aspects": {
+    "leech": 1.5
+  },
+  "element": "blood",
+  "toxicity": 3,
+  "fineness": 0.35,
+  "bloom": 0.98,
+  "volatility": 0.15
+}

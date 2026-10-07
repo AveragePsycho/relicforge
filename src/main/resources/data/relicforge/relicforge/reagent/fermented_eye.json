@@ -1,0 +1,12 @@
+{
+  "item": "minecraft:fermented_spider_eye",
+  "aspects": {
+    "invert": 1.0,
+    "weaken": 0.3
+  },
+  "element": "corrosive",
+  "toxicity": 3,
+  "fineness": 0.35,
+  "bloom": 0.25,
+  "volatility": 0.3
+}

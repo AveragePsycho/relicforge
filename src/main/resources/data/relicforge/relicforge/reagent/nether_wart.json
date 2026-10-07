@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:nether_wart",
+  "aspects": {
+    "weaken": 1.2
+  },
+  "toxicity": 2,
+  "fineness": 0.45,
+  "bloom": 0.0,
+  "volatility": 0.1
+}

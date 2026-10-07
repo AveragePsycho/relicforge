@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:prismarine_shard",
+  "aspects": {
+    "shred": 1.0
+  },
+  "element": "water",
+  "toxicity": 1,
+  "fineness": 0.7,
+  "bloom": 0.52,
+  "volatility": 0.0
+}

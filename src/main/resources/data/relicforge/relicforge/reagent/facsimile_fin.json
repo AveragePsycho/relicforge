@@ -1,0 +1,12 @@
+{
+  "item": "relicforge:facsimile_fin",
+  "aspects": {
+    "quicken": 1.0,
+    "stamina_regen": 0.8
+  },
+  "element": "water",
+  "toxicity": 2,
+  "fineness": 0.45,
+  "bloom": 0.56,
+  "volatility": 0.05
+}

@@ -1,5 +1,5 @@
 {
-  "order": 118,
+  "order": 126,
   "weight": 6,
   "requires_any": ["quicksand"],
   "words": ["of the Deep", "of Sinking"]

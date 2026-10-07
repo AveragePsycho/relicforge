@@ -1,0 +1,8 @@
+{
+  "item": "minecraft:water_bucket",
+  "base": "water",
+  "toxicity": 0,
+  "fineness": 0.5,
+  "bloom": 0.55,
+  "volatility": 0.0
+}

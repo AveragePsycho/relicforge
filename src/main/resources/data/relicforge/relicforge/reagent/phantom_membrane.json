@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:phantom_membrane",
+  "aspects": {
+    "falter": 1.2
+  },
+  "element": "psychic",
+  "toxicity": 2,
+  "fineness": 0.5,
+  "bloom": 0.8,
+  "volatility": 0.1
+}
