@@ -16,7 +16,7 @@ import java.util.Map;
  *   pressure  []              something stands on the carved block
  *   sight     [range 16]      a creature the array would pick is in plain sight of the face
  *   pulse     [seconds 2]     on its own, every so often
- *   signal    []              another array's signal reaches it (within 8 blocks)
+ *   signal    []              another of its carver's arrays signals it (within 8 blocks)
  *   struck    []              the carved block is hit, by a blow or a projectile
  *   powered   []              the carved block gains redstone power
  *   stocked   []              the container it's carved on holds something
@@ -33,7 +33,7 @@ import java.util.Map;
  *   spike     [share 0.8]     a spike of the focus's element bursts up under each target
  *   snare     [seconds 3]     each target is rooted        slow [seconds 4]   each target is slowed
  *   pull      [strength 1]    push [strength 1]
- *   signal    []              sends a signal to arrays within 8 blocks (they fire next tick)
+ *   signal    []              sends a signal to the carver's nearest 4 listening arrays within 8 blocks (heard next tick)
  *   pulse_out [ticks 10]      the carved block gives redstone power for a moment
  *   latch     []              the carved block's redstone power flips on or off
  *   shove     [distance 1]    the block in front of the face slides away from it (a piston)

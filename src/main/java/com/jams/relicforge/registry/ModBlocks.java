@@ -82,6 +82,18 @@ public final class ModBlocks {
                     .isViewBlocking((state, level, pos) -> false)
                     .pushReaction(PushReaction.BLOCK)));
 
+    /** The air in front of a carved face giving power or light (rf102). Invisible, untouchable, no item. */
+    public static final RegistryObject<com.jams.relicforge.block.RuneFieldBlock> RUNE_FIELD = BLOCKS.register("rune_field",
+            () -> new com.jams.relicforge.block.RuneFieldBlock(BlockBehaviour.Properties.of()
+                    .replaceable()
+                    .noCollission()
+                    .noOcclusion()
+                    .noLootTable()
+                    .strength(-1.0f, 3600000.8f)
+                    .lightLevel(state -> state.getValue(com.jams.relicforge.block.RuneFieldBlock.LIT) ? 15 : 0)
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .pushReaction(PushReaction.DESTROY)));
+
     /** Conjured spike. No item form and no drops: it only exists because a relic made it. */
     public static final RegistryObject<RelicSpikeBlock> RELIC_SPIKE = BLOCKS.register("relic_spike",
             () -> new RelicSpikeBlock(BlockBehaviour.Properties.of()

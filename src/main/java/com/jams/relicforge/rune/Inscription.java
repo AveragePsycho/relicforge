@@ -35,6 +35,15 @@ public final class Inscription {
     public final ArrayClock clock = new ArrayClock();
     /** The entity a turret's head watches (rf94; -1 for none), as last told to clients. */
     public int watching = -1;
+    /** When it last heard a signal (rf102; not saved, a signal is only heard the tick after it's sent). */
+    public long heardAt = Long.MIN_VALUE;
+    /** Its latch rune has the carved block powered (rf102). */
+    public boolean latched;
+    /** Game times its pulse_out power and kindled light run out (rf102; 0 for none). */
+    public long pulseUntil, litUntil;
+    /** When its ripe trigger last looked over its crops, and what it saw (rf102; it looks twice a second). */
+    public long ripeLooked = Long.MIN_VALUE;
+    public boolean ripeSeen;
     private ArrayCompiler.Result compiled;
     private RuneBook compiledWith;
     private RelicGenome focusGenome;
@@ -98,6 +107,9 @@ public final class Inscription {
         ListTag fam = new ListTag();
         for (String f : awl.families()) fam.add(StringTag.valueOf(f));
         t.put("AwlFamilies", fam);
+        if (latched) t.putBoolean("Latched", true);
+        if (pulseUntil != 0) t.putLong("PulseUntil", pulseUntil);
+        if (litUntil != 0) t.putLong("LitUntil", litUntil);
         return t;
     }
 
@@ -111,6 +123,9 @@ public final class Inscription {
         }
         if (t.contains("Focus")) i.focus = ItemStack.of(t.getCompound("Focus"));
         i.charge = t.getDouble("Charge");
+        i.latched = t.getBoolean("Latched");
+        i.pulseUntil = t.getLong("PulseUntil");
+        i.litUntil = t.getLong("LitUntil");
         return i;
     }
 }

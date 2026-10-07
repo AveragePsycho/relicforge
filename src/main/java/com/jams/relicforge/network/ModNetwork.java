@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "28"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey
+    private static final String PROTOCOL = "29"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -145,6 +145,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(WaymarkPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(WaymarkPacket::encode).decoder(WaymarkPacket::decode)
                 .consumerMainThread(WaymarkPacket::handle).add();
+        // Machine arrays (rf102, protocol 29).
+        CHANNEL.messageBuilder(MachineFxPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(MachineFxPacket::encode).decoder(MachineFxPacket::decode)
+                .consumerMainThread(MachineFxPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

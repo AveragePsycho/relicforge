@@ -6,6 +6,8 @@ import com.jams.relicforge.cast.PayloadApplier;
 import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.rune.ArrayClock;
+import com.jams.relicforge.core.rune.Clause;
+import com.jams.relicforge.core.rune.RuneTypes;
 import com.jams.relicforge.core.rune.Program;
 import com.jams.relicforge.core.rune.Scheduler;
 import com.jams.relicforge.entity.Facsimile;
@@ -58,7 +60,8 @@ import java.util.UUID;
  * triggers, pays its charge, and its firings go off when {@link ArrayClock} says. The focus's payload,
  * bolt and spikes go out as the focus relic cast by the array itself (a stand-in caster at the face,
  * never its carver, so a carver's own arrays can't hurt them, and their stats don't follow them home).
- * Machine runes (signals, movers, ferrying, farming, crafting) come in step 6.
+ * Machine runes (signals, redstone, movers, ferrying, farming, crafting) are {@link Machines} (rf102): they
+ * run once per firing, not once per target.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class ArrayRuntime {
@@ -82,12 +85,21 @@ public final class ArrayRuntime {
         if (struck != null && now % 100 == 0) struck.values().removeIf(t -> now - t > STRUCK_TICKS);
         InscriptionData data = InscriptionData.get(level);
         if (data.isEmpty()) return;
+        Machines.slides(level, now);
         Map<Long, InscriptionData.Face> live = new HashMap<>();
         for (InscriptionData.Face f : data.all()) {
             Inscription ins = f.inscription();
-            if (!ins.live() || !level.isPositionEntityTicking(f.pos())) continue;
+            if (!level.isPositionEntityTicking(f.pos())) continue;
+            // A pulse of power or a kindling ran out: the field in front goes dark or quiet.
+            if ((ins.pulseUntil != 0 && now >= ins.pulseUntil) || (ins.litUntil != 0 && now >= ins.litUntil)) {
+                if (now >= ins.pulseUntil) ins.pulseUntil = 0;
+                if (now >= ins.litUntil) ins.litUntil = 0;
+                data.setDirty();
+                Machines.front(level, f.pos(), f.face(), ins);
+            }
+            if (!ins.live()) continue;
             if (ins.clock.resting(now) && ins.clock.idle()) continue;
-            live.put(f.pos().asLong() * 6 + f.face().ordinal(), f);
+            live.put(id(f.pos(), f.face()), f);
         }
         if (live.isEmpty()) return;
         Scheduler s = SCHEDULERS.computeIfAbsent(level.dimension(), k -> new Scheduler());
@@ -99,6 +111,7 @@ public final class ArrayRuntime {
         Program p = ins.compiled().program();
         Sense sense = new Sense(level, f.pos(), f.face(), p, ins, now);
         if (!ins.clock.resting(now) && ArrayClock.holds(p, sense::holds) && ins.clock.trigger(now, p, ins.charge)) {
+            ins.heardAt = Long.MIN_VALUE;
             double before = ins.charge;
             ins.charge = Math.max(0, ins.charge - p.cost());
             data.setDirty();
@@ -107,7 +120,7 @@ public final class ArrayRuntime {
                 InscriptionService.sync(level, f.pos(), f.face());
             }
         }
-        for (int i = ins.clock.due(now); i > 0; i--) fire(level, sense, ins, p);
+        for (int i = ins.clock.due(now); i > 0; i--) fire(level, data, sense, ins, p);
         if (Turrets.is(level, f.pos(), f.face(), ins)) watch(level, sense, ins, p);
     }
 
@@ -123,7 +136,7 @@ public final class ArrayRuntime {
 
     // --- firing --------------------------------------------------------------------------------------
 
-    private static void fire(ServerLevel level, Sense sense, Inscription ins, Program p) {
+    private static void fire(ServerLevel level, InscriptionData data, Sense sense, Inscription ins, Program p) {
         List<LivingEntity> targets = p.picks()
                 ? ArrayClock.pick(sense.pool().stream()
                         .map(e -> new ArrayClock.Candidate<LivingEntity>(e, Math.sqrt(e.distanceToSqr(sense.at)), e.getHealth())).toList(),
@@ -133,6 +146,11 @@ public final class ArrayRuntime {
         FakePlayer caster = g == null ? null : caster(level, ins.owner, sense);
         boolean fired = false, turret = Turrets.is(level, sense.pos, sense.face, ins);
         for (Program.Step a : p.actions()) {
+            RuneTypes.Type type = RuneTypes.get(Clause.WHAT, a.type());
+            if (type != null && !type.targets()) {
+                fired |= Machines.run(level, data, sense, a);
+                continue;
+            }
             double share = a.num("share", 1) * p.mods().power();
             for (LivingEntity t : targets) {
                 Vec3 aim = aim(sense.at, t, p.mods().lead());
@@ -173,7 +191,7 @@ public final class ArrayRuntime {
                         t.hurtMarked = true;
                     }
                     default -> {
-                        continue;   // machine runes: step 6
+                        continue;
                     }
                 }
                 fired = true;
@@ -216,6 +234,28 @@ public final class ArrayRuntime {
         return fake;
     }
 
+    /** An array's id among its level's: its block and face. */
+    static long id(BlockPos pos, Direction face) {
+        return pos.asLong() * 6 + face.ordinal();
+    }
+
+    /** Just proud of the middle of a face. */
+    static Vec3 faceCentre(BlockPos pos, Direction face) {
+        return Vec3.atCenterOf(pos).add(face.getStepX() * 0.51, face.getStepY() * 0.51, face.getStepZ() * 0.51);
+    }
+
+    /** The field at {@code at} (in front of a face) stays only while its array wants it. */
+    public static void checkFront(ServerLevel level, BlockPos at, net.minecraft.world.level.block.state.BlockState state) {
+        Direction face = state.getValue(com.jams.relicforge.block.RuneFieldBlock.FACING);
+        BlockPos carved = at.relative(face.getOpposite());
+        Machines.front(level, carved, face, InscriptionData.get(level).get(carved, face));
+    }
+
+    /** The carving on a face changed or went: its field follows (a scraped latch lets go). */
+    public static void front(ServerLevel level, BlockPos pos, Direction face) {
+        Machines.front(level, pos, face, InscriptionData.get(level).get(pos, face));
+    }
+
     // --- sensing -------------------------------------------------------------------------------------
 
     /** What one array senses this tick, worked out as its triggers ask. */
@@ -238,7 +278,7 @@ public final class ArrayRuntime {
             this.ins = ins;
             this.now = now;
             this.normal = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
-            this.at = Vec3.atCenterOf(pos).add(normal.scale(0.51));
+            this.at = faceCentre(pos, face);
         }
 
         double reach() {
@@ -293,10 +333,36 @@ public final class ArrayRuntime {
                     Long when = STRUCK.getOrDefault(level.dimension(), Map.of()).get(pos.asLong());
                     yield when != null && now - when <= STRUCK_TICKS;
                 }
-                case "powered" -> level.hasNeighborSignal(pos);
-                case "stocked" -> level.getBlockEntity(pos) instanceof Container c && !c.isEmpty();
-                default -> false;   // signals and ripeness: step 6
+                case "powered" -> powered();
+                case "stocked" -> stocked();
+                case "signal" -> Machines.hears(ins, now);
+                case "ripe" -> {
+                    if (ins.ripeLooked == Long.MIN_VALUE || now - ins.ripeLooked >= 10) {
+                        ins.ripeLooked = now;
+                        ins.ripeSeen = Machines.anyRipe(level, this, t.num("radius", 4));
+                    }
+                    yield ins.ripeSeen;
+                }
+                default -> false;
             };
+        }
+
+        /** Power from anywhere but its own field (a latch mustn't set itself off). */
+        private boolean powered() {
+            for (Direction d : Direction.values()) {
+                BlockPos n = pos.relative(d);
+                if (d == face && level.getBlockState(n).is(com.jams.relicforge.registry.ModBlocks.RUNE_FIELD.get())) continue;
+                if (level.getSignal(n, d) > 0) return true;
+            }
+            return false;
+        }
+
+        private boolean stocked() {
+            if (level.getBlockEntity(pos) instanceof Container c) return !c.isEmpty();
+            var items = Machines.items(level, pos, face);
+            if (items == null) return false;
+            for (int i = 0; i < items.getSlots(); i++) if (!items.getStackInSlot(i).isEmpty()) return true;
+            return false;
         }
 
         private boolean inWard(LivingEntity e, Program.Step t) {
@@ -363,5 +429,6 @@ public final class ArrayRuntime {
     public static void onServerStopped(ServerStoppedEvent event) {
         SCHEDULERS.clear();
         STRUCK.clear();
+        Machines.clear();
     }
 }
