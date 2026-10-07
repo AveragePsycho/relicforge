@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.Mod;
  * The player's side of control effects (the server side is in ControlEffects):
  * confused, left and right swap; puppeted, your own movement keys do nothing while the strings
  * pull you; afraid, you can back away but not step forward, and your view shudders with your
- * heartbeat.
+ * heartbeat; stunned (rf81), no movement keys at all.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class ClientControlFx {
@@ -27,7 +27,7 @@ public final class ClientControlFx {
         var player = event.getEntity();
         if (player.isCreative() || player.isSpectator()) return;
         Input in = event.getInput();
-        if (player.hasEffect(ModEffects.PUPPETED.get())) {
+        if (player.hasEffect(ModEffects.PUPPETED.get()) || player.hasEffect(ModEffects.STUNNED.get())) {
             in.forwardImpulse = 0;
             in.leftImpulse = 0;
             in.jumping = false;

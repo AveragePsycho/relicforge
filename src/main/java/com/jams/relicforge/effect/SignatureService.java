@@ -133,9 +133,11 @@ public final class SignatureService {
             }
             case "seize" -> {
                 s.state.consume(sig);
-                int ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, (int) Math.round(sig.consumePower() * 20));
-                target.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks, 0, false, true));
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 6, false, false));
+                int ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, ModEffects.ROOTED.get(), (int) Math.round(sig.consumePower() * 20));
+                // rf81: a creature that tears free of the root (Might) isn't slowed either.
+                if (target.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks, 0, false, true)) || target.hasEffect(ModEffects.ROOTED.get())) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 6, false, false));
+                }
                 Visuals.prison(ctx.level(), ctx.genome(), target);
                 sound(target, SoundEvents.CHAIN_PLACE, 0.6f);
             }

@@ -14,7 +14,8 @@ import java.util.Map;
  *   <li>each further repeat while it keeps coming (gaps under {@link Rules#quiet} ticks) plays
  *       quieter, by {@link Rules#fade} per repeat down to {@link Rules#floor}, so a lasting effect
  *       settles into the background instead of nagging; a pause of {@code quiet} ticks resets it;</li>
- *   <li>at most {@link Rules#perTick} gated sounds start in one tick.</li>
+ *   <li>at most {@link Rules#perTick} repeats start in one tick (a fresh sound always plays, so a busy fight
+ *       elsewhere in the dimension never silences a new cast).</li>
  * </ul>
  * One gate per side (and per dimension on the server); it only keeps a few hundred recent keys.
  */
@@ -77,17 +78,18 @@ public final class SoundGate {
         Entry e = entries.get(key);
         boolean backInTime = e != null && now < e.last; // a new world or dimension: treat as fresh
         if (e != null && !backInTime && now - e.last < minGap) return Verdict.DROP;
-        if (startedThisTick >= rules.perTick()) return Verdict.DROP;
+        boolean repeat = e != null && !backInTime && now - e.last <= rules.quiet() + Math.max(0, minGap - rules.minGap());
+        if (repeat && startedThisTick >= rules.perTick()) return Verdict.DROP;
         if (e == null) {
             e = new Entry();
             entries.put(key, e);
-        } else if (backInTime || now - e.last > rules.quiet() + Math.max(0, minGap - rules.minGap())) {
+        } else if (!repeat) {
             e.streak = 0;
         } else {
             e.streak++;
         }
         e.last = now;
-        startedThisTick++;
+        if (repeat) startedThisTick++;
         double volume = Math.max(rules.floor(), Math.pow(rules.fade(), e.streak));
         // Repeats wander a little in pitch so a lasting effect never sounds like a machine.
         double pitch = e.streak == 0 ? 1 : 1 + (((e.streak * 0x9E3779B9L) >>> 7) % 9 - 4) * 0.01;

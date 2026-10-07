@@ -140,7 +140,8 @@ public final class TerrainSpikes {
             foe.setDeltaMovement(0, Math.min(0, foe.getDeltaMovement().y), 0);
             foe.hurtMarked = true;
             if (!com.jams.relicforge.cast.EffectPrimitives.boss(foe)) {
-                foe.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks, 0, false, true), ctx.caster());
+                foe.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(),
+                        com.jams.relicforge.stats.StatEffects.statusTicks(foe, ModEffects.ROOTED.get(), ticks), 0, false, true), ctx.caster());
             }
         }
         Vec3 body = foe.getBoundingBox().getCenter();

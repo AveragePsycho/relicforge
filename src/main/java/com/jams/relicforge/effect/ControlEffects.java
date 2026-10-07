@@ -3,6 +3,7 @@ package com.jams.relicforge.effect;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.registry.ModEffects;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraftforge.event.TickEvent;
 import net.minecraft.server.level.ServerPlayer;
 import com.jams.relicforge.cast.Casters;
@@ -87,6 +88,43 @@ public final class ControlEffects {
         event.setAmount(amount);
     }
 
+    // --- stunned ----------------------------------------------------------------------------
+
+    /** A stunned creature's own blows don't land (its projectiles already in the air still do). */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onStunnedSwing(LivingAttackEvent event) {
+        DamageSource src = event.getSource();
+        // Only real swings: relic damage (DoTs, marks, boons) also has the caster as its direct entity.
+        if (src.getEntity() instanceof LivingEntity attacker && src.getDirectEntity() == attacker
+                && (src.is(DamageTypes.MOB_ATTACK) || src.is(DamageTypes.MOB_ATTACK_NO_AGGRO) || src.is(DamageTypes.PLAYER_ATTACK))
+                && attacker.hasEffect(ModEffects.STUNNED.get())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** A stunned player can't swing at anything. */
+    @SubscribeEvent
+    public static void onStunnedPlayerAttack(net.minecraftforge.event.entity.player.AttackEntityEvent event) {
+        if (event.getEntity().hasEffect(ModEffects.STUNNED.get()) && !event.getEntity().isCreative()) event.setCanceled(true);
+    }
+
+    /** Fresh stun: a clang and a jolt of sparks off the head. */
+    @SubscribeEvent
+    public static void onStunned(MobEffectEvent.Added event) {
+        if (event.getEffectInstance().getEffect() != ModEffects.STUNNED.get() || event.getOldEffectInstance() != null) return;
+        LivingEntity e = event.getEntity();
+        if (!(e.level() instanceof ServerLevel level)) return;
+        level.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + e.getBbHeight() * 0.9, e.getZ(), 10, 0.25, 0.1, 0.25, 0.3);
+        RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, 1.8f);
+        e.setDeltaMovement(e.getDeltaMovement().multiply(0.2, 1, 0.2));
+        e.hurtMarked = true;
+        // A relic being wound up gutters out, as if it had been struck.
+        if (e instanceof Mob mob) {
+            com.jams.relicforge.bearer.RelicBearer.get(mob).filter(b -> b.windingUp())
+                    .ifPresent(b -> com.jams.relicforge.bearer.BearerService.interrupt(mob, b));
+        }
+    }
+
     // --- reflection -------------------------------------------------------------------------
 
     private static boolean reflecting;
@@ -131,7 +169,19 @@ public final class ControlEffects {
     public static void onTick(LivingEvent.LivingTickEvent event) {
         LivingEntity e = event.getEntity();
         if (e.level().isClientSide()) return;
-        if (!(e instanceof Mob mob) || e.tickCount % 5 != 0) return;
+        if (!(e instanceof Mob mob)) return;
+        if (mob.hasEffect(ModEffects.STUNNED.get())) {
+            // Reeling: it stops where it stands and forgets what it was fighting.
+            mob.getNavigation().stop();
+            if (mob.getTarget() != null) mob.setTarget(null);
+            if (e.tickCount % 6 == 0 && e.level() instanceof ServerLevel level) {
+                double a = e.tickCount * 0.6;
+                level.sendParticles(ParticleTypes.CRIT, e.getX() + Math.cos(a) * 0.4, e.getY() + e.getBbHeight() + 0.15,
+                        e.getZ() + Math.sin(a) * 0.4, 1, 0, 0, 0, 0);
+            }
+            return;
+        }
+        if (e.tickCount % 5 != 0) return;
         if (mob.hasEffect(ModEffects.FEARED.get())) flee(mob);
         else if (mob.hasEffect(ModEffects.PUPPETED.get())) puppet(mob);
         else if (mob.hasEffect(ModEffects.CONFUSED.get())) confuse(mob);
@@ -141,7 +191,7 @@ public final class ControlEffects {
     @SubscribeEvent
     public static void onJump(LivingEvent.LivingJumpEvent event) {
         LivingEntity e = event.getEntity();
-        if (e.hasEffect(ModEffects.ROOTED.get())) {
+        if (e.hasEffect(ModEffects.ROOTED.get()) || e.hasEffect(ModEffects.STUNNED.get())) {
             Vec3 v = e.getDeltaMovement();
             e.setDeltaMovement(v.x * 0.2, Math.min(0, v.y), v.z * 0.2);
             e.hurtMarked = true;
@@ -211,7 +261,7 @@ public final class ControlEffects {
         LivingEntity e = event.getEntity();
         LivingEntity next = event.getNewTarget();
         if (next == null) return;
-        if (e.hasEffect(ModEffects.FEARED.get())) {
+        if (e.hasEffect(ModEffects.FEARED.get()) || e.hasEffect(ModEffects.STUNNED.get())) {
             event.setCanceled(true);
             return;
         }

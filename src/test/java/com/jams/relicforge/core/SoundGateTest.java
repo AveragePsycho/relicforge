@@ -53,14 +53,15 @@ class SoundGateTest {
     }
 
     @Test
-    void tooManySoundsInOneTickAreCapped() {
+    void tooManyRepeatsInOneTickAreCappedButFreshSoundsAlwaysPlay() {
         SoundGate gate = new SoundGate();
+        for (int i = 0; i < 40; i++) assertTrue(gate.admit(SoundGate.key("minecraft:entity.generic.explode", i * 8, 64, 0), 5).play());
         int played = 0;
         for (int i = 0; i < 40; i++) {
-            if (gate.admit(SoundGate.key("minecraft:entity.generic.explode", i * 8, 64, 0), 5).play()) played++;
+            if (gate.admit(SoundGate.key("minecraft:entity.generic.explode", i * 8, 64, 0), 15).play()) played++;
         }
         assertEquals(SoundGate.Rules.DEFAULT.perTick(), played);
-        assertTrue(gate.admit(CHIME, 6).play(), "the cap is per tick");
+        assertTrue(gate.admit(CHIME, 15).play(), "a fresh sound in the same tick still plays");
     }
 
     @Test

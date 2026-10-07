@@ -54,6 +54,10 @@ public final class CastingService {
             actionBar(player, Component.translatable("message.relicforge.not_cast").withStyle(ChatFormatting.GRAY));
             return;
         }
+        if (player.hasEffect(com.jams.relicforge.registry.ModEffects.STUNNED.get())) {
+            actionBar(player, Component.translatable("message.relicforge.stunned").withStyle(ChatFormatting.GRAY));
+            return;
+        }
         EffectProfile fx = EffectProfile.of(genome, RelicContent.pool(), core.book());
         // What this press means (rf72): the rite's actions and the sneak-cast secondary get their inputs
         // in one place (PressBindings), so neither shadows the other.

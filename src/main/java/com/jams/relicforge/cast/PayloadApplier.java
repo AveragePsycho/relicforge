@@ -158,7 +158,7 @@ public final class PayloadApplier {
     }
 
     private static void effect(LivingEntity target, MobEffect effect, int ticks, int amplifier) {
-        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, ticks);
+        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, effect, ticks);
         target.addEffect(new MobEffectInstance(effect, ticks, amplifier, false, true));
     }
 }

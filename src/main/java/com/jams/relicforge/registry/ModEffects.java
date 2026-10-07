@@ -57,6 +57,16 @@ public final class ModEffects {
     /** Fights the nearest other monster for its puppeteer, and won't attack them. */
     public static final RegistryObject<MobEffect> PUPPETED = EFFECTS.register("puppeted",
             () -> new RelicEffect(MobEffectCategory.HARMFUL, 0xE04080));
+    /**
+     * Stunned (rf81): can't walk, jump, swing or cast, and a creature loses its target. Short by
+     * design; Vitality resists it (effect.ControlResistance). Behaviour in ControlEffects.
+     */
+    public static final RegistryObject<MobEffect> STUNNED = EFFECTS.register("stunned",
+            () -> new RelicEffect(MobEffectCategory.HARMFUL, 0xE8D86A)
+                    .addAttributeModifier(Attributes.MOVEMENT_SPEED, "a3c5e7f9-1b2d-4e6f-8a0c-2e4f6a8c0e2b", -1.0,
+                            AttributeModifier.Operation.MULTIPLY_TOTAL)
+                    .addAttributeModifier(Attributes.FLYING_SPEED, "b4d6f8a0-2c3e-4f7a-9b1d-3f5a7b9d1f3c", -1.0,
+                            AttributeModifier.Operation.MULTIPLY_TOTAL));
     /** Projectiles bounce off; melee attacks rebound on the attacker. */
     public static final RegistryObject<MobEffect> MIRRORED = EFFECTS.register("mirrored",
             () -> new RelicEffect(MobEffectCategory.BENEFICIAL, 0xD0F0FF));

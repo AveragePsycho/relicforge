@@ -1599,7 +1599,8 @@ afflictions / boons". Zones, prisons, channels, portals, auras, fears and held b
 ticks, and every repeat replayed its sound at full volume (the glide even stacked several seconds-long elytra winds).
 - **Core** `core/sound/SoundGate` (`SoundGateTest`, 344 core tests): the same sound in the same 4-block cell within 4
   ticks is dropped (a burst of hits is one sound); while it keeps repeating (gaps under 40 ticks) each repeat is 20%
-  quieter down to 40% and wanders ±4% in pitch; a 2 s pause makes it fresh; at most 8 gated sounds start per tick.
+  quieter down to 40% and wanders ±4% in pitch; a 2 s pause makes it fresh; at most 8 repeats start per tick (rf81:
+  fresh sounds always play).
   Long samples pass their own gap (`admit(key, now, minGap)`).
 - **Server** `effect/RelicSounds.play(level, x, y, z, sound, source, volume, pitch[, minGap])`: one gate per dimension.
   Every `playSound(null, ...)` in `effect/`, `cast/`, `bearer/`, `rite/`, `summon/` and `StatEffects` goes through it.
@@ -1610,3 +1611,28 @@ ticks, and every repeat replayed its sound at full volume (the glide even stacke
 - **Check in game:** stand in a lingering zone for 10 s (sound settles, never vanishes), glide (one soft wind, not a
   roar), get feared for a while, fire a fast channel/beam, spam one relic (first casts full, then softer, a 2 s pause
   restores it).
+
+## rf81: stats resist crowd control (and a Stunned effect)
+
+Coordinator task from Jams's list: high Resolve resists fear, Might root, Intellect confusion, Vitality stun, for players
+and Facsimiles. Design asked on a card in the thread; built on the recommended "chance + shorter" (see DESIGN.md
+"Resisting crowd control"). Core `core/stats/ControlResist` (`ControlResistTest`, 348 core tests).
+
+**The hook other systems use** (`effect/ControlResistance`; Chained, Quicksand and later control effects must use it):
+1. `ControlResistance.register(MyEffects.CHAINED::get, Control.ROOT)` once; every fresh `addEffect` of it, from any
+   source, then rolls the shrug-off (`MobEffectEvent.Applicable`) and honours the grace window.
+2. Pass its length through `StatEffects.statusTicks(target, effect, ticks)` before `addEffect` (status resistance plus
+   the control cut). `EffectPrimitives.status` and `PayloadApplier` already do.
+3. Control that isn't a mob effect (blocks holding a creature, a scripted pull, sinking): call
+   `ControlResistance.tryResist(target, Control.X, ticks)` first and skip the control on `true` (the cue plays for you),
+   and size it with `ControlResistance.ticks(target, Control.X, ticks)`.
+4. `ControlResistance.points(entity, attribute)` reads players' points (level + gear) and a Facsimile's body numbers.
+
+Registered now: feared (FEAR), rooted (ROOT), confused, puppeted and vanilla nausea (CONFUSION), stunned (STUN).
+**Stunned** (`ModEffects.STUNNED`, icon in `tools/gen_effect_icons.py`): the new `stun` primitive (1.5 s, players capped at
+30 ticks, not on bosses). No movement, jumping, melee swings (`LivingAttackEvent` on melee damage types only, `AttackEntityEvent`) or casts (`CastingService`
+action bar); mobs drop their target and a bearer's wind-up is interrupted; sparks circle the head. Not in any shipped
+relic pool yet: datapacks and composed payloads can use `{"type": "stun", "seconds": 1.5}`.
+The ice prison affliction is left as it was (not counted as a root).
+**Check in game:** put 40+ points in Might and get rooted repeatedly (some shrug, clods burst, others shorter); same for
+Resolve vs a fear relic; `/effect give @s relicforge:stunned 3` (can't move/swing/cast; with Vitality it may be shrugged).

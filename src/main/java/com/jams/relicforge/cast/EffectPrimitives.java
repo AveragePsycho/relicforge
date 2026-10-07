@@ -204,6 +204,10 @@ public final class EffectPrimitives {
                     status(target, ModEffects.FEARED.get(), ticks(ctx, e, 4), 0, caster);
                 }
             }
+            case "stun" -> {
+                // rf81: a short daze (Vitality resists it); bosses don't reel.
+                if (target != null && !boss(target)) status(target, ModEffects.STUNNED.get(), ticks(ctx, e, 1.5), 0, caster);
+            }
             case "confuse" -> {
                 if (target != null && !boss(target)) {
                     ControlEffects.remember(target, caster);
@@ -317,7 +321,7 @@ public final class EffectPrimitives {
     private static void status(@Nullable LivingEntity target, MobEffect effect, int ticks, int amplifier, LivingEntity source) {
         if (target == null || !target.isAlive()) return;
         if (target instanceof Player) ticks = Math.min(ticks, playerCap(effect));
-        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, ticks);
+        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, effect, ticks);
         target.addEffect(new MobEffectInstance(effect, ticks, amplifier, false, true), source);
     }
 
@@ -327,6 +331,7 @@ public final class EffectPrimitives {
      */
     private static int playerCap(MobEffect effect) {
         if (effect == ModEffects.PUPPETED.get()) return 40;
+        if (effect == ModEffects.STUNNED.get()) return 30;
         if (effect == ModEffects.FEARED.get() || effect == ModEffects.CONFUSED.get()) return 60;
         if (effect == ModEffects.ROOTED.get() || effect == ModEffects.TIME_SLOWED.get() || effect == ModEffects.DISARMED.get()) return 50;
         return Integer.MAX_VALUE;

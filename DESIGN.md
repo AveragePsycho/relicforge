@@ -1234,6 +1234,22 @@ set bonuses and the stat sheet, so any of them can hook into any other.
 - **The Assimilation Tonic** takes back all your points. It's crafted shapelessly from a glass
   bottle, 2 amethyst shards, a ghast tear and a golden carrot, and is a 3D bottle model.
 
+#### Resisting crowd control (rf81)
+
+Each kind of control is resisted by one attribute: **Resolve** shrugs off fear, **Might** tears free of roots,
+**Intellect** sees through confusion (and puppeting, and vanilla nausea), **Vitality** keeps you on your feet through a
+stun. Every point does two things: a chance to shrug a fresh control off entirely (60% x (1 - e^(-points/45)), about 21%
+at 30 points, 47% at 90) and a shorter hold when it lands (cut by up to half: 50% x (1 - e^(-points/60))). General status
+resistance still shortens every harmful effect on top. A creature that shrugs a control off is spared it for as long as it
+would have lasted (10 to 100 ticks), so a zone re-applying it can't reroll until it sticks; refreshing a control already
+held doesn't roll. Shrugging off shows: roots burst clods of the ground underfoot, fear blows off as ash with a steadying
+breath, confusion's glyphs scatter, a stun throws sparks with a clang; players read "Your Resolve holds" on the action bar.
+Facsimiles have no level, so their body stands in: Might from attack and heft, Vitality from health, Resolve from armour and
+height, Intellect from their rarest relic, half again for a Mutant. Other creatures have no points.
+
+**Stunned** (new, from the `stun` effect primitive, 1.5 s by default, at most 1.5 s on players): can't walk, jump, swing or
+cast, a creature drops its target and any relic it was winding up gutters out.
+
 ### 3. Player level: Variant Assimilation (built in rf34, see above)
 
 - **A separate XP track.** Vanilla XP stays for enchanting.
