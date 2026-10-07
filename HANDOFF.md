@@ -2627,6 +2627,23 @@ Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIF: `tools/mock_rank
 
 - **Test tab (rf128b):** `DemoRelics.RANKED` adds a Mythic per calamity, a Fabled per bargain, an awakened relic and the twins (the creative tab ties the pair).
 
+## rf129: worn armour quality pass (textures, faces, scale mirror)
+
+Part of the quality pass Jams asked for (2026-10-07). Everything is in `tools/armor_kit.py` / `tools/gen_armor_model.py`;
+the armour PNGs and `ArtifactArmorMesh` are regenerated. Renders: project files `armour/quality-pass/`.
+- **Materials:** mail is interlocked rings (a lit diamond round a dark eye, rows offset) instead of a 1-px checkerboard;
+  scale is rounded 4x4 scales with dark corners and a shadowed rim instead of a brick/cobble look; cloth has a faint
+  twill and smoother folds instead of a stony checker. Every set using them (cloth, chain, scale, the mail parts) changes.
+- **Faces:** plate's visor slit and heavy's cross slit glow only from Fabled (they read as eyebrows at low ranks); plate's
+  snout breaths are vent columns and heavy's are two grilles beside the breath ridge (both read as cartoon faces before).
+- **Cloth hood:** the inside falls into shadow round the face (no rank box framing it); a seam runs down the back.
+- **Plate back:** shoulder straps, a spine and a waist strap with a buckle replace the crossed straps (which read as a face).
+  The top two faulds keep their rank trim for Fabled and Mythic, so mid ranks are less striped.
+- **Leather:** solid dyed stitching instead of dotted rank trim (arms, legs, cuffs, bracers, brim); the cap band is plain
+  with a brass buckle on the side; strap rows alternate less.
+- **Scale coat:** a brass breast mirror (round disc, a rank stone in it from Rare), the set's missing focal point.
+- **Check in game:** the mail and scale patterns tinted by each material (iron, gold, diamond, netherite), especially
+  netherite where the dark notches may go black; the breast mirror's cut corners from the side.
 ## rf131: ability models quality pass (conjured weapons)
 
 Before/after renders: project files `ability-models/heads_before_after.png`, `conjured_all_before.png`,
