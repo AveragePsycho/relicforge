@@ -158,4 +158,34 @@ class NavTest {
         assertEquals(0x5CDBD5, new SandTable.Pin(SandTable.PinKind.ORE, -1, 0, 0, 0x5CDBD5).colour());
         assertEquals(SandTable.PinKind.CACHE.colour, new SandTable.Pin(SandTable.PinKind.CACHE, -1, 0, 0).colour());
     }
+
+    @Test
+    void worldShaperAimsAtTheColumnYouLookAtAndMoundsTaper() {
+        int n = SandTable.CELLS * SandTable.CELLS;
+        int[] heights = new int[n], colours = new int[n];
+        java.util.Arrays.fill(heights, 64);
+        heights[5 * SandTable.CELLS + 20] = 74; // a hill at column (20, 5)
+        SandTable t = new SandTable(new double[]{0, 64, 0}, 100, 200, SandTable.span(SurveyRules.SHAPER_RADIUS), heights, colours,
+                List.of(), null, SurveyRules.SHAPER_TICKS, 1L);
+        // Straight down onto the middle of the model.
+        int[] hit = t.aim(new double[]{0.01, 66, 0.01}, new double[]{0, -1, 0}, SurveyRules.SHAPE_AIM);
+        assertNotNull(hit);
+        assertArrayEquals(new int[]{12, 12}, hit);
+        // Looking out past the model misses it.
+        assertNull(t.aim(new double[]{0, 66, 0}, new double[]{0, 1, 0}, SurveyRules.SHAPE_AIM));
+        // Column (i, j) shows land at the right patch: (20, 5) is east and north of the middle.
+        double[] land = t.landAt(20, 5);
+        assertTrue(land[0] > 100 && land[1] < 200);
+        // A mound: highest in the middle, tapering to nothing at its reach.
+        double reach = t.span() * SurveyRules.SHAPE_SPREAD;
+        assertEquals(SurveyRules.SHAPE_STEP, SurveyRules.shapeAmount(0, 0, reach));
+        assertEquals(0, SurveyRules.shapeAmount(reach, 0, reach));
+        assertTrue(SurveyRules.shapeAmount(reach * 0.5, 0, reach) <= SurveyRules.SHAPE_STEP);
+        // Reshaping heaves a column without moving the others.
+        int[] after = heights.clone();
+        after[12 * SandTable.CELLS + 12] = 66;
+        t.reshape(after, colours);
+        for (int k = 0; k < 40; k++) t.tick();
+        assertNotNull(t.aim(new double[]{0.01, 66, 0.01}, new double[]{0, -1, 0}, SurveyRules.SHAPE_AIM));
+    }
 }

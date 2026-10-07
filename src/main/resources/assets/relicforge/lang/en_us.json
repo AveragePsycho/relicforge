@@ -2247,5 +2247,12 @@
   "screen.relicforge.athanor.help.3": "Each reagent lends aspects; the strongest become the brew's effects. Relic shards add their element's essence and raise the brew's rank.",
   "screen.relicforge.athanor.help.4": "Up to 4 of each stack go in. Honey keeps a brew longer; spirit makes it stronger but harsher.",
   "screen.relicforge.athanor.help.5": "Then carry the brew to the Mortar, Crucible, Alembic and Sealing Bench within 6 blocks. Two or more elements also need the forge's Resonance Altar.",
-  "screen.relicforge.athanor.help.6": "Upgrade every lab block with a diamond (Tempered) and a netherite ingot (Resonant) for rarer brews and wider windows."
+  "screen.relicforge.athanor.help.6": "Upgrade every lab block with a diamond (Tempered) and a netherite ingot (Resonant) for rarer brews and wider windows.",
+  "relicforge.delivery.world_shaper": "World Shaper",
+  "explain.relicforge.delivery.world_shaper": "Cast to raise a sand model of the land %s blocks around you, which stands for %ss.",
+  "explain.relicforge.delivery.world_shaper.shape": "While it stands, look at a spot on the model: cast to raise the real land there, sneak-cast to lower it, a mound up to %s blocks high a press, at %s Mana a block. Dug-out blocks drop at your feet.",
+  "tooltip.relicforge.delivery_hint.world_shaper": "Cast for a model; cast or sneak-cast on it to raise or lower the land",
+  "message.relicforge.shaper.open_sky": "The land can only be shaped under open sky",
+  "message.relicforge.shaper.stuck": "That ground won't move",
+  "demo.relicforge.world_shaper": "Cast on open ground: a sand model of the land rises in front of you. Look at a spot on it and cast: the real hill there heaves up out of the ground, and the model heaves with it. Sneak-cast to dig a hollow; what's dug out drops at your feet."
 }

@@ -48,9 +48,12 @@ public final class SandTable {
 
     private final double[] origin;
     private final double centreX, centreZ, span;
-    private final double[] relief;
+    private final double[] relief, reliefFrom;
+    private final int[] reshapedAt;
     private final int[] colours;
-    private final int life;
+    private final int lo;
+    private final double range;
+    private int life;
     private final double[] mark;
     private final Random rng;
     private List<Pin> pins;
@@ -82,9 +85,85 @@ public final class SandTable {
             lo = Math.min(lo, h);
             hi = Math.max(hi, h);
         }
-        double range = Math.max(10, hi - lo);
+        this.lo = lo;
+        this.range = Math.max(10, hi - lo);
         relief = new double[heights.length];
-        for (int i = 0; i < heights.length; i++) relief[i] = BASE + RELIEF * (heights[i] - lo) / range;
+        for (int i = 0; i < heights.length; i++) relief[i] = reliefOf(heights[i]);
+        reliefFrom = relief.clone();
+        reshapedAt = new int[heights.length];
+        java.util.Arrays.fill(reshapedAt, -1000);
+    }
+
+    private double reliefOf(int height) {
+        return clamp(BASE + RELIEF * (height - lo) / range, 0.01, BASE + RELIEF * 1.6);
+    }
+
+    // --- World Shaper (rf112) ---------------------------------------------------------------------
+
+    static final int RESHAPE_TICKS = 10;
+
+    /**
+     * The land changed under the model (World Shaper): columns heave to their new heights over a moment, on the
+     * scale the model was raised with, so the rest of it holds still.
+     */
+    public void reshape(int[] heights, int[] colours) {
+        double t = age;
+        for (int k = 0; k < relief.length; k++) {
+            double now = reliefOf(heights[k]);
+            if (Math.abs(now - relief[k]) < 1e-6 && this.colours[k] == colours[k]) continue;
+            reliefFrom[k] = shown(k, t);
+            relief[k] = now;
+            this.colours[k] = colours[k];
+            reshapedAt[k] = age;
+            // Sand spills off a column as it heaves or sinks.
+            int i = k % CELLS, j = k / CELLS;
+            for (int n = 0; n < 4 && grains.size() < MAX_GRAINS; n++) {
+                double[] p = cellCentre(i, j);
+                p[0] += (rng.nextDouble() - 0.5) * SIZE / CELLS;
+                p[2] += (rng.nextDouble() - 0.5) * SIZE / CELLS;
+                p[1] = origin[1] + Math.max(reliefFrom[k], now);
+                double a = rng.nextDouble() * Math.PI * 2;
+                grains.add(new Grain(p, new double[]{Math.cos(a) * 0.012, 0.02, Math.sin(a) * 0.012},
+                        shade(colours[k], 0.85 + rng.nextDouble() * 0.3)));
+            }
+        }
+    }
+
+    /** Keeps the model standing at least {@code ticks} more before it slumps. */
+    public void extend(int ticks) {
+        life = Math.max(life, age + ticks + FALL_TICKS + SPREAD_TICKS);
+    }
+
+    /**
+     * The column a look ray meets on the fully raised model, as {@code {i, j}}, or null if it misses. Marched in
+     * small steps so a tall column in front hides the low one behind it, as the eye sees it.
+     */
+    public int[] aim(double[] eye, double[] dir, double reach) {
+        double len = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        if (len < 1e-9) return null;
+        double step = 0.01;
+        for (double s = 0; s <= reach; s += step) {
+            double x = eye[0] + dir[0] / len * s, y = eye[1] + dir[1] / len * s, z = eye[2] + dir[2] / len * s;
+            int i = cellAt(x - origin[0]), j = cellAt(z - origin[2]);
+            if (i < 0 || j < 0) continue;
+            if (y <= origin[1] + relief[j * CELLS + i]) return new int[]{i, j};
+        }
+        return null;
+    }
+
+    /** The middle of column (i, j)'s patch of real land (world x, z). */
+    public double[] landAt(int i, int j) {
+        return new double[]{centreX + (i + 0.5 - CELLS / 2.0) * span, centreZ + (j + 0.5 - CELLS / 2.0) * span};
+    }
+
+    public double span() {
+        return span;
+    }
+
+    /** Relief shown for column k at time t, heaving from where it was to where it is after a reshape. */
+    private double shown(int k, double t) {
+        double f = smooth((t - reshapedAt[k]) / RESHAPE_TICKS);
+        return reliefFrom[k] + (relief[k] - reliefFrom[k]) * f;
     }
 
     /** Blocks of land shown by the cells for a survey of {@code radius}. */
@@ -127,7 +206,7 @@ public final class SandTable {
 
     /** The height of the model's top over the ground at column (i, j), at time t. */
     double top(int i, int j, double t) {
-        return relief[j * CELLS + i] * raised(i, j, t);
+        return shown(j * CELLS + i, t) * raised(i, j, t);
     }
 
     /** Column under model-local x, z (blocks from the middle), or -1 off the model. */

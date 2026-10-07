@@ -20,11 +20,11 @@ public final class ExportShippedData {
         Path root = Path.of(args.length > 0 ? args[0] : ".").resolve(DIR);
         if (Files.exists(root)) {
             try (var walk = Files.walk(root)) {
-                // The Facsimile's parts and the runes live here too but come from tools/gen_facsimile.py and
-                // tools/gen_runes.py: leave them be.
-                Path body = root.resolve("facsimile"), runes = root.resolve("rune");
+                // The Facsimile's parts, the runes and the alchemy reagents live here too but don't come from the
+                // relic axes (tools/gen_facsimile.py, tools/gen_runes.py, the alchemy data): leave them be.
+                Path body = root.resolve("facsimile"), runes = root.resolve("rune"), reagents = root.resolve("reagent");
                 for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
-                    if (!p.startsWith(body) && !p.startsWith(runes) && !p.equals(root)) Files.delete(p);
+                    if (!p.startsWith(body) && !p.startsWith(runes) && !p.startsWith(reagents) && !p.equals(root)) Files.delete(p);
                 }
             }
         }
