@@ -2085,8 +2085,39 @@ Jams's thread "Caster forms and mobility", piece 5 of 5. Jams chose a **cast rel
   **Check in game:** demo `survey`; pins following mobs; the map in a cave and the Nether; `/waymark` then cast
   from 100 blocks away (the thread leads off the right way); waymark after death and in another dimension.
 
+## rf102: machine arrays (Runic Awling step 6)
 
-## rf102: quicksand drawn like heaving turf; the grapple is a real rope
+- **Machine runes run once per firing** (`rune/Machines`), not once per target; `ArrayRuntime.fire` hands every WHAT
+  rune whose type doesn't act on targets (`RuneTypes.Type.targets`) to it.
+- **Signals.** `signal` (WHAT) reaches the carver's own nearest 4 listening arrays within 8 blocks
+  (`Scheduler.links`); they hear it from the next tick for `HEARING_TICKS` (10), and the `signal` trigger holds while
+  they do (cleared when it fires). A chip of the carved block is flicked from face to face and clacks off as rubble.
+- **Redstone and light** go through `block/RuneFieldBlock`, an invisible, replaceable, collisionless block in the air in
+  front of the face (only ever placed in air; gone when neither is wanted, when the carving is scraped or lost, or
+  when the carved block changes). `pulse_out` powers it for `ticks`, `latch` flips it, `kindle` lights it (15) for
+  `seconds` while embers and smoke creep out of the cuts. It strongly powers the carved block (like a lever on a
+  wall) and weakly its neighbours. The `powered` trigger ignores its own field, so a latch can't set itself off.
+  Timers live on `Inscription` (pulseUntil, litUntil, latched; saved) and run out in `ArrayRuntime.onLevelTick`.
+- **shove** slides the block in front one block per hop with a real moving piston (`distance` hops, `SLIDE_GAP` 3
+  ticks apart); never block entities, unbreakables, obsidian, or a carved block.
+- **ferry** moves up to `count` items from the carved container (any item handler) to the first container it faces
+  within 8 blocks. **harvest** reaps ripe crops, nether wart, cocoa and berries within `radius` of the block in front
+  (16 per firing), replants and sends drops into the carved container (else drops them). **sow** plants bare farmland
+  from the carved container. **craft** makes the item in a frame on the carved block from the carved container's
+  items (any crafting recipe for it), puts it back in, and turns the frame's item a notch. **ripe** (WHEN) looks over
+  its crops twice a second.
+- **Seen moving:** every moved item flies in a tumbling arc and lands with a puff (`network/MachineFxPacket`,
+  `client/rune/ClientFlights`, protocol 29).
+- **Check in game:** a chest with a face carved `pulse, ferry` facing another chest 3 blocks off: items arc across.
+  A face carved `powered, latch` beside a button and lamp: the lamp toggles. Two arrays: `struck, signal` and
+  `signal, kindle`: hit the first, a chip flies and the second smoulders and lights up. Farmland with a chest carved
+  `ripe, harvest, sow`. A chest carved `stocked, craft` with planks inside and a stick in a frame on it.
+- **Known gaps:** machine runes don't check claims around them (the carving itself was checked); the `items` WHO rune
+  still does nothing.
+- **Next:** step 7, Smith's Guide pages for the awl, slate and runes.
+
+
+## rf103: quicksand drawn like heaving turf; the grapple is a real rope
 
 Jams (after rf97): quicksand blocks rendered see-through (twice: the block entity renderer showed nothing, both
 through `renderBatched` and quad by quad), and the grapple "isn't particularly nice to use ... letting the chain
@@ -2097,6 +2128,6 @@ back out, swinging while on the end of a chain".
   let the chain back out (up to 32 blocks), movement keys pump the swing; air drag on the swing is mostly given
   back so it carries. Casting the relic again lets go (cast binding `grapple_release`, works on cooldown) and the
   swing's speed carries you. The client owns its own chain length and tells the server (`ChainWrenchPacket` now
-  carries it; protocol 29). Lasts up to 30 s. Jump no longer lets go.
+  carries it; protocol 30). Lasts up to 30 s. Jump no longer lets go.
 - **Check in game:** quicksand on sand, stone and grass looks solid and slumped; hang from a ceiling, climb, let
   out, pump a swing, cast to let go at the bottom of the arc and fly.

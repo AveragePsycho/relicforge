@@ -250,6 +250,7 @@ public final class InscriptionService {
             default -> {
             }
         }
+        ArrayRuntime.front(level, pos, face);
         Panels.refresh(player.server, id(level, pos, face));
     }
 
@@ -332,6 +333,7 @@ public final class InscriptionService {
         for (InscriptionData.Face f : lost) {
             if (!f.inscription().focus.isEmpty()) Block.popResource(level, pos, f.inscription().focus);
             sync(level, pos, f.face());
+            ArrayRuntime.front(level, pos, f.face());
         }
     }
 }

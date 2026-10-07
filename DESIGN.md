@@ -1770,7 +1770,8 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
 - **Rune core (built rf85):** `core/rune` (see HANDOFF rf85); runes are datapack JSON from `tools/gen_runes.py`.
 - **Awl, slate and carving (built rf90):** see HANDOFF rf90.
 - **Runtime and traps (built rf92):** see HANDOFF rf92.
-- **Turrets (built rf94):** see HANDOFF rf94. Machine runes (signals, movers, ferrying, farming, crafting) are step 6.
+- **Turrets (built rf94):** see HANDOFF rf94.
+- **Machines (built rf102):** see HANDOFF rf102. Machine runes run once per firing; redstone and light go through an invisible field block in front of the face; every moved item is seen flying.
 - **Build order:** panels (rf83), rune core (rf85), awl + slate + carving (rf90), runtime + traps (rf92), turrets (rf94), machines, Smith's Guide pages.
 
 ## Support powers (built in rf86)
