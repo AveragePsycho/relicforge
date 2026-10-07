@@ -1,0 +1,7 @@
+{
+  "order": 151,
+  "weight": 8,
+  "provides": ["finesse", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Dagger", "Dirk", "Stiletto"]
+}

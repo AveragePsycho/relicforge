@@ -1652,3 +1652,17 @@ materials" over keeping the tint. Full description in DESIGN.md ("Conjured block
   Forge sources. **Check in game:** a wall and a rampart of a few elements (fire seams glow in the dark), a pillar
   and barricade rising, a bridge laying out, a dome growing, cracks in the last 3 s, crumbling chunks and ice
   shards, breaking one by hand, standing in a wall's path (shoved, the block skipped), `physicalVfx` off.
+
+## rf84: the nine remaining conjured weapon forms
+
+Piece 2 of the "Conjuration and kinesis" thread: every artifact weapon kind can now be conjured. New forms
+(`DefaultAxisPool`, appended last; shipped data re-exported): dagger, greatsword, katana, rapier, scythe, mace,
+halberd, staff, claws, each with one trick (DESIGN.md, "Behaviour per form"; numbers in `ConjuredSpec`).
+- **New:** nine 3D models from `tools/gen_conjured_models.py` (preview `tools/preview/conjured_forms.png`), Better
+  Combat weapon_attributes for each, lang, explainer lines and demo relics. `ConjuredWeaponItem.use` handles the
+  staff bolt and the claws pounce; the greatsword rift reuses the ground shockwave (heave + rubble).
+- **Note:** running `gen_conjured_models.py` re-encodes the older textures and strips trailing newlines from older
+  models; only the nine new models were committed.
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
+  form in hand (first and third person), the greatsword rift, katana sheathe-draw, scythe pull, mace stun, claws
+  pounce, and with Better Combat installed.

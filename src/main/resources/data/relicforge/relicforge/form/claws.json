@@ -1,0 +1,7 @@
+{
+  "order": 159,
+  "weight": 6,
+  "provides": ["combo", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Claws", "Talons", "Katars"]
+}

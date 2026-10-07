@@ -242,6 +242,22 @@ public final class PowerExplainer {
             case "shield" -> out.add(Line.of(Section.DELIVERY, "form.shield", dmg, pct(ConjuredSpec.BASH_SHARE)));
             case "gauntlet" -> out.add(Line.of(Section.DELIVERY, "form.gauntlet", dmg, speed, String.valueOf(ConjuredSpec.COMBO_HITS),
                     num(ConjuredSpec.COMBO_MULTIPLIER)));
+            case "dagger" -> out.add(Line.of(Section.DELIVERY, "form.dagger", dmg, speed, num(ConjuredSpec.BACKSTAB_MULTIPLIER)));
+            case "greatsword" -> out.add(Line.of(Section.DELIVERY, "form.greatsword", dmg, speed, num(ConjuredSpec.RIFT_LENGTH),
+                    pct(ConjuredSpec.RIFT_SHARE)));
+            case "katana" -> out.add(Line.of(Section.DELIVERY, "form.katana", dmg, speed, secs(ConjuredSpec.SHEATHE_TICKS),
+                    num(ConjuredSpec.DRAW_MULTIPLIER), num(ConjuredSpec.DRAW_THROUGH)));
+            case "rapier" -> out.add(Line.of(Section.DELIVERY, "form.rapier", dmg, speed, String.valueOf(ConjuredSpec.THRUST_EVERY),
+                    num(ConjuredSpec.THRUST_MULTIPLIER)));
+            case "scythe" -> out.add(Line.of(Section.DELIVERY, "form.scythe", dmg, speed, num(ConjuredSpec.REAP_RADIUS),
+                    pct(ConjuredSpec.REAP_SHARE), num(ConjuredSpec.REAP_HEAL / 2.0)));
+            case "mace" -> out.add(Line.of(Section.DELIVERY, "form.mace", dmg, speed, secs(ConjuredSpec.CRUSH_STUN_TICKS)));
+            case "halberd" -> out.add(Line.of(Section.DELIVERY, "form.halberd", dmg, speed, num(spec.reachBonus()),
+                    num(ConjuredSpec.BRACE_MULTIPLIER)));
+            case "staff" -> out.add(Line.of(Section.DELIVERY, "form.staff", dmg, speed, pct(ConjuredSpec.FOCUS_SHARE),
+                    secs(ConjuredSpec.FOCUS_COOLDOWN)));
+            case "claws" -> out.add(Line.of(Section.DELIVERY, "form.claws", dmg, speed, num(ConjuredSpec.POUNCE_RANGE),
+                    secs(ConjuredSpec.POUNCE_COOLDOWN)));
             case "javelin" -> out.add(Line.of(Section.DELIVERY, "form.javelin", secs(ConjuredSpec.THROW_CHARGE_TICKS)));
             case "harpoon" -> out.add(Line.of(Section.DELIVERY, "form.harpoon", secs(ConjuredSpec.THROW_CHARGE_TICKS)));
             case "flask" -> out.add(Line.of(Section.DELIVERY, "form.flask", num(ConjuredSpec.FLASK_RADIUS), secs(fx.zoneTicks())));

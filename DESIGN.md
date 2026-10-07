@@ -325,7 +325,7 @@ what the item is; only conjured deliveries roll one, and it is named for it ("Fr
 
 | Delivery (tag) | Kind | Forms |
 |---|---|---|
-| conjured_armament (`wielded`) | weapon held 20 to 30 s by rarity, unlimited hits | blade, greataxe, hammer, spear, bow, chakram, shield, gauntlet |
+| conjured_armament (`wielded`) | weapon held 20 to 30 s by rarity, unlimited hits | blade, greataxe, hammer, spear, bow, chakram, shield, gauntlet, dagger, greatsword, katana, rapier, scythe, mace, halberd, staff, claws |
 | thrown_spear (`hurled`), lobbed_flask (`lobbed`) | 3 throws (4 from Rare), hold to wind up | javelin, harpoon / flask, grenade |
 | conjured_trap (`placed`) | 2 traps (3 from Rare), set by hand | glyph, mine, totem, snare |
 | conjured_structure (`placeable`) | 2 structures (3 from Rare), raised by hand | pillar, barricade, bridge, dome |
@@ -341,7 +341,15 @@ The instant wall, rampart and ground trap deliveries stay as they were, alongsid
   blade sweeps every third hit in a row; greataxe cleaves beside the target; hammer hits send a
   ground shockwave; spear has +1.5 reach; bow draws and looses relic bolts; chakram is thrown and
   flies back, cutting both ways; shield blocks and bashes the attacker; gauntlet's fourth punch in a
-  row is a finisher. Javelins fly flat, harpoons drag their victim to you, flasks leave a puddle,
+  row is a finisher. The rf84 forms, one per artifact weapon kind: dagger hits from behind land
+  double; a greatsword's full swing tears a rift along the ground ahead (5 blocks, the turf heaving
+  where it runs, everything over it hit once at 60%); a katana held sheathed for 3 s draws for double
+  and cuts on through to the next creature in line; a rapier's third hit in a row on the same
+  creature is a 2.2x thrust; a scythe reaps a 3.5-block arc at 40%, drags what it hits a step closer
+  and heals you if the cut kills; a mace's full swing stuns (1 s, not bosses) with a small
+  shockwave; a halberd braced against something running at you hits 1.8x and throws it back; a
+  staff's right-click looses the relic's bolt (60%, 1.25 s cooldown); claws' right-click pounces on
+  the creature you're looking at within 7 blocks and rakes it for a full hit, with no fall damage. Javelins fly flat, harpoons drag their victim to you, flasks leave a puddle,
   grenades burst wider. Glyphs wait; mines are small, hit at 130% and launch; totems pulse every 2 s;
   snares root. Pillars hurl what stands beside them, barricades rise across your facing, bridges
   stretch level from the edge you click, domes close a crystal shell.
@@ -383,7 +391,8 @@ The instant wall, rampart and ground trap deliveries stay as they were, alongsid
   the arrow ahead; in third person it's shifted forward and in so the grip sits in the hand. The spear is a long two-grip war spear.
 - **Better Combat (optional).** Melee forms ship Better Combat weapon_attributes
   (data/relicforge/weapon_attributes): blade = sword, greataxe = double_axe, hammer = hammer,
-  spear = spear, gauntlet = fist, chakram = cutlass. Data only, so nothing changes without Better
+  spear = spear, gauntlet = fist, chakram = cutlass, dagger = dagger, greatsword = claymore,
+  katana = katana, rapier = rapier, scythe = scythe, mace = mace, halberd = glaive, staff = battlestaff, claws = claw. Data only, so nothing changes without Better
   Combat. With it installed (compat.BetterCombatCompat): its movesets supply reach, so ours is
   dropped; its sweeps replace the greataxe's cleave; every creature a swing hits gets the relic,
   but a swing counts once towards streaks and fires its form effect once. Shield, bow and

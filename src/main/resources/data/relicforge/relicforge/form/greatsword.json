@@ -1,0 +1,7 @@
+{
+  "order": 152,
+  "weight": 7,
+  "provides": ["heavy", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Greatsword", "Claymore", "Zweihander"]
+}
