@@ -11,6 +11,8 @@ import com.jams.relicforge.network.UnequipPacket;
 import com.jams.relicforge.spatial.SpatialCore;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -24,6 +26,7 @@ import java.util.Locale;
  * Left-click also selects and number keys 1-0 pick a slot directly. Right-click switches a reactive
  * or passive relic off or back on (a cast relic has nothing to switch, so right-click unequips it);
  * sneak + right-click always unequips. Muted slots are greyed out.
+ * Movement keys keep working while it is open, so a relic can be picked mid-stride.
  */
 public class RadialMenuScreen extends Screen {
     private static final int RADIUS = 72;
@@ -44,7 +47,36 @@ public class RadialMenuScreen extends Screen {
 
     @Override
     public void tick() {
+        // Screen ticks before the player does, so the synced keys drive this tick's movement.
+        syncMovementKeys();
         if (!radialKeyHeld()) selectAndClose(hovered);
+    }
+
+    @Override
+    public void removed() {
+        // A key let go while the menu was open never reached its mapping; settle it on the way out.
+        syncMovementKeys();
+        super.removed();
+    }
+
+    /** Opening a screen releases every key mapping and routes key events here; hand movement back. */
+    private void syncMovementKeys() {
+        if (minecraft == null) return;
+        Options o = minecraft.options;
+        for (KeyMapping k : new KeyMapping[] {o.keyUp, o.keyDown, o.keyLeft, o.keyRight,
+                o.keyJump, o.keySprint, o.keyShift}) {
+            k.setDown(isPhysicallyDown(k));
+        }
+    }
+
+    private boolean isPhysicallyDown(KeyMapping mapping) {
+        InputConstants.Key key = mapping.getKey();
+        if (key.equals(InputConstants.UNKNOWN)) return false;
+        long window = minecraft.getWindow().getWindow();
+        if (key.getType() == InputConstants.Type.MOUSE) {
+            return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
+        }
+        return InputConstants.isKeyDown(window, key.getValue());
     }
 
     @Override
@@ -97,12 +129,7 @@ public class RadialMenuScreen extends Screen {
 
     private boolean radialKeyHeld() {
         if (minecraft == null) return false;
-        InputConstants.Key key = ModKeys.RADIAL.getKey();
-        long window = minecraft.getWindow().getWindow();
-        if (key.getType() == InputConstants.Type.MOUSE) {
-            return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
-        }
-        return InputConstants.isKeyDown(window, key.getValue());
+        return isPhysicallyDown(ModKeys.RADIAL);
     }
 
     private int slotAt(double mouseX, double mouseY) {
