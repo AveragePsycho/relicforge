@@ -72,7 +72,7 @@ public final class SpatialCore {
     private boolean rolesDirty = true;
     private final int[] reactiveCooldowns = new int[SLOTS];
     private boolean gliding, clinging;
-    /** In True Flight (rf96), and for how many ticks (landing counts only after a moment's grace). */
+    /** In True Flight (rf98), and for how many ticks (landing counts only after a moment's grace). */
     private boolean flying;
     private int flightTicks;
     private net.minecraft.world.phys.Vec3 clingNormal = net.minecraft.world.phys.Vec3.ZERO;

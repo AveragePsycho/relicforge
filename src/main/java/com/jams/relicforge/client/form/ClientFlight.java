@@ -45,7 +45,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * True Flight on the client (rf96): every flier's wings ({@link WingRig}), the body leaning into its
+ * True Flight on the client (rf98): every flier's wings ({@link WingRig}), the body leaning into its
  * flight, and a hover's downwash. Your own flight starts here the moment you double-tap
  * ({@link BoonInput}); everyone else's comes from the server ({@link FlightPacket}).
  *

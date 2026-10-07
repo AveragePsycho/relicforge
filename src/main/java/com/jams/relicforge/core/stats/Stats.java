@@ -55,7 +55,7 @@ public final class Stats {
 
     /** The elements with their own power and resistance stats ("fire_power", "fire_resistance"). */
     public static final List<String> ELEMENTS = List.of("water", "fire", "ice", "earth", "corrosive", "force", "psychic",
-            "lightning", "blood", "void", "spatial", "necrotic");
+            "lightning", "blood", "void", "spatial", "necrotic", "verdant");
 
     public static String power(String element) {
         return element + "_power";

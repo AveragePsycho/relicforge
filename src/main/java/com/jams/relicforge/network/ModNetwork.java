@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "23"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: flight
+    private static final String PROTOCOL = "25"; // rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -116,7 +116,17 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(TurretPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(TurretPacket::encode).decoder(TurretPacket::decode)
                 .consumerMainThread(TurretPacket::handle).add();
-        // True Flight (rf96, protocol 23; BoonPacket also gained FLIGHT_START, FLIGHT_STOP and BEAT).
+        // Chains and telekinesis (rf97, protocol 23).
+        CHANNEL.messageBuilder(ChainPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ChainPacket::encode).decoder(ChainPacket::decode)
+                .consumerMainThread(ChainPacket::handle).add();
+        CHANNEL.messageBuilder(ChainWrenchPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(ChainWrenchPacket::encode).decoder(ChainWrenchPacket::decode)
+                .consumerMainThread(ChainWrenchPacket::handle).add();
+        CHANNEL.messageBuilder(TelekinesisPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TelekinesisPacket::encode).decoder(TelekinesisPacket::decode)
+                .consumerMainThread(TelekinesisPacket::handle).add();
+        // True Flight (rf98, protocol 25; BoonPacket also gained FLIGHT_START, FLIGHT_STOP and BEAT).
         CHANNEL.messageBuilder(FlightPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(FlightPacket::encode).decoder(FlightPacket::decode)
                 .consumerMainThread(FlightPacket::handle).add();

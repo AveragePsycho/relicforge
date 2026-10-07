@@ -1,5 +1,5 @@
 {
-  "order": 75,
+  "order": 81,
   "weight": 5,
   "requires_any": ["damage"],
   "words": ["of Balance", "of Tithes"]

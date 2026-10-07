@@ -195,6 +195,7 @@ public final class ShellShape {
             case "blood" -> new Material("", 0x9E1028, "flesh");
             case "void" -> new Material("minecraft:crying_obsidian", 0x5B4A8A, "stone");
             case "necrotic" -> new Material("minecraft:bone_block", 0xD8D2B8, "bone");
+            case "verdant" -> new Material("minecraft:mangrove_roots", 0x5DBB3F, "wood");
             default -> new Material("minecraft:polished_andesite", 0xC8C8C8, "stone");
         };
     }

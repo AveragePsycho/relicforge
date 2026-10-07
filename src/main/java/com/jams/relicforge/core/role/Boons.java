@@ -58,7 +58,7 @@ public final class Boons {
         spec("stride", Group.MOVEMENT, Usage.ALWAYS, true, 0.06, 0.5, 0.15, 1.25, "blocks", false);    // extra step height
         spec("swiftness", Group.MOVEMENT, Usage.ALWAYS, true, 0.1, 0.1, 0.05, 0.4, "share", false);    // walking speed added
         spec("water_walk", Group.MOVEMENT, Usage.ALWAYS, false, 0.12, 1, 0, 1, "none", false);
-        // rf96: True Flight. Double-tap jump to take off; Stamina each second you're up. Top airspeed, blocks a second.
+        // rf98: True Flight. Double-tap jump to take off; Stamina each second you're up. Top airspeed, blocks a second.
         spec("flight", Group.MOVEMENT, Usage.SUSTAINED, true, 5, 10, 2, 20, "blocks", false);
         // Senses and survival.
         spec("night_sight", Group.SENSES, Usage.ALWAYS, false, 0.08, 1, 0, 1, "none", false);

@@ -21,7 +21,7 @@ import net.minecraftforge.network.PacketDistributor;
 import javax.annotation.Nullable;
 
 /**
- * True Flight on the server (rf96). The client flies the player ({@code client.BoonInput}); the server
+ * True Flight on the server (rf98). The client flies the player ({@code client.BoonInput}); the server
  * says who is up so everyone else draws their wings, charges Stamina each tick and for each wingbeat,
  * forgives the fall while it's paid for, and lands the flier when they touch down, swim, mount
  * something or run dry.

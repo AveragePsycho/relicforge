@@ -150,6 +150,7 @@ public final class ReactiveService {
                 case "corrosive" -> source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC);
                 case "blood" -> source.is(DamageTypes.WITHER);
                 case "necrotic" -> source.is(DamageTypes.WITHER) || source.is(DamageTypes.MAGIC);
+                case "verdant" -> source.is(DamageTypes.CACTUS) || source.is(DamageTypes.SWEET_BERRY_BUSH) || source.is(DamageTypes.THORNS);
                 case "spatial" -> source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.FLY_INTO_WALL);
                 default -> false;
             };

@@ -289,6 +289,23 @@ public final class EffectPrimitives {
             case "banish" -> {
                 if (target != null && target != caster && !boss(target)) Banishment.banish(target, ticks(ctx, e, 3));
             }
+            // Quicksand (rf97d): effect.Quicksand.
+            case "quicksand" -> com.jams.relicforge.effect.Quicksand.open(ctx, point, e.num("radius", 3),
+                    com.jams.relicforge.core.control.QuicksandRules.ticks(Primitives.seconds(e, 6, ctx.sustained())));
+            // Duel (rf97f): caster and target into the relic's own arena, to the death.
+            case "duel" -> {
+                if (target != null && target != caster) com.jams.relicforge.effect.DuelService.challenge(ctx, target,
+                        (int) Math.round(e.num("seconds", 60) * 20));
+            }
+            // Nullification (rf97e): a ring of dead stones where no relic works.
+            case "nullify" -> com.jams.relicforge.effect.NullZones.open(ctx, point, e.num("radius", 4),
+                    com.jams.relicforge.core.control.NullRules.ticks(e.num("seconds", 5)));
+            // Binding (rf97): effect.ChainService.
+            case "chain" -> {
+                if (target != null && target != caster) com.jams.relicforge.effect.ChainService.chain(ctx, target,
+                        com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2), ctx.genome().rarity().ordinal()),
+                        ticks(ctx, e, 6));
+            }
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }
@@ -312,7 +329,8 @@ public final class EffectPrimitives {
             if (g == null || p == null || !g.isActive() || p.sustained()) return;
             // Only powers that leave the hand: no free conjured weapons, no dashes or blinks moving you, no touch.
             Targeting.Shape shape = Targeting.shapeOf(g.delivery());
-            if (shape == Targeting.Shape.DASH || shape == Targeting.Shape.BLINK || shape == Targeting.Shape.TOUCH) return;
+            if (shape == Targeting.Shape.DASH || shape == Targeting.Shape.BLINK || shape == Targeting.Shape.TOUCH
+                    || shape == Targeting.Shape.GRAPPLE || shape == Targeting.Shape.TELEKINESIS) return;
             if (g.hasForm() || Roles.REACTIVE_EXCLUDES.stream().anyMatch(t -> RelicContent.pool().get(
                     com.jams.relicforge.core.axis.AxisType.DELIVERY, g.delivery()).map(e -> e.provides().contains(t)).orElse(false))) return;
             LAST_RELAY.put(player.getUUID(), now);

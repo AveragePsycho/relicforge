@@ -122,6 +122,16 @@ public final class Visuals {
         send(ctx, Kind.ORBIT_LOOSE, from, to, ticks, construct * 16 + (onBlock ? 8 : 0) + form);
     }
 
+    /** Vines holding {@code target} for {@code ticks} (rf96): b is (its width, its height, ticks). */
+    public static void vines(CastContext ctx, LivingEntity target, int ticks) {
+        send(ctx, Kind.VINES, target.position(), new Vec3(target.getBbWidth(), target.getBbHeight(), ticks), 0, target.getId());
+    }
+
+    /** Tendrils bursting out of the ground round a verdant strike (rf96). */
+    public static void sprout(CastContext ctx, Vec3 at, double radius) {
+        send(ctx, Kind.SPROUT, at, at, (float) radius, 0);
+    }
+
     public static void orbitEnd(CastContext ctx) {
         LivingEntity c = ctx.caster();
         send(ctx, Kind.ORBIT_END, c.position(), new Vec3(c.getId(), 0, 0), 0, 0);

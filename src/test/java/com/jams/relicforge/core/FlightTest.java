@@ -12,7 +12,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** True Flight (rf96): styles by element, the flight's physics, the kick guard, and the wings. */
+/** True Flight (rf98): styles by element, the flight's physics, the kick guard, and the wings. */
 class FlightTest {
     private static final double SPEED = 14; // blocks a second
 
@@ -111,7 +111,7 @@ class FlightTest {
     @Test
     void wingsGrowBeatShedAndFoldAway() {
         FormWorld floor = FormWorld.FLAT;
-        for (String e : List.of("fire", "earth", "ice", "blood", "necrotic", "water", "void", "corrosive")) {
+        for (String e : List.of("fire", "earth", "ice", "verdant", "blood", "necrotic", "water", "void", "corrosive")) {
             WingRig rig = WingRig.of(e, 3, 0x884422, 0x221100, 0xFFDDAA);
             double y = 3;
             for (int t = 0; t < 120; t++) {

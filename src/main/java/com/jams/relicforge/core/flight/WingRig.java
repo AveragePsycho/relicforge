@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * A flier's wings (rf89): a three-bone arm on each side of the back, clad in its element's material,
- * simulated on the client tick by tick. Fire, earth and ice are feathered: overlapping feathers of
- * charred plumage with ember edges, slate plates, or ice blades. Blood, necrotic, water, void and
+ * A flier's wings (rf98): a three-bone arm on each side of the back, clad in its element's material,
+ * simulated on the client tick by tick. Fire, earth, ice and verdant are feathered: overlapping feathers
+ * of charred plumage with ember edges, slate plates, ice blades, or leaves. Blood, necrotic, water, void and
  * corrosive are membranes stretched between finger bones (necrotic and corrosive ones are torn).
  *
  * <p>Wings grow out of the back on take-off, beat on each wingbeat (the tips lag the shoulders), fold
@@ -60,6 +60,8 @@ public final class WingRig {
     public static WingRig of(String element, long seed, int primary, int secondary, int highlight) {
         Look l = switch (element) {
             case "fire" -> new Look(Clad.FEATHER, Shed.EMBER, mix(primary, 0x1A1410, 0.75), 0x2A2018, mix(highlight, 0xFF8A20, 0.5), 1f, true, 0, 1.0);
+            // Verdant: wings of overlapping leaves, which come loose and see-saw down as leaves do.
+            case "verdant" -> new Look(Clad.FEATHER, Shed.FEATHER, mix(primary, 0x3E8A2E, 0.6), 0x2A4A1C, mix(highlight, 0x9AD060, 0.5), 1f, false, 0, 1.05);
             case "earth" -> new Look(Clad.PLATE, Shed.PEBBLE, mix(primary, 0x6E6A62, 0.6), 0x4A4640, mix(highlight, 0xA89880, 0.5), 1f, false, 0, 1.1);
             case "ice" -> new Look(Clad.BLADE, Shed.SHARD, mix(primary, 0xBFE6FF, 0.5), 0x8CC8F0, 0xE8F8FF, 0.72f, true, 0, 1.0);
             case "necrotic" -> new Look(Clad.MEMBRANE, Shed.TATTER, mix(primary, 0x3A4030, 0.6), 0x22261C, mix(highlight, 0xC8C0A0, 0.6), 0.95f, false, 0.45, 1.0);

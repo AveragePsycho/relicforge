@@ -29,7 +29,7 @@ import javax.annotation.Nullable;
  * cling and let go to kick off. Dash is a double-tap of back, left or right (forward too while in the
  * air: on the ground a double-tap forward is vanilla's sprint), or the optional Dash key.
  *
- * <p>True Flight (rf96): a double-tap of jump in the air takes off; while up, jump beats the wings (or
+ * <p>True Flight (rf98): a double-tap of jump in the air takes off; while up, jump beats the wings (or
  * climbs, hovering) and sneak dives or sinks; touching down lands.
  *
  * <p>Each use tells the server ({@link BoonPacket}), which charges Stamina and forgives the fall. The
@@ -52,7 +52,7 @@ public final class BoonInput {
     private static BoonMotion.Cling cling;
     private static int dashTicks, dashCooldown;
     private static double dashX, dashZ, dashSpeed;
-    // True Flight (rf96).
+    // True Flight (rf98).
     private static boolean flying;
     private static FlightStyle flightStyle = FlightStyle.WINGS;
     private static int lastJumpPress = -100, flightAge, beatCooldown;
@@ -100,6 +100,12 @@ public final class BoonInput {
             airTicks++;
         }
 
+        if (com.jams.relicforge.client.vfx.NullStones.nullified(player.position())) {
+            // Movement boons don't answer inside a nullification zone (rf97e).
+            stopGlide();
+            stopCling();
+            return;
+        }
         tickDash(mc, player, l, grounded);
         if (!free || grounded) return;
 

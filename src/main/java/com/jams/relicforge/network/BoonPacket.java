@@ -83,7 +83,7 @@ public record BoonPacket(Action action, float dx, float dy, float dz) {
                 }
                 case GLIDE_STOP -> core.setGliding(false);
                 case CLING_STOP -> core.setClinging(false);
-                // True Flight (rf96): flight.FlightService checks, charges and tells everyone else.
+                // True Flight (rf98): flight.FlightService checks, charges and tells everyone else.
                 case FLIGHT_START -> com.jams.relicforge.flight.FlightService.start(player, core);
                 case FLIGHT_STOP -> com.jams.relicforge.flight.FlightService.stop(player, core);
                 case BEAT -> com.jams.relicforge.flight.FlightService.beat(player, core);

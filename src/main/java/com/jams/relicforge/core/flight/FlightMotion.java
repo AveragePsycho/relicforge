@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.flight;
 
 /**
- * The numbers behind True Flight (rf89), in blocks and ticks. Like the other movement boons the client
+ * The numbers behind True Flight (rf98), in blocks and ticks. Like the other movement boons the client
  * moves the player and the server charges Stamina; both read these.
  *
  * <p>Controls (agreed with Jams): flight is always ready; a double-tap of jump takes off, landing folds

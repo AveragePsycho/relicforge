@@ -12,7 +12,7 @@ public final class Volatility {
 
     private static final Map<String, Double> OF = Map.ofEntries(
             Map.entry("lightning", 0.8), Map.entry("void", 0.7), Map.entry("spatial", 0.6), Map.entry("fire", 0.55),
-            Map.entry("corrosive", 0.5), Map.entry("force", 0.4), Map.entry("psychic", 0.4), Map.entry("necrotic", 0.35),
+            Map.entry("corrosive", 0.5), Map.entry("force", 0.4), Map.entry("psychic", 0.4), Map.entry("necrotic", 0.35), Map.entry("verdant", 0.25),
             Map.entry("blood", 0.3), Map.entry("ice", 0.2), Map.entry("water", 0.1), Map.entry("earth", 0.1));
 
     /** 0 (steady) to 1 (wild); elements this doesn't know sit at 0.3. */

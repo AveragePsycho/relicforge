@@ -4,12 +4,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * How a flight relic flies (rf89), picked by its first element. Wings beat (each press of jump is a
+ * How a flight relic flies (rf98), picked by its first element. Wings beat (each press of jump is a
  * wingbeat), hover holds you up in bent air (hold jump to climb, sneak to sink), and soaring is a
  * glide on swept wings that trades height for speed, with a beat now and then to climb.
  */
 public enum FlightStyle {
-    WINGS(Set.of("blood", "necrotic", "fire", "earth"), 0.8),
+    WINGS(Set.of("blood", "necrotic", "fire", "earth", "verdant"), 0.8),
     HOVER(Set.of("force", "spatial", "psychic", "lightning"), 0.5),
     SOAR(Set.of("water", "ice", "void", "corrosive"), 1.0);
 

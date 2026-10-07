@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Server to client (rf96): a player took off on True Flight ({@code style} is its index in
+ * Server to client (rf98): a player took off on True Flight ({@code style} is its index in
  * {@link com.jams.relicforge.core.flight.FlightStyle#ALL}, with the relic's identity so watchers draw its
  * wings in its colours), beat their wings, or landed.
  */

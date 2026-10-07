@@ -113,7 +113,7 @@ public final class PowerExplainer {
             case "bulwark" -> out.add(Line.of(Section.ROLE, "boon.bulwark", pct(m), num(rp.bulwarkArmor(g.rarity()))));
             case "wall_cling", "dash", "stride", "ore_sense", "life_sense", "magnetism", "long_reach" -> out.add(Line.of(Section.ROLE, "boon." + b, num(m)));
             case "flight" -> {
-                // rf96: how this relic flies (by element), its cruising speed and the price of a wingbeat.
+                // rf98: how this relic flies (by element), its cruising speed and the price of a wingbeat.
                 com.jams.relicforge.core.flight.FlightStyle style = com.jams.relicforge.core.flight.FlightStyle.of(g.elements());
                 if (style.winged()) out.add(Line.of(Section.ROLE, "boon.flight." + style.id(), num(m * style.speedShare),
                         num(com.jams.relicforge.core.flight.FlightMotion.BEAT_COST)));
@@ -205,6 +205,10 @@ public final class PowerExplainer {
             case "chain" -> out.add(Line.of(Section.DELIVERY, "delivery.chain", range, String.valueOf(shots - 1), num(DeliveryRules.CHAIN_HOP)));
             case "self_transform" -> out.add(Line.of(Section.DELIVERY, "delivery.self_transform"));
             case "dash_strike" -> out.add(Line.of(Section.DELIVERY, "delivery.dash_strike", range));
+            case "telekinesis" -> out.add(Line.of(Section.DELIVERY, "delivery.telekinesis", range,
+                    num(com.jams.relicforge.core.control.TelekinesisRules.throwSpeed(g.rarity().ordinal()) * 20),
+                    pct(com.jams.relicforge.core.control.TelekinesisRules.SLAM_SHARE)));
+            case "grapple" -> out.add(Line.of(Section.DELIVERY, "delivery.grapple", range, secs(com.jams.relicforge.core.control.ChainRules.GRAPPLE_TICKS)));
             case "blink" -> out.add(Line.of(Section.DELIVERY, "delivery.blink", range, num(cp.radius() * DeliveryRules.BLINK_BURST_SHARE)));
             case "wall", "rampart" -> out.add(Line.of(Section.DELIVERY, "delivery." + d,
                     String.valueOf(2 * (int) Math.round(cp.radius()) + 1), String.valueOf(DeliveryRules.wallHeight(g)), range,
@@ -344,6 +348,13 @@ public final class PowerExplainer {
         } else {
             out.add(Line.of(Section.DAMAGE, g.delivery().equals("touch") ? "damage.per_strike" : "damage.per_hit", num(perHit), type));
         }
+        if (g.elements().contains("verdant")) {
+            // rf96: vines root what it hits; things grow where it strikes the ground.
+            out.add(Line.of(Section.EFFECT, "element.verdant", secs(com.jams.relicforge.core.effect.VerdantRules.rootTicks(1, false)),
+                    secs(com.jams.relicforge.core.effect.VerdantRules.IMMUNE_TICKS),
+                    String.valueOf(com.jams.relicforge.core.effect.VerdantRules.GROW_LIMIT),
+                    num(com.jams.relicforge.core.effect.VerdantRules.GROW_RADIUS)));
+        }
     }
 
     /** The damage type each element deals (see ElementStyle in the runtime). */
@@ -360,6 +371,7 @@ public final class PowerExplainer {
             case "void" -> "void";
             case "spatial" -> "spatial";
             case "necrotic" -> "necrotic";
+            case "verdant" -> "verdant";
             default -> "kinetic";
         };
     }
@@ -543,6 +555,12 @@ public final class PowerExplainer {
             case "cast_relic" -> Key.of("effect.cast_relic", pct(e.num("power", 1)));
             case "raise_thrall", "command_thralls" -> Key.of("effect." + e.type());
             case "grave_mark", "banish" -> Key.of("effect." + e.type(), secs(e.num("seconds", 3) * 20));
+            case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
+                    String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
+            case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));
+            case "nullify" -> Key.of("effect.nullify", num(e.num("radius", 4)), secs(e.num("seconds", 5) * 20));
+            case "chain" -> Key.of("effect.chain", String.valueOf(com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2),
+                    g.rarity().ordinal())), secs(e.num("seconds", 6) * 20));
             default -> Key.of("effect.unknown", new Literal(e.type()));
         };
     }
@@ -624,6 +642,7 @@ public final class PowerExplainer {
         if (fx.execute()) out.add(Line.of(Section.MOTIF, "motif.execute_threshold", pct(EffectProfile.EXECUTE_HEALTH_FRACTION)));
         if (fx.echo()) out.add(Line.of(Section.MOTIF, "motif.echo_recast", secs(EffectProfile.ECHO_DELAY_TICKS), pct(EffectProfile.ECHO_POWER)));
         if (fx.shatter()) out.add(Line.of(Section.MOTIF, "motif.on_shatter_trigger", num(Math.max(25, cp.damage() * 0.3)), num(3)));
+        if (g.activeMotifs().contains("deep")) out.add(Line.of(Section.MOTIF, "motif.deep"));
         formMotifLines(g, out);
         ruleLines(g, cp, fx, out);
     }

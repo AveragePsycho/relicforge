@@ -42,6 +42,16 @@ import java.util.Set;
  *   grave_mark    [seconds]                     if the target dies within seconds, it rises as the caster's thrall
  *   command_thralls []                          the caster's thralls turn on the target
  *   banish        [seconds]                     the target is folded out of the world and returns where it was after seconds
+ * Binding (rf97; numbers in core.control.ChainRules):
+ *   chain         [count, seconds]              chains burst from the blocks around the target and hold it until it
+ *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
+ *   quicksand     [radius, seconds, target]     (target "point") the ground where it lands turns to sinking sand; the Deep
+ *                                               motif makes it deeper and entombs creatures still under when it sets
+ *   nullify       [radius, seconds, target]     (target "point") a ring of standing stones rises where it lands; inside
+ *                                               it no relic works for anyone, the caster included (core.control.NullRules)
+ *   duel          [seconds]                     caster and target are taken into an arena of the relic's own (rolled from
+ *                                               its seed and element, core.control.DuelRules) to fight to the death;
+ *                                               both come back when seconds run out. Player casters only; bosses refuse
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -65,7 +75,7 @@ public final class Primitives {
             "heal", "ward", "cleanse", "drain", "restore", "root", "fear", "confuse", "disarm", "vulnerable", "mark", "shred",
             "time_slow", "puppet", "stun", "gravity_well", "swap", "area", "self_damage",
             "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
-            "raise_thrall", "grave_mark", "command_thralls", "banish");
+            "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel");
 
     /** Actions about this relic's stacks on the target: they need a target that carries them. */
     public static final Set<String> STACK_ACTIONS = Set.of("add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify");

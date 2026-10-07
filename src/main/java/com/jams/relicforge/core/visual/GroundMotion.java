@@ -84,6 +84,7 @@ public final class GroundMotion {
                 case "earth" -> { chunks = Math.max(chunks, 1f); heave = Math.max(heave, 1f); }
                 case "force" -> { chunks = Math.max(chunks, 0.7f); heave = Math.max(heave, 0.8f); }
                 case "necrotic" -> { chunks = Math.max(chunks, 0.6f); bone = true; }
+                case "verdant" -> { chunks = Math.max(chunks, 0.6f); heave = Math.max(heave, 0.5f); }
                 default -> { }
             }
         }

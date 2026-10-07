@@ -1927,3 +1927,92 @@ Jams's two follow-ups in the "Caster forms and mobility" thread (2026-10-07).
 - **Verified:** the whole mod (rf87, rf88 and this) compiles against real Forge 47.4.23 + Lodestone with the shared jars in `/mnt/project-files/build-jars/jars/`, 0 errors. **Check in game:** cast the veil as a zombie swings
   (the blow passes, the zombie takes the payload), cast again at once (nothing for 2 s); walk at 3x and 0.25x.
 
+## rf96: the verdant element (plant control)
+
+Piece 4 of the "Conjuration and kinesis" thread. Jams picked "verdant element". Full description in DESIGN.md
+("The verdant element").
+- **New:** element `verdant` appended last to the pool and to `ElementStyle.INDEXED` (index 13; `RelicSpikeBlock.ELEMENT`
+  now 0..13), damage type `relicforge:verdant`, `core/effect/VerdantRules`, `core/visual/VineShape` (+ `VerdantTest`),
+  `cast/Verdant` (rooting in `PayloadApplier.applyTo`, growth in `EffectRunner.resolve`), `client/vfx/Vines`,
+  `VfxPacket` kinds `VINES` and `SPROUT`, the `leaf` particle (`tools/gen_particles.py`), verdant conjured blocks
+  (`tools/gen_conjured_blocks.py`), demos, explainer line, mockup `tools/mock_verdant.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** every per-element table (names, signatures, stats, volatility, ground motion, shells, reactive
+  element triggers, body scale grows, wall sounds).
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** a verdant
+  bolt rooting a zombie (vines climbing, holding, withering), a ground strike on wheat and saplings, claims and spawn
+  protection blocking growth, verdant walls and ramparts, status resistance shortening the root, `physicalVfx` off.
+
+## rf97: binding and control (Chained, grapple, telekinesis, quicksand, nullification, duels)
+
+Jams's list (2026-10-07), to the physical VFX standard. Full description in DESIGN.md ("Binding and control").
+All new pool entries are at the end of `DefaultAxisPool` (shipped data re-exported); protocol 22.
+- **rf97 Chained** (payload `chained`, primitive `chain` [count, seconds]): `core/control/ChainRules`,
+  `core/visual/ChainShape` (verlet rope, `ChainTest`), `effect/ChainService` (bindings for every style),
+  `network/ChainPacket` + `ChainWrenchPacket`, `client/vfx/Chains`. Chains lance out of the blocks round the target
+  (real vanilla chain links, lit), sag, rattle and snap one at a time as it struggles (bigger creatures and Might
+  struggle harder; a chained player breaks a chain by swinging). Snapped chains fall and pile, then sink. The fresh
+  root is the one rf81 roll against Might; the hold is sized by `StatEffects.statusTicks(target, ROOTED, t)`.
+- **rf97b Grapple** (delivery `grapple`): a hook on a chain. Bites terrain: reels you in (sneak pays out, jump lets
+  go with a leap). Catches a creature: yanks it to your feet. Let-go is jump, so it needs no extra cast binding.
+- **rf97c Telekinesis** (delivery `telekinesis`, channel): `core/control/TelekinesisRules`, `effect/Telekinesis`,
+  `network/TelekinesisPacket`, `client/vfx/Grip`. Hold to grip a creature (not bosses) or tear a block loose
+  (players only, mobGriefing, hardness under 3, no block entity); it floats where you look inside a lens of bent
+  air shedding grit; let go to throw it (it slams into what it hits). Release is the channel ending.
+- **rf97d Quicksand** (payload `quicksand`, motif `deep`): `core/control/QuicksandRules`, `block/QuicksandBlock(Entity)`,
+  `effect/Quicksand`, `client/vfx/Sand`. The ground's surface turns to sand drawn as the block it was, slumped and
+  heaving under a wet sheen; creatures wade, sink and smother; the caster walks on it; jump to climb (Might). It
+  sets back on its own and pushes everyone up (Deep: four deep, and a mob still under stays entombed). Needs
+  mobGriefing. Mobs roll rf81 root resistance once at first contact (`Quicksand.resists`); players rely on Might.
+- **rf97e Nullification** (payload `nullify`): `core/control/NullRules` (`NullZoneTest`), `effect/NullZones`,
+  `client/vfx/NullStones`, `VfxPacket.NULL_ZONE`. A ring of basalt standing stones heaves up; inside, no relic
+  works for anyone: `EffectRunner.fire` returns, presses fizzle with "Nothing answers here", channels and toggles
+  go out, bearers can't cast, relic projectiles die at the edge, a telekinetic grip drops, boons don't answer.
+- **rf97f Duel** (payload `duel`, single-target deliveries, player casters): `core/control/DuelRules` (`DuelTest`),
+  `effect/DuelService`, `client/vfx/DuelFx`, `VfxPacket.DUEL_TAKE/ARENA/RETURN`. Jams's picks: to the death, 60 s
+  limit, arena rolled per relic. Arenas are built in the pocket dimension at x -4096 (minus 64 per slot), z 8192,
+  off the realm grid, so the pocket's keeper sends anyone stranded there home. Eleven themes by element (scorched
+  ring, ice rink, blood pit, ossuary, foundry...), round or 6/8/12-sided, 9 to 13 blocks, pillars for cover, floor
+  patterns. The ground closes over both; the walls rise round them course by course; the winner is given back 3 s
+  after a kill (the ground bursts). The fallen's drops and XP land where they were taken from. Leaving the arena
+  any other way forfeits. Torn down after.
+- **Verified:** core tests and a whole-mod compile against real Forge 47.4.23 + Lodestone (0 errors). Nothing run in game yet.
+- **Check in game:** each has a demo relic (`chained`, `grapple`, `telekinesis`, `quicksand`, `quicksand_deep`,
+  `nullify`, `duel_fire`, `duel_ice`). Chain a zombie and a big mob (struggle speeds), get chained as a player and
+  swing. Grapple up a cliff and onto a mob. Grip a mob and a dirt block, throw both into a wall. Quicksand under
+  zombies, walk on it yourself, Deep entombing. Stand in a null zone and try to cast, dash, double jump, fire a
+  bolt in from outside. Duel a zombie: arena look, walls rising, kill it (drops at home), lose to it, wait out
+  60 s, log out mid-duel and back in. Watch frame rate with several chained creatures.
+
+## rf98: True Flight (a passive boon: wings, hover or soar)
+
+Jams's thread "Caster forms and mobility", piece 3 of 5. Jams chose a **passive boon**: always ready, double-tap
+jump to take off, Stamina drains while airborne.
+- **Boon** `flight` (Rare+, weight 3, physical, SUSTAINED 5 Stamina/s; magnitude = top airspeed, 10 blocks/s at
+  Common +2 per tier, cap 20). Not for mobs (BearerRules.MOB_BOONS leaves it out). Style by first element
+  (`core.flight.FlightStyle`): **wings** blood/necrotic/fire/earth/verdant (cruise 0.8x), **hover**
+  force/spatial/psychic/lightning (0.5x), **soar** water/ice/void/corrosive (1x, up to 1.5x in a dive).
+- **Controls** (`client.BoonInput.fly`, physics in `core.flight.FlightMotion`): double-tap jump in the air takes
+  off (checked before double jump, so the second tap is flight's). Wings: jump = a wingbeat (2 Stamina, every 6
+  ticks at most), sneak folds them for a dive. Hover: hold jump to climb, sneak to sink, move keys drift. Soar:
+  vanilla's elytra sums on the look; jump = a wingbeat. Touching ground (after 6 ticks), water, lava, riding,
+  an elytra or running dry lands. `FlightMotion.undoAir` takes vanilla's own air drag and gravity back out, so the
+  flight decides each tick's motion exactly.
+- **Kick guard:** a dedicated server kicks a survival player who hasn't dropped 1/32 of a block in one tick for
+  80 ticks with nothing under them. `FlightMotion.KickGuard` dips 0.05 for one tick every 60 without a drop and
+  gives it back the next: no `mayfly` (which would be saved to the player's file).
+- **Server** `flight.FlightService`: start (refuses and sends STOP if no boon/Stamina), per-tick drain and landing
+  (from `BoonService.tick`), beat charge, `FlightPacket` (START/BEAT/STOP) to trackers, StartTracking, stop on
+  dimension change and respawn. `BoonPacket` gained FLIGHT_START, FLIGHT_STOP, BEAT. `SpatialCore.flying()`.
+- **Looks** (`client.form.ClientFlight`, `core.flight.WingRig`): three-bone wings on the back. Feathered (fire:
+  charred with burning tips, shedding embers and feathers; earth: slate plates, shedding pebbles that bounce;
+  ice: glassy blades, shedding shards; verdant: leaves) or membranes on finger bones (blood, necrotic torn,
+  water translucent, void, corrosive torn; dripping or shedding tatters). They grow out of the back on take-off,
+  beat with the tips lagging, fold for a dive, sweep back as a soarer speeds up (vapour trails from the tips),
+  and fold away on landing. Shed bits see-saw down and lie where they land. The body leans into flight (a soarer
+  nearly flat), turned about the hips in `RenderLivingEvent.Pre`. Hover has no wings: a downwash blows the
+  ground's own dust (block particles), loose chunks (`Rubble`) and bent air (`AirDistortion`) outwards.
+- **Verified:** core tests (FlightTest: styles, undoAir, hover/wings/soar physics, kick guard, every material's
+  wings grow, shed, stay above the floor and fold away); whole mod compiles against real Forge (shared jars).
+  **Check in game:** each demo (`boon_flight_wings`, `_hover`, `_soar`); a dedicated server for 10 s of hovering
+  (no kick); landing folds the wings; others see your wings; the explainer lines.
+

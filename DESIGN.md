@@ -318,6 +318,22 @@ material and gives off its own light. Textures and models come from `tools/gen_c
   "Test:" note saying what to do and what should happen. Where a seeded roll matters (which payoff a
   stack relic gets, which secondary), the first seed that rolls the wanted outcome is used.
 
+## The verdant element (rf96)
+
+The thirteenth element (Jams picked "verdant element" for plant control). Green, piercing-like `verdant` damage,
+leaf particles, synergy with water and earth (+2) and blood (+1), conflict with fire (-3), necrotic and corrosive (-2)
+and ice (-1). Its own stats (Verdant Power and Resistance), names, signature parts, stack names (Thorned Overgrowth)
+and support-shell material (mangrove roots). Conjured blocks: root masonry (bark blocks bound in pale roots, moss in
+the joints) and a living lattice (a vine weave you can see through). Numbers in `core.effect.VerdantRules`.
+- **Rooting vines:** a verdant hit (not one too weak to count) roots its target in vines for 1 to 2 s by strength
+  (a sustained pulse 0.6 s; bosses never), after which it can't be rooted again for 3 s. Status resistance shortens it.
+- **Growth:** where a verdant power strikes the ground, up to 6 crops, saplings, grass and the like within 3 blocks
+  grow as if bone-mealed (players only, only where they could use bone meal; sustained powers every 2 s).
+- **Look (`core.visual.VineShape`, `client.vfx.Vines`):** vines are real geometry: tapered four-sided stems of moss
+  and bark with azalea leaf cards, bursting out of the turf (throwing chunks of it, packet `VINES`), twisting up the
+  rooted creature's legs, then withering, dropping their leaves and sinking back. A ground strike throws up a ring of
+  tendrils that arch out and back down (`SPROUT`) with a heave. Mockup: `tools/mock_verdant.py`.
+
 ## Conjuration (built)
 
 Some relics hand you the power as an item instead of firing it. A sixth axis, the **form**, says
@@ -1846,6 +1862,38 @@ burnout, clashes and a simple-domain counter.
   A title ("Domain Expansion" / its name) for every player inside.
 - Players only (mobs bearing such a relic don't cast it). Blocks carry a scheduled melt as a backstop, so a restart
   mid-domain still clears them. Protocol 20.
+
+## Binding and control (built in rf97)
+
+Jams asked for six control powers, held "to the standard of the more physical relic VFX": things you can see and
+feel in the world, not glows.
+- **Chained.** Chains burst out of the blocks around the target and hold it to them. It struggles, and the chains
+  snap one by one (bigger creatures and higher Might snap them sooner; a player breaks them by swinging at them).
+  A chained creature can't move until every chain is broken or the hold runs out.
+- **Grapple.** The same chain as a movement tool: a hook that bites terrain and reels you to it, or catches a
+  creature and yanks it to your feet. Sneak to pay out line, jump to let go.
+- **Telekinesis.** Hold to lift a creature or tear a block out of the ground; it floats where you look; let go
+  to hurl it. Thrown things take a beating when they slam into something.
+- **Quicksand.** The ground liquefies: creatures wade, sink, and smother if it closes over their heads. The caster
+  walks on it. Jumping climbs out. The Deep motif makes it deeper, and a creature still under when it sets is
+  entombed.
+- **Nullification.** A ring of dead standing stones: inside, no relic works for anyone, its caster included.
+- **Duel.** Caster and target are dragged into an arena of the relic's own (rolled from its seed and element) to
+  fight to the death; if nobody falls in 60 s, both come back.
+
+Root-like control (Chained, Quicksand) rolls the Might resistance from rf81. Bosses refuse the ones that would move
+or take them (telekinesis, duel).
+
+## True Flight (built in rf98)
+
+- **What:** a passive boon (Jams's choice): always ready, double-tap jump in the air to take off, Stamina each
+  second you're up (and per wingbeat), land to stop. Rare and up; players only.
+- **Three styles by element:** wings (blood, necrotic, fire, earth, verdant): each jump is a wingbeat, sneak
+  dives; hover (force, spatial, psychic, lightning): steady and precise, jump climbs, sneak sinks; soar (water,
+  ice, void, corrosive): an elytra's glide from the look, dive for speed, jump to beat.
+- **Physical, not glowing:** wings of the element's own material that beat, fold and shed real bits (feathers,
+  embers, pebbles, shards, leaves, drips, tatters) which fall and lie; vapour trails off a fast soarer's tips; a
+  hover's downwash scatters the ground's dust and loose chunks and bends the air.
 
 ## Open questions and known gaps
 

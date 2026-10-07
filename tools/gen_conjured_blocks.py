@@ -20,7 +20,7 @@ ROOT = 'src/main/resources/assets/relicforge'
 TEXDIR = f'{ROOT}/textures/block/conjured'
 # ElementStyle.INDEXED, in order: the block state's element property is an index into this.
 ELEMENTS = ['', 'water', 'fire', 'ice', 'earth', 'corrosive', 'force', 'psychic', 'lightning', 'blood', 'void',
-            'spatial', 'necrotic']
+            'spatial', 'necrotic', 'verdant']
 N = 16
 
 
@@ -293,6 +293,23 @@ def masonry(el, rnd):
         t.vary(per_id(rnd, ids, 0.1) + noise(rnd, 0.03))
         hi = np.zeros((N, N), bool); hi[0::4, :] = True; hi[:, 0::4] = True
         t.shade(hi & ~m, 1.2); t.paint(m, hexrgb(0x9FF2E6))
+    elif el == 'verdant':  # root masonry (rf96): dark bark blocks bound in a weave of pale roots, moss in the joints
+        t = Tex(hexrgb(0x4A3524))
+        m, ids, hi = bricks(4, 8, 4)
+        t.vary(per_id(rnd, ids, 0.1) + noise(rnd, 0.06))
+        grain = np.zeros((N, N), bool)
+        for y in range(N):
+            for x in range(N):
+                if (x * 7 + y // 4 * 3) % 5 == 0 and not m[y, x]: grain[y, x] = True
+        t.shade(grain, 0.8); t.shade(hi, 1.12)
+        t.paint(m, hexrgb(0x3F6B2A))
+        moss = np.array([[rnd.random() < 0.3 for _ in range(N)] for _ in range(N)]) & m
+        t.paint(moss, hexrgb(0x6FA040))
+        roots = np.zeros((N, N), bool)
+        crack_path(rnd, roots, (rnd.random() * N, 0), 16, 0.3, 0.06)
+        t.paint(roots, hexrgb(0x9A7A52))
+        rim = np.roll(roots, 1, 0) & ~roots
+        t.paint(rim, hexrgb(0x2E2016))
     else:  # necrotic: bone bricks in grave-green mortar
         t = Tex(hexrgb(0xD8D0B4))
         m, ids, hi = bricks(4, 6, 3)
@@ -388,6 +405,23 @@ def crystal(el, rnd):
         t = pane(0x5FD6C6, 0.4)
         g = np.zeros((N, N), bool); g[::4, :] = True; g[:, ::4] = True
         t.paint(g, hexrgb(0xC4FFF6), 0.62)
+    elif el == 'verdant':  # living lattice (rf96): a weave of green vines with leaves, open between the strands
+        t = pane(0x3E7A2A, 0.0)
+        t.a[:] = 0.0
+        vine = np.zeros((N, N), bool)
+        for i in range(N):
+            vine[i, (i * 2 // 3 + 2) % N] = True; vine[i, (N - i * 2 // 3 + 9) % N] = True
+            vine[(i + 4) % N, i] = vine[(i + 4) % N, i] or i % 5 != 0
+        t.paint(vine, hexrgb(0x4E8A30), 1.0)
+        dark = np.roll(vine, 1, 1) & ~vine
+        t.paint(dark, hexrgb(0x2C5418), 0.95)
+        leaf = np.zeros((N, N), bool)
+        for _ in range(7):
+            x, y = rnd.randrange(N), rnd.randrange(N)
+            for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1), (-1, 0)): leaf[(y + dy) % N, (x + dx) % N] = True
+        t.paint(leaf, hexrgb(0x79C04A), 1.0)
+        top, bot = frame()
+        t.paint(top & ~vine, hexrgb(0x5E9A3A), 0.9); t.paint(bot & ~vine, hexrgb(0x2C5418), 0.9)
     else:  # necrotic: sickly glass with bone shards inside
         t = pane(0x8FA478, 0.5)
         sh = np.zeros((N, N), bool)

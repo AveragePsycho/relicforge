@@ -69,6 +69,7 @@ public final class SupportDraw {
             case "glass" -> cue == Cue.PLACE ? SoundEvents.AMETHYST_BLOCK_PLACE : cue == Cue.HIT ? SoundEvents.AMETHYST_BLOCK_HIT : SoundEvents.GLASS_BREAK;
             case "metal" -> cue == Cue.PLACE ? SoundEvents.COPPER_PLACE : cue == Cue.HIT ? SoundEvents.COPPER_HIT : SoundEvents.COPPER_BREAK;
             case "bone" -> cue == Cue.PLACE ? SoundEvents.BONE_BLOCK_PLACE : cue == Cue.HIT ? SoundEvents.BONE_BLOCK_HIT : SoundEvents.BONE_BLOCK_BREAK;
+            case "wood" -> cue == Cue.PLACE ? SoundEvents.MANGROVE_ROOTS_PLACE : cue == Cue.HIT ? SoundEvents.MANGROVE_ROOTS_HIT : SoundEvents.MANGROVE_ROOTS_BREAK;
             case "flesh" -> cue == Cue.PLACE ? SoundEvents.SLIME_BLOCK_PLACE : cue == Cue.HIT ? SoundEvents.SLIME_BLOCK_HIT : SoundEvents.SLIME_BLOCK_BREAK;
             default -> cue == Cue.PLACE ? SoundEvents.STONE_PLACE : cue == Cue.HIT ? SoundEvents.STONE_HIT : SoundEvents.STONE_BREAK;
         };
