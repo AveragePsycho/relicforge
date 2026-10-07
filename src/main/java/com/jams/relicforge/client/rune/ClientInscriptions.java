@@ -60,7 +60,7 @@ import java.util.Random;
 public final class ClientInscriptions {
     private ClientInscriptions() {}
 
-    record Face(BlockPos pos, Direction dir, List<Stroke> strokes, float fill, int color, boolean hidden, int owner) {}
+    record Face(BlockPos pos, Direction dir, List<Stroke> strokes, float fill, int color, boolean hidden, int owner, boolean turret) {}
 
     private static final Map<Long, Map<Long, EnumMap<Direction, Face>>> CHUNKS = new HashMap<>();
     private static final double RANGE = 48;
@@ -92,11 +92,24 @@ public final class ClientInscriptions {
                 if (strokes.size() > had) chips(level, pos, dir, strokes.subList(had, strokes.size()), 3);
                 else if (strokes.size() < had && old != null) chips(level, pos, dir, old.strokes().subList(strokes.size(), had), 1);
             }
+            if (!msg.full() && e.turret() && (old == null || !old.turret())) ClientTurrets.rise(e.pos());
             if (strokes.isEmpty() && e.color() == 0) faces.remove(dir);
-            else faces.put(dir, new Face(pos, dir, strokes, e.fill(), e.color(), e.hidden(), e.owner()));
+            else faces.put(dir, new Face(pos, dir, strokes, e.fill(), e.color(), e.hidden(), e.owner(), e.turret()));
             if (faces.isEmpty()) chunk.remove(e.pos());
         }
         if (chunk.isEmpty()) CHUNKS.remove(msg.chunk());
+    }
+
+    /** Every turret face known (rf94). */
+    static List<Face> turrets() {
+        List<Face> out = new ArrayList<>();
+        for (Map<Long, EnumMap<Direction, Face>> c : CHUNKS.values()) {
+            for (EnumMap<Direction, Face> faces : c.values()) {
+                Face f = faces.get(Direction.UP);
+                if (f != null && f.turret()) out.add(f);
+            }
+        }
+        return out;
     }
 
     // --- firing (rf92) -------------------------------------------------------------------------------
@@ -117,10 +130,14 @@ public final class ClientInscriptions {
         Direction dir = Direction.from3DDataValue(msg.face());
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return;
-        JOLTS.put(key(pos, dir), level.getGameTime());
         Map<Long, EnumMap<Direction, Face>> chunk = CHUNKS.get(ChunkPos.asLong(pos));
         EnumMap<Direction, Face> faces = chunk == null ? null : chunk.get(pos.asLong());
         Face f = faces == null ? null : faces.get(dir);
+        if (f != null && f.turret()) {
+            ClientTurrets.recoil(msg.pos());
+            return;
+        }
+        JOLTS.put(key(pos, dir), level.getGameTime());
         if (f != null && !f.hidden()) chips(level, pos, dir, f.strokes(), 1);
         Vec3 c = Vec3.atCenterOf(pos).add(dir.getStepX() * 0.55, dir.getStepY() * 0.55, dir.getStepZ() * 0.55);
         for (int i = 0; i < 10; i++) {
@@ -194,7 +211,7 @@ public final class ClientInscriptions {
     private static void chips(ClientLevel level, BlockPos pos, Direction dir, List<Stroke> strokes, int perSegment) {
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return;
-        Face f = new Face(pos, dir, strokes, 0, 0, false, 0);
+        Face f = new Face(pos, dir, strokes, 0, 0, false, 0, false);
         int budget = 48;
         for (Stroke s : strokes) {
             for (int i = 0; i + 1 < s.points().size() && budget > 0; i++) {

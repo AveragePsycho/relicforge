@@ -1721,8 +1721,9 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   block and face.
 - **Rune core (built rf85):** `core/rune` (see HANDOFF rf85); runes are datapack JSON from `tools/gen_runes.py`.
 - **Awl, slate and carving (built rf90):** see HANDOFF rf90.
-- **Runtime and traps (built rf92):** see HANDOFF rf92. Machine runes (signals, movers, ferrying, farming, crafting) are step 6.
-- **Build order:** panels (rf83), rune core (rf85), awl + slate + carving (rf90), runtime + traps (rf92), turrets, machines, Smith's Guide pages.
+- **Runtime and traps (built rf92):** see HANDOFF rf92.
+- **Turrets (built rf94):** see HANDOFF rf94. Machine runes (signals, movers, ferrying, farming, crafting) are step 6.
+- **Build order:** panels (rf83), rune core (rf85), awl + slate + carving (rf90), runtime + traps (rf92), turrets (rf94), machines, Smith's Guide pages.
 
 ## Support powers (built in rf86)
 
@@ -1758,10 +1759,10 @@ Heal, haste, barrier and the composed support payloads (ward, rally, cleanse, bo
 User's ask: shade, thought, lightning and gaseous forms that make the caster intangible to attacks, held to the physical
 VFX standard. Jams chose that a form still takes damage of its **bane** element and nothing else.
 
-- **Parries, not states (Jams, rf94).** A form never lasts: a `veil` cast or a `phase` payload is a parry of
+- **Parries, not states (Jams, rf95).** A form never lasts: a `veil` cast or a `phase` payload is a parry of
   0.5 s (Common) to 1 s (Mythic) (`VeilForm.parryTicks`), then no form of any kind for 2 s after it ends
   (`PARRY_COOLDOWN`), so parries can't be chained into immunity. A veil's parry strikes back once: the first
-  creature whose blow passes through takes the relic's payloads. (Built in rf87 as a toggle; rf94 replaced that.)
+  creature whose blow passes through takes the relic's payloads. (Built in rf87 as a toggle; rf95 replaced that.)
 - **The relic.** Delivery `veil` (Rare and up, weight 3; tags self_only, mobility): cast just before a blow lands.
   The relic's first element picks the form (`core.form.VeilForm`):
   | Form | Elements | Bane | Moves |

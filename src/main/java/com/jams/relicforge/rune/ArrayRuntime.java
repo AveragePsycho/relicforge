@@ -12,6 +12,7 @@ import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.entity.RelicProjectile;
 import com.jams.relicforge.network.ArrayFxPacket;
 import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.network.TurretPacket;
 import com.jams.relicforge.registry.ModEffects;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
@@ -107,6 +108,17 @@ public final class ArrayRuntime {
             }
         }
         for (int i = ins.clock.due(now); i > 0; i--) fire(level, sense, ins, p);
+        if (Turrets.is(level, f.pos(), f.face(), ins)) watch(level, sense, ins, p);
+    }
+
+    /** A turret's head turns after the nearest thing it could shoot (clients follow it smoothly). */
+    private static void watch(ServerLevel level, Sense sense, Inscription ins, Program p) {
+        LivingEntity t = p.picks() ? sense.pool().stream()
+                .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(sense.at))).orElse(null) : null;
+        int id = t == null ? -1 : t.getId();
+        if (id == ins.watching) return;
+        ins.watching = id;
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(sense.pos)), new TurretPacket(sense.pos.asLong(), id));
     }
 
     // --- firing --------------------------------------------------------------------------------------
@@ -119,7 +131,7 @@ public final class ArrayRuntime {
                 : List.of();
         RelicGenome g = ins.focusGenome();
         FakePlayer caster = g == null ? null : caster(level, ins.owner, sense);
-        boolean fired = false;
+        boolean fired = false, turret = Turrets.is(level, sense.pos, sense.face, ins);
         for (Program.Step a : p.actions()) {
             double share = a.num("share", 1) * p.mods().power();
             for (LivingEntity t : targets) {
@@ -134,7 +146,12 @@ public final class ArrayRuntime {
                     case "bolt" -> {
                         if (caster == null) continue;
                         CastContext ctx = context(caster, g, sense, aim, share);
-                        RelicProjectile.launchFrom(ctx, sense.at.add(sense.normal.scale(0.4)), aim, share);
+                        Vec3 from = sense.at.add(sense.normal.scale(0.4));
+                        if (turret) {
+                            from = Turrets.muzzle(sense.pos, aim);
+                            aim = aim(from, t, p.mods().lead());
+                        }
+                        RelicProjectile.launchFrom(ctx, from, aim, share);
                     }
                     case "spike" -> {
                         if (caster == null) continue;

@@ -33,6 +33,8 @@ public final class Inscription {
 
     /** Its timing as it runs (rf92; not saved: a restart lets every array fire afresh). */
     public final ArrayClock clock = new ArrayClock();
+    /** The entity a turret's head watches (rf94; -1 for none), as last told to clients. */
+    public int watching = -1;
     private ArrayCompiler.Result compiled;
     private RuneBook compiledWith;
     private RelicGenome focusGenome;
