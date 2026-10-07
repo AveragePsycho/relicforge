@@ -31,7 +31,8 @@ import java.util.Map;
  * model parts where {@link GraftPlace} puts them, in the biomass skin tinted by the relic's element. Grafted arms hang
  * from the shoulders in place of the vanilla arms (and follow every swing, as they ride the arm parts); a musclemass
  * swells them; a bone shield rides the off forearm; growths sprout from the head, back, chest and shoulders and writhe
- * a little. Everything grows from its mount as it knits. {@code tools/preview_shapes.py} draws the same.
+ * a little. Everything knits out of its mount bone by bone ({@link Graft#knit}): thin sinew pours out first, writhing,
+ * and thickens and sets into the part as it reaches the tip (rf129). {@code tools/preview_shapes.py} draws the same.
  */
 public final class GraftDraw {
     private GraftDraw() {}
@@ -109,14 +110,15 @@ public final class GraftDraw {
                     case ARM_L -> model.leftArm;
                     case ARM_R -> model.rightArm;
                 };
-                List<Graft.Bone> bones = bones("growth", g.substring(0, at), false);
+                List<Graft.Bone> bones = bones("growth", g.substring(0, at), place.mirror());
                 if (bones == null) continue;
                 pose.pushPose();
                 part.translateAndRotate(pose);
                 pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
-                Mat4[] f = Graft.frames(bones, GraftPlace.root(place, k, k), writhe(bones, age, g.startsWith("tendrils") ? 11 : 4,
-                        g.hashCode()), null);
-                drawBones(pose, vc, light, bones, f, e.tint, g.hashCode());
+                double[] grow = Graft.knit(bones, k);
+                double[][] motion = writhe(bones, age, g.startsWith("tendrils") ? 11 : 4, g.hashCode());
+                Mat4[] f = Graft.frames(bones, GraftPlace.root(place, 1, 1), curl(motion, bones, grow, age, g.hashCode()), null, grow);
+                drawBones(pose, vc, light, bones, f, grow, e.tint, g.hashCode());
                 pose.popPose();
             }
         }
@@ -140,12 +142,15 @@ public final class GraftDraw {
         List<Graft.Bone> bones = bones("arm", arm.arm, !left);
         if (bones == null) return null;
         double swell = e.shown(Shape.Slot.HIDE) == Shape.MUSCLEMASS ? ShapeRules.MUSCLE_GRAFT : 1;
-        double w = arm.graftWidth * swell * k, l = arm.graftLength * swell * k;
+        // Sinew first, thin, then thickening into the arm as it sets.
+        double w = arm.graftWidth * swell * (KNIT_THIN + (1 - KNIT_THIN) * k), l = arm.graftLength * swell;
         pose.pushPose();
         part.translateAndRotate(pose);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
-        Mat4[] f = Graft.frames(bones, GraftPlace.root(GraftPlace.shoulder(left), w, l), armMotion(bones, age, left), null);
-        drawBones(pose, vc, light, bones, f, e.tint, left ? 11 : 13);
+        double[] grow = Graft.knit(bones, k);
+        Mat4[] f = Graft.frames(bones, GraftPlace.root(GraftPlace.shoulder(left), w, l), curl(armMotion(bones, age, left), bones, grow, age,
+                left ? 11 : 13), null, grow);
+        drawBones(pose, vc, light, bones, f, grow, e.tint, left ? 11 : 13);
         Mat4 lower = null;
         for (int i = 0; i < bones.size(); i++) if (bones.get(i).role().equals("lower")) lower = f[i];
         pose.popPose();
@@ -176,13 +181,19 @@ public final class GraftDraw {
         pose.popPose();
     }
 
-    private static void drawBones(PoseStack pose, VertexConsumer vc, int light, List<Graft.Bone> bones, Mat4[] frames, int tint, long salt) {
+    /** How thin a grafted arm is as it starts to knit, of its full width. */
+    private static final double KNIT_THIN = 0.45;
+    /** Degrees a bone still knitting writhes about, at its start (none once set). */
+    private static final double CURL = 55;
+
+    private static void drawBones(PoseStack pose, VertexConsumer vc, int light, List<Graft.Bone> bones, Mat4[] frames, @Nullable double[] grow,
+                                  int tint, long salt) {
         Matrix4f base = pose.last().pose();
         Matrix3f baseNormal = pose.last().normal();
         float tr = ((tint >> 16) & 255) / 255f, tg = ((tint >> 8) & 255) / 255f, tb = (tint & 255) / 255f;
         for (int i = 0; i < bones.size(); i++) {
             Graft.Bone b = bones.get(i);
-            if (b.cubes().isEmpty()) continue;
+            if (b.cubes().isEmpty() || Graft.unborn(grow, i)) continue;
             Mat4 f = frames[i];
             Matrix3f n = new Matrix3f(baseNormal).mul(FacsimileModel.rotation(f));
             Matrix4f cm = new Matrix4f(base).mul(FacsimileModel.matrix(f)).scale(1, (float) b.stretch(), 1);
@@ -213,6 +224,21 @@ public final class GraftDraw {
             }
         }
         return extra;
+    }
+
+    /** Bones still knitting writhe as the sinew in them twists into shape, the less grown the more; set ones keep {@code motion}. */
+    private static double[][] curl(double[][] motion, List<Graft.Bone> bones, double[] grow, float age, int salt) {
+        float phase = (salt & 1023) / 97f;
+        for (int i = 0; i < bones.size(); i++) {
+            double loose = 1 - grow[i];
+            if (loose <= 0 || bones.get(i).parent() < 0) continue;
+            double a = CURL * loose;
+            double[] m = motion[i] == null ? new double[3] : motion[i].clone();
+            m[0] += Mth.sin(age * 0.9f + i * 1.7f + phase) * a;
+            m[2] += Mth.cos(age * 0.7f + i * 2.3f + phase) * a * 0.6;
+            motion[i] = m;
+        }
+        return motion;
     }
 
     /** Growths writhe slowly, more at their tips. */

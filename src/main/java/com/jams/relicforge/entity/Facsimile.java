@@ -712,6 +712,20 @@ public class Facsimile extends Monster {
         tickParts();
     }
 
+    /**
+     * For a client-only stand-in that is never ticked (a Metamorph's full body, drawn in its player's place, rf129): what
+     * {@link #tick} does on the client for the renderer, so its feet plant and step, its hands brace and it leans, while
+     * whoever owns it moves it. Nothing else of a tick: no physics, no AI.
+     */
+    public void tickPresentation() {
+        if (!level().isClientSide()) return;
+        tickSurface();
+        tickStep();
+        tickFooting();
+        tickClearance();
+        tickLean();
+    }
+
     // --- stepping up (client side, for the renderer) --------------------------------------------------
 
     /** How far its body is drawn below where it is, blocks, as it eases up a step it just took. */

@@ -203,7 +203,7 @@ class ShapeTest {
     @Test
     void theNewPartsGrowOnFacsimiles() throws IOException {
         BodyPool pool = FacsimileTest.pool();
-        Set<String> want = new HashSet<>(Set.of("claws", "hammerfist", "whipfist", "bone_shield", "tendrils", "carapace", "hump", "biomass"));
+        Set<String> want = new HashSet<>(Set.of("claws", "hammerfist", "whipfist", "bone_shield", "tendrils", "carapace", "hump", "biomass", "eye_spread"));
         Set<String> found = new HashSet<>();
         for (long seed = 0; seed < 4000 && !found.containsAll(want); seed++) {
             BodyGenome g = BodyGenerator.generate(pool, seed * 2654435761L + 11);
@@ -221,6 +221,58 @@ class ShapeTest {
         assertTrue(FacsimileKit.kit(pool.get(BodyPart.Slot.ARM, "claws").orElseThrow().attacks()).contains(FacsimileKit.Move.BLADE));
         assertTrue(pool.get(BodyPart.Slot.ARM, "bone_shield").orElseThrow().provides().contains("shielded"));
         assertNotNull(BodyStats.class);
+    }
+
+    /** rf129: grafts knit out of their mount bone by bone, root first, and are whole when done. */
+    @Test
+    void graftsKnitOutFromTheirRoot() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        for (Shape s : Shape.values()) {
+            for (String[] p : s.parts()) {
+                List<Graft.Bone> bones = Graft.of(pool.get(BodyPart.Slot.byId(p[0]), p[1]).orElseThrow(), false);
+                for (double g : Graft.knit(bones, 0)) assertEquals(0, g, 1e-9, s + " " + p[1] + " starts unborn");
+                for (double g : Graft.knit(bones, 1)) assertEquals(1, g, 1e-9, s + " " + p[1] + " ends whole");
+                double[] before = Graft.knit(bones, 0);
+                for (double k = 0.05; k <= 1.0001; k += 0.05) {
+                    double[] now = Graft.knit(bones, k);
+                    for (int i = 0; i < bones.size(); i++) {
+                        assertTrue(now[i] >= before[i] - 1e-9, "never shrinks while knitting");
+                        int parent = bones.get(i).parent();
+                        if (parent >= 0) assertTrue(now[i] <= now[parent] + 1e-9, p[1] + " bone " + i + " outgrew its parent");
+                    }
+                    before = now;
+                }
+                // Partway, the root is well on and the deepest bone has barely begun (when there is a chain).
+                double[] half = Graft.knit(bones, 0.4);
+                assertTrue(half[0] > 0.3, p[1] + " root at 0.4: " + half[0]);
+            }
+        }
+        // Grown frames: a fully knit graft is drawn as before.
+        List<Graft.Bone> claws = Graft.of(pool.get(BodyPart.Slot.ARM, "claws").orElseThrow(), false);
+        com.jams.relicforge.core.facsimile.Mat4 root = com.jams.relicforge.core.facsimile.Mat4.identity();
+        com.jams.relicforge.core.facsimile.Mat4[] whole = Graft.frames(claws, root, null, null);
+        com.jams.relicforge.core.facsimile.Mat4[] knit = Graft.frames(claws, root, null, null, Graft.knit(claws, 1));
+        for (int i = 0; i < claws.size(); i++) {
+            for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) assertEquals(whole[i].get(r, c), knit[i].get(r, c), 1e-9);
+        }
+    }
+
+    /** rf129: the places grafts grow, and the right side's drawn mirrored so a part made for the left reads the same. */
+    @Test
+    void graftPlacesMirrorOnTheRight() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        for (String[] lr : new String[][]{{"temple_l", "temple_r"}, {"shoulder_l", "shoulder_r"}, {"shoulder_cap_l", "shoulder_cap_r"}}) {
+            com.jams.relicforge.core.shape.GraftPlace.Place l = com.jams.relicforge.core.shape.GraftPlace.of(lr[0]);
+            com.jams.relicforge.core.shape.GraftPlace.Place r = com.jams.relicforge.core.shape.GraftPlace.of(lr[1]);
+            assertFalse(l.mirror());
+            assertTrue(r.mirror(), lr[1]);
+            assertEquals(-l.at()[0], r.at()[0], 1e-9, lr[1] + " is across from " + lr[0]);
+            assertEquals(-l.rot()[2], r.rot()[2], 1e-9);
+        }
+        // The pauldron is the carapace's alone: no Facsimile rolls it.
+        assertEquals(0, pool.get(BodyPart.Slot.GROWTH, "pauldron").orElseThrow().weight());
+        assertTrue(Shape.CARAPACE.growths.stream().anyMatch(g -> g.startsWith("pauldron@")));
+        assertTrue(Shape.MANY_EYES.growths.stream().filter(g -> g.startsWith("eye_spread@")).count() >= 3, "eyes open across the head");
     }
 
     @Test

@@ -156,5 +156,5 @@ public final class ShapeRules {
     // --- looks ------------------------------------------------------------------------------------------------
 
     /** Ticks a graft takes to knit (or unknit). */
-    public static final int KNIT_TICKS = 8;
+    public static final int KNIT_TICKS = 12;
 }
