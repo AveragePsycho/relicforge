@@ -1882,6 +1882,20 @@ in DESIGN.md ("Domain establishment").
   pressure + snare + spike; pulse on its own; struck by punching the block; with amplify, repeat, delay, every.
 - **Next:** step 5, turrets (a lifted head on a pillar that tracks and recoils).
 
+## rf93: held blessings stop pulsing
+
+Jams (after rf80): "the sound looping is still in, particularly on boons affecting the player where the VFX plays on a
+pulse loop along with a sound effect". Cause: while a signature blessing (and a dominion on a mob) lasts, the server
+sent a `SWIRL` packet every second, and the client replayed the full transformation swirl each time: a column of light,
+a ring, a spiral of particles and the relic's cast sound. rf80's sound gate only faded it to 40%; it still beat.
+- `SWIRL` with strength below 1 now plays `RelicVfx.held`: no sound, no column or ring. A few flecks of the element
+  shed off the body's surface and drift the way the element moves (embers rise, drops and grit fall), living 26 to 42
+  ticks so each second's flecks overlap the last into a steady trickle; one in five pulses a single fleck catches the
+  light. Sized to the creature: senders pass `position + (0, height, 0)` as `b` and half the width as the radius.
+- The one-off swirl when a blessing fills (`onFull`, strength 1) is unchanged.
+- **Check in game:** hold a mend/shell/radiance blessing for 10 s (no repeating sound, no flashing column, faint
+  flecks), on a Facsimile too; a dominated mob looks the same.
+
 ## rf94: turrets (Runic Awling step 5)
 
 - **What makes one** (`rune/Turrets`): an array with a bolt rune, carved on the top face of a pillar two or more full
