@@ -163,13 +163,14 @@ public class RelicItem extends Item {
         }
     }
 
-    /** A signature's colour: affliction and brand teal, blessing and vow pink, rite and legacy gold, bond aqua (rf119), imprint green (rf120). */
+    /** A signature's colour: affliction and brand teal, blessing and vow pink, rite and legacy gold, bond aqua (rf119), imprint green (rf120), aura yellow (rf121). */
     public static ChatFormatting signatureColour(com.jams.relicforge.core.signature.Signature sig) {
         return switch (sig.kindId()) {
             case "rite", "legacy" -> ChatFormatting.GOLD;
             case "blessing", "vow" -> ChatFormatting.LIGHT_PURPLE;
             case "bond" -> ChatFormatting.AQUA;
             case "imprint" -> ChatFormatting.GREEN;
+            case "aura" -> ChatFormatting.YELLOW;
             default -> ChatFormatting.DARK_AQUA;
         };
     }
@@ -275,7 +276,7 @@ public class RelicItem extends Item {
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }
 
-        // rf121: the shapes a metamorph relic can grow (and a Mythic one's full body).
+        // rf122: the shapes a metamorph relic can grow (and a Mythic one's full body).
         if (delivery.equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) {
             net.minecraft.network.chat.MutableComponent shapes = Component.empty();
             List<com.jams.relicforge.core.shape.Shape> rolled = com.jams.relicforge.core.shape.ShapeRoll.roll(g, RelicContent.bodies());

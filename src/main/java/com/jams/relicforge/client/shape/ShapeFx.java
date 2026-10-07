@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * What a shape's moves look like (rf121): sinew lashing out and reeling in, the ground cracking under a slam, blood
+ * What a shape's moves look like (rf122): sinew lashing out and reeling in, the ground cracking under a slam, blood
  * thrown up as something is devoured, a ring of tendrils skewering everything as the full body tears apart.
  */
 public final class ShapeFx {

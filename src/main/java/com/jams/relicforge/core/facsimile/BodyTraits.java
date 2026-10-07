@@ -16,7 +16,7 @@ import java.util.Set;
  *   <li><b>finned</b>: swims fast ({@link #swimSpeed});</li>
  *   <li><b>blistered</b>: its blisters burst into a sickening cloud when it's hit, and all at once
  *       when it dies;</li>
- *   <li><b>shielded</b> (rf121: a bone shield arm): blows from in front land at {@link #SHIELD_SHARE};</li>
+ *   <li><b>shielded</b> (rf122: a bone shield arm): blows from in front land at {@link #SHIELD_SHARE};</li>
  *   <li><b>fish</b> (a fish or eel body, the Sunken Facsimile): water-bound. Fast in the water, it
  *       flounders on land, slow, drying out, and flops its way back to the nearest water.</li>
  * </ul>

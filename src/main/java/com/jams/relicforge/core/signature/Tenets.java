@@ -17,7 +17,7 @@ import java.util.function.ToIntFunction;
  * how they are composed, named and explained. Every number that decides how strong one is lives here.
  *
  * <p><b>Choosing the kind.</b> A relic with no rite rolls a stacked signature (an affliction or a
- * blessing) with weight {@link #STACKED_WEIGHT}, or one of the four kinds with {@link #KIND_WEIGHT}
+ * blessing) with weight {@link #STACKED_WEIGHT}, or one of the other kinds with {@link #KIND_WEIGHT}
  * each, so stacks stay the most common single kind. Elements lean to a kind ({@link #ELEMENT_KIND}, x2)
  * and a pure boon relic, which never hits anything itself, leans away from brands. A relic that already
  * builds stacks of its own (the stacking payload or the payoff motif) never rolls a stacked signature:
@@ -34,8 +34,8 @@ public final class Tenets {
 
     // --- choosing the kind ----------------------------------------------------------------------
 
-    /** The stacked kinds (affliction or blessing, by side) against each of the four. */
-    public static final int STACKED_WEIGHT = 60, KIND_WEIGHT = 15;
+    /** The stacked kinds (affliction or blessing, by side) against each of the others. */
+    public static final int STACKED_WEIGHT = 70, KIND_WEIGHT = 15;
     /** Stands for a stacked signature in {@link #pickKind}. */
     public static final String STACKED = "stacked";
 
@@ -43,18 +43,23 @@ public final class Tenets {
     public static final Map<String, String> ELEMENT_KIND = Map.ofEntries(
             Map.entry("ice", Tenet.BRAND), Map.entry("corrosive", Tenet.IMPRINT), Map.entry("void", Tenet.BRAND),
             Map.entry("fire", Tenet.VOW), Map.entry("force", Tenet.VOW), Map.entry("blood", Tenet.VOW),
-            Map.entry("water", Tenet.BOND), Map.entry("psychic", Tenet.BOND), Map.entry("lightning", Tenet.BOND),
-            Map.entry("spatial", Tenet.BOND),
+            Map.entry("water", Tenet.BOND), Map.entry("lightning", Tenet.BOND),
+            Map.entry("psychic", Tenet.AURA), Map.entry("spatial", Tenet.AURA),
             Map.entry("earth", Tenet.LEGACY), Map.entry("necrotic", Tenet.LEGACY), Map.entry("verdant", Tenet.IMPRINT));
 
     /** Entries that already build stacks on what the relic hits: such a relic never rolls a stacked signature. */
     public static final Set<String> STACK_SYSTEMS = Set.of("stacking_affliction", "stack_threshold_payoff");
 
+    /** The delivery that is already a field around its bearer: its relics never roll an Aura signature. */
+    public static final String AURA_DELIVERY = "aura";
+
     /**
+     * @param delivery    the relic's delivery id ("" for none)
      * @param stackSystem the relic already builds stacks of its own
      * @return {@link #STACKED} or one of {@link Tenet#KINDS}
      */
-    public static String pickKind(SeededRandom rng, String element, List<String> roles, boolean hasDelivery, boolean stackSystem) {
+    public static String pickKind(SeededRandom rng, String element, List<String> roles, String delivery, boolean stackSystem) {
+        boolean hasDelivery = !delivery.isEmpty();
         List<String> options = new ArrayList<>();
         options.add(STACKED);
         options.addAll(Tenet.KINDS);
@@ -66,6 +71,7 @@ public final class Tenets {
             if (pureBoon && k.equals(Tenet.BRAND)) w /= 2;            // laid only by melee blows
             if (pureBoon && k.equals(Tenet.LEGACY)) w = w * 3 / 2;
             if (roles.contains(Roles.REACTIVE) && k.equals(Tenet.BRAND)) w = w * 13 / 10;
+            if (k.equals(Tenet.AURA) && delivery.equals(AURA_DELIVERY)) return 0; // rf121: a field around a field
             return w;
         };
         return rng.pickWeighted(options, weight);
@@ -255,6 +261,64 @@ public final class Tenets {
             Map.entry("spatial", Set.of("lure", "snare", "impact")), Map.entry("necrotic", Set.of("kill", "cinders", "mire")),
             Map.entry("verdant", Set.of("wellspring", "snare", "swell")));
 
+    // --- aura (rf121) ---------------------------------------------------------------------------------
+
+    /**
+     * What it does within reach (value at budget 1 / cap): falter, hush, stillness and repulse work on
+     * enemies, warden for allies. None is something a payload does, so an Aura never just repeats a relic
+     * with the aura delivery: falter makes attacks miss outright, hush cuts healing, stillness turns
+     * aside projectiles, repulse throws back what steps in, warden takes part of an ally's hurt onto you.
+     */
+    public static final List<String> AURA_EFFECTS = List.of("falter", "hush", "stillness", "repulse", "warden");
+    public static final Map<String, Double> AURA_REFERENCE = Map.of("falter", 0.12, "hush", 0.3, "stillness", 0.25, "repulse", 0.8,
+            "warden", 0.3);
+    public static final Map<String, Double> AURA_CAP = Map.of("falter", 0.3, "hush", 0.6, "stillness", 0.55, "repulse", 1.4,
+            "warden", 0.5);
+    /** No shape or twist lifts an effect past this. */
+    public static final Map<String, Double> AURA_CEILING = Map.of("falter", 0.4, "hush", 0.75, "stillness", 0.7, "repulse", 2.0,
+            "warden", 0.6);
+    /** Reach at Common, and how much each rarity above adds (a relic with the aura delivery reaches further). */
+    public static final double AURA_REACH = 3, AURA_REACH_STEP = 0.5;
+    /** Warden: the share of what it spares an ally that the bearer takes instead. Repulse: ticks before it throws the same creature again. */
+    public static final double WARDEN_TAKEN = 0.5;
+    public static final int REPULSE_GAP = 60;
+    /** The shape (Uncommon up): when met, its effects are {@link #SHAPE_BOOST} times as strong; it costs {@link #SHAPE_SHARE} of the budget. */
+    public static final List<String> SHAPES = List.of("still", "wounded", "crowded");
+    public static final double SHAPE_BOOST = 1.6, SHAPE_SHARE = 0.2;
+    /** Still: seconds standing still. Wounded: below this share of health. Crowded: enemies within it for the whole boost. */
+    public static final int STILL_SECONDS = 2, CROWD = 3;
+    public static final double WOUNDED_HEALTH = 0.5;
+    /** Outpour (Mythic): a kill doubles its reach for a few seconds. */
+    public static final String OUTPOUR = "outpour";
+    public static final int OUTPOUR_SECONDS = 5;
+
+    private static final Map<String, Set<String>> AURA_FAVOURS = Map.ofEntries(
+            Map.entry("psychic", Set.of("falter", "still")), Map.entry("spatial", Set.of("stillness", "repulse")),
+            Map.entry("force", Set.of("repulse", "crowded")), Map.entry("void", Set.of("hush", "falter")),
+            Map.entry("necrotic", Set.of("hush", "wounded")), Map.entry("earth", Set.of("warden", "still")),
+            Map.entry("ice", Set.of("stillness", "still")), Map.entry("fire", Set.of("repulse", "wounded")),
+            Map.entry("water", Set.of("warden", "hush")), Map.entry("lightning", Set.of("repulse", "crowded")),
+            Map.entry("blood", Set.of("hush", "wounded")), Map.entry("corrosive", Set.of("hush", "crowded")),
+            Map.entry("verdant", Set.of("warden", "stillness")));
+
+    /** An aura's effect within reach now, with {@code boost} from its shape, never past its ceiling. */
+    public static double auraValue(Tenet t, String effect, double boost) {
+        double v = 0;
+        if (t.str("effect").equals(effect)) v += t.num("value");
+        if (t.str("effect2").equals(effect)) v += t.num("value2");
+        return Math.min(AURA_CEILING.getOrDefault(effect, 0.0), v * boost);
+    }
+
+    /** How much an aura's shape lifts it: {@code still} seconds stood still, {@code health} share left, {@code crowd} enemies within reach. */
+    public static double shapeBoost(Tenet t, double still, double health, int crowd) {
+        return switch (t.str("shape")) {
+            case "still" -> still >= STILL_SECONDS ? SHAPE_BOOST : 1;
+            case "wounded" -> health < WOUNDED_HEALTH ? SHAPE_BOOST : 1;
+            case "crowded" -> 1 + (SHAPE_BOOST - 1) * Math.min(crowd, CROWD) / CROWD;
+            default -> 1;
+        };
+    }
+
     // --- composing ----------------------------------------------------------------------------------------
 
     /** Composes a {@code kind} tenet for a relic. */
@@ -372,6 +436,19 @@ public final class Tenets {
                 }
                 if (mythic) p.put("twist", RESONANT);
             }
+            case Tenet.AURA -> {
+                ToIntFunction<String> w = favour(AURA_FAVOURS, element);
+                p.put("reach", AURA_REACH + AURA_REACH_STEP * tier);
+                String shape = deep ? rng.fork("shape").pickWeighted(SHAPES, w) : "";
+                // Warden needs allies or pets near, so it turns up half as often.
+                ToIntFunction<String> ew = e -> w.applyAsInt(e) * (e.equals("warden") ? 1 : 2);
+                List<String> effects = picks(rng.fork("effects"), AURA_EFFECTS, pair ? 2 : 1, ew);
+                double effectBudget = budget * (shape.isEmpty() ? 1 : 1 - SHAPE_SHARE) * (pair ? SignatureParts.PAIR_SHARE : 1);
+                put(p, "effect", "value", effects.get(0), AURA_REFERENCE, AURA_CAP, effectBudget);
+                if (pair) put(p, "effect2", "value2", effects.get(1), AURA_REFERENCE, AURA_CAP, effectBudget);
+                if (!shape.isEmpty()) p.put("shape", shape);
+                if (mythic) p.put("twist", OUTPOUR);
+            }
             default -> throw new IllegalArgumentException("unknown tenet kind " + kind);
         }
         return new Tenet(kind, p);
@@ -459,7 +536,13 @@ public final class Tenets {
             Map.entry("mine", List.of("Caltrops", "Shards", "Seeds")),
             Map.entry("wellspring", List.of("Spring", "Font", "Pool")),
             Map.entry("sanctum", List.of("Circle", "Sanctum", "Hearth")),
-            Map.entry("mire", List.of("Mire", "Bog", "Sump")));
+            Map.entry("mire", List.of("Mire", "Bog", "Sump")),
+            // aura, by its first effect (never Aura, Halo or Mantle: those name the delivery)
+            Map.entry("falter", List.of("Dread", "Pall", "Menace")),
+            Map.entry("hush", List.of("Hush", "Silence", "Requiem")),
+            Map.entry("stillness", List.of("Stillness", "Calm", "Eye")),
+            Map.entry("repulse", List.of("Rebuke", "Bulwark", "Rampart")),
+            Map.entry("warden", List.of("Watch", "Aegis", "Banner")));
 
     public static String name(Tenet t, String element, SeededRandom rng) {
         String lead = switch (t.kind()) {
@@ -467,6 +550,7 @@ public final class Tenets {
             case Tenet.VOW -> t.str("oath");
             case Tenet.BOND -> t.str("count");
             case Tenet.IMPRINT -> t.str("mark");
+            case Tenet.AURA -> t.str("effect");
             default -> t.str("deed");
         };
         String owner = SignatureNames.owner(element, rng);
@@ -538,9 +622,22 @@ public final class Tenets {
                     out.add(line("imprint.rider." + rider, rider.equals("burst") ? whole(v * refDamage) : SignatureText.percent(v)));
                 }
             }
+            case Tenet.AURA -> {
+                out.add(line("aura.reach", SignatureText.amount(t.num("reach"))));
+                for (String sfx : List.of("", "2")) {
+                    String e = t.str("effect" + sfx);
+                    if (!e.isEmpty()) out.add(line("aura.effect." + e, SignatureText.percent(t.num("value" + sfx))));
+                }
+                String shape = t.str("shape");
+                if (!shape.isEmpty()) {
+                    out.add(line("aura.shape." + shape, SignatureText.percent(SHAPE_BOOST - 1), shape.equals("still") ? whole(STILL_SECONDS) : whole(CROWD)));
+                }
+            }
             default -> {}
         }
-        if (!t.twist().isEmpty()) out.add(line(t.kind() + ".twist." + t.twist(), SignatureText.percent(RESONANT_BONUS)));
+        if (!t.twist().isEmpty()) {
+            out.add(line(t.kind() + ".twist." + t.twist(), t.is(Tenet.AURA) ? whole(OUTPOUR_SECONDS) : SignatureText.percent(RESONANT_BONUS)));
+        }
         return out;
     }
 

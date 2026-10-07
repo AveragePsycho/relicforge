@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.guide;
 
+import com.jams.relicforge.core.guide.visual.AuraDemo;
 import com.jams.relicforge.core.guide.visual.AidsDemo;
 import com.jams.relicforge.core.guide.visual.AthanorDemo;
 import com.jams.relicforge.core.guide.visual.LabMap;
@@ -191,7 +192,8 @@ final class GuideContent {
                 .page(SignatureDepth::new, cap("signatures", "depth"))
                 .page(StackHudDemo::new, cap("signatures", "hud"))
                 .page(SignatureKinds::new, cap("signatures", "kinds"))
-                .page(ImprintDemo::new, cap("signatures", "imprint"));
+                .page(ImprintDemo::new, cap("signatures", "imprint"))
+                .page(AuraDemo::new, cap("signatures", "aura"));
 
         book.addChapter("runes", Icon.artifact("awl", "iron", "rare"))
                 .page(SlateDemo::new, cap("runes", "slate"))

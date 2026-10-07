@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline stills of the Metamorph relic's shapes (rf121): Facsimile parts grafted onto a player, and the new parts
+"""Offline stills of the Metamorph relic's shapes (rf122): Facsimile parts grafted onto a player, and the new parts
 on their own. Run from the repo root after tools/gen_facsimile.py:
 
     python3 tools/preview_shapes.py            ->  tools/preview/shapes_on_player.png, tools/preview/shape_parts.png

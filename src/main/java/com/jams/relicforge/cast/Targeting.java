@@ -176,7 +176,7 @@ public final class Targeting {
             case SELF -> {
                 // rf100: vanishing is the toggle itself (stealth.Vanish follows it); nothing to hit or show.
                 if (delivery.equals("vanish")) yield new Hit(List.of(), null, 1.0, true);
-                // rf121: shapes are the toggle itself (shape.ShapeService follows it); its payloads ride on the arms' blows.
+                // rf122: shapes are the toggle itself (shape.ShapeService follows it); its payloads ride on the arms' blows.
                 if (delivery.equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) yield new Hit(List.of(), null, 1.0, true);
                 // rf101: a survey shows the land; it touches nothing.
                 if (delivery.equals("survey") || delivery.equals("world_shaper")) {

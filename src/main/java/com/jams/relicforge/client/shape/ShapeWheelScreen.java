@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A metamorph relic's shape wheel (rf121): hold cast to open it, point at a shape and let go to grow it (or shed it, if
+ * A metamorph relic's shape wheel (rf122): hold cast to open it, point at a shape and let go to grow it (or shed it, if
  * it's already out); its slot's other shape is shed. A Mythic relic's full body sits in the middle once there's
  * Biomass enough. Clicking picks too; number keys pick by position.
  */

@@ -179,7 +179,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     private static final String[] FACES = {"north", "south", "west", "east", "up", "down"};
 
     /**
-     * One cube of a body (rf121: shared with the grafts a metamorph relic grows, client.shape.GraftDraw). Skin faces take
+     * One cube of a body (rf122: shared with the grafts a metamorph relic grows, client.shape.GraftDraw). Skin faces take
      * {@code skinMaterial} tinted {@code (sr, sg, sb)}; others their own material in {@code (r, g, b)}.
      */
     public static void cube(String skinMaterial, VertexConsumer vc, Matrix4f m, Matrix3f n, BodyPart.Cube c, double stretch, int light, int overlay,

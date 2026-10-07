@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * A metamorph relic (rf121): holding cast opens the shape wheel and the pointer picks a shape; the player's arms split
+ * A metamorph relic (rf122): holding cast opens the shape wheel and the pointer picks a shape; the player's arms split
  * into grafted claws; a weakened creature is devoured and the Biomass bar fills; with enough of it (Mythic), the whole
  * body lets go, towering over where the player stood.
  */

@@ -648,7 +648,25 @@ carry real prices (7A).
   (bursts when it runs out unspent), swell (grows to x1.6 as it lasts). Twist resonant: standing by one, +15%
   damage. Corrosive and verdant lean to imprints. Runtime `effect/ImprintService` (per level, in memory, not
   saved); visuals reuse the zone puddle and trap VFX. With five kinds, stacks weigh 60 against 15 each.
-- **Not built yet:** Aura; creatures' bonds lend no profile changes and creatures keep no legacy tally.
+- **Aura (built in rf121).** A small field always around the bearer while equipped: free, never switched off,
+  reach 3 blocks at Common to 5 at Mythic. It hits nothing; it changes what happens in it. Effects: falter
+  (enemies in it miss a share of their blows at you and your allies), hush (enemies in it heal less), stillness
+  (projectiles at you or allies in it turn aside, rolled once each), repulse (enemies that come in are thrown
+  back out, each once every 3 s), warden (allies in it take less; you take half of what they're spared). Fabled:
+  two effects. Uncommon up, a shape that makes it x1.6 when met (costs 20% of the budget): still (stood still
+  2 s), wounded (under half health), crowded (per enemy in it, full at 3). Every effect has a hard ceiling. Twist
+  outpour: a kill doubles its reach for 5 s. Psychic and spatial lean to auras (taken from bond). Works against
+  monsters and what hunts you, never players (falter and stillness still guard you from a player's blow or
+  arrow). Runtime `effect/AuraService` (fields refreshed each second from TenetService, the hooks on attack,
+  heal, projectile impact and hurt, repulse in the level tick). Shown only as a faint edge on the ground.
+  - **Against the aura delivery.** The delivery (`aura`, words Aura/Halo/Mantle) is a toggled zone that costs
+    mana each second and hits everything inside with the relic's payloads, drawn as a dome. The signature is
+    free, always on, smaller, applies no payload and does only things no payload does (a blow missing outright,
+    a projectile turned, an ally's hurt shared), so the two never repeat each other. A relic with the aura
+    delivery never rolls an Aura signature (`Tenets.AURA_DELIVERY`), and Aura names never use the delivery's
+    words. With six kinds, stacks weigh 70 against 15 each (measured: stacks 38% at Common to 29% at Mythic,
+    each kind 7-11%).
+- **Not built yet:** creatures' bonds lend no profile changes and creatures keep no legacy tally.
 
 ## Signature rites (built in rf58)
 
@@ -2011,7 +2029,7 @@ ball of thread along the walking route to your waymark, and sends a ring of dust
 finds. Sneak-cast or `/waymark x y z` sets the waymark. Everything is a physical thing in the world: sand, pins,
 thread, pegs, a stake.
 
-## Metamorph: Prototype-style shapes (built in rf121)
+## Metamorph: Prototype-style shapes (built in rf122)
 
 A Rare-and-up toggle relic (delivery `metamorph`, Stamina, touch payloads) that grows Facsimile parts out of your
 own body, designed with Jams (2026-10-07; project files `metamorph/metamorph-design.md`, answers 1A to 7A). Shapes

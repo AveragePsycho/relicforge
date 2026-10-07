@@ -24,7 +24,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf119: signatures that build no stacks (brands, vows, bonds, legacies), sleeping Commons, one stack system per relic. */
+/** rf119: signatures that build no stacks (brands, vows, bonds, legacies; imprints rf120, auras rf121), sleeping Commons, one stack system per relic. */
 class TenetTest {
     private final AxisPool pool = DefaultAxisPool.create();
     private final RelicGenerator gen = new RelicGenerator(pool);
@@ -126,16 +126,61 @@ class TenetTest {
                         assertFalse(Tenets.SPENT_MARKS.contains(t.str("mark")) && Tenets.SPENT_MARKS.contains(t.str("mark2")),
                                 "two spent marks would only go off together: " + t.describe());
                     }
+                    case Tenet.AURA -> {
+                        parts.add(t.str("effect"));
+                        parts.add(t.str("effect2"));
+                        parts.add(t.str("shape"));
+                        assertTrue(t.num("value") > 0 && t.num("value") <= Tenets.AURA_CAP.get(t.str("effect")), t.describe());
+                        assertEquals(Tenets.AURA_REACH + Tenets.AURA_REACH_STEP * r.ordinal(), t.num("reach"), 1e-9);
+                        assertEquals(r.atLeast(Rarity.UNCOMMON), !t.str("shape").isEmpty(), t.describe());
+                        assertEquals(r.atLeast(Rarity.FABLED), !t.str("effect2").isEmpty(), t.describe());
+                        assertNotEquals(Tenets.AURA_DELIVERY, g.delivery(), "a relic with the aura delivery never rolls an Aura");
+                        for (String word : List.of("Aura", "Halo", "Mantle")) assertFalse(s.name().contains(word), s.name());
+                    }
                     default -> fail(t.kind());
                 }
                 assertEquals(r == Rarity.MYTHIC, !t.twist().isEmpty(), t.describe());
             }
         }
         for (List<String> all : List.of(Tenets.BRAND_EFFECTS, Tenets.BRAND_PAYOFFS, Tenets.OATHS, Tenets.REWARDS, Tenets.TOLLS,
-                Tenets.COUNTS, Tenets.ECHOES, Tenets.DEEDS, Tenets.SOURCES, Tenets.MARKS, Tenets.RIDERS)) {
+                Tenets.COUNTS, Tenets.ECHOES, Tenets.DEEDS, Tenets.SOURCES, Tenets.MARKS, Tenets.RIDERS, Tenets.AURA_EFFECTS, Tenets.SHAPES)) {
             for (String p : all) assertTrue(parts.contains(p), "never rolled: " + p);
         }
         assertTrue(names.size() > 120, "distinct names " + names.size());
+    }
+
+    @Test
+    void auraDeliveryRelicsNeverRollAnAuraSignature() {
+        int auras = 0, others = 0;
+        for (long seed = 0; seed < 3000; seed++) {
+            for (Rarity r : List.of(Rarity.UNCOMMON, Rarity.FABLED)) {
+                Signature field = made(seed, r, List.of("active"), "aura", List.of("damage_over_time"), List.of(), List.of("psychic"), 1).signature();
+                assertFalse(field.is(Tenet.AURA), "a field around a field: " + field.describe());
+                Signature bolt = made(seed, r, List.of("active"), "bolt", List.of("burst_damage"), List.of(), List.of("psychic"), 1).signature();
+                if (bolt.is(Tenet.AURA)) auras++;
+                if (field.hasTenet()) others++;
+            }
+        }
+        assertTrue(auras > 200, "psychic relics lean to auras: " + auras);
+        assertTrue(others > 0);
+    }
+
+    @Test
+    void auraShapesLiftItUpToItsCeiling() {
+        Tenet t = new Tenet(Tenet.AURA, Map.of("reach", 4.0, "effect", "falter", "value", 0.2, "effect2", "hush", "value2", 0.5,
+                "shape", "crowded"));
+        assertEquals(0.2, Tenets.auraValue(t, "falter", 1), 1e-9);
+        assertEquals(0, Tenets.auraValue(t, "warden", 1), 1e-9);
+        assertEquals(1, Tenets.shapeBoost(t, 0, 1, 0), 1e-9);
+        assertEquals(1 + (Tenets.SHAPE_BOOST - 1) / 3, Tenets.shapeBoost(t, 0, 1, 1), 1e-9);
+        assertEquals(Tenets.SHAPE_BOOST, Tenets.shapeBoost(t, 0, 1, 9), 1e-9, "no more past the crowd");
+        assertEquals(Tenets.AURA_CEILING.get("hush"), Tenets.auraValue(t, "hush", Tenets.SHAPE_BOOST), 1e-9, "never past the ceiling");
+        Tenet still = new Tenet(Tenet.AURA, Map.of("effect", "warden", "value", 0.3, "shape", "still"));
+        assertEquals(1, Tenets.shapeBoost(still, Tenets.STILL_SECONDS - 0.5, 1, 0), 1e-9);
+        assertEquals(Tenets.SHAPE_BOOST, Tenets.shapeBoost(still, Tenets.STILL_SECONDS, 1, 0), 1e-9);
+        Tenet wounded = new Tenet(Tenet.AURA, Map.of("effect", "warden", "value", 0.3, "shape", "wounded"));
+        assertEquals(Tenets.SHAPE_BOOST, Tenets.shapeBoost(wounded, 0, 0.3, 0), 1e-9);
+        assertEquals(1, Tenets.shapeBoost(wounded, 0, 0.8, 0), 1e-9);
     }
 
     @Test

@@ -99,7 +99,7 @@ public final class CoreHudOverlay {
         if (com.jams.relicforge.client.shape.ClientShapes.ownWorn() != null) biomass(g, bx + GLYPH, y + 2 * BAR_H + 1, l.barWidth);
     }
 
-    /** A metamorph's Biomass (rf121): a thin dark red strip under the bars while the relic is on. */
+    /** A metamorph's Biomass (rf122): a thin dark red strip under the bars while the relic is on. */
     private static void biomass(GuiGraphics g, int x, int y, int w) {
         double share = Math.min(1, com.jams.relicforge.client.shape.ClientShapes.biomass() / com.jams.relicforge.core.shape.ShapeRules.BIOMASS_MAX);
         g.fill(x - 1, y - 1, x + w + 1, y + 3, 0xC0180808);

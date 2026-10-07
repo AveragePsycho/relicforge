@@ -58,7 +58,7 @@ public final class ClientRegistration {
                 ModBlocks.workshop().toArray(net.minecraft.world.level.block.Block[]::new));
     }
 
-    /** rf121: a metamorph relic's grafts ride every player model. */
+    /** rf122: a metamorph relic's grafts ride every player model. */
     @SubscribeEvent
     @SuppressWarnings("unchecked")
     public static void addLayers(EntityRenderersEvent.AddLayers event) {

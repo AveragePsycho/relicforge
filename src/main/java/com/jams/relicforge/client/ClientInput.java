@@ -17,7 +17,7 @@ public final class ClientInput {
 
     private static boolean castWasDown;
     private static int castSlot = -1;
-    /** rf121: a press on a metamorph relic waits to see whether it's a tap (cast) or a hold (its shape wheel). */
+    /** rf122: a press on a metamorph relic waits to see whether it's a tap (cast) or a hold (its shape wheel). */
     private static int pendingSlot = -1, pendingTicks;
     private static final int WHEEL_HOLD = 6;
 

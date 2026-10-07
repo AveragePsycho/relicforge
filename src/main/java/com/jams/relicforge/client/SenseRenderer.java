@@ -113,7 +113,7 @@ public final class SenseRenderer {
         LocalPlayer player = mc.player;
         if (player == null) return;
         RoleLoadout l = ClientCoreState.loadout();
-        // rf121: a metamorph's many eyes see the living too.
+        // rf122: a metamorph's many eyes see the living too.
         boolean eyes = com.jams.relicforge.client.shape.ClientShapes.seesLife();
         boolean life = l.has("life_sense") || eyes;
         if (ores.isEmpty() && !life) return;

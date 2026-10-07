@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * Server to client (rf121): what a player's {@code metamorph} relic has grown on them. {@code worn} and {@code carried}
+ * Server to client (rf122): what a player's {@code metamorph} relic has grown on them. {@code worn} and {@code carried}
  * are comma lists of shape ids (core.shape.Worn); {@code apex} is the full body's genome as JSON while they are it,
  * else empty; {@code biomass} only means something to the player themselves. An empty {@code carried} means the relic
  * is off.
