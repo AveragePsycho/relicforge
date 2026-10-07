@@ -397,6 +397,14 @@ public final class DefaultAxisPool {
         for (com.jams.relicforge.core.nav.Sense s : com.jams.relicforge.core.nav.Sense.values()) {
             composed(pool, s.id, 4, tags("utility", "navigation", "sense"), tags("navigation"), none(), fx("sense", "kind", s.id));
         }
+        // rf118: waygate motifs (core.rite.WaygateRite, core.gate.GateSpec), last so every earlier entry keeps its order.
+        // Gates throw whoever steps out; gates home and portals cross dimensions; a breather for you and your allies.
+        pool.add(new AxisEntry("slingshot", AxisType.MOTIF, 12, Rarity.RARE, none(), tags("rite:waygate"), none(),
+                List.of("of Slingshots", "of the Catapult")));
+        pool.add(new AxisEntry("far_shore", AxisType.MOTIF, 12, Rarity.FABLED, none(), tags("rite:waygate"), none(),
+                List.of("of Far Shores", "of Other Skies")));
+        pool.add(new AxisEntry("waystation", AxisType.MOTIF, 10, Rarity.FABLED, none(), tags("rite:waygate"), none(),
+                List.of("of Waystations", "of Respite")));
         return pool;
     }
 

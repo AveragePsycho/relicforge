@@ -2325,3 +2325,28 @@ Jams: about 3 s on average, cooldowns balanced to match. `VeilForm.parryTicks` i
 at Mythic (50/55/60/65/70 ticks, average 3 s); the lockout after a parry (`PARRY_COOLDOWN`) is 7 s (was 2 s), so a
 form is up at most a third of the time. A veil relic's own cooldown is now the parry plus the lockout
 (`CastProfile`), so it never shows ready while a cast would be refused. Applies to all four forms.
+
+## rf118: waygates on the relic panel: checkpoints and permanent portals
+
+Jams asked for the waygate to use the G panel: two-way gates at Rare, one checkpoint at Fabled, permanent checkpoints
+with portals between them at Mythic, plus motifs and anything else that makes it hit harder.
+- **Tiers** (`core/gate/GateSpec`, read from the rite with the rarity filling in for relics forged before rf118):
+  Rare is the cast pair, both ways. Fabled keeps 1 checkpoint; sneak-cast opens a gate home to it from any distance
+  (`WaygateRite.actions`: cast = `gate_open`, sneak-cast = `gate_home` only when a checkpoint is reachable, so the
+  secondary keeps sneak otherwise). Mythic keeps 4 (6 alone) and each can hold a permanent portal to another.
+- **Panel page** `gates` (`core/gate/GatesPanel`, `RiteHandler.panel/apply` in `WaygateService`): open gates and
+  Close; checkpoints strip, name, where, Portal leads to (Mythic; a new portal is two-way unless the far end already
+  leads somewhere; other dimensions greyed without Far Shore), Open a gate here, Sneak-cast to here, Move it here,
+  Remove, Set a checkpoint here (not in folds or the Backrooms).
+- **Saved:** `rite/WaygateSavedData` (`relicforge_waygates` on the overworld): checkpoints, plus per relic a `Keeper`
+  (passage, motifs, colours, home) refreshed whenever the relic is cast or its panel opens, so portals work with the
+  relic stowed or its owner offline (allies-only portals then pass only the owner's pets and thralls).
+- **Passing** (all gates): walkers come out turned by the angle between the two facings (`core/gate/GateTurn`) and
+  keep their motion; projectiles (same dimension) and item entities pass; one global held set means nobody bounces
+  between a gate home and a portal on the same checkpoint. Cross-dimension creatures and items use `changeDimension`.
+- **Motifs** (`slingshot` Rare+, `far_shore` Fabled+, `waystation` Fabled+, all `requires_any rite:waygate`, at the
+  end of `DefaultAxisPool`; shipped data re-exported, so other entries' `order` numbers moved by 3).
+- Tests: `WaygateTest` (6). Whole mod compiles against Forge.
+- **Check in game:** a Fabled waygate: G, set a checkpoint, walk far, sneak-cast, walk through and back. A Mythic one:
+  three checkpoints, portals A->B and B->C, walk the chain; arrows through a pair; a slingshot fling and landing; a Far
+  Shore checkpoint in the Nether; drop an item into a portal.
