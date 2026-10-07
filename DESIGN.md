@@ -2168,7 +2168,7 @@ third less.
   25-30 s. Movement keys steer it, a cast press slams the ground ahead (the relic's payloads at 1.5-2x, everything
   near thrown) once a second, jump makes it leap 9 blocks and land in a smaller slam. Blows meant for you land on
   it. It has no relics, no boss bar, no loot, and crumbles when its time is up or you get off.
-  rf133: it rises with a body: anything (most), always winged, or always of the sea (a Sunken Facsimile's fish or
+  rf135: it rises with a body: anything (most), always winged, or always of the sea (a Sunken Facsimile's fish or
   eel grown big; you breathe water while you ride), leaning to winged for lightning and to the sea for water and
   ice. A winged one takes off and climbs while jump is held, flies the way you look, hovers when you let go, lands
   when you look down at the ground, and a cast makes it dive and slam where it hits. A sea one swims the way you

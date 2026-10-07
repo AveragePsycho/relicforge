@@ -9,7 +9,7 @@ import java.util.function.Supplier;
 /**
  * The jump key went down while riding (rf127): a creature you possess jumps, a Behemoth leaps. Vanilla tells the
  * server about it too, but only into a field nothing outside the entity can read, so the client says it here.
- * rf133: it says when the key comes back up too ({@code down} false), so a Behemoth knows jump is held.
+ * rf135: it says when the key comes back up too ({@code down} false), so a Behemoth knows jump is held.
  */
 public record RideJumpPacket(boolean down) {
     public static void encode(RideJumpPacket msg, FriendlyByteBuf buf) {

@@ -317,7 +317,7 @@ public final class DemoRelics {
         return new Ranked(spec("calamity_" + kind, Rarity.MYTHIC, "bolt", p("burst_damage"), none(), none(), e(element)), kind, "", 1);
     }
 
-    /** rf133: a Behemoth that always rises with this body ({@code calamity_behemoth_sky}, {@code calamity_behemoth_sea}). */
+    /** rf135: a Behemoth that always rises with this body ({@code calamity_behemoth_sky}, {@code calamity_behemoth_sea}). */
     private static Ranked behemoth(String body, String element) {
         return new Ranked(spec("calamity_behemoth_" + body, Rarity.MYTHIC, "bolt", p("burst_damage"), none(), none(), e(element)),
                 com.jams.relicforge.core.rank.BehemothCalamity.ID + ":" + body, "", 1);

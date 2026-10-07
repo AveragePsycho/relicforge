@@ -99,7 +99,7 @@ public class MutantFacsimile extends Facsimile {
     private int mountShown, riderless;
     private boolean mountLeaping, mountLanded;
     /**
-     * rf133: the body it rose with (core.rank.BehemothCalamity: any, sky or sea); its rider's movement keys and
+     * rf135: the body it rose with (core.rank.BehemothCalamity: any, sky or sea); its rider's movement keys and
      * whether they hold jump; whether it is on the wing (a winged one), going the way its rider points it (flying
      * or swimming), diving at the ground, or came down from a dive this tick.
      */
@@ -510,7 +510,7 @@ public class MutantFacsimile extends Facsimile {
         return mountOf != null && other.getUUID().equals(mountOf) || super.isAlliedTo(other);
     }
 
-    /** How fast a Behemoth flies (blocks a tick, about an elytra's glide), climbs with jump held, and dives (rf133). */
+    /** How fast a Behemoth flies (blocks a tick, about an elytra's glide), climbs with jump held, and dives (rf135). */
     public static final double MOUNT_FLY = 0.7, MOUNT_CLIMB = 0.35, MOUNT_DIVE = 1.3;
     /** How fast it swims, times its swimming speed (a fish's is 3.2), and how fast a fish hauls itself over land. */
     public static final double MOUNT_SWIM = 0.2, MOUNT_BEACHED = 0.45;
@@ -519,7 +519,7 @@ public class MutantFacsimile extends Facsimile {
     static final int DIVE_TICKS = 60;
 
     /**
-     * Its rider climbs on once it's up; then it goes where they steer, the way they face (rf133: by
+     * Its rider climbs on once it's up; then it goes where they steer, the way they face (rf135: by
      * {@link #travel} rather than a wanted position, so it answers at once). On the ground it walks, wading up
      * to the surface of water it can't breathe. A winged one takes off when they hold jump and then flies the
      * way they look, up and down too, hanging in the air when they let go of the keys; it comes down to walk when

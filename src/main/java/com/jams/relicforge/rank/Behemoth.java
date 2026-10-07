@@ -39,7 +39,7 @@ import java.util.UUID;
  * landing is a smaller slam. Blows meant for the rider land on the beast. When its time is up, or the rider gets
  * off, it crumbles into the ground. In memory only.
  *
- * <p>rf133: its body is the calamity's ({@link BehemothCalamity#body}). A winged one takes off and climbs while
+ * <p>rf135: its body is the calamity's ({@link BehemothCalamity#body}). A winged one takes off and climbs while
  * jump is held and flies the way its rider looks; a cast makes it dive on what's below and slam where it hits. A
  * sea one swims the way its rider looks (jump held rises), and its rider breathes water for the whole ride. A
  * line over the hotbar says how long is left and what cast and jump do now. Coming off one high up, the rider
@@ -120,7 +120,7 @@ public final class Behemoth {
         return jump(p, true);
     }
 
-    /** The jump key going down or up while riding (rf133: held, a winged one climbs and a swimming one rises). */
+    /** The jump key going down or up while riding (rf135: held, a winged one climbs and a swimming one rises). */
     public static boolean jump(ServerPlayer p, boolean down) {
         Mount m = MOUNTS.get(p.getUUID());
         if (m == null || !m.mounted) return m != null;

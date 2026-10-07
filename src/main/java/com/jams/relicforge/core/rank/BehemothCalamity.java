@@ -13,9 +13,9 @@ import java.util.Map;
  * and you ride it. You steer it with your movement keys; your cast key makes it slam the ground ahead (the relic's
  * payloads, everything near flung away), your jump key makes it leap. When its time is up it crumbles and you
  * drop. (Metamorph's Apex is becoming one; this is riding one.) Parameters: seconds, slam (relic hits), burnout, and
- * (rf133) body: {@link #ANY} (whatever rises, wings or not), {@link #SKY} (always winged: it flies where you look) or
+ * (rf135) body: {@link #ANY} (whatever rises, wings or not), {@link #SKY} (always winged: it flies where you look) or
  * {@link #SEA} (always a creature of the deep, a Sunken Facsimile's body: it swims where you look, and you breathe
- * water while you ride). A relic composed before rf133 has no body and rides {@link #ANY}.
+ * water while you ride). A relic composed before rf135 has no body and rides {@link #ANY}.
  */
 public final class BehemothCalamity implements CalamityKind {
     public static final String ID = "behemoth";
@@ -25,7 +25,7 @@ public final class BehemothCalamity implements CalamityKind {
     /** Ticks between slams. */
     public static final int SLAM_EVERY = 20;
 
-    /** Its body (rf133): anything, always winged, always of the sea. */
+    /** Its body (rf135): anything, always winged, always of the sea. */
     public static final String ANY = "any", SKY = "sky", SEA = "sea";
     private static final Map<String, Integer> SKY_LEAN = Map.of("lightning", 3, "force", 1, "spatial", 1);
     private static final Map<String, Integer> SEA_LEAN = Map.of("water", 3, "ice", 2);

@@ -153,11 +153,11 @@ public final class Mutant {
         return body(pool, seed, List.of());
     }
 
-    /** A Sunken Facsimile's body grown into a Behemoth (rf133): about the size of a great one, so it can be ridden. */
+    /** A Sunken Facsimile's body grown into a Behemoth (rf135): about the size of a great one, so it can be ridden. */
     public static final double SEA_MOUNT_MIN = 2.2, SEA_MOUNT_MAX = 2.6;
 
     /**
-     * A Behemoth's body (rf133, core.rank.BehemothCalamity): {@code "sky"} is a mutant's body that always has
+     * A Behemoth's body (rf135, core.rank.BehemothCalamity): {@code "sky"} is a mutant's body that always has
      * wings, {@code "sea"} a Sunken Facsimile's fish or eel grown to {@link #SEA_MOUNT_MIN}, anything else
      * {@link #body(BodyPool, long)}.
      */
