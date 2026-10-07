@@ -65,7 +65,8 @@ public class QuicksandBlock extends BaseEntityBlock {
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (context instanceof EntityCollisionContext ec && ec.getEntity() instanceof LivingEntity e) {
             QuicksandBlockEntity q = sand(level, pos);
-            if (q == null || !q.spares(e)) return Shapes.empty();
+            // Owners walk on it; a creature that shrugs the pull off (Might, rf81) keeps its footing.
+            if (q == null || !(q.spares(e) || com.jams.relicforge.effect.Quicksand.resists(e))) return Shapes.empty();
         }
         return Shapes.block();
     }
@@ -75,7 +76,7 @@ public class QuicksandBlock extends BaseEntityBlock {
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (!(entity instanceof LivingEntity e)) return;
         QuicksandBlockEntity q = sand(level, pos);
-        if (q == null || q.spares(e)) return;
+        if (q == null || q.spares(e) || com.jams.relicforge.effect.Quicksand.resists(e)) return;
         double sink = q.deep() ? QuicksandRules.DEEP_SINK : QuicksandRules.SINK;
         e.makeStuckInBlock(state, new Vec3(QuicksandRules.WADE, sink, QuicksandRules.WADE));
         if (level.isClientSide()) {

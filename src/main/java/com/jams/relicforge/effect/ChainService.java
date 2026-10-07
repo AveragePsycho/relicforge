@@ -138,8 +138,9 @@ public final class ChainService {
         if (!target.isAlive() || target == ctx.caster() || target.isSpectator()) return;
         if (target instanceof Player p && (p.isCreative() || p.isSpectator())) return;
         boolean player = target instanceof Player;
+        // Status resistance and the Might control cut (rf81) size the hold.
         int hold = Math.min(player ? ChainRules.PLAYER_MAX_TICKS : Integer.MAX_VALUE,
-                com.jams.relicforge.stats.StatEffects.statusTicks(target, holdTicks));
+                com.jams.relicforge.stats.StatEffects.statusTicks(target, ModEffects.ROOTED.get(), holdTicks));
         Binding existing = BOUND.get(target.getUUID());
         if (existing != null && existing.style == Style.CHAINED) {
             for (Link l : existing.links) if (l.holds()) l.health = l.maxHealth;
@@ -148,6 +149,10 @@ public final class ChainService {
             return;
         }
         if (existing != null) release(existing, ChainPacket.END_SNAP);
+        // The fresh root is the one roll against Might (ControlResistance, rf81): shrugged off, the
+        // chains never bite (the cue has played: clods burst at its feet).
+        if (!target.hasEffect(ModEffects.ROOTED.get())
+                && !target.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), Math.min(hold, 12), 0, false, false, true), ctx.caster())) return;
         ServerLevel level = ctx.level();
         List<Link> links = anchors(level, target, count, ctx.genome().seed() ^ target.getId());
         if (links.isEmpty()) {

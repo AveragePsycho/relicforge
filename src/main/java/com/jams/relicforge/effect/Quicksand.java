@@ -83,4 +83,26 @@ public final class Quicksand {
         float hardness = state.getDestroySpeed(level, pos);
         return hardness >= 0 && hardness < QuicksandRules.MAX_HARDNESS;
     }
+
+    /** Each creature's one roll against Might (rf81) while it's in sand: until when, and whether it shrugged it. */
+    private static final java.util.Map<java.util.UUID, long[]> ROLLED = new java.util.HashMap<>();
+
+    /**
+     * Does this creature keep its footing on quicksand (ControlResistance, ROOT)? Rolled once at first
+     * contact and kept for as long as sand lasts, so walking from block to block can't reroll it. Players
+     * are left out: their own client moves them through the sand, and Might already hauls them out faster.
+     */
+    public static boolean resists(net.minecraft.world.entity.LivingEntity e) {
+        if (e.level().isClientSide() || e instanceof net.minecraft.world.entity.player.Player) return false;
+        long now = e.level().getGameTime();
+        long[] r = ROLLED.get(e.getUUID());
+        if (r == null || r[0] < now) {
+            if (ROLLED.size() > 512) ROLLED.values().removeIf(v -> v[0] < now);
+            int ticks = QuicksandRules.ticks(6);
+            boolean shrugs = ControlResistance.tryResist(e, com.jams.relicforge.core.stats.ControlResist.Control.ROOT, ticks);
+            r = new long[]{now + ticks, shrugs ? 1 : 0};
+            ROLLED.put(e.getUUID(), r);
+        }
+        return r[1] == 1;
+    }
 }
