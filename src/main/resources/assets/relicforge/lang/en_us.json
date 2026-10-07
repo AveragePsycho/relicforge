@@ -1990,5 +1990,11 @@
   "message.relicforge.rune.crumble.family": "This awl doesn't know that rune's family",
   "message.relicforge.rune.crumble.too_many": "This awl can't fit another rune in the array",
   "message.relicforge.rune.not_here": "You can't carve here",
-  "message.relicforge.rune.too_many_live": "You already keep %s arrays; scrape one bare first"
+  "message.relicforge.rune.too_many_live": "You already keep %s arrays; scrape one bare first",
+  "explain.relicforge.boon.flight.wings": "Double-tap jump to spread your wings and take off; you cruise at %s blocks a second. Each press of jump is a wingbeat (%s Stamina more), and holding sneak folds them for a dive. Land to fold them away.",
+  "explain.relicforge.boon.flight.hover": "Double-tap jump to rise and hover on bent air: hold jump to climb, sneak to sink, and drift where you walk at up to %s blocks a second. Land to stop.",
+  "explain.relicforge.boon.flight.soar": "Double-tap jump to take off on swept wings and soar like an elytra at up to %s blocks a second, more in a dive: look down to gather speed, pull up to climb, and press jump for a wingbeat (%s Stamina).",
+  "demo.relicforge.boon_flight_wings": "Double-tap jump: charred wings unfold and lift you. Tap jump to beat them, burning feathers drifting down; hold sneak to dive; land to fold them away.",
+  "demo.relicforge.boon_flight_hover": "Double-tap jump: you rise on bent air that blows the ground's dust outwards. Hold jump to climb, sneak to sink, walk to drift.",
+  "demo.relicforge.boon_flight_soar": "Jump from a height and double-tap jump: swept ice wings open. Look down to dive and gain speed, up to climb; vapour trails from the tips. Tap jump to beat."
 }

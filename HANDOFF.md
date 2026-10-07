@@ -1924,6 +1924,6 @@ Jams's two follow-ups in the "Caster forms and mobility" thread (2026-10-07).
 - **Walk cadence.** `BodyScale.cadence(s) = speed(s) / s`; `client.form.ClientScales.pace` keeps that share of
   each tick's walk-cycle advance (giants' legs swing slowly, tiny bodies patter). `WalkAnimationState` has no
   position setter, so it adds the difference with one `update(extra, 1)` and restores the speed with `setSpeed`.
-- **Not compiled against real Forge** (same as rf87-rf88). **Check in game:** cast the veil as a zombie swings
+- **Verified:** the whole mod (rf87, rf88 and this) compiles against real Forge 47.4.23 + Lodestone with the shared jars in `/mnt/project-files/build-jars/jars/`, 0 errors. **Check in game:** cast the veil as a zombie swings
   (the blow passes, the zombie takes the payload), cast again at once (nothing for 2 s); walk at 3x and 0.25x.
 

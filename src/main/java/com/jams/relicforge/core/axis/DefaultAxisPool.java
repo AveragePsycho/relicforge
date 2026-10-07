@@ -351,6 +351,8 @@ public final class DefaultAxisPool {
         delivery(pool, "domain_expansion", 2, Rarity.MYTHIC, tags("rite_cast", "zone", "centered", "area", "rite:domain"),
                 "Expansion", "Enclosure", "Precinct");
 
+        // rf96: True Flight, a passive boon (Jams): wings, hover or soar by element (core.flight.FlightStyle).
+        boon(pool, "flight", 3, Rarity.RARE, "movement", true, "Wings", "Flight", "Skyward");
         return pool;
     }
 

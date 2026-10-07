@@ -72,6 +72,9 @@ public final class SpatialCore {
     private boolean rolesDirty = true;
     private final int[] reactiveCooldowns = new int[SLOTS];
     private boolean gliding, clinging;
+    /** In True Flight (rf96), and for how many ticks (landing counts only after a moment's grace). */
+    private boolean flying;
+    private int flightTicks;
     private net.minecraft.world.phys.Vec3 clingNormal = net.minecraft.world.phys.Vec3.ZERO;
     private boolean wasSprinting;
     private int lastMovedTick;
@@ -300,6 +303,17 @@ public final class SpatialCore {
     public int reactiveCooldown(int i) { return reactiveCooldowns[i]; }
 
     public void setReactiveCooldown(int i, int ticks) { reactiveCooldowns[i] = Math.max(0, ticks); }
+
+    public boolean flying() { return flying; }
+
+    public int flightTicks() { return flightTicks; }
+
+    public void setFlying(boolean on) {
+        flying = on;
+        flightTicks = 0;
+    }
+
+    public void tickFlight() { flightTicks++; }
 
     public boolean gliding() { return gliding; }
 

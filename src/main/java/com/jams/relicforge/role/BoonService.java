@@ -62,6 +62,7 @@ public final class BoonService {
         if (core.consumeRolesDirty() || player.tickCount % 20 == 0) applyModifiers(player, core, l);
         core.trackMovement(player.getX(), player.getZ(), player.tickCount);
 
+        com.jams.relicforge.flight.FlightService.tick(player, core);
         // Gliding and clinging burn Stamina while the client says they're on.
         if (core.gliding() || core.clinging()) {
             String boon = core.gliding() ? "glide" : "wall_cling";

@@ -112,6 +112,13 @@ public final class PowerExplainer {
             case "glide", "slow_fall", "swiftness", "quarry", "thorns", "bloodthirst", "evasion" -> out.add(Line.of(Section.ROLE, "boon." + b, pct(m)));
             case "bulwark" -> out.add(Line.of(Section.ROLE, "boon.bulwark", pct(m), num(rp.bulwarkArmor(g.rarity()))));
             case "wall_cling", "dash", "stride", "ore_sense", "life_sense", "magnetism", "long_reach" -> out.add(Line.of(Section.ROLE, "boon." + b, num(m)));
+            case "flight" -> {
+                // rf96: how this relic flies (by element), its cruising speed and the price of a wingbeat.
+                com.jams.relicforge.core.flight.FlightStyle style = com.jams.relicforge.core.flight.FlightStyle.of(g.elements());
+                if (style.winged()) out.add(Line.of(Section.ROLE, "boon.flight." + style.id(), num(m * style.speedShare),
+                        num(com.jams.relicforge.core.flight.FlightMotion.BEAT_COST)));
+                else out.add(Line.of(Section.ROLE, "boon.flight." + style.id(), num(m * style.speedShare)));
+            }
             default -> out.add(Line.of(Section.ROLE, "boon." + b));
         }
         for (String e : g.elements()) {
