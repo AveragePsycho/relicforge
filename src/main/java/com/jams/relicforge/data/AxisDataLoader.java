@@ -102,6 +102,10 @@ public final class AxisDataLoader extends SimplePreparableReloadListener<List<Po
         for (String error : rites.errors()) RelicForge.LOGGER.error("Rite data error: {}", error);
         com.jams.relicforge.core.rite.Rites.installData(rites.kinds());
         com.jams.relicforge.core.rite.Rites.bind(result.pool());
+        // Runes for Runic Awling (rf85): relicforge/rune/*.json.
+        com.jams.relicforge.core.rune.RuneData.Result runes = com.jams.relicforge.core.rune.RuneData.load(files);
+        for (String error : runes.errors()) RelicForge.LOGGER.error("Rune data error: {}", error);
+        RelicContent.installRunes(runes.book());
         RelicContent.install(result.pool(), result.synergies());
         RelicForge.LOGGER.info("Loaded {} relic axis entries and {} data rites from {}", result.entries(), rites.kinds().size(), from);
         return true;

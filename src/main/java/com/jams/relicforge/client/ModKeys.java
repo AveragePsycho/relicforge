@@ -37,6 +37,10 @@ public final class ModKeys {
     public static final KeyMapping CHARACTER = new KeyMapping("key.relicforge.character",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
 
+    /** Open the selected relic's panel (rf83): its ossuary, its rooms, whatever it lets you set. */
+    public static final KeyMapping PANEL = new KeyMapping("key.relicforge.panel",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(CHARACTER);
@@ -44,5 +48,6 @@ public final class ModKeys {
         event.register(RADIAL);
         event.register(CAST);
         event.register(CORE);
+        event.register(PANEL);
     }
 }

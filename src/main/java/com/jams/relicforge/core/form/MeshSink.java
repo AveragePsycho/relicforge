@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.form;
 
 /**
- * Where a form's shapes are drawn (rf83). The game sends quads to a lit entity render type; the offline
+ * Where a form's shapes are drawn (rf86). The game sends quads to a lit entity render type; the offline
  * previews rasterise them. Corners are world-space points; the sink works out the facing.
  */
 public interface MeshSink {

@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.form;
 
 /**
- * Where a player-shaped body's joints are this moment, in world space (rf83). The intangible forms
+ * Where a player-shaped body's joints are this moment, in world space (rf86). The intangible forms
  * hang their cloth, puffs, arcs and tablets from these instead of drawing the player model. Built
  * from what the renderer knows: the feet, the body's and head's turn, the walk cycle and crouching.
  * Proportions follow the vanilla player model (1.8 blocks tall). Pure maths, no Minecraft types.

@@ -5,7 +5,7 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * The lightning form (rf83): the body's bones traced in jagged arcs that re-strike every other tick,
+ * The lightning form (rf86): the body's bones traced in jagged arcs that re-strike every other tick,
  * with stray arcs jumping to nearby blocks. What makes it physical is what it leaves: scorched
  * footprints burnt into the ground where it steps, and hot beads of slag that spit off, bounce and
  * cool from white to dull red to black. A zip (sprinting) draws one long bolt and scorches both ends.

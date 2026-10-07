@@ -14,7 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The intangible forms (rf83): which form an element takes, what hurts it, and that every body behaves. */
+/** The intangible forms (rf86): which form an element takes, what hurts it, and that every body behaves. */
 class VeilFormTest {
 
     @Test

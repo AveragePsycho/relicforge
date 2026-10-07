@@ -82,6 +82,15 @@ public final class DemoRelics {
             conj("chakram", Rarity.UNCOMMON, "conjured_armament", "chakram", p("burst_damage"), none(), none(), e("water")),
             conj("shield", Rarity.UNCOMMON, "conjured_armament", "shield", p("knockback"), none(), none(), e("force")),
             conj("gauntlet", Rarity.UNCOMMON, "conjured_armament", "gauntlet", p("burst_damage"), none(), none(), e("force")),
+            conj("dagger", Rarity.UNCOMMON, "conjured_armament", "dagger", p("burst_damage"), none(), none(), e("void")),
+            conj("greatsword", Rarity.UNCOMMON, "conjured_armament", "greatsword", p("burst_damage"), none(), none(), e("earth")),
+            conj("katana", Rarity.UNCOMMON, "conjured_armament", "katana", p("burst_damage"), none(), none(), e("lightning")),
+            conj("rapier", Rarity.UNCOMMON, "conjured_armament", "rapier", p("burst_damage"), none(), none(), e("psychic")),
+            conj("scythe", Rarity.UNCOMMON, "conjured_armament", "scythe", p("burst_damage"), none(), none(), e("necrotic")),
+            conj("mace", Rarity.UNCOMMON, "conjured_armament", "mace", p("burst_damage"), none(), none(), e("force")),
+            conj("halberd", Rarity.UNCOMMON, "conjured_armament", "halberd", p("burst_damage"), none(), none(), e("ice")),
+            conj("staff", Rarity.UNCOMMON, "conjured_armament", "staff", p("burst_damage"), none(), none(), e("water")),
+            conj("claws", Rarity.UNCOMMON, "conjured_armament", "claws", p("burst_damage"), none(), none(), e("blood")),
             // --- conjured forms: throwables ------------------------------------------------------
             conj("javelin", Rarity.UNCOMMON, "thrown_spear", "javelin", p("burst_damage"), none(), m("armor_piercing"), e("earth")),
             conj("harpoon", Rarity.UNCOMMON, "thrown_spear", "harpoon", p("burst_damage"), none(), none(), e("blood")),
@@ -183,14 +192,14 @@ public final class DemoRelics {
             spec("waygate", Rarity.FABLED, "waygate", p("haste"), none(), none(), e("spatial")),
             spec("call_storm", Rarity.FABLED, "call_storm", p("burst_damage"), none(), none(), e("lightning")),
             spec("dominate", Rarity.FABLED, "bolt", p("burst_damage", "dominate"), none(), none(), e("psychic")),
-            // --- intangible forms (rf83) -----------------------------------------------------------------
+            // --- intangible forms (rf86) -----------------------------------------------------------------
             spec("veil_shade", Rarity.RARE, "veil", p("damage_over_time"), none(), none(), e("void")),
             spec("veil_gas", Rarity.RARE, "veil", p("stacking_affliction"), none(), none(), e("corrosive")),
             spec("veil_smoke", Rarity.RARE, "veil", p("ignite"), none(), none(), e("fire")),
             spec("veil_lightning", Rarity.FABLED, "veil", p("burst_damage"), none(), none(), e("lightning")),
             spec("veil_thought", Rarity.RARE, "veil", p("haste"), none(), none(), e("psychic")),
             spec("phase", Rarity.RARE, "self_transform", p("phase"), none(), none(), e("necrotic")),
-            // --- Shrink and Grow (rf84) ---------------------------------------------------------------------
+            // --- Shrink and Grow (rf87) ---------------------------------------------------------------------
             spec("resize_grow", Rarity.FABLED, "resize", p("burst_damage"), none(), none(), e("earth")),
             spec("resize_shrink", Rarity.FABLED, "resize", p("haste"), none(), none(), e("void")),
             spec("shrink", Rarity.UNCOMMON, "bolt", p("shrink"), none(), none(), e("psychic")),

@@ -5,7 +5,7 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * The gaseous form (rf83): a low rolling cloud of soft puffs where the body was. The puffs keep loosely
+ * The gaseous form (rf86): a low rolling cloud of soft puffs where the body was. The puffs keep loosely
  * to the body's shape, churning, lag behind when it moves and leave a trail that spreads and thins.
  * Heavy gases (corrosive, water mist, earth dust) pool and creep along the floor; smoke and frost rise.
  * A blow (or a gust of force) blows it apart before it gathers again. Fire smoke sheds embers.

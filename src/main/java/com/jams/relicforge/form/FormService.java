@@ -48,7 +48,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Intangible forms on the server (rf83). A player is in a form while a {@code veil} relic is toggled on
+ * Intangible forms on the server (rf86). A player is in a form while a {@code veil} relic is toggled on
  * in their core, or for a few seconds after a {@code phase} payload. Every tick the wanted form is worked
  * out from those and the player's state follows it, so ending a toggle any way at all (switched off,
  * run dry, death, logout) ends the form too.

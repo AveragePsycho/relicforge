@@ -1,0 +1,7 @@
+{
+  "order": 162,
+  "weight": 6,
+  "provides": ["focus", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Staff", "Quarterstaff", "Crook"]
+}

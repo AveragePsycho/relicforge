@@ -325,7 +325,7 @@ what the item is; only conjured deliveries roll one, and it is named for it ("Fr
 
 | Delivery (tag) | Kind | Forms |
 |---|---|---|
-| conjured_armament (`wielded`) | weapon held 20 to 30 s by rarity, unlimited hits | blade, greataxe, hammer, spear, bow, chakram, shield, gauntlet |
+| conjured_armament (`wielded`) | weapon held 20 to 30 s by rarity, unlimited hits | blade, greataxe, hammer, spear, bow, chakram, shield, gauntlet, dagger, greatsword, katana, rapier, scythe, mace, halberd, staff, claws |
 | thrown_spear (`hurled`), lobbed_flask (`lobbed`) | 3 throws (4 from Rare), hold to wind up | javelin, harpoon / flask, grenade |
 | conjured_trap (`placed`) | 2 traps (3 from Rare), set by hand | glyph, mine, totem, snare |
 | conjured_structure (`placeable`) | 2 structures (3 from Rare), raised by hand | pillar, barricade, bridge, dome |
@@ -341,7 +341,15 @@ The instant wall, rampart and ground trap deliveries stay as they were, alongsid
   blade sweeps every third hit in a row; greataxe cleaves beside the target; hammer hits send a
   ground shockwave; spear has +1.5 reach; bow draws and looses relic bolts; chakram is thrown and
   flies back, cutting both ways; shield blocks and bashes the attacker; gauntlet's fourth punch in a
-  row is a finisher. Javelins fly flat, harpoons drag their victim to you, flasks leave a puddle,
+  row is a finisher. The rf84 forms, one per artifact weapon kind: dagger hits from behind land
+  double; a greatsword's full swing tears a rift along the ground ahead (5 blocks, the turf heaving
+  where it runs, everything over it hit once at 60%); a katana held sheathed for 3 s draws for double
+  and cuts on through to the next creature in line; a rapier's third hit in a row on the same
+  creature is a 2.2x thrust; a scythe reaps a 3.5-block arc at 40%, drags what it hits a step closer
+  and heals you if the cut kills; a mace's full swing stuns (1 s, not bosses) with a small
+  shockwave; a halberd braced against something running at you hits 1.8x and throws it back; a
+  staff's right-click looses the relic's bolt (60%, 1.25 s cooldown); claws' right-click pounces on
+  the creature you're looking at within 7 blocks and rakes it for a full hit, with no fall damage. Javelins fly flat, harpoons drag their victim to you, flasks leave a puddle,
   grenades burst wider. Glyphs wait; mines are small, hit at 130% and launch; totems pulse every 2 s;
   snares root. Pillars hurl what stands beside them, barricades rise across your facing, bridges
   stretch level from the edge you click, domes close a crystal shell.
@@ -383,7 +391,8 @@ The instant wall, rampart and ground trap deliveries stay as they were, alongsid
   the arrow ahead; in third person it's shifted forward and in so the grip sits in the hand. The spear is a long two-grip war spear.
 - **Better Combat (optional).** Melee forms ship Better Combat weapon_attributes
   (data/relicforge/weapon_attributes): blade = sword, greataxe = double_axe, hammer = hammer,
-  spear = spear, gauntlet = fist, chakram = cutlass. Data only, so nothing changes without Better
+  spear = spear, gauntlet = fist, chakram = cutlass, dagger = dagger, greatsword = claymore,
+  katana = katana, rapier = rapier, scythe = scythe, mace = mace, halberd = glaive, staff = battlestaff, claws = claw. Data only, so nothing changes without Better
   Combat. With it installed (compat.BetterCombatCompat): its movesets supply reach, so ours is
   dropped; its sweeps replace the greataxe's cleave; every creature a swing hits gets the relic,
   but a swing counts once towards streaks and fires its form effect once. Shield, bow and
@@ -1646,7 +1655,48 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
 - **Look:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker.
 
-## Intangible forms (built in rf83)
+## Relic panels (built in rf83)
+
+User's ask: complex relic effects (fold, necromancy) shouldn't depend on prebuilt screens; UI should be generated on the
+fly so relics and artifacts can offer deeper choices.
+
+- A part of a relic with options describes a **page** (core `ui/panel`): a tree of widgets (column, row, heading, text,
+  button, choice, toggle, slider, input, gauge, preview, strip, spacer), texts as translation keys. The server builds the
+  panel; one client screen draws any panel; every use comes back as a `PanelAction` (page, widget, value).
+- **Safety:** an action is checked against the panel as the server would build it at that moment (the widget exists, is
+  enabled, the value is one it offers), then the part applies it and still checks the world. "View" widgets (which room
+  is open) only change what the player sees, kept per player and page source.
+- **Hooks:** a rite implements `RiteHandler.panel` and `apply` (like `actions` for cast bindings); anything else registers
+  a `RelicPanels.PageSource`. Opening: G for the selected core relic, or sneak-use a relic in hand.
+- **Pages so far:** the ossuary (necromancy) and rooms (pocket realm: name, access, unfold from the threshold or inside).
+- **Look:** walnut and brass frame, the relic's colour as accent, animated open and tab change, hover glow, confirm-twice
+  danger buttons, 3D previews.
+
+## Runic Awling (designed rf83; Jams's answers 2026-10-07)
+
+Carve runes into the world with an **Awl** (a new artifact kind, tool category; material sets rune tier, rank sets runes
+per array and live arrays, affixes unlock rune families). Using it on a block face opens the face's **slate** (a panel
+page showing the face's texture under a hex dot lattice); drag between dots to draw strokes, each read as a rune by its
+turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
+- **Language:** an array reads as clauses, **When** (ward, tripwire, pressure, sight, pulse, signal-in, struck), **Who**
+  (kind, side, pick), **What** (emit the focus's payload, bolts, spikes, snares, pull, push, redstone, move blocks, ferry
+  items, farm, craft) and **How** (amplify, repeat, delay, fork, aim, hold). Arrays link by signal runes with AND/OR/NOT,
+  count and latch runes, which is how machines get logic. A full Hex-style stack language comes later as a Mythic awl unlock.
+- **Power:** a **focus relic** sits in the array's socket as a real item on the block (out of the core while set) and
+  supplies element, damage and payload through `CastProfile`; Mana poured in (hold use) or shards charge it.
+- **Constructs:** traps (the block heaves, the payload bursts out), turrets (the top block of a pillar lifts and turns,
+  recoils on firing the focus's projectile), machines (redstone in/out, block movers, item ferries, and full automation:
+  farming and crafting runes).
+- **Physical VFX:** carving cuts real grooves with dust and chips; charging fills the grooves with the focus's substance
+  (flowing water or blood, ice crystals, embers, cracks, bent air, bone spurs); runes drain as the charge drops.
+- **Limits:** runes per array 6/9/12/16/24 by awl rank, 4-12 live arrays per player, 4 links per array, a shared budget
+  of 64 array executions per tick per level (round robin), at most one firing per 5 ticks per array, signal loops wait a
+  tick. Carving checks build permission like folds; arrays never hurt their carver; inscriptions live in chunk data by
+  block and face.
+- **Rune core (built rf85):** `core/rune` (see HANDOFF rf85); runes are datapack JSON from `tools/gen_runes.py`.
+- **Build order:** panels (rf83), rune core (rf85), awl + slate + carving, traps, turrets, machines, Smith's Guide pages.
+
+## Intangible forms (built in rf86)
 
 User's ask: shade, thought, lightning and gaseous forms that make the caster intangible to attacks, held to the physical
 VFX standard. Jams chose that a form still takes damage of its **bane** element and nothing else.
@@ -1680,7 +1730,7 @@ VFX standard. Jams chose that a form still takes damage of its **bane** element 
   - Gathering and leaving take about half a second (the cloth unravels from the tips, puffs thin, tablets drop in
     turn). In first person you see your own form round you and no hands.
 
-## Shrink and Grow (built in rf84)
+## Shrink and Grow (built in rf87)
 
 User's ask: Shrink/Grow. Jams chose that it works on yourself and on targets.
 
@@ -1702,7 +1752,8 @@ User's ask: Shrink/Grow. Jams chose that it works on yourself and on targets.
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.
-- Player-authored graphs (Runic Glyph Array) need hard limits on size and executions per tick.
+- Player-authored graphs (Runic Glyph Array, now Runic Awling) need hard limits on size and executions per tick: see
+  "Runic Awling".
 - Custom set pieces: Neural Slip Stream noclip (needs mixins), Corvo's Blanket Fort (pocket
   dimension; see Compact Machines for prior art).
 - Facsimile: a Backrooms-like structure as its home; body parts as artifact materials.

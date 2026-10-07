@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The thought form (rf83): no body at all, only what a mind holds up. Stone tablets carved with glowing
+ * The thought form (rf86): no body at all, only what a mind holds up. Stone tablets carved with glowing
  * runes turn in two slow rings at chest and hip height round where the body would be, a crown tablet
  * floats where the face was, and loose pebbles hang in the air under it as it hovers. Tablets swing
  * out on turns and lag behind when it moves; a blow knocks them spinning before they settle back.

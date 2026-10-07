@@ -41,7 +41,7 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 - Data-driven pools live in `src/main/resources/data/relicforge/relicforge/`: `delivery`,
   `element`, `form`, `modifier`, `motif`, `payload`, `synergies`, and `facsimile/<slot>/`.
 - rf58 packages: `rite/` (rite dispatch; rf63 adds the hourglass, waygate, tempest and dominion services), `realm/` (fold realms), `summon/` (thralls), `dimension/`
-  (our dimensions and portal-less travel, shared with the Backrooms work), `client/necro/` (ossuary screen).
+  (our dimensions and portal-less travel, shared with the Backrooms work), `panel/` + `client/panel/` (relic panels, rf83; the ossuary is a panel page now).
 - Generator scripts live in `tools/`.
   - `gen_facsimile.py` writes every Facsimile part JSON, the atlas
     `textures/entity/facsimile.png` and `FacsimileAtlas.java`. Edit parts there, never in the JSON.
@@ -1653,7 +1653,72 @@ materials" over keeping the tint. Full description in DESIGN.md ("Conjured block
   and barricade rising, a bridge laying out, a dome growing, cracks in the last 3 s, crumbling chunks and ice
   shards, breaking one by hand, standing in a wall's path (shoved, the block skipped), `physicalVfx` off.
 
-## rf83: intangible forms (shade, gas, lightning, thought)
+## rf83: relic panels (procedural relic UI), step 1 of Runic Awling
+
+Jams asked (2026-10-07) for the Runic Awling system plus a procedural UI that replaces prebuilt rite screens. Design,
+mockups and Jams's answers (1C clauses now + stack language later as a Mythic awl unlock, 2A slate screen, 3A socketed
+focus + Mana, 4A Awl artifact, 5C full automation, 6A panels first): `/mnt/project-files/runic-awling/` and DESIGN.md
+"Relic panels" and "Runic Awling". This step builds the panels.
+- **Core** `core/ui/panel`: `Widget` (kind, id, props, children), `Widgets` (every kind and what it takes), `Txt`
+  (texts travel as translation keys + args, the client translates), `Page`, `Panel` (JSON), `PanelAction.check` (an action
+  must name an enabled widget the panel offers right now, with a value it allows), `PanelLayout` (columns, weighted rows,
+  per-kind heights; text wraps through a `Sizer`). Pages: `core/summon/OssuaryPanel`, `core/realm/RoomsPanel`. `PanelTest`
+  (7 tests: JSON round trip, action checks, layout never spills or overlaps, every offered ossuary action keeps the rules,
+  forged actions change nothing, rooms page, every key translated).
+- **Server** `panel/RelicPanels`: builds a relic's panel from its page sources (the rite first, via new
+  `RiteHandler.panel` / `apply`; others `register`), keeps each player's view (which room is open) per source, checks every
+  action against a freshly built panel, applies it, answers with the panel as it now stands. Packets `OpenPanelPacket`,
+  `PanelPacket`, `PanelActionPacket` (protocol 15); `OssuaryRecipePacket` and `client/necro/OssuaryScreen` are gone.
+- **Client** `client/panel/PanelScreen`: one renderer for every page (walnut and brass, the relic's colour as accent,
+  open and tab animations, hover glow, animated gauges, confirm-twice buttons, typing in inputs, sliders, scrolling, a
+  turning 3D Facsimile preview). **G** (new key "Relic panel") opens the selected core relic's panel; sneak-use of any relic
+  with a panel opens it too.
+- **Ossuary page**: same choices as the old screen (body, six part slots, growths, reset), applied as you click.
+- **Rooms page** (new, fold relics): every room the relic holds (quilted rooms side by side), name it, see where its
+  threshold is, size, who's inside, set who may enter (only me / me and allies / anyone; rooms from before stay "anyone"),
+  unfold it from its threshold or from inside (confirm twice; rests like a cast). `Realm` gained `name` and `access`.
+- Previews of the layout: `/mnt/project-files/runic-awling/panel_ossuary.png`, `panel_rooms.png` (drawn from the real
+  layout, mock font and figure). **Check in game:** G with a necromancer and a fold relic selected; the ossuary with grafts
+  (preview updates on each click); rename a room, set it to only me and try entering as a second player; unfold from the
+  panel at the threshold and from inside a quilted room; G on a relic with nothing to set (action-bar message).
+- **Next (Runic Awling):** step 2 rune core (`core/rune`: hex lattice, stroke reader, rune JSON, clause compiler with
+  limits), then the Awl artifact, slate (a panel widget), carving, traps, turrets, machines.
+
+## rf84: the nine remaining conjured weapon forms
+
+Piece 2 of the "Conjuration and kinesis" thread: every artifact weapon kind can now be conjured. New forms
+(`DefaultAxisPool`, appended last; shipped data re-exported): dagger, greatsword, katana, rapier, scythe, mace,
+halberd, staff, claws, each with one trick (DESIGN.md, "Behaviour per form"; numbers in `ConjuredSpec`).
+- **New:** nine 3D models from `tools/gen_conjured_models.py` (preview `tools/preview/conjured_forms.png`), Better
+  Combat weapon_attributes for each, lang, explainer lines and demo relics. `ConjuredWeaponItem.use` handles the
+  staff bolt and the claws pounce; the greatsword rift reuses the ground shockwave (heave + rubble).
+- **Note:** running `gen_conjured_models.py` re-encodes the older textures and strips trailing newlines from older
+  models; only the nine new models were committed.
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
+  form in hand (first and third person), the greatsword rift, katana sheathe-draw, scythe pull, mace stun, claws
+  pounce, and with Better Combat installed.
+
+## rf85: the rune core (Runic Awling step 2)
+
+Pure Java in `core/rune`, no game side yet (`RuneTest`, 10 tests). Design: DESIGN.md "Runic Awling".
+- **Strokes** (`Hex`, `Stroke`): dots on an axial hex lattice joined neighbour to neighbour, never along one edge twice.
+  A stroke's shape is its turn letters (Hex Casting's: w straight, q left, a sharp left, d sharp right, e right);
+  `canonical` takes the lesser of it and its reverse, so a rune reads the same turned any way or drawn from either end.
+- **Runes** (`RuneDef`, `RuneBook`, `RuneData`, `RuneTypes`): 49 shipped in `data/relicforge/relicforge/rune/`, written by
+  `tools/gen_runes.py` (edit the table there; it checks every shape is drawable, fits a slate and reads unlike every
+  other). Each names a clause and a type (`RuneTypes` lists every type and its parameters) and may change numbers, need
+  an awl tier, an awl family (lapidary, wright, verdant, grave) or focus tags. Datapacks add, replace or disable runes;
+  two runes with one shape are refused. Loaded with the axis files (`AxisDataLoader` -> `RelicContent.runes()`).
+- **Compiler** (`ArrayCompiler`, `Program`): clauses in order WHEN, WHO, WHAT, HOW; "and" between triggers, "not" before
+  one; one pick; the awl's tier, families and rune count (`Awl`: 6/9/12/16/24 by rank); runes that borrow the focus need
+  one with the right tags (`Focus`). HOW folds into numbers (widen radius/length/range, extend durations, quicken pulse and
+  rest, amplify, repeat, fork, delay, every, lead, hidden). Cost: each action's own plus 0.6 of the focus's cast per
+  share, times amplify, fork and repeat. Plain-language lines for the slate (`rune.relicforge.*` keys).
+- **Scheduler**: at most 64 array runs per tick per level, round robin; signals reach the 4 nearest listening arrays
+  within 8 blocks and are heard next tick, so loops can't run away.
+- **Next:** step 3, the Awl artifact, the slate as a panel page, carving into block faces (chunk data by block and face).
+
+## rf86: intangible forms (shade, gas, lightning, thought)
 
 Jams's thread "Caster forms and mobility", piece 1 of 5 (then Shrink/Grow, True Flight, light/invisibility/truesight,
 navigation; plan in /mnt/project-files/caster-forms/plan.md). Jams chose: a form still takes its **bane** element and
@@ -1664,7 +1729,7 @@ DESIGN.md ("Intangible forms").
   `RuneTablets`, all pure Java and tested in `VeilFormTest`), server `form/FormService` (state follows the toggled
   veil slot or a phase, banes in `LivingAttackEvent`, breaking on melee/shots/other casts, mobs losing the trail,
   speed and gravity modifiers, lightning zips) and `form/FormShapes` (the gaseous form's 0.6 box via
-  `EntityEvent.Size`, both sides), packets `FormPacket` and `FormFxPacket` (protocol 15), client
+  `EntityEvent.Size`, both sides), packets `FormPacket` and `FormFxPacket` (protocol 16), client
   `client/form/ClientForms` (cancels `RenderPlayerEvent.Pre`, draws the body lit by the world, first-person view,
   no hands, thought hover) and `FormDraw`.
 - **Changed:** the `phase` payload is now a brief form for players (2.5-5 s by rarity; mobs keep invisibility +
@@ -1679,7 +1744,7 @@ DESIGN.md ("Intangible forms").
   a mob or casting another relic breaks it; mobs drop you after 3 s; first person shows no hands. Watch for the
   thought hover feeling floaty (`ClientForms.hover`) and the gas eye height (0.45).
 
-## rf84: Shrink and Grow
+## rf87: Shrink and Grow
 
 Piece 2 of the "Caster forms and mobility" thread. Jams chose: on yourself and on targets. Full description in
 DESIGN.md ("Shrink and Grow").
@@ -1690,12 +1755,12 @@ DESIGN.md ("Shrink and Grow").
   `EntityEvent.Size` after `FormShapes`, attribute modifiers, trample, fall damage), `ScalePacket`, client
   `client/form/ClientScales` (eased size, model scaled from the feet in `RenderLivingEvent`, heave + chunks on
   growing, air pop on shrinking, giant footfalls). Forms scale with the body.
-- **rf83 fixes from review:** mobs really can't take a formed player as a new target (and brain mobs forget them);
+- **rf86 fixes from review:** mobs really can't take a formed player as a new target (and brain mobs forget them);
   arrows loading from disk and relic projectiles don't break a form; a form breaks only when another power actually
   goes off (not on a press on cooldown); thought hover can't climb (a hop at most) and gives way to flying,
   swimming, ladders, gliding and riding; FormService/BodyScales clear on server stop.
 - **Not compiled against real Forge:** the device link failed twice this session, so only the sandbox javac
   (own symbols) and core tests (362) ran. If IntelliJ flags anything in `form/`, `client/form/` or the edits in
-  `CastingService`, `Targeting`, `PayloadApplier`, it's from rf83-rf84.
+  `CastingService`, `Targeting`, `PayloadApplier`, it's from rf86-rf87.
 - **Check in game:** the resize demos (grow 2.5x: ground heaves, steps shake, small mobs trampled; can't grow under
   a low roof; shrink 0.35x: pop, fits under slabs, soft landings), shrink bolt on a zombie, grow near a friend.

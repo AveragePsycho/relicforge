@@ -41,7 +41,7 @@ public final class PayloadApplier {
                 case "haste" -> effect(caster, MobEffects.MOVEMENT_SPEED, duration, 1);
                 case "invisibility" -> effect(caster, MobEffects.INVISIBILITY, duration, 0);
                 case "phase" -> {
-                    // rf83: a player takes the intangible form the relic's element picks; a mob keeps the old stand-in.
+                    // rf86: a player takes the intangible form the relic's element picks; a mob keeps the old stand-in.
                     if (caster instanceof net.minecraft.server.level.ServerPlayer sp) {
                         com.jams.relicforge.form.FormService.phase(sp, ctx.genome(),
                                 ctx.sustained() ? duration : com.jams.relicforge.core.form.VeilForm.phaseTicks(ctx.genome().rarity()));

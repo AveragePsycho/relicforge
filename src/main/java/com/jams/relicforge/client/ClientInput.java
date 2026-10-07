@@ -43,6 +43,9 @@ public final class ClientInput {
         while (ModKeys.RADIAL.consumeClick()) {
             if (mc.screen == null) mc.setScreen(new RadialMenuScreen());
         }
+        while (ModKeys.PANEL.consumeClick()) {
+            if (mc.screen == null) ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.OpenPanelPacket(true, 0));
+        }
         while (ModKeys.CORE.consumeClick()) {
             if (mc.screen == null) ModNetwork.CHANNEL.sendToServer(new OpenCorePacket());
         }

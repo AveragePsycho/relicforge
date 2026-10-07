@@ -72,7 +72,7 @@ public final class ModEffects {
             () -> new RelicEffect(MobEffectCategory.BENEFICIAL, 0xD0F0FF));
 
     /**
-     * Shrunk and Grown (rf84): the body eases to the size its level gives (core.form.BodyScale; level = tier,
+     * Shrunk and Grown (rf87): the body eases to the size its level gives (core.form.BodyScale; level = tier,
      * 0 Common to 4 Mythic). Everything the size changes lives in form.BodyScales.
      */
     public static final RegistryObject<MobEffect> SHRUNK = EFFECTS.register("shrunk",

@@ -204,7 +204,7 @@ public final class PowerExplainer {
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
             case "fold", "recall", "waygate", "call_storm" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "resize" -> {
-                // rf84: grow or shrink by element, to the tier's size; what the size changes.
+                // rf87: grow or shrink by element, to the tier's size; what the size changes.
                 int tier = g.rarity().ordinal();
                 boolean grows = com.jams.relicforge.core.form.BodyScale.grows(g.elements());
                 double s = grows ? com.jams.relicforge.core.form.BodyScale.grown(tier) : com.jams.relicforge.core.form.BodyScale.shrunk(tier);
@@ -213,7 +213,7 @@ public final class PowerExplainer {
                         num(com.jams.relicforge.core.form.BodyScale.reach(s))));
             }
             case "veil" -> {
-                // rf83: the form its element picks, what still hurts it, and what passing through creatures does.
+                // rf86: the form its element picks, what still hurts it, and what passing through creatures does.
                 com.jams.relicforge.core.form.VeilForm form = com.jams.relicforge.core.form.VeilForm.of(g.elements());
                 out.add(Line.of(Section.DELIVERY, "delivery.veil." + form.id()));
                 out.add(Line.of(Section.DELIVERY, "delivery.veil.ends"));
@@ -259,6 +259,22 @@ public final class PowerExplainer {
             case "shield" -> out.add(Line.of(Section.DELIVERY, "form.shield", dmg, pct(ConjuredSpec.BASH_SHARE)));
             case "gauntlet" -> out.add(Line.of(Section.DELIVERY, "form.gauntlet", dmg, speed, String.valueOf(ConjuredSpec.COMBO_HITS),
                     num(ConjuredSpec.COMBO_MULTIPLIER)));
+            case "dagger" -> out.add(Line.of(Section.DELIVERY, "form.dagger", dmg, speed, num(ConjuredSpec.BACKSTAB_MULTIPLIER)));
+            case "greatsword" -> out.add(Line.of(Section.DELIVERY, "form.greatsword", dmg, speed, num(ConjuredSpec.RIFT_LENGTH),
+                    pct(ConjuredSpec.RIFT_SHARE)));
+            case "katana" -> out.add(Line.of(Section.DELIVERY, "form.katana", dmg, speed, secs(ConjuredSpec.SHEATHE_TICKS),
+                    num(ConjuredSpec.DRAW_MULTIPLIER), num(ConjuredSpec.DRAW_THROUGH)));
+            case "rapier" -> out.add(Line.of(Section.DELIVERY, "form.rapier", dmg, speed, String.valueOf(ConjuredSpec.THRUST_EVERY),
+                    num(ConjuredSpec.THRUST_MULTIPLIER)));
+            case "scythe" -> out.add(Line.of(Section.DELIVERY, "form.scythe", dmg, speed, num(ConjuredSpec.REAP_RADIUS),
+                    pct(ConjuredSpec.REAP_SHARE), num(ConjuredSpec.REAP_HEAL / 2.0)));
+            case "mace" -> out.add(Line.of(Section.DELIVERY, "form.mace", dmg, speed, secs(ConjuredSpec.CRUSH_STUN_TICKS)));
+            case "halberd" -> out.add(Line.of(Section.DELIVERY, "form.halberd", dmg, speed, num(spec.reachBonus()),
+                    num(ConjuredSpec.BRACE_MULTIPLIER)));
+            case "staff" -> out.add(Line.of(Section.DELIVERY, "form.staff", dmg, speed, pct(ConjuredSpec.FOCUS_SHARE),
+                    secs(ConjuredSpec.FOCUS_COOLDOWN)));
+            case "claws" -> out.add(Line.of(Section.DELIVERY, "form.claws", dmg, speed, num(ConjuredSpec.POUNCE_RANGE),
+                    secs(ConjuredSpec.POUNCE_COOLDOWN)));
             case "javelin" -> out.add(Line.of(Section.DELIVERY, "form.javelin", secs(ConjuredSpec.THROW_CHARGE_TICKS)));
             case "harpoon" -> out.add(Line.of(Section.DELIVERY, "form.harpoon", secs(ConjuredSpec.THROW_CHARGE_TICKS)));
             case "flask" -> out.add(Line.of(Section.DELIVERY, "form.flask", num(ConjuredSpec.FLASK_RADIUS), secs(fx.zoneTicks())));
@@ -358,7 +374,7 @@ public final class PowerExplainer {
                 case "barrier" -> out.add(Line.of(Section.EFFECT, "payload.barrier", secs(cp.sustained() ? 60 : 200)));
                 case "heal" -> out.add(Line.of(Section.EFFECT, "payload.heal", num(cp.damage() * 0.4)));
                 case "haste", "invisibility" -> out.add(Line.of(Section.EFFECT, "payload." + p, selfBuff));
-                // rf83: a brief intangible form (the veil's, picked by element), or held for as long as a sustained cast runs.
+                // rf86: a brief intangible form (the veil's, picked by element), or held for as long as a sustained cast runs.
                 case "phase" -> out.add(Line.of(Section.EFFECT, "payload.phase." + com.jams.relicforge.core.form.VeilForm.of(g.elements()).id(),
                         cp.sustained() ? selfBuff : secs(com.jams.relicforge.core.form.VeilForm.phaseTicks(g.rarity()))));
                 default -> {} // burst_damage and stacking_affliction are covered by the damage and affliction lines

@@ -166,7 +166,7 @@ public final class Targeting {
             }
             case SELF -> {
                 if (delivery.equals("veil")) {
-                    // rf83: an intangible form draws itself; what it passes through takes the relic each pulse.
+                    // rf86: an intangible form draws itself; what it passes through takes the relic each pulse.
                     double inflate = com.jams.relicforge.core.form.VeilForm.of(ctx.genome().elements()) == com.jams.relicforge.core.form.VeilForm.GASEOUS
                             ? com.jams.relicforge.core.form.VeilForm.GAS_TOUCH_INFLATE : com.jams.relicforge.core.form.VeilForm.TOUCH_INFLATE;
                     List<LivingEntity> touched = ctx.sustained()
