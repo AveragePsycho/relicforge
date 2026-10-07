@@ -6,14 +6,19 @@ import com.jams.relicforge.core.visual.ColorMath;
 import com.jams.relicforge.core.visual.LiquidShape;
 import com.jams.relicforge.core.visual.VisualProfile;
 import com.jams.relicforge.entity.RelicProjectile;
+import com.jams.relicforge.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -21,7 +26,8 @@ import java.util.List;
 
 /**
  * A relic in flight: a bright pulsing core and a tapering ribbon trail in the relic's colours.
- * Spears draw an elongated shaft along their heading; flasks wobble. The element particles that
+ * Spears draw an elongated shaft along their heading; flasks wobble. Thrown conjured weapons (javelin, harpoon,
+ * chakram, flask, grenade) and Armoury of Ages weapons fly as the weapon's own model. The element particles that
  * stream off it come from RelicVfx.trail.
  */
 public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
@@ -54,7 +60,7 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         }
 
         Vec3 heading = entity.getDeltaMovement();
-        if (entity.kind() == RelicProjectile.Kind.SPEAR && entity.arms().isEmpty() && heading.lengthSqr() > 1e-6) {
+        if (entity.kind() == RelicProjectile.Kind.SPEAR && entity.arms().isEmpty() && !thrownAsItself(g.form()) && heading.lengthSqr() > 1e-6) {
             Vec3 dir = heading.normalize();
             List<Vec3> shaft = List.of(pos.subtract(dir.scale(1.1)), pos.add(dir.scale(0.5)));
             VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
@@ -68,6 +74,37 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
             poseStack.pushPose();
             float spin = ArmouryFx.spins(arms) ? -time * 0.9f : 0f;
             ArmouryFx.draw(poseStack, buffers, ArmouryFx.stack(g, arms), dir, spin, light, mc.level);
+            poseStack.popPose();
+            super.render(entity, yaw, partialTick, poseStack, buffers, light);
+            return;
+        }
+
+        // A thrown conjured javelin, harpoon, chakram, flask or grenade flies as the thing itself, inside a faint halo.
+        String form = g.form();
+        if (thrownAsItself(form) && ModItems.conjured(form) != null) {
+            VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+            d.billboard(glow, pos, (0.45f + 0.05f * rarity) * pulse, v.primary(), 0.3f);
+            Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(0, 0, 1);
+            poseStack.pushPose();
+            switch (form) {
+                case "javelin", "harpoon" -> ArmouryFx.draw(poseStack, buffers, ArmouryFx.stack(g, form), dir, 0f, 0.9f, light, mc.level);
+                case "chakram" -> {
+                    // Flat, spinning in its own plane like a thrown disc.
+                    poseStack.mulPose(Axis.YP.rotation(-time * 0.8f));
+                    poseStack.mulPose(Axis.XP.rotationDegrees(90));
+                    poseStack.scale(0.8f, 0.8f, 0.8f);
+                    renderItem(poseStack, buffers, ArmouryFx.stack(g, form), light, mc);
+                }
+                default -> {
+                    // Lobbed: tumbling end over end about an axis across its flight.
+                    Vec3 across = dir.cross(new Vec3(0, 1, 0));
+                    if (across.lengthSqr() < 1e-6) across = new Vec3(1, 0, 0);
+                    across = across.normalize();
+                    poseStack.mulPose(new org.joml.Quaternionf().rotateAxis(-time * 0.35f, (float) across.x, (float) across.y, (float) across.z));
+                    poseStack.scale(0.55f, 0.55f, 0.55f);
+                    renderItem(poseStack, buffers, ArmouryFx.stack(g, form), light, mc);
+                }
+            }
             poseStack.popPose();
             super.render(entity, yaw, partialTick, poseStack, buffers, light);
             return;
@@ -92,6 +129,17 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         d.billboard(glow, pos, core * 1.2f * pulse, v.highlight(), 0.9f);
         d.billboard(glow, pos, core * 0.5f, 0xFFFFFF, 1f);
         super.render(entity, yaw, partialTick, poseStack, buffers, light);
+    }
+
+    private static boolean thrownAsItself(String form) {
+        return switch (form) {
+            case "javelin", "harpoon", "chakram", "flask", "grenade" -> true;
+            default -> false;
+        };
+    }
+
+    private static void renderItem(PoseStack poseStack, MultiBufferSource buffers, ItemStack item, int light, Minecraft mc) {
+        mc.getItemRenderer().renderStatic(item, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, poseStack, buffers, mc.level, 0);
     }
 
     @Override

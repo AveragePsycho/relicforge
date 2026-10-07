@@ -218,24 +218,27 @@ def m_plate(P, i, j, w, h, f, o):
     return v
 
 def m_scale(P, i, j, w, h, f, o):
-    """Rows of overlapping scales, two pixels tall, offset half a scale each row: lit tip, dark gap."""
+    """Rows of overlapping scales, four pixels square, each row offset by half a scale: a rounded crown lit
+    from the left, dark corners where the row behind shows, a shadowed lower rim."""
     if f in ('top', 'bottom'): return m_plate(P, i, j, w, h, f, o)
     base = o.get('base', 186)
-    r = j // 2; c = (i + 2 * (r % 2)) % 4
-    v = base + ((36, 26, 12, -58), (-8, -18, -30, -70))[j % 2][c]
-    return v + P.noise(3) + (6 - 12 * j / max(1, h - 1))
+    r = j // 4; c = (i + 2 * (r % 2)) % 4
+    v = base + ((-40, 24, 30, -40), (8, 28, 20, -12), (0, 14, 6, -22), (-44, -26, -32, -54))[j % 4][c]
+    return v + P.noise(2) + (8 - 16 * j / max(1, h - 1))
 
 def m_mail(P, i, j, w, h, f, o):
-    """Interlocked rings: a lit arc over a dark hole, rows offset by half a ring."""
+    """Interlocked rings, four pixels apart and three rows tall, each row offset by half a ring: a lit
+    diamond round a dark eye, dark links between; a soft shadow toward the hem."""
     base = o.get('base', 176)
-    rx = (i + (j % 2)) % 2
-    return base + (24 if rx == 0 else -24) + (6 if j % 2 == 0 else -6) + P.noise(3) - (16 if j == h - 1 and h > 2 else 0)
+    r = j // 3; c = (i + 2 * (r % 2)) % 4
+    v = base + ((-10, 24, -10, -24), (24, -40, 24, -24), (-14, 10, -14, -34))[j % 3][c]
+    return v + P.noise(2) + (6 - 12 * j / max(1, h - 1)) - (14 if j == h - 1 and h > 2 else 0)
 
 def m_cloth(P, i, j, w, h, f, o):
-    """Woven cloth with soft vertical folds and a darker hem."""
+    """Woven cloth: a faint diagonal twill, soft vertical folds and a darker hem."""
     base = o.get('base', 186)
-    fold = (12, 6, -4, -16, -6)[i % 5] if o.get('folds', True) and f not in ('top', 'bottom') else 0
-    v = base + (6 if (i + j) % 2 == 0 else -4) + fold + P.noise(3)
+    fold = (8, 12, 8, 0, -10, -6)[i % 6] if o.get('folds', True) and f not in ('top', 'bottom') else 0
+    v = base + (-6 if (i + j) % 3 == 0 else 2) + fold + P.noise(2)
     if o.get('hem', True) and j == h - 1 and h > 2 and f not in ('top', 'bottom'): v -= 26
     if f == 'bottom': v -= 30
     return v
