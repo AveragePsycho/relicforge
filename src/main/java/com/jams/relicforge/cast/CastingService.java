@@ -73,6 +73,11 @@ public final class CastingService {
             Orbits.loose(player, genome, profile);
             return;
         }
+        // Hanging on this relic's grapple: the press lets go, whatever the cooldown (rf97b).
+        if (com.jams.relicforge.core.control.ChainRules.RELEASE_ACTION.equals(action)) {
+            com.jams.relicforge.effect.ChainService.letGo(player);
+            return;
+        }
         // rf101: sneak-cast with a survey relic drives the waymark (free, even while it recharges).
         if (com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION.equals(action)) {
             com.jams.relicforge.nav.Survey.mark(player);
@@ -101,6 +106,12 @@ public final class CastingService {
         if (core.cooldown(slot) > 0) {
             actionBar(player, Component.translatable("message.relicforge.cooldown",
                     genome.name(), String.format(Locale.ROOT, "%.1f", core.cooldown(slot) / 20.0)));
+            return;
+        }
+        // rf99: kinesis needs its material near (Jams): no water by a water relic, no cast, nothing spent.
+        if (Kinesis.is(genome) && !Kinesis.available(player, genome, profile)) {
+            actionBar(player, Component.translatable("message.relicforge.kinesis_nothing."
+                    + com.jams.relicforge.core.kinesis.KinesisRules.material(genome.elements()).id()).withStyle(ChatFormatting.GRAY));
             return;
         }
         ResourcePool pool = core.pool(profile.resource());

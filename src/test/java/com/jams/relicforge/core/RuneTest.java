@@ -243,4 +243,19 @@ class RuneTest {
         for (String k : List.of("not", "join.or", "join.and", "line.when", "line.who", "line.who_all", "line.cost")) keys.add("rune.relicforge." + k);
         for (String k : keys) assertTrue(lang.contains("\"" + k + "\""), "missing lang key " + k);
     }
+
+    /** The guide's rune list names every shipped rune once, under its clause, with the shape it's drawn with. */
+    @Test
+    void guideRuneTableMatchesShippedRunes() throws Exception {
+        String[] clauses = {"when", "who", "what", "how"};
+        Map<String, String> listed = new HashMap<>();
+        for (int i = 0; i < 4; i++) {
+            for (String[] r : com.jams.relicforge.core.guide.visual.RuneTable.RUNES[i]) {
+                assertNull(listed.put(r[0], clauses[i] + ":" + Stroke.canonical(r[1])), "listed twice: " + r[0]);
+            }
+        }
+        Map<String, String> shipped = new HashMap<>();
+        for (RuneDef d : shipped().all()) shipped.put(d.id(), d.clause().id() + ":" + d.shape());
+        assertEquals(shipped, listed);
+    }
 }

@@ -80,8 +80,10 @@ public final class Chains {
         int age, heard;
         float reel, minLength;
         Vec3 lastPos;
-        /** The local player jumped off their grapple: no longer held, though the chain is still drawn till the server ends it. */
+        /** The local player let go of their grapple: no longer held, though the chain is still drawn till the server ends it. */
         boolean letGo;
+        /** The length of the local player's own grapple last told to the server. */
+        float sentLength = -1;
 
         Bound(int entityId, int style) {
             this.entityId = entityId;
@@ -256,7 +258,7 @@ public final class Chains {
         if (!event.isAttack() || !localChained()) return;
         Minecraft mc = Minecraft.getInstance();
         Bound b = BOUND.get(mc.player.getId());
-        ModNetwork.CHANNEL.sendToServer(new ChainWrenchPacket());
+        ModNetwork.CHANNEL.sendToServer(ChainWrenchPacket.wrench());
         Held weakest = null;
         for (Held h : b.links) if (h.health > 0 && (weakest == null || h.health < weakest.health)) weakest = h;
         if (weakest != null) jolt(weakest, mc.player, 0.5);
@@ -295,45 +297,48 @@ public final class Chains {
     }
 
     /**
-     * The local player on a grapple (or caught by one): reeled in, or paid out while sneaking on their own
-     * grapple, and hauled by a pull whenever they are past the chain's length, with the speed that carried
-     * them away taken off, so they swing about the hook.
+     * The local player on a chain (rf97b). Their own grapple: holding jump climbs it, holding sneak lets it
+     * back out, and on a taut chain in the air they swing round the hook like a pendulum, the movement keys
+     * pushing along the arc (core ChainRules.swing). Casting the grapple again lets go (cast bindings); the
+     * speed they had carries them on. Caught by someone else's hook: hauled in by the same chain.
      */
     private static void haul(Bound b, LivingEntity p) {
         Held h = b.links.isEmpty() ? null : b.links.get(0);
         if (h == null || h.health <= 0) return;
-        if (b.style == GRAPPLE) {
-            h.length = p.isShiftKeyDown()
-                    ? Math.min(h.start + ChainRules.GRAPPLE_PAY_OUT_MAX, h.length + ChainRules.GRAPPLE_PAY_OUT)
-                    : Math.max(b.minLength, h.length - b.reel);
-        }
-        Vec3 to = h.anchor.subtract(p.position().add(0, p.getBbHeight() * 0.45, 0));
-        double over = to.length() - h.length;
-        if (over <= 0) return;
-        Vec3 dir = to.normalize(), v = p.getDeltaMovement();
-        double away = -v.dot(dir);
-        if (away > 0) v = v.add(dir.scale(away));
-        p.setDeltaMovement(v.add(dir.scale(ChainRules.pull(over))));
-        p.fallDistance = 0;
-    }
-
-    private static boolean wasJumping;
-
-    /** Jumping lets go of your own grapple, with a leap. */
-    @SubscribeEvent
-    public static void onInput(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
-        boolean jumping = event.getInput().jumping;
-        boolean pressed = jumping && !wasJumping;
-        wasJumping = jumping;
-        if (!pressed) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || event.getEntity() != mc.player) return;
-        Bound b = BOUND.get(mc.player.getId());
-        if (b == null || b.style != GRAPPLE || b.letGo || b.age < ChainRules.SHOOT_TICKS) return;
-        b.letGo = true;
-        mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(0, ChainRules.GRAPPLE_LEAP, 0));
-        mc.player.fallDistance = 0;
-        ModNetwork.CHANNEL.sendToServer(new ChainWrenchPacket());
+        Vec3 at = p.position().add(0, p.getBbHeight() * 0.45, 0);
+        double[] wish = {0, 0, 0};
+        if (b.style == GRAPPLE && mc.player != null && mc.player.input != null) {
+            var in = mc.player.input;
+            h.length = ChainRules.length(h.length, in.jumping, in.shiftKeyDown);
+            // A climb from slack takes up the slack first, so jump always does something you can feel.
+            double d = at.distanceTo(h.anchor);
+            if (in.jumping && !in.shiftKeyDown && h.length > d) h.length = Math.max(ChainRules.GRAPPLE_MIN, d - ChainRules.GRAPPLE_REEL);
+            if (Math.abs(h.length - b.sentLength) > 0.2 || (b.age % 10 == 0 && h.length != b.sentLength)) {
+                b.sentLength = (float) h.length;
+                ModNetwork.CHANNEL.sendToServer(new ChainWrenchPacket(b.sentLength));
+            }
+            float yaw = mc.player.getYRot() * ((float) Math.PI / 180f);
+            double fx = -Math.sin(yaw), fz = Math.cos(yaw); // forward
+            double wx = fx * in.forwardImpulse + fz * in.leftImpulse, wz = fz * in.forwardImpulse - fx * in.leftImpulse;
+            double wl = Math.sqrt(wx * wx + wz * wz);
+            if (wl > 1e-6) wish = new double[]{wx / wl, 0, wz / wl};
+        }
+        if (b.style == GRAPPLE) {
+            Vec3 v = p.getDeltaMovement();
+            double[] nv = ChainRules.swing(new double[]{at.x, at.y, at.z}, new double[]{h.anchor.x, h.anchor.y, h.anchor.z}, h.length,
+                    new double[]{v.x, v.y, v.z}, wish, !p.onGround());
+            p.setDeltaMovement(nv[0], nv[1], nv[2]);
+        } else {
+            Vec3 to = h.anchor.subtract(at);
+            double over = to.length() - h.length;
+            if (over <= 0) return;
+            Vec3 dir = to.normalize(), v = p.getDeltaMovement();
+            double away = -v.dot(dir);
+            if (away > 0) v = v.add(dir.scale(away));
+            p.setDeltaMovement(v.add(dir.scale(ChainRules.pull(over))));
+        }
+        p.fallDistance = 0;
     }
 
     // --- ticking -------------------------------------------------------------------------------------

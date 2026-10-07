@@ -95,19 +95,24 @@ public final class ChainRules {
 
     // --- grappling (rf97b) ------------------------------------------------------------------------
 
-    /** A grapple hangs on for at most this long. */
-    public static final int GRAPPLE_TICKS = 160;
-    /** It reels in this much a tick, down to {@link #GRAPPLE_MIN}. */
-    public static final double GRAPPLE_REEL = 0.55;
+    /** A grapple hangs on for at most this long (it's let go long before, by casting again). */
+    public static final int GRAPPLE_TICKS = 600;
+    /** Holding jump climbs the chain this much a tick, down to {@link #GRAPPLE_MIN}. */
+    public static final double GRAPPLE_REEL = 0.3;
     public static final double GRAPPLE_MIN = 1.4;
-    /** Sneaking pays the chain out this much a tick (rappelling), up to {@link #GRAPPLE_PAY_OUT_MAX} past where it caught. */
-    public static final double GRAPPLE_PAY_OUT = 0.18;
+    /** Holding sneak lets the chain back out this much a tick, up to {@link #GRAPPLE_MAX_LENGTH}. */
+    public static final double GRAPPLE_PAY_OUT = 0.25;
+    public static final double GRAPPLE_MAX_LENGTH = 32;
+    /** A creature's own grapple (no one to hold its keys) pays out at most this far past where it caught. */
     public static final double GRAPPLE_PAY_OUT_MAX = 6;
     /** A taut grapple pulls with this share of how far past its length the body is, per tick, up to {@link #GRAPPLE_PULL_MAX}. */
     public static final double GRAPPLE_PULL = 0.35;
     public static final double GRAPPLE_PULL_MAX = 0.45;
-    /** Letting go (jumping) adds this much upward speed, so a swing ends in a leap. */
-    public static final double GRAPPLE_LEAP = 0.42;
+    /** Swinging: movement keys push along the arc this hard a tick; the swing keeps this share of the speed air drag would take. */
+    public static final double SWING_PUSH = 0.03, SWING_CARRY = 0.07, SWING_MAX_SPEED = 2.2;
+    /** Press-to-release action id (rf72 cast bindings): casting the grapple again while hooked lets go. */
+    public static final String RELEASE_ACTION = "grapple_release";
+    public static final int RELEASE_PRIORITY = 5;
     /** A creature caught by the hook is staked to the ground at your feet and reeled to it this fast. */
     public static final double YANK_REEL = 0.9;
     public static final double YANK_MIN = 1.2;
@@ -121,5 +126,56 @@ public final class ChainRules {
     /** The pull a taut grapple gives this tick, for a body {@code over} blocks past the chain's length. */
     public static double pull(double over) {
         return over <= 0 ? 0 : Math.min(GRAPPLE_PULL_MAX, over * GRAPPLE_PULL);
+    }
+
+    /** The chain's length after this tick's keys: jump climbs, sneak lets it out, both or neither hold it. */
+    public static double length(double length, boolean climb, boolean letOut) {
+        if (climb == letOut) return length;
+        return climb ? Math.max(GRAPPLE_MIN, length - GRAPPLE_REEL) : Math.min(GRAPPLE_MAX_LENGTH, length + GRAPPLE_PAY_OUT);
+    }
+
+    /**
+     * One tick on the end of a chain: the velocity a body at {@code pos} moving at {@code vel} leaves with,
+     * hooked at {@code anchor} by a chain {@code length} long. A chain only pulls, never pushes: slack, the body
+     * moves freely; taut, the speed carrying it away from the hook is taken off and a pull brings it back to the
+     * chain's length, so what's left of its speed swings it round the hook. In the air on a taut chain {@code wish}
+     * (the movement keys, a horizontal direction, length 0 to 1) pushes along the arc, and most of what air drag
+     * takes off the swing is given back, so a swing carries like a pendulum.
+     */
+    public static double[] swing(double[] pos, double[] anchor, double length, double[] vel, double[] wish, boolean airborne) {
+        double tx = anchor[0] - pos[0], ty = anchor[1] - pos[1], tz = anchor[2] - pos[2];
+        double d = Math.sqrt(tx * tx + ty * ty + tz * tz);
+        double vx = vel[0], vy = vel[1], vz = vel[2];
+        if (d <= length || d < 1e-6) return new double[]{vx, vy, vz};
+        double nx = tx / d, ny = ty / d, nz = tz / d; // towards the hook
+        double away = -(vx * nx + vy * ny + vz * nz);
+        if (away > 0) {
+            vx += nx * away;
+            vy += ny * away;
+            vz += nz * away;
+        }
+        double p = pull(d - length);
+        vx += nx * p;
+        vy += ny * p;
+        vz += nz * p;
+        if (airborne) {
+            double radial = vx * nx + vy * ny + vz * nz;
+            double sx = vx - nx * radial, sy = vy - ny * radial, sz = vz - nz * radial; // along the arc
+            vx += sx * SWING_CARRY;
+            vy += sy * SWING_CARRY;
+            vz += sz * SWING_CARRY;
+            double w = wish[0] * nx + wish[1] * ny + wish[2] * nz;
+            vx += (wish[0] - nx * w) * SWING_PUSH;
+            vy += (wish[1] - ny * w) * SWING_PUSH;
+            vz += (wish[2] - nz * w) * SWING_PUSH;
+        }
+        double speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (speed > SWING_MAX_SPEED) {
+            double k = SWING_MAX_SPEED / speed;
+            vx *= k;
+            vy *= k;
+            vz *= k;
+        }
+        return new double[]{vx, vy, vz};
     }
 }

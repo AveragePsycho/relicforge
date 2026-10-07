@@ -54,6 +54,15 @@ public class QuicksandBlockEntity extends BlockEntity {
         }
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && level.isClientSide()) {
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.jams.relicforge.client.vfx.Sand.track(this));
+        }
+    }
+
     public BlockState original() {
         return original;
     }

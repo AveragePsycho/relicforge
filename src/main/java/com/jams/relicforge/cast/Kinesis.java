@@ -104,6 +104,24 @@ public final class Kinesis {
         }
     }
 
+    /**
+     * Whether a kinesis relic has anything to draw on where {@code caster} stands (Jams: no material near, no cast):
+     * a block or source it may borrow, or for blood a living creature, within reach of where the mass would hang.
+     */
+    public static boolean available(LivingEntity caster, RelicGenome genome, CastProfile profile) {
+        if (!(caster.level() instanceof ServerLevel)) return false;
+        CastContext ctx = CastContext.of(caster, genome, profile, 1.0, true, 5);
+        if (caster instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() != null) {
+            ctx = ctx.aimed(mob.getTarget().getBoundingBox().getCenter().subtract(ctx.eye()).normalize());
+        }
+        Mass probe = new Mass(KinesisRules.material(genome.elements()), hold(ctx, KinesisRules.radius(0)), 0);
+        if (probe.material == Material.BLOOD) {
+            return Targeting.around(ctx, probe.center, KinesisRules.GATHER_RADIUS).stream()
+                    .anyMatch(e -> e.getMobType() != MobType.UNDEAD && !EffectPrimitives.boss(e));
+        }
+        return Casters.mayAlterTerrain(ctx) && !sources(ctx, probe, 1).isEmpty();
+    }
+
     /** Where the mass hangs: in front of the eyes along the aim, short of any wall. */
     private static Vec3 hold(CastContext ctx, double radius) {
         Vec3 eye = ctx.eye(), look = ctx.look();
@@ -122,10 +140,7 @@ public final class Kinesis {
         ServerLevel level = ctx.level();
         int n = (int) Math.ceil(want - 1e-6);
         List<BlockPos> found = Casters.mayAlterTerrain(ctx) ? sources(ctx, m, n) : List.of();
-        if (found.isEmpty()) {
-            m.volume += KinesisRules.TRICKLE; // nothing to hand: it dredges up dust and damp from the air
-            return;
-        }
+        if (found.isEmpty()) return; // nothing left within reach: the mass stays as it is
         BorrowedBlocks borrowed = BorrowedBlocks.get(level);
         long due = level.getGameTime() + KinesisRules.HOLD_GRACE + KinesisRules.RETURN_TICKS;
         for (BlockPos p : found) {
@@ -176,7 +191,7 @@ public final class Kinesis {
             case WATER -> source(s, FluidTags.WATER);
             case MAGMA -> source(s, FluidTags.LAVA) || s.is(Blocks.MAGMA_BLOCK);
             case ICE -> source(s, FluidTags.WATER) || s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE)
-                    || s.is(Blocks.SNOW_BLOCK);
+                    || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SNOW) || s.is(Blocks.POWDER_SNOW); // snow counts (Jams)
             case EARTH -> s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD)
                     || s.is(BlockTags.BASE_STONE_NETHER) || s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.NYLIUM)
                     || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SOUL_SAND)
@@ -210,10 +225,7 @@ public final class Kinesis {
                 .filter(e -> e.getMobType() != MobType.UNDEAD && !EffectPrimitives.boss(e))
                 .sorted(Comparator.comparingDouble(e -> e.distanceToSqr(m.center)))
                 .limit(KinesisRules.BLOOD_SOURCES).toList();
-        if (donors.isEmpty()) {
-            m.volume += KinesisRules.TRICKLE * 0.5;
-            return;
-        }
+        if (donors.isEmpty()) return;
         double perSecond = ctx.intensity() * (20.0 / Math.max(1, ctx.pulseTicks()));
         for (LivingEntity e : donors) {
             AfflictionService.damage(ctx, e, ctx.profile().damage() * KinesisRules.BLOOD_DRAW_SHARE * perSecond);

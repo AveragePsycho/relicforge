@@ -2125,6 +2125,34 @@ Jams's thread "Caster forms and mobility", piece 5 of 5. Jams chose a **cast rel
   1.0 long (were 0.58), more feathers per bone (4/9/9) and a denser covert row.
 - **Your own wings aren't drawn in first person** (a soarer's lay flat across the view); what they shed still shows.
 
+## rf104: Smith's Guide chapter for Runic Awling (step 7)
+
+- New chapter `runes` ("Runic Awling", after Signatures) in `core/guide/GuideContent`, four pages:
+  `visual/SlateDemo` (a ghost hand chalks ward, enemies, emit on a stone slate with the real dot grid and shapes
+  from `core/rune`, carves each with chips, and the clauses fill in beside it), `visual/ArrayDemo` (a relic set into
+  the face, Mana poured until the grooves fill, a zombie walks into the ward, the block jolts and the hit lands),
+  `visual/MachineDemo` (ferry wheat chest to chest, latch flips a lamp) and `visual/RuneTable` (every rune by clause;
+  hovering one shows it carved into stone with a dot at its start, via the new `Canvas.hovering`; `RuneTest` keeps
+  its shapes in step with the shipped runes).
+- **Check in game:** open the Smith's Guide, Runic Awling chapter: the four pictures play and the captions fit.
+- **Next:** the Mythic stack language for awls (Jams: later).
+
+
+## rf105: quicksand drawn like heaving turf; the grapple is a real rope
+
+Jams (after rf97): quicksand blocks rendered see-through (twice: the block entity renderer showed nothing, both
+through `renderBatched` and quad by quad), and the grapple "isn't particularly nice to use ... letting the chain
+back out, swinging while on the end of a chain".
+- **Quicksand:** drawn in `client/vfx/Sand.render` (RenderLevelStageEvent AFTER_PARTICLES), the exact path `Heave`
+  uses for its block copies; loose blocks are tracked from `QuicksandBlockEntity.onLoad`. The BER does nothing.
+- **Grapple:** a pendulum rope (`ChainRules.swing`, tested). Hanging from terrain: hold jump to climb, hold sneak to
+  let the chain back out (up to 32 blocks), movement keys pump the swing; air drag on the swing is mostly given
+  back so it carries. Casting the relic again lets go (cast binding `grapple_release`, works on cooldown) and the
+  swing's speed carries you. The client owns its own chain length and tells the server (`ChainWrenchPacket` now
+  carries it; protocol 30). Lasts up to 30 s. Jump no longer lets go.
+- **Check in game:** quicksand on sand, stone and grass looks solid and slumped; hang from a ceiling, climb, let
+  out, pump a swing, cast to let go at the bottom of the arc and fly.
+
 ## rf106: survey slices (underground floor plans)
 
 Jams: a survey should stay useful in a cave or the Backrooms. Under a roof (`has_ceiling`, so the Backrooms and
