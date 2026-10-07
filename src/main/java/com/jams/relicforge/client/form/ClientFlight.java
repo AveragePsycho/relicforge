@@ -306,8 +306,8 @@ public final class ClientFlight {
                 }
                 boolean own = e == mc.player;
                 int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(f.x, f.y + 1, f.z));
-                // Your own wings in first person: only what's well clear of your eyes.
-                f.rig.draw(new FormDraw(pose, buffers, cam, camera, light, own && firstPerson ? 0.9 : 0), m, pt);
+                // Your own wings stay out of first person (Jams: a soarer's lay across the view); what they shed still shows.
+                f.rig.draw(new FormDraw(pose, buffers, cam, camera, light, own && firstPerson ? 0.9 : 0), own && firstPerson ? null : m, pt);
                 drew = true;
             }
         }
