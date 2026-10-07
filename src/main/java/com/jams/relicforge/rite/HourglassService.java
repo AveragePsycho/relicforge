@@ -150,9 +150,9 @@ public final class HourglassService {
         Vec3 to = who.position();
         Visuals.blink(ctx, from, to, 1.0);
         Visuals.send(ctx.level(), VfxPacket.Kind.SWIRL, ctx.genome(), to, to, 1.2f, 1);
-        ctx.level().playSound(null, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.5f);
-        ctx.level().playSound(null, to.x, to.y, to.z, SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.9f, 1.6f);
-        if (fatal) ctx.level().playSound(null, to.x, to.y, to.z, SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.6f, 1.4f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.5f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), to.x, to.y, to.z, SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.9f, 1.6f);
+        if (fatal) com.jams.relicforge.effect.RelicSounds.play(ctx.level(), to.x, to.y, to.z, SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.6f, 1.4f);
         if (who instanceof ServerPlayer p) {
             p.displayClientMessage(Component.translatable(fatal ? "message.relicforge.rite.hourglass.saved" : "message.relicforge.rite.hourglass",
                     ctx.genome().signature().name()).withStyle(ChatFormatting.GOLD), true);

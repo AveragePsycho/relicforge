@@ -202,8 +202,8 @@ public final class Crystals {
                 }
             }
             SoundEvent sound = encasing ? SoundEvents.GLASS_BREAK : SoundEvents.AMETHYST_CLUSTER_BREAK;
-            level.playLocalSound(base.x, base.y + 0.5, base.z, sound, SoundSource.PLAYERS,
-                    encasing ? 0.8f : 0.6f, 1.1f + Fx.RANDOM.nextFloat() * 0.3f, false);
+            ClientSounds.play(level, base.x, base.y + 0.5, base.z, sound, SoundSource.PLAYERS,
+                    encasing ? 0.8f : 0.6f, 1.1f + Fx.RANDOM.nextFloat() * 0.3f);
         }
 
         Vec3 foot(CrystalShape.Spike s) {

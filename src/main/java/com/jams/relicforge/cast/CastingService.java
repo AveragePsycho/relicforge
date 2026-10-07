@@ -54,6 +54,10 @@ public final class CastingService {
             actionBar(player, Component.translatable("message.relicforge.not_cast").withStyle(ChatFormatting.GRAY));
             return;
         }
+        if (player.hasEffect(com.jams.relicforge.registry.ModEffects.STUNNED.get())) {
+            actionBar(player, Component.translatable("message.relicforge.stunned").withStyle(ChatFormatting.GRAY));
+            return;
+        }
         // An intangible form breaks when you cast anything but the form's own relic (rf83).
         com.jams.relicforge.form.FormService.breakForm(player, slot);
         EffectProfile fx = EffectProfile.of(genome, RelicContent.pool(), core.book());
@@ -283,6 +287,6 @@ public final class CastingService {
     }
 
     private static void sound(ServerPlayer player, SoundEvent sound, float pitch) {
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.7f, pitch);
+        com.jams.relicforge.effect.RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.7f, pitch);
     }
 }

@@ -112,7 +112,7 @@ public final class MotifRuntime {
         t.lastCast = now;
         if (power > 1.001) {
             Visuals.charge(ctx, ctx.hand(), (float) Math.min(1, power - 1));
-            ctx.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 0.7f);
+            com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 0.7f);
         }
         return power == 1 ? out : out.withIntensity(out.intensity() * power);
     }
@@ -169,7 +169,7 @@ public final class MotifRuntime {
         boolean free = p instanceof ServerPlayer sp && sp.isCreative();
         if (p.getHealth() <= cost + 1f && !free) return false;
         if (!free) p.setHealth(p.getHealth() - cost);
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, SoundSource.PLAYERS, 0.6f, 0.6f);
+        com.jams.relicforge.effect.RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, SoundSource.PLAYERS, 0.6f, 0.6f);
         return true;
     }
 
@@ -198,7 +198,7 @@ public final class MotifRuntime {
         }
         if (mult > 1) {
             Visuals.burst(ctx, target.getBoundingBox().getCenter(), 10);
-            ctx.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.2f);
+            com.jams.relicforge.effect.RelicSounds.play(ctx.level(), target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.2f);
             onCrit(ctx, target);
         }
         return mult;
@@ -254,7 +254,7 @@ public final class MotifRuntime {
             Visuals.summon(level, ctx.genome(), shade, false);
             if ((i + 1) * 5 >= delay) {
                 Visuals.summon(level, ctx.genome(), shade, true);
-                level.playSound(null, feet.x, feet.y, feet.z, SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7f, 1.3f);
+                com.jams.relicforge.effect.RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7f, 1.3f);
                 EffectRunner.fire(later);
             }
         });
@@ -274,7 +274,7 @@ public final class MotifRuntime {
                 Visuals.blink(ctx, p.position(), from, 1.0);
                 Movement.place(p, level, from, yRot, xRot);
                 p.fallDistance = 0;
-                level.playSound(null, from.x, from.y, from.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.7f);
+                com.jams.relicforge.effect.RelicSounds.play(level, from.x, from.y, from.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.7f);
             }
         });
     }

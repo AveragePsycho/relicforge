@@ -232,7 +232,7 @@ public final class ThrallService {
         }
         level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.3, at.z, 14, 0.4, 0.2, 0.4, 0.04);
         level.sendParticles(ParticleTypes.SOUL, at.x, at.y + 0.6, at.z, 10, 0.3, 0.5, 0.3, 0.02);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 0.9f, 0.6f);
+        com.jams.relicforge.effect.RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 0.9f, 0.6f);
         return thrall;
     }
 
@@ -376,7 +376,7 @@ public final class ThrallService {
             sl.sendParticles(ParticleTypes.ASH, thrall.getX(), thrall.getY() + thrall.getBbHeight() * 0.5, thrall.getZ(), 40,
                     thrall.getBbWidth() * 0.4, thrall.getBbHeight() * 0.4, thrall.getBbWidth() * 0.4, 0.02);
             sl.sendParticles(ParticleTypes.SOUL, thrall.getX(), thrall.getY() + thrall.getBbHeight() * 0.6, thrall.getZ(), 6, 0.2, 0.3, 0.2, 0.02);
-            sl.playSound(null, thrall.getX(), thrall.getY(), thrall.getZ(), SoundEvents.SKELETON_DEATH, SoundSource.HOSTILE, 0.7f, 0.5f);
+            com.jams.relicforge.effect.RelicSounds.play(sl, thrall.getX(), thrall.getY(), thrall.getZ(), SoundEvents.SKELETON_DEATH, SoundSource.HOSTILE, 0.7f, 0.5f);
         }
         thrall.discard();
     }

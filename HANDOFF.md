@@ -1591,3 +1591,64 @@ via reflection). The GLSL compiles and was rendered against a synthetic scene on
 `/mnt/project-files/relic-vfx/physical/rf79_bent_air.gif`. **Check in game:** a force eruption/rupture in front of
 trees or pillars (edges kink as the ring passes), a wave behind a wall (hidden), F1 and third person, a window resize,
 and with a shader pack on (no distortion, nothing broken).
+
+## rf80: repeated effects stop looping their sounds
+
+Coordinator task from Jams's big list: "a fix to prevent obnoxious sound looping on repeated effects from relics /
+afflictions / boons". Zones, prisons, channels, portals, auras, fears and held boons re-send their effect every few
+ticks, and every repeat replayed its sound at full volume (the glide even stacked several seconds-long elytra winds).
+- **Core** `core/sound/SoundGate` (`SoundGateTest`, 344 core tests): the same sound in the same 4-block cell within 4
+  ticks is dropped (a burst of hits is one sound); while it keeps repeating (gaps under 40 ticks) each repeat is 20%
+  quieter down to 40% and wanders ±4% in pitch; a 2 s pause makes it fresh; at most 8 repeats start per tick (rf81:
+  fresh sounds always play).
+  Long samples pass their own gap (`admit(key, now, minGap)`).
+- **Server** `effect/RelicSounds.play(level, x, y, z, sound, source, volume, pitch[, minGap])`: one gate per dimension.
+  Every `playSound(null, ...)` in `effect/`, `cast/`, `bearer/`, `rite/`, `summon/` and `StatEffects` goes through it.
+  **New effect code must use `RelicSounds.play`, not `level.playSound(null, ...)`.**
+- **Client** `client/vfx/ClientSounds`: `Fx.sound` (every VFX recipe), crystals, liquid pops; `ClientSounds.follow` keys a
+  sound by its owner instead of place (glide wind once per 80 ticks, cling grit per 7, the fear heartbeat).
+- Tempest's rain hum has a 60-tick gap. Workshop minigame and Facsimile body sounds are untouched.
+- **Check in game:** stand in a lingering zone for 10 s (sound settles, never vanishes), glide (one soft wind, not a
+  roar), get feared for a while, fire a fast channel/beam, spam one relic (first casts full, then softer, a 2 s pause
+  restores it).
+
+## rf81: stats resist crowd control (and a Stunned effect)
+
+Coordinator task from Jams's list: high Resolve resists fear, Might root, Intellect confusion, Vitality stun, for players
+and Facsimiles. Design asked on a card in the thread; built on the recommended "chance + shorter" (see DESIGN.md
+"Resisting crowd control"). Core `core/stats/ControlResist` (`ControlResistTest`, 348 core tests).
+
+**The hook other systems use** (`effect/ControlResistance`; Chained, Quicksand and later control effects must use it):
+1. `ControlResistance.register(MyEffects.CHAINED::get, Control.ROOT)` once; every fresh `addEffect` of it, from any
+   source, then rolls the shrug-off (`MobEffectEvent.Applicable`) and honours the grace window.
+2. Pass its length through `StatEffects.statusTicks(target, effect, ticks)` before `addEffect` (status resistance plus
+   the control cut). `EffectPrimitives.status` and `PayloadApplier` already do.
+3. Control that isn't a mob effect (blocks holding a creature, a scripted pull, sinking): call
+   `ControlResistance.tryResist(target, Control.X, ticks)` first and skip the control on `true` (the cue plays for you),
+   and size it with `ControlResistance.ticks(target, Control.X, ticks)`.
+4. `ControlResistance.points(entity, attribute)` reads players' points (level + gear) and a Facsimile's body numbers.
+
+Registered now: feared (FEAR), rooted (ROOT), confused, puppeted and vanilla nausea (CONFUSION), stunned (STUN).
+**Stunned** (`ModEffects.STUNNED`, icon in `tools/gen_effect_icons.py`): the new `stun` primitive (1.5 s, players capped at
+30 ticks, not on bosses). No movement, jumping, melee swings (`LivingAttackEvent` on melee damage types only, `AttackEntityEvent`) or casts (`CastingService`
+action bar); mobs drop their target and a bearer's wind-up is interrupted; sparks circle the head. Not in any shipped
+relic pool yet: datapacks and composed payloads can use `{"type": "stun", "seconds": 1.5}`.
+The ice prison affliction is left as it was (not counted as a root).
+**Check in game:** put 40+ points in Might and get rooted repeatedly (some shrug, clods burst, others shorter); same for
+Resolve vs a fear relic; `/effect give @s relicforge:stunned 3` (can't move/swing/cast; with Vitality it may be shrugged).
+## rf82: conjured blocks in each element's material, rising, cracking and crumbling
+
+Jams asked for better conjured blocks (thread "Conjuration and kinesis", piece 1 of 5: then the remaining weapon
+forms, orbiting weapons and blocks, plant control, and element kinesis after a design talk). Jams picked "element
+materials" over keeping the tint. Full description in DESIGN.md ("Conjured blocks").
+- **New:** `tools/gen_conjured_blocks.py` (26 textures in `textures/block/conjured/`, 8 glow layers, models
+  `relic_{wall,rampart}_<element>.json`, blockstates by element with four Y turns; preview
+  `tools/preview/conjured_blocks.png`), `core/visual/ConjureMotion` (+ test, 342 core tests), `client/vfx/ConjuredRise`,
+  `VfxPacket` kinds `CONJURE_RISE` and `CRUMBLE`, `TerrainSpikes.conjureRising` and crack overlay,
+  `RelicWallBlock.getSoundType`/`light`, mockup `tools/mock_conjured_rise.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** walls, ramparts and structures are no longer tinted (block colours now only on spikes); the wall and
+  rise visuals drop their glowing columns when `physicalVfx` is on; resonance follows the rising anchor block.
+- **Verified:** whole mod compiles against real Forge 47.4.23 + Lodestone; `forge_data` face light checked in the
+  Forge sources. **Check in game:** a wall and a rampart of a few elements (fire seams glow in the dark), a pillar
+  and barricade rising, a bridge laying out, a dome growing, cracks in the last 3 s, crumbling chunks and ice
+  shards, breaking one by hand, standing in a wall's path (shoved, the block skipped), `physicalVfx` off.

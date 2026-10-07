@@ -86,8 +86,8 @@ public final class Conjured {
 
         Vec3 hand = Targeting.handPos(p);
         Visuals.conjure(ctx.level(), g, hand, p.getLookAngle());
-        ctx.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.3f);
-        ctx.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, SoundSource.PLAYERS, 0.6f, 1.4f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.3f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, SoundSource.PLAYERS, 0.6f, 1.4f);
         String kind = spec.kind().name().toLowerCase(Locale.ROOT);
         p.displayClientMessage(Component.translatable("message.relicforge.conjured." + kind, g.name(),
                 String.format(Locale.ROOT, "%.0f", spec.lifetimeTicks() / 20.0), spec.charges()).withStyle(ChatFormatting.AQUA), true);
@@ -101,7 +101,7 @@ public final class Conjured {
         ConjuredItem.genome(stack).ifPresent(g -> {
             Vec3 at = holder.position().add(0, holder.getBbHeight() * 0.5, 0);
             Visuals.dissolve(level, g, at);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 0.8f, 1.5f);
+            com.jams.relicforge.effect.RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 0.8f, 1.5f);
             if (expired && g.activeMotifs().contains("last_rites") && ConjuredItem.owner(stack) != null
                     && level.getEntity(ConjuredItem.owner(stack)) instanceof LivingEntity owner && owner.isAlive()) {
                 CastContext ctx = CastContext.of(owner, g, ConjuredSpec.LAST_RITES_SHARE * ConjuredItem.power(stack));

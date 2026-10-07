@@ -71,11 +71,25 @@ def mirrored(d, c, k):     # mirror with glint
     d.line(P((6.5, 6), (9, 3.8)), fill=(255, 255, 255, 255), width=int(1.3 * S))
     d.line(P((6.5, 9), (11.5, 4.5)), fill=(255, 255, 255, 200), width=int(1 * S))
 
+def stunned(d, c, k):      # three stars circling a dizzy head
+    import math
+    d.ellipse(P((5, 7), (13, 15)), fill=k)
+    d.ellipse(P((6, 8), (12, 14)), fill=c)
+    d.arc(P((1.5, 1.5), (16.5, 8.5)), 200, 340, fill=c, width=int(1 * S))
+    for cx, cy in [(3.5, 5), (9, 2.2), (14.5, 5)]:
+        pts = []
+        for i in range(10):
+            a = -math.pi / 2 + i * math.pi / 5
+            r = 2.0 if i % 2 == 0 else 0.85
+            pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+        d.polygon(P(*pts), fill=c, outline=k)
+
 for name, col, fn in [
     ('vulnerable', (0x9A, 0x3C, 0xFF), vulnerable), ('marked', (0xFF, 0xD0, 0x40), marked),
     ('shredded', (0xB0, 0x8A, 0x5A), shredded), ('rooted', (0x7B, 0x5A, 0x3A), rooted),
     ('disarmed', (0xA8, 0xA8, 0xB0), disarmed), ('time_slowed', (0x55, 0xAA, 0xFF), time_slowed),
     ('feared', (0xC8, 0xB8, 0xE0), feared), ('confused', (0xC0, 0x80, 0xFF), confused),
-    ('puppeted', (0xE0, 0x40, 0x80), puppeted), ('mirrored', (0xD0, 0xF0, 0xFF), mirrored)]:
+    ('puppeted', (0xE0, 0x40, 0x80), puppeted), ('mirrored', (0xD0, 0xF0, 0xFF), mirrored),
+    ('stunned', (0xE8, 0xD8, 0x6A), stunned)]:
     icon(name, col, fn)
 print('ok')

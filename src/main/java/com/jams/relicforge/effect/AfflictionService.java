@@ -169,7 +169,7 @@ public final class AfflictionService {
     /** cascade: the moment it starts (its damage multiplier is read from the relic's profile while stacks last). */
     public static void cascade(CastContext ctx, LivingEntity target) {
         Vec3 at = target.getBoundingBox().getCenter();
-        ctx.level().playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 0.6f);
+        RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 0.6f);
         Visuals.burst(ctx, at, 20);
     }
 
@@ -182,7 +182,7 @@ public final class AfflictionService {
             a.prisonGenome = ctx.genome();
         });
         Vec3 at = target.getBoundingBox().getCenter();
-        ctx.level().playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_PLACE, SoundSource.PLAYERS, 1.2f, 0.5f);
+        RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.GLASS_PLACE, SoundSource.PLAYERS, 1.2f, 0.5f);
         Visuals.shatter(ctx, at, 1.5);
         Visuals.prison(ctx.level(), ctx.genome(), target);
     }
@@ -190,7 +190,7 @@ public final class AfflictionService {
     /** burst: a blast of the relic's damage around the target (Rupture). */
     public static void rupture(CastContext ctx, LivingEntity target, double radius, double share) {
         Vec3 at = target.getBoundingBox().getCenter();
-        ctx.level().playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 1.4f);
+        RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 1.4f);
         Visuals.rupture(ctx, at, radius);
         burst(ctx, at, radius, ctx.profile().damage() * share, null);
     }
@@ -203,7 +203,7 @@ public final class AfflictionService {
             a.sunderGenome = ctx.genome();
         });
         Vec3 at = target.getBoundingBox().getCenter();
-        ctx.level().playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
+        RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 1f, 0.7f);
         Visuals.sunder(ctx.level(), ctx.genome(), target);
     }
 
@@ -229,7 +229,7 @@ public final class AfflictionService {
             Vec3 at = e.getBoundingBox().getCenter();
             damage(ctx, e, ctx.profile().damage() * 0.4 * stacks);
             Visuals.rupture(ctx, at, 1.5 + stacks * 0.3);
-            ctx.level().playSound(null, at.x, at.y, at.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1f, 0.8f);
+            RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1f, 0.8f);
             count++;
             spent += stacks;
         }
@@ -332,7 +332,7 @@ public final class AfflictionService {
             a.prisonTicks = 0;
             if (entity.level() instanceof ServerLevel level) {
                 level.sendParticles(ParticleTypes.CLOUD, entity.getX(), entity.getY() + 1, entity.getZ(), 20, 0.4, 0.5, 0.4, 0.05);
-                level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1f, 1f);
+                RelicSounds.play(level, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1f, 1f);
             }
         }
     }

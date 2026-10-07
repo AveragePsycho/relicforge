@@ -260,8 +260,8 @@ Every effect is built from three layers, all derived on the client from the reli
 | --- | --- | --- | --- |
 | dash_strike | Common | dash, physical | Dash up to 9 blocks along your aim (kept mostly level), stopping at walls, hitting everything your body passes through. |
 | blink | Uncommon | blink, area, mobility | Teleport up to 14 blocks to where you look (as near as your body fits) and burst in a 3 block radius on arrival. |
-| wall | Uncommon | ground, terrain, construct | Raise a see-through wall across your aim, about 7 wide and 2 to 3 high, of tinted crystal blocks that melt like spikes (permanent_terrain keeps them). Whatever it rises under is thrown back. Projectiles stop against it. |
-| rampart | Uncommon | ground, terrain, construct | The opaque variant: tinted masonry that blocks sight as well as movement, tougher to break. Same size and timing as the wall. |
+| wall | Uncommon | ground, terrain, construct | Raise a see-through wall across your aim, about 7 wide and 2 to 3 high, of the element's crystal (see "Conjured blocks" below) that melt like spikes (permanent_terrain keeps them). Whatever it rises under is thrown back. Projectiles stop against it. |
+| rampart | Uncommon | ground, terrain, construct | The opaque variant: the element's masonry, which blocks sight as well as movement, tougher to break. Same size and timing as the wall. |
 | ground_trap | Common | ground, area, construct, trap | Set a glyph that waits up to 30 s and erupts on the first valid creature to step in. Up to 3 per player; the oldest fizzles. |
 | sweeping_arc | Common | area, arc | Cut 140 degrees in front of you out to 4.5 blocks. |
 | sentinel | Rare | construct, summon, projectile | Summon a floating sentinel for 12 s that fires the relic's bolt at the nearest valid target in sight every 1.5 s. Up to 2 per player. |
@@ -282,6 +282,27 @@ roll on dashes and walls.
   loses its footing and shatters a tick later (pointed dripstone in reverse), each break able to set off
   the relic's on-shatter blast. Breaking the tip leaves the base. Melting takes base and tip together,
   quietly.
+
+## Conjured blocks (rf82)
+
+Walls, ramparts and the hand-raised structures (pillar, barricade, bridge, dome) are made of the element's own
+material, not a tinted cube. Every element has a see-through **crystal** (wall, bridge, dome) and an opaque
+**masonry** (rampart, pillar, barricade): neutral pale ashlar / clear quartz, water tide stone / held water, fire
+magma basalt / obsidian glass, ice packed ice brick / clear bubbled ice, earth fieldstone / amber, corrosive
+acid-etched stone / acid glass, force white ashlar / pressure glass, psychic rune stone / amethyst, lightning
+fulgurite / fused glass, blood clotted flesh-stone / congealed blood, void starry obsidian / void glass, spatial
+grid tiles / faceted teal glass, necrotic bone brick / grave glass. Magma seams, lightning fractures, runes and void
+stars glow at full brightness (a second model layer with Forge face data light 15). Each element sounds like its
+material and gives off its own light. Textures and models come from `tools/gen_conjured_blocks.py`.
+
+- **Arriving.** A block isn't placed at once. Its column shoves up out of the ground as one piece (the middle
+  column first, rippling outward 2 ticks a column), throwing turf chunks aside and heaving the ground at its foot;
+  a bridge lays itself out span by span from the edge; a dome grows ring by ring from the ground up. Clients draw
+  the block on its way (`client/vfx/ConjuredRise`) and the server sets the real block when it arrives, about a
+  third of a second later (`core/visual/ConjureMotion`), if the space is still free.
+- **Leaving.** In its last 3 seconds a temporary block cracks through the ten vanilla crack stages. When it melts
+  or is broken, masonry crumbles into lit chunks of itself and crystal shatters into glassy shards (spikes crumble
+  too). With `physicalVfx` off, blocks appear and vanish as before, with block dust.
 
 ## Explanations and the test suite (built)
 
@@ -1233,6 +1254,22 @@ set bonuses and the stat sheet, so any of them can hook into any other.
   point buys; and every stat, with its sources on hover.
 - **The Assimilation Tonic** takes back all your points. It's crafted shapelessly from a glass
   bottle, 2 amethyst shards, a ghast tear and a golden carrot, and is a 3D bottle model.
+
+#### Resisting crowd control (rf81)
+
+Each kind of control is resisted by one attribute: **Resolve** shrugs off fear, **Might** tears free of roots,
+**Intellect** sees through confusion (and puppeting, and vanilla nausea), **Vitality** keeps you on your feet through a
+stun. Every point does two things: a chance to shrug a fresh control off entirely (60% x (1 - e^(-points/45)), about 21%
+at 30 points, 47% at 90) and a shorter hold when it lands (cut by up to half: 50% x (1 - e^(-points/60))). General status
+resistance still shortens every harmful effect on top. A creature that shrugs a control off is spared it for as long as it
+would have lasted (10 to 100 ticks), so a zone re-applying it can't reroll until it sticks; refreshing a control already
+held doesn't roll. Shrugging off shows: roots burst clods of the ground underfoot, fear blows off as ash with a steadying
+breath, confusion's glyphs scatter, a stun throws sparks with a clang; players read "Your Resolve holds" on the action bar.
+Facsimiles have no level, so their body stands in: Might from attack and heft, Vitality from health, Resolve from armour and
+height, Intellect from their rarest relic, half again for a Mutant. Other creatures have no points.
+
+**Stunned** (new, from the `stun` effect primitive, 1.5 s by default, at most 1.5 s on players): can't walk, jump, swing or
+cast, a creature drops its target and any relic it was winding up gutters out.
 
 ### 3. Player level: Variant Assimilation (built in rf34, see above)
 

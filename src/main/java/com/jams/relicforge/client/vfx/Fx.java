@@ -44,6 +44,7 @@ final class Fx {
     final List<ElementLook> looks;
     final int rarity;
     final String delivery;
+    final long seed;
 
     Fx(ClientLevel level, long seed, List<String> elements, String delivery, int rarity) {
         this.level = level;
@@ -54,6 +55,7 @@ final class Fx {
         this.looks = l;
         this.rarity = rarity;
         this.delivery = delivery;
+        this.seed = seed;
     }
 
     ElementLook look() {
@@ -224,8 +226,17 @@ final class Fx {
     // --- sound ------------------------------------------------------------------------------
 
     void sound(Supplier<SoundEvent> sound, Vec3 at, float volume, float pitch) {
-        level.playLocalSound(at.x, at.y, at.z, sound.get(), SoundSource.PLAYERS, volume,
-                pitch * (0.92f + RANDOM.nextFloat() * 0.16f), false);
+        ClientSounds.play(level, at.x, at.y, at.z, sound.get(), SoundSource.PLAYERS, volume,
+                pitch * (0.92f + RANDOM.nextFloat() * 0.16f));
+    }
+
+    /**
+     * A sound that follows a lasting effect around (a glide, a cling), keyed by this relic rather than
+     * by place, and at most once per {@code minGap} ticks so a long sample never stacks on itself.
+     */
+    void soundFollow(Supplier<SoundEvent> sound, Vec3 at, float volume, float pitch, int minGap) {
+        ClientSounds.follow(level, at.x, at.y, at.z, sound.get(), SoundSource.PLAYERS, volume,
+                pitch * (0.92f + RANDOM.nextFloat() * 0.16f), (int) (seed ^ (seed >>> 32)), minGap);
     }
 
     void castSound(Vec3 at, float volume) {
