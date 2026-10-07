@@ -14,17 +14,19 @@ import java.util.Objects;
  *       may pay off when the branded creature dies;</li>
  *   <li>{@link #VOW}: a condition the bearer keeps for a reward, often with a price paid all the time;</li>
  *   <li>{@link #BOND}: counts something in the bearer's loadout and grows with it;</li>
- *   <li>{@link #LEGACY}: grows over the relic's life from a deed it tallies, saved on the item.</li>
+ *   <li>{@link #LEGACY}: grows over the relic's life from a deed it tallies, saved on the item;</li>
+ *   <li>{@link #IMPRINT} (rf120): leaves something in the world (a burning patch, a snare, a mine, a
+ *       spring...) where a kill, a hit, a blow taken or the bearer's steps put it.</li>
  * </ul>
  * Like a {@link com.jams.relicforge.core.rite.Rite} it is a kind and a bag of numbers and strings that
  * {@link Tenets} composes and explains, so new parts need no new fields, NBT or sync code.
  *
- * @param kind   brand, vow, bond or legacy ("" for none)
+ * @param kind   brand, vow, bond, legacy or imprint ("" for none)
  * @param params the kind's parts: numbers (Double) and strings only
  */
 public record Tenet(String kind, Map<String, Object> params) {
-    public static final String BRAND = "brand", VOW = "vow", BOND = "bond", LEGACY = "legacy";
-    public static final List<String> KINDS = List.of(BRAND, VOW, BOND, LEGACY);
+    public static final String BRAND = "brand", VOW = "vow", BOND = "bond", LEGACY = "legacy", IMPRINT = "imprint";
+    public static final List<String> KINDS = List.of(BRAND, VOW, BOND, LEGACY, IMPRINT);
 
     public static final Tenet NONE = new Tenet("", Map.of());
 

@@ -35,17 +35,17 @@ public final class Tenets {
     // --- choosing the kind ----------------------------------------------------------------------
 
     /** The stacked kinds (affliction or blessing, by side) against each of the four. */
-    public static final int STACKED_WEIGHT = 50, KIND_WEIGHT = 15;
+    public static final int STACKED_WEIGHT = 60, KIND_WEIGHT = 15;
     /** Stands for a stacked signature in {@link #pickKind}. */
     public static final String STACKED = "stacked";
 
     /** The kind each element leans to (twice as likely). */
     public static final Map<String, String> ELEMENT_KIND = Map.ofEntries(
-            Map.entry("ice", Tenet.BRAND), Map.entry("corrosive", Tenet.BRAND), Map.entry("void", Tenet.BRAND),
+            Map.entry("ice", Tenet.BRAND), Map.entry("corrosive", Tenet.IMPRINT), Map.entry("void", Tenet.BRAND),
             Map.entry("fire", Tenet.VOW), Map.entry("force", Tenet.VOW), Map.entry("blood", Tenet.VOW),
             Map.entry("water", Tenet.BOND), Map.entry("psychic", Tenet.BOND), Map.entry("lightning", Tenet.BOND),
             Map.entry("spatial", Tenet.BOND),
-            Map.entry("earth", Tenet.LEGACY), Map.entry("necrotic", Tenet.LEGACY), Map.entry("verdant", Tenet.LEGACY));
+            Map.entry("earth", Tenet.LEGACY), Map.entry("necrotic", Tenet.LEGACY), Map.entry("verdant", Tenet.IMPRINT));
 
     /** Entries that already build stacks on what the relic hits: such a relic never rolls a stacked signature. */
     public static final Set<String> STACK_SYSTEMS = Set.of("stacking_affliction", "stack_threshold_payoff");
@@ -217,6 +217,44 @@ public final class Tenets {
             Map.entry("spatial", Set.of("wanderer", "haste")), Map.entry("void", Set.of("slayer", "hide")),
             Map.entry("corrosive", Set.of("striker", "edge")));
 
+    // --- imprint (rf120) ------------------------------------------------------------------------------
+
+    /** What leaves one, and how much it's worth per imprint (rare sources more). */
+    public static final List<String> SOURCES = List.of("kill", "trail", "impact", "struck");
+    public static final Map<String, Double> SOURCE_RATE = Map.of("kill", 1.3, "trail", 0.8, "impact", 1.0, "struck", 1.0);
+    /** Ticks between two imprints from the same relic (kills have none). */
+    public static final Map<String, Integer> SOURCE_GAP = Map.of("kill", 0, "trail", 30, "impact", 40, "struck", 60);
+    /** Trail: blocks moved since the last one. */
+    public static final double TRAIL_SPACING = 2.5;
+    /** What it is (value at budget 1 / cap). Snares and mines are spent by the first enemy to touch them. */
+    public static final List<String> MARKS = List.of("cinders", "snare", "mine", "wellspring", "sanctum", "mire");
+    public static final Map<String, Double> MARK_REFERENCE = Map.of("cinders", 0.35, "snare", 2.5, "mine", 1.6, "wellspring", 0.03,
+            "sanctum", 0.25, "mire", 0.4);
+    public static final Map<String, Double> MARK_CAP = Map.of("cinders", 0.8, "snare", 5.0, "mine", 3.0, "wellspring", 0.06,
+            "sanctum", 0.45, "mire", 0.7);
+    public static final Set<String> SPENT_MARKS = Set.of("snare", "mine");
+    /** Marks a pure boon relic leans to (twice as likely): the ones that help rather than harm. */
+    private static final Set<String> KIND_MARKS = Set.of("wellspring", "sanctum");
+    /** The second clause (Uncommon up), worth this share of the budget. */
+    public static final List<String> RIDERS = List.of("lure", "burst", "swell");
+    public static final Map<String, Double> RIDER_REFERENCE = Map.of("lure", 1.0, "burst", 1.5, "swell", 1.0);
+    public static final Map<String, Double> RIDER_CAP = Map.of("lure", 1.0, "burst", 1.2, "swell", 1.0);
+    public static final double RIDER_SHARE = 0.3;
+    /** Lure: how far it draws enemies from. Swell: how much it grows over its life. Spent marks' reach. */
+    public static final double LURE_RADIUS = 5, SWELL = 1.6, TRIP_RADIUS = 1.2;
+    /** Resonant (Mythic): standing within reach of one of your own, you deal this much more. */
+    public static final String RESONANT = "resonant";
+    public static final double RESONANT_BONUS = 0.15;
+
+    private static final Map<String, Set<String>> IMPRINT_FAVOURS = Map.ofEntries(
+            Map.entry("fire", Set.of("cinders", "trail", "burst")), Map.entry("ice", Set.of("snare", "mire")),
+            Map.entry("water", Set.of("wellspring", "mire", "lure")), Map.entry("earth", Set.of("snare", "sanctum")),
+            Map.entry("corrosive", Set.of("cinders", "mire", "kill")), Map.entry("force", Set.of("mine", "burst", "impact")),
+            Map.entry("psychic", Set.of("lure", "snare")), Map.entry("lightning", Set.of("mine", "trail")),
+            Map.entry("blood", Set.of("wellspring", "kill")), Map.entry("void", Set.of("lure", "mine")),
+            Map.entry("spatial", Set.of("lure", "snare", "impact")), Map.entry("necrotic", Set.of("kill", "cinders", "mire")),
+            Map.entry("verdant", Set.of("wellspring", "snare", "swell")));
+
     // --- composing ----------------------------------------------------------------------------------------
 
     /** Composes a {@code kind} tenet for a relic. */
@@ -310,6 +348,30 @@ public final class Tenets {
                 }
                 if (mythic) p.put("twist", BOUNDLESS);
             }
+            case Tenet.IMPRINT -> {
+                ToIntFunction<String> w = favour(IMPRINT_FAVOURS, element);
+                List<String> sources = new ArrayList<>(SOURCES);
+                if (!hasDelivery) sources.remove("impact");
+                String source = rng.fork("source").pickWeighted(sources, w);
+                p.put("source", source);
+                p.put("seconds", (double) rng.fork("seconds").nextInt(6 + tier, 9 + tier));
+                p.put("most", (double) (3 + tier / 2));
+                p.put("radius", 1.5 + 0.25 * tier);
+                double sourced = budget * SOURCE_RATE.get(source);
+                String rider = deep ? rng.fork("rider").pickWeighted(RIDERS, w) : "";
+                ToIntFunction<String> mw = m -> w.applyAsInt(m) * (!hasDelivery && KIND_MARKS.contains(m) ? 2 : 1);
+                List<String> marks = picks(rng.fork("marks"), MARKS, pair ? 2 : 1, mw);
+                // Two spent marks would only ever go off together: the second becomes a lasting one.
+                if (marks.size() == 2 && SPENT_MARKS.containsAll(marks)) marks.set(1, "mire");
+                double markBudget = sourced * (rider.isEmpty() ? 1 : 1 - RIDER_SHARE) * (pair ? SignatureParts.PAIR_SHARE : 1);
+                put(p, "mark", "value", marks.get(0), MARK_REFERENCE, MARK_CAP, markBudget);
+                if (pair) put(p, "mark2", "value2", marks.get(1), MARK_REFERENCE, MARK_CAP, markBudget);
+                if (!rider.isEmpty()) {
+                    p.put("rider", rider);
+                    p.put("riderValue", cap(RIDER_REFERENCE.get(rider) * sourced * RIDER_SHARE, RIDER_CAP.get(rider)));
+                }
+                if (mythic) p.put("twist", RESONANT);
+            }
             default -> throw new IllegalArgumentException("unknown tenet kind " + kind);
         }
         return new Tenet(kind, p);
@@ -390,13 +452,21 @@ public final class Tenets {
             Map.entry("caster", List.of("Litany", "Canticle", "Practice")),
             Map.entry("endurer", List.of("Scars", "Endurance", "Patience")),
             Map.entry("wanderer", List.of("Pilgrimage", "Road", "Wayfaring")),
-            Map.entry("striker", List.of("Whetstone", "Drill", "Edge")));
+            Map.entry("striker", List.of("Whetstone", "Drill", "Edge")),
+            // imprint, by its first mark
+            Map.entry("cinders", List.of("Ashfall", "Scorch", "Embers")),
+            Map.entry("snare", List.of("Snare", "Thicket", "Trap")),
+            Map.entry("mine", List.of("Caltrops", "Shards", "Seeds")),
+            Map.entry("wellspring", List.of("Spring", "Font", "Pool")),
+            Map.entry("sanctum", List.of("Circle", "Sanctum", "Hearth")),
+            Map.entry("mire", List.of("Mire", "Bog", "Sump")));
 
     public static String name(Tenet t, String element, SeededRandom rng) {
         String lead = switch (t.kind()) {
             case Tenet.BRAND -> t.str("effect");
             case Tenet.VOW -> t.str("oath");
             case Tenet.BOND -> t.str("count");
+            case Tenet.IMPRINT -> t.str("mark");
             default -> t.str("deed");
         };
         String owner = SignatureNames.owner(element, rng);
@@ -449,9 +519,28 @@ public final class Tenets {
                     out.add(line("legacy.growth." + t.str("growth2"), SignatureText.percent(t.num("per2")), SignatureText.percent(t.num("cap2"))));
                 }
             }
+            case Tenet.IMPRINT -> {
+                out.add(line("imprint.source." + t.str("source"), name, whole(t.num("seconds")), whole(t.num("most"))));
+                for (String sfx : List.of("", "2")) {
+                    String m = t.str("mark" + sfx);
+                    if (m.isEmpty()) continue;
+                    double v = t.num("value" + sfx);
+                    String arg = switch (m) {
+                        case "cinders", "mine" -> SignatureText.amount(v * refDamage);
+                        case "snare" -> String.format(Locale.ROOT, "%.1f", v);
+                        default -> SignatureText.percent(v);
+                    };
+                    out.add(line("imprint.mark." + m, arg));
+                }
+                String rider = t.str("rider");
+                if (!rider.isEmpty()) {
+                    double v = t.num("riderValue");
+                    out.add(line("imprint.rider." + rider, rider.equals("burst") ? whole(v * refDamage) : SignatureText.percent(v)));
+                }
+            }
             default -> {}
         }
-        if (!t.twist().isEmpty()) out.add(line(t.kind() + ".twist." + t.twist()));
+        if (!t.twist().isEmpty()) out.add(line(t.kind() + ".twist." + t.twist(), SignatureText.percent(RESONANT_BONUS)));
         return out;
     }
 

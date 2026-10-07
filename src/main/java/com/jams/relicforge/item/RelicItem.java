@@ -163,12 +163,13 @@ public class RelicItem extends Item {
         }
     }
 
-    /** A signature's colour: affliction and brand teal, blessing and vow pink, rite and legacy gold, bond aqua (rf119). */
+    /** A signature's colour: affliction and brand teal, blessing and vow pink, rite and legacy gold, bond aqua (rf119), imprint green (rf120). */
     public static ChatFormatting signatureColour(com.jams.relicforge.core.signature.Signature sig) {
         return switch (sig.kindId()) {
             case "rite", "legacy" -> ChatFormatting.GOLD;
             case "blessing", "vow" -> ChatFormatting.LIGHT_PURPLE;
             case "bond" -> ChatFormatting.AQUA;
+            case "imprint" -> ChatFormatting.GREEN;
             default -> ChatFormatting.DARK_AQUA;
         };
     }

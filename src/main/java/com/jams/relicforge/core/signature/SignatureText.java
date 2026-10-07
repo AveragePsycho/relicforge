@@ -68,7 +68,7 @@ public final class SignatureText {
     }
 
     /** Small amounts keep a decimal (a bleed of 0.6 a block), larger ones are whole. */
-    static String amount(double v) {
+    public static String amount(double v) {
         return v < 10 && Math.abs(v - Math.round(v)) > 0.05 ? String.format(Locale.ROOT, "%.1f", v) : whole(v);
     }
 

@@ -113,13 +113,26 @@ class TenetTest {
                         assertTrue(t.num("cap") > 0 && t.num("step") > 0, t.describe());
                         if (!g.isActive()) assertNotEquals("caster", t.str("deed"));
                     }
+                    case Tenet.IMPRINT -> {
+                        parts.add(t.str("source"));
+                        parts.add(t.str("mark"));
+                        parts.add(t.str("mark2"));
+                        parts.add(t.str("rider"));
+                        assertTrue(t.num("value") > 0 && t.num("value") <= Tenets.MARK_CAP.get(t.str("mark")), t.describe());
+                        assertTrue(t.num("seconds") >= 6 && t.num("most") >= 3 && t.num("radius") >= 1.5, t.describe());
+                        assertEquals(r.atLeast(Rarity.UNCOMMON), !t.str("rider").isEmpty(), t.describe());
+                        assertEquals(r.atLeast(Rarity.FABLED), !t.str("mark2").isEmpty(), t.describe());
+                        if (!g.hasDelivery()) assertNotEquals("impact", t.str("source"), "a pure boon hits nothing");
+                        assertFalse(Tenets.SPENT_MARKS.contains(t.str("mark")) && Tenets.SPENT_MARKS.contains(t.str("mark2")),
+                                "two spent marks would only go off together: " + t.describe());
+                    }
                     default -> fail(t.kind());
                 }
                 assertEquals(r == Rarity.MYTHIC, !t.twist().isEmpty(), t.describe());
             }
         }
         for (List<String> all : List.of(Tenets.BRAND_EFFECTS, Tenets.BRAND_PAYOFFS, Tenets.OATHS, Tenets.REWARDS, Tenets.TOLLS,
-                Tenets.COUNTS, Tenets.ECHOES, Tenets.DEEDS)) {
+                Tenets.COUNTS, Tenets.ECHOES, Tenets.DEEDS, Tenets.SOURCES, Tenets.MARKS, Tenets.RIDERS)) {
             for (String p : all) assertTrue(parts.contains(p), "never rolled: " + p);
         }
         assertTrue(names.size() > 120, "distinct names " + names.size());

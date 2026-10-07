@@ -70,6 +70,9 @@ public final class TenetService {
         if (ctx.depth() > 0 || !target.isAlive()) return;
         Signature sig = SignatureService.live(ctx.genome());
         if (sig.is(Tenet.BRAND) && sig.tenet().str("lay").equals("hit")) brand(ctx, sig, target, true, true);
+        if (sig.is(Tenet.IMPRINT) && sig.tenet().str("source").equals("impact") && ready(ctx.caster(), ctx.genome(), "impact")) {
+            ImprintService.place(ctx.caster(), ctx.genome(), target.position()); // rf120: where the hit landed
+        }
         struck(ctx.caster());
     }
 
@@ -297,9 +300,24 @@ public final class TenetService {
         });
     }
 
-    /** From the death event: a slayer's legacy counts the kill. */
-    static void onKill(LivingEntity killer) {
+    /** From the death event: a slayer's legacy counts the kill; a kill imprint is left where it fell. */
+    static void onKill(LivingEntity killer, LivingEntity dead) {
         if (killer instanceof Player p) tallyAll(p, "slayer", 1);
+        for (RelicGenome g : ImprintService.sourced(killer, "kill")) ImprintService.place(killer, g, dead.position());
+    }
+
+    /**
+     * Whether {@code g}'s imprint may be left now from {@code source} (its gap since the last one has
+     * passed), noting it if so.
+     */
+    private static boolean ready(LivingEntity e, RelicGenome g, String source) {
+        Afflictions a = Afflictions.get(e).orElse(null);
+        if (a == null) return false;
+        long now = e.level().getGameTime();
+        Long last = a.lastImprint.get(g.seed());
+        if (last != null && now - last < Tenets.SOURCE_GAP.getOrDefault(source, 0)) return false;
+        a.lastImprint.put(g.seed(), now);
+        return true;
     }
 
     /** From the hurt event, after the hit is settled: an endurer counts what was taken; vows note the hit. */
@@ -308,6 +326,11 @@ public final class TenetService {
         Afflictions.get(victim).ifPresent(a -> a.lastHurt = now);
         if (attacker != null) Afflictions.get(attacker).ifPresent(a -> a.lastBlow = now);
         if (victim instanceof Player p && amount > 0) tallyAll(p, "endurer", amount);
+        if (attacker != null) {
+            for (RelicGenome g : ImprintService.sourced(victim, "struck")) {
+                if (ready(victim, g, "struck")) ImprintService.place(victim, g, victim.position()); // rf120: at your feet
+            }
+        }
     }
 
     @SubscribeEvent
@@ -380,6 +403,10 @@ public final class TenetService {
                 default -> {}
             }
         }
+        // rf120: standing in your own sanctum wards you; by a resonant imprint you hit harder.
+        ward += ImprintService.sanctum(e);
+        might += ImprintService.resonance(e);
+        trail(e, a);
         a.tenetMight = might;
         a.tenetWard = ward;
         a.tenetBrittle = brittle;
@@ -459,6 +486,20 @@ public final class TenetService {
             held.add(new TenetBook.Held(g, tally(core.getSlot(i)), vowHeld, ardent));
         }
         return TenetBook.of(held, SpatialCore.SLOTS);
+    }
+
+    /** A trail imprint (rf120): left behind every few blocks the bearer moves, players while sprinting. */
+    private static void trail(LivingEntity e, Afflictions a) {
+        List<RelicGenome> trails = ImprintService.sourced(e, "trail");
+        if (trails.isEmpty()) return;
+        Vec3 pos = e.position();
+        if (a.trailPos == null || (e instanceof Player p && !p.isSprinting())) {
+            a.trailPos = pos;
+            return;
+        }
+        if (pos.distanceTo(a.trailPos) < Tenets.TRAIL_SPACING || !e.onGround()) return;
+        a.trailPos = pos;
+        for (RelicGenome g : trails) if (ready(e, g, "trail")) ImprintService.place(e, g, pos);
     }
 
     /** A wanderer's legacy counts the ground covered in the last second. */
