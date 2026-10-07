@@ -500,7 +500,7 @@ part("arm", "bone_shield", 7, provides=["shielded"], stats={"armor": 3, "health"
 # ---------------------------------------------------------------------------------------------
 # legs (left; hang from the hip)
 #
-# rf136 (quality pass): every leg has a knee, a calf or a hock, and toes, so it reads as a leg at a glance; the
+# rf137 (quality pass): every leg has a knee, a calf or a hock, and toes, so it reads as a leg at a glance; the
 # pivots, lengths and soles are unchanged (the IK and every saved body stand as before). New: turned_feet,
 # tiptoe, flayed and spindle.
 

@@ -2780,7 +2780,45 @@ Facsimile with water breathing for the ride.
   leaves?); rider camera while flying fast; a sea one in deep water (does the rider sit sensibly on a fish?) and on
   land; wading a land one through a lake; that the action bar line doesn't fight cast messages.
 
-## rf136: Facsimiles quality pass (mimic forms and camouflage, legs, dying on a wall)
+## rf136: dimensions quality pass (Backrooms wear, four new set pieces, the hum, folds carry chasers; Duel stands)
+
+The ask (Jams, quality pass): improve dimension content. The Backrooms had the weakest spots: every plain hall the same
+clean wallpaper, carpet and ceiling; one set piece (the upside-down room) about a third of all of them; the hum a
+vanilla beacon loop; folds dropped anything chasing you. Duel arenas were a rim over the void. Renders: project files
+`backrooms/v3/`.
+- **Wear** (`BackroomsLayout.wear`, plain halls only, never in pieces): leaks from a two-octave value noise
+  (`smooth`), shifted by mood (dark and cramped worst, open plan best): stained ceiling tiles that drip
+  (`CeilingTileBlock.animateTick`), streaks down the walls (two blocks of drips), carpet damp round a leak and soaked
+  at its heart; fallen-out ceiling tiles (a 3D recess with ductwork), ceiling vents, wall vents, outlets above the
+  baseboard, peeling paper. Encoded as tile variants (`Tile.DAMP/MOLD`, `STAINED/MISSING/VENT`, wallpaper decor and
+  axis via `Tile.wall`). Blocks: `BackroomsCarpetBlock` (damp 0-2), `CeilingTileBlock` (tile), `WallpaperBlock` gains
+  DECOR and AXIS (decor on the two faces across the wall line). Old worlds load with the defaults (plain).
+- **Set pieces** (single floor, no folds; single-floor piece chance 0.22 to 0.26): `Cubicles` (row pairs of 3 by 3
+  cubicles, 1.5-block partitions, desk, chair, CRT, 12% still on), `FloodedRoom` (a block of still water over soaked
+  carpet, a step inside each doorway holds it, drowned lights), `DoorGallery` (two corridors lined with doors every
+  other block, one passage between; a third of galleries hide an EXIT), `StairsToNowhere` (a flight into the ceiling,
+  another to a locked door halfway up the wall). New tiles WATER (counts as open: you wade), PARTITION (join mask),
+  DESK, CHAIR, MONITOR; blocks `cubicle_partition` (`CrossCollisionBlock`, 24 px), `office_desk`, `office_chair`,
+  `office_monitor` (`OfficeFurnitureBlock`, monitor light 4 when lit). Guide map hover names for the new pieces.
+- **Folds carry entities:** `BackroomsEvents.carry` moves any non-player entity within 48 of a player through a fold
+  (mobs drop their path).
+- **Sound:** `tools/gen_backrooms_sounds.py` (numpy + ffmpeg) synthesises `sounds/backrooms/hum.ogg` (seamless 8 s:
+  120 Hz ballast and harmonics, buzz, swell, room tone) and three distant noises; `sounds.json` events
+  `backrooms.hum` and `backrooms.distant`, used inline by the biome (`ambient_sound`, `additions_sound` 0.0006).
+- **Duel stands** (`DuelRules.Arena.stand`): three tiers stepping up and back behind the wall (seat in the pillar
+  block over a riser of the wall block), twelve lamps along the back row (in the risers for under-lit themes).
+  `Arena.reach()` and `DuelRules.TOP` bound building, teardown and forced chunks.
+- **Offline renderer:** `tools/backrooms_preview/render.sh` (list, shot, piece) draws the real layout with the
+  mod's blockstates, models and textures, block light, smooth lighting and fog. `tools/gen_backrooms.py` makes every
+  new texture and model.
+- Tests: `BackroomsTest.waterHoldsAndPartitionsJoin` (water can't run out, partitions join exactly, no wear in
+  pieces); every existing check (connectivity, no traps, seamless folds) passes with the new pieces.
+**Check in game first:** the hum's level against the panels' buzz; drips under stained tiles; the missing-tile
+recess (neighbour faces); partitions (joins, the 1.5-block collision); water staying put at load; furniture facing;
+monitor glow; a Facsimile following through the Penrose stair; the Duel stands rising with the last course and
+clearing at the end. **Not done:** levels past Level 0; the pocket realm (captured terrain) is unchanged.
+
+## rf137: Facsimiles quality pass (mimic forms and camouflage, legs, dying on a wall)
 
 Survey (offline renders of rolled bodies and every part, `/mnt/project-files/facsimile-quality/`): legs were the
 plainest parts (five, mostly two boxes and a slab), the mimic used four of its seven disguises and had no

@@ -2,8 +2,12 @@ package com.jams.relicforge.core.backrooms;
 
 import com.jams.relicforge.core.backrooms.pieces.Atrium;
 import com.jams.relicforge.core.backrooms.pieces.Closet;
+import com.jams.relicforge.core.backrooms.pieces.Cubicles;
+import com.jams.relicforge.core.backrooms.pieces.DoorGallery;
 import com.jams.relicforge.core.backrooms.pieces.EndlessHall;
+import com.jams.relicforge.core.backrooms.pieces.FloodedRoom;
 import com.jams.relicforge.core.backrooms.pieces.PenroseStair;
+import com.jams.relicforge.core.backrooms.pieces.StairsToNowhere;
 import com.jams.relicforge.core.backrooms.pieces.UpsideDownRoom;
 
 import java.util.List;
@@ -17,7 +21,11 @@ public final class Pieces {
             new Atrium(),
             new Closet(),
             new EndlessHall(),
-            new UpsideDownRoom());
+            new UpsideDownRoom(),
+            new Cubicles(),
+            new FloodedRoom(),
+            new DoorGallery(),
+            new StairsToNowhere());
 
     public static Piece byId(String id) {
         for (Piece p : ALL) if (p.id().equals(id)) return p;

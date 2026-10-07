@@ -7,12 +7,20 @@
     "sky_color": 0,
     "water_color": 4159204,
     "water_fog_color": 329011,
-    "ambient_sound": "minecraft:block.beacon.ambient",
+    "ambient_sound": {
+      "sound_id": "relicforge:backrooms.hum"
+    },
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
+    },
+    "additions_sound": {
+      "sound": {
+        "sound_id": "relicforge:backrooms.distant"
+      },
+      "tick_chance": 0.0006
     }
   },
   "spawners": {},

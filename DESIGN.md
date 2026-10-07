@@ -908,7 +908,7 @@ relic is rolled from axes, so no two match.
 - The mod's own parts and the texture atlas come from `tools/gen_facsimile.py` (which also writes
   `core.facsimile.FacsimileAtlas`). 6 plans (upright, hunched, crawler, dragger, stacked,
   centipede), 6 torsos, 10 heads (blank, many eyes, vertical mouth, backwards, upside down, long
-  neck, a hand for a head, a grin, a mask, a slack jaw), 6 arms, 9 legs (rf136: human, backward knee, stilts, hand feet, stumps, turned feet, tiptoe,
+  neck, a hand for a head, a grin, a mask, a slack jaw), 6 arms, 9 legs (rf137: human, backward knee, stilts, hand feet, stumps, turned feet, tiptoe,
   flayed, spindle; every leg has a knee or hock, a calf and toes), 8 growths (eye
   clusters, mouths, extra hands, bone spurs, teeth, antlers, a face on the body, an eye stalk, a
   brood sac, a spit gland; plus blade and grasping arms and a lamprey head),
@@ -1125,15 +1125,15 @@ It looks 6 blocks out and 3 up and down, finds a spot where a thing belongs and 
 | Door | a 2-high doorway in a built wall | a door it saw, else one of the wall's wood | breathes; turns to face you; hung on the wrong side |
 | Pillar | floor to a 2 to 4 high ceiling | the room's other pillars, else its ceiling | breathes; one block of the wrong thing |
 | Wall | a gap in a wall line | the wall's own blocks | breathes; one block of the wrong thing |
-| Seat (rf136) | against one built wall | stairs it saw, else stairs of the wall | breathes; turns to face you (any way, the stairs with it); on the ceiling half |
-| Barrel (rf136) | against a built wall | a barrel | breathes; stood on its lid |
-| Young tree (rf136) | on soil under open sky, among trees | the trees' own log and leaves | breathes; one leaf block of another tree; a log lying sideways in the trunk |
+| Seat (rf137) | against one built wall | stairs it saw, else stairs of the wall | breathes; turns to face you (any way, the stairs with it); on the ceiling half |
+| Barrel (rf137) | against a built wall | a barrel | breathes; stood on its lid |
+| Young tree (rf137) | on soil under open sky, among trees | the trees' own log and leaves | breathes; one leaf block of another tree; a log lying sideways in the trunk |
 
 Natural spawns are out of the sky's sight, or under it only with a trunk within four blocks (to stand as a tree).
 Disguised it is solid, silent, shadowless and pinned; it comes out within 2.5 blocks (5 with your back turned),
 when used or when hit, the blocks cracking away as the body unfolds, and its first blow counts 1.5x.
 
-**Camouflage (rf136):** out of its disguise its skin takes on the block it's pressed closest against
+**Camouflage (rf137):** out of its disguise its skin takes on the block it's pressed closest against
 (`Disguise.camo`, looked up every second on the server, synced as `CAMO`), like a chameleon: its skin faces drawn
 again in that block's texture, one block texel per body pixel (`client/facsimile/MimicCamoLayer`,
 `FacsimileModel#renderCamo`). Keeping still it comes in to 95% over about a second and a half; moving or hurt it
@@ -1835,12 +1835,19 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   9 blocks cut per 72-block region so no grid repeats, every floor connected, holes that drop to the floor below.
   Each region and floor has a mood: halls, maze, open plan with pillars, dark (dead and flickering lights, more
   Facsimiles) or cramped (low ceilings), and one of three wallpapers.
-- **Strangeness** (set pieces, about one region in five per floor): the Penrose stairwell that climbs forever, an
+- **Strangeness** (set pieces, about one region in four per floor): the Penrose stairwell that climbs forever, an
   atrium of three flights where one hangs upside-down, a closet bigger on the inside, a hall that repeats however far
   you walk, and an upside-down room. They use folds: invisible, seamless relative teleports, tested so nothing you
-  can see changes as you pass one.
+  can see changes as you pass one. Folds carry whatever steps into them, so a Facsimile on your heels follows you.
+  Since rf136 also, without folds: a cubicle farm (partitions, desks, chairs, dead monitors, now and then one on), a
+  flooded room a block deep, a gallery of doors (one in three has an exit among them) and a room with stairs to
+  nowhere.
+- **Wear** (rf136, plain halls only): leaks (a stained ceiling tile that drips, water streaks down the wall, the carpet
+  damp under it and soaked at the heart), fallen-out ceiling tiles, ceiling and wall vents, outlets above the
+  baseboard, peeling paper. Dark and cramped regions are the worst kept, open plan the best.
 - **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
-- **Look:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker.
+- **Look and sound:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker, a constant 120 Hz
+  ballast hum and, now and then, something far off (a thud, footsteps, a door).
 
 ## Relic panels (built in rf83)
 

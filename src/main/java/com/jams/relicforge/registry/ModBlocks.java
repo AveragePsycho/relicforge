@@ -189,10 +189,10 @@ public final class ModBlocks {
                 .isValidSpawn((state, level, pos, type) -> false).pushReaction(PushReaction.BLOCK);
     }
 
-    public static final RegistryObject<Block> BACKROOMS_CARPET = BLOCKS.register("backrooms_carpet",
-            () -> new Block(backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
-    public static final RegistryObject<Block> BACKROOMS_CEILING = BLOCKS.register("backrooms_ceiling",
-            () -> new Block(backrooms(MapColor.SAND, SoundType.STONE)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsCarpetBlock> BACKROOMS_CARPET = BLOCKS.register("backrooms_carpet",
+            () -> new com.jams.relicforge.backrooms.BackroomsCarpetBlock(backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.CeilingTileBlock> BACKROOMS_CEILING = BLOCKS.register("backrooms_ceiling",
+            () -> new com.jams.relicforge.backrooms.CeilingTileBlock(backrooms(MapColor.SAND, SoundType.STONE)));
     /** A floor hung in mid-air: carpet on top, ceiling tiles underneath. */
     public static final RegistryObject<Block> BACKROOMS_LEDGE = BLOCKS.register("backrooms_ledge",
             () -> new Block(backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
@@ -205,4 +205,16 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.SNOW, SoundType.GLASS)));
     public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> OFFICE_DOOR = BLOCKS.register("office_door",
             () -> new com.jams.relicforge.backrooms.OfficeDoorBlock(backrooms(MapColor.WOOD, SoundType.WOOD)));
+    /** rf136: the cubicle farm's partitions and the furniture left on it (and in the flooded room). */
+    public static final RegistryObject<com.jams.relicforge.backrooms.CubiclePartitionBlock> CUBICLE_PARTITION = BLOCKS.register("cubicle_partition",
+            () -> new com.jams.relicforge.backrooms.CubiclePartitionBlock(backrooms(MapColor.COLOR_LIGHT_GRAY, SoundType.WOOL).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeFurnitureBlock> OFFICE_DESK = BLOCKS.register("office_desk",
+            () -> new com.jams.relicforge.backrooms.OfficeFurnitureBlock(com.jams.relicforge.backrooms.OfficeFurnitureBlock.Kind.DESK,
+                    backrooms(MapColor.WOOD, SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeFurnitureBlock> OFFICE_CHAIR = BLOCKS.register("office_chair",
+            () -> new com.jams.relicforge.backrooms.OfficeFurnitureBlock(com.jams.relicforge.backrooms.OfficeFurnitureBlock.Kind.CHAIR,
+                    backrooms(MapColor.COLOR_GRAY, SoundType.WOOL).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeFurnitureBlock> OFFICE_MONITOR = BLOCKS.register("office_monitor",
+            () -> new com.jams.relicforge.backrooms.OfficeFurnitureBlock(com.jams.relicforge.backrooms.OfficeFurnitureBlock.Kind.MONITOR,
+                    backrooms(MapColor.TERRACOTTA_WHITE, SoundType.STONE).noOcclusion()));
 }
