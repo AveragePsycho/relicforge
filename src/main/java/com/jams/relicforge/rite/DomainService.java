@@ -65,7 +65,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Established domains in play (core.rite.DomainRite, rf89). Casting closes a sphere of the relic's own
+ * Established domains in play (core.rite.DomainRite, rf91). Casting closes a sphere of the relic's own
  * material over the caster and everything near: masonry walls grinding up out of the ground, a crystal
  * crown closing last. While it stands:
  * <ul>

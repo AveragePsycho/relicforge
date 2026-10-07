@@ -43,7 +43,15 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         /** A conjured block crumbling as it melts or breaks (rf82): a its centre, strength its block state id. */
         CRUMBLE,
         /**
-         * An established domain (rf89). OPEN: a its centre block's corner, radius its radius, strength how long it
+         * Orbiting constructs (rf89; {@code ORBIT} is the ring's state, sent each pulse: a the caster's feet, b
+         * (caster entity id, mask of constructs away being hurled, form index + 16 when the ring just formed), radius
+         * the ring's). A construct striking something: a where, b the way it was moving, strength the form index (+ 8
+         * when it swatted a projectile). One hurled: a from, b to, radius its flight in ticks, strength
+         * construct * 16 + 8 if it lands on a block + form index. The ring ending: a the caster's feet, b (entity id, 0, 0).
+         */
+        ORBIT_HIT, ORBIT_LOOSE, ORBIT_END,
+        /**
+         * An established domain (rf91). OPEN: a its centre block's corner, radius its radius, strength how long it
          * stands (ticks). CLOSE: the same centre and radius, strength 1 if it was cracked open. STRIKE: a sure-hit
          * shard torn from the wall at a, landing on b after radius ticks.
          */

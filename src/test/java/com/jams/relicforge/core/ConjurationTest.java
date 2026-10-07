@@ -5,6 +5,7 @@ import com.jams.relicforge.core.axis.AxisPool;
 import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.core.axis.DefaultAxisPool;
 import com.jams.relicforge.core.conjure.ConjuredSpec;
+import com.jams.relicforge.core.conjure.OrbitSpec;
 import com.jams.relicforge.core.fusion.Fusion;
 import com.jams.relicforge.core.generation.RelicGenerator;
 import com.jams.relicforge.core.relic.Rarity;
@@ -33,10 +34,16 @@ class ConjurationTest {
             for (long seed = 0; seed < 3000; seed++) {
                 RelicGenome g = gen.generate(r, seed, Set.of());
                 if (!g.hasDelivery()) continue; // a pure passive: nothing to conjure
-                boolean conjured = pool.require(AxisType.DELIVERY, g.delivery()).provides().contains("conjured");
-                assertEquals(conjured, g.hasForm(), g.toString());
+                Set<String> tags = pool.require(AxisType.DELIVERY, g.delivery()).provides();
+                boolean conjured = tags.contains("conjured");
+                // rf89: orbits roll what they carry too, from their own forms.
+                assertEquals(conjured || tags.contains("orbiting"), g.hasForm(), g.toString());
                 if (!g.hasForm()) continue;
                 seen.add(g.form());
+                if (!conjured) {
+                    assertTrue(OrbitSpec.FORMS.contains(g.form()), g.toString());
+                    continue;
+                }
                 assertNotNull(ConjuredSpec.of(g, pool), g.toString());
                 assertFalse(g.activeMotifs().contains("echo_recast"), "echoes never roll on conjured relics");
             }

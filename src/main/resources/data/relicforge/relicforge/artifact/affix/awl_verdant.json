@@ -1,0 +1,10 @@
+{
+  "kind": "stat",
+  "weight": 7,
+  "categories": ["tool"],
+  "kinds": ["awl"],
+  "suffix": "of the Green Hand",
+  "stats": [
+    {"stat": "spirit", "min": 1, "max": 2}
+  ]
+}

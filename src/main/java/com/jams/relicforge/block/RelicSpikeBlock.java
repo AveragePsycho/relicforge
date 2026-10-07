@@ -93,7 +93,7 @@ public class RelicSpikeBlock extends Block {
             level.destroyBlock(pos, false);
             return;
         }
-        // A standing domain's shell isn't melted by an older backstop left on the same spot (rf89).
+        // A standing domain's shell isn't melted by an older backstop left on the same spot (rf91).
         if (!state.getValue(PERMANENT) && !com.jams.relicforge.rite.DomainService.standing(level, pos)) TerrainSpikes.melt(level, pos);
     }
 

@@ -8,11 +8,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A relic's panel (rf83): a title, an accent colour and one page per part with something to set.
- * Built by the server for one player and one relic ({@code relic} is its seed), drawn by the client
- * with one renderer, so a new rite gets a polished screen by describing it.
+ * A panel (rf83): a title, an accent colour and one page per part with something to set. Built by the
+ * server for one player about one {@code subject} ("relic:&lt;seed&gt;", or since rf90 a carved face),
+ * drawn by the client with one renderer, so a new rite gets a polished screen by describing it.
  */
-public record Panel(long relic, Map<String, Object> title, int accent, List<Page> pages) {
+public record Panel(String subject, Map<String, Object> title, int accent, List<Page> pages) {
     public Panel {
         pages = List.copyOf(pages);
     }
@@ -24,7 +24,7 @@ public record Panel(long relic, Map<String, Object> title, int accent, List<Page
 
     public String toJson() {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("relic", Long.toString(relic));
+        m.put("subject", subject);
         m.put("title", title);
         m.put("accent", (double) (accent & 0xFFFFFF));
         List<Object> ps = new ArrayList<>();
@@ -38,7 +38,7 @@ public record Panel(long relic, Map<String, Object> title, int accent, List<Page
         Map<String, Object> m = Json.parseObject(text);
         List<Page> pages = new ArrayList<>();
         if (m.get("pages") instanceof List<?> ps) for (Object p : ps) if (p instanceof Map<?, ?> pm) pages.add(Page.fromMap(pm));
-        return new Panel(Long.parseLong(String.valueOf(m.get("relic"))), (Map<String, Object>) m.get("title"),
+        return new Panel(String.valueOf(m.get("subject")), (Map<String, Object>) m.get("title"),
                 ((Number) m.getOrDefault("accent", 0xC8A050)).intValue(), pages);
     }
 }

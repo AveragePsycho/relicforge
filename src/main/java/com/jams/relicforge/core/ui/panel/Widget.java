@@ -48,6 +48,11 @@ public record Widget(String kind, String id, Map<String, Object> props, List<Wid
         return out;
     }
 
+    /** A list property (empty if absent). */
+    public List<Object> list(String key) {
+        return props.get(key) instanceof List<?> l ? new ArrayList<>(l) : List.of();
+    }
+
     /** The same widget with one more property. */
     public Widget with(String key, Object value) {
         Map<String, Object> p = new LinkedHashMap<>(props);

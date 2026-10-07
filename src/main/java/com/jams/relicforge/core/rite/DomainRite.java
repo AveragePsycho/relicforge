@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Domain establishment (rf89): a Mythic relic cast through the {@code domain_expansion} delivery closes a
+ * Domain establishment (rf91): a Mythic relic cast through the {@code domain_expansion} delivery closes a
  * sphere of its own material over everything around the caster. Nothing inside can get out until it
  * ends or is cracked open from outside, and on every beat the relic's payload lands on every enemy
  * inside: it can't miss. A barrier shell (support) is the simple domain: it takes the hit for its

@@ -1,0 +1,7 @@
+{
+  "order": 168,
+  "weight": 6,
+  "provides": ["orbit:spears"],
+  "requires_any": ["orbiting"],
+  "words": ["Spearwheel", "Lancering", "Pikewheel"]
+}

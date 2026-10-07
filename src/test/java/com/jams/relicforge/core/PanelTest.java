@@ -51,7 +51,7 @@ class PanelTest {
     }
 
     private static Panel panelOf(Page page) {
-        return new Panel(42L, Txt.lit("Test relic"), 0x66CCFF, List.of(page));
+        return new Panel("relic:42", Txt.lit("Test relic"), 0x66CCFF, List.of(page));
     }
 
     /** Every action a page offers: each enabled active widget with each value it would accept. */
@@ -88,10 +88,10 @@ class PanelTest {
     @Test
     void panelSurvivesJson() {
         Page page = OssuaryPanel.page(ossuary(3, ThrallRecipe.NONE.withBase(1)), spec(2), "{\"x\":1}", List.of("no room"), Map.of());
-        Panel p = new Panel(-1234567890123L, Txt.lit("Hollow Choir"), 0xA0FF40, List.of(page));
+        Panel p = new Panel("relic:-1234567890123", Txt.lit("Hollow Choir"), 0xA0FF40, List.of(page));
         Panel back = Panel.fromJson(p.toJson());
         assertEquals(p.toJson(), back.toJson());
-        assertEquals(-1234567890123L, back.relic());
+        assertEquals("relic:-1234567890123", back.subject());
     }
 
     @Test

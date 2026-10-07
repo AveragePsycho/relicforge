@@ -43,7 +43,7 @@ public final class TerrainSpikes {
 
     private static final Map<ResourceKey<Level>, Map<Long, SpikeOwner>> OWNERS = new HashMap<>();
     private static boolean melting;
-    /** Removing without the crumble (a domain's shell falls with its own visual, rf89). */
+    /** Removing without the crumble (a domain's shell falls with its own visual, rf91). */
     private static boolean silent;
     /** ...and it was never cracked, so there are no cracks to clear (a packet saved per block). */
     private static boolean uncracked;
@@ -256,7 +256,7 @@ public final class TerrainSpikes {
     }
 
     /**
-     * Removes a conjured block quietly and without its crumble (rf89): an established domain's shell
+     * Removes a conjured block quietly and without its crumble (rf91): an established domain's shell
      * comes down by the thousand, and its clients draw the fall from one packet instead.
      */
     public static void vanish(ServerLevel level, BlockPos pos, boolean cracked) {

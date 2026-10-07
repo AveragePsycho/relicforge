@@ -1,0 +1,10 @@
+{
+  "kind": "stat",
+  "weight": 8,
+  "categories": ["tool"],
+  "kinds": ["awl"],
+  "prefix": "Wright's",
+  "stats": [
+    {"stat": "intellect", "min": 1, "max": 2}
+  ]
+}

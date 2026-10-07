@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The shape and rules of an established domain ({@link DomainRite}, rf89), apart from the world: which
+ * The shape and rules of an established domain ({@link DomainRite}, rf91), apart from the world: which
  * blocks make its shell and when each starts to close, who counts as inside, how cracked it looks, and
  * who wins when two domains clash. Distances in blocks, times in ticks.
  */

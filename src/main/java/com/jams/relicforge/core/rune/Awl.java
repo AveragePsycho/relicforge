@@ -22,6 +22,16 @@ public record Awl(int tier, int rank, Set<String> families) {
         families = Set.copyOf(families);
     }
 
+    /** Affixes named "awl_&lt;family&gt;" open that family (core.artifact.DefaultArtifactPool). */
+    public static final String FAMILY_AFFIX = "awl_";
+
+    /** An awl artifact's: its material tier, its rarity as rank, and the families its affixes open. */
+    public static Awl of(int tier, int rank, java.util.Collection<String> affixIds) {
+        java.util.Set<String> fam = new java.util.TreeSet<>();
+        for (String a : affixIds) if (a.startsWith(FAMILY_AFFIX)) fam.add(a.substring(FAMILY_AFFIX.length()));
+        return new Awl(tier, rank, fam);
+    }
+
     public int maxRunes() {
         return RUNES[rank];
     }

@@ -19,7 +19,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Domain establishment (rf89): the rite, its shell and its rules. */
+/** Domain establishment (rf91): the rite, its shell and its rules. */
 class DomainTest {
 
     private static RelicGenome relic(long seed, Rarity r, String delivery, List<String> elements) {

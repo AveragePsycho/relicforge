@@ -1791,13 +1791,56 @@ DESIGN.md ("Shrink and Grow").
 - **Check in game:** the resize demos (grow 2.5x: ground heaves, steps shake, small mobs trampled; can't grow under
   a low roof; shrink 0.35x: pop, fits under slabs, soft landings), shrink bolt on a zombie, grow near a friend.
 
-## rf89: domain establishment (a JJK-style domain expansion)
+## rf89: orbiting constructs are real weapons and blocks
+
+Piece 3 of the "Conjuration and kinesis" thread. Jams picked "rolled forms": orbits roll blades, spears, boulders or
+crystal shards. Full description in DESIGN.md ("Orbiting constructs").
+- **New:** `core/conjure/OrbitSpec` (+ `OrbitSpecTest`), `cast/Orbits` (contact hits per tick, boulders swat
+  projectiles, the hurl, ring state), `client/vfx/OrbitRender` (3D constructs, assembly, scraping, shedding, flights
+  and lodged weapons), `VfxPacket` kinds `ORBIT_HIT`, `ORBIT_LOOSE`, `ORBIT_END` (`ORBIT` now carries the ring's
+  state), four orbit forms appended to the pool (shipped data re-exported), demos and explainer lines,
+  mockup `tools/mock_orbit.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** orbits no longer hit everything within reach each pulse; the old crescent visual is gone.
+  `PressBindings.of` takes whether an orbit is up. Mobs with orbits get the same ring (they don't hurl).
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
+  form's look and spin direction (blade edges out, spear points leading), hits only on contact, boulders stopping
+  skeleton arrows, scraping chips off walls, sneak-cast hurl (lodging, crumbling, shattering) and regrowth, toggling
+  off, a mob with an orbit, `physicalVfx` off.
+
+## rf90: the Awl, the slate and carving runes into block faces (Runic Awling step 3)
+
+Design: DESIGN.md "Runic Awling". Arrays are carved and charged now; they don't fire yet (step 4, the runtime).
+- **Panels for anything** (`panel/Panels`): a panel is about a subject string with a resolver per prefix
+  ("relic:<seed>" in `RelicPanels`, "face:<dimension>|<pos>|<face>" in `rune/InscriptionService`). Sessions, view
+  state, the action check and refreshes moved there from `RelicPanels`; `Panel.subject` is a string now.
+- **The Awl** (`ArtifactKind.AWL`, tool, `artifact/ArtifactAwlItem`): bases `scribing_awl` and `graver`, a 3D model
+  from `tools/gen_artifact_models.py`. Material tier = the rune tier it cuts, rarity = rank (runes per array, arrays
+  kept live), affixes `awl_wright`, `awl_verdant`, `awl_lapidary` open those families (`Awl.of`; a grave family
+  affix waits for grave runes). Mines stone at a third of a pickaxe's speed. Use it on a block face to open the slate.
+- **The slate** (`core/rune/Slate` lattice on a face, `core/rune/SlatePanel` page, `slate` widget): drag dot to dot
+  to pencil a rune in (kept in the panel's view; a shape no rune has, or one the awl can't cut, crumbles with a
+  message), the array read back in plain words with its problems, Undo, Clear, Carve (cuts the pencilled runes,
+  1 durability each, checks `mayBuild`, spawn protection and a probing `BreakEvent`), Scrape last, the focus socket
+  (pick a relic from your pack; it leaves the pack until taken back) and Pour (20 Mana into the charge; 200-800 by rank).
+- **Storage** (`rune/Inscription`, `rune/InscriptionData`): per level SavedData by block and face. Breaking the
+  block (or an explosion, or placing a block there) loses the carving and drops the focus.
+- **In the world** (`network/InscriptionSyncPacket`, protocol 19; `client/rune/ClientInscriptions`): sent per chunk
+  as it comes into view and on every change. Grooves are the block's own texture sunk dark with a shadowed upper wall
+  and a lit lower bevel (entity render type, world light); the charge lies in them in the focus's colour, filling
+  in carving order. Cutting throws real chips of the block (`Rubble.throwChunk`) and block dust; scraping fewer.
+- **Tests:** `SlateTest` (8). Mockups: /mnt/project-files/runic-awling/panel_slate.png, groove_face.png.
+- **Check in game:** an awl drops or forges; use it on stone: the slate shows the stone; draw ward, enemies, bolt and
+  Carve: grooves appear with chips flying; set a relic, Pour: the grooves fill with its colour; break the block: the
+  relic drops. Another player sees the grooves but can't change them.
+- **Next:** step 4, the runtime: triggers, picks and actions through the focus, traps first (the block heaves).
+
+## rf91: domain establishment (a JJK-style domain expansion)
 
 Jams (2026-10-07): "Static Domain Establishment (styled like Jujutsu Kaisen)", answers 1A 2A 3A 4A. Full description
 in DESIGN.md ("Domain establishment").
 - **New:** delivery `domain_expansion` (Mythic, added last in `DefaultAxisPool`; shipped data re-exported), rite
   `core/rite/DomainRite` + `DomainRules` (+ `DomainTest`), server `rite/DomainService` (registered in `RiteRuntime`,
-  player-only), client `client/vfx/DomainFx`, `VfxPacket` kinds `DOMAIN_OPEN/CLOSE/STRIKE` (protocol 18),
+  player-only), client `client/vfx/DomainFx`, `VfxPacket` kinds `DOMAIN_OPEN/CLOSE/STRIKE` (protocol 20),
   `TerrainSpikes.vanish` (removal without the per-block crumble), `ConjuredRise` ghost cap raised to 900.
 - **Verified:** core 394/394, whole mod compiles against real Forge 47.4.23 + Lodestone.
 - **Review fixes:** a clash's winner builds over the loser's falling shell (no ring of holes); the shell's layer is
