@@ -214,8 +214,14 @@ final class Fx {
                 .setLifetime(life)
                 .enableNoClip();
         if (scorch && drawsSolid(l.decal())) b.setRenderType(LodestoneWorldParticleRenderType.TRANSPARENT);
-        double y = groundY(at.x, at.y, at.z) + 0.02 + RANDOM.nextDouble() * 0.01;
+        double ground = groundY(at.x, at.y, at.z);
+        double y = ground + 0.02 + RANDOM.nextDouble() * 0.01;
         b.setMotion(0, 0, 0).spawn(level, at.x, y, at.z);
+        // rf133: the bigger marks also leave a lasting burn (raindrop-sized ones don't).
+        if (size >= 0.6f && ClientConfig.physicalVfx()) {
+            if (l.id().equals("fire")) Scorch.fire(level, new Vec3(at.x, ground, at.z), size * 0.8);
+            else if (l.id().equals("lightning")) Scorch.lightning(level, new Vec3(at.x, ground, at.z), size * 1.3, v.highlight());
+        }
     }
 
     private static boolean spins(ElementLook l) {

@@ -13,6 +13,19 @@ public class GuidePreview {
     static Map<String, String> LANG = new HashMap<>();
     static Path ICONS = Path.of(System.getProperty("icons", "tools/guide_preview/icons"));
 
+    static final int[] CODES = {0xFF000000, 0xFF0000AA, 0xFF00AA00, 0xFF00AAAA, 0xFFAA0000, 0xFFAA00AA, 0xFFFFAA00, 0xFFAAAAAA,
+            0xFF555555, 0xFF5555FF, 0xFF55FF55, 0xFF55FFFF, 0xFFFF5555, 0xFFFF55FF, 0xFFFFFF55, 0xFFFFFFFF};
+
+    /** Width of a line, skipping formatting codes. */
+    static int widthOf(String s) {
+        int w = 0;
+        for (int i = 0; i < s.length(); i++) {
+            if (s.charAt(i) == '\u00a7') { i++; continue; }
+            w += glyph(s.charAt(i));
+        }
+        return w;
+    }
+
     static int glyph(char ch) {
         if ("i!.,:;'|".indexOf(ch) >= 0) return 2;
         if (ch == 'l' || ch == '`') return 3;
@@ -48,7 +61,14 @@ public class GuidePreview {
             Font f = g.getFont();
             g.setFont(f.deriveFont(8f * S * sc));
             float cx = x * S;
-            for (char ch : s.toCharArray()) {
+            for (int i = 0; i < s.length(); i++) {
+                char ch = s.charAt(i);
+                if (ch == '\u00a7' && i + 1 < s.length()) {
+                    // Formatting codes, as the game reads them: a colour, or r for the line's own colour.
+                    int k = "0123456789abcdef".indexOf(Character.toLowerCase(s.charAt(++i)));
+                    g.setColor(new Color(k >= 0 ? CODES[k] : argb | 0xFF000000, true));
+                    continue;
+                }
                 g.drawString(String.valueOf(ch), cx, (y + 7.5f * sc) * S);
                 cx += glyph(ch) * S * sc;
             }
@@ -60,9 +80,7 @@ public class GuidePreview {
             return width(key, args);
         }
         public int width(String key, Object... args) {
-            int w = 0;
-            for (char ch : resolve(key, args).toCharArray()) w += glyph(ch);
-            return w;
+            return widthOf(resolve(key, args));
         }
         public void scaled(String key, float x, float y, float scale, int argb, Object... args) {
             str(resolve(key, args), x, y, scale, argb);
@@ -73,8 +91,7 @@ public class GuidePreview {
             StringBuilder line = new StringBuilder();
             for (String word : text.split(" ")) {
                 String cand = line.length() == 0 ? word : line + " " + word;
-                int cw = 0;
-                for (char ch : cand.toCharArray()) cw += glyph(ch);
+                int cw = widthOf(cand);
                 if (cw > w && line.length() > 0) { lines.add(line.toString()); line = new StringBuilder(word); } else line = new StringBuilder(cand);
             }
             lines.add(line.toString());
@@ -127,9 +144,21 @@ public class GuidePreview {
         GuideBook book = GuideBook.fresh();
         GuideChapter ch = book.chapters().stream().filter(c -> c.id.equals(chapter)).findFirst().orElseThrow();
         GuidePage p = ch.pages().get(page);
+        new File(out).mkdirs();
+        if (Boolean.getBoolean("spread")) {
+            // -Dspread=true draws the whole open book (tabs, page, caption, dots), as the game does.
+            GuideView view = new GuideView(book, book.chapters().indexOf(ch), page);
+            for (int f = 0; f < frames; f++) {
+                Img c = new Img(GuideView.W + 2, GuideView.H + 2, S);
+                c.fill(0, 0, GuideView.W + 2, GuideView.H + 2, 0xFF101014);
+                view.draw(c, 1, 1, -100, -100, 0);
+                ImageIO.write(c.img, "png", new File(out, String.format("f%04d.png", f)));
+                for (int t = 0; t < step; t++) view.tick();
+            }
+            return;
+        }
         Visual v = p.visual().get();
         int W = GuideBook.VISUAL_W + 8, H = GuideBook.VISUAL_H + 8 + 46;
-        new File(out).mkdirs();
         for (int f = 0; f < frames; f++) {
             Img c = new Img(W, H, S);
             c.fill(0, 0, W, H, 0xFF1C1822);

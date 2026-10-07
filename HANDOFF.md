@@ -2626,3 +2626,157 @@ Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIF: `tools/mock_rank
   a swap while one of them rides something; the shared barrier with absorption hearts.
 
 - **Test tab (rf128b):** `DemoRelics.RANKED` adds a Mythic per calamity, a Fabled per bargain, an awakened relic and the twins (the creative tab ties the pair).
+
+## rf129: worn armour quality pass (textures, faces, scale mirror)
+
+Part of the quality pass Jams asked for (2026-10-07). Everything is in `tools/armor_kit.py` / `tools/gen_armor_model.py`;
+the armour PNGs and `ArtifactArmorMesh` are regenerated. Renders: project files `armour/quality-pass/`.
+- **Materials:** mail is interlocked rings (a lit diamond round a dark eye, rows offset) instead of a 1-px checkerboard;
+  scale is rounded 4x4 scales with dark corners and a shadowed rim instead of a brick/cobble look; cloth has a faint
+  twill and smoother folds instead of a stony checker. Every set using them (cloth, chain, scale, the mail parts) changes.
+- **Faces:** plate's visor slit and heavy's cross slit glow only from Fabled (they read as eyebrows at low ranks); plate's
+  snout breaths are vent columns and heavy's are two grilles beside the breath ridge (both read as cartoon faces before).
+- **Cloth hood:** the inside falls into shadow round the face (no rank box framing it); a seam runs down the back.
+- **Plate back:** shoulder straps, a spine and a waist strap with a buckle replace the crossed straps (which read as a face).
+  The top two faulds keep their rank trim for Fabled and Mythic, so mid ranks are less striped.
+- **Leather:** solid dyed stitching instead of dotted rank trim (arms, legs, cuffs, bracers, brim); the cap band is plain
+  with a brass buckle on the side; strap rows alternate less.
+- **Scale coat:** a brass breast mirror (round disc, a rank stone in it from Rare), the set's missing focal point.
+- **Check in game:** the mail and scale patterns tinted by each material (iron, gold, diamond, netherite), especially
+  netherite where the dark notches may go black; the breast mirror's cut corners from the side.
+## rf131: ability models quality pass (conjured weapons)
+
+Before/after renders: project files `ability-models/heads_before_after.png`, `conjured_all_before.png`,
+`conjured_all_after.png` (made with `tools/preview_models.py`'s renderer).
+
+- **Shading:** wielded conjured weapons (`SHADED` in `tools/gen_conjured_models.py`) now let their glow material take
+  face shading (still full-bright via forge_data), so blades and heads show their form instead of reading as flat
+  orange; the bright core strips stay unshaded. Shields, bow, flask, chakram and the devices stay evenly lit. The
+  glow texture is a little brighter to make up for the shaded sides.
+- **Reshaped:** javelin (long bodkin head), harpoon (barbed head with
+  flukes on a crossbar, line ring and wound line instead of the rope blob), mace (flanges stepping out to the
+  middle, collars), scythe (iron back, deeper heel), staff (big point-up crystal turned on its corner between four
+  prongs), claws (slim bracer, knuckle bar, three blades curving forward), blade/greatsword/dagger (bevelled edges).
+  The spear keeps its original pointed head (rf131b, Jams preferred it); it only gets the shading.
+- **Generator:** reruns no longer churn files: textures are only rewritten when their pixels change and model JSON
+  keeps its trailing newline.
+- **Flight:** a thrown conjured javelin or harpoon flies as its own model pointed along its heading; a chakram
+  spins flat; a flask or grenade tumbles (`RelicProjectileRenderer`). Fixed `ArmouryFx.along`: the conjured models
+  are upright (+y), not diagonal, so Armoury of Ages weapons in flight and lodged in the ground were turned 45
+  degrees off their heading.
+- **Check in game:** the shaded glow still reads as glowing in a dark cave; claws on the fist in third person; a
+  lodged Armoury spear's depth in the ground (the model's centre is its grip area, so long weapons sink deeper).
+## rf132: UI quality pass (radial menu, character sheet)
+
+- **Radial menu rebuilt:** `core/ui/RadialArt` (pure, fills only) draws a ring of ten walnut wedges around a
+  brass-ringed hub. Rims say the state (gold selected, green toggled or channelling, the relic's rank colour while
+  pointed at); the pointed-at wedge eases outwards; cooldowns are a shade sinking out of the wedge; switched-off relics
+  are dimmed red with the slash over the icon. The hub shows the pointed-at (or selected) relic at twice size, with a
+  notch aiming at its wedge; slot numbers sit outside the ring. The ring opens with a quick grow. Wedges are rasterised
+  once per size into runs and drawn inside `drawManaged`. `RadialMenuScreen` keeps all its input behaviour (hold and
+  release, click, 1-0, right-click mute or unequip, shift unequip, movement while open).
+- **Readout plaque** under the ring (`core/ui/ForgeFrame.plaque`, the rank colour along its top): name, what it
+  does, role state, then the key hints, which now fit the relic pointed at (reactive or passive: "switch off / on";
+  a cast relic: "unequip"; an empty slot: just how to pick). The old single-line hint ran off narrow screens.
+  The ring shrinks (`RadialArt.layout`, outer radius 54 to 90) so the ring, plaque and hotbar never overlap.
+- **Character sheet (J)** redrawn in the relic-panel look via `core/ui/ForgeFrame` (window, rules, bars): title between
+  rules, an XP bar, attribute plates with the total right-aligned and a brass + plate (lit only with points to spend,
+  click sound), stats with right-aligned values, trimmed names, striped rows, a hover highlight and a scrollbar; the
+  Spatial Core button is a brass plate. Vanilla grey buttons are gone from it.
+- **Lang:** `screen.relicforge.radial_hint` split into `radial_hint.pick/switch/unequip`; character `stats_title`,
+  `attributes`; `character.level` and `character.stats` reworded.
+- **Previews:** `tools/ui_preview/RadialPreview.java` and `CharacterPreview.java` (compile with
+  `tools/guide_preview/GuidePreview.java` against core; they reuse its image canvas). Stills in project files `ui-pass/`.
+- **Tests:** `RadialArtTest` 4 (pointing picks the wedge, clockwise from the top, fits windows 320x240 up, no overlap).
+- **Not changed:** the Smith's Guide `RadialDemo` still shows the old look (guide thread's area); it could draw with
+  `RadialArt` now.
+- **Check in game:** the ring at GUI scale 4 on 1080p; items rendering at twice size in the hub; that `drawManaged`
+  batching keeps the ring under the items.
+
+## rf133: ability effects quality pass (the physical layer for fire, lightning, necrotic and psychic)
+
+Continues the physical VFX study (rf73-rf79), whose list ended with "scorch for fire and lightning, necrotic bone
+spurs, psychic rune tablets". Earth, ice, the liquids, force and verdant had a physical layer; these four elements
+were still only sprites. All behind the `physicalVfx` client config, client only, no protocol change.
+Mock GIFs: `tools/mock_element_marks.sh` (layouts come from the real core classes via `tools/mock_marks/MarksDump.java`)
+-> project files `relic-vfx/elements/`.
+
+- **Fire scorch:** `client/vfx/Scorch` + `core/visual/ScorchShape`. Any fire ground mark of size 0.6+ (`Fx.decal`, so
+  impacts, eruptions, ruptures, zones; rain drops don't) leaves a ragged soot blotch for 20 s, drawn in 0.25-block
+  cells each on its own block top (never floats over a step, skips water), alpha smooth across corners; embers
+  flicker in it for up to 9 s with smoke curling off them. Marks of the same kind landing on each other renew rather
+  than stack (max 48).
+- **Lightning burns:** a branching Lichtenberg figure that flashes white hot, cools through the relic's highlight
+  in 1.5 s, then stays as soot. From lightning ground marks, hitscan lightning rays that ground (`RelicVfx.strikeMark`)
+  and tempest strikes.
+- **Necrotic bone spurs:** `client/vfx/BoneSpurs` + `core/visual/BoneShape`. Curved horns in the bone block's texture,
+  rotting toward the relic's colour at the root, punch up (turf clods thrown), stand over a rot stain, then sink
+  shedding bone chunks. Ring deliveries grow a ribcage curling in over the area.
+- **Psychic rune tablets:** `client/vfx/RuneTablets` + `core/visual/TabletShape`. Deepslate-tile slabs with a hex-walk
+  glyph glowing in the relic's highlight wrench out of the ground, circle the spot and bob, then drop and break
+  (chunks, glyph flare). Ring deliveries raise a standing circle facing in.
+- **Hook:** `RelicVfx.growths` replaces the four `iceGrowth` call sites (impact, eruption, rupture, the ring one) and
+  adds spurs/tablets beside the ice crystals.
+- **Tests:** `ElementMarksTest` 5.
+- **Check in game:** scorch on slabs, stairs and snow layers; a fire zone over a minute (marks should renew, not
+  pile up); lightning burns under shader packs; spur and tablet lighting at night; FPS with a Mythic fire rain.
+## rf134: Smith's Guide quality pass (coverage, chapters, radial page)
+
+The guide had not kept up since rf57's standing rule: nothing on what a relic is made of, roles, elements, Fabled and
+Mythic, the character sheet, the Backrooms or the Mutant. Fifteen new pages, two chapters folded, one redrawn.
+- **Relics chapter:** `RelicAnatomy` (a relic tooltip line by line; the lit or hovered line says what that part
+  decides), `RoleDemo` (cast, reactive, passive side by side), `ElementWheel` (all thirteen elements in a ring from the
+  real `DefaultAxisPool.synergies()`: green threads to the ones it sings with, red to clashes, its damage type; hover a
+  dot). `RadialDemo` now draws with the menu's own `core/ui/RadialArt` and `ForgeFrame.plaque` (rf132's look).
+- **New chapter `ranks` ("Fabled and Mythic"), after Signatures:** set pieces (`EntryGrid`: every Fabled delivery plus
+  Conduit, Usurp, Foresight, a hint each), `UnleashDemo` (B, the 40% cost, the calamity, burnout and rest from
+  `RankRules`), the ten calamities (`EntryGrid`), `BargainCards` (six prices, +25%), `TwinDemo` (awakening at 15 and
+  twin relics: echo in one core, shared blows across two).
+- **New chapter `character`, after Alchemy:** `AssimilationDemo` (what earns Variant Assimilation, from
+  `Assimilation`'s numbers; 3 points a level, J), `AttributeSheet` (six attributes, what each feeds, the four that
+  resist control from `ControlResist.Control`), the Assimilation Tonic recipe.
+- **New chapter `backrooms`, after Facsimiles:** `BackroomsEntry` (smothered, the void, dragged) and `BackroomsMap`: a
+  real stretch of Level 0 from `BackroomsLayout` (seed 12345 near -882,423, a closet and a Penrose stairwell), a
+  walker taking the shortest path to an EXIT door; hover a room for what's strange about it.
+- **Facsimiles:** a Mutant Effigy recipe page.
+- **Chapters folded** so the tab list keeps 12 px rows at 17 chapters: Heat & Tongs is now the last two pages of The
+  Stages; Repairs is the last page of "Upgrades & Repairs". Page caption keys are unchanged.
+- `EntryGrid` is the generic "named things in columns, hint strip below" card; `GuideContent.grid(...)` builds one.
+- **Preview tool:** `GuidePreview` reads colour codes (§) for colour and width as the game does (wrapping used to be
+  wrong on captions with codes), and `PREVIEW_OPTS=-Dspread=true` draws the whole open book (tabs, page, dots).
+- **Previews:** project files `smiths-guide/quality-pass/` (GIF per new page, `book_*.png` whole spreads).
+- **Tests:** `GuideTest` (every new picture stays in its box for 900 ticks, captions fit); 559 core tests pass.
+- **Check in game:** the radial page's icons at 0.75 scale in the wedges; the element wheel's hover dots; the
+  Backrooms map's build time when the page opens (11k layout samples, once); key letters on pages are the default
+  binds (V, B, J, R), not the player's own.
+
+## rf135: Behemoth riding and its winged and sea bodies
+
+Jams: fliers better controlled, riding improved, a variant that always rises winged and one that only rises as a water
+Facsimile with water breathing for the ride.
+
+- **Core:** `BehemothCalamity` rolls a `body` param (`any`/`sky`/`sea`, on its own `body` fork; sky leans lightning,
+  sea water and ice) and names sky and sea ones itself (`Calamities.compose` now keeps a name a kind gave).
+  `withBody` sets one (demos). A relic composed before rf133 has no body and rides `any`. Explain: `rise_sky/sea`,
+  `slam_sky/sea`, and a `wings` line for `any`. `Mutant.mountBody(pool, seed, kind)`: sky is a mutant body that
+  grew `wings` (retries until it did), sea is `BodyGenerator.sea` grown to `SEA_MOUNT_MIN..MAX` (2.2-2.6).
+- **Riding (`MutantFacsimile`):** steering moved from `setWantedPosition` to a `travel` override, so it answers the
+  keys at once (forward 1.1x speed, back 0.6x, strafe 0.7). Walking out of its depth it wades up to the surface. A
+  winged one: jump held (`mountClimb`) takes off and climbs; airborne it flies the way the rider looks (`MOUNT_FLY`
+  0.7 b/t, eased by `MOUNT_FLY_EASE` so it has weight) and hovers with a bob when the keys are let go; it lands when it
+  touches ground with the rider looking down (or not pressing forward). A swimmer (aquatic in water) goes the way the
+  rider looks at `MOUNT_SWIM` x its swim speed; a beached fish crawls at `MOUNT_BEACHED` and doesn't flop off.
+  `Facsimile.tickWings` no longer launches a flier that carries a rider.
+- **Server (`rank/Behemoth`):** cast while flying = `mountDive` along the look (at least steeply down, `MOUNT_DIVE`
+  1.3 b/t, SWOOP pose) and a full slam where it hits, then it beats back up; swimming, the slam goes ahead along the
+  look. Jump: leap on the ground, climb/rise for winged or swimming ones. Sea body: water breathing every second while
+  mounted, 10 s after. Getting off (or time up) away from the ground gives slow falling. Action bar readout every 5
+  ticks (`message.relicforge.behemoth.*`): name, seconds left, what cast and jump do and their cooldowns.
+- **Network:** `RideJumpPacket(boolean down)`: the client sends both edges now. Protocol 43.
+- **Testing tab:** `Test: Calamity Behemoth Sky` (lightning) and `Test: Calamity Behemoth Sea` (water), via
+  `DemoRelics.behemoth(body, element)` (calamity id `behemoth:sky`).
+- **Tests:** `MutantTest` sky bodies always winged, sea bodies fish-sized right; `RankTest` body leans and old rites.
+- **Check in game:** taking off, climbing, hovering and landing a winged one; the dive (does it ever stick in
+  leaves?); rider camera while flying fast; a sea one in deep water (does the rider sit sensibly on a fish?) and on
+  land; wading a land one through a lake; that the action bar line doesn't fight cast messages.
+

@@ -23,7 +23,7 @@ The styles, light to heavy, each with its own silhouette:
   a belt with a pouch and a knife; breeches with thigh straps and pouches; cuffed boots;
 - chain: a conical nasal helm over a mail coif, mail under a tabard in the rank's colour, a belted
   mail skirt; chausses with knee cops; shoes with spurs;
-- scale: a lamellar helm with a tassel and layered neck lames, a scale coat with stepped shoulder
+- scale: a lamellar helm with a tassel and layered neck lames, a scale coat with a brass breast mirror, stepped shoulder
   lames, a rank-coloured sash and split skirt flaps; scale leggings; boots with shin plates;
 - plate: a knight's helm with a pointed visor, bevor and plume, a ridged breastplate with faulds,
   stepped pauldrons, couters and vambraces; tassets and knee cops; sabatons;
@@ -77,7 +77,7 @@ def row(P, r, j, dv):
 def strap_row(P, R, faces, j, col=STRAP):
     for f in faces:
         r = R[f]
-        for i in range(r[2]): P.paint(r, i, j, shade(col, 1.0 + (0.3 if i % 2 == 0 else 0)))
+        for i in range(r[2]): P.paint(r, i, j, shade(col, 1.0 + (0.12 if i % 2 == 0 else 0)))
 
 # ==================================================================================================
 # cloth: a mage's hood and robe
@@ -120,8 +120,10 @@ CLOTH = {
 def cloth_head(P, C):
     P.shell('head', 'cloth', faces=SIDES + ('top',), skip=face_open)
     H = shell_rects('head'); N = H['north']
-    for i in range(1, 7): P.trim(N, i, 1, 0); P.trim(N, i, 7, 1)          # hem round the face
-    for j in range(2, 7): P.trim(N, 0, j, 0); P.trim(N, 7, j, 0)
+    for i in range(1, 7): P.trim(N, i, 1, 0)                                # the hem over the brow
+    for j in range(2, 8): P.shade(N, 0, j, -46); P.shade(N, 7, j, -46)      # shadow inside the hood
+    for i in range(1, 7): P.shade(N, i, 7, -34)
+    for j in range(8): P.shade(H['south'], 3, j, -14); P.shade(H['south'], 4, j, 10)   # the seam down the back
     P.gem(N, 3, 0, 3, big=False); P.gem(N, 4, 0, 4)                         # a circlet stone
     for f in ('west', 'east', 'south'): P.hline(H[f], 6, lambda r, i, j: P.trim(r, i, j, 3), every=2)
     R = rects(C['brim']); edge(P, R, ['north'], 'bottom', 1)
@@ -198,9 +200,9 @@ def leather_head(P, C):
     P.shell('head', 'hide', faces=SIDES, rows=(0, 4)); P.shell('head', 'hide', faces=('top',))
     H = shell_rects('head')
     strap_row(P, H, SIDES, 3)                                                  # the band
-    for f in SIDES: P.hline(H[f], 3, lambda r, i, j: P.trim(r, i, j, 2), every=3)
+    P.paint(H['west'], 3, 3, BRASS); P.paint(H['west'], 4, 3, shade(BRASS, 0.7))     # the band's buckle
     for j in range(8): P.shade(H['top'], 3, j, -18)
-    R = rects(C['brim']); edge(P, R, ['north'], 'bottom', 1, every=2)
+    R = rects(C['brim']); edge(P, R, ['north'], 'bottom', 1)
     R = rects(C['right_flap']); edge(P, R, ['west', 'north', 'south'], 'bottom', 2)
     R = rects(C['quill'])
     for f in FACES: P.fill(R[f], 'metal', f, col=QUILL)
@@ -220,7 +222,7 @@ def leather_chest(P, C):
                 if 0 <= i + di < 8: P.paint(r, i + di, j, shade(STRAP, 1.15 if di == 0 else 0.85))
     P.paint(N, 5, 2, BRASS); P.gem(N, 2, 6, 3)
     A = shell_rects('arm')
-    for f in SIDES: P.hline(A[f], 6, lambda r, i, j: P.trim(r, i, j, 2), every=2)
+    for f in SIDES: P.hline(A[f], 6, lambda r, i, j: P.trim(r, i, j, 2))
     R = rects(C['right_pad']); edge(P, R, ['west', 'north', 'south'], 'bottom', 2); P.gem(R['top'], 2, 3, 3)
     R = rects(C['right_pad_lower']); edge(P, R, ['west'], 'bottom', 3)
     R = rects(C['buckle']); P.fill(R['north'], 'metal', 'north', col=BRASS)
@@ -232,12 +234,12 @@ def leather_chest(P, C):
     R = rects(C['right_bracer'])
     for j in range(R['west'][3]): P.shade(R['west'], 3, j, -36)
     for j in (0, 2): P.trim(R['west'], 2, j, 1); P.trim(R['west'], 4, j + 1, 1)
-    edge(P, R, SIDES, 'bottom', 0, every=2)
+    edge(P, R, SIDES, 'bottom', 0)
 
 def leather_legs(P, C):
     P.shell('body', 'hide', faces=SIDES, rows=(8, 12)); P.shell('leg', 'hide', faces=SIDES, rows=(0, 11))
     L = shell_rects('leg')
-    for f in SIDES: P.hline(L[f], 10, lambda r, i, j: P.trim(r, i, j, 2), every=2)
+    for f in SIDES: P.hline(L[f], 10, lambda r, i, j: P.trim(r, i, j, 2))
     R = rects(C['right_pouch']); row(P, R['west'], 0, -20); P.gem(R['west'], 1, 1, 3)
     R = rects(C['right_knee']); P.fill(R['north'], 'hide', 'north', stitch=True, base=160)
     P.gem(R['north'], 1, 1, 3)
@@ -249,7 +251,7 @@ def leather_feet(P, C):
     for j in (7, 8, 9): P.shade(L['north'], 1, j, -30); P.shade(L['north'], 2, j, -30)   # laces
     P.trim(L['north'], 1, 8, 1); P.trim(L['north'], 2, 7, 1); P.trim(L['north'], 2, 9, 1)
     R = rects(C['right_cuff']); P.cube(C['right_cuff'], base=192, faces=('top',))
-    edge(P, R, SIDES, 'bottom', 0, every=2); P.gem(R['west'], 2, 0, 4); P.gem(R['north'], 2, 0, 3)
+    edge(P, R, SIDES, 'bottom', 0); P.gem(R['west'], 2, 0, 4); P.gem(R['north'], 2, 0, 3)
     R = rects(C['right_toe']); strap_row(P, R, ['north', 'west', 'east'], 1, SOLE)
 
 # ==================================================================================================
@@ -349,12 +351,13 @@ SCALE = {
         Cube('lame_back', 'head', (-5, -5.2, 4.6), (10, 3, 1), (0.3, 0, 0), mat='scale', note='the back lame'),
         Cube('lame_back_low', 'head', (-5, -2.6, 5.1), (10, 3, 1), (0.7, 0, 0), mat='scale', note='the lower back lame'),
     ]),
-    'chest': ('Scale coat: a plate collar, three stepped shoulder lames, a sash, split skirt flaps, vambraces.', [
+    'chest': ('Scale coat: a plate collar, a brass breast mirror, three stepped shoulder lames, a sash, split skirt flaps, vambraces.', [
         Cube('gorget', 'body', (-4, -1.8, -3.5), (8, 2, 7), mat='plate', note='the collar'),
         *sym('pauldron', 'right_arm', (-4.6, -3.6, -3.5), (5, 2, 7), mat='scale', note='the first shoulder lame'),
         *sym('pauldron2', 'right_arm', (-4.8, -2, -3.5), (3, 2, 7), (0, 0, 0.15), mat='scale', note='the second'),
         *sym('pauldron3', 'right_arm', (-5.1, -0.5, -3.5), (3, 2, 7), (0, 0, 0.3), mat='scale', note='the third'),
         Cube('sash', 'body', (-5, 9.5, -3), (10, 2, 6), (0.4, 0, 0.4), mat='rank', note='the sash'),
+        Cube('mirror', 'body', (-2, 2.5, -3.7), (4, 4, 1), mat='metal', note='the breast mirror'),
         *sym('skirt', 'body', (-4.6, 11.25, -3.7), (4, 6, 1), mat='scale', note='the skirt flap, front'),
         *sym('skirt_back', 'body', (-4.6, 11.25, 2.7), (4, 6, 1), mat='scale', note='the skirt flap, back'),
         *sym('skirt_side', 'body', (-5.6, 11.25, -2.5), (1, 5, 5), (0, 0, 0.1), mat='scale', note='the skirt flap, side'),
@@ -389,6 +392,10 @@ def scale_chest(P, C):
     R = rects(C['gorget']); edge(P, R, SIDES, 'bottom', 2); P.gem(R['north'], 3, 0, 4, big=True)
     for c, k in (('right_pauldron', 1), ('right_pauldron2', 2), ('right_pauldron3', 0)):
         edge(P, rects(C[c]), SIDES, 'bottom', k)
+    R = rects(C['mirror']); N = R['north']                                      # a round brass disc, a stone in it
+    for f in FACES: P.fill(R[f], 'metal', f, col=BRASS)
+    for i, j in ((0, 0), (3, 0), (0, 3), (3, 3)): P.clear(N[0] + i, N[1] + j)
+    P.paint(N, 1, 1, shade(BRASS, 1.25)); P.paint(N, 2, 2, shade(BRASS, 0.75)); P.gem(N, 1, 1, 2, big=True)
     R = rects(C['sash']); P.trim(R['north'], 2, 0, 0, 'dim'); P.trim(R['north'], 2, 1, 0, 'dim')   # its knot
     for c in ('right_skirt', 'right_skirt_back', 'right_skirt_side'):
         R = rects(C[c]); edge(P, R, SIDES, 'bottom', 0)
@@ -458,10 +465,10 @@ def plate_head(P, C):
     R = rects(C['visor']); N = R['north']
     for i in range(N[2]):                                                     # the eye slit
         if i in (3, 4): continue
-        P.grey(N[0] + i, N[1] + 1, 46); P.trim(N, i, 1, 2, 'glow')
+        P.grey(N[0] + i, N[1] + 1, 46); P.trim(N, i, 1, 3, 'glow')
     edge(P, R, ['north'], 'top', 1)
     R = rects(C['snout']); N = R['north']
-    for (i, j) in ((0, 1), (3, 1), (1, 2), (2, 2)): P.grey(N[0] + i, N[1] + j, 92)   # breaths
+    for j in range(3): P.grey(N[0], N[1] + j, 96 - 12 * j); P.grey(N[0] + 3, N[1] + j, 96 - 12 * j)   # breaths
     R = rects(C['bevor']); edge(P, R, ['north', 'west', 'east'], 'bottom', 1); P.gem(R['north'], 4, 1, 3)
     R = rects(C['comb']); edge(P, R, ['top'], 'left', 0)
     R = rects(C['right_rondel']); P.gem(R['west'], 0, 0, 2, big=True)
@@ -469,16 +476,19 @@ def plate_head(P, C):
 def plate_chest(P, C):
     P.shell('body', 'plate'); P.shell('arm', 'plate')
     B = shell_rects('body'); S = B['south']
-    for j in range(12):                                                        # straps crossing the back
-        for i in (j * 7 // 11, 7 - j * 7 // 11): P.paint(S, i, j, shade(STRAP, 1.0 + 0.2 * (j % 2)))
-    P.paint(S, 3, 6, BRASS); P.paint(S, 4, 6, BRASS)
+    for j in range(12): P.shade(S, 3, j, 14); P.shade(S, 4, j, -18)          # the backplate's spine
+    for j in range(4):                                                         # shoulder straps
+        for i in (1, 6): P.paint(S, i, j, shade(STRAP, 1.15 if j == 0 else 1.0))
+    for i in (1, 6): P.paint(S, i, 4, BRASS)
+    for i in range(8): P.paint(S, i, 8, shade(STRAP, 1.0 + 0.15 * (i % 2)))   # the waist strap
+    P.paint(S, 3, 8, BRASS); P.paint(S, 4, 8, shade(BRASS, 0.7))
     A = shell_rects('arm')
     for f in SIDES: row(P, A[f], 7, -36)
     R = rects(C['breastplate']); N = R['north']
     edge(P, R, ['north'], 'top', 1); edge(P, R, ['north'], 'left', 2); edge(P, R, ['north'], 'right', 2)
     P.gem(N, 1, 1, 3); P.gem(N, 6, 1, 3)
     R = rects(C['ridge']); P.gem(R['north'], 0, 1, 0); P.trim(R['north'], 0, 3, 4, 'gem')
-    for c, k in (('fauld', 2), ('fauld2', 1), ('fauld3', 0)): edge(P, rects(C[c]), SIDES, 'bottom', k)
+    for c, k in (('fauld', 4), ('fauld2', 3), ('fauld3', 0)): edge(P, rects(C[c]), SIDES, 'bottom', k)
     R = rects(C['fauld']); P.paint(R['north'], 4, 0, BRASS); P.paint(R['north'], 4, 1, shade(BRASS, 0.7))
     R = rects(C['right_pauldron']); edge(P, R, ['west', 'north', 'south'], 'bottom', 0)
     P.gem(R['west'], 3, 1, 1); P.gem(R['west'], 1, 1, 3); P.gem(R['west'], 5, 1, 3); P.gem(R['top'], 2, 3, 4, big=True)
@@ -570,9 +580,10 @@ def heavy_head(P, C):
         for i in range(1, R[f][2], 3): P.gem(R[f], i, 0, 3)
     R = rects(C['cap']); P.gem(R['top'], 3, 3, 4)
     R = rects(C['faceplate']); N = R['north']
-    for i in list(range(1, 4)) + list(range(5, 8)): P.grey(N[0] + i, N[1] + 2, 40); P.trim(N, i, 2, 1, 'glow')   # the cross slit
+    for i in list(range(1, 4)) + list(range(5, 8)): P.grey(N[0] + i, N[1] + 2, 40); P.trim(N, i, 2, 3, 'glow')   # the cross slit
     for j in (1, 3): P.grey(N[0] + 4, N[1] + j, 40)
-    for (i, j) in ((2, 5), (6, 5), (2, 6), (6, 6)): P.grey(N[0] + i, N[1] + j, 70)                           # breaths
+    for j in (4, 6):                                                                                          # breaths
+        for i in (2, 3, 5, 6): P.grey(N[0] + i, N[1] + j, 64)
     edge(P, R, ['north'], 'bottom', 2); heavy_rivets(P, N)
     R = rects(C['breath']); P.gem(R['north'], 0, 0, 3)
     R = rects(C['right_cheek']); heavy_rivets(P, R['west']); edge(P, R, ['west'], 'bottom', 1)

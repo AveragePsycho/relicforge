@@ -20,7 +20,7 @@ def fill(name, base, jitter, alpha=255, sparkle=None, streak=False):
             a = alpha
             if streak and x in (3, 4):  # a glint down the glass
                 c = (255, 255, 255)
-                a = min(255, alpha + 90)
+                a = min(255, alpha + 120)
             else:
                 c = tuple(max(0, min(255, v + j)) for v in base)
             px[x, y] = c + (a,)
@@ -29,7 +29,7 @@ def fill(name, base, jitter, alpha=255, sparkle=None, streak=False):
             px[rng.randrange(16), rng.randrange(16)] = sparkle + (alpha,)
     img.save(os.path.join(tex, name + '.png'))
 
-fill('glass', (205, 228, 240), 6, alpha=125, streak=True)
+fill('glass', (215, 236, 246), 6, alpha=70, streak=True)
 fill('liquid', (235, 235, 235), 14, sparkle=(255, 255, 255))
 fill('cork', (150, 100, 60), 14)
 fill('wax', (150, 40, 40), 12)
@@ -67,15 +67,26 @@ def cube(frm, to, texture, tint=False):
         faces[f] = face
     return {'from': frm, 'to': to, 'faces': faces}
 
-def bulb(cx, y0, rings, texture, tint=False, inset=0.0):
-    """A rounded body from stacked square slabs: rings = [(height, half-width)...] from the bottom up."""
+def bulb(cx, y0, rings, texture, tint=False, inset=0.0, open_top=False):
+    """A rounded body from stacked square slabs: rings = [(height, half-width)...] from the bottom up.
+    A ring's top and bottom are left off where the ring beside it is as wide or wider, so glass doesn't
+    stack up pane on pane inside the body and cloud the brew (open_top leaves the last top off too,
+    for a neck sitting on it)."""
     out, y = [], y0
-    for h, w in rings:
-        w -= inset
+    ws = [w - inset for h, w in rings]
+    for i, (h, w) in enumerate(rings):
+        w = ws[i]
         if w > 0:
-            out.append(cube([cx - w, y, cx - w], [cx + w, y + h, cx + w], texture, tint))
+            c = cube([cx - w, y, cx - w], [cx + w, y + h, cx + w], texture, tint)
+            if i > 0 and ws[i - 1] >= w: del c['faces']['down']
+            if (i + 1 < len(ws) and ws[i + 1] >= w) or (open_top and i + 1 == len(ws)): del c['faces']['up']
+            out.append(c)
         y += h
     return out
+
+def open_ends(c, *faces):
+    for f in faces: del c['faces'][f]
+    return c
 
 DISPLAY = {
     'gui': {'rotation': [25, 225, 0], 'translation': [0, 0.5, 0], 'scale': [0.9, 0.9, 0.9]},
@@ -104,18 +115,18 @@ def model(name, elements, overrides=None):
 round_rings = [(1, 3), (2, 4.5), (3, 5), (2, 4.5), (1, 3)]
 draught = bulb(8, 0.5, [(1, 2.5), (2, 4), (2.5, 4.5), (1, 4)], 'liquid', tint=True)
 draught += bulb(8, 0, round_rings, 'glass')
-draught += [cube([6.5, 9, 6.5], [9.5, 12.5, 9.5], 'glass'), cube([6, 12.5, 6], [10, 14.5, 10], 'cork')]
+draught += [open_ends(cube([6.5, 9, 6.5], [9.5, 12.5, 9.5], 'glass'), 'down', 'up'), cube([6, 12.5, 6], [10, 14.5, 10], 'cork')]
 
 # Splash: squat and wide with a cord grip round the neck.
 squat_rings = [(1, 4), (2, 5.5), (1.5, 5), (1, 3.5)]
 splash = bulb(8, 0.5, [(1, 3.5), (2, 5), (0.5, 4.3)], 'liquid', tint=True)
 splash += bulb(8, 0, squat_rings, 'glass')
-splash += [cube([6.8, 5.5, 6.8], [9.2, 8.5, 9.2], 'glass'), cube([6.3, 6.2, 6.3], [9.7, 7.4, 9.7], 'cord'),
+splash += [open_ends(cube([6.8, 5.5, 6.8], [9.2, 8.5, 9.2], 'glass'), 'down', 'up'), cube([6.3, 6.2, 6.3], [9.7, 7.4, 9.7], 'cord'),
            cube([6.4, 8.5, 6.4], [9.6, 10, 9.6], 'cork')]
 
 # Oil: a slim, tall vial sealed with wax.
 oil = [cube([6.5, 0.5, 6.5], [9.5, 9.5, 9.5], 'liquid', tint=True),
-       cube([6, 0, 6], [10, 11, 10], 'glass'),
+       open_ends(cube([6, 0, 6], [10, 11, 10], 'glass'), 'up'),
        cube([5.5, 11, 5.5], [10.5, 12.5, 10.5], 'wax'), cube([6.5, 12.5, 6.5], [9.5, 13.5, 9.5], 'wax')]
 
 def medallion(z0, y0, z1, y1, x):
