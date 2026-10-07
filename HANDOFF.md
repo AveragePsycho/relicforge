@@ -2626,3 +2626,25 @@ Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIF: `tools/mock_rank
   a swap while one of them rides something; the shared barrier with absorption hearts.
 
 - **Test tab (rf128b):** `DemoRelics.RANKED` adds a Mythic per calamity, a Fabled per bargain, an awakened relic and the twins (the creative tab ties the pair).
+
+## rf131: ability models quality pass (conjured weapons)
+
+Before/after renders: project files `ability-models/heads_before_after.png`, `conjured_all_before.png`,
+`conjured_all_after.png` (made with `tools/preview_models.py`'s renderer).
+
+- **Shading:** wielded conjured weapons (`SHADED` in `tools/gen_conjured_models.py`) now let their glow material take
+  face shading (still full-bright via forge_data), so blades and heads show their form instead of reading as flat
+  orange; the bright core strips stay unshaded. Shields, bow, flask, chakram and the devices stay evenly lit. The
+  glow texture is a little brighter to make up for the shaded sides.
+- **Reshaped:** spear (broad bevelled leaf head with midrib), javelin (long bodkin head), harpoon (barbed head with
+  flukes on a crossbar, line ring and wound line instead of the rope blob), mace (flanges stepping out to the
+  middle, collars), scythe (iron back, deeper heel), staff (big point-up crystal turned on its corner between four
+  prongs), claws (slim bracer, knuckle bar, three blades curving forward), blade/greatsword/dagger (bevelled edges).
+- **Generator:** reruns no longer churn files: textures are only rewritten when their pixels change and model JSON
+  keeps its trailing newline.
+- **Flight:** a thrown conjured javelin or harpoon flies as its own model pointed along its heading; a chakram
+  spins flat; a flask or grenade tumbles (`RelicProjectileRenderer`). Fixed `ArmouryFx.along`: the conjured models
+  are upright (+y), not diagonal, so Armoury of Ages weapons in flight and lodged in the ground were turned 45
+  degrees off their heading.
+- **Check in game:** the shaded glow still reads as glowing in a dark cave; claws on the fist in third person; a
+  lodged Armoury spear's depth in the ground (the model's centre is its grip area, so long weapons sink deeper).
