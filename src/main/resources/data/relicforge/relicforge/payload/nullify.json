@@ -1,5 +1,5 @@
 {
-  "order": 75,
+  "order": 76,
   "weight": 3,
   "provides": ["control", "nullify"],
   "requires_any": ["area", "ground", "projectile", "zone"],

@@ -2038,5 +2038,16 @@
   "explain.relicforge.boon.flight.soar": "Double-tap jump to take off on swept wings and soar like an elytra at up to %s blocks a second, more in a dive: look down to gather speed, pull up to climb, and press jump for a wingbeat (%s Stamina).",
   "demo.relicforge.boon_flight_wings": "Double-tap jump: charred wings unfold and lift you. Tap jump to beat them, burning feathers drifting down; hold sneak to dive; land to fold them away.",
   "demo.relicforge.boon_flight_hover": "Double-tap jump: you rise on bent air that blows the ground's dust outwards. Hold jump to climb, sneak to sink, walk to drift.",
-  "demo.relicforge.boon_flight_soar": "Jump from a height and double-tap jump: swept ice wings open. Look down to dive and gain speed, up to climb; vapour trails from the tips. Tap jump to beat."
+  "demo.relicforge.boon_flight_soar": "Jump from a height and double-tap jump: swept ice wings open. Look down to dive and gain speed, up to climb; vapour trails from the tips. Tap jump to beat.",
+  "relicforge.payload.flare": "Flare",
+  "block.relicforge.flare_light": "Flare Light",
+  "explain.relicforge.effect.flare": "Where it lands a flare pops up and hangs under a little canopy for %ss, drifting slowly down and lighting everything around it.",
+  "demo.relicforge.flare": "Shoot it into a dark cave: a flare pops up, opens its canopy and drifts down, lighting the cave and dripping sparks. When it burns out the casing drops.",
+  "relicforge.delivery.vanish": "Vanish",
+  "explain.relicforge.delivery.vanish": "Switch on to vanish completely, armour and all. Mana drains while you stay hidden; striking, shooting or casting anything else reveals you. Creatures lose you unless they're within %s blocks.",
+  "tooltip.relicforge.delivery_hint.vanish": "Switch on to vanish until you strike",
+  "message.relicforge.vanish.revealed": "You step out of hiding",
+  "explain.relicforge.boon.truesight": "You see through invisibility, intangible forms, mimics and hidden arrays within %s blocks.",
+  "demo.relicforge.vanish": "Switch it on: you fade out, armour and sword too. Walk past a zombie and it loses you; only a shimmer of bent air and your footprints in the sand give you away. Hit something and you're back.",
+  "demo.relicforge.boon_truesight": "Look at a vanished player or a disguised mimic within range: you see them plainly, as if nothing hid them."
 }

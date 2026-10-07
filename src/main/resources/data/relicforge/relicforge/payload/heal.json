@@ -1,5 +1,5 @@
 {
-  "order": 45,
+  "order": 46,
   "weight": 4,
   "provides": ["heal"],
   "requires_any": ["centered", "self_only", "touch", "zone"]

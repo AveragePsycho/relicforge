@@ -124,6 +124,7 @@ public final class CastingService {
         core.markStateDirty();
         // An intangible form breaks when anything but the form's own relic goes off (rf87).
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
+        com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
 
         switch (profile.mode()) {
@@ -179,6 +180,7 @@ public final class CastingService {
         core.markStateDirty();
         // An intangible form breaks when anything but the form's own relic goes off (rf87).
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
+        com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
@@ -198,6 +200,7 @@ public final class CastingService {
         }
         core.markStateDirty();
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
+        com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         core.setSecondaryCooldown(slot, SECONDARY_COOLDOWN);
         long now = player.level().getGameTime();
         switch (fx.secondary()) {

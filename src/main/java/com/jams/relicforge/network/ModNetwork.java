@@ -130,6 +130,14 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(FlightPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(FlightPacket::encode).decoder(FlightPacket::decode)
                 .consumerMainThread(FlightPacket::handle).add();
+        // Light (rf99, protocol 25).
+        CHANNEL.messageBuilder(FlarePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(FlarePacket::encode).decoder(FlarePacket::decode)
+                .consumerMainThread(FlarePacket::handle).add();
+        // Invisibility (rf99).
+        CHANNEL.messageBuilder(VanishPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(VanishPacket::encode).decoder(VanishPacket::decode)
+                .consumerMainThread(VanishPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

@@ -258,7 +258,8 @@ public final class ClientInscriptions {
                 for (Face f : faces.values()) {
                     if (f.strokes().isEmpty() || f.pos().distToCenterSqr(cam) > RANGE * RANGE) continue;
                     // A hidden array shows only to whoever cut it.
-                    if (f.hidden() && (mc.player == null || mc.player.getUUID().hashCode() != f.owner())) continue;
+                    if (f.hidden() && (mc.player == null || mc.player.getUUID().hashCode() != f.owner())
+                            && !com.jams.relicforge.client.form.ClientTruesight.sees(Vec3.atCenterOf(f.pos()))) continue;
                     BlockState state = level.getBlockState(f.pos());
                     if (state.isAir()) continue;
                     // Faces turned away can't be seen.

@@ -1,0 +1,10 @@
+{
+  "order": 78,
+  "weight": 4,
+  "provides": ["light", "utility"],
+  "requires_any": ["area", "ground", "projectile", "zone"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "flare", "seconds": 20, "target": "point"}
+  ]
+}

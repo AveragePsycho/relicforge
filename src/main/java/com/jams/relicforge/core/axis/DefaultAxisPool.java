@@ -374,6 +374,11 @@ public final class DefaultAxisPool {
 
         // rf98: True Flight, a passive boon (Jams): wings, hover or soar by element (core.flight.FlightStyle).
         boon(pool, "flight", 3, Rarity.RARE, "movement", true, "Wings", "Flight", "Skyward");
+        // rf99: light. A flare that hangs where the power lands and lights the area for real (effect.Flares).
+        composed(pool, "flare", 4, tags("utility", "light"), tags("area", "ground", "projectile", "zone"), tags("self_only"),
+                fx("flare", "seconds", 20, "target", "point"));
+        delivery(pool, "vanish", 3, Rarity.UNCOMMON, tags("self_only", "toggle", "stealth"), "Shroud", "Vanishing", "Unseen");
+        boon(pool, "truesight", 4, Rarity.UNCOMMON, "senses", false, "Truesight", "Clarity", "Unveiling");
         return pool;
     }
 

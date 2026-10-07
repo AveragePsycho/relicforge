@@ -27,6 +27,8 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
         if (entity instanceof com.jams.relicforge.entity.MimicFacsimile m && m.shownDisguise()) {
             // A mimic's disguise: just the blocks (no shadow), or the body unfolding out of them.
             float reveal = m.revealProgress(partialTicks);
+            // Truesight (rf99) sees the thing in the disguise.
+            if (com.jams.relicforge.client.form.ClientTruesight.sees(m)) reveal = Math.max(reveal, 1f);
             MimicDisguiseRender.draw(m, reveal, partialTicks, pose, buffers);
             if (reveal <= 0) {
                 shadowRadius = 0;
