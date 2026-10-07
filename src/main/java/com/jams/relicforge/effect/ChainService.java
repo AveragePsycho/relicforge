@@ -403,7 +403,12 @@ public final class ChainService {
         }
         Vec3 moved = p.subtract(start);
         if (moved.lengthSqr() < 1e-8) return;
-        e.setPos(e.getX() + moved.x, e.getY() + moved.y, e.getZ() + moved.z);
+        // Moved with collision, so a chain drags a creature along the ground and up against walls, never through them.
+        e.move(net.minecraft.world.entity.MoverType.SELF, moved);
+        // Reeled against a ledge or slope: it scrambles up rather than sticking at the foot of it.
+        if (b.style == Style.YANK && e.horizontalCollision && e.onGround()) {
+            e.setDeltaMovement(e.getDeltaMovement().x, 0.42, e.getDeltaMovement().z);
+        }
         Vec3 v = e.getDeltaMovement();
         Vec3 dir = moved.normalize();
         double out = v.dot(dir.scale(-1));
