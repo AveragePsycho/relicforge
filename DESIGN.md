@@ -2003,6 +2003,19 @@ ball of thread along the walking route to your waymark, and sends a ring of dust
 finds. Sneak-cast or `/waymark x y z` sets the waymark. Everything is a physical thing in the world: sand, pins,
 thread, pegs, a stake.
 
+## Metamorph: Prototype-style shapes (built in rf120)
+
+A Rare-and-up toggle relic (delivery `metamorph`, Stamina, touch payloads) that grows Facsimile parts out of your
+own body, designed with Jams (2026-10-07; project files `metamorph/metamorph-design.md`, answers 1A to 7A). Shapes
+come from the relic's seed (Uncommon 1, Rare 2, Fabled 3, Mythic 4, leaning to the relic's axes through the parts'
+affinity) and sit in three slots worn together: arms (claws, blade, hammerfist, whipfist, tendrils; only while
+the main hand is empty), hide (carapace, bone shield, musclemass) and senses (many eyes). Hold cast for the shape
+wheel, tap to switch on or off; sneak-cast is the arms' move (pounce, whirl, slam, lash, seize). Sneak-attacking a
+weakened creature devours it for health and Biomass, which pays the upkeep first. A Mythic relic spends 50 Biomass
+to let the whole body go for 18 s: a Facsimile body (`core.shape.ApexBody`) drawn in your place, 3.2 blocks tall,
+that tears apart in a Devastator when it ends and burns out every relic for 30 s. The new parts also roll on
+Facsimiles with their own moves (claws blade, hammerfist slam, whipfist tether, bone shield frontal guard).
+
 ## Alchemy (in progress, rf108 on)
 
 Jams (2026-10-07): an alchemy system in the workshop's minigame style, mixed with Runic Awling; potions lend

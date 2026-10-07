@@ -30,6 +30,7 @@ import com.jams.relicforge.core.guide.visual.FlightDemo;
 import com.jams.relicforge.core.guide.visual.HeatDemo;
 import com.jams.relicforge.core.guide.visual.HeatHudDemo;
 import com.jams.relicforge.core.guide.visual.MediaCompare;
+import com.jams.relicforge.core.guide.visual.MetamorphDemo;
 import com.jams.relicforge.core.guide.visual.QualityDemo;
 import com.jams.relicforge.core.guide.visual.QuenchDemo;
 import com.jams.relicforge.core.guide.visual.RadialDemo;
@@ -180,7 +181,8 @@ final class GuideContent {
                 .page(RadialDemo::new, cap("relics", "cast"))
                 .page(CoreHudDemo::new, cap("relics", "hud"))
                 .page(ShardFuseDemo::new, cap("relics", "fuse"))
-                .page(SacrificeDemo::new, cap("relics", "level"));
+                .page(SacrificeDemo::new, cap("relics", "level"))
+                .page(MetamorphDemo::new, cap("relics", "metamorph"));
 
         book.addChapter("signatures", Icon.relic("fabled"))
                 .page(SignatureDemo::new, cap("signatures", "stacks"))

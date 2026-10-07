@@ -2371,3 +2371,30 @@ answers: project files `signatures/signature-declutter-design.md`; details in DE
   change with matching relics equipped, a legacy tally growing on the tooltip, a Common relic's signature waking at
   level 5. Tuning knobs are all in `Tenets`.
 
+## rf120: Metamorph (Prototype-style self transformations)
+
+Jams's ask: a rare relic of Prototype-inspired self transformations, more forms at higher rarity, built from the
+Facsimile parts. Design and answers (1A to 7A): project files `metamorph/metamorph-design.md`; summary in DESIGN.md
+"Metamorph". Stills: `metamorph/shapes_on_player.png`, `metamorph/apex_bodies.png`, `metamorph/guide_page.gif`.
+- **Core:** `core/shape/` (`Shape`, `ShapeRoll`, `Worn`, `ShapeRules` (every number), `Graft`, `GraftPlace`,
+  `ApexBody`). Delivery `metamorph` added last in `DefaultAxisPool` (shipped data re-exported).
+- **New Facsimile parts** (`tools/gen_facsimile.py`): arms claws, hammerfist, whipfist, bone_shield; growths
+  tendrils, carapace, hump; skin biomass. They roll on Facsimiles too: hammerfist gives SLAM (KitTest allows it),
+  whip links sway (`BodyAnimator`), a bone shield halves blows from in front (`BodyTraits.shielded`, `Facsimile.hurt`).
+- **Server:** `shape/ShapeService` (state from the core each tick, attributes, on-hit effects, moves, bone shield and
+  parry, spurs, bleed, seize and throw, consume, Biomass in persistent data, the full body, Devastator, burnout,
+  sync). Hooks: `Targeting` (SELF), `PressBindings` (`shape_move` on sneak-cast), `CastingService` (move, upkeep),
+  `BodyScales.wanted` (full-body size), `RelicScheduler.clear`.
+- **Client:** `client/shape/` (`ClientShapes` state, knitting, first-person arm, full-body puppet; `GraftDraw` and
+  `GraftLayer` for the grafts; `ShapeFx`; `ShapeWheelScreen`). `ClientInput` holds cast 6 ticks for the wheel on a
+  metamorph relic. `SenseRenderer` life sense for many eyes; `CoreHudOverlay` Biomass strip. `FacsimileModel`'s
+  cube drawing is now public static for the grafts. Packets `ShapePacket`, `ShapeFxPacket`, `ShapeSelectPacket`
+  (protocol 36).
+- **Text:** tooltip shapes line, `PowerExplainer` lines, demo relics `metamorph` and `metamorph_apex`, guide page
+  `relics.metamorph` (`MetamorphDemo`), lang `shape.relicforge.*`, `message.relicforge.shape.*`.
+- **Tests:** `ShapeTest`. Offline stills: `tools/preview_shapes.py`.
+- **Check in game:** grafts follow arm swings in third person and sit right in first person; arms vanish when you
+  hold something and knit back; the full-body puppet walks and turns with you (it's a client-only Facsimile, never
+  ticked: its feet don't plant); Devastator and burnout; a slam from height; lash pulling you to a wall; seize and
+  throw; devouring a beaten zombie. Tuning is all in `ShapeRules`.
+

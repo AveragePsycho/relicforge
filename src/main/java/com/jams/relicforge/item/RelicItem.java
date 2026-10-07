@@ -269,9 +269,21 @@ public class RelicItem extends Item {
         } else if (g.hasForm() && !delivery.equals("orbiting_constructs")) {
             tooltip.add(Component.translatable("tooltip.relicforge.conjure_hint." + com.jams.relicforge.item.ConjuredItem.kindKey(g))
                     .withStyle(ChatFormatting.DARK_AQUA));
-        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate", "veil", "vanish", "survey", "waymark", "world_shaper", "resize",
+        } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "recall", "waygate", "veil", "vanish", "survey", "waymark", "world_shaper", "metamorph", "resize",
                 "call_storm", "orbiting_constructs", "domain_expansion", "grapple", "telekinesis", "kinesis").contains(delivery)) {
             tooltip.add(Component.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
+        }
+
+        // rf120: the shapes a metamorph relic can grow (and a Mythic one's full body).
+        if (delivery.equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) {
+            net.minecraft.network.chat.MutableComponent shapes = Component.empty();
+            List<com.jams.relicforge.core.shape.Shape> rolled = com.jams.relicforge.core.shape.ShapeRoll.roll(g, RelicContent.bodies());
+            for (int i = 0; i < rolled.size(); i++) {
+                if (i > 0) shapes.append(", ");
+                shapes.append(Component.translatable("shape.relicforge." + rolled.get(i).id));
+            }
+            if (com.jams.relicforge.core.shape.ShapeRoll.hasApex(g)) shapes.append(", ").append(Component.translatable("shape.relicforge.apex"));
+            tooltip.add(Component.translatable("tooltip.relicforge.shapes", shapes).withStyle(ChatFormatting.DARK_RED));
         }
 
         // A necromancer's ossuary (rf58): what it holds, and the body its next thrall wears.
