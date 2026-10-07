@@ -53,8 +53,9 @@ public record Worn(Shape arms, Shape hide, Shape senses) {
 
     /** Only the shapes the relic actually carries (a relic swapped for another keeps nothing it can't grow). */
     public Worn within(List<Shape> carried) {
-        return new Worn(carried.contains(arms) ? arms : null, carried.contains(hide) ? hide : null,
-                carried.contains(senses) ? senses : null);
+        // (An immutable list's contains throws on null, and an empty slot is null.)
+        return new Worn(arms != null && carried.contains(arms) ? arms : null, hide != null && carried.contains(hide) ? hide : null,
+                senses != null && carried.contains(senses) ? senses : null);
     }
 
     /** Switching on with nothing chosen: the first shape the relic has in each slot. */

@@ -222,4 +222,14 @@ class ShapeTest {
         assertTrue(pool.get(BodyPart.Slot.ARM, "bone_shield").orElseThrow().provides().contains("shielded"));
         assertNotNull(BodyStats.class);
     }
+
+    @Test
+    void wornWithEmptySlotsKeepsToAnImmutableCarriedList() {
+        // rf122 crash: List.of(...).contains(null) throws, and empty slots are null.
+        com.jams.relicforge.core.shape.Worn w = com.jams.relicforge.core.shape.Worn.NONE
+                .with(com.jams.relicforge.core.shape.Shape.Slot.ARMS, com.jams.relicforge.core.shape.Shape.CLAWS);
+        org.junit.jupiter.api.Assertions.assertEquals(w, w.within(java.util.List.of(com.jams.relicforge.core.shape.Shape.CLAWS)));
+        org.junit.jupiter.api.Assertions.assertEquals(com.jams.relicforge.core.shape.Worn.NONE,
+                com.jams.relicforge.core.shape.Worn.NONE.within(java.util.List.of(com.jams.relicforge.core.shape.Shape.BLADE)));
+    }
 }
