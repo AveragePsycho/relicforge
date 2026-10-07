@@ -10,8 +10,9 @@ package com.jams.relicforge.core.support;
  * also reach allies within {@link #AREA_ALLY_RADIUS} of the caster.
  *
  * <p><b>Barriers.</b> A barrier is a shell of plates that soaks damage after armour. Barriers don't
- * stack: a stronger one replaces a weaker one, a weaker one only renews how long it lasts. A shell
- * that has taken hits grows its plates back when renewed.
+ * stack: a stronger one replaces a weaker one, a weaker one changes nothing (so a cheap toggle can't
+ * keep a strong cast barrier up forever). A shell that has taken hits grows its plates back when
+ * renewed by one at least as strong as what's left of it.
  */
 public final class SupportRules {
     private SupportRules() {}
@@ -46,6 +47,11 @@ public final class SupportRules {
         return Math.max(0, points);
     }
 
+    /** {@code points} held to the cap for a bearer with a variant pool of {@code bearerMax}. */
+    public static double capped(double points, double bearerMax) {
+        return bearerMax > 0 ? Math.min(points, bearerMax * BARRIER_CAP) : points;
+    }
+
     /** A barrier: what it can still soak, what it held when full, and the game tick it ends. */
     public record Barrier(double points, double capacity, long until) {
         public double fraction() {
@@ -59,14 +65,16 @@ public final class SupportRules {
 
     /**
      * A new barrier of {@code points} lasting until {@code until}, laid over {@code old} (null for none).
-     * The stronger one stays (a damaged shell renewed
-     * grows back toward full); either way it lasts until the later end.
+     * The stronger one stays: a damaged shell renewed
+     * grows back toward full and lasts until the later end; a weaker new one changes nothing.
      */
     public static Barrier raise(Barrier old, double points, long until, long now) {
         if (old == null || !old.up(now)) return new Barrier(points, points, until);
-        long end = Math.max(old.until(), until);
-        if (points >= old.points()) return new Barrier(points, Math.max(points, old.capacity()), end); // a renewal regrows lost plates
-        return new Barrier(old.points(), old.capacity(), end);
+        if (points >= old.points()) {
+            // A renewal regrows lost plates, and never shortens the shell.
+            return new Barrier(points, Math.max(points, old.capacity()), Math.max(old.until(), until));
+        }
+        return old; // a weaker barrier can't keep a stronger one standing
     }
 
     /** What's left of an {@code amount} of damage after the barrier soaks it, and the barrier after. */

@@ -27,7 +27,7 @@ import java.util.Map;
  * from, a many-sided slab and a box, either wearing a block's texture (lit like an entity, in
  * {@code Sheets.cutoutBlockSheet()}) or as tinted glass ({@link RelicRenderTypes#GLASSY}).
  */
-final class SupportDraw {
+public final class SupportDraw {
     private SupportDraw() {}
 
     /** An element's pieces, resolved for drawing. {@code state} and {@code sprite} are null for glass. */
@@ -55,8 +55,8 @@ final class SupportDraw {
         });
     }
 
-    /** Resource packs reloaded: sprites may have moved. */
-    static void forget() {
+    /** Resource packs reloaded, or the world left: sprites may have moved. */
+    public static void forget() {
         CACHE.clear();
     }
 

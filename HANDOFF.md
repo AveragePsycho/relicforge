@@ -1684,3 +1684,29 @@ focus + Mana, 4A Awl artifact, 5C full automation, 6A panels first): `/mnt/proje
 - **Next (Runic Awling):** step 2 rune core (`core/rune`: hex lattice, stroke reader, rune JSON, clause compiler with
   limits), then the Awl artifact, slate (a panel widget), carving, traps, turrets, machines.
 
+## rf84: support powers (aimed help, barrier shells, mending chips, buff tablets)
+
+Jams (2026-10-07): pure support abilities: barriers on caster or teammate, direct healing, buffing teammates, held to
+the physical VFX standard. Design in DESIGN.md "Support powers".
+- **Aimed:** look at an ally as you cast and heal, haste, barrier and the support payloads go to them
+  (`support/Allies`, `SupportService.focus`). Default picked: with no scoreboard teams every player counts as an ally,
+  since team buffs never reached anyone in a world without teams before.
+- **Barrier shells** replace Absorption for the barrier payload and the ward primitive: plates of the element's
+  material that are knocked off by each blow (`core/support/SupportRules`, `core/visual/ShellShape`,
+  `client/vfx/Shells`). Barrier row in the stack display (`StackEntry.Kind.BARRIER`).
+- **Healing** is chips of the material knitting into the body (`client/vfx/Mending`), thrown from your hand to a friend.
+- **Buffs** are carved tablets circling the bearer, crumbling when the buff ends.
+- **New payloads** bolster and invigorate (added last in `DefaultAxisPool`; the shipped data was re-exported, which
+  renumbers later entries' order). Protocol 16 (`SupportPacket`).
+- **Verified:** core 368/368 (new `SupportTest`), whole mod compiles against real Forge 47.4.23 + Lodestone.
+  A review pass fixed: standing inside a friend picking them wherever you looked, shells showing on invisible
+  bearers, shells lost after a dimension change, ward ignoring the cap, a toggle keeping a strong shell up forever,
+  sprites stale after F3+T, shells vanishing on death.
+- **Open:** on a PvP server without teams, area support also reaches other players near you (aimed help is your
+  choice). Say if teamless PvP matters and it can be limited to scoreboard teams there.
+- **Check in game:** a barrier relic cast on yourself and while looking at a friend (plates fly from your hand), hits
+  from the side and from a fall (plates knocked off that side / from below), the shell breaking and fading, a stone vs
+  a glass shell at night (dark), first person (only the lower plates); a heal on a friend (chips arc to them) and on
+  yourself; rally or bolster near a friend (tablets circling both, crumbling after 8 s); a toggled barrier aura
+  (shell regrows each pulse); the Barrier row in the stack HUD.
+

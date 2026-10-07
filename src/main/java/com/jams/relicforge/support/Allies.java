@@ -70,9 +70,10 @@ public final class Allies {
         double bestDist = Double.MAX_VALUE;
         for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class,
                 new AABB(eye, stop).inflate(SupportRules.FOCUS_SLACK + 0.5), e -> e != caster && of(caster, e))) {
+            // Only the ray counts: standing inside a friend's widened box mustn't pick them wherever you look.
             Optional<Vec3> hit = e.getBoundingBox().inflate(SupportRules.FOCUS_SLACK).clip(eye, stop);
-            if (hit.isEmpty() && !e.getBoundingBox().inflate(SupportRules.FOCUS_SLACK).contains(eye)) continue;
-            double d = hit.map(h -> h.distanceToSqr(eye)).orElse(0.0);
+            if (hit.isEmpty()) continue;
+            double d = hit.get().distanceToSqr(eye);
             if (d < bestDist) {
                 bestDist = d;
                 best = e;

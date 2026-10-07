@@ -206,6 +206,8 @@ public final class SupportService {
             LivingEntity e = en.getKey();
             State s = en.getValue();
             if (e.isRemoved() || !e.isAlive()) {
+                // A dying bearer's shell falls off rather than vanishing.
+                if (!e.isRemoved() && s.barrier != null) send(e, s, SupportPacket.Event.FADE, e.position());
                 gone.add(e);
                 continue;
             }
@@ -240,6 +242,15 @@ public final class SupportService {
         State s = STATES.get(e);
         if (s == null || s.empty(e.level().getGameTime())) return;
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet(e, s, SupportPacket.Event.STATE, e.position()));
+    }
+
+    /** The client forgets everything on a dimension change; tell the player what they still carry. */
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        State s = STATES.get(player);
+        if (s == null || s.empty(player.level().getGameTime())) return;
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet(player, s, SupportPacket.Event.STATE, player.position()));
     }
 
     @SubscribeEvent

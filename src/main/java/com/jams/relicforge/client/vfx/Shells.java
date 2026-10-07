@@ -78,9 +78,17 @@ public final class Shells {
             }
             return;
         }
-        if (s == null || !s.element.equals(p.element()) || s.seed != p.seed()) {
-            if (s != null) s.scatter(level, e, now, null);
-            s = new Shell(e, p.element(), p.seed());
+        boolean resized = s != null && (Math.abs(s.width - e.getBbWidth()) > 0.15 || Math.abs(s.height - e.getBbHeight()) > 0.25);
+        if (s == null || !s.element.equals(p.element()) || s.seed != p.seed() || resized) {
+            if (s != null && !resized) s.scatter(level, e, now, null);
+            Shell fresh = new Shell(e, p.element(), p.seed());
+            // A shell first heard of mid-fight (just come into view, or back from another dimension) is already up.
+            if (s != null || p.event() != SupportPacket.Event.RAISE) {
+                fresh.settle(level, e, now, e.position(), ShellShape.attached(fresh.plates.size(),
+                        p.event() == SupportPacket.Event.HIT && s == null ? 1 : p.fraction()), false);
+                fresh.seatAll();
+            }
+            s = fresh;
             SHELLS.put(e.getId(), s);
         }
         int want = ShellShape.attached(s.plates.size(), p.fraction());
@@ -161,7 +169,7 @@ public final class Shells {
             for (Map.Entry<Integer, Shell> en : SHELLS.entrySet()) {
                 Entity e = level.getEntity(en.getKey());
                 Shell s = en.getValue();
-                if (e == null || s.mat().glass() != glass) continue;
+                if (e == null || s.mat().glass() != glass || (e.isInvisible() && e != self)) continue;
                 if (e.position().distanceToSqr(cam) > Rubble.RANGE * Rubble.RANGE) continue;
                 s.render(level, vc, pose, cam, e, pt, now, e == self && firstPerson);
             }
@@ -199,10 +207,13 @@ public final class Shells {
         /** When each plate was last jolted by a blow. */
         final double[] jolt;
         final double spin0;
+        final float width, height;
 
         Shell(Entity e, String element, long seed) {
             this.element = element;
             this.seed = seed;
+            this.width = e.getBbWidth();
+            this.height = e.getBbHeight();
             plates = ShellShape.layout(e.getBbWidth(), e.getBbHeight(), seed);
             int n = plates.size();
             gone = new boolean[n];
@@ -217,6 +228,11 @@ public final class Shells {
 
         SupportDraw.Mat mat() {
             return SupportDraw.of(element);
+        }
+
+        /** Every attached plate in its socket at once (no flight). */
+        void seatAll() {
+            java.util.Arrays.fill(flight, 0);
         }
 
         int attachedCount() {

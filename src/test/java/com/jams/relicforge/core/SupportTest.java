@@ -17,10 +17,11 @@ class SupportTest {
         SupportRules.Barrier b = SupportRules.raise(null, 50, 200, 0);
         assertEquals(50, b.points(), 1e-9);
         assertEquals(1, b.fraction(), 1e-9);
-        // A weaker barrier only extends it.
-        SupportRules.Barrier weaker = SupportRules.raise(b, 20, 300, 10);
+        // A weaker barrier changes nothing (a cheap toggle can't keep a strong shell up).
+        assertSame(b, SupportRules.raise(b, 20, 300, 10));
+        SupportRules.Barrier weaker = SupportRules.raise(b, 50, 300, 10);
         assertEquals(50, weaker.points(), 1e-9);
-        assertEquals(300, weaker.until());
+        assertEquals(300, weaker.until(), "an equal renewal extends it");
         // Hit down to 10, then renewed by the same power: it grows back to full.
         SupportRules.Soak s = SupportRules.soak(weaker, 40);
         assertEquals(0, s.through(), 1e-9);
@@ -51,6 +52,7 @@ class SupportTest {
         double mythic = SupportRules.barrierPoints(110, 1, 1, false, 200);
         assertTrue(mythic > common && common > 30);
         assertEquals(120, SupportRules.barrierPoints(500, 1, 1, false, 200), 1e-9, "capped at 60% of the bearer's pool");
+        assertEquals(120, SupportRules.capped(500, 200), 1e-9);
         assertEquals(common * SupportRules.SUSTAINED_SHARE, SupportRules.barrierPoints(15, 0.05, 1, true, 200), 1e-9,
                 "a toggled barrier ignores the pulse's small intensity");
     }

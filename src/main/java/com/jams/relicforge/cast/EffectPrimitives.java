@@ -169,7 +169,8 @@ public final class EffectPrimitives {
                 int ticks = ticks(ctx, e, 10);
                 for (LivingEntity r : recipients(ctx, e, target)) {
                     double floor = 4 * VariantHealth.density(r);
-                    com.jams.relicforge.support.SupportService.barrier(ctx, r, Math.max(floor, amount), ticks);
+                    double held = com.jams.relicforge.core.support.SupportRules.capped(amount, VariantHealth.max(r));
+                    com.jams.relicforge.support.SupportService.barrier(ctx, r, Math.max(floor, held), ticks);
                 }
             }
             case "cleanse" -> {
