@@ -51,7 +51,7 @@ class SignatureTest {
     @Test
     void depthGrowsWithRarity() {
         for (long seed = 0; seed < 4000; seed++) {
-            // A lone rite (rf63) or a tenet (rf118) has no stacks at all; RiteTest and TenetTest cover those.
+            // A lone rite (rf63) or a tenet (rf119) has no stacks at all; RiteTest and TenetTest cover those.
             final long sd = seed;
             if (Arrays.stream(Rarity.values()).anyMatch(r -> !relic(r, sd).signature().stacked())) continue;
             Signature c = relic(Rarity.COMMON, seed).signature();
@@ -80,7 +80,7 @@ class SignatureTest {
             for (long seed = 0; seed < 1000; seed++) {
                 RelicGenome g = relic(r, seed);
                 Signature s = g.signature();
-                if (!s.stacked()) continue; // a lone rite (rf63) or a tenet (rf118): no trigger or facets
+                if (!s.stacked()) continue; // a lone rite (rf63) or a tenet (rf119): no trigger or facets
                 List<String> facetKinds = s.affliction() ? SignatureParts.AFFLICTION_FACETS : SignatureParts.BLESSING_FACETS;
                 for (Signature.Facet f : s.facets()) assertTrue(facetKinds.contains(f.kind()), s.describe());
                 List<String> triggers = s.affliction() ? SignatureParts.AFFLICTION_TRIGGERS : SignatureParts.BLESSING_TRIGGERS;
@@ -175,7 +175,7 @@ class SignatureTest {
             int n = 0;
             for (long seed = 0; seed < 2000; seed++) {
                 Signature s = relic(r, seed).signature();
-                if (!s.stacked()) continue; // a lone rite (rf63) or a tenet (rf118) has the whole budget
+                if (!s.stacked()) continue; // a lone rite (rf63) or a tenet (rf119) has the whole budget
                 double used = SignatureGenerator.budgetUsed(s, r);
                 assertTrue(used <= 1.0005, "over budget " + used + ": " + s);
                 assertTrue(used >= 0.6, "caps trimmed too much " + used + ": " + s);

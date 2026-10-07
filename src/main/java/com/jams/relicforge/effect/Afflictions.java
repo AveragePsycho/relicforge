@@ -62,7 +62,7 @@ public final class Afflictions {
         public double doomStored;
     }
 
-    /** A signature brand on this creature (rf118): one mark, no count. Keyed by relic seed. */
+    /** A signature brand on this creature (rf119): one mark, no count. Keyed by relic seed. */
     public static final class Brand {
         public com.jams.relicforge.core.signature.Signature sig;
         public RelicGenome genome;
@@ -74,7 +74,7 @@ public final class Afflictions {
         public int age;
     }
 
-    /** A signature vow this creature keeps (rf118). Keyed by relic seed. */
+    /** A signature vow this creature keeps (rf119). Keyed by relic seed. */
     public static final class Vow {
         public com.jams.relicforge.core.signature.Signature sig;
         public RelicGenome genome;
@@ -90,12 +90,12 @@ public final class Afflictions {
     /** Signature vows this creature keeps (one per equipped vow relic, held or not). */
     public final Map<Long, Vow> vows = new HashMap<>();
     /**
-     * What its tenets add up to now (rf118), worked out each second by TenetService: shares of damage it
+     * What its tenets add up to now (rf119), worked out each second by TenetService: shares of damage it
      * deals more, takes less (aegis, shelter, hide) and takes more (a brittle price); healing it gets less
      * (scarred); speed up (swiftness) and down (leaden).
      */
     public double tenetMight, tenetWard, tenetBrittle, tenetScarred, tenetSwift, tenetLeaden;
-    /** Game time it was last hurt, last landed a blow or relic hit, and last ate (vows, rf118); 0 for not yet. */
+    /** Game time it was last hurt, last landed a blow or relic hit, and last ate (vows, rf119); 0 for not yet. */
     public long lastHurt, lastBlow, lastAte;
     /** Game time of the last strike a legacy counted, and where it stood a second ago (a wanderer's legacy). */
     public long lastStrikeTally;

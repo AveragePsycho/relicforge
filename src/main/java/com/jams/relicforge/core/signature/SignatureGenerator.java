@@ -25,7 +25,7 @@ import java.util.function.ToIntFunction;
  * may also carry a {@link Rite}, a complex effect (a pocket realm, necromancy...), which takes a share of
  * the budget ({@link RiteKind#cost}) and usually names the whole signature. Since rf63 a rite may also
  * stand alone ({@link Rites#rollForSignature}): the signature is then the rite and nothing else, with
- * the whole budget going to the rite. Since rf118 a relic without a rite may roll a {@link Tenet} instead
+ * the whole budget going to the rite. Since rf119 a relic without a rite may roll a {@link Tenet} instead
  * of stacks (a brand, vow, bond or legacy, {@link Tenets#pickKind}), and a relic that already builds
  * stacks of its own (the stacking payload or the payoff motif) never rolls stacks here.
  */
@@ -33,7 +33,7 @@ public final class SignatureGenerator {
     private SignatureGenerator() {}
 
     /** Bump when generation changes; saved signatures keep the version that made them. */
-    public static final int VERSION = 5; // 4 (rf71): more facets, consume rules and triggers; 5 (rf118): tenets, sleeping Commons
+    public static final int VERSION = 5; // 4 (rf71): more facets, consume rules and triggers; 5 (rf119): tenets, sleeping Commons
 
     /** Chance a relic with a delivery rolls a blessing instead of an affliction (passive hybrids: half). */
     public static final double CAST_BLESSING_CHANCE = 0.3;
@@ -92,7 +92,7 @@ public final class SignatureGenerator {
         RiteContext riteCtx = Rites.context(seed, rarity, roles, elements, side, delivery, components);
         Rites.Rolled rolled = Rites.rollForSignature(riteCtx, root.fork("rite"), SignatureParts.BUDGET[tier]);
         Rite rite = rolled.rite();
-        // One stack system per relic (rf118): a relic that already builds stacks never rolls them here.
+        // One stack system per relic (rf119): a relic that already builds stacks never rolls them here.
         boolean stackSystem = components.stream().anyMatch(Tenets.STACK_SYSTEMS::contains);
         if (rolled.alone() || (!rite.none() && stackSystem)) return alone(side, element, rite, riteCtx, root);
         if (rite.none()) {

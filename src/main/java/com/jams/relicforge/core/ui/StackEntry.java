@@ -37,9 +37,9 @@ public record StackEntry(Kind kind, long key, String icon, String name, int colo
         SUNDER(true),
         /** Behind a barrier shell (support powers): stacks are tenths of its strength left. */
         BARRIER(false),
-        /** A signature brand on it (rf118): one mark, no count. */
+        /** A signature brand on it (rf119): one mark, no count. */
         BRAND(true),
-        /** A signature vow it keeps, while it holds (rf118). */
+        /** A signature vow it keeps, while it holds (rf119). */
         VOW(false);
 
         private final boolean harmful;

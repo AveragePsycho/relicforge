@@ -590,7 +590,7 @@ User's ask: more variety in boons and afflictions, and a UI that shows stacks on
   - Client config: `showOwnStacks`, `showCreatureStacks`, `creatureStackRange`.
   - Smith's Guide: a fourth Signatures page shows it; the parts page lists the new parts.
 
-## Signatures without stacks: brands, vows, bonds, legacies (built in rf118)
+## Signatures without stacks: brands, vows, bonds, legacies (built in rf119)
 
 User's ask: declutter the excess of signature afflictions and boons by giving relics other kinds of signature.
 Design discussed in project files `signatures/signature-declutter-design.md`; Jams's answers: new kinds (1A),
@@ -720,6 +720,14 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   twin; the second, up to 24-64 blocks away (x1.5 alone), links them for 20-50 s (x1.5 alone). Who passes: you
   (Rare), your allies, pets, thralls and servants (Fabled), anything but bosses (Mythic); alone one step wider.
   You must step out of a gate before it takes you again.
+  **rf118:** gates are doorways, both ways at every tier: you come out of the far gate facing out of it, still
+  moving, and arrows, bolts and dropped items pass too. **Fabled** keeps one checkpoint, set on the relic panel (G):
+  sneak-cast (or the panel) opens a gate in front of you whose twin stands on the checkpoint, at any distance in the
+  same dimension. **Mythic** keeps 4 checkpoints (6 alone), named, each with an optional permanent portal to another
+  (two-way by default), open with nobody casting while a player is within 64 blocks; the panel picks which one
+  sneak-cast goes home to. Motifs (waygate only): **Slingshot** (Rare up: thrown on at 1.25 blocks a tick with a lift,
+  no fall damage), **Far Shore** (Fabled up: gates home and portals cross dimensions), **Waystation** (Fabled up: you
+  and your allies step out with 6 s of Regeneration I and Speed I).
 - **Tempest** (from Rare; lightning leans to it, water and force a little). A storm over the bearer strikes the
   nearest enemy (whatever is after the bearer first) every 1.5/1.25/1 s for 60-80% of a relic hit in the relic's
   damage type, within 10-14 blocks; the lightning is only for show. Cast (`call_storm`, 8-14 s), kill or consume

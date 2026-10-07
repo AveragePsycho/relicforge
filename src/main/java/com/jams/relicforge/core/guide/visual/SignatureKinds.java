@@ -7,7 +7,7 @@ import com.jams.relicforge.core.ui.StackCellArt;
 import com.jams.relicforge.core.ui.StackEntry;
 
 /**
- * The signatures that build no stacks (rf118), one card each: a brand's single mark (a cell with no
+ * The signatures that build no stacks (rf119), one card each: a brand's single mark (a cell with no
  * bar, its effect changing), a vow's held cell lighting and going dark as it's kept and broken, a bond
  * lighting up the relics it counts in a row of core slots, and a legacy's tally filling step by step.
  * Each card names an example underneath, swapping every few seconds.

@@ -24,7 +24,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf118: signatures that build no stacks (brands, vows, bonds, legacies), sleeping Commons, one stack system per relic. */
+/** rf119: signatures that build no stacks (brands, vows, bonds, legacies), sleeping Commons, one stack system per relic. */
 class TenetTest {
     private final AxisPool pool = DefaultAxisPool.create();
     private final RelicGenerator gen = new RelicGenerator(pool);
@@ -152,7 +152,7 @@ class TenetTest {
             checked++;
         }
         assertTrue(checked > 0);
-        // Signatures from before rf118 never sleep.
+        // Signatures from before rf119 never sleep.
         Signature old = new Signature(4, "Old Frost", Signature.Side.AFFLICTION, "ice", "hit",
                 List.of(new Signature.Facet("slow", 0.3)), "", 0, null, null, 4, 100, "");
         assertFalse(old.asleep(Rarity.COMMON, 1));

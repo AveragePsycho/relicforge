@@ -61,7 +61,7 @@ public final class SignatureService {
     /** rf71: all together never make blows miss, crit, poise or drag past these. */
     public static final double MAX_FALTER = 0.5, MAX_KEEN = 0.6, MAX_POISE = 0.8, MAX_ANCHOR = 0.9, MAX_THIRST = 0.3;
 
-    /** The relic's signature in play: {@link Signature#NONE} while it sleeps (a Common below level 5, rf118). */
+    /** The relic's signature in play: {@link Signature#NONE} while it sleeps (a Common below level 5, rf119). */
     public static Signature live(RelicGenome g) {
         Signature s = g.signature();
         return s.asleep(g.rarity(), g.level()) ? Signature.NONE : s;
@@ -71,7 +71,7 @@ public final class SignatureService {
 
     /** A relic hit {@code target} (PayloadApplier, after the hit; the target is alive). */
     public static void onRelicHit(CastContext ctx, LivingEntity target) {
-        TenetService.onRelicHit(ctx, target); // rf118: brands and legacies
+        TenetService.onRelicHit(ctx, target); // rf119: brands and legacies
         Signature sig = live(ctx.genome());
         if (!sig.stacked() || !sig.affliction() || ctx.depth() > 0 || !target.isAlive()) return; // a lone rite has no stacks (rf63)
         if (sig.trigger().equals("blow")) return; // laid by melee blows instead (rf71)
@@ -81,7 +81,7 @@ public final class SignatureService {
     /** The blow trigger (rf71): a melee blow lays the afflictions of the attacker's equipped relics that use it. */
     public static void onBlow(LivingEntity attacker, LivingEntity victim) {
         if (attacker.level().isClientSide() || !victim.isAlive()) return;
-        TenetService.onBlow(attacker, victim); // rf118: brands laid by blows, a striker's legacy
+        TenetService.onBlow(attacker, victim); // rf119: brands laid by blows, a striker's legacy
         for (RelicGenome g : equipped(attacker)) {
             Signature sig = live(g);
             if (sig.stacked() && sig.affliction() && sig.trigger().equals("blow")) lay(CastContext.of(attacker, g, 1.0), sig, victim);
@@ -509,7 +509,7 @@ public final class SignatureService {
 
     static void updateAttributes(LivingEntity e, Afflictions a) {
         double poise = Math.min(MAX_POISE, total(a.blessings, "poise"));
-        // rf118: a hobbling brand slows like the slow facet, a leaden vow's price too; a kept vow of swiftness quickens.
+        // rf119: a hobbling brand slows like the slow facet, a leaden vow's price too; a kept vow of swiftness quickens.
         double slow = Math.min(MAX_SLOW, total(a.marks, "slow") + TenetService.brandTotal(a, "hobbled") + a.tenetLeaden) * (1 - poise);
         double quicken = Math.min(MAX_QUICKEN, total(a.blessings, "quicken") + a.tenetSwift);
         // Slow and quicken share one modifier, so they meet in the middle.

@@ -27,7 +27,7 @@ public final class SignatureText {
      */
     public static List<Line> explain(Signature s, double refDamage) {
         List<Line> out = new ArrayList<>();
-        if (s.hasTenet()) return Tenets.explain(s.tenet(), s.name(), refDamage); // rf118: no stacks
+        if (s.hasTenet()) return Tenets.explain(s.tenet(), s.name(), refDamage); // rf119: no stacks
         if (s.riteOnly()) {
             // A lone rite (rf63): its own lines are the whole story.
             com.jams.relicforge.core.rite.Rites.get(s.rite().kind())

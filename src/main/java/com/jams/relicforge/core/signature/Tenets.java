@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.function.ToIntFunction;
 
 /**
- * The parts of the signatures that build no stacks (rf118, {@link Tenet}), their balance numbers, and
+ * The parts of the signatures that build no stacks (rf119, {@link Tenet}), their balance numbers, and
  * how they are composed, named and explained. Every number that decides how strong one is lives here.
  *
  * <p><b>Choosing the kind.</b> A relic with no rite rolls a stacked signature (an affliction or a

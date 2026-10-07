@@ -226,7 +226,7 @@ class RiteTest {
         }
         double share = alone / (double) n;
         assertTrue(share > Rites.ALONE_CHANCE - 0.07 && share < Rites.ALONE_CHANCE + 0.07, "alone " + share);
-        // Relics with no rite never lose their signature: stacks, or a tenet (rf118) in their place.
+        // Relics with no rite never lose their signature: stacks, or a tenet (rf119) in their place.
         for (long seed = 0; seed < 300; seed++) {
             Signature s = relic(seed, Rarity.MYTHIC, "bolt", List.of("burst_damage"), List.of(), List.of(), List.of("fire")).signature();
             assertTrue(s.rite().none() && (!s.facets().isEmpty() || s.hasTenet()));

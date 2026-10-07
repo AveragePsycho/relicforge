@@ -139,7 +139,7 @@ public final class RelicNbt {
         return t;
     }
 
-    /** A tenet (rf118) is a kind and its numbers and strings, saved as they are. */
+    /** A tenet (rf119) is a kind and its numbers and strings, saved as they are. */
     public static CompoundTag writeTenet(com.jams.relicforge.core.signature.Tenet tenet) {
         CompoundTag t = new CompoundTag();
         t.putString("Kind", tenet.kind());

@@ -163,7 +163,7 @@ public class RelicItem extends Item {
         }
     }
 
-    /** A signature's colour: affliction and brand teal, blessing and vow pink, rite and legacy gold, bond aqua (rf118). */
+    /** A signature's colour: affliction and brand teal, blessing and vow pink, rite and legacy gold, bond aqua (rf119). */
     public static ChatFormatting signatureColour(com.jams.relicforge.core.signature.Signature sig) {
         return switch (sig.kindId()) {
             case "rite", "legacy" -> ChatFormatting.GOLD;
@@ -246,7 +246,7 @@ public class RelicItem extends Item {
                 tooltip.add(Component.translatable("tooltip.relicforge.signature_asleep", com.jams.relicforge.core.signature.Signature.WAKE_LEVEL)
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             } else if (sig.is(com.jams.relicforge.core.signature.Tenet.LEGACY)) {
-                // rf118: how far its legacy has grown, from the tally kept on the item.
+                // rf119: how far its legacy has grown, from the tally kept on the item.
                 com.jams.relicforge.core.signature.Tenet t = sig.tenet();
                 double tally = com.jams.relicforge.effect.TenetService.tally(stack);
                 tooltip.add(Component.translatable("tooltip.relicforge.legacy_tally",

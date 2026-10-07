@@ -71,7 +71,7 @@ public final class SignatureEvents {
         if (va != null) {
             raise += SignatureService.total(va.marks, "expose");
             ward += SignatureService.total(va.blessings, "ward");
-            // rf118: a brand the attacker laid exposes it to them; vows, shelter and hide ward; a brittle price raises.
+            // rf119: a brand the attacker laid exposes it to them; vows, shelter and hide ward; a brittle price raises.
             raise += TenetService.exposedTo(va, attacker) + va.tenetBrittle;
             ward += va.tenetWard;
         }
@@ -79,7 +79,7 @@ public final class SignatureEvents {
         if (aa != null) {
             raise += SignatureService.total(aa.blessings, "fervor");
             weaken += SignatureService.total(aa.marks, "weaken") + TenetService.brandTotal(aa, "sapped");
-            raise += aa.tenetMight; // rf118: a kept vow of might
+            raise += aa.tenetMight; // rf119: a kept vow of might
             double chance = Math.min(SignatureService.MAX_KEEN, SignatureService.total(aa.blessings, "keen"));
             keen = !thorns && chance > 0 && attacker.getRandom().nextDouble() < chance;
         }
@@ -143,7 +143,7 @@ public final class SignatureEvents {
             }
         }
 
-        TenetService.onHurt(victim, thorns ? null : attacker, amount); // rf118: vows note the hit, an endurer counts it
+        TenetService.onHurt(victim, thorns ? null : attacker, amount); // rf119: vows note the hit, an endurer counts it
 
         // Stacks earned by this hit come after it, so the hit that fills a guard isn't the one it guards.
         if (attacker != null && !thorns) SignatureService.gainBlessing(victim, "struck");
@@ -168,7 +168,7 @@ public final class SignatureEvents {
         if (who.level().isClientSide()) return;
         Afflictions.get(who).ifPresent(a -> {
             if (a.marks.isEmpty() && a.brands.isEmpty() && a.tenetScarred <= 0) return;
-            // rf118: a blighting brand cuts healing as sour does, and so does a scarred vow's price.
+            // rf119: a blighting brand cuts healing as sour does, and so does a scarred vow's price.
             double sour = Math.min(0.9, SignatureService.total(a.marks, "sour") + TenetService.brandTotal(a, "blighted") + a.tenetScarred);
             if (sour > 0) event.setAmount((float) (event.getAmount() * (1 - sour)));
         });
@@ -180,7 +180,7 @@ public final class SignatureEvents {
         if (dead.level().isClientSide()) return;
         Afflictions.get(dead).ifPresent(a -> {
             if (!a.marks.isEmpty()) SignatureService.onDeath(dead, a);
-            TenetService.onDeath(dead, a); // rf118: what brands pay
+            TenetService.onDeath(dead, a); // rf119: what brands pay
         });
         if (event.getSource().getEntity() instanceof LivingEntity killer && killer != dead) {
             SignatureService.gainBlessing(killer, "kill");

@@ -45,7 +45,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Signatures that build no stacks, in play (rf118, core {@link Tenet}): brands laid on what a relic
+ * Signatures that build no stacks, in play (rf119, core {@link Tenet}): brands laid on what a relic
  * hits, vows the bearer keeps, bonds with the rest of the loadout and legacies that grow with what the
  * relic has seen. Server side. The damage and healing hooks are in {@link SignatureEvents}; numbers and
  * rules in {@link Tenets} and {@link TenetBook}.

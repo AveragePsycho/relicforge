@@ -81,7 +81,7 @@ public final class SignatureNames {
             Map.entry("rally", List.of("Rally", "Chorus", "Banner")),
             Map.entry("overdrive", List.of("Overdrive", "Frenzy", "Rush")));
 
-    /** An element's owner word ("Frost's", "the Tide's"), for the signatures that build no stacks (rf118). */
+    /** An element's owner word ("Frost's", "the Tide's"), for the signatures that build no stacks (rf119). */
     public static String owner(String element, SeededRandom rng) {
         return rng.pick(BLESSING_OWNER.getOrDefault(element, DEFAULT_OWNER));
     }

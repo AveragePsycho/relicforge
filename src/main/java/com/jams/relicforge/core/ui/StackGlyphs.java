@@ -295,7 +295,7 @@ public final class StackGlyphs {
                 ".#+#.#+#.",
                 ".#++.++#.",
                 "..#####..");
-        // --- vows (rf118): the two rewards no stack effect already draws ------------------------------
+        // --- vows (rf119): the two rewards no stack effect already draws ------------------------------
         g("thrift_coin",              // a coin
                 "..#####..",
                 ".#+++++#.",
@@ -333,7 +333,7 @@ public final class StackGlyphs {
             "celerity_clock");
 
     /**
-     * Brands and vows (rf118) borrow the glyph of the stack effect they echo: a hobbling brand the slow
+     * Brands and vows (rf119) borrow the glyph of the stack effect they echo: a hobbling brand the slow
      * hourglass, a vow of might fervor's flame.
      */
     private static final Map<String, String> ALIAS = Map.of("exposed", "expose", "hobbled", "slow", "sapped", "weaken",

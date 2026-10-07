@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * A signature that builds no stacks (rf118): what a relic carries instead of an affliction or a
+ * A signature that builds no stacks (rf119): what a relic carries instead of an affliction or a
  * blessing, so not every relic adds another counter to the stack display.
  * <ul>
  *   <li>{@link #BRAND}: a single on/off mark on what it hits, which does one thing while it lasts and

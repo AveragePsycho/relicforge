@@ -65,7 +65,7 @@ public final class SpatialCore {
     /** What the worn artifacts lend the relics (relic affixes, set modifiers); set by ArtifactService. Not saved. */
     private com.jams.relicforge.core.compose.RuleBook artifactBook = com.jams.relicforge.core.compose.RuleBook.EMPTY;
     private boolean artifactsDirty = true;
-    /** What the equipped relics' tenets lend (rf118: bonds, legacies, kept vows); set by TenetService. Not saved. */
+    /** What the equipped relics' tenets lend (rf119: bonds, legacies, kept vows); set by TenetService. Not saved. */
     private com.jams.relicforge.core.compose.RuleBook tenetBook = com.jams.relicforge.core.compose.RuleBook.EMPTY;
     /** statBook plus artifactBook plus tenetBook. */
     private com.jams.relicforge.core.compose.RuleBook book = com.jams.relicforge.core.compose.RuleBook.EMPTY;
@@ -288,7 +288,7 @@ public final class SpatialCore {
         stateDirty = true;
     }
 
-    /** New tenet changes (rf118): every relic's profile and the boons are worked out again. */
+    /** New tenet changes (rf119): every relic's profile and the boons are worked out again. */
     public void setTenetBook(com.jams.relicforge.core.compose.RuleBook book) {
         if (book.equals(tenetBook)) return;
         tenetBook = book;

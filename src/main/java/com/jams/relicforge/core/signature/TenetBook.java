@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The profile changes a loadout's tenets make (rf118), as a {@link RuleBook} the Spatial Core adds to
+ * The profile changes a loadout's tenets make (rf119), as a {@link RuleBook} the Spatial Core adds to
  * its stat and artifact books: a bond's gift to its own relic (or, bound, to the relics it counts), a
  * legacy's growth in its relic's damage, cost, cooldown or boon, and a kept vow's thrift and celerity
  * for every relic. Pure, so it can be tested; the bearer's own changes (a vow's might, a legacy's
