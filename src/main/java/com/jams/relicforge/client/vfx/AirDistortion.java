@@ -55,6 +55,19 @@ public final class AirDistortion extends MultiInstancePostProcessor<AirDistortio
         if (INSTANCE.addFxInstance(w) != null) INSTANCE.live.add(w);
     }
 
+    /**
+     * A standing bubble of bent air round something held (rf97c, telekinesis): it follows
+     * {@code centre} each frame until {@code centre} gives null. {@code radius} is the bubble's size.
+     */
+    public static void lens(java.util.function.Supplier<Vec3> centre, float radius, float strength) {
+        float s = strength * (float) ClientConfig.screenEffects();
+        if (s <= 0 || !ClientConfig.screenDistortion() || shaderPackInUse()) return;
+        INSTANCE.live.removeIf(Wave::isRemoved);
+        if (INSTANCE.live.size() >= MAX_WAVES) return;
+        Lens l = new Lens(centre, radius, s);
+        if (INSTANCE.addFxInstance(l) != null) INSTANCE.live.add(l);
+    }
+
     @Override
     public ResourceLocation getPostChainLocation() {
         return new ResourceLocation(RelicForge.MODID, "air_distortion");
@@ -98,7 +111,7 @@ public final class AirDistortion extends MultiInstancePostProcessor<AirDistortio
         }
     }
 
-    public static final class Wave extends DynamicShaderFxInstance {
+    public static class Wave extends DynamicShaderFxInstance {
         private final Vec3 centre;
         private final float radius, strength;
         private final boolean ground;
@@ -121,6 +134,40 @@ public final class AirDistortion extends MultiInstancePostProcessor<AirDistortio
             buffer.accept(4, AirWave.thickness(age, radius));
             buffer.accept(5, AirWave.strength(age, radius, strength));
             buffer.accept(6, ground ? 1f : 0f);
+            buffer.accept(7, 0f);
+        }
+    }
+
+    /** A bubble that stays put round something (see {@link #lens}), easing in over a few ticks. */
+    public static final class Lens extends Wave {
+        private final java.util.function.Supplier<Vec3> follow;
+        private final float size, power;
+
+        Lens(java.util.function.Supplier<Vec3> follow, float size, float power) {
+            super(Vec3.ZERO, size, power, false);
+            this.follow = follow;
+            this.size = size;
+            this.power = power;
+        }
+
+        @Override
+        public void writeDataToBuffer(BiConsumer<Integer, Float> buffer) {
+            Vec3 c = follow.get();
+            float age = getTime() * 20f;
+            if (c == null || Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(c) > RANGE * RANGE) {
+                remove();
+                c = Vec3.ZERO;
+            }
+            float in = Math.min(1f, age / 4f);
+            // A slow shimmer, so the bend reads as air moving, not glass.
+            float shimmer = 0.85f + 0.15f * (float) Math.sin(age * 0.45f);
+            buffer.accept(0, (float) (c.x - camera.x));
+            buffer.accept(1, (float) (c.y - camera.y));
+            buffer.accept(2, (float) (c.z - camera.z));
+            buffer.accept(3, size);
+            buffer.accept(4, size * 0.35f);
+            buffer.accept(5, isRemoved() ? 0f : power * in * shimmer);
+            buffer.accept(6, 0f);
             buffer.accept(7, 0f);
         }
     }

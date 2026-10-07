@@ -2,6 +2,9 @@ package com.jams.relicforge.client;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.vfx.BoonVfx;
+import com.jams.relicforge.client.form.ClientFlight;
+import com.jams.relicforge.core.flight.FlightMotion;
+import com.jams.relicforge.core.flight.FlightStyle;
 import com.jams.relicforge.core.role.BoonCue;
 import com.jams.relicforge.core.role.BoonMotion;
 import com.jams.relicforge.core.role.DashInput;
@@ -26,6 +29,9 @@ import javax.annotation.Nullable;
  * cling and let go to kick off. Dash is a double-tap of back, left or right (forward too while in the
  * air: on the ground a double-tap forward is vanilla's sprint), or the optional Dash key.
  *
+ * <p>True Flight (rf98): a double-tap of jump in the air takes off; while up, jump beats the wings (or
+ * climbs, hovering) and sneak dives or sinks; touching down lands.
+ *
  * <p>Each use tells the server ({@link BoonPacket}), which charges Stamina and forgives the fall. The
  * client checks its own (slightly stale) Stamina first and spends it locally so a quick second press
  * can't use the same Stamina twice.
@@ -46,6 +52,11 @@ public final class BoonInput {
     private static BoonMotion.Cling cling;
     private static int dashTicks, dashCooldown;
     private static double dashX, dashZ, dashSpeed;
+    // True Flight (rf98).
+    private static boolean flying;
+    private static FlightStyle flightStyle = FlightStyle.WINGS;
+    private static int lastJumpPress = -100, flightAge, beatCooldown;
+    private static final FlightMotion.KickGuard KICK_GUARD = new FlightMotion.KickGuard();
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
@@ -65,6 +76,20 @@ public final class BoonInput {
         if (!jumpDown) clingHeld = false;
         if (dashCooldown > 0) dashCooldown--;
 
+        // True Flight: a double-tap of jump in the air takes off; while up, nothing else on jump applies.
+        RoleLoadout.Boon flight = l.boon("flight");
+        if (flying) {
+            fly(mc, player, flight, free, jumpDown, jumpPressed);
+            return;
+        }
+        if (jumpPressed && flight != null && free) {
+            if (!player.onGround() && player.tickCount - lastJumpPress <= FlightMotion.DOUBLE_TAP_TICKS && sustainable(flight)) {
+                takeOff(player, flight);
+                return;
+            }
+            lastJumpPress = player.tickCount;
+        }
+
         if (grounded) {
             airTicks = 0;
             airJumpsLeft = l.has("double_jump") ? BoonMotion.airJumps(l.magnitude("double_jump")) : 0;
@@ -75,6 +100,12 @@ public final class BoonInput {
             airTicks++;
         }
 
+        if (com.jams.relicforge.client.vfx.NullStones.nullified(player.position())) {
+            // Movement boons don't answer inside a nullification zone (rf97e).
+            stopGlide();
+            stopCling();
+            return;
+        }
         tickDash(mc, player, l, grounded);
         if (!free || grounded) return;
 
@@ -161,6 +192,69 @@ public final class BoonInput {
                 if (player.tickCount % 2 == 0) fx(player, l, "glide", BoonCue.GLIDE, new Vec3(vx, 0, vz));
             }
         }
+    }
+
+    private static void takeOff(LocalPlayer player, RoleLoadout.Boon b) {
+        flying = true;
+        flightAge = 0;
+        beatCooldown = 0;
+        lastJumpPress = -100;
+        flightStyle = FlightStyle.of(b.elements());
+        KICK_GUARD.reset();
+        stopGlide();
+        stopCling();
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x, Math.max(v.y, FlightMotion.takeOffLift(flightStyle)), v.z);
+        player.resetFallDistance();
+        ModNetwork.CHANNEL.sendToServer(new BoonPacket(BoonPacket.Action.FLIGHT_START));
+        ClientFlight.startLocal(player, ClientCoreState.genome(b.slot()), flightStyle);
+        if (flightStyle.winged()) ClientFlight.beatLocal(player);
+    }
+
+    /** One tick in the air on True Flight: the controls become the flight's (core.flight.FlightMotion). */
+    private static void fly(Minecraft mc, LocalPlayer player, @Nullable RoleLoadout.Boon b, boolean free, boolean jumpDown, boolean jumpPressed) {
+        flightAge++;
+        if (beatCooldown > 0) beatCooldown--;
+        if (b == null || !free || (player.onGround() && flightAge > FlightMotion.LAND_GRACE) || !sustainable(b)) {
+            land(true);
+            return;
+        }
+        boolean beat = false;
+        if (flightStyle.winged() && jumpPressed && beatCooldown == 0 && BoonMotion.affordable(ClientCoreState.stamina, FlightMotion.BEAT_COST)) {
+            beat = true;
+            beatCooldown = FlightMotion.BEAT_EVERY;
+            ClientCoreState.spendStamina(FlightMotion.BEAT_COST);
+            ModNetwork.CHANNEL.sendToServer(new BoonPacket(BoonPacket.Action.BEAT));
+            ClientFlight.beatLocal(player);
+            player.playSound(SoundEvents.ENDER_DRAGON_FLAP, 0.35f, 1.1f + player.getRandom().nextFloat() * 0.2f);
+        }
+        boolean keys = mc.screen == null;
+        FlightMotion.Input in = new FlightMotion.Input(player.getYRot(), player.getXRot(),
+                keys ? player.input.forwardImpulse : 0, keys ? player.input.leftImpulse : 0,
+                jumpDown, keys && player.input.shiftKeyDown, beat);
+        Vec3 v = player.getDeltaMovement();
+        double[] next = FlightMotion.step(flightStyle, FlightMotion.undoAir(new double[]{v.x, v.y, v.z}), in, b.magnitude());
+        next[1] = KICK_GUARD.vy(next[1]);
+        player.setDeltaMovement(next[0], next[1], next[2]);
+        player.resetFallDistance();
+    }
+
+    private static void land(boolean tellServer) {
+        if (!flying) return;
+        flying = false;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (tellServer) ModNetwork.CHANNEL.sendToServer(new BoonPacket(BoonPacket.Action.FLIGHT_STOP));
+        if (player != null) ClientFlight.stopLocal(player);
+    }
+
+    /** The server landed you (out of Stamina, in water, mounted, or it refused the take-off). */
+    public static void landedByServer() {
+        land(false);
+    }
+
+    /** Whether the local player is on True Flight right now. */
+    public static boolean flying() {
+        return flying;
     }
 
     /** Dash: a double-tap or the Dash key, along the ground or through the air. */

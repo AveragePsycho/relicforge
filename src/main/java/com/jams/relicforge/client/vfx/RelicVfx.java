@@ -111,6 +111,10 @@ public final class RelicVfx {
             case DOMAIN_OPEN -> DomainFx.open(level, a, (int) r, (int) s, p.elements());
             case DOMAIN_CLOSE -> DomainFx.close(level, a, (int) r, s >= 0.5f, p.elements());
             case DOMAIN_STRIKE -> DomainFx.strike(level, a, b, (int) r, p.elements());
+            case NULL_ZONE -> NullStones.receive(f.level, p.seed(), a, r, (int) b.x, (int) b.y);
+            case DUEL_TAKE -> DuelFx.take(f.level, a, r, s);
+            case DUEL_ARENA -> DuelFx.arena(f.level, p.seed(), p.elements(), a, (int) r, (int) s);
+            case DUEL_RETURN -> DuelFx.giveBack(f.level, a, r, s);
         }
     }
 

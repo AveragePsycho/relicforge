@@ -87,6 +87,12 @@ public final class CastingService {
             endSustained(player, core, slot, profile, null);
             return;
         }
+        if (com.jams.relicforge.effect.NullZones.nullified(player)) {
+            actionBar(player, Component.translatable("message.relicforge.nullified").withStyle(ChatFormatting.DARK_GRAY));
+            com.jams.relicforge.effect.NullZones.fizzle(player.serverLevel(), player.getEyePosition().add(0, -0.3, 0)
+                    .add(player.getLookAngle().scale(0.6)));
+            return;
+        }
         if (core.cooldown(slot) > 0) {
             actionBar(player, Component.translatable("message.relicforge.cooldown",
                     genome.name(), String.format(Locale.ROOT, "%.1f", core.cooldown(slot) / 20.0)));
@@ -235,6 +241,10 @@ public final class CastingService {
                 if (core.channeling() == slot) core.setChanneling(-1);
                 continue;
             }
+            if (com.jams.relicforge.effect.NullZones.nullified(player)) {
+                endSustained(player, core, slot, profile, Component.translatable("message.relicforge.nullified"));
+                continue;
+            }
             ResourcePool pool = core.pool(profile.resource());
             if (!pool.trySpend(profile.costPerSecond() / 20.0)) {
                 endSustained(player, core, slot, profile,
@@ -281,6 +291,8 @@ public final class CastingService {
 
     private static void endSustained(ServerPlayer player, SpatialCore core, int slot, CastProfile profile, Component reason) {
         boolean wasToggle = core.isToggled(slot);
+        // A telekinetic grip is thrown the moment the channel ends (rf97c).
+        if (core.channeling() == slot) com.jams.relicforge.effect.Telekinesis.release(player);
         core.setToggled(slot, false);
         if (wasToggle && core.genome(slot) != null) Orbits.end(player, core.genome(slot));
         if (core.genome(slot) != null) Kinesis.end(player, core.genome(slot)); // a hold that ended any other way drops its mass

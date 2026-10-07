@@ -354,12 +354,32 @@ public final class DefaultAxisPool {
         // --- rf96: the verdant element (last, so every earlier entry keeps its order) ------------------
         element(pool, "verdant", "Verdant", "Thornbound", "Overgrown");
 
+        // --- rf97 binding and control (last, so every earlier entry keeps its order) -----------------
+        // Chains burst from the blocks around what it hits and hold it until it struggles free (core.control.ChainRules).
+        composed(pool, "chained", 4, tags("control"), none(), tags("self_only"), fx("chain", "count", 2, "seconds", 6));
+        // A hook on a chain: reels you to the terrain it bites, or a creature it catches to your feet (cast.Targeting GRAPPLE).
+        delivery(pool, "grapple", 5, Rarity.UNCOMMON, tags("grapple", "mobility"), "Grapnel", "Hook", "Tether");
+        // The ground where it lands turns to quicksand (block.QuicksandBlock); Deep makes the pit deeper and it entombs.
+        composed(pool, "quicksand", 4, tags("control", "quicksand"), tags("area", "ground", "projectile", "zone"), tags("self_only"),
+                fx("quicksand", "radius", 3, "seconds", 6, "target", "point"));
+        motif(pool, "deep", 6, none(), tags("quicksand"), "of the Deep", "of Sinking");
+        // Hold to grip a creature or tear a block loose and carry it; let go to throw it (effect.Telekinesis).
+        delivery(pool, "telekinesis", 4, Rarity.UNCOMMON, tags("channel", "telekinesis"), "Grip", "Reach", "Hand");
+        // Where it lands, a ring of dead stones rises and no relic works inside it, yours included (effect.NullZones).
+        composed(pool, "nullify", 3, tags("control", "nullify"), tags("area", "ground", "projectile", "zone"),
+                tags("self_only", "centered", "toggle", "channel"), fx("nullify", "radius", 4, "seconds", 5, "target", "point"));
+        // What it hits and you are taken into an arena of the relic's own to fight to the death (effect.DuelService).
+        composed(pool, "duel", 2, tags("control", "duel"), tags("projectile", "touch", "dash"),
+                tags("self_only", "centered", "toggle", "channel", "multi", "area", "conjured"), fx("duel", "seconds", 60));
+
+        // rf98: True Flight, a passive boon (Jams): wings, hover or soar by element (core.flight.FlightStyle).
+        boon(pool, "flight", 3, Rarity.RARE, "movement", true, "Wings", "Flight", "Skyward");
+
         // --- rf99: element kinesis (last, so every earlier entry keeps its order) ---------------------
         // Hold to pull real material out of the world into a mass you steer; let go to hurl it, sneak to shape it
         // (cast.Kinesis, core.kinesis.KinesisRules). The lead element picks the material.
         delivery(pool, "kinesis", 5, Rarity.UNCOMMON, tags("channel", "kinesis", "construct", "projectile", "area"),
                 "Kinesis", "Heave", "Grip");
-
         return pool;
     }
 

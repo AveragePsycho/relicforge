@@ -61,6 +61,11 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * entity id), and tendrils bursting out of the ground round a strike (a the point, radius its size).
          */
         VINES, SPROUT,
+        /** A nullification zone (rf97e): a its centre, radius its size, b.x and b.y its age and life in ticks. */
+        NULL_ZONE,
+        /** A duel (rf97f): the ground takes someone (a their feet, radius and strength their width and height), the arena
+         *  rises (a its centre, radius its size, strength -1 the landing or the wall course) and the ground gives them back. */
+        DUEL_TAKE, DUEL_ARENA, DUEL_RETURN,
         /**
          * Element kinesis (rf99, cast.Kinesis): a held mass's state (MASS), material pulled into it (PULL), the mass let go
          * (THROW), cracked as a whip (WHIP), and a borrowed block going back (RETURN). See cast.Visuals for each one's fields.

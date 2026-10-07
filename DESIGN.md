@@ -1895,6 +1895,38 @@ burnout, clashes and a simple-domain counter.
 - Players only (mobs bearing such a relic don't cast it). Blocks carry a scheduled melt as a backstop, so a restart
   mid-domain still clears them. Protocol 20.
 
+## Binding and control (built in rf97)
+
+Jams asked for six control powers, held "to the standard of the more physical relic VFX": things you can see and
+feel in the world, not glows.
+- **Chained.** Chains burst out of the blocks around the target and hold it to them. It struggles, and the chains
+  snap one by one (bigger creatures and higher Might snap them sooner; a player breaks them by swinging at them).
+  A chained creature can't move until every chain is broken or the hold runs out.
+- **Grapple.** The same chain as a movement tool: a hook that bites terrain and reels you to it, or catches a
+  creature and yanks it to your feet. Sneak to pay out line, jump to let go.
+- **Telekinesis.** Hold to lift a creature or tear a block out of the ground; it floats where you look; let go
+  to hurl it. Thrown things take a beating when they slam into something.
+- **Quicksand.** The ground liquefies: creatures wade, sink, and smother if it closes over their heads. The caster
+  walks on it. Jumping climbs out. The Deep motif makes it deeper, and a creature still under when it sets is
+  entombed.
+- **Nullification.** A ring of dead standing stones: inside, no relic works for anyone, its caster included.
+- **Duel.** Caster and target are dragged into an arena of the relic's own (rolled from its seed and element) to
+  fight to the death; if nobody falls in 60 s, both come back.
+
+Root-like control (Chained, Quicksand) rolls the Might resistance from rf81. Bosses refuse the ones that would move
+or take them (telekinesis, duel).
+
+## True Flight (built in rf98)
+
+- **What:** a passive boon (Jams's choice): always ready, double-tap jump in the air to take off, Stamina each
+  second you're up (and per wingbeat), land to stop. Rare and up; players only.
+- **Three styles by element:** wings (blood, necrotic, fire, earth, verdant): each jump is a wingbeat, sneak
+  dives; hover (force, spatial, psychic, lightning): steady and precise, jump climbs, sneak sinks; soar (water,
+  ice, void, corrosive): an elytra's glide from the look, dive for speed, jump to beat.
+- **Physical, not glowing:** wings of the element's own material that beat, fold and shed real bits (feathers,
+  embers, pebbles, shards, leaves, drips, tatters) which fall and lie; vapour trails off a fast soarer's tips; a
+  hover's downwash scatters the ground's dust and loose chunks and bends the air.
+
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.

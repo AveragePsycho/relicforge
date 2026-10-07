@@ -168,6 +168,9 @@ public final class DemoRelics {
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),
             passive("wall_cling", Rarity.UNCOMMON, "wall_cling", e("earth")),
             passive("dash", Rarity.UNCOMMON, "dash", e("void")),
+            passive("flight_wings", Rarity.RARE, "flight", e("fire")),
+            passive("flight_hover", Rarity.RARE, "flight", e("force")),
+            passive("flight_soar", Rarity.FABLED, "flight", e("ice")),
             passive("slow_fall", Rarity.COMMON, "slow_fall", e("force")),
             passive("stride", Rarity.COMMON, "stride", e("earth")),
             passive("swiftness", Rarity.UNCOMMON, "swiftness", e("lightning")),
@@ -223,7 +226,16 @@ public final class DemoRelics {
             new Spec("hybrid_cast_struck", Rarity.RARE, "bolt", "", p("burst_damage"), none(), none(), e("ice"), null,
                     List.of("active", "reactive"), "struck", ""),
             new Spec("hybrid_glide_landing", Rarity.RARE, "ground_eruption", "", p("burst_damage"), none(), none(), e("fire"), null,
-                    List.of("passive", "reactive"), "landing", "glide")
+                    List.of("passive", "reactive"), "landing", "glide"),
+            // --- binding and control (rf97) ----------------------------------------------------------
+            spec("chained", Rarity.RARE, "bolt", p("chained"), none(), none(), e("earth")),
+            spec("grapple", Rarity.UNCOMMON, "grapple", p("burst_damage"), none(), none(), e("force")),
+            spec("telekinesis", Rarity.RARE, "telekinesis", p("burst_damage"), none(), none(), e("psychic")),
+            spec("quicksand", Rarity.UNCOMMON, "ground_eruption", p("quicksand"), none(), none(), e("earth")),
+            spec("quicksand_deep", Rarity.RARE, "ground_eruption", p("quicksand"), mo("deep"), none(), e("earth")),
+            spec("nullify", Rarity.UNCOMMON, "bolt", p("nullify"), none(), none(), e("earth")),
+            spec("duel_fire", Rarity.RARE, "bolt", p("duel"), none(), none(), e("fire")),
+            spec("duel_ice", Rarity.RARE, "touch", p("duel"), none(), none(), e("ice"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {

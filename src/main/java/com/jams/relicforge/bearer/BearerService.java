@@ -115,6 +115,16 @@ public final class BearerService {
                     reach = BearerRules.Reach.RANGED;
                     range = p.range();
                 }
+                case TELEKINESIS -> {
+                    // A bearer's grip lifts you and throws you when it lets go (rf97c).
+                    reach = BearerRules.Reach.RANGED;
+                    range = Math.min(p.range(), 12);
+                }
+                case GRAPPLE -> {
+                    // A bearer's hook is thrown at you: it reels you in to its feet (rf97b).
+                    reach = BearerRules.Reach.RANGED;
+                    range = Math.min(p.range(), 16);
+                }
                 case CONE -> {
                     reach = BearerRules.Reach.RANGED;
                     range = Math.min(p.range(), 7);
@@ -149,6 +159,7 @@ public final class BearerService {
                 }
             }
         }
+        if (com.jams.relicforge.effect.NullZones.nullified(mob)) blocked = true; // nothing works in a null zone (rf97e)
         boolean ready = !blocked && b.cooldown(slot) == 0 && affordable(mob, b, g, p);
         boolean on = b.toggled == slot || b.channeling == slot;
         boolean supportive = reach == BearerRules.Reach.SELF
@@ -221,6 +232,12 @@ public final class BearerService {
                     fire(mob, b, slot, target);
                 }
             }
+        }
+        if (com.jams.relicforge.effect.NullZones.nullified(mob)) {
+            if (b.windupSlot >= 0) interrupt(mob, b);
+            if (b.channeling >= 0) endSustained(mob, b, b.channeling);
+            if (b.toggled >= 0) endSustained(mob, b, b.toggled);
+            return;
         }
         tickChannel(mob, b, target, fighting);
         tickToggle(mob, b, fighting);

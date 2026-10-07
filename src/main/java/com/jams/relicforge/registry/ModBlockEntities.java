@@ -17,6 +17,12 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<RelicForgeBlockEntity>> RELIC_FORGE = BLOCK_ENTITIES.register("relic_forge",
             () -> BlockEntityType.Builder.of(RelicForgeBlockEntity::new, ModBlocks.RELIC_FORGE.get()).build(null));
 
+    /** Quicksand (rf97d): remembers the block it was and when it sets. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.QuicksandBlockEntity>> QUICKSAND =
+            BLOCK_ENTITIES.register("quicksand", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.QuicksandBlockEntity::new,
+                    ModBlocks.QUICKSAND.get()).build(null));
+
     /** The five workshop stations: an empty block entity so the client can draw an upgraded one's gems. */
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.StationBlockEntity>> WORKSHOP_STATION =
