@@ -499,37 +499,133 @@ part("arm", "bone_shield", 7, provides=["shielded"], stats={"armor": 3, "health"
 
 # ---------------------------------------------------------------------------------------------
 # legs (left; hang from the hip)
+#
+# rf129 (quality pass): every leg has a knee, a calf or a hock, and toes, so it reads as a leg at a glance; the
+# pivots, lengths and soles are unchanged (the IK and every saved body stand as before). New: turned_feet,
+# tiptoe, flayed and spindle.
 
+
+def toes(n, x0, x1, y0, y1, z_back, z_front, gap=0.25, mat="skin", nail=None):
+    """n toes side by side from x0 to x1 sticking out in front (-Z) of a foot, each with a nail of bone if asked."""
+    out, w = [], (x1 - x0 - gap * (n - 1)) / n
+    for i in range(n):
+        a = x0 + i * (w + gap)
+        ln = abs(z_front - z_back) * (0.75 + 0.25 * ((i * 5 + 2) % 4) / 3)
+        out.append(cube((a, y0, z_back - ln), (a + w, y1, z_back), mat))
+        if nail:
+            out.append(cube((a + w * 0.15, y1 - 0.01, z_back - ln - 0.01), (a + w * 0.85, y1 + 0.15, z_back - ln + 0.6), nail))
+    return out
+
+
+human_foot = [cube((-1.5, -1.5, -3.0), (1.5, 0, 1.2)), cube((-1.3, -1.5, 1.2), (1.3, -0.3, 1.7))] \
+             + toes(4, -1.5, 1.5, -1.5, -0.6, -3.0, -4.2, nail="bone")
 part("leg", "human", 25,
-     bones=[bone("upper", [cube((-1.5, -12, -1.5), (1.5, 0, 1.5))], stretch=(1.0, 1.15), role="upper"),
-            bone("lower", [cube((-1.3, -12, -1.3), (1.3, 0, 1.3))], parent="upper", pivot=(0, -12, 0), stretch=(1.0, 1.15),
-                 role="lower"),
-            bone("foot", [cube((-1.5, -1.5, -3.5), (1.5, 0, 1.2))], parent="lower", pivot=(0, -12, 0), role="end")])
+     bones=[bone("upper", [cube((-1.5, -12, -1.5), (1.5, 0, 1.5)), cube((-1.3, -9, -1.8), (1.3, -2.5, -1.5))],
+                 stretch=(1.0, 1.15), role="upper"),
+            bone("lower", [cube((-1.3, -12, -1.3), (1.3, 0, 1.3)), cube((-0.8, -1.6, -1.65), (0.8, 0, -1.3)),
+                           cube((-1.15, -6.5, 1.3), (1.15, -1.5, 1.75))],
+                 parent="upper", pivot=(0, -12, 0), stretch=(1.0, 1.15), role="lower"),
+            bone("foot", human_foot, parent="lower", pivot=(0, -12, 0), role="end")])
 
-part("leg", "backward_knee", 14, provides=["digitigrade"], stats={"speed": 0.02}, affinity=["dash_strike"],
-     bones=[bone("upper", [cube((-1.6, -10, -1.6), (1.6, 0, 1.6))], rot=(35, 0, 0), role="upper"),
-            bone("lower", [cube((-1.1, -10, -1.1), (1.1, 0, 1.1))], parent="upper", pivot=(0, -10, 0), rot=(-78, 0, 0),
-                 stretch=(1.0, 1.2), role="lower"),
-            bone("foot", [cube((-1.0, -6, -1.0), (1.0, 0, 1.0)), cube((-1.6, -6.8, -2.6), (1.6, -6, 0.8))],
+# Digitigrade: a thigh thrown forward, a long shin back, standing on its toes, a spur of bone at the hock and three
+# hooked claws.
+hock = [cube((-0.4, -1.6, 1.1), (0.4, 0, 2.6), "bone"), cube((-0.3, -0.6, 2.6), (0.3, 0, 3.3), "bone")]
+claws3 = []
+for x in (-1.0, 0.0, 1.0):
+    claws3 += [cube((x - 0.45, -6.8, -3.6), (x + 0.45, -6.0, -2.4)), cube((x - 0.3, -6.8, -4.4), (x + 0.3, -6.3, -3.6), "bone")]
+# (Stumps are too short to walk beside a long digitigrade or tiptoe leg: on stairs the short foot is left hanging.)
+part("leg", "backward_knee", 14, provides=["digitigrade"], excludes=["leg:stumps"], stats={"speed": 0.02}, affinity=["dash_strike"],
+     bones=[bone("upper", [cube((-1.6, -10, -1.6), (1.6, 0, 1.6)), cube((-1.4, -8, -2.0), (1.4, -2, -1.6))], rot=(35, 0, 0),
+                 role="upper"),
+            bone("lower", [cube((-1.1, -10, -1.1), (1.1, 0, 1.1)), cube((-1.3, -4, -1.4), (1.3, 0, 1.0))] + hock, parent="upper",
+                 pivot=(0, -10, 0), rot=(-78, 0, 0), stretch=(1.0, 1.2), role="lower"),
+            bone("foot", [cube((-1.0, -6, -1.0), (1.0, 0, 1.0)), cube((-1.6, -6.8, -2.6), (1.6, -6, 0.8)),
+                          cube((-0.5, -6.6, 0.8), (0.5, -6.0, 1.8), "bone")] + claws3,
                  parent="lower", pivot=(0, -10, 0), rot=(43, 0, 0), role="end")])
 
+# Stilts: thin as poles, the joints knotted, standing on a splay of bone.
 part("leg", "stilts", 10, provides=["tall"], stats={"speed": 0.04, "health": -4}, affinity=["blink"],
-     bones=[bone("upper", [cube((-0.8, -16, -0.8), (0.8, 0, 0.8))], stretch=(1.0, 1.25), role="upper"),
-            bone("lower", [cube((-0.7, -17, -0.7), (0.7, 0, 0.7))], parent="upper", pivot=(0, -16, 0), stretch=(1.0, 1.25),
-                 role="lower"),
-            bone("foot", [cube((-0.9, -1, -1.5), (0.9, 0, 0.9))], parent="lower", pivot=(0, -17, 0), role="end")])
+     bones=[bone("upper", [cube((-0.8, -16, -0.8), (0.8, 0, 0.8)), cube((-1.1, -2, -1.1), (1.1, 0, 1.1)),
+                           cube((-1.0, -16, -1.0), (1.0, -14.8, 1.0), "bone")], stretch=(1.0, 1.25), role="upper"),
+            bone("lower", [cube((-0.7, -17, -0.7), (0.7, 0, 0.7)), cube((-0.95, -1.2, -1.2), (0.95, 0, 0.95), "bone"),
+                           cube((-0.85, -17, -0.85), (0.85, -16, 0.85))],
+                 parent="upper", pivot=(0, -16, 0), stretch=(1.0, 1.25), role="lower"),
+            bone("foot", [cube((-0.9, -1, -1.5), (0.9, 0, 0.9)), cube((-1.6, -1, -2.8), (-1.1, -0.5, -0.6), "bone"),
+                          cube((-0.25, -1, -3.4), (0.25, -0.5, -1.5), "bone"), cube((1.1, -1, -2.8), (1.6, -0.5, -0.6), "bone"),
+                          cube((-0.25, -1, 0.9), (0.25, -0.5, 2.0), "bone")],
+                 parent="lower", pivot=(0, -17, 0), role="end")])
 
-flat_hand = [cube((-2, -1, -3), (2, 0, 1))] + [cube((x - 0.4, -1, -7), (x + 0.4, -0.2, -3)) for x in (-1.5, -0.5, 0.5, 1.5)] \
+flat_hand = [cube((-2, -1, -3), (2, 0, 1)), cube((-1.8, -0.4, -2.8), (1.8, 0.3, 0.6), "skin", {"up": "palm"})] \
+            + [cube((x - 0.4, -1, -7), (x + 0.4, -0.2, -3)) for x in (-1.5, -0.5, 0.5, 1.5)] \
+            + [cube((x - 0.5, -1.1, -3.6), (x + 0.5, -0.1, -2.8)) for x in (-1.5, -0.5, 0.5, 1.5)] \
+            + [cube((x - 0.3, -1.05, -7.4), (x + 0.3, -0.5, -7), "bone") for x in (-1.5, -0.5, 0.5, 1.5)] \
             + [cube((-3.5, -1, -2), (-2, -0.2, -1.2))]
 part("leg", "hand_feet", 10, provides=["hand_feet"], affinity=["touch"],
      bones=[bone("upper", [cube((-1.5, -12, -1.5), (1.5, 0, 1.5))], role="upper"),
-            bone("lower", [cube((-1.3, -12, -1.3), (1.3, 0, 1.3))], parent="upper", pivot=(0, -12, 0), role="lower"),
+            bone("lower", [cube((-1.3, -12, -1.3), (1.3, 0, 1.3)), cube((-1.5, -2.5, -1.5), (1.5, 0, 1.5))], parent="upper",
+                 pivot=(0, -12, 0), role="lower"),
             bone("foot", flat_hand, parent="lower", pivot=(0, -12, 0), role="end")])
 
-part("leg", "stumps", 8, provides=["short"], stats={"speed": -0.04, "health": 4, "knockback": 0.2}, affinity=["aura"],
-     bones=[bone("upper", [cube((-2, -6, -2), (2, 0, 2))], role="upper"),
-            bone("lower", [cube((-2.3, -5, -2.3), (2.3, 0, 2.3))], parent="upper", pivot=(0, -6, 0), role="lower"),
-            bone("foot", [cube((-2.3, -1, -2.8), (2.3, 0, 2.3))], parent="lower", pivot=(0, -5, 0), role="end")])
+# Stumps: short and heavy, the flesh folding over itself at the knee and the ankle, thick nails.
+part("leg", "stumps", 8, provides=["short"], excludes=["leg:backward_knee", "leg:tiptoe"], stats={"speed": -0.04, "health": 4, "knockback": 0.2}, affinity=["aura"],
+     bones=[bone("upper", [cube((-2, -6, -2), (2, 0, 2)), cube((-2.3, -6, -2.3), (2.3, -4.8, 2.3)),
+                           cube((-2.2, -2.5, -2.2), (2.2, -1.6, 2.2))], role="upper"),
+            bone("lower", [cube((-2.3, -5, -2.3), (2.3, 0, 2.3)), cube((-2.6, -4.6, -2.6), (2.6, -3.6, 2.6))],
+                 parent="upper", pivot=(0, -6, 0), role="lower"),
+            bone("foot", [cube((-2.3, -1, -2.8), (2.3, 0, 2.3))] + toes(3, -2.2, 2.2, -1, -0.2, -2.8, -3.6, nail="bone"),
+                 parent="lower", pivot=(0, -5, 0), role="end")])
+
+# Turned feet: an ordinary pair of legs, but the feet face the wrong way, heels first. It walks forwards on them.
+turned_foot = [cube((-1.5, -1.5, -1.2), (1.5, 0, 3.0)), cube((-1.3, -1.5, -1.7), (1.3, -0.3, -1.2))] \
+              + [cube((-c['to'][0], c['from'][1], -c['to'][2]), (-c['from'][0], c['to'][1], -c['from'][2]), c['mat'])
+                 for c in toes(4, -1.5, 1.5, -1.5, -0.6, -3.0, -4.2, nail="bone")]
+part("leg", "turned_feet", 8, provides=["turned"], affinity=["confuse", "blink"],
+     bones=[bone("upper", [cube((-1.5, -12, -1.5), (1.5, 0, 1.5)), cube((-1.3, -9, -1.8), (1.3, -2.5, -1.5))],
+                 stretch=(1.0, 1.15), role="upper"),
+            bone("lower", [cube((-1.3, -12, -1.3), (1.3, 0, 1.3)), cube((-0.8, -1.6, -1.65), (0.8, 0, -1.3)),
+                           cube((-1.15, -6.5, 1.3), (1.15, -1.5, 1.75))],
+                 parent="upper", pivot=(0, -12, 0), stretch=(1.0, 1.15), role="lower"),
+            bone("foot", turned_foot, parent="lower", pivot=(0, -12, 0), role="end")])
+
+# Tiptoe: long legs that never put a heel down, the foot pointed straight at the ground like a dancer's, on the
+# knuckles of its toes. Quick and silent.
+part("leg", "tiptoe", 8, provides=["tiptoe"], excludes=["leg:stumps"], stats={"speed": 0.025, "health": -1}, affinity=["blink", "dash_strike"],
+     bones=[bone("upper", [cube((-1.3, -10, -1.3), (1.3, 0, 1.3)), cube((-1.1, -8, -1.6), (1.1, -2.5, -1.3))],
+                 stretch=(1.0, 1.15), role="upper"),
+            bone("lower", [cube((-1.1, -10, -1.1), (1.1, 0, 1.1)), cube((-0.7, -1.5, -1.45), (0.7, 0, -1.1)),
+                           cube((-1.0, -6, 1.1), (1.0, -1.5, 1.55)), cube((-0.35, -10, 1.1), (0.35, -6, 1.4), "muscle")],
+                 parent="upper", pivot=(0, -10, 0), stretch=(1.0, 1.15), role="lower"),
+            bone("foot", [cube((-1.15, -3.4, -1.6), (1.15, 0, 0.9)), cube((-0.9, -1.2, 0.9), (0.9, 0, 1.5))]
+                 + [cube((x - 0.32, -4.4, -1.5), (x + 0.32, -3.4, -0.5)) for x in (-0.75, 0.0, 0.75)]
+                 + [cube((x - 0.25, -4.5, -1.6), (x + 0.25, -4.2, -1.2), "bone") for x in (-0.75, 0.0, 0.75)],
+                 parent="lower", pivot=(0, -10, 0), role="end")])
+
+# Flayed: the skin peeled off below the hip and hanging in a flap at the knee, the muscle bare, the shinbone showing.
+part("leg", "flayed", 9, provides=["flayed"], stats={"attack": 0.5, "health": -2}, affinity=["element:blood", "damage_over_time"],
+     bones=[bone("upper", [cube((-1.35, -12, -1.35), (1.35, 0, 1.35), "muscle"), cube((-1.55, -3.5, -1.55), (1.55, 0, 1.55)),
+                           cube((-1.5, -5.5, 0.6), (-0.2, -3.5, 1.6)), cube((0.4, -12, -1.6), (0.9, -4, -1.35), "bone")],
+                 stretch=(1.0, 1.15), role="upper"),
+            bone("lower", [cube((-0.65, -12, -1.3), (0.65, 0, -0.1), "bone"), cube((-1.2, -9, -0.1), (1.2, -1, 1.35), "muscle"),
+                           cube((-1.25, -1.6, -1.35), (1.25, 0, 1.35), "muscle"), cube((-0.3, -12, 0.2), (0.3, -9, 0.7), "muscle"),
+                           cube((-1.4, -3.2, 1.35), (1.1, 0.2, 1.75))],
+                 parent="upper", pivot=(0, -12, 0), stretch=(1.0, 1.15), role="lower"),
+            bone("flap", [cube((-1.1, -4.5, 0), (1.1, 0, 0.25))], parent="lower", pivot=(0, -3, 1.75), rot=(-12, 0, 0), role="sway"),
+            bone("foot", [cube((-1.4, -1.5, -3.0), (1.4, 0, 1.2), "muscle"), cube((-0.4, -1.5, 1.2), (0.4, -0.5, 1.8), "bone")]
+                 + toes(4, -1.4, 1.4, -1.5, -0.6, -3.0, -4.1, mat="muscle", nail="bone"),
+                 parent="lower", pivot=(0, -12, 0), role="end")])
+
+# Spindle: an insect's leg on a person, three long thin joints bent in a zigzag, knotted with bone at every joint,
+# ending in a single point.
+part("leg", "spindle", 7, provides=["jointed"], stats={"speed": 0.03, "health": -2}, affinity=["dash_strike", "element:void"],
+     bones=[bone("upper", [cube((-0.9, -9, -0.9), (0.9, 0, 0.9)), cube((-1.1, -1.8, -1.1), (1.1, 0, 1.1), "bone")], rot=(-24, 0, 0),
+                 stretch=(1.0, 1.15), role="upper"),
+            bone("mid", [cube((-0.75, -9, -0.75), (0.75, 0, 0.75)), cube((-1.0, -1.2, -1.0), (1.0, 0.4, 1.0), "bone"),
+                         cube((-0.3, -5, 0.75), (0.3, -4, 1.6), "bone")],
+                 parent="upper", pivot=(0, -9, 0), rot=(52, 0, 0), stretch=(1.0, 1.15), role="lower"),
+            bone("low", [cube((-0.6, -9, -0.6), (0.6, 0, 0.6)), cube((-0.85, -1.0, -0.85), (0.85, 0.4, 0.85), "bone")],
+                 parent="mid", pivot=(0, -9, 0), rot=(-52, 0, 0), stretch=(1.0, 1.15), role="lower"),
+            bone("tip", [cube((-0.45, -2.5, -0.45), (0.45, 0, 0.45), "bone"), cube((-0.3, -4, -0.3), (0.3, -2.5, 0.3), "bone")],
+                 parent="low", pivot=(0, -9, 0), rot=(24, 0, 0), role="end")])
 
 # ---------------------------------------------------------------------------------------------
 # growths (grow along +Y out of a socket)
