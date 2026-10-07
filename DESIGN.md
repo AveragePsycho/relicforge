@@ -2126,6 +2126,24 @@ minutes or it sulks at half power). Forging carries a price over 60% of the time
 **Awakening.** At level 15, a Fabled or Mythic relic's signature is 30% stronger and its calamity burns out for a
 third less.
 
+**rf125, the first batch of the rest.**
+- **Fault line** (Fabled delivery, F7): the ground ahead of you splits, 12-16 blocks long, 2-3 wide and 4 deep.
+  What stands on it drops in; 3.5-5 s later it grinds shut from the far end back, crushing what's inside and
+  throwing it out on top. Nothing is lost (Permanent Terrain leaves it open).
+- **Tidal wall** (Fabled delivery, F8): a wall of the relic's element 7-11 blocks wide rises behind you and rolls
+  18-22 blocks along your aim, striking everything it meets once and carrying it until it breaks.
+- **Foresight** (Fabled boon, F6): hostile creatures show a ghost of where they're going and a glint before they
+  swing, shots draw their path. A shield raised within about half a second of a blow is a perfect parry: nothing
+  lands, a melee attacker is stunned and thrown back, arrows fly back as yours.
+- **Singularity** (calamity, M4): a black point where you aim pulls everything within 14-18 blocks into orbit,
+  tears up to 24-40 real blocks from the ground into orbit with them, gnaws what reaches its heart and collapses
+  after 4-5 s in a blast that throws it all back out. The ground grows back.
+- **Unbound** (calamity, M8): 8-10 s with no costs and no cooldowns, then the longest burnout (80-100 s).
+- **Pantheon** (calamity, M9): every ally within 64 blocks (thralls, servants, tamed animals) is called to your
+  side healed and grown for 15-18 s, weak enemies nearby are swayed to fight for you, and each of their blows
+  also lands your relic's payloads. No allies and nothing to sway: nothing is spent.
+- Relics from before rf125 keep the calamity they had (they still compose from the first three).
+
 Numbers: `core/rank/RankRules`. Server: `rank/`. Not yet built: the other brainstorm ideas, and twin relics.
 
 ## Alchemy (in progress, rf108 on)

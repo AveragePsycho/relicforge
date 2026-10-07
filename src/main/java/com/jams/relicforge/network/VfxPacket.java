@@ -107,7 +107,38 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * A relic usurped (rf124, rank.Usurp): a where it was taken from, b.x the usurper's entity id, b.y 1 when it
          * breaks into a kept shard, radius the victim's height. The packet's genome is the relic taken.
          */
-        USURP
+        USURP,
+        /**
+         * Unbound (rf125, rank.Unbound), repeated while it lasts: a the player, b.x their entity id, strength ticks
+         * left (0: it ends, the gold burns out).
+         */
+        UNBOUND,
+        /**
+         * Pantheon (rf125, rank.Pantheon): an ally answering the call, from a to b, radius its height; strength 0 for
+         * one called to your side, 1 for an enemy swayed where it stands.
+         */
+        PANTHEON,
+        /**
+         * A singularity (rf125, rank.Singularity), repeated while it stands: a its centre, b.x the caster's entity id,
+         * radius how hard it pulls, strength ticks left.
+         */
+        SINGULARITY,
+        /** A block torn loose by a singularity: a the block's centre, b the singularity's centre, strength the block state id. */
+        SINGULARITY_TEAR,
+        /** A singularity collapsing: a its centre, radius how hard it pulled (and so how hard it throws back). */
+        SINGULARITY_COLLAPSE,
+        /**
+         * A fault line (rf125, rank.FaultLine), one column at a time: a the top of the column, b the way the crack runs,
+         * radius its width; strength the depth when it opens (sent before the ground is taken), minus the depth when it shuts.
+         */
+        FAULT,
+        /**
+         * A tidal wall (rf125, rank.TidalWall), repeated as it rolls: a the front's centre, b its motion per tick (zero
+         * while it rises), radius its width, strength how risen (0 to 1), or -1 when it breaks.
+         */
+        TIDE,
+        /** A perfect parry (rf125, rank.Foresight): a where the blow was met, b the way it came from. */
+        PERFECT_PARRY
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

@@ -28,7 +28,7 @@ class RankTest {
     private final RelicGenerator generator = new RelicGenerator(pool);
     private final Fusion fusion = new Fusion(pool);
 
-    private static final Set<String> FABLED_IDS = Set.of("stasis_field", "inversion", "conduit", "usurp");
+    private static final Set<String> FABLED_IDS = Set.of("stasis_field", "inversion", "conduit", "usurp", "fault_line", "tidal_wall"); // rf125: fault line, tidal wall
 
     private boolean carriesFabled(RelicGenome g) {
         return FABLED_IDS.contains(g.delivery()) || g.payloads().stream().anyMatch(FABLED_IDS::contains)
@@ -63,6 +63,22 @@ class RankTest {
     }
 
     @Test
+    void foresightIsAFabledBoon() {
+        assertEquals(Rarity.FABLED, pool.require(AxisType.BOON, "foresight").minRarity());
+        for (Rarity r : List.of(Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE)) {
+            for (long seed = 0; seed < 1500; seed++) assertFalse("foresight".equals(generator.generate(r, Seeds.mix(seed), Set.of()).boon()));
+        }
+    }
+
+    @Test
+    void legacyRelicsKeepTheirFirstCalamities() {
+        for (long seed = 0; seed < 400; seed++) {
+            String kind = Calamities.roll(Seeds.mix(seed), Rarity.MYTHIC, List.of("fire"), true).kind();
+            assertTrue(Calamities.FIRST.contains(kind), kind);
+        }
+    }
+
+    @Test
     void everyMythicCarriesACalamityAndNothingBelowDoes() {
         Set<String> kinds = new HashSet<>();
         for (long seed = 0; seed < 600; seed++) {
@@ -73,7 +89,7 @@ class RankTest {
             kinds.add(m.rank().calamity().kind());
             assertFalse(generator.generate(Rarity.FABLED, Seeds.mix(seed), Set.of()).rank().hasCalamity());
         }
-        assertEquals(3, kinds.size());
+        assertEquals(6, kinds.size()); // rf125: singularity, unbound, pantheon
     }
 
     @Test

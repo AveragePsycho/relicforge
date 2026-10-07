@@ -72,6 +72,8 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.DomainRite.ID, DomainService.HANDLER);
         register(com.jams.relicforge.core.rite.StasisRite.ID, com.jams.relicforge.rank.SetPieces.STASIS); // rf124
         register(com.jams.relicforge.core.rite.InversionRite.ID, com.jams.relicforge.rank.SetPieces.INVERSION);
+        register(com.jams.relicforge.core.rite.FaultLineRite.ID, com.jams.relicforge.rank.FaultLine.HANDLER); // rf125
+        register(com.jams.relicforge.core.rite.TidalWallRite.ID, com.jams.relicforge.rank.TidalWall.HANDLER);
     }
 
     public static void register(String kind, RiteHandler handler) {

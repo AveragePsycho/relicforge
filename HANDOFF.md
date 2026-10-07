@@ -2523,3 +2523,31 @@ starter sets first, then all of F1-F12, M1-M11 and twin relics eventually) are i
   - `/gamerule relicforgeSingularMythics true` with two of the same calamity;
   - Usurp on a Fabled bearer and on a second player.
 - **Next:** the rest of the brainstorm (F1-F12 and M1-M11 outside the starter sets), then twin relics (T5).
+
+## rf125: the rest of the Fabled and Mythic ideas, batch 1 (Fault line, Tidal wall, Foresight, Singularity, Unbound, Pantheon)
+
+Jams: "Those are great, continue working on the rest". Built in batches; this is the first. Summary in DESIGN.md
+under "Fabled and Mythic ranks". Mock GIFs: `tools/mock_rank2.py` -> project files `fabled-mythic/singularity.gif`,
+`fault_line.gif`, `tidal_wall.gif`.
+
+- **Core:**
+  - Calamities `SingularityCalamity`, `UnboundCalamity`, `PantheonCalamity` (registered in `Calamities`).
+    `Calamities.FIRST` keeps relics without a stored Rank (legacy) on the first three kinds, so adding kinds never
+    changes an old relic's calamity.
+  - Rites `FaultLineRite`, `TidalWallRite`; boon `foresight` (`Boons`, group stance, magnitude = extra ticks of the
+    parry window over 5). Entries are last in `DefaultAxisPool`; shipped data re-exported.
+- **Server (`rank/`):**
+  - `Singularity`, `Unbound`, `Pantheon` (handlers in `CalamityService`); `FaultLine`, `TidalWall` (in `RiteRuntime`);
+    `Foresight` (a `LivingAttackEvent` hook).
+  - `Earthworks` is the shared take/regrow/restore of real blocks (pulled out of `Starfall`; Fault line and
+    Singularity use it). `DominionService.bind` sways a mob for Pantheon.
+- **Client:** `SingularityFx` (solid black sphere, accretion ring, lens; `pull` bends `Rubble` into orbit and
+  `Rubble.blast` throws it out), `FaultFx`, `TideFx`, `UnboundFx`, `PantheonFx`, `ForesightFx` (ghosts, glints and
+  shot paths for the local player only; the perfect parry). Eight new `VfxPacket` kinds; protocol 39.
+- **Tests:** `RankTest` (now 9; Fabled ids include the two rites, six calamity kinds, legacy keeps the first three).
+- **Check in game:** Singularity's torn chunks orbiting and flying out on collapse; the Fault line on slopes and
+  that nothing is lost when it shuts; Tidal wall on uneven ground; the Foresight parry window with a real shield
+  (and that blocking without it is unchanged); Pantheon with tamed wolves and Necromancy thralls; Unbound with
+  channelled relics.
+- **Next batches:** 2: Blight, Second Sky, Forge Heart, Doppelganger, Familiar. 3: Possession, Siege engine,
+  Slip Stream, Undoing, Behemoth. Then twin relics (T5).

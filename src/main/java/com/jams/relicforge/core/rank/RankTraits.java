@@ -31,7 +31,7 @@ public record RankTraits(Rite calamity, String bargain) {
      * but nothing takes on a price it wasn't made with.
      */
     public static RankTraits legacy(long seed, Rarity rarity, List<String> elements) {
-        return new RankTraits(Calamities.roll(seed, rarity, elements), "");
+        return new RankTraits(Calamities.roll(seed, rarity, elements, true), "");
     }
 
     public boolean hasCalamity() {

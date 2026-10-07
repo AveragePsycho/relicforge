@@ -21,7 +21,13 @@ public final class Calamities {
         register(new WorldStopCalamity());
         register(new StarfallCalamity());
         register(new ArmouryCalamity());
+        register(new SingularityCalamity()); // rf125
+        register(new UnboundCalamity());
+        register(new PantheonCalamity());
     }
+
+    /** The kinds rf124 shipped with: a relic saved before then composes its calamity among these only, so it keeps it. */
+    public static final List<String> FIRST = List.of(WorldStopCalamity.ID, StarfallCalamity.ID, ArmouryCalamity.ID);
 
     public static synchronized void register(CalamityKind kind) {
         KINDS.put(kind.id(), kind);
@@ -40,9 +46,15 @@ public final class Calamities {
      * On its own seed fork, so nothing else about the relic changes.
      */
     public static Rite roll(long seed, Rarity rarity, List<String> elements) {
+        return roll(seed, rarity, elements, false);
+    }
+
+    /** As {@link #roll}; {@code legacy} keeps to the {@link #FIRST} kinds (a relic saved before rf124 has no stored one). */
+    public static Rite roll(long seed, Rarity rarity, List<String> elements, boolean legacy) {
         if (rarity != Rarity.MYTHIC || KINDS.isEmpty()) return Rite.NONE;
         SeededRandom rng = new SeededRandom(seed).fork("calamity");
-        List<CalamityKind> kinds = new ArrayList<>(KINDS.values());
+        List<CalamityKind> kinds = new ArrayList<>();
+        for (CalamityKind k : KINDS.values()) if (!legacy || FIRST.contains(k.id())) kinds.add(k);
         CalamityKind kind = rng.fork("kind").pickWeighted(kinds, k -> Math.max(1, k.weight(elements)));
         return compose(kind, rng, elements);
     }

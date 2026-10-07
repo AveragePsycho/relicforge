@@ -78,6 +78,8 @@ public final class Boons {
         spec("bloodthirst", Group.STANCE, Usage.ALWAYS, true, 0.12, 0.04, 0.025, 0.15, "share", false); // melee damage healed
         spec("bulwark", Group.STANCE, Usage.ALWAYS, true, 0.12, 0.2, 0.08, 0.6, "share", false);     // knockback resisted (and a little armour)
         spec("evasion", Group.STANCE, Usage.ALWAYS, true, 0.14, 0.06, 0.035, 0.25, "share", false);  // chance to slip a hit while moving
+        // rf125: Foresight (Fabled): blows show a beat early; a block or parry this many ticks after raising it is perfect.
+        spec("foresight", Group.STANCE, Usage.ALWAYS, true, 0.15, 6, 1, 12, "ticks", false);
     }
 
     public static Optional<Spec> get(String id) {

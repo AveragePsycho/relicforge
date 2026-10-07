@@ -1,0 +1,7 @@
+{
+  "order": 59,
+  "weight": 3,
+  "min_rarity": "fabled",
+  "provides": ["area", "rite:tidal_wall", "rite_cast", "set_piece", "zone"],
+  "words": ["Tide", "Surge", "Breaker"]
+}

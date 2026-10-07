@@ -84,6 +84,18 @@ public final class DominionService {
         }
     }
 
+    /**
+     * Breaks {@code mob}'s will outright for {@code ticks} (rf125, the Pantheon calamity): it serves {@code master}
+     * as a dominated creature does, without being mended.
+     */
+    public static void bind(LivingEntity master, RelicGenome genome, Mob mob, int ticks) {
+        if (!mob.isAlive() || EffectPrimitives.boss(mob) || mob == master) return;
+        if (mob instanceof TamableAnimal pet && pet.isTame()) return;
+        BONDS.put(mob.getUUID(), new Bond(mob, master, genome, mob.level().getGameTime() + ticks));
+        if (mob.getTarget() == master || (mob.getTarget() != null && serves(mob.getTarget(), master))) mob.setTarget(null);
+        if (mob.getLastHurtByMob() == master) mob.setLastHurtByMob(null);
+    }
+
     /** Whether {@code e} is {@code master}'s servant right now. */
     public static boolean serves(LivingEntity e, LivingEntity master) {
         Bond b = BONDS.get(e.getUUID());

@@ -112,6 +112,7 @@ public final class PowerExplainer {
             case "glide", "slow_fall", "swiftness", "quarry", "thorns", "bloodthirst", "evasion" -> out.add(Line.of(Section.ROLE, "boon." + b, pct(m)));
             case "bulwark" -> out.add(Line.of(Section.ROLE, "boon.bulwark", pct(m), num(rp.bulwarkArmor(g.rarity()))));
             case "wall_cling", "dash", "stride", "ore_sense", "life_sense", "magnetism", "long_reach", "truesight" -> out.add(Line.of(Section.ROLE, "boon." + b, num(m)));
+            case "foresight" -> out.add(Line.of(Section.ROLE, "boon.foresight", secs(5 + m))); // rf125: the perfect window
             case "flight" -> {
                 // rf98: how this relic flies (by element), its cruising speed and the price of a wingbeat.
                 com.jams.relicforge.core.flight.FlightStyle style = com.jams.relicforge.core.flight.FlightStyle.of(g.elements());
@@ -241,7 +242,7 @@ public final class PowerExplainer {
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
-            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+            case "fold", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
                 int tier = g.rarity().ordinal();

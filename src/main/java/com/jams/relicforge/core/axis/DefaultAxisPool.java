@@ -430,6 +430,12 @@ public final class DefaultAxisPool {
         // Usurp: a hit borrows the relic its target bears (rank.Usurp).
         pool.add(new AxisEntry("usurp", AxisType.PAYLOAD, 3, Rarity.FABLED, tags("usurp", "control"), none(), tags("self_only"),
                 List.of()));
+        // --- rf125: more Fabled entries (last, so every earlier entry keeps its order) -----------------
+        delivery(pool, "fault_line", 3, Rarity.FABLED, tags("rite_cast", "ground", "area", "set_piece", "rite:fault_line"),
+                "Fault", "Rift", "Chasm");
+        delivery(pool, "tidal_wall", 3, Rarity.FABLED, tags("rite_cast", "zone", "area", "set_piece", "rite:tidal_wall"),
+                "Tide", "Surge", "Breaker");
+        boon(pool, "foresight", 3, Rarity.FABLED, "stance", true, "Foresight", "Premonition", "Presage");
         return pool;
     }
 

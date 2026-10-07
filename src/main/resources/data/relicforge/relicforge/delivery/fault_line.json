@@ -1,0 +1,7 @@
+{
+  "order": 58,
+  "weight": 3,
+  "min_rarity": "fabled",
+  "provides": ["area", "ground", "rite:fault_line", "rite_cast", "set_piece"],
+  "words": ["Fault", "Rift", "Chasm"]
+}

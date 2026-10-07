@@ -129,6 +129,14 @@ public final class RelicVfx {
             case ARMS_LODGE -> ArmouryFx.lodge(f, a, b, (int) r, s >= 0.5f);
             case INVERSION -> InversionFx.state(f, a, b, r, (int) s);
             case USURP -> UsurpFx.play(f, a, b, r);
+            case UNBOUND -> UnboundFx.state(f, a, b, (int) s);
+            case PANTHEON -> PantheonFx.play(f, a, b, r, s >= 0.5f);
+            case SINGULARITY -> SingularityFx.state(f, a, b, r, (int) s);
+            case SINGULARITY_TEAR -> SingularityFx.tear(f, a, b, (int) s);
+            case SINGULARITY_COLLAPSE -> SingularityFx.collapse(f, a, r);
+            case FAULT -> FaultFx.column(f, a, b, r, Math.round(s));
+            case TIDE -> TideFx.front(f, a, b, r, s);
+            case PERFECT_PARRY -> ForesightFx.parry(f, a, b);
         }
     }
 

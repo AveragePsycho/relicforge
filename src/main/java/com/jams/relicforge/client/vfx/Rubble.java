@@ -87,6 +87,24 @@ public final class Rubble {
         BODIES.add(b);
     }
 
+    /**
+     * Throws every chunk within {@code radius} of {@code centre} outward (rf125, a singularity collapsing):
+     * resting ones too, which wake and tumble again. {@code strength} is the push at the centre, blocks a tick.
+     */
+    public static void blast(Vec3 centre, double radius, double strength) {
+        for (Body b : BODIES) {
+            Vec3 off = b.pos.subtract(centre);
+            double d = off.length();
+            if (d > radius) continue;
+            Vec3 out = d < 1e-3 ? Fx.randomDir() : off.scale(1 / d);
+            double push = strength * (1 - 0.6 * d / radius);
+            b.vel = b.vel.add(out.scale(push)).add(0, push * 0.3, 0);
+            b.resting = false;
+            b.restAge = 0;
+            b.spin = Math.max(b.spin, 0.4f);
+        }
+    }
+
     /** The block under {@code at} (or {@code fallback} if it has no model), and where it is. */
     public static BlockPos groundBlock(ClientLevel level, Vec3 at) {
         BlockPos.MutableBlockPos p = BlockPos.containing(at.x, at.y + 0.5, at.z).mutable();
@@ -200,8 +218,11 @@ public final class Rubble {
                 if (restAge > restTicks && glassRgb < 0) pos = pos.add(0, -size / SINK_TICKS, 0);
                 return restAge <= restTicks + SINK_TICKS && age < 1200;
             }
-            Vec3 turned = InversionFx.gravity(level, pos); // rf124: inside an inversion, chunks fall the other way
-            if (turned != null) return tumble(level, turned);
+            // rf124: inside an inversion, chunks fall the other way; rf125: a singularity drags them into orbit.
+            Vec3 turned = InversionFx.gravity(level, pos);
+            if (turned != null) return tumble(level, turned.scale(GroundMotion.GRAVITY));
+            Vec3 drawn = SingularityFx.pull(level, pos);
+            if (drawn != null) return tumble(level, drawn);
             vel = vel.add(0, -GroundMotion.GRAVITY, 0).scale(GroundMotion.AIR_DRAG);
             double h = size * 0.4;
             AABB box = new AABB(pos.x - h, pos.y - h, pos.z - h, pos.x + h, pos.y + h, pos.z + h);
@@ -231,11 +252,11 @@ public final class Rubble {
         }
 
         /**
-         * A tick under turned gravity ({@code down}, a unit axis): it falls that way, bounces off whatever
-         * it meets and never comes to rest, so when the bubble goes it drops back down like everything else.
+         * A tick under some other pull ({@code accel}, blocks a tick per tick): it falls that way, bounces off
+         * whatever it meets and never comes to rest, so when the pull goes it drops back down like everything else.
          */
-        private boolean tumble(ClientLevel level, Vec3 down) {
-            vel = vel.add(down.scale(GroundMotion.GRAVITY)).scale(GroundMotion.AIR_DRAG);
+        private boolean tumble(ClientLevel level, Vec3 accel) {
+            vel = vel.add(accel).scale(GroundMotion.AIR_DRAG);
             double h = size * 0.4;
             AABB box = new AABB(pos.x - h, pos.y - h, pos.z - h, pos.x + h, pos.y + h, pos.z + h);
             Vec3 moved = Entity.collideBoundingBox(null, vel, box, level, List.of());

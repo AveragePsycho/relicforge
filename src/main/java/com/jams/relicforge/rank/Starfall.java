@@ -18,15 +18,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.level.BlockEvent;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -93,31 +89,20 @@ final class Starfall {
         dig(ctx, at, crater);
     }
 
-    /** Takes out a bowl of ground and schedules it to grow back. */
+    /** Takes out a bowl of ground and schedules it to grow back (Earthworks). */
     private static void dig(CastContext ctx, Vec3 at, int crater) {
         ServerLevel level = ctx.level();
-        ServerPlayer p = ctx.player();
-        if (p == null || !p.mayBuild()) return;
-        boolean keep = ctx.genome().activeModifiers().contains("permanent_terrain");
         boolean fire = ctx.genome().elements().contains("fire");
         // The bowl is a sphere sunk a little below the strike, so its lip sits at ground level.
         Vec3 centre = at.add(0, crater * 0.45, 0);
-        List<BlockPos> taken = new ArrayList<>();
-        List<BlockState> states = new ArrayList<>();
         BlockPos c = BlockPos.containing(centre);
         int r = crater + 1;
+        List<BlockPos> bowl = new ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(c.offset(-r, -r - 1, -r), c.offset(r, r, r))) {
-            double d = Vec3.atCenterOf(pos).distanceTo(centre);
-            if (d > crater + 0.35) continue;
-            BlockState s = level.getBlockState(pos);
-            if (s.isAir() || !s.getFluidState().isEmpty() || level.getBlockEntity(pos) != null) continue;
-            float hardness = s.getDestroySpeed(level, pos);
-            if (hardness < 0 || hardness >= 50 || !level.mayInteract(p, pos)) continue;
-            if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, s, p))) continue;
-            taken.add(pos.immutable());
-            states.add(s);
+            if (Vec3.atCenterOf(pos).distanceTo(centre) <= crater + 0.35) bowl.add(pos.immutable());
         }
-        for (BlockPos pos : taken) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
+        List<Earthworks.Taken> taken = Earthworks.take(ctx, bowl);
+        if (taken.isEmpty()) return;
         // A scorched rim for a fire relic.
         if (fire) {
             for (BlockPos pos : BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, 1, r))) {
@@ -126,36 +111,7 @@ final class Starfall {
                 }
             }
         }
-        if (keep || taken.isEmpty()) return;
-        // Bottom up over three seconds, never over what's been put there since.
-        List<Integer> order = new ArrayList<>();
-        for (int i = 0; i < taken.size(); i++) order.add(i);
-        order.sort(Comparator.comparingInt(i -> taken.get(i).getY()));
-        int step = Math.max(1, order.size() / 60 + 1);
-        for (int k = 0; k < order.size(); k += step) {
-            int from = k;
-            RelicScheduler.later(REGROW_SECONDS * 20 + k / step, () -> {
-                List<Integer> rising = new ArrayList<>();
-                for (int j = from; j < Math.min(order.size(), from + step); j++) {
-                    int i = order.get(j);
-                    BlockPos pos = taken.get(i);
-                    if (!free(level, pos)) continue;
-                    rising.add(i);
-                    // A copy pushes up out of the ground first; the real block goes in when it arrives.
-                    Visuals.send(level, VfxPacket.Kind.CONJURE_RISE, ctx.genome(), Vec3.atLowerCornerOf(pos), new Vec3(0, -1, 0), 0,
-                            net.minecraft.world.level.block.Block.getId(states.get(i)));
-                }
-                RelicScheduler.later(com.jams.relicforge.core.visual.ConjureMotion.placeDelay(0), () -> {
-                    for (int i : rising) if (free(level, taken.get(i))) level.setBlock(taken.get(i), states.get(i), 3);
-                });
-            });
-        }
-    }
-
-    /** Nothing has been put where the crater took a block, and nobody stands in it. */
-    private static boolean free(ServerLevel level, BlockPos pos) {
-        BlockState now = level.getBlockState(pos);
-        return (now.isAir() || now.is(Blocks.FIRE)) && level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(pos)).isEmpty();
+        if (!Earthworks.keeps(ctx)) Earthworks.regrow(ctx, taken, REGROW_SECONDS * 20);
     }
 
     static String id() {
