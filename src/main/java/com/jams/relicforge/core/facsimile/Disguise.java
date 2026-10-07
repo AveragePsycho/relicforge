@@ -47,7 +47,7 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         ORE_VEIN,
         /** A seat with its back to a built wall: stairs of the room's own material. */
         CHAIR,
-        /** A barrel by a built wall. */
+        /** A barrel by a built wall (flipped: stood on its lid). */
         STORAGE,
         /** A young tree among trees, of their wood and leaves. */
         TREE
@@ -80,11 +80,39 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         return h;
     }
 
-    /** Turned to face another way (a door turning to face you): its facing, and every block's. */
+    /**
+     * Turned to face another way (a door or a seat turning to face you): its facing, and every block's turned by
+     * the same amount (a seat's stairs face its back, not where it faces).
+     */
     public Disguise facing(String to) {
+        int from = dir(facing), by = dir(to) - from;
+        if (from < 0 || dir(to) < 0) return this;
         List<Shown> b = new ArrayList<>();
-        for (Shown s : blocks) b.add(new Shown(s.x, s.y, s.z, s.state.replace("facing=" + facing, "facing=" + to)));
+        for (Shown s : blocks) {
+            String st = s.state;
+            for (int d = 0; d < 4; d++) {
+                String key = "facing=" + DIR[d];
+                if (st.contains(key + ",") || st.endsWith(key + "]")) {
+                    st = st.replace(key, "facing=" + DIR[Math.floorMod(d + by, 4)]);
+                    break;
+                }
+            }
+            b.add(new Shown(s.x, s.y, s.z, st));
+        }
         return new Disguise(form, x, y, z, b, to, flaw, score);
+    }
+
+    /** Which way it would turn to face something {@code dx, dz} away: a door only ever along its doorway, a seat any way. */
+    public String towards(double dx, double dz) {
+        boolean alongZ = facing.equals("north") || facing.equals("south");
+        if (form == Form.DOOR) return alongZ ? (dz < 0 ? "north" : "south") : (dx < 0 ? "west" : "east");
+        if (Math.abs(dz) >= Math.abs(dx)) return dz < 0 ? "north" : "south";
+        return dx < 0 ? "west" : "east";
+    }
+
+    private static int dir(String name) {
+        for (int d = 0; d < 4; d++) if (DIR[d].equals(name)) return d;
+        return -1;
     }
 
     /** As a short JSON string, to sync and save (where it stands isn't kept: the mimic is there). */
@@ -307,9 +335,10 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         if (back < 0 || !built(w, x + DX[back], y, z + DZ[back])) return null;
         String wall = w.block(x + DX[back], y, z + DZ[back]);
         if (f == Form.STORAGE) {
-            Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.TURNS);
-            return new Disguise(Form.STORAGE, x, y, z, List.of(new Shown(0, 0, 0, "minecraft:barrel[facing=up,open=false]")),
-                    DIR[(back + 2) % 4], flaw, 0.8);
+            // Flipped, it stands on its lid (a barrel has no front to turn to you).
+            Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.FLIPPED);
+            String barrel = "minecraft:barrel[facing=" + (flaw == Flaw.FLIPPED ? "down" : "up") + ",open=false]";
+            return new Disguise(Form.STORAGE, x, y, z, List.of(new Shown(0, 0, 0, barrel)), DIR[(back + 2) % 4], flaw, 0.8);
         }
         String stairs = top(s.stairs).orElseGet(() -> stairsOf(wall));
         Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.TURNS, Flaw.FLIPPED);

@@ -234,6 +234,34 @@ class DisguiseTest {
         assertTrue(Disguise.fromJson("nonsense").isEmpty());
     }
 
+    @Test
+    void aSeatTurnsAnyWayWithItsStairsAndABarrelFlipsOntoItsLid() {
+        List<Disguise> all = Disguise.candidates(room(), 3);
+        Disguise chair = all.stream().filter(d -> d.form() == Form.CHAIR).findFirst().orElseThrow();
+        String back = chair.blocks().get(0).state().replaceAll(".*facing=(\\w+).*", "$1");
+        assertNotEquals(chair.facing(), back, "a seat's stairs face its back");
+        // Turned a quarter, the stairs turn a quarter too (they don't keep their old facing).
+        String[] dirs = {"north", "east", "south", "west"};
+        int at = List.of(dirs).indexOf(chair.facing());
+        Disguise turned = chair.facing(dirs[(at + 1) % 4]);
+        String turnedBack = turned.blocks().get(0).state().replaceAll(".*facing=(\\w+).*", "$1");
+        assertEquals(dirs[(List.of(dirs).indexOf(back) + 1) % 4], turnedBack, turned.toString());
+        // A seat turns to face you any way; a door only along its doorway.
+        assertEquals("east", chair.towards(5, 1));
+        assertEquals("north", chair.towards(0.5, -3));
+        Disguise door = all.stream().filter(d -> d.form() == Form.DOOR).findFirst().orElseThrow();
+        boolean alongZ = door.facing().equals("north") || door.facing().equals("south");
+        String d = door.towards(5, 1);
+        assertEquals(alongZ, d.equals("north") || d.equals("south"), d);
+        for (long seed = 0; seed < 64; seed++) {
+            for (Disguise b : Disguise.candidates(room(), seed)) {
+                if (b.form() != Form.STORAGE) continue;
+                assertNotEquals(Disguise.Flaw.TURNS, b.flaw(), "a barrel has no front to turn");
+                assertEquals(b.flaw() == Disguise.Flaw.FLIPPED, b.blocks().get(0).state().contains("facing=down"), b.toString());
+            }
+        }
+    }
+
     static Map<Form, Integer> tally(Scene s) {
         Map<Form, Integer> n = new EnumMap<>(Form.class);
         for (long seed = 0; seed < 64; seed++) Disguise.pick(s, seed).ifPresent(d -> n.merge(d.form(), 1, Integer::sum));

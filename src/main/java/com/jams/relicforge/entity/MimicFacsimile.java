@@ -50,7 +50,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The Mimic Facsimile: a Facsimile trying to be a thing, and getting it slightly wrong. It sits
  * still as a few real-looking blocks (an ore seam in a nook, a door in a doorway, a pillar among
- * pillars, the wall carrying on across a gap), copied from what's around it
+ * pillars, the wall carrying on across a gap, a seat or a barrel against a wall, a young tree
+ * among trees), copied from what's around it
  * (core.facsimile.Disguise). Each disguise has one flaw, and you can't target it the way you would
  * a block: looking at it draws no block outline.
  *
@@ -62,14 +63,19 @@ import java.util.concurrent.ConcurrentHashMap;
  *       blocks crack apart and the body unfolds out of them; its first blow is an ambush.</li>
  *   <li>Once nothing has hunted it for a while, it finds a new spot out of sight and settles into
  *       it again. It spawns already settled.</li>
+ *   <li>Out and about, its skin takes on the block it's pressed closest against, like a chameleon:
+ *       it comes in while it keeps still and thins to a shimmer while it moves (MimicCamoLayer). Its
+ *       eyes, mouths and teeth don't change.</li>
  * </ul>
  */
 public class MimicFacsimile extends Facsimile {
     private static final EntityDataAccessor<String> DISGUISE = SynchedEntityData.defineId(MimicFacsimile.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> REVEALING = SynchedEntityData.defineId(MimicFacsimile.class, EntityDataSerializers.BOOLEAN);
+    /** Out of its disguise, the block its skin takes on (core.facsimile.Disguise#camo), or "" before it has looked. */
+    private static final EntityDataAccessor<String> CAMO = SynchedEntityData.defineId(MimicFacsimile.class, EntityDataSerializers.STRING);
 
-    /** What it can pretend to be (for now). */
-    public static final Set<Disguise.Form> FORMS = EnumSet.of(Disguise.Form.ORE_VEIN, Disguise.Form.DOOR, Disguise.Form.PILLAR, Disguise.Form.WALL);
+    /** What it can pretend to be: every form the picker knows (ore, door, pillar, wall, chair, barrel, tree). */
+    public static final Set<Disguise.Form> FORMS = EnumSet.allOf(Disguise.Form.class);
     /** It comes out when its prey is this close (blocks, to its edge), or this close with its back turned. */
     public static final double NEAR = 2.5, BEHIND = 5;
     /** Ticks the unfolding takes. */
@@ -95,6 +101,17 @@ public class MimicFacsimile extends Facsimile {
     private int settleTicks;
     /** Client: when (by its own clock) it was seen starting to unfold. */
     private int revealSeen;
+    /** How opaque its camouflage is, 0 to 1 (client), last tick and now; and how long it has kept still. */
+    private float camo, camoBefore;
+    private int stillTicks;
+    /** Server: ticks until it next looks at what it's pressed against. */
+    private int camoLook;
+
+    /** Camouflage it settles into keeping still, and keeps while it moves (shimmering about it). */
+    public static final float CAMO_STILL = 0.95f, CAMO_MOVING = 0.4f;
+    /** Ticks still before its camouflage starts to come in; how fast it comes in and goes out a tick. */
+    private static final int CAMO_SETTLE = 10;
+    private static final float CAMO_IN = 0.035f, CAMO_OUT = 0.08f;
 
     public MimicFacsimile(EntityType<? extends MimicFacsimile> type, Level level) {
         super(type, level);
@@ -105,6 +122,7 @@ public class MimicFacsimile extends Facsimile {
         super.defineSynchedData();
         entityData.define(DISGUISE, "");
         entityData.define(REVEALING, false);
+        entityData.define(CAMO, "");
     }
 
     // --- what it is -------------------------------------------------------------------------------
@@ -230,7 +248,16 @@ public class MimicFacsimile extends Facsimile {
             setDeltaMovement(Vec3.ZERO);
         }
         super.aiStep();
-        if (level().isClientSide() || !isAlive()) return;
+        if (level().isClientSide()) {
+            tickCamo();
+            return;
+        }
+        if (!isAlive()) return;
+        if (!shownDisguise() && --camoLook <= 0) {
+            camoLook = 20;
+            String c = Disguise.camo(new LevelSurroundings(level(), blockPosition()));
+            if (!c.equals(entityData.get(CAMO))) entityData.set(CAMO, c);
+        }
         if (revealing()) {
             if (--revealLeft <= 0) finishReveal();
             return;
@@ -262,7 +289,7 @@ public class MimicFacsimile extends Facsimile {
             turnCheck = 40;
             Player p = level().getNearestPlayer(this, 16);
             if (p != null && !watchedBy(p)) {
-                String to = towards(d.facing(), p);
+                String to = d.towards(p.getX() - getX(), p.getZ() - getZ());
                 if (!to.equals(d.facing())) entityData.set(DISGUISE, d.facing(to).toJson());
             }
         }
@@ -373,6 +400,30 @@ public class MimicFacsimile extends Facsimile {
         }
     }
 
+    // --- camouflage -------------------------------------------------------------------------------
+
+    /** Client: its camouflage comes in while it keeps still and thins to a shimmer while it moves (gone in its disguise). */
+    private void tickCamo() {
+        camoBefore = camo;
+        Vec3 v = getDeltaMovement();
+        boolean moving = v.x * v.x + v.z * v.z > 0.0004 || Math.abs(v.y) > 0.08 && !onGround();
+        stillTicks = moving ? 0 : stillTicks + 1;
+        float goal = shownDisguise() || camoBlock().isEmpty() || deathTime > 0 ? 0
+                : moving || hurtTime > 0 ? CAMO_MOVING : stillTicks > CAMO_SETTLE ? CAMO_STILL : camo;
+        camo = goal > camo ? Math.min(goal, camo + CAMO_IN) : Math.max(goal, camo - CAMO_OUT);
+    }
+
+    /** Client: how opaque its camouflage is this frame, 0 to 1. */
+    public float camo(float partial) {
+        return camoBefore + (camo - camoBefore) * partial;
+    }
+
+    /** The block its skin takes on (out of its disguise), if it has looked yet. */
+    public Optional<BlockState> camoBlock() {
+        String c = entityData.get(CAMO);
+        return c.isEmpty() ? Optional.empty() : state(c);
+    }
+
     // --- spawning ---------------------------------------------------------------------------------
 
     @Nullable
@@ -388,12 +439,28 @@ public class MimicFacsimile extends Facsimile {
         return out;
     }
 
-    /** Natural spawns only out of the sky's sight (caves, under roofs): that's where the things it pretends to be are. */
+    /**
+     * Natural spawns out of the sky's sight (caves, under roofs), where the things it pretends to be are; under the
+     * sky only among trees, to stand as one of them.
+     */
     public static boolean checkMimicSpawnRules(EntityType<MimicFacsimile> type, ServerLevelAccessor level, MobSpawnType reason,
                                                BlockPos pos, RandomSource random) {
         if (!Monster.checkMonsterSpawnRules(type, level, reason, pos, random)) return false;
         if (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION) return true;
-        return !level.canSeeSky(pos);
+        return !level.canSeeSky(pos) || amongTrees(level, pos);
+    }
+
+    /** A trunk within four blocks along any of the four ways, at foot to head height. */
+    private static boolean amongTrees(LevelReader level, BlockPos pos) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            for (int i = 1; i <= 4; i++) {
+                for (int y = 0; y < 3; y++) {
+                    if (level.getBlockState(p.setWithOffset(pos, d.getStepX() * i, y, d.getStepZ() * i)).is(BlockTags.LOGS)) return true;
+                }
+            }
+        }
+        return false;
     }
 
     // --- saving -----------------------------------------------------------------------------------
@@ -437,13 +504,6 @@ public class MimicFacsimile extends Facsimile {
             if (!p.isSpectator() && p.distanceToSqr(this) < 48 * 48 && watchedBy(p)) return true;
         }
         return false;
-    }
-
-    /** Which of its own two ways (along its doorway) faces {@code p}. */
-    private String towards(String facing, Player p) {
-        boolean alongZ = facing.equals("north") || facing.equals("south");
-        if (alongZ) return p.getZ() < getZ() ? "north" : "south";
-        return p.getX() < getX() ? "west" : "east";
     }
 
     /** Whether every block of the disguise would sit in empty space at {@code at}. */

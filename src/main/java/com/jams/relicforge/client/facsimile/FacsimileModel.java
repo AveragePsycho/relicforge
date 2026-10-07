@@ -15,6 +15,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -106,6 +107,32 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         if (wearing) draw(pose, vc, light, overlay, 1, 1, 1, 1, true);
     }
 
+    /** A mimic's camouflage this frame (MimicCamoLayer): the block sprite its skin takes on, tinted, and how much, per bone. */
+    private TextureAtlasSprite camo;
+    private float camoR, camoG, camoB;
+    private java.util.function.IntToDoubleFunction camoAlpha;
+
+    /**
+     * Draws every skin face again in a block's texture, 16 pixels of body to the block's 16 (MimicCamoLayer, with
+     * the block atlas bound). Pictures (eyes, mouths, teeth) are left out: they show through the camouflage.
+     *
+     * @param alpha how opaque the camouflage is on each bone (by index), 0 to 1
+     */
+    public void renderCamo(PoseStack pose, VertexConsumer vc, int light, int overlay, TextureAtlasSprite sprite, int rgb,
+                           java.util.function.IntToDoubleFunction alpha) {
+        camo = sprite;
+        camoR = ((rgb >> 16) & 255) / 255f;
+        camoG = ((rgb >> 8) & 255) / 255f;
+        camoB = (rgb & 255) / 255f;
+        camoAlpha = alpha;
+        try {
+            draw(pose, vc, light, overlay, 1, 1, 1, 1, false);
+        } finally {
+            camo = null;
+            camoAlpha = null;
+        }
+    }
+
     /** @param borrowed draw only the cubes worn with a player's skin (else everything but them) */
     private void draw(PoseStack pose, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a, boolean borrowed) {
         if (body == null || genome == null || frames == null || frames.length != body.bones().size()) return;
@@ -139,6 +166,15 @@ public class FacsimileModel extends EntityModel<Facsimile> {
             Matrix3f n = new Matrix3f(baseNormal).mul(rotation(f));
             Matrix4f cm = new Matrix4f(base).mul(matrix(f)).scale(1, (float) p.stretch(), 1);
             int c = 0;
+            if (camo != null) {
+                float ca = (float) Math.max(0, Math.min(1, camoAlpha.applyAsDouble(i)));
+                if (ca > 0.01f) {
+                    for (BodyPart.Cube cube : p.cubes()) {
+                        if (!FacsimileAtlas.special(cube.mat())) camoCube(vc, cm, n, cube, p.stretch(), light, overlay, camo, camoR, camoG, camoB, ca);
+                    }
+                }
+                continue;
+            }
             for (BodyPart.Cube cube : p.cubes()) {
                 boolean special = FacsimileAtlas.special(cube.mat());
                 if (borrowed) {
@@ -229,6 +265,65 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                 case 3 -> quad(vc, m, n, 1, 0, 0, x1, y1, z1, x1, y1, z0, x1, y0, z0, x1, y0, z1, u0, v0, u1, v1, cr, cg, cb, a, light, overlay);
                 case 4 -> quad(vc, m, n, 0, 1, 0, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, u0, v0, u1, v1, cr, cg, cb, a, light, overlay);
                 default -> quad(vc, m, n, 0, -1, 0, x1, y0, z0, x0, y0, z0, x0, y0, z1, x1, y0, z1, u0, v0, u1, v1, cr, cg, cb, a, light, overlay);
+            }
+        }
+    }
+
+    /**
+     * A cube's skin faces in a block sprite, tiled a block's 16 pixels to the sprite (split into tiles where a face is
+     * bigger), so the camouflage reads at the block's own scale. Faces of another material are skipped.
+     */
+    private static void camoCube(VertexConsumer vc, Matrix4f m, Matrix3f n, BodyPart.Cube c, double stretch, int light, int overlay,
+                                 TextureAtlasSprite sp, float r, float g, float b, float a) {
+        float[] lo = {(float) c.from()[0], (float) (c.from()[1] * stretch), (float) c.from()[2]};
+        float[] hi = {(float) c.to()[0], (float) (c.to()[1] * stretch), (float) c.to()[2]};
+        // Inflated a hair so it sits over the skin rather than fighting it.
+        for (int k = 0; k < 3; k++) {
+            lo[k] -= 0.02f;
+            hi[k] += 0.02f;
+        }
+        for (int f = 0; f < 6; f++) {
+            String mat = c.faces().getOrDefault(FACES[f], c.mat());
+            if (!(mat.equals("skin") || !FacsimileAtlas.has(mat))) continue;
+            // The face's own u (across) and v (down) axes, as in cube(): which corner is the texture's top left.
+            int ua, va;
+            float uFrom, vFrom, uSign, vSign;
+            switch (f) {
+                case 0 -> { ua = 0; va = 1; uFrom = hi[0]; uSign = -1; vFrom = hi[1]; vSign = -1; }
+                case 1 -> { ua = 0; va = 1; uFrom = lo[0]; uSign = 1; vFrom = hi[1]; vSign = -1; }
+                case 2 -> { ua = 2; va = 1; uFrom = lo[2]; uSign = 1; vFrom = hi[1]; vSign = -1; }
+                case 3 -> { ua = 2; va = 1; uFrom = hi[2]; uSign = -1; vFrom = hi[1]; vSign = -1; }
+                case 4 -> { ua = 0; va = 2; uFrom = lo[0]; uSign = 1; vFrom = lo[2]; vSign = 1; }
+                default -> { ua = 0; va = 2; uFrom = hi[0]; uSign = -1; vFrom = lo[2]; vSign = 1; }
+            }
+            int wa = 3 - ua - va;
+            float w = hi[ua] - lo[ua], h = hi[va] - lo[va];
+            float plane = switch (f) {
+                case 0 -> lo[2];
+                case 1 -> hi[2];
+                case 2 -> lo[0];
+                case 3 -> hi[0];
+                case 4 -> hi[1];
+                default -> lo[1];
+            };
+            float nx = f == 2 ? -1 : f == 3 ? 1 : 0, ny = f == 4 ? 1 : f == 5 ? -1 : 0, nz = f == 0 ? -1 : f == 1 ? 1 : 0;
+            for (float tu = 0; tu < w - 1e-4f; tu += 16) {
+                float su = Math.min(16, w - tu);
+                for (float tv = 0; tv < h - 1e-4f; tv += 16) {
+                    float sv = Math.min(16, h - tv);
+                    float[][] q = new float[4][3];
+                    float[][] uv = {{tu, tv}, {tu, tv + sv}, {tu + su, tv + sv}, {tu + su, tv}};
+                    for (int k = 0; k < 4; k++) {
+                        q[k][ua] = uFrom + uSign * uv[k][0];
+                        q[k][va] = vFrom + vSign * uv[k][1];
+                        q[k][wa] = plane;
+                    }
+                    // Where on the sprite: the face's own offset, so neighbouring tiles carry on the pattern.
+                    float u0 = sp.getU(tu % 16), v0 = sp.getV(tv % 16), u1 = sp.getU(tu % 16 + su), v1 = sp.getV(tv % 16 + sv);
+                    // quad() takes TL, TR, BR, BL and lays u0..u1 across, v0..v1 down.
+                    quad(vc, m, n, nx, ny, nz, q[0][0], q[0][1], q[0][2], q[3][0], q[3][1], q[3][2], q[2][0], q[2][1], q[2][2],
+                            q[1][0], q[1][1], q[1][2], u0, v0, u1, v1, r, g, b, a, light, overlay);
+                }
             }
         }
     }

@@ -18,6 +18,7 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
     public FacsimileRenderer(EntityRendererProvider.Context context) {
         super(context, new FacsimileModel(), 0.5f);
         addLayer(new FacsimileFaceLayer(this));
+        addLayer(new MimicCamoLayer(this));
     }
 
     @Override
