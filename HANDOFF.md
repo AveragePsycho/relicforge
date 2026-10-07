@@ -2478,3 +2478,48 @@ Mythics) are in project files `martial-arts/martial-arts-design.md`. The summary
   - severance through walls;
   - the thousand cuts hold on players.
   - All tuning is in `MartialRules` and `ArtMotion`.
+
+## rf124: Fabled and Mythic starter sets (rank rules, Bargains, awakening, calamities, set pieces)
+
+Jams asked for more advanced Fabled and Mythic relics. The brainstorm and his answers (1A 2A 3A 4A 5A, and 6: the
+starter sets first, then all of F1-F12, M1-M11 and twin relics eventually) are in project files
+`fabled-mythic/fabled-mythic-ideas.md`. The summary is in DESIGN.md under "Fabled and Mythic ranks".
+
+- **Core** (`core/rank/`):
+  - `RankTraits` (a calamity and a bargain) is the 18th `RelicGenome` component; null means a relic from before
+    rf124, which reads as `RankTraits.legacy` (a Mythic composes its calamity from its seed, and no old relic takes
+    on a price). `RelicNbt` writes it under `Rank`.
+  - `RankRules` holds every number: the Fabled lean (35%), bargain chances (30% Fabled, 40% Mythic, +25% damage),
+    awakening at level 15 (signature x1.3, burnout x2/3), the calamity cost (40% of the pool) and rest (150 s),
+    Conduit and Usurp numbers. `fabledEntry` picks the lean; `inherit` carries a calamity kind and a price
+    through forging.
+  - `Calamities`, `CalamityKind` and the three kinds `WorldStopCalamity`, `StarfallCalamity`, `ArmouryCalamity`.
+    `Bargains` lists the six prices.
+  - `RelicGenerator` and `Fusion` place the lean before payloads and motifs fill, so what fills around it fits it.
+  - The rites `StasisRite` and `InversionRite` (registered in `Rites`). The new entries (`stasis_field`,
+    `inversion`, motif `conduit`, payload `usurp`) are last in `DefaultAxisPool`; shipped data re-exported.
+  - `CastProfile.SET_PIECE_COOLDOWN` (400 ticks) floors the cooldown of anything tagged `set_piece`.
+- **Server** (`rank/`):
+  - `CalamityService` (the Unleash key, cost, rest, burnout) dispatches to `WorldStop`, `Starfall`, `Armoury`.
+  - `StillTime` is shared stopped time (the World Stops and the Stasis field). `Inversion` turns gravity in a
+    bubble. `SetPieces` holds both set-piece rite handlers (registered in `RiteRuntime`).
+  - `BargainService` runs the prices. `SingularMythics` is the game rule `relicforgeSingularMythics` (off by default).
+  - `Conduit` and `Usurp` hook into `CastingService.press` (instant casts) and `PayloadApplier`.
+  - `UnleashPacket`; protocol 38.
+- **Client:**
+  - `StillTimeShader` + `StillTimeFx` (grey, inverted flash, ripple, hanging dust, frozen bodies),
+    `StarfallFx` (mark, tumbling block meteor, crater rubble), `ArmouryFx` (real conjured weapon models in flight
+    and lodged), `InversionFx` (lens, gravity streaks, peeling floor; it pulls the local player and turns
+    `Rubble` gravity inside a bubble), `UsurpFx` (the stolen relic's ribbon, the kept shard).
+  - Key `key.relicforge.unleash` (default B).
+- **Text:** tooltip lines for calamity, bargain and awakening, the calamity and bargain explainers, rite lines,
+  payload and motif explainers, demos `stasis_field`, `inversion`, `conduit`, `usurp`.
+- **Tests:** `RankTest` (7).
+- **Check in game:**
+  - the still-time shader on AMD and with shader packs off;
+  - mobs pinned on the ceiling in an inversion, and players pulled on another client;
+  - Starfall's crater regrow on slopes and next to chests (block entities are skipped);
+  - the Armoury's weapon models line up with their flight;
+  - `/gamerule relicforgeSingularMythics true` with two of the same calamity;
+  - Usurp on a Fabled bearer and on a second player.
+- **Next:** the rest of the brainstorm (F1-F12 and M1-M11 outside the starter sets), then twin relics (T5).

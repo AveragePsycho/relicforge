@@ -2090,6 +2090,44 @@ Mythic:
 - Client: `client/vfx/ArtPoses` (body poses through a custom arm pose, lean and spin, the first-person hand, and
   trails drawn along the actual tip path) and `MartialFx` (waves, thrown weapons, seams, cuts, marks, guards).
 
+## Fabled and Mythic ranks (built in rf124)
+
+Jams asked for more advanced Fabled and Mythic relics (brainstorm and answers: project files
+`fabled-mythic/fabled-mythic-ideas.md`). Fabled relics get set pieces, Mythic relics get calamities, and both can
+strike a bargain and awaken.
+
+**Fabled set pieces.** Big, controllable powers that only Fabled and Mythic relics roll. A Fabled relic leans to
+this pool 35% of the time. Set pieces wait at least 20 s between casts.
+- **Stasis field** (delivery): a sphere 5-7 blocks around where you aim stops for 3-4.5 s. Creatures, arrows,
+  falling blocks and lit TNT hang where they are; your own shots fly in and hang too, and blows land together
+  when it ends (Dio's knives).
+- **Inversion** (delivery): a bubble 8-12 blocks across where gravity points the way you were looking, for 6-8 s.
+  Creatures fall onto the ceiling or into the far wall and take a hit when they land; when it ends they fall
+  back down. It never pulls the caster.
+- **Conduit** (motif): an instant cast also fires the ready instant relics in the core slots on either side, at
+  75% power, 6 ticks apart. Slot order becomes a build choice.
+- **Usurp** (payload): a hit borrows one instant relic its target bears (a mob or a player) for 30 s. It goes dim
+  for them, and your relic casts theirs instead. Kill them while you hold it and their relic leaves a shard.
+
+**Mythic calamities.** Every Mythic relic carries one, set off with the Unleash key (B). It costs 40% of the pool,
+rests 150 s, and when it ends every slot burns out.
+- **The World Stops:** 3-5 s where only you move within 24-32 blocks. Colours drain; blows land at once, harder.
+- **Starfall:** a meteor of your element's material falls on the marked block, gouges a real crater and throws
+  its blocks. The crater regrows unless the relic has Permanent Terrain.
+- **Armoury of Ages:** gates open behind you and every conjured weapon form rains on what you aim at.
+- With the game rule `relicforgeSingularMythics` on, only the first relic of each calamity kind in a world can
+  unleash it; any other goes quiet.
+
+**Bargains.** A Fabled relic has a 30% chance and a Mythic relic a 40% chance of a price, paid while it's in your
+core, for 25% more damage. The prices are Flesh (a fifth of max health), Hunted (Facsimiles track you from 48
+blocks), Starving, Unmended (healing halved), Sealed (the slot before it can't cast) and Hungering (a kill every 4
+minutes or it sulks at half power). Forging carries a price over 60% of the time.
+
+**Awakening.** At level 15, a Fabled or Mythic relic's signature is 30% stronger and its calamity burns out for a
+third less.
+
+Numbers: `core/rank/RankRules`. Server: `rank/`. Not yet built: the other brainstorm ideas, and twin relics.
+
 ## Alchemy (in progress, rf108 on)
 
 Jams (2026-10-07): an alchemy system in the workshop's minigame style, mixed with Runic Awling; potions lend
