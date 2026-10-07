@@ -18,6 +18,11 @@ public final class ClientConfig {
                     "Turn off to keep only the particle debris.")
             .define("physicalVfx", true);
 
+    public static final ForgeConfigSpec.BooleanValue SCREEN_DISTORTION = BUILDER
+            .comment("Force blasts and heavy shockwaves bend the air, warping what you see through them.",
+                    "Stands down on its own while a shader pack is in use. Turn off if it misbehaves with other screen mods.")
+            .define("screenDistortion", true);
+
     public static final ForgeConfigSpec.DoubleValue SCREEN_EFFECTS = BUILDER
             .comment("Strength of camera shake and screen flashes from relic powers. 0 turns them off.")
             .defineInRange("screenEffects", 1.0, 0.0, 2.0);
@@ -47,6 +52,14 @@ public final class ClientConfig {
     public static boolean physicalVfx() {
         try {
             return PHYSICAL_VFX.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    public static boolean screenDistortion() {
+        try {
+            return SCREEN_DISTORTION.get();
         } catch (IllegalStateException notLoadedYet) {
             return true;
         }

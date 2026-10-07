@@ -1575,3 +1575,19 @@ puddle, pool and stain writes the entity vertex format (overlay, light, a normal
 gets the game's own diffuse shading and light level. `CrystalShape.shade` no longer does diffuse itself (only glint
 and rim). **Check in game:** crystals and puddles at night and in a cave (dark), behind a tree (hidden), and the same
 with the shader pack on if you play with one.
+
+## rf79: force blasts bend the air
+
+Jams: "onto the shockwaves". A screen pass (Lodestone `MultiInstancePostProcessor`, `client/vfx/AirDistortion`, shader
+`shaders/program/air_distortion.fsh`, chain `shaders/post/air_distortion.json`) bends what is seen through the shell of a
+blast: a lens profile at the sphere's rim (pulled in just inside, pushed out just beyond, so edges kink), a matching
+sweep along the ground for blasts that hit it, a faint brightening and colour fringe. It uses Lodestone's depth copy, so
+a wave behind a wall stays hidden, and runs before the hand is drawn. Timing is core `visual/AirWave` (radius eases out
+over 5 + 0.9 ticks per block, strength snaps in then fades; `AirWaveTest`). Up to 16 waves at once, within 96 blocks.
+Who bends: force on every shockwave, impact, rupture, eruption, charged strike and dash end at full strength; other
+elements only on shockwave (0.3), eruption (0.35) and rupture (0.45). Scaled by `screenEffects`; new client config
+`screenDistortion` turns it off; it stands down on its own while an Oculus shader pack is in use (`IrisApi`
+via reflection). The GLSL compiles and was rendered against a synthetic scene on Mesa:
+`/mnt/project-files/relic-vfx/physical/rf79_bent_air.gif`. **Check in game:** a force eruption/rupture in front of
+trees or pillars (edges kink as the ring passes), a wave behind a wall (hidden), F1 and third person, a window resize,
+and with a shader pack on (no distortion, nothing broken).

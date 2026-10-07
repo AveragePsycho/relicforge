@@ -72,6 +72,7 @@ public final class ClientRegistration {
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            com.jams.relicforge.client.vfx.AirDistortion.register();
             MenuScreens.register(ModMenus.RELIC_FORGE.get(), RelicForgeScreen::new);
             MenuScreens.register(ModMenus.CORE.get(), CoreScreen::new);
             // The conjured bow draws back as you pull (frames from its model overrides); the shield raises when blocking.

@@ -231,6 +231,7 @@ public final class RelicVfx {
         f.decal(f.look(), ground, Math.min(2.5f, radius * 0.6f), 50);
         f.impactSound(at, 0.8f);
         ScreenFx.impact(ground, f.primary(), 0.3f + 0.05f * radius, radius + 8);
+        bentAir(f, ground.add(0, 0.2, 0), radius * 1.15f, 0.3f, true);
     }
 
     /** A structure rising: a pillar of light the height of the piece and debris shoved out of the ground. */
@@ -334,6 +335,15 @@ public final class RelicVfx {
      * ({@link Heave}). {@code power} scales both; {@code push} tips the throw along a projectile's path;
      * {@code heaveFloor} lets a ground-breaking delivery heave whatever the element.
      */
+    /**
+     * Bent air (rf79): force blasts bend the view through their shell; other elements only on their
+     * heaviest blasts, at {@code otherStrength} (0 for force only). See {@link AirDistortion}.
+     */
+    private static void bentAir(Fx f, Vec3 at, float radius, float otherStrength, boolean ground) {
+        float s = f.is("force") ? 1.0f : otherStrength;
+        if (s > 0) AirDistortion.wave(at, radius, s * (0.8f + 0.2f * f.grandeur()), ground);
+    }
+
     private static void groundBreak(Fx f, Vec3 ground, float radius, float power, Vec3 push, float heaveFloor) {
         if (!com.jams.relicforge.client.ClientConfig.physicalVfx()) return;
         java.util.List<String> ids = new java.util.ArrayList<>();
@@ -430,6 +440,7 @@ public final class RelicVfx {
         if (airLiquid != null) Liquids.burst(at, 14, airLiquid, liquidColour(airLiquid, f.primary()));
         f.impactSound(at, 0.7f + 0.1f * f.grandeur() + splash * 0.08f);
         ScreenFx.impact(at, f.primary(), 0.18f + 0.08f * f.grandeur() + splash * 0.05f, 9);
+        bentAir(f, nearGround ? ground.add(0, 0.2, 0) : at, ring * 1.6f, 0, nearGround);
     }
 
     /** A hit landing on one creature (hitscan, chains, payoffs): a smaller impact without the ground mark. */
@@ -637,6 +648,7 @@ public final class RelicVfx {
         }
         f.impactSound(c, 1.0f);
         ScreenFx.impact(ground, f.primary(), 0.4f + 0.2f * f.grandeur(), radius + 10);
+        bentAir(f, ground.add(0, 0.2, 0), radius * 1.2f, 0.35f, true);
     }
 
     /** Orbiting constructs: each blade cuts a bright crescent through its part of the orbit. */
@@ -733,6 +745,7 @@ public final class RelicVfx {
         }
         f.impactSound(at, 1.1f);
         ScreenFx.impact(at, f.primary(), 0.45f + 0.15f * f.grandeur(), 14);
+        bentAir(f, at, radius * 1.5f, 0.45f, nearGround);
     }
 
     /** Frozen targets shattering, broken constructs: glass shards and a sharp ring. */
@@ -795,6 +808,7 @@ public final class RelicVfx {
         }
         f.impactSound(at, 0.9f);
         ScreenFx.impact(at, f.primary(), 0.3f + 0.1f * f.grandeur(), 6);
+        bentAir(f, at, 2.5f + 0.5f * f.grandeur(), 0, false);
     }
 
     /** Called every client tick for each player whose hands are infused (see InfusionFx). */
@@ -833,6 +847,7 @@ public final class RelicVfx {
         f.castSound(from, 0.7f);
         f.impactSound(to, 0.8f);
         ScreenFx.impact(to, f.primary(), 0.3f, 8);
+        bentAir(f, f.onGround(to).add(0, 0.2, 0), 3f, 0, true);
     }
 
     /** Blink: an implosion where you were, an explosion where you land, a thread of light between. */
