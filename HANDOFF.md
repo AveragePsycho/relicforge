@@ -1546,3 +1546,21 @@ Jams (rf73 playtest): rubble and heave work well, "onto the next element". Ice i
 - **Preview** of the real layouts: /mnt/project-files/relic-vfx/physical/ice_crystals_ingame_layout.png.
 - **Check in game:** an ice projectile on grass, an ice eruption, a freeze (ring stands, shatters when it thaws),
   shards in a dark cave (they should darken), crystals seen through water or leaves (sorting).
+
+## rf77: water, blood and corrosive are real liquid
+
+Jams (rf76): "Good, onto the next". Liquids next; blood and corrosive share the system with water.
+- **Core** (`core/visual/LiquidShape`, `LiquidShapeTest`, 337 tests): the three liquids (colour, opacity, stain and
+  how long it lasts, thickness: blood is thick, fewer slower drops and a smaller crown; corrosive fizzes), the blob
+  wobble and stretch (round nose, tail behind), puddle spread and soak, crown rise and fall, drop counts, icosphere.
+- **Client** (`client/vfx/Liquids`, drawn in `RelicRenderTypes.GLASSY` with `Crystals.facet` shading):
+  - liquid projectiles fly as a wobbling body of their liquid (`RelicProjectileRenderer`) and drip drops (`trail`);
+  - ground impacts: a crown, a ring of drops, a puddle that keeps to its own level (it stops where the surface steps
+    up or down, 16 directions) and a stain that outlasts it (blood about 20 s);
+  - hits in the air and on creatures (`burst`): drops that fall and splat with a ripple and a small puddle;
+    drops entering water or lava vanish, drops hitting a wall lose their sideways speed and run down;
+  - puddle zones (`ZONE_PUDDLE`, repeated every 20 ticks): a standing pool held by the repeats, soaking into a
+    stain when the zone ends; corrosive pools bubble with the odd pop.
+- **Check in game:** a water bolt in flight (wobble, tail, drips), landing on grass and on a slab edge or stairs
+  (puddle stays on its level), a blood relic (dark, thick, long stain), a corrosive zone (pool fizzes, stain after),
+  a hit on a mob in the air (drops fall and splat), all under a dark sky (they should darken).

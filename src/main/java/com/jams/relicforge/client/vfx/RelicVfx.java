@@ -3,6 +3,7 @@ package com.jams.relicforge.client.vfx;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.visual.ColorMath;
 import com.jams.relicforge.core.visual.GroundMotion;
+import com.jams.relicforge.core.visual.LiquidShape;
 import com.jams.relicforge.network.VfxPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -11,6 +12,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import team.lodestar.lodestone.systems.particle.builder.WorldParticleBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static com.jams.relicforge.client.vfx.Fx.RANDOM;
 import static com.jams.relicforge.client.vfx.Fx.jitter;
@@ -307,6 +311,11 @@ public final class RelicVfx {
             Vec3 drift = back.scale(0.02).add(0, l.bodyRise(), 0).add(jitter(0.01), jitter(0.01), jitter(0.01));
             f.body(l, 0.85f, 10 + RANDOM.nextInt(6)).setMotion(drift).spawn(level, at.x, at.y, at.z);
         }
+        LiquidShape.Liquid liquid = liquid(f);
+        if (liquid != null && RANDOM.nextFloat() < 0.6f - 0.3f * liquid.thickness()) {
+            Liquids.drop(pos.subtract(motion.scale(0.3)).add(jitter(0.12), jitter(0.12), jitter(0.12)),
+                    motion.scale(0.25).add(0, -0.02, 0), 0.04f + RANDOM.nextFloat() * 0.04f, liquid, liquidColour(liquid, f.primary()));
+        }
         // Flasks drip, spears shed sparks; everything glints.
         if (genome.delivery().equals("lobbed_flask") && !genome.form().equals("grenade") && RANDOM.nextFloat() < 0.6f) {
             f.debris(f.anyLook(), 0.6f, 16).setMotion(jitter(0.02), -0.05, jitter(0.02)).spawn(level, pos.x, pos.y, pos.z);
@@ -372,6 +381,19 @@ public final class RelicVfx {
         }
     }
 
+    /** The relic's liquid when physical effects are on, else null (rf77). */
+    static LiquidShape.Liquid liquid(Fx f) {
+        if (!com.jams.relicforge.client.ClientConfig.physicalVfx()) return null;
+        List<String> ids = new ArrayList<>();
+        for (ElementLook l : f.looks) ids.add(l.id());
+        return LiquidShape.of(ids);
+    }
+
+    /** A liquid takes a little of the relic's own colour, but stays recognisably water, blood or acid. */
+    static int liquidColour(LiquidShape.Liquid liquid, int primary) {
+        return ColorMath.mix(liquid.rgb(), primary, liquid.thickness() > 0.5f ? 0.12f : 0.25f);
+    }
+
     /** Ice takes the relic's highlight only faintly: it should still read as ice. */
     private static int iceColour(Fx f) {
         return ColorMath.mix(f.highlight(), 0xBFE9FF, 0.65f);
@@ -399,9 +421,13 @@ public final class RelicVfx {
         if (nearGround) {
             groundBreak(f, ground, ring, 0.6f + 0.15f * f.grandeur() + splash * 0.1f, motion, 0);
             iceGrowth(f, ground, Math.max(1.0f, ring * 0.5f), 1.1f + 0.4f * f.grandeur(), false);
+            LiquidShape.Liquid liquid = liquid(f);
+            if (liquid != null) Liquids.splash(f.level, ground, 0.9 + 0.3 * f.grandeur() + splash * 0.2, liquid, liquidColour(liquid, f.primary()), motion);
             f.decal(f.look(), ground, 0.9f + splash * 0.35f, 60 + 20 * f.rarity);
             if (splash > 0) for (int i = 1; i < f.looks.size(); i++) f.decal(f.look(i), ground.add(jitter(0.6), 0, jitter(0.6)), 0.7f, 50);
         }
+        LiquidShape.Liquid airLiquid = nearGround ? null : liquid(f);
+        if (airLiquid != null) Liquids.burst(at, 14, airLiquid, liquidColour(airLiquid, f.primary()));
         f.impactSound(at, 0.7f + 0.1f * f.grandeur() + splash * 0.08f);
         ScreenFx.impact(at, f.primary(), 0.18f + 0.08f * f.grandeur() + splash * 0.05f, 9);
     }
@@ -418,6 +444,8 @@ public final class RelicVfx {
             f.body(f.anyLook(), 1.1f, 10).setMotion(randomDir().scale(0.03)).spawn(f.level, at.x, at.y, at.z);
         }
         WorldFx.flash(at, 0.6f + 0.15f * f.grandeur(), f.primary(), 6);
+        LiquidShape.Liquid liquid = liquid(f);
+        if (liquid != null) Liquids.burst(at, Math.min(10, 3 + base / 4), liquid, liquidColour(liquid, f.primary()));
     }
 
     // --- rays -------------------------------------------------------------------------------
@@ -570,6 +598,9 @@ public final class RelicVfx {
         if (rain) {
             rain(f, c, radius, 0.6f, false);
         } else {
+            LiquidShape.Liquid liquid = liquid(f);
+            // Zones repeat every 20 ticks; 30 keeps the pool full between them.
+            if (liquid != null) Liquids.pool(f.level, ground, radius, liquid, liquidColour(liquid, f.primary()), 30);
             int n = f.count(radius * radius * 0.5);
             for (int i = 0; i < n; i++) {
                 ElementLook l = f.look(i);

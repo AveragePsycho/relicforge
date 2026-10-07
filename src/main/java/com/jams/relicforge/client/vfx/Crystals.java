@@ -127,12 +127,18 @@ public final class Crystals {
 
     /** One flat, shaded facet (3 or 4 corners, any winding) of glassy {@code rgb} at {@code alpha}. */
     static void facet(VertexConsumer vc, Matrix4f pose, Vec3 cam, int light, int rgb, float alpha, Vec3... p) {
+        facet(vc, pose, cam, cam, light, rgb, alpha, p);
+    }
+
+    /** As above, with vertices written relative to {@code origin} (an entity being rendered) and shaded for {@code eye}. */
+    static void facet(VertexConsumer vc, Matrix4f pose, Vec3 origin, Vec3 eye, int light, int rgb, float alpha, Vec3... p) {
+        Vec3 cam = origin;
         Vec3 n = p[1].subtract(p[0]).cross(p[2].subtract(p[0]));
         double len = n.length();
         if (len < 1e-9) return;
         n = n.scale(1 / len);
         Vec3 centre = p[0].add(p[1]).add(p[2]).scale(1 / 3.0);
-        Vec3 v = cam.subtract(centre).normalize();
+        Vec3 v = eye.subtract(centre).normalize();
         float[] c = CrystalShape.shade(n.x, n.y, n.z, v.x, v.y, v.z, rgb, alpha);
         for (int i = 0; i < 4; i++) {
             Vec3 q = p[Math.min(i, p.length - 1)];

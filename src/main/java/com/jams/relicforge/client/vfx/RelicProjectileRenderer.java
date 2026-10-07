@@ -1,7 +1,9 @@
 package com.jams.relicforge.client.vfx;
 
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.client.ClientConfig;
 import com.jams.relicforge.core.visual.ColorMath;
+import com.jams.relicforge.core.visual.LiquidShape;
 import com.jams.relicforge.core.visual.VisualProfile;
 import com.jams.relicforge.entity.RelicProjectile;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -57,6 +59,18 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
             List<Vec3> shaft = List.of(pos.subtract(dir.scale(1.1)), pos.add(dir.scale(0.5)));
             VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
             d.ribbon(beam, shaft, 0.12f, 0.3f, ColorMath.mix(v.highlight(), 0xFFFFFF, 0.3f), 0.5f, 1f, 0, 1.5f);
+        }
+
+        // rf77: a liquid relic flies as a body of its liquid, with only a faint glow behind it.
+        LiquidShape.Liquid liquid = ClientConfig.physicalVfx() ? LiquidShape.of(g.elements()) : null;
+        if (liquid != null) {
+            VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+            d.billboard(glow, pos, (0.5f + 0.06f * rarity) * pulse, v.primary(), 0.3f);
+            VertexConsumer glass = buffers.getBuffer(RelicRenderTypes.GLASSY);
+            Liquids.drawBlob(glass, poseStack.last().pose(), pos, mc.gameRenderer.getMainCamera().getPosition(), pos,
+                    0.26 + 0.035 * rarity, heading, time, liquid, RelicVfx.liquidColour(liquid, v.primary()), g.seed(), light, false);
+            super.render(entity, yaw, partialTick, poseStack, buffers, light);
+            return;
         }
 
         // Core: a white-hot centre inside a coloured glow.
