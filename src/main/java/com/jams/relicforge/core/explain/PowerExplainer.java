@@ -246,6 +246,11 @@ public final class PowerExplainer {
                         signedPct(com.jams.relicforge.core.form.BodyScale.speed(s) - 1), signedPct(com.jams.relicforge.core.form.BodyScale.damage(s) - 1),
                         num(com.jams.relicforge.core.form.BodyScale.reach(s))));
             }
+            case "survey" -> {
+                // rf101: what the map covers, then the waymark.
+                out.add(Line.of(Section.DELIVERY, "delivery.survey", num(com.jams.relicforge.core.nav.SurveyRules.radius(g.rarity()))));
+                out.add(Line.of(Section.DELIVERY, "delivery.survey.mark"));
+            }
             // rf100: hidden until you strike; creatures closer than this still notice you (stealth.Vanish.NOTICE).
             case "vanish" -> out.add(Line.of(Section.DELIVERY, "delivery.vanish", num(2.5)));
             case "veil" -> {

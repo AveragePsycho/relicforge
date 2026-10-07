@@ -234,6 +234,7 @@ public final class DemoRelics {
             spec("telekinesis", Rarity.RARE, "telekinesis", p("burst_damage"), none(), none(), e("psychic")),
             spec("flare", Rarity.UNCOMMON, "bolt", p("flare"), none(), none(), e("fire")),
             spec("vanish", Rarity.UNCOMMON, "vanish", none(), none(), none(), e("void")),
+            spec("survey", Rarity.UNCOMMON, "survey", none(), none(), none(), e("earth")),
             spec("quicksand", Rarity.UNCOMMON, "ground_eruption", p("quicksand"), none(), none(), e("earth")),
             spec("quicksand_deep", Rarity.RARE, "ground_eruption", p("quicksand"), mo("deep"), none(), e("earth")),
             spec("nullify", Rarity.UNCOMMON, "bolt", p("nullify"), none(), none(), e("earth")),

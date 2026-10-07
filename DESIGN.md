@@ -1934,6 +1934,13 @@ block light that moves with it. Invisibility is "until you strike" (Jams): a tog
 drains Mana, broken by any attack or other cast; close creatures still notice you, and you leave footprints and a
 shimmer. Truesight is a senses boon that sees through every hiding in the mod (vanish, forms, mimics, hidden arrays).
 
+## Navigation (built in rf101)
+
+A cast relic (Jams): casting raises a sand model of the land around you with pins for everyone in it, rolls a
+ball of thread along the walking route to your waymark, and sends a ring of dust out that settles on what it
+finds. Sneak-cast or `/waymark x y z` sets the waymark. Everything is a physical thing in the world: sand, pins,
+thread, pegs, a stake.
+
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.

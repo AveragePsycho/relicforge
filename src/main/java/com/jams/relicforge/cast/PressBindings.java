@@ -48,6 +48,9 @@ public final class PressBindings {
     public static Bindings of(ServerPlayer player, RelicGenome genome, boolean secondaryUseful, boolean orbiting) {
         List<Action> actions = new ArrayList<>(riteActions(player, genome));
         if (secondaryUseful) actions.add(Action.of(CastBindings.SECONDARY, SECONDARY_PRIORITY, Input.SNEAK_CAST));
+        // rf101: a survey relic's sneak-cast drives its waymark stake.
+        if (genome.delivery().equals("survey")) actions.add(Action.of(com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION,
+                com.jams.relicforge.core.nav.SurveyRules.WAYMARK_PRIORITY, Input.SNEAK_CAST));
         if (orbiting) actions.add(Action.of(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_ACTION,
                 com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_PRIORITY, Input.SNEAK_CAST));
         return CastBindings.assign(actions);

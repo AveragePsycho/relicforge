@@ -73,6 +73,11 @@ public final class CastingService {
             Orbits.loose(player, genome, profile);
             return;
         }
+        // rf101: sneak-cast with a survey relic drives the waymark (free, even while it recharges).
+        if (com.jams.relicforge.core.nav.SurveyRules.WAYMARK_ACTION.equals(action)) {
+            com.jams.relicforge.nav.Survey.mark(player);
+            return;
+        }
         // Sneak + cast on the secondary: available even while the relic recharges.
         if (com.jams.relicforge.core.cast.CastBindings.SECONDARY.equals(action)) {
             secondary(player, core, slot, genome, profile, fx);
