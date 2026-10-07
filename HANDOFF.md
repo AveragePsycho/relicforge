@@ -1806,3 +1806,30 @@ crystal shards. Full description in DESIGN.md ("Orbiting constructs").
   form's look and spin direction (blade edges out, spear points leading), hits only on contact, boulders stopping
   skeleton arrows, scraping chips off walls, sneak-cast hurl (lodging, crumbling, shattering) and regrowth, toggling
   off, a mob with an orbit, `physicalVfx` off.
+
+## rf90: the Awl, the slate and carving runes into block faces (Runic Awling step 3)
+
+Design: DESIGN.md "Runic Awling". Arrays are carved and charged now; they don't fire yet (step 4, the runtime).
+- **Panels for anything** (`panel/Panels`): a panel is about a subject string with a resolver per prefix
+  ("relic:<seed>" in `RelicPanels`, "face:<dimension>|<pos>|<face>" in `rune/InscriptionService`). Sessions, view
+  state, the action check and refreshes moved there from `RelicPanels`; `Panel.subject` is a string now.
+- **The Awl** (`ArtifactKind.AWL`, tool, `artifact/ArtifactAwlItem`): bases `scribing_awl` and `graver`, a 3D model
+  from `tools/gen_artifact_models.py`. Material tier = the rune tier it cuts, rarity = rank (runes per array, arrays
+  kept live), affixes `awl_wright`, `awl_verdant`, `awl_lapidary` open those families (`Awl.of`; a grave family
+  affix waits for grave runes). Mines stone at a third of a pickaxe's speed. Use it on a block face to open the slate.
+- **The slate** (`core/rune/Slate` lattice on a face, `core/rune/SlatePanel` page, `slate` widget): drag dot to dot
+  to pencil a rune in (kept in the panel's view; a shape no rune has, or one the awl can't cut, crumbles with a
+  message), the array read back in plain words with its problems, Undo, Clear, Carve (cuts the pencilled runes,
+  1 durability each, checks `mayBuild`, spawn protection and a probing `BreakEvent`), Scrape last, the focus socket
+  (pick a relic from your pack; it leaves the pack until taken back) and Pour (20 Mana into the charge; 200-800 by rank).
+- **Storage** (`rune/Inscription`, `rune/InscriptionData`): per level SavedData by block and face. Breaking the
+  block (or an explosion, or placing a block there) loses the carving and drops the focus.
+- **In the world** (`network/InscriptionSyncPacket`, protocol 19; `client/rune/ClientInscriptions`): sent per chunk
+  as it comes into view and on every change. Grooves are the block's own texture sunk dark with a shadowed upper wall
+  and a lit lower bevel (entity render type, world light); the charge lies in them in the focus's colour, filling
+  in carving order. Cutting throws real chips of the block (`Rubble.throwChunk`) and block dust; scraping fewer.
+- **Tests:** `SlateTest` (8). Mockups: /mnt/project-files/runic-awling/panel_slate.png, groove_face.png.
+- **Check in game:** an awl drops or forges; use it on stone: the slate shows the stone; draw ward, enemies, bolt and
+  Carve: grooves appear with chips flying; set a relic, Pour: the grooves fill with its colour; break the block: the
+  relic drops. Another player sees the grooves but can't change them.
+- **Next:** step 4, the runtime: triggers, picks and actions through the focus, traps first (the block heaves).

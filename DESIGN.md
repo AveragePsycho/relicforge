@@ -1720,7 +1720,8 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   tick. Carving checks build permission like folds; arrays never hurt their carver; inscriptions live in chunk data by
   block and face.
 - **Rune core (built rf85):** `core/rune` (see HANDOFF rf85); runes are datapack JSON from `tools/gen_runes.py`.
-- **Build order:** panels (rf83), rune core (rf85), awl + slate + carving, traps, turrets, machines, Smith's Guide pages.
+- **Awl, slate and carving (built rf90):** see HANDOFF rf90. Arrays carve, hold a focus and take charge; they fire from step 4.
+- **Build order:** panels (rf83), rune core (rf85), awl + slate + carving (rf90), traps, turrets, machines, Smith's Guide pages.
 
 ## Support powers (built in rf86)
 
