@@ -292,14 +292,54 @@ public final class DemoRelics {
         return new Spec(id, r, delivery, "", payloads, none(), none(), elements, null, List.of("reactive"), trigger, "");
     }
 
+    /**
+     * Demos whose point is their rank (rf124-rf128): a Mythic for each calamity (Unleash it with B), a Fabled
+     * relic for each bargain, an awakened one, and the twins (the creative tab ties that one to its pair).
+     */
+    private record Ranked(Spec spec, String calamity, String bargain, int level) {}
+
+    private static final List<Ranked> RANKED = List.of(
+            calamity("world_stop", "psychic"), calamity("starfall", "fire"), calamity("armoury", "force"),
+            calamity("singularity", "void"), calamity("unbound", "lightning"), calamity("pantheon", "necrotic"),
+            calamity("blight", "verdant"), calamity("second_sky", "fire"), calamity("undoing", "psychic"),
+            calamity("behemoth", "earth"),
+            bargain(com.jams.relicforge.core.rank.Bargains.FLESH), bargain(com.jams.relicforge.core.rank.Bargains.HUNTED),
+            bargain(com.jams.relicforge.core.rank.Bargains.STARVING), bargain(com.jams.relicforge.core.rank.Bargains.UNMENDED),
+            bargain(com.jams.relicforge.core.rank.Bargains.SEALED), bargain(com.jams.relicforge.core.rank.Bargains.HUNGERING),
+            new Ranked(spec("awakened", Rarity.FABLED, "bolt", p("burst_damage"), none(), none(), e("lightning")), "", "",
+                    com.jams.relicforge.core.rank.RankRules.AWAKEN_LEVEL),
+            new Ranked(spec("twins", Rarity.FABLED, "bolt", p("burst_damage"), none(), none(), e("ice")), "", "", 1));
+
+    /** The id of the demo the creative tab gives with its twin. */
+    public static final String TWINS = "twins";
+
+    private static Ranked calamity(String kind, String element) {
+        return new Ranked(spec("calamity_" + kind, Rarity.MYTHIC, "bolt", p("burst_damage"), none(), none(), e(element)), kind, "", 1);
+    }
+
+    private static Ranked bargain(String price) {
+        return new Ranked(spec("bargain_" + price, Rarity.FABLED, "bolt", p("burst_damage"), none(), none(), e("blood")), "", price, 1);
+    }
+
     public static List<Demo> all(AxisPool pool) {
         List<Demo> out = new ArrayList<>();
         for (Spec s : SPECS) out.add(new Demo(s.id(), build(s, pool)));
+        for (Ranked r : RANKED) out.add(new Demo(r.spec().id(), ranked(r, build(r.spec(), pool))));
         return out;
     }
 
     public static List<String> ids() {
-        return SPECS.stream().map(Spec::id).toList();
+        List<String> out = new ArrayList<>(SPECS.stream().map(Spec::id).toList());
+        for (Ranked r : RANKED) out.add(r.spec().id());
+        return out;
+    }
+
+    private static RelicGenome ranked(Ranked r, RelicGenome g) {
+        com.jams.relicforge.core.rite.Rite calamity = r.calamity().isEmpty() ? com.jams.relicforge.core.rite.Rite.NONE
+                : com.jams.relicforge.core.rank.Calamities.compose(com.jams.relicforge.core.rank.Calamities.get(r.calamity()).orElseThrow(),
+                new com.jams.relicforge.core.random.SeededRandom(g.seed()).fork("calamity"), g.elements());
+        g = g.withRank(new com.jams.relicforge.core.rank.RankTraits(calamity, r.bargain()));
+        return r.level() > 1 ? g.withLevel(r.level()) : g;
     }
 
     private static RelicGenome build(Spec s, AxisPool pool) {

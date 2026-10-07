@@ -73,7 +73,15 @@ public final class ModCreativeTabs {
             .icon(() -> RelicNbt.toStack(com.jams.relicforge.core.explain.DemoRelics.all(RelicContent.pool()).get(0).genome()))
             .displayItems((parameters, output) -> {
                 for (var demo : com.jams.relicforge.core.explain.DemoRelics.all(RelicContent.pool())) {
-                    output.accept(RelicNbt.demoStack(demo.genome(), demo.id()));
+                    var stack = RelicNbt.demoStack(demo.genome(), demo.id());
+                    if (demo.id().equals(com.jams.relicforge.core.explain.DemoRelics.TWINS)) { // rf128: and its twin, tied to it
+                        var twin = com.jams.relicforge.rank.TwinBond.pairFor(demo.genome(), stack);
+                        twin.getOrCreateTag().putString(RelicNbt.DEMO, demo.id());
+                        output.accept(stack);
+                        output.accept(twin);
+                        continue;
+                    }
+                    output.accept(stack);
                 }
             })
             .build());

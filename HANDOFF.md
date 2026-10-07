@@ -2624,3 +2624,5 @@ Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIF: `tools/mock_rank
 - **Tests:** `RankTest` 15 (twin chance and lead, split never kills).
 - **Check in game:** eyes when the partner is near the edge of view distance; the thread across chunk borders;
   a swap while one of them rides something; the shared barrier with absorption hearts.
+
+- **Test tab (rf128b):** `DemoRelics.RANKED` adds a Mythic per calamity, a Fabled per bargain, an awakened relic and the twins (the creative tab ties the pair).
