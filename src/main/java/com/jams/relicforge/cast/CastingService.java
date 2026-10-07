@@ -65,8 +65,14 @@ public final class CastingService {
         // holding sneak can't silently stop you building stacks.
         boolean nothingToDetonate = fx.secondary() == com.jams.relicforge.core.effect.SecondaryKind.DETONATE
                 && AfflictionService.carriersNear(player.serverLevel(), player.position(), SECONDARY_RADIUS, genome.seed(), player) == 0;
-        var bindings = PressBindings.of(player, genome, fx.secondary() != null && !nothingToDetonate);
+        boolean orbiting = profile.mode() == CastMode.TOGGLE && core.isToggled(slot) && Orbits.up(player, genome);
+        var bindings = PressBindings.of(player, genome, fx.secondary() != null && !nothingToDetonate, orbiting);
         String action = bindings.idFor(PressBindings.input(player));
+        // rf89: sneak-cast while an orbit is up hurls one of its constructs.
+        if (com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_ACTION.equals(action)) {
+            Orbits.loose(player, genome, profile);
+            return;
+        }
         // Sneak + cast on the secondary: available even while the relic recharges.
         if (com.jams.relicforge.core.cast.CastBindings.SECONDARY.equals(action)) {
             secondary(player, core, slot, genome, profile, fx);
@@ -261,6 +267,7 @@ public final class CastingService {
     private static void endSustained(ServerPlayer player, SpatialCore core, int slot, CastProfile profile, Component reason) {
         boolean wasToggle = core.isToggled(slot);
         core.setToggled(slot, false);
+        if (wasToggle && core.genome(slot) != null) Orbits.end(player, core.genome(slot));
         if (core.channeling() == slot) core.setChanneling(-1);
         if (profile != null) core.setCooldown(slot, profile.cooldownTicks());
         if (wasToggle) sound(player, SoundEvents.BEACON_DEACTIVATE, 1.4f);

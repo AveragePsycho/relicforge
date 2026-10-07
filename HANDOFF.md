@@ -1697,3 +1697,19 @@ halberd, staff, claws, each with one trick (DESIGN.md, "Behaviour per form"; num
 - **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
   form in hand (first and third person), the greatsword rift, katana sheathe-draw, scythe pull, mace stun, claws
   pounce, and with Better Combat installed.
+
+## rf89: orbiting constructs are real weapons and blocks
+
+Piece 3 of the "Conjuration and kinesis" thread. Jams picked "rolled forms": orbits roll blades, spears, boulders or
+crystal shards. Full description in DESIGN.md ("Orbiting constructs").
+- **New:** `core/conjure/OrbitSpec` (+ `OrbitSpecTest`), `cast/Orbits` (contact hits per tick, boulders swat
+  projectiles, the hurl, ring state), `client/vfx/OrbitRender` (3D constructs, assembly, scraping, shedding, flights
+  and lodged weapons), `VfxPacket` kinds `ORBIT_HIT`, `ORBIT_LOOSE`, `ORBIT_END` (`ORBIT` now carries the ring's
+  state), four orbit forms appended to the pool (shipped data re-exported), demos and explainer lines,
+  mockup `tools/mock_orbit.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** orbits no longer hit everything within reach each pulse; the old crescent visual is gone.
+  `PressBindings.of` takes whether an orbit is up. Mobs with orbits get the same ring (they don't hurl).
+- **Verified:** core tests pass; whole mod compiles against real Forge 47.4.23 + Lodestone. **Check in game:** each
+  form's look and spin direction (blade edges out, spear points leading), hits only on contact, boulders stopping
+  skeleton arrows, scraping chips off walls, sneak-cast hurl (lodging, crumbling, shattering) and regrowth, toggling
+  off, a mob with an orbit, `physicalVfx` off.

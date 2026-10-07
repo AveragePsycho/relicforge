@@ -149,7 +149,7 @@ Keeps compatibility: no inflated heart counts.
   - Instant: pay, fire, cool down.
   - Channel (`channel` tag, beams): hold V; drains per tick, pulses every 5 ticks.
   - Toggle (`toggle` tag: aura, orbiting constructs, domain): press V to switch on and again to
-    switch off; drains per tick, pulses every second (orbits every half second). Ends when the
+    switch off; drains per tick, pulses every second (orbits every half second, and their constructs hit by contact). Ends when the
     resource runs dry. Switching off is allowed during cooldown; cooldown starts when it ends.
 - Deliveries tagged `physical` (touch, thrown spear) cost Stamina; everything else costs Mana.
 - Costs, damage, cooldowns, ranges and radii are derived from rarity, complexity, level,
@@ -331,6 +331,32 @@ what the item is; only conjured deliveries roll one, and it is named for it ("Fr
 | conjured_structure (`placeable`) | 2 structures (3 from Rare), raised by hand | pillar, barricade, bridge, dome |
 
 The instant wall, rampart and ground trap deliveries stay as they were, alongside the hand-placed versions.
+
+**Orbiting constructs (rf89).** The orbit delivery rolls a form too (kind tag `orbiting`; a formless orbit from
+before is blades), and its constructs are real objects that hit only what they pass through
+(`core.conjure.OrbitSpec`, `cast.Orbits`, `client.vfx.OrbitRender`):
+
+| Form | Ring | Hit |
+|---|---|---|
+| blades | 3 (4 from Rare) conjured blades, flat with their edges out, 0.25 rad/tick | light cuts, a small shove |
+| spears | 3 conjured spears chasing point first, 0.18 rad/tick | harder thrusts, shoved aside |
+| boulders | 2 (3 from Rare) tumbling blocks of the element's masonry, 0.11 rad/tick | heavy blows that batter away; projectiles that meet one are knocked out of the air |
+| shards | 5 (6 from Rare) small crystals of the element's crystal, 0.3 rad/tick | many light nicks |
+
+- Positions come from game time (`angle = speed * time + i * 2pi / n`), so the server's hits and the client's
+  drawing agree with no phase sent. Each pulse (half a second) sends the ring's state and checks contacts every tick
+  until the next; a creature is hit once per pass. A creature on the ring takes the same relic per second as
+  the old pulse gave anything in reach (`hitShare = 1 / passesPerSecond`), so boulders land big blows and shards
+  small ones.
+- **Hurling:** sneak-cast while the ring is up throws the construct nearest your aim (up to 24 blocks, 150% of a
+  second's worth, knocked along its flight); it grows back 3 s after it lands. Bound through `PressBindings`
+  (action `orbit_loose`, above the relic's sneak-cast secondary, which is used with the ring down).
+- **Physical look:** the ring tears up out of the turf when it switches on (block rings: rubble and a heave
+  under each; weapon rings condense out of the element), scrapes chips off any block a construct grinds through,
+  and when it ends the blocks fall and break with the speed they had, crystal shatters and weapons fade. A hurled
+  blade or spear lodges, quivering, where it strikes a wall; a boulder lobs and crumbles; shards shatter. Weapons
+  are the conjured blade and spear item models, tinted the relic's colour and drawn with entity lighting; blocks
+  are the rf82 element blocks. Mockup: `tools/mock_orbit.py`.
 
 - **Forms are axis entries** (`AxisType.FORM`, `requiresAny` = the delivery's kind tag). They add
   tags (melee, heavy, shockwave, ranged, returning, guard, combo, tether, volatile, pulsing...) that

@@ -91,6 +91,10 @@ public final class DemoRelics {
             conj("halberd", Rarity.UNCOMMON, "conjured_armament", "halberd", p("burst_damage"), none(), none(), e("ice")),
             conj("staff", Rarity.UNCOMMON, "conjured_armament", "staff", p("burst_damage"), none(), none(), e("water")),
             conj("claws", Rarity.UNCOMMON, "conjured_armament", "claws", p("burst_damage"), none(), none(), e("blood")),
+            // rf89: what an orbit carries
+            conj("orbit_spears", Rarity.RARE, "orbiting_constructs", "spears", p("burst_damage"), none(), none(), e("lightning")),
+            conj("orbit_boulders", Rarity.RARE, "orbiting_constructs", "boulders", p("knockback"), none(), none(), e("earth")),
+            conj("orbit_shards", Rarity.RARE, "orbiting_constructs", "shards", p("burst_damage"), none(), none(), e("ice")),
             // --- conjured forms: throwables ------------------------------------------------------
             conj("javelin", Rarity.UNCOMMON, "thrown_spear", "javelin", p("burst_damage"), none(), m("armor_piercing"), e("earth")),
             conj("harpoon", Rarity.UNCOMMON, "thrown_spear", "harpoon", p("burst_damage"), none(), none(), e("blood")),
@@ -255,6 +259,7 @@ public final class DemoRelics {
         return switch (delivery) {
             case "thrown_spear" -> "javelin";
             case "lobbed_flask" -> "flask";
+            case "orbiting_constructs" -> "blades";
             default -> "";
         };
     }

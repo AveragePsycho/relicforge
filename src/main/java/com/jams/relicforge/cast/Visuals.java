@@ -108,8 +108,23 @@ public final class Visuals {
         send(ctx, Kind.ERUPTION, center, center, (float) radius, 1);
     }
 
-    public static void orbit(CastContext ctx, Vec3 center, double radius) {
-        send(ctx, Kind.ORBIT, center, center, (float) radius, ctx.caster().tickCount * 0.25f);
+    /** The orbit's ring is up (rf89): who carries it, which constructs are away, and whether it just formed. */
+    public static void orbit(CastContext ctx, double radius, int missingMask, int form, boolean fresh) {
+        LivingEntity c = ctx.caster();
+        send(ctx, Kind.ORBIT, c.position(), new Vec3(c.getId(), missingMask, form + (fresh ? 16 : 0)), (float) radius, 0);
+    }
+
+    public static void orbitHit(CastContext ctx, Vec3 at, Vec3 motion, int form, boolean swat) {
+        send(ctx, Kind.ORBIT_HIT, at, motion, 0, form + (swat ? 8 : 0));
+    }
+
+    public static void orbitLoose(CastContext ctx, Vec3 from, Vec3 to, int ticks, int construct, int form, boolean onBlock) {
+        send(ctx, Kind.ORBIT_LOOSE, from, to, ticks, construct * 16 + (onBlock ? 8 : 0) + form);
+    }
+
+    public static void orbitEnd(CastContext ctx) {
+        LivingEntity c = ctx.caster();
+        send(ctx, Kind.ORBIT_END, c.position(), new Vec3(c.getId(), 0, 0), 0, 0);
     }
 
     public static void swirl(CastContext ctx, Vec3 feet) {

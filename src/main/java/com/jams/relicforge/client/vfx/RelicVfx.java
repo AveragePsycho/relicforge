@@ -59,7 +59,10 @@ public final class RelicVfx {
             case CONE -> cone(f, a, b, r);
             case RAIN -> rain(f, a, r, 1.0f, true);
             case ERUPTION -> eruption(f, a, r);
-            case ORBIT -> orbit(f, a, r, s);
+            case ORBIT -> OrbitRender.state(f, a, b, r);
+            case ORBIT_HIT -> OrbitRender.hit(f, a, b, (int) s);
+            case ORBIT_LOOSE -> OrbitRender.loose(f, a, b, (int) r, (int) s);
+            case ORBIT_END -> OrbitRender.end(f, a, b);
             case SWIRL -> swirl(f, a);
             case ZONE_RAIN -> zone(f, a, r, true);
             case ZONE_PUDDLE -> zone(f, a, r, false);
@@ -654,20 +657,6 @@ public final class RelicVfx {
         f.impactSound(c, 1.0f);
         ScreenFx.impact(ground, f.primary(), 0.4f + 0.2f * f.grandeur(), radius + 10);
         bentAir(f, ground.add(0, 0.2, 0), radius * 1.2f, 0.35f, true);
-    }
-
-    /** Orbiting constructs: each blade cuts a bright crescent through its part of the orbit. */
-    private static void orbit(Fx f, Vec3 c, float radius, float phase) {
-        int blades = 3 + (f.rarity >= 3 ? 1 : 0);
-        for (int i = 0; i < blades; i++) {
-            double ang = phase + i * Math.PI * 2 / blades;
-            Vec3 dir = new Vec3(Math.cos(ang + Math.PI / 2), 0, Math.sin(ang + Math.PI / 2));
-            Vec3 tip = c.add(Math.cos(ang) * radius, Math.sin(phase * 0.7 + i) * 0.25, Math.sin(ang) * radius);
-            WorldFx.crescent(c.add(0, tip.y - c.y, 0), new Vec3(Math.cos(ang + 0.6), 0, Math.sin(ang + 0.6)), radius, 1.2f, 0.18f, f.primary(), 10);
-            WorldFx.flash(tip, 0.35f, f.highlight(), 4);
-            f.body(f.look(i), 1.0f, 8).setMotion(dir.scale(0.05)).spawn(f.level, tip.x, tip.y, tip.z);
-        }
-        WorldFx.edge(f.onGround(c.subtract(0, 1, 0)), radius, f.highlight(), 12);
     }
 
     /** Self transformations: the element spirals up the body inside a column of light. */

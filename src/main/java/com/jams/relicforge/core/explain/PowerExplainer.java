@@ -183,7 +183,14 @@ public final class PowerExplainer {
             case "rain_zone" -> out.add(Line.of(Section.DELIVERY, "delivery.rain_zone", range, radius, secs(fx.zoneTicks())));
             case "aura" -> out.add(Line.of(Section.DELIVERY, "delivery.aura", radius));
             case "domain" -> out.add(Line.of(Section.DELIVERY, "delivery.domain", radius));
-            case "orbiting_constructs" -> out.add(Line.of(Section.DELIVERY, "delivery.orbiting_constructs", radius));
+            case "orbiting_constructs" -> {
+                // rf89: real constructs that hit what they pass through; sneak-cast hurls one.
+                com.jams.relicforge.core.conjure.OrbitSpec o = com.jams.relicforge.core.conjure.OrbitSpec.of(g.form(), g.rarity().ordinal());
+                out.add(Line.of(Section.DELIVERY, "delivery.orbiting_constructs." + o.form(), String.valueOf(o.count()), radius,
+                        pct(o.hitShare())));
+                out.add(Line.of(Section.DELIVERY, "delivery.orbit_loose", num(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_RANGE),
+                        secs(com.jams.relicforge.core.conjure.OrbitSpec.REGROW_TICKS)));
+            }
             case "touch" -> out.add(Line.of(Section.DELIVERY, "delivery.touch",
                     String.valueOf(DeliveryRules.TOUCH_BASE_STRIKES + cp.extraTargets()),
                     secs(DeliveryRules.TOUCH_DURATION_TICKS * dur), pct(DeliveryRules.STRIKE_INTENSITY)));

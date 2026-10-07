@@ -124,7 +124,7 @@ public final class Fusion {
             deliveryId = delivery.id();
             tags.addAll(delivery.provides());
             // Form: an input's form if it suits the delivery (shared forms favoured), otherwise a fresh one.
-            if (tags.contains("conjured")) {
+            if (tags.contains("conjured") || tags.contains("orbiting")) {
                 List<String> forms = inherit(AxisType.FORM, count(inputs, g -> g.hasForm() ? List.of(g.form()) : List.of()),
                         rarity, tags, 1, rng.fork("form"), true);
                 form = forms.isEmpty() ? "" : forms.get(0);

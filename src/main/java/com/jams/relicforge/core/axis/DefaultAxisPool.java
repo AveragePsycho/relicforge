@@ -45,7 +45,7 @@ public final class DefaultAxisPool {
         delivery(pool, "rain_zone", 6, Rarity.UNCOMMON, tags("zone", "area", "lingers"), "Deluge", "Downpour", "Maelstrom");
         delivery(pool, "aura", 7, Rarity.COMMON, tags("zone", "centered", "toggle"), "Aura", "Halo", "Mantle");
         delivery(pool, "touch", 8, Rarity.COMMON, tags("touch", "physical"), "Grasp", "Palm", "Touch");
-        delivery(pool, "orbiting_constructs", 5, Rarity.UNCOMMON, tags("centered", "construct", "toggle"), "Cyclone", "Orbit", "Carousel");
+        delivery(pool, "orbiting_constructs", 5, Rarity.UNCOMMON, tags("centered", "construct", "toggle", "orbiting"), "Cyclone", "Orbit", "Carousel");
         delivery(pool, "thrown_spear", 7, Rarity.COMMON, tags("projectile", "construct", "physical", "conjured", "throwable", "hurled"), "Javelin", "Spear", "Harpoon");
         delivery(pool, "cone", 8, Rarity.COMMON, tags("area"), "Spray", "Gust", "Blast");
         delivery(pool, "chain", 5, Rarity.UNCOMMON, tags("projectile", "multi"), "Arc", "Chain", "Relay");
@@ -321,6 +321,13 @@ public final class DefaultAxisPool {
         form(pool, "halberd", 6, tags("wielded"), tags("melee", "heavy", "reach"), "Halberd", "Poleaxe", "Bardiche");
         form(pool, "staff", 6, tags("wielded"), tags("melee", "focus"), "Staff", "Quarterstaff", "Crook");
         form(pool, "claws", 6, tags("wielded"), tags("melee", "combo"), "Claws", "Talons", "Katars");
+
+        // --- rf89: what an orbit carries (last, so every earlier entry keeps its order) ----------------
+        // Orbiting constructs roll one of these (core.conjure.OrbitSpec); a formless orbit is blades.
+        form(pool, "blades", 8, tags("orbiting"), tags("orbit:blades"), "Bladering", "Sawring", "Whirlblades");
+        form(pool, "spears", 6, tags("orbiting"), tags("orbit:spears"), "Spearwheel", "Lancering", "Pikewheel");
+        form(pool, "boulders", 6, tags("orbiting"), tags("orbit:boulders"), "Moons", "Millstones", "Boulders");
+        form(pool, "shards", 6, tags("orbiting"), tags("orbit:shards"), "Shardstorm", "Splinterring", "Glasswhirl");
 
         return pool;
     }

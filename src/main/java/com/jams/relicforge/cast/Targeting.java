@@ -160,8 +160,12 @@ public final class Targeting {
             }
             case AROUND_SELF -> {
                 double radius = ctx.profile().radius();
-                if (delivery.equals("orbiting_constructs")) Visuals.orbit(ctx, feet.add(0, 1, 0), radius);
-                else Visuals.ring(ctx, feet.add(0, 0.2, 0), radius);
+                if (delivery.equals("orbiting_constructs")) {
+                    // rf89: the constructs hit what they pass through themselves, tick by tick (Orbits).
+                    Orbits.pulse(ctx);
+                    yield new Hit(List.of(), feet, 1.0, true);
+                }
+                Visuals.ring(ctx, feet.add(0, 0.2, 0), radius);
                 yield new Hit(inArea(ctx, feet, radius), feet, 1.0, true);
             }
             case SELF -> {
