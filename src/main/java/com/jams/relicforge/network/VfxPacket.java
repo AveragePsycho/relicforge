@@ -34,7 +34,9 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
         /** The tempest rite (rf63): the cloud over the bearer (radius its size) and a strike from it (a to b). */
         STORM_CLOUD, STORM_STRIKE,
         /** A standing portal (rf67): a its centre, b one block along its facing, radius and strength its half width and height. */
-        PORTAL, PORTAL_CLOSE
+        PORTAL, PORTAL_CLOSE,
+        /** A nullification zone (rf80e): a its centre, radius its size, b.x and b.y its age and life in ticks. */
+        NULL_ZONE
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

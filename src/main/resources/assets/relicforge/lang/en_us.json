@@ -1703,5 +1703,9 @@
   "explain.relicforge.effect.quicksand": "The ground within %s blocks of where it lands turns to quicksand for %ss, %s blocks deep: creatures wade at a crawl and sink, and smother once their heads go under. You walk on it as ground. Jump to climb out (Might helps). When it sets, anyone in it is pushed back up.",
   "explain.relicforge.motif.deep": "Deep: its quicksand goes twice as deep and drags harder, and a creature still under when it sets stays entombed there (players are always pushed out).",
   "demo.relicforge.quicksand": "Cast at the ground near mobs: the earth slumps and they sink to their waists, wading at a crawl. You can walk across it. Step in as another player and jump to climb out.",
-  "demo.relicforge.quicksand_deep": "The Deep motif: the pit is four blocks deep and drags harder. Mobs still under when it sets are entombed."
+  "demo.relicforge.quicksand_deep": "The Deep motif: the pit is four blocks deep and drags harder. Mobs still under when it sets are entombed.",
+  "relicforge.payload.nullify": "Nullification",
+  "explain.relicforge.effect.nullify": "Where it lands, a ring of dead stones rises %s blocks out and stands for %ss. Inside it no relic works for anyone, you included: casts fizzle, channels and toggles go out, relic projectiles drop dead at the edge, and movement boons don't answer.",
+  "message.relicforge.nullified": "Nothing answers here",
+  "demo.relicforge.nullify": "Fire it at the ground near a relic-bearing mob: a ring of basalt stones shoulders up and the mob can't cast inside it. Walk in yourself and try to cast, double jump or dash."
 }

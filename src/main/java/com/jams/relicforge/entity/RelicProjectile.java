@@ -149,6 +149,11 @@ public class RelicProjectile extends Projectile {
                 discard();
                 return;
             }
+            if (com.jams.relicforge.effect.NullZones.nullified(level(), position())) {
+                com.jams.relicforge.effect.NullZones.fizzle((net.minecraft.server.level.ServerLevel) level(), position());
+                discard();
+                return;
+            }
             CastContext ctx = context();
             if (ctx != null && ctx.effects().homing()) motion = steer(ctx, motion);
             setDeltaMovement(motion);

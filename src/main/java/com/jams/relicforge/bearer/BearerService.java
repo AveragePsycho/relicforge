@@ -159,6 +159,7 @@ public final class BearerService {
                 }
             }
         }
+        if (com.jams.relicforge.effect.NullZones.nullified(mob)) blocked = true; // nothing works in a null zone (rf80e)
         boolean ready = !blocked && b.cooldown(slot) == 0 && affordable(mob, b, g, p);
         boolean on = b.toggled == slot || b.channeling == slot;
         boolean supportive = reach == BearerRules.Reach.SELF
@@ -231,6 +232,12 @@ public final class BearerService {
                     fire(mob, b, slot, target);
                 }
             }
+        }
+        if (com.jams.relicforge.effect.NullZones.nullified(mob)) {
+            if (b.windupSlot >= 0) interrupt(mob, b);
+            if (b.channeling >= 0) endSustained(mob, b, b.channeling);
+            if (b.toggled >= 0) endSustained(mob, b, b.toggled);
+            return;
         }
         tickChannel(mob, b, target, fighting);
         tickToggle(mob, b, fighting);

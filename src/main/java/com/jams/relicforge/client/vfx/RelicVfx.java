@@ -90,6 +90,7 @@ public final class RelicVfx {
             case STORM_STRIKE -> stormStrike(f, a, b);
             case PORTAL -> portal(f, a, b, r, s);
             case PORTAL_CLOSE -> portalClose(f, a, b, r, s);
+            case NULL_ZONE -> NullStones.receive(f.level, p.seed(), a, r, (int) b.x, (int) b.y);
         }
     }
 

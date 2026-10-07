@@ -47,6 +47,8 @@ import java.util.Set;
  *                                               struggles each one loose (at most seconds); more chains at Rare and Mythic
  *   quicksand     [radius, seconds, target]     (target "point") the ground where it lands turns to sinking sand; the Deep
  *                                               motif makes it deeper and entombs creatures still under when it sets
+ *   nullify       [radius, seconds, target]     (target "point") a ring of standing stones rises where it lands; inside
+ *                                               it no relic works for anyone, the caster included (core.control.NullRules)
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -70,7 +72,7 @@ public final class Primitives {
             "heal", "ward", "cleanse", "drain", "restore", "root", "fear", "confuse", "disarm", "vulnerable", "mark", "shred",
             "time_slow", "puppet", "gravity_well", "swap", "area", "self_damage",
             "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
-            "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand");
+            "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify");
 
     /** Actions about this relic's stacks on the target: they need a target that carries them. */
     public static final Set<String> STACK_ACTIONS = Set.of("add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify");

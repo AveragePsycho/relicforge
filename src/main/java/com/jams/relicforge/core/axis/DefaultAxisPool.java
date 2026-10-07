@@ -321,6 +321,9 @@ public final class DefaultAxisPool {
         motif(pool, "deep", 6, none(), tags("quicksand"), "of the Deep", "of Sinking");
         // Hold to grip a creature or tear a block loose and carry it; let go to throw it (effect.Telekinesis).
         delivery(pool, "telekinesis", 4, Rarity.UNCOMMON, tags("channel", "telekinesis"), "Grip", "Reach", "Hand");
+        // Where it lands, a ring of dead stones rises and no relic works inside it, yours included (effect.NullZones).
+        composed(pool, "nullify", 3, tags("control", "nullify"), tags("area", "ground", "projectile", "zone"),
+                tags("self_only", "centered", "toggle", "channel"), fx("nullify", "radius", 4, "seconds", 5, "target", "point"));
 
         return pool;
     }

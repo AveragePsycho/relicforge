@@ -75,6 +75,12 @@ public final class BoonInput {
             airTicks++;
         }
 
+        if (com.jams.relicforge.client.vfx.NullStones.nullified(player.position())) {
+            // Movement boons don't answer inside a nullification zone (rf80e).
+            stopGlide();
+            stopCling();
+            return;
+        }
         tickDash(mc, player, l, grounded);
         if (!free || grounded) return;
 

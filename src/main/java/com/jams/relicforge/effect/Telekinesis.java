@@ -142,7 +142,10 @@ public final class Telekinesis {
     /** The caster let go of the channel (or ran dry): what they hold is thrown. */
     public static void release(LivingEntity caster) {
         Hold h = HOLDS.remove(caster.getUUID());
-        if (h != null) fling(h);
+        if (h == null) return;
+        // A grip put out by a nullification zone has nothing left to throw with (rf80e).
+        if (NullZones.nullified(caster) || NullZones.nullified(h.held)) drop(h);
+        else fling(h);
     }
 
     private static void fling(Hold h) {
@@ -186,6 +189,12 @@ public final class Telekinesis {
                 // A bearer stopped channelling: it throws too.
                 it.remove();
                 fling(h);
+                continue;
+            }
+            if (NullZones.nullified(e)) {
+                // Carried into a nullification zone, it falls out of the grip at the edge.
+                it.remove();
+                drop(h);
                 continue;
             }
             if (e instanceof Player && h.age > TelekinesisRules.PLAYER_MAX_TICKS) {
