@@ -207,6 +207,10 @@ public final class EffectPrimitives {
                     status(target, ModEffects.FEARED.get(), ticks(ctx, e, 4), 0, caster);
                 }
             }
+            case "stun" -> {
+                // rf81: a short daze (Vitality resists it); bosses don't reel.
+                if (target != null && !boss(target)) status(target, ModEffects.STUNNED.get(), ticks(ctx, e, 1.5), 0, caster);
+            }
             case "confuse" -> {
                 if (target != null && !boss(target)) {
                     ControlEffects.remember(target, caster);
@@ -320,7 +324,7 @@ public final class EffectPrimitives {
     private static void status(@Nullable LivingEntity target, MobEffect effect, int ticks, int amplifier, LivingEntity source) {
         if (target == null || !target.isAlive()) return;
         if (target instanceof Player) ticks = Math.min(ticks, playerCap(effect));
-        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, ticks);
+        if (!effect.isBeneficial()) ticks = com.jams.relicforge.stats.StatEffects.statusTicks(target, effect, ticks);
         target.addEffect(new MobEffectInstance(effect, ticks, amplifier, false, true), source);
     }
 
@@ -330,6 +334,7 @@ public final class EffectPrimitives {
      */
     private static int playerCap(MobEffect effect) {
         if (effect == ModEffects.PUPPETED.get()) return 40;
+        if (effect == ModEffects.STUNNED.get()) return 30;
         if (effect == ModEffects.FEARED.get() || effect == ModEffects.CONFUSED.get()) return 60;
         if (effect == ModEffects.ROOTED.get() || effect == ModEffects.TIME_SLOWED.get() || effect == ModEffects.DISARMED.get()) return 50;
         return Integer.MAX_VALUE;
@@ -347,7 +352,7 @@ public final class EffectPrimitives {
     /** Everything within the radius (but the caster) is dragged toward the centre, harder the further out. */
     private static void gravityWell(CastContext ctx, Vec3 center, double radius, int ticks, double strength) {
         ServerLevel level = ctx.level();
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.5f, 1.8f);
+        com.jams.relicforge.effect.RelicSounds.play(level, center.x, center.y, center.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.5f, 1.8f);
         RelicScheduler.repeat(1, ticks, 1, i -> {
             if (Casters.gone(ctx.caster())) return;
             if (i % 6 == 0) {
@@ -377,7 +382,7 @@ public final class EffectPrimitives {
         caster.teleportTo(b.x, b.y, b.z);
         target.teleportTo(a.x, a.y, a.z);
         target.hurtMarked = true;
-        ctx.level().playSound(null, a.x, a.y, a.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 1.3f);
-        ctx.level().playSound(null, b.x, b.y, b.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.9f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), a.x, a.y, a.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 1.3f);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), b.x, b.y, b.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.9f);
     }
 }

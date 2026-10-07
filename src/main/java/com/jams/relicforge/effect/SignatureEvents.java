@@ -47,7 +47,7 @@ public final class SignatureEvents {
         double falter = Math.min(SignatureService.MAX_FALTER, SignatureService.total(aa.marks, "falter"));
         if (falter <= 0 || attacker.getRandom().nextDouble() >= falter) return;
         event.setCanceled(true);
-        victim.level().playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.PLAYER_ATTACK_NODAMAGE,
+        RelicSounds.play(victim.level(), victim.getX(), victim.getY(), victim.getZ(), SoundEvents.PLAYER_ATTACK_NODAMAGE,
                 SoundSource.HOSTILE, 1f, 0.8f);
         if (victim.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.SMOKE, attacker.getX(), attacker.getY() + attacker.getBbHeight() * 0.8, attacker.getZ(),
@@ -89,7 +89,7 @@ public final class SignatureEvents {
                 level.sendParticles(ParticleTypes.CRIT, victim.getX(), victim.getY() + victim.getBbHeight() * 0.6, victim.getZ(),
                         12, 0.3, 0.3, 0.3, 0.3);
             }
-            victim.level().playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.PLAYER_ATTACK_CRIT,
+            RelicSounds.play(victim.level(), victim.getX(), victim.getY(), victim.getZ(), SoundEvents.PLAYER_ATTACK_CRIT,
                     SoundSource.PLAYERS, 1f, 1.2f);
         }
         // Guard: the first full guard blessing takes the edge off a hit from something.

@@ -41,7 +41,7 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 - Data-driven pools live in `src/main/resources/data/relicforge/relicforge/`: `delivery`,
   `element`, `form`, `modifier`, `motif`, `payload`, `synergies`, and `facsimile/<slot>/`.
 - rf58 packages: `rite/` (rite dispatch; rf63 adds the hourglass, waygate, tempest and dominion services), `realm/` (fold realms), `summon/` (thralls), `dimension/`
-  (our dimensions and portal-less travel, shared with the Backrooms work), `client/necro/` (ossuary screen).
+  (our dimensions and portal-less travel, shared with the Backrooms work), `panel/` + `client/panel/` (relic panels, rf83; the ossuary is a panel page now).
 - Generator scripts live in `tools/`.
   - `gen_facsimile.py` writes every Facsimile part JSON, the atlas
     `textures/entity/facsimile.png` and `FacsimileAtlas.java`. Edit parts there, never in the JSON.
@@ -1591,3 +1591,96 @@ via reflection). The GLSL compiles and was rendered against a synthetic scene on
 `/mnt/project-files/relic-vfx/physical/rf79_bent_air.gif`. **Check in game:** a force eruption/rupture in front of
 trees or pillars (edges kink as the ring passes), a wave behind a wall (hidden), F1 and third person, a window resize,
 and with a shader pack on (no distortion, nothing broken).
+
+## rf80: repeated effects stop looping their sounds
+
+Coordinator task from Jams's big list: "a fix to prevent obnoxious sound looping on repeated effects from relics /
+afflictions / boons". Zones, prisons, channels, portals, auras, fears and held boons re-send their effect every few
+ticks, and every repeat replayed its sound at full volume (the glide even stacked several seconds-long elytra winds).
+- **Core** `core/sound/SoundGate` (`SoundGateTest`, 344 core tests): the same sound in the same 4-block cell within 4
+  ticks is dropped (a burst of hits is one sound); while it keeps repeating (gaps under 40 ticks) each repeat is 20%
+  quieter down to 40% and wanders ±4% in pitch; a 2 s pause makes it fresh; at most 8 repeats start per tick (rf81:
+  fresh sounds always play).
+  Long samples pass their own gap (`admit(key, now, minGap)`).
+- **Server** `effect/RelicSounds.play(level, x, y, z, sound, source, volume, pitch[, minGap])`: one gate per dimension.
+  Every `playSound(null, ...)` in `effect/`, `cast/`, `bearer/`, `rite/`, `summon/` and `StatEffects` goes through it.
+  **New effect code must use `RelicSounds.play`, not `level.playSound(null, ...)`.**
+- **Client** `client/vfx/ClientSounds`: `Fx.sound` (every VFX recipe), crystals, liquid pops; `ClientSounds.follow` keys a
+  sound by its owner instead of place (glide wind once per 80 ticks, cling grit per 7, the fear heartbeat).
+- Tempest's rain hum has a 60-tick gap. Workshop minigame and Facsimile body sounds are untouched.
+- **Check in game:** stand in a lingering zone for 10 s (sound settles, never vanishes), glide (one soft wind, not a
+  roar), get feared for a while, fire a fast channel/beam, spam one relic (first casts full, then softer, a 2 s pause
+  restores it).
+
+## rf81: stats resist crowd control (and a Stunned effect)
+
+Coordinator task from Jams's list: high Resolve resists fear, Might root, Intellect confusion, Vitality stun, for players
+and Facsimiles. Design asked on a card in the thread; built on the recommended "chance + shorter" (see DESIGN.md
+"Resisting crowd control"). Core `core/stats/ControlResist` (`ControlResistTest`, 348 core tests).
+
+**The hook other systems use** (`effect/ControlResistance`; Chained, Quicksand and later control effects must use it):
+1. `ControlResistance.register(MyEffects.CHAINED::get, Control.ROOT)` once; every fresh `addEffect` of it, from any
+   source, then rolls the shrug-off (`MobEffectEvent.Applicable`) and honours the grace window.
+2. Pass its length through `StatEffects.statusTicks(target, effect, ticks)` before `addEffect` (status resistance plus
+   the control cut). `EffectPrimitives.status` and `PayloadApplier` already do.
+3. Control that isn't a mob effect (blocks holding a creature, a scripted pull, sinking): call
+   `ControlResistance.tryResist(target, Control.X, ticks)` first and skip the control on `true` (the cue plays for you),
+   and size it with `ControlResistance.ticks(target, Control.X, ticks)`.
+4. `ControlResistance.points(entity, attribute)` reads players' points (level + gear) and a Facsimile's body numbers.
+
+Registered now: feared (FEAR), rooted (ROOT), confused, puppeted and vanilla nausea (CONFUSION), stunned (STUN).
+**Stunned** (`ModEffects.STUNNED`, icon in `tools/gen_effect_icons.py`): the new `stun` primitive (1.5 s, players capped at
+30 ticks, not on bosses). No movement, jumping, melee swings (`LivingAttackEvent` on melee damage types only, `AttackEntityEvent`) or casts (`CastingService`
+action bar); mobs drop their target and a bearer's wind-up is interrupted; sparks circle the head. Not in any shipped
+relic pool yet: datapacks and composed payloads can use `{"type": "stun", "seconds": 1.5}`.
+The ice prison affliction is left as it was (not counted as a root).
+**Check in game:** put 40+ points in Might and get rooted repeatedly (some shrug, clods burst, others shorter); same for
+Resolve vs a fear relic; `/effect give @s relicforge:stunned 3` (can't move/swing/cast; with Vitality it may be shrugged).
+## rf82: conjured blocks in each element's material, rising, cracking and crumbling
+
+Jams asked for better conjured blocks (thread "Conjuration and kinesis", piece 1 of 5: then the remaining weapon
+forms, orbiting weapons and blocks, plant control, and element kinesis after a design talk). Jams picked "element
+materials" over keeping the tint. Full description in DESIGN.md ("Conjured blocks").
+- **New:** `tools/gen_conjured_blocks.py` (26 textures in `textures/block/conjured/`, 8 glow layers, models
+  `relic_{wall,rampart}_<element>.json`, blockstates by element with four Y turns; preview
+  `tools/preview/conjured_blocks.png`), `core/visual/ConjureMotion` (+ test, 342 core tests), `client/vfx/ConjuredRise`,
+  `VfxPacket` kinds `CONJURE_RISE` and `CRUMBLE`, `TerrainSpikes.conjureRising` and crack overlay,
+  `RelicWallBlock.getSoundType`/`light`, mockup `tools/mock_conjured_rise.py` (GIF in /mnt/project-files/conjured/).
+- **Changed:** walls, ramparts and structures are no longer tinted (block colours now only on spikes); the wall and
+  rise visuals drop their glowing columns when `physicalVfx` is on; resonance follows the rising anchor block.
+- **Verified:** whole mod compiles against real Forge 47.4.23 + Lodestone; `forge_data` face light checked in the
+  Forge sources. **Check in game:** a wall and a rampart of a few elements (fire seams glow in the dark), a pillar
+  and barricade rising, a bridge laying out, a dome growing, cracks in the last 3 s, crumbling chunks and ice
+  shards, breaking one by hand, standing in a wall's path (shoved, the block skipped), `physicalVfx` off.
+
+## rf83: relic panels (procedural relic UI), step 1 of Runic Awling
+
+Jams asked (2026-10-07) for the Runic Awling system plus a procedural UI that replaces prebuilt rite screens. Design,
+mockups and Jams's answers (1C clauses now + stack language later as a Mythic awl unlock, 2A slate screen, 3A socketed
+focus + Mana, 4A Awl artifact, 5C full automation, 6A panels first): `/mnt/project-files/runic-awling/` and DESIGN.md
+"Relic panels" and "Runic Awling". This step builds the panels.
+- **Core** `core/ui/panel`: `Widget` (kind, id, props, children), `Widgets` (every kind and what it takes), `Txt`
+  (texts travel as translation keys + args, the client translates), `Page`, `Panel` (JSON), `PanelAction.check` (an action
+  must name an enabled widget the panel offers right now, with a value it allows), `PanelLayout` (columns, weighted rows,
+  per-kind heights; text wraps through a `Sizer`). Pages: `core/summon/OssuaryPanel`, `core/realm/RoomsPanel`. `PanelTest`
+  (7 tests: JSON round trip, action checks, layout never spills or overlaps, every offered ossuary action keeps the rules,
+  forged actions change nothing, rooms page, every key translated).
+- **Server** `panel/RelicPanels`: builds a relic's panel from its page sources (the rite first, via new
+  `RiteHandler.panel` / `apply`; others `register`), keeps each player's view (which room is open) per source, checks every
+  action against a freshly built panel, applies it, answers with the panel as it now stands. Packets `OpenPanelPacket`,
+  `PanelPacket`, `PanelActionPacket` (protocol 15); `OssuaryRecipePacket` and `client/necro/OssuaryScreen` are gone.
+- **Client** `client/panel/PanelScreen`: one renderer for every page (walnut and brass, the relic's colour as accent,
+  open and tab animations, hover glow, animated gauges, confirm-twice buttons, typing in inputs, sliders, scrolling, a
+  turning 3D Facsimile preview). **G** (new key "Relic panel") opens the selected core relic's panel; sneak-use of any relic
+  with a panel opens it too.
+- **Ossuary page**: same choices as the old screen (body, six part slots, growths, reset), applied as you click.
+- **Rooms page** (new, fold relics): every room the relic holds (quilted rooms side by side), name it, see where its
+  threshold is, size, who's inside, set who may enter (only me / me and allies / anyone; rooms from before stay "anyone"),
+  unfold it from its threshold or from inside (confirm twice; rests like a cast). `Realm` gained `name` and `access`.
+- Previews of the layout: `/mnt/project-files/runic-awling/panel_ossuary.png`, `panel_rooms.png` (drawn from the real
+  layout, mock font and figure). **Check in game:** G with a necromancer and a fold relic selected; the ossuary with grafts
+  (preview updates on each click); rename a room, set it to only me and try entering as a second player; unfold from the
+  panel at the threshold and from inside a quilted room; G on a relic with nothing to set (action-bar message).
+- **Next (Runic Awling):** step 2 rune core (`core/rune`: hex lattice, stroke reader, rune JSON, clause compiler with
+  limits), then the Awl artifact, slate (a panel widget), carving, traps, turrets, machines.
+

@@ -40,11 +40,14 @@ public final class ClientRegistration {
                 com.jams.relicforge.client.workshop.StationGemRenderer::new);
     }
 
-    /** Spikes take the colour of the element that raised them. */
+    /**
+     * Spikes take the colour of the element that raised them. Walls and ramparts aren't tinted (rf82): each
+     * element has its own material, colour and all (tools/gen_conjured_blocks.py).
+     */
     @SubscribeEvent
     public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tintIndex) -> ElementStyle.ofIndex(state.getValue(RelicSpikeBlock.ELEMENT)).color(),
-                ModBlocks.RELIC_SPIKE.get(), ModBlocks.RELIC_WALL.get(), ModBlocks.RELIC_RAMPART.get());
+                ModBlocks.RELIC_SPIKE.get());
         // The forge workshop: metal trim in the tier's colour.
         event.register((state, level, pos, tintIndex) -> tintIndex != 0 || !state.hasProperty(com.jams.relicforge.block.StationTier.PROPERTY) ? -1
                         : state.getValue(com.jams.relicforge.block.StationTier.PROPERTY).color(),

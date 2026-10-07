@@ -1,9 +1,225 @@
 {
-  "multipart": [
-    {
-      "apply": {
-        "model": "relicforge:block/relic_rampart"
+  "variants": {
+    "element=0": [
+      {
+        "model": "relicforge:block/relic_rampart_neutral"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_neutral",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_neutral",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_neutral",
+        "y": 270
       }
-    }
-  ]
+    ],
+    "element=1": [
+      {
+        "model": "relicforge:block/relic_rampart_water"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_water",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_water",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_water",
+        "y": 270
+      }
+    ],
+    "element=2": [
+      {
+        "model": "relicforge:block/relic_rampart_fire"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_fire",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_fire",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_fire",
+        "y": 270
+      }
+    ],
+    "element=3": [
+      {
+        "model": "relicforge:block/relic_rampart_ice"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_ice",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_ice",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_ice",
+        "y": 270
+      }
+    ],
+    "element=4": [
+      {
+        "model": "relicforge:block/relic_rampart_earth"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_earth",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_earth",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_earth",
+        "y": 270
+      }
+    ],
+    "element=5": [
+      {
+        "model": "relicforge:block/relic_rampart_corrosive"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_corrosive",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_corrosive",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_corrosive",
+        "y": 270
+      }
+    ],
+    "element=6": [
+      {
+        "model": "relicforge:block/relic_rampart_force"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_force",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_force",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_force",
+        "y": 270
+      }
+    ],
+    "element=7": [
+      {
+        "model": "relicforge:block/relic_rampart_psychic"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_psychic",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_psychic",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_psychic",
+        "y": 270
+      }
+    ],
+    "element=8": [
+      {
+        "model": "relicforge:block/relic_rampart_lightning"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_lightning",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_lightning",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_lightning",
+        "y": 270
+      }
+    ],
+    "element=9": [
+      {
+        "model": "relicforge:block/relic_rampart_blood"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_blood",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_blood",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_blood",
+        "y": 270
+      }
+    ],
+    "element=10": [
+      {
+        "model": "relicforge:block/relic_rampart_void"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_void",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_void",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_void",
+        "y": 270
+      }
+    ],
+    "element=11": [
+      {
+        "model": "relicforge:block/relic_rampart_spatial"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_spatial",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_spatial",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_spatial",
+        "y": 270
+      }
+    ],
+    "element=12": [
+      {
+        "model": "relicforge:block/relic_rampart_necrotic"
+      },
+      {
+        "model": "relicforge:block/relic_rampart_necrotic",
+        "y": 90
+      },
+      {
+        "model": "relicforge:block/relic_rampart_necrotic",
+        "y": 180
+      },
+      {
+        "model": "relicforge:block/relic_rampart_necrotic",
+        "y": 270
+      }
+    ]
+  }
 }

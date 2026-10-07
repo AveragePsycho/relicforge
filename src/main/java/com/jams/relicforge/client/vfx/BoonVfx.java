@@ -93,7 +93,8 @@ public final class BoonVfx {
             Vec3 p = feet.add(0, 1.2, 0).add(across);
             f.body(f.anyLook(), 0.4f, 14).setMotion(back.add(0, 0.01, 0)).spawn(f.level, p.x, p.y, p.z);
         }
-        if (RANDOM.nextFloat() < 0.25f) f.sound(() -> SoundEvents.ELYTRA_FLYING, feet, 0.05f, 1.6f);
+        // rf80: the wind sample is several seconds long; once per 80 ticks, never stacked.
+        f.soundFollow(() -> SoundEvents.ELYTRA_FLYING, feet, 0.05f, 1.6f, 80);
     }
 
     /** Grit scraping off the wall where your hands are. */
@@ -101,7 +102,7 @@ public final class BoonVfx {
         Vec3 n = wallNormal.lengthSqr() < 1e-6 ? Vec3.ZERO : wallNormal.normalize();
         Vec3 hands = feet.add(0, 1.4, 0).subtract(n.scale(0.35));
         f.debris(f.anyLook(), 0.45f, 12).setMotion(n.scale(0.03).add(jitter(0.02), -0.04, jitter(0.02))).spawn(f.level, hands.x, hands.y, hands.z);
-        if (RANDOM.nextFloat() < 0.3f) f.sound(() -> SoundEvents.GRAVEL_STEP, hands, 0.2f, 1.5f);
+        f.soundFollow(() -> SoundEvents.GRAVEL_STEP, hands, 0.2f, 1.5f, 7);
     }
 
     /** A burst off the wall as you kick away. */

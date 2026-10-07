@@ -260,8 +260,8 @@ Every effect is built from three layers, all derived on the client from the reli
 | --- | --- | --- | --- |
 | dash_strike | Common | dash, physical | Dash up to 9 blocks along your aim (kept mostly level), stopping at walls, hitting everything your body passes through. |
 | blink | Uncommon | blink, area, mobility | Teleport up to 14 blocks to where you look (as near as your body fits) and burst in a 3 block radius on arrival. |
-| wall | Uncommon | ground, terrain, construct | Raise a see-through wall across your aim, about 7 wide and 2 to 3 high, of tinted crystal blocks that melt like spikes (permanent_terrain keeps them). Whatever it rises under is thrown back. Projectiles stop against it. |
-| rampart | Uncommon | ground, terrain, construct | The opaque variant: tinted masonry that blocks sight as well as movement, tougher to break. Same size and timing as the wall. |
+| wall | Uncommon | ground, terrain, construct | Raise a see-through wall across your aim, about 7 wide and 2 to 3 high, of the element's crystal (see "Conjured blocks" below) that melt like spikes (permanent_terrain keeps them). Whatever it rises under is thrown back. Projectiles stop against it. |
+| rampart | Uncommon | ground, terrain, construct | The opaque variant: the element's masonry, which blocks sight as well as movement, tougher to break. Same size and timing as the wall. |
 | ground_trap | Common | ground, area, construct, trap | Set a glyph that waits up to 30 s and erupts on the first valid creature to step in. Up to 3 per player; the oldest fizzles. |
 | sweeping_arc | Common | area, arc | Cut 140 degrees in front of you out to 4.5 blocks. |
 | sentinel | Rare | construct, summon, projectile | Summon a floating sentinel for 12 s that fires the relic's bolt at the nearest valid target in sight every 1.5 s. Up to 2 per player. |
@@ -282,6 +282,27 @@ roll on dashes and walls.
   loses its footing and shatters a tick later (pointed dripstone in reverse), each break able to set off
   the relic's on-shatter blast. Breaking the tip leaves the base. Melting takes base and tip together,
   quietly.
+
+## Conjured blocks (rf82)
+
+Walls, ramparts and the hand-raised structures (pillar, barricade, bridge, dome) are made of the element's own
+material, not a tinted cube. Every element has a see-through **crystal** (wall, bridge, dome) and an opaque
+**masonry** (rampart, pillar, barricade): neutral pale ashlar / clear quartz, water tide stone / held water, fire
+magma basalt / obsidian glass, ice packed ice brick / clear bubbled ice, earth fieldstone / amber, corrosive
+acid-etched stone / acid glass, force white ashlar / pressure glass, psychic rune stone / amethyst, lightning
+fulgurite / fused glass, blood clotted flesh-stone / congealed blood, void starry obsidian / void glass, spatial
+grid tiles / faceted teal glass, necrotic bone brick / grave glass. Magma seams, lightning fractures, runes and void
+stars glow at full brightness (a second model layer with Forge face data light 15). Each element sounds like its
+material and gives off its own light. Textures and models come from `tools/gen_conjured_blocks.py`.
+
+- **Arriving.** A block isn't placed at once. Its column shoves up out of the ground as one piece (the middle
+  column first, rippling outward 2 ticks a column), throwing turf chunks aside and heaving the ground at its foot;
+  a bridge lays itself out span by span from the edge; a dome grows ring by ring from the ground up. Clients draw
+  the block on its way (`client/vfx/ConjuredRise`) and the server sets the real block when it arrives, about a
+  third of a second later (`core/visual/ConjureMotion`), if the space is still free.
+- **Leaving.** In its last 3 seconds a temporary block cracks through the ten vanilla crack stages. When it melts
+  or is broken, masonry crumbles into lit chunks of itself and crystal shatters into glassy shards (spikes crumble
+  too). With `physicalVfx` off, blocks appear and vanish as before, with block dust.
 
 ## Explanations and the test suite (built)
 
@@ -1234,6 +1255,22 @@ set bonuses and the stat sheet, so any of them can hook into any other.
 - **The Assimilation Tonic** takes back all your points. It's crafted shapelessly from a glass
   bottle, 2 amethyst shards, a ghast tear and a golden carrot, and is a 3D bottle model.
 
+#### Resisting crowd control (rf81)
+
+Each kind of control is resisted by one attribute: **Resolve** shrugs off fear, **Might** tears free of roots,
+**Intellect** sees through confusion (and puppeting, and vanilla nausea), **Vitality** keeps you on your feet through a
+stun. Every point does two things: a chance to shrug a fresh control off entirely (60% x (1 - e^(-points/45)), about 21%
+at 30 points, 47% at 90) and a shorter hold when it lands (cut by up to half: 50% x (1 - e^(-points/60))). General status
+resistance still shortens every harmful effect on top. A creature that shrugs a control off is spared it for as long as it
+would have lasted (10 to 100 ticks), so a zone re-applying it can't reroll until it sticks; refreshing a control already
+held doesn't roll. Shrugging off shows: roots burst clods of the ground underfoot, fear blows off as ash with a steadying
+breath, confusion's glyphs scatter, a stun throws sparks with a clang; players read "Your Resolve holds" on the action bar.
+Facsimiles have no level, so their body stands in: Might from attack and heft, Vitality from health, Resolve from armour and
+height, Intellect from their rarest relic, half again for a Mutant. Other creatures have no points.
+
+**Stunned** (new, from the `stun` effect primitive, 1.5 s by default, at most 1.5 s on players): can't walk, jump, swing or
+cast, a creature drops its target and any relic it was winding up gutters out.
+
 ### 3. Player level: Variant Assimilation (built in rf34, see above)
 
 - **A separate XP track.** Vanilla XP stays for enchanting.
@@ -1609,10 +1646,51 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
 - **Look:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker.
 
+## Relic panels (built in rf83)
+
+User's ask: complex relic effects (fold, necromancy) shouldn't depend on prebuilt screens; UI should be generated on the
+fly so relics and artifacts can offer deeper choices.
+
+- A part of a relic with options describes a **page** (core `ui/panel`): a tree of widgets (column, row, heading, text,
+  button, choice, toggle, slider, input, gauge, preview, strip, spacer), texts as translation keys. The server builds the
+  panel; one client screen draws any panel; every use comes back as a `PanelAction` (page, widget, value).
+- **Safety:** an action is checked against the panel as the server would build it at that moment (the widget exists, is
+  enabled, the value is one it offers), then the part applies it and still checks the world. "View" widgets (which room
+  is open) only change what the player sees, kept per player and page source.
+- **Hooks:** a rite implements `RiteHandler.panel` and `apply` (like `actions` for cast bindings); anything else registers
+  a `RelicPanels.PageSource`. Opening: G for the selected core relic, or sneak-use a relic in hand.
+- **Pages so far:** the ossuary (necromancy) and rooms (pocket realm: name, access, unfold from the threshold or inside).
+- **Look:** walnut and brass frame, the relic's colour as accent, animated open and tab change, hover glow, confirm-twice
+  danger buttons, 3D previews.
+
+## Runic Awling (designed rf83; Jams's answers 2026-10-07)
+
+Carve runes into the world with an **Awl** (a new artifact kind, tool category; material sets rune tier, rank sets runes
+per array and live arrays, affixes unlock rune families). Using it on a block face opens the face's **slate** (a panel
+page showing the face's texture under a hex dot lattice); drag between dots to draw strokes, each read as a rune by its
+turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
+- **Language:** an array reads as clauses, **When** (ward, tripwire, pressure, sight, pulse, signal-in, struck), **Who**
+  (kind, side, pick), **What** (emit the focus's payload, bolts, spikes, snares, pull, push, redstone, move blocks, ferry
+  items, farm, craft) and **How** (amplify, repeat, delay, fork, aim, hold). Arrays link by signal runes with AND/OR/NOT,
+  count and latch runes, which is how machines get logic. A full Hex-style stack language comes later as a Mythic awl unlock.
+- **Power:** a **focus relic** sits in the array's socket as a real item on the block (out of the core while set) and
+  supplies element, damage and payload through `CastProfile`; Mana poured in (hold use) or shards charge it.
+- **Constructs:** traps (the block heaves, the payload bursts out), turrets (the top block of a pillar lifts and turns,
+  recoils on firing the focus's projectile), machines (redstone in/out, block movers, item ferries, and full automation:
+  farming and crafting runes).
+- **Physical VFX:** carving cuts real grooves with dust and chips; charging fills the grooves with the focus's substance
+  (flowing water or blood, ice crystals, embers, cracks, bent air, bone spurs); runes drain as the charge drops.
+- **Limits:** runes per array 6/9/12/16/24 by awl rank, 4-12 live arrays per player, 4 links per array, a shared budget
+  of 64 array executions per tick per level (round robin), at most one firing per 5 ticks per array, signal loops wait a
+  tick. Carving checks build permission like folds; arrays never hurt their carver; inscriptions live in chunk data by
+  block and face.
+- **Build order:** panels (rf83), rune core, awl + slate + carving, traps, turrets, machines, Smith's Guide pages.
+
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.
-- Player-authored graphs (Runic Glyph Array) need hard limits on size and executions per tick.
+- Player-authored graphs (Runic Glyph Array, now Runic Awling) need hard limits on size and executions per tick: see
+  "Runic Awling".
 - Custom set pieces: Neural Slip Stream noclip (needs mixins), Corvo's Blanket Fort (pocket
   dimension; see Compact Machines for prior art).
 - Facsimile: a Backrooms-like structure as its home; body parts as artifact materials.

@@ -472,6 +472,7 @@ public final class PowerExplainer {
                             new Key("resource.relicforge." + e.str("resource", "mana")));
             case "root", "fear", "confuse", "disarm", "time_slow", "puppet", "mark" ->
                     Key.of("effect." + e.type(), secs(Primitives.seconds(e, 4, sus) * 20));
+            case "stun" -> Key.of("effect.stun", secs(Primitives.seconds(e, 1.5, sus) * 20));
             case "vulnerable" -> Key.of("effect.vulnerable", secs(Primitives.seconds(e, 6, sus) * 20),
                     pct(0.25 * (e.integer("amplifier", 0) + 1)));
             case "shred" -> Key.of("effect.shred", pct(Math.min(1, 0.25 * (e.integer("amplifier", 0) + 1))),

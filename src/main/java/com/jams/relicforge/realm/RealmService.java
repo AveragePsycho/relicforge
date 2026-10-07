@@ -44,6 +44,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import com.jams.relicforge.core.realm.RoomsPanel;
+import com.jams.relicforge.core.ui.panel.Page;
+import com.jams.relicforge.core.ui.panel.PanelAction;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -163,6 +167,10 @@ public final class RealmService {
         RealmSavedData.Realm realm = data.atThreshold(player.level().dimension(), pos);
         if (realm == null) return;
         if (!realm.owner().equals(player.getUUID())) {
+            if (!admits(player, realm)) {
+                bar(player, Component.translatable("message.relicforge.fold.private"));
+                return;
+            }
             long guests = playersIn(player.server, realm).stream().filter(p -> !p.getUUID().equals(realm.owner())).count();
             if (guests >= realm.spec().guests()) {
                 bar(player, Component.translatable("message.relicforge.fold.closed"));
@@ -170,6 +178,76 @@ public final class RealmService {
             }
         }
         enter(player, realm, true);
+    }
+
+    /** Whether a room's access lets this guest (not its owner) in (rf83; the guest limit still applies). */
+    private static boolean admits(ServerPlayer guest, RealmSavedData.Realm realm) {
+        return switch (realm.access()) {
+            case RoomsPanel.ACCESS_OWNER -> false;
+            case RoomsPanel.ACCESS_ALLIES -> {
+                ServerPlayer owner = guest.server.getPlayerList().getPlayer(realm.owner());
+                yield owner != null && owner.isAlliedTo(guest);
+            }
+            default -> true;
+        };
+    }
+
+    // --- the relic panel's rooms page (rf83) -----------------------------------------------------------
+
+    /** The rooms page of a fold relic's panel: every room it holds for this player, west to east. */
+    public static Page panel(ServerPlayer player, RelicGenome genome, Rite rite, Map<String, String> view) {
+        RealmSavedData data = RealmSavedData.get(player.server);
+        RealmSpec spec = RealmSpec.of(rite);
+        List<RoomsPanel.Room> rooms = new ArrayList<>();
+        for (RealmSavedData.Realm r : rooms(data, player, genome)) rooms.add(view(player, r));
+        long now = player.server.overworld().getGameTime();
+        double left = Math.max(0, (data.lastFold(player.getUUID(), genome.seed()) + spec.cooldownSeconds() * 20L - now) / 20.0);
+        return RoomsPanel.page(rooms, spec.rooms(), left, spec.cooldownSeconds(), view);
+    }
+
+    /** Carries out what the rooms page asked: rename, change who may enter, or unfold. */
+    public static void apply(ServerPlayer player, RelicGenome genome, Rite rite, PanelAction action, Map<String, String> view) {
+        RealmSavedData data = RealmSavedData.get(player.server);
+        List<RealmSavedData.Realm> mine = rooms(data, player, genome);
+        List<RoomsPanel.Room> rooms = new ArrayList<>();
+        for (RealmSavedData.Realm r : mine) rooms.add(view(player, r));
+        RoomsPanel.Change change = RoomsPanel.apply(rooms, action, view);
+        if (change == null) return;
+        RealmSavedData.Realm realm = mine.stream().filter(r -> r.key().equals(change.room())).findFirst().orElse(null);
+        if (realm == null) return;
+        switch (change.what()) {
+            case RoomsPanel.NAME -> data.replace(realm, realm.named(change.value()));
+            case RoomsPanel.ACCESS -> data.replace(realm, realm.withAccess(change.value()));
+            case RoomsPanel.UNFOLD -> {
+                if (unfoldWhy(player, realm) != null || !cooled(player, data, genome.seed(), realm.spec())) return;
+                // From inside, step out first: everyone else then comes out beside you.
+                if (player.level().dimension().equals(ModDimensions.POCKET)) leave(player);
+                unfold(player.server.getLevel(realm.origin()), data, realm, player);
+            }
+            default -> {}
+        }
+    }
+
+    private static List<RealmSavedData.Realm> rooms(RealmSavedData data, ServerPlayer player, RelicGenome genome) {
+        return data.of(player.getUUID(), genome.seed()).stream()
+                .sorted(Comparator.comparingInt(RealmSavedData.Realm::cell).thenComparingInt(RealmSavedData.Realm::slot)).toList();
+    }
+
+    private static RoomsPanel.Room view(ServerPlayer player, RealmSavedData.Realm r) {
+        BlockPos t = r.threshold();
+        double distance = r.origin().equals(player.level().dimension()) ? Math.sqrt(Vec3.atBottomCenterOf(t).distanceToSqr(player.position())) : -1;
+        int inside = playersIn(player.server, r).size();
+        return new RoomsPanel.Room(r.key(), r.name(), r.slot(), r.origin().location().getPath(), t.getX(), t.getY(), t.getZ(), distance,
+                r.spec().width(), r.spec().height(), r.spec().depth(), inside, r.spec().guests(), r.access(), unfoldWhy(player, r));
+    }
+
+    /** Why this player can't unfold this room from where they are (as a cast couldn't), or null. */
+    @Nullable
+    private static String unfoldWhy(ServerPlayer player, RealmSavedData.Realm r) {
+        if (playersIn(player.server, r).contains(player)) return null;
+        if (r.origin().equals(player.level().dimension())
+                && Vec3.atBottomCenterOf(r.threshold()).distanceToSqr(player.position()) <= THRESHOLD_REACH * THRESHOLD_REACH) return null;
+        return "panel.relicforge.rooms.unfold_where";
     }
 
     /** The membrane was used from inside: out you go. */
