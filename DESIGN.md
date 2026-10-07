@@ -2041,7 +2041,7 @@ weakened creature devours it for health and Biomass, which pays the upkeep first
 to let the whole body go for 18 s: a Facsimile body (`core.shape.ApexBody`) drawn in your place, 3.2 blocks tall,
 that tears apart in a Devastator when it ends and burns out every relic for 30 s. The new parts also roll on
 Facsimiles with their own moves (claws blade, hammerfist slam, whipfist tether, bone shield frontal guard).
-rf135 polish: grafts knit out bone by bone, writhing as they set; the full body's feet plant as it walks; many eyes
+rf136 polish: grafts knit out bone by bone, writhing as they set; the full body's feet plant as it walks; many eyes
 open flush over the temples and nape; the carapace caps the shoulders in pauldrons; the full body in the wheel's hub
 takes a click, so letting go of cast never spends it.
 
@@ -2171,6 +2171,12 @@ third less.
   25-30 s. Movement keys steer it, a cast press slams the ground ahead (the relic's payloads at 1.5-2x, everything
   near thrown) once a second, jump makes it leap 9 blocks and land in a smaller slam. Blows meant for you land on
   it. It has no relics, no boss bar, no loot, and crumbles when its time is up or you get off.
+  rf135: it rises with a body: anything (most), always winged, or always of the sea (a Sunken Facsimile's fish or
+  eel grown big; you breathe water while you ride), leaning to winged for lightning and to the sea for water and
+  ice. A winged one takes off and climbs while jump is held, flies the way you look, hovers when you let go, lands
+  when you look down at the ground, and a cast makes it dive and slam where it hits. A sea one swims the way you
+  look (jump held rises) and only crawls on land. A line over the hotbar shows the seconds left and what cast and
+  jump do; off one high up you drift down.
 - **Possession** (Fabled delivery, F2): look at a creature (not a boss, up to 40-60 max health, 80-100 on a Mythic)
   within 16 blocks and cast: your body drops where you stand and you ride it, unseen, for 15-25 s. Movement keys
   walk it, jump makes it jump, a cast press makes it strike what you look at (its own attack plus the relic's

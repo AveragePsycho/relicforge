@@ -713,7 +713,7 @@ public class Facsimile extends Monster {
     }
 
     /**
-     * For a client-only stand-in that is never ticked (a Metamorph's full body, drawn in its player's place, rf135): what
+     * For a client-only stand-in that is never ticked (a Metamorph's full body, drawn in its player's place, rf136): what
      * {@link #tick} does on the client for the renderer, so its feet plant and step, its hands brace and it leans, while
      * whoever owns it moves it. Nothing else of a tick: no physics, no AI.
      */
@@ -1464,7 +1464,8 @@ public class Facsimile extends Monster {
         fallDistance = 0;
         if (flier() && isAlive()) {
             setNoGravity(true);
-            if (onGround() && !holding() && !stilled() && move() == null) {
+            // (rf135: one carrying a rider, a Behemoth, takes off when its rider says so.)
+            if (onGround() && !holding() && !stilled() && move() == null && !isVehicle()) {
                 setDeltaMovement(getDeltaMovement().x, 0.5, getDeltaMovement().z);
                 hasImpulse = true;
             }

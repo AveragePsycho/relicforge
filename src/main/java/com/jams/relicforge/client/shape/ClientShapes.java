@@ -232,7 +232,7 @@ public final class ClientShapes {
         f.hurtTime = p.hurtTime;
         float moved = (float) Mth.length(f.getX() - f.xo, 0, f.getZ() - f.zo);
         f.walkAnimation.update(Math.min(moved * 4, 1), 0.4f);
-        // Its feet plant and stride, its hands brace and its blows lean in, as a real one's would (rf135: it used to skate).
+        // Its feet plant and stride, its hands brace and its blows lean in, as a real one's would (rf136: it used to skate).
         try {
             f.tickPresentation();
         } catch (RuntimeException ex) {
