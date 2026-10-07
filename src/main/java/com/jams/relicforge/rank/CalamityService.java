@@ -73,6 +73,7 @@ public final class CalamityService {
         }
         Rite calamity = g.rank().calamity();
         CalamityHandler handler = HANDLERS.get(calamity.kind());
+        if (calamity.none() && TwinBond.unleash(player, core, slot)) return; // rf127: a twin's bond
         if (calamity.none() || handler == null) {
             bar(player, Component.translatable("message.relicforge.calamity.none", g.name()), ChatFormatting.GRAY);
             return;

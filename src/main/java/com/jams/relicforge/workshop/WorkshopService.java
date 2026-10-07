@@ -574,6 +574,7 @@ public final class WorkshopService {
         ItemStack result = ItemStack.EMPTY;
         Component name = null;
         RelicGenome relic = null;
+        ItemStack twin = ItemStack.EMPTY;
         if (w.kind.relic()) {
             int variant = 0;
             if (!w.picks.isEmpty()) {
@@ -586,6 +587,7 @@ public final class WorkshopService {
             if (relic != null) {
                 relic = relic.withPotency(Grading.potency(relic.potency(), o));
                 result = RelicNbt.toStack(relic);
+                twin = com.jams.relicforge.rank.TwinBond.forged(relic, result); // rf127: now and then a bonded pair
                 com.jams.relicforge.rank.SingularMythics.forged(player.server, relic); // rf124
                 name = Component.literal(relic.name()).withStyle(RelicItem.color(relic.rarity()));
             }
@@ -642,6 +644,12 @@ public final class WorkshopService {
                     Component.translatable("rarity.relicforge." + o.rarity().id())));
         }
         player.sendSystemMessage(msg.withStyle(ChatFormatting.GOLD));
+        if (!twin.isEmpty()) {
+            Component twinName = twin.getHoverName();
+            give(player, twin);
+            player.sendSystemMessage(Component.translatable("message.relicforge.twin.forged", twinName).withStyle(ChatFormatting.LIGHT_PURPLE));
+            level.playSound(null, at, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1f, 0.8f);
+        }
     }
 
     /** A meltdown or a collapse: the work is gone, and leaves shards behind (half what went in). */

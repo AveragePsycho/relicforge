@@ -2180,7 +2180,14 @@ third less.
   blocks, 16 on a Mythic). Look down and you drop into the Backrooms; cast there and you come up in the world
   above, 8 blocks displaced for every block you walked below.
 
-Numbers: `core/rank/RankRules`. Server: `rank/`. Not yet built: twin relics.
+**rf128, twin relics (T5).** About one Fabled forge in seven yields a bonded pair: the relic and a second from
+the same seed, same rank and potency, leaning to the same lead element. Each is an ordinary relic alone. Both in one
+core: casting either (an instant) echoes the other at 60% a moment later. One each in two players' cores links them:
+a thread of light joins them within 64 blocks and every blow either takes is half carried by the other (never enough
+to kill them); Unleash with a twin selected swaps places (same world, 256 blocks), sneak + Unleash looks through
+their eyes for 8 s (96 blocks); the bond then rests 30 s. `/relicforge twin` gives a pair.
+
+Numbers: `core/rank/RankRules`, `core/rank/Twins`. Server: `rank/`. Every idea in the brainstorm is now built.
 
 ## Alchemy (in progress, rf108 on)
 

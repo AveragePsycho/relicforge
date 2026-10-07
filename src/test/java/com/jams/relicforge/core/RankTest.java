@@ -139,6 +139,36 @@ class RankTest {
     }
 
     @Test
+    void twinsComeFromFabledForgesAndShareTheirLead() {
+        int pairs = 0, shared = 0, n = 3000;
+        for (long seed = 0; seed < n; seed++) {
+            assertFalse(com.jams.relicforge.core.rank.Twins.bonded(generator.generate(Rarity.RARE, Seeds.mix(seed), Set.of())));
+            RelicGenome g = generator.generate(Rarity.FABLED, Seeds.mix(seed), Set.of());
+            if (!com.jams.relicforge.core.rank.Twins.bonded(g)) continue;
+            pairs++;
+            RelicGenome t = com.jams.relicforge.core.rank.Twins.twinOf(g, generator);
+            assertEquals(t, com.jams.relicforge.core.rank.Twins.twinOf(g, generator), "deterministic");
+            assertEquals(Rarity.FABLED, t.rarity());
+            assertEquals(g.potency(), t.potency(), 1e-9);
+            assertNotEquals(g.seed(), t.seed());
+            assertNull(CoreTestSupport.firstIncoherence(pool, t), t.toString());
+            if (!g.elements().isEmpty() && t.elements().contains(g.elements().get(0))) shared++;
+        }
+        assertEquals(com.jams.relicforge.core.rank.Twins.CHANCE, pairs / (double) n, 0.03);
+        assertTrue(shared > pairs * 0.6, "shared " + shared + " of " + pairs);
+    }
+
+    @Test
+    void aSharedBlowNeverKillsThePartner() {
+        double[] s = com.jams.relicforge.core.rank.Twins.split(10, 20);
+        assertArrayEquals(new double[]{5, 5}, s, 1e-9);
+        s = com.jams.relicforge.core.rank.Twins.split(10, 3);
+        assertArrayEquals(new double[]{8, 2}, s, 1e-9);
+        s = com.jams.relicforge.core.rank.Twins.split(10, 0.5);
+        assertArrayEquals(new double[]{10, 0}, s, 1e-9);
+    }
+
+    @Test
     void legacyRelicsKeepTheirFirstCalamities() {
         for (long seed = 0; seed < 400; seed++) {
             String kind = Calamities.roll(Seeds.mix(seed), Rarity.MYTHIC, List.of("fire"), true).kind();

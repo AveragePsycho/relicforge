@@ -308,6 +308,11 @@ public class RelicItem extends Item {
                     : Component.translatable("tooltip.relicforge.awakens", com.jams.relicforge.core.rank.RankRules.AWAKEN_LEVEL)
                             .withStyle(ChatFormatting.DARK_GRAY));
         }
+        String twinOf = com.jams.relicforge.rank.TwinBond.twinName(stack); // rf127
+        if (twinOf != null) {
+            tooltip.add(Component.translatable("tooltip.relicforge.twin", twinOf).withStyle(ChatFormatting.LIGHT_PURPLE));
+            tooltip.add(Component.translatable("tooltip.relicforge.twin_hint").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
+        }
         if (com.jams.relicforge.core.rank.ForgeHeart.is(g)) { // rf126
             tooltip.add(Component.translatable("tooltip.relicforge.forge_heart", Sacrifice.heartFed(stack),
                     com.jams.relicforge.core.rank.ForgeHeart.CAP).withStyle(ChatFormatting.LIGHT_PURPLE));

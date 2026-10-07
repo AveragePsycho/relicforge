@@ -185,7 +185,13 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * Slip Stream (rf127, rank.SlipStream) at a, the player radius tall: strength 0 sinking into a wall facing b,
          * 1 coming out of one facing b, 2 sinking through the floor, 3 rising out of it.
          */
-        SLIP
+        SLIP,
+        /**
+         * Twin relics (rf127, rank.TwinBond): strength 0 a twin's echo from a (the eyes) along b; 1 a blow shared
+         * along the thread from a to b; 2 the thread between linked bearers, a to b; 3 (to one player only) look
+         * through the eyes of entity b.x for radius ticks; 4 a swap, from a to b.
+         */
+        TWIN
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

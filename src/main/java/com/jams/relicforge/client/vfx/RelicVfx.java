@@ -146,6 +146,7 @@ public final class RelicVfx {
             case BEHEMOTH -> RideFx.behemoth(f, a, b, r, (int) s);
             case SIEGE -> SiegeFx.play(f, a, b, r, (int) s);
             case SLIP -> SlipFx.play(f, a, b, r, (int) s);
+            case TWIN -> TwinFx.play(f, a, b, r, (int) s);
         }
     }
 

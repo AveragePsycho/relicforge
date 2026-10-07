@@ -2604,4 +2604,23 @@ Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIFs: `tools/mock_ran
   the rider camera on a Behemoth and its leap; that a Behemoth never shows a boss bar and never drops shards;
   Undoing with TNT (blocks come back, chests don't); siege engine sneak-use by another player; Slip Stream in the
   Nether (comes up under the roof) and through a one-block wall.
-- **Next:** twin relics (T5).
+- **Next:** twin relics (T5), done in rf128 below.
+
+## rf128: twin relics (T5)
+
+Summary in DESIGN.md under "Fabled and Mythic ranks". Mock GIF: `tools/mock_rank3.py twin` -> project file
+`fabled-mythic/twin_relics.gif`.
+
+- **Core:** `core/rank/Twins` (`bonded`, `twinOf` tries up to 8 rolls from the seed for one sharing the lead element,
+  `split`). The bond is not in the genome: `rank/TwinBond` puts stack tags `RelicTwin` (pair id) and `RelicTwinOf`
+  (the other's name) on both.
+- **Server:** `WorkshopService.finish` gives the twin with a chat line; `CastingService` calls `TwinBond.resonate`
+  after `Conduit.fired` (instants only, the twin must pass `Conduit.ready`); `CalamityService.unleash` hands a
+  calamity-less twin to `TwinBond.unleash` (swap, or sneak for eyes); links are rebuilt every second from all
+  players' cores; the barrier is a `LivingDamageEvent` split (magic damage to the partner, guarded against recursion).
+  `/relicforge twin`.
+- **Client:** `TwinFx` (thread of `WorldFx.beam` segments with a sag, pulse, swap motes; eyes sets the camera entity
+  and puts it back after `Twins.EYES_TICKS` or if the entity goes). Tooltip lines on both stacks. VFX kind `TWIN`.
+- **Tests:** `RankTest` 15 (twin chance and lead, split never kills).
+- **Check in game:** eyes when the partner is near the edge of view distance; the thread across chunk borders;
+  a swap while one of them rides something; the shared barrier with absorption hearts.

@@ -192,6 +192,7 @@ public final class CastingService {
                     core.setCooldown(slot, profile.cooldownTicks());
                 }
                 com.jams.relicforge.rank.Conduit.fired(player, core, slot, genome); // rf124: the neighbours fire too
+                com.jams.relicforge.rank.TwinBond.resonate(player, core, slot); // rf127: and its twin in this core echoes it
             }
             case CHANNEL -> {
                 int previous = core.channeling();

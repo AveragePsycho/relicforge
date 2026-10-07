@@ -256,6 +256,43 @@ def scene_slip(frames):
         frames.append(r.image())
 
 
+# --- Twin relics ------------------------------------------------------------------------------
+
+def scene_twin(frames):
+    rng = np.random.default_rng(37)
+    A, B = np.array((-4.0, 0, 1.0)), np.array((4.0, 0, 3.0))
+    hit, swap = 22, 48
+    z = dict(p=np.array((-5.5, 0, 3.0)))
+    motes = []
+    for f in range(80):
+        r = M.R((0.0, 4.5, -8.0), (0.0, 1.2, 2.0), fov=60)
+        M.stage(r)
+        pa, pb = (A, B) if f < swap + 8 else (B, A)
+        if not (swap <= f < swap + 8):
+            body(r, pa, 'skin', 'shirt', 'pants', face=-0.8)
+            body(r, pb, 'skin', 'tshirt', 'pants', face=0.8)
+        zombie(r, z['p'], face=2.2, hurt=hit <= f < hit + 4)
+        a, b = pa + (0, 1.1, 0), pb + (0, 1.1, 0)
+        n = 40
+        for i in range(n + 1):
+            t = i / n
+            p = a + (b - a) * t - (0, math.sin(t * math.pi) * 0.35, 0)
+            spark(r, p, 0.09, (0.85, 0.75, 1.0), 0.75)
+            if hit <= f < hit + 10 and abs(t - (f - hit) / 10) < 0.08:
+                spark(r, p, 0.3, (1.0, 0.8, 1.0), 0.8)
+        if f == swap:
+            for (src, dst) in ((A, B), (B, A)):
+                for i in range(40):
+                    p = src + (rng.uniform(-0.35, 0.35), rng.uniform(0, 1.9), rng.uniform(-0.35, 0.35))
+                    motes.append(dict(p=p, v=(dst + (0, 1, 0) - p) / 8))
+        for m in motes:
+            m['p'] = m['p'] + m['v']
+            spark(r, m['p'], 0.15, (0.85, 0.75, 1.0), 0.8)
+        if f == swap + 8: motes.clear()
+        r.flush()
+        frames.append(r.image())
+
+
 def main(out):
     T = M.TEX
     T['skin'] = solid((0.78, 0.6, 0.45)); T['shirt'] = solid((0.2, 0.62, 0.68)); T['pants'] = solid((0.22, 0.24, 0.55))
@@ -263,10 +300,11 @@ def main(out):
     T['zhurt'] = solid((0.85, 0.3, 0.3), seed=5)
     T['gskin'] = solid((0.62, 0.55, 0.6), 0.08, seed=6); T['gflesh'] = solid((0.55, 0.2, 0.28), 0.1, seed=7)
     T['gpants'] = solid((0.3, 0.27, 0.32), 0.08, seed=8)
+    T['tshirt'] = solid((0.7, 0.3, 0.6), seed=9)
     os.makedirs(out, exist_ok=True)
-    only = sys.argv[2:] or ['undoing', 'behemoth', 'siege', 'slip']
-    stills = {'undoing': 56, 'behemoth': 60, 'siege': 50, 'slip': 15}
-    names = {'undoing': 'undoing', 'behemoth': 'behemoth', 'siege': 'siege', 'slip': 'slip_stream'}
+    only = sys.argv[2:] or ['undoing', 'behemoth', 'siege', 'slip', 'twin']
+    stills = {'undoing': 56, 'behemoth': 60, 'siege': 50, 'slip': 15, 'twin': 26}
+    names = {'undoing': 'undoing', 'behemoth': 'behemoth', 'siege': 'siege', 'slip': 'slip_stream', 'twin': 'twin_relics'}
     for key in only:
         frames = []
         globals()['scene_' + key](frames)

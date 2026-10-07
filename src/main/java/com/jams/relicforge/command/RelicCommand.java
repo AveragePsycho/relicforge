@@ -89,6 +89,7 @@ public final class RelicCommand {
                         .then(Commands.argument("dialMana", DoubleArgumentType.doubleArg(0))
                                 .executes(c -> fuse(c, DoubleArgumentType.getDouble(c, "dialMana")))))
                 .then(Commands.literal("forgecheck").executes(RelicCommand::forgeCheck))
+                .then(Commands.literal("twin").executes(RelicCommand::twin))
                 .then(Commands.literal("inspect").executes(RelicCommand::inspect))
                 .then(Commands.literal("guide").executes(RelicCommand::guide))
                 .then(Commands.literal("bearer")
@@ -348,6 +349,18 @@ public final class RelicCommand {
         RelicGenome g = RelicContent.generator().generate(rarity, seed, Set.of());
         give(player, RelicNbt.toStack(g));
         c.getSource().sendSuccess(() -> Component.literal("Generated " + g.name() + " (seed " + seed + ")"), false);
+        return 1;
+    }
+
+    /** A bonded pair of Fabled relics (rf127), as a Fabled forge sometimes yields. */
+    private static int twin(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        RelicGenome g = RelicContent.generator().generate(Rarity.FABLED, player.getRandom().nextLong(), Set.of());
+        ItemStack first = RelicNbt.toStack(g);
+        ItemStack second = com.jams.relicforge.rank.TwinBond.pairFor(g, first);
+        give(player, first);
+        give(player, second);
+        c.getSource().sendSuccess(() -> Component.literal("Twins: " + g.name() + " and ").append(second.getHoverName()), false);
         return 1;
     }
 
