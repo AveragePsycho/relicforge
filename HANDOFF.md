@@ -3034,6 +3034,7 @@ Jams picked these from the head mockups ("keep the blockier head aesthetic"; scu
 - `long_face`: too-tall skull, sagging eye slits, long nose, jaw (role jaw) hanging to the chest with skin strung across the gape.
 Previews: /mnt/project-files/facsimile-quality/new_heads.png, new_heads_on_bodies.png. Not playtested.
 Follow-up (Jams): the mandibles head now meets its neck with a neck-width stem instead of a wide block (mandibles_neck.png).
+Follow-up (Jams): flicker and stray red bars on peeled. Facsimile models draw with no culling, so a face lying in the same plane as another cube's same-facing face z-fights; `settle()` in gen_facsimile.py (part(..., settle=True), on the four new heads) pushes the later face out 0.05. Peeled's two teeth rows no longer overlap, and its diagonal sinew strands (the red bars) are gone, replaced by torn muscle along the flap's hinge.
 
 ## rf147: Metamorph feel overhaul (own limb rig, strikes, landings, body lean) and metamorphic legs
 
@@ -3246,6 +3247,28 @@ cooldowns (`Behemoth.refill`). Relic cooldowns, including a calamity's burnout, 
   completes (log warns "Fresh ground for a fold couldn't be grown" if not), the time it takes, rim fit on hills,
   and the seep door.
 
+## rf154: the Behemoth's rider sits inside its chest (a mech's pilot)
+
+Jams: the shoulder/back seat (rf141) didn't come out nicely; put the player inside the chest like a mech.
+
+- `core/facsimile/RiderSeat` now finds the chest (the highest trunk bone of an upright body, the front trunk bone of a
+  long one or a fish; own cubes only) and `cockpit` = its middle, 60% of the way up: where the rider's eyes go. The
+  shoulder/back code is gone.
+- `MutantFacsimile.positionRider` puts the rider's eyes there (with the flier's lean tilt on the client); `piloting(e)`
+  says whether someone is in one, and `ClientControlFx.onRenderPlayer` doesn't draw them (they'd poke through).
+  First person looks out through the chest from inside (its faces are culled from within).
+- **Tests:** `RiderSeatTest` (eyes inside the chest for any/sky/sea bodies; top or front trunk bone).
+- **Check in game:** the first-person view (does the head or an arm block it?); third person (the beast with no one on
+  it); the hand still drawn in first person.
+
+
+## rf155: wild traps can be found (hidden ones no longer invisible to everyone)
+
+Jams playtested `/relicforge trap`: the runes showed nowhere (world, truesight, slate). Cause: the trap rolled the
+Hidden rune, and a hidden array shows only to its carver, which for a wild array is nobody. Now: the slate shows a
+wild array's runes to whoever opens the face with an awl (so it can be read and scraped); any hidden array's grooves
+show for 5 s after it fires (client `ClientInscriptions.REVEALED`); Hidden chances in the shipped traps lowered
+(plates 0.5, others 0.35-0.4, the alarm plate 0.6 instead of always); `/relicforge trap` lists the runes it cut.
 ## rf156: the Mall, the Hotel, the School and the Library
 
 - Four new Backrooms levels on `GridLevel` (`core/backrooms/MallLevel`, `HotelLevel`, `SchoolLevel`, `LibraryLevel`),

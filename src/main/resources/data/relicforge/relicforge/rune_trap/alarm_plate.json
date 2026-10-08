@@ -2,7 +2,7 @@
   "spot": "floor",
   "weight": 3,
   "danger": [1, 4],
-  "runes": ["pressure", "signal", "hidden"],
+  "runes": ["pressure", "signal", "hidden?0.6"],
   "links": [
     { "spot": "wall", "count": [1, 2], "runes": ["hearing", "enemies", "bolt|emit", "delay?0.3"] }
   ],

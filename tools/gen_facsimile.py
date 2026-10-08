@@ -89,6 +89,29 @@ PARTS = []
 SEA_SLOTS = {"plan", "torso", "head", "arm", "leg", "growth", "skin", "gait"}
 
 
+def settle(bones, nudge=0.05):
+    """Stops z-fighting (the model draws without culling): wherever a cube's face lies in the same plane as an earlier
+    cube's face on the same bone, facing the same way and overlapping it, the later cube's face is pushed out a hair."""
+    for b in bones:
+        cs = b["cubes"]
+        for _ in range(4):
+            moved = False
+            for j in range(len(cs)):
+                for i in range(j):
+                    a, c = cs[i], cs[j]
+                    for ax in range(3):
+                        o = [k for k in range(3) if k != ax]
+                        if not all(min(a["to"][k], c["to"][k]) - max(a["from"][k], c["from"][k]) > 1e-6 for k in o):
+                            continue
+                        if abs(a["from"][ax] - c["from"][ax]) < 1e-6:
+                            c["from"][ax] = round(c["from"][ax] - nudge, 3); moved = True
+                        if abs(a["to"][ax] - c["to"][ax]) < 1e-6:
+                            c["to"][ax] = round(c["to"][ax] + nudge, 3); moved = True
+            if not moved:
+                break
+    return bones
+
+
 def part(slot, pid, weight=10, sea=False, shared=False, **kw):
     if slot in SEA_SLOTS and not sea and not shared:
         kw["excludes"] = list(kw.get("excludes") or []) + ["sea"]
@@ -97,7 +120,7 @@ def part(slot, pid, weight=10, sea=False, shared=False, **kw):
         if key in kw and kw[key]:
             p[key] = kw[key]
     if "bones" in kw:
-        p["bones"] = kw["bones"]
+        p["bones"] = settle(kw["bones"]) if kw.get("settle") else kw["bones"]
     if "sockets" in kw:
         p["sockets"] = kw["sockets"]
     PARTS.append((slot, pid, p))
@@ -384,7 +407,7 @@ for i, (x, y, z, sz, rx, rz) in enumerate([(-1.6, 7.2, -1.5, 1.8, -20, 20), (1.8
     bloom.append(bone(f"stalk{i}", [cube((-0.3, 0, -0.3), (0.3, 1.0, 0.3), "muscle"),
                                     cube((-sz / 2, 1.0, -sz / 2), (sz / 2, 1.0 + sz, sz / 2), "eye")],
                       parent="head", pivot=(x, y, z), rot=(rx, 0, rz), role="twitch"))
-part("head", "eye_bloom", 10, provides=["eyes", "eye_bloom"], affinity=["beam", "element:psychic", "confuse"],
+part("head", "eye_bloom", settle=True, weight=10, provides=["eyes", "eye_bloom"], affinity=["beam", "element:psychic", "confuse"],
      bones=[NECK(), bone("head", [cube((-3.5, 0, -3.5), (3.5, 7, 3.5)), cube((-3, 6.2, -3), (3, 7.6, 3), "muscle"),
                                   cube((-1.6, 0.8, -3.7), (1.6, 1.6, -3.4), "dark")]
                          + row_teeth(-1.4, 1.4, 1.6, -3.8, h=0.6, w=0.4),
@@ -392,18 +415,17 @@ part("head", "eye_bloom", 10, provides=["eyes", "eye_bloom"], affinity=["beam", 
      sockets=CROWN(7.6))
 
 # Peeled: a person's face swung open like a door on one edge, the head behind it raw muscle with staring eyes and a
-# lipless grin, sinew still strung between the two. The face flaps as it works its jaws.
-part("head", "peeled", 8, provides=["mouth", "peeled", "face"], affinity=["lifesteal", "element:blood", "confuse"],
+# lipless grin, its hinge edge torn and raw. The face flaps as it works its jaws.
+part("head", "peeled", settle=True, weight=8, provides=["mouth", "peeled", "face"], affinity=["lifesteal", "element:blood", "confuse"],
      bones=[NECK(), bone("head", [cube((-3.4, 0, -3), (3.4, 8.4, 3.4), "muscle"), cube((-2.6, 1.4, -3.3), (2.6, 3.0, -3), "gum"),
                                   cube((-2.4, 5, -3.2), (-0.8, 6.4, -3.0), "eye"), cube((0.8, 5, -3.2), (2.4, 6.4, -3.0), "eye"),
                                   cube((-3.0, 7.4, -3.4), (3.0, 8.4, -2.6))]
-                         + row_teeth(-2.4, 2.4, 3.0, -3.4) + row_teeth(-2.4, 2.4, 1.4, -3.4, up=True),
+                         + row_teeth(-2.4, 2.4, 3.0, -3.4, h=0.7) + row_teeth(-2.4, 2.4, 1.4, -3.4, up=True, h=0.7),
                          parent="neck", pivot=(0, 3, 0), role="head"),
             bone("face", [cube((0, -8, -0.5), (6.8, 0, 0), "skin", {"north": "face_human", "south": "face_human"}),
-                          cube((5.6, -8, -0.4), (6.8, -5, 0.6), "muscle")],
-                 parent="head", pivot=(-3.4, 8.2, -3.4), rot=(0, -115, 0), role="hinge"),
-            bone("sinew", [cube((-0.2, -4, -0.2), (0.2, 0, 0.2), "muscle"), cube((1.0, -3.2, -0.2), (1.3, 0, 0.1), "muscle")],
-                 parent="head", pivot=(-2.6, 6.5, -3.6), rot=(0, 0, 70), role="twitch")],
+                          cube((5.6, -7.8, -0.4), (6.6, -5, 0.6), "muscle"),
+                          cube((0, -7.2, -0.4), (0.6, -5.8, 0.5), "muscle"), cube((0, -3.6, -0.4), (0.5, -2.0, 0.5), "muscle")],  # torn at the hinge
+                 parent="head", pivot=(-3.4, 8.2, -3.4), rot=(0, -115, 0), role="hinge")],
      sockets=CROWN(8.4))
 
 
@@ -417,7 +439,7 @@ def mandible(s):
                 parent="head", pivot=(1.8 * s, 3.6, -1.6), rot=(-10, -30 * s, 0), role="mandible_" + side)
 
 
-part("head", "mandibles", 8, provides=["mouth", "mandibles"], affinity=["shred", "damage_over_time", "element:poison"],
+part("head", "mandibles", settle=True, weight=8, provides=["mouth", "mandibles"], affinity=["shred", "damage_over_time", "element:poison"],
      stats={"attack": 1},
      bones=[NECK(), bone("head", [cube((-3.2, 3, -2.6), (3.2, 8.6, 3.2)), cube((-2.2, 5.6, -2.9), (-0.8, 6.6, -2.6), "eye"),
                                   cube((0.8, 5.6, -2.9), (2.2, 6.6, -2.6), "eye"), cube((-0.5, 6.8, -2.9), (0.5, 7.6, -2.6), "eye"),
@@ -429,7 +451,7 @@ part("head", "mandibles", 8, provides=["mouth", "mandibles"], affinity=["shred",
 
 # Long face: a face pulled too tall, its eyes dragged down into long sagging slits, and a mouth hanging open far wider
 # than a mouth goes, the jaw dropped halfway down the chest on strings of stretched skin. It gapes wider to bite.
-part("head", "long_face", 8, provides=["mouth", "long_face", "face"], affinity=["drain_stamina", "drain_mana", "confuse"],
+part("head", "long_face", settle=True, weight=8, provides=["mouth", "long_face", "face"], affinity=["drain_stamina", "drain_mana", "confuse"],
      bones=[NECK(), bone("head", [cube((-3, 4.5, -3), (3, 14, 3)),                                      # the skull, too tall
                                   cube((-2.4, 11.0, -3.15), (-0.8, 12.4, -3)), cube((0.8, 11.0, -3.15), (2.4, 12.4, -3)),  # brows
                                   cube((-2.3, 7.6, -3.2), (-0.8, 11.0, -3), "dark"), cube((0.8, 7.6, -3.2), (2.3, 11.0, -3), "dark"),

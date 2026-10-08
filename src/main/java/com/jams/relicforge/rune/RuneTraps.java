@@ -168,7 +168,7 @@ public final class RuneTraps {
             Spots spots = Spots.scan(level, e.getValue(), rng, COLUMNS);
             for (int i = 0; i < want; i++) {
                 TrapBlueprint b = site.pick(traps.traps(), rng);
-                if (b != null && carve(level, b, site.danger(), spots, taken, null, rng)) carved++;
+                if (b != null && carve(level, b, site.danger(), spots, taken, null, rng) != null) carved++;
             }
         }
         return carved;
@@ -231,13 +231,13 @@ public final class RuneTraps {
      * Plans and cuts one trap among {@code spots}: its main array and its links. {@code at} forces the
      * main array onto that face (a command). Nothing is cut unless the whole trap fits.
      */
-    static boolean carve(ServerLevel level, TrapBlueprint b, int danger, Spots spots, List<Spot> taken, Spot at, SeededRandom rng) {
+    static List<Cut> carve(ServerLevel level, TrapBlueprint b, int danger, Spots spots, List<Spot> taken, Spot at, SeededRandom rng) {
         RuneBook book = RelicContent.runes();
         Spot main = at != null ? at : spots.pick(b.main().spot(), taken, rng);
-        if (main == null) return false;
+        if (main == null) return null;
         List<Cut> cuts = new ArrayList<>();
         Cut first = plan(b, b.main(), danger, main, book, rng);
-        if (first == null) return false;
+        if (first == null) return null;
         cuts.add(first);
         for (TrapBlueprint.Link link : b.links()) {
             int n = link.min() + rng.nextInt(link.max() - link.min() + 1), got = 0;
@@ -250,7 +250,7 @@ public final class RuneTraps {
                 near.removeIf(o -> o.pos().equals(s.pos()));
                 got++;
             }
-            if (got < link.min()) return false;
+            if (got < link.min()) return null;
         }
         InscriptionData data = InscriptionData.get(level);
         for (Cut c : cuts) {
@@ -263,7 +263,7 @@ public final class RuneTraps {
             taken.add(c.spot());
             InscriptionService.sync(level, c.spot().pos(), c.spot().face());
         }
-        return true;
+        return cuts;
     }
 
     /** One array of the trap, with a relic rolled to suit it (or none, when it borrows nothing). */
@@ -421,15 +421,16 @@ public final class RuneTraps {
 
     /**
      * Carves trap {@code b} on this face, its links on whatever suits around it (for testing). Returns
-     * false if it couldn't be planned or its links found no room.
+     * the runes of each array cut, main one first, or null if it couldn't be planned or its links found no room.
      */
-    public static boolean carveAt(ServerLevel level, BlockPos pos, Direction face, TrapBlueprint b, int danger) {
+    public static List<List<String>> carveAt(ServerLevel level, BlockPos pos, Direction face, TrapBlueprint b, int danger) {
         SeededRandom rng = new SeededRandom(Seeds.combine(level.getGameTime(), pos.asLong()));
         BlockPos stand = pos.relative(face);
         int r = 6;
         Spots spots = Spots.scan(level, List.of(new BoundingBox(stand.getX() - r, stand.getY() - 3, stand.getZ() - r,
                 stand.getX() + r, stand.getY() + 3, stand.getZ() + r)), rng, 169);
         List<Spot> taken = new ArrayList<>();
-        return carve(level, b, danger, spots, taken, new Spot(pos.immutable(), face), rng);
+        List<Cut> cuts = carve(level, b, danger, spots, taken, new Spot(pos.immutable(), face), rng);
+        return cuts == null ? null : cuts.stream().map(c -> c.carving().runes()).toList();
     }
 }

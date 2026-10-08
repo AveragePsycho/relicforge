@@ -2,6 +2,6 @@
   "spot": "wall",
   "weight": 2,
   "danger": [2, 4],
-  "runes": ["tripwire", "all", "bolt", "fork", "hidden?0.5"],
+  "runes": ["tripwire", "all", "bolt", "fork", "hidden?0.35"],
   "affinity": ["bolt"]
 }

@@ -168,7 +168,8 @@ public final class InscriptionService {
         double mana = SpatialCore.get(player).map(c -> c.pool(ResourceKind.MANA).current()).orElse(0.0);
         String block = String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(pos).getBlock()));
         // A hidden array shows its carver only; to anyone else the face looks bare.
-        boolean hidden = ins != null && !mine && ins.compiled().program() != null && ins.compiled().program().mods().hidden();
+        // A wild array (rf148) has no carver to hide it from: whoever finds the face with an awl reads it.
+        boolean hidden = ins != null && !mine && !ins.wild() && ins.compiled().program() != null && ins.compiled().program().mods().hidden();
         return new SlatePanel.State(block, ins == null || hidden ? List.of() : ins.strokes, awl, held != null, mine, focus,
                 focus == null ? null : Txt.lit(ins.focus.getHoverName().getString()), ins == null ? 0 : ins.charge, mana, candidates);
     }
