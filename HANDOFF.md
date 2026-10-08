@@ -3068,7 +3068,8 @@ it's just models pasted onto the player. Additionally implement metamorphic legs
   - **Clingers** (`hand_feet`): walk into a wall to climb it (client side; a regrip slip every 18 ticks so the server
     never sees a long float), sneak to hang on sliding slowly, half fall damage, +5% speed.
   The full body uses the relic's legs when it has some.
-- **Previews:** `tools/preview_shapes.py --motion <classes> <dump dir>` renders `shape_legs.png` and
+- **Previews:** compile `tools/shape_motion/MotionDump.java` against the mod classes, then
+  `tools/preview_shapes.py --motion <classes> <dir with MotionDump.class>` renders `shape_legs.png` and
   `shape_motion_*.gif` from a small Java dump driving `GraftMotion` (idle, walk, strike, jump, landing).
 - **Tests:** `ShapeTest` +4 (legs slot round-trip, springs settle and the hammerfist overshoots, strikes start and end
   at rest, legs stride and tuck, pillar slam curve).
