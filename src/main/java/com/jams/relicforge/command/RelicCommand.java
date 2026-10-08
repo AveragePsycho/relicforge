@@ -144,7 +144,10 @@ public final class RelicCommand {
                         core.refill(player);
                         for (int i = 0; i < SpatialCore.SLOTS; i++) core.setCooldown(i, 0);
                     });
-                    c.getSource().sendSuccess(() -> Component.literal("Mana, Stamina and cooldowns reset"), false);
+                    // rf152: calamity rests (Unleash again at once) and a ridden Behemoth's slam and leap too.
+                    com.jams.relicforge.rank.CalamityService.clearRests(player);
+                    com.jams.relicforge.rank.Behemoth.refill(player);
+                    c.getSource().sendSuccess(() -> Component.literal("Mana, Stamina and cooldowns reset (calamity rests and Behemoth slam and leap too)"), false);
                     return 1;
                 }))
                 .then(Commands.literal("setlevel")
