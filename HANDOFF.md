@@ -53,6 +53,11 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 1. **Core tests:** `bash $S/rt.sh` from the repo root. It compiles `core` and the tests against a
    JUnit stub and prints any failures plus a count.
 2. **Minecraft-facing code:**
+   - **Preferred:** `tools/compile_check.sh` compiles the whole mod against the real Forge jars in
+     `/mnt/project-files/build-jars/jars/` with `--release 17`. Always pass `--release 17` to any
+     javac you run: the sandbox javac is 21 and accepts Java 21 syntax that Gradle's Java 17 build
+     rejects (rf145: an `instanceof ItemStack stack` on an `ItemStack` broke Jams's build).
+   - Older fallback without the jars:
    - Run a full javac into `/tmp/jfull.txt`:
      `javac -nowarn -Xmaxerrs 100000 -d /tmp/jfo $(find src/main/java -name '*.java') > /tmp/jfull.txt 2>&1`
    - Then run `python3 $S/scan.py`. It reports only errors that involve the mod's own symbols;
@@ -3011,3 +3016,20 @@ the base the rest builds on.
   wall lines).
 - **Check in game:** rebuild hitches when a far region redraws (16x64 columns of setBlock with light); whether the
   small-shift rate feels right; the big shift's sound.
+
+## rf145: build fix (GuiCanvas instanceof) and a Java 17 compile check
+
+- `GuiCanvas.icon` used `draw(...) instanceof ItemStack stack` where `draw` already returns `ItemStack`. Java 21
+  allows that unconditional pattern; Java 17 (Gradle's `--release 17`) does not, so Jams's build failed. Now a
+  plain local plus a null check.
+- Threads compiled with the sandbox's javac 21 and no `--release`, so they never saw it. `tools/compile_check.sh`
+  compiles the whole mod with `--release 17`; it passes on this commit and was the only such occurrence.
+
+## rf146: four new Facsimile heads (eye bloom, peeled, mandibles, long face)
+
+Jams picked these from the head mockups ("keep the blockier head aesthetic"; sculpted and horned skull discarded). All in `tools/gen_facsimile.py` (rf146 heads section, `row_teeth` helper):
+- `eye_bloom`: skull burst into eyes on stalks (role twitch), small lipless mouth.
+- `peeled`: a face_human plate hinged open off a raw muscle head (role hinge, so it flaps with the jaw), sinew strand.
+- `mandibles`: two hooked jaws with inner fangs; new roles `mandible_l`/`mandible_r` in BodyAnimator scissor them apart (yaw) with the jaw cycle.
+- `long_face`: too-tall skull, sagging eye slits, long nose, jaw (role jaw) hanging to the chest with skin strung across the gape.
+Previews: /mnt/project-files/facsimile-quality/new_heads.png, new_heads_on_bodies.png. Not playtested.
