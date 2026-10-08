@@ -1,0 +1,114 @@
+package com.jams.relicforge.backrooms;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.backrooms.BackroomsLayout;
+import com.jams.relicforge.core.backrooms.Epochs;
+import com.jams.relicforge.core.backrooms.LevelPlan;
+import com.jams.relicforge.dimension.DimensionTravel;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.server.ServerLifecycleHooks;
+
+import javax.annotation.Nullable;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongFunction;
+
+/**
+ * The levels of the Backrooms, each in its own dimension and drawn by the one
+ * {@link BackroomsChunkGenerator} (the dimension's generator names its level). A level is a core
+ * {@link LevelPlan} plus the little the game side needs to know about it: how close its fog hangs.
+ */
+public final class BackroomsLevels {
+    private BackroomsLevels() {}
+
+    /**
+     * A level: its id (as the generator JSON names it), its dimension, how to build its plan from the
+     * world seed, and how many blocks away its fog closes in.
+     */
+    public record Def(String id, ResourceKey<Level> key, LongFunction<LevelPlan> plan, float fog) {}
+
+    private static final Map<String, Def> BY_ID = new LinkedHashMap<>();
+    private static final Map<ResourceKey<Level>, Def> BY_KEY = new LinkedHashMap<>();
+
+    public static final Def LOBBY = add("lobby", Backrooms.LEVEL, BackroomsLayout::new, 44);
+
+    private static Def add(String id, ResourceKey<Level> key, LongFunction<LevelPlan> plan, float fog) {
+        Def d = new Def(id, key, plan, fog);
+        BY_ID.put(id, d);
+        BY_KEY.put(key, d);
+        DimensionTravel.register(key, player -> rescue(d, player));
+        return d;
+    }
+
+    static ResourceKey<Level> key(String path) {
+        return ResourceKey.create(Registries.DIMENSION, RelicForge.id(path));
+    }
+
+    public static Collection<Def> all() {
+        return BY_ID.values();
+    }
+
+    @Nullable
+    public static Def byId(String id) {
+        return BY_ID.get(id);
+    }
+
+    @Nullable
+    public static Def of(ResourceKey<Level> key) {
+        return BY_KEY.get(key);
+    }
+
+    @Nullable
+    public static Def of(Level level) {
+        return BY_KEY.get(level.dimension());
+    }
+
+    public static boolean is(Level level) {
+        return BY_KEY.containsKey(level.dimension());
+    }
+
+    private static volatile long seed;
+    private static final Map<String, LevelPlan> PLANS = new ConcurrentHashMap<>();
+
+    /** A level's plan for the running server's world seed, or null with no server. */
+    @Nullable
+    public static LevelPlan plan(String id) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        Def d = BY_ID.get(id);
+        if (server == null || d == null) return null;
+        long s = server.getWorldData().worldGenOptions().seed();
+        if (s != seed) {
+            PLANS.clear();
+            seed = s;
+        }
+        return PLANS.computeIfAbsent(id, k -> d.plan().apply(s));
+    }
+
+    @Nullable
+    public static LevelPlan plan(Level level) {
+        Def d = of(level);
+        return d == null ? null : plan(d.id());
+    }
+
+    /** The level's regions at their current epochs (see {@link BackroomsShuffle}). */
+    public static Epochs epochs(String id) {
+        return BackroomsShuffle.epochs(id);
+    }
+
+    /** Logging in (or, somehow, below the floor) in a level: stay put, or land somewhere new in it. */
+    @Nullable
+    private static Vec3 rescue(Def d, ServerPlayer player) {
+        if (player.getY() > 0) return player.position();
+        LevelPlan l = plan(d.id());
+        if (l == null) return null;
+        int[] a = l.arrival(player.getUUID().getLeastSignificantBits() ^ player.level().getGameTime(), epochs(d.id()));
+        return new Vec3(a[0] + 0.5, a[1], a[2] + 0.5);
+    }
+}

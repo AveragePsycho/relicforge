@@ -1,7 +1,8 @@
 package com.jams.relicforge.backrooms;
 
 import com.jams.relicforge.RelicForge;
-import com.jams.relicforge.core.backrooms.BackroomsLayout;
+import com.jams.relicforge.core.backrooms.Epochs;
+import com.jams.relicforge.core.backrooms.LevelPlan;
 import com.jams.relicforge.core.backrooms.Piece;
 import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.registry.ModEntities;
@@ -72,9 +73,9 @@ public final class BackroomsEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (!Backrooms.inside(player.level()) || player.isSpectator()) return;
-        BackroomsLayout layout = Backrooms.layout();
+        LevelPlan layout = BackroomsLevels.plan(player.level());
         if (layout == null) return;
-        Piece.Fold f = layout.foldAt(player.getX(), player.getY(), player.getZ());
+        Piece.Fold f = layout.foldAt(player.getX(), player.getY(), player.getZ(), epochs(player.level()));
         if (f == null) return;
         if (player.isPassenger()) player.stopRiding();
         // The server side of teleport() takes absolute coordinates (the flags only shape the packet, which the
@@ -93,33 +94,37 @@ public final class BackroomsEvents {
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !Backrooms.inside(level)) return;
-        BackroomsLayout layout = Backrooms.layout();
+        LevelPlan layout = BackroomsLevels.plan(level);
         if (layout == null) return;
-        carry(level, layout);
+        carry(level, layout, epochs(level));
         if (level.getGameTime() % SPAWN_EVERY != 0 || level.getDifficulty() == Difficulty.PEACEFUL) return;
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) continue;
-            int floor = BackroomsLayout.floorOf((int) Math.floor(player.getY()));
-            BackroomsLayout.Sampler s = layout.sampler(floor);
-            boolean dark = s.at(player.getBlockX(), player.getBlockZ()).mood() == BackroomsLayout.Mood.DARK;
+            // Dark where the lights have died: more of them.
+            boolean dark = level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, player.blockPosition()) < 5;
             int near = level.getEntitiesOfClass(Facsimile.class, new AABB(player.blockPosition()).inflate(48, 12, 48)).size();
             if (near >= (dark ? NEAR_DARK : NEAR)) continue;
-            spawnNear(level, layout, s, player);
+            spawnNear(level, player);
         }
+    }
+
+    static Epochs epochs(net.minecraft.world.level.Level level) {
+        BackroomsLevels.Def d = BackroomsLevels.of(level);
+        return d == null ? Epochs.NONE : BackroomsLevels.epochs(d.id());
     }
 
     /**
      * Folds take whatever else steps into them too: the Facsimile on your heels follows you round the
      * Penrose stair, a thrown item or an arrow carries on. Only near players (nothing else is ticking).
      */
-    private static void carry(ServerLevel level, BackroomsLayout layout) {
+    private static void carry(ServerLevel level, LevelPlan layout, Epochs epochs) {
         if (level.players().isEmpty()) return;
         Set<Entity> seen = new HashSet<>();
         for (ServerPlayer player : level.players()) {
             AABB near = player.getBoundingBox().inflate(48, 16, 48);
             for (Entity e : level.getEntities((Entity) null, near, e -> !(e instanceof Player) && !e.isPassenger() && !e.isVehicle() && e.isAlive())) {
                 if (!seen.add(e)) continue;
-                Piece.Fold f = layout.foldAt(e.getX(), e.getY(), e.getZ());
+                Piece.Fold f = layout.foldAt(e.getX(), e.getY(), e.getZ(), epochs);
                 if (f == null) continue;
                 e.teleportTo(e.getX() + f.dx(), e.getY() + f.dy(), e.getZ() + f.dz());
                 if (e instanceof Mob mob) mob.getNavigation().stop(); // its path was laid on the other side
@@ -127,17 +132,17 @@ public final class BackroomsEvents {
         }
     }
 
-    private static void spawnNear(ServerLevel level, BackroomsLayout layout, BackroomsLayout.Sampler s, ServerPlayer player) {
+    /** A Facsimile on open floor about the player's height, 18 to 36 blocks off and out of sight. */
+    private static void spawnNear(ServerLevel level, ServerPlayer player) {
         var random = level.getRandom();
-        int y = BackroomsLayout.base(s.floor) + 1;
         for (int attempt = 0; attempt < 12; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2, dist = 18 + random.nextDouble() * 18;
             int x = player.getBlockX() + (int) Math.round(Math.cos(angle) * dist);
             int z = player.getBlockZ() + (int) Math.round(Math.sin(angle) * dist);
-            BackroomsLayout.Column c = s.at(x, z);
-            if (c.reserved() || c.solid() != BackroomsLayout.Solid.AIR || c.lintel() || c.hole()) continue;
-            BlockPos pos = new BlockPos(x, y, z);
-            if (!level.isLoaded(pos)) continue;
+            if (!level.isLoaded(new BlockPos(x, player.getBlockY(), z))) continue;
+            BlockPos pos = BackroomsShifts.feet(level, x, player.getBlockY(), z);
+            if (pos == null || !level.getBlockState(pos).getFluidState().isEmpty()) continue;
+            int y = pos.getY();
             // Out of sight.
             Vec3 at = new Vec3(x + 0.5, y + 1.2, z + 0.5);
             if (level.clip(new ClipContext(player.getEyePosition(), at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)).getType()

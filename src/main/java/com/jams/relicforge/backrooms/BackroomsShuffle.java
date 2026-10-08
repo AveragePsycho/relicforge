@@ -1,0 +1,460 @@
+package com.jams.relicforge.backrooms;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.backrooms.Epochs;
+import com.jams.relicforge.core.backrooms.LevelPlan;
+import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.realm.PlacedBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.LongArrayTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.ChunkDataEvent;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+
+/**
+ * The Backrooms never hold still. Every region of a level has an epoch ({@link Epochs}); a region at a
+ * new epoch draws new rooms. This class decides when epochs move and rebuilds what's already generated.
+ *
+ * <ul>
+ *   <li><b>Cold regions shuffle.</b> A region no player has been within {@link #WARM} blocks of for five
+ *       to ten minutes moves to its next epoch. Its chunks are redrawn: at once if they're loaded (no one
+ *       is near enough to see), otherwise when they next load. Each chunk remembers the epochs it was
+ *       drawn at (in its own save data), so it knows when it's behind.</li>
+ *   <li><b>Builds pin their region</b> (Jams, 2026-10-08): a region holding a block a player placed
+ *       ({@link PlacedBlocks}) never shuffles while it stands.</li>
+ *   <li><b>Big shifts.</b> Every twenty to forty minutes the lights stutter through the whole level, a
+ *       deep thud rolls through, and every region nobody is near moves on at once.</li>
+ * </ul>
+ * The borders between regions never change, so whatever shuffles, every level stays connected. Small
+ * shifts in sight-adjacent halls (a doorway closing behind you) are {@link BackroomsShifts}.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class BackroomsShuffle {
+    private BackroomsShuffle() {}
+
+    /** A region is warm while a player is this close to it (blocks, either axis). */
+    public static final int WARM = 96;
+    /** Ticks a region must be cold before it shuffles: somewhere between these. */
+    static final long COLD_MIN = 6000, COLD_MAX = 12000;
+    /** Ticks between big shifts: somewhere between these. */
+    static final long BIG_MIN = 24000, BIG_MAX = 48000;
+    static final int CHECK_EVERY = 100;
+    /** Stale chunks redrawn per tick. */
+    static final int REBUILDS_PER_TICK = 2;
+    private static final String TAG = "RelicforgeEpochs";
+
+    /** Called after a level's big shift (door links between levels come undone, for one). */
+    private static final List<Consumer<ServerLevel>> ON_BIG_SHIFT = new ArrayList<>();
+
+    public static void onBigShift(Consumer<ServerLevel> listener) {
+        ON_BIG_SHIFT.add(listener);
+    }
+
+    /** A level's shuffle state, saved with the level. */
+    static final class State extends SavedData {
+        static final String NAME = "relicforge_backrooms_shuffle";
+
+        /** Added to every region's epoch; a big shift bumps it (and holds warm regions back). */
+        volatile int global;
+        /** Each region's own offset from {@link #global}. */
+        final Map<Long, Integer> local = new ConcurrentHashMap<>();
+        /** Game time a player was last near each region that hasn't shuffled since. Main thread. */
+        final Map<Long, Long> warm = new HashMap<>();
+        long nextBig = -1;
+        /** Per chunk: the regions it was drawn from and their epochs, as (key, epoch) pairs. */
+        final Map<Long, long[]> stamps = new ConcurrentHashMap<>();
+        /** Loaded chunks, and those waiting to be redrawn. Main thread. */
+        final Set<Long> loaded = ConcurrentHashMap.newKeySet();
+        final ArrayDeque<Long> pending = new ArrayDeque<>();
+        final Set<Long> queued = new java.util.HashSet<>();
+
+        final Epochs epochs = (rx, rz) -> global + local.getOrDefault(key(rx, rz), 0);
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            tag.putInt("Global", global);
+            tag.putLong("NextBig", nextBig);
+            long[] l = new long[local.size() * 2];
+            int i = 0;
+            for (Map.Entry<Long, Integer> e : local.entrySet()) { l[i++] = e.getKey(); l[i++] = e.getValue(); }
+            tag.put("Local", new LongArrayTag(l));
+            long[] w = new long[warm.size() * 2];
+            i = 0;
+            for (Map.Entry<Long, Long> e : warm.entrySet()) { w[i++] = e.getKey(); w[i++] = e.getValue(); }
+            tag.put("Warm", new LongArrayTag(w));
+            return tag;
+        }
+
+        static State load(CompoundTag tag) {
+            State s = new State();
+            s.global = tag.getInt("Global");
+            s.nextBig = tag.getLong("NextBig");
+            long[] l = tag.getLongArray("Local");
+            for (int i = 0; i + 1 < l.length; i += 2) s.local.put(l[i], (int) l[i + 1]);
+            long[] w = tag.getLongArray("Warm");
+            for (int i = 0; i + 1 < w.length; i += 2) s.warm.put(w[i], w[i + 1]);
+            return s;
+        }
+    }
+
+    private static final Map<String, State> STATES = new ConcurrentHashMap<>();
+
+    static long key(int rx, int rz) {
+        return ((long) rx << 32) | (rz & 0xFFFFFFFFL);
+    }
+
+    static int rx(long key) {
+        return (int) (key >> 32);
+    }
+
+    static int rz(long key) {
+        return (int) key;
+    }
+
+    /** A level's regions at their current epochs (nothing shuffled when the level isn't loaded). */
+    public static Epochs epochs(String level) {
+        State s = STATES.get(level);
+        return s == null ? Epochs.NONE : s.epochs;
+    }
+
+    /** Current epoch of the region holding block (x, z) in a level. */
+    public static int epochAt(ServerLevel level, int x, int z) {
+        BackroomsLevels.Def d = BackroomsLevels.of(level);
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (d == null || plan == null) return 0;
+        return epochs(d.id()).epoch(plan.regionOf(x), plan.regionOf(z));
+    }
+
+    /**
+     * The regions a chunk's columns depend on: those its columns are in, and those of the column just
+     * west and north of it (a wall line's corner posts look at the walls on both sides).
+     */
+    static List<long[]> regionsOf(LevelPlan plan, int cx, int cz) {
+        int x0 = cx << 4, z0 = cz << 4;
+        List<long[]> out = new ArrayList<>(4);
+        for (int rx = plan.regionOf(x0 - 1); rx <= plan.regionOf(x0 + 15); rx++)
+            for (int rz = plan.regionOf(z0 - 1); rz <= plan.regionOf(z0 + 15); rz++) out.add(new long[] {rx, rz});
+        return out;
+    }
+
+    /**
+     * For the generator: notes the epochs a chunk is about to be drawn at and returns them fixed, so the
+     * chunk is drawn exactly as stamped even if an epoch moves meanwhile. Any thread.
+     */
+    static Epochs stamp(String level, LevelPlan plan, ChunkPos cp) {
+        State s = STATES.get(level);
+        if (s == null) return Epochs.NONE;
+        List<long[]> rs = regionsOf(plan, cp.x, cp.z);
+        long[] pairs = new long[rs.size() * 2];
+        Map<Long, Integer> fixed = new HashMap<>();
+        int i = 0;
+        for (long[] r : rs) {
+            int e = s.epochs.epoch((int) r[0], (int) r[1]);
+            long k = key((int) r[0], (int) r[1]);
+            pairs[i++] = k;
+            pairs[i++] = e;
+            fixed.put(k, e);
+        }
+        s.stamps.put(cp.toLong(), pairs);
+        return (rx, rz) -> {
+            Integer e = fixed.get(key(rx, rz));
+            return e != null ? e : s.epochs.epoch(rx, rz);
+        };
+    }
+
+    /** The regions a chunk was drawn at an older epoch than they're at now. */
+    static List<Long> stale(State s, LevelPlan plan, long chunk) {
+        ChunkPos cp = new ChunkPos(chunk);
+        long[] pairs = s.stamps.get(chunk);
+        List<Long> out = new ArrayList<>();
+        for (long[] r : regionsOf(plan, cp.x, cp.z)) {
+            long k = key((int) r[0], (int) r[1]);
+            int built = 0;
+            if (pairs != null) for (int i = 0; i + 1 < pairs.length; i += 2) if (pairs[i] == k) { built = (int) pairs[i + 1]; break; }
+            if (built != s.epochs.epoch((int) r[0], (int) r[1])) out.add(k);
+        }
+        return out;
+    }
+
+    private static State state(ServerLevel level) {
+        BackroomsLevels.Def d = BackroomsLevels.of(level);
+        return d == null ? null : STATES.get(d.id());
+    }
+
+    // --- loading ------------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onLevelLoad(LevelEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        BackroomsLevels.Def d = BackroomsLevels.of(level);
+        if (d == null) return;
+        State s = level.getDataStorage().computeIfAbsent(State::load, State::new, State.NAME);
+        STATES.put(d.id(), s);
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        BackroomsLevels.Def d = BackroomsLevels.of(level);
+        if (d != null) STATES.remove(d.id());
+    }
+
+    /** The stamp is saved inside the chunk, with the level's id (the load event doesn't say which level). */
+    @SubscribeEvent
+    public static void onChunkSave(ChunkDataEvent.Save event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        BackroomsLevels.Def d = BackroomsLevels.of(level);
+        if (d == null) return;
+        State s = STATES.get(d.id());
+        long[] pairs = s == null ? null : s.stamps.get(event.getChunk().getPos().toLong());
+        if (pairs == null) return;
+        CompoundTag t = new CompoundTag();
+        t.putString("Level", d.id());
+        t.putLongArray("Regions", pairs);
+        event.getData().put(TAG, t);
+    }
+
+    @SubscribeEvent
+    public static void onChunkRead(ChunkDataEvent.Load event) {
+        if (!event.getData().contains(TAG, Tag.TAG_COMPOUND)) return;
+        CompoundTag t = event.getData().getCompound(TAG);
+        State s = STATES.get(t.getString("Level"));
+        if (s != null) s.stamps.put(event.getChunk().getPos().toLong(), t.getLongArray("Regions"));
+    }
+
+    @SubscribeEvent
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getChunk() instanceof LevelChunk chunk)) return;
+        State s = state(level);
+        if (s == null) return;
+        long k = chunk.getPos().toLong();
+        s.loaded.add(k);
+        level.getServer().tell(new TickTask(level.getServer().getTickCount(), () -> check(level, s, k)));
+    }
+
+    @SubscribeEvent
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getChunk() instanceof LevelChunk chunk)) return;
+        State s = state(level);
+        if (s == null) return;
+        long k = chunk.getPos().toLong();
+        s.loaded.remove(k);
+        // The chunk is saved right after this; forget its stamp once it has been.
+        level.getServer().tell(new TickTask(level.getServer().getTickCount() + 1, () -> {
+            if (!s.loaded.contains(k)) s.stamps.remove(k);
+        }));
+    }
+
+    /** Queues a loaded chunk to be redrawn if any region it draws from has moved on. */
+    static void check(ServerLevel level, State s, long chunk) {
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (plan == null || !s.loaded.contains(chunk) || s.queued.contains(chunk)) return;
+        if (!stale(s, plan, chunk).isEmpty()) {
+            s.queued.add(chunk);
+            s.pending.add(chunk);
+        }
+    }
+
+    // --- ticking ------------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        State s = state(level);
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (s == null || plan == null) return;
+        for (int i = 0; i < REBUILDS_PER_TICK && !s.pending.isEmpty(); i++) {
+            long chunk = s.pending.poll();
+            s.queued.remove(chunk);
+            if (s.loaded.contains(chunk)) rebuild(level, s, plan, chunk);
+        }
+        long now = level.getGameTime();
+        if (now % CHECK_EVERY != 0) return;
+        if (s.nextBig < 0) s.nextBig = now + BIG_MIN + level.getRandom().nextInt((int) (BIG_MAX - BIG_MIN));
+        warm(level, s, plan, now);
+        cool(level, s, plan, now);
+        if (now >= s.nextBig) bigShift(level, s, plan, now);
+    }
+
+    /** Marks the regions near every player warm. */
+    private static void warm(ServerLevel level, State s, LevelPlan plan, long now) {
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            int x = p.getBlockX(), z = p.getBlockZ();
+            for (int rx = plan.regionOf(x - WARM); rx <= plan.regionOf(x + WARM); rx++)
+                for (int rz = plan.regionOf(z - WARM); rz <= plan.regionOf(z + WARM); rz++) s.warm.put(key(rx, rz), now);
+        }
+        s.setDirty();
+    }
+
+    /** Whether players have built in a region (it holds still while they have). */
+    static boolean pinned(ServerLevel level, LevelPlan plan, long region) {
+        int x0 = rx(region) * plan.span(), z0 = rz(region) * plan.span();
+        return PlacedBlocks.get(level).anyIn(x0, z0, x0 + plan.span() - 1, z0 + plan.span() - 1);
+    }
+
+    /** Regions left cold long enough move on (unless pinned), and their loaded chunks are redrawn. */
+    private static void cool(ServerLevel level, State s, LevelPlan plan, long now) {
+        Iterator<Map.Entry<Long, Long>> it = s.warm.entrySet().iterator();
+        List<Long> moved = new ArrayList<>();
+        while (it.hasNext()) {
+            Map.Entry<Long, Long> e = it.next();
+            long k = e.getKey();
+            long wait = COLD_MIN + Math.floorMod(Seeds.combine(k, s.global + s.local.getOrDefault(k, 0)), COLD_MAX - COLD_MIN);
+            if (now - e.getValue() < wait || pinned(level, plan, k)) continue;
+            it.remove();
+            s.local.merge(k, 1, Integer::sum);
+            moved.add(k);
+        }
+        if (moved.isEmpty()) return;
+        s.setDirty();
+        for (long k : moved) queueRegion(level, s, plan, k);
+    }
+
+    /** Queues every loaded chunk a region's columns (and the wall lines east and south of it) are in. */
+    private static void queueRegion(ServerLevel level, State s, LevelPlan plan, long region) {
+        int x0 = rx(region) * plan.span(), z0 = rz(region) * plan.span();
+        for (int cx = x0 >> 4; cx <= (x0 + plan.span()) >> 4; cx++)
+            for (int cz = z0 >> 4; cz <= (z0 + plan.span()) >> 4; cz++) check(level, s, ChunkPos.asLong(cx, cz));
+    }
+
+    /**
+     * The whole level lurches: lights stutter for everyone in it, a thud rolls through, and every region
+     * nobody is near (and nobody has built in) moves on at once.
+     */
+    static void bigShift(ServerLevel level, State s, LevelPlan plan, long now) {
+        s.nextBig = now + BIG_MIN + level.getRandom().nextInt((int) (BIG_MAX - BIG_MIN));
+        // Warm and pinned regions hold still: the global bump is taken back off them.
+        for (long k : s.warm.keySet()) s.local.merge(k, -1, Integer::sum);
+        s.global++;
+        s.setDirty();
+        for (ServerPlayer p : level.players()) {
+            p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0, false, false));
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                    net.minecraft.core.Holder.direct(SoundEvents.WARDEN_HEARTBEAT), SoundSource.AMBIENT,
+                    p.getX(), p.getY() - 6, p.getZ(), 3.0f, 0.5f, level.getRandom().nextLong()));
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.AMBIENT, 0.35f, 0.35f);
+        }
+        for (long chunk : s.loaded) check(level, s, chunk);
+        for (Consumer<ServerLevel> l : ON_BIG_SHIFT) l.accept(level);
+    }
+
+    /** For the op command: a big shift now. */
+    public static boolean forceBigShift(ServerLevel level) {
+        State s = state(level);
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (s == null || plan == null) return false;
+        bigShift(level, s, plan, level.getGameTime());
+        return true;
+    }
+
+    // --- redrawing ----------------------------------------------------------------------------------
+
+    /**
+     * Redraws a loaded chunk's columns that belong to regions that moved on. Players' blocks stay put;
+     * whatever was standing in a column that's now wall is set down on the nearest open floor.
+     */
+    static void rebuild(ServerLevel level, State s, LevelPlan plan, long chunk) {
+        List<Long> stale = stale(s, plan, chunk);
+        if (stale.isEmpty()) return;
+        ChunkPos cp = new ChunkPos(chunk);
+        int x0 = cp.getMinBlockX(), z0 = cp.getMinBlockZ(), h = plan.height();
+        boolean[] redo = new boolean[256];
+        int count = 0;
+        for (int dz = 0; dz < 16; dz++) {
+            for (int dx = 0; dx < 16; dx++) {
+                int x = x0 + dx, z = z0 + dz;
+                for (long k : stale) {
+                    int rx = rx(k), rz = rz(k);
+                    boolean ix = plan.regionOf(x) == rx || plan.regionOf(x - 1) == rx;
+                    boolean iz = plan.regionOf(z) == rz || plan.regionOf(z - 1) == rz;
+                    if (ix && iz) { redo[dx + dz * 16] = true; count++; break; }
+                }
+            }
+        }
+        // Stamp first: the fill below is drawn at exactly these epochs.
+        Epochs epochs = stamp(BackroomsLevels.of(level).id(), plan, cp);
+        if (count == 0) return;
+        int[] tiles = new int[256 * h];
+        plan.fill(x0, z0, 16, 16, epochs, (x, y, z, t) -> {
+            if (y >= 0 && y < h) tiles[(x - x0) + 16 * ((z - z0) + 16 * y)] = t;
+        });
+        PlacedBlocks placed = PlacedBlocks.get(level);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = 0; y < h; y++) {
+            for (int dz = 0; dz < 16; dz++) {
+                for (int dx = 0; dx < 16; dx++) {
+                    if (!redo[dx + dz * 16]) continue;
+                    pos.set(x0 + dx, y, z0 + dz);
+                    BlockState want = BackroomsPalette.state(tiles[dx + 16 * (dz + 16 * y)]);
+                    BlockState have = level.getBlockState(pos);
+                    if (have == want || placed.placed(pos) || level.getBlockEntity(pos) != null) continue;
+                    level.setBlock(pos, want, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
+        }
+        // Anything caught inside a new wall is set down somewhere open nearby.
+        AABB box = new AABB(x0, 0, z0, x0 + 16, h, z0 + 16);
+        for (Entity e : level.getEntities((Entity) null, box, e -> !(e instanceof Player) && !e.isPassenger())) {
+            if (level.noCollision(e)) continue;
+            BlockPos to = openNear(level, e.blockPosition(), h);
+            if (to != null) {
+                e.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+                if (e instanceof Mob m) m.getNavigation().stop();
+            } else if (!(e instanceof Mob m && m.isPersistenceRequired())) {
+                e.discard();
+            }
+        }
+    }
+
+    /** The nearest spot within a few blocks with two blocks of room over solid floor. */
+    static BlockPos openNear(ServerLevel level, BlockPos from, int h) {
+        for (int r = 0; r <= 8; r++) {
+            for (int dy = -3; dy <= 6; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                        BlockPos p = from.offset(dx, dy, dz);
+                        if (p.getY() < 1 || p.getY() >= h - 1) continue;
+                        if (level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                                && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                                && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) return p;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+}

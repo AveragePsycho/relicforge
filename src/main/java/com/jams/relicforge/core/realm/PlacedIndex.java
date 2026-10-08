@@ -42,6 +42,21 @@ public final class PlacedIndex {
         return s != null && s.contains(pack(x, y, z));
     }
 
+    /** Whether any placed block stands in the columns x0..x1, z0..z1 (inclusive), at any height. */
+    public boolean anyIn(int x0, int z0, int x1, int z1) {
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                Set<Long> s = byChunk.get(((long) cx << 32) | (cz & 0xFFFFFFFFL));
+                if (s == null) continue;
+                for (long p : s) {
+                    int x = (int) (p >> 38), z = (int) (p << 26 >> 38);
+                    if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public int size() {
         return byChunk.values().stream().mapToInt(Set::size).sum();
     }

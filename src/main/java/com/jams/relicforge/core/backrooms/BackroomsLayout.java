@@ -29,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link Piece}: impossible architecture, some of it with {@link Piece.Fold folds} that move you
  * without anything in view changing.
  */
-public final class BackroomsLayout {
+public final class BackroomsLayout implements LevelPlan {
     /** Average blocks per cell, wall line included, and the narrowest and widest a cell gets. */
     public static final int CELL = 6, MIN_CELL = 4, MAX_CELL = 9;
     /** Cells per region side. */
@@ -95,6 +95,9 @@ public final class BackroomsLayout {
     private final long worldSeed, seed;
     private final Map<Long, Placed[]> placements = new ConcurrentHashMap<>();
 
+    /** Mixed into a region's seeds once it has shuffled ({@link Epochs}); epoch 0 is the original draw. */
+    private static final long EPOCH_SALT = 0x5EED_E90C_0000L;
+
     public BackroomsLayout(long worldSeed) {
         this.worldSeed = worldSeed;
         this.seed = Seeds.combine(worldSeed, Seeds.ofString("relicforge:backrooms/level0"));
@@ -105,17 +108,46 @@ public final class BackroomsLayout {
         return worldSeed;
     }
 
-    private long regionSeed(int rx, int rz, int floor, String what) {
-        return new SeededRandom(Seeds.combine(seed, Seeds.combine(Seeds.combine(rx, rz), floor))).fork(what).nextLong();
+    @Override
+    public String id() {
+        return "lobby";
     }
 
+    @Override
+    public int height() {
+        return HEIGHT;
+    }
+
+    @Override
+    public int span() {
+        return SPAN;
+    }
+
+    /** The seed a region's insides are drawn from at an epoch. */
+    private long eseed(int epoch) {
+        return epoch == 0 ? seed : Seeds.combine(seed, EPOCH_SALT + epoch);
+    }
+
+    private long regionSeed(int rx, int rz, int epoch, int floor, String what) {
+        return new SeededRandom(Seeds.combine(eseed(epoch), Seeds.combine(Seeds.combine(rx, rz), floor))).fork(what).nextLong();
+    }
+
+    private long regionSeed(int rx, int rz, int floor, String what) {
+        return regionSeed(rx, rz, 0, floor, what);
+    }
+
+    /** A region floor's mood as first drawn (what its borders are built from). */
     public Mood mood(int rx, int rz, int floor) {
-        return new SeededRandom(regionSeed(rx, rz, floor, "mood")).pickWeighted(Arrays.asList(Mood.values()), m -> m.weight);
+        return mood(rx, rz, 0, floor);
+    }
+
+    public Mood mood(int rx, int rz, int epoch, int floor) {
+        return new SeededRandom(regionSeed(rx, rz, epoch, floor, "mood")).pickWeighted(Arrays.asList(Mood.values()), m -> m.weight);
     }
 
     /** Wallpaper pattern (0 to 2) for a region floor. */
-    public int pattern(int rx, int rz, int floor) {
-        return new SeededRandom(regionSeed(rx, rz, floor, "pattern")).nextInt(3);
+    public int pattern(int rx, int rz, int epoch, int floor) {
+        return new SeededRandom(regionSeed(rx, rz, epoch, floor, "pattern")).nextInt(3);
     }
 
     /**
@@ -150,29 +182,33 @@ public final class BackroomsLayout {
         }
     }
 
-    /** The piece on each floor of a region, or null. A piece spanning floors fills every one of them. */
+    /** The piece on each floor of a region as first drawn, or null. A piece spanning floors fills every one of them. */
     public Placed[] placements(int rx, int rz) {
-        long key = Seeds.combine(rx, rz);
+        return placements(rx, rz, 0);
+    }
+
+    public Placed[] placements(int rx, int rz, int epoch) {
+        long key = Seeds.combine(Seeds.combine(rx, rz), epoch);
         Placed[] p = placements.get(key);
         if (p != null) return p;
         if (placements.size() > 4096) placements.clear();
-        p = place(rx, rz);
+        p = place(rx, rz, epoch);
         placements.put(key, p);
         return p;
     }
 
-    private Placed[] place(int rx, int rz) {
+    private Placed[] place(int rx, int rz, int epoch) {
         Placed[] out = new Placed[FLOORS];
-        SeededRandom r = new SeededRandom(regionSeed(rx, rz, 0, "pieces"));
+        SeededRandom r = new SeededRandom(regionSeed(rx, rz, epoch, 0, "pieces"));
         int[] cx = cuts(true, rx), cz = cuts(false, rz);
         // One tall piece at most, then a chance of a one-floor piece on each floor left.
         if (r.chance(0.5)) {
             List<Piece> tall = Pieces.ALL.stream().filter(pc -> pc.span() > 1).toList();
             int f0 = r.nextInt(FLOORS);
-            Piece pc = r.pickWeighted(tall, x -> (int) Math.round(100 * x.weight(mood(rx, rz, f0))));
+            Piece pc = r.pickWeighted(tall, x -> (int) Math.round(100 * x.weight(mood(rx, rz, epoch, f0))));
             if (pc != null && pc.span() <= FLOORS) {
                 int floor = r.nextInt(FLOORS - pc.span() + 1);
-                Placed pl = fit(pc, rx, rz, floor, cx, cz, r.fork("tall"));
+                Placed pl = fit(pc, rx, rz, epoch, floor, cx, cz, r.fork("tall"));
                 if (pl != null) for (int f = floor; f < floor + pc.span(); f++) out[f] = pl;
             }
         }
@@ -181,15 +217,15 @@ public final class BackroomsLayout {
             if (out[f] != null) continue;
             SeededRandom rf = r.fork("floor" + f);
             if (!rf.chance(0.26)) continue;
-            Mood mood = mood(rx, rz, f);
+            Mood mood = mood(rx, rz, epoch, f);
             Piece pc = rf.pickWeighted(single, x -> (int) Math.round(100 * x.weight(mood)));
-            if (pc != null) out[f] = fit(pc, rx, rz, f, cx, cz, rf);
+            if (pc != null) out[f] = fit(pc, rx, rz, epoch, f, cx, cz, rf);
         }
         return out;
     }
 
     /** Grows a cell rectangle from a random corner until the piece fits, keeping a cell clear of the region's edge. */
-    private Placed fit(Piece pc, int rx, int rz, int floor, int[] cx, int[] cz, SeededRandom r) {
+    private Placed fit(Piece pc, int rx, int rz, int epoch, int floor, int[] cx, int[] cz, SeededRandom r) {
         for (int attempt = 0; attempt < 6; attempt++) {
             int x0 = r.nextInt(1, REGION / 2), z0 = r.nextInt(1, REGION / 2);
             int x1 = grow(cx, x0, pc.minWidth(), pc.maxWidth());
@@ -199,7 +235,7 @@ public final class BackroomsLayout {
             int[] colX = new int[x1 - x0], rowZ = new int[z1 - z0];
             for (int i = 0; i < colX.length; i++) colX[i] = ox + cx[x0 + i] + 1;
             for (int i = 0; i < rowZ.length; i++) rowZ[i] = oz + cz[z0 + i] + 1;
-            Piece.Ctx ctx = new Piece.Ctx(r.nextLong(), mood(rx, rz, floor), pattern(rx, rz, floor), floor, pc.span(),
+            Piece.Ctx ctx = new Piece.Ctx(r.nextLong(), mood(rx, rz, epoch, floor), pattern(rx, rz, epoch, floor), floor, pc.span(),
                     ox + cx[x0], oz + cz[z0], ox + cx[x1], oz + cz[z1], colX, rowZ, pc.entrances());
             List<Piece.Fold> folds = new ArrayList<>();
             pc.folds(ctx, folds);
@@ -221,12 +257,12 @@ public final class BackroomsLayout {
     // ---- the maze -------------------------------------------------------------------------
 
     /** The edges inside one region floor. Index {@code cx + cz * REGION} with region-local cells. */
-    record Region(Mood mood, int pattern, Edge[] west, Edge[] north, Placed piece) {}
+    record Region(Mood mood, int pattern, Edge[] west, Edge[] north, Placed piece, int epoch) {}
 
-    Region region(int rx, int rz, int floor) {
-        Mood mood = mood(rx, rz, floor);
-        Placed piece = placements(rx, rz)[floor];
-        SeededRandom r = new SeededRandom(regionSeed(rx, rz, floor, "edges"));
+    Region region(int rx, int rz, int epoch, int floor) {
+        Mood mood = mood(rx, rz, epoch, floor);
+        Placed piece = placements(rx, rz, epoch)[floor];
+        SeededRandom r = new SeededRandom(regionSeed(rx, rz, epoch, floor, "edges"));
         int n = REGION * REGION;
         Edge[] west = new Edge[n], north = new Edge[n];
         Arrays.fill(west, Edge.WALL);
@@ -287,7 +323,7 @@ public final class BackroomsLayout {
                 }
             }
         }
-        return new Region(mood, pattern(rx, rz, floor), west, north, piece);
+        return new Region(mood, pattern(rx, rz, epoch, floor), west, north, piece, epoch);
     }
 
     /** The region-local cell just outside a piece's doorway. */
@@ -325,37 +361,54 @@ public final class BackroomsLayout {
     }
 
     private double hash01(long... parts) {
-        long h = seed;
+        return hashE(0, parts);
+    }
+
+    /** A stable roll from a region's seed at an epoch. */
+    private double hashE(int epoch, long... parts) {
+        long h = eseed(epoch);
         for (long p : parts) h = Seeds.combine(h, p);
         return (h >>> 11) * 0x1.0p-53;
     }
 
     /** Where along an edge with {@code len} open blocks something two wide starts (1 to len - 1). */
-    private int along(int cx, int cz, int floor, boolean west, int len, int salt) {
-        return 1 + (int) Math.floor(hash01(cx, cz, floor, west ? 1 : 2, salt) * (len - 1));
+    private int along(int epoch, int cx, int cz, int floor, boolean west, int len, int salt) {
+        return 1 + (int) Math.floor(hashE(epoch, cx, cz, floor, west ? 1 : 2, salt) * (len - 1));
     }
 
     // ---- sampling -------------------------------------------------------------------------
 
-    /** A {@link Sampler} for one floor; it caches regions, so use one per chunk. Not thread-safe. */
+    /** A {@link Sampler} for one floor as first drawn; it caches regions, so use one per chunk. Not thread-safe. */
     public Sampler sampler(int floor) {
-        return new Sampler(floor);
+        return new Sampler(floor, Epochs.NONE);
+    }
+
+    /** A {@link Sampler} for one floor with regions at their {@code epochs}. */
+    public Sampler sampler(int floor, Epochs epochs) {
+        return new Sampler(floor, epochs);
     }
 
     /** One floor's columns, keeping the few regions they touch. */
     public final class Sampler {
         public final int floor;
+        private final Epochs epochs;
         private final Map<Long, Region> regions = new HashMap<>();
         private final Map<Long, Edge[]> borders = new HashMap<>();
         private final Map<Long, int[]> cutsCache = new HashMap<>();
         private Sampler below;
 
-        Sampler(int floor) {
+        Sampler(int floor, Epochs epochs) {
             this.floor = floor;
+            this.epochs = epochs;
         }
 
         private Region regionAt(int rx, int rz) {
-            return regions.computeIfAbsent(Seeds.combine(rx, rz), k -> region(rx, rz, floor));
+            return regions.computeIfAbsent(Seeds.combine(rx, rz), k -> region(rx, rz, epochs.epoch(rx, rz), floor));
+        }
+
+        /** The epoch of the region holding block (x, z). */
+        int epochAt(int x, int z) {
+            return regionAt(Math.floorDiv(x, SPAN), Math.floorDiv(z, SPAN)).epoch();
         }
 
         private Edge[] borderAt(int rx, int rz, boolean w) {
@@ -403,6 +456,7 @@ public final class BackroomsLayout {
             int cx = ax[0], cz = az[0], lx = ax[1], lz = az[1];
             Region reg = regionAt(Math.floorDiv(cx, REGION), Math.floorDiv(cz, REGION));
             Mood mood = reg.mood();
+            int ep = reg.epoch();
             if (pieceAt(x, z) != null) return new Column(Solid.WALL, false, Light.NONE, mood, Door.NONE, 0, false, false, reg.pattern(), true);
             Solid solid = Solid.AIR;
             boolean lintel = false;
@@ -413,32 +467,34 @@ public final class BackroomsLayout {
                 boolean any = west(cx, cz) != Edge.OPEN || west(cx, cz - 1) != Edge.OPEN
                         || north(cx, cz) != Edge.OPEN || north(cx - 1, cz) != Edge.OPEN;
                 if (any) solid = Solid.WALL;
-                else if (hash01(cx, cz, 77) < 0.67) solid = Solid.PILLAR;
+                else if (hashE(ep, cx, cz, 77) < 0.67) solid = Solid.PILLAR;
             } else if (lx == 0 || lz == 0) {
                 boolean w = lx == 0;
                 Edge e = w ? west(cx, cz) : north(cx, cz);
                 int pos = w ? lz : lx, len = (w ? az[2] : ax[2]) - 1;
+                // A doorway in a region's border stays where it is whatever the region's epoch.
+                boolean border = Math.floorMod(w ? cx : cz, REGION) == 0;
                 if (e == Edge.WALL) {
                     solid = Solid.WALL;
                     // Now and then, an office door in the wall. Rarely, it opens.
-                    if (hash01(cx, cz, floor, w ? 5 : 6) < 0.035 && pos == along(cx, cz, floor, w, len, 9)) {
-                        door = hash01(cx, cz, floor, w ? 7 : 8) < 0.12 ? Door.EXIT : Door.FAKE;
+                    if (hashE(ep, cx, cz, floor, w ? 5 : 6) < 0.035 && pos == along(ep, cx, cz, floor, w, len, 9)) {
+                        door = hashE(ep, cx, cz, floor, w ? 7 : 8) < 0.12 ? Door.EXIT : Door.FAKE;
                         // It faces one of the two rooms (never a set piece's wall); the other side is plain wallpaper.
-                        boolean back = hash01(cx, cz, floor, w ? 15 : 16) < 0.5;
+                        boolean back = hashE(ep, cx, cz, floor, w ? 15 : 16) < 0.5;
                         if (pieceAt(w ? x - 1 : x, w ? z : z - 1) != null) back = false;
                         facing = w ? (back ? Tile.W : Tile.E) : (back ? Tile.N : Tile.S);
                     }
                 } else if (e == Edge.DOOR) {
-                    int d = along(cx, cz, floor, w, len, 0);
+                    int d = along(border ? 0 : ep, cx, cz, floor, w, len, 0);
                     if (pos == d || pos == d + 1) lintel = true;
                     else solid = Solid.WALL;
                 }
             }
-            boolean low = hash01(cx, cz, floor, 11) < mood.low;
+            boolean low = hashE(ep, cx, cz, floor, 11) < mood.low;
             Light light = Light.NONE;
             int mx = ax[2] / 2, mz = az[2] / 2;
             if (solid == Solid.AIR && !lintel && (lx == mx || lx == mx + 1) && lz == mz) {
-                double roll = hash01(cx, cz, floor, 13);
+                double roll = hashE(ep, cx, cz, floor, 13);
                 light = roll < mood.dead ? Light.DEAD : roll < mood.dead + mood.flicker ? Light.FLICKER : Light.ON;
             }
             return new Column(solid, lintel, light, mood, door, facing, false, low, reg.pattern(), false);
@@ -451,8 +507,8 @@ public final class BackroomsLayout {
             // open floor below with a normal ceiling.
             int[] ax = locate(true, x), az = locate(false, z);
             if (ax[2] < 6 || az[2] < 6 || ax[1] < 2 || ax[1] > 3 || az[1] < 2 || az[1] > 3) return c;
-            if (hash01(ax[0], az[0], floor, 17) >= 0.03) return c;
-            if (below == null) below = new Sampler(floor - 1);
+            if (hashE(epochAt(x, z), ax[0], az[0], floor, 17) >= 0.03) return c;
+            if (below == null) below = new Sampler(floor - 1, epochs);
             int x0 = x - ax[1] + 2, z0 = z - az[1] + 2;
             for (int dz = 0; dz < 2; dz++) {
                 for (int dx = 0; dx < 2; dx++) {
@@ -466,18 +522,18 @@ public final class BackroomsLayout {
 
     // ---- blocks ---------------------------------------------------------------------------
 
-    /** Receives tiles. */
-    public interface Out {
-        void set(int x, int y, int z, int tile);
-    }
-
     /**
-     * Draws a box of columns, every floor, into {@code out} (y 0 to {@link #HEIGHT} - 1; air is
-     * written too). One chunk at a time is the intended use.
+     * Draws a box of columns as first drawn, every floor, into {@code out} (y 0 to {@link #HEIGHT} - 1; air
+     * is written too). One chunk at a time is the intended use.
      */
     public void fill(int x0, int z0, int sizeX, int sizeZ, Out out) {
+        fill(x0, z0, sizeX, sizeZ, Epochs.NONE, out);
+    }
+
+    @Override
+    public void fill(int x0, int z0, int sizeX, int sizeZ, Epochs epochs, Out out) {
         Sampler[] floors = new Sampler[FLOORS];
-        for (int f = 0; f < FLOORS; f++) floors[f] = sampler(f);
+        for (int f = 0; f < FLOORS; f++) floors[f] = sampler(f, epochs);
         for (int z = z0; z < z0 + sizeZ; z++) {
             for (int x = x0; x < x0 + sizeX; x++) {
                 for (int f = 0; f < FLOORS; f++) column(floors[f], x, z, out);
@@ -488,15 +544,20 @@ public final class BackroomsLayout {
 
     /** The tile at one block. Slow (builds samplers); for tests and previews. */
     public int tile(int x, int y, int z) {
+        return tile(x, y, z, Epochs.NONE);
+    }
+
+    @Override
+    public int tile(int x, int y, int z, Epochs epochs) {
         if (y < 0 || y >= HEIGHT) return Tile.FILLER;
         if (y >= base(FLOORS)) return Tile.FILLER;
         int[] got = {Tile.FILLER};
         int f = floorOf(y);
-        Sampler s = sampler(f);
+        Sampler s = sampler(f, epochs);
         column(s, x, z, (bx, by, bz, t) -> { if (by == y) got[0] = t; });
         // A hole in the floor above opens this floor's ceiling.
         if (f + 1 < FLOORS && y == base(f + 1) - 1) {
-            Column up = sampler(f + 1).at(x, z);
+            Column up = sampler(f + 1, epochs).at(x, z);
             if (up.hole()) got[0] = Tile.AIR;
         }
         return got[0];
@@ -580,27 +641,27 @@ public final class BackroomsLayout {
     }
 
     /** Smooth value noise over (x, z) on one floor: about {@code scale} blocks from blob to blob, 0 to 1. */
-    double smooth(int x, int z, int floor, int scale, int salt) {
+    double smooth(int ep, int x, int z, int floor, int scale, int salt) {
         int gx = Math.floorDiv(x, scale), gz = Math.floorDiv(z, scale);
         double fx = (Math.floorMod(x, scale) + 0.5) / scale, fz = (Math.floorMod(z, scale) + 0.5) / scale;
         fx = fx * fx * (3 - 2 * fx);
         fz = fz * fz * (3 - 2 * fz);
-        double a = hash01(gx, gz, floor, salt), b2 = hash01(gx + 1, gz, floor, salt);
-        double c = hash01(gx, gz + 1, floor, salt), d = hash01(gx + 1, gz + 1, floor, salt);
+        double a = hashE(ep, gx, gz, floor, salt), b2 = hashE(ep, gx + 1, gz, floor, salt);
+        double c = hashE(ep, gx, gz + 1, floor, salt), d = hashE(ep, gx + 1, gz + 1, floor, salt);
         return (a + (b2 - a) * fx) + ((c + (d - c) * fx) - (a + (b2 - a) * fx)) * fz;
     }
 
     Wear wear(Sampler s, int x, int z, Column c) {
-        int floor = s.floor;
+        int floor = s.floor, ep = s.epochAt(x, z);
         double n = neglect(c.mood());
         // Leaks: the wettest blobs of a slow noise field. Two octaves so they don't come out round.
-        double wet = 0.7 * smooth(x, z, floor, 9, 21) + 0.3 * smooth(x, z, floor, 4, 22);
+        double wet = 0.7 * smooth(ep, x, z, floor, 9, 21) + 0.3 * smooth(ep, x, z, floor, 4, 22);
         double leak = 0.66 - n;
         int carpet = wet > leak + 0.07 ? Tile.MOLD : wet > leak ? Tile.DAMP : 0;
         int ceiling = 0;
-        if (wet > leak + 0.03 && hash01(x, z, floor, 31) < 0.55) ceiling = Tile.STAINED;
-        else if (hash01(x, z, floor, 32) < 0.004 + n * 0.12) ceiling = Tile.MISSING;
-        else if (hash01(x, z, floor, 33) < 0.012) ceiling = Tile.VENT;
+        if (wet > leak + 0.03 && hashE(ep, x, z, floor, 31) < 0.55) ceiling = Tile.STAINED;
+        else if (hashE(ep, x, z, floor, 32) < 0.004 + n * 0.12) ceiling = Tile.MISSING;
+        else if (hashE(ep, x, z, floor, 33) < 0.012) ceiling = Tile.VENT;
         boolean alongZ = false;
         int outlet = Tile.PLAIN, vent = Tile.PLAIN;
         boolean streak = false;
@@ -610,12 +671,12 @@ public final class BackroomsLayout {
             int lx = s.locate(true, x)[1], lz = s.locate(false, z)[1];
             if (lx == 0 ^ lz == 0) { // not a post
                 alongZ = lx == 0;
-                if (hash01(x, z, floor, 41) < 0.03) outlet = Tile.OUTLET;
-                if (hash01(x, z, floor, 42) < 0.01) vent = Tile.WALL_VENT;
-                streak = wet > leak - 0.03 && hash01(x, z, floor, 43) < 0.4;
-                double p = smooth(x, z, floor, 6, 44) - (0.8 - n * 1.5);
+                if (hashE(ep, x, z, floor, 41) < 0.03) outlet = Tile.OUTLET;
+                if (hashE(ep, x, z, floor, 42) < 0.01) vent = Tile.WALL_VENT;
+                streak = wet > leak - 0.03 && hashE(ep, x, z, floor, 43) < 0.4;
+                double p = smooth(ep, x, z, floor, 6, 44) - (0.8 - n * 1.5);
                 if (p > 0) peel = Math.min(0.5, p * 4);
-                salt = (long) (hash01(x, z, floor, 45) * (1L << 40));
+                salt = (long) (hashE(ep, x, z, floor, 45) * (1L << 40));
             }
         }
         return new Wear(carpet, ceiling, alongZ, outlet, vent, streak, peel, salt);
@@ -625,7 +686,13 @@ public final class BackroomsLayout {
 
     /** The fold whose trigger holds this feet position, or null. */
     public Piece.Fold foldAt(double x, double y, double z) {
-        Placed[] ps = placements(Math.floorDiv((int) Math.floor(x), SPAN), Math.floorDiv((int) Math.floor(z), SPAN));
+        return foldAt(x, y, z, Epochs.NONE);
+    }
+
+    @Override
+    public Piece.Fold foldAt(double x, double y, double z, Epochs epochs) {
+        int rx = Math.floorDiv((int) Math.floor(x), SPAN), rz = Math.floorDiv((int) Math.floor(z), SPAN);
+        Placed[] ps = placements(rx, rz, epochs.epoch(rx, rz));
         Placed last = null;
         for (Placed p : ps) {
             if (p == null || p == last) continue;
@@ -640,19 +707,41 @@ public final class BackroomsLayout {
      * middle floor, picked by {@code salt}. Returns {x, feet y, z}.
      */
     public int[] arrival(long salt) {
+        return arrival(salt, Epochs.NONE);
+    }
+
+    @Override
+    public int[] arrival(long salt, Epochs epochs) {
         SeededRandom r = new SeededRandom(Seeds.combine(seed, salt)).fork("arrival");
         for (int attempt = 0; attempt < 64; attempt++) {
             int floor = r.nextInt(1, FLOORS - 2);
             int x = r.nextInt(-400 * SPAN, 400 * SPAN), z = r.nextInt(-400 * SPAN, 400 * SPAN);
-            Sampler s = sampler(floor);
+            Sampler s = sampler(floor, epochs);
             for (int i = 0; i < 40; i++) {
                 int px = x + r.nextInt(-12, 12), pz = z + r.nextInt(-12, 12);
                 Column c = s.at(px, pz);
                 if (c.reserved() || c.solid() != Solid.AIR || c.lintel() || c.hole() || c.mood() == Mood.DARK) continue;
-                if (floor + 1 < FLOORS && sampler(floor + 1).at(px, pz).hole()) continue;
+                if (floor + 1 < FLOORS && sampler(floor + 1, epochs).at(px, pz).hole()) continue;
                 return new int[] {px, base(floor) + 1, pz};
             }
         }
         return new int[] {3, base(1) + 1, 3};
+    }
+
+    @Override
+    public String describe(int x, int y, int z, Epochs epochs) {
+        int floor = floorOf(y);
+        Sampler s = sampler(floor, epochs);
+        Placed p = s.pieceAt(x, z);
+        int rx = Math.floorDiv(x, SPAN), rz = Math.floorDiv(z, SPAN);
+        return "Lobby: floor " + floor + ", " + s.at(x, z).mood().name().toLowerCase() + ", region " + rx + " " + rz
+                + " epoch " + epochs.epoch(rx, rz) + (p == null ? "" : ", " + p.piece().id());
+    }
+
+    @Override
+    public boolean shiftable(int x, int y, int z, Epochs epochs) {
+        Sampler s = sampler(floorOf(y), epochs);
+        for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) if (s.pieceAt(x + dx, z + dz) != null) return false;
+        return true;
     }
 }

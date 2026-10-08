@@ -2942,3 +2942,39 @@ vanilla's seat (three quarters of the hitbox up, in its middle), which put them 
 - **Check in game:** does the shoulder seat clash with an arm or a head part on some bodies; the seat while it walks
   (the trunk bobs, the seat doesn't); first-person view from the shoulder.
 
+
+## rf142: the Backrooms shuffle (levels as plans, region epochs, cold rebuilds, small and big shifts)
+
+Jams (2026-10-08): the Backrooms should feel alive and always changing, feed into other levels (parkade, boiler
+rooms, pool rooms first), copy places players spend time, and regrow fold-taken ground with new things. Design:
+project files `backrooms/overhaul-design.md`; Jams's answers: builds pin their region, mimics mostly your own,
+Backrooms seepage yes (rare, mostly Fabled/Mythic folds), Parkade, Boiler Rooms and Pool Rooms first. This step is
+the base the rest builds on.
+
+- **Core:** `core/backrooms/LevelPlan` (a level: id, height, region `span`, `fill`, `tile`, `foldAt`, `arrival`,
+  `shiftable`, `describe`) and `Epochs` (region to epoch). `BackroomsLayout` (the Lobby) implements it. A region's
+  insides (mood, wallpaper, edges, pieces, doors, lights, holes, wear) are drawn from `eseed(epoch)`; epoch 0 is the
+  old seed, so existing worlds look exactly as before (checked: identical tiles over 3 seeds). Wall-line cuts and
+  border runs (and the doorway positions in them) never use the epoch, so a shuffled region always meets its
+  neighbours. The only thing outside a region its epoch touches is the wall line just east and south of it (corner
+  posts look at both sides), which rebuilds include.
+- **Levels:** `backrooms/BackroomsLevels` lists the levels (`Def`: id, dimension, plan factory, fog distance) and
+  registers each with `DimensionTravel`. `BackroomsChunkGenerator` takes `"level"` in its JSON (default `lobby`).
+  `Backrooms.inside` now means any level; `Backrooms.lobby` is Level 0. Spawning and folds go through the plan.
+- **Shuffle** (`backrooms/BackroomsShuffle`, state saved per level): epoch = global + per-region offset. A region is
+  warm while a player is within 96 blocks; cold for 5-10 minutes, it moves on unless a player-placed block stands
+  in it (`PlacedBlocks.anyIn`). Chunks remember the epochs they were drawn at (generator stamps them; saved in the
+  chunk's NBT under `RelicforgeEpochs`, with the level id because the load event doesn't say which level); a loaded
+  chunk that's behind is redrawn, two per tick, only its stale columns, skipping placed blocks and block entities;
+  anything left inside a new wall is set down nearby. **Big shift** every 20-40 minutes: darkness pulse, a heartbeat
+  and a far boom for everyone in the level, global epoch +1 with warm regions held back. `/relicforge backrooms
+  shuffle` forces one.
+- **Small shifts** (`backrooms/BackroomsShifts`): about every 12 s per player, somewhere 14-40 blocks off and out of
+  every line of sight: a thin wall opens into a two-wide doorway, a doorway is walled up (only if a walk round it
+  exists within 40 blocks), or a ceiling light dies or comes back. A door slams far off (or a ballast pops). Works
+  on blocks in the `relicforge:backrooms_walls` tag; never within 2 blocks of a set piece, never in a pinned region.
+- Tests: `BackroomsTest.connectedAfterShuffles` (nine regions at mixed epochs stay connected, no traps) and
+  `shuffleStaysInItsRegion` (a new epoch changes over 5% of its region and nothing outside it but the east and south
+  wall lines).
+- **Check in game:** rebuild hitches when a far region redraws (16x64 columns of setBlock with light); whether the
+  small-shift rate feels right; the big shift's sound.
