@@ -45,7 +45,7 @@ public final class ClientControlFx {
     }
 
     private static boolean rideJumped;
-    /** rf160: the view you had before getting into a Behemoth (put back when you get out), null when not in one. */
+    /** rf162: the view you had before getting into a Behemoth (put back when you get out), null when not in one. */
     private static net.minecraft.client.CameraType beforeBehemoth;
 
     @SubscribeEvent
@@ -62,7 +62,7 @@ public final class ClientControlFx {
             com.jams.relicforge.network.ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.RideJumpPacket(jump));
         }
         rideJumped = jump;
-        // rf160: in a Behemoth's chest you see it from behind (third person) by default; your own view comes back after.
+        // rf162: in a Behemoth's chest you see it from behind (third person) by default; your own view comes back after.
         boolean piloting = com.jams.relicforge.entity.MutantFacsimile.piloting(player);
         if (piloting && beforeBehemoth == null) {
             beforeBehemoth = mc.options.getCameraType();
