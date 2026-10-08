@@ -13,7 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf153: a Behemoth's rider sits inside its chest, like a mech's pilot. */
+/** rf154: a Behemoth's rider sits inside its chest, like a mech's pilot. */
 class RiderSeatTest {
 
     @Test

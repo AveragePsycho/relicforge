@@ -1876,6 +1876,12 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   turned, too tall, too long, a door where there wasn't one). Mostly your own haunts, now and then someone else's
   ("Someone lived here"). Sometimes something waits inside wearing a familiar shape. Copies hold blocks only,
   never items, and always have a way in and out.
+- **Fresh ground** (rf153): ground a fold takes no longer grows back as it was. New ground grows in from
+  somewhere far off in the same world, raised or sunk to meet the edges of the hole: a fold in a meadow might
+  grow back birch and a pumpkin patch, or a scrap of cave. Near anything players built, only the ground itself
+  grows back. Rarely (mostly after Fabled and Mythic folds), the Backrooms seep in instead: a room of wallpaper
+  and damp carpet in the hillside, open on one side, with a door on the other that opens onto the Lobby. After
+  three days the world grows over it.
 
 ## Relic panels (built in rf83)
 

@@ -622,14 +622,14 @@ public class MutantFacsimile extends Facsimile {
         super.travel(new Vec3(mountSide * 0.7, 0, mountFwd));
     }
 
-    /** rf153: the body its rider's cockpit was worked out for, and the cockpit (core.facsimile.RiderSeat, body pixels). */
+    /** rf154: the body its rider's cockpit was worked out for, and the cockpit (core.facsimile.RiderSeat, body pixels). */
     @Nullable
     private com.jams.relicforge.core.facsimile.BodyAssembly.Assembled seatFor;
     @Nullable
     private double[] cockpit;
 
     /**
-     * Its rider sits inside its chest, like the pilot of a mech (rf153): their eyes in the middle of it, turned and
+     * Its rider sits inside its chest, like the pilot of a mech (rf154): their eyes in the middle of it, turned and
      * tipped with the body (a flier's lean, on the client). They aren't drawn there (client.ClientControlFx).
      */
     @Override

@@ -1,7 +1,13 @@
 package com.jams.relicforge.realm;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.backrooms.Backrooms;
+import com.jams.relicforge.backrooms.BackroomsPalette;
+import com.jams.relicforge.core.backrooms.Tile;
+import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.realm.CaptureRules;
+import com.jams.relicforge.core.realm.FreshGround;
+import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.realm.CaptureVolume;
 import com.jams.relicforge.core.realm.RealmGrid;
 import com.jams.relicforge.core.realm.RealmLayout;
@@ -59,6 +65,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import com.jams.relicforge.core.ui.panel.Page;
 import com.jams.relicforge.core.ui.panel.PanelAction;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -80,6 +87,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *       after it's taken; blocks players placed don't grow back (rf67, {@link PlacedBlocks}). The
  *       pocket keeps what it took; unfolding then just closes the pocket, and
  *       whatever was stored in its containers drops at the threshold.</li>
+ *   <li><b>Fresh ground</b> (rf153): what grows back isn't a copy of what was there but new ground from far off
+ *       in the same world, fitted to the hole's rim ({@link DonorGround}); rarely, mostly at Fabled and
+ *       Mythic, a scrap of the Backrooms seeps in instead, for three days ({@link Seeps}).</li>
  *   <li><b>Joined</b> (rf64, the Mythic quilted motif): each new fold of the relic is sewn onto its
  *       earlier ones, rooms side by side in one cell with the walls between them taken out. Unfolding
  *       one room closes its walls up again.</li>
@@ -101,6 +111,8 @@ public final class RealmService {
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     /** Ticks after a fold before the world starts growing back, and how long the regrowth takes. */
     static final int REGROW_DELAY = 20, REGROW_TICKS = 60;
+    /** How long a regrowth waits on its fresh ground (rf153) before growing back what was there instead. */
+    static final int FRESH_WAIT = 200;
 
     /** One block to grow back: what was there, and its block entity's data (contents left out). */
     private record Sprout(BlockPos pos, BlockState state, @Nullable CompoundTag tag) {}
@@ -108,7 +120,11 @@ public final class RealmService {
     /** A space growing back into the world (in memory: a restart mid-growth leaves the rest unregrown). */
     private static final class Regrowth {
         final ServerLevel level;
-        final List<Sprout> sprouts;
+        List<Sprout> sprouts;
+        /** New ground being grown far off (rf153): what goes where, once it's ready; null when there's none coming. */
+        @Nullable CompletableFuture<Map<BlockPos, BlockState>> fresh;
+        /** A seep fading (rf153): its own blocks may be grown over. */
+        boolean fading;
         final BlockPos skip;
         final long start;
         final List<BlockPos> placed = new ArrayList<>();
@@ -173,7 +189,7 @@ public final class RealmService {
                     return;
                 }
                 if (!cooled(player, data, genome.seed(), spec)) return;
-                fold(player, data, genome.seed(), spec);
+                fold(player, data, genome.seed(), spec, genome.rarity());
             }
         }
     }
@@ -527,7 +543,7 @@ public final class RealmService {
 
     // --- fold, enter, leave, unfold ------------------------------------------------------------------
 
-    private static void fold(ServerPlayer player, RealmSavedData data, long relic, RealmSpec spec) {
+    private static void fold(ServerPlayer player, RealmSavedData data, long relic, RealmSpec spec, Rarity rarity) {
         ServerLevel world = player.serverLevel();
         ServerLevel pocket = player.server.getLevel(ModDimensions.POCKET);
         if (pocket == null) {
@@ -557,17 +573,26 @@ public final class RealmService {
         List<int[]> taken = new ArrayList<>();
         List<Sprout> sprouts = new ArrayList<>();
         PlacedBlocks placed = PlacedBlocks.get(world);
+        // Where fresh ground may grow (rf153): what nature had there, and the open air it may rise into.
+        List<BlockPos> ground = new ArrayList<>(), open = new ArrayList<>();
+        boolean built = false;
         for (int[] o : CaptureVolume.placementOrder(spec)) {
             BlockPos at = anchor.offset(vec(CaptureVolume.rotate(o, quarter)));
             BlockState state = world.getBlockState(at);
             BlockEntity be = world.getBlockEntity(at);
             CaptureRules.Verdict verdict = CaptureRules.judge(id(state), state.getDestroySpeed(world, at), be != null);
+            if (verdict == CaptureRules.Verdict.EMPTY && spec.regrows() && mayTake(player, world, at, state)) open.add(at);
             if (verdict != CaptureRules.Verdict.TAKE || !mayTake(player, world, at, state)) continue;
             if (spec.regrows()) {
                 // Only what nature put there grows back (rf67): a player's block moves into the pocket and
                 // leaves its spot empty, so a fold never copies a build.
-                if (placed.placed(at)) placed.unmark(at);
-                else sprouts.add(new Sprout(at, state, be == null ? null : be.saveWithoutMetadata()));
+                if (placed.placed(at)) {
+                    placed.unmark(at);
+                    built = true;
+                } else {
+                    sprouts.add(new Sprout(at, state, be == null ? null : be.saveWithoutMetadata()));
+                    ground.add(at);
+                }
             }
             place(pocket, home.offset(vec(o)), state.rotate(world, at, toLocal), be);
             taken.add(o);
@@ -592,7 +617,7 @@ public final class RealmService {
             openSeams(pocket, data.allInCell(cell));
             pocket.playSound(null, home, SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1.0f, 0.5f);
         }
-        if (!sprouts.isEmpty()) REGROWING.add(new Regrowth(world, sprouts, null, world.getGameTime() + REGROW_DELAY));
+        regrow(player, world, anchor, sprouts, ground, open, built, rarity, Seeds.combine(relic, world.getGameTime()));
         data.markFold(player.getUUID(), relic, player.server.overworld().getGameTime());
         fx(world, Vec3.atCenterOf(anchor), spec);
         world.playSound(null, anchor, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.2f, 0.6f);
@@ -737,6 +762,102 @@ public final class RealmService {
 
     // --- regrowth and joined rooms (rf64) -------------------------------------------------------------
 
+    /**
+     * What grows back where a fold took the world (rf153). Not what was there: new ground from far off in the
+     * same world, its surface raised or sunk to meet the hole's rim ({@link DonorGround}); or, rarely and
+     * mostly for Fabled and Mythic relics, a scrap of the Backrooms ({@link Seeps}). Near a build only the
+     * taken ground itself grows back (no new ground rises into the air round someone's house), and nothing
+     * seeps; in the Backrooms and the pocket what was there grows back, as before.
+     */
+    private static void regrow(ServerPlayer player, ServerLevel world, BlockPos anchor, List<Sprout> sprouts, List<BlockPos> ground,
+                               List<BlockPos> open, boolean built, Rarity rarity, long seed) {
+        if (ground.isEmpty() && sprouts.isEmpty()) return;
+        long start = world.getGameTime() + REGROW_DELAY;
+        if (Backrooms.inside(world) || world.dimension().equals(ModDimensions.POCKET)) {
+            if (!sprouts.isEmpty()) REGROWING.add(new Regrowth(world, sprouts, null, start));
+            return;
+        }
+        PlacedBlocks placed = PlacedBlocks.get(world);
+        List<BlockPos> volume = new ArrayList<>(ground);
+        boolean clear = !built && !nearBuild(placed, ground);
+        if (clear) volume.addAll(open);
+        if (clear && !volume.isEmpty() && Seeps.rolls(player, rarity)) {
+            List<Sprout> seep = seep(world, volume, seed);
+            if (seep != null) {
+                REGROWING.add(new Regrowth(world, seep, null, start));
+                Seeps.get(player.server).add(world, seed, volume);
+                return;
+            }
+        }
+        // Where the caster stood stays open: it's where they (and their guests) come back out.
+        volume.removeIf(p -> p.equals(anchor) || p.equals(anchor.above()));
+        Regrowth g = new Regrowth(world, sprouts, null, start);
+        g.fresh = DonorGround.grow(world, volume, seed, placed::placed);
+        REGROWING.add(g);
+    }
+
+    /** Whether players built anything in or right round the columns of these positions. */
+    private static boolean nearBuild(PlacedBlocks placed, List<BlockPos> positions) {
+        if (positions.isEmpty()) return false;
+        int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (BlockPos p : positions) {
+            x0 = Math.min(x0, p.getX());
+            z0 = Math.min(z0, p.getZ());
+            x1 = Math.max(x1, p.getX());
+            z1 = Math.max(z1, p.getZ());
+        }
+        return placed.anyIn(x0 - 2, z0 - 2, x1 + 2, z1 + 2);
+    }
+
+    /** The Backrooms seeping into the taken volume ({@link FreshGround#seep}); null if it's no room to stand in. */
+    @Nullable
+    private static List<Sprout> seep(ServerLevel world, List<BlockPos> volume, long seed) {
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (BlockPos p : volume) {
+            x0 = Math.min(x0, p.getX()); y0 = Math.min(y0, p.getY()); z0 = Math.min(z0, p.getZ());
+            x1 = Math.max(x1, p.getX()); y1 = Math.max(y1, p.getY()); z1 = Math.max(z1, p.getZ());
+        }
+        int sx = x1 - x0 + 1, sy = y1 - y0 + 1, sz = z1 - z0 + 1;
+        boolean[] in = new boolean[sx * sy * sz];
+        for (BlockPos p : volume) in[(p.getX() - x0) + sx * ((p.getZ() - z0) + sz * (p.getY() - y0))] = true;
+        int[] tiles = FreshGround.seep(in, sx, sy, sz, seed);
+        if (tiles == null) return null;
+        List<Sprout> out = new ArrayList<>();
+        for (int y = 0; y < sy; y++) {
+            for (int z = 0; z < sz; z++) {
+                for (int x = 0; x < sx; x++) {
+                    int t = tiles[x + sx * (z + sz * y)];
+                    if (t == FreshGround.OUTSIDE || t == Tile.AIR) continue;
+                    out.add(new Sprout(new BlockPos(x0 + x, y0 + y, z0 + z), BackroomsPalette.state(t), null));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** A seep's time is up (rf153): the world grows over it with new ground (or, failing that, it just goes). */
+    static void fade(ServerLevel level, List<BlockPos> positions, long seed) {
+        List<BlockPos> sorted = new ArrayList<>(positions);
+        sorted.sort(Comparator.comparingInt(BlockPos::getY));
+        List<Sprout> gone = new ArrayList<>();
+        for (BlockPos p : sorted) gone.add(new Sprout(p, Blocks.AIR.defaultBlockState(), null));
+        Regrowth g = new Regrowth(level, gone, null, level.getGameTime());
+        g.fading = true;
+        g.fresh = DonorGround.grow(level, sorted, Seeds.combine(seed, 1), PlacedBlocks.get(level)::placed);
+        REGROWING.add(g);
+        level.playSound(null, sorted.get(sorted.size() / 2), SoundEvents.AMBIENT_CAVE.value(), SoundSource.BLOCKS, 0.8f, 0.6f);
+    }
+
+    /** Fresh ground, ready: what grows, bottom up (air only where a fading seep has to go). */
+    private static List<Sprout> freshSprouts(Map<BlockPos, BlockState> ground, boolean fading) {
+        List<Sprout> out = new ArrayList<>();
+        for (Map.Entry<BlockPos, BlockState> e : ground.entrySet()) {
+            if (fading || !e.getValue().isAir()) out.add(new Sprout(e.getKey(), e.getValue(), null));
+        }
+        out.sort(Comparator.<Sprout>comparingInt(s -> s.pos().getY()).thenComparingInt(s -> s.pos().getX()).thenComparingInt(s -> s.pos().getZ()));
+        return out;
+    }
+
     /** Grows taken spaces back, bottom up, over {@link #REGROW_TICKS}; never over what's been put there since. */
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
@@ -744,11 +865,25 @@ public final class RealmService {
         for (Regrowth g : REGROWING) {
             long now = g.level.getGameTime();
             if (now < g.start) continue;
+            if (g.fresh != null) {
+                if (!g.fresh.isDone() && now < g.start + FRESH_WAIT) continue;
+                Map<BlockPos, BlockState> ground = g.fresh.getNow(null);
+                g.fresh = null;
+                if (ground != null) g.sprouts = freshSprouts(ground, g.fading);
+                if (g.sprouts.isEmpty()) {
+                    REGROWING.remove(g);
+                    continue;
+                }
+            }
             int per = Math.max(1, (g.sprouts.size() + REGROW_TICKS - 1) / REGROW_TICKS);
             for (int i = 0; i < per && g.next < g.sprouts.size(); i++) {
                 Sprout s = g.sprouts.get(g.next++);
                 BlockState there = g.level.getBlockState(s.pos());
-                if (s.pos().equals(g.skip) || !CaptureRules.canReturnOver(id(there), there.canBeReplaced())) continue;
+                if (s.pos().equals(g.skip)) continue;
+                if (!CaptureRules.canReturnOver(id(there), there.canBeReplaced()) && !(g.fading && Seeps.seepBlock(there))) continue;
+                // New ground doesn't grow into anyone standing there.
+                if (!s.state().getCollisionShape(g.level, s.pos()).isEmpty()
+                        && !g.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(s.pos())).isEmpty()) continue;
                 g.level.setBlock(s.pos(), s.state(), QUIET);
                 if (s.tag() != null) {
                     BlockEntity be = g.level.getBlockEntity(s.pos());

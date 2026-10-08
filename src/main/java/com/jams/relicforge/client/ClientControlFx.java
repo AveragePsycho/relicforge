@@ -22,7 +22,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class ClientControlFx {
     private ClientControlFx() {}
 
-    /** rf153: a Behemoth's rider sits inside its chest; drawn there they'd poke out through it, so they aren't. */
+    /** rf154: a Behemoth's rider sits inside its chest; drawn there they'd poke out through it, so they aren't. */
     @SubscribeEvent
     public static void onRenderPlayer(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
         if (com.jams.relicforge.entity.MutantFacsimile.piloting(event.getEntity())) event.setCanceled(true);

@@ -2002,6 +2002,7 @@
   "message.relicforge.backrooms.void": "You fall out of the world, and land on damp carpet",
   "message.relicforge.backrooms.dragged": "It steps back through the wall, and takes you with it",
   "message.relicforge.backrooms.command": "You noclip out of reality",
+  "message.relicforge.backrooms.seepage": "The door opens onto damp carpet, and shuts behind you",
   "message.relicforge.backrooms.exit": "The door opens onto somewhere you know",
   "message.relicforge.backrooms.locked": "Locked",
   "message.relicforge.backrooms.mimic.own": "You know this room",
