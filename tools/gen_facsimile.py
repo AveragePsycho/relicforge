@@ -421,7 +421,7 @@ part("head", "mandibles", 8, provides=["mouth", "mandibles"], affinity=["shred",
      stats={"attack": 1},
      bones=[NECK(), bone("head", [cube((-3.2, 3, -2.6), (3.2, 8.6, 3.2)), cube((-2.2, 5.6, -2.9), (-0.8, 6.6, -2.6), "eye"),
                                   cube((0.8, 5.6, -2.9), (2.2, 6.6, -2.6), "eye"), cube((-0.5, 6.8, -2.9), (0.5, 7.6, -2.6), "eye"),
-                                  cube((-2.8, 2.6, -1.4), (2.8, 3.4, 2.6)), cube((-2.0, 0, 0.2), (2.0, 2.6, 2.6)),  # the back of it, on the neck
+                                  cube((-2.8, 2.6, -1.4), (2.8, 3.4, 2.6)), cube((-1.1, 0, -1.1), (1.1, 2.6, 1.1)),  # the neck carried up into it
                                   cube((-1.6, 2.4, -2.8), (1.6, 4.4, -1.0), "gum")] + row_teeth(-1.4, 1.4, 4.4, -2.9, h=0.8, w=0.4),
                          parent="neck", pivot=(0, 3, 0), role="head"),
             mandible(-1), mandible(1)],

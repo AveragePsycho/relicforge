@@ -3033,6 +3033,7 @@ Jams picked these from the head mockups ("keep the blockier head aesthetic"; scu
 - `mandibles`: two hooked jaws with inner fangs; new roles `mandible_l`/`mandible_r` in BodyAnimator scissor them apart (yaw) with the jaw cycle.
 - `long_face`: too-tall skull, sagging eye slits, long nose, jaw (role jaw) hanging to the chest with skin strung across the gape.
 Previews: /mnt/project-files/facsimile-quality/new_heads.png, new_heads_on_bodies.png. Not playtested.
+Follow-up (Jams): the mandibles head now meets its neck with a neck-width stem instead of a wide block (mandibles_neck.png).
 
 ## rf147: Metamorph feel overhaul (own limb rig, strikes, landings, body lean) and metamorphic legs
 
