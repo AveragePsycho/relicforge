@@ -795,6 +795,16 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   Since rf67 only what nature put there regrows: blocks players placed (`realm/PlacedBlocks`) move into the pocket
   and leave their spot empty, so a fold can't copy a build. Natural blocks (ore, stone, logs) still copy.
 
+## Fold doorways and the rooms page (built in rf141)
+
+- The threshold is a spot, not a block: the rooms page says where it is, and *Move threshold here* pitches it
+  wherever you stand outside the mod's dimensions. Guests come in by crouching beside the owner as they step in.
+- From the rooms page you can also step into the room picked (room to room from inside, from anywhere at Mythic)
+  and send guests out.
+- **Doorways** (Fabled 2, Mythic 4): an ordinary door in the world anchored to a room. Walk through it open and
+  you're in the room; a door inside anchored to it leads back out there. Several doorways make a fold a hub
+  between doors far apart. Access and the guest limit apply to doorways as to the threshold.
+
 ## Portals (built in rf67)
 
 A gate is drawn as an upright oval (`WorldFx.portal`), not particles: a swirling well of the element (two spiral
