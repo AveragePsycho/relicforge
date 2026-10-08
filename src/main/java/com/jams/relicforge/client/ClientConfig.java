@@ -47,7 +47,20 @@ public final class ClientConfig {
             .comment("How far away (blocks) creatures still show their stacks.")
             .defineInRange("creatureStackRange", 24, 4, 64);
 
+    public static final ForgeConfigSpec.BooleanValue INDOOR_SKY = BUILDER
+            .comment("The overworld stands inside a superstructure: a vast ribbed vault overhead with lamp rings and a glowing oculus",
+                    "for a sun, and the structure's wall on the horizon. Purely visual. Turn off for the vanilla sky.")
+            .define("indoorSky", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    public static boolean indoorSky() {
+        try {
+            return INDOOR_SKY.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
 
     public static boolean physicalVfx() {
         try {

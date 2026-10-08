@@ -3401,6 +3401,26 @@ Jams: put the player in third person by default when they summon the Behemoth. `
 local player starts piloting one (`MutantFacsimile.piloting`), the camera goes to third person (behind) and the view
 they had is put back when they get out. F5 still changes it during the ride.
 
+## rf163: the overworld stands inside a superstructure (indoor sky)
+
+Jams: an "indoor" skybox for the overworld that makes it feel like it is inside a superstructure. Of the concept
+renders (/mnt/project-files/indoor-sky/), Jams picked the ribbed dome at night.
+- `client/sky/IndoorSky`: registers its own effects for `minecraft:overworld` (Forge's registration is a map put,
+  so it replaces vanilla's `OverworldEffects`; no mixin). `renderSky` draws, instead of sun/moon/stars/sunrise, a
+  paraboloid vault (crown 1500 up, meeting a round wall of radius 3600 at the rim 260 up) with 48 ribs, ring beams
+  every 500, lamp rows along the rings, a glowing oculus at the crown, and the wall with floor slabs, buttresses and
+  lit windows. Built in world units round the camera (centred on it, so the wall stays on the horizon) and scaled
+  by `K` 0.02 into the far plane; painter's order, no depth test, position-colour quads, per-vertex distance haze.
+- Day and night are its lighting (`Light`, from `getTimeOfDay`, rain and moon phase): the oculus is the sun and,
+  faintly, the moon; lamp rings wake from the crown outward as day rises and go out from the edge inward at dusk,
+  ~6% stay on at night; more windows are lit at night. Rain dims it all. `ComputeFogColor` pulls the fog 85%
+  toward the vault's haze (not under fluids, blindness or darkness); `getSunriseColor` is off while it is on.
+- Client config `indoorSky` (default true) brings back the vanilla sky. Other dimensions borrowing the overworld's
+  effects keep the vanilla sky. Purely visual: skylight, the day cycle, crops, spawning, beds are untouched. Clouds
+  and rain are vanilla's. Shader packs draw their own sky over it.
+- Not playtested; compile-checked only. Roughly 8k quads rebuilt per frame: if it shows in profiling, cache the
+  static parts (wall, beams) in a `VertexBuffer` and only redraw lamps and glow.
+
 ## rf164: the Boiler Rooms' machine shops become processing plants
 
 Jams: the machine shops should be industrial processing plants making unknowable goods, not stations: a meat
