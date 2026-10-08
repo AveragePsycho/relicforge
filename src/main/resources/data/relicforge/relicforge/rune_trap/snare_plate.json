@@ -1,0 +1,6 @@
+{
+  "spot": "floor",
+  "weight": 2,
+  "danger": [0, 2],
+  "runes": ["pressure", "enemies", "snare", "slow?0.5", "hidden?0.6"]
+}

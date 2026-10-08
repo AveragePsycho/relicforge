@@ -1909,6 +1909,15 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
 - **Machines (built rf102):** see HANDOFF rf102. Machine runes run once per firing; redstone and light go through an invisible field block in front of the face; every moved item is seen flying.
 - **Build order:** panels (rf83), rune core (rf85), awl + slate + carving (rf90), runtime + traps (rf92), turrets (rf94), machines, Smith's Guide pages.
 
+- **Wild traps** (rf148, Jams 2026-10-08: "randomly generated runic awl carved traps that spawn in the world"): ruins
+  carve arrays into themselves. Datapack `relicforge/rune_trap/*.json` are trap blueprints (spot: floor, wall or
+  ceiling; rune slots with alternatives `a|b` and chances `x?0.3`; linked arrays such as walls that hear a plate's
+  signal), `relicforge/rune_trap_site/*.json` say where (structure ids or #tags, monster-room spawners, the
+  Backrooms), how many per chunk and how dangerous. The planner picks runes the rolled focus relic can serve, gives
+  it an awl that cuts them (rank from danger and rune count) and lays the strokes out on the slate like a carver.
+  A wild array is an ordinary array whose carver is the world: it hunts players whatever the PvP setting, ignores
+  monsters, runs dry as it fires, and is disarmed by lifting out its relic (the loot) or scraping it with an awl.
+
 ## Support powers (built in rf86)
 
 Heal, haste, barrier and the composed support payloads (ward, rally, cleanse, bolster, invigorate) are aimed.

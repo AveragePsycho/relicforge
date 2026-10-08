@@ -1,0 +1,6 @@
+{
+  "structures": ["minecraft:trail_ruins"],
+  "per_chunk": 0.4,
+  "max_per_chunk": 1,
+  "danger": 1
+}

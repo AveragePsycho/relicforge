@@ -1,0 +1,6 @@
+{
+  "structures": ["minecraft:stronghold"],
+  "per_chunk": 0.5,
+  "max_per_chunk": 2,
+  "danger": 2
+}

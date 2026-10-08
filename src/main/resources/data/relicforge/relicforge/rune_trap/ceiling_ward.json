@@ -1,0 +1,6 @@
+{
+  "spot": "ceiling",
+  "weight": 3,
+  "danger": [1, 4],
+  "runes": ["ward|far_ward", "enemies", "spike|emit", "repeat?0.25", "hidden?0.5"]
+}
