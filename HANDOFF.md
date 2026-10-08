@@ -3024,3 +3024,33 @@ the base the rest builds on.
   plain local plus a null check.
 - Threads compiled with the sandbox's javac 21 and no `--release`, so they never saw it. `tools/compile_check.sh`
   compiles the whole mod with `--release 17`; it passes on this commit and was the only such occurrence.
+
+## rf146: armour and flesh awling (two new kinds of Runic Awling)
+
+Jams asked for armour awling and flesh awling. Arrays now go into three grounds (`core/rune/Ground`: FACE, ARMOUR,
+FLESH); the grammar is the same, `core/rune/BodyRunes` holds what differs and `ArrayCompiler.compile(..., ground)`
+enforces it.
+- **Which runes:** bodies take the bearer triggers (wounded, casting, burning, struck, sight, ward, pulse, and the new
+  **Blow** `dwe`, type `hit`: the bearer lands a blow), never a block's (tripwire, pressure, hearing, powered,
+  stocked, ripe: `body_when`), no Items pick (`body_who`) and no machine runes (`body_what`). New What runes for
+  bodies only: **Mend** `wqwq` (heal 4), **Harden** `deed` (Resistance I 4 s), **Surge** `wewe` (Speed II 3 s).
+  On a face these give `seal_only` / `body_only`. Runes per array: armour 4/5/6/8/10, flesh 3/4/5/6/8 by awl rank.
+- **Armour** (`rune/BodySlates` "worn:", `rune/BodyArrays`): awl in main hand, armour piece in off hand, use in the
+  air: the slate opens (background = a block of the piece's material). Any awl. The array lives on the item
+  (tag `RelicforgeRunes`: strokes, focus, charge, awl, owner, colour); pour Mana as on a face. Only fires on players,
+  from each worn piece; the focus is cast as the wearer itself (`CastContext.of(bearer, ...)`).
+- **Flesh** ("flesh:<entity id>"): needs the new rare **Sanguine** awl affix (`awl_sanguine`). Sneak + use in the
+  air for your own body; use on your pet, your thrall or an unowned animal for theirs. Lives in entity persistent
+  data; each rune held is a -1 max health modifier (`BodyArrays.tax`), cutting costs 1 health per rune, each firing
+  costs `cost x 0.08` health instead of charge, never below 2 health. Flesh hits x1.3 and rests x0.7. Lost on death
+  (kept through the End portal via `PlayerEvent.Clone`).
+- **Events:** struck/blow come from `LivingHurtEvent` (the attacker / the victim are the picks), cast from
+  `CastingService` (`BodyArrays.cast`), wounded crosses like a seal's. One event sets an array off once.
+- **Look** (`client/rune/BodyRuneLayer`, on every living renderer + player skins): armour runes engraved (dark cut,
+  bright lip, focus colour as deep as the charge) on helm brow, breastplate, thigh and boot; flesh runes as scars
+  (pink welts, raw line, a blood ember) on a humanoid's chest or any creature's flank. They flare on firing
+  (`BodyRunePacket`, protocol 44), with sparks or a blood spray. Carved armour lists its array in the tooltip.
+- Guide: runes chapter page 4 "bodies" (`BodyDemo`); RuneTable rows close up to fit.
+- **Not playtested.** Things to check in game: decal placement on vanilla vs artifact armour meshes (offsets are
+  guesses in `BodyRuneLayer` HELM/BREAST/THIGH/BOOT; the 3D artifact armour may cover them), the flank decal on
+  odd-shaped mobs, and blood costs feeling fair.

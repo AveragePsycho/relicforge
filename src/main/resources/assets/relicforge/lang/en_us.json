@@ -3108,5 +3108,14 @@
   "panel.relicforge.slate.cut": "Cut %s",
   "panel.relicforge.slate.blood": "Blood",
   "panel.relicforge.slate.health_of": "%s / %s health",
-  "panel.relicforge.slate.tax": "Runes held take %s hearts off the most health of this body; this cut takes %s hearts now"
+  "panel.relicforge.slate.tax": "Runes held take %s hearts off the most health of this body; this cut takes %s hearts now",
+  "tooltip.relicforge.worn.carved": "Carved with %s runes:",
+  "tooltip.relicforge.worn.unfinished": "  The array isn't finished: open it with an awl",
+  "tooltip.relicforge.worn.focus": "Focus: %s",
+  "tooltip.relicforge.worn.charge": "Charge %s / %s (pour Mana in with an awl)",
+  "message.relicforge.rune.flesh_not_yours": "You may only cut your own flesh, your pets', your thralls', or an unowned animal's",
+  "panel.relicforge.flesh.yours": "Your Flesh",
+  "guide.relicforge.page.runes.bodies": "An awl carves armour held in your off hand; it fires when you are struck or hurt. A Sanguine awl cuts flesh: it bleeds you and costs most health, but hits harder.",
+  "guide.relicforge.ui.rune.armour": "Armour",
+  "guide.relicforge.ui.rune.flesh": "Flesh"
 }

@@ -66,6 +66,14 @@ public final class ClientRegistration {
         for (String skin : event.getSkins()) {
             if (event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r) {
                 r.addLayer(new com.jams.relicforge.client.shape.GraftLayer(r));
+                r.addLayer(new com.jams.relicforge.client.rune.BodyRuneLayer<>(r));
+            }
+        }
+        // Armour and flesh awling: runes cut into any creature, and engraved on armour it wears.
+        for (net.minecraft.world.entity.EntityType type : net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValues()) {
+            net.minecraft.client.renderer.entity.EntityRenderer<?> renderer = event.getEntityRenderer(type);
+            if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer r) {
+                r.addLayer(new com.jams.relicforge.client.rune.BodyRuneLayer<>(r));
             }
         }
     }

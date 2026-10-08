@@ -1908,6 +1908,13 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
 - **Turrets (built rf94):** see HANDOFF rf94.
 - **Machines (built rf102):** see HANDOFF rf102. Machine runes run once per firing; redstone and light go through an invisible field block in front of the face; every moved item is seen flying.
 - **Build order:** panels (rf83), rune core (rf85), awl + slate + carving (rf90), runtime + traps (rf92), turrets (rf94), machines, Smith's Guide pages.
+- **Armour awling (rf146):** any awl carves the armour piece held in the off hand. A worn array fires from its wearer on
+  what happens to them (struck, landing a blow, casting, burning, falling low, a creature near or in sight, a pulse),
+  casts its focus as the wearer, or mends, hardens or quickens them; it spends the charge poured into the piece. No block
+  triggers or machine runes; 4-10 runes by rank. See HANDOFF rf146.
+- **Flesh awling (rf146):** a Sanguine awl cuts arrays into living bodies: your own, your pets' and thralls', unowned
+  animals'. It runs on blood: cutting hurts, each rune held costs half a heart of most health, each firing costs health
+  (never below one heart); it hits 1.3x and rests 0.7x as long, and it dies with the body. Runes show as glowing scars.
 
 ## Support powers (built in rf86)
 
