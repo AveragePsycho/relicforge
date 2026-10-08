@@ -1,0 +1,964 @@
+{
+  "variants": {
+    "facing=north,half=lower,hinge=left,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=left,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=left,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b"
+    },
+    "facing=north,half=upper,hinge=left,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0"
+    },
+    "facing=north,half=lower,hinge=left,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag"
+    },
+    "facing=north,half=upper,hinge=left,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0"
+    },
+    "facing=north,half=lower,hinge=left,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b"
+    },
+    "facing=north,half=upper,hinge=left,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1"
+    },
+    "facing=north,half=lower,hinge=left,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag"
+    },
+    "facing=north,half=upper,hinge=left,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1"
+    },
+    "facing=north,half=lower,hinge=left,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b"
+    },
+    "facing=north,half=upper,hinge=left,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2"
+    },
+    "facing=north,half=lower,hinge=left,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag"
+    },
+    "facing=north,half=upper,hinge=left,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2"
+    },
+    "facing=north,half=lower,hinge=left,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b"
+    },
+    "facing=north,half=upper,hinge=left,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3"
+    },
+    "facing=north,half=lower,hinge=left,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag"
+    },
+    "facing=north,half=upper,hinge=left,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3"
+    },
+    "facing=north,half=lower,hinge=right,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 270
+    },
+    "facing=north,half=upper,hinge=right,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 270
+    },
+    "facing=north,half=lower,hinge=right,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 180
+    },
+    "facing=north,half=lower,hinge=right,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 180
+    },
+    "facing=north,half=lower,hinge=right,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 180
+    },
+    "facing=north,half=lower,hinge=right,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 180
+    },
+    "facing=north,half=lower,hinge=right,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 180
+    },
+    "facing=north,half=lower,hinge=right,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 180
+    },
+    "facing=north,half=lower,hinge=right,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 180
+    },
+    "facing=north,half=lower,hinge=right,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 180
+    },
+    "facing=north,half=upper,hinge=right,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 180
+    },
+    "facing=east,half=lower,hinge=left,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a"
+    },
+    "facing=east,half=upper,hinge=left,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0"
+    },
+    "facing=east,half=lower,hinge=left,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag"
+    },
+    "facing=east,half=upper,hinge=left,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0"
+    },
+    "facing=east,half=lower,hinge=left,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a"
+    },
+    "facing=east,half=upper,hinge=left,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1"
+    },
+    "facing=east,half=lower,hinge=left,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag"
+    },
+    "facing=east,half=upper,hinge=left,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1"
+    },
+    "facing=east,half=lower,hinge=left,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a"
+    },
+    "facing=east,half=upper,hinge=left,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2"
+    },
+    "facing=east,half=lower,hinge=left,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag"
+    },
+    "facing=east,half=upper,hinge=left,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2"
+    },
+    "facing=east,half=lower,hinge=left,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a"
+    },
+    "facing=east,half=upper,hinge=left,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3"
+    },
+    "facing=east,half=lower,hinge=left,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag"
+    },
+    "facing=east,half=upper,hinge=left,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3"
+    },
+    "facing=east,half=lower,hinge=left,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=right,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b"
+    },
+    "facing=east,half=upper,hinge=right,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0"
+    },
+    "facing=east,half=lower,hinge=right,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag"
+    },
+    "facing=east,half=upper,hinge=right,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0"
+    },
+    "facing=east,half=lower,hinge=right,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b"
+    },
+    "facing=east,half=upper,hinge=right,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1"
+    },
+    "facing=east,half=lower,hinge=right,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag"
+    },
+    "facing=east,half=upper,hinge=right,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1"
+    },
+    "facing=east,half=lower,hinge=right,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b"
+    },
+    "facing=east,half=upper,hinge=right,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2"
+    },
+    "facing=east,half=lower,hinge=right,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag"
+    },
+    "facing=east,half=upper,hinge=right,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2"
+    },
+    "facing=east,half=lower,hinge=right,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b"
+    },
+    "facing=east,half=upper,hinge=right,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3"
+    },
+    "facing=east,half=lower,hinge=right,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag"
+    },
+    "facing=east,half=upper,hinge=right,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3"
+    },
+    "facing=east,half=lower,hinge=right,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 270
+    },
+    "facing=east,half=lower,hinge=right,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 270
+    },
+    "facing=east,half=lower,hinge=right,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 270
+    },
+    "facing=east,half=lower,hinge=right,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 270
+    },
+    "facing=east,half=lower,hinge=right,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 270
+    },
+    "facing=east,half=lower,hinge=right,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 270
+    },
+    "facing=east,half=lower,hinge=right,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 270
+    },
+    "facing=east,half=lower,hinge=right,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 270
+    },
+    "facing=east,half=upper,hinge=right,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 270
+    },
+    "facing=south,half=lower,hinge=left,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=left,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=left,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=right,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 90
+    },
+    "facing=south,half=upper,hinge=right,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 90
+    },
+    "facing=south,half=lower,hinge=right,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a"
+    },
+    "facing=south,half=upper,hinge=right,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0"
+    },
+    "facing=south,half=lower,hinge=right,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag"
+    },
+    "facing=south,half=upper,hinge=right,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0"
+    },
+    "facing=south,half=lower,hinge=right,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a"
+    },
+    "facing=south,half=upper,hinge=right,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1"
+    },
+    "facing=south,half=lower,hinge=right,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag"
+    },
+    "facing=south,half=upper,hinge=right,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1"
+    },
+    "facing=south,half=lower,hinge=right,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a"
+    },
+    "facing=south,half=upper,hinge=right,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2"
+    },
+    "facing=south,half=lower,hinge=right,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag"
+    },
+    "facing=south,half=upper,hinge=right,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2"
+    },
+    "facing=south,half=lower,hinge=right,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a"
+    },
+    "facing=south,half=upper,hinge=right,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3"
+    },
+    "facing=south,half=lower,hinge=right,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag"
+    },
+    "facing=south,half=upper,hinge=right,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3"
+    },
+    "facing=west,half=lower,hinge=left,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=left,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=right,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,number=0,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,number=0,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_0",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,number=1,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,number=1,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_1",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,number=2,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,number=2,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_2",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_b",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,number=3,open=false,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_b_tag",
+      "y": 180
+    },
+    "facing=west,half=upper,hinge=right,number=3,open=false,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_b_3",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=right,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,number=0,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=right,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,number=0,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_0",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=right,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,number=1,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=right,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,number=1,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_1",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=right,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,number=2,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=right,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,number=2,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_2",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=right,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_lower_a",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,number=3,open=true,tag=false": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 90
+    },
+    "facing=west,half=lower,hinge=right,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_lower_a_tag",
+      "y": 90
+    },
+    "facing=west,half=upper,hinge=right,number=3,open=true,tag=true": {
+      "model": "relicforge:block/hotel_room_door_upper_a_3",
+      "y": 90
+    }
+  }
+}

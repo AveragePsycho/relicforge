@@ -13,7 +13,8 @@ import java.util.List;
  * <p>rf161: most dead ends off the corridors are guest rooms you can walk into, through a doorway at one end
  * of the wall: a double bed with a buttoned headboard against the back wall, a painting over it (or a mirror),
  * nightstands with fringed lamps, a wardrobe by the door, a marble fireplace burning with nobody to light it, an
- * armchair drawn up to it, a writing desk, a rug, a coffered ceiling and a chandelier.
+ * armchair drawn up to it, a writing desk, a rug, a coffered ceiling and a chandelier. rf165: each room has its own
+ * door, numbered (the numbers repeat), which opens; some are left ajar, some have a card on the handle.
  *
  * <p>Each storey of each region is a {@link GridLevel} maze of small cells (corridors, mostly); carpeted
  * stairs join each storey to the next in every region.
@@ -130,9 +131,15 @@ public final class HotelLevel extends GridLevel {
             out.set(x, b + 4, z, CROWN);
             if (wall == 3) {
                 for (int y = b + 1; y <= b + 3; y++) out.set(x, y, z, Tile.AIR);
-            } else if (wall == 4) {
-                out.set(x, b + 1, z, Tile.AIR);
-                out.set(x, b + 2, z, Tile.AIR);
+            } else if ((wall & 7) == 4) {
+                // The room's own door (rf165): hinged against the room's side wall, now and then left open, and
+                // now and then with a card on the handle asking you not to.
+                int e = wall >> 3;
+                boolean open = hash(ep, x, z, f, 45) < 0.3;
+                boolean tag = !open && hash(ep, x, z, f, 46) < 0.25;
+                int number = (int) (hash(ep, x, z, f, 47) * 4);
+                out.set(x, b + 1, z, Tile.roomDoor(false, e, open, true, tag, number));
+                out.set(x, b + 2, z, Tile.roomDoor(true, e, open, true, tag, number));
             } else if (wall < 0) {
                 int code = -1 - wall, kind = code & 3, facing = (code >> 2) & 3, style = code >> 4;
                 out.set(x, b + 1, z, Tile.door(false, facing, kind, style));
@@ -169,7 +176,8 @@ public final class HotelLevel extends GridLevel {
     }
 
     /**
-     * A wall-line column: 0 open, 1 wall, 3 an archway (open under the crown moulding), 4 a guest room's doorway,
+     * A wall-line column: 0 open, 1 wall, 3 an archway (open under the crown moulding), 4 a guest room's doorway (its
+     * door's facing, the side the room opens on, in the bits from 3 up),
      * or negative for a door, {@code -1 - (kind | facing << 2 | style << 4)}: a room's door (most walls have one),
      * or now and then a lift.
      */
@@ -194,7 +202,7 @@ public final class HotelLevel extends GridLevel {
                 : (before == Tile.S ? Tile.S : after == Tile.N ? Tile.N : -1);
         if (entrance >= 0) {
             int[] l = roomLocal(entrance, ax, az);
-            return l[1] == l[3] ? 4 : 1;
+            return l[1] == l[3] ? 4 | entrance << 3 : 1;
         }
         if (e == Edge.WALL && (before >= 0 || after >= 0)) return 1;
         if (e == Edge.OPEN) return 0;

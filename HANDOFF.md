@@ -3445,3 +3445,19 @@ packing plant meets twisted Backrooms production lines.
   PROCESS/PRODUCT as protruding. Assets: `gen_backrooms_levels.py rf164_assets`. The old free-standing stations are
   gone from the Boiler Rooms (the machine parts stay for the press and flywheel).
 - Previews: /mnt/project-files/backrooms/v9/. Not run in game.
+
+## rf165: hotel nightstands and guest room doors
+
+Jams (with a screenshot): the lamp on the bedside table floats above it; more model work on the nightstands and doors
+for the guest rooms.
+- **Nightstand** (`hotel_nightstand`): turned feet, plinth, two-drawer carcase with brass knobs, moulded top at 12 px.
+  The fringed lamp's models stand 4 px down into their block so the base sits on that top; `TableLampBlock` takes a
+  sink (the hotel lamp's outline moves down with it; the library's reading lamp is unchanged).
+- **Guest room doors**: the doorway at the end of a room's entrance wall (`HotelLevel.solid` code 4, now with the
+  room's side in bits 3 up) holds a `GuestDoorBlock` (`hotel_room_door`, a vanilla `DoorBlock`, oak sounds, opens by
+  hand; Tile kind 75 `ROOM_DOOR`, `Tile.roomDoor`, open for the walk tests). Walnut, raised panels, a lever handle both
+  sides, a brass plate showing one of four room numbers (217, 408, 113, 000: `NUMBER`), a spyhole. Facing out of the
+  room, hinged against the room's side wall; 30% stand open, a quarter of the shut ones have a do-not-disturb card
+  (`TAG`). The blockstate's turns are worked out in `gen_backrooms_levels.rf165_assets` from DoorBlock's own shapes.
+- The preview tool draws the room door and lets the lamp protrude (but not into a solid block below, so the lamp's
+  base doesn't show there). Previews: /mnt/project-files/backrooms/v10/. Not run in game.

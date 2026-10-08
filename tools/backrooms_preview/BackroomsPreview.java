@@ -141,7 +141,7 @@ public class BackroomsPreview {
                     Tile.POOL_LADDER, Tile.RAILING, Tile.STEEL_STAIR, Tile.SHUTTER, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.SCONCE,
                     Tile.READING_LAMP, Tile.DEAD_PLANT, Tile.HOTEL_STAIR, Tile.SCHOOL_STAIR, Tile.LIBRARY_STAIR,
                     Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.HOTEL_LAMP, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.CHAIN,
-                    Tile.PROCESS, Tile.PRODUCT -> false;
+                    Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR -> false;
             case Tile.BOILER -> (Tile.variant(t) & 3) != Tile.BOILER_FLUE;
             default -> true;
         };
@@ -334,6 +334,15 @@ public class BackroomsPreview {
                 p.put("facing", DIR[v & 3]);
                 p.put("variant", "" + Math.min(9, (v >> 2) & 15));
                 if (Tile.kind(code) == Tile.MACHINE) p.put("active", "false");
+            }
+            case Tile.ROOM_DOOR -> {
+                b = "hotel_room_door";
+                p.put("facing", DIR[v & 3]);
+                p.put("half", (v & 4) != 0 ? "upper" : "lower");
+                p.put("open", "" + ((v & 8) != 0));
+                p.put("hinge", (v & 16) != 0 ? "right" : "left");
+                p.put("tag", "" + ((v & 32) != 0));
+                p.put("number", "" + ((v >> 6) & 3));
             }
             case Tile.PRODUCT -> { b = "line_goods"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.HOTEL_LAMP -> { b = "hotel_lamp"; p.put("lit", "" + (v != Tile.LAMP_DEAD)); }
@@ -645,7 +654,7 @@ public class BackroomsPreview {
         return switch (Tile.kind(code)) {
             case Tile.DOOR_LOWER, Tile.DOOR_UPPER, Tile.LIGHT, Tile.LIGHT_FLICKER, Tile.LIGHT_DEAD,
                     Tile.SODIUM_LAMP, Tile.CAR, Tile.RAILING, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.CHANDELIER, Tile.PENDANT,
-                    Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.PRODUCT -> true;
+                    Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_LAMP -> true;
             case Tile.CEILING -> Tile.variant(code) == Tile.VENT;
             case Tile.WALL, Tile.BASEBOARD, Tile.CROWN -> Tile.decor(code) == Tile.OUTLET || Tile.decor(code) == Tile.WALL_VENT;
             default -> false;

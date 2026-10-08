@@ -4,10 +4,12 @@ import com.jams.relicforge.core.backrooms.Tile;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -179,6 +181,14 @@ public final class BackroomsPalette {
             // rf164
             case Tile.PROCESS -> piece(ModBlocks.PROCESS_LINE.get().defaultBlockState(), v);
             case Tile.PRODUCT -> ModBlocks.LINE_GOODS.get().defaultBlockState().setValue(ProductBlock.VARIANT, Math.min(9, v));
+            // rf165
+            case Tile.ROOM_DOOR -> ModBlocks.HOTEL_ROOM_DOOR.get().defaultBlockState()
+                    .setValue(DoorBlock.FACING, direction(v & 3))
+                    .setValue(DoorBlock.HALF, (v & 4) != 0 ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER)
+                    .setValue(DoorBlock.OPEN, (v & 8) != 0)
+                    .setValue(DoorBlock.HINGE, (v & 16) != 0 ? DoorHingeSide.RIGHT : DoorHingeSide.LEFT)
+                    .setValue(GuestDoorBlock.TAG, (v & 32) != 0)
+                    .setValue(GuestDoorBlock.NUMBER, (v >> 6) & 3);
             default -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
         };
     }

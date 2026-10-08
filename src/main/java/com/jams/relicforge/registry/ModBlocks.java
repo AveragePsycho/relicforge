@@ -366,7 +366,7 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.backrooms.BackroomsFurnitureBlock(backrooms(MapColor.GOLD, SoundType.WOOD).noOcclusion().noCollission(),
                     null, painting(), painting(), painting(), painting(), painting(), painting(), painting(), painting(), painting(), painting()));
     public static final RegistryObject<com.jams.relicforge.backrooms.TableLampBlock> HOTEL_LAMP = BLOCKS.register("hotel_lamp",
-            () -> new com.jams.relicforge.backrooms.TableLampBlock(backrooms(MapColor.GOLD, SoundType.LANTERN).noOcclusion()));
+            () -> new com.jams.relicforge.backrooms.TableLampBlock(backrooms(MapColor.GOLD, SoundType.LANTERN).noOcclusion(), 4));
     public static final RegistryObject<com.jams.relicforge.backrooms.MachineBlock> MACHINE = BLOCKS.register("machine",
             () -> new com.jams.relicforge.backrooms.MachineBlock(backrooms(MapColor.METAL, SoundType.METAL).noOcclusion()));
     public static final RegistryObject<com.jams.relicforge.backrooms.MallFixtureBlock> MALL_FIXTURE = BLOCKS.register("mall_fixture",
@@ -378,6 +378,11 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.backrooms.ProcessingBlock(backrooms(MapColor.METAL, SoundType.METAL).noOcclusion()));
     public static final RegistryObject<com.jams.relicforge.backrooms.ProductBlock> LINE_GOODS = BLOCKS.register("line_goods",
             () -> new com.jams.relicforge.backrooms.ProductBlock(backrooms(MapColor.COLOR_PINK, SoundType.SLIME_BLOCK).noOcclusion()));
+
+    // --- rf165: hotel guest room doors. ---
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.GuestDoorBlock> HOTEL_ROOM_DOOR = BLOCKS.register("hotel_room_door",
+            () -> new com.jams.relicforge.backrooms.GuestDoorBlock(backrooms(MapColor.COLOR_BROWN, SoundType.WOOD).noOcclusion()));
 
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);

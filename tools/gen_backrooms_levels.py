@@ -6,6 +6,7 @@ grimy and dark-stripe tile, tile stairs, ceiling lights, changing-room doors).
 rf156 adds the Mall, the Hotel, the School and the Library (only those: python3 tools/gen_backrooms_levels.py rf156);
 rf161 their furnishings: hotel room furniture and paintings, machine-shop machines, the Mall's fittings (rf161);
 rf164 the Boiler Rooms' processing plants: belts, the hatch, rails, wrapped forms, curtains, vats, chutes, goods (rf164).
+rf165 hotel guest room doors, the nightstand and its lamp reworked (rf165).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
@@ -1672,8 +1673,13 @@ def rf161_assets():
            box((-0.5, 22, 29.5), (32.5, 24, 32), W),
            box((0, 0, 0), (32, 11, 1.5), W)]
     cut_models("hotel_bed", bed, 2, 2, T)
-    nightstand = els(box((1.5, 0, 1.5), (3, 2, 3), W), box((13, 0, 1.5), (14.5, 2, 3), W), box((1.5, 0, 13), (3, 2, 14.5), W),
-                     box((13, 0, 13), (14.5, 2, 14.5), W), box((1, 2, 1), (15, 12, 15), W, north="drawers"))
+    # rf165: turned feet, a carcase with two drawers and brass knobs, a moulded top that the lamp stands on (at 12).
+    nightstand = els(box((1.5, 0, 1.5), (3.5, 2.5, 3.5), W), box((12.5, 0, 1.5), (14.5, 2.5, 3.5), W),
+                     box((1.5, 0, 12.5), (3.5, 2.5, 14.5), W), box((12.5, 0, 12.5), (14.5, 2.5, 14.5), W),
+                     box((1, 2.5, 1), (15, 3.5, 15), W),
+                     box((1.5, 3.5, 1.5), (14.5, 10.5, 14.5), W, north="drawers"),
+                     box((0.5, 10.5, 0.5), (15.5, 11.25, 15.5), W), box((0, 11.25, 0), (16, 12, 16), W),
+                     box((7, 4.75, 0.5), (9, 6.25, 1.5), "brass"), box((7, 8, 0.5), (9, 9.5, 1.5), "brass"))
     model("hotel_nightstand", {"parent": "minecraft:block/block", "textures": T, "elements": nightstand})
     V = "velvet"
     model("hotel_armchair", {"parent": "minecraft:block/block", "textures": T, "elements": els(
@@ -1719,10 +1725,12 @@ def rf161_assets():
         b, sh = "brass", "shade"
         model("hotel_lamp_" + on, {"parent": "minecraft:block/block", "textures": {
             "particle": rf + "hotel_brass", b: rf + "hotel_brass", sh: rf + "hotel_shade_" + on, "bulb": rf + "pendant_bulb_" + on},
-            "elements": els(box((5.5, 0, 5.5), (10.5, 1, 10.5), b), box((7.5, 1, 7.5), (8.5, 7, 8.5), b, skip=("up", "down")),
-                            box((4, 7, 4), (12, 12, 12), sh, skip=("down",)),
-                            ((4.5, 7.01, 4.5), (11.5, 7.01, 11.5), {"down": "bulb"}),
-                            box((3.5, 6, 3.5), (12.5, 7, 12.5), sh, skip=("up",)))})
+            # rf165: stood 4 px down into its block so it sits on the nightstand's top (12 px high).
+            "elements": els(box((5.5, -4, 5.5), (10.5, -3, 10.5), b), box((6.5, -3, 6.5), (9.5, -1.5, 9.5), b),
+                            box((7.5, -1.5, 7.5), (8.5, 3, 8.5), b, skip=("up", "down")),
+                            box((4, 3, 4), (12, 8, 12), sh, skip=("down",)),
+                            ((4.5, 3.01, 4.5), (11.5, 3.01, 11.5), {"down": "bulb"}),
+                            box((3.5, 2, 3.5), (12.5, 3, 12.5), sh, skip=("up",)))})
     lamp("hotel_lamp", "hotel_lamp_on", "hotel_lamp_off")
 
     # ---- the Boiler Rooms' machine shops ----
@@ -2134,18 +2142,131 @@ def rf164_assets():
     state("line_goods", {"variants": {"variant=%d" % v: {"model": rf + names[min(v, len(names) - 1)]} for v in range(10)}})
 
 
+
+# ---- rf165: hotel guest room doors ----------------------------------------------------------------------
+
+DIGITS = {"0": ["111", "101", "101", "101", "111"], "1": ["010", "110", "010", "010", "111"],
+          "2": ["111", "001", "111", "100", "111"], "3": ["111", "001", "011", "001", "111"],
+          "4": ["101", "101", "111", "001", "001"], "6": ["111", "100", "111", "101", "111"],
+          "7": ["111", "001", "010", "010", "010"], "8": ["111", "101", "111", "101", "111"]}
+ROOM_NUMBERS = ("217", "408", "113", "000")
+DOOR_WALNUT = (88, 52, 30)
+
+
+def room_door(upper, number=None):
+    """A guest room door half: walnut, a raised and fielded panel; the upper half a brass plate with the room's
+    number over a spyhole."""
+    def fn(x, y):
+        c = shade(DOOR_WALNUT, 0.84 + 0.08 * h(x, y // 6, 740) + 0.05 * h(x, y, 741))
+        inner = 3 <= x <= 12 and (4 <= y <= 15 if upper else 0 <= y <= 12)
+        edge = (x in (3, 12) and (4 <= y <= 15 if upper else 0 <= y <= 12)) or (y == (4 if upper else 12) and 3 <= x <= 12)
+        if edge:
+            c = shade(c, 1.15 if x == 3 or y == 4 else 0.7)
+        elif inner and (x in (4, 11) or y in ((5,) if upper else (11,))):
+            c = shade(c, 0.88)  # the panel's bevel
+        if upper and number is not None:
+            if 2 <= x <= 13 and 7 <= y <= 13:
+                if x in (2, 13) or y in (7, 13):
+                    return shade(brass(x, y), 0.85)
+                txt = ROOM_NUMBERS[number]
+                for i, ch in enumerate(txt):
+                    gx, gy = x - (3 + 4 * i), y - 8
+                    if 0 <= gx < 3 and 0 <= gy < 5 and DIGITS[ch][gy][gx] == "1":
+                        return (34, 24, 14, 255)
+                return brass(x, y)
+            if 7 <= x <= 8 and 3 <= y <= 4:
+                return (14, 12, 10, 255) if (x, y) == (7, 4) else shade(brass(x, y), 0.9)  # the spyhole
+        return c
+    return fn
+
+
+def dnd_card(x, y):
+    """A do-not-disturb card: cream, a red band, a hole for the handle; the words worn off."""
+    if (x - 7.5) ** 2 + (y - 2.5) ** 2 < 2.5:
+        return (0, 0, 0, 0)
+    if 6 <= y <= 8:
+        return shade((150, 30, 34), 0.95 + 0.05 * h(x, y, 742))
+    c = shade((226, 214, 186), 0.92 + 0.06 * h(x, y, 743))
+    if y in (10, 12) and 3 <= x <= 12 and h(x, y, 744) > 0.3:
+        return shade(c, 0.75)
+    return c
+
+
+def rf165_assets():
+    tex("hotel_room_door_lower", room_door(False))
+    tex("hotel_room_door_edge", lambda x, y: shade(DOOR_WALNUT, 0.78 + 0.08 * h(x, y // 4, 745)))
+    tex("hotel_dnd_card", dnd_card)
+    for n in range(4):
+        tex("hotel_room_door_upper_%d" % n, room_door(True, n))
+    T = {"particle": rf + "hotel_room_door_lower", "lower": rf + "hotel_room_door_lower", "edge": rf + "hotel_room_door_edge",
+         "brass": rf + "hotel_brass", "card": rf + "hotel_dnd_card"}
+    E, B = "edge", "brass"
+    # Built hinged at z 0 (model a) or z 16 (model b), the leaf against x 0..3 as a door facing east shuts.
+    for ab in ("a", "b"):
+        def z(a0, a1):
+            return (a0, a1) if ab == "a" else (16 - a1, 16 - a0)
+        hz0, hz1 = z(11.5, 14.5)
+        lever0, lever1 = z(9.5, 14)
+        for tag in (False, True):
+            parts = [box((0, 0, 0), (3, 16, 16), E, west="lower", east="lower"),
+                     box((-0.5, 12, hz0), (0, 15, hz1), B), box((3, 12, hz0), (3.5, 15, hz1), B),
+                     box((-1.5, 13, lever0), (-0.5, 14, lever1), B), box((3.5, 13, lever0), (4.5, 14, lever1), B)]
+            hinge = 0.5 if ab == "a" else 15
+            parts += [box((0.5, 2, hinge - 0.5), (2.5, 5, hinge + 0.5), B), box((0.5, 11, hinge - 0.5), (2.5, 14, hinge + 0.5), B)]
+            if tag:
+                c0, c1 = z(10, 14)
+                parts.append(((-1.75, 6, c0), (-1.5, 13.5, c1), {"west": "card", "east": "card"}))
+            data = {"parent": "minecraft:block/block", "textures": T, "elements": els(*parts), "render_type": "minecraft:cutout"}
+            model("hotel_room_door_lower_%s%s" % (ab, "_tag" if tag else ""), data)
+        for n in range(4):
+            Tn = dict(T, upper=rf + "hotel_room_door_upper_%d" % n)
+            hinge = 0.5 if ab == "a" else 15
+            parts = [box((0, 0, 0), (3, 16, 16), E, west="upper", east="upper"),
+                     box((0.5, 8, hinge - 0.5), (2.5, 11, hinge + 0.5), B)]
+            model("hotel_room_door_upper_%s_%d" % (ab, n), {"parent": "minecraft:block/block", "textures": Tn, "elements": els(*parts)})
+    # The blockstate, worked out the way DoorBlock shapes itself: open, the leaf turns about its hinge.
+    cw = {"north": "east", "east": "south", "south": "west", "west": "north"}
+    ccw = {v: k for k, v in cw.items()}
+    opp = {"north": "south", "south": "north", "east": "west", "west": "east"}
+    rot = {"east": 0, "south": 90, "west": 180, "north": 270}
+    variants = {}
+    for f in FACINGS:
+        for hinge in ("left", "right"):
+            for open_ in (False, True):
+                d = f if not open_ else (ccw[f] if hinge == "right" else cw[f])
+                corner = {opp[f], ccw[f] if hinge == "left" else cw[f]}
+                a_corner = {"west", "north"}
+                for _ in range(rot[d] // 90):
+                    a_corner = {cw[s] for s in a_corner}
+                ab = "a" if a_corner == corner else "b"
+                for n in range(4):
+                    for tag in (False, True):
+                        for half in ("lower", "upper"):
+                            m = "hotel_room_door_lower_%s%s" % (ab, "_tag" if tag else "") if half == "lower" else "hotel_room_door_upper_%s_%d" % (ab, n)
+                            v = {"model": rf + m}
+                            if rot[d]:
+                                v["y"] = rot[d]
+                            key = "facing=%s,half=%s,hinge=%s,number=%d,open=%s,tag=%s" % (f, half, hinge, n, str(open_).lower(), str(tag).lower())
+                            variants[key] = v
+    state("hotel_room_door", {"variants": variants})
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["rf156"]:
         rf156_assets()
         rf161_assets()
         rf164_assets()
+        rf165_assets()
     elif sys.argv[1:] == ["rf161"]:
         rf161_assets()
         rf164_assets()
+        rf165_assets()
     elif sys.argv[1:] == ["rf164"]:
         rf164_assets()
+    elif sys.argv[1:] == ["rf165"]:
+        rf165_assets()
     else:
         main()
         rf156_assets()
         rf161_assets()
         rf164_assets()
+        rf165_assets()

@@ -171,6 +171,19 @@ public final class Tile {
             /** Goods on a line or stacked on a pallet; variant: one of the {@code GOODS_} kinds. */
             PRODUCT = 74;
 
+    // ---- rf165: hotel guest room doors -------------------------------------------------------------------
+    public static final int
+            /** A guest room's door, which opens; variant {@link #roomDoor}. */
+            ROOM_DOOR = 75;
+
+    /**
+     * A guest room door half: facing (N, E, S or W: out of the room), upper half, standing open, hinged on the right,
+     * a do-not-disturb card on its handle, which of the room numbers (0-3) its plate shows.
+     */
+    public static int roomDoor(boolean upper, int facing, boolean open, boolean hingeRight, boolean tag, int number) {
+        return of(ROOM_DOOR, (facing & 3) | (upper ? 4 : 0) | (open ? 8 : 0) | (hingeRight ? 16 : 0) | (tag ? 32 : 0) | ((number & 3) << 6));
+    }
+
     /** Hotel furniture parts: a double bed's four blocks (head or foot, its left or right), and the rest. */
     public static final int FURN_BED_HEAD_L = 0, FURN_BED_HEAD_R = 1, FURN_BED_FOOT_L = 2, FURN_BED_FOOT_R = 3,
             FURN_NIGHTSTAND = 4, FURN_ARMCHAIR = 5, FURN_WARDROBE = 6, FURN_WARDROBE_TOP = 7, FURN_DESK = 8, FURN_FIREPLACE = 9;
@@ -327,6 +340,7 @@ public final class Tile {
         return k == AIR || k == WATER || k == VALVE || k == CAGED_LAMP || k == POOL_LADDER || k == DEAD_PLANT || k == SCONCE
                 || k == READING_LAMP || k == HOTEL_PAINTING || k == HOTEL_LAMP || k == CHAIN
                 || k == MALL_FIXTURE && piecePart(code) == FIX_PAYPHONE // it hangs flat on the wall
+                || k == ROOM_DOOR // it opens
                 || k == PROCESS && (piecePart(code) == LINE_FORM || piecePart(code) == LINE_FORM_LOW || piecePart(code) == LINE_CURTAIN);
     }
 }
