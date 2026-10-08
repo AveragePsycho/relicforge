@@ -3325,3 +3325,23 @@ Jams: seepage shouldn't be a preset room; it should "backroomify" the area, an o
   wall, floor on top); the charge fill sits above all three, its highlight one more step up.
 - Jams: a trap's relic should drop only when an awl retrieves it. Breaking or blasting a wild array's block no longer
   drops its focus (`InscriptionService.lose`), and lifting it out of a wild array's slate needs an awl in hand.
+
+## rf159: armour item models are the worn sets; rank trim glows with the rank
+
+Asked by Jams (2026-10-08): bring the armour item models in line with the worn designs, and turn the neon
+trim into glowing areas whose intensity grows with the piece's rank.
+- **Glow (worn):** the rank trim on the overlay is now a muted inlay of the rank colour at every rank. The light
+  comes from `..._glow_<rank>.png`, drawn by the new `client.armor.ArtifactArmorGlowLayer` (the piece's model again,
+  `RenderType.eyes`: additive, full-bright). Amounts in `armor_kit.GLOW` (Common 0, then 0.2 / 0.36 / 0.56 / 0.78),
+  gems and visor slits hotter (`GLOW_KIND`, a white-hot core past 0.9), a halo onto the plate round the trim from
+  Fabled (`HALO`), and Mythic breathes (0.84-1.0). Rank-dyed cloth (tabards, sashes, plumes) is a deep dye, never lit.
+  The layer goes on every living renderer with a humanoid model plus both player skins.
+- **Item models:** `armor_kit.item_model` turns the worn shell and pieces into block-model elements on the same
+  textures: base (tintindex 0), overlay, and a lit-trim layer (`..._lit_<rank>.png`) whose element light grows by rank
+  (`ITEM_LIGHT` 7/10/13/15, unshaded from Fabled). A dark inner box shows through the hood's face and cut sleeves.
+  120 models `artifact_<item>_<class>_<rank>.json`, chosen by the `armor_class` property and the new `rank` property
+  (Rarity ordinal); unmade pieces show plate/Common. `assets/minecraft/atlases/blocks.json` stitches the armour
+  textures into the block atlas. The hand-built armour icons in `gen_artifact_models.py` are gone.
+- Dyed artifact armour now shows its dye on the item too (`ArtifactColors.tint`).
+- **Check in game:** the glow over the armour (`eyes` on coplanar faces) from far away and through water; the item
+  icons' framing in GUI, hand and item frames; that the block atlas picks the textures up (missing ones show purple).
