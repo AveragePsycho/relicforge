@@ -80,7 +80,8 @@ public final class GuiCanvas implements Canvas {
 
     @Override
     public void icon(Icon icon, int x, int y, float s) {
-        if (draw(icon, x, y, s) instanceof ItemStack stack && over(x, y, Math.round(16 * s), Math.round(16 * s))) {
+        ItemStack stack = draw(icon, x, y, s);
+        if (stack != null && over(x, y, Math.round(16 * s), Math.round(16 * s))) {
             tooltipStack = stack;
             List<Component> lines = new ArrayList<>();
             lines.add(stack.getHoverName());
