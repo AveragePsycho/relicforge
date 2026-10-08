@@ -86,9 +86,8 @@ public final class Behemoth {
                 : com.jams.relicforge.core.rank.Calamities.name(ctx.genome().rank().calamity())));
         int ticks = (c.integer("seconds", 25) * 20) + MutantFacsimile.MOUNT_RISE;
         MOUNTS.put(p.getUUID(), new Mount(ctx.withIntensity(1.0), p, beast, c.num("slam", 1.5), level.getGameTime() + ticks, body));
-        // Lifted clear as it comes up under them.
-        p.setDeltaMovement(0, 0.6, 0);
-        p.hurtMarked = true;
+        // In its chest from the start (rf159): they rise out of the ground inside it, rather than climbing in at the top.
+        p.startRiding(beast, true);
         Visuals.send(level, VfxPacket.Kind.BEHEMOTH, ctx.genome(), p.position(), Vec3.ZERO, beast.getBbWidth(), 1);
         RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.WARDEN_EMERGE, SoundSource.PLAYERS, 2.0f, 0.7f);
         RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2f, 0.5f);
@@ -101,7 +100,7 @@ public final class Behemoth {
      */
     public static boolean press(ServerPlayer p) {
         Mount m = MOUNTS.get(p.getUUID());
-        if (m == null || !m.mounted) return m != null;
+        if (m == null || !m.mounted || m.beast.emerging()) return m != null;
         long now = p.level().getGameTime();
         if (now < m.nextSlam || m.beast.mountLeaping() || m.beast.mountDiving()) return true;
         m.nextSlam = now + BehemothCalamity.SLAM_EVERY;
@@ -131,7 +130,7 @@ public final class Behemoth {
     /** The jump key going down or up while riding (rf135: held, a winged one climbs and a swimming one rises). */
     public static boolean jump(ServerPlayer p, boolean down) {
         Mount m = MOUNTS.get(p.getUUID());
-        if (m == null || !m.mounted) return m != null;
+        if (m == null || !m.mounted || m.beast.emerging()) return m != null;
         m.beast.mountClimb(down);
         if (!down || m.beast.mountWinged() || m.beast.mountSwimming()) return true;
         long now = p.level().getGameTime();

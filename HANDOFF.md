@@ -3326,7 +3326,17 @@ Jams: seepage shouldn't be a preset room; it should "backroomify" the area, an o
 - Jams: a trap's relic should drop only when an awl retrieves it. Breaking or blasting a wild array's block no longer
   drops its focus (`InscriptionService.lose`), and lifting it out of a wild array's slate needs an awl in hand.
 
-## rf159: armour item models are the worn sets; rank trim glows with the rank
+## rf159: the Behemoth's cockpit works on the client; its rider rises with it
+
+Jams (screenshot): the rider was still drawn, sat on top of it. Cause: `MutantFacsimile.mountOf` is server-only, so on
+the client `isMount()` was false and both `positionRider` (rf141, rf154) and the render hiding fell back to vanilla.
+- `MutantFacsimile.MOUNT`: a synced boolean set with `mountOf` (and on load); `isMount()` reads it.
+- The rider is put on at once (`Behemoth` HANDLER `startRiding`, no more lift) and rises out of the ground inside it:
+  `positionRider` lowers their eyes by the drawn sink, never below the beast's feet + 0.3 (no in-wall view).
+  Presses and jump wait until it is up.
+- `sunk()` uses `MOUNT_RISE` for a Behemoth (it used the wild 70-tick rise, so the model snapped up at the end).
+
+## rf160: armour item models are the worn sets; rank trim glows with the rank
 
 Asked by Jams (2026-10-08): bring the armour item models in line with the worn designs, and turn the neon
 trim into glowing areas whose intensity grows with the piece's rank.

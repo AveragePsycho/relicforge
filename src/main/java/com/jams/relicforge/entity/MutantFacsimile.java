@@ -109,6 +109,16 @@ public class MutantFacsimile extends Facsimile {
     private Vec3 diveDir = Vec3.ZERO;
     private int diveTicks;
 
+    /** rf159: whether it's a Behemoth, synced (mountOf is the server's), so the client seats and hides its rider. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> MOUNT = net.minecraft.network.syncher.SynchedEntityData
+            .defineId(MutantFacsimile.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(MOUNT, false);
+    }
+
     public MutantFacsimile(EntityType<? extends MutantFacsimile> type, Level level) {
         super(type, level);
         xpReward = Mutant.XP;
@@ -478,6 +488,7 @@ public class MutantFacsimile extends Facsimile {
         MutantFacsimile m = ModEntities.MUTANT_FACSIMILE.get().create(level);
         if (m == null) return null;
         m.mountOf = rider.getUUID();
+        m.entityData.set(MOUNT, true);
         m.mountBody = body;
         m.xpReward = 0;
         m.moveTo(rider.getX(), rider.getY(), rider.getZ(), rider.getYRot(), 0);
@@ -492,7 +503,7 @@ public class MutantFacsimile extends Facsimile {
     }
 
     public boolean isMount() {
-        return mountOf != null;
+        return mountOf != null || entityData.get(MOUNT);
     }
 
     @Nullable
@@ -635,7 +646,7 @@ public class MutantFacsimile extends Facsimile {
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction move) {
         com.jams.relicforge.core.facsimile.BodyAssembly.Assembled body = body();
-        if (mountOf == null || body == null || !hasPassenger(passenger)) {
+        if (!isMount() || body == null || !hasPassenger(passenger)) {
             super.positionRider(passenger, move);
             return;
         }
@@ -652,7 +663,11 @@ public class MutantFacsimile extends Facsimile {
                 getBbHeight() * 0.5, leanPitch(1f), bank(1f));
         if (tilt != null) eye = tilt.apply(eye[0], eye[1], eye[2]);
         double[] w = bodyFrame(1f).toWorld(eye[0], eye[1], eye[2]);
-        move.accept(passenger, w[0], w[1] - passenger.getEyeHeight(), w[2]);
+        // Rising out of the ground (rf159), its rider rises inside it, sunk as far as it's drawn sunk.
+        // (Their eyes never below the ground it stands on, so they don't see the inside of the earth or choke in it.)
+        double sink = sunk(1f) * (body.heightBlocks() + 0.3);
+        double eyeY = Math.max(w[1] - sink, getY() + 0.3);
+        move.accept(passenger, w[0], eyeY - passenger.getEyeHeight(), w[2]);
     }
 
     /** Whether {@code e} is the pilot inside a Behemoth's chest (not drawn: it would show through the body). */
@@ -783,7 +798,10 @@ public class MutantFacsimile extends Facsimile {
         stage = tag.getInt("Stage");
         emergeTicks = tag.getInt("Emerge");
         party = Math.max(1, tag.getInt("Party"));
-        if (tag.hasUUID("MountOf")) mountOf = tag.getUUID("MountOf");
+        if (tag.hasUUID("MountOf")) {
+            mountOf = tag.getUUID("MountOf");
+            entityData.set(MOUNT, true);
+        }
         flag(4, emergeTicks > 0);
         sheds.clear();
         for (Tag t : tag.getList("Sheds", Tag.TAG_INT_ARRAY)) sheds.add(NbtUtils.loadUUID(t));
@@ -813,7 +831,8 @@ public class MutantFacsimile extends Facsimile {
     @Override
     public float sunk(float partial) {
         if (!emerging()) return 0;
-        return Math.max(0, 1 - (emergeSeen + partial) / Mutant.EMERGE_TICKS);
+        // (rf159: a Behemoth rises in MOUNT_RISE, not a wild one's EMERGE_TICKS, so it no longer snaps up at the end.)
+        return Math.max(0, 1 - (emergeSeen + partial) / (isMount() ? MOUNT_RISE : Mutant.EMERGE_TICKS));
     }
 
     @Override
