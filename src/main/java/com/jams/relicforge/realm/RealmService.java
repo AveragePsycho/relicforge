@@ -48,6 +48,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -782,7 +783,7 @@ public final class RealmService {
         boolean clear = !built && !nearBuild(placed, ground);
         if (clear) volume.addAll(open);
         if (clear && !volume.isEmpty() && Seeps.rolls(player, rarity)) {
-            List<Sprout> seep = seep(world, volume, seed);
+            List<Sprout> seep = seep(world, volume, sprouts, seed);
             if (seep != null) {
                 REGROWING.add(new Regrowth(world, seep, null, start));
                 Seeps.get(player.server).add(world, seed, volume);
@@ -809,18 +810,34 @@ public final class RealmService {
         return placed.anyIn(x0 - 2, z0 - 2, x1 + 2, z1 + 2);
     }
 
-    /** The Backrooms seeping into the taken volume ({@link FreshGround#seep}); null if it's no room to stand in. */
+    /**
+     * The Backrooms seeping into the taken volume ({@link FreshGround#seep}, rf156b): the ground that was taken,
+     * copied back wrong in wallpaper and carpet, with an unlocked door; null if there's nowhere to put the door.
+     */
     @Nullable
-    private static List<Sprout> seep(ServerLevel world, List<BlockPos> volume, long seed) {
+    private static List<Sprout> seep(ServerLevel world, List<BlockPos> volume, List<Sprout> taken, long seed) {
         int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
         for (BlockPos p : volume) {
             x0 = Math.min(x0, p.getX()); y0 = Math.min(y0, p.getY()); z0 = Math.min(z0, p.getZ());
             x1 = Math.max(x1, p.getX()); y1 = Math.max(y1, p.getY()); z1 = Math.max(z1, p.getZ());
         }
+        // The box, with a ring of the world round it (where the copy meets the air, and the door's step).
+        x0--; y0--; z0--; x1++; y1++; z1++;
         int sx = x1 - x0 + 1, sy = y1 - y0 + 1, sz = z1 - z0 + 1;
         boolean[] in = new boolean[sx * sy * sz];
+        byte[] was = new byte[in.length];
+        Map<BlockPos, BlockState> before = new HashMap<>();
+        for (Sprout t : taken) before.put(t.pos(), t.state());
         for (BlockPos p : volume) in[(p.getX() - x0) + sx * ((p.getZ() - z0) + sz * (p.getY() - y0))] = true;
-        int[] tiles = FreshGround.seep(in, sx, sy, sz, seed);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++) {
+            int i = x + sx * (z + sz * y);
+            m.set(x0 + x, y0 + y, z0 + z);
+            BlockState st = in[i] ? before.getOrDefault(m.immutable(), Blocks.AIR.defaultBlockState()) : world.getBlockState(m);
+            was[i] = st.getFluidState().is(net.minecraft.tags.FluidTags.WATER) ? FreshGround.WET
+                    : st.getCollisionShape(world, m).isEmpty() ? FreshGround.OPEN : FreshGround.SOLID;
+        }
+        int[] tiles = FreshGround.seep(was, in, sx, sy, sz, seed);
         if (tiles == null) return null;
         List<Sprout> out = new ArrayList<>();
         for (int y = 0; y < sy; y++) {

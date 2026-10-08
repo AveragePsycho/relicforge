@@ -2,6 +2,7 @@ package com.jams.relicforge.core.realm;
 
 import com.jams.relicforge.core.backrooms.Tile;
 import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -10,8 +11,8 @@ import java.util.List;
 /**
  * What grows back where a fold took the ground (rf153), the pure half. Not a copy of what was there: new
  * ground from somewhere far off in the same world, picked so its surface meets the hole's rim. Now and then
- * (mostly after Fabled and Mythic folds) the Backrooms seep in instead: a scrap of wallpaper and damp carpet
- * in the hillside, open on one side, with a door on the other that isn't locked.
+ * (mostly after Fabled and Mythic folds) the Backrooms seep in instead: the ground that was there grows back
+ * made of wallpaper, damp carpet and ceiling tiles, a little wrong, with a door in it that isn't locked.
  */
 public final class FreshGround {
     private FreshGround() {}
@@ -88,94 +89,110 @@ public final class FreshGround {
     /** Not part of the seep: leave the world as it grows back there. */
     public static final int OUTSIDE = -1;
 
+    /** What a cell held: open (air, grass, flowers: nothing to stand in), solid, or water. */
+    public static final byte OPEN = 0, SOLID = 1, WET = 2;
+
+    /** How a seep's copy of the ground is wrong. */
+    public enum Fault { MIRRORED_X, MIRRORED_Z, HEAVED, SUNK, SLIPPED_X, SLIPPED_Z }
+
     /**
-     * A scrap of the Backrooms filling the taken positions {@code in} (a box sx × sy × sz, indexed
-     * {@code x + sx*(z + sz*y)}): carpet on each column's lowest block, ceiling on its highest, wallpaper where
-     * it meets the world, air inside. One side has a doorway out into the world; across from it, a door that
-     * leads in (a passage). Tile codes per position, {@link #OUTSIDE} where nothing was taken; null if the
-     * space is too small to stand in (or has no wall for a door).
+     * The Backrooms seeping in (rf156b): the ground that was taken grows back as itself, made of the Backrooms,
+     * and a little wrong. {@code was} is what each cell of a box (sx × sy × sz, indexed {@code x + sx*(z + sz*y)})
+     * held before the fold; {@code in} marks the taken cells (keep a ring of the world round them in the box,
+     * so the copy knows where it meets the air). Two faults move the copy (mirrored, heaved up or sunk a block,
+     * slipped a block sideways); then every solid block becomes what the Backrooms would make of it: damp carpet
+     * where there's open air above it, ceiling and panels where there's air under it, wallpaper where it faces
+     * the air, plain wall inside. One spot of open air two blocks tall on its ground, facing more open air with
+     * ground under it (backed by wall, if any spot is), becomes a door that isn't locked. Tile codes per cell, {@link #OUTSIDE} where nothing was taken; null if there's
+     * no such spot.
      */
-    public static int[] seep(boolean[] in, int sx, int sy, int sz, long seed) {
-        int[] floor = new int[sx * sz], top = new int[sx * sz];
-        Arrays.fill(floor, -1);
-        for (int z = 0; z < sz; z++) {
-            for (int x = 0; x < sx; x++) {
-                for (int y = 0; y < sy; y++) {
-                    if (!in[x + sx * (z + sz * y)]) continue;
-                    if (floor[x + sx * z] < 0) floor[x + sx * z] = y;
-                    top[x + sx * z] = y;
+    public static int[] seep(byte[] was, boolean[] in, int sx, int sy, int sz, long seed) {
+        int x0 = sx, z0 = sz, y0 = sy, x1 = -1, z1 = -1, y1 = -1;
+        for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++) {
+            if (!in[x + sx * (z + sz * y)]) continue;
+            x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+            y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+            z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+        }
+        if (x1 < 0) return null;
+        List<Fault> faults = faults(seed);
+        // The copy: each taken cell takes what was at its source, with the faults run backwards.
+        byte[] now = was.clone();
+        for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++) {
+            int i = x + sx * (z + sz * y);
+            if (!in[i]) continue;
+            int fx = x, fy = y, fz = z;
+            for (Fault f : faults) {
+                switch (f) {
+                    case MIRRORED_X -> fx = x0 + x1 - fx;
+                    case MIRRORED_Z -> fz = z0 + z1 - fz;
+                    case HEAVED -> fy--;
+                    case SUNK -> fy++;
+                    case SLIPPED_X -> fx--;
+                    case SLIPPED_Z -> fz--;
+                }
+            }
+            now[i] = fx < 0 || fy < 0 || fz < 0 || fx >= sx || fy >= sy || fz >= sz ? OPEN : was[fx + sx * (fz + sz * fy)];
+        }
+        int cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+        int[] out = new int[now.length];
+        for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++) {
+            int i = x + sx * (z + sz * y);
+            if (!in[i]) { out[i] = OUTSIDE; continue; }
+            if (now[i] == OPEN) { out[i] = Tile.AIR; continue; }
+            if (now[i] == WET) { out[i] = Tile.of(Tile.WATER, 0); continue; }
+            if (at(now, sx, sy, sz, x, y + 1, z) != SOLID) {
+                out[i] = Tile.of(Tile.CARPET, Math.floorMod(x * 7 + z * 13 + (int) seed, 9) == 0 ? Tile.DAMP : 0);
+            } else if (at(now, sx, sy, sz, x, y - 1, z) == OPEN) {
+                out[i] = Math.floorMod(x - cx, 4) == 0 && Math.floorMod(z - cz, 4) == 0 ? Tile.of(Tile.LIGHT, Tile.DOWN) : Tile.CEILING;
+            } else {
+                int side = -1;
+                for (int d = 0; d < 4 && side < 0; d++) if (at(now, sx, sy, sz, x + DX[d], y, z + DZ[d]) == OPEN) side = d;
+                if (side < 0) {
+                    out[i] = Tile.of(Tile.WALL, 0); // buried: just fill
+                } else {
+                    boolean floor = at(now, sx, sy, sz, x + DX[side], y - 1, z + DZ[side]) == SOLID;
+                    out[i] = Tile.wall(floor ? Tile.BASEBOARD : Tile.WALL, 0, Tile.PLAIN, side == Tile.E || side == Tile.W);
                 }
             }
         }
-        int cx = sx / 2, cz = sz / 2;
-        int[] out = new int[in.length];
-        int room = 0;
-        for (int y = 0; y < sy; y++) {
-            for (int z = 0; z < sz; z++) {
-                for (int x = 0; x < sx; x++) {
-                    int i = x + sx * (z + sz * y);
-                    if (!in[i]) { out[i] = OUTSIDE; continue; }
-                    int f = floor[x + sx * z], t = top[x + sx * z];
-                    boolean openX = has(in, sx, sy, sz, x - 1, y, z) && has(in, sx, sy, sz, x + 1, y, z);
-                    boolean openZ = has(in, sx, sy, sz, x, y, z - 1) && has(in, sx, sy, sz, x, y, z + 1);
-                    if (y == f) out[i] = Tile.of(Tile.CARPET, Math.floorMod(x * 7 + z * 13 + (int) seed, 9) == 0 ? Tile.DAMP : 0);
-                    else if (y == t) out[i] = Math.floorMod(x - cx, 4) == 0 && Math.floorMod(z - cz, 4) == 0
-                            ? Tile.of(Tile.LIGHT, Tile.DOWN) : Tile.CEILING;
-                    else if (!openX || !openZ) out[i] = Tile.wall(y == f + 1 ? Tile.BASEBOARD : Tile.WALL, 0, Tile.PLAIN, !openX);
-                    else {
-                        out[i] = Tile.AIR;
-                        room++;
-                    }
-                }
+        // The door: a spot two blocks of open air tall on the copy's ground, facing more of the same (somewhere to
+        // stand in front of it). One with wall at its back if there is one, so it sits in a wall.
+        List<int[]> spots = new ArrayList<>(), backed = new ArrayList<>();
+        for (int y = 1; y + 1 < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++) {
+            int lo = x + sx * (z + sz * y), hi = x + sx * (z + sz * (y + 1));
+            if (!in[lo] || !in[hi] || out[lo] != Tile.AIR || out[hi] != Tile.AIR || at(now, sx, sy, sz, x, y - 1, z) != SOLID) continue;
+            for (int d = 0; d < 4; d++) {
+                int fx = x + DX[d], fz = z + DZ[d], bx = x - DX[d], bz = z - DZ[d];
+                if (at(now, sx, sy, sz, fx, y, fz) != OPEN || at(now, sx, sy, sz, fx, y + 1, fz) != OPEN
+                        || at(now, sx, sy, sz, fx, y - 1, fz) != SOLID) continue;
+                int[] spot = {lo, hi, d};
+                spots.add(spot);
+                if (at(now, sx, sy, sz, bx, y, bz) == SOLID && at(now, sx, sy, sz, bx, y + 1, bz) == SOLID) backed.add(spot);
             }
         }
-        if (room < 4) return null;
-        // The doorway out on one side, the door in on the other.
-        SeededRandom r = new SeededRandom(seed);
-        int side = r.nextInt(4);
-        if (!cut(out, in, floor, sx, sy, sz, side, false) && !cut(out, in, floor, sx, sy, sz, side = (side + 1) % 4, false)) return null;
-        if (!cut(out, in, floor, sx, sy, sz, (side + 2) % 4, true)) return null;
+        if (!backed.isEmpty()) spots = backed;
+        if (spots.isEmpty()) return null;
+        int[] s = spots.get(new SeededRandom(Seeds.combine(seed, 77)).nextInt(spots.size()));
+        out[s[0]] = Tile.door(false, s[2], 2, Tile.STYLE_OFFICE);
+        out[s[1]] = Tile.door(true, s[2], 2, Tile.STYLE_OFFICE);
         return out;
     }
 
-    private static boolean has(boolean[] in, int sx, int sy, int sz, int x, int y, int z) {
-        return x >= 0 && y >= 0 && z >= 0 && x < sx && y < sy && z < sz && in[x + sx * (z + sz * y)];
+    /** The two faults (never two that undo each other) a seep's copy has. */
+    public static List<Fault> faults(long seed) {
+        SeededRandom r = new SeededRandom(seed);
+        List<Fault> all = new ArrayList<>(List.of(Fault.values()));
+        Fault a = all.remove(r.nextInt(all.size()));
+        if (a == Fault.HEAVED || a == Fault.SUNK) all.removeIf(f -> f == Fault.HEAVED || f == Fault.SUNK);
+        return List.of(a, all.get(r.nextInt(all.size())));
     }
 
-    /**
-     * On {@code side} (N, E, S or W), the wall column nearest the middle of that side with room behind it:
-     * cut a doorway through it, or set a door in it (facing in). Returns false if there's no such column.
-     */
-    private static boolean cut(int[] out, boolean[] in, int[] floor, int sx, int sy, int sz, int side, boolean door) {
-        boolean alongX = side == Tile.N || side == Tile.S;
-        int len = alongX ? sx : sz, mid = len / 2;
-        for (int k = 0; k < len; k++) {
-            int a = mid + ((k & 1) == 0 ? k / 2 : -(k / 2 + 1));
-            if (a < 0 || a >= len) continue;
-            // Walk in from that side to the first taken column.
-            int span = alongX ? sz : sx;
-            for (int b = 0; b < span; b++) {
-                int depth = side == Tile.N || side == Tile.W ? b : span - 1 - b;
-                int x = alongX ? a : depth, z = alongX ? depth : a;
-                int f = floor[x + sx * z];
-                if (f < 0) continue;
-                int ix = x + (side == Tile.W ? 1 : side == Tile.E ? -1 : 0), iz = z + (side == Tile.N ? 1 : side == Tile.S ? -1 : 0);
-                if (f + 2 >= sy) break;
-                int lo = x + sx * (z + sz * (f + 1)), hi = x + sx * (z + sz * (f + 2));
-                if (!isWall(out[lo]) || !isWall(out[hi]) || !has(in, sx, sy, sz, ix, f + 1, iz) || !has(in, sx, sy, sz, ix, f + 2, iz)) break;
-                if (out[ix + sx * (iz + sz * (f + 1))] != Tile.AIR || out[ix + sx * (iz + sz * (f + 2))] != Tile.AIR) break;
-                if (door) {
-                    int facing = (side + 2) % 4;
-                    out[lo] = Tile.door(false, facing, 2, Tile.STYLE_OFFICE);
-                    out[hi] = Tile.door(true, facing, 2, Tile.STYLE_OFFICE);
-                } else {
-                    out[lo] = Tile.AIR;
-                    out[hi] = Tile.AIR;
-                }
-                return true;
-            }
-        }
-        return false;
+    static final int[] DX = {0, 1, 0, -1}, DZ = {-1, 0, 1, 0}; // N, E, S, W
+
+    /** What's in a cell of the copy; outside the box, open air. */
+    private static byte at(byte[] b, int sx, int sy, int sz, int x, int y, int z) {
+        return x >= 0 && y >= 0 && z >= 0 && x < sx && y < sy && z < sz ? b[x + sx * (z + sz * y)] : OPEN;
     }
 
     private static boolean isWall(int code) {

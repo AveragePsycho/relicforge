@@ -5,7 +5,6 @@ import com.jams.relicforge.core.realm.FreshGround;
 import com.jams.relicforge.core.relic.Rarity;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayDeque;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -60,56 +59,75 @@ class FreshGroundTest {
         return in;
     }
 
+    /** A hillside in a box with a ring of world round it: ground to y 3, a bank to y 5 for x >= 7; the fold took the middle. */
+    static byte[] hill(int sx, int sy, int sz) {
+        byte[] was = new byte[sx * sy * sz];
+        for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++)
+            was[x + sx * (z + sz * y)] = y <= 3 || x >= 7 && y <= 5 ? FreshGround.SOLID : FreshGround.OPEN;
+        return was;
+    }
+
+    static boolean[] taken(int sx, int sy, int sz) {
+        boolean[] in = new boolean[sx * sy * sz];
+        for (int y = 1; y < sy - 1; y++) for (int z = 1; z < sz - 1; z++) for (int x = 1; x < sx - 1; x++) in[x + sx * (z + sz * y)] = true;
+        return in;
+    }
+
     @Test
-    void seepIsARoomWithAWayInAndADoor() {
-        int sx = 7, sy = 5, sz = 7;
-        for (long seed = 0; seed < 20; seed++) {
-            int[] t = FreshGround.seep(box(sx, sy, sz), sx, sy, sz, seed);
-            assertNotNull(t);
-            int doors = 0, light = 0;
-            int[] doorAt = null, gapAt = null;
+    void seepCopiesTheGroundInTheBackroomsWithADoor() {
+        int sx = 14, sy = 9, sz = 14;
+        byte[] was = hill(sx, sy, sz);
+        boolean[] in = taken(sx, sy, sz);
+        for (long seed = 0; seed < 30; seed++) {
+            int[] t = FreshGround.seep(was, in, sx, sy, sz, seed);
+            assertNotNull(t, "seed " + seed);
+            int doors = 0, carpet = 0;
             for (int y = 0; y < sy; y++) for (int z = 0; z < sz; z++) for (int x = 0; x < sx; x++) {
-                int c = t[x + sx * (z + sz * y)];
-                if (y == 0) assertEquals(Tile.CARPET, Tile.kind(c));
-                if (Tile.kind(c) == Tile.LIGHT) light++;
+                int i = x + sx * (z + sz * y), c = t[i];
+                if (!in[i]) { assertEquals(FreshGround.OUTSIDE, c); continue; }
+                if (Tile.kind(c) == Tile.CARPET) carpet++;
                 if (Tile.kind(c) == Tile.DOOR_LOWER) {
                     doors++;
                     assertTrue(Tile.passage(c));
-                    doorAt = new int[] {x, y, z};
+                    assertEquals(Tile.DOOR_UPPER, Tile.kind(t[x + sx * (z + sz * (y + 1))]));
+                    int f = Tile.variant(c) & 3, fx = x + new int[] {0, 1, 0, -1}[f], fz = z + new int[] {-1, 0, 1, 0}[f];
+                    int front = t[fx + sx * (fz + sz * y)], above = t[fx + sx * (fz + sz * (y + 1))];
+                    assertTrue(front == Tile.AIR || front == FreshGround.OUTSIDE && was[fx + sx * (fz + sz * y)] == FreshGround.OPEN, "open in front");
+                    assertTrue(above == Tile.AIR || above == FreshGround.OUTSIDE, "two high");
                 }
-                boolean edge = x == 0 || z == 0 || x == sx - 1 || z == sz - 1;
-                if (edge && y == 1 && c == Tile.AIR) gapAt = new int[] {x, y, z};
+                // Nothing of the world's own: only Backrooms tiles.
+                int k = Tile.kind(c);
+                assertTrue(k == Tile.AIR || k == Tile.CARPET || k == Tile.CEILING || k == Tile.LIGHT || k == Tile.WALL
+                        || k == Tile.BASEBOARD || k == Tile.DOOR_LOWER || k == Tile.DOOR_UPPER, "tile " + k);
             }
             assertEquals(1, doors);
-            assertTrue(light > 0);
-            assertNotNull(gapAt, "a way in");
-            assertTrue(reach(t, sx, sy, sz, gapAt, doorAt), "the door can be reached from the way in");
+            assertTrue(carpet > 20, "the ground's top is carpet");
         }
     }
 
     @Test
-    void tooSmallToStandInIsNoSeep() {
-        assertNull(FreshGround.seep(box(3, 3, 3), 3, 3, 3, 1));
+    void seepIsWrong() {
+        int sx = 14, sy = 9, sz = 14;
+        byte[] was = hill(sx, sy, sz);
+        boolean[] in = taken(sx, sy, sz);
+        int differ = 0;
+        for (long seed = 0; seed < 10; seed++) {
+            int[] t = FreshGround.seep(was, in, sx, sy, sz, seed);
+            // The bank moved: somewhere solid copy stands where it was open, or the other way round.
+            for (int i = 0; i < t.length; i++) {
+                if (!in[i] || Tile.kind(t[i]) == Tile.DOOR_LOWER || Tile.kind(t[i]) == Tile.DOOR_UPPER) continue;
+                if ((t[i] == Tile.AIR) != (was[i] == FreshGround.OPEN)) { differ++; break; }
+            }
+            assertEquals(2, FreshGround.faults(seed).size());
+        }
+        assertEquals(10, differ, "every copy is off somewhere");
     }
 
-    /** Walks open air (two high) from {@code from} to a spot beside {@code door}. */
-    static boolean reach(int[] t, int sx, int sy, int sz, int[] from, int[] door) {
-        boolean[] seen = new boolean[t.length];
-        ArrayDeque<int[]> q = new ArrayDeque<>();
-        q.add(from);
-        seen[from[0] + sx * (from[2] + sz * from[1])] = true;
-        while (!q.isEmpty()) {
-            int[] p = q.poll();
-            if (Math.abs(p[0] - door[0]) + Math.abs(p[2] - door[2]) == 1 && p[1] == door[1]) return true;
-            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                int x = p[0] + d[0], z = p[2] + d[1], y = p[1];
-                if (x < 0 || z < 0 || x >= sx || z >= sz) continue;
-                int i = x + sx * (z + sz * y);
-                if (seen[i] || t[i] != Tile.AIR || t[x + sx * (z + sz * (y + 1))] != Tile.AIR) continue;
-                seen[i] = true;
-                q.add(new int[] {x, y, z});
-            }
-        }
-        return false;
+    @Test
+    void flatGroundWithNowhereToStandIsNoSeep() {
+        int sx = 6, sy = 4, sz = 6;
+        byte[] was = new byte[sx * sy * sz];
+        java.util.Arrays.fill(was, FreshGround.SOLID);
+        assertNull(FreshGround.seep(was, taken(sx, sy, sz), sx, sy, sz, 1));
     }
 }
