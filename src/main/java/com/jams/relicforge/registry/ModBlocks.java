@@ -372,6 +372,13 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.MallFixtureBlock> MALL_FIXTURE = BLOCKS.register("mall_fixture",
             () -> new com.jams.relicforge.backrooms.MallFixtureBlock(backrooms(MapColor.QUARTZ, SoundType.WOOD).noOcclusion()));
 
+    // --- rf164: the Boiler Rooms' processing plants. ---
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.ProcessingBlock> PROCESS_LINE = BLOCKS.register("process_line",
+            () -> new com.jams.relicforge.backrooms.ProcessingBlock(backrooms(MapColor.METAL, SoundType.METAL).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.ProductBlock> LINE_GOODS = BLOCKS.register("line_goods",
+            () -> new com.jams.relicforge.backrooms.ProductBlock(backrooms(MapColor.COLOR_PINK, SoundType.SLIME_BLOCK).noOcclusion()));
+
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);
     }

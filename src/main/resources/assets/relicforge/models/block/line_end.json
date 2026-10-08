@@ -1,0 +1,57 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/line_frame",
+    "frame": "relicforge:block/line_frame",
+    "belt": "relicforge:block/line_belt",
+    "dark": "relicforge:block/machine_dark",
+    "steel": "relicforge:block/machine_steel",
+    "blade": "relicforge:block/machine_saw_blade",
+    "paint": "relicforge:block/machine_paint",
+    "hatch": "relicforge:block/line_hatch",
+    "mouth": "relicforge:block/line_hatch_mouth",
+    "hazard": "relicforge:block/machine_hazard",
+    "beam": "relicforge:block/line_beam",
+    "wrap": "relicforge:block/line_wrap",
+    "stained": "relicforge:block/line_wrap_stained",
+    "curtain": "relicforge:block/line_curtain",
+    "vat": "relicforge:block/line_vat",
+    "vat_top": "relicforge:block/line_vat_top",
+    "chute": "relicforge:block/line_chute",
+    "chute_mouth": "relicforge:block/line_chute_mouth"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#hatch"
+        },
+        "south": {
+          "texture": "#hatch"
+        },
+        "east": {
+          "texture": "#hatch"
+        },
+        "west": {
+          "texture": "#hatch"
+        },
+        "up": {
+          "texture": "#hatch"
+        },
+        "down": {
+          "texture": "#hatch"
+        }
+      }
+    }
+  ]
+}

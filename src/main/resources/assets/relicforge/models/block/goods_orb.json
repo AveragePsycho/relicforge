@@ -1,0 +1,170 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/goods_flesh",
+    "flesh": "relicforge:block/goods_flesh",
+    "cut": "relicforge:block/goods_cut",
+    "brick": "relicforge:block/goods_brick",
+    "brick_top": "relicforge:block/goods_brick_top",
+    "paper": "relicforge:block/goods_paper",
+    "orb": "relicforge:block/goods_orb",
+    "tin": "relicforge:block/goods_tin",
+    "tin_top": "relicforge:block/goods_tin_top",
+    "label": "relicforge:block/goods_label",
+    "dark": "relicforge:block/machine_dark"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        -1,
+        4
+      ],
+      "to": [
+        12,
+        7,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#orb",
+          "uv": [
+            4,
+            8,
+            12,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#orb",
+          "uv": [
+            4,
+            8,
+            12,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#orb",
+          "uv": [
+            4,
+            8,
+            12,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#orb",
+          "uv": [
+            4,
+            8,
+            12,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#orb"
+        },
+        "down": {
+          "texture": "#orb"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        7,
+        5
+      ],
+      "to": [
+        11,
+        8,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#orb"
+        },
+        "south": {
+          "texture": "#orb"
+        },
+        "east": {
+          "texture": "#orb"
+        },
+        "west": {
+          "texture": "#orb"
+        },
+        "up": {
+          "texture": "#orb"
+        },
+        "down": {
+          "texture": "#orb"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        0,
+        5
+      ],
+      "to": [
+        4,
+        6,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#orb"
+        },
+        "south": {
+          "texture": "#orb"
+        },
+        "east": {
+          "texture": "#orb"
+        },
+        "west": {
+          "texture": "#orb"
+        },
+        "up": {
+          "texture": "#orb"
+        },
+        "down": {
+          "texture": "#orb"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        0,
+        5
+      ],
+      "to": [
+        13,
+        6,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#orb"
+        },
+        "south": {
+          "texture": "#orb"
+        },
+        "east": {
+          "texture": "#orb"
+        },
+        "west": {
+          "texture": "#orb"
+        },
+        "up": {
+          "texture": "#orb"
+        },
+        "down": {
+          "texture": "#orb"
+        }
+      }
+    }
+  ]
+}

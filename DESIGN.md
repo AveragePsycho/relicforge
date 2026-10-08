@@ -1898,9 +1898,13 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   columns going up past where the light gives out, lamps strapped to their sides; its cars are life size now.
   **The Hotel**'s dead ends are guest rooms you can walk into: a double bed under a painting (or a mirror),
   nightstands with fringed lamps, a wardrobe, a writing desk, an armchair drawn up to a marble fireplace that is
-  burning with nobody to light it, a rug and a chandelier. **The Boiler Rooms** have machine shops: rows of lathes,
-  table saws, drill presses, grinders, open flywheels and power presses, all still running, that catch whatever
-  brushes them; a press stamps on its own clock and comes down a moment after you step on its die. **The Mall**'s
+  burning with nobody to light it, a rug and a chandelier. **The Boiler Rooms** have processing plants (rf164): conveyor
+  lines on wet red tile running with nobody at them, fed out of chutes in the ceiling, through a band saw and under a
+  press into a curtained hatch. What they make has no name: pale veined lumps halved and pressed into stamped
+  bricks, milky orbs pressed into tins; trays of tins labelled with nothing but an eye, papered parcels, stacked
+  where nobody collects them. Wrapped forms hang from an overhead rail, dripping, some lowered into scalding vats;
+  a strip curtain splits the floor. The belts carry you too, the saw cuts whoever stands on it, the press stamps
+  whatever is under it. **The Mall**'s
   shops are fitted out (clothes shops, arcades still lit and chirping, eateries with counters and tables), big
   crossings are food courts, payphones ring now and then, and some atriums hold a carousel instead of a fountain.
   Its mannequins turn to face you while you aren't looking; some shops hold nothing but a crowd of them.

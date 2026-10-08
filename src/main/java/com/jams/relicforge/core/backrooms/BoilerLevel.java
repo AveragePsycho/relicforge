@@ -11,10 +11,12 @@ import java.util.List;
  * caged bulbs, steam vents in the floor that blow when you least want them to, and now and then a boiler
  * hall: two storeys tall, a riveted boiler glowing in the middle, a grated catwalk round the top.
  *
- * <p>rf161: and in most regions a machine shop, one storey of steel floor plate under sodium lamps, rows of
- * machines still running with nobody at them: lathes, table saws, drill presses, bench grinders, open
- * flywheels and power presses that stamp on their own clock, hazard paint round every one, hoist chains
- * hanging over the gangways. The machines catch whatever brushes them.
+ * <p>rf161, rf164: and in most regions a processing plant, one storey of wet quarry tile under sodium lamps:
+ * conveyor lines running its length with nobody at them, each fed out of a chute in the ceiling, through a band
+ * saw and under a press that stamps on its own clock, into a curtained hatch. What they make has no name: pale
+ * lumps halved and pressed into bricks, milky orbs pressed into tins. Between the lines an overhead rail hangs
+ * wrapped forms, some dipped into scalding vats; a strip curtain divides the floor. The machinery catches
+ * whatever brushes it.
  *
  * <p>Each storey of each region is a {@link GridLevel} maze of small cells; steel stairs join each storey to
  * the next in every region. It's hot down here (the game side drains your hunger a little).
@@ -24,7 +26,7 @@ public final class BoilerLevel extends GridLevel {
     static final int STAIR_WIDTH = 2, STAIR_RUN = 6, STAIR_OPEN = 1;
     /** A hall's cell rectangle (square, cells a side) and the catwalk's width round its top. */
     static final int HALL = 3, CATWALK = 2;
-    /** The share of regions with a machine shop (rf161). */
+    /** The share of regions with a processing plant (rf161 machine shops, rf164 plants). */
     static final double SHOPS = 0.7;
 
     public enum Mood {
@@ -61,7 +63,7 @@ public final class BoilerLevel extends GridLevel {
         }
     }
 
-    /** A machine shop (rf161): a cell rectangle (region-local, end exclusive) on storey {@code floor}. */
+    /** A processing plant (rf161 machine shop, rf164): a cell rectangle (region-local, end exclusive) on storey {@code floor}. */
     record Shop(int floor, int cx0, int cz0, int cx1, int cz1) {
         boolean in(int lx, int lz) {
             return lx >= cx0 && lx < cx1 && lz >= cz0 && lz < cz1;
@@ -111,7 +113,7 @@ public final class BoilerLevel extends GridLevel {
         return null;
     }
 
-    /** The region's machine shop, if it has one: clear of its flights and its hall, a cell in from its border. */
+    /** The region's plant, if it has one: clear of its flights and its hall, a cell in from its border. */
     Shop shop(int rx, int rz, int epoch, Flight[] flights, Hall hall) {
         SeededRandom r = rand(rx, rz, epoch, 0, "shop");
         if (!r.chance(SHOPS)) return null;
@@ -188,7 +190,7 @@ public final class BoilerLevel extends GridLevel {
         if (downStep < STAIR_OPEN) {
             int floorTile;
             if (inHall && hall.floor() + 1 == f) floorTile = catwalk(hall, rx, rz, x, z) ? Tile.GRATE : Tile.AIR;
-            else if (inShop) floorTile = Tile.of(Tile.BOILER_FLOOR, operator(sl) ? 4 : 3);
+            else if (inShop) floorTile = plantFloor(sl);
             else floorTile = floorTile(ep, x, z, f, mood, part);
             out.set(x, b, z, floorTile);
         }
@@ -229,7 +231,7 @@ public final class BoilerLevel extends GridLevel {
         }
         int side = rail ? railSide(st.down(), rx, rz, x, z) : -1;
         if (side >= 0) out.set(x, b + 1, z, Tile.of(Tile.RAILING, side));
-        if (inShop && machines(ep, f, sl, rx, rz, b, x, z, out)) return;
+        if (inShop && plant(ep, f, sl, rx, rz, b, x, z, out)) return;
         if (part == Part.INSIDE && !(inHall && hall.floor() + 1 == f)) {
             // Along the walls: pipes at the top, a caged bulb, a valve.
             int against = against(cache, f, ax, az);
@@ -334,56 +336,142 @@ public final class BoilerLevel extends GridLevel {
     }
 
     /**
-     * The machine station nearest a shop column ({@code l} its {@link #rectLocal}) if the column is on it or
-     * round it: {station x, station z}, else null. Stations stand in rows every four blocks (a gangway three wide
-     * between), every third block along a row, clear of the walls.
+     * Where a plant column ({@code l} its {@link #rectLocal}) stands on the plant's lines: {u along the lines, v across,
+     * U, V the plant's length and breadth, the row (v - 1) / 4, the lane in the row (0 the belt, 2 the rail, 1 and 3
+     * walkways), the line's direction (a Tile direction), p the column's place down its line from the feed end}.
+     * The lines run the plant's long way.
      */
-    private static int[] station(int[] l) {
-        int sx = Math.round((l[0] - 1) / 3f) * 3 + 1, sz = Math.round((l[1] - 1) / 4f) * 4 + 1;
-        if (sx < 1 || sx > l[2] - 2 || sz < 1 || sz > l[3] - 3) return null;
-        return Math.abs(l[0] - sx) <= 1 && Math.abs(l[1] - sz) <= 1 ? new int[] {sx, sz} : null;
+    private static int[] plantLocal(int[] l) {
+        boolean alongX = l[2] >= l[3];
+        int u = alongX ? l[0] : l[1], v = alongX ? l[1] : l[0], U = alongX ? l[2] : l[3], V = alongX ? l[3] : l[2];
+        int row = Math.floorDiv(v - 1, 4), lane = Math.floorMod(v - 1, 4);
+        boolean forward = Math.floorMod(row, 2) == 0;
+        int dir = alongX ? (forward ? Tile.E : Tile.W) : (forward ? Tile.S : Tile.N);
+        int p = forward ? u : U - 1 - u;
+        if (lane == 0 && v > V - 3) lane = 1; // no line without a walkway past it
+        if (lane == 2 && v > V - 2) lane = 1;
+        return new int[] {u, v, U, V, row, lane, dir, p};
     }
 
-    /** Whether a shop column is where a machine's operator stands (in front of it, painted keep-clear). */
-    private static boolean operator(int[] l) {
-        int[] st = station(l);
-        return st != null && st[0] == l[0] && st[1] + 1 == l[1];
+    /** Where down a line (its p) the band saw stands, and the press (never under the strip curtain at U / 2). */
+    private static int bladeAt(int U) {
+        return 1 + (U - 3) * 3 / 10;
+    }
+
+    private static int pressAt(int U, int dir) {
+        int p = 1 + (U - 3) * 7 / 10;
+        boolean forward = dir == Tile.E || dir == Tile.S;
+        int u = forward ? p : U - 1 - p;
+        return u == U / 2 ? p + 1 : p;
+    }
+
+    /** The goods a feed chute drops (the same chute always the same goods): the lump or the orb. */
+    public static int chuteGoods(int x, int y, int z) {
+        long n = x * 3129871L ^ z * 116129781L ^ y;
+        n = n * n * 42317861L + n * 11L;
+        return ((n >> 16) & 3) == 0 ? Tile.GOODS_ORB : Tile.GOODS_LUMP;
+    }
+
+    /** What a band saw makes of goods, and what a press does. */
+    public static int cut(int goods) {
+        return goods == Tile.GOODS_LUMP ? Tile.GOODS_HALVED : goods;
+    }
+
+    public static int press(int goods) {
+        return goods == Tile.GOODS_LUMP || goods == Tile.GOODS_HALVED ? Tile.GOODS_BRICK : goods == Tile.GOODS_ORB ? Tile.GOODS_TIN : goods;
+    }
+
+    /** The plant's floor: wet quarry tile, a drip gutter under the rail, keep-clear paint beside the saw and the press. */
+    private static int plantFloor(int[] l) {
+        int[] q = plantLocal(l);
+        int lane = q[5], p = q[7], U = q[2];
+        if (lane == 2 && p >= 1 && p <= U - 2) return Tile.of(Tile.BOILER_FLOOR, 6);
+        if ((lane == 1 || lane == 3) && p >= 1 && p <= U - 2) {
+            // Beside the saw or under the press on the belt next to this walkway.
+            boolean alongX = l[2] >= l[3];
+            int[] n = l.clone();
+            n[alongX ? 1 : 0] += lane == 1 ? -1 : 1;
+            int[] m = plantLocal(n);
+            if (m[5] == 0 && (m[7] == bladeAt(U) || m[7] == pressAt(U, m[6]))) return Tile.of(Tile.BOILER_FLOOR, 4);
+        }
+        return Tile.of(Tile.BOILER_FLOOR, 5);
     }
 
     /**
-     * A machine shop's machinery at a column: the machine on a station (facing the gangway south of it), a hoist
-     * chain or a lamp over a gangway. Returns whether it finished the column (a lamp in the ceiling); else the
-     * column goes on as usual (pipes along the walls, the ceiling).
+     * The processing plant at a column (rf164): conveyor lines running the plant's length, each fed from a chute in
+     * the ceiling, through a band saw and under a press into a curtained hatch; between the lines an overhead rail
+     * with wrapped forms hung from it, scalding vats under some; a strip curtain across the middle; sodium lamps.
+     * Returns whether it finished the column (a lamp in the ceiling); else the column goes on as usual.
      */
-    private boolean machines(int ep, int f, int[] l, int rx, int rz, int b, int x, int z, Out out) {
-        int[] st = station(l);
-        if (st != null && st[0] == l[0] && st[1] == l[1]) {
-            double r = hash(ep, rx * 97 + st[0], rz * 89 + st[1], f, 111);
-            int face = Tile.S;
-            if (r < 0.18) out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_SAW));
-            else if (r < 0.36) out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_LATHE));
-            else if (r < 0.54) {
-                out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_PRESS_DIE));
-                out.set(x, b + 3, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_PRESS_RAM));
-                out.set(x, b + 4, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_PRESS_HEAD));
-            } else if (r < 0.68) out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_GRINDER));
-            else if (r < 0.82) {
-                out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_DRILL));
-                out.set(x, b + 2, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_DRILL_HEAD));
-            } else if (r < 0.92) out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_FLYWHEEL));
-            else out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_CABINET));
+    private boolean plant(int ep, int f, int[] l, int rx, int rz, int b, int x, int z, Out out) {
+        int[] q = plantLocal(l);
+        int u = q[0], v = q[1], U = q[2], row = q[4], lane = q[5], dir = q[6], p = q[7];
+        boolean line = p >= 1 && p <= U - 2;
+        boolean curtain = u == U / 2 && v >= 0 && v < q[3];
+        if (lane == 0 && line) {
+            int blade = bladeAt(U), press = pressAt(U, dir);
+            if (p == U - 2) {
+                out.set(x, b + 1, z, Tile.piece(Tile.PROCESS, dir, Tile.LINE_END));
+                out.set(x, b + 2, z, Tile.piece(Tile.PROCESS, dir, Tile.LINE_END_TOP));
+            } else {
+                out.set(x, b + 1, z, Tile.piece(Tile.PROCESS, dir, p == blade ? Tile.LINE_BLADE : Tile.LINE_BELT));
+                // Goods already on their way: what they are by now depends on what they have passed.
+                if (p > 1 && hash(ep, x, z, f, 121) < 0.3) {
+                    int fx = x, fz = z; // the feed end of this line
+                    int back = (dir + 2) & 3;
+                    fx += (back == Tile.E ? 1 : back == Tile.W ? -1 : 0) * (p - 1);
+                    fz += (back == Tile.S ? 1 : back == Tile.N ? -1 : 0) * (p - 1);
+                    int g = chuteGoods(fx, b + 4, fz);
+                    if (p >= blade) g = cut(g);
+                    if (p > press) g = press(g);
+                    out.set(x, b + 2, z, Tile.of(Tile.PRODUCT, g));
+                }
+                if (p == 1) out.set(x, b + 4, z, Tile.piece(Tile.PROCESS, dir, Tile.LINE_CHUTE));
+                if (p == press) {
+                    out.set(x, b + 3, z, Tile.piece(Tile.MACHINE, dir, Tile.MACH_PRESS_RAM));
+                    out.set(x, b + 4, z, Tile.piece(Tile.MACHINE, dir, Tile.MACH_PRESS_HEAD));
+                }
+            }
+            if (curtain) {
+                out.set(x, b + 3, z, Tile.piece(Tile.PROCESS, dir, Tile.LINE_CURTAIN));
+                out.set(x, b + 4, z, Tile.piece(Tile.PROCESS, dir, Tile.LINE_CURTAIN));
+            }
             return false;
         }
-        int lane = Math.floorMod(l[1] - 1, 4);
-        if (lane == 2 && l[0] > 0 && l[0] < l[2] - 1 && l[1] < l[3] - 1) {
-            if (Math.floorMod(l[0], 4) == 1) {
-                out.set(x, b + 5, z, Tile.of(Tile.SODIUM_LAMP, lampState(hash(ep, x, z, f, 112), 0.2, 0.15)));
-                return true;
+        if (lane == 2 && line && v >= 1) {
+            int railDir = dir;
+            out.set(x, b + 4, z, Tile.piece(Tile.PROCESS, railDir, Tile.LINE_RAIL));
+            if (curtain) {
+                for (int y = b + 1; y <= b + 3; y++) out.set(x, y, z, Tile.piece(Tile.PROCESS, railDir, Tile.LINE_CURTAIN));
+                return false;
             }
-            if (Math.floorMod(l[0], 5) == 3 && hash(ep, x, z, f, 113) < 0.5) {
-                out.set(x, b + 4, z, Tile.of(Tile.CHAIN, 0));
-                if (hash(ep, x, z, f, 114) < 0.6) out.set(x, b + 3, z, Tile.of(Tile.CHAIN, 0));
+            if (p == U - 2 && hash(ep, x, z, f, 122) < 0.6) {
+                // Finished goods nobody comes for: papered parcels, labelled tins, stacked by the hatch.
+                int g = hash(ep, x, z, f, 123) < 0.5 ? Tile.GOODS_PARCEL : Tile.GOODS_LABELLED;
+                out.set(x, b + 1, z, Tile.of(Tile.PRODUCT, g));
+                if (hash(ep, x, z, f, 124) < 0.6) out.set(x, b + 2, z, Tile.of(Tile.PRODUCT, g));
+                return false;
             }
+            if (Math.floorMod(p, 2) == 0 && hash(ep, x, z, f, 125) < 0.75) {
+                int turn = hash(ep, x, z, f, 126) < 0.5 ? railDir : (railDir + 1) & 3;
+                out.set(x, b + 3, z, Tile.piece(Tile.PROCESS, turn, Tile.LINE_FORM));
+                out.set(x, b + 2, z, Tile.piece(Tile.PROCESS, turn, Tile.LINE_FORM_LOW));
+                if (hash(ep, x, z, f, 127) < 0.25) out.set(x, b + 1, z, Tile.piece(Tile.PROCESS, railDir, Tile.LINE_VAT));
+            }
+            return false;
+        }
+        if (lane == 1 && p == 1 && Math.floorMod(v - 1, 4) == 1 && v <= q[3] - 2) {
+            // The motor that drives the line: an open flywheel beside its feed end.
+            out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, dir, Tile.MACH_FLYWHEEL));
+            return false;
+        }
+        if (curtain) {
+            for (int y = b + 1; y <= b + 4; y++) out.set(x, y, z, Tile.piece(Tile.PROCESS, dir, Tile.LINE_CURTAIN));
+            return false;
+        }
+        if ((lane == 1 || lane == 3) && Math.floorMod(u, 5) == 2 && u > 0 && u < U - 1) {
+            out.set(x, b + 5, z, Tile.of(Tile.SODIUM_LAMP, lampState(hash(ep, x, z, f, 112), 0.2, 0.15)));
+            return true;
         }
         return false;
     }

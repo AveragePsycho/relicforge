@@ -2072,6 +2072,8 @@
   "block.relicforge.hotel_painting": "Gilt-Framed Painting",
   "block.relicforge.hotel_lamp": "Fringed Table Lamp",
   "block.relicforge.machine": "Machine-Shop Machine",
+  "block.relicforge.process_line": "Processing Line",
+  "block.relicforge.line_goods": "Unknowable Goods",
   "block.relicforge.mall_fixture": "Mall Fixture",
   "block.relicforge.pendant_lamp": "Pendant Lamp",
   "block.relicforge.wood_railing": "Oak Balustrade",

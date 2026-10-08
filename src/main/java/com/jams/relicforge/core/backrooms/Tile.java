@@ -164,12 +164,29 @@ public final class Tile {
             /** A hanging chain (a machine shop's hoist). */
             CHAIN = 72;
 
+    // ---- rf164: the Boiler Rooms' processing plant -------------------------------------------------------
+    public static final int
+            /** A processing line's fittings; variant {@link #piece}: one of the {@code LINE_} parts, facing the way the line runs. */
+            PROCESS = 73,
+            /** Goods on a line or stacked on a pallet; variant: one of the {@code GOODS_} kinds. */
+            PRODUCT = 74;
+
     /** Hotel furniture parts: a double bed's four blocks (head or foot, its left or right), and the rest. */
     public static final int FURN_BED_HEAD_L = 0, FURN_BED_HEAD_R = 1, FURN_BED_FOOT_L = 2, FURN_BED_FOOT_R = 3,
             FURN_NIGHTSTAND = 4, FURN_ARMCHAIR = 5, FURN_WARDROBE = 6, FURN_WARDROBE_TOP = 7, FURN_DESK = 8, FURN_FIREPLACE = 9;
     /** Machine parts: a press is a die plate on the floor, its ram over it and the crosshead over that. */
     public static final int MACH_LATHE = 0, MACH_DRILL = 1, MACH_DRILL_HEAD = 2, MACH_SAW = 3, MACH_PRESS_DIE = 4,
             MACH_PRESS_RAM = 5, MACH_PRESS_HEAD = 6, MACH_GRINDER = 7, MACH_FLYWHEEL = 8, MACH_CABINET = 9;
+    /**
+     * Processing-line parts (rf164): a conveyor belt, the belt under a band saw, the curtained hatch the line ends in
+     * (low and top), the overhead rail, a wrapped form hung from it (top and low), a strip curtain, a scalding vat, the
+     * feed chute out of the ceiling.
+     */
+    public static final int LINE_BELT = 0, LINE_BLADE = 1, LINE_END = 2, LINE_END_TOP = 3, LINE_RAIL = 4, LINE_FORM = 5,
+            LINE_FORM_LOW = 6, LINE_CURTAIN = 7, LINE_VAT = 8, LINE_CHUTE = 9;
+    /** The goods a line makes: the raw lump, halved, pressed into a brick, papered; the orb, tinned, labelled. */
+    public static final int GOODS_LUMP = 0, GOODS_HALVED = 1, GOODS_BRICK = 2, GOODS_PARCEL = 3, GOODS_ORB = 4, GOODS_TIN = 5,
+            GOODS_LABELLED = 6;
     /** Mall fittings. */
     public static final int FIX_MANNEQUIN = 0, FIX_MANNEQUIN_TOP = 1, FIX_ARCADE = 2, FIX_ARCADE_TOP = 3, FIX_TABLE = 4,
             FIX_CHAIR = 5, FIX_RACK = 6, FIX_COUNTER = 7, FIX_HORSE = 8, FIX_PAYPHONE = 9;
@@ -309,6 +326,7 @@ public final class Tile {
         int k = kind(code);
         return k == AIR || k == WATER || k == VALVE || k == CAGED_LAMP || k == POOL_LADDER || k == DEAD_PLANT || k == SCONCE
                 || k == READING_LAMP || k == HOTEL_PAINTING || k == HOTEL_LAMP || k == CHAIN
-                || k == MALL_FIXTURE && piecePart(code) == FIX_PAYPHONE; // it hangs flat on the wall
+                || k == MALL_FIXTURE && piecePart(code) == FIX_PAYPHONE // it hangs flat on the wall
+                || k == PROCESS && (piecePart(code) == LINE_FORM || piecePart(code) == LINE_FORM_LOW || piecePart(code) == LINE_CURTAIN);
     }
 }

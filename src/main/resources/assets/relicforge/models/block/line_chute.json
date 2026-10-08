@@ -1,0 +1,137 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/line_frame",
+    "frame": "relicforge:block/line_frame",
+    "belt": "relicforge:block/line_belt",
+    "dark": "relicforge:block/machine_dark",
+    "steel": "relicforge:block/machine_steel",
+    "blade": "relicforge:block/machine_saw_blade",
+    "paint": "relicforge:block/machine_paint",
+    "hatch": "relicforge:block/line_hatch",
+    "mouth": "relicforge:block/line_hatch_mouth",
+    "hazard": "relicforge:block/machine_hazard",
+    "beam": "relicforge:block/line_beam",
+    "wrap": "relicforge:block/line_wrap",
+    "stained": "relicforge:block/line_wrap_stained",
+    "curtain": "relicforge:block/line_curtain",
+    "vat": "relicforge:block/line_vat",
+    "vat_top": "relicforge:block/line_vat_top",
+    "chute": "relicforge:block/line_chute",
+    "chute_mouth": "relicforge:block/line_chute_mouth"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        -2,
+        3
+      ],
+      "to": [
+        13,
+        16,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chute",
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#chute",
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#chute",
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#chute",
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#chute"
+        },
+        "down": {
+          "texture": "#chute_mouth"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        -2,
+        2
+      ],
+      "to": [
+        14,
+        0,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#hazard",
+          "uv": [
+            2,
+            0,
+            14,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#hazard",
+          "uv": [
+            2,
+            0,
+            14,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#hazard",
+          "uv": [
+            2,
+            0,
+            14,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#hazard",
+          "uv": [
+            2,
+            0,
+            14,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#hazard"
+        },
+        "down": {
+          "texture": "#chute_mouth"
+        }
+      }
+    }
+  ]
+}

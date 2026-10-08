@@ -1,0 +1,130 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/goods_flesh",
+    "flesh": "relicforge:block/goods_flesh",
+    "cut": "relicforge:block/goods_cut",
+    "brick": "relicforge:block/goods_brick",
+    "brick_top": "relicforge:block/goods_brick_top",
+    "paper": "relicforge:block/goods_paper",
+    "orb": "relicforge:block/goods_orb",
+    "tin": "relicforge:block/goods_tin",
+    "tin_top": "relicforge:block/goods_tin_top",
+    "label": "relicforge:block/goods_label",
+    "dark": "relicforge:block/machine_dark"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        -1,
+        4
+      ],
+      "to": [
+        7.5,
+        4,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#flesh",
+          "uv": [
+            8.5,
+            11,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#flesh",
+          "uv": [
+            2,
+            11,
+            7.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#cut",
+          "uv": [
+            4,
+            11,
+            12,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#flesh",
+          "uv": [
+            4,
+            11,
+            12,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#flesh"
+        },
+        "down": {
+          "texture": "#flesh"
+        }
+      }
+    },
+    {
+      "from": [
+        8.5,
+        -1,
+        4
+      ],
+      "to": [
+        14,
+        4,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#flesh",
+          "uv": [
+            2,
+            11,
+            7.5,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#flesh",
+          "uv": [
+            8.5,
+            11,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#flesh",
+          "uv": [
+            4,
+            11,
+            12,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#cut",
+          "uv": [
+            4,
+            11,
+            12,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#flesh"
+        },
+        "down": {
+          "texture": "#flesh"
+        }
+      }
+    }
+  ]
+}

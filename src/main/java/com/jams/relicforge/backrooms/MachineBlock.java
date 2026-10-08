@@ -142,10 +142,18 @@ public class MachineBlock extends BackroomsFurnitureBlock {
         level.setBlock(pos, state.setValue(ACTIVE, true), Block.UPDATE_CLIENTS);
         level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.9f, 0.5f + random.nextFloat() * 0.1f);
         level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.8f, 0.5f);
-        // The ram drives down through the gap to the die: whatever is in it is crushed.
+        // The ram drives down through the gap to the die: whatever is in it is crushed. A plant's press (rf164) stands
+        // over a belt instead and comes down on the goods riding it.
         BlockPos die = pos.below();
         while (die.getY() > pos.getY() - 3 && !(level.getBlockState(die).is(this) && piece(level.getBlockState(die)) == Tile.MACH_PRESS_DIE)) die = die.below();
-        AABB stroke = new AABB(die.getX() + 0.15, die.getY(), die.getZ() + 0.15, die.getX() + 0.85, pos.getY(), die.getZ() + 0.85);
+        double floor = die.getY();
+        if (!level.getBlockState(die).is(this) && level.getBlockState(pos.below(2)).getBlock() instanceof ProcessingBlock) {
+            die = pos.below(2);
+            floor = die.getY() + 0.75;
+            BlockState goods = level.getBlockState(pos.below());
+            if (goods.getBlock() instanceof ProductBlock) ProductBlock.stamp(level, pos.below(), goods);
+        }
+        AABB stroke = new AABB(die.getX() + 0.15, floor, die.getZ() + 0.15, die.getX() + 0.85, pos.getY(), die.getZ() + 0.85);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, stroke)) {
             if (e.isSpectator()) continue;
             e.hurt(ModDamageTypes.source(level, ModDamageTypes.MACHINERY, null), 14.0f);
@@ -153,7 +161,7 @@ public class MachineBlock extends BackroomsFurnitureBlock {
             e.hurtMarked = true;
         }
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.IRON_BLOCK.defaultBlockState()),
-                die.getX() + 0.5, die.getY() + 0.25, die.getZ() + 0.5, 12, 0.3, 0.05, 0.3, 0.1);
+                die.getX() + 0.5, floor + 0.25, die.getZ() + 0.5, 12, 0.3, 0.05, 0.3, 0.1);
         level.scheduleTick(pos, this, DOWN);
     }
 

@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "facing=north,variant=0": {
+      "model": "relicforge:block/line_belt"
+    },
+    "facing=north,variant=1": {
+      "model": "relicforge:block/line_blade"
+    },
+    "facing=north,variant=2": {
+      "model": "relicforge:block/line_end"
+    },
+    "facing=north,variant=3": {
+      "model": "relicforge:block/line_end_top"
+    },
+    "facing=north,variant=4": {
+      "model": "relicforge:block/line_rail"
+    },
+    "facing=north,variant=5": {
+      "model": "relicforge:block/line_form"
+    },
+    "facing=north,variant=6": {
+      "model": "relicforge:block/line_form_low"
+    },
+    "facing=north,variant=7": {
+      "model": "relicforge:block/line_curtain"
+    },
+    "facing=north,variant=8": {
+      "model": "relicforge:block/line_vat"
+    },
+    "facing=north,variant=9": {
+      "model": "relicforge:block/line_chute"
+    },
+    "facing=east,variant=0": {
+      "model": "relicforge:block/line_belt",
+      "y": 90
+    },
+    "facing=east,variant=1": {
+      "model": "relicforge:block/line_blade",
+      "y": 90
+    },
+    "facing=east,variant=2": {
+      "model": "relicforge:block/line_end",
+      "y": 90
+    },
+    "facing=east,variant=3": {
+      "model": "relicforge:block/line_end_top",
+      "y": 90
+    },
+    "facing=east,variant=4": {
+      "model": "relicforge:block/line_rail",
+      "y": 90
+    },
+    "facing=east,variant=5": {
+      "model": "relicforge:block/line_form",
+      "y": 90
+    },
+    "facing=east,variant=6": {
+      "model": "relicforge:block/line_form_low",
+      "y": 90
+    },
+    "facing=east,variant=7": {
+      "model": "relicforge:block/line_curtain",
+      "y": 90
+    },
+    "facing=east,variant=8": {
+      "model": "relicforge:block/line_vat",
+      "y": 90
+    },
+    "facing=east,variant=9": {
+      "model": "relicforge:block/line_chute",
+      "y": 90
+    },
+    "facing=south,variant=0": {
+      "model": "relicforge:block/line_belt",
+      "y": 180
+    },
+    "facing=south,variant=1": {
+      "model": "relicforge:block/line_blade",
+      "y": 180
+    },
+    "facing=south,variant=2": {
+      "model": "relicforge:block/line_end",
+      "y": 180
+    },
+    "facing=south,variant=3": {
+      "model": "relicforge:block/line_end_top",
+      "y": 180
+    },
+    "facing=south,variant=4": {
+      "model": "relicforge:block/line_rail",
+      "y": 180
+    },
+    "facing=south,variant=5": {
+      "model": "relicforge:block/line_form",
+      "y": 180
+    },
+    "facing=south,variant=6": {
+      "model": "relicforge:block/line_form_low",
+      "y": 180
+    },
+    "facing=south,variant=7": {
+      "model": "relicforge:block/line_curtain",
+      "y": 180
+    },
+    "facing=south,variant=8": {
+      "model": "relicforge:block/line_vat",
+      "y": 180
+    },
+    "facing=south,variant=9": {
+      "model": "relicforge:block/line_chute",
+      "y": 180
+    },
+    "facing=west,variant=0": {
+      "model": "relicforge:block/line_belt",
+      "y": 270
+    },
+    "facing=west,variant=1": {
+      "model": "relicforge:block/line_blade",
+      "y": 270
+    },
+    "facing=west,variant=2": {
+      "model": "relicforge:block/line_end",
+      "y": 270
+    },
+    "facing=west,variant=3": {
+      "model": "relicforge:block/line_end_top",
+      "y": 270
+    },
+    "facing=west,variant=4": {
+      "model": "relicforge:block/line_rail",
+      "y": 270
+    },
+    "facing=west,variant=5": {
+      "model": "relicforge:block/line_form",
+      "y": 270
+    },
+    "facing=west,variant=6": {
+      "model": "relicforge:block/line_form_low",
+      "y": 270
+    },
+    "facing=west,variant=7": {
+      "model": "relicforge:block/line_curtain",
+      "y": 270
+    },
+    "facing=west,variant=8": {
+      "model": "relicforge:block/line_vat",
+      "y": 270
+    },
+    "facing=west,variant=9": {
+      "model": "relicforge:block/line_chute",
+      "y": 270
+    }
+  }
+}

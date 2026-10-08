@@ -176,6 +176,9 @@ public final class BackroomsPalette {
             case Tile.MACHINE -> piece(ModBlocks.MACHINE.get().defaultBlockState(), v);
             case Tile.MALL_FIXTURE -> piece(ModBlocks.MALL_FIXTURE.get().defaultBlockState(), v);
             case Tile.CHAIN -> Blocks.CHAIN.defaultBlockState();
+            // rf164
+            case Tile.PROCESS -> piece(ModBlocks.PROCESS_LINE.get().defaultBlockState(), v);
+            case Tile.PRODUCT -> ModBlocks.LINE_GOODS.get().defaultBlockState().setValue(ProductBlock.VARIANT, Math.min(9, v));
             default -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
         };
     }

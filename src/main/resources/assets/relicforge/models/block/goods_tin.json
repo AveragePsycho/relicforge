@@ -1,0 +1,74 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/goods_flesh",
+    "flesh": "relicforge:block/goods_flesh",
+    "cut": "relicforge:block/goods_cut",
+    "brick": "relicforge:block/goods_brick",
+    "brick_top": "relicforge:block/goods_brick_top",
+    "paper": "relicforge:block/goods_paper",
+    "orb": "relicforge:block/goods_orb",
+    "tin": "relicforge:block/goods_tin",
+    "tin_top": "relicforge:block/goods_tin_top",
+    "label": "relicforge:block/goods_label",
+    "dark": "relicforge:block/machine_dark"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        -1,
+        5
+      ],
+      "to": [
+        11,
+        6,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tin",
+          "uv": [
+            5,
+            9,
+            11,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#tin",
+          "uv": [
+            5,
+            9,
+            11,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#tin",
+          "uv": [
+            5,
+            9,
+            11,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#tin",
+          "uv": [
+            5,
+            9,
+            11,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#tin_top"
+        },
+        "down": {
+          "texture": "#tin_top"
+        }
+      }
+    }
+  ]
+}

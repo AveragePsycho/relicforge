@@ -1,0 +1,145 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/line_frame",
+    "frame": "relicforge:block/line_frame",
+    "belt": "relicforge:block/line_belt",
+    "dark": "relicforge:block/machine_dark",
+    "steel": "relicforge:block/machine_steel",
+    "blade": "relicforge:block/machine_saw_blade",
+    "paint": "relicforge:block/machine_paint",
+    "hatch": "relicforge:block/line_hatch",
+    "mouth": "relicforge:block/line_hatch_mouth",
+    "hazard": "relicforge:block/machine_hazard",
+    "beam": "relicforge:block/line_beam",
+    "wrap": "relicforge:block/line_wrap",
+    "stained": "relicforge:block/line_wrap_stained",
+    "curtain": "relicforge:block/line_curtain",
+    "vat": "relicforge:block/line_vat",
+    "vat_top": "relicforge:block/line_vat_top",
+    "chute": "relicforge:block/line_chute",
+    "chute_mouth": "relicforge:block/line_chute_mouth"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        6,
+        5
+      ],
+      "to": [
+        12,
+        16,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wrap"
+        },
+        "south": {
+          "texture": "#wrap"
+        },
+        "east": {
+          "texture": "#wrap"
+        },
+        "west": {
+          "texture": "#wrap"
+        },
+        "up": {
+          "texture": "#wrap"
+        },
+        "down": {
+          "texture": "#wrap"
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        0,
+        5.5
+      ],
+      "to": [
+        11.5,
+        6,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stained"
+        },
+        "south": {
+          "texture": "#stained"
+        },
+        "east": {
+          "texture": "#stained"
+        },
+        "west": {
+          "texture": "#stained"
+        },
+        "up": {
+          "texture": "#stained"
+        },
+        "down": {
+          "texture": "#stained"
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        -5,
+        6.5
+      ],
+      "to": [
+        10.5,
+        0,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#stained",
+          "uv": [
+            5.5,
+            0,
+            10.5,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#stained",
+          "uv": [
+            5.5,
+            0,
+            10.5,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#stained",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#stained",
+          "uv": [
+            6.5,
+            0,
+            9.5,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#stained"
+        },
+        "down": {
+          "texture": "#stained"
+        }
+      }
+    }
+  ]
+}

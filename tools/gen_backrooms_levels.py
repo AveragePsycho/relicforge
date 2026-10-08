@@ -4,7 +4,8 @@ doors), the Boiler Rooms (brick, stained floors, wall pipes, valve wheels, raili
 lamps, boilers, steam vents, steel stairs, boiler-room doors) and the Pool Rooms (white, mosaic, pool-blue,
 grimy and dark-stripe tile, tile stairs, ceiling lights, changing-room doors).
 rf156 adds the Mall, the Hotel, the School and the Library (only those: python3 tools/gen_backrooms_levels.py rf156);
-rf161 their furnishings: hotel room furniture and paintings, machine-shop machines, the Mall's fittings (rf161).
+rf161 their furnishings: hotel room furniture and paintings, machine-shop machines, the Mall's fittings (rf161);
+rf164 the Boiler Rooms' processing plants: belts, the hatch, rails, wrapped forms, curtains, vats, chutes, goods (rf164).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
@@ -1112,7 +1113,7 @@ def main():
 
     # ---- the Boiler Rooms ----
     variant_block("boiler_brick", [brick(k) for k in range(3)])
-    variant_block("boiler_floor", [boiler_floor(k) for k in range(3)] + [diamond_plate, hazard_floor])  # plate, hazard: rf161
+    variant_block("boiler_floor", [boiler_floor(k) for k in range(3)] + [diamond_plate, hazard_floor, quarry_tile, drip_gutter])  # plate, hazard: rf161; quarry, gutter: rf164
 
     tex("pipe_metal", pipe_metal)
     tex("pipe_bracket", bracket)
@@ -1756,7 +1757,7 @@ def rf161_assets():
         lo = -14 if active else 8
         mm("machine_press_ram_%s" % ("down" if active else "up"),
            [box((3, lo, 3), (13, 16, 13), S, down="dark"), box((2, lo, 2), (14, lo + 2, 14), D),
-            box((0, 0, 6), (2, 16, 10), P), box((14, 0, 6), (16, 16, 10), P)])
+            box((0, -16, 6), (2, 16, 10), P), box((14, -16, 6), (16, 16, 10), P)])  # the posts reach down to a die or a belt (rf164)
     mm("machine_press_head", [box((0, 0, 0), (16, 16, 16), P, north="head", south="head", east="head", west="head")])
     mm("machine_grinder", [box((4, 0, 4), (12, 1, 12), P), box((6.5, 1, 6.5), (9.5, 9, 9.5), P), box((5, 9, 6), (11, 13, 10), P),
                            ((3, 8, 6), (5, 14, 10), {"east": "wheel", "west": "wheel", "up": "dark", "down": "dark", "north": "dark", "south": "dark"}),
@@ -1833,13 +1834,318 @@ def rf161_assets():
                                  "mall_rack", "mall_counter", "mall_horse", "mall_payphone"])
 
 
+
+# ---- rf164: the Boiler Rooms' processing plants ------------------------------------------------------------
+
+def quarry_tile(x, y):
+    """Red quarry tile, wet, in dark grout; the stains never quite come out."""
+    if x % 8 == 0 or y % 8 == 0:
+        return shade((44, 30, 26), 0.9 + 0.1 * h(x, y, 700))
+    c = shade((128, 54, 40), 0.82 + 0.1 * h(x // 8, y // 8, 701) + 0.06 * h(x, y, 702))
+    if h(x // 3 + 5, y // 3, 703) > 0.8:
+        c = mix(c, (62, 18, 16), 0.45)  # old stain
+    if (x + y) % 8 == 3 and x % 8 in (2, 3):
+        c = shade(c, 1.25)  # the wet catching the light
+    return c
+
+
+def drip_gutter(x, y):
+    """A steel drain channel down the middle of the tiles, under the rail: slotted, dark with what drains into it."""
+    if 3 <= x <= 12:
+        if x in (3, 12):
+            return shade((90, 94, 96), 0.95)
+        if y % 3 == 0:
+            return shade((120, 124, 126), 0.9 + 0.1 * h(x, y, 704))
+        return shade((40, 10, 10), 0.8 + 0.3 * h(x, y, 705))
+    return quarry_tile(x, y)
+
+
+def belt_frame(frame):
+    """Black rubber belt, a cleat every four rows; frame k is moved k rows on, so the cleats run toward the top."""
+    def fn(x, y):
+        c = shade((34, 32, 32), 0.85 + 0.15 * h(x, y, 706))
+        if (y + frame) % 4 == 0:
+            c = shade((58, 56, 54), 1.0)
+        if x in (0, 15):
+            c = shade((22, 22, 22), 1.0)
+        if h(x, (y + frame) % 16, 707) > 0.94:
+            c = mix(c, (88, 26, 22), 0.6)  # it gets on the belt
+        return c
+    return fn
+
+
+def line_frame(x, y):
+    """Galvanised steel side rails, bolted; rollers showing under them."""
+    c = shade((150, 156, 158), 0.84 + 0.1 * h(x, y // 3, 708))
+    if y in (0, 15):
+        return shade(c, 0.75)
+    if x % 8 == 4 and y in (3, 12):
+        return shade((80, 84, 86), 1.0)
+    return c
+
+
+def hatch_steel(x, y):
+    c = shade((70, 74, 76), 0.85 + 0.1 * h(x, y, 709))
+    if x in (0, 15) or y in (0, 15):
+        return shade(c, 0.75)
+    if (x in (2, 13)) and y % 4 == 2:
+        return shade((92, 96, 98), 1.0)
+    return c
+
+
+def hatch_mouth(x, y):
+    """The hatch the line ends in: a black square hole hung with heavy rubber flaps."""
+    if x < 2 or x > 13 or y < 2 or y > 13:
+        return hazard(x, y) if y < 2 else hatch_steel(x, y)
+    if x % 3 == 2:
+        return (6, 6, 6, 255)
+    return shade((26, 26, 28), 0.8 + 0.25 * h(x // 3, y, 710))
+
+
+def i_beam(x, y):
+    return shade((120, 126, 128), 0.8 + 0.12 * h(x, y // 4, 711) + (0.08 if y % 8 == 0 else 0))
+
+
+def wrap(x, y):
+    """Clouded plastic drawn tight over something pale; twine bands; it has been here a while."""
+    base = shade((214, 196, 190), 0.85 + 0.1 * h(x // 2, y, 712))
+    under = h(x // 3, y // 4, 713)
+    if under > 0.6:
+        base = mix(base, (176, 120, 116), 0.35)  # what shows through
+    if (x + 2 * y) % 11 == 0:
+        base = shade(base, 1.12)  # a crease catching the light
+    if y in (4, 11):
+        base = shade((150, 126, 88), 0.9 + 0.1 * h(x, y, 714))  # twine
+    return base
+
+
+def form_stain(x, y):
+    c = wrap(x, y)
+    if y > 9 and h(x, y // 2, 715) > 0.45:
+        c = mix(c, (92, 24, 22), 0.55 + 0.1 * (y - 10) / 6)
+    return c
+
+
+def curtain(x, y):
+    """Strip curtain: overlapping clear PVC strips, fogged and grimed at the bottom."""
+    if x % 4 == 3:
+        return (60, 66, 64, 170)
+    a = 92 + (40 if y > 12 else 0) + int(20 * h(x, y, 716))
+    tint = (186, 206, 200) if y < 13 else (130, 120, 104)
+    return tint + (a,)
+
+
+def vat_side(x, y):
+    c = shade((156, 160, 160), 0.84 + 0.1 * h(x, y // 5, 717))
+    if y in (0, 1, 14, 15):
+        return shade(c, 0.8)
+    if y > 9 and h(x, y, 718) > 0.8:
+        return mix(c, (110, 60, 50), 0.5)  # boiled over
+    return c
+
+
+def vat_top(x, y):
+    """The vat's rim round a broth that should not be that colour; fat on it, a bubble."""
+    if x < 1 or x > 14 or y < 1 or y > 14:
+        return vat_side(x, 8)
+    c = shade((176, 128, 118), 0.85 + 0.12 * h(x // 2, y // 2, 719))
+    if h(x, y, 720) > 0.88:
+        c = shade((232, 216, 180), 1.0)
+    if (x - 6) ** 2 + (y - 9) ** 2 < 3:
+        c = shade(c, 1.2)
+    return c
+
+
+def chute(x, y):
+    c = hatch_steel(x, y)
+    if y < 3:
+        return hazard(x, y)
+    if x in (3, 12) and y % 4 == 1:
+        return shade((128, 130, 130), 1.0)
+    return c
+
+
+def chute_mouth(x, y):
+    if 2 <= x <= 13 and 2 <= y <= 13:
+        return (8, 6, 6, 255) if (x + y) % 5 else (34, 12, 12, 255)
+    return hatch_steel(x, y)
+
+
+def flesh(x, y):
+    """The lump's skin: pale grey-pink, too smooth, faintly veined."""
+    c = shade((198, 168, 164), 0.88 + 0.08 * h(x // 2, y // 2, 721))
+    if (x * 3 + y * 5 + int(4 * h(x // 4, y // 4, 722))) % 13 == 0:
+        c = mix(c, (128, 92, 140), 0.5)  # a vein
+    return c
+
+
+def cut_face(x, y):
+    """Where the saw went through: marbled, red and white, and something in the middle that looks back."""
+    if (x - 7.5) ** 2 + (y - 7.5) ** 2 < 4:
+        return (20, 14, 16, 255)
+    c = (168, 40, 44)
+    if h(x // 2 + y // 3, y, 723) > 0.6:
+        c = (236, 222, 214)
+    return shade(c, 0.88 + 0.1 * h(x, y, 724))
+
+
+def brick_goods(x, y):
+    c = shade((182, 130, 126), 0.86 + 0.08 * h(x, y, 725))
+    if y % 5 == 0:
+        return shade(c, 0.82)  # the press's ribs
+    return c
+
+
+def brick_top(x, y):
+    """The press stamps every brick with the same mark: a circle with a line through it."""
+    c = brick_goods(x, y + 1)
+    d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+    if 3.5 < d < 4.7 or abs(x - y) < 1 and d < 4.7:
+        return shade(c, 0.7)
+    return c
+
+
+def paper(x, y):
+    """Butcher paper, folded and taped, tied with twine both ways."""
+    c = shade((228, 220, 204), 0.88 + 0.08 * h(x, y // 2, 726))
+    if x in (7, 8) or y in (7, 8):
+        return shade((150, 126, 88), 0.9 + 0.1 * h(x, y, 727))
+    if (x + y) % 9 == 0:
+        return shade(c, 0.92)
+    if h(x // 2, y // 2, 728) > 0.93:
+        return mix(c, (140, 60, 50), 0.4)  # seeping through
+    return c
+
+
+def orb(x, y):
+    """Milky, faintly opalescent, with a dark smudge on one side that is always facing you."""
+    c = shade((226, 228, 222), 0.86 + 0.1 * h(x, y, 729))
+    if (x + y) % 6 == 0:
+        c = mix(c, (190, 210, 230), 0.4)
+    if (x - 9) ** 2 + (y - 7) ** 2 < 4:
+        c = mix(c, (60, 70, 66), 0.7)
+    return c
+
+
+def tin(x, y):
+    c = shade((176, 180, 182), 0.82 + 0.1 * h(x, y // 6, 730))
+    if y in (0, 1, 14, 15):
+        return shade(c, 0.75)  # the rolled rims
+    return c
+
+
+def tin_top(x, y):
+    d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+    c = tin(x, 7)
+    if 5.5 < d < 6.5 or 2.5 < d < 3.2:
+        return shade(c, 0.78)
+    return c
+
+
+def label(x, y):
+    """The label: cream paper, a single drawn eye, no words at all."""
+    if y < 3 or y > 12:
+        return tin(x, y)
+    c = shade((222, 208, 170), 0.92 + 0.06 * h(x, y, 731))
+    ex = (x - 7.5) / 4.5
+    ey = (y - 7.5) / 2.5
+    if abs(ex * ex + ey * ey - 1) < 0.35:
+        return (60, 40, 34, 255)
+    if (x - 7.5) ** 2 + (y - 7.5) ** 2 < 2.5:
+        return (120, 20, 24, 255)
+    return c
+
+
+def rf164_assets():
+    cut = {"render_type": "minecraft:cutout"}
+    for name, fn in (("line_frame", line_frame), ("line_hatch", hatch_steel), ("line_hatch_mouth", hatch_mouth),
+                     ("line_beam", i_beam), ("line_wrap", wrap), ("line_wrap_stained", form_stain), ("line_curtain", curtain),
+                     ("line_vat", vat_side), ("line_vat_top", vat_top), ("line_chute", chute), ("line_chute_mouth", chute_mouth),
+                     ("goods_flesh", flesh), ("goods_cut", cut_face), ("goods_brick", brick_goods), ("goods_brick_top", brick_top),
+                     ("goods_paper", paper), ("goods_orb", orb), ("goods_tin", tin), ("goods_tin_top", tin_top), ("goods_label", label)):
+        tex(name, fn)
+    # The belt runs: four frames, each a row on from the last (north is the texture's top, the way a belt facing north runs).
+    frames = [belt_frame(k) for k in range(4)]
+    png(os.path.join(TEX, "line_belt.png"), [frames[y // 16](x, y % 16) for y in range(64) for x in range(16)], 16, 64)
+    with open(os.path.join(TEX, "line_belt.png.mcmeta"), "w") as f:
+        f.write('{\n  "animation": {\n    "frametime": 1\n  }\n}\n')
+    L = {"particle": rf + "line_frame", "frame": rf + "line_frame", "belt": rf + "line_belt", "dark": rf + "machine_dark",
+         "steel": rf + "machine_steel", "blade": rf + "machine_saw_blade", "paint": rf + "machine_paint", "hatch": rf + "line_hatch",
+         "mouth": rf + "line_hatch_mouth", "hazard": rf + "machine_hazard", "beam": rf + "line_beam", "wrap": rf + "line_wrap",
+         "stained": rf + "line_wrap_stained", "curtain": rf + "line_curtain", "vat": rf + "line_vat", "vat_top": rf + "line_vat_top",
+         "chute": rf + "line_chute", "chute_mouth": rf + "line_chute_mouth"}
+    F, D, S = "frame", "dark", "steel"
+
+    def lm(name, boxes, rtype=None):
+        data = {"parent": "minecraft:block/block", "textures": L, "elements": els(*boxes)}
+        if rtype:
+            data["render_type"] = rtype
+        model(name, data)
+    belt = [box((0, 0, 1), (2, 13, 3), D), box((14, 0, 1), (16, 13, 3), D), box((0, 0, 13), (2, 13, 15), D), box((14, 0, 13), (16, 13, 15), D),
+            box((0, 11, 0), (2, 16, 16), F), box((14, 11, 0), (16, 16, 16), F),
+            box((2, 11, 0), (14, 15, 16), D, up="belt")]
+    lm("line_belt", belt)
+    # The band saw: its blade comes down through the line, a hood over it, a column up the side to the wheel housing.
+    lm("line_blade", belt + [((7.9, 15, 3), (8.1, 30, 13), {"east": "blade", "west": "blade"}),
+                             box((5, 28, 2), (11, 32, 14), "paint"), box((13, 15, 5), (16, 32, 11), "paint"),
+                             box((11, 29, 6), (13, 31, 10), S)], "minecraft:cutout")
+    # The hatch: a steel housing two high with the line running into its mouth (on the side the goods come from).
+    lm("line_end", [box((0, 0, 0), (16, 16, 16), "hatch", south="hatch")])
+    lm("line_end_top", [box((0, 0, 0), (16, 16, 16), "hatch", south="mouth")])
+    lm("line_rail", [box((5, 15, 0), (11, 16, 16), "beam"), box((7.5, 12, 0), (8.5, 15, 16), "beam"), box((5.5, 11, 0), (10.5, 12, 16), "beam"),
+                     box((6.5, 16, 7), (9.5, 32, 9), D)])
+    # A wrapped form on its hook: trolley wheels on the rail's flange, the hook, shoulders; the lower half drips.
+    lm("line_form", [box((6.5, 27, 6.5), (9.5, 29, 9.5), S), box((7.5, 10, 7.5), (8.5, 27, 8.5), S),
+                     box((6, 8, 6), (10, 11, 10), "wrap"), box((4, 0, 5), (12, 8, 11), "wrap"), box((3.5, 2, 5.5), (4, 7, 10.5), "wrap")])
+    lm("line_form_low", [box((4, 6, 5), (12, 16, 11), "wrap"), box((4.5, 0, 5.5), (11.5, 6, 10.5), "stained"),
+                         box((5.5, -5, 6.5), (10.5, 0, 9.5), "stained")])
+    lm("line_curtain", [((0, 0, 7.5), (16, 16, 8.5), {"north": "curtain", "south": "curtain"}),
+                        box((0, 15, 7), (16, 16, 9), S)], "minecraft:translucent")
+    lm("line_vat", [box((1, 0, 1), (15, 14, 15), "vat", up="vat_top"), box((0, 12, 0), (16, 14, 16), "vat", up="vat_top", skip=("down",)),
+                    box((-1, 6, 7), (1, 8, 9), S)])
+    lm("line_chute", [box((3, -2, 3), (13, 16, 13), "chute", down="chute_mouth"), box((2, -2, 2), (14, 0, 14), "hazard", down="chute_mouth")])
+    piece_state("process_line", ["line_belt", "line_blade", "line_end", "line_end_top", "line_rail", "line_form", "line_form_low",
+                                 "line_curtain", "line_vat", "line_chute"])
+
+    G = {"particle": rf + "goods_flesh", "flesh": rf + "goods_flesh", "cut": rf + "goods_cut", "brick": rf + "goods_brick",
+         "brick_top": rf + "goods_brick_top", "paper": rf + "goods_paper", "orb": rf + "goods_orb", "tin": rf + "goods_tin",
+         "tin_top": rf + "goods_tin_top", "label": rf + "goods_label", "dark": rf + "machine_dark"}
+
+    def gm(name, boxes):
+        model(name, {"parent": "minecraft:block/block", "textures": G, "elements": els(*boxes)})
+    gm("goods_lump", [box((3, -1, 3), (13, 6, 13), "flesh"), box((4.5, 6, 4), (11, 8.5, 11), "flesh"), box((10, -1, 9), (14, 3, 13), "flesh")])
+    gm("goods_halved", [box((2, -1, 4), (7.5, 4, 12), "flesh", east="cut"), box((8.5, -1, 4), (14, 4, 12), "flesh", west="cut")])
+    gm("goods_brick", [box((3, -1, 4), (13, 4, 12), "brick", up="brick_top")])
+    parcels = []
+    for i, (x0, z0) in enumerate(((1, 1), (8.5, 1.5), (1.5, 8.5), (8.5, 8.5))):
+        parcels.append(box((x0, 0, z0), (x0 + 6.5, 6.5, z0 + 6.5), "paper"))
+    parcels += [box((2, 6.5, 2), (8.5, 13, 8.5), "paper"), box((8, 6.5, 7.5), (14.5, 13, 14), "paper")]
+    gm("goods_parcels", parcels)
+    gm("goods_orb", [box((4, -1, 4), (12, 7, 12), "orb"), box((5, 7, 5), (11, 8, 11), "orb"), box((3, 0, 5), (4, 6, 11), "orb"),
+                     box((12, 0, 5), (13, 6, 11), "orb")])
+    gm("goods_tin", [box((5, -1, 5), (11, 6, 11), "tin", up="tin_top", down="tin_top")])
+    tins = [box((1, 0, 1), (15, 1, 15), "dark")]
+    for x0 in (1.5, 8.5):
+        for z0 in (1.5, 8.5):
+            tins.append(box((x0, 1, z0), (x0 + 6, 7.5, z0 + 6), "label", up="tin_top", down="tin_top"))
+            tins.append(box((x0, 7.5, z0), (x0 + 6, 14, z0 + 6), "label", up="tin_top", down="tin_top"))
+    gm("goods_labelled", tins)
+    names = ["goods_lump", "goods_halved", "goods_brick", "goods_parcels", "goods_orb", "goods_tin", "goods_labelled"]
+    state("line_goods", {"variants": {"variant=%d" % v: {"model": rf + names[min(v, len(names) - 1)]} for v in range(10)}})
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["rf156"]:
         rf156_assets()
         rf161_assets()
+        rf164_assets()
     elif sys.argv[1:] == ["rf161"]:
         rf161_assets()
+        rf164_assets()
+    elif sys.argv[1:] == ["rf164"]:
+        rf164_assets()
     else:
         main()
         rf156_assets()
         rf161_assets()
+        rf164_assets()

@@ -3400,3 +3400,28 @@ boiler ones with broken textures).
 Jams: put the player in third person by default when they summon the Behemoth. `ClientControlFx.onClientTick`: when the
 local player starts piloting one (`MutantFacsimile.piloting`), the camera goes to third person (behind) and the view
 they had is put back when they get out. F5 still changes it during the ride.
+
+## rf164: the Boiler Rooms' machine shops become processing plants
+
+Jams: the machine shops should be industrial processing plants making unknowable goods, not stations: a meat
+packing plant meets twisted Backrooms production lines.
+- **Layout** (`BoilerLevel.plant`, same `Shop` rectangles, 70% of regions): lines run the plant's long way in rows
+  every 4 (`plantLocal`: lane 0 the belt, 2 the overhead rail, 1 and 3 walkways), directions alternating, a walkway
+  all round. Each line: feed chute in the ceiling over its first belt, open flywheel motor beside it, band saw 30%
+  down (`bladeAt`), press (MachineBlock ram b+3, crosshead b+4) 70% down (`pressAt`, never under the curtain), and a
+  two-high curtained hatch at the end. Over the rail lane, wrapped forms hang every second block (75%), a quarter of
+  them dipped into scalding vats; finished goods (papered parcels, trays of labelled tins) stacked by the hatches. A
+  strip curtain crosses the whole plant at its middle (over the belts at b+3/b+4 so goods pass under). Floors: wet
+  quarry tile (boiler floor 5), a drip gutter under the rail (6), keep-clear paint beside the saw and the press.
+- **Blocks**: `ProcessingBlock` (`process_line`, Tile kind 73 `PROCESS`, `LINE_` parts): belts pull whatever stands on
+  them along their facing (both sides, 0.025/tick); the saw belt cuts (5 machinery damage); vats scald (hot floor,
+  3); the chute drops goods (`BoilerLevel.chuteGoods`: lumps, or orbs one chute in four) every 70-140 ticks once a
+  random tick starts it; forms and curtains have no collision (`Tile.open`). `ProductBlock` (`line_goods`, kind 74
+  `PRODUCT`, `GOODS_`): on a belt it moves a block every 20 ticks, waits if blocked, is cut on the saw belt
+  (`BoilerLevel.cut`), stamped by a press stroke (`BoilerLevel.press`: lump/halved to brick, orb to tin) and swallowed
+  by the hatch. `MachineBlock`'s press comes down on a belt (and the goods on it) when there is no die under it; its
+  ram models' posts now reach down a block.
+- Belt texture is animated (`line_belt.png` + mcmeta); the preview tool draws an animation's first frame, and treats
+  PROCESS/PRODUCT as protruding. Assets: `gen_backrooms_levels.py rf164_assets`. The old free-standing stations are
+  gone from the Boiler Rooms (the machine parts stay for the press and flywheel).
+- Previews: /mnt/project-files/backrooms/v9/. Not run in game.
