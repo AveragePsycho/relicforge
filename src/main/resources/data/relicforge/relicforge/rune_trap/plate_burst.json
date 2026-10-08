@@ -1,0 +1,7 @@
+{
+  "spot": "floor",
+  "weight": 4,
+  "danger": [0, 4],
+  "runes": ["pressure", "enemies", "spike|emit", "snare?0.3", "hidden?0.7"],
+  "affinity": ["ground_eruption"]
+}

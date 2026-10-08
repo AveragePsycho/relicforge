@@ -3077,7 +3077,46 @@ it's just models pasted onto the player. Additionally implement metamorphic legs
 - **Check in game:** strike timing against the vanilla attack cooldown; lean and bank with armour and capes; clinger
   climbing on servers with strict movement checks; held items still follow the vanilla arm pose (grafted arms only grow
   with an empty main hand, but a musclemass swells them whatever you hold).
-## rf148: armour and flesh awling (two new kinds of Runic Awling)
+
+## rf148: wild rune traps carved into the world
+
+Jams (2026-10-08): "Implement a system for randomly generating runic awl carved traps that spawn in the world."
+Default chosen (no design round): traps are carved into existing places when their chunks are first generated,
+not a new structure.
+
+- **Data:** `relicforge/rune_trap/*.json` (`core/rune/TrapBlueprint`: spot floor/wall/ceiling, weight, danger
+  range, rune slots in clause order with `a|b` alternatives and `x?0.3` chances (+0.1 per danger), focus affinity,
+  links) and `relicforge/rune_trap_site/*.json` (`core/rune/TrapSite`: structure ids or `#tags`, `spawners`,
+  `backrooms`, `per_chunk`, `max_per_chunk`, `danger` 0-4, optional trap list). Loaded by `core/rune/TrapData` in
+  `AxisDataLoader`, kept in `RelicContent.traps()`. Shipped: 8 traps (plate_burst, snare_plate, tripwire_bolt,
+  ceiling_ward, sentry_eye, alarm_plate with 1-2 wall arrays that hear it, undertow, volley) and 10 sites
+  (mineshafts 0, monster rooms 1, pyramids 1, trail ruins 1, Backrooms 1, stronghold 2, mansion 2, fortress 2,
+  bastion 3, ancient city 3).
+- **Planning (core, tested):** `core/rune/TrapPlanner` chooses each slot's rune that the focus can serve, builds an
+  awl that cuts them (tier 4, families as needed, rank = max(danger, what the rune count needs)), lays strokes out
+  with `core/rune/SlateLayout` (random spot and turn per rune, kept a dot apart, then touching, never sharing a
+  groove), compiles with `ArrayCompiler` exactly like a player's carving, and charges it for 5 + 2*danger + 0-4
+  firings (capped at the awl's max).
+- **World (`rune/RuneTraps`):** `ChunkEvent.Load` with `isNewChunk()` queues the chunk; two chunks a tick are
+  carved on the server thread (never during generation; block reads never load neighbour chunks). Regions are the
+  structure pieces in the chunk (`startsForStructure`), 9x5x9 around spawners, or the whole chunk in the Backrooms.
+  Spots come from sampled standing cells: the floor under, walls beside (chest or head height, open space in
+  front), the ceiling 2-4 above. Traps keep 4 blocks apart and favour spots within 5 blocks of a chest or barrel.
+  The focus is a fresh relic (common at danger 0 up to rare at 4, nudged by the blueprint's affinity), rerolled up
+  to 6 times until the plan fits; links must find their minimum count of facing spots 2-6 blocks off or the whole
+  trap is dropped.
+- **Wild arrays:** `Inscription.WILD` owner. `ArrayRuntime` counts players as their enemies whatever PvP says
+  (monsters and animals only when a WHO rune names them). A wild array whose block was replaced without an event
+  (Backrooms shifts) is forgotten silently; `BackroomsShuffle.rebuild` queues the chunk so redrawn rooms get fresh
+  traps (capped by what's already there). Disarm: open the face with an awl and lift out the relic (that's the
+  loot), scrape the runes, or break the block (drops the relic).
+- **Commands:** `/relicforge trap <id> [danger]` carves one on the face you look at (links on nearby walls);
+  `/relicforge trap chunk` rolls the current chunk's traps afresh.
+- Smith's Guide runes "arrays" page caption mentions wild arrays. Tests: `RuneTrapTest` (6).
+- **Check in game:** whether damage from the focus reaches players on a server with PvP off (the stand-in caster
+  is a FakePlayer, so player damage may be refused there; snares, slows and pulls still work); trap density in
+  pyramids and strongholds; hidden plates feel fair.
+## rf149: armour and flesh awling (two new kinds of Runic Awling)
 
 Jams asked for armour awling and flesh awling. Arrays now go into three grounds (`core/rune/Ground`: FACE, ARMOUR,
 FLESH); the grammar is the same, `core/rune/BodyRunes` holds what differs and `ArrayCompiler.compile(..., ground)`

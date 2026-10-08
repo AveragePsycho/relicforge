@@ -50,6 +50,15 @@ public final class RelicContent {
 
     public static com.jams.relicforge.core.rune.RuneBook runes() { return runes; }
 
+    /** The traps the world carves for itself, and where (rf148), from relicforge/rune_trap and rune_trap_site. */
+    private static volatile com.jams.relicforge.core.rune.TrapData traps = com.jams.relicforge.core.rune.TrapData.EMPTY;
+
+    public static void installTraps(com.jams.relicforge.core.rune.TrapData newTraps) {
+        traps = newTraps;
+    }
+
+    public static com.jams.relicforge.core.rune.TrapData traps() { return traps; }
+
     /** Alchemy's reagents (rf106), from relicforge/reagent/*.json. */
     private static volatile com.jams.relicforge.core.alchemy.ReagentBook reagents = new com.jams.relicforge.core.alchemy.ReagentBook();
 

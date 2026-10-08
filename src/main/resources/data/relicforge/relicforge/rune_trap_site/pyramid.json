@@ -1,0 +1,6 @@
+{
+  "structures": ["minecraft:desert_pyramid", "minecraft:jungle_pyramid"],
+  "per_chunk": 1.2,
+  "max_per_chunk": 3,
+  "danger": 1
+}

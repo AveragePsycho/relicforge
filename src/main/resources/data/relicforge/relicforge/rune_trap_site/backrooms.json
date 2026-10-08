@@ -1,0 +1,6 @@
+{
+  "backrooms": true,
+  "per_chunk": 0.1,
+  "max_per_chunk": 1,
+  "danger": 1
+}

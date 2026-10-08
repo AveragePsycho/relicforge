@@ -1,0 +1,7 @@
+{
+  "spot": "wall",
+  "weight": 2,
+  "danger": [1, 4],
+  "runes": ["sight", "enemies", "bolt", "lead?0.5", "repeat?0.2"],
+  "affinity": ["bolt"]
+}
