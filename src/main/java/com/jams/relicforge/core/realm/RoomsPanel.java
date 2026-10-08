@@ -15,7 +15,7 @@ import java.util.Map;
  * A fold relic's rooms as a relic panel page (rf83): every space it holds (quilted rooms side by side,
  * as they're sewn together), and for the one picked its name, where its threshold is, who is inside,
  * who may step in, and unfolding it (only from its threshold or from inside it, as a cast would).
- * rf141 adds stepping into the room picked, pitching its threshold where you stand, sending guests out,
+ * rf142 adds stepping into the room picked, pitching its threshold where you stand, sending guests out,
  * and at Fabled and Mythic its doorways: doors in the world anchored to the room (walk through one to
  * step in), each with an optional door inside that leads back out through it.
  * Pure: the realm runtime says what it knows in {@link Room}s and {@link Doorways} and carries out the
@@ -26,9 +26,9 @@ public final class RoomsPanel {
 
     public static final String PAGE = "rooms";
     public static final String ROOM = "room", NAME = "name", ACCESS = "access", UNFOLD = "unfold";
-    /** rf141: step into the room picked, move its threshold to where you stand, send its guests out. */
+    /** rf142: step into the room picked, move its threshold to where you stand, send its guests out. */
     public static final String ENTER = "enter", PITCH = "pitch", EVICT = "evict";
-    /** rf141 doorways: pick one (view), name it, anchor the door you're looking at, remove one. */
+    /** rf142 doorways: pick one (view), name it, anchor the door you're looking at, remove one. */
     public static final String DOOR = "door", DOOR_NAME = "door_name", ANCHOR = "anchor", DOOR_REMOVE = "door_remove";
     /** What the player was looking at when the panel opened: no door, a world door to anchor, a door inside the room. */
     public static final String LOOK_NONE = "none", LOOK_WORLD = "world", LOOK_INNER = "inner";
@@ -44,9 +44,9 @@ public final class RoomsPanel {
      * @param key       stable id (cell:slot)
      * @param distance  blocks from the player to its threshold, or -1 in another dimension
      * @param unfoldWhy why it can't be unfolded from here (a translation key), or null if it can
-     * @param enterWhy  why the player can't step into it from here (rf141), or null if they can
-     * @param pitchWhy  why its threshold can't be pitched where the player stands (rf141), or null if it can
-     * @param guestsIn  players inside it besides its owner (rf141)
+     * @param enterWhy  why the player can't step into it from here (rf142), or null if they can
+     * @param pitchWhy  why its threshold can't be pitched where the player stands (rf142), or null if it can
+     * @param guestsIn  players inside it besides its owner (rf142)
      */
     public record Room(String key, String name, int slot, String dimension, int x, int y, int z, double distance, int width,
                        int height, int depth, int inside, int guests, String access, String unfoldWhy, String enterWhy,
@@ -60,7 +60,7 @@ public final class RoomsPanel {
     }
 
     /**
-     * One doorway (rf141): a door in the world anchored to a room.
+     * One doorway (rf142): a door in the world anchored to a room.
      *
      * @param distance blocks from the player to the door, or -1 in another dimension
      * @param inner    whether a door inside the room leads back out through it
@@ -69,7 +69,7 @@ public final class RoomsPanel {
     public record Door(String key, String name, String dimension, int x, int y, int z, double distance, boolean inner, boolean missing) {}
 
     /**
-     * A fold relic's doorways (rf141).
+     * A fold relic's doorways (rf142).
      *
      * @param max        doorways the relic may anchor in all (0 below Fabled: no doorway section)
      * @param byRoom     each room's doorways, by room key, oldest first
@@ -148,7 +148,7 @@ public final class RoomsPanel {
         return new Page(PAGE, Txt.of("panel.relicforge.rooms"), Widgets.column(col));
     }
 
-    /** The picked room's doorways, and anchoring the door the player looked at (rf141). */
+    /** The picked room's doorways, and anchoring the door the player looked at (rf142). */
     private static void doorways(List<Widget> col, Room sel, Doorways doors, Map<String, String> view) {
         col.add(Widgets.heading(Txt.of("panel.relicforge.rooms.doorways", doors.used(), doors.max())));
         List<Door> list = doors.of(sel.key());

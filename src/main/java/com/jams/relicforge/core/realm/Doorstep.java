@@ -4,13 +4,13 @@ import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.rite.Rite;
 
 /**
- * Doorway anchors (rf141): which side of a door is its doorstep, and how many doors a fold relic may
+ * Doorway anchors (rf142): which side of a door is its doorstep, and how many doors a fold relic may
  * anchor. Sides are horizontal directions as 2D data values: south 0, west 1, north 2, east 3.
  */
 public final class Doorstep {
     private Doorstep() {}
 
-    /** Doorways a relic may anchor by rarity when its rite predates rf141 (no "doorways" parameter). */
+    /** Doorways a relic may anchor by rarity when its rite predates rf142 (no "doorways" parameter). */
     public static int limit(Rite rite, Rarity rarity) {
         int n = rite.integer("doorways", -1);
         if (n >= 0) return n;

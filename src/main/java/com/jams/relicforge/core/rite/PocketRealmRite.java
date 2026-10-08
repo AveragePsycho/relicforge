@@ -26,7 +26,7 @@ import java.util.Map;
  * Standing alone (rf63) it holds a room and two guests more, heals twice as fast and comes back sooner.
  * joined (rf64, from the Mythic {@link #QUILTED} motif): each fold joins the earlier ones in one pocket.
  * regrow (rf64, 1 by default, 0 to turn it off): the world grows back over a moved space.
- * doorways (rf141, Fabled 2, Mythic 4, one more standing alone): doors in the world anchored to its rooms;
+ * doorways (rf142, Fabled 2, Mythic 4, one more standing alone): doors in the world anchored to its rooms;
  * walk through one to step in, and a door inside anchored to it leads back out there.
  */
 public final class PocketRealmRite implements RiteKind {
@@ -39,7 +39,7 @@ public final class PocketRealmRite implements RiteKind {
     static final int[] GUESTS = {0, 2, 4};
     static final double[] SANCTUARY = {0.005, 0.01, 0.02};
     static final int[] COOLDOWN = {60, 45, 30};
-    /** Doors in the world it may anchor to its rooms (rf141): none at Rare, then 2 and 4. */
+    /** Doors in the world it may anchor to its rooms (rf142): none at Rare, then 2 and 4. */
     static final int[] DOORWAYS = {0, 2, 4};
     /** The Mythic motif that sews a fold relic's pockets into one (rf64): the Blanket Fort's own trick. */
     public static final String QUILTED = "quilted";

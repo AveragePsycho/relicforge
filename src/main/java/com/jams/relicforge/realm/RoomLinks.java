@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * What a fold's rooms are tied to beyond where they were taken (rf141), saved with the overworld beside
+ * What a fold's rooms are tied to beyond where they were taken (rf142), saved with the overworld beside
  * {@link RealmSavedData}: a threshold pitched somewhere else, and doorways (doors in the world anchored
  * to a room, each with an optional door inside the room that leads back out through it). Keyed by the
  * room's {@link RealmSavedData.Realm#key()}; unfolding a room forgets its links ({@link #forget}).

@@ -69,10 +69,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li><b>Fold</b> (cast with no pocket here): the shape around the caster is copied into a fresh
  *       cell of the pocket dimension, block entities and all, then taken out of the world top-down
  *       without drops; a membrane closes the pocket in, the spot becomes the room's threshold, and the
- *       caster steps inside. (Until rf141 a rune block marked the threshold; the relic panel shows where
+ *       caster steps inside. (Until rf142 a rune block marked the threshold; the relic panel shows where
  *       it is now, and old runes take themselves away.)</li>
  *   <li><b>Enter</b>: cast beside your threshold, or (at Mythic, entry "anywhere") cast anywhere. Admitted
- *       players crouching beside you come along (rf141).</li>
+ *       players crouching beside you come along (rf142).</li>
  *   <li><b>Leave</b>: cast inside, or use the membrane: back to the threshold (or wherever you went in).</li>
  *   <li><b>Unfold</b>: sneak-cast beside the threshold: the space goes back where it was, with
  *       whatever was built inside; what can't go back (something was built over its spot) drops.</li>
@@ -83,7 +83,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li><b>Joined</b> (rf64, the Mythic quilted motif): each new fold of the relic is sewn onto its
  *       earlier ones, rooms side by side in one cell with the walls between them taken out. Unfolding
  *       one room closes its walls up again.</li>
- *   <li><b>Panel</b> (rf141, besides rf83's name, access and unfold): step into the room picked, pitch its
+ *   <li><b>Panel</b> (rf142, besides rf83's name, access and unfold): step into the room picked, pitch its
  *       threshold where you stand ({@link RoomLinks}), send its guests out; at Fabled and Mythic anchor
  *       doors to it. Walking through an open anchored door steps you in (at its door inside, if one is
  *       anchored, else the room's usual spot); walking through that door inside brings you out at it.</li>
@@ -178,7 +178,7 @@ public final class RealmService {
         }
     }
 
-    /** An old threshold rune (before rf141) was used: it steps you in as it always did, then takes itself away. */
+    /** An old threshold rune (before rf142) was used: it steps you in as it always did, then takes itself away. */
     public static void useThreshold(ServerPlayer player, BlockPos pos) {
         RealmSavedData data = RealmSavedData.get(player.server);
         RealmSavedData.Realm realm = data.atThreshold(player.level().dimension(), pos);
@@ -202,7 +202,7 @@ public final class RealmService {
         return true;
     }
 
-    /** Players this close to the owner, crouching, come in with them (rf141: guests' way in now the rune is gone). */
+    /** Players this close to the owner, crouching, come in with them (rf142: guests' way in now the rune is gone). */
     static final double COMPANY_REACH = 3;
 
     /** The owner steps in, and admitted players crouching beside them come too, up to its guest count. */
@@ -331,7 +331,7 @@ public final class RealmService {
     }
 
     /**
-     * Why this player can't step into this room from the panel (rf141), or null: from its threshold, from
+     * Why this player can't step into this room from the panel (rf142), or null: from its threshold, from
      * anywhere at Mythic, or from another of the relic's rooms (room to room).
      */
     @Nullable
@@ -349,7 +349,7 @@ public final class RealmService {
         return "panel.relicforge.rooms.enter_where";
     }
 
-    /** Why a threshold can't be pitched where this player stands (rf141), or null. */
+    /** Why a threshold can't be pitched where this player stands (rf142), or null. */
     @Nullable
     private static String pitchWhy(ServerPlayer player) {
         if (DimensionTravel.ours(player.level().dimension())) return "panel.relicforge.rooms.pitch_not_here";
@@ -364,13 +364,13 @@ public final class RealmService {
                 && Vec3.atBottomCenterOf(e.pos()).distanceToSqr(player.position()) <= THRESHOLD_REACH * THRESHOLD_REACH;
     }
 
-    /** Where a room's threshold is: where it was pitched (rf141), else where its space was taken. */
+    /** Where a room's threshold is: where it was pitched (rf142), else where its space was taken. */
     static RoomLinks.Spot entrance(net.minecraft.server.MinecraftServer server, RealmSavedData.Realm r) {
         RoomLinks.Spot s = RoomLinks.get(server).pitched(r.key());
         return s != null ? s : new RoomLinks.Spot(r.origin(), r.threshold(), r.quarter());
     }
 
-    // --- doorways (rf141) -------------------------------------------------------------------------------
+    // --- doorways (rf142) -------------------------------------------------------------------------------
 
     /** How far off a door can be and still be anchored by looking at it. */
     static final double ANCHOR_REACH = 5;
@@ -586,7 +586,7 @@ public final class RealmService {
         }
         RealmSavedData.Realm realm = new RealmSavedData.Realm(player.getUUID(), relic, cell, spec, world.dimension(), anchor, quarter,
                 world.getGameTime(), slot);
-        // No rune marks the threshold any more (rf141): the relic panel says where it is.
+        // No rune marks the threshold any more (rf142): the relic panel says where it is.
         data.add(realm);
         if (slot > 0 || data.inRoom(cell, slot + 1) != null) {
             openSeams(pocket, data.allInCell(cell));
@@ -640,7 +640,7 @@ public final class RealmService {
         Rotation toWorld = rotation(realm.quarter());
         BlockPos threshold = realm.threshold();
         if (world.getBlockState(threshold).is(ModBlocks.FOLD_THRESHOLD.get())) world.setBlock(threshold, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-        // What was stored comes out where the threshold stands now (pitched elsewhere, rf141, or where it was taken).
+        // What was stored comes out where the threshold stands now (pitched elsewhere, rf142, or where it was taken).
         RoomLinks.Spot entrance = entrance(caster.server, realm);
         ServerLevel dropLevel = caster.server.getLevel(entrance.dimension());
         if (dropLevel == null) {

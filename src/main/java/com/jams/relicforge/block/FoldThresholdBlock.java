@@ -20,7 +20,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The rune a fold realm left where its space was taken (rf58 to rf139). Folds no longer leave one
- * (rf141: the relic panel shows where a threshold is, and it only got in the way), so any still
+ * (rf142: the relic panel shows where a threshold is, and it only got in the way), so any still
  * standing in an old world takes itself away on a random tick; used first, it steps you in as before.
  * Kept registered so old worlds load cleanly.
  */

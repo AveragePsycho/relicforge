@@ -795,7 +795,7 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   Since rf67 only what nature put there regrows: blocks players placed (`realm/PlacedBlocks`) move into the pocket
   and leave their spot empty, so a fold can't copy a build. Natural blocks (ore, stone, logs) still copy.
 
-## Fold doorways and the rooms page (built in rf141)
+## Fold doorways and the rooms page (built in rf142)
 
 - The threshold is a spot, not a block: the rooms page says where it is, and *Move threshold here* pitches it
   wherever you stand outside the mod's dimensions. Guests come in by crouching beside the owner as they step in.
