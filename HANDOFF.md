@@ -3394,3 +3394,9 @@ boiler ones with broken textures).
   nearest player within 24 who isn't looking at them (scheduled ticks once a random tick starts them).
 - `BackroomsLevelsTest.shuffleStaysInItsRegion` counts only built blocks (the parkade's open sky doesn't change).
 - Previews: /mnt/project-files/backrooms/v8/. Not run in game.
+
+## rf160: third person in a Behemoth
+
+Jams: put the player in third person by default when they summon the Behemoth. `ClientControlFx.onClientTick`: when the
+local player starts piloting one (`MutantFacsimile.piloting`), the camera goes to third person (behind) and the view
+they had is put back when they get out. F5 still changes it during the ride.
