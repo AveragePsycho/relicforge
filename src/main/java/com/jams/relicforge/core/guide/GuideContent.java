@@ -3,8 +3,6 @@ package com.jams.relicforge.core.guide;
 import com.jams.relicforge.core.guide.visual.AssimilationDemo;
 import com.jams.relicforge.core.guide.visual.AttributeSheet;
 import com.jams.relicforge.core.guide.visual.AuraDemo;
-import com.jams.relicforge.core.guide.visual.BackroomsEntry;
-import com.jams.relicforge.core.guide.visual.BackroomsMap;
 import com.jams.relicforge.core.guide.visual.BargainCards;
 import com.jams.relicforge.core.guide.visual.ElementWheel;
 import com.jams.relicforge.core.guide.visual.EntryGrid;
@@ -64,6 +62,7 @@ import com.jams.relicforge.core.guide.visual.SignatureParts;
 import com.jams.relicforge.core.guide.visual.SizeChart;
 import com.jams.relicforge.core.guide.visual.StationTour;
 import com.jams.relicforge.core.guide.visual.ThreatList;
+import com.jams.relicforge.core.guide.visual.TornPage;
 import com.jams.relicforge.core.guide.visual.TierTable;
 import com.jams.relicforge.core.guide.visual.VoidRescue;
 import com.jams.relicforge.core.guide.visual.WorkshopMap;
@@ -287,11 +286,10 @@ final class GuideContent {
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("mutant_effigy"), "item.relicforge.mutant_effigy",
                         "facsimile_remains", "facsimile_remains", "facsimile_remains",
                         "facsimile_remains", "relic_shard", "facsimile_remains",
-                        "facsimile_remains", "facsimile_remains", "facsimile_remains"))), cap("facsimiles", "mutant"));
-
-        book.addChapter("backrooms", Icon.of("minecraft:yellow_carpet"))
-                .page(BackroomsEntry::new, cap("backrooms", "ways_in"))
-                .page(BackroomsMap::new, cap("backrooms", "level0"));
+                        "facsimile_remains", "facsimile_remains", "facsimile_remains"))), cap("facsimiles", "mutant"))
+                // No chapter for where they come from: it's meant to be found, not read about. Just a page someone
+                // tore out and tucked back in.
+                .page(TornPage::new, cap("facsimiles", "torn"));
 
         book.addChapter("death", Icon.of("minecraft:totem_of_undying"))
                 .page(DeathSplit::new, cap("death", "split"))

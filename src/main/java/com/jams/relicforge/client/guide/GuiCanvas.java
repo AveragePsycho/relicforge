@@ -80,22 +80,31 @@ public final class GuiCanvas implements Canvas {
 
     @Override
     public void icon(Icon icon, int x, int y, float s) {
-        ItemStack stack = GuideIcons.stack(icon);
-        if (stack.isEmpty()) return;
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(s, s, 1);
-        g.renderItem(stack, 0, 0);
-        g.renderItemDecorations(font, stack, 0, 0);
-        g.pose().popPose();
-        int size = Math.round(16 * s);
-        if (over(x, y, size, size)) {
+        if (draw(icon, x, y, s) instanceof ItemStack stack && over(x, y, Math.round(16 * s), Math.round(16 * s))) {
             tooltipStack = stack;
             List<Component> lines = new ArrayList<>();
             lines.add(stack.getHoverName());
             if (!icon.note().isEmpty()) lines.add(component(icon.note()).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
             tooltip = lines;
         }
+    }
+
+    @Override
+    public void iconQuiet(Icon icon, int x, int y, float s) {
+        draw(icon, x, y, s);
+    }
+
+    /** Draws the item; returns its stack, or null when there's nothing to draw. */
+    private ItemStack draw(Icon icon, int x, int y, float s) {
+        ItemStack stack = GuideIcons.stack(icon);
+        if (stack.isEmpty()) return null;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(s, s, 1);
+        g.renderItem(stack, 0, 0);
+        g.renderItemDecorations(font, stack, 0, 0);
+        g.pose().popPose();
+        return stack;
     }
 
     @Override

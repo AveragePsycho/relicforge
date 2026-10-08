@@ -25,6 +25,14 @@ public interface Canvas {
     /** An item, {@code 16 * scale} pixels square, with its count; hovering it names it (and gives its note). */
     void icon(Icon icon, int x, int y, float scale);
 
+    /**
+     * An item with no hover tooltip of its own, for pictures that say what's under the mouse themselves (the
+     * weapon rack names the hovered weapon under the rack).
+     */
+    default void iconQuiet(Icon icon, int x, int y, float scale) {
+        icon(icon, x, y, scale);
+    }
+
     /** Hovering this box shows the lang key's text. */
     void tip(int x, int y, int w, int h, String key, Object... args);
 

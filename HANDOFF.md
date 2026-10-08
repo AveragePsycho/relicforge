@@ -2878,3 +2878,14 @@ camouflage, and a known renderer bug remained.
 - Preview tools are scratch only: a core `Dump` of posed bodies plus Python renderers on `tools/preview_shapes.py`.
   Vanilla block textures for offline previews: `/mnt/project-files/build-jars/client-extra.jar` (assets).
 
+## rf134b: guide fixes from Jams (weapon rack hover, the Backrooms kept a surprise)
+
+- **Weapon rack** (`WeaponRack`): hovering a weapon now picks it (it lifts, glows and holds while the mouse stays)
+  and the name under the rack is the one you point at. The item tooltip on top of the weapons is gone: new
+  `Canvas.iconQuiet` draws an item without its own hover tooltip (`GuiCanvas` implements it).
+- **The Backrooms chapter is gone.** Jams: it didn't fit the dimension's surprise. `BackroomsEntry` and `BackroomsMap`
+  are deleted with their lang; the only trace is `TornPage`, the last page of Facsimiles: a damp page torn from
+  someone else's guide with a few pencilled lines (the hum, wet carpet, locked doors, a crossed-out "the stairs go
+  somewhere", stand still) and no name or directions. The old map also lit the EXIT door green, which broke the rule
+  that exits look like every other locked door. The Slip Stream hint in Fabled and Mythic no longer names it either.
+  16 chapters now.
