@@ -3222,3 +3222,42 @@ like the Lobby. Previews: project files `backrooms/v5/` (`tools/backrooms_previe
 Jams: "Make the refill command reset behemoth cooldowns." `/relicforge refill` now also clears every calamity rest
 (`CalamityService.clearRests`, so a Mythic can Unleash again at once) and, while riding, a Behemoth's slam and leap
 cooldowns (`Behemoth.refill`). Relic cooldowns, including a calamity's burnout, were already reset by it.
+## rf153: fresh ground where folds take the world, and Backrooms seepage
+
+- **Fresh ground** (`realm/DonorGround`, pure half `core/realm/FreshGround`): a regrowing fold no longer puts
+  back a copy. Six donor spots 1024-6144 blocks off (chunk-aligned) are scored by how their surface
+  (`getBaseHeight` WORLD_SURFACE_WG) meets the hole's rim (natural ground, skipping player builds); the best one
+  is generated in scratch `ProtoChunk`s on a background thread (biomes, noise, surface, carvers, then
+  `applyBiomeDecoration` for ores/trees/flowers; generated ring of 2 chunks, empty chunks out to 8 for reads), and
+  the taken volume is copied out shifted by the median rim difference (max ±12). Block-entity blocks become air.
+  The regrowth waits up to 200 ticks for it, else grows back the old copy; any exception does the same.
+- What counts as the volume: naturally placed taken blocks, plus the open air in the volume when no player build
+  is in it or within 2 columns (then new ground can rise into it). The caster's feet and head spot stay open.
+  The Backrooms and the pocket keep the old regrowth (folds can't take the Backrooms' unbreakable blocks, so
+  epoch regrowth there would change nothing).
+- New ground never grows into a living entity's spot.
+- **Seepage** (`realm/Seeps`, overworld SavedData `relicforge_seeps`): chance per fold 0.3% Common, 0.6%
+  Uncommon, 1% Rare, 5% Fabled, 8% Mythic, only away from builds. `FreshGround.seep` draws carpet floor, ceiling
+  with panels, wallpaper where it meets the world, a doorway on one side and a passage office door across from it;
+  outside the Backrooms that door does `Backrooms.drop(Cause.SEEPAGE)`. After 72000 ticks (once loaded and no
+  player inside) it fades: fresh ground grows over it, clearing only its own blocks.
+- Op command: `/relicforge backrooms seepage` makes your next fold seep.
+- Known: `WorldGenRegion.setBlock` tells the real level about POI changes at donor coordinates (a bee nest from a
+  donor tree); harmless, vanilla-checked on load. Not run in game: **check** the donor generation actually
+  completes (log warns "Fresh ground for a fold couldn't be grown" if not), the time it takes, rim fit on hills,
+  and the seep door.
+
+## rf154: the Behemoth's rider sits inside its chest (a mech's pilot)
+
+Jams: the shoulder/back seat (rf141) didn't come out nicely; put the player inside the chest like a mech.
+
+- `core/facsimile/RiderSeat` now finds the chest (the highest trunk bone of an upright body, the front trunk bone of a
+  long one or a fish; own cubes only) and `cockpit` = its middle, 60% of the way up: where the rider's eyes go. The
+  shoulder/back code is gone.
+- `MutantFacsimile.positionRider` puts the rider's eyes there (with the flier's lean tilt on the client); `piloting(e)`
+  says whether someone is in one, and `ClientControlFx.onRenderPlayer` doesn't draw them (they'd poke through).
+  First person looks out through the chest from inside (its faces are culled from within).
+- **Tests:** `RiderSeatTest` (eyes inside the chest for any/sky/sea bodies; top or front trunk bone).
+- **Check in game:** the first-person view (does the head or an arm block it?); third person (the beast with no one on
+  it); the hand still drawn in first person.
+

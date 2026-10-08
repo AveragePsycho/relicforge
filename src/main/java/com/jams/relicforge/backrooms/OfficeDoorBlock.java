@@ -59,7 +59,9 @@ public class OfficeDoorBlock extends Block {
             sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount() + 1, () -> DimensionTravel.returnHome(sp)));
         } else if (state.getValue(PASSAGE) && level instanceof net.minecraft.server.level.ServerLevel sl) {
             BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
-            sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount() + 1, () -> BackroomsPassages.through(sp, sl, lower)));
+            // A door in a seep (rf153), out in the world: it opens onto the Lobby.
+            Runnable go = Backrooms.inside(sl) ? () -> BackroomsPassages.through(sp, sl, lower) : () -> Backrooms.drop(sp, Backrooms.Cause.SEEPAGE);
+            sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount() + 1, go));
         } else {
             level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f + level.random.nextFloat() * 0.2f);
             sp.displayClientMessage(Component.translatable("message.relicforge.backrooms.locked"), true);
