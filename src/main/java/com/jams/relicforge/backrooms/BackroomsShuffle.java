@@ -371,6 +371,19 @@ public final class BackroomsShuffle {
         for (Consumer<ServerLevel> l : ON_BIG_SHIFT) l.accept(level);
     }
 
+    /** Moves one region on now (for the op command that shows a copy), redrawing what's loaded of it. */
+    public static int bump(ServerLevel level, int rx, int rz) {
+        State s = state(level);
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (s == null || plan == null) return -1;
+        long k = key(rx, rz);
+        s.warm.remove(k);
+        s.local.merge(k, 1, Integer::sum);
+        s.setDirty();
+        queueRegion(level, s, plan, k);
+        return s.epochs.epoch(rx, rz);
+    }
+
     /** For the op command: a big shift now. */
     public static boolean forceBigShift(ServerLevel level) {
         State s = state(level);

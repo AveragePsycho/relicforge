@@ -66,9 +66,16 @@ public class BackroomsPreview {
             case "parkade" -> new ParkadeLevel(seed);
             case "boiler_rooms" -> new BoilerLevel(seed);
             case "pool_rooms" -> new PoolLevel(seed);
-            default -> new BackroomsLayout(seed);
+            default -> {
+                BackroomsLayout l = new BackroomsLayout(seed);
+                l.mimics(MIMICS);
+                yield l;
+            }
         };
     }
+
+    /** Copies of haunts for the Lobby (rf151): a scratch driver can set some before a shot. */
+    static com.jams.relicforge.core.backrooms.Mimics MIMICS = com.jams.relicforge.core.backrooms.Mimics.NONE;
 
     // ---- the world ------------------------------------------------------------------------------
 

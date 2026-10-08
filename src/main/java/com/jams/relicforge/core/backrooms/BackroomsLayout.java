@@ -94,6 +94,17 @@ public final class BackroomsLayout implements LevelPlan {
 
     private final long worldSeed, seed;
     private final Map<Long, Placed[]> placements = new ConcurrentHashMap<>();
+    /** Which regions hold a copy of somewhere a player spends time (rf151); the game side sets it. */
+    private volatile Mimics mimics = Mimics.NONE;
+
+    public void mimics(Mimics m) {
+        mimics = m == null ? Mimics.NONE : m;
+    }
+
+    /** Forgets a region's pieces at an epoch (a copy was just put there, before anything was drawn). */
+    public void forget(int rx, int rz, int epoch) {
+        placements.remove(Seeds.combine(Seeds.combine(rx, rz), epoch));
+    }
 
     /** Mixed into a region's seeds once it has shuffled ({@link Epochs}); epoch 0 is the original draw. */
     private static final long EPOCH_SALT = 0x5EED_E90C_0000L;
@@ -201,8 +212,25 @@ public final class BackroomsLayout implements LevelPlan {
         Placed[] out = new Placed[FLOORS];
         SeededRandom r = new SeededRandom(regionSeed(rx, rz, epoch, 0, "pieces"));
         int[] cx = cuts(true, rx), cz = cuts(false, rz);
+        // A copy of somewhere a player spends time, if the region holds one at this epoch (rf151): it takes the
+        // place of the tall piece.
+        boolean mimic = false;
+        Mimic m = mimics.at(rx, rz, epoch);
+        if (m != null) {
+            SeededRandom rm = new SeededRandom(regionSeed(rx, rz, epoch, 0, "mimic"));
+            Mimic made = m.wrong(rm.nextLong()).opened().sealed();
+            Piece pc = new com.jams.relicforge.core.backrooms.pieces.MimicRoom(made);
+            if (pc.span() <= FLOORS) {
+                int floor = rm.nextInt(FLOORS - pc.span() + 1);
+                Placed pl = fit(pc, rx, rz, epoch, floor, cx, cz, rm.fork("fit"));
+                if (pl != null) {
+                    for (int f = floor; f < floor + pc.span(); f++) out[f] = pl;
+                    mimic = true;
+                }
+            }
+        }
         // One tall piece at most, then a chance of a one-floor piece on each floor left.
-        if (r.chance(0.5)) {
+        if (r.chance(0.5) && !mimic) {
             List<Piece> tall = Pieces.ALL.stream().filter(pc -> pc.span() > 1).toList();
             int f0 = r.nextInt(FLOORS);
             Piece pc = r.pickWeighted(tall, x -> (int) Math.round(100 * x.weight(mood(rx, rz, epoch, f0))));
@@ -226,7 +254,7 @@ public final class BackroomsLayout implements LevelPlan {
 
     /** Grows a cell rectangle from a random corner until the piece fits, keeping a cell clear of the region's edge. */
     private Placed fit(Piece pc, int rx, int rz, int epoch, int floor, int[] cx, int[] cz, SeededRandom r) {
-        for (int attempt = 0; attempt < 6; attempt++) {
+        for (int attempt = 0; attempt < (pc instanceof com.jams.relicforge.core.backrooms.pieces.MimicRoom ? 30 : 6); attempt++) {
             int x0 = r.nextInt(1, REGION / 2), z0 = r.nextInt(1, REGION / 2);
             int x1 = grow(cx, x0, pc.minWidth(), pc.maxWidth());
             int z1 = grow(cz, z0, pc.minDepth(), pc.maxDepth());

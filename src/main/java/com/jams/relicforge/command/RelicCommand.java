@@ -123,6 +123,8 @@ public final class RelicCommand {
                         .executes(RelicCommand::backrooms)
                         .then(Commands.literal("leave").executes(RelicCommand::backroomsLeave))
                         .then(Commands.literal("shuffle").executes(RelicCommand::backroomsShuffle))
+                        .then(Commands.literal("haunt").executes(RelicCommand::backroomsHaunt))
+                        .then(Commands.literal("mimic").executes(RelicCommand::backroomsMimic))
                         .then(Commands.literal("piece")
                                 .then(Commands.argument("id", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -486,6 +488,35 @@ public final class RelicCommand {
     }
 
     /** A big shift in the level you're in, now: everything nobody is near rearranges. */
+    /** rf151: copies where you stand as one of your haunts now, whatever its heat. */
+    private static int backroomsHaunt(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        com.jams.relicforge.core.backrooms.Mimic m = com.jams.relicforge.backrooms.HauntTracker.copyHere(player);
+        if (m == null) {
+            c.getSource().sendFailure(Component.literal("Nothing to copy here (stand in the open, outside the Backrooms)"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Copied this place as a haunt (" + m.sx + "x" + m.sy + "x" + m.sz + ")"), false);
+        return 1;
+    }
+
+    /** rf151: in the Lobby, puts a copy of your hottest haunt two regions off, shifts that region now, and says where. */
+    private static int backroomsMimic(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (!com.jams.relicforge.backrooms.Backrooms.lobby(player.level())) {
+            c.getSource().sendFailure(Component.literal("Only in the Lobby (Level 0)"));
+            return 0;
+        }
+        net.minecraft.core.BlockPos at = com.jams.relicforge.backrooms.BackroomsMimics.showNow(player);
+        if (at == null) {
+            c.getSource().sendFailure(Component.literal("No haunts copied yet: /relicforge backrooms haunt somewhere first"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("A copy stands at " + at.getX() + " " + at.getY() + " " + at.getZ()
+                + " (the region redraws as its chunks come round)"), false);
+        return 1;
+    }
+
     private static int backroomsShuffle(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         if (!com.jams.relicforge.backrooms.BackroomsShuffle.forceBigShift(player.serverLevel())) {

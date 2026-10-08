@@ -2004,6 +2004,8 @@
   "message.relicforge.backrooms.command": "You noclip out of reality",
   "message.relicforge.backrooms.exit": "The door opens onto somewhere you know",
   "message.relicforge.backrooms.locked": "Locked",
+  "message.relicforge.backrooms.mimic.own": "You know this room",
+  "message.relicforge.backrooms.mimic.other": "Someone lived here",
   "message.relicforge.backrooms.passage.lobby": "The door opens onto yellow wallpaper, and the hum",
   "message.relicforge.backrooms.passage.parkade": "The door opens onto a stairwell, and a car park that never ends",
   "message.relicforge.backrooms.passage.boiler_rooms": "The door opens onto heat, and the roar of boilers",

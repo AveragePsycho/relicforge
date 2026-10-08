@@ -3190,3 +3190,28 @@ like the Lobby. Previews: project files `backrooms/v5/` (`tools/backrooms_previe
 - **Check in game:** car models (orientation in every facing), the catwalk grate's see-through, steam-vent damage
   and frequency, the boiler rooms' brightness, sound levels, the first trip through a passage door (it searches
   and may draw chunks over there).
+
+## rf151: mimics (copies of players' haunts in the Lobby)
+
+- **HauntTracker** (overworld SavedData `relicforge_haunts`): per player, heat per 16-block section (sampled every
+  10 s; sleeping +30, opening a container +3, crafting +1, placing a block +0.5; half-life 48000 ticks). A section
+  turns into a haunt at heat 90 and gets a block-state-only snapshot (flood fill of the air round you, 32×16×32 cap,
+  doors close it off) translated into Lobby tiles: floors carpet, ceilings ceiling tile, walls wall/baseboard,
+  stairs stay stairs, doors become locked office doors, beds/block entities/crafting tables desks, furnaces
+  monitors, fences/walls partitions, light blocks and torches ceiling panels. Recopied at most every 48000 ticks;
+  24 cells and 6 copies per player kept. No items ever.
+- **Core** (`core/backrooms/Mimic`, `Mimics`, `pieces/MimicRoom`): `Mimic.wrong(seed)` applies 2-3 faults
+  (mirrored, turned, taller, longer, extra door); `opened()` cuts a doorway if nothing inside is reachable;
+  `sealed()` raises or fills pits you couldn't climb out of. `BackroomsLayout.place()` puts a MimicRoom first in a
+  region that holds a copy. MimicTest checks recognisable/joined/no traps.
+- **BackroomsMimics** (Lobby SavedData `relicforge_backrooms_mimics`): placement stays a pure function of (region,
+  epoch) because copies are only ever promised to a region's *next* epoch (then `layout.forget`). Every 30 s, per
+  player in the Lobby, 35% to promise a copy 2-4 regions away (at most 2 near each player), 85% their own (hotter
+  likelier), else someone else's. Entering one says "You know this room" / "Someone lived here"; 40% a Facsimile
+  or mimic Facsimile lurks inside.
+- Commands (op): `/relicforge backrooms haunt` copies where you stand now; `/relicforge backrooms mimic` puts your
+  hottest copy two regions off and shifts that region now.
+- Only the Lobby holds copies; the new levels have no piece system yet.
+- Previews: /mnt/project-files/backrooms/v6/.
+- **Check in game:** haunt heat pace (how long until a base is copied), the translation of modded blocks, the
+  lure spawn, the save size of copies.

@@ -42,7 +42,11 @@ class BackroomsTest {
         }
 
         World(long seed, int r0, int regions, Epochs epochs) {
-            layout = new BackroomsLayout(seed);
+            this(new BackroomsLayout(seed), r0, regions, epochs);
+        }
+
+        World(BackroomsLayout layout, int r0, int regions, Epochs epochs) {
+            this.layout = layout;
             this.epochs = epochs;
             x0 = r0 * SPAN;
             z0 = r0 * SPAN;
@@ -179,7 +183,7 @@ class BackroomsTest {
         }
     }
 
-    private static void checkConnected(World w, long seed, Set<String> seenPieces) {
+    static void checkConnected(World w, long seed, Set<String> seenPieces) {
         {
             int[] dirs = {1, 0, -1, 0, 0, 1, 0, -1};
             BitSet reached = new BitSet(w.tiles.length);

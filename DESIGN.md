@@ -1870,6 +1870,12 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   Rooms**: white-tiled halls and arches, still shallow pools, chutes of water falling to the storey below. Each has
   its own fog, hum and far-off noises, and shifts like the Lobby. Noclipping inside the Backrooms drops you into a
   neighbouring level.
+- **Mimics** (rf151): the Backrooms watch where you spend time (where you sleep, open chests, craft, build) and
+  copy it. Somewhere ahead in the Lobby, a room appears that you know: your base, rebuilt in carpet and yellow
+  wallpaper, beds and chests turned to desks, furnaces to monitors, torches to ceiling panels, and wrong (mirrored,
+  turned, too tall, too long, a door where there wasn't one). Mostly your own haunts, now and then someone else's
+  ("Someone lived here"). Sometimes something waits inside wearing a familiar shape. Copies hold blocks only,
+  never items, and always have a way in and out.
 
 ## Relic panels (built in rf83)
 

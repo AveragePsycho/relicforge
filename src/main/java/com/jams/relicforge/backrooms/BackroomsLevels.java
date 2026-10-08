@@ -95,7 +95,12 @@ public final class BackroomsLevels {
             PLANS.clear();
             seed = s;
         }
-        return PLANS.computeIfAbsent(id, k -> d.plan().apply(s));
+        return PLANS.computeIfAbsent(id, k -> {
+            LevelPlan plan = d.plan().apply(s);
+            // The Lobby holds copies of players' haunts (rf151).
+            if (plan instanceof BackroomsLayout lobby) lobby.mimics(BackroomsMimics.SOURCE);
+            return plan;
+        });
     }
 
     @Nullable
