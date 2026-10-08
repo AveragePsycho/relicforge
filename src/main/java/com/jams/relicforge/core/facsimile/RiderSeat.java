@@ -4,26 +4,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Where someone riding a body sits on it (rf141, a Behemoth): on the shoulder of one that stands up, on the back of
- * one that is long and low (a crawler, a fish). In body pixels (Y up from its soles, facing -Z, before its scale),
- * from its trunk and head bones at rest (only their own cubes: wings and other growths are left out, so nobody sits on
- * a wing); the point is the top of the surface, so a rider's seat goes there.
- *
- * <p>A winged body that stands up lies along its flight when it leans into it, which would leave its shoulder out in
- * front; so as it leans the seat slides round onto its back (the side that faces up then), see {@link #of}.
+ * Where someone riding a body sits (rf153, a Behemoth): inside its chest, like the pilot of a mech. In body pixels
+ * (Y up from its soles, facing -Z, before its scale), from its trunk bones at rest (only their own cubes: wings and
+ * other growths are left out). The chest is the highest trunk bone of a body that stands up, or the front one of a
+ * body that is long and low (a crawler, a fish); {@link #cockpit} is where the rider's eyes go in it.
+ * (rf141 sat the rider on its shoulder or back instead; Jams didn't like how that came out.)
  */
 public final class RiderSeat {
     private RiderSeat() {}
 
-    /** How far in from the outside of the shoulder a rider sits, as a share of the trunk's width. */
-    static final double SHOULDER_IN = 0.2;
-    /** How far forward of the middle of a long body its rider sits, as a share of its length. */
-    static final double BACK_FORWARD = 0.1;
-
-    /** The seat on {@code body} (see {@link #of(List, double)}), body pixels; null for a body with no trunk. */
-    public static double[] of(BodyAssembly.Assembled body, double lean) {
-        return of(pieces(body), lean);
-    }
+    /** How high in the chest the rider's eyes are, as a share of its height. */
+    static final double EYES_UP = 0.6;
 
     /** A box round each trunk bone and each head, neck or jaw bone at rest, by its own cubes only (body pixels). */
     public static List<HitParts.Part> pieces(BodyAssembly.Assembled body) {
@@ -61,80 +52,26 @@ public final class RiderSeat {
         return t != null && t[1][1] - t[0][1] > (t[1][2] - t[0][2]) * 1.1;
     }
 
-    /**
-     * The seat, body pixels. {@code lean} (0 to 1) is how far a flier is laid out along its flight: an upright one's
-     * seat goes from its shoulder at 0 to the middle of its back at 1. Null for a body with no trunk.
-     */
-    public static double[] of(List<HitParts.Part> parts, double lean) {
-        HitParts.Part top = top(parts);
-        if (top == null) return null;
-        if (!upright(parts)) return back(parts);
-        double[] shoulder = shoulder(parts, top);
-        if (lean <= 0) return shoulder;
-        double l = Math.min(1, lean);
-        double[] back = flightBack(parts);
-        return new double[]{shoulder[0] + (back[0] - shoulder[0]) * l, shoulder[1] + (back[1] - shoulder[1]) * l,
-                shoulder[2] + (back[2] - shoulder[2]) * l};
-    }
-
-    /**
-     * The middle of the back of whichever trunk piece is highest once the body is laid out along its flight (tipped
-     * about {@link #FLIGHT_LEAN} degrees nose down about its middle, its back turned up).
-     */
-    static double[] flightBack(List<HitParts.Part> parts) {
-        double[][] t = trunk(parts);
-        double mid = (t[0][1] + t[1][1]) / 2, a = Math.toRadians(FLIGHT_LEAN);
-        double[] best = null;
-        double high = -Double.MAX_VALUE;
+    /** The chest: the trunk bone a rider sits in. Null for a body with no trunk. */
+    public static HitParts.Part chest(List<HitParts.Part> parts) {
+        boolean up = upright(parts);
+        HitParts.Part best = null;
         for (HitParts.Part p : parts) {
             if (p.piece() != HitParts.Piece.TORSO) continue;
-            double[] c = {(p.min()[0] + p.max()[0]) / 2, (p.min()[1] + p.max()[1]) / 2, p.max()[2]};
-            double up = (c[1] - mid) * Math.cos(a) + c[2] * Math.sin(a);
-            if (up > high) {
-                high = up;
-                best = c;
-            }
+            if (best == null || (up ? p.max()[1] > best.max()[1] : mid(p, 2) < mid(best, 2))) best = p;
         }
         return best;
     }
 
-    /** How far a flier is laid out at full lean, degrees (Facsimile's lean tops out about here). */
-    public static final double FLIGHT_LEAN = 80;
-
-    /** On top of the highest trunk piece, in toward its left edge, clear of any head on top of it. */
-    static double[] shoulder(List<HitParts.Part> parts, HitParts.Part top) {
-        double w = top.max()[0] - top.min()[0];
-        double x = top.min()[0] + w * SHOULDER_IN;
-        for (HitParts.Part p : parts) {
-            // A head (or neck) rising out of the top there: sit outside it, if there's still shoulder left.
-            if (p.piece() != HitParts.Piece.HEAD || p.max()[1] < top.max()[1] - 0.5 || p.min()[0] > x || p.max()[0] < x) continue;
-            x = Math.max(top.min()[0] + 1, Math.min(x, p.min()[0] - 1));
-        }
-        return new double[]{x, top.max()[1], (top.min()[2] + top.max()[2]) / 2};
+    /** Where the rider's eyes go: in the middle of the chest, {@link #EYES_UP} of the way up it. Null with no trunk. */
+    public static double[] cockpit(List<HitParts.Part> parts) {
+        HitParts.Part c = chest(parts);
+        if (c == null) return null;
+        return new double[]{mid(c, 0), c.min()[1] + (c.max()[1] - c.min()[1]) * EYES_UP, mid(c, 2)};
     }
 
-    /** On top of the trunk, a little forward of the middle of its length. */
-    static double[] back(List<HitParts.Part> parts) {
-        double[][] t = trunk(parts);
-        double z = (t[0][2] + t[1][2]) / 2 - (t[1][2] - t[0][2]) * BACK_FORWARD;   // (forward is -Z)
-        HitParts.Part best = null;
-        double far = Double.MAX_VALUE;
-        for (HitParts.Part p : parts) {
-            if (p.piece() != HitParts.Piece.TORSO) continue;
-            double d = z < p.min()[2] ? p.min()[2] - z : z > p.max()[2] ? z - p.max()[2] : 0;
-            if (d < far || d == far && best != null && p.max()[1] > best.max()[1]) {
-                far = d;
-                best = p;
-            }
-        }
-        double cz = Math.max(best.min()[2], Math.min(best.max()[2], z));
-        return new double[]{(best.min()[0] + best.max()[0]) / 2, best.max()[1], cz};
-    }
-
-    private static HitParts.Part top(List<HitParts.Part> parts) {
-        HitParts.Part top = null;
-        for (HitParts.Part p : parts) if (p.piece() == HitParts.Piece.TORSO && (top == null || p.max()[1] > top.max()[1])) top = p;
-        return top;
+    private static double mid(HitParts.Part p, int k) {
+        return (p.min()[k] + p.max()[k]) / 2;
     }
 
     /** The box round every trunk piece, {min, max}; null if none. */

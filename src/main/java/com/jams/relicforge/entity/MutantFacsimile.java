@@ -622,14 +622,15 @@ public class MutantFacsimile extends Facsimile {
         super.travel(new Vec3(mountSide * 0.7, 0, mountFwd));
     }
 
-    /** rf141: the body its rider's seat was worked out for, and the seat's pieces (core.facsimile.RiderSeat). */
+    /** rf153: the body its rider's cockpit was worked out for, and the cockpit (core.facsimile.RiderSeat, body pixels). */
     @Nullable
     private com.jams.relicforge.core.facsimile.BodyAssembly.Assembled seatFor;
-    private List<com.jams.relicforge.core.facsimile.HitParts.Part> seatPieces = List.of();
+    @Nullable
+    private double[] cockpit;
 
     /**
-     * Its rider sits on it (rf141): on its shoulder if it stands up, on its back if it's long and low, turned with
-     * it. Leaning into its flight (on the client), the seat slides round onto its back and tips with it.
+     * Its rider sits inside its chest, like the pilot of a mech (rf153): their eyes in the middle of it, turned and
+     * tipped with the body (a flier's lean, on the client). They aren't drawn there (client.ClientControlFx).
      */
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction move) {
@@ -640,19 +641,23 @@ public class MutantFacsimile extends Facsimile {
         }
         if (body != seatFor) {
             seatFor = body;
-            seatPieces = com.jams.relicforge.core.facsimile.RiderSeat.pieces(body);
+            cockpit = com.jams.relicforge.core.facsimile.RiderSeat.cockpit(com.jams.relicforge.core.facsimile.RiderSeat.pieces(body));
         }
-        float pitch = leanPitch(1f), bank = bank(1f);
-        double[] seat = com.jams.relicforge.core.facsimile.RiderSeat.of(seatPieces, Math.max(0, pitch) / com.jams.relicforge.core.facsimile.RiderSeat.FLIGHT_LEAN);
-        if (seat == null) {
+        if (cockpit == null) {
             super.positionRider(passenger, move);
             return;
         }
+        double[] eye = cockpit;
         com.jams.relicforge.core.facsimile.Mat4 tilt = com.jams.relicforge.core.facsimile.BodyClearance.tilt(body.scale(), 0, 0,
-                getBbHeight() * 0.5, pitch, bank);
-        if (tilt != null) seat = tilt.apply(seat[0], seat[1], seat[2]);
-        double[] w = bodyFrame(1f).toWorld(seat[0], seat[1], seat[2]);
-        move.accept(passenger, w[0], w[1] + passenger.getMyRidingOffset(), w[2]);
+                getBbHeight() * 0.5, leanPitch(1f), bank(1f));
+        if (tilt != null) eye = tilt.apply(eye[0], eye[1], eye[2]);
+        double[] w = bodyFrame(1f).toWorld(eye[0], eye[1], eye[2]);
+        move.accept(passenger, w[0], w[1] - passenger.getEyeHeight(), w[2]);
+    }
+
+    /** Whether {@code e} is the pilot inside a Behemoth's chest (not drawn: it would show through the body). */
+    public static boolean piloting(net.minecraft.world.entity.Entity e) {
+        return e.getVehicle() instanceof MutantFacsimile m && m.isMount();
     }
 
     /** Whether it's on the wing under its rider (a cast makes it dive, not slam). */

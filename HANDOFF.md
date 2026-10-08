@@ -3221,3 +3221,18 @@ like the Lobby. Previews: project files `backrooms/v5/` (`tools/backrooms_previe
 Jams: "Make the refill command reset behemoth cooldowns." `/relicforge refill` now also clears every calamity rest
 (`CalamityService.clearRests`, so a Mythic can Unleash again at once) and, while riding, a Behemoth's slam and leap
 cooldowns (`Behemoth.refill`). Relic cooldowns, including a calamity's burnout, were already reset by it.
+
+## rf153: the Behemoth's rider sits inside its chest (a mech's pilot)
+
+Jams: the shoulder/back seat (rf141) didn't come out nicely; put the player inside the chest like a mech.
+
+- `core/facsimile/RiderSeat` now finds the chest (the highest trunk bone of an upright body, the front trunk bone of a
+  long one or a fish; own cubes only) and `cockpit` = its middle, 60% of the way up: where the rider's eyes go. The
+  shoulder/back code is gone.
+- `MutantFacsimile.positionRider` puts the rider's eyes there (with the flier's lean tilt on the client); `piloting(e)`
+  says whether someone is in one, and `ClientControlFx.onRenderPlayer` doesn't draw them (they'd poke through).
+  First person looks out through the chest from inside (its faces are culled from within).
+- **Tests:** `RiderSeatTest` (eyes inside the chest for any/sky/sea bodies; top or front trunk bone).
+- **Check in game:** the first-person view (does the head or an arm block it?); third person (the beast with no one on
+  it); the hand still drawn in first person.
+
