@@ -3215,3 +3215,28 @@ like the Lobby. Previews: project files `backrooms/v5/` (`tools/backrooms_previe
 - Previews: /mnt/project-files/backrooms/v6/.
 - **Check in game:** haunt heat pace (how long until a base is copied), the translation of modded blocks, the
   lure spawn, the save size of copies.
+
+## rf153: fresh ground where folds take the world, and Backrooms seepage
+
+- **Fresh ground** (`realm/DonorGround`, pure half `core/realm/FreshGround`): a regrowing fold no longer puts
+  back a copy. Six donor spots 1024-6144 blocks off (chunk-aligned) are scored by how their surface
+  (`getBaseHeight` WORLD_SURFACE_WG) meets the hole's rim (natural ground, skipping player builds); the best one
+  is generated in scratch `ProtoChunk`s on a background thread (biomes, noise, surface, carvers, then
+  `applyBiomeDecoration` for ores/trees/flowers; generated ring of 2 chunks, empty chunks out to 8 for reads), and
+  the taken volume is copied out shifted by the median rim difference (max ±12). Block-entity blocks become air.
+  The regrowth waits up to 200 ticks for it, else grows back the old copy; any exception does the same.
+- What counts as the volume: naturally placed taken blocks, plus the open air in the volume when no player build
+  is in it or within 2 columns (then new ground can rise into it). The caster's feet and head spot stay open.
+  The Backrooms and the pocket keep the old regrowth (folds can't take the Backrooms' unbreakable blocks, so
+  epoch regrowth there would change nothing).
+- New ground never grows into a living entity's spot.
+- **Seepage** (`realm/Seeps`, overworld SavedData `relicforge_seeps`): chance per fold 0.3% Common, 0.6%
+  Uncommon, 1% Rare, 5% Fabled, 8% Mythic, only away from builds. `FreshGround.seep` draws carpet floor, ceiling
+  with panels, wallpaper where it meets the world, a doorway on one side and a passage office door across from it;
+  outside the Backrooms that door does `Backrooms.drop(Cause.SEEPAGE)`. After 72000 ticks (once loaded and no
+  player inside) it fades: fresh ground grows over it, clearing only its own blocks.
+- Op command: `/relicforge backrooms seepage` makes your next fold seep.
+- Known: `WorldGenRegion.setBlock` tells the real level about POI changes at donor coordinates (a bee nest from a
+  donor tree); harmless, vanilla-checked on load. Not run in game: **check** the donor generation actually
+  completes (log warns "Fresh ground for a fold couldn't be grown" if not), the time it takes, rim fit on hills,
+  and the seep door.

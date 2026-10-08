@@ -50,7 +50,7 @@ public final class Backrooms {
     /** Chance per suffocation hurt (every half second in a wall), per void hurt, per Facsimile kill, per grab squeeze. */
     public static final double NOCLIP = 0.06, VOID = 0.1, DRAG_ON_KILL = 0.25, DRAG_ON_GRAB = 0.06;
 
-    public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND }
+    public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND, SEEPAGE }
 
     /** Registers the generator and every level's keeper (class loading does it; this touches the classes). */
     public static void init() {

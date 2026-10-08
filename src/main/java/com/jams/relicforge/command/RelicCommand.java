@@ -125,6 +125,7 @@ public final class RelicCommand {
                         .then(Commands.literal("shuffle").executes(RelicCommand::backroomsShuffle))
                         .then(Commands.literal("haunt").executes(RelicCommand::backroomsHaunt))
                         .then(Commands.literal("mimic").executes(RelicCommand::backroomsMimic))
+                        .then(Commands.literal("seepage").executes(RelicCommand::backroomsSeepage))
                         .then(Commands.literal("piece")
                                 .then(Commands.argument("id", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -487,7 +488,6 @@ public final class RelicCommand {
         return 1;
     }
 
-    /** A big shift in the level you're in, now: everything nobody is near rearranges. */
     /** rf151: copies where you stand as one of your haunts now, whatever its heat. */
     private static int backroomsHaunt(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
@@ -517,6 +517,15 @@ public final class RelicCommand {
         return 1;
     }
 
+    /** rf153: the next fold you make (with a relic that regrows) grows back as a scrap of the Backrooms. */
+    private static int backroomsSeepage(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        com.jams.relicforge.realm.Seeps.forceNext(player);
+        c.getSource().sendSuccess(() -> Component.literal("Your next fold seeps (it needs a relic that regrows, outside the Backrooms)"), false);
+        return 1;
+    }
+
+    /** A big shift in the level you're in, now: everything nobody is near rearranges. */
     private static int backroomsShuffle(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         if (!com.jams.relicforge.backrooms.BackroomsShuffle.forceBigShift(player.serverLevel())) {
