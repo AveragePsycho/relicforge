@@ -15,7 +15,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Something fixed to the edge of a block in the deeper levels (rf147): pipes run along the top of a
+ * Something fixed to the edge of a block in the deeper levels (rf149): pipes run along the top of a
  * boiler-room wall, a valve wheel on a stub out of it, a railing along a catwalk or a stair hole.
  * {@link #FACING}: pipes and valves face away from their wall; a railing stands on that side of its block.
  */

@@ -98,6 +98,11 @@ public final class ArrayRuntime {
                 Machines.front(level, f.pos(), f.face(), ins);
             }
             if (!ins.live()) continue;
+            // A wild array whose stone went some way no event saw (a Backrooms shift) goes with it.
+            if (ins.wild() && !RuneTraps.stillCarved(level, f.pos(), f.face())) {
+                RuneTraps.forget(level, data, f.pos(), f.face());
+                continue;
+            }
             if (ins.clock.resting(now) && ins.clock.idle()) continue;
             live.put(id(f.pos(), f.face()), f);
         }
@@ -321,6 +326,7 @@ public final class ArrayRuntime {
             if (e instanceof Player pl && pl.isCreative()) return false;
             if (e instanceof Facsimile f && ins.owner.equals(f.thrallOwner())) return false;
             if (e instanceof TamableAnimal pet && ins.owner.equals(pet.getOwnerUUID())) return false;
+            if (ins.wild()) return wildCounts(e);
             boolean pvp = level.getServer().isPvpAllowed();
             if (p.filters().isEmpty()) return !(e instanceof Player) || pvp;
             for (String f : p.filters()) {
@@ -328,6 +334,22 @@ public final class ArrayRuntime {
                     case "enemies" -> e instanceof Enemy || (e instanceof Player && pvp);
                     case "monsters" -> e instanceof Enemy;
                     case "players" -> e instanceof Player && pvp;
+                    case "animals" -> e instanceof Animal;
+                    case "undead" -> e.getMobType() == MobType.UNDEAD;
+                    default -> false;
+                };
+                if (ok) return true;
+            }
+            return false;
+        }
+
+        /** A wild array's: players are its enemies (monsters live alongside it), and it picks nothing else unless told. */
+        private boolean wildCounts(LivingEntity e) {
+            if (p.filters().isEmpty()) return e instanceof Player;
+            for (String f : p.filters()) {
+                boolean ok = switch (f) {
+                    case "enemies", "players" -> e instanceof Player;
+                    case "monsters" -> e instanceof Enemy;
                     case "animals" -> e instanceof Animal;
                     case "undead" -> e.getMobType() == MobType.UNDEAD;
                     default -> false;

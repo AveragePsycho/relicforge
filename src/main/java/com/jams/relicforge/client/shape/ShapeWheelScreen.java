@@ -228,6 +228,7 @@ public class ShapeWheelScreen extends Screen {
             case ARMS -> 0xFFFF8A70;
             case HIDE -> 0xFFD8C8A8;
             case SENSES -> 0xFFE8D060;
+            case LEGS -> 0xFF8FD06A;
         };
     }
 }

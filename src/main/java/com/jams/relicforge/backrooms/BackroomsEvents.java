@@ -50,7 +50,7 @@ public final class BackroomsEvents {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
         var source = event.getSource();
         if (Backrooms.inside(player.level())) {
-            // In here, a wall you're stuck in can let you through into the next level instead (rf147).
+            // In here, a wall you're stuck in can let you through into the next level instead (rf149).
             if (source.is(DamageTypes.IN_WALL) && player.getRandom().nextDouble() < Backrooms.NOCLIP
                     && BackroomsPassages.noclip(player)) event.setCanceled(true);
             return;
@@ -80,7 +80,7 @@ public final class BackroomsEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (!Backrooms.inside(player.level()) || player.isSpectator()) return;
-        // The boiler rooms' heat wears on you: hunger drains about twice as fast down there (rf147).
+        // The boiler rooms' heat wears on you: hunger drains about twice as fast down there (rf149).
         if (player.level().dimension().equals(BackroomsLevels.BOILER_ROOMS.key()) && !player.isCreative()) player.causeFoodExhaustion(HEAT);
         LevelPlan layout = BackroomsLevels.plan(player.level());
         if (layout == null) return;

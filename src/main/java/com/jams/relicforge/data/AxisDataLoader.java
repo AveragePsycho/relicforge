@@ -106,6 +106,10 @@ public final class AxisDataLoader extends SimplePreparableReloadListener<List<Po
         com.jams.relicforge.core.rune.RuneData.Result runes = com.jams.relicforge.core.rune.RuneData.load(files);
         for (String error : runes.errors()) RelicForge.LOGGER.error("Rune data error: {}", error);
         RelicContent.installRunes(runes.book());
+        // Wild traps (rf148): relicforge/rune_trap/*.json and rune_trap_site/*.json.
+        com.jams.relicforge.core.rune.TrapData.Result traps = com.jams.relicforge.core.rune.TrapData.load(files);
+        for (String error : traps.errors()) RelicForge.LOGGER.error("Rune trap data error: {}", error);
+        RelicContent.installTraps(traps.data());
         // Reagents for alchemy (rf106): relicforge/reagent/*.json.
         com.jams.relicforge.core.alchemy.ReagentBook.Result reagents = com.jams.relicforge.core.alchemy.ReagentBook.load(files);
         for (String error : reagents.errors()) RelicForge.LOGGER.error("Reagent data error: {}", error);

@@ -25,6 +25,9 @@ import java.util.UUID;
  * the charge poured in, and the awl it was last cut with (whose limits it keeps).
  */
 public final class Inscription {
+    /** The carver of every wild array (rf148, core.rune.TrapPlanner): the world itself, nobody's ally. */
+    public static final UUID WILD = UUID.nameUUIDFromBytes("relicforge:wild_arrays".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
     public final UUID owner;
     public final List<Stroke> strokes = new ArrayList<>();
     public ItemStack focus = ItemStack.EMPTY;
@@ -83,6 +86,11 @@ public final class Inscription {
     public boolean live() {
         ArrayCompiler.Result r = compiled();
         return !strokes.isEmpty() && r.program() != null && r.problems().isEmpty();
+    }
+
+    /** Carved by the world (a trap in a ruin), not a player: it hunts players, whatever the PvP setting. */
+    public boolean wild() {
+        return WILD.equals(owner);
     }
 
     public boolean empty() {

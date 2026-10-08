@@ -70,7 +70,9 @@ class DataPoolTest {
                     // Runes are written by tools/gen_runes.py (rf85) and checked by RuneTest.
                     .filter(f -> !f.startsWith(root.resolve("rune")))
                     // Reagents are written by tools/gen_reagents.py (rf106) and checked by AlchemyTest.
-                    .filter(f -> !f.startsWith(root.resolve("reagent"))).count();
+                    .filter(f -> !f.startsWith(root.resolve("reagent")))
+                    // Wild rune traps and their sites (rf148) are checked by RuneTrapTest.
+                    .filter(f -> !f.startsWith(root.resolve("rune_trap")) && !f.startsWith(root.resolve("rune_trap_site"))).count();
             assertEquals(expected.size(), (int) count, "stray shipped files");
         }
     }

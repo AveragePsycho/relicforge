@@ -2,7 +2,7 @@
 120 Hz ballast hum and its harmonics, a faint electrical buzz, a slow swell, room tone) and three distant
 noises (a far-off thud, footsteps somewhere else, a door closing a long way away), all heard through a lot
 of carpet and drywall. Deterministic. Needs numpy and ffmpeg (libvorbis): python3 tools/gen_backrooms_sounds.py
-rf147 adds the deeper levels' hums and far-off noises (the parkade, the boiler rooms, the pool rooms); pass
+rf149 adds the deeper levels' hums and far-off noises (the parkade, the boiler rooms, the pool rooms); pass
 "levels" to make only those: python3 tools/gen_backrooms_sounds.py levels"""
 import os, subprocess, tempfile, wave
 import numpy as np
@@ -101,7 +101,7 @@ def distant():
     save("distant_3", reverb(x, 2.4, rng, 0.7), 0.55)
 
 
-# ---- rf147: the deeper levels -------------------------------------------------------------------------
+# ---- rf149: the deeper levels -------------------------------------------------------------------------
 
 def fft_reverb(x, seconds, rng, wet=0.5, cutoff=1800, decay=6.0):
     """reverb() for long sounds: the same decaying-noise tail, convolved by FFT."""

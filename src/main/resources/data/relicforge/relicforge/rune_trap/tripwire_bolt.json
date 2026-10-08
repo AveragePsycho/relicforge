@@ -1,0 +1,7 @@
+{
+  "spot": "wall",
+  "weight": 4,
+  "danger": [0, 4],
+  "runes": ["tripwire", "enemies", "bolt", "lead?0.4", "hidden?0.6"],
+  "affinity": ["bolt"]
+}

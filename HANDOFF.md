@@ -3033,8 +3033,91 @@ Jams picked these from the head mockups ("keep the blockier head aesthetic"; scu
 - `mandibles`: two hooked jaws with inner fangs; new roles `mandible_l`/`mandible_r` in BodyAnimator scissor them apart (yaw) with the jaw cycle.
 - `long_face`: too-tall skull, sagging eye slits, long nose, jaw (role jaw) hanging to the chest with skin strung across the gape.
 Previews: /mnt/project-files/facsimile-quality/new_heads.png, new_heads_on_bodies.png. Not playtested.
+Follow-up (Jams): the mandibles head now meets its neck with a neck-width stem instead of a wide block (mandibles_neck.png).
 
-## rf147: the Parkade, the Boiler Rooms and the Pool Rooms (and the doors between levels)
+## rf147: Metamorph feel overhaul (own limb rig, strikes, landings, body lean) and metamorphic legs
+
+Jams: "Overhaul the feeling of using the metamorph relic to be more fluid and less floaty as currently it feels like
+it's just models pasted onto the player. Additionally implement metamorphic legs." Renders and GIFs in project files
+`metamorph/feel-overhaul/`.
+- **Own limb rig:** grafts no longer copy the vanilla arm pose. `core/shape/GraftMotion` (pure) works out each limb's
+  target pose (pitch, abd, twist, bend) from how the player moves, and a damped spring per angle chases it
+  (`GraftMotion.Spring`, 6 substeps a tick, read between ticks). Each shape has its own weight: claws snap
+  (omega 1.05), a hammerfist swings late and overshoots (0.46, zeta 0.42). `client/shape/ShapeRig` ticks one per
+  player in `ClientShapes`; `GraftDraw.poseLimb` turns the graft at the vanilla pivot by the rig's pose (vanilla pose
+  kept while using an item, swimming, gliding, asleep; legs also while riding). First person keeps the vanilla hand
+  pose with the rig's elbow.
+- **Strikes:** a swing starts that arms shape's own keyed blow (`GraftMotion.strike`: claws rake, blade sweeps flat,
+  hammerfist comes down overhead, whip cracks overhand, tendrils draw back and lunge, swollen arms jab), 8 to 14 ticks,
+  the striking arm's spring driven 1.35x harder. A landed blow sends `ShapeFxPacket.IMPACT` (spray along the blow, bone
+  chips for heavy arms, the arm recoils, your view jolts) and a per-shape hit sound.
+- **Locomotion:** arms hang by weight and swing against the stride, sweep back in a sprint, lift rising and brace
+  falling, raise a guard sneaking; whip links trail the arm's swing. The body leans into a sprint and a heavy blow,
+  banks into turns and squashes on landing (`ClientShapes.onRenderPlayerLean`, pose pushed at LOWEST, popped in Post).
+  Landings (`ShapeRules.LAND_MIN_SPEED` 0.28) kick the springs (arms fling, legs squat) and kick up dust
+  (`ShapeFx.landed`). With shapes out a fall pulls 0.025 harder a tick (`FALL_PULL`, local player only), so jumps
+  come down instead of drifting.
+- **Sinew roots:** new growth `sinew_roots` (weight 0): a muscle knot with veins over the skin where grafts meet the
+  torso, at `GraftPlace` `collar_l/r`, `blade_l/r` (every arms shape and musclemass) and `hip_l/r` (legs).
+- **Legs:** fourth slot `Shape.Slot.LEGS` (`Worn` has `legs`; the wheel tints it green). Grafted legs replace the
+  vanilla legs once 45% grown, fitted so the foot sits `Shape.LEG_DROP` (12 px) below the hip; the knee folds back and
+  the foot tips against it. Defaults picked (Jams to confirm):
+  - **Hindlegs** (`backward_knee`): +18% speed, +0.5 step height, a sprinting jump bounds forward, 4 more blocks of
+    safe fall.
+  - **Pillars** (`stumps`): knockback immune, -8% speed, no fall damage, and a fall of 3+ blocks lands as a
+    shockwave (`ShapeRules.pillarSlam`, the hammerfist slam scaled 0.6 to 2.2).
+  - **Clingers** (`hand_feet`): walk into a wall to climb it (client side; a regrip slip every 18 ticks so the server
+    never sees a long float), sneak to hang on sliding slowly, half fall damage, +5% speed.
+  The full body uses the relic's legs when it has some.
+- **Previews:** compile `tools/shape_motion/MotionDump.java` against the mod classes, then
+  `tools/preview_shapes.py --motion <classes> <dir with MotionDump.class>` renders `shape_legs.png` and
+  `shape_motion_*.gif` from a small Java dump driving `GraftMotion` (idle, walk, strike, jump, landing).
+- **Tests:** `ShapeTest` +4 (legs slot round-trip, springs settle and the hammerfist overshoots, strikes start and end
+  at rest, legs stride and tuck, pillar slam curve).
+- **Check in game:** strike timing against the vanilla attack cooldown; lean and bank with armour and capes; clinger
+  climbing on servers with strict movement checks; held items still follow the vanilla arm pose (grafted arms only grow
+  with an empty main hand, but a musclemass swells them whatever you hold).
+
+## rf148: wild rune traps carved into the world
+
+Jams (2026-10-08): "Implement a system for randomly generating runic awl carved traps that spawn in the world."
+Default chosen (no design round): traps are carved into existing places when their chunks are first generated,
+not a new structure.
+
+- **Data:** `relicforge/rune_trap/*.json` (`core/rune/TrapBlueprint`: spot floor/wall/ceiling, weight, danger
+  range, rune slots in clause order with `a|b` alternatives and `x?0.3` chances (+0.1 per danger), focus affinity,
+  links) and `relicforge/rune_trap_site/*.json` (`core/rune/TrapSite`: structure ids or `#tags`, `spawners`,
+  `backrooms`, `per_chunk`, `max_per_chunk`, `danger` 0-4, optional trap list). Loaded by `core/rune/TrapData` in
+  `AxisDataLoader`, kept in `RelicContent.traps()`. Shipped: 8 traps (plate_burst, snare_plate, tripwire_bolt,
+  ceiling_ward, sentry_eye, alarm_plate with 1-2 wall arrays that hear it, undertow, volley) and 10 sites
+  (mineshafts 0, monster rooms 1, pyramids 1, trail ruins 1, Backrooms 1, stronghold 2, mansion 2, fortress 2,
+  bastion 3, ancient city 3).
+- **Planning (core, tested):** `core/rune/TrapPlanner` chooses each slot's rune that the focus can serve, builds an
+  awl that cuts them (tier 4, families as needed, rank = max(danger, what the rune count needs)), lays strokes out
+  with `core/rune/SlateLayout` (random spot and turn per rune, kept a dot apart, then touching, never sharing a
+  groove), compiles with `ArrayCompiler` exactly like a player's carving, and charges it for 5 + 2*danger + 0-4
+  firings (capped at the awl's max).
+- **World (`rune/RuneTraps`):** `ChunkEvent.Load` with `isNewChunk()` queues the chunk; two chunks a tick are
+  carved on the server thread (never during generation; block reads never load neighbour chunks). Regions are the
+  structure pieces in the chunk (`startsForStructure`), 9x5x9 around spawners, or the whole chunk in the Backrooms.
+  Spots come from sampled standing cells: the floor under, walls beside (chest or head height, open space in
+  front), the ceiling 2-4 above. Traps keep 4 blocks apart and favour spots within 5 blocks of a chest or barrel.
+  The focus is a fresh relic (common at danger 0 up to rare at 4, nudged by the blueprint's affinity), rerolled up
+  to 6 times until the plan fits; links must find their minimum count of facing spots 2-6 blocks off or the whole
+  trap is dropped.
+- **Wild arrays:** `Inscription.WILD` owner. `ArrayRuntime` counts players as their enemies whatever PvP says
+  (monsters and animals only when a WHO rune names them). A wild array whose block was replaced without an event
+  (Backrooms shifts) is forgotten silently; `BackroomsShuffle.rebuild` queues the chunk so redrawn rooms get fresh
+  traps (capped by what's already there). Disarm: open the face with an awl and lift out the relic (that's the
+  loot), scrape the runes, or break the block (drops the relic).
+- **Commands:** `/relicforge trap <id> [danger]` carves one on the face you look at (links on nearby walls);
+  `/relicforge trap chunk` rolls the current chunk's traps afresh.
+- Smith's Guide runes "arrays" page caption mentions wild arrays. Tests: `RuneTrapTest` (6).
+- **Check in game:** whether damage from the focus reaches players on a server with PvP off (the stand-in caster
+  is a FakePlayer, so player damage may be refused there; snares, slows and pulls still work); trap density in
+  pyramids and strongholds; hidden plates feel fair.
+
+## rf149: the Parkade, the Boiler Rooms and the Pool Rooms (and the doors between levels)
 
 Step 3 of the Backrooms overhaul (design: project files `backrooms/overhaul-design.md`; rf144 was the shuffle). Three
 new levels, each its own dimension drawn by the same generator (`"level"` in the dimension JSON), all shuffling
@@ -3058,7 +3141,7 @@ like the Lobby. Previews: project files `backrooms/v5/` (`tools/backrooms_previe
   - Tests: `BackroomsLevelsTest` (a half-block walker that climbs slabs and stairs and swims): every storey of every
     level joined, no traps, still joined after shuffles, shuffles stay in their region, water never spills,
     `fill` and `tile` agree, arrivals land on open floor, every feature shows up.
-- **Game side:** the blocks (`ModBlocks`, rf147 section; unbreakable, no items): `BackroomsVariantBlock` (concrete,
+- **Game side:** the blocks (`ModBlocks`, rf149 section; unbreakable, no items): `BackroomsVariantBlock` (concrete,
   deck, pillar, brick, boiler floor, pool tile; `variant` 0-9), `ParkedCarBlock`, `BoilerBlock` (firebox glows and
   crackles), `SteamVentBlock` (random-tick bursts: hiss, 2 s of steam that hurts and shoves up), `CatwalkGrateBlock`,
   `BackroomsFixtureBlock` (pipes, valve wheel, railing), `CagedLampBlock`, sodium and pool lamps (a

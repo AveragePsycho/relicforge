@@ -7,11 +7,13 @@ import com.jams.relicforge.core.facsimile.BodyPart;
 import com.jams.relicforge.core.facsimile.BodyPool;
 import com.jams.relicforge.core.facsimile.Mat4;
 import com.jams.relicforge.core.shape.Graft;
+import com.jams.relicforge.core.shape.GraftMotion;
 import com.jams.relicforge.core.shape.GraftPlace;
 import com.jams.relicforge.core.shape.Shape;
 import com.jams.relicforge.core.shape.ShapeRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -20,6 +22,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -41,6 +44,7 @@ public final class GraftDraw {
     private static final String SKIN = "skin_biomass";
 
     private static final Map<String, List<Graft.Bone>> CACHE = new HashMap<>();
+    private static final Map<String, Double> LENGTHS = new HashMap<>();
     private static BodyPool cachedFrom;
 
     @Nullable
@@ -48,6 +52,7 @@ public final class GraftDraw {
         BodyPool pool = RelicContent.bodies();
         if (pool != cachedFrom) {
             CACHE.clear();
+            LENGTHS.clear();
             cachedFrom = pool;
         }
         String key = slot + ":" + part + ":" + mirror;
@@ -59,7 +64,7 @@ public final class GraftDraw {
 
     /** The arms drawn in place of the vanilla ones, if any: the grafted arms, or a musclemass's swollen ones. */
     @Nullable
-    private static Shape armShape(ClientShapes.Entry e) {
+    static Shape armShape(ClientShapes.Entry e) {
         Shape arms = e.shown(Shape.Slot.ARMS);
         if (arms != null) return arms;
         return e.shown(Shape.Slot.HIDE) == Shape.MUSCLEMASS ? Shape.MUSCLEMASS : null;
@@ -75,20 +80,56 @@ public final class GraftDraw {
         return s != null && e.grown(armSlot(e), 1) > 0.45f;
     }
 
+    /** The legs drawn in place of the vanilla ones, if any (rf147). */
+    @Nullable
+    static Shape legShape(ClientShapes.Entry e) {
+        return e.shown(Shape.Slot.LEGS);
+    }
+
+    /** Whether the vanilla legs are hidden: once grafted legs have grown far enough to stand on. */
+    static boolean replacesLegs(ClientShapes.Entry e) {
+        return legShape(e) != null && e.grown(Shape.Slot.LEGS, 1) > 0.45f;
+    }
+
+    /**
+     * Moves {@code pose} to a limb's pivot and turns it as the rig has it (rf147): its own spring-driven pose rather
+     * than the vanilla arm's or leg's, which only says where the pivot is. {@code limb} null (holding something up,
+     * swimming, riding) keeps the vanilla pose.
+     */
+    private static void poseLimb(PoseStack pose, ModelPart part, @Nullable GraftMotion.Limb limb, boolean left, float yaw) {
+        if (limb == null) {
+            part.translateAndRotate(pose);
+            return;
+        }
+        pose.translate(part.x / 16f, part.y / 16f, part.z / 16f);
+        // As ModelPart turns: Z, then Y, then X. Out from the body is -Z on the left, +Z on the right; across the
+        // chest is +Y on the left, -Y on the right.
+        pose.mulPose(new Quaternionf().rotationZYX((float) Math.toRadians(left ? -limb.abd() : limb.abd()),
+                (float) Math.toRadians(left ? limb.twist() : -limb.twist()) + yaw, (float) Math.toRadians(limb.pitch())));
+    }
+
+    @Nullable
+    private static GraftMotion.Limb armPose(ClientShapes.Entry e, boolean left, float partial) {
+        return e.rig.vanillaArms || !e.rig.armL.started() ? null : e.rig.arm(left, partial);
+    }
+
     /** Every graft on a player (third person; {@code pose} is in the model's space, as layers draw). */
     static void draw(PoseStack pose, MultiBufferSource buffers, int light, PlayerModel<?> model, ClientShapes.Entry e, float age,
                      float partial, boolean leftHanded) {
         VertexConsumer vc = buffers.getBuffer(TYPE);
         Mat4[] lower = new Mat4[2];
-        ModelPart[] lowerOn = new ModelPart[2];
         Shape arm = armShape(e);
         if (arm != null) {
             float k = e.grown(armSlot(e), partial);
             for (boolean left : new boolean[]{true, false}) {
                 ModelPart part = left ? model.leftArm : model.rightArm;
-                lower[left ? 0 : 1] = drawArmGraft(pose, vc, light, part, e, arm, k, age, left);
-                lowerOn[left ? 0 : 1] = part;
+                lower[left ? 0 : 1] = drawArmGraft(pose, vc, light, part, armPose(e, left, partial), model.body.yRot, e, arm, k, age, left);
             }
+        }
+        Shape legs = legShape(e);
+        if (legs != null) {
+            float k = e.grown(Shape.Slot.LEGS, partial);
+            for (boolean left : new boolean[]{true, false}) drawLegGraft(pose, vc, light, left ? model.leftLeg : model.rightLeg, e, legs, k, partial, age, left);
         }
         for (Shape.Slot slot : Shape.Slot.values()) {
             Shape s = e.shown(slot);
@@ -99,7 +140,7 @@ public final class GraftDraw {
                 boolean left = !leftHanded;
                 int side = left ? 0 : 1;
                 ModelPart part = left ? model.leftArm : model.rightArm;
-                drawShield(pose, vc, light, part, lower[side], e, k, left);
+                drawShield(pose, vc, light, part, arm != null ? armPose(e, left, partial) : null, model.body.yRot, lower[side], e, k, left);
             }
             for (String g : s.growths) {
                 int at = g.indexOf('@');
@@ -130,14 +171,15 @@ public final class GraftDraw {
         if (arm == null) return;
         VertexConsumer vc = buffers.getBuffer(TYPE);
         ModelPart part = left ? model.leftArm : model.rightArm;
-        Mat4 lower = drawArmGraft(pose, vc, light, part, e, arm, e.grown(armSlot(e), 1), age, left);
-        if (e.shown(Shape.Slot.HIDE) == Shape.BONE_SHIELD && left) drawShield(pose, vc, light, part, lower, e, e.grown(Shape.Slot.HIDE, 1), true);
+        // The vanilla hand's pose (the view sways and swings it), with the rig's elbow.
+        Mat4 lower = drawArmGraft(pose, vc, light, part, null, 0, e, arm, e.grown(armSlot(e), 1), age, left);
+        if (e.shown(Shape.Slot.HIDE) == Shape.BONE_SHIELD && left) drawShield(pose, vc, light, part, null, 0, lower, e, e.grown(Shape.Slot.HIDE, 1), true);
     }
 
     /** Draws a grafted arm on {@code part}; returns its forearm's frame (for a bone shield), or null. */
     @Nullable
-    private static Mat4 drawArmGraft(PoseStack pose, VertexConsumer vc, int light, ModelPart part, ClientShapes.Entry e, Shape arm, float k,
-                                     float age, boolean left) {
+    private static Mat4 drawArmGraft(PoseStack pose, VertexConsumer vc, int light, ModelPart part, @Nullable GraftMotion.Limb limb, float yaw,
+                                     ClientShapes.Entry e, Shape arm, float k, float age, boolean left) {
         if (k <= 0.01f) return null;
         List<Graft.Bone> bones = bones("arm", arm.arm, !left);
         if (bones == null) return null;
@@ -145,11 +187,12 @@ public final class GraftDraw {
         // Sinew first, thin, then thickening into the arm as it sets.
         double w = arm.graftWidth * swell * (KNIT_THIN + (1 - KNIT_THIN) * k), l = arm.graftLength * swell;
         pose.pushPose();
-        part.translateAndRotate(pose);
+        poseLimb(pose, part, limb, left, yaw);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
         double[] grow = Graft.knit(bones, k);
-        Mat4[] f = Graft.frames(bones, GraftPlace.root(GraftPlace.shoulder(left), w, l), curl(armMotion(bones, age, left), bones, grow, age,
-                left ? 11 : 13), null, grow);
+        double bend = limb != null ? limb.bend() : e.rig.armL.started() ? e.rig.arm(left, Minecraft.getInstance().getFrameTime()).bend() : 8;
+        Mat4[] f = Graft.frames(bones, GraftPlace.root(GraftPlace.shoulder(left), w, l), curl(armMotion(bones, age, left, bend,
+                e.rig.armSpeed(left)), bones, grow, age, left ? 11 : 13), null, grow);
         drawBones(pose, vc, light, bones, f, grow, e.tint, left ? 11 : 13);
         Mat4 lower = null;
         for (int i = 0; i < bones.size(); i++) if (bones.get(i).role().equals("lower")) lower = f[i];
@@ -158,8 +201,8 @@ public final class GraftDraw {
     }
 
     /** The bone shield's plate on the forearm: a grafted arm's, or a plain arm's elbow. */
-    private static void drawShield(PoseStack pose, VertexConsumer vc, int light, ModelPart part, @Nullable Mat4 lower, ClientShapes.Entry e,
-                                   float k, boolean left) {
+    private static void drawShield(PoseStack pose, VertexConsumer vc, int light, ModelPart part, @Nullable GraftMotion.Limb limb, float yaw,
+                                   @Nullable Mat4 lower, ClientShapes.Entry e, float k, boolean left) {
         List<Graft.Bone> bones = bones("arm", Shape.BONE_SHIELD.arm, !left);
         if (bones == null) return;
         Graft.Bone shield = null;
@@ -169,7 +212,7 @@ public final class GraftDraw {
                 : GraftPlace.root(GraftPlace.elbow(left), Shape.BONE_SHIELD.graftWidth, Shape.BONE_SHIELD.graftLength);
         frame = frame.translate(shield.pivot()[0], shield.pivot()[1], shield.pivot()[2]).scale(k, shield.stretch() * k, k);
         pose.pushPose();
-        part.translateAndRotate(pose);
+        poseLimb(pose, part, limb, left, yaw);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
         Matrix4f cm = new Matrix4f(pose.last().pose()).mul(FacsimileModel.matrix(frame));
         Matrix3f n = new Matrix3f(pose.last().normal()).mul(FacsimileModel.rotation(frame));
@@ -206,24 +249,62 @@ public final class GraftDraw {
         }
     }
 
-    /** A grafted arm's own motion on top of the vanilla arm's: its claws flex, and a whip's links sway behind. */
-    private static double[][] armMotion(List<Graft.Bone> bones, float age, boolean left) {
+    /**
+     * A grafted arm's own motion within it (rf147): the elbow folds as the rig has it, its claws flex, and a whip's
+     * links trail behind the arm's swing ({@code speed}, degrees a tick) and sway when it's still.
+     */
+    private static double[][] armMotion(List<Graft.Bone> bones, float age, boolean left, double bend, double speed) {
         double[][] extra = new double[bones.size()][];
         int link = 0;
+        double trail = Mth.clamp(speed * 0.9, -38, 38);
         for (int i = 0; i < bones.size(); i++) {
             Graft.Bone b = bones.get(i);
             switch (b.role()) {
                 case "link", "link_end" -> {
-                    double a = Mth.sin(age * 0.18f - link * 0.8f + (left ? 0 : 1.6f)) * (6 + link * 2.5);
-                    extra[i] = new double[]{a, 0, a * 0.4};
+                    double a = Mth.sin(age * 0.18f - link * 0.8f + (left ? 0 : 1.6f)) * (4 + link * 1.5);
+                    extra[i] = new double[]{a + trail * (1 + link * 0.35), 0, a * 0.4};
                     link++;
                 }
                 case "claw" -> extra[i] = new double[]{Mth.sin(age * 0.07f + i) * 6, 0, 0};
-                case "lower" -> extra[i] = new double[]{-4 - Mth.sin(age * 0.05f) * 3, 0, 0};
+                // (The forearm folds forward: +X in a graft's own space, whose front is -Z.)
+                case "lower" -> extra[i] = new double[]{bend, 0, 0};
                 default -> {}
             }
         }
         return extra;
+    }
+
+    /**
+     * One grafted leg (rf147), hung from the vanilla leg's hip in its place and fitted so its foot reaches the ground
+     * ({@link Shape#LEG_DROP} below the hip): the thigh swings as the rig has it, the knee folds back and the foot
+     * tips against it to stay flat.
+     */
+    private static void drawLegGraft(PoseStack pose, VertexConsumer vc, int light, ModelPart part, ClientShapes.Entry e, Shape legs, float k,
+                                     float partial, float age, boolean left) {
+        if (k <= 0.01f) return;
+        List<Graft.Bone> bones = bones("leg", legs.arm, !left);
+        if (bones == null) return;
+        double len = LENGTHS.computeIfAbsent(legs.arm + ":" + !left, key -> Graft.length(bones));
+        double l = len > 0.5 ? Shape.LEG_DROP / len : 1;
+        double w = legs.graftWidth * (KNIT_THIN + (1 - KNIT_THIN) * k);
+        GraftMotion.Limb limb = e.rig.vanillaLegs || !e.rig.legL.started() ? null : e.rig.leg(left, partial);
+        pose.pushPose();
+        poseLimb(pose, part, limb, left, 0);
+        pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        double bend = limb == null ? 4 : limb.bend();
+        double[][] motion = new double[bones.size()][];
+        for (int i = 0; i < bones.size(); i++) {
+            switch (bones.get(i).role()) {
+                case "lower" -> motion[i] = new double[]{-bend, 0, 0};
+                case "end" -> motion[i] = new double[]{bend * 0.7, 0, 0};
+                default -> {}
+            }
+        }
+        double[] grow = Graft.knit(bones, k);
+        Mat4 root = Mat4.identity().mul(GraftPlace.TO_MODEL).scale(w, l, w);
+        Mat4[] f = Graft.frames(bones, root, curl(motion, bones, grow, age, left ? 17 : 19), null, grow);
+        drawBones(pose, vc, light, bones, f, grow, e.tint, left ? 17 : 19);
+        pose.popPose();
     }
 
     /** Bones still knitting writhe as the sinew in them twists into shape, the less grown the more; set ones keep {@code motion}. */

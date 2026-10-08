@@ -1863,7 +1863,7 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   players have built hold still. Out of sight, walls open into doorways, doorways wall up where there's a way round,
   and lights die or come back; you hear a door slam somewhere. Every 20-40 minutes a big shift: the lights stutter,
   something thuds, and everything nobody is near rearranges at once.
-- **Deeper levels** (rf147): some of the locked-looking doors open onto another level, and the door you come out
+- **Deeper levels** (rf149): some of the locked-looking doors open onto another level, and the door you come out
   of leads back. **The Parkade**: endless concrete decks under sodium lamps, painted bays, a dead car here and
   there, ramps between decks, stairwell doors. **The Boiler Rooms**: hot brick corridors and halls two storeys
   high round roaring boilers, catwalks, pipes, steam vents that scald, and the heat makes you hungry. **The Pool
@@ -1915,6 +1915,15 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
 - **Turrets (built rf94):** see HANDOFF rf94.
 - **Machines (built rf102):** see HANDOFF rf102. Machine runes run once per firing; redstone and light go through an invisible field block in front of the face; every moved item is seen flying.
 - **Build order:** panels (rf83), rune core (rf85), awl + slate + carving (rf90), runtime + traps (rf92), turrets (rf94), machines, Smith's Guide pages.
+
+- **Wild traps** (rf148, Jams 2026-10-08: "randomly generated runic awl carved traps that spawn in the world"): ruins
+  carve arrays into themselves. Datapack `relicforge/rune_trap/*.json` are trap blueprints (spot: floor, wall or
+  ceiling; rune slots with alternatives `a|b` and chances `x?0.3`; linked arrays such as walls that hear a plate's
+  signal), `relicforge/rune_trap_site/*.json` say where (structure ids or #tags, monster-room spawners, the
+  Backrooms), how many per chunk and how dangerous. The planner picks runes the rolled focus relic can serve, gives
+  it an awl that cuts them (rank from danger and rune count) and lays the strokes out on the slate like a carver.
+  A wild array is an ordinary array whose carver is the world: it hunts players whatever the PvP setting, ignores
+  monsters, runs dry as it fires, and is disarmed by lifting out its relic (the loot) or scraping it with an awl.
 
 ## Support powers (built in rf86)
 
@@ -2099,6 +2108,10 @@ Facsimiles with their own moves (claws blade, hammerfist slam, whipfist tether, 
 rf137 polish: grafts knit out bone by bone, writhing as they set; the full body's feet plant as it walks; many eyes
 open flush over the temples and nape; the carapace caps the shoulders in pauldrons; the full body in the wheel's hub
 takes a click, so letting go of cast never spends it.
+rf147 feel and legs: grafted limbs move on their own springs (heavy arms swing late and overshoot, light ones snap),
+each arms shape has its own blow, the body leans into runs and blows and squashes on landing, and sinew roots knit
+the grafts into the torso. A fourth slot, legs: hindlegs (fast, step up, sprint-jump bound, safer falls), pillars
+(unmovable, no fall damage, long falls land as a shockwave) and clingers (climb walls, hang on, half fall damage).
 
 ## Martial arts: Stamina special attacks (built in rf123)
 

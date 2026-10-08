@@ -50,8 +50,10 @@ public final class ClientShapes {
         int tint = 0xFFFFFF;
         @Nullable BodyGenome apex;
         @Nullable Facsimile puppet;
-        final Shape[] shown = new Shape[3];
-        final float[] knit = new float[3], knitO = new float[3];
+        final Shape[] shown = new Shape[Shape.Slot.values().length];
+        final float[] knit = new float[shown.length], knitO = new float[shown.length];
+        /** Its grafted limbs in motion (rf147). */
+        final ShapeRig rig = new ShapeRig();
         /** A creature its tendrils hold (entity id), or -1. */
         int holding = -1;
 
@@ -188,11 +190,43 @@ public final class ClientShapes {
                 if (e.shown[i] != null) empty = false;
             }
             if (ent instanceof Player p) {
+                if (e.apex == null && !empty) {
+                    boolean blocking = e.shown(Shape.Slot.HIDE) == Shape.BONE_SHIELD && p.isCrouching();
+                    e.rig.tick(p, GraftDraw.armShape(e), e.shown(Shape.Slot.LEGS), blocking);
+                    if (p == mc.player) tickOwnBody(mc.player, e);
+                }
                 if (e.apex != null) tickPuppet(mc, p, e);
                 if (e.holding >= 0) ShapeFx.holdStrand(p, mc.level.getEntity(e.holding));
             }
             return ent == null || (!e.on() && empty);
         });
+    }
+
+    /**
+     * Your own body with shapes out (rf147; players move themselves, so this is client side): falls pull harder, so
+     * a jump comes down rather than drifting; clingers climb whatever wall they walk into, shifting their grip now and
+     * then (a slip that also keeps the server from taking a long climb for flying), and hang on, sliding, while sneaking.
+     */
+    private static void tickOwnBody(net.minecraft.client.player.LocalPlayer p, Entry e) {
+        if (p.getAbilities().flying || p.isFallFlying() || p.isInWater() || p.isInLava() || p.isPassenger() || p.onClimbable()
+                || p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING) || p.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION)) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 v = p.getDeltaMovement();
+        boolean clinging = e.shown(Shape.Slot.LEGS) == Shape.CLINGERS && e.grown(Shape.Slot.LEGS, 1) > 0.6f && p.horizontalCollision;
+        if (clinging && p.zza > 0 && !p.isCrouching()) {
+            boolean regrip = p.tickCount % ShapeRules.REGRIP_EVERY == 0;
+            p.setDeltaMovement(v.x, regrip ? -0.1 : ShapeRules.CLIMB_SPEED, v.z);
+            p.resetFallDistance();
+            if (regrip) ShapeFx.grip(p);
+            return;
+        }
+        if (clinging && p.isCrouching() && !p.onGround()) {
+            p.setDeltaMovement(v.x, Math.max(v.y, ShapeRules.CLING_SLIDE), v.z);
+            p.resetFallDistance();
+            return;
+        }
+        if (!p.onGround() && v.y < 0.05) p.setDeltaMovement(v.x, v.y - ShapeRules.FALL_PULL, v.z);
     }
 
     private static void tickPuppet(Minecraft mc, Player p, Entry e) {
@@ -263,20 +297,57 @@ public final class ClientShapes {
             }
             return;
         }
+        PlayerModel<AbstractClientPlayer> m = event.getRenderer().getModel();
         if (GraftDraw.replacesArms(e)) {
-            PlayerModel<AbstractClientPlayer> m = event.getRenderer().getModel();
             m.leftArm.visible = false;
             m.rightArm.visible = false;
             m.leftSleeve.visible = false;
             m.rightSleeve.visible = false;
         }
+        if (GraftDraw.replacesLegs(e)) {
+            m.leftLeg.visible = false;
+            m.rightLeg.visible = false;
+            m.leftPants.visible = false;
+            m.rightPants.visible = false;
+        }
+    }
+
+    /** Players whose body {@link #onRenderPlayerLean} leaned this frame (their pose is popped in Post). */
+    private static final java.util.Set<Integer> LEANED = new java.util.HashSet<>();
+
+    /**
+     * The whole body moves with its shapes (rf147): it leans into a sprint and into a heavy blow, banks into turns, and
+     * squashes as it lands. Last of all the listeners, so nothing cancels the render after the pose is pushed.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onRenderPlayerLean(RenderPlayerEvent.Pre event) {
+        Player p = event.getEntity();
+        Entry e = ENTRIES.get(p.getId());
+        if (e == null || e.apex != null || !e.on()) return;
+        float partial = event.getPartialTick();
+        ShapeRig r = e.rig;
+        float lean = Mth.lerp(partial, r.leanO, r.lean), bank = Mth.lerp(partial, r.bankO, r.bank), squash = Mth.lerp(partial, r.squashO, r.squash);
+        if (Math.abs(lean) < 0.05f && Math.abs(bank) < 0.05f && squash < 0.005f) return;
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        LEANED.add(p.getId());
+        double yaw = Math.toRadians(Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot));
+        float c = (float) Math.cos(yaw), s = (float) Math.sin(yaw);
+        // Forward is (-sin, 0, cos); leaning tips the body about (cos, 0, sin), banking about forward itself.
+        pose.mulPose(new org.joml.Quaternionf().rotationAxis((float) Math.toRadians(lean), c, 0, s));
+        pose.mulPose(new org.joml.Quaternionf().rotationAxis((float) Math.toRadians(bank), -s, 0, c));
+        float k = 0.16f * squash;
+        pose.scale(1 + k * 0.5f, 1 - k, 1 + k * 0.5f);
     }
 
     @SubscribeEvent
     public static void onRenderPlayerPost(RenderPlayerEvent.Post event) {
+        if (LEANED.remove(event.getEntity().getId())) event.getPoseStack().popPose();
         PlayerModel<AbstractClientPlayer> m = event.getRenderer().getModel();
         m.leftArm.visible = true;
         m.rightArm.visible = true;
+        m.leftLeg.visible = true;
+        m.rightLeg.visible = true;
         // (Sleeves follow the skin's own settings, which the renderer sets again before every player.)
     }
 
@@ -295,7 +366,8 @@ public final class ClientShapes {
         m.setupAnim(p, 0, 0, 0, 0, 0);
         boolean left = event.getArm() == HumanoidArm.LEFT;
         (left ? m.leftArm : m.rightArm).xRot = 0;
-        GraftDraw.drawArm(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), m, e, p.tickCount, left);
+        GraftDraw.drawArm(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), m, e, p.tickCount
+                + Minecraft.getInstance().getFrameTime(), left);
     }
 
     @SubscribeEvent

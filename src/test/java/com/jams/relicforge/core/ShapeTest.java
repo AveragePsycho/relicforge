@@ -11,6 +11,7 @@ import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.shape.ApexBody;
 import com.jams.relicforge.core.shape.Graft;
+import com.jams.relicforge.core.shape.GraftMotion;
 import com.jams.relicforge.core.shape.Shape;
 import com.jams.relicforge.core.shape.ShapeRoll;
 import com.jams.relicforge.core.shape.ShapeRules;
@@ -99,7 +100,14 @@ class ShapeTest {
             for (String[] p : s.parts()) {
                 assertTrue(pool.get(BodyPart.Slot.byId(p[0]), p[1]).isPresent(), s + " needs " + p[0] + " " + p[1]);
             }
-            if (!s.arm.isEmpty()) {
+            if (s.slot == Shape.Slot.LEGS) {
+                // (rf147) Legs: fitted to reach the ground from the hip, with a knee to fold.
+                BodyPart leg = pool.get(BodyPart.Slot.LEG, s.arm).orElseThrow();
+                List<Graft.Bone> bones = Graft.of(leg, false);
+                assertTrue(Graft.length(bones) > 6, s + " is " + Graft.length(bones) + " px long");
+                assertTrue(bones.stream().anyMatch(b -> b.role().equals("lower")), s + " has no shin");
+                assertEquals(0, s.graftLength, s + " is fitted to the hip's drop, not scaled");
+            } else if (!s.arm.isEmpty()) {
                 BodyPart arm = pool.get(BodyPart.Slot.ARM, s.arm).orElseThrow();
                 for (boolean mirror : new boolean[]{false, true}) {
                     List<Graft.Bone> bones = Graft.of(arm, mirror);
@@ -283,5 +291,77 @@ class ShapeTest {
         org.junit.jupiter.api.Assertions.assertEquals(w, w.within(java.util.List.of(com.jams.relicforge.core.shape.Shape.CLAWS)));
         org.junit.jupiter.api.Assertions.assertEquals(com.jams.relicforge.core.shape.Worn.NONE,
                 com.jams.relicforge.core.shape.Worn.NONE.within(java.util.List.of(com.jams.relicforge.core.shape.Shape.BLADE)));
+    }
+
+    @Test
+    void legsAreTheirOwnSlot() {
+        Worn w = Worn.NONE.toggle(Shape.CLAWS).toggle(Shape.HINDLEGS);
+        assertEquals(Shape.HINDLEGS, w.legs());
+        assertEquals(Shape.CLAWS, w.arms());
+        w = w.toggle(Shape.PILLARS);
+        assertEquals(Shape.PILLARS, w.legs(), "new legs replace the old");
+        assertEquals(w, Worn.decode(w.encode()));
+        assertEquals(Shape.Slot.LEGS, Shape.CLINGERS.slot);
+        assertEquals("leg", Shape.CLINGERS.limbSlot());
+        assertEquals("arm", Shape.CLAWS.limbSlot());
+        assertEquals(Shape.CLINGERS, Worn.firstOfEach(List.of(Shape.BLADE, Shape.CLINGERS)).legs());
+    }
+
+    @Test
+    void springsSettleAndHeavyArmsOvershoot() {
+        GraftMotion.Limb target = new GraftMotion.Limb(-90, 0, 0, 0);
+        Map<Shape, Double> peak = new HashMap<>();
+        for (Shape s : new Shape[]{Shape.CLAWS, Shape.HAMMERFIST}) {
+            GraftMotion.Spring sp = new GraftMotion.Spring();
+            sp.step(GraftMotion.Limb.ZERO, GraftMotion.spring(s));
+            double most = 0;
+            for (int t = 0; t < 80; t++) {
+                sp.step(target, GraftMotion.spring(s));
+                most = Math.min(most, sp.at(1).pitch());
+            }
+            assertEquals(-90, sp.at(1).pitch(), 0.5, s + " settles on its target");
+            peak.put(s, most);
+        }
+        // A hammerfist swings past and comes back; claws barely do.
+        assertTrue(peak.get(Shape.HAMMERFIST) < -100, "hammerfist overshoots: " + peak.get(Shape.HAMMERFIST));
+        assertTrue(peak.get(Shape.HAMMERFIST) < peak.get(Shape.CLAWS));
+        // ...and gets there later.
+        GraftMotion.Spring claws = new GraftMotion.Spring(), hammer = new GraftMotion.Spring();
+        claws.step(GraftMotion.Limb.ZERO, GraftMotion.spring(Shape.CLAWS));
+        hammer.step(GraftMotion.Limb.ZERO, GraftMotion.spring(Shape.HAMMERFIST));
+        for (int t = 0; t < 2; t++) {
+            claws.step(target, GraftMotion.spring(Shape.CLAWS));
+            hammer.step(target, GraftMotion.spring(Shape.HAMMERFIST));
+        }
+        assertTrue(claws.at(1).pitch() < hammer.at(1).pitch(), "claws are quicker off the mark");
+    }
+
+    @Test
+    void strikesRunTheirKeysAndComeBack() {
+        GraftMotion.Input in = GraftMotion.Input.STILL;
+        for (Shape s : Shape.values()) {
+            if (s.slot != Shape.Slot.ARMS) continue;
+            GraftMotion.Limb rest = GraftMotion.arm(s, false, true, -1, in);
+            assertEquals(rest, GraftMotion.arm(s, false, true, 0, in), s + " starts where it hangs");
+            GraftMotion.Limb end = GraftMotion.arm(s, false, true, 1, in);
+            assertEquals(rest.pitch(), end.pitch(), 1e-6, s + " ends where it hangs");
+            double highest = 0;
+            for (double t = 0; t <= 1; t += 0.02) highest = Math.min(highest, GraftMotion.arm(s, false, true, t, in).pitch());
+            assertTrue(highest < -60, s + " raises the arm into its blow");
+            assertTrue(GraftMotion.strikeTicks(s) >= 6 && GraftMotion.strikeTicks(s) <= 16);
+        }
+        assertTrue(GraftMotion.strikeTicks(Shape.HAMMERFIST) > GraftMotion.strikeTicks(Shape.CLAWS));
+    }
+
+    @Test
+    void legsStrideAndTuck() {
+        GraftMotion.Input walk = new GraftMotion.Input(Math.PI / 0.6662 / 2, 1, false, false, 0, false, false, 0, 0);
+        GraftMotion.Limb l = GraftMotion.leg(Shape.HINDLEGS, true, walk), r = GraftMotion.leg(Shape.HINDLEGS, false, walk);
+        assertTrue(l.bend() != r.bend(), "one knee lifts while the other plants");
+        GraftMotion.Input rising = new GraftMotion.Input(0, 0, false, true, 0.4, false, false, 0, 0);
+        assertTrue(GraftMotion.leg(Shape.PILLARS, true, rising).bend() > 50, "legs tuck as you rise");
+        assertEquals(0, ShapeRules.pillarSlam(2.5));
+        assertTrue(ShapeRules.pillarSlam(10) > ShapeRules.pillarSlam(4));
+        assertEquals(ShapeRules.PILLAR_SLAM_MAX, ShapeRules.pillarSlam(200), 1e-9);
     }
 }

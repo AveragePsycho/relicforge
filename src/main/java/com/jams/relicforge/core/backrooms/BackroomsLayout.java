@@ -81,7 +81,7 @@ public final class BackroomsLayout implements LevelPlan {
     /** Ceiling light over a column. */
     public enum Light { NONE, ON, FLICKER, DEAD }
 
-    /** A door set in a wall: one that won't open, the way out, or a way into another level (rf147). */
+    /** A door set in a wall: one that won't open, the way out, or a way into another level (rf149). */
     public enum Door { NONE, FAKE, EXIT, PASSAGE }
 
     /**

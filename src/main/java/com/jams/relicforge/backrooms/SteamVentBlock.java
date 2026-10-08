@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.AABB;
 
 /**
- * A floor grate in the boiler rooms (rf147) that now and then blows a jet of steam: a hiss, then a couple
+ * A floor grate in the boiler rooms (rf149) that now and then blows a jet of steam: a hiss, then a couple
  * of seconds of scalding vapour that hurts and shoves up whatever stands over it. Between bursts it only
  * breathes a wisp now and then, so you learn to read them. {@link #BURST}: 0 at rest, else the burst's
  * stage counting up.

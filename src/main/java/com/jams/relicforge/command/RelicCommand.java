@@ -128,6 +128,14 @@ public final class RelicCommand {
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                                 com.jams.relicforge.core.backrooms.Pieces.ALL.stream().map(pc -> pc.id()), b))
                                         .executes(c -> backroomsPiece(c, StringArgumentType.getString(c, "id"))))))
+                .then(Commands.literal("trap")
+                        .then(Commands.literal("chunk").executes(RelicCommand::trapChunk))
+                        .then(Commands.argument("id", StringArgumentType.string())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                        RelicContent.traps().traps().stream().map(t -> t.id()), b))
+                                .executes(c -> trap(c, StringArgumentType.getString(c, "id"), 2))
+                                .then(Commands.argument("danger", IntegerArgumentType.integer(0, 4))
+                                        .executes(c -> trap(c, StringArgumentType.getString(c, "id"), IntegerArgumentType.getInteger(c, "danger"))))))
                 .then(Commands.literal("refill").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();
                     SpatialCore.get(player).ifPresent(core -> {
@@ -489,6 +497,35 @@ public final class RelicCommand {
     }
 
     /** Searches outward, region by region, for the nearest placement of a set piece and stands you at its showcase spot. */
+    /** Carves a wild trap (rf148) on the face the player looks at, its links on whatever suits nearby. */
+    private static int trap(CommandContext<CommandSourceStack> c, String id, int danger) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        com.jams.relicforge.core.rune.TrapBlueprint b = RelicContent.traps().trap(id);
+        if (b == null) {
+            c.getSource().sendFailure(Component.literal("No rune trap called " + id));
+            return 0;
+        }
+        if (!(player.pick(8, 0, false) instanceof net.minecraft.world.phys.BlockHitResult hit)
+                || hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            c.getSource().sendFailure(Component.literal("Look at a block face within 8 blocks"));
+            return 0;
+        }
+        if (!com.jams.relicforge.rune.RuneTraps.carveAt(player.serverLevel(), hit.getBlockPos(), hit.getDirection(), b, danger)) {
+            c.getSource().sendFailure(Component.literal("Couldn't carve " + id + " there (no relic suited it, or its links found no walls nearby)"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Carved " + id + " (danger " + danger + ")"), false);
+        return 1;
+    }
+
+    /** Rolls this chunk's wild traps afresh, as if it were new. */
+    private static int trapChunk(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        int n = com.jams.relicforge.rune.RuneTraps.carveChunk(player.serverLevel(), player.chunkPosition(), true);
+        c.getSource().sendSuccess(() -> Component.literal(n == 0 ? "No traps carved (is this chunk inside a trap site?)" : "Carved " + n + " trap(s)"), false);
+        return n;
+    }
+
     private static int backroomsPiece(CommandContext<CommandSourceStack> c, String id) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         com.jams.relicforge.core.backrooms.BackroomsLayout layout = com.jams.relicforge.backrooms.Backrooms.layout();

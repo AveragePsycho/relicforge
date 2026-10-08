@@ -30,7 +30,7 @@ public class FluorescentPanelBlock extends Block {
         this(properties, 15);
     }
 
-    /** A lamp of another kind that flickers the same way (rf147: sodium lamps, caged bulbs, pool lights). */
+    /** A lamp of another kind that flickers the same way (rf149: sodium lamps, caged bulbs, pool lights). */
     public FluorescentPanelBlock(Properties properties, int light) {
         super(properties.lightLevel(s -> s.getValue(LIT) ? light : 0));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(LIT, true).setValue(FLICKERS, false).setValue(PATTERN, 0));

@@ -425,6 +425,8 @@ public final class BackroomsShuffle {
                 }
             }
         }
+        // Wild rune traps on stone that moved go with it; the redrawn rooms get fresh ones (rf148).
+        com.jams.relicforge.rune.RuneTraps.queue(level, chunk);
         // Anything caught inside a new wall is set down somewhere open nearby.
         AABB box = new AABB(x0, 0, z0, x0 + 16, h, z0 + 16);
         for (Entity e : level.getEntities((Entity) null, box, e -> !(e instanceof Player) && !e.isPassenger())) {
