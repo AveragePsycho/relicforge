@@ -743,6 +743,23 @@ part("growth", "pauldron", 0, stats={"armor": 2}, affinity=["shield", "barrier",
             bone("spur0", [cube((-0.35, 0, -0.35), (0.35, 3.2, 0.35), "bone")], parent="cap", pivot=(-1.9, 1.3, 0.9), rot=(25, 0, 35)),
             bone("spur1", [cube((-0.3, 0, -0.3), (0.3, 2.3, 0.3), "bone")], parent="cap", pivot=(-1.0, 1.3, -0.8), rot=(18, 0, 28))])
 
+# rf147: sinew roots: where a Metamorph's graft meets the body, a knot of muscle with veins of black sinew creeping out
+# over the skin, so a grafted limb grows out of you rather than sitting on you. Lies flat (+Y out a hair); the veins
+# run towards +X and both ways along Z. Grown only by Metamorph grafts (weight 0).
+roots = [cube((-0.9, 0, -0.9), (0.9, 0.45, 0.9), "muscle"), cube((-0.5, 0.35, -0.5), (0.5, 0.6, 0.5))]
+for k, (ang, ln) in enumerate(((0, 3.4), (-40, 3.0), (-80, 2.6), (40, 2.8), (80, 2.2), (-130, 1.8), (150, 1.6))):
+    x, z, w = 0.4, 0.0, 0.42
+    a = math.radians(ang)
+    steps = int(ln / 0.8)
+    for i in range(steps):
+        wob = math.sin(i * 1.7 + k) * 0.35
+        nx, nz = x + math.cos(a) * 0.8 - math.sin(a) * wob * 0.3, z + math.sin(a) * 0.8 + math.cos(a) * wob * 0.3
+        h = w * 0.5
+        roots.append(cube((min(x, nx) - h, 0, min(z, nz) - h), (max(x, nx) + h, 0.18 + w * 0.3, max(z, nz) + h),
+                          "skin" if (i + k) % 3 else "muscle"))
+        x, z, w = nx, nz, max(0.22, w * 0.86)
+part("growth", "sinew_roots", 0, affinity=["element:blood"], attach=["back", "chest"], bones=[bone("roots", roots, role="sway")])
+
 # --- rf49: aerial, aquatic and more -----------------------------------------------------------
 
 

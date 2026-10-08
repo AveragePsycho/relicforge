@@ -48,12 +48,14 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -103,8 +105,11 @@ public final class ShapeService {
     private static final Mod MUSCLE_DAMAGE = new Mod(UUID.fromString("5e2c7a10-3b9d-4f1e-8a6c-1d0f9e7b0008"), () -> Attributes.ATTACK_DAMAGE, AttributeModifier.Operation.MULTIPLY_TOTAL);
     private static final Mod APEX_ARMOR = new Mod(UUID.fromString("5e2c7a10-3b9d-4f1e-8a6c-1d0f9e7b0009"), () -> Attributes.ARMOR, AttributeModifier.Operation.ADDITION);
     private static final Mod APEX_DAMAGE = new Mod(UUID.fromString("5e2c7a10-3b9d-4f1e-8a6c-1d0f9e7b000a"), () -> Attributes.ATTACK_DAMAGE, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final Mod LEGS_SPEED = new Mod(UUID.fromString("5e2c7a10-3b9d-4f1e-8a6c-1d0f9e7b000b"), () -> Attributes.MOVEMENT_SPEED, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final Mod LEGS_STEP = new Mod(UUID.fromString("5e2c7a10-3b9d-4f1e-8a6c-1d0f9e7b000c"), () -> ForgeMod.STEP_HEIGHT_ADDITION.get(), AttributeModifier.Operation.ADDITION);
+    private static final Mod LEGS_KNOCKBACK = new Mod(UUID.fromString("5e2c7a10-3b9d-4f1e-8a6c-1d0f9e7b000d"), () -> Attributes.KNOCKBACK_RESISTANCE, AttributeModifier.Operation.ADDITION);
     private static final List<Mod> ALL_MODS = List.of(ARMS_DAMAGE, ARMS_SPEED, ARMS_REACH, HIDE_ARMOR, HIDE_TOUGHNESS, HIDE_KNOCKBACK,
-            HIDE_SPEED, MUSCLE_DAMAGE, APEX_ARMOR, APEX_DAMAGE);
+            HIDE_SPEED, MUSCLE_DAMAGE, APEX_ARMOR, APEX_DAMAGE, LEGS_SPEED, LEGS_STEP, LEGS_KNOCKBACK);
 
     /** What a player has grown, from which relic. */
     private static final class State {
@@ -273,6 +278,14 @@ public final class ShapeService {
             s.nightVision = false;
         }
         if (s.slamUntil > 0 || s.pounceUntil > now || s.apex()) player.fallDistance = 0;
+        // Clingers on a wall aren't falling, however they got up there (the client climbs; the server only sees it rise).
+        if (s.worn.legs() == Shape.CLINGERS && player.getY() - player.yo > -0.2 && againstWall(player)) player.fallDistance = 0;
+    }
+
+    /** Whether a solid block is right beside the player, at their feet or their middle. */
+    private static boolean againstWall(Player p) {
+        AABB box = p.getBoundingBox().inflate(0.12, -0.1, 0.12);
+        return !p.level().noCollision(p, box);
     }
 
     private static State start(ServerPlayer player, int slot, RelicGenome g) {
@@ -313,6 +326,12 @@ public final class ShapeService {
         set(player, MUSCLE_DAMAGE, muscle ? ShapeRules.MUSCLE_DAMAGE : 0);
         set(player, APEX_ARMOR, s.apex() ? ShapeRules.APEX_ARMOR : 0);
         set(player, APEX_DAMAGE, s.apex() ? ShapeRules.APEX_DAMAGE : 0);
+        // (rf147) Legs: hindlegs run and step up, pillars won't be moved, clingers are a little quicker.
+        Shape legs = s.apex() ? null : s.worn.legs();
+        set(player, LEGS_SPEED, legs == Shape.HINDLEGS ? ShapeRules.HIND_SPEED : legs == Shape.PILLARS ? ShapeRules.PILLAR_SPEED
+                : legs == Shape.CLINGERS ? ShapeRules.CLINGER_SPEED : 0);
+        set(player, LEGS_STEP, legs == Shape.HINDLEGS ? ShapeRules.HIND_STEP : 0);
+        set(player, LEGS_KNOCKBACK, legs == Shape.PILLARS ? ShapeRules.PILLAR_KNOCKBACK : 0);
     }
 
     private static void set(LivingEntity e, Mod m, double amount) {
@@ -468,6 +487,18 @@ public final class ShapeService {
         CastContext ctx = context(p, s, ShapeRules.arms(arms).share());
         if (ctx == null || !Targeting.isValidTarget(ctx, target)) return;
         float amount = event.getAmount();
+        // The blow lands: a spray along it and the arm recoiling (rf147), and each arm its own sound.
+        Vec3 hitAt = target.position().add(0, target.getBbHeight() * 0.6, 0);
+        Vec3 dir = target.position().subtract(p.position()).multiply(1, 0, 1);
+        dir = dir.lengthSqr() < 1e-4 ? p.getLookAngle() : dir.normalize();
+        fx(p, new ShapeFxPacket(p.getId(), ShapeFxPacket.IMPACT, hitAt.x, hitAt.y, hitAt.z, dir.x, dir.y, dir.z, ShapeRules.impact(arms)));
+        switch (arms) {
+            case CLAWS -> sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.6f);
+            case BLADE -> sound(p, SoundEvents.TRIDENT_HIT, 0.6f, 1.3f);
+            case HAMMERFIST -> sound(p, SoundEvents.ANVIL_LAND, 0.4f, 0.7f);
+            case WHIPFIST -> sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 0.6f, 1.4f);
+            default -> sound(p, SoundEvents.SLIME_ATTACK, 0.6f, 0.6f);
+        }
         switch (arms) {
             case CLAWS -> bleed(target, p);
             case BLADE -> sweep(p, s, target, amount);
@@ -511,14 +542,46 @@ public final class ShapeService {
         }
     }
 
-    /** Musclemass: higher jumps. */
+    /** Musclemass: higher jumps. Hindlegs (rf147): a sprinting jump is a long bound forward. */
     @SubscribeEvent
     public static void onJump(LivingEvent.LivingJumpEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         State s = ACTIVE.get(p.getUUID());
-        if (s == null || !(s.wears(Shape.MUSCLEMASS) || s.apex())) return;
-        p.setDeltaMovement(p.getDeltaMovement().add(0, 0.15, 0));
-        p.hurtMarked = true;
+        if (s == null) return;
+        if (s.wears(Shape.MUSCLEMASS) || s.apex()) {
+            p.setDeltaMovement(p.getDeltaMovement().add(0, 0.15, 0));
+            p.hurtMarked = true;
+        }
+        if (!s.apex() && s.worn.legs() == Shape.HINDLEGS && p.isSprinting()) {
+            Vec3 ahead = Vec3.directionFromRotation(0, p.getYRot()).scale(ShapeRules.LEAP_FORWARD);
+            p.setDeltaMovement(p.getDeltaMovement().add(ahead.x, ShapeRules.LEAP_UP, ahead.z));
+            p.hurtMarked = true;
+            sound(p, SoundEvents.GOAT_LONG_JUMP, 0.6f, 0.8f);
+        }
+    }
+
+    /**
+     * Legs and falls (rf147): hindlegs take a few blocks more before it hurts; pillars take nothing and turn a long
+     * fall into a shockwave where they land; clingers catch themselves and take half.
+     */
+    @SubscribeEvent
+    public static void onFall(LivingFallEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        State s = ACTIVE.get(p.getUUID());
+        if (s == null || s.apex()) return;
+        Shape legs = s.worn.legs();
+        if (legs == null) return;
+        switch (legs) {
+            case HINDLEGS -> event.setDistance((float) Math.max(0, event.getDistance() - ShapeRules.HIND_SAFE_FALL));
+            case PILLARS -> {
+                double slam = ShapeRules.pillarSlam(event.getDistance());
+                event.setDamageMultiplier(0);
+                if (slam > 0) shockwave(p, s, slam);
+                else if (event.getDistance() > 1.5f) sound(p, SoundEvents.ANVIL_LAND, 0.35f, 0.6f);
+            }
+            case CLINGERS -> event.setDamageMultiplier((float) (event.getDamageMultiplier() * ShapeRules.CLINGER_FALL));
+            default -> {}
+        }
     }
 
     private static void bleed(LivingEntity target, ServerPlayer by) {

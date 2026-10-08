@@ -2077,6 +2077,10 @@ Facsimiles with their own moves (claws blade, hammerfist slam, whipfist tether, 
 rf137 polish: grafts knit out bone by bone, writhing as they set; the full body's feet plant as it walks; many eyes
 open flush over the temples and nape; the carapace caps the shoulders in pauldrons; the full body in the wheel's hub
 takes a click, so letting go of cast never spends it.
+rf147 feel and legs: grafted limbs move on their own springs (heavy arms swing late and overshoot, light ones snap),
+each arms shape has its own blow, the body leans into runs and blows and squashes on landing, and sinew roots knit
+the grafts into the torso. A fourth slot, legs: hindlegs (fast, step up, sprint-jump bound, safer falls), pillars
+(unmovable, no fall damage, long falls land as a shockwave) and clingers (climb walls, hang on, half fall damage).
 
 ## Martial arts: Stamina special attacks (built in rf123)
 
