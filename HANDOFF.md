@@ -3034,6 +3034,7 @@ Jams picked these from the head mockups ("keep the blockier head aesthetic"; scu
 - `long_face`: too-tall skull, sagging eye slits, long nose, jaw (role jaw) hanging to the chest with skin strung across the gape.
 Previews: /mnt/project-files/facsimile-quality/new_heads.png, new_heads_on_bodies.png. Not playtested.
 Follow-up (Jams): the mandibles head now meets its neck with a neck-width stem instead of a wide block (mandibles_neck.png).
+Follow-up (Jams): flicker and stray red bars on peeled. Facsimile models draw with no culling, so a face lying in the same plane as another cube's same-facing face z-fights; `settle()` in gen_facsimile.py (part(..., settle=True), on the four new heads) pushes the later face out 0.05. Peeled's two teeth rows no longer overlap, and its diagonal sinew strands (the red bars) are gone, replaced by torn muscle along the flap's hinge.
 
 ## rf147: Metamorph feel overhaul (own limb rig, strikes, landings, body lean) and metamorphic legs
 
