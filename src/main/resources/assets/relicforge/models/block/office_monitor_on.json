@@ -3,19 +3,20 @@
   "textures": {
     "particle": "relicforge:block/office_monitor_side",
     "front": "relicforge:block/office_monitor_front_on",
-    "side": "relicforge:block/office_monitor_side"
+    "side": "relicforge:block/office_monitor_side",
+    "keys": "relicforge:block/office_keyboard"
   },
   "elements": [
     {
       "from": [
         3,
-        0,
-        4
+        1,
+        5
       ],
       "to": [
         13,
-        9,
-        12
+        10,
+        11
       ],
       "faces": {
         "north": {
@@ -40,13 +41,45 @@
     },
     {
       "from": [
-        4.5,
-        1,
-        12
+        4,
+        1.5,
+        11
       ],
       "to": [
-        11.5,
-        8,
+        12,
+        9,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        3,
+        13
+      ],
+      "to": [
+        10.5,
+        7.5,
         15
       ],
       "faces": {
@@ -78,7 +111,7 @@
       ],
       "to": [
         11,
-        0.5,
+        1,
         11
       ],
       "faces": {
@@ -98,6 +131,35 @@
           "texture": "#side"
         },
         "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        3.5,
+        0,
+        0.5
+      ],
+      "to": [
+        12.5,
+        0.75,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#keys"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "south": {
           "texture": "#side"
         }
       }

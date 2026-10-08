@@ -346,7 +346,7 @@ class BackroomsTest {
      */
     @Test
     void waterHoldsAndPartitionsJoin() {
-        int water = 0, partitions = 0, worn = 0;
+        int water = 0, partitions = 0, worn = 0, furniture = 0;
         for (long seed = 1; seed <= 6; seed++) {
             World w = new World(seed, -1, 3);
             for (int y = 1; y < H - 1; y++) for (int z = w.z0 + 1; z < w.z0 + w.n - 1; z++) for (int x = w.x0 + 1; x < w.x0 + w.n - 1; x++) {
@@ -365,14 +365,29 @@ class BackroomsTest {
                         boolean joined = (Tile.variant(t) & (1 << i)) != 0;
                         assertEquals(Tile.kind(w.at(x + d[i][0], y, z + d[i][1])) == Tile.PARTITION, joined, "partition join at " + x + "," + y + "," + z);
                     }
+                } else if (k == Tile.DESK || k == Tile.CHAIR) {
+                    furniture++;
+                    boolean inWater = false;
+                    for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) inWater |= Tile.kind(w.at(x + d[0], y, z + d[1])) == Tile.WATER;
+                    if (inWater) assertTrue((Tile.variant(t) & Tile.WET) != 0, "dry furniture in water at " + x + "," + y + "," + z);
+                    int sec = k == Tile.DESK ? Tile.deskSection(Tile.variant(t)) : Tile.DESK_SINGLE;
+                    if (sec == Tile.DESK_LEG || sec == Tile.DESK_MIDDLE) {
+                        // A long desk runs on from its leg end to its pedestal end (east of the leg, facing north).
+                        int[][] step = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+                        int[] s = step[Tile.variant(t) & 3];
+                        int next = w.at(x + s[0], y, z + s[1]);
+                        assertTrue(Tile.kind(next) == Tile.DESK && (Tile.variant(next) & 3) == (Tile.variant(t) & 3)
+                                && (Tile.deskSection(Tile.variant(next)) == Tile.DESK_MIDDLE || Tile.deskSection(Tile.variant(next)) == Tile.DESK_PEDESTAL),
+                                "long desk breaks off at " + x + "," + y + "," + z);
+                    }
                 } else if ((k == Tile.WALL || k == Tile.BASEBOARD) && Tile.decor(t) != Tile.PLAIN) {
                     worn++;
                     assertTrue(w.layout.sampler(BackroomsLayout.floorOf(y)).pieceAt(x, z) == null, "wear inside a piece at " + x + "," + y + "," + z);
                 }
             }
         }
-        System.out.println("  water " + water + ", partitions " + partitions + ", worn wall blocks " + worn);
-        assertTrue(water > 0 && partitions > 0 && worn > 0);
+        System.out.println("  water " + water + ", partitions " + partitions + ", furniture " + furniture + ", worn wall blocks " + worn);
+        assertTrue(water > 0 && partitions > 0 && furniture > 0 && worn > 0);
     }
 
     @Test

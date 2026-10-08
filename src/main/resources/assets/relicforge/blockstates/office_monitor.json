@@ -1,32 +1,62 @@
 {
   "variants": {
-    "facing=north,lit=false": {
+    "facing=north,lit=false,waterlogged=false": {
       "model": "relicforge:block/office_monitor"
     },
-    "facing=north,lit=true": {
+    "facing=north,lit=false,waterlogged=true": {
+      "model": "relicforge:block/office_monitor"
+    },
+    "facing=north,lit=true,waterlogged=false": {
       "model": "relicforge:block/office_monitor_on"
     },
-    "facing=east,lit=false": {
+    "facing=north,lit=true,waterlogged=true": {
+      "model": "relicforge:block/office_monitor_on"
+    },
+    "facing=east,lit=false,waterlogged=false": {
       "model": "relicforge:block/office_monitor",
       "y": 90
     },
-    "facing=east,lit=true": {
+    "facing=east,lit=false,waterlogged=true": {
+      "model": "relicforge:block/office_monitor",
+      "y": 90
+    },
+    "facing=east,lit=true,waterlogged=false": {
       "model": "relicforge:block/office_monitor_on",
       "y": 90
     },
-    "facing=south,lit=false": {
+    "facing=east,lit=true,waterlogged=true": {
+      "model": "relicforge:block/office_monitor_on",
+      "y": 90
+    },
+    "facing=south,lit=false,waterlogged=false": {
       "model": "relicforge:block/office_monitor",
       "y": 180
     },
-    "facing=south,lit=true": {
+    "facing=south,lit=false,waterlogged=true": {
+      "model": "relicforge:block/office_monitor",
+      "y": 180
+    },
+    "facing=south,lit=true,waterlogged=false": {
       "model": "relicforge:block/office_monitor_on",
       "y": 180
     },
-    "facing=west,lit=false": {
+    "facing=south,lit=true,waterlogged=true": {
+      "model": "relicforge:block/office_monitor_on",
+      "y": 180
+    },
+    "facing=west,lit=false,waterlogged=false": {
       "model": "relicforge:block/office_monitor",
       "y": 270
     },
-    "facing=west,lit=true": {
+    "facing=west,lit=false,waterlogged=true": {
+      "model": "relicforge:block/office_monitor",
+      "y": 270
+    },
+    "facing=west,lit=true,waterlogged=false": {
+      "model": "relicforge:block/office_monitor_on",
+      "y": 270
+    },
+    "facing=west,lit=true,waterlogged=true": {
       "model": "relicforge:block/office_monitor_on",
       "y": 270
     }

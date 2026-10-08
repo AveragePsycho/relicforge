@@ -174,6 +174,8 @@ public class BackroomsPreview {
                 b = Tile.kind(code) == Tile.DESK ? "office_desk" : Tile.kind(code) == Tile.CHAIR ? "office_chair" : "office_monitor";
                 p.put("facing", DIR[v & 3]);
                 p.put("lit", "" + (Tile.kind(code) == Tile.MONITOR && (v & 4) != 0));
+                p.put("waterlogged", "" + ((v & Tile.WET) != 0));
+                if (Tile.kind(code) == Tile.DESK) p.put("section", new String[] {"single", "leg", "middle", "pedestal"}[Tile.deskSection(v)]);
             }
             default -> { b = "backrooms_ceiling"; p.put("tile", "plain"); }
         }
@@ -433,6 +435,9 @@ public class BackroomsPreview {
         int ax = Math.abs(nm[0]) > 0.5 ? 0 : Math.abs(nm[1]) > 0.5 ? 1 : 2;
         double[] q = {p[0] + nm[0] * 0.01, p[1] + nm[1] * 0.01, p[2] + nm[2] * 0.01};
         int[] c = {(int) Math.floor(q[0]), (int) Math.floor(q[1]), (int) Math.floor(q[2])};
+        // A face set into a full block (a recessed door leaf, a lens) takes its light from the block it looks at,
+        // as Minecraft does for full-collision blocks.
+        if (opaque(at(c[0], c[1], c[2]))) c[ax] += nm[ax] > 0 ? 1 : -1;
         // The two in-plane axes, and where in the cell we are along them (from the cell's centre, -0.5..0.5).
         int a1 = (ax + 1) % 3, a2 = (ax + 2) % 3;
         double f1 = q[a1] - c[a1] - 0.5, f2 = q[a2] - c[a2] - 0.5;
@@ -459,6 +464,27 @@ public class BackroomsPreview {
         return new double[] {lm[0] * k, lm[1] * k, lm[2] * k};
     }
 
+    static final int[][] NEIGHBOURS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+
+    static boolean protrudes(int code) {
+        return switch (Tile.kind(code)) {
+            case Tile.DOOR_LOWER, Tile.DOOR_UPPER, Tile.LIGHT, Tile.LIGHT_FLICKER, Tile.LIGHT_DEAD -> true;
+            case Tile.CEILING -> Tile.variant(code) == Tile.VENT;
+            case Tile.WALL, Tile.BASEBOARD, Tile.CROWN -> Tile.decor(code) == Tile.OUTLET || Tile.decor(code) == Tile.WALL_VENT;
+            default -> false;
+        };
+    }
+
+    /** Water in the cell: open water, or furniture or a partition standing in it. */
+    static boolean wet(int code) {
+        return switch (Tile.kind(code)) {
+            case Tile.WATER -> true;
+            case Tile.DESK, Tile.CHAIR, Tile.MONITOR -> (Tile.variant(code) & Tile.WET) != 0;
+            case Tile.PARTITION -> (Tile.variant(code) & Tile.PARTITION_WET) != 0;
+            default -> false;
+        };
+    }
+
     /** Traces one ray: colour 0..1. */
     double[] trace(double[] o, double[] d) {
         double[] col = {0, 0, 0};
@@ -468,11 +494,11 @@ public class BackroomsPreview {
         double ix = Math.abs(1 / d[0]), iy = Math.abs(1 / d[1]), iz = Math.abs(1 / d[2]);
         double mx = (sx > 0 ? x + 1 - o[0] : o[0] - x) * ix, my = (sy > 0 ? y + 1 - o[1] : o[1] - y) * iy, mz = (sz > 0 ? z + 1 - o[2] : o[2] - z) * iz;
         double t = 0;
-        boolean inWater = Tile.kind(at(x, y, z)) == Tile.WATER;
+        boolean inWater = wet(at(x, y, z));
         for (int step = 0; step < 400 && t < FOG_FAR + 2; step++) {
             double next = Math.min(mx, Math.min(my, mz));
             int code = at(x, y, z);
-            if (Tile.kind(code) == Tile.WATER && !inWater) {
+            if (wet(code) && !inWater) {
                 // The surface: a translucent blue skin over whatever's under it (water's top sits at 14/16).
                 double ty = (y + 14 / 16.0 - o[1]) / d[1];
                 if (d[1] < 0 && ty >= t - 1e-6 && ty <= next) {
@@ -485,7 +511,7 @@ public class BackroomsPreview {
                     through *= 0.45;
                     inWater = true;
                 }
-            } else if (Tile.kind(code) != Tile.WATER) {
+            } else if (!wet(code)) {
                 inWater = false;
             }
             // Partitions stand a block and a half tall: their top half shows in the cell above.
@@ -493,6 +519,15 @@ public class BackroomsPreview {
             Hit tall = Tile.kind(under) == Tile.PARTITION ? traceBlock(under, x, y - 1, z, o, d, t, next) : null;
             if (tall != null) {
                 code = under;
+            }
+            // Doors, lamps, vents and outlets stand a little proud of their block, into this one.
+            if (tall == null && (Tile.kind(code) == Tile.AIR || Tile.kind(code) == Tile.WATER)) {
+                for (int[] n : NEIGHBOURS) {
+                    int nc = at(x + n[0], y + n[1], z + n[2]);
+                    if (!protrudes(nc)) continue;
+                    Hit h = traceBlock(nc, x + n[0], y + n[1], z + n[2], o, d, t, next);
+                    if (h != null && (tall == null || h.t < tall.t)) { tall = h; code = nc; }
+                }
             }
             if (tall != null || Tile.kind(code) != Tile.AIR && Tile.kind(code) != Tile.WATER) {
                 Hit hit = tall != null ? tall : traceBlock(code, x, y, z, o, d, t, next);

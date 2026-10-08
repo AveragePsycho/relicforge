@@ -208,9 +208,8 @@ public final class ModBlocks {
     /** rf136: the cubicle farm's partitions and the furniture left on it (and in the flooded room). */
     public static final RegistryObject<com.jams.relicforge.backrooms.CubiclePartitionBlock> CUBICLE_PARTITION = BLOCKS.register("cubicle_partition",
             () -> new com.jams.relicforge.backrooms.CubiclePartitionBlock(backrooms(MapColor.COLOR_LIGHT_GRAY, SoundType.WOOL).noOcclusion()));
-    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeFurnitureBlock> OFFICE_DESK = BLOCKS.register("office_desk",
-            () -> new com.jams.relicforge.backrooms.OfficeFurnitureBlock(com.jams.relicforge.backrooms.OfficeFurnitureBlock.Kind.DESK,
-                    backrooms(MapColor.WOOD, SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDeskBlock> OFFICE_DESK = BLOCKS.register("office_desk",
+            () -> new com.jams.relicforge.backrooms.OfficeDeskBlock(backrooms(MapColor.WOOD, SoundType.WOOD).noOcclusion()));
     public static final RegistryObject<com.jams.relicforge.backrooms.OfficeFurnitureBlock> OFFICE_CHAIR = BLOCKS.register("office_chair",
             () -> new com.jams.relicforge.backrooms.OfficeFurnitureBlock(com.jams.relicforge.backrooms.OfficeFurnitureBlock.Kind.CHAIR,
                     backrooms(MapColor.COLOR_GRAY, SoundType.WOOL).noOcclusion()));

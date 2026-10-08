@@ -83,7 +83,11 @@ public final class Cubicles implements Piece {
         // Row 0 opens north, its desk along the spine to the south, facing north; row 1 the other way.
         int deskAt = row == 0 ? 3 : 5, chairAt = row == 0 ? 2 : 6;
         int facing = row == 0 ? Tile.N : Tile.S, back = row == 0 ? Tile.S : Tile.N;
-        if (pv == deskAt) return Tile.of(Tile.DESK, facing);
+        if (pv == deskAt) {
+            // One long desk across the cubicle: its leg end to the west facing north, so to the east facing south.
+            int end = pu == 2 ? Tile.DESK_MIDDLE : (pu == 1) == (row == 0) ? Tile.DESK_LEG : Tile.DESK_PEDESTAL;
+            return Tile.of(Tile.DESK, facing | end * Tile.DESK_SECTION);
+        }
         if (pv == chairAt && pu == 2 && c.roll(ci, k, 2) < 0.85) {
             // The chair faces the desk; now and then it's been pushed back or turned away.
             double r = c.roll(ci, k, 3);
@@ -112,7 +116,7 @@ public final class Cubicles implements Piece {
         }
         if (ly == 2 && f >= 0 && Tile.kind(f) == Tile.DESK && middleOfDesk(c, u, v)) {
             boolean on = c.roll(u, v, 4) < 0.12;
-            return Tile.of(Tile.MONITOR, Tile.variant(f) | (on ? 4 : 0));
+            return Tile.of(Tile.MONITOR, (Tile.variant(f) & 3) | (on ? 4 : 0));
         }
         return Tile.AIR;
     }

@@ -1,8 +1,11 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "relicforge:block/office_door_upper",
-    "door": "relicforge:block/office_door_upper",
+    "particle": "relicforge:block/office_door_leaf",
+    "leaf": "relicforge:block/office_door_leaf",
+    "casing": "relicforge:block/office_door_casing",
+    "glass": "relicforge:block/office_door_glass",
+    "metal": "relicforge:block/office_chrome",
     "back": "relicforge:block/backrooms_wallpaper_0",
     "edge": "relicforge:block/backrooms_wallpaper_0"
   },
@@ -11,7 +14,7 @@
       "from": [
         0,
         0,
-        0
+        2
       ],
       "to": [
         16,
@@ -19,10 +22,6 @@
         16
       ],
       "faces": {
-        "north": {
-          "texture": "#door",
-          "cullface": "north"
-        },
         "south": {
           "texture": "#back",
           "cullface": "south"
@@ -42,6 +41,165 @@
         "down": {
           "texture": "#edge",
           "cullface": "down"
+        },
+        "north": {
+          "texture": "#glass"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        0,
+        1
+      ],
+      "to": [
+        5,
+        14,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leaf"
+        },
+        "east": {
+          "texture": "#leaf"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        0,
+        1
+      ],
+      "to": [
+        14,
+        14,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leaf"
+        },
+        "west": {
+          "texture": "#leaf"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        0,
+        1
+      ],
+      "to": [
+        11,
+        3,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leaf"
+        },
+        "up": {
+          "texture": "#leaf"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        10,
+        1
+      ],
+      "to": [
+        11,
+        14,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leaf"
+        },
+        "down": {
+          "texture": "#leaf"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        -0.5
+      ],
+      "to": [
+        2,
+        14,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        }
+      }
+    },
+    {
+      "from": [
+        14,
+        0,
+        -0.5
+      ],
+      "to": [
+        16,
+        14,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        14,
+        -0.5
+      ],
+      "to": [
+        16,
+        16,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#casing"
         }
       }
     }

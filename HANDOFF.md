@@ -2889,3 +2889,32 @@ camouflage, and a known renderer bug remained.
   somewhere", stand still) and no name or directions. The old map also lit the EXIT door green, which broke the rule
   that exits look like every other locked door. The Slip Stream hint in Fabled and Mythic no longer names it either.
   16 chapters now.
+
+
+## rf139: Backrooms furniture in water, 3D doors and fixtures, plain wallpaper blank
+
+The ask (Jams, after rf136): chairs and other furniture must be waterloggable (the flooded room), the Backrooms models
+fleshed out, better doors, and the third wallpaper's repeating square blotches gone so it's blank. Renders: project
+files `backrooms/v4/`.
+- **Waterlogged:** `OfficeFurnitureBlock` is a `SimpleWaterloggedBlock` (WATERLOGGED, water fluid state, water tick on
+  update); the partition already was. `Tile.WET` (bit 3 on furniture) and `Tile.PARTITION_WET` (bit 4) carry it;
+  `FloodedRoom` sets it on its chairs and desks, `BackroomsPalette` passes it on.
+- **Long desks:** `OfficeDeskBlock` (new, extends the furniture block) adds SECTION single/leg/middle/pedestal
+  (`Tile.deskSection`, variant bits 4-5). A cubicle's three desks are one desk: a panel leg at one end, a three-drawer
+  pedestal at the other, top and modesty panel between. Flooded-room desks are single (both ends).
+- **Doors** (`office_door_*`): a brown hollow-metal casing half a pixel proud of the wall, the veneer leaf a pixel back
+  in it, a wired-glass vision panel a pixel deeper on the upper half, lever handle on a rose, lock cylinder, kick
+  plate and threshold. Back and edges are still the wall's wallpaper; exits still look the same as locked doors.
+- **Fixtures:** fluorescent troffers have the lens a pixel up inside a frame standing proud of the ceiling (lit lenses
+  show two tubes); ceiling vents are a flange and slanted louvres in a dark throat; outlets and wall vents are plates
+  standing off both faces of the wall; chairs have casters, armrests and a lumbar pad; monitors sit on a foot with a
+  tapering tube and a keyboard in front.
+- **Wallpaper 2** is plain paper with a faint fleck: the 3 by 5 blotches that tiled every block are gone.
+- Old `fluorescent_panel_on/off` and `office_door_lower/upper` textures removed (nothing else used them).
+- Renderer: traces geometry standing out of a neighbouring block, recessed faces light from the block they face,
+  waterlogged furniture shows the water surface.
+- Tests: `BackroomsTest.waterHoldsAndPartitionsJoin` also checks furniture by water is waterlogged and long desks run
+  unbroken from leg to pedestal.
+**Check in game first:** water around waterlogged chairs and desks (no gaps, no flowing); the door's recessed leaf and
+glass lighting (full-collision blocks light faces from the block they face); troffer frames and outlet plates
+z-fighting at a distance; the vent louvres' 45 degree turn.

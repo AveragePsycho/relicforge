@@ -67,10 +67,8 @@ def paper(p):
             k = 0.88 if a == 0 or b == 0 else 1.0
             if (x % 8 == 4 and y % 8 == 4):
                 k = 0.92
-        else:  # stained
-            k = 0.95 + 0.06 * h(x, y, 5)
-            if h(x // 3, y // 5, 6) > 0.72:
-                k *= 0.9
+        else:  # plain: a faint fleck, no pattern
+            k = 0.97 + 0.03 * h(x, y, 5)
         return shade(base, k * (0.97 + 0.03 * h(x, y, 7 + p)))
     return fn
 
@@ -90,36 +88,76 @@ def ledge_side(x, y):
     return shade(TILE, 0.9 if y == 3 else 1.0)
 
 
-def panel(on):
-    def fn(x, y):
-        if x == 0 or y == 0 or x == 15 or y == 15:
-            return shade((178, 178, 170), 1.0)
-        if x == 1 or y == 1 or x == 14 or y == 14:
-            return shade((150, 150, 142), 1.0)
-        prism = (x + y) % 3 == 0
-        if on:
-            return shade((252, 252, 242), 0.97 if prism else 1.0)
-        return shade((122, 122, 116), 0.92 if prism else 1.0)
-    return fn
-
-
 DOOR = (176, 160, 128)
 FRAME = (96, 84, 70)
 
 
-def door(upper):
+def door_leaf(x, y):
+    """The door itself: a dark-stained veneer, the grain running up it."""
+    k = 0.92 + 0.05 * h(x, 0, 60) + 0.04 * h(x, y // 3, 61)
+    if h(x, y // 5, 62) > 0.93:
+        k *= 0.9
+    return shade(DOOR, k)
+
+
+def door_casing(x, y):
+    """The hollow metal frame round it, painted brown, a little scuffed."""
+    k = 0.96 + 0.06 * h(x, y, 63)
+    if h(x // 2, y // 3, 64) > 0.9:
+        k *= 1.1
+    return shade(FRAME, k)
+
+
+def door_glass(x, y):
+    """Wired glass in the vision panel: dark, a diamond wire mesh, a pale sheen across one corner."""
+    c = (60, 68, 74)
+    if (x + y) % 4 == 0 or (x - y) % 4 == 0:
+        c = (86, 92, 96)
+    if 7 <= x + y <= 9:
+        c = mix(c, (170, 180, 186), 0.35)
+    return c[:3] + (255,)
+
+
+def troffer_lens(on):
+    """The prismatic lens of a fluorescent troffer; on, two tubes glow brighter through it."""
     def fn(x, y):
-        if x <= 1 or x >= 14 or (upper and y <= 1):
-            return shade(FRAME, 1.0 if x not in (1, 14) else 1.15)
-        if upper and 4 <= y <= 9 and 5 <= x <= 10:
-            return (58, 64, 70, 255) if (x + y) % 5 else (80, 88, 96, 255)
-        if not upper and 2 <= y <= 3 and 10 <= x <= 12:
-            return (60, 60, 58, 255)
-        k = 0.96 + 0.04 * h(x, y, 9)
-        if x in (2, 13):
-            k *= 0.9
-        return shade(DOOR, k)
+        prism = (x + y) % 3 == 0
+        if on:
+            tube = 0.0 if x in (4, 5, 10, 11) else 0.05 if x in (3, 6, 9, 12) else 0.09
+            return shade((252, 252, 242), (0.97 if prism else 1.0) - tube)
+        return shade((122, 122, 116), (0.92 if prism else 1.0) * (0.95 + 0.05 * h(x, y, 65)))
     return fn
+
+
+def troffer_frame(x, y):
+    return shade((206, 206, 198), 0.94 + 0.06 * h(x, y, 66))
+
+
+def vent_louvre(x, y):
+    return shade((150, 150, 144), 0.85 + 0.2 * (y % 4 == 0) + 0.04 * h(x, y, 67))
+
+
+def vent_dark(x, y):
+    return shade((34, 33, 31), 0.85 + 0.25 * h(x, y, 68))
+
+
+def desk_drawers(x, y):
+    """The pedestal's drawer fronts (u 0..6 of the model's north face, v 3..16): a pencil drawer, a box drawer
+    and a deep file drawer, each with a shadow line under it."""
+    if x >= 6 or y < 3:
+        return laminate_side(x, y)
+    if y in (6, 10) or x in (0, 5):
+        return shade(LAMINATE, 0.62)
+    return shade(LAMINATE, 0.9 + 0.05 * h(x, y, 69))
+
+
+def keyboard(x, y):
+    """A beige keyboard seen from above: rows of keys, a darker gap between them."""
+    if y in (0, 15) or x in (0, 15):
+        return shade(PLASTIC, 0.85)
+    if y % 3 == 0 or x % 2 == 0 and y < 12:
+        return shade(PLASTIC, 0.72)
+    return shade(PLASTIC, 1.0 + 0.04 * h(x, y, 70))
 
 
 # ---- wear (rf136) -----------------------------------------------------------------------------------
@@ -353,16 +391,42 @@ def cube(textures, faces):
                           "faces": {d: {"texture": "#" + faces[d], "cullface": d} for d in faces}}]}
 
 
+def el(a, b, faces):
+    """One element; faces maps direction -> texture key, or (key, uv), or (key, uv, cullface)."""
+    out = {}
+    for d, f in faces.items():
+        f = (f,) if isinstance(f, str) else f
+        face = {"texture": "#" + f[0]}
+        if len(f) > 1 and f[1]:
+            face["uv"] = f[1]
+        if len(f) > 2 and f[2]:
+            face["cullface"] = d
+        out[d] = face
+    return {"from": a, "to": b, "faces": out}
+
+
+def ring(z0, z1, inner, outer, faces_out, key):
+    """Four strips framing the square inner..16-inner out to outer..16-outer, from z0 to z1 (north faces out)."""
+    lo, hi, a, b = outer, 16 - outer, inner, 16 - inner
+    f = lambda extra: dict({"north": key, "south": key}, **extra) if faces_out else dict({"north": key}, **extra)
+    return [el([lo, lo, z0], [hi, a, z1], f({"up": key, "east": key, "west": key, "down": key})),
+            el([lo, b, z0], [hi, hi, z1], f({"down": key, "east": key, "west": key, "up": key})),
+            el([lo, a, z0], [a, b, z1], f({"east": key, "west": key})),
+            el([b, a, z0], [hi, b, z1], f({"west": key, "east": key}))]
+
+
 def main():
     for d in (TEX, MODELS, STATES):
         os.makedirs(d, exist_ok=True)
     tex("backrooms_carpet", carpet)
     tex("backrooms_ceiling", ceiling)
     tex("backrooms_ledge_side", ledge_side)
-    tex("fluorescent_panel_on", panel(True))
-    tex("fluorescent_panel_off", panel(False))
-    tex("office_door_lower", door(False))
-    tex("office_door_upper", door(True))
+    tex("office_door_leaf", door_leaf)
+    tex("office_door_casing", door_casing)
+    tex("office_door_glass", door_glass)
+    tex("fluorescent_lens_on", troffer_lens(True))
+    tex("fluorescent_lens_off", troffer_lens(False))
+    tex("fluorescent_frame", troffer_frame)
     for p in range(3):
         tex("backrooms_wallpaper_%d" % p, paper(p))
         tex("backrooms_wallpaper_%d_base" % p, trimmed(paper(p), True))
@@ -396,9 +460,18 @@ def main():
         mounts = {"ceiling": rf + "backrooms_ceiling"}
         for p in range(3):
             mounts["wall_%d" % p] = rf + "backrooms_wallpaper_%d" % p
+        lens = rf + ("fluorescent_lens_on" if lit == "true" else "fluorescent_lens_off")
         for mount, side in mounts.items():
-            model("fluorescent_panel_%s_%s" % (on, mount), cube({"particle": side, "panel": face, "side": side},
-                  {"north": "panel", "south": "side", "east": "side", "west": "side", "up": "side", "down": "side"}))
+            # A troffer: the lens a pixel up inside a painted metal frame that stands half a pixel proud.
+            els = [el([0, 0, 1], [16, 16, 16], {"north": "lens", "south": ("side", None, 1), "east": ("side", None, 1),
+                                                "west": ("side", None, 1), "up": ("side", None, 1), "down": ("side", None, 1)}),
+                   el([0, 0, 0], [16, 1, 1], {"north": ("side", None, 1), "east": ("side", None, 1), "west": ("side", None, 1), "down": ("side", None, 1)}),
+                   el([0, 15, 0], [16, 16, 1], {"north": ("side", None, 1), "east": ("side", None, 1), "west": ("side", None, 1), "up": ("side", None, 1)}),
+                   el([0, 1, 0], [1, 15, 1], {"north": ("side", None, 1), "west": ("side", None, 1)}),
+                   el([15, 1, 0], [16, 15, 1], {"north": ("side", None, 1), "east": ("side", None, 1)})]
+            els += ring(-0.5, 1, 2, 1, False, "frame")
+            model("fluorescent_panel_%s_%s" % (on, mount), {"parent": "minecraft:block/block", "textures": {
+                "particle": side, "lens": lens, "frame": rf + "fluorescent_frame", "side": side}, "elements": els})
         for facing, rot in turn.items():
             for flick in ("true", "false"):
                 for p in range(3):
@@ -408,19 +481,43 @@ def main():
                     variants["facing=%s,flickers=%s,lit=%s,pattern=%d" % (facing, flick, lit, p)] = v
     state("fluorescent_panel", {"variants": variants})
 
-    # Office doors: one-sided. The door on the model's north face; its back and edges are the wall's
-    # wallpaper (the lower half's back has the baseboard). Flipped ones hang upside down (x 180, which
-    # also turns the north face south, so they take the opposite facing's turn).
+    # Office doors: one-sided, the door on the model's north side, its back and edges the wall's wallpaper
+    # (the lower half's back has the baseboard). A metal casing stands half a pixel proud of the wall; the leaf
+    # sits a pixel back in it, a wired-glass vision panel set another pixel deeper, a lever handle, a kick plate
+    # and a threshold. Flipped ones hang upside down (x 180, which also turns the north side south, so they take
+    # the opposite facing's turn).
     opposite = {"north": "south", "east": "west", "south": "north", "west": "east"}
     variants = {}
     for half in ("lower", "upper"):
-        door_tex = rf + "office_door_" + half
         for p in range(3):
             wall = rf + "backrooms_wallpaper_%d" % p
             back = wall + ("_base" if half == "lower" else "")
             name = "office_door_%s_%d" % (half, p)
-            model(name, cube({"particle": door_tex, "door": door_tex, "back": back, "edge": wall},
-                             {"north": "door", "south": "back", "east": "edge", "west": "edge", "up": "edge", "down": "edge"}))
+            t = {"particle": rf + "office_door_leaf", "leaf": rf + "office_door_leaf", "casing": rf + "office_door_casing",
+                 "glass": rf + "office_door_glass", "metal": rf + "office_chrome", "back": back, "edge": wall}
+            edges = {"south": ("back", None, 1), "east": ("edge", None, 1), "west": ("edge", None, 1),
+                     "up": ("edge", None, 1), "down": ("edge", None, 1)}
+            cas = {"north": "casing", "east": "casing", "west": "casing"}
+            if half == "lower":
+                els = [el([0, 0, 1], [16, 16, 16], dict(edges, north="leaf")),
+                       el([0, 0, -0.5], [2, 16, 1], dict(cas, down=("casing", None, 1))),
+                       el([14, 0, -0.5], [16, 16, 1], dict(cas, down=("casing", None, 1))),
+                       el([2, 0, -0.5], [14, 0.5, 1], {"north": "metal", "up": "metal"}),            # threshold
+                       el([2.5, 0.5, 0.5], [13.5, 3.5, 1], {"north": "metal", "up": "metal", "east": "metal", "west": "metal"}),  # kick plate
+                       el([11, 11.5, 0], [13, 15, 1], {"north": "metal", "up": "metal", "down": "metal", "east": "metal", "west": "metal"}),  # rose
+                       el([8, 13, -1.25], [12.5, 14, 0], {"north": "metal", "up": "metal", "down": "metal", "east": "metal", "west": "metal"}),  # lever
+                       el([11.5, 10, 0.25], [12.5, 11, 1], {"north": "casing", "up": "metal", "down": "metal", "east": "metal", "west": "metal"})]  # lock
+            else:
+                lf = {"north": "leaf"}
+                els = [el([0, 0, 2], [16, 16, 16], dict(edges, north="glass")),
+                       el([2, 0, 1], [5, 14, 2], dict(lf, east="leaf")),
+                       el([11, 0, 1], [14, 14, 2], dict(lf, west="leaf")),
+                       el([5, 0, 1], [11, 3, 2], dict(lf, up="leaf")),
+                       el([5, 10, 1], [11, 14, 2], dict(lf, down="leaf")),
+                       el([0, 0, -0.5], [2, 14, 1], cas),
+                       el([14, 0, -0.5], [16, 14, 1], cas),
+                       el([0, 14, -0.5], [16, 16, 1], dict(cas, up=("casing", None, 1), down="casing"))]
+            model(name, {"parent": "minecraft:block/block", "textures": t, "elements": els})
             for facing in ("north", "east", "south", "west"):
                 for exit_ in ("true", "false"):
                     for flipped in ("true", "false"):
@@ -472,7 +569,7 @@ def main():
     tex("backrooms_ceiling_vent", ceiling_vent)
     tex("backrooms_ceiling_gap", ceiling_gap)
     tex("backrooms_ceiling_gap_side", ceiling_gap_side)
-    for name in ("backrooms_ceiling_stained", "backrooms_ceiling_vent"):
+    for name in ("backrooms_ceiling_stained",):
         model(name, {"parent": "minecraft:block/cube_bottom_top", "textures": {
             "top": rf + "backrooms_ceiling", "side": rf + "backrooms_ceiling", "bottom": rf + name}})
     # A tile gone: the block's underside steps up five pixels into a dark recess, a thin lip of tile round it.
@@ -490,6 +587,27 @@ def main():
         faces = {side: {"texture": "#tile", "cullface": side, "uv": [0, 11, 16, 16]},
                  inner: {"texture": "#inner", "uv": [0, 0, 16, 5]}, "down": {"texture": "#tile"}}
         els.append({"from": a, "to": b, "faces": faces})
+    # A return-air vent: a metal flange half a pixel proud of the tiles, slanted louvres set into a dark
+    # throat two pixels deep.
+    tex("backrooms_vent_louvre", vent_louvre)
+    tex("backrooms_vent_dark", vent_dark)
+    vt = {"particle": rf + "backrooms_ceiling_vent", "tile": rf + "backrooms_ceiling", "metal": rf + "backrooms_vent_louvre",
+          "dark": rf + "backrooms_vent_dark"}
+    cull = lambda k: (k, None, 1)
+    vels = [el([0, 3, 0], [16, 16, 16], {"down": "dark", "up": cull("tile"), "north": cull("tile"), "south": cull("tile"),
+                                         "east": cull("tile"), "west": cull("tile")})]
+    for a, b in (([0, 0, 0], [16, 3, 2]), ([0, 0, 14], [16, 3, 16]), ([0, 0, 2], [2, 3, 14]), ([14, 0, 2], [16, 3, 14])):
+        f = {"down": cull("tile"), "north": "metal", "south": "metal", "east": "metal", "west": "metal"}
+        for d, axis, edge in (("north", 2, 0), ("south", 2, 16), ("west", 0, 0), ("east", 0, 16)):
+            if (a if edge == 0 else b)[axis] == edge:
+                f[d] = ("tile", [0, 13, 16, 16], 1)
+        vels.append(el(a, b, f))
+    for a, b in (([1, -0.5, 1], [15, 0, 2]), ([1, -0.5, 14], [15, 0, 15]), ([1, -0.5, 2], [2, 0, 14]), ([14, -0.5, 2], [15, 0, 14])):
+        vels.append(el(a, b, {d: "metal" for d in ("down", "north", "south", "east", "west")}))
+    for z in range(3, 14, 2):
+        vels.append({"from": [2, 0.5, z], "to": [14, 2.75, z + 0.4], "rotation": {"origin": [8, 1.6, z + 0.2], "axis": "x", "angle": 45},
+                     "faces": {"north": {"texture": "#metal"}, "south": {"texture": "#metal"}, "down": {"texture": "#metal"}}})
+    model("backrooms_ceiling_vent", {"parent": "minecraft:block/block", "textures": vt, "elements": vels})
     model("backrooms_ceiling_missing", {"parent": "minecraft:block/block", "textures": t, "elements": els})
     state("backrooms_ceiling", {"variants": {
         "tile=plain": {"model": rf + "backrooms_ceiling"},
@@ -511,8 +629,16 @@ def main():
                 else:
                     m = "%s_%s" % (plain, decor)
                     tex(m, decor_fns[decor](base_fn))
-                    model(m, cube({"particle": rf + plain, "decor": rf + m, "side": rf + plain, "end": rf + "backrooms_wallpaper_%d" % p},
-                                  {"north": "decor", "south": "decor", "east": "side", "west": "side", "up": "end", "down": "end"}))
+                    mt = {"particle": rf + plain, "decor": rf + m, "side": rf + plain, "end": rf + "backrooms_wallpaper_%d" % p}
+                    mod = cube(mt, {"north": "decor", "south": "decor", "east": "side", "west": "side", "up": "end", "down": "end"})
+                    # Outlets and vents stand off the paper on both faces: a cover plate, a grille.
+                    plate = {"outlet": ([6, 5], [10, 13], [7, 4, 8, 5]), "vent": ([2, 8], [14, 15], [3, 1, 4, 2])}.get(decor)
+                    if plate:
+                        (x0, y0), (x1, y1), rim = plate
+                        sides = {d: ("decor", rim) for d in ("up", "down", "east", "west")}
+                        mod["elements"] += [el([x0, y0, -0.4], [x1, y1, 0], dict(sides, north="decor")),
+                                            el([x0, y0, 16], [x1, y1, 16.4], dict(sides, south="decor"))]
+                    model(m, mod)
                 for axis in ("x", "z"):
                     v = {"model": rf + m}
                     if axis == "z" and decor != "none":
@@ -559,35 +685,61 @@ def main():
 
     # Furniture models face north (their front: where you sit at the desk, the seat's front, the screen).
     facing_y = {"north": 0, "east": 90, "south": 180, "west": 270}
-    dt = {"particle": rf + "office_desk_top", "top": rf + "office_desk_top", "side": rf + "office_desk_side"}
+    tex("office_desk_drawers", desk_drawers)
+    tex("office_keyboard", keyboard)
+    dt = {"particle": rf + "office_desk_top", "top": rf + "office_desk_top", "side": rf + "office_desk_side",
+          "drawers": rf + "office_desk_drawers", "metal": rf + "office_chrome"}
     dside = {"north": "side", "south": "side", "east": "side", "west": "side", "up": "top", "down": "side"}
     every = {"north": False, "south": False, "east": False, "west": False, "up": False, "down": False}
-    model("office_desk", {"parent": "minecraft:block/block", "textures": dt, "elements": [
-        box([0, 13, 0], [16, 15, 16], every, dside),
-        box([0, 0, 1], [1.5, 13, 15], every, dside),
-        box([14.5, 0, 1], [16, 13, 15], every, dside),
-        box([1.5, 4, 13.5], [14.5, 13, 15], every, dside)]})
+    pull = {d: "metal" for d in ("north", "up", "down", "east", "west")}
+    # Desks: pushed end to end into one long desk (section), a panel leg at the low-x end, a drawer pedestal at
+    # the high-x end, the top and a modesty panel running between; a desk on its own has both.
+    leg = box([0.5, 0, 1], [2, 13, 15], every, dside)
+    pedestal = [el([10, 0, 1], [15.5, 13, 15], {"north": "drawers", "south": "side", "east": "side", "west": "side", "down": "side"}),
+                el([11.5, 11.25, 0.4], [14, 11.75, 1], pull),
+                el([11.5, 7.5, 0.4], [14, 8, 1], pull),
+                el([11.5, 3, 0.4], [14, 3.5, 1], pull)]
+    top = box([0, 13, 0], [16, 15, 16], every, dside)
+    modesty = lambda x0, x1: box([x0, 4, 13.5], [x1, 13, 15], every, dside)
+    desks = {"single": [top, leg, modesty(2, 10)] + pedestal,
+             "leg": [top, leg, modesty(2, 16)],
+             "middle": [top, modesty(0, 16)],
+             "pedestal": [top, modesty(0, 10)] + pedestal}
+    for section, els in desks.items():
+        model("office_desk" + ("" if section == "single" else "_" + section),
+              {"parent": "minecraft:block/block", "textures": dt, "elements": els})
     ct = {"particle": rf + "office_chair", "seat": rf + "office_chair", "metal": rf + "office_chrome"}
     seat = {d: "seat" for d in every}
     metal = {d: "metal" for d in every}
-    model("office_chair", {"parent": "minecraft:block/block", "textures": ct, "elements": [
-        box([2, 0, 7], [14, 1, 9], every, metal),
-        box([7, 0, 2], [9, 1, 14], every, metal),
-        box([7, 1, 7], [9, 6, 9], every, metal),
-        box([3, 6, 3], [13, 8.5, 13], every, seat),
-        box([7, 8.5, 12], [9, 10, 13], every, metal),
-        box([3, 10, 12], [13, 17, 14], every, seat)]})
+    # A swivel chair: five-star base on casters, gas lift, padded seat and back, armrests.
+    chair = [box([2, 1, 7], [14, 2, 9], every, metal),
+             box([7, 1, 2], [9, 2, 14], every, metal),
+             box([7, 2, 7], [9, 6, 9], every, metal),
+             box([3, 6, 3], [13, 8.5, 13], every, seat),
+             box([7, 8.5, 12.5], [9, 10, 13.5], every, metal),
+             box([3, 10, 12], [13, 17, 14], every, seat),
+             box([3.5, 9.5, 11.5], [12.5, 15.5, 12], every, seat)]
+    for a, b in (([1.5, 0, 7.25], [2.5, 1, 8.75]), ([13.5, 0, 7.25], [14.5, 1, 8.75]),
+                 ([7.25, 0, 1.5], [8.75, 1, 2.5]), ([7.25, 0, 13.5], [8.75, 1, 14.5])):
+        chair.append(box(a, b, every, metal))
+    for x0 in (2, 12.5):
+        chair.append(box([x0 + 0.25, 8.5, 9], [x0 + 1.25, 11.5, 10], every, metal))
+        chair.append(box([x0, 11.5, 5], [x0 + 1.5, 12.5, 11], every, seat))
+    model("office_chair", {"parent": "minecraft:block/block", "textures": ct, "elements": chair})
     for lit in ("false", "true"):
         front = rf + ("office_monitor_front_on" if lit == "true" else "office_monitor_front")
-        mt = {"particle": rf + "office_monitor_side", "front": front, "side": rf + "office_monitor_side"}
+        mt = {"particle": rf + "office_monitor_side", "front": front, "side": rf + "office_monitor_side",
+              "keys": rf + "office_keyboard"}
         mfaces = {"north": "front", "south": "side", "east": "side", "west": "side", "up": "side", "down": "side"}
         name = "office_monitor" + ("_on" if lit == "true" else "")
+        # A CRT on its swivel foot, its tube tapering back, and the keyboard in front of it.
         model(name, {"parent": "minecraft:block/block", "textures": mt, "elements": [
-            box([3, 0, 4], [13, 9, 12], every, mfaces),
-            box([4.5, 1, 12], [11.5, 8, 15], every, {d: "side" for d in every}),
-            box([5, 0, 6], [11, 0.5, 11], every, {d: "side" for d in every})]})
-    for block, models in (("office_desk", {"false": "office_desk", "true": "office_desk"}),
-                          ("office_chair", {"false": "office_chair", "true": "office_chair"}),
+            box([3, 1, 5], [13, 10, 11], every, mfaces),
+            box([4, 1.5, 11], [12, 9, 13], every, {d: "side" for d in every}),
+            box([5.5, 3, 13], [10.5, 7.5, 15], every, {d: "side" for d in every}),
+            box([5, 0, 6], [11, 1, 11], every, {d: "side" for d in every}),
+            el([3.5, 0, 0.5], [12.5, 0.75, 4], {"up": "keys", "north": "side", "east": "side", "west": "side", "south": "side"})]})
+    for block, models in (("office_chair", {"false": "office_chair", "true": "office_chair"}),
                           ("office_monitor", {"false": "office_monitor", "true": "office_monitor_on"})):
         variants = {}
         for facing, y in facing_y.items():
@@ -595,8 +747,19 @@ def main():
                 v = {"model": rf + m}
                 if y:
                     v["y"] = y
-                variants["facing=%s,lit=%s" % (facing, lit)] = v
+                for wet in ("false", "true"):
+                    variants["facing=%s,lit=%s,waterlogged=%s" % (facing, lit, wet)] = v
         state(block, {"variants": variants})
+    variants = {}
+    for facing, y in facing_y.items():
+        for section in desks:
+            v = {"model": rf + "office_desk" + ("" if section == "single" else "_" + section)}
+            if y:
+                v["y"] = y
+            for lit in ("false", "true"):
+                for wet in ("false", "true"):
+                    variants["facing=%s,lit=%s,section=%s,waterlogged=%s" % (facing, lit, section, wet)] = v
+    state("office_desk", {"variants": variants})
 
 
 if __name__ == "__main__":

@@ -58,12 +58,12 @@ public final class FloodedRoom implements Piece {
         return Tile.AIR;
     }
 
-    /** A few things left standing in the water: chairs turned every which way, a desk. -1 for none. */
+    /** A few things left standing in the water (waterlogged): chairs turned every which way, a desk. -1 for none. */
     private static int clutter(Ctx c, int u, int v) {
         if (u < 2 || v < 2 || u > c.width - 3 || v > c.depth - 3) return -1;
         double r = c.roll(u, v, 7);
-        if (r < 0.025) return Tile.of(Tile.CHAIR, (int) Math.floor(c.roll(u, v, 8) * 4));
-        if (r < 0.032) return Tile.of(Tile.DESK, (int) Math.floor(c.roll(u, v, 9) * 4));
+        if (r < 0.025) return Tile.of(Tile.CHAIR, (int) Math.floor(c.roll(u, v, 8) * 4) | Tile.WET);
+        if (r < 0.032) return Tile.of(Tile.DESK, (int) Math.floor(c.roll(u, v, 9) * 4) | Tile.WET);
         return -1;
     }
 

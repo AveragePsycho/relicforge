@@ -1,8 +1,11 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "relicforge:block/office_door_lower",
-    "door": "relicforge:block/office_door_lower",
+    "particle": "relicforge:block/office_door_leaf",
+    "leaf": "relicforge:block/office_door_leaf",
+    "casing": "relicforge:block/office_door_casing",
+    "glass": "relicforge:block/office_door_glass",
+    "metal": "relicforge:block/office_chrome",
     "back": "relicforge:block/backrooms_wallpaper_2_base",
     "edge": "relicforge:block/backrooms_wallpaper_2"
   },
@@ -11,7 +14,7 @@
       "from": [
         0,
         0,
-        0
+        1
       ],
       "to": [
         16,
@@ -19,10 +22,6 @@
         16
       ],
       "faces": {
-        "north": {
-          "texture": "#door",
-          "cullface": "north"
-        },
         "south": {
           "texture": "#back",
           "cullface": "south"
@@ -42,6 +41,196 @@
         "down": {
           "texture": "#edge",
           "cullface": "down"
+        },
+        "north": {
+          "texture": "#leaf"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        -0.5
+      ],
+      "to": [
+        2,
+        16,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        },
+        "down": {
+          "texture": "#casing",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        14,
+        0,
+        -0.5
+      ],
+      "to": [
+        16,
+        16,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        },
+        "down": {
+          "texture": "#casing",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        0,
+        -0.5
+      ],
+      "to": [
+        14,
+        0.5,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        0.5,
+        0.5
+      ],
+      "to": [
+        13.5,
+        3.5,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        11.5,
+        0
+      ],
+      "to": [
+        13,
+        15,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        13,
+        -1.25
+      ],
+      "to": [
+        12.5,
+        14,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        11.5,
+        10,
+        0.25
+      ],
+      "to": [
+        12.5,
+        11,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "down": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
         }
       }
     }

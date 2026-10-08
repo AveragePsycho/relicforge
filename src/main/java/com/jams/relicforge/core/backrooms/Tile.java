@@ -28,8 +28,25 @@ public final class Tile {
             WATER = 15,
             /** A cubicle partition, a block high; variant: which of N, E, S, W (bits 0-3) it joins. */
             PARTITION = 16,
-            /** Office furniture, variant = facing (N, E, S or W); a monitor's bit 2: still on. */
+            /**
+             * Office furniture, variant = facing (N, E, S or W); a monitor's bit 2: still on. Bit 3 on furniture or
+             * a partition ({@link #WET}): it stands in water.
+             */
             DESK = 17, MONITOR = 18, CHAIR = 19;
+
+    /** The variant bit for furniture and partitions standing in water (waterlogged). */
+    public static final int WET = 8, PARTITION_WET = 16;
+
+    /**
+     * A desk's place in a long desk (variant bits 4-5): on its own, the end with the panel leg, between, the end
+     * with the drawer pedestal. The leg is at the desk's left seen from its front (the model's low x), the
+     * pedestal at its right.
+     */
+    public static final int DESK_SINGLE = 0, DESK_LEG = 1, DESK_MIDDLE = 2, DESK_PEDESTAL = 3, DESK_SECTION = 16;
+
+    public static int deskSection(int variant) {
+        return (variant >> 4) & 3;
+    }
 
     /** Carpet variants: a damp patch, and its dark core. */
     public static final int DAMP = 1, MOLD = 2;
