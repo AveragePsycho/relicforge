@@ -1858,7 +1858,7 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
 - **Look and sound:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker, a constant 120 Hz
   ballast hum and, now and then, something far off (a thud, footsteps, a door).
-- **Always changing** (rf143): each region (72 blocks) has an epoch; a region nobody has been near for 5-10 minutes
+- **Always changing** (rf144): each region (72 blocks) has an epoch; a region nobody has been near for 5-10 minutes
   redraws itself as new rooms (doorways between regions never move, so it all stays connected). Regions where
   players have built hold still. Out of sight, walls open into doorways, doorways wall up where there's a way round,
   and lights die or come back; you hear a door slam somewhere. Every 20-40 minutes a big shift: the lights stutter,

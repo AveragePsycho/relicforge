@@ -438,13 +438,14 @@ part("arm", "grasping", 8, provides=["grasping"], stats={"health": 2}, affinity=
 # Claws: three long hooked talons of bone where the fingers were, spurs along the back of the forearm ("blade": a
 # raking sweep that leaves you bleeding).
 talons = []
-for i, x in enumerate((-0.9, 0.0, 0.9)):
-    talons += [bone(f"talon{i}", [cube((-0.28, -5.5, -0.38), (0.28, 0, 0.38), "bone")], parent="hand", pivot=(x, -2.4, -0.1),
-                    rot=(8, 0, (1 - i) * 7), role="claw"),
-               bone(f"hook{i}", [cube((-0.22, -3.2, -0.3), (0.22, 0, 0.3), "bone")], parent=f"talon{i}", pivot=(0, -5.5, 0),
-                    rot=(38, 0, 0), role="claw")]
-talons.append(bone("thumb", [cube((-0.25, -3.5, -0.3), (0.25, 0, 0.3), "bone")], parent="hand", pivot=(-1.4, -1.2, -0.2),
-                   rot=(20, 0, 30), role="claw"))
+# Splayed wide like a raised hand, each knuckled and hooked: the outer two fan out from the palm, the middle one longest.
+for i, (x, fan, ln) in enumerate(((-1.5, -32, 6.0), (0.0, 0, 6.8), (1.5, 32, 6.0))):
+    talons += [bone(f"talon{i}", [cube((-0.3, -ln, -0.4), (0.3, 0, 0.4), "bone"), cube((-0.42, -0.9, -0.5), (0.42, 0, 0.5))],
+                    parent="hand", pivot=(x, -2.2, -0.1), rot=(14, 0, fan), role="claw"),
+               bone(f"hook{i}", [cube((-0.24, -3.6, -0.3), (0.24, 0, 0.3), "bone"), cube((-0.14, -4.6, -0.2), (0.14, -3.6, 0.2), "bone")],
+                    parent=f"talon{i}", pivot=(0, -ln, 0), rot=(42, 0, fan * 0.25), role="claw")]
+talons.append(bone("thumb", [cube((-0.28, -4.2, -0.34), (0.28, 0, 0.34), "bone")],
+                   parent="hand", pivot=(-1.6, -1.0, -0.3), rot=(28, -20, -62), role="claw"))
 part("arm", "claws", 8, provides=["claws"], stats={"attack": 1.5, "speed": 0.01}, affinity=["shred", "damage_over_time", "element:blood"],
      attacks=["blade"],
      bones=[bone("upper", [cube((-1, -10, -1), (1, 0, 1))], rot=(0, 0, -6), stretch=(1.0, 1.12), role="upper"),
@@ -452,7 +453,7 @@ part("arm", "claws", 8, provides=["claws"], stats={"attack": 1.5, "speed": 0.01}
                            cube((-0.25, -7, 0.9), (0.25, -5.6, 1.9), "bone"), cube((-0.25, -4.5, 0.9), (0.25, -3.3, 1.7), "bone"),
                            cube((-0.2, -2.2, 0.9), (0.2, -1.4, 1.5), "bone")],
                  parent="upper", pivot=(0, -10, 0), rot=(8, 0, 0), stretch=(1.0, 1.15), role="lower"),
-            bone("hand", [cube((-1.3, -2.4, -0.7), (1.3, 0, 0.7)), cube((-1.4, -0.8, -0.8), (1.4, 0, 0.8), "muscle")],
+            bone("hand", [cube((-1.9, -2.4, -0.7), (1.9, 0, 0.7)), cube((-1.4, -0.8, -0.8), (1.4, 0, 0.8), "muscle")],
                  parent="lower", pivot=(0, -9, 0), role="end")] + talons)
 
 # Hammerfist: the hand swallowed into a club of gristle and bone, knuckled with plates ("slam": brought down on the

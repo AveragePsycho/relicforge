@@ -2970,8 +2970,13 @@ the anchored door is.
   keys. Compiles against the real jars; not playtested.
 **Check in game first:** walking through an anchored door both ways (the doorstep side, no bounce back); company
 coming along; the rooms page layout with the doorway section on a small window.
+## rf143: Facsimile claws spread wide; head overhaul mockups
 
-## rf143: the Backrooms shuffle (levels as plans, region epochs, cold rebuilds, small and big shifts)
+Jams: "Spread the claws of the facsimile claw hand out so it's more menacing." `arm/claws` (also the Metamorph CLAWS shape, which reads the same part) now fans its three talons 32 degrees apart from a wider palm, each with a skin knuckle and a longer two-step hook, and the thumb splays out sideways. Edited in `tools/gen_facsimile.py`. Core tests 570/570.
+
+Head overhaul mockups (not built, waiting on Jams's pick): /mnt/project-files/facsimile-quality/head_mockups.png. They show sculpted (brow, sockets, cheekbones, hinged jaw), peeled (face hinged off a raw head), eye bloom, mandibles, horned skull and long face.
+
+## rf144: the Backrooms shuffle (levels as plans, region epochs, cold rebuilds, small and big shifts)
 
 Jams (2026-10-08): the Backrooms should feel alive and always changing, feed into other levels (parkade, boiler
 rooms, pool rooms first), copy places players spend time, and regrow fold-taken ground with new things. Design:
