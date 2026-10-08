@@ -41,7 +41,8 @@ public final class ArtifactColors {
     /** For item models: layer 0 is the body (material), layer 1 the accent (rank). */
     public static int tint(ItemStack stack, int layer) {
         return switch (layer) {
-            case 0 -> material(stack);
+            case 0 -> stack.getItem() instanceof net.minecraft.world.item.DyeableLeatherItem d && d.hasCustomColor(stack)
+                    ? d.getColor(stack) : material(stack);   // a dyed armour piece shows its dye in the inventory too
             case 1 -> rarity(stack);
             default -> -1;
         };

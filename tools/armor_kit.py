@@ -191,6 +191,27 @@ COLOURS = rank_colours()
 
 def clamp(v): return max(0, min(255, int(round(v))))
 
+# --- the rank glow ---------------------------------------------------------------------------------
+# The rank trim is an inlay: a muted, darkened line of the rank's colour on the overlay, the same at
+# every rank. What grows with the rank is its glow, a separate full-bright texture drawn additively over
+# the worn armour (client.armor.ArtifactArmorGlowLayer) and baked into the item models' lit layer:
+# Common none, then brighter each rank, Fabled and Mythic with a halo bleeding onto the plate round the
+# trim (Mythic also breathes, in game). Gems and visor slits burn brighter than plain trim.
+GLOW = [0.0, 0.2, 0.36, 0.56, 0.78]
+HALO = [0.0, 0.0, 0.0, 0.12, 0.2]
+GLOW_KIND = {'trim': 1.0, 'gem': 1.15, 'gem_hi': 1.3, 'gem_lo': 0.75, 'glow': 1.3, 'dim': 0.45}
+INLAY_KIND = {'trim': 0.5, 'gem': 0.62, 'gem_hi': 0.74, 'gem_lo': 0.4, 'glow': 0.42, 'dim': 0.36}
+
+def inlay(rgb, f):
+    """The trim's own colour: the rank's colour darkened to f and a quarter of the way to grey."""
+    c = shade(rgb, f); g = sum(c) / 3
+    return tuple(clamp(v * 0.75 + g * 0.25) for v in c)
+
+def glow_add(rgb, amount):
+    """The rank's colour at a glow amount; past 0.9 the core runs hot, toward white."""
+    hot = max(0.0, amount - 0.9) * 1.6
+    return tuple(clamp(v * amount + (255 - v) * hot) for v in rgb)
+
 def shade(rgb, f):
     """A colour darkened (f < 1) or lightened toward white (f > 1)."""
     return tuple(clamp(c * f + (255 - c) * max(0.0, f - 1) * 0.6) for c in rgb)
@@ -295,6 +316,7 @@ class Painter:
         self.over = {r: Image.new('RGBA', (tw, th), (0, 0, 0, 0)) for r in RARITIES}
         self.rnd = random.Random(seed)
         self.rank_cells = []
+        self.glow = {r: {} for r in RARITIES}     # (x, y) -> (amount, face rect), per rank
 
     def noise(self, n): return self.rnd.randint(-n, n)
 
@@ -305,11 +327,11 @@ class Painter:
         """A pixel in its own colour on the overlays (every rank from rank_from); the base keeps a grey."""
         self.grey(x, y, sum(rgb) / 3)
         for k, r in enumerate(RARITIES):
-            if k >= rank_from: self.over[r].putpixel((x, y), tuple(rgb) + (255,))
+            if k >= rank_from: self.over[r].putpixel((x, y), tuple(rgb) + (255,)); self.glow[r].pop((x, y), None)
 
     def clear(self, x, y):
         self.base.putpixel((x, y), (0, 0, 0, 0))
-        for r in RARITIES: self.over[r].putpixel((x, y), (0, 0, 0, 0))
+        for r in RARITIES: self.over[r].putpixel((x, y), (0, 0, 0, 0)); self.glow[r].pop((x, y), None)
 
     def fill(self, rect, mat, face='north', rows=None, skip=None, **o):
         x0, y0, w, h = rect
@@ -323,7 +345,9 @@ class Painter:
                     self.grey(x0 + i, y0 + j, 200)
                     k = (0.92 + 0.12 * ((i + j) % 2 == 0) - (0.22 if j == h - 1 and h > 2 else 0)
                          + (0.1 if j == 0 and h > 2 else 0) + self.noise(3) / 100 + o.get('k', 0))
-                    for r in RARITIES: self.over[r].putpixel((x0 + i, y0 + j), shade(COLOURS[r], k) + (255,))
+                    for r in RARITIES:   # dyed cloth: the rank's colour, deep and a little greyed, never lit
+                        self.over[r].putpixel((x0 + i, y0 + j), inlay(COLOURS[r], 0.8 * k) + (255,))
+                        self.glow[r].pop((x0 + i, y0 + j), None)
                 elif isinstance(v, tuple): self.colour(x0 + i, y0 + j, v)
                 else: self.grey(x0 + i, y0 + j, v)
 
@@ -347,13 +371,35 @@ class Painter:
         if 0 <= i < rect[2] and 0 <= j < rect[3]: self.colour(rect[0] + i, rect[1] + j, rgb, rank_from)
 
     def trim(self, rect, i, j, rank_from=0, kind='trim'):
-        """Rank-coloured pixel at face-local (i, j) for every rank at or above rank_from."""
+        """Rank trim at face-local (i, j) for every rank at or above rank_from: an inlay on the overlay,
+        lit by that rank's glow."""
         if not (0 <= i < rect[2] and 0 <= j < rect[3]): return
+        x, y = rect[0] + i, rect[1] + j
         for k, r in enumerate(RARITIES):
             if k < rank_from: continue
-            f = {'trim': 0.80 + 0.04 * k, 'gem': 1.0, 'gem_hi': 1.0 if k < 3 else 1.35, 'gem_lo': 0.62,
-                 'glow': 0.55 + 0.12 * k, 'dim': 0.6}[kind]
-            self.over[r].putpixel((rect[0] + i, rect[1] + j), shade(COLOURS[r], f) + (255,))
+            self.over[r].putpixel((x, y), inlay(COLOURS[r], INLAY_KIND[kind]) + (255,))
+            if GLOW[k] > 0: self.glow[r][(x, y)] = (GLOW[k] * GLOW_KIND[kind], rect)
+            else: self.glow[r].pop((x, y), None)
+
+    def glow_images(self, r):
+        """(glow, lit) for rank r. glow: the additive light (halo included) for the worn layer, black
+        where unlit; lit: the trim with its glow baked in, opaque only on the trim, for item models."""
+        k = RARITIES.index(r); col = COLOURS[r]
+        glow = Image.new('RGBA', (self.tw, self.th), (0, 0, 0, 0)); lit = glow.copy()
+        halo = {}
+        if HALO[k] > 0:
+            for (x, y), (a, rc) in self.glow[r].items():
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if (nx, ny) in self.glow[r] or not (rc[0] <= nx < rc[0] + rc[2] and rc[1] <= ny < rc[1] + rc[3]): continue
+                    if self.base.getpixel((nx, ny))[3] == 0: continue
+                    halo[(nx, ny)] = max(halo.get((nx, ny), 0), HALO[k] * min(1.0, a))
+        for (x, y), h in halo.items(): glow.putpixel((x, y), glow_add(col, h) + (255,))
+        for (x, y), (a, rc) in self.glow[r].items():
+            glow.putpixel((x, y), glow_add(col, a) + (255,))
+            o = self.over[r].getpixel((x, y))
+            lit.putpixel((x, y), tuple(clamp(o[c] + col[c] * a) for c in range(3)) + (255,))
+        return glow, lit
 
     def gem(self, rect, i, j, rank_from=0, big=False):
         self.trim(rect, i, j, rank_from, 'gem_hi')
@@ -371,6 +417,9 @@ class Painter:
         os.makedirs(ARMOR, exist_ok=True)
         self.base.save(f'{ARMOR}/artifact_{name}.png')
         for r in RARITIES: self.over[r].save(f'{ARMOR}/artifact_{name}_overlay_{r}.png')
+        for r in RARITIES[1:]:
+            g, l = self.glow_images(r)
+            g.save(f'{ARMOR}/artifact_{name}_glow_{r}.png'); l.save(f'{ARMOR}/artifact_{name}_lit_{r}.png')
 
 def rects(c): return face_rects(c.tex, c.size)
 
@@ -455,8 +504,9 @@ def posed(part, faces, pose):
     return [(n, R @ np.array(o, float) + piv, R @ np.array(a, float), R @ np.array(b, float), R @ np.array(m, float))
             for n, o, a, b, m, *_ in faces]
 
-def render(slots, textures, tint, rank, yaw, pose=IDLE, S=7, W=200, H=300, bg=(34, 36, 44)):
-    """An orthographic, z-buffered render of the set worn by a plain player model."""
+def render(slots, textures, tint, rank, yaw, pose=IDLE, S=7, W=200, H=300, bg=(34, 36, 44), dark=1.0, pulse=1.0):
+    """An orthographic, z-buffered render of the set worn by a plain player model. dark scales the lit
+    surfaces (night), leaving the rank glow, which is added full-bright (times pulse), as in game."""
     img = np.zeros((H, W, 3), float)
     for y in range(H): img[y] = np.array(bg) + y * 0.05
     zb = np.full((H, W), np.inf)
@@ -479,30 +529,34 @@ def render(slots, textures, tint, rank, yaw, pose=IDLE, S=7, W=200, H=300, bg=(3
             ok = (s >= 0) & (s < 1) & (t >= 0) & (t < 1)
             if not ok.any(): continue
             depth = O[2] + s * U[2] + t * V[2]
-            col, alpha = sampler(n, s, t, rect_of(n))
+            col, alpha, *g = sampler(n, s, t, rect_of(n))
             ok &= alpha
             facing = M[2] < 0
             sh = 0.55 + 0.45 * max(0.0, float(M @ light)) if facing else 0.45
             sl = (slice(ys0, ys1), slice(xs0, xs1))
             win = ok & (depth < zb[sl] - 1e-5)
             zb[sl] = np.where(win, depth, zb[sl])
-            img[sl] = np.where(win[..., None], col * sh, img[sl])
+            lit = col * sh * dark + (g[0] if g and g[0] is not None else 0)
+            img[sl] = np.where(win[..., None], lit, img[sl])
     for part, (frm, size) in PLAYER.items():
         bnd = [(frm[i], frm[i] + size[i]) for i in range(3)]
         c = np.array(SKIN[part], float)
         draw(posed(part, faces_of(bnd, (0, 0), size, False), pose),
-             lambda n, s, t, r, c=c: (np.broadcast_to(c, s.shape + (3,)), np.ones(s.shape, bool)), lambda n: None)
+             lambda n, s, t, r, c=c: (np.broadcast_to(c, s.shape + (3,)), np.ones(s.shape, bool), None), lambda n: None)
     tintv = np.array([(tint >> 16) & 255, (tint >> 8) & 255, tint & 255], float) / 255
     for slot, cubes in slots.items():
         base, over = textures[slot][0], textures[slot][1][rank]
+        glow = textures[slot][2].get(rank) if len(textures[slot]) > 2 else None
         bA = np.asarray(base, float); oA = np.asarray(over, float)
+        gA = np.asarray(glow, float)[..., :3] * pulse if glow is not None else None
         th, tw = bA.shape[:2]
-        def sampler(n, s, t, rect, bA=bA, oA=oA, tw=tw, th=th):
+        def sampler(n, s, t, rect, bA=bA, oA=oA, gA=gA, tw=tw, th=th):
             u = np.clip((rect[0] + np.floor(s * rect[2])).astype(int), 0, tw - 1)
             v = np.clip((rect[1] + np.floor(t * rect[3])).astype(int), 0, th - 1)
             px = bA[v, u]; col = px[..., :3] * tintv; alpha = px[..., 3] >= 26
             op = oA[v, u]; m = op[..., 3] >= 26
-            return np.where(m[..., None], op[..., :3], col), alpha | m
+            col = np.where(m[..., None], op[..., :3], col)
+            return col, alpha | m, (gA[v, u] if gA is not None else None)
         for part in VISIBLE[slot]:
             if part == 'hat': continue
             t, _, s, _, mir = VANILLA[part]
@@ -512,3 +566,105 @@ def render(slots, textures, tint, rank, yaw, pose=IDLE, S=7, W=200, H=300, bg=(3
             rr = {n: r for n, *_, r in faces_of(((0, 1),) * 3, c.tex, c.size, c.mirror)}
             draw(posed(c.parent, faces_of(c.bounds(), c.tex, c.size, c.mirror), pose), sampler, rr.get)
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+# --- item models -----------------------------------------------------------------------------------
+# The armour pieces in the inventory are the worn models themselves: the slot's shell parts and pieces
+# at rest, as block-model elements on the same textures (the armour textures are stitched into the
+# block atlas by assets/minecraft/atlases/blocks.json). Three layers per cube, each a hair larger than
+# the last so they never fight: the greyscale base (tintindex 0, the material colour), the rank's
+# overlay (untinted details and the trim inlay), and from Uncommon the lit trim, full-bright.
+# Model space (y down, front -z) maps to item space (y up, front +z, facing south like the other armour
+# objects); the set is scaled to fit and centred on the block.
+
+ITEM_FACE = {(1, 0, 0): 'east', (-1, 0, 0): 'west', (0, 1, 0): 'up', (0, -1, 0): 'down', (0, 0, 1): 'south', (0, 0, -1): 'north'}
+# Block-model UV axes per face: the item-space direction of +u and of +v.
+ITEM_UV = {'south': ((1, 0, 0), (0, -1, 0)), 'north': ((-1, 0, 0), (0, -1, 0)), 'east': ((0, 0, -1), (0, -1, 0)),
+           'west': ((0, 0, 1), (0, -1, 0)), 'up': ((1, 0, 0), (0, 0, 1)), 'down': ((1, 0, 0), (0, 0, -1))}
+FLIP = np.array([1, -1, -1], float)
+ITEM_LAYER_GROW = 0.012   # model px between layers
+ITEM_LIGHT = [0, 7, 10, 13, 15]   # the lit trim's own light level per rank (Forge element light)
+
+def opaque(img, r):
+    if r[2] <= 0 or r[3] <= 0: return False
+    return img.crop((r[0], r[1], r[0] + r[2], r[1] + r[3])).getextrema()[3][1] > 0
+
+def painted_rows(img, part):
+    """The y range (part space) of a shell part's painted side faces, or None."""
+    t, frm, s, _, _ = VANILLA[part]
+    R = face_rects(t, s); rows = [j for j in range(s[1]) for f in SIDES if opaque(img, (R[f][0], R[f][1] + j, R[f][2], 1))]
+    return (frm[1] + min(rows), frm[1] + max(rows) + 1) if rows else None
+
+def item_boxes(slot, cubes, deform):
+    """(bounds in model space at rest, tex, size, mirror, part) for the slot's shell parts and pieces."""
+    out = []
+    for part in VISIBLE[slot]:
+        if part == 'hat': continue
+        t, _, s, _, mir = VANILLA[part]
+        out.append((vanilla_bounds(part, deform), t, s, mir, part))
+    for c in cubes: out.append((c.bounds(), c.tex, c.size, c.mirror, c.parent))
+    return out
+
+def item_model(slot, cubes, tw, th, base, over, lit, tex_names, display, rank_index):
+    """One block model (dict) of a worn slot for one rank. tex_names: {'base', 'overlay', 'lit'(or None)}."""
+    boxes = item_boxes(slot, cubes, DEFORM[slot])
+    pts = []   # the frame: what is painted (a boot's shell is the whole leg, painted below the shin)
+    for i, (b, tex, size, mirror, part) in enumerate(boxes):
+        b = [list(r) for r in b]
+        if i < len(boxes) - len(cubes):
+            rows = painted_rows(base, part) or painted_rows(over, part)
+            if not rows: continue
+            g = DEFORM[slot] + VANILLA[part][3]
+            b[1] = [max(b[1][0], rows[0] - g), min(b[1][1], rows[1] + g)]
+        piv = np.array(PIVOT[part], float)
+        for corner in ((b[0][0], b[1][0], b[2][0]), (b[0][1], b[1][1], b[2][1])):
+            pts.append((np.array(corner) + piv) * FLIP)
+    lo, hi = np.min(pts, 0), np.max(pts, 0)
+    k = min(1.0, 15.0 / float(max(hi - lo)))
+    centre = (lo + hi) / 2
+    def place(p): return (np.asarray(p, float) * FLIP - centre) * k + 8
+
+    elements = []
+    layers = [('base', base, 0), ('overlay', over, None)] + ([('lit', lit, None)] if lit is not None else [])
+    # The inside, dark: seen through the hood's face and past cut-off sleeves.
+    for part in VISIBLE[slot]:
+        if part == 'hat': continue
+        rows = painted_rows(base, part) if part != 'head' else (-8, 0)
+        if not rows: continue
+        _, frm, s, _, _ = VANILLA[part]; piv = np.array(PIVOT[part], float)
+        a = place(np.array([frm[0], rows[0], frm[2]]) + piv); b = place(np.array([frm[0] + s[0], rows[1], frm[2] + s[2]]) + piv)
+        f, t = np.minimum(a, b), np.maximum(a, b)
+        el = {'from': [round(v, 4) for v in f], 'to': [round(v, 4) for v in t], 'faces': {}}
+        for name in ITEM_UV: el['faces'][name] = {'uv': [0, 0, 4, 4], 'texture': '#inside', 'tintindex': 0}
+        elements.append(el)
+    for L, (key, img, tint) in enumerate(layers):
+        g = ITEM_LAYER_GROW * L
+        for bounds, tex, size, mirror, part in boxes:
+            piv = np.array(PIVOT[part], float)
+            gb = [(lo_ - g, hi_ + g) for lo_, hi_ in bounds]
+            a = place(np.array([gb[0][0], gb[1][0], gb[2][0]]) + piv); b = place(np.array([gb[0][1], gb[1][1], gb[2][1]]) + piv)
+            f, t = np.minimum(a, b), np.maximum(a, b)
+            faces = {}
+            for n, o, ua, va, m, r in faces_of(bounds, tex, size, mirror):
+                if not opaque(img, r): continue
+                name = ITEM_FACE[tuple(int(round(v)) for v in np.array(m) * FLIP)]
+                U, V = (np.array(d, float) for d in ITEM_UV[name])
+                au, av = np.array(ua, float) * FLIP, np.array(va, float) * FLIP
+                assert abs(au @ U) > 1e-6 and abs(av @ V) > 1e-6, (n, name)   # no quarter turns
+                u0, u1 = (r[0], r[0] + r[2]) if au @ U > 0 else (r[0] + r[2], r[0])
+                v0, v1 = (r[1], r[1] + r[3]) if av @ V > 0 else (r[1] + r[3], r[1])
+                spec = {'uv': [round(u0 * 16 / tw, 4), round(v0 * 16 / th, 4), round(u1 * 16 / tw, 4), round(v1 * 16 / th, 4)],
+                        'texture': '#' + key}
+                if tint is not None: spec['tintindex'] = tint
+                faces[name] = spec
+            if not faces: continue
+            el = {'from': [round(v, 4) for v in f], 'to': [round(v, 4) for v in t], 'faces': faces}
+            if key == 'lit':   # lit by its own glow: dim at Uncommon, full-bright and unshaded from Fabled
+                light = ITEM_LIGHT[rank_index]
+                if light >= 13: el['shade'] = False
+                el['forge_data'] = {'block_light': light, 'sky_light': light}
+            elements.append(el)
+    textures = {'inside': 'relicforge:item/artifact/model/dark', 'base': tex_names['base'], 'overlay': tex_names['overlay'],
+                'particle': tex_names['base']}
+    if lit is not None: textures['lit'] = tex_names['lit']
+    return {'credit': 'Relic Forge, generated by tools/gen_armor_model.py', 'textures': textures,
+            'elements': elements, 'display': display}

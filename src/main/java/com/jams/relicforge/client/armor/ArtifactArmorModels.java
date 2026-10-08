@@ -60,6 +60,12 @@ public final class ArtifactArmorModels {
         return BAKED.computeIfAbsent(key, k -> new HumanoidModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(LAYERS.get(k))));
     }
 
+    /** The baked model of a style's slot (shared with the armour layer), or null for an unknown style. */
+    public static HumanoidModel<LivingEntity> model(String style, EquipmentSlot slot) {
+        String key = key(style, slot);
+        return LAYERS.containsKey(key) ? model(key) : null;
+    }
+
     public static final IClientItemExtensions EXTENSIONS = new IClientItemExtensions() {
         @Override
         public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {

@@ -10,10 +10,16 @@ each, and a paint function per slot for the shell and the details. Together they
 - textures/models/armor/artifact_<slot>_<style>.png, greyscale bases (the game multiplies them by the
   material colour, the dyeable-leather path), vanilla UVs where vanilla has them, the pieces' UVs packed
   into the free space (64x64, or 128x128 when a slot's pieces need the room);
-- textures/models/armor/artifact_<slot>_<style>_overlay_<rarity>.png: the rank trim, pre-coloured with
-  the rank colour (RelicItem.color(rarity)), richer for higher ranks, plus the details that keep their
+- textures/models/armor/artifact_<slot>_<style>_overlay_<rarity>.png: the rank trim as a muted inlay of
+  the rank colour (RelicItem.color(rarity)), more of it at higher ranks, plus the details that keep their
   own colour whatever the material (leather straps, brass buckles, fur, horn, and the heraldic tabard,
-  sash or plume in the rank's colour);
+  sash or plume dyed in the rank's colour);
+- ..._glow_<rarity>.png (Uncommon up): the trim's glow, drawn additively and full-bright over the worn
+  armour by client.armor.ArtifactArmorGlowLayer, brighter each rank, with a halo from Fabled
+  (armor_kit.GLOW, HALO); ..._lit_<rarity>.png: the trim with its glow baked in, for the item models;
+- models/item/artifact_<helmet|chestplate|leggings|boots>_<style>_<rarity>.json: the item models, the
+  worn pieces themselves (armor_kit.item_model), picked by the armor_class and rank item properties
+  from the item's own model; assets/minecraft/atlases/blocks.json stitches their textures;
 - tools/preview/armor_worn.png, an offline render of every style worn (z-buffered orthographic).
 
 The styles, light to heavy, each with its own silhouette:
@@ -40,7 +46,8 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from armor_kit import (Cube, sym, Painter, rects, shell_rects, pack, check_uv, check_attach, check_zfight,
-                       java, render, IDLE, WALK, HERE, ARMOR, SIDES, FACES, STRAP, BRASS, STEEL, shade)  # noqa: E402
+                       java, render, IDLE, WALK, HERE, ARMOR, SIDES, FACES, STRAP, BRASS, STEEL, shade, RARITIES, MOD,
+                       item_model)  # noqa: E402
 
 PREVIEW = f'{HERE}/preview/armor_worn.png'
 BONE = (226, 212, 178)
@@ -691,12 +698,63 @@ def main():
             for c in cubes: P.cube(c, **({'base': base} if c.mat == 'plate' and style == 'heavy' else {}))
             painters[slot](P, {c.name: c for c in cubes})
             P.save(f'{slot}_{style}')
-            textures[slot] = (P.base, P.over)
+            glows = {r: P.glow_images(r) for r in RARITIES[1:]}
+            textures[slot] = (P.base, P.over, {r: g for r, (g, _) in glows.items()}, {r: l for r, (_, l) in glows.items()})
         built.append((style, slots, textures))
         report.append(f'{style}: ' + ', '.join(f'{s} {len(c)} pieces ({sizes[s]}px)' for s, c in slots.items()))
     java([(style, design) for style, design, *_ in STYLES], sizes_of(built))
+    items(built)
     preview(built)
     print('\n'.join(report)); print('checks passed: UVs, attachment, no z-fighting')
+
+# --- item models: the worn pieces themselves, one model per class and rank ---------------------------
+
+ITEM_SLOT = {'head': 'helmet', 'chest': 'chestplate', 'legs': 'leggings', 'feet': 'boots'}
+CLASSES = ['cloth', 'leather', 'chain', 'scale', 'plate', 'heavy']   # ArmorClass order; armor_class = index + 1
+ITEMS = f'{MOD}/src/main/resources/assets/relicforge/models/item'
+ATLAS = f'{MOD}/src/main/resources/assets/minecraft/atlases/blocks.json'
+# Three-quarter on, front toward you, like the other armour objects (gen_artifact_models.OBJECT).
+DISPLAY = {
+    'gui': {'rotation': [20, -30, 0], 'translation': [0, 0, 0], 'scale': [0.9, 0.9, 0.9]},
+    'ground': {'rotation': [0, 0, 0], 'translation': [0, 3, 0], 'scale': [0.35, 0.35, 0.35]},
+    'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [0.75, 0.75, 0.75]},
+    'head': {'rotation': [0, 180, 0], 'translation': [0, 13, 7], 'scale': [1, 1, 1]},
+    'thirdperson_righthand': {'rotation': [75, 225, 0], 'translation': [0, 2.5, 0], 'scale': [0.45, 0.45, 0.45]},
+    'thirdperson_lefthand': {'rotation': [75, 225, 0], 'translation': [0, 2.5, 0], 'scale': [0.45, 0.45, 0.45]},
+    'firstperson_righthand': {'rotation': [0, 225, 0], 'translation': [0, 1, 0], 'scale': [0.45, 0.45, 0.45]},
+    'firstperson_lefthand': {'rotation': [0, 45, 0], 'translation': [0, 1, 0], 'scale': [0.45, 0.45, 0.45]},
+}
+
+def items(built):
+    """models/item/artifact_<item>_<class>_<rank>.json for every class and rank, the item's own model
+    (an unmade piece: plate, Common) choosing among them by the armor_class and rank properties, and
+    the block-atlas sources for the textures they use."""
+    import json
+    sprites = []
+    by_style = {style: (slots, textures) for style, slots, textures in built}
+    for slot, item in ITEM_SLOT.items():
+        overrides = []
+        for ci, style in enumerate(CLASSES):
+            slots, textures = by_style[style]
+            base, over, _, lit = textures[slot]
+            tw, th = base.size
+            stem = f'models/armor/artifact_{slot}_{style}'
+            sprites.append(stem)
+            for k, rank in enumerate(RARITIES):
+                names = {'base': f'relicforge:{stem}', 'overlay': f'relicforge:{stem}_overlay_{rank}',
+                         'lit': f'relicforge:{stem}_lit_{rank}' if k else None}
+                sprites.append(f'{stem}_overlay_{rank}')
+                if k: sprites.append(f'{stem}_lit_{rank}')
+                model = item_model(slot, slots[slot], tw, th, base, over[rank], lit.get(rank), names, DISPLAY, k)
+                name = f'artifact_{item}_{style}_{rank}'
+                with open(f'{ITEMS}/{name}.json', 'w') as f: f.write(json.dumps(model, indent=1) + '\n')
+                overrides.append({'predicate': {'relicforge:armor_class': ci + 1, 'relicforge:rank': k},
+                                  'model': f'relicforge:item/{name}'})
+        top = {'parent': f'relicforge:item/artifact_{item}_plate_common', 'overrides': overrides}
+        with open(f'{ITEMS}/artifact_{item}.json', 'w') as f: f.write(json.dumps(top, indent=1) + '\n')
+    os.makedirs(os.path.dirname(ATLAS), exist_ok=True)
+    with open(ATLAS, 'w') as f:
+        f.write(json.dumps({'sources': [{'type': 'single', 'resource': f'relicforge:{s}'} for s in sprites]}, indent=1) + '\n')
 
 def sizes_of(built):
     return {(style, slot): textures[slot][0].size[0] for style, slots, textures in built for slot in slots}

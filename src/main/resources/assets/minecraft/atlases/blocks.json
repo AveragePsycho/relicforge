@@ -1,0 +1,964 @@
+{
+ "sources": [
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_cloth"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_cloth_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_cloth_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_cloth_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_cloth_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_cloth_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_cloth_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_cloth_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_cloth_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_cloth_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_leather"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_leather_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_leather_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_leather_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_leather_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_leather_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_leather_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_leather_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_leather_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_leather_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_chain"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_chain_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_chain_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_chain_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_chain_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_chain_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_chain_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_chain_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_chain_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_chain_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_scale"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_scale_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_scale_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_scale_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_scale_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_scale_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_scale_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_scale_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_scale_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_scale_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_plate"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_plate_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_plate_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_plate_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_plate_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_plate_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_plate_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_plate_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_plate_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_plate_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_heavy"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_heavy_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_heavy_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_heavy_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_heavy_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_heavy_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_heavy_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_heavy_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_heavy_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_head_heavy_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_cloth"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_cloth_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_cloth_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_cloth_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_cloth_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_cloth_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_cloth_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_cloth_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_cloth_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_cloth_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_leather"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_leather_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_leather_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_leather_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_leather_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_leather_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_leather_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_leather_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_leather_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_leather_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_chain"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_chain_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_chain_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_chain_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_chain_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_chain_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_chain_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_chain_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_chain_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_chain_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_scale"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_scale_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_scale_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_scale_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_scale_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_scale_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_scale_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_scale_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_scale_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_scale_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_plate"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_plate_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_plate_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_plate_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_plate_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_plate_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_plate_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_plate_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_plate_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_plate_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_heavy"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_heavy_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_heavy_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_heavy_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_heavy_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_heavy_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_heavy_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_heavy_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_heavy_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_chest_heavy_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_cloth"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_cloth_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_cloth_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_cloth_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_cloth_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_cloth_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_cloth_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_cloth_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_cloth_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_cloth_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_leather"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_leather_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_leather_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_leather_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_leather_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_leather_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_leather_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_leather_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_leather_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_leather_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_chain"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_chain_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_chain_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_chain_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_chain_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_chain_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_chain_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_chain_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_chain_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_chain_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_scale"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_scale_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_scale_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_scale_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_scale_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_scale_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_scale_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_scale_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_scale_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_scale_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_plate"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_plate_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_plate_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_plate_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_plate_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_plate_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_plate_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_plate_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_plate_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_plate_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_heavy"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_heavy_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_heavy_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_heavy_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_heavy_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_heavy_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_heavy_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_heavy_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_heavy_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_legs_heavy_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_cloth"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_cloth_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_cloth_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_cloth_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_cloth_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_cloth_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_cloth_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_cloth_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_cloth_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_cloth_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_leather"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_leather_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_leather_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_leather_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_leather_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_leather_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_leather_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_leather_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_leather_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_leather_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_chain"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_chain_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_chain_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_chain_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_chain_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_chain_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_chain_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_chain_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_chain_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_chain_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_scale"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_scale_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_scale_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_scale_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_scale_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_scale_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_scale_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_scale_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_scale_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_scale_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_plate"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_plate_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_plate_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_plate_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_plate_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_plate_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_plate_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_plate_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_plate_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_plate_lit_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_heavy"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_heavy_overlay_common"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_heavy_overlay_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_heavy_lit_uncommon"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_heavy_overlay_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_heavy_lit_rare"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_heavy_overlay_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_heavy_lit_fabled"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_heavy_overlay_mythic"
+  },
+  {
+   "type": "single",
+   "resource": "relicforge:models/armor/artifact_feet_heavy_lit_mythic"
+  }
+ ]
+}
