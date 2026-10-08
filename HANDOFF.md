@@ -2942,8 +2942,36 @@ vanilla's seat (three quarters of the hitbox up, in its middle), which put them 
 - **Check in game:** does the shoulder seat clash with an arm or a head part on some bodies; the seat while it walks
   (the trunk bobs, the seat doesn't); first-person view from the shoulder.
 
+## rf142: fold relic polish (no threshold rune, doorways, step in, move threshold, send guests out)
 
-## rf142: the Backrooms shuffle (levels as plans, region epochs, cold rebuilds, small and big shifts)
+Jams: with the relic panel the fold's entrance marker is unnecessary and gets in the way; give fold relics more to do
+from the panel, and at Fabled and Mythic "doorway anchors" that take players into or out of the fold from wherever
+the anchored door is.
+- **No threshold rune.** A fold no longer places `fold_threshold`; the spot it was taken from is still the threshold
+  (cast there to step in, sneak-cast to unfold) and the rooms page shows where it is. The block stays registered so
+  old worlds load: it random-ticks itself away, and using it first still steps you in. Regrowth no longer skips the
+  threshold spot (nothing stands there now); nothing else in regrowth changed.
+- **Guests' way in** (the rune was it): admitted players crouching within 3 blocks of the owner come along when the
+  owner folds or steps in (`RealmService.withCompany`), up to the guest count, and are told whose fold it is.
+- **Rooms page** (`RoomsPanel`, same page): *Step in* (enter the room picked: from its threshold, from anywhere at
+  Mythic, or from another of the relic's rooms; crouching company comes too), *Move threshold here* (pitches the
+  room's threshold where you stand, any non-mod dimension; where you come out, where you cast to step in and unfold,
+  where stored items drop on unfolding), *Send guests out* (when anyone else is inside).
+- **Doorways** (Fabled 2, Mythic 4, one more standing alone; rite param `doorways`, rarity fills in for older
+  relics via `core.realm.Doorstep.limit`): look at a door, open the panel, *Anchor this door here*. Walking through the
+  open door steps you into the room (access and guest limit apply), and leaving by cast or membrane puts you back on
+  that door's step. Inside the room, look at a door and *Make this door the way out to <doorway>*: walking through it
+  brings you out at that doorway, so several doorways make the fold a hub between far-apart doors. Arrival is on the
+  doorstep (the side you anchored from), facing away from the door. Doors can be named and removed; a broken door
+  shows as gone and works again once a door is back. Backrooms doors can't be anchored.
+- Saved in `realm/RoomLinks` (`relicforge_room_links`: pitched thresholds and doorways by room key); unfolding a room
+  forgets its links.
+- Tests: `PanelTest.roomsPageStepsInPitchesAndAnchorsDoors`, `doorstepsAndDoorwayLimits`; lang check covers the new
+  keys. Compiles against the real jars; not playtested.
+**Check in game first:** walking through an anchored door both ways (the doorstep side, no bounce back); company
+coming along; the rooms page layout with the doorway section on a small window.
+
+## rf143: the Backrooms shuffle (levels as plans, region epochs, cold rebuilds, small and big shifts)
 
 Jams (2026-10-08): the Backrooms should feel alive and always changing, feed into other levels (parkade, boiler
 rooms, pool rooms first), copy places players spend time, and regrow fold-taken ground with new things. Design:

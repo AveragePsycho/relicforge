@@ -795,6 +795,16 @@ User's ask: complex relics shouldn't always have an affliction or blessing; and 
   Since rf67 only what nature put there regrows: blocks players placed (`realm/PlacedBlocks`) move into the pocket
   and leave their spot empty, so a fold can't copy a build. Natural blocks (ore, stone, logs) still copy.
 
+## Fold doorways and the rooms page (built in rf142)
+
+- The threshold is a spot, not a block: the rooms page says where it is, and *Move threshold here* pitches it
+  wherever you stand outside the mod's dimensions. Guests come in by crouching beside the owner as they step in.
+- From the rooms page you can also step into the room picked (room to room from inside, from anywhere at Mythic)
+  and send guests out.
+- **Doorways** (Fabled 2, Mythic 4): an ordinary door in the world anchored to a room. Walk through it open and
+  you're in the room; a door inside anchored to it leads back out there. Several doorways make a fold a hub
+  between doors far apart. Access and the guest limit apply to doorways as to the threshold.
+
 ## Portals (built in rf67)
 
 A gate is drawn as an upright oval (`WorldFx.portal`), not particles: a swirling well of the element (two spiral
@@ -1848,7 +1858,7 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
 - **Look and sound:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker, a constant 120 Hz
   ballast hum and, now and then, something far off (a thud, footsteps, a door).
-- **Always changing** (rf142): each region (72 blocks) has an epoch; a region nobody has been near for 5-10 minutes
+- **Always changing** (rf143): each region (72 blocks) has an epoch; a region nobody has been near for 5-10 minutes
   redraws itself as new rooms (doorways between regions never move, so it all stays connected). Regions where
   players have built hold still. Out of sight, walls open into doorways, doorways wall up where there's a way round,
   and lights die or come back; you hear a door slam somewhere. Every 20-40 minutes a big shift: the lights stutter,
