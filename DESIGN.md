@@ -1882,6 +1882,16 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   grows back. Rarely (mostly after Fabled and Mythic folds), the Backrooms seep in instead: a room of wallpaper
   and damp carpet in the hillside, open on one side, with a door on the other that opens onto the Lobby. After
   three days the world grows over it.
+- **Four more levels** (rf156), through the same doors. **The Mall**: three storeys of a dead shopping centre,
+  tiled concourses past dark shop windows, pulled-down shutters and unlit signs, dead shrubs in planters, an
+  atrium open through every storey with glass balustrades, escalators and a dry fountain, and muzak playing to
+  no one. **The Hotel**: the same red-carpeted corridor on four storeys, damask and dark wainscot, brass sconces,
+  numbered doors that are all locked, lift doors (some of them lead elsewhere), and now and then a ballroom two
+  storeys high under chandeliers. **The School**: corridors of lockers, classrooms of desks facing a chalkboard,
+  a gym with a balcony round it, and a bell that rings for a lesson that never starts. **The Library**: tall
+  oak-panelled rooms whose walls are bookcases, stacks, reading rooms of green-shaded lamps, and great halls with
+  a gallery. Each has its own fog, hum and far-off noises. The Lobby leads to all seven; the others lead to the
+  Lobby and the levels that fit them (the Parkade to the Mall and the Hotel, the School to the Library).
 
 ## Relic panels (built in rf83)
 

@@ -1,0 +1,12 @@
+{
+  "parent": "relicforge:block/office_door_lower_0",
+  "textures": {
+    "particle": "relicforge:block/school_door_leaf",
+    "leaf": "relicforge:block/school_door_leaf",
+    "casing": "relicforge:block/school_door_casing",
+    "glass": "relicforge:block/office_door_glass",
+    "metal": "relicforge:block/office_chrome",
+    "back": "relicforge:block/school_wall_0",
+    "edge": "relicforge:block/school_wall_0"
+  }
+}

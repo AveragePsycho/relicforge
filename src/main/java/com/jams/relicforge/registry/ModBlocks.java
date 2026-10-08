@@ -280,4 +280,81 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.SNOW, SoundType.GLASS), 15));
     public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> POOL_DOOR =
             levelDoor("pool_door", MapColor.COLOR_LIGHT_BLUE, SoundType.WOOD);
+
+    // --- rf156: the Mall, the Hotel, the School, the Library. ---
+
+    private static RegistryObject<net.minecraft.world.level.block.StairBlock> levelStairs(String name,
+            java.util.function.Supplier<? extends Block> base, MapColor color, SoundType sound) {
+        return BLOCKS.register(name, () -> new net.minecraft.world.level.block.StairBlock(() -> base.get().defaultBlockState(),
+                backrooms(color, sound)));
+    }
+
+    private static RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> levelLamp(String name, MapColor color,
+            SoundType sound, int light) {
+        return BLOCKS.register(name, () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(color, sound), light));
+    }
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> MALL_TILE =
+            variant("mall_tile", MapColor.TERRACOTTA_WHITE, SoundType.STONE);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> MALL_WALL =
+            variant("mall_wall", MapColor.SAND, SoundType.STONE);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> STOREFRONT =
+            variant("storefront", MapColor.COLOR_BLACK, SoundType.GLASS);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> SHUTTER = BLOCKS.register("shop_shutter",
+            () -> new com.jams.relicforge.backrooms.BackroomsVariantBlock(backrooms(MapColor.METAL, SoundType.CHAIN).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> MALL_LIGHT =
+            levelLamp("mall_light", MapColor.SNOW, SoundType.GLASS, 14);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> PLANTER =
+            variant("mall_planter", MapColor.TERRACOTTA_WHITE, SoundType.STONE);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsFixtureBlock> GLASS_RAILING =
+            fixture("glass_railing", com.jams.relicforge.backrooms.BackroomsFixtureBlock.Kind.RAILING, MapColor.NONE, SoundType.GLASS);
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> HOTEL_CARPET =
+            variant("hotel_carpet", MapColor.COLOR_RED, SoundType.WOOL);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> HOTEL_WALL =
+            variant("hotel_wall", MapColor.COLOR_RED, SoundType.WOOD);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> HOTEL_CEILING =
+            variant("hotel_ceiling", MapColor.QUARTZ, SoundType.STONE);
+    public static final RegistryObject<com.jams.relicforge.backrooms.CagedLampBlock> SCONCE = BLOCKS.register("hotel_sconce",
+            () -> new com.jams.relicforge.backrooms.CagedLampBlock(backrooms(MapColor.GOLD, SoundType.LANTERN).noOcclusion().noCollission()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> CHANDELIER = BLOCKS.register("chandelier",
+            () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.QUARTZ, SoundType.GLASS), 15));
+    public static final RegistryObject<net.minecraft.world.level.block.StairBlock> HOTEL_STAIRS =
+            levelStairs("hotel_stairs", HOTEL_CARPET, MapColor.COLOR_RED, SoundType.WOOL);
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> HOTEL_DOOR =
+            levelDoor("hotel_door", MapColor.COLOR_BROWN, SoundType.WOOD);
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> ELEVATOR_DOOR =
+            levelDoor("elevator_door", MapColor.GOLD, SoundType.METAL);
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> LINOLEUM =
+            variant("linoleum", MapColor.SAND, SoundType.STONE);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> SCHOOL_WALL =
+            variant("school_wall", MapColor.SAND, SoundType.STONE);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsFacingBlock> LOCKER = BLOCKS.register("locker",
+            () -> new com.jams.relicforge.backrooms.BackroomsFacingBlock(backrooms(MapColor.COLOR_BLUE, SoundType.METAL)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsFacingBlock> CHALKBOARD = BLOCKS.register("chalkboard",
+            () -> new com.jams.relicforge.backrooms.BackroomsFacingBlock(backrooms(MapColor.COLOR_GREEN, SoundType.STONE)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> GYM_FLOOR =
+            variant("gym_floor", MapColor.WOOD, SoundType.WOOD);
+    public static final RegistryObject<net.minecraft.world.level.block.StairBlock> SCHOOL_STAIRS =
+            levelStairs("school_stairs", LINOLEUM, MapColor.SAND, SoundType.STONE);
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> SCHOOL_DOOR =
+            levelDoor("school_door", MapColor.WOOD, SoundType.WOOD);
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> LIBRARY_BOOKSHELF =
+            variant("library_bookshelf", MapColor.WOOD, SoundType.WOOD);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> LIBRARY_FLOOR =
+            variant("library_floor", MapColor.WOOD, SoundType.WOOD);
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> LIBRARY_WALL =
+            variant("library_wall", MapColor.WOOD, SoundType.WOOD);
+    public static final RegistryObject<com.jams.relicforge.backrooms.TableLampBlock> READING_LAMP = BLOCKS.register("reading_lamp",
+            () -> new com.jams.relicforge.backrooms.TableLampBlock(backrooms(MapColor.COLOR_GREEN, SoundType.LANTERN).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> PENDANT_LAMP = BLOCKS.register("pendant_lamp",
+            () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.WOOD, SoundType.LANTERN), 13));
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsFixtureBlock> WOOD_RAILING =
+            fixture("wood_railing", com.jams.relicforge.backrooms.BackroomsFixtureBlock.Kind.RAILING, MapColor.WOOD, SoundType.WOOD);
+    public static final RegistryObject<net.minecraft.world.level.block.StairBlock> LIBRARY_STAIRS =
+            levelStairs("library_stairs", LIBRARY_FLOOR, MapColor.WOOD, SoundType.WOOD);
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> LIBRARY_DOOR =
+            levelDoor("library_door", MapColor.WOOD, SoundType.WOOD);
 }

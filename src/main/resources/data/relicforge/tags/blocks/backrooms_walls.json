@@ -4,6 +4,10 @@
     "relicforge:backrooms_wallpaper",
     "relicforge:backrooms_concrete",
     "relicforge:boiler_brick",
-    "relicforge:pool_tile"
+    "relicforge:pool_tile",
+    "relicforge:mall_wall",
+    "relicforge:hotel_wall",
+    "relicforge:school_wall",
+    "relicforge:library_wall"
   ]
 }

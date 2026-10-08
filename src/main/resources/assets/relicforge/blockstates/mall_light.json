@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "relicforge:block/mall_light_on"
+    },
+    "lit=false": {
+      "model": "relicforge:block/mall_light_off"
+    }
+  }
+}

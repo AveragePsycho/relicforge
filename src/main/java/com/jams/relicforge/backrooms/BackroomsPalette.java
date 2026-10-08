@@ -57,6 +57,10 @@ public final class BackroomsPalette {
             case Tile.STYLE_STAIRWELL -> ModBlocks.STAIRWELL_DOOR.get().defaultBlockState();
             case Tile.STYLE_BOILER -> ModBlocks.BOILER_DOOR.get().defaultBlockState();
             case Tile.STYLE_POOL -> ModBlocks.POOL_DOOR.get().defaultBlockState();
+            case Tile.STYLE_HOTEL -> ModBlocks.HOTEL_DOOR.get().defaultBlockState();
+            case Tile.STYLE_ELEVATOR -> ModBlocks.ELEVATOR_DOOR.get().defaultBlockState();
+            case Tile.STYLE_SCHOOL -> ModBlocks.SCHOOL_DOOR.get().defaultBlockState();
+            case Tile.STYLE_LIBRARY -> ModBlocks.LIBRARY_DOOR.get().defaultBlockState();
             default -> ModBlocks.OFFICE_DOOR.get().defaultBlockState()
                     .setValue(OfficeDoorBlock.PATTERN, Math.min(2, (v >> 3) & 3))
                     .setValue(OfficeDoorBlock.FLIPPED, (v & 32) != 0);
@@ -129,6 +133,37 @@ public final class BackroomsPalette {
             case Tile.STEEL_STAIR -> ModBlocks.STEEL_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
             case Tile.POOL_LADDER -> Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, direction(v & 3))
                     .setValue(LadderBlock.WATERLOGGED, (v & Tile.WET) != 0);
+            // ---- rf156: the Mall, the Hotel, the School, the Library ----
+            case Tile.MALL_TILE -> variant(ModBlocks.MALL_TILE.get().defaultBlockState(), v);
+            // Plain, stained, a mullion; a dead sign is 4 + its colour.
+            case Tile.MALL_WALL -> variant(ModBlocks.MALL_WALL.get().defaultBlockState(), (v & 3) == 2 ? 4 + ((v >> 2) & 3) : v & 3);
+            case Tile.STOREFRONT -> variant(ModBlocks.STOREFRONT.get().defaultBlockState(), v);
+            case Tile.SHUTTER -> ModBlocks.SHUTTER.get().defaultBlockState();
+            case Tile.MALL_LIGHT -> lamp(ModBlocks.MALL_LIGHT.get().defaultBlockState(), Direction.DOWN, v);
+            case Tile.PLANTER -> ModBlocks.PLANTER.get().defaultBlockState();
+            case Tile.DEAD_PLANT -> Blocks.DEAD_BUSH.defaultBlockState();
+            case Tile.GLASS_RAIL -> ModBlocks.GLASS_RAILING.get().defaultBlockState().setValue(BackroomsFixtureBlock.FACING, direction(v & 3));
+            case Tile.HOTEL_CARPET -> variant(ModBlocks.HOTEL_CARPET.get().defaultBlockState(), v);
+            case Tile.HOTEL_WALL -> variant(ModBlocks.HOTEL_WALL.get().defaultBlockState(), v);
+            case Tile.HOTEL_CEILING -> variant(ModBlocks.HOTEL_CEILING.get().defaultBlockState(), v);
+            case Tile.SCONCE -> lamp(ModBlocks.SCONCE.get().defaultBlockState(), direction(v & 3), (v >> 2) & 3);
+            case Tile.CHANDELIER -> lamp(ModBlocks.CHANDELIER.get().defaultBlockState(), Direction.DOWN, v);
+            case Tile.HOTEL_STAIR -> ModBlocks.HOTEL_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
+            case Tile.LINOLEUM -> variant(ModBlocks.LINOLEUM.get().defaultBlockState(), v);
+            case Tile.SCHOOL_WALL -> variant(ModBlocks.SCHOOL_WALL.get().defaultBlockState(), v);
+            case Tile.LOCKER -> ModBlocks.LOCKER.get().defaultBlockState().setValue(BackroomsFacingBlock.FACING, direction(v & 3))
+                    .setValue(BackroomsFacingBlock.VARIANT, (v >> 2) & 3);
+            case Tile.CHALKBOARD -> ModBlocks.CHALKBOARD.get().defaultBlockState().setValue(BackroomsFacingBlock.FACING, direction(v & 3))
+                    .setValue(BackroomsFacingBlock.VARIANT, (v >> 2) & 1);
+            case Tile.GYM_FLOOR -> variant(ModBlocks.GYM_FLOOR.get().defaultBlockState(), v);
+            case Tile.SCHOOL_STAIR -> ModBlocks.SCHOOL_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
+            case Tile.BOOKSHELF -> variant(ModBlocks.LIBRARY_BOOKSHELF.get().defaultBlockState(), v);
+            case Tile.LIBRARY_FLOOR -> variant(ModBlocks.LIBRARY_FLOOR.get().defaultBlockState(), v);
+            case Tile.LIBRARY_WALL -> variant(ModBlocks.LIBRARY_WALL.get().defaultBlockState(), v);
+            case Tile.READING_LAMP -> lamp(ModBlocks.READING_LAMP.get().defaultBlockState(), Direction.UP, v);
+            case Tile.PENDANT -> lamp(ModBlocks.PENDANT_LAMP.get().defaultBlockState(), Direction.DOWN, v);
+            case Tile.WOOD_RAIL -> ModBlocks.WOOD_RAILING.get().defaultBlockState().setValue(BackroomsFixtureBlock.FACING, direction(v & 3));
+            case Tile.LIBRARY_STAIR -> ModBlocks.LIBRARY_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
             default -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
         };
     }

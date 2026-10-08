@@ -1,0 +1,133 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/library_wall_2",
+    "c": "relicforge:block/library_wall_2",
+    "brass": "relicforge:block/hotel_brass",
+    "bulb": "relicforge:block/pendant_bulb_off"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#c",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#c",
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#c",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#c",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#c",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#c",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        -7,
+        7.5
+      ],
+      "to": [
+        8.5,
+        0,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        -10,
+        5
+      ],
+      "to": [
+        11,
+        -7,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#brass"
+        },
+        "south": {
+          "texture": "#brass"
+        },
+        "east": {
+          "texture": "#brass"
+        },
+        "west": {
+          "texture": "#brass"
+        },
+        "up": {
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        -10.5,
+        6
+      ],
+      "to": [
+        10,
+        -10,
+        10
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bulb"
+        },
+        "north": {
+          "texture": "#bulb"
+        },
+        "south": {
+          "texture": "#bulb"
+        },
+        "east": {
+          "texture": "#bulb"
+        },
+        "west": {
+          "texture": "#bulb"
+        }
+      }
+    }
+  ]
+}

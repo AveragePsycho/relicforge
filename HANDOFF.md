@@ -3245,3 +3245,32 @@ cooldowns (`Behemoth.refill`). Relic cooldowns, including a calamity's burnout, 
   donor tree); harmless, vanilla-checked on load. Not run in game: **check** the donor generation actually
   completes (log warns "Fresh ground for a fold couldn't be grown" if not), the time it takes, rim fit on hills,
   and the seep door.
+
+## rf156: the Mall, the Hotel, the School and the Library
+
+- Four new Backrooms levels on `GridLevel` (`core/backrooms/MallLevel`, `HotelLevel`, `SchoolLevel`, `LibraryLevel`),
+  each its own dimension (`data/relicforge/dimension/<id>.json`, biome with its fog, hum and far-off sounds).
+- `GridLevel` gained **spans** (`span()`, `Span`, `inSpan`, `spanPost`, `gallery`): one room open through several
+  cells and storeys (the mall atrium, the hotel ballroom, the school gym, the library hall), its upper storeys a
+  gallery round the void. Also `wallDoor` (a door in a wall line, with an exit and passage share), `againstWall`,
+  `ways`, `rimSide`, `lampState`.
+- **Door codes in wall columns are `-1 - code`** (Boiler too): code 0 is a locked north door, which read as open
+  before and left 1-wide gaps. Furniture (lockers, desks, library tables) never goes in a cell a flight touches.
+- Tiles 40-66 (Mall 40-47, Hotel 48-53, School 54-59, Library 60-66); door styles now 3 bits: 4 hotel, 5 lift,
+  6 classroom, 7 library. `Tile.open` includes dead plants, sconces and reading lamps.
+- Blocks (`ModBlocks` rf156): mall_tile, mall_wall (variants 4-7 dead signs), storefront, shop_shutter, mall_light,
+  mall_planter (in `minecraft:dead_bush_may_place_on`; the shrub is vanilla's dead bush), glass_railing,
+  hotel_carpet, hotel_wall, hotel_ceiling, hotel_sconce (`CagedLampBlock`), chandelier and pendant_lamp (ceiling
+  blocks with a hanging model), hotel_stairs, hotel_door, elevator_door, linoleum, school_wall, locker and
+  chalkboard (`BackroomsFacingBlock`: facing + variant), gym_floor, school_stairs, school_door, library_bookshelf,
+  library_floor, library_wall, reading_lamp (`TableLampBlock`), wood_railing, library_stairs, library_door.
+  Assets: `python3 tools/gen_backrooms_levels.py rf156`; sounds: `python3 tools/gen_backrooms_sounds.py rf156`.
+- Passages (`BackroomsPassages.EXITS`): Lobby to all seven; Parkade to Lobby, Boiler, Mall, Hotel; Boiler to
+  Lobby, Parkade, Pool, School; Pool to Lobby, Boiler, Hotel; Mall to Lobby, Parkade, Hotel; Hotel to Lobby, Mall,
+  Pool, Parkade; School to Lobby, Boiler, Library; Library to Lobby, School, Hotel.
+- `BackroomsLevelsTest` covers the four (connected through shuffles, doors stand in walls, everything shows up).
+  Previews: `LEVEL=mall tools/backrooms_preview/render.sh ...` (also hotel, school, library); renders in
+  /mnt/project-files/backrooms/v7/.
+- Not run in game: **check** the glass balustrade and chandelier render types, the dead bush staying put on its
+  planter, the lift doors' look, and fog distances.
+

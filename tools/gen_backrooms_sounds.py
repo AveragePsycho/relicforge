@@ -3,7 +3,8 @@
 noises (a far-off thud, footsteps somewhere else, a door closing a long way away), all heard through a lot
 of carpet and drywall. Deterministic. Needs numpy and ffmpeg (libvorbis): python3 tools/gen_backrooms_sounds.py
 rf150 adds the deeper levels' hums and far-off noises (the parkade, the boiler rooms, the pool rooms); pass
-"levels" to make only those: python3 tools/gen_backrooms_sounds.py levels"""
+"levels" to make only those: python3 tools/gen_backrooms_sounds.py levels
+rf156 adds the Mall, the Hotel, the School and the Library: python3 tools/gen_backrooms_sounds.py rf156"""
 import os, subprocess, tempfile, wave
 import numpy as np
 
@@ -215,11 +216,141 @@ def levels():
     level_distant()
 
 
+# ---- rf156: the Mall, the Hotel, the School, the Library ------------------------------------------------
+
+def tone(t, f, a=1.0):
+    return a * np.sin(2 * np.pi * f * t)
+
+
+def mall_hum():
+    """The mall: air handlers on the roof, and a muzak loop playing to no one a long way off (slow chords
+    through the ceiling, all the treble gone)."""
+    rng = np.random.default_rng(1541)
+    n = 8 * RATE
+    t = np.arange(n) / RATE
+    hvac = noise_loop(rng, n, 220) + 0.3 * sum(tone(t, f, a) for f, a in ((45, 1.0), (90, 0.4)))
+    chords = ((220.0, 277.18, 329.63), (196.0, 246.94, 311.13), (174.61, 220.0, 261.63), (196.0, 246.94, 293.66))
+    music = np.zeros(n)
+    for i, chord in enumerate(chords):
+        j = i * 2 * RATE
+        k = 2 * RATE
+        tt = np.arange(k) / RATE
+        env = np.minimum(1, tt / 0.3) * np.minimum(1, (2 - tt) / 0.4)
+        music[j:j + k] += env * sum(tone(tt, f) + 0.3 * tone(tt, 2 * f) for f in chord) * (1 + 0.1 * tone(tt, 5))
+    music = lowpass(music, 500)
+    x = 0.55 * hvac / np.abs(hvac).max() + 0.25 * music / np.abs(music).max()
+    x = looped(fft_reverb(x, 2.5, rng, 0.6, 1500, 5.0), n)
+    save("mall_hum", x, 0.42)
+
+
+def hotel_hum():
+    """The hotel: thick carpet and still air, the air conditioning's low breath, a lift motor somewhere in the walls."""
+    rng = np.random.default_rng(1542)
+    n = 8 * RATE
+    t = np.arange(n) / RATE
+    air = noise_loop(rng, n, 160)
+    motor = sum(tone(t, f, a) for f, a in ((50, 0.6), (100, 1.0), (150, 0.25)))
+    motor *= 0.5 + 0.5 * np.sin(np.pi * t / 8) ** 2  # the lift running up, and stopping
+    x = 0.7 * air + 0.15 * motor / np.abs(motor).max()
+    x = looped(fft_reverb(x, 0.8, rng, 0.25, 700), n)  # a dead, carpeted space
+    save("hotel_hum", x, 0.35)
+
+
+def school_hum():
+    """The school: tube lights buzzing in an empty corridor, a radiator ticking, a hard, echoing room tone."""
+    rng = np.random.default_rng(1543)
+    n = 8 * RATE
+    t = np.arange(n) / RATE
+    buzz = sum(tone(t, f, a) for f, a in ((100, 0.5), (200, 1.0), (300, 0.4), (400, 0.2)))
+    air = noise_loop(rng, n, 1200)
+    x = 0.25 * buzz / np.abs(buzz).max() + 0.3 * air
+    for at in (0.7, 2.9, 3.4, 6.6):  # the radiator
+        j = int(at * RATE)
+        k = int(0.03 * RATE)
+        tick = rng.standard_normal(k) * np.exp(-np.arange(k) / RATE * 200)
+        x[j:j + k] += 0.35 * (tick - lowpass(tick, 1500))
+    x = looped(fft_reverb(x, 2.0, rng, 0.5, 3000, 5.0), n)  # block walls and lino
+    save("school_hum", x, 0.38)
+
+
+def library_hum():
+    """The library: almost nothing. Room tone soaked up by books, and a clock ticking somewhere."""
+    rng = np.random.default_rng(1544)
+    n = 8 * RATE
+    air = noise_loop(rng, n, 400)
+    x = 0.4 * air
+    for i in range(8):  # one tick a second
+        j = int((i + 0.25) * RATE)
+        k = int(0.02 * RATE)
+        tt = np.arange(k) / RATE
+        x[j:j + k] += 0.5 * np.sin(2 * np.pi * (2400 if i % 2 else 2000) * tt) * np.exp(-tt * 300)
+    x = looped(fft_reverb(x, 1.6, rng, 0.45, 2200), n)
+    save("library_hum", x, 0.3)
+
+
+def rf156_distant():
+    rng = np.random.default_rng(1545)
+    # The mall: a shutter rattling down, then (2) a PA chime, with no announcement after it.
+    k = int(1.4 * RATE)
+    tt = np.arange(k) / RATE
+    rattle = rng.standard_normal(k) * (0.6 + 0.4 * (np.sin(2 * np.pi * 22 * tt) > 0.3)) * np.minimum(1, tt / 0.05)
+    rattle = lowpass(rattle, 1400) * np.where(tt < 1.2, 1, np.exp(-(tt - 1.2) * 20))
+    rattle = np.concatenate([rattle, 0.8 * thud(rng, 0.4, 400)])
+    save("mall_distant_1", fft_reverb(rattle, 2.6, rng, 0.75, 1500), 0.5)
+    chime = np.zeros(int(1.8 * RATE))
+    for i, f in enumerate((659.25, 523.25, 392.0)):
+        j = int(i * 0.45 * RATE)
+        tt = np.arange(len(chime) - j) / RATE
+        chime[j:] += (tone(tt, f) + 0.3 * tone(tt, 2 * f)) * np.exp(-tt * 2.5)
+    save("mall_distant_2", fft_reverb(lowpass(chime, 1600), 2.8, rng, 0.8, 1500), 0.4)
+    # The hotel: a lift's bell, then (2) a room door pulled shut down the corridor.
+    tt = np.arange(int(1.5 * RATE)) / RATE
+    ding = (tone(tt, 1318.5) + 0.5 * tone(tt, 2637) + 0.2 * tone(tt, 3520)) * np.exp(-tt * 3)
+    save("hotel_distant_1", fft_reverb(lowpass(ding, 2500), 1.2, rng, 0.4, 2000), 0.35)
+    n = int(0.05 * RATE)
+    latch = rng.standard_normal(n) * np.exp(-np.arange(n) / RATE * 120)
+    x = np.concatenate([0.7 * thud(rng, 0.35, 260), latch * 0.4])
+    save("hotel_distant_2", fft_reverb(x, 1.0, rng, 0.35, 900), 0.5)
+    # The school: a bell ringing for a lesson that never starts, then (2) a locker slammed far off.
+    k = int(2.2 * RATE)
+    tt = np.arange(k) / RATE
+    bell = (tone(tt, 880) + 0.6 * tone(tt, 1760) + 0.3 * tone(tt, 2640)) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 18 * tt)))
+    bell *= np.minimum(1, tt / 0.02) * np.where(tt < 1.8, 1, np.exp(-(tt - 1.8) * 12))
+    save("school_distant_1", fft_reverb(lowpass(bell, 2200), 2.2, rng, 0.7, 2500), 0.35)
+    n = int(0.12 * RATE)
+    clang = rng.standard_normal(n) * np.exp(-np.arange(n) / RATE * 40)
+    tt = np.arange(n) / RATE
+    clang = clang * 0.4 + (tone(tt, 310) + 0.6 * tone(tt, 523)) * np.exp(-tt * 30)
+    save("school_distant_2", fft_reverb(np.concatenate([clang, 0.5 * thud(rng, 0.3, 300)]), 2.0, rng, 0.7, 2500), 0.5)
+    # The library: a book falling flat, then (2) a trolley's wheel squeaking, a few times, slowly.
+    n = int(0.03 * RATE)
+    slap = rng.standard_normal(n) * np.exp(-np.arange(n) / RATE * 160)
+    save("library_distant_1", fft_reverb(np.concatenate([slap, 0.6 * thud(rng, 0.25, 350)]), 1.8, rng, 0.6, 1800), 0.5)
+    squeak = np.zeros(int(2.4 * RATE))
+    for i in range(3):
+        j = int(i * 0.7 * RATE)
+        tt = np.arange(int(0.18 * RATE)) / RATE
+        f = 1900 + 300 * np.sin(np.pi * tt / 0.18)
+        squeak[j:j + len(tt)] += np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.sin(np.pi * tt / 0.18)
+    save("library_distant_2", fft_reverb(lowpass(squeak, 2600), 1.8, rng, 0.65, 1800), 0.3)
+
+
+def rf156():
+    mall_hum()
+    hotel_hum()
+    school_hum()
+    library_hum()
+    rf156_distant()
+
+
 if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["levels"]:
         levels()
+    elif sys.argv[1:] == ["rf156"]:
+        rf156()
     else:
         hum()
         distant()
         levels()
+        rf156()

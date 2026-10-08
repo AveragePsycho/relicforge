@@ -1,0 +1,12 @@
+{
+  "parent": "relicforge:block/office_door_upper_0",
+  "textures": {
+    "particle": "relicforge:block/library_door_leaf",
+    "leaf": "relicforge:block/library_door_leaf",
+    "casing": "relicforge:block/library_door_casing",
+    "glass": "relicforge:block/office_door_glass",
+    "metal": "relicforge:block/hotel_brass",
+    "back": "relicforge:block/library_wall_0",
+    "edge": "relicforge:block/library_wall_0"
+  }
+}

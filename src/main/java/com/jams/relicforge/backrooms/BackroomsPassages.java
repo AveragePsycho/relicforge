@@ -43,10 +43,14 @@ public final class BackroomsPassages {
 
     /** Where each level's passage doors (and its noclips) lead. */
     private static final Map<String, String[]> EXITS = Map.of(
-            "lobby", new String[] {"parkade", "boiler_rooms", "pool_rooms"},
-            "parkade", new String[] {"lobby", "boiler_rooms"},
-            "boiler_rooms", new String[] {"lobby", "parkade", "pool_rooms"},
-            "pool_rooms", new String[] {"lobby", "boiler_rooms"});
+            "lobby", new String[] {"parkade", "boiler_rooms", "pool_rooms", "mall", "hotel", "school", "library"},
+            "parkade", new String[] {"lobby", "boiler_rooms", "mall", "hotel"},
+            "boiler_rooms", new String[] {"lobby", "parkade", "pool_rooms", "school"},
+            "pool_rooms", new String[] {"lobby", "boiler_rooms", "hotel"},
+            "mall", new String[] {"lobby", "parkade", "hotel"},
+            "hotel", new String[] {"lobby", "mall", "pool_rooms", "parkade"},
+            "school", new String[] {"lobby", "boiler_rooms", "library"},
+            "library", new String[] {"lobby", "school", "hotel"});
 
     /** Regions tried, in turn, for a door to pair with, and how far out from the level's middle they're picked. */
     private static final int TRIES = 12, REACH = 6;

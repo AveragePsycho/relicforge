@@ -5,6 +5,10 @@ import com.jams.relicforge.core.backrooms.BackroomsLayout;
 import com.jams.relicforge.core.backrooms.BoilerLevel;
 import com.jams.relicforge.core.backrooms.ParkadeLevel;
 import com.jams.relicforge.core.backrooms.PoolLevel;
+import com.jams.relicforge.core.backrooms.HotelLevel;
+import com.jams.relicforge.core.backrooms.LibraryLevel;
+import com.jams.relicforge.core.backrooms.MallLevel;
+import com.jams.relicforge.core.backrooms.SchoolLevel;
 import com.jams.relicforge.core.backrooms.Epochs;
 import com.jams.relicforge.core.backrooms.LevelPlan;
 import com.jams.relicforge.dimension.DimensionTravel;
@@ -45,6 +49,11 @@ public final class BackroomsLevels {
     public static final Def PARKADE = add("parkade", key("parkade"), ParkadeLevel::new, 36);
     public static final Def BOILER_ROOMS = add("boiler_rooms", key("boiler_rooms"), BoilerLevel::new, 26);
     public static final Def POOL_ROOMS = add("pool_rooms", key("pool_rooms"), PoolLevel::new, 64);
+    /** rf156: the Mall, the Hotel, the School, the Library. */
+    public static final Def MALL = add("mall", key("mall"), MallLevel::new, 56);
+    public static final Def HOTEL = add("hotel", key("hotel"), HotelLevel::new, 30);
+    public static final Def SCHOOL = add("school", key("school"), SchoolLevel::new, 34);
+    public static final Def LIBRARY = add("library", key("library"), LibraryLevel::new, 28);
 
     private static Def add(String id, ResourceKey<Level> key, LongFunction<LevelPlan> plan, float fog) {
         Def d = new Def(id, key, plan, fog);

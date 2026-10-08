@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "relicforge:block/library_wall_0",
+    "top": "relicforge:block/library_floor_0",
+    "side": "relicforge:block/library_wall_0"
+  }
+}

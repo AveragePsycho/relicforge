@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "relicforge:block/mall_wall_0",
+    "side": "relicforge:block/mall_wall_0",
+    "bottom": "relicforge:block/mall_lens_on"
+  }
+}

@@ -1,6 +1,10 @@
 package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.backrooms.BoilerLevel;
+import com.jams.relicforge.core.backrooms.HotelLevel;
+import com.jams.relicforge.core.backrooms.LibraryLevel;
+import com.jams.relicforge.core.backrooms.MallLevel;
+import com.jams.relicforge.core.backrooms.SchoolLevel;
 import com.jams.relicforge.core.backrooms.Epochs;
 import com.jams.relicforge.core.backrooms.GridLevel;
 import com.jams.relicforge.core.backrooms.ParkadeLevel;
@@ -19,12 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The Parkade, the Boiler Rooms and the Pool Rooms (rf150): every storey's floor joined up (ramps and stairs
+ * The Parkade, the Boiler Rooms and the Pool Rooms (rf150), the Mall, the Hotel, the School and the Library (rf156): every storey's floor joined up (ramps and stairs
  * between storeys, chutes down and back up through the water), nowhere you can get to but not leave, water
  * that stays put, and a shuffled region that changes nothing outside itself.
  */
 class BackroomsLevelsTest {
-    static final List<LongFunction<GridLevel>> LEVELS = List.of(ParkadeLevel::new, BoilerLevel::new, PoolLevel::new);
+    static final List<LongFunction<GridLevel>> LEVELS = List.of(ParkadeLevel::new, BoilerLevel::new, PoolLevel::new,
+            MallLevel::new, HotelLevel::new, SchoolLevel::new, LibraryLevel::new);
 
     /** A block of whole regions, filled. */
     static final class World {
@@ -272,7 +277,11 @@ class BackroomsLevelsTest {
             }
             int[] want = w.level instanceof ParkadeLevel ? new int[] {Tile.CAR, Tile.CONCRETE_SLAB, Tile.PILLAR, Tile.SODIUM_LAMP, Tile.DOOR_LOWER}
                     : w.level instanceof BoilerLevel ? new int[] {Tile.BOILER, Tile.GRATE, Tile.RAILING, Tile.PIPES, Tile.CAGED_LAMP, Tile.STEEL_STAIR, Tile.STEAM_VENT, Tile.VALVE, Tile.DOOR_LOWER}
-                    : new int[] {Tile.WATER, Tile.POOL_STAIR, Tile.POOL_LIGHT, Tile.DOOR_LOWER};
+                    : w.level instanceof PoolLevel ? new int[] {Tile.WATER, Tile.POOL_STAIR, Tile.POOL_LIGHT, Tile.DOOR_LOWER}
+                    : w.level instanceof MallLevel ? new int[] {Tile.STOREFRONT, Tile.SHUTTER, Tile.MALL_LIGHT, Tile.PLANTER, Tile.DEAD_PLANT, Tile.GLASS_RAIL, Tile.WATER, Tile.STEEL_STAIR, Tile.DOOR_LOWER}
+                    : w.level instanceof HotelLevel ? new int[] {Tile.HOTEL_CARPET, Tile.SCONCE, Tile.CHANDELIER, Tile.HOTEL_STAIR, Tile.WOOD_RAIL, Tile.DOOR_LOWER}
+                    : w.level instanceof SchoolLevel ? new int[] {Tile.LOCKER, Tile.CHALKBOARD, Tile.DESK, Tile.CHAIR, Tile.GYM_FLOOR, Tile.SCHOOL_STAIR, Tile.LIGHT, Tile.DOOR_LOWER}
+                    : new int[] {Tile.BOOKSHELF, Tile.READING_LAMP, Tile.PENDANT, Tile.WOOD_RAIL, Tile.LIBRARY_STAIR, Tile.DESK, Tile.DOOR_LOWER};
             for (int k : want) assertTrue(kinds.getOrDefault(k, 0) > 0, w.level.id() + ": no tile kind " + k);
             System.out.println("  " + w.level.id() + ": doors to other levels " + passages + ", exits " + exits + ", kinds " + kinds.keySet());
         }

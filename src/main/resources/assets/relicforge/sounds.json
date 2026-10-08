@@ -39,5 +39,45 @@
       {"name": "relicforge:backrooms/pool_distant_1", "volume": 0.45},
       {"name": "relicforge:backrooms/pool_distant_2", "volume": 0.5}
     ]
+  },
+  "backrooms.mall_hum": {
+    "sounds": [{"name": "relicforge:backrooms/mall_hum", "volume": 0.5}]
+  },
+  "backrooms.hotel_hum": {
+    "sounds": [{"name": "relicforge:backrooms/hotel_hum", "volume": 0.45}]
+  },
+  "backrooms.school_hum": {
+    "sounds": [{"name": "relicforge:backrooms/school_hum", "volume": 0.5}]
+  },
+  "backrooms.library_hum": {
+    "sounds": [{"name": "relicforge:backrooms/library_hum", "volume": 0.4}]
+  },
+  "backrooms.mall_distant": {
+    "subtitle": "subtitles.relicforge.backrooms.mall_distant",
+    "sounds": [
+      {"name": "relicforge:backrooms/mall_distant_1", "volume": 0.5},
+      {"name": "relicforge:backrooms/mall_distant_2", "volume": 0.4}
+    ]
+  },
+  "backrooms.hotel_distant": {
+    "subtitle": "subtitles.relicforge.backrooms.hotel_distant",
+    "sounds": [
+      {"name": "relicforge:backrooms/hotel_distant_1", "volume": 0.35},
+      {"name": "relicforge:backrooms/hotel_distant_2", "volume": 0.5}
+    ]
+  },
+  "backrooms.school_distant": {
+    "subtitle": "subtitles.relicforge.backrooms.school_distant",
+    "sounds": [
+      {"name": "relicforge:backrooms/school_distant_1", "volume": 0.35},
+      {"name": "relicforge:backrooms/school_distant_2", "volume": 0.5}
+    ]
+  },
+  "backrooms.library_distant": {
+    "subtitle": "subtitles.relicforge.backrooms.library_distant",
+    "sounds": [
+      {"name": "relicforge:backrooms/library_distant_1", "volume": 0.5},
+      {"name": "relicforge:backrooms/library_distant_2", "volume": 0.35}
+    ]
   }
 }

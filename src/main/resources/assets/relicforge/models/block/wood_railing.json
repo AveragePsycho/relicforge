@@ -1,0 +1,178 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/library_oak_end",
+    "oak": "relicforge:block/library_oak_end"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        14,
+        0.5
+      ],
+      "to": [
+        16,
+        16,
+        2.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oak"
+        },
+        "south": {
+          "texture": "#oak"
+        },
+        "up": {
+          "texture": "#oak"
+        },
+        "down": {
+          "texture": "#oak"
+        },
+        "east": {
+          "texture": "#oak",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#oak",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0.5
+      ],
+      "to": [
+        16,
+        1.5,
+        2.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oak"
+        },
+        "south": {
+          "texture": "#oak"
+        },
+        "up": {
+          "texture": "#oak"
+        },
+        "east": {
+          "texture": "#oak",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#oak",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        1.5,
+        1
+      ],
+      "to": [
+        3.0,
+        14,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oak"
+        },
+        "south": {
+          "texture": "#oak"
+        },
+        "east": {
+          "texture": "#oak"
+        },
+        "west": {
+          "texture": "#oak"
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        1.5,
+        1
+      ],
+      "to": [
+        7.0,
+        14,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oak"
+        },
+        "south": {
+          "texture": "#oak"
+        },
+        "east": {
+          "texture": "#oak"
+        },
+        "west": {
+          "texture": "#oak"
+        }
+      }
+    },
+    {
+      "from": [
+        9.5,
+        1.5,
+        1
+      ],
+      "to": [
+        11.0,
+        14,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oak"
+        },
+        "south": {
+          "texture": "#oak"
+        },
+        "east": {
+          "texture": "#oak"
+        },
+        "west": {
+          "texture": "#oak"
+        }
+      }
+    },
+    {
+      "from": [
+        13.5,
+        1.5,
+        1
+      ],
+      "to": [
+        15.0,
+        14,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#oak"
+        },
+        "south": {
+          "texture": "#oak"
+        },
+        "east": {
+          "texture": "#oak"
+        },
+        "west": {
+          "texture": "#oak"
+        }
+      }
+    }
+  ]
+}

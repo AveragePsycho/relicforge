@@ -3,6 +3,7 @@ painted decks, pillars with hazard feet and bay signs, the ramp slabs, sodium la
 doors), the Boiler Rooms (brick, stained floors, wall pipes, valve wheels, railings, catwalk grates, caged
 lamps, boilers, steam vents, steel stairs, boiler-room doors) and the Pool Rooms (white, mosaic, pool-blue,
 grimy and dark-stripe tile, tile stairs, ceiling lights, changing-room doors).
+rf156 adds the Mall, the Hotel, the School and the Library (only those: python3 tools/gen_backrooms_levels.py rf156).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
@@ -478,6 +479,547 @@ def facing_state(name, m):
     state(name, {"variants": {"facing=%s" % f: dict({"model": rf + m}, **TURN[f]) for f in FACINGS}})
 
 
+# ---- rf156: the Mall ----------------------------------------------------------------------------------------
+
+def mall_tile(kind):
+    """Big polished floor tiles (8 px) in thin grout. 0 cream, 1 charcoal (the checker), 2 grimy, 3 cracked,
+    4 a shop's blue carpet, 5 a shop's wood strip floor."""
+    def fn(x, y):
+        if kind == 4:
+            return shade((58, 74, 112), 0.86 + 0.14 * h(x, y, 400))
+        if kind == 5:
+            plank = y // 4
+            c = shade((150, 108, 66), 0.86 + 0.1 * h((x + plank * 5) // 6, plank, 401) + 0.04 * h(x, y, 402))
+            return shade(c, 0.8) if y % 4 == 3 or (x + plank * 5) % 12 == 0 else c
+        base = (64, 62, 64) if kind == 1 else (226, 216, 196)
+        if x % 8 == 0 or y % 8 == 0:
+            return shade((170, 162, 146) if kind != 1 else (90, 88, 88), 0.95 + 0.05 * h(x, y, 403))
+        c = shade(base, 0.95 + 0.04 * h(x // 8, y // 8, 404) + 0.02 * h(x, y, 405))
+        if (x % 8 + y % 8) in (3, 4) and x % 8 < 4:
+            c = shade(c, 1.06)  # the polish catching the skylight
+        if kind == 2 and h(x // 2, y // 2, 406) > 0.6:
+            c = mix(c, (120, 108, 86), 0.35)
+        if kind == 3:
+            cx = 2 + int(2 * h(y // 3, 2, 407)) + (y * 3) // 4
+            if x == cx:
+                c = shade(c, 0.55)
+        return c
+    return fn
+
+
+SIGN_COLOURS = [(170, 46, 52), (40, 86, 160), (46, 130, 80), (200, 140, 30)]
+
+
+def mall_wall(kind):
+    """Painted plaster. 0 cream, 1 water-stained, 3 a grey mullion between shop windows; 4-7 a dead shop sign,
+    a coloured fascia with pale block letters gone dark."""
+    def fn(x, y):
+        c = shade((222, 212, 188), 0.93 + 0.05 * h(x, y, 410) + 0.02 * h(x // 4, y // 4, 411))
+        if kind == 1:
+            run = 5 + 9 * h(x // 3, 0, 412)
+            if h(x // 3, 1, 413) > 0.4 and y < run:
+                c = mix(c, (150, 130, 90), 0.4 * (1 - y / run) + 0.12)
+        if kind == 3:
+            c = shade((120, 124, 128), 0.9 + 0.08 * h(x, y, 414))
+            if x in (0, 15):
+                c = shade(c, 0.8)
+            if x in (7, 8):
+                c = shade(c, 1.1)
+        if kind >= 4:
+            col = SIGN_COLOURS[kind - 4]
+            if y in (0, 15):
+                return shade((90, 92, 96), 0.95)
+            c = shade(col, 0.82 + 0.1 * h(x, y, 415))
+            if 5 <= y <= 10 and x % 4 != 3 and h(x // 4, kind, 416) > 0.25:
+                c = shade((236, 230, 214), 0.75 + 0.15 * h(x, y, 417))  # unlit letters
+        return c
+    return fn
+
+
+def storefront(poster):
+    """A dark shop window in an aluminium frame, a streak of reflection across it; 1 a sun-faded poster behind."""
+    def fn(x, y):
+        if y in (0, 15) or x in (0, 15):
+            return shade((150, 154, 158), 0.9 + 0.08 * h(x, y, 420))
+        c = shade((28, 34, 40), 0.9 + 0.1 * h(x // 2, y // 2, 421))
+        if poster and 4 <= x <= 11 and 3 <= y <= 12:
+            p = (196, 160, 150) if y < 8 else (150, 170, 190)
+            if 6 <= x <= 9 and 5 <= y <= 7:
+                p = (220, 210, 180)
+            c = mix(c, p, 0.5)
+        if 10 <= x + y <= 12 or x + y == 20:
+            c = mix(c, (190, 200, 210), 0.3)
+        return c
+    return fn
+
+
+def shutter(x, y):
+    """A roll-down grille: horizontal links with gaps you can see through."""
+    if y % 4 == 3:
+        return (0, 0, 0, 0)
+    if y % 4 == 1 and x % 4 == 2:
+        return (0, 0, 0, 0)
+    c = shade((150, 154, 156), 0.85 + 0.1 * h(x, y, 425))
+    return shade(c, 1.12) if y % 4 == 0 else c
+
+
+def mall_lens(on):
+    def fn(x, y):
+        if x in (0, 15) or y in (0, 15):
+            return mall_wall(0)(x, y)
+        if x in (1, 14) or y in (1, 14):
+            return shade((200, 200, 196), 1.0)
+        if on:
+            return shade((248, 250, 244), 0.97 + 0.03 * ((x // 2 + y // 2) % 2))
+        return shade((150, 150, 146), 0.9 + 0.06 * h(x, y, 426))
+    return fn
+
+
+def soil(x, y):
+    c = shade((112, 86, 60), 0.75 + 0.2 * h(x, y, 430))
+    if h(x, y, 431) > 0.92:
+        c = shade((150, 140, 120), 0.9)  # a dry crumb, a cigarette end
+    return c
+
+
+def planter_side(x, y):
+    if y < 2:
+        return shade((196, 190, 178), 0.95 + 0.05 * h(x, y, 432))
+    c = shade((168, 104, 72), 0.88 + 0.08 * h(x, y // 2, 433))
+    return shade(c, 0.85) if (y - 2) % 5 == 4 or x % 8 == 0 else c
+
+
+def glass_pane(x, y):
+    if x in (0, 15):
+        return (200, 220, 222, 150)
+    return (186, 214, 220, 70 if (x + y) % 9 else 120)
+
+
+def chrome2(x, y):
+    return shade((196, 200, 204), 0.85 + 0.15 * h(x, y, 434))
+
+
+# ---- rf156: the Hotel ---------------------------------------------------------------------------------------
+
+def hotel_carpet(kind):
+    """Patterned hotel carpet: a deep red field, a gold diamond lattice with a medallion in each diamond.
+    1 worn to the backing down the middle, 2 stained, 3 the ballroom's gold with red figures."""
+    def fn(x, y):
+        field, figure = ((176, 132, 54), (120, 30, 34)) if kind == 3 else ((126, 28, 34), (190, 150, 66))
+        u, v = (x + y) % 16, (x - y) % 16
+        c = shade(field, 0.86 + 0.12 * h(x, y, 440))
+        if u in (0, 1) or v in (0, 1):
+            c = shade(figure, 0.86 + 0.12 * h(x, y, 441))
+        elif abs(x - 8) + abs(y - 8) <= 2 or abs(x) + abs(y) <= 2 or abs(x - 16) + abs(y) <= 2:
+            c = shade(figure, 0.9)
+        if kind == 1 and 4 <= x <= 11:
+            c = mix(c, (170, 150, 120), 0.35 + 0.25 * h(x, y, 442) * (1 - abs(x - 7.5) / 4))
+        if kind == 2:
+            d = ((x - 9) ** 2 + (y - 6) ** 2) ** 0.5 + 2 * h(x // 2, y // 2, 443)
+            if d < 6:
+                c = shade(c, 0.6)
+        return c
+    return fn
+
+
+def hotel_wall(kind):
+    """0 damask: burgundy paper with a darker repeating flourish; 1 the dark wood wainscot (a raised panel and a
+    rail); 2 damask water-stained; 3 the crown: cream plaster, the moulding stepping out along the top."""
+    def fn(x, y):
+        if kind == 1:
+            c = shade((86, 52, 32), 0.86 + 0.1 * h(x, y // 4, 450))
+            if y < 2:
+                return shade(c, 1.2)  # the dado rail
+            if x in (2, 13) and 4 <= y <= 13 or y in (4, 13) and 2 <= x <= 13:
+                return shade(c, 0.7 if x == 13 or y == 13 else 1.15)
+            return c
+        if kind == 3:
+            c = shade((226, 214, 186), 0.94 + 0.04 * h(x, y, 451))
+            if y < 6:
+                return shade(c, (0.8, 1.05, 0.9, 1.05, 0.85, 0.75)[y])
+            return c if y < 15 else shade(c, 0.85)
+        # A lozenge in each 8 x 16 repeat, the next row's half a repeat over, a gold bud at its heart.
+        c = shade((150, 44, 52), 0.9 + 0.06 * h(x, y, 452))
+        for ox, oy in ((3.5, 7.5), (-0.5, -0.5), (7.5, -0.5), (-0.5, 15.5), (7.5, 15.5)):
+            d = abs((x % 8) - ox) / 3.6 + abs(y - oy) / 7.2
+            if 0.72 <= d <= 1.0:
+                c = shade((118, 32, 42), 0.95)
+            elif d < 0.18:
+                c = shade((180, 142, 80), 0.85)
+        if kind == 2:
+            run = 4 + 10 * h(x // 3, 0, 453)
+            if h(x // 3, 1, 454) > 0.4 and y < run:
+                c = mix(c, (70, 52, 40), 0.45 * (1 - y / run) + 0.15)
+        return c
+    return fn
+
+
+def hotel_ceiling(rose):
+    def fn(x, y):
+        c = shade((232, 224, 204), 0.94 + 0.04 * h(x, y, 456))
+        if rose:
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+            if abs(d - 6) < 0.8 or abs(d - 3.5) < 0.6:
+                c = shade(c, 0.82)
+            elif d < 1.5:
+                c = shade(c, 0.9)
+        return c
+    return fn
+
+
+def brass(x, y):
+    c = shade((182, 144, 64), 0.8 + 0.18 * h(x, y, 460))
+    return shade(c, 1.15) if y % 5 == 0 else c
+
+
+def shade_cloth(on):
+    def fn(x, y):
+        return shade((250, 226, 170), 0.95 + 0.05 * h(x, y, 461)) if on else shade((196, 182, 150), 0.85 + 0.08 * h(x, y, 461))
+    return fn
+
+
+def crystal(on):
+    def fn(x, y):
+        if on:
+            return (255, 250, 232, 255) if (x + y) % 3 else (230, 236, 255, 255)
+        return shade((170, 176, 186), 0.85 + 0.15 * h(x, y, 462))
+    return fn
+
+
+def wood_leaf(base, panels=True, plate=False):
+    def fn(x, y):
+        c = shade(base, 0.86 + 0.08 * h(x, y // 5, 463) + 0.04 * h(x, y, 464))
+        if panels and (x in (3, 12) and 2 <= y <= 13 or y in (2, 13) and 3 <= x <= 12):
+            c = shade(c, 0.75 if x == 12 or y == 13 else 1.12)
+        if plate and 6 <= x <= 9 and 4 <= y <= 5:
+            return brass(x, y)
+        return c
+    return fn
+
+
+def lift_leaf(x, y):
+    c = shade((176, 150, 96), 0.86 + 0.1 * h(x, y // 6, 466))
+    if x in (7, 8):
+        return shade((40, 34, 26), 1.0) if x == 8 else shade(c, 0.7)  # the seam
+    return c
+
+
+# ---- rf156: the School --------------------------------------------------------------------------------------
+
+def linoleum(kind):
+    """Vinyl tiles: 0 cream with grey fleck, 1 green fleck, 2 scuffed with black heel marks, 3 the dark border."""
+    def fn(x, y):
+        base = {0: (214, 206, 182), 1: (150, 176, 140), 2: (206, 198, 174), 3: (92, 96, 88)}[kind]
+        c = shade(base, 0.95 + 0.04 * h(x // 8, y // 8, 470))
+        if h(x, y, 471) > 0.88:
+            c = shade(c, 0.78)
+        if x % 8 == 0 or y % 8 == 0:
+            c = shade(c, 0.9)
+        if kind == 2 and abs((x * 2 + y) % 13 - 6) < 1 and h(x // 3, y // 3, 472) > 0.5:
+            c = shade((40, 40, 40), 1.0)
+        return c
+    return fn
+
+
+def school_wall(kind):
+    """Painted concrete block (8 x 4 with stack-free running bond); 1 the green dado, 2 stained cream."""
+    def fn(x, y):
+        row = y // 4
+        joint = y % 4 == 3 or (x + (4 if row % 2 else 0)) % 8 == 7
+        base = (110, 146, 112) if kind == 1 else (226, 220, 196)
+        c = shade(base, 0.93 + 0.04 * h(x, y, 475))
+        if joint:
+            c = shade(c, 0.88)
+        if kind == 2 and h(x // 4, y // 4, 476) > 0.55:
+            c = mix(c, (176, 160, 116), 0.35)
+        return c
+    return fn
+
+
+LOCKER_COLOURS = [(60, 90, 150), (156, 50, 46), (64, 120, 80), (128, 132, 136)]
+
+
+def locker_front(col):
+    def fn(x, y):
+        c = shade(col, 0.88 + 0.08 * h(x, y // 3, 480))
+        if x in (0, 15) or y in (0, 15):
+            return shade(c, 0.7)
+        if 3 <= x <= 12 and y in (2, 4, 6):
+            return shade((20, 20, 24), 1.0)  # vents
+        if x in (11, 12) and 8 <= y <= 11:
+            return shade((180, 184, 188), 1.0)  # the latch
+        if h(x // 2, y // 2, 481) > 0.92:
+            c = shade(c, 0.8)  # a dent
+        return c
+    return fn
+
+
+def locker_side(col):
+    def fn(x, y):
+        return shade(col, 0.8 + 0.06 * h(x, y // 4, 482))
+    return fn
+
+
+def chalkboard(written):
+    def fn(x, y):
+        if x in (0, 15):
+            return shade((150, 112, 70), 0.9 + 0.08 * h(x, y, 485))
+        c = shade((44, 70, 56), 0.9 + 0.08 * h(x, y, 486))
+        if written and 2 <= x <= 13 and y % 4 == 1 and h(x // 2 + y, y, 487) > 0.35:
+            c = mix(c, (220, 226, 220), 0.6)
+        if h(x, y, 488) > 0.9:
+            c = mix(c, (150, 160, 150), 0.2)  # old dust
+        return c
+    return fn
+
+
+def gym_floor(line):
+    def fn(x, y):
+        strip = x // 2
+        c = shade((206, 162, 104), 0.88 + 0.08 * h(strip, (y + strip * 5) // 8, 490) + 0.04 * h(x, y, 491))
+        if x % 2 == 1 and h(strip, y, 492) > 0.8:
+            c = shade(c, 0.9)
+        if line and 7 <= y <= 8:
+            c = shade((176, 46, 40), 0.95)
+        return c
+    return fn
+
+
+def lino_tread(x, y):
+    if y < 2:
+        return shade((120, 124, 126), 1.0 if y == 0 else 0.85)  # the metal nosing
+    return linoleum(0)(x, y)
+
+
+# ---- rf156: the Library -------------------------------------------------------------------------------------
+
+BOOKS = [(120, 36, 32), (40, 62, 96), (52, 84, 52), (130, 98, 46), (80, 40, 70), (150, 130, 96), (40, 40, 40), (96, 52, 32)]
+
+
+def bookshelf(kind):
+    """Two shelves of spines between oak boards. 0 full, 1 gaps, 2 dusty and cobwebbed, 3 empty."""
+    def fn(x, y):
+        if y in (0, 7, 8, 15) or x in (0, 15):
+            return shade((112, 78, 44), 0.86 + 0.1 * h(x, y, 495))
+        shelf = 0 if y < 8 else 1
+        if kind == 3:
+            return shade((44, 30, 20), 0.9 + 0.1 * h(x, y, 496))
+        book = (x + shelf * 3) // 2
+        gap = kind == 1 and h(book, shelf, 497) > 0.6
+        if gap:
+            return shade((40, 28, 18), 0.95)
+        top = (1 if shelf == 0 else 9) + int(2 * h(book, shelf, 498))
+        if y < top:
+            return shade((40, 28, 18), 0.95)
+        c = shade(BOOKS[int(8 * h(book, shelf, 499)) % 8], 0.85 + 0.1 * h(x, y, 500))
+        if (x + shelf * 3) % 2 == 1:
+            c = shade(c, 0.85)
+        if y == top + 1 and h(book, shelf, 501) > 0.5:
+            c = shade((200, 170, 90), 0.9)  # gilt lettering
+        if kind == 2:
+            c = mix(c, (170, 166, 156), 0.35 + 0.2 * h(x, y, 502))
+            if (x + y) % 7 == 0 and h(x, y, 503) > 0.6:
+                c = (214, 214, 210, 255)  # cobweb
+        return c
+    return fn
+
+
+def oak_end(x, y):
+    return shade((128, 90, 52), 0.86 + 0.08 * h(x, y // 4, 504))
+
+
+def parquet(kind):
+    """0 herringbone oak, 1 worn grey down the middle, 2 a red rug with a gold border."""
+    def fn(x, y):
+        if kind == 2:
+            c = shade((128, 34, 36), 0.86 + 0.1 * h(x, y, 505))
+            if (x + y) % 8 == 0 or (x - y) % 8 == 0:
+                c = shade((150, 110, 60), 0.9)
+            return c
+        block = ((x // 4) + (y // 4)) % 2
+        along = x % 4 if block else y % 4
+        c = shade((150, 104, 60), 0.84 + 0.1 * h(x // 4, y // 4, 506) + 0.04 * h(x, y, 507))
+        if along == 0:
+            c = shade(c, 0.8)
+        if kind == 1:
+            c = mix(c, (150, 140, 124), 0.35 * h(x // 2, y // 2, 508) + 0.15)
+        return c
+    return fn
+
+
+def panelling(dark, coffer=False):
+    def fn(x, y):
+        base = (78, 50, 30) if dark or coffer else (132, 92, 54)
+        c = shade(base, 0.86 + 0.08 * h(x, y // 4, 510) + 0.03 * h(x, y, 511))
+        if coffer:
+            if x < 2 or y < 2 or x > 13 or y > 13:
+                return shade(c, 1.2 if x < 2 or y < 2 else 0.95)
+            return shade(c, 0.7 if x < 4 or y < 4 else 0.82)
+        if x in (1, 14) and 1 <= y <= 14 or y in (1, 14) and 1 <= x <= 14:
+            return shade(c, 0.72 if x == 14 or y == 14 else 1.15)
+        return c
+    return fn
+
+
+def green_glass(on):
+    def fn(x, y):
+        if on:
+            return shade((70, 160, 96), 1.0 + 0.1 * (y < 4))
+        return shade((40, 92, 56), 0.9 + 0.08 * h(x, y, 515))
+    return fn
+
+
+def warm_bulb(on):
+    def fn(x, y):
+        return shade((255, 220, 150), 1.0) if on else shade((140, 130, 110), 0.9 + 0.05 * h(x, y, 516))
+    return fn
+
+
+def rf156_assets():
+    cut = {"render_type": "minecraft:cutout"}
+
+    # ---- the Mall ----
+    variant_block("mall_tile", [mall_tile(k) for k in range(6)])
+    variant_block("mall_wall", [mall_wall(k) for k in (0, 1, 0, 3, 4, 5, 6, 7)])
+    variant_block("storefront", [storefront(p) for p in (False, True)])
+    tex("shop_shutter", shutter)
+    model("shop_shutter", dict({"parent": "minecraft:block/cube_all", "textures": {"all": rf + "shop_shutter"}}, **cut))
+    state("shop_shutter", {"variants": {"": {"model": rf + "shop_shutter"}}})
+    m0 = rf + "mall_wall_0"
+    for on in ("on", "off"):
+        tex("mall_lens_" + on, mall_lens(on == "on"))
+        model("mall_light_" + on, {"parent": "minecraft:block/cube_bottom_top", "textures": {
+            "top": m0, "side": m0, "bottom": rf + "mall_lens_" + on}})
+    lamp("mall_light", "mall_light_on", "mall_light_off")
+    tex("mall_soil", soil)
+    tex("mall_planter_side", planter_side)
+    model("mall_planter", {"parent": "minecraft:block/cube_bottom_top", "textures": {
+        "top": rf + "mall_soil", "side": rf + "mall_planter_side", "bottom": rf + "mall_tile_0"}})
+    state("mall_planter", {"variants": {"": {"model": rf + "mall_planter"}}})
+    tex("glass_pane", glass_pane)
+    tex("mall_chrome", chrome2)
+    g, c = "glass", "chrome"
+    model("glass_railing", {"parent": "minecraft:block/block", "render_type": "minecraft:translucent", "textures": {
+        "particle": rf + "mall_chrome", g: rf + "glass_pane", c: rf + "mall_chrome"},
+        "elements": [
+            el([0, 1, 0.75], [16, 15, 1.25], {"north": g, "south": g, "east": (g, [0, 0, 1, 14]), "west": (g, [0, 0, 1, 14])}),
+            el([0, 15, 0.25], [16, 16.5, 1.75], {"north": c, "south": c, "up": c, "down": c, "east": (c, None, 1), "west": (c, None, 1)}),
+            el([0, 0, 0.25], [16, 1, 1.75], {"north": c, "south": c, "up": c, "east": (c, None, 1), "west": (c, None, 1)})]})
+    facing_state("glass_railing", "glass_railing")
+
+    # ---- the Hotel ----
+    variant_block("hotel_carpet", [hotel_carpet(k) for k in range(4)])
+    variant_block("hotel_wall", [hotel_wall(k) for k in range(4)])
+    variant_block("hotel_ceiling", [hotel_ceiling(r) for r in (False, True)])
+    tex("hotel_brass", brass)
+    for on in ("on", "off"):
+        tex("hotel_shade_" + on, shade_cloth(on == "on"))
+        tex("hotel_crystal_" + on, crystal(on == "on"))
+        b, sh = "brass", "shade"
+        # A sconce facing north (its wall to the south): a backplate, an arm, a little pleated shade.
+        model("hotel_sconce_" + on, {"parent": "minecraft:block/block", "textures": {
+            "particle": rf + "hotel_brass", b: rf + "hotel_brass", sh: rf + "hotel_shade_" + on},
+            "elements": [
+                el([6, 4, 15], [10, 10, 16], {"north": b, "up": b, "down": b, "east": b, "west": b}),
+                el([7.5, 6, 11], [8.5, 7, 15], {"north": b, "up": b, "down": b, "east": b, "west": b}),
+                el([7, 7, 11], [9, 9, 13], {"north": b, "up": b, "east": b, "west": b}),
+                el([5.5, 9, 9.5], [10.5, 13, 14.5], {"north": sh, "south": sh, "east": sh, "west": sh, "down": sh, "up": sh})]})
+        cr = "crystal"
+        hang = [el([7.5, -5, 7.5], [8.5, 0, 8.5], {"north": b, "south": b, "east": b, "west": b}),
+                el([3, -9, 3], [13, -8, 13], {"north": b, "south": b, "east": b, "west": b, "up": b, "down": b}),
+                el([6, -11, 6], [10, -5, 10], {"north": cr, "south": cr, "east": cr, "west": cr, "down": cr})]
+        for dx, dz in ((3, 3), (12, 3), (3, 12), (12, 12), (7.5, 2.5), (7.5, 12.5), (2.5, 7.5), (12.5, 7.5)):
+            hang.append(el([dx, -8, dz], [dx + 1, -6.5, dz + 1], {"north": sh, "south": sh, "east": sh, "west": sh, "up": sh}))
+            hang.append(el([dx, -12, dz], [dx + 1, -9, dz + 1], {"north": cr, "south": cr, "east": cr, "west": cr, "down": cr}))
+        hc = rf + "hotel_ceiling_1"
+        model("chandelier_" + on, {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {
+            "particle": hc, "c": hc, b: rf + "hotel_brass", sh: rf + "hotel_shade_" + on, cr: rf + "hotel_crystal_" + on},
+            "elements": [el([0, 0, 0], [16, 16, 16], {d: ("c", None, 1) for d in ("north", "south", "east", "west", "up", "down")})] + hang})
+    lamp("hotel_sconce", "hotel_sconce_on", "hotel_sconce_off", facing=True)
+    lamp("chandelier", "chandelier_on", "chandelier_off")
+    stairs("hotel_stairs", {"bottom": rf + "hotel_wall_1", "top": rf + "hotel_carpet_0", "side": rf + "hotel_wall_1"})
+    tex("hotel_door_leaf", wood_leaf((96, 58, 34), plate=True))
+    tex("hotel_door_casing", wood_leaf((70, 42, 26), panels=False))
+    door("hotel_door", rf + "hotel_door_leaf", rf + "hotel_door_casing", rf + "hotel_door_leaf",
+         rf + "hotel_brass", rf + "hotel_wall_1", rf + "hotel_wall_0")
+    tex("elevator_door_leaf", lift_leaf)
+    door("elevator_door", rf + "elevator_door_leaf", rf + "hotel_brass", rf + "elevator_door_leaf",
+         rf + "hotel_brass", rf + "hotel_wall_1", rf + "hotel_wall_0")
+
+    # ---- the School ----
+    variant_block("linoleum", [linoleum(k) for k in range(4)])
+    variant_block("school_wall", [school_wall(k) for k in range(3)])
+    variants = {}
+    for i, col in enumerate(LOCKER_COLOURS):
+        tex("locker_front_%d" % i, locker_front(col))
+        tex("locker_side_%d" % i, locker_side(col))
+        sd = rf + "locker_side_%d" % i
+        model("locker_%d" % i, {"parent": "minecraft:block/cube", "textures": {
+            "particle": sd, "north": rf + "locker_front_%d" % i, "south": sd, "east": sd, "west": sd, "up": sd, "down": sd}})
+    for f in FACINGS:
+        for v in range(10):
+            variants["facing=%s,variant=%d" % (f, v)] = dict({"model": rf + "locker_%d" % (v % 4)}, **TURN[f])
+    state("locker", {"variants": variants})
+    variants = {}
+    w0 = rf + "school_wall_0"
+    for i in range(2):
+        tex("chalkboard_%d" % i, chalkboard(i == 1))
+        model("chalkboard_%d" % i, {"parent": "minecraft:block/cube", "textures": {
+            "particle": w0, "north": rf + "chalkboard_%d" % i, "south": w0, "east": w0, "west": w0, "up": w0, "down": w0}})
+    for f in FACINGS:
+        for v in range(10):
+            variants["facing=%s,variant=%d" % (f, v)] = dict({"model": rf + "chalkboard_%d" % (v % 2)}, **TURN[f])
+    state("chalkboard", {"variants": variants})
+    variant_block("gym_floor", [gym_floor(l) for l in (False, True)])
+    tex("school_stair_tread", lino_tread)
+    stairs("school_stairs", {"bottom": rf + "linoleum_3", "top": rf + "school_stair_tread", "side": rf + "linoleum_3"})
+    tex("school_door_leaf", wood_leaf((176, 132, 80), panels=False))
+    tex("school_door_casing", lambda x, y: shade((84, 110, 90), 0.88 + 0.08 * h(x, y, 520)))
+    door("school_door", rf + "school_door_leaf", rf + "school_door_casing", rf + "office_door_glass",
+         rf + "office_chrome", w0, w0)
+
+    # ---- the Library ----
+    tex("library_oak_end", oak_end)
+    variant_block("library_bookshelf", [bookshelf(k) for k in range(4)], lambda i: {
+        "parent": "minecraft:block/cube_column", "textures": {"side": rf + "library_bookshelf_%d" % i, "end": rf + "library_oak_end"}})
+    variant_block("library_floor", [parquet(k) for k in range(3)])
+    variant_block("library_wall", [panelling(False), panelling(True), panelling(True, True)])
+    for on in ("on", "off"):
+        tex("reading_glass_" + on, green_glass(on == "on"))
+        tex("pendant_bulb_" + on, warm_bulb(on == "on"))
+        b, gl, bu = "brass", "glass", "bulb"
+        model("reading_lamp_" + on, {"parent": "minecraft:block/block", "textures": {
+            "particle": rf + "hotel_brass", b: rf + "hotel_brass", gl: rf + "reading_glass_" + on, bu: rf + "pendant_bulb_" + on},
+            "elements": [
+                el([5, 0, 6], [11, 1, 10], {"north": b, "south": b, "east": b, "west": b, "up": b, "down": b}),
+                el([7.5, 1, 7.5], [8.5, 6, 8.5], {"north": b, "south": b, "east": b, "west": b}),
+                el([4, 6, 6.5], [12, 9, 9.5], {"north": gl, "south": gl, "east": gl, "west": gl, "up": gl}),
+                el([4.5, 5.9, 7], [11.5, 6, 9], {"down": bu})]})
+        lc = rf + "library_wall_2"
+        model("pendant_lamp_" + on, {"parent": "minecraft:block/block", "textures": {
+            "particle": lc, "c": lc, b: rf + "hotel_brass", bu: rf + "pendant_bulb_" + on},
+            "elements": [
+                el([0, 0, 0], [16, 16, 16], {d: ("c", None, 1) for d in ("north", "south", "east", "west", "up", "down")}),
+                el([7.5, -7, 7.5], [8.5, 0, 8.5], {"north": b, "south": b, "east": b, "west": b}),
+                el([5, -10, 5], [11, -7, 11], {"north": b, "south": b, "east": b, "west": b, "up": b}),
+                el([6, -10.5, 6], [10, -10, 10], {"down": bu, "north": bu, "south": bu, "east": bu, "west": bu})]})
+    lamp("reading_lamp", "reading_lamp_on", "reading_lamp_off")
+    lamp("pendant_lamp", "pendant_lamp_on", "pendant_lamp_off")
+    o = "oak"
+    rail = [el([0, 14, 0.5], [16, 16, 2.5], {"north": o, "south": o, "up": o, "down": o, "east": (o, None, 1), "west": (o, None, 1)}),
+            el([0, 0, 0.5], [16, 1.5, 2.5], {"north": o, "south": o, "up": o, "east": (o, None, 1), "west": (o, None, 1)})]
+    for bx in (1.5, 5.5, 9.5, 13.5):
+        rail.append(el([bx, 1.5, 1], [bx + 1.5, 14, 2], {"north": o, "south": o, "east": o, "west": o}))
+    model("wood_railing", {"parent": "minecraft:block/block", "textures": {"particle": rf + "library_oak_end", o: rf + "library_oak_end"},
+                           "elements": rail})
+    facing_state("wood_railing", "wood_railing")
+    stairs("library_stairs", {"bottom": rf + "library_wall_0", "top": rf + "library_floor_0", "side": rf + "library_wall_0"})
+    tex("library_door_leaf", wood_leaf((110, 72, 40)))
+    tex("library_door_casing", wood_leaf((80, 52, 30), panels=False))
+    door("library_door", rf + "library_door_leaf", rf + "library_door_casing", rf + "office_door_glass",
+         rf + "hotel_brass", rf + "library_wall_0", rf + "library_wall_0")
+
+
 def main():
     for d in (TEX, MODELS, STATES):
         os.makedirs(d, exist_ok=True)
@@ -638,4 +1180,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["rf156"]:
+        rf156_assets()
+    else:
+        main()
+        rf156_assets()

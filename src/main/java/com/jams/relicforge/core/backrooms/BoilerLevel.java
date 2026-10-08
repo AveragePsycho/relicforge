@@ -167,7 +167,7 @@ public final class BoilerLevel extends GridLevel {
                 for (int y = b + 1; y <= b + 3; y++) out.set(x, y, z, Tile.AIR);
             }
             if (wall < 0) { // a door in the wall
-                int kind = (-wall) & 3, facing = (-wall) >> 2;
+                int kind = (-1 - wall) & 3, facing = (-1 - wall) >> 2;
                 out.set(x, b + 1, z, Tile.door(false, facing, kind, Tile.STYLE_BOILER));
                 out.set(x, b + 2, z, Tile.door(true, facing, kind, Tile.STYLE_BOILER));
             }
@@ -232,7 +232,8 @@ public final class BoilerLevel extends GridLevel {
 
     /**
      * Whether a column is wall: 0 open, 1 wall, 3 a doorway (wall with an opening under its lintel), or
-     * negative for a door in it ({@code -(kind | facing << 2)}).
+     * negative for a door in it ({@code -1 - (kind | facing << 2)}; a locked door facing north is
+     * code 0, so the -1 keeps it from reading as open).
      */
     private int solid(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az, Part part, int x, int z) {
         int cx = ax[0], cz = az[0], ep = st.epoch();
@@ -259,7 +260,7 @@ public final class BoilerLevel extends GridLevel {
             int kind = roll < 0.07 ? 1 : roll < 0.32 ? 2 : 0;
             boolean back = hash(ep, cx, cz, f, alongZ ? 15 : 16) < 0.5;
             int facing = alongZ ? (back ? Tile.W : Tile.E) : (back ? Tile.N : Tile.S);
-            return -(kind | facing << 2);
+            return -1 - (kind | facing << 2);
         }
         return 1;
     }

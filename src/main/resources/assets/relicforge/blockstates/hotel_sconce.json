@@ -1,0 +1,46 @@
+{
+  "variants": {
+    "facing=north,lit=true": {
+      "model": "relicforge:block/hotel_sconce_on"
+    },
+    "facing=east,lit=true": {
+      "model": "relicforge:block/hotel_sconce_on",
+      "y": 90
+    },
+    "facing=south,lit=true": {
+      "model": "relicforge:block/hotel_sconce_on",
+      "y": 180
+    },
+    "facing=west,lit=true": {
+      "model": "relicforge:block/hotel_sconce_on",
+      "y": 270
+    },
+    "facing=up,lit=true": {
+      "model": "relicforge:block/hotel_sconce_on"
+    },
+    "facing=down,lit=true": {
+      "model": "relicforge:block/hotel_sconce_on"
+    },
+    "facing=north,lit=false": {
+      "model": "relicforge:block/hotel_sconce_off"
+    },
+    "facing=east,lit=false": {
+      "model": "relicforge:block/hotel_sconce_off",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "relicforge:block/hotel_sconce_off",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "relicforge:block/hotel_sconce_off",
+      "y": 270
+    },
+    "facing=up,lit=false": {
+      "model": "relicforge:block/hotel_sconce_off"
+    },
+    "facing=down,lit=false": {
+      "model": "relicforge:block/hotel_sconce_off"
+    }
+  }
+}

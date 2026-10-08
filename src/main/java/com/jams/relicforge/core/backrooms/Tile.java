@@ -83,6 +83,72 @@ public final class Tile {
             /** Steel-plate stairs; variant: facing. */
             STEEL_STAIR = 39;
 
+    // ---- the Mall (rf156) ------------------------------------------------------------------------------
+    public static final int
+            /** Polished floor tile; variant: 0 cream, 1 dark checker, 2 grimy, 3 cracked, 4 a shop's blue carpet, 5 a shop's wood. */
+            MALL_TILE = 40,
+            /** Painted plaster; variant: 0 cream, 1 water-stained, 2 a dead shop sign (colour 0-3 in bits 2-3), 3 a grey mullion. */
+            MALL_WALL = 41,
+            /** A dark shop window; variant: 0 plain, 1 a faded poster behind it. */
+            STOREFRONT = 42,
+            /** A roll-down shop grille, pulled shut (you see through it, you don't get through it). */
+            SHUTTER = 43,
+            /** A light panel set in the ceiling; variant a {@link #LAMP_ON lamp state}. */
+            MALL_LIGHT = 44,
+            /** A tiled planter of dry soil. */
+            PLANTER = 45,
+            /** A dead shrub (in a planter). */
+            DEAD_PLANT = 46,
+            /** A glass balustrade with a chrome rail; variant: the side it stands on (N, E, S or W). */
+            GLASS_RAIL = 47;
+
+    // ---- the Hotel (rf156) -----------------------------------------------------------------------------
+    public static final int
+            /** Patterned carpet; variant: 0 red, 1 worn to the backing down the middle, 2 stained, 3 the ballroom's gold. */
+            HOTEL_CARPET = 48,
+            /** Walls; variant: 0 damask, 1 the dark wood wainscot, 2 damask water-stained, 3 the crown moulding. */
+            HOTEL_WALL = 49,
+            /** Plaster ceiling; variant: 0 plain, 1 a moulded rose. */
+            HOTEL_CEILING = 50,
+            /** A brass sconce on a wall; variant: bits 0-1 the way it faces, bits 2-3 a {@link #LAMP_ON lamp state}. */
+            SCONCE = 51,
+            /** A crystal chandelier hung from the ceiling; variant a {@link #LAMP_ON lamp state}. */
+            CHANDELIER = 52,
+            /** Carpeted stairs; variant: facing. */
+            HOTEL_STAIR = 53;
+
+    // ---- the School (rf156) ----------------------------------------------------------------------------
+    public static final int
+            /** Linoleum; variant: 0 cream fleck, 1 green fleck, 2 scuffed, 3 the dark border. */
+            LINOLEUM = 54,
+            /** Painted block wall; variant: 0 cream, 1 the green dado, 2 stained. */
+            SCHOOL_WALL = 55,
+            /** A locker; variant: bits 0-1 the way it faces, bits 2-3 its colour. */
+            LOCKER = 56,
+            /** A chalkboard set in a wall; variant: bits 0-1 the way it faces, bit 2 written on. */
+            CHALKBOARD = 57,
+            /** The gym's maple floor; variant: 0 plain, 1 a painted court line. */
+            GYM_FLOOR = 58,
+            /** Linoleum stairs with a metal nosing; variant: facing. */
+            SCHOOL_STAIR = 59;
+
+    // ---- the Library (rf156) ---------------------------------------------------------------------------
+    public static final int
+            /** A bookcase; variant: 0 full, 1 gaps, 2 dusty and cobwebbed, 3 empty shelves. */
+            BOOKSHELF = 60,
+            /** Floor; variant: 0 parquet, 1 worn parquet, 2 a red reading-room rug. */
+            LIBRARY_FLOOR = 61,
+            /** Walls; variant: 0 oak panelling, 1 dark panelling, 2 the coffered ceiling. */
+            LIBRARY_WALL = 62,
+            /** A green banker's lamp on a reading table; variant a {@link #LAMP_ON lamp state}. */
+            READING_LAMP = 63,
+            /** A pendant lamp hung from the ceiling; variant a {@link #LAMP_ON lamp state}. */
+            PENDANT = 64,
+            /** An oak balustrade round a gallery; variant: the side it stands on. */
+            WOOD_RAIL = 65,
+            /** Oak stairs; variant: facing. */
+            LIBRARY_STAIR = 66;
+
     /** Lamp states (the sodium lamps, caged bulbs and pool lights). */
     public static final int LAMP_ON = 0, LAMP_FLICKER = 1, LAMP_DEAD = 2;
 
@@ -101,7 +167,9 @@ public final class Tile {
     }
 
     /** A door's style: which level's door it is (the office door, the stairwell door, the boiler door, the pool door). */
-    public static final int STYLE_OFFICE = 0, STYLE_STAIRWELL = 1, STYLE_BOILER = 2, STYLE_POOL = 3;
+    public static final int STYLE_OFFICE = 0, STYLE_STAIRWELL = 1, STYLE_BOILER = 2, STYLE_POOL = 3,
+            /** rf156: a hotel room's door, a lift's doors, a classroom door, a library's oak door. */
+            STYLE_HOTEL = 4, STYLE_ELEVATOR = 5, STYLE_SCHOOL = 6, STYLE_LIBRARY = 7;
 
     /**
      * One half of a level's door. {@code kind}: 0 locked, 1 the way out ({@code exit}), 2 a way to another
@@ -116,7 +184,7 @@ public final class Tile {
     }
 
     public static int doorStyle(int code) {
-        return (variant(code) >> 7) & 3;
+        return (variant(code) >> 7) & 7;
     }
 
     /** The variant bit for furniture and partitions standing in water (waterlogged). */
@@ -192,6 +260,7 @@ public final class Tile {
     /** Whether you can stand in it (air, or the shallow water of a flooded room). */
     public static boolean open(int code) {
         int k = kind(code);
-        return k == AIR || k == WATER || k == VALVE || k == CAGED_LAMP || k == POOL_LADDER;
+        return k == AIR || k == WATER || k == VALVE || k == CAGED_LAMP || k == POOL_LADDER || k == DEAD_PLANT || k == SCONCE
+                || k == READING_LAMP;
     }
 }

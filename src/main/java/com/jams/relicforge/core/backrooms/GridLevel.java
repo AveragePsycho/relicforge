@@ -308,6 +308,138 @@ public abstract class GridLevel implements LevelPlan {
         return sides || end;
     }
 
+    // ---- spans: rooms open through more than one storey (rf156) --------------------------------
+
+    /**
+     * A room of region-local cells {@code cx0..cx1, cz0..cz1} (end exclusive) open from storey {@code floor} up
+     * through {@code storeys} storeys: the storeys above its first have only a gallery round its walls.
+     */
+    public record Span(int floor, int storeys, int cx0, int cz0, int cx1, int cz1) {
+        public boolean covers(int f) {
+            return f >= floor && f < floor + storeys;
+        }
+
+        public boolean in(int lx, int lz) {
+            return lx >= cx0 && lx < cx1 && lz >= cz0 && lz < cz1;
+        }
+
+        public boolean top(int f) {
+            return f == floor + storeys - 1;
+        }
+
+        /** As {@link MazeSpec#rooms} wants it. */
+        public int[] cells() {
+            return new int[] {cx0, cz0, cx1, cz1};
+        }
+    }
+
+    /**
+     * A region's span ({@code w} by {@code d} cells, {@code storeys} high), if the roll gives it one: a cell in
+     * from the region's border and clear of the flights that reach any storey it covers.
+     */
+    protected Span span(int rx, int rz, int epoch, Flight[] flights, int w, int d, int storeys, double chance, String what) {
+        SeededRandom r = rand(rx, rz, epoch, 0, what);
+        if (!r.chance(chance) || storeys > floors) return null;
+        for (int attempt = 0; attempt < 16; attempt++) {
+            int f = r.nextInt(floors - storeys + 1);
+            int x0 = r.nextInt(1, cells - w - 1), z0 = r.nextInt(1, cells - d - 1);
+            Span s = new Span(f, storeys, x0, z0, x0 + w, z0 + d);
+            boolean clash = false;
+            for (Flight fl : flights) {
+                if (fl == null || fl.floor() < f - 1 || fl.floor() > f + storeys - 1) continue;
+                for (int z = z0 - 1; z <= z0 + d; z++) for (int x = x0 - 1; x <= x0 + w; x++) if (fl.touches(x, z)) clash = true;
+            }
+            if (!clash) return s;
+        }
+        return null;
+    }
+
+    /** Span-local offsets {x, z, width, depth} of a column, from the span's first inside block. */
+    protected int[] spanLocal(Span s, int rx, int rz, int x, int z) {
+        int[] cx = cuts(true, rx), cz = cuts(false, rz);
+        int ox = rx * span() + cx[s.cx0()] + 1, oz = rz * span() + cz[s.cz0()] + 1;
+        return new int[] {x - ox, z - oz, cx[s.cx1()] - cx[s.cx0()] - 1, cz[s.cz1()] - cz[s.cz0()] - 1};
+    }
+
+    /** Whether a column is inside a span (its outer west and north wall lines aren't). */
+    protected static boolean inSpan(Span s, int f, int[] ax, int[] az, int lxc, int lzc) {
+        if (s == null || !s.covers(f) || !s.in(lxc, lzc)) return false;
+        return !((ax[1] == 0 && lxc == s.cx0()) || (az[1] == 0 && lzc == s.cz0()));
+    }
+
+    /** Whether a span's post is inside it (not on its rim). */
+    protected static boolean spanPost(Span s, int lx, int lz) {
+        return s != null && lx > s.cx0() && lx < s.cx1() && lz > s.cz0() && lz < s.cz1();
+    }
+
+    /** Whether a span column is on its gallery ({@code width} blocks round its walls). */
+    protected boolean gallery(Span s, int rx, int rz, int x, int z, int width) {
+        int[] l = spanLocal(s, rx, rz, x, z);
+        return l[0] < width || l[0] >= l[2] - width || l[1] < width || l[1] >= l[3] - width;
+    }
+
+    /** The side toward the drop of a gallery's edge column (where its rail stands), or -1. */
+    protected int galleryEdge(Span s, int rx, int rz, int x, int z, int width) {
+        if (!gallery(s, rx, rz, x, z, width)) return -1;
+        for (int d = 0; d < 4; d++) {
+            int dx = d == Tile.E ? 1 : d == Tile.W ? -1 : 0, dz = d == Tile.S ? 1 : d == Tile.N ? -1 : 0;
+            int[] l = spanLocal(s, rx, rz, x + dx, z + dz);
+            boolean inside = l[0] >= 0 && l[0] < l[2] && l[1] >= 0 && l[1] < l[3];
+            if (inside && !gallery(s, rx, rz, x + dx, z + dz, width)) return d;
+        }
+        return -1;
+    }
+
+    /** Which full wall (a Tile direction) a cell's inside column stands against, or -1; west and north first. */
+    protected <R extends Mazed> int againstWall(Cache<R> cache, int f, int[] ax, int[] az) {
+        int cx = ax[0], cz = az[0];
+        if (ax[1] == 1 && west(cache, cx, cz, f) == Edge.WALL) return Tile.W;
+        if (az[1] == 1 && north(cache, cx, cz, f) == Edge.WALL) return Tile.N;
+        if (ax[1] == ax[2] - 1 && west(cache, cx + 1, cz, f) == Edge.WALL) return Tile.E;
+        if (az[1] == az[2] - 1 && north(cache, cx, cz + 1, f) == Edge.WALL) return Tile.S;
+        return -1;
+    }
+
+    /** How many of a cell's four edges are ways through (1: a dead end, a room off the corridor). */
+    protected <R extends Mazed> int ways(Cache<R> cache, int f, int cx, int cz) {
+        int n = 0;
+        if (west(cache, cx, cz, f) != Edge.WALL) n++;
+        if (west(cache, cx + 1, cz, f) != Edge.WALL) n++;
+        if (north(cache, cx, cz, f) != Edge.WALL) n++;
+        if (north(cache, cx, cz + 1, f) != Edge.WALL) n++;
+        return n;
+    }
+
+    /** Where column (x, z) is on a flight's rim on the storey above: the side toward the hole, or -1. */
+    protected int rimSide(Flight fl, int rx, int rz, int x, int z, int open) {
+        if (!flightRim(fl, rx, rz, x, z, open)) return -1;
+        for (int d = 0; d < 4; d++) {
+            int dx = d == Tile.E ? 1 : d == Tile.W ? -1 : 0, dz = d == Tile.S ? 1 : d == Tile.N ? -1 : 0;
+            if (flightStep(fl, rx, rz, x + dx, z + dz) >= open) return d;
+        }
+        return Tile.N;
+    }
+
+    /** A wall-line door now and then (a passage or a way out, sometimes): {@code kind | facing << 2}, or -1. */
+    protected int wallDoor(int ep, int cx, int cz, int f, boolean alongZ, int pos, int len, double chance, double passage) {
+        return wallDoor(ep, cx, cz, f, alongZ, pos, len, chance, 0.07, passage);
+    }
+
+    /** As above, with the share of doors that are a way out given too. */
+    protected int wallDoor(int ep, int cx, int cz, int f, boolean alongZ, int pos, int len, double chance, double exit, double passage) {
+        if (hash(ep, cx, cz, f, alongZ ? 5 : 6) >= chance || pos != along(ep, cx, cz, f, alongZ, len)) return -1;
+        double roll = hash(ep, cx, cz, f, alongZ ? 7 : 8);
+        int kind = roll < exit ? 1 : roll < exit + passage ? 2 : 0;
+        boolean back = hash(ep, cx, cz, f, alongZ ? 15 : 16) < 0.5;
+        int facing = alongZ ? (back ? Tile.W : Tile.E) : (back ? Tile.N : Tile.S);
+        return kind | facing << 2;
+    }
+
+    /** A lamp state from a roll and a mood's dead and flickering shares. */
+    protected static int lampState(double roll, double dead, double flicker) {
+        return roll < dead ? Tile.LAMP_DEAD : roll < dead + flicker ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
+    }
+
     // ---- sampling ----------------------------------------------------------------------------
 
     /** A per-fill cache of region floors; not thread-safe, one per fill. */

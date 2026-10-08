@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "relicforge:block/pendant_lamp_on"
+    },
+    "lit=false": {
+      "model": "relicforge:block/pendant_lamp_off"
+    }
+  }
+}

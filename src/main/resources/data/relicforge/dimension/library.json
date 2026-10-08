@@ -1,0 +1,11 @@
+{
+  "type": "relicforge:backrooms",
+  "generator": {
+    "type": "relicforge:backrooms",
+    "level": "library",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "relicforge:library"
+    }
+  }
+}

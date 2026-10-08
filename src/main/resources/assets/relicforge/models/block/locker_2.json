@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/locker_side_2",
+    "north": "relicforge:block/locker_front_2",
+    "south": "relicforge:block/locker_side_2",
+    "east": "relicforge:block/locker_side_2",
+    "west": "relicforge:block/locker_side_2",
+    "up": "relicforge:block/locker_side_2",
+    "down": "relicforge:block/locker_side_2"
+  }
+}

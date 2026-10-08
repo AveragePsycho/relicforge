@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "relicforge:block/mall_soil",
+    "side": "relicforge:block/mall_planter_side",
+    "bottom": "relicforge:block/mall_tile_0"
+  }
+}
