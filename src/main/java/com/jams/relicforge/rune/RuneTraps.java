@@ -56,8 +56,8 @@ import java.util.TreeSet;
  * ({@link TrapBlueprint}s) are carved into its floors, walls and ceilings, each worked out by
  * {@link TrapPlanner} with a relic of the place's danger set in it as its focus. They're ordinary arrays
  * carved by {@link Inscription#WILD}: they hunt players whatever the PvP setting, run dry as they fire,
- * and can be disarmed with an awl (take the relic, scrape the runes) or by breaking the stone, which
- * drops the relic. Chunks are carved the tick after they load, a couple a tick, never during generation.
+ * and can be disarmed with an awl (take the relic, scrape the runes) or by breaking the stone, but only
+ * an awl gets the relic out: broken or blasted, it's lost with the stone. Chunks are carved the tick after they load, a couple a tick, never during generation.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class RuneTraps {

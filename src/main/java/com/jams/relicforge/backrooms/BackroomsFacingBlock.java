@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 /**
- * A whole block with a front (rf156): a school locker, a chalkboard set in a classroom wall. {@link #FACING}
+ * A whole block with a front (rf158): a school locker, a chalkboard set in a classroom wall. {@link #FACING}
  * is the way the front looks; {@link BackroomsVariantBlock#VARIANT} the layout's look number (a locker's
  * paint, whether the board is written on).
  */

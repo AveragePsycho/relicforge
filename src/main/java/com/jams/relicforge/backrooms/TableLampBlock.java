@@ -8,7 +8,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A green banker's lamp standing on a library reading table (rf156). Flickers like the rest; you reach past it. */
+/** A green banker's lamp standing on a library reading table (rf158). Flickers like the rest; you reach past it. */
 public class TableLampBlock extends FluorescentPanelBlock {
     private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 9, 12);
 

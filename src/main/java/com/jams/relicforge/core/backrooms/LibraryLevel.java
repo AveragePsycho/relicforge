@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The Library (rf156): tall oak-panelled rooms whose walls are bookcases, stacks in rows with narrow aisles
+ * The Library (rf158): tall oak-panelled rooms whose walls are bookcases, stacks in rows with narrow aisles
  * between them, reading rooms of tables under green lamps, pendant lights hung from a coffered ceiling, and in
  * most regions a great reading hall open through both storeys with a gallery round it. Silence.
  *

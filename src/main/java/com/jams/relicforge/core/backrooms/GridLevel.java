@@ -308,7 +308,7 @@ public abstract class GridLevel implements LevelPlan {
         return sides || end;
     }
 
-    // ---- spans: rooms open through more than one storey (rf156) --------------------------------
+    // ---- spans: rooms open through more than one storey (rf158) --------------------------------
 
     /**
      * A room of region-local cells {@code cx0..cx1, cz0..cz1} (end exclusive) open from storey {@code floor} up

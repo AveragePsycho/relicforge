@@ -2378,6 +2378,7 @@
   "message.relicforge.rune.crumble.tier": "This awl isn't fine enough for that rune",
   "message.relicforge.rune.crumble.family": "This awl doesn't know that rune's family",
   "message.relicforge.rune.crumble.too_many": "This awl can't fit another rune in the array",
+  "message.relicforge.rune.wild_needs_awl": "Only an awl can pry the relic out of a wild trap",
   "message.relicforge.rune.not_here": "You can't carve here",
   "message.relicforge.rune.too_many_live": "You already keep %s arrays; scrape one bare first",
   "relicforge.element.verdant": "Verdant",

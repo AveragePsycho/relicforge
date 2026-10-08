@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The School (rf156): corridors of lockers under a hum of strip lights, green-dado walls, linoleum worn grey,
+ * The School (rf158): corridors of lockers under a hum of strip lights, green-dado walls, linoleum worn grey,
  * classrooms off them with their desks in rows facing a chalkboard (sometimes something is written on it),
  * and in some regions a gym two storeys high with a balcony round it. Three storeys.
  *

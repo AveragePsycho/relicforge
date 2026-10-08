@@ -133,7 +133,7 @@ public final class BackroomsPalette {
             case Tile.STEEL_STAIR -> ModBlocks.STEEL_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
             case Tile.POOL_LADDER -> Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, direction(v & 3))
                     .setValue(LadderBlock.WATERLOGGED, (v & Tile.WET) != 0);
-            // ---- rf156: the Mall, the Hotel, the School, the Library ----
+            // ---- rf158: the Mall, the Hotel, the School, the Library ----
             case Tile.MALL_TILE -> variant(ModBlocks.MALL_TILE.get().defaultBlockState(), v);
             // Plain, stained, a mullion; a dead sign is 4 + its colour.
             case Tile.MALL_WALL -> variant(ModBlocks.MALL_WALL.get().defaultBlockState(), (v & 3) == 2 ? 4 + ((v >> 2) & 3) : v & 3);

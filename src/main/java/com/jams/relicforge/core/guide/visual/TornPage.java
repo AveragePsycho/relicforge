@@ -8,7 +8,7 @@ import com.jams.relicforge.core.guide.Draw;
  * A page someone tore out of the guide and someone else tucked back in: damp, yellowed, a ragged edge, a few
  * pencilled lines (one crossed out), a water stain. Nothing on it says where it's from, only that whoever wrote
  * it had been somewhere with a hum. Now and then the whole page dips, as if the light it's read by flickered.
- * rf156: a few more of them, in other hands, about the places further in ({@link #deeper()}, {@link #shops()},
+ * rf158: a few more of them, in other hands, about the places further in ({@link #deeper()}, {@link #shops()},
  * {@link #copies()}).
  */
 public final class TornPage extends Anim {

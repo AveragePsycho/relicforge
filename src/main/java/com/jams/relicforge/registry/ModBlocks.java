@@ -281,7 +281,7 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> POOL_DOOR =
             levelDoor("pool_door", MapColor.COLOR_LIGHT_BLUE, SoundType.WOOD);
 
-    // --- rf156: the Mall, the Hotel, the School, the Library. ---
+    // --- rf158: the Mall, the Hotel, the School, the Library. ---
 
     private static RegistryObject<net.minecraft.world.level.block.StairBlock> levelStairs(String name,
             java.util.function.Supplier<? extends Block> base, MapColor color, SoundType sound) {

@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The Hotel (rf156): four storeys of the same red-carpeted corridor. Dark wood wainscot, damask paper, a brass
+ * The Hotel (rf158): four storeys of the same red-carpeted corridor. Dark wood wainscot, damask paper, a brass
  * sconce at every turn, numbered doors all down both sides (nearly every one locked), now and then a lift
  * whose doors open onto somewhere else entirely, and in some regions a ballroom two storeys high, a balcony
  * round it and chandeliers hung over the gold carpet.

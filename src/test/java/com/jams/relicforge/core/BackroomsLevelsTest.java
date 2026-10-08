@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The Parkade, the Boiler Rooms and the Pool Rooms (rf150), the Mall, the Hotel, the School and the Library (rf156): every storey's floor joined up (ramps and stairs
+ * The Parkade, the Boiler Rooms and the Pool Rooms (rf150), the Mall, the Hotel, the School and the Library (rf158): every storey's floor joined up (ramps and stairs
  * between storeys, chutes down and back up through the water), nowhere you can get to but not leave, water
  * that stays put, and a shuffled region that changes nothing outside itself.
  */

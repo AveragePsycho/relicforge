@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The Mall (rf156): an abandoned shopping centre three storeys deep. Wide tiled concourses between dark shop
+ * The Mall (rf158): an abandoned shopping centre three storeys deep. Wide tiled concourses between dark shop
  * windows and pulled-down grilles, dead signs over every front, planters of dry soil, light panels mostly
  * out, and in most regions an atrium open through every storey: galleries with glass balustrades round it,
  * a dry-tiled fountain at the bottom still holding a little water.

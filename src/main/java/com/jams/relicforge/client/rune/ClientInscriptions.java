@@ -285,8 +285,8 @@ public final class ClientInscriptions {
                     int light = LevelRenderer.getLightColor(level, f.pos().relative(f.dir()));
                     float out = JOLTS.isEmpty() ? 0 : jolt(key(f.pos(), f.dir()), now);
                     if (out > 0) outs.put(f, out);
-                    double lift = 0.0015 + Math.sqrt(toCam.lengthSqr()) * 0.00012 + out;
-                    grooves(blocks, last, cam, f, sprite, light, lift);
+                    double dist = Math.sqrt(toCam.lengthSqr());
+                    grooves(blocks, last, cam, f, sprite, light, lift(dist) + out, step(dist));
                     if (f.fill() > 0.001 && f.color() != 0) filled.add(f);
                 }
             }
@@ -296,13 +296,35 @@ public final class ClientInscriptions {
         VertexConsumer fill = buffers.getBuffer(FILL);
         for (Face f : filled) {
             Vec3 toCam = cam.subtract(at(f, 0.5, 0.5, 0));
+            double dist = Math.sqrt(toCam.lengthSqr());
+            // Above the groove's three layers.
             fillGrooves(fill, last, cam, f, LevelRenderer.getLightColor(level, f.pos().relative(f.dir())),
-                    0.0025 + Math.sqrt(toCam.lengthSqr()) * 0.00016 + outs.getOrDefault(f, 0f));
+                    lift(dist) + 3 * step(dist) + outs.getOrDefault(f, 0f), step(dist));
         }
         buffers.endBatch(FILL);
     }
 
-    private static void grooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, TextureAtlasSprite sprite, int light, double lift) {
+    /** How far grooves sit off their face, and the gap between their layers: both grow with distance so depth never ties. */
+    private static double lift(double dist) {
+        return 0.0015 + dist * 0.00012;
+    }
+
+    private static double step(double dist) {
+        return 0.0006 + dist * 0.00008;
+    }
+
+    /**
+     * Each segment's floor and two walls overlap the next segment's at the joints, so the three are drawn as
+     * layers a step apart (lit wall, shadowed wall, floor on top) rather than all on one plane, where the
+     * overlaps flickered (rf158).
+     */
+    private static void grooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, TextureAtlasSprite sprite, int light, double lift,
+                                double step) {
+        for (int layer = 0; layer < 3; layer++) grooveLayer(vc, pose, cam, f, sprite, light, lift + layer * step, layer);
+    }
+
+    private static void grooveLayer(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, TextureAtlasSprite sprite, int light,
+                                    double lift, int layer) {
         for (Stroke s : f.strokes()) {
             List<Hex> pts = s.points();
             for (int i = 0; i + 1 < pts.size(); i++) {
@@ -319,11 +341,12 @@ public final class ClientInscriptions {
                 }
                 double ext = HALF;
                 double[] a0 = {a[0] - du * ext, a[1] - dv * ext}, b0 = {b[0] + du * ext, b[1] + dv * ext};
-                // The floor, sunk dark.
-                band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, -HALF, HALF, 0.42f);
-                // The upper wall in deep shadow, the lower one sloping up into the light.
-                band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, -HALF - WALL, -HALF, 0.26f);
-                band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, HALF, HALF + WALL, 0.78f);
+                switch (layer) {
+                    // The lower wall sloping up into the light, the upper one in deep shadow, the floor sunk dark.
+                    case 0 -> band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, HALF, HALF + WALL, 0.78f);
+                    case 1 -> band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, -HALF - WALL, -HALF, 0.26f);
+                    default -> band(vc, pose, cam, f, sprite, light, lift, a0, b0, pu, pv, -HALF, HALF, 0.42f);
+                }
             }
         }
     }
@@ -338,7 +361,7 @@ public final class ClientInscriptions {
         quad(vc, pose, cam, f, uv, lift, c, c, c, light, sprite);
     }
 
-    private static void fillGrooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, int light, double lift) {
+    private static void fillGrooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, int light, double lift, double step) {
         double total = 0;
         for (Stroke s : f.strokes()) {
             for (int i = 0; i + 1 < s.points().size(); i++) {
@@ -368,7 +391,7 @@ public final class ClientInscriptions {
                 double h = HALF * 0.28;
                 quad(vc, pose, cam, f, new double[][] {
                         {a0[0] - pu * h, a0[1] - pv * h}, {b0[0] - pu * h, b0[1] - pv * h},
-                        {b0[0] + pu * h, b0[1] + pv * h}, {a0[0] + pu * h, a0[1] + pv * h}}, lift * 1.4, hr, hg, hb, light, null);
+                        {b0[0] + pu * h, b0[1] + pv * h}, {a0[0] + pu * h, a0[1] + pv * h}}, lift + step, hr, hg, hb, light, null);
             }
         }
     }

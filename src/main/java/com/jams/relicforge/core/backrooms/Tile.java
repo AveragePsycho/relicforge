@@ -83,7 +83,7 @@ public final class Tile {
             /** Steel-plate stairs; variant: facing. */
             STEEL_STAIR = 39;
 
-    // ---- the Mall (rf156) ------------------------------------------------------------------------------
+    // ---- the Mall (rf158) ------------------------------------------------------------------------------
     public static final int
             /** Polished floor tile; variant: 0 cream, 1 dark checker, 2 grimy, 3 cracked, 4 a shop's blue carpet, 5 a shop's wood. */
             MALL_TILE = 40,
@@ -102,7 +102,7 @@ public final class Tile {
             /** A glass balustrade with a chrome rail; variant: the side it stands on (N, E, S or W). */
             GLASS_RAIL = 47;
 
-    // ---- the Hotel (rf156) -----------------------------------------------------------------------------
+    // ---- the Hotel (rf158) -----------------------------------------------------------------------------
     public static final int
             /** Patterned carpet; variant: 0 red, 1 worn to the backing down the middle, 2 stained, 3 the ballroom's gold. */
             HOTEL_CARPET = 48,
@@ -117,7 +117,7 @@ public final class Tile {
             /** Carpeted stairs; variant: facing. */
             HOTEL_STAIR = 53;
 
-    // ---- the School (rf156) ----------------------------------------------------------------------------
+    // ---- the School (rf158) ----------------------------------------------------------------------------
     public static final int
             /** Linoleum; variant: 0 cream fleck, 1 green fleck, 2 scuffed, 3 the dark border. */
             LINOLEUM = 54,
@@ -132,7 +132,7 @@ public final class Tile {
             /** Linoleum stairs with a metal nosing; variant: facing. */
             SCHOOL_STAIR = 59;
 
-    // ---- the Library (rf156) ---------------------------------------------------------------------------
+    // ---- the Library (rf158) ---------------------------------------------------------------------------
     public static final int
             /** A bookcase; variant: 0 full, 1 gaps, 2 dusty and cobwebbed, 3 empty shelves. */
             BOOKSHELF = 60,
@@ -168,7 +168,7 @@ public final class Tile {
 
     /** A door's style: which level's door it is (the office door, the stairwell door, the boiler door, the pool door). */
     public static final int STYLE_OFFICE = 0, STYLE_STAIRWELL = 1, STYLE_BOILER = 2, STYLE_POOL = 3,
-            /** rf156: a hotel room's door, a lift's doors, a classroom door, a library's oak door. */
+            /** rf158: a hotel room's door, a lift's doors, a classroom door, a library's oak door. */
             STYLE_HOTEL = 4, STYLE_ELEVATOR = 5, STYLE_SCHOOL = 6, STYLE_LIBRARY = 7;
 
     /**

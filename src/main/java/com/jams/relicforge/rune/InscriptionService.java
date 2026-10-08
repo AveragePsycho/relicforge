@@ -234,6 +234,10 @@ public final class InscriptionService {
             }
             case SlatePanel.UNFOCUS -> {
                 if (ins == null || ins.focus.isEmpty()) return;
+                if (ins.wild() && held == null) {
+                    bar(player, Component.translatable("message.relicforge.rune.wild_needs_awl"));
+                    return;
+                }
                 ItemStack back = ins.focus;
                 ins.focus = ItemStack.EMPTY;
                 ins.changed();
@@ -340,7 +344,8 @@ public final class InscriptionService {
     public static void lose(ServerLevel level, BlockPos pos) {
         List<InscriptionData.Face> lost = InscriptionData.get(level).removeAll(pos);
         for (InscriptionData.Face f : lost) {
-            if (!f.inscription().focus.isEmpty()) Block.popResource(level, pos, f.inscription().focus);
+            // A wild trap's relic comes out only by awl (rf158): break or blast its stone and the relic is lost with it.
+            if (!f.inscription().focus.isEmpty() && !f.inscription().wild()) Block.popResource(level, pos, f.inscription().focus);
             sync(level, pos, f.face());
             ArrayRuntime.front(level, pos, f.face());
         }

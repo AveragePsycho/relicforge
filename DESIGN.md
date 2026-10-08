@@ -1884,7 +1884,7 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   wallpaper where it faces the air) and slightly wrong (mirrored, heaved up or sunk a block, slipped sideways), with
   an unlocked door standing in one open spot that opens onto the Lobby. After three days the world grows over it.
   Doors anchored to a fold leak violet motes round their edges, and shimmer when open.
-- **Four more levels** (rf156), through the same doors. **The Mall**: three storeys of a dead shopping centre,
+- **Four more levels** (rf158), through the same doors. **The Mall**: three storeys of a dead shopping centre,
   tiled concourses past dark shop windows, pulled-down shutters and unlit signs, dead shrubs in planters, an
   atrium open through every storey with glass balustrades, escalators and a dry fountain, and muzak playing to
   no one. **The Hotel**: the same red-carpeted corridor on four storeys, damask and dark wainscot, brass sconces,
@@ -1955,6 +1955,7 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   it an awl that cuts them (rank from danger and rune count) and lays the strokes out on the slate like a carver.
   A wild array is an ordinary array whose carver is the world: it hunts players whatever the PvP setting, ignores
   monsters, runs dry as it fires, and is disarmed by lifting out its relic (the loot) or scraping it with an awl.
+  Only an awl gets the relic out: breaking or blasting the stone loses it (rf158).
 
 ## Support powers (built in rf86)
 

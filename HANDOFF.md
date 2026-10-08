@@ -3316,3 +3316,12 @@ Jams: seepage shouldn't be a preset room; it should "backroomify" the area, an o
   onto the doorstep; open, the opening fills with them; a thin portal hum now and then.
 - Tests: `FreshGroundTest` seep tests replaced (hillside copy is Backrooms tiles only with one reachable door,
   every copy differs, flat solid ground gives none). Not run in game.
+
+## rf158: rune grooves stop flickering; wild trap relics only come out by awl
+
+- Jams: each groove segment's outer edges flickered. A segment's floor and two walls were drawn on one plane and
+  overlap the next segment's at every joint (segments run past their ends to meet), so different shades tied in
+  depth. `ClientInscriptions.grooves` now draws them as three layers a distance-scaled step apart (lit wall, shadowed
+  wall, floor on top); the charge fill sits above all three, its highlight one more step up.
+- Jams: a trap's relic should drop only when an awl retrieves it. Breaking or blasting a wild array's block no longer
+  drops its focus (`InscriptionService.lose`), and lifting it out of a wild array's slate needs an awl in hand.

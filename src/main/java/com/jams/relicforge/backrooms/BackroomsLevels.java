@@ -49,7 +49,7 @@ public final class BackroomsLevels {
     public static final Def PARKADE = add("parkade", key("parkade"), ParkadeLevel::new, 36);
     public static final Def BOILER_ROOMS = add("boiler_rooms", key("boiler_rooms"), BoilerLevel::new, 26);
     public static final Def POOL_ROOMS = add("pool_rooms", key("pool_rooms"), PoolLevel::new, 64);
-    /** rf156: the Mall, the Hotel, the School, the Library. */
+    /** rf158: the Mall, the Hotel, the School, the Library. */
     public static final Def MALL = add("mall", key("mall"), MallLevel::new, 56);
     public static final Def HOTEL = add("hotel", key("hotel"), HotelLevel::new, 30);
     public static final Def SCHOOL = add("school", key("school"), SchoolLevel::new, 34);
