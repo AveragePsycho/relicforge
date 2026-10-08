@@ -3,6 +3,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.jams.relicforge.core.backrooms.BackroomsLayout;
+import com.jams.relicforge.core.backrooms.BoilerLevel;
+import com.jams.relicforge.core.backrooms.Epochs;
+import com.jams.relicforge.core.backrooms.LevelPlan;
+import com.jams.relicforge.core.backrooms.ParkadeLevel;
+import com.jams.relicforge.core.backrooms.PoolLevel;
 import com.jams.relicforge.core.backrooms.Piece;
 import com.jams.relicforge.core.backrooms.Tile;
 
@@ -29,29 +34,59 @@ import java.util.Map;
  *   piece &lt;seed&gt; &lt;id&gt; &lt;nth&gt; &lt;dx&gt; &lt;dy&gt; &lt;dz&gt; &lt;yaw&gt; &lt;pitch&gt; &lt;out.png&gt;   a shot from a piece's showcase spot
  * </pre>
  * Yaw as Minecraft's: 0 looks south (+z), 90 west (-x). Pitch: positive looks down. Run by render.sh.
+ *
+ * <p>rf147: {@code -Dlevel=parkade} (or {@code boiler_rooms}, {@code pool_rooms}; render.sh passes {@code LEVEL})
+ * draws one of the deeper levels instead, with its own fog; {@code arrive <seed> <salt>} prints where its
+ * arrivals land, a good place to start a shot.
  */
 public class BackroomsPreview {
     static final Path ASSETS = Path.of("src/main/resources/assets/relicforge");
     static final int R = 64; // blocks drawn round the camera each way
-    static final double FOG_NEAR = 2, FOG_FAR = 44;
-    static final double[] FOG = {0xBA / 255.0, 0xB4 / 255.0, 0x7A / 255.0};
+    static final String LEVEL = System.getProperty("level", "lobby");
+    static final double FOG_NEAR = 2;
+    static final double FOG_FAR = switch (LEVEL) {
+        case "parkade" -> 36;
+        case "boiler_rooms" -> 26;
+        case "pool_rooms" -> 64;
+        default -> 44;
+    };
+    static final double[] FOG = rgb(switch (LEVEL) {
+        case "parkade" -> 0x6E6A5E;
+        case "boiler_rooms" -> 0x4A2418;
+        case "pool_rooms" -> 0xBFE3E6;
+        default -> 0xBAB47A;
+    });
+
+    static double[] rgb(int c) {
+        return new double[] {(c >> 16 & 255) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0};
+    }
+
+    static LevelPlan plan(long seed) {
+        return switch (LEVEL) {
+            case "parkade" -> new ParkadeLevel(seed);
+            case "boiler_rooms" -> new BoilerLevel(seed);
+            case "pool_rooms" -> new PoolLevel(seed);
+            default -> new BackroomsLayout(seed);
+        };
+    }
 
     // ---- the world ------------------------------------------------------------------------------
 
-    final BackroomsLayout layout;
-    final int x0, z0, n, h = BackroomsLayout.HEIGHT;
+    final LevelPlan layout;
+    final int x0, z0, n, h;
     final int[] tiles;
     final byte[] light;
 
     BackroomsPreview(long seed, int cx, int cz) {
-        layout = new BackroomsLayout(seed);
+        layout = plan(seed);
+        h = layout.height();
         x0 = cx - R;
         z0 = cz - R;
         n = 2 * R;
         tiles = new int[n * n * h];
         java.util.Arrays.fill(tiles, Tile.FILLER);
         for (int z = 0; z < n; z += 16) for (int x = 0; x < n; x += 16) {
-            layout.fill(x0 + x, z0 + z, 16, 16, (bx, by, bz, t) -> {
+            layout.fill(x0 + x, z0 + z, 16, 16, Epochs.NONE, (bx, by, bz, t) -> {
                 if (by >= 0 && by < h) tiles[idx(bx, by, bz)] = t;
             });
         }
@@ -78,7 +113,10 @@ public class BackroomsPreview {
         int k = Tile.kind(t);
         if (k == Tile.CEILING && Tile.variant(t) == Tile.MISSING) return true;
         return switch (k) {
-            case Tile.AIR, Tile.WATER, Tile.PARTITION, Tile.DESK, Tile.CHAIR, Tile.MONITOR, Tile.STAIR, Tile.STAIR_TOP -> false;
+            case Tile.AIR, Tile.WATER, Tile.PARTITION, Tile.DESK, Tile.CHAIR, Tile.MONITOR, Tile.STAIR, Tile.STAIR_TOP,
+                    Tile.CONCRETE_SLAB, Tile.CAR, Tile.PIPES, Tile.GRATE, Tile.CAGED_LAMP, Tile.VALVE, Tile.POOL_STAIR,
+                    Tile.POOL_LADDER, Tile.RAILING, Tile.STEEL_STAIR -> false;
+            case Tile.BOILER -> (Tile.variant(t) & 3) != Tile.BOILER_FLUE;
             default -> true;
         };
     }
@@ -87,7 +125,20 @@ public class BackroomsPreview {
         int k = Tile.kind(t);
         if (k == Tile.LIGHT || k == Tile.LIGHT_FLICKER) return 15;
         if (k == Tile.MONITOR && (Tile.variant(t) & 4) != 0) return 4;
+        if (k == Tile.SODIUM_LAMP && Tile.variant(t) != Tile.LAMP_DEAD) return 13;
+        if (k == Tile.POOL_LIGHT && Tile.variant(t) != Tile.LAMP_DEAD) return 15;
+        if (k == Tile.CAGED_LAMP && ((Tile.variant(t) >> 2) & 3) != Tile.LAMP_DEAD) return 14;
+        if (k == Tile.BOILER && (Tile.variant(t) & 3) == Tile.BOILER_FIREBOX) return 9;
         return 0;
+    }
+
+    /** Whether a hit on this face is the glowing part of a lamp (drawn full bright). */
+    static boolean glows(int code, double[] normal) {
+        int k = Tile.kind(code);
+        if (k == Tile.LIGHT || k == Tile.LIGHT_FLICKER) return true;
+        if (k == Tile.POOL_LIGHT && Tile.variant(code) != Tile.LAMP_DEAD) return normal[1] < -0.5;
+        if (k == Tile.CAGED_LAMP) return ((Tile.variant(code) >> 2) & 3) != Tile.LAMP_DEAD;
+        return false;
     }
 
     void floodLight() {
@@ -156,7 +207,7 @@ public class BackroomsPreview {
                 p.put("flickers", "" + (Tile.kind(code) == Tile.LIGHT_FLICKER));
             }
             case Tile.DOOR_LOWER, Tile.DOOR_UPPER -> {
-                b = "office_door";
+                b = new String[] {"office_door", "stairwell_door", "boiler_door", "pool_door"}[Tile.doorStyle(code)];
                 p.put("half", Tile.kind(code) == Tile.DOOR_UPPER ? "upper" : "lower");
                 p.put("facing", DIR[v & 3]);
                 p.put("exit", "" + ((v & 4) != 0));
@@ -177,6 +228,33 @@ public class BackroomsPreview {
                 p.put("waterlogged", "" + ((v & Tile.WET) != 0));
                 if (Tile.kind(code) == Tile.DESK) p.put("section", new String[] {"single", "leg", "middle", "pedestal"}[Tile.deskSection(v)]);
             }
+            // ---- rf147: the deeper levels ----
+            case Tile.CONCRETE -> { b = "backrooms_concrete"; p.put("variant", "" + Math.min(9, v)); }
+            case Tile.PARKADE_FLOOR -> { b = "parkade_floor"; p.put("variant", "" + Math.min(9, v)); }
+            case Tile.PILLAR -> { b = "parkade_pillar"; p.put("variant", "" + Math.min(9, v)); }
+            case Tile.BRICK -> { b = "boiler_brick"; p.put("variant", "" + Math.min(9, v)); }
+            case Tile.BOILER_FLOOR -> { b = "boiler_floor"; p.put("variant", "" + Math.min(9, v)); }
+            case Tile.POOL_TILE -> { b = "pool_tile"; p.put("variant", "" + Math.min(9, v)); }
+            case Tile.CONCRETE_SLAB -> { b = "backrooms_concrete_slab"; p.put("type", v == 1 ? "top" : "bottom"); }
+            case Tile.SODIUM_LAMP, Tile.POOL_LIGHT -> {
+                b = Tile.kind(code) == Tile.SODIUM_LAMP ? "sodium_lamp" : "pool_light";
+                p.put("lit", "" + (v != Tile.LAMP_DEAD));
+            }
+            case Tile.CAGED_LAMP -> { b = "caged_lamp"; p.put("facing", DIR[v & 3]); p.put("lit", "" + (((v >> 2) & 3) != Tile.LAMP_DEAD)); }
+            case Tile.CAR -> { b = "parked_car"; p.put("facing", DIR[v & 3]); p.put("part", "" + ((v >> 2) & 7)); p.put("colour", "" + ((v >> 5) & 3)); }
+            case Tile.PIPES -> { b = "wall_pipes"; p.put("facing", DIR[v & 3]); }
+            case Tile.VALVE -> { b = "valve_wheel"; p.put("facing", DIR[v & 3]); }
+            case Tile.RAILING -> { b = "backrooms_railing"; p.put("facing", DIR[v & 3]); }
+            case Tile.GRATE -> b = "catwalk_grate";
+            case Tile.STEAM_VENT -> b = "steam_vent";
+            case Tile.BOILER -> { b = "boiler"; p.put("part", "" + (v & 3)); p.put("facing", DIR[(v >> 3) & 3]); }
+            case Tile.STEEL_STAIR, Tile.POOL_STAIR -> {
+                b = Tile.kind(code) == Tile.STEEL_STAIR ? "steel_stairs" : "pool_tile_stairs";
+                p.put("facing", DIR[v & 3]);
+                p.put("half", (v & 4) != 0 && Tile.kind(code) == Tile.POOL_STAIR ? "top" : "bottom");
+                p.put("shape", "straight");
+            }
+            case Tile.POOL_LADDER -> { return null; }
             default -> { b = "backrooms_ceiling"; p.put("tile", "plain"); }
         }
         return new Object[] {b, p};
@@ -287,6 +365,13 @@ public class BackroomsPreview {
             case "minecraft:block/cube_column" -> "[{\"from\":[0,0,0],\"to\":[16,16,16],\"faces\":" + String.format(all, "side")
                     + "\"up\":{\"texture\":\"#end\"},\"down\":{\"texture\":\"#end\"}}}]";
             case "minecraft:block/cube_bottom_top" -> "[{\"from\":[0,0,0],\"to\":[16,16,16],\"faces\":" + String.format(all, "side")
+                    + "\"up\":{\"texture\":\"#top\"},\"down\":{\"texture\":\"#bottom\"}}}]";
+            case "minecraft:block/cube" -> "[{\"from\":[0,0,0],\"to\":[16,16,16],\"faces\":{\"north\":{\"texture\":\"#north\"},"
+                    + "\"south\":{\"texture\":\"#south\"},\"east\":{\"texture\":\"#east\"},\"west\":{\"texture\":\"#west\"},"
+                    + "\"up\":{\"texture\":\"#up\"},\"down\":{\"texture\":\"#down\"}}}]";
+            case "minecraft:block/slab" -> "[{\"from\":[0,0,0],\"to\":[16,8,16],\"faces\":" + String.format(all, "side")
+                    + "\"up\":{\"texture\":\"#top\"},\"down\":{\"texture\":\"#bottom\"}}}]";
+            case "minecraft:block/slab_top" -> "[{\"from\":[0,8,0],\"to\":[16,16,16],\"faces\":" + String.format(all, "side")
                     + "\"up\":{\"texture\":\"#top\"},\"down\":{\"texture\":\"#bottom\"}}}]";
             case "minecraft:block/stairs", "minecraft:block/inner_stairs", "minecraft:block/outer_stairs" ->
                     "[{\"from\":[0,0,0],\"to\":[16,8,16],\"faces\":" + String.format(all, "side") + "\"up\":{\"texture\":\"#top\"},\"down\":{\"texture\":\"#bottom\"}}},"
@@ -468,7 +553,8 @@ public class BackroomsPreview {
 
     static boolean protrudes(int code) {
         return switch (Tile.kind(code)) {
-            case Tile.DOOR_LOWER, Tile.DOOR_UPPER, Tile.LIGHT, Tile.LIGHT_FLICKER, Tile.LIGHT_DEAD -> true;
+            case Tile.DOOR_LOWER, Tile.DOOR_UPPER, Tile.LIGHT, Tile.LIGHT_FLICKER, Tile.LIGHT_DEAD,
+                    Tile.SODIUM_LAMP, Tile.CAR, Tile.RAILING -> true;
             case Tile.CEILING -> Tile.variant(code) == Tile.VENT;
             case Tile.WALL, Tile.BASEBOARD, Tile.CROWN -> Tile.decor(code) == Tile.OUTLET || Tile.decor(code) == Tile.WALL_VENT;
             default -> false;
@@ -533,7 +619,11 @@ public class BackroomsPreview {
                 Hit hit = tall != null ? tall : traceBlock(code, x, y, z, o, d, t, next);
                 if (hit != null) {
                     double[] p = {o[0] + d[0] * hit.t, o[1] + d[1] * hit.t, o[2] + d[2] * hit.t};
-                    double[] l = emits(code) >= 15 && Tile.kind(code) != Tile.MONITOR ? new double[] {1.05, 1.05, 1.02} : shade(p, hit.normal);
+                    // A sodium lamp's lens is the underside of its housing, hung below the block.
+                    boolean lens = Tile.kind(code) == Tile.SODIUM_LAMP && Tile.variant(code) != Tile.LAMP_DEAD && hit.normal[1] < -0.5
+                            && p[1] - Math.floor(p[1]) > 0.5;
+                    double[] l = glows(code, hit.normal) || lens ? new double[] {1.05, 1.05, 1.02} : shade(p, hit.normal);
+                    if (Tile.kind(code) == Tile.BOILER && emits(code) > 0 && hit.normal[1] == 0) l = new double[] {Math.max(l[0], 0.9), Math.max(l[1], 0.7), Math.max(l[2], 0.5)};
                     if (Tile.kind(code) == Tile.MONITOR && emits(code) > 0) l = new double[] {Math.max(l[0], 0.8), Math.max(l[1], 0.8), Math.max(l[2], 0.8)};
                     double f = fog(hit.t);
                     for (int i = 0; i < 3; i++) {
@@ -599,6 +689,18 @@ public class BackroomsPreview {
                                 p.ctx().bx0, p.ctx().bz0, p.ctx().bx1, p.ctx().bz1, p.ctx().mood);
                     }
                 }
+            }
+            case "find" -> { // find <seed> <tile kind> <x> <z>: the nearest few blocks of that kind
+                LevelPlan l = plan(seed);
+                int kind = Integer.parseInt(a[2]), cx = Integer.parseInt(a[3]), cz = Integer.parseInt(a[4]);
+                List<int[]> hits = new ArrayList<>();
+                l.fill(cx - 48, cz - 48, 96, 96, Epochs.NONE, (x, y, z, t) -> { if (Tile.kind(t) == kind) hits.add(new int[] {x, y, z, t}); });
+                hits.sort(java.util.Comparator.comparingInt(q -> Math.abs(q[0] - cx) + Math.abs(q[2] - cz)));
+                for (int[] q : hits.subList(0, Math.min(6, hits.size()))) System.out.println(q[0] + " " + q[1] + " " + q[2] + " variant " + Tile.variant(q[3]));
+            }
+            case "arrive" -> {
+                int[] at = plan(seed).arrival(Long.parseLong(a[2]), Epochs.NONE);
+                System.out.println(at[0] + " " + at[1] + " " + at[2]);
             }
             case "shot" -> {
                 double x = Double.parseDouble(a[2]), y = Double.parseDouble(a[3]), z = Double.parseDouble(a[4]);

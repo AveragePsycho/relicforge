@@ -6,7 +6,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
- * A plain block of one of the deeper levels that comes in a few looks (rf146): bare concrete and its
+ * A plain block of one of the deeper levels that comes in a few looks (rf147): bare concrete and its
  * stains, a parkade deck's paint and oil, a pillar's hazard stripes and bay signs, brick, tile. Which
  * looks a block has is up to its blockstate; {@link #VARIANT} just carries the layout's number.
  */

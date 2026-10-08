@@ -19,7 +19,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A boiler in a boiler hall (rf146), built three by three of these: a riveted shell, a band of rivets, the
+ * A boiler in a boiler hall (rf147), built three by three of these: a riveted shell, a band of rivets, the
  * firebox (its door on the {@link #FACING} side, glowing and crackling), and the flue rising out of the top
  * to the ceiling. {@link #PART} is a {@link Tile#BOILER_SHELL boiler part}.
  */

@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A steel grating catwalk round a boiler hall (rf146): a plate at the top of its block you see down through. */
+/** A steel grating catwalk round a boiler hall (rf147): a plate at the top of its block you see down through. */
 public class CatwalkGrateBlock extends Block {
     private static final VoxelShape PLATE = Block.box(0, 13, 0, 16, 16, 16);
 

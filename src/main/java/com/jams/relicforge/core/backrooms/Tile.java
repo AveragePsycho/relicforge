@@ -34,7 +34,7 @@ public final class Tile {
              */
             DESK = 17, MONITOR = 18, CHAIR = 19;
 
-    // ---- the Parkade (rf145) ----------------------------------------------------------------------------
+    // ---- the Parkade (rf147) ----------------------------------------------------------------------------
     public static final int
             /** Bare concrete (walls, ceilings, ramp bodies, curbs); variant: 0 plain, 1 stained, 2 cracked. */
             CONCRETE = 20,
@@ -49,7 +49,7 @@ public final class Tile {
             /** One block of a parked car (two wide, four long); variant: {@link #car}. */
             CAR = 25;
 
-    // ---- the Boiler Rooms (rf145) -----------------------------------------------------------------------
+    // ---- the Boiler Rooms (rf147) -----------------------------------------------------------------------
     public static final int
             /** Industrial brick; variant: 0 plain, 1 sooty, 2 damp-stained. */
             BRICK = 26,
@@ -68,7 +68,7 @@ public final class Tile {
             /** A floor grate that now and then blows scalding steam. */
             STEAM_VENT = 33;
 
-    // ---- the Pool Rooms (rf145) -------------------------------------------------------------------------
+    // ---- the Pool Rooms (rf147) -------------------------------------------------------------------------
     public static final int
             /** Glazed tile; variant: 0 white, 1 mosaic, 2 pool blue, 3 grimy grout, 4 a dark blue lane stripe. */
             POOL_TILE = 34,

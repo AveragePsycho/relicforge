@@ -195,7 +195,7 @@ public final class BoilerLevel extends GridLevel {
                 if (hash(ep, cx, cz, f, against, 71) < 0.8) out.set(x, b + 4, z, Tile.of(Tile.PIPES, faces));
                 int mid = (against == Tile.N || against == Tile.S) ? ax[2] / 2 : az[2] / 2;
                 int pos = (against == Tile.N || against == Tile.S) ? ax[1] : az[1];
-                if (pos == mid && hash(ep, cx, cz, f, against, 72) < 0.55) {
+                if (pos == mid && hash(ep, cx, cz, f, against, 72) < 0.75) {
                     double roll = hash(ep, cx, cz, f, against, 73);
                     int state = roll < mood.dead ? Tile.LAMP_DEAD : roll < mood.dead + mood.flicker ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
                     out.set(x, b + 3, z, Tile.of(Tile.CAGED_LAMP, faces | (state << 2)));
@@ -254,7 +254,7 @@ public final class BoilerLevel extends GridLevel {
             int d = along(border ? 0 : ep, cx, cz, f, alongZ, len);
             return pos == d || pos == d + 1 ? 3 : 1;
         }
-        if (hash(ep, cx, cz, f, alongZ ? 5 : 6) < 0.06 && pos == along(ep, cx, cz, f, alongZ, len)) {
+        if (hash(ep, cx, cz, f, alongZ ? 5 : 6) < 0.03 && pos == along(ep, cx, cz, f, alongZ, len)) {
             double roll = hash(ep, cx, cz, f, alongZ ? 7 : 8);
             int kind = roll < 0.07 ? 1 : roll < 0.32 ? 2 : 0;
             boolean back = hash(ep, cx, cz, f, alongZ ? 15 : 16) < 0.5;

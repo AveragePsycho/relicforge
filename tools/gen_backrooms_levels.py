@@ -1,4 +1,4 @@
-"""Generates the deeper Backrooms levels' textures, models and blockstates (rf146): the Parkade (bare concrete,
+"""Generates the deeper Backrooms levels' textures, models and blockstates (rf147): the Parkade (bare concrete,
 painted decks, pillars with hazard feet and bay signs, the ramp slabs, sodium lamps, parked cars, stairwell
 doors), the Boiler Rooms (brick, stained floors, wall pipes, valve wheels, railings, catwalk grates, caged
 lamps, boilers, steam vents, steel stairs, boiler-room doors) and the Pool Rooms (white, mosaic, pool-blue,
@@ -329,7 +329,7 @@ def bulb(on):
 def boiler_shell(band):
     """Black-green riveted iron; the band carries a row of rivets round it."""
     def fn(x, y):
-        c = shade((52, 58, 54), 0.85 + 0.1 * h(x, y // 2, 290))
+        c = shade((78, 84, 78), 0.85 + 0.1 * h(x, y // 2, 290))
         if band and 6 <= y <= 9:
             c = shade((70, 74, 70), 1.0)
             if y in (7, 8) and x % 4 == 1:
@@ -388,7 +388,7 @@ def pool_tile(kind):
         else:
             base = (232, 236, 234)
         if grout:
-            g = (196, 200, 196) if kind != 3 else (120, 118, 100)
+            g = (214, 218, 214) if kind != 3 else (150, 146, 124)
             return shade(g, 0.95 + 0.05 * h(x, y, 301))
         c = shade(base, 0.96 + 0.04 * h(x // size, y // size, 302))
         if (x % size, y % size) == (1, 1):

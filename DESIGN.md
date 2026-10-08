@@ -1863,6 +1863,13 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   players have built hold still. Out of sight, walls open into doorways, doorways wall up where there's a way round,
   and lights die or come back; you hear a door slam somewhere. Every 20-40 minutes a big shift: the lights stutter,
   something thuds, and everything nobody is near rearranges at once.
+- **Deeper levels** (rf147): some of the locked-looking doors open onto another level, and the door you come out
+  of leads back. **The Parkade**: endless concrete decks under sodium lamps, painted bays, a dead car here and
+  there, ramps between decks, stairwell doors. **The Boiler Rooms**: hot brick corridors and halls two storeys
+  high round roaring boilers, catwalks, pipes, steam vents that scald, and the heat makes you hungry. **The Pool
+  Rooms**: white-tiled halls and arches, still shallow pools, chutes of water falling to the storey below. Each has
+  its own fog, hum and far-off noises, and shifts like the Lobby. Noclipping inside the Backrooms drops you into a
+  neighbouring level.
 
 ## Relic panels (built in rf83)
 

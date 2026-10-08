@@ -3033,3 +3033,48 @@ Jams picked these from the head mockups ("keep the blockier head aesthetic"; scu
 - `mandibles`: two hooked jaws with inner fangs; new roles `mandible_l`/`mandible_r` in BodyAnimator scissor them apart (yaw) with the jaw cycle.
 - `long_face`: too-tall skull, sagging eye slits, long nose, jaw (role jaw) hanging to the chest with skin strung across the gape.
 Previews: /mnt/project-files/facsimile-quality/new_heads.png, new_heads_on_bodies.png. Not playtested.
+
+## rf147: the Parkade, the Boiler Rooms and the Pool Rooms (and the doors between levels)
+
+Step 3 of the Backrooms overhaul (design: project files `backrooms/overhaul-design.md`; rf144 was the shuffle). Three
+new levels, each its own dimension drawn by the same generator (`"level"` in the dimension JSON), all shuffling
+like the Lobby. Previews: project files `backrooms/v5/` (`tools/backrooms_preview/render.sh` now takes `LEVEL=`).
+
+- **Core** (`core/backrooms`): `GridLevel`, the shared skeleton of a level built on a grid of cells: wall lines cut
+  per region (epoch-free, so shuffled regions still meet), a Kruskal maze per storey with merged rooms, forced
+  edges and border runs, and `Flight`s (ramps or stairs) between every pair of storeys in every region, the storey
+  above cut open over them with a rim kerb or railing.
+  - `ParkadeLevel`: 6 decks of 8x8 cells (8 blocks), pillars at the posts (hazard-striped foot, painted bay
+    letter), painted stalls with parked cars (2 wide, 4 long, nose to the stall side), oil and cracks, slab ramps 4
+    wide, sodium lamps; moods open, walled, dark, full. Stairwell doors.
+  - `BoilerLevel`: 5 storeys of brick rooms on an uneven 12-cell grid; boiler halls 3x3 cells and two storeys
+    high with a grating catwalk round them and a 3x3 boiler (firebox, rivet band, flue to the ceiling); pipes
+    along the walls, caged bulbs, valves, steam vents, steel stairs; moods pipework, tight, hot, dark.
+  - `PoolLevel`: 3 tall storeys of white tile; arches between rooms, shallow pools inset in the floor, chutes
+    (a tiled tube of water) dropping a pool into the one below, a dark-blue stripe at the foot of every wall, tile
+    stairs, ceiling lights on a 4-block grid; moods bright, open, corridors, dim. Changing-room doors.
+  - `Tile` kinds 20-39 for all of it; door tiles carry a style (office, stairwell, boiler, pool) and a passage bit.
+    The Lobby's fake doors now become passages about a fifth of the time.
+  - Tests: `BackroomsLevelsTest` (a half-block walker that climbs slabs and stairs and swims): every storey of every
+    level joined, no traps, still joined after shuffles, shuffles stay in their region, water never spills,
+    `fill` and `tile` agree, arrivals land on open floor, every feature shows up.
+- **Game side:** the blocks (`ModBlocks`, rf147 section; unbreakable, no items): `BackroomsVariantBlock` (concrete,
+  deck, pillar, brick, boiler floor, pool tile; `variant` 0-9), `ParkedCarBlock`, `BoilerBlock` (firebox glows and
+  crackles), `SteamVentBlock` (random-tick bursts: hiss, 2 s of steam that hurts and shoves up), `CatwalkGrateBlock`,
+  `BackroomsFixtureBlock` (pipes, valve wheel, railing), `CagedLampBlock`, sodium and pool lamps (a
+  `FluorescentPanelBlock` with its own light level), concrete slab, steel and tile stairs, and three more door
+  blocks on `OfficeDoorBlock`. `BackroomsPalette` maps the new tiles. The wall tag gains concrete, brick and tile.
+  Assets: `tools/gen_backrooms_levels.py` (textures, models, blockstates; the car is built whole and cut per
+  block); sounds: `tools/gen_backrooms_sounds.py levels` (a hum and two far-off noises per level). Biomes set each
+  level's fog colour and sounds; fog distance is in `BackroomsLevels` (parkade 36, boiler 26, pools 64).
+- **Doors between levels** (`backrooms/BackroomsPassages`): a door with `passage=true` leads to a neighbouring level
+  (fixed by where it is: Lobby to Parkade, Boiler Rooms or Pool Rooms; Parkade to Lobby or Boiler Rooms; Boiler
+  Rooms to Lobby, Parkade or Pool Rooms; Pool Rooms to Lobby or Boiler Rooms). The first time through, it pairs
+  with an unpaired passage door over there (searched region by region, checked in the world) and the pair is
+  saved both ways (overworld saved data `relicforge_backrooms_passages`), so the way back is the door you came out
+  of. A pair whose other door a shuffle took away re-pairs the next time. Exit doors in the new levels go home as
+  in the Lobby. Noclipping (suffocating in a wall) inside the Backrooms slips you into a neighbouring level.
+- Boiler-room heat: hunger drains about twice as fast down there (`BackroomsEvents.HEAT`).
+- **Check in game:** car models (orientation in every facing), the catwalk grate's see-through, steam-vent damage
+  and frequency, the boiler rooms' brightness, sound levels, the first trip through a passage door (it searches
+  and may draw chunks over there).

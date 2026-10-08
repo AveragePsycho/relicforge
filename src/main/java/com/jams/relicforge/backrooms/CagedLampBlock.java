@@ -9,12 +9,12 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A bare bulb in a wire cage on a boiler-room wall (rf146), facing away from the wall. Flickers like a
+ * A bare bulb in a wire cage on a boiler-room wall (rf147), facing away from the wall. Flickers like a
  * fluorescent panel; you walk past it, not into it.
  */
 public class CagedLampBlock extends FluorescentPanelBlock {
     public CagedLampBlock(Properties properties) {
-        super(properties, 11);
+        super(properties, 14);
     }
 
     @Override
