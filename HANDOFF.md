@@ -53,6 +53,11 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 1. **Core tests:** `bash $S/rt.sh` from the repo root. It compiles `core` and the tests against a
    JUnit stub and prints any failures plus a count.
 2. **Minecraft-facing code:**
+   - **Preferred:** `tools/compile_check.sh` compiles the whole mod against the real Forge jars in
+     `/mnt/project-files/build-jars/jars/` with `--release 17`. Always pass `--release 17` to any
+     javac you run: the sandbox javac is 21 and accepts Java 21 syntax that Gradle's Java 17 build
+     rejects (rf145: an `instanceof ItemStack stack` on an `ItemStack` broke Jams's build).
+   - Older fallback without the jars:
    - Run a full javac into `/tmp/jfull.txt`:
      `javac -nowarn -Xmaxerrs 100000 -d /tmp/jfo $(find src/main/java -name '*.java') > /tmp/jfull.txt 2>&1`
    - Then run `python3 $S/scan.py`. It reports only errors that involve the mod's own symbols;
@@ -2922,6 +2927,112 @@ z-fighting at a distance; the vent louvres' 45 degree turn.
 ## rf140: a hiding mimic shows no relic at work
 
 Jams: "Mimic's hiding shouldn't give off relic particle effects". While a mimic's disguise is drawn (`MimicFacsimile.hiding(e)`, sitting or unfolding), BearerFx draws no relic motes, BearerService.tick only ticks resources (no motifs, infusions, arms, roles or windup visuals) and AuraService drops its aura fields. Everything resumes once it is fully out. Compiles against the real jars; not playtested.
+
+## rf141: Behemoth riders sit on it
+
+Jams (after rf135): the rider should visibly ride the Behemoth, on its shoulder or its back. Before, the rider took
+vanilla's seat (three quarters of the hitbox up, in its middle), which put them inside the body.
+
+- **Core:** `core/facsimile/RiderSeat`: boxes round each trunk bone and head/neck/jaw bone at rest, own cubes only (no
+  wings or growths, so nobody sits on a wing). A trunk taller than it is long is `upright`: the seat is on top of the
+  highest trunk bone, 20% in from its left edge and clear of a head rising there. Otherwise (crawlers, fish, eels) it
+  is on top of the trunk bone a little forward of the middle of its length. `of(parts, lean)` slides an upright one's
+  seat onto the middle of its back (`flightBack`, the trunk bone highest once laid out at `FLIGHT_LEAN` 80 degrees)
+  as a flier leans.
+- **Entity:** `MutantFacsimile.positionRider` (mounts only): seat, then the renderer's lean tilt
+  (`BodyClearance.tilt`, client side; the server has no lean), then `bodyFrame(1f).toWorld`, plus the passenger's
+  own riding offset.
+- **Tests:** `RiderSeatTest` 2 (seat on a trunk's top face for any/sky/sea bodies, fish on the back; laid flat the
+  seat is near the top).
+- **Check in game:** does the shoulder seat clash with an arm or a head part on some bodies; the seat while it walks
+  (the trunk bobs, the seat doesn't); first-person view from the shoulder.
+
+## rf142: fold relic polish (no threshold rune, doorways, step in, move threshold, send guests out)
+
+Jams: with the relic panel the fold's entrance marker is unnecessary and gets in the way; give fold relics more to do
+from the panel, and at Fabled and Mythic "doorway anchors" that take players into or out of the fold from wherever
+the anchored door is.
+- **No threshold rune.** A fold no longer places `fold_threshold`; the spot it was taken from is still the threshold
+  (cast there to step in, sneak-cast to unfold) and the rooms page shows where it is. The block stays registered so
+  old worlds load: it random-ticks itself away, and using it first still steps you in. Regrowth no longer skips the
+  threshold spot (nothing stands there now); nothing else in regrowth changed.
+- **Guests' way in** (the rune was it): admitted players crouching within 3 blocks of the owner come along when the
+  owner folds or steps in (`RealmService.withCompany`), up to the guest count, and are told whose fold it is.
+- **Rooms page** (`RoomsPanel`, same page): *Step in* (enter the room picked: from its threshold, from anywhere at
+  Mythic, or from another of the relic's rooms; crouching company comes too), *Move threshold here* (pitches the
+  room's threshold where you stand, any non-mod dimension; where you come out, where you cast to step in and unfold,
+  where stored items drop on unfolding), *Send guests out* (when anyone else is inside).
+- **Doorways** (Fabled 2, Mythic 4, one more standing alone; rite param `doorways`, rarity fills in for older
+  relics via `core.realm.Doorstep.limit`): look at a door, open the panel, *Anchor this door here*. Walking through the
+  open door steps you into the room (access and guest limit apply), and leaving by cast or membrane puts you back on
+  that door's step. Inside the room, look at a door and *Make this door the way out to <doorway>*: walking through it
+  brings you out at that doorway, so several doorways make the fold a hub between far-apart doors. Arrival is on the
+  doorstep (the side you anchored from), facing away from the door. Doors can be named and removed; a broken door
+  shows as gone and works again once a door is back. Backrooms doors can't be anchored.
+- Saved in `realm/RoomLinks` (`relicforge_room_links`: pitched thresholds and doorways by room key); unfolding a room
+  forgets its links.
+- Tests: `PanelTest.roomsPageStepsInPitchesAndAnchorsDoors`, `doorstepsAndDoorwayLimits`; lang check covers the new
+  keys. Compiles against the real jars; not playtested.
+**Check in game first:** walking through an anchored door both ways (the doorstep side, no bounce back); company
+coming along; the rooms page layout with the doorway section on a small window.
+## rf143: Facsimile claws spread wide; head overhaul mockups
+
+Jams: "Spread the claws of the facsimile claw hand out so it's more menacing." `arm/claws` (also the Metamorph CLAWS shape, which reads the same part) now fans its three talons 32 degrees apart from a wider palm, each with a skin knuckle and a longer two-step hook, and the thumb splays out sideways. Edited in `tools/gen_facsimile.py`. Core tests 570/570.
+
+Head overhaul mockups (not built, waiting on Jams's pick): /mnt/project-files/facsimile-quality/head_mockups.png. They show sculpted (brow, sockets, cheekbones, hinged jaw), peeled (face hinged off a raw head), eye bloom, mandibles, horned skull and long face.
+
+## rf144: the Backrooms shuffle (levels as plans, region epochs, cold rebuilds, small and big shifts)
+
+Jams (2026-10-08): the Backrooms should feel alive and always changing, feed into other levels (parkade, boiler
+rooms, pool rooms first), copy places players spend time, and regrow fold-taken ground with new things. Design:
+project files `backrooms/overhaul-design.md`; Jams's answers: builds pin their region, mimics mostly your own,
+Backrooms seepage yes (rare, mostly Fabled/Mythic folds), Parkade, Boiler Rooms and Pool Rooms first. This step is
+the base the rest builds on.
+
+- **Core:** `core/backrooms/LevelPlan` (a level: id, height, region `span`, `fill`, `tile`, `foldAt`, `arrival`,
+  `shiftable`, `describe`) and `Epochs` (region to epoch). `BackroomsLayout` (the Lobby) implements it. A region's
+  insides (mood, wallpaper, edges, pieces, doors, lights, holes, wear) are drawn from `eseed(epoch)`; epoch 0 is the
+  old seed, so existing worlds look exactly as before (checked: identical tiles over 3 seeds). Wall-line cuts and
+  border runs (and the doorway positions in them) never use the epoch, so a shuffled region always meets its
+  neighbours. The only thing outside a region its epoch touches is the wall line just east and south of it (corner
+  posts look at both sides), which rebuilds include.
+- **Levels:** `backrooms/BackroomsLevels` lists the levels (`Def`: id, dimension, plan factory, fog distance) and
+  registers each with `DimensionTravel`. `BackroomsChunkGenerator` takes `"level"` in its JSON (default `lobby`).
+  `Backrooms.inside` now means any level; `Backrooms.lobby` is Level 0. Spawning and folds go through the plan.
+- **Shuffle** (`backrooms/BackroomsShuffle`, state saved per level): epoch = global + per-region offset. A region is
+  warm while a player is within 96 blocks; cold for 5-10 minutes, it moves on unless a player-placed block stands
+  in it (`PlacedBlocks.anyIn`). Chunks remember the epochs they were drawn at (generator stamps them; saved in the
+  chunk's NBT under `RelicforgeEpochs`, with the level id because the load event doesn't say which level); a loaded
+  chunk that's behind is redrawn, two per tick, only its stale columns, skipping placed blocks and block entities;
+  anything left inside a new wall is set down nearby. **Big shift** every 20-40 minutes: darkness pulse, a heartbeat
+  and a far boom for everyone in the level, global epoch +1 with warm regions held back. `/relicforge backrooms
+  shuffle` forces one.
+- **Small shifts** (`backrooms/BackroomsShifts`): about every 12 s per player, somewhere 14-40 blocks off and out of
+  every line of sight: a thin wall opens into a two-wide doorway, a doorway is walled up (only if a walk round it
+  exists within 40 blocks), or a ceiling light dies or comes back. A door slams far off (or a ballast pops). Works
+  on blocks in the `relicforge:backrooms_walls` tag; never within 2 blocks of a set piece, never in a pinned region.
+- Tests: `BackroomsTest.connectedAfterShuffles` (nine regions at mixed epochs stay connected, no traps) and
+  `shuffleStaysInItsRegion` (a new epoch changes over 5% of its region and nothing outside it but the east and south
+  wall lines).
+- **Check in game:** rebuild hitches when a far region redraws (16x64 columns of setBlock with light); whether the
+  small-shift rate feels right; the big shift's sound.
+
+## rf145: build fix (GuiCanvas instanceof) and a Java 17 compile check
+
+- `GuiCanvas.icon` used `draw(...) instanceof ItemStack stack` where `draw` already returns `ItemStack`. Java 21
+  allows that unconditional pattern; Java 17 (Gradle's `--release 17`) does not, so Jams's build failed. Now a
+  plain local plus a null check.
+- Threads compiled with the sandbox's javac 21 and no `--release`, so they never saw it. `tools/compile_check.sh`
+  compiles the whole mod with `--release 17`; it passes on this commit and was the only such occurrence.
+
+## rf146: four new Facsimile heads (eye bloom, peeled, mandibles, long face)
+
+Jams picked these from the head mockups ("keep the blockier head aesthetic"; sculpted and horned skull discarded). All in `tools/gen_facsimile.py` (rf146 heads section, `row_teeth` helper):
+- `eye_bloom`: skull burst into eyes on stalks (role twitch), small lipless mouth.
+- `peeled`: a face_human plate hinged open off a raw muscle head (role hinge, so it flaps with the jaw), sinew strand.
+- `mandibles`: two hooked jaws with inner fangs; new roles `mandible_l`/`mandible_r` in BodyAnimator scissor them apart (yaw) with the jaw cycle.
+- `long_face`: too-tall skull, sagging eye slits, long nose, jaw (role jaw) hanging to the chest with skin strung across the gape.
+Previews: /mnt/project-files/facsimile-quality/new_heads.png, new_heads_on_bodies.png. Not playtested.
 
 ## rf147: Metamorph feel overhaul (own limb rig, strikes, landings, body lean) and metamorphic legs
 

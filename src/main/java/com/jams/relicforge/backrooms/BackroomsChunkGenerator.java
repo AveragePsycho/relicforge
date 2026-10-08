@@ -1,6 +1,7 @@
 package com.jams.relicforge.backrooms;
 
-import com.jams.relicforge.core.backrooms.BackroomsLayout;
+import com.jams.relicforge.core.backrooms.Epochs;
+import com.jams.relicforge.core.backrooms.LevelPlan;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -21,22 +22,37 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 /**
- * Level 0's generator: every chunk is drawn straight from {@link BackroomsLayout}, a pure function of
- * the world seed, so chunks generate in any order on any thread and still meet. No noise, no
- * carvers, no surface rules, no structures, no features.
+ * Every level's generator: each chunk is drawn straight from the level's {@link LevelPlan}, a pure
+ * function of the world seed and its regions' shuffle epochs, so chunks generate in any order on any
+ * thread and still meet. No noise, no carvers, no surface rules, no structures, no features. The
+ * dimension JSON names the level ({@code "level": "parkade"}); without one it's the Lobby.
  */
 public class BackroomsChunkGenerator extends ChunkGenerator {
     public static final Codec<BackroomsChunkGenerator> CODEC = RecordCodecBuilder.create(i -> i.group(
-            BiomeSource.CODEC.fieldOf("biome_source").forGetter(ChunkGenerator::getBiomeSource)
+            BiomeSource.CODEC.fieldOf("biome_source").forGetter(ChunkGenerator::getBiomeSource),
+            Codec.STRING.optionalFieldOf("level", "lobby").forGetter(g -> g.level)
     ).apply(i, i.stable(BackroomsChunkGenerator::new)));
 
-    public BackroomsChunkGenerator(BiomeSource biomes) {
+    private final String level;
+
+    public BackroomsChunkGenerator(BiomeSource biomes, String level) {
         super(biomes);
+        this.level = level;
+    }
+
+    public String level() {
+        return level;
+    }
+
+    @Nullable
+    private LevelPlan plan() {
+        return BackroomsLevels.plan(level);
     }
 
     @Override
@@ -47,13 +63,15 @@ public class BackroomsChunkGenerator extends ChunkGenerator {
     @Override
     public CompletableFuture<ChunkAccess> fillFromNoise(Executor executor, Blender blender, RandomState random,
                                                         StructureManager structures, ChunkAccess chunk) {
-        BackroomsLayout layout = Backrooms.layout();
+        LevelPlan layout = plan();
         if (layout == null) return CompletableFuture.completedFuture(chunk);
         ChunkPos cp = chunk.getPos();
+        // Drawn at the epochs of this moment, and noted so a later shuffle knows the chunk is behind.
+        Epochs epochs = BackroomsShuffle.stamp(level, layout, cp);
         Heightmap ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
         Heightmap surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         int min = chunk.getMinBuildHeight(), max = chunk.getMaxBuildHeight();
-        layout.fill(cp.getMinBlockX(), cp.getMinBlockZ(), 16, 16, (x, y, z, tile) -> {
+        layout.fill(cp.getMinBlockX(), cp.getMinBlockZ(), 16, 16, epochs, (x, y, z, tile) -> {
             if (y < min || y >= max) return;
             BlockState s = BackroomsPalette.state(tile);
             LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
@@ -69,10 +87,10 @@ public class BackroomsChunkGenerator extends ChunkGenerator {
     private BlockState[] column(int x, int z, LevelHeightAccessor height) {
         BlockState[] states = new BlockState[height.getHeight()];
         java.util.Arrays.fill(states, Blocks.AIR.defaultBlockState());
-        BackroomsLayout layout = Backrooms.layout();
+        LevelPlan layout = plan();
         if (layout == null) return states;
         int min = height.getMinBuildHeight();
-        layout.fill(x, z, 1, 1, (bx, by, bz, tile) -> {
+        layout.fill(x, z, 1, 1, BackroomsLevels.epochs(level), (bx, by, bz, tile) -> {
             if (by >= min && by - min < states.length) states[by - min] = BackroomsPalette.state(tile);
         });
         return states;
@@ -104,7 +122,8 @@ public class BackroomsChunkGenerator extends ChunkGenerator {
 
     @Override
     public int getGenDepth() {
-        return BackroomsLayout.HEIGHT;
+        LevelPlan l = plan();
+        return l == null ? 64 : l.height();
     }
 
     @Override
@@ -119,12 +138,8 @@ public class BackroomsChunkGenerator extends ChunkGenerator {
 
     @Override
     public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
-        BackroomsLayout layout = Backrooms.layout();
+        LevelPlan layout = plan();
         if (layout == null) return;
-        int floor = BackroomsLayout.floorOf(pos.getY());
-        BackroomsLayout.Sampler s = layout.sampler(floor);
-        BackroomsLayout.Placed p = s.pieceAt(pos.getX(), pos.getZ());
-        info.add("Backrooms: floor " + floor + ", " + s.at(pos.getX(), pos.getZ()).mood().name().toLowerCase()
-                + (p == null ? "" : ", " + p.piece().id()));
+        info.add("Backrooms " + layout.describe(pos.getX(), pos.getY(), pos.getZ(), BackroomsLevels.epochs(level)));
     }
 }

@@ -45,7 +45,18 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import com.jams.relicforge.core.realm.Doorstep;
 import com.jams.relicforge.core.realm.RoomsPanel;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import com.jams.relicforge.core.ui.panel.Page;
 import com.jams.relicforge.core.ui.panel.PanelAction;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -57,9 +68,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * <ul>
  *   <li><b>Fold</b> (cast with no pocket here): the shape around the caster is copied into a fresh
  *       cell of the pocket dimension, block entities and all, then taken out of the world top-down
- *       without drops; a membrane closes the pocket in, a threshold rune marks the spot, and the
- *       caster steps inside.</li>
- *   <li><b>Enter</b>: cast beside your threshold, use it, or (at Mythic, entry "anywhere") cast anywhere.</li>
+ *       without drops; a membrane closes the pocket in, the spot becomes the room's threshold, and the
+ *       caster steps inside. (Until rf142 a rune block marked the threshold; the relic panel shows where
+ *       it is now, and old runes take themselves away.)</li>
+ *   <li><b>Enter</b>: cast beside your threshold, or (at Mythic, entry "anywhere") cast anywhere. Admitted
+ *       players crouching beside you come along (rf142).</li>
  *   <li><b>Leave</b>: cast inside, or use the membrane: back to the threshold (or wherever you went in).</li>
  *   <li><b>Unfold</b>: sneak-cast beside the threshold: the space goes back where it was, with
  *       whatever was built inside; what can't go back (something was built over its spot) drops.</li>
@@ -70,6 +83,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *   <li><b>Joined</b> (rf64, the Mythic quilted motif): each new fold of the relic is sewn onto its
  *       earlier ones, rooms side by side in one cell with the walls between them taken out. Unfolding
  *       one room closes its walls up again.</li>
+ *   <li><b>Panel</b> (rf142, besides rf83's name, access and unfold): step into the room picked, pitch its
+ *       threshold where you stand ({@link RoomLinks}), send its guests out; at Fabled and Mythic anchor
+ *       doors to it. Walking through an open anchored door steps you in (at its door inside, if one is
+ *       anchored, else the room's usual spot); walking through that door inside brings you out at it.</li>
  * </ul>
  * Block placing and breaking in the world asks the usual permission ({@link BlockEvent.BreakEvent}),
  * so spawn protection and claim mods can keep a fold out of what isn't yours.
@@ -143,15 +160,15 @@ public final class RealmService {
                 unfold(player.server.getLevel(near.origin()), data, near, player);
             }
             case PocketRealmRite.ENTER -> {
-                if (near != null) enter(player, near, true);
+                if (near != null) withCompany(player, near, true);
             }
             case PocketRealmRite.ENTER_ANYWHERE -> {
-                if (!mine.isEmpty()) enter(player, mine.get(mine.size() - 1), false);
+                if (!mine.isEmpty()) withCompany(player, mine.get(mine.size() - 1), false);
             }
             default -> {
                 if (mine.size() >= spec.rooms()) {
                     RealmSavedData.Realm first = mine.get(0);
-                    BlockPos t = first.threshold();
+                    BlockPos t = entrance(player.server, first).pos();
                     bar(player, Component.translatable("message.relicforge.fold.full", t.getX(), t.getY(), t.getZ()));
                     return;
                 }
@@ -161,23 +178,53 @@ public final class RealmService {
         }
     }
 
-    /** A threshold was used: its owner and up to its guest count of others may step in. */
+    /** An old threshold rune (before rf142) was used: it steps you in as it always did, then takes itself away. */
     public static void useThreshold(ServerPlayer player, BlockPos pos) {
         RealmSavedData data = RealmSavedData.get(player.server);
         RealmSavedData.Realm realm = data.atThreshold(player.level().dimension(), pos);
-        if (realm == null) return;
-        if (!realm.owner().equals(player.getUUID())) {
-            if (!admits(player, realm)) {
-                bar(player, Component.translatable("message.relicforge.fold.private"));
-                return;
-            }
-            long guests = playersIn(player.server, realm).stream().filter(p -> !p.getUUID().equals(realm.owner())).count();
-            if (guests >= realm.spec().guests()) {
-                bar(player, Component.translatable("message.relicforge.fold.closed"));
-                return;
+        player.level().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        if (realm == null || !mayStepIn(player, realm, true)) return;
+        enter(player, realm, true);
+    }
+
+    /** Its owner may always step in; anyone else if its access admits them and there's guest room (says why not). */
+    private static boolean mayStepIn(ServerPlayer player, RealmSavedData.Realm realm, boolean say) {
+        if (realm.owner().equals(player.getUUID())) return true;
+        if (!admits(player, realm)) {
+            if (say) bar(player, Component.translatable("message.relicforge.fold.private"));
+            return false;
+        }
+        long guests = playersIn(player.server, realm).stream().filter(p -> !p.getUUID().equals(realm.owner())).count();
+        if (guests >= realm.spec().guests()) {
+            if (say) bar(player, Component.translatable("message.relicforge.fold.closed"));
+            return false;
+        }
+        return true;
+    }
+
+    /** Players this close to the owner, crouching, come in with them (rf142: guests' way in now the rune is gone). */
+    static final double COMPANY_REACH = 3;
+
+    /** The owner steps in, and admitted players crouching beside them come too, up to its guest count. */
+    private static void withCompany(ServerPlayer owner, RealmSavedData.Realm realm, boolean throughThreshold) {
+        List<ServerPlayer> company = new ArrayList<>();
+        if (!DimensionTravel.ours(owner.level().dimension())) {
+            for (ServerPlayer p : owner.serverLevel().players()) {
+                if (p == owner || !p.isShiftKeyDown() || p.isSpectator() || p.distanceToSqr(owner) > COMPANY_REACH * COMPANY_REACH) continue;
+                if (company.size() + guestsIn(owner.server, realm) >= realm.spec().guests() || !admits(p, realm)) continue;
+                company.add(p);
             }
         }
-        enter(player, realm, true);
+        enter(owner, realm, throughThreshold);
+        for (ServerPlayer p : company) {
+            enter(p, realm, false);
+            p.displayClientMessage(Component.translatable("message.relicforge.fold.company", owner.getDisplayName())
+                    .withStyle(ChatFormatting.GRAY), true);
+        }
+    }
+
+    private static int guestsIn(net.minecraft.server.MinecraftServer server, RealmSavedData.Realm realm) {
+        return (int) playersIn(server, realm).stream().filter(p -> !p.getUUID().equals(realm.owner())).count();
     }
 
     /** Whether a room's access lets this guest (not its owner) in (rf83; the guest limit still applies). */
@@ -198,11 +245,12 @@ public final class RealmService {
     public static Page panel(ServerPlayer player, RelicGenome genome, Rite rite, Map<String, String> view) {
         RealmSavedData data = RealmSavedData.get(player.server);
         RealmSpec spec = RealmSpec.of(rite);
+        List<RealmSavedData.Realm> mine = rooms(data, player, genome);
         List<RoomsPanel.Room> rooms = new ArrayList<>();
-        for (RealmSavedData.Realm r : rooms(data, player, genome)) rooms.add(view(player, r));
+        for (RealmSavedData.Realm r : mine) rooms.add(view(player, r));
         long now = player.server.overworld().getGameTime();
         double left = Math.max(0, (data.lastFold(player.getUUID(), genome.seed()) + spec.cooldownSeconds() * 20L - now) / 20.0);
-        return RoomsPanel.page(rooms, spec.rooms(), left, spec.cooldownSeconds(), view);
+        return RoomsPanel.page(rooms, spec.rooms(), left, spec.cooldownSeconds(), doorways(player, genome, rite, data, mine), view);
     }
 
     /** Carries out what the rooms page asked: rename, change who may enter, or unfold. */
@@ -211,10 +259,12 @@ public final class RealmService {
         List<RealmSavedData.Realm> mine = rooms(data, player, genome);
         List<RoomsPanel.Room> rooms = new ArrayList<>();
         for (RealmSavedData.Realm r : mine) rooms.add(view(player, r));
-        RoomsPanel.Change change = RoomsPanel.apply(rooms, action, view);
+        RoomsPanel.Doorways doors = doorways(player, genome, rite, data, mine);
+        RoomsPanel.Change change = RoomsPanel.apply(rooms, doors, action, view);
         if (change == null) return;
         RealmSavedData.Realm realm = mine.stream().filter(r -> r.key().equals(change.room())).findFirst().orElse(null);
         if (realm == null) return;
+        RoomLinks links = RoomLinks.get(player.server);
         switch (change.what()) {
             case RoomsPanel.NAME -> data.replace(realm, realm.named(change.value()));
             case RoomsPanel.ACCESS -> data.replace(realm, realm.withAccess(change.value()));
@@ -223,6 +273,35 @@ public final class RealmService {
                 // From inside, step out first: everyone else then comes out beside you.
                 if (player.level().dimension().equals(ModDimensions.POCKET)) leave(player);
                 unfold(player.server.getLevel(realm.origin()), data, realm, player);
+            }
+            case RoomsPanel.ENTER -> {
+                if (enterWhy(player, realm) != null) return;
+                if (player.level().dimension().equals(ModDimensions.POCKET)) enter(player, realm, false); // from room to room
+                else withCompany(player, realm, nearEntrance(player, realm));
+            }
+            case RoomsPanel.PITCH -> {
+                if (pitchWhy(player) != null) return;
+                links.pitch(realm.key(), new RoomLinks.Spot(player.level().dimension(), player.blockPosition(), player.getDirection().get2DDataValue()));
+                fx(player.serverLevel(), player.position().add(0, 0.5, 0), realm.spec());
+                player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1.0f, 0.7f);
+                bar(player, Component.translatable("message.relicforge.fold.pitched"));
+            }
+            case RoomsPanel.EVICT -> {
+                for (ServerPlayer p : playersIn(player.server, realm)) {
+                    if (p.getUUID().equals(realm.owner())) continue;
+                    leave(p);
+                    bar(p, Component.translatable("message.relicforge.fold.evicted"));
+                }
+            }
+            case RoomsPanel.ANCHOR -> anchor(player, genome, links, realm, change.value());
+            case RoomsPanel.DOOR_NAME -> {
+                int cut = change.value().indexOf('|');
+                RoomLinks.Doorway d = cut < 0 ? null : links.get(change.value().substring(0, cut));
+                if (d != null && d.room().equals(realm.key())) links.replace(d.named(change.value().substring(cut + 1)));
+            }
+            case RoomsPanel.DOOR_REMOVE -> {
+                RoomLinks.Doorway d = links.get(change.value());
+                if (d != null && d.room().equals(realm.key())) links.remove(d.key());
             }
             default -> {}
         }
@@ -234,20 +313,211 @@ public final class RealmService {
     }
 
     private static RoomsPanel.Room view(ServerPlayer player, RealmSavedData.Realm r) {
-        BlockPos t = r.threshold();
-        double distance = r.origin().equals(player.level().dimension()) ? Math.sqrt(Vec3.atBottomCenterOf(t).distanceToSqr(player.position())) : -1;
+        RoomLinks.Spot e = entrance(player.server, r);
+        BlockPos t = e.pos();
+        double distance = e.dimension().equals(player.level().dimension()) ? Math.sqrt(Vec3.atBottomCenterOf(t).distanceToSqr(player.position())) : -1;
         int inside = playersIn(player.server, r).size();
-        return new RoomsPanel.Room(r.key(), r.name(), r.slot(), r.origin().location().getPath(), t.getX(), t.getY(), t.getZ(), distance,
-                r.spec().width(), r.spec().height(), r.spec().depth(), inside, r.spec().guests(), r.access(), unfoldWhy(player, r));
+        return new RoomsPanel.Room(r.key(), r.name(), r.slot(), e.dimension().location().getPath(), t.getX(), t.getY(), t.getZ(), distance,
+                r.spec().width(), r.spec().height(), r.spec().depth(), inside, r.spec().guests(), r.access(), unfoldWhy(player, r),
+                enterWhy(player, r), pitchWhy(player), guestsIn(player.server, r));
     }
 
     /** Why this player can't unfold this room from where they are (as a cast couldn't), or null. */
     @Nullable
     private static String unfoldWhy(ServerPlayer player, RealmSavedData.Realm r) {
         if (playersIn(player.server, r).contains(player)) return null;
-        if (r.origin().equals(player.level().dimension())
-                && Vec3.atBottomCenterOf(r.threshold()).distanceToSqr(player.position()) <= THRESHOLD_REACH * THRESHOLD_REACH) return null;
+        if (nearEntrance(player, r)) return null;
         return "panel.relicforge.rooms.unfold_where";
+    }
+
+    /**
+     * Why this player can't step into this room from the panel (rf142), or null: from its threshold, from
+     * anywhere at Mythic, or from another of the relic's rooms (room to room).
+     */
+    @Nullable
+    private static String enterWhy(ServerPlayer player, RealmSavedData.Realm r) {
+        if (playersIn(player.server, r).contains(player)) return "panel.relicforge.rooms.enter_inside";
+        ResourceKey<Level> here = player.level().dimension();
+        if (here.equals(ModDimensions.POCKET)) {
+            int cell = RealmGrid.cellAt(player.getX(), player.getZ());
+            RealmSavedData data = RealmSavedData.get(player.server);
+            boolean ours = data.of(player.getUUID(), r.relic()).stream().anyMatch(o -> o.cell() == cell);
+            return ours ? null : "panel.relicforge.rooms.enter_where";
+        }
+        if (DimensionTravel.ours(here)) return "panel.relicforge.rooms.enter_where";
+        if (r.spec().anywhere() || nearEntrance(player, r)) return null;
+        return "panel.relicforge.rooms.enter_where";
+    }
+
+    /** Why a threshold can't be pitched where this player stands (rf142), or null. */
+    @Nullable
+    private static String pitchWhy(ServerPlayer player) {
+        if (DimensionTravel.ours(player.level().dimension())) return "panel.relicforge.rooms.pitch_not_here";
+        if (!player.onGround()) return "panel.relicforge.rooms.pitch_ground";
+        return null;
+    }
+
+    /** Whether this player stands within reach of the room's threshold. */
+    private static boolean nearEntrance(ServerPlayer player, RealmSavedData.Realm r) {
+        RoomLinks.Spot e = entrance(player.server, r);
+        return e.dimension().equals(player.level().dimension())
+                && Vec3.atBottomCenterOf(e.pos()).distanceToSqr(player.position()) <= THRESHOLD_REACH * THRESHOLD_REACH;
+    }
+
+    /** Where a room's threshold is: where it was pitched (rf142), else where its space was taken. */
+    static RoomLinks.Spot entrance(net.minecraft.server.MinecraftServer server, RealmSavedData.Realm r) {
+        RoomLinks.Spot s = RoomLinks.get(server).pitched(r.key());
+        return s != null ? s : new RoomLinks.Spot(r.origin(), r.threshold(), r.quarter());
+    }
+
+    // --- doorways (rf142) -------------------------------------------------------------------------------
+
+    /** How far off a door can be and still be anchored by looking at it. */
+    static final double ANCHOR_REACH = 5;
+
+    /** What the rooms page knows of the relic's doorways, and of the door the player is looking at. */
+    private static RoomsPanel.Doorways doorways(ServerPlayer player, RelicGenome genome, Rite rite, RealmSavedData data,
+                                                List<RealmSavedData.Realm> mine) {
+        int max = Doorstep.limit(rite, genome.rarity());
+        if (max <= 0) return RoomsPanel.Doorways.NONE;
+        RoomLinks links = RoomLinks.get(player.server);
+        Map<String, List<RoomsPanel.Door>> byRoom = new java.util.HashMap<>();
+        for (RoomLinks.Doorway d : links.of(player.getUUID(), genome.seed())) {
+            BlockPos p = d.door().pos();
+            ServerLevel level = player.server.getLevel(d.door().dimension());
+            boolean here = d.door().dimension().equals(player.level().dimension());
+            boolean missing = level == null || level.isLoaded(p) && !isDoor(level.getBlockState(p));
+            byRoom.computeIfAbsent(d.room(), k -> new ArrayList<>()).add(new RoomsPanel.Door(d.key(), d.name(),
+                    d.door().dimension().location().getPath(), p.getX(), p.getY(), p.getZ(),
+                    here ? Math.sqrt(Vec3.atBottomCenterOf(p).distanceToSqr(player.position())) : -1, d.inner() != null, missing));
+        }
+        BlockPos door = lookedAtDoor(player);
+        if (door == null) return new RoomsPanel.Doorways(max, byRoom, RoomsPanel.LOOK_NONE, "", null);
+        ResourceKey<Level> here = player.level().dimension();
+        if (here.equals(ModDimensions.POCKET)) {
+            int cell = RealmGrid.cellAt(door.getX() + 0.5, door.getZ() + 0.5);
+            RealmSavedData.Realm in = cell < 0 ? null : data.inCell(cell);
+            if (in != null && in.spec().joined()) {
+                RealmSavedData.Realm room = data.inRoom(cell, RealmGrid.slotAt(cell, in.spec(), door.getX() + 0.5));
+                if (room != null) in = room;
+            }
+            if (in == null || !mine.contains(in)) return new RoomsPanel.Doorways(max, byRoom, RoomsPanel.LOOK_INNER, "", "panel.relicforge.rooms.anchor_not_yours");
+            String why = links.innerAt(here, door) != null ? "panel.relicforge.rooms.anchor_taken" : null;
+            return new RoomsPanel.Doorways(max, byRoom, RoomsPanel.LOOK_INNER, in.key(), why);
+        }
+        String why = null;
+        if (DimensionTravel.ours(here)) why = "panel.relicforge.rooms.anchor_not_here";
+        else if (links.outerAt(here, door) != null) why = "panel.relicforge.rooms.anchor_taken";
+        else if (!player.mayBuild() || !player.serverLevel().mayInteract(player, door)) why = "panel.relicforge.rooms.anchor_not_yours";
+        return new RoomsPanel.Doorways(max, byRoom, RoomsPanel.LOOK_WORLD, "", why);
+    }
+
+    /** Anchors the door the player is looking at: a new doorway into {@code realm}, or the way back out of doorway {@code key}. */
+    private static void anchor(ServerPlayer player, RelicGenome genome, RoomLinks links, RealmSavedData.Realm realm, String key) {
+        BlockPos door = lookedAtDoor(player);
+        if (door == null) return;
+        BlockState state = player.level().getBlockState(door);
+        int side = Doorstep.side(state.getValue(DoorBlock.FACING).get2DDataValue(),
+                player.getX() - (door.getX() + 0.5), player.getZ() - (door.getZ() + 0.5));
+        RoomLinks.Spot spot = new RoomLinks.Spot(player.level().dimension(), door, side);
+        if (key.isEmpty()) {
+            links.add(player.getUUID(), genome.seed(), realm.key(), spot);
+        } else {
+            RoomLinks.Doorway d = links.get(key);
+            if (d == null || !d.room().equals(realm.key()) || !player.level().dimension().equals(ModDimensions.POCKET)) return;
+            links.replace(d.withInner(spot));
+        }
+        ServerLevel level = player.serverLevel();
+        Vec3 c = Vec3.atCenterOf(door.above());
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y - 0.5, c.z, 40, 0.3, 0.8, 0.3, 0.03);
+        level.playSound(null, door, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.8f, 1.4f);
+        bar(player, Component.translatable(key.isEmpty() ? "message.relicforge.fold.anchored" : "message.relicforge.fold.anchored_inner"));
+    }
+
+    /** The lower half of the door the player is looking at (within reach), or null. */
+    @Nullable
+    private static BlockPos lookedAtDoor(ServerPlayer player) {
+        HitResult hit = player.pick(ANCHOR_REACH, 1.0f, false);
+        if (!(hit instanceof BlockHitResult bh) || hit.getType() != HitResult.Type.BLOCK) return null;
+        BlockState state = player.level().getBlockState(bh.getBlockPos());
+        if (!isDoor(state)) return null;
+        return state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? bh.getBlockPos().below() : bh.getBlockPos();
+    }
+
+    private static boolean isDoor(BlockState state) {
+        return state.getBlock() instanceof DoorBlock;
+    }
+
+    /** Players standing in an open doorway they've already been carried through (they must step out first). */
+    private static final Set<UUID> IN_DOORWAY = ConcurrentHashMap.newKeySet();
+
+    /** Walking through an open anchored door: in through a world door, out through a door inside. */
+    @SubscribeEvent
+    public static void onDoorway(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.isSpectator()) return;
+        BlockPos at = player.blockPosition();
+        BlockState state = player.level().getBlockState(at);
+        if (!isDoor(state)) {
+            IN_DOORWAY.remove(player.getUUID());
+            return;
+        }
+        if (!state.getValue(DoorBlock.OPEN) || !IN_DOORWAY.add(player.getUUID())) return;
+        RoomLinks links = RoomLinks.get(player.server);
+        ResourceKey<Level> here = player.level().dimension();
+        if (here.equals(ModDimensions.POCKET)) {
+            RoomLinks.Doorway d = links.innerAt(here, at);
+            if (d != null) outThrough(player, d);
+        } else {
+            RoomLinks.Doorway d = links.outerAt(here, at);
+            if (d != null) inThrough(player, d);
+        }
+    }
+
+    private static void inThrough(ServerPlayer player, RoomLinks.Doorway d) {
+        RealmSavedData data = RealmSavedData.get(player.server);
+        RealmSavedData.Realm realm = data.realms().stream().filter(r -> r.key().equals(d.room())).findFirst().orElse(null);
+        ServerLevel pocket = player.server.getLevel(ModDimensions.POCKET);
+        if (realm == null || pocket == null || !mayStepIn(player, realm, true)) return;
+        Vec3 to;
+        float yaw;
+        if (d.inner() != null && isDoor(pocket.getBlockState(d.inner().pos()))) {
+            to = doorstep(d.inner());
+            yaw = Direction.from2DDataValue(d.inner().side()).toYRot();
+        } else {
+            BlockPos home = roomAnchor(realm);
+            int[] e = RealmLayout.entryPoint(realm.spec(), (x, y, z) -> solid(pocket, home.offset(x, y, z)));
+            to = Vec3.atBottomCenterOf(home.offset(e[0], e[1], e[2]));
+            yaw = player.getYRot();
+        }
+        ServerLevel from = player.serverLevel();
+        from.playSound(null, player.blockPosition(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.8f, 1.1f);
+        from.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1, player.getZ(), 30, 0.3, 0.8, 0.3, 0.03);
+        if (DimensionTravel.send(player, ModDimensions.POCKET, to, yaw)) {
+            // Out through the membrane or a cast, you come back out on this door's step.
+            DimensionTravel.setReturn(player, d.door().dimension(), doorstep(d.door()), Direction.from2DDataValue(d.door().side()).toYRot());
+        }
+        pocket.playSound(null, BlockPos.containing(to), SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.PLAYERS, 0.8f, 0.8f);
+    }
+
+    private static void outThrough(ServerPlayer player, RoomLinks.Doorway d) {
+        ServerLevel world = player.server.getLevel(d.door().dimension());
+        if (world == null) return;
+        if (!isDoor(world.getBlockState(d.door().pos()))) {
+            bar(player, Component.translatable("message.relicforge.fold.door_gone"));
+            return;
+        }
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.8f, 1.2f);
+        Vec3 to = doorstep(d.door());
+        if (DimensionTravel.send(player, d.door().dimension(), to, Direction.from2DDataValue(d.door().side()).toYRot())) {
+            DimensionTravel.clearReturn(player);
+            world.playSound(null, BlockPos.containing(to), SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.PLAYERS, 0.8f, 0.8f);
+        }
+    }
+
+    /** Where you stand arriving at a door: its doorstep, the block in front of it on its anchored side. */
+    private static Vec3 doorstep(RoomLinks.Spot door) {
+        int[] st = Doorstep.step(door.side());
+        return Vec3.atBottomCenterOf(door.pos().offset(st[0], 0, st[1]));
     }
 
     /** The membrane was used from inside: out you go. */
@@ -316,21 +586,18 @@ public final class RealmService {
         }
         RealmSavedData.Realm realm = new RealmSavedData.Realm(player.getUUID(), relic, cell, spec, world.dimension(), anchor, quarter,
                 world.getGameTime(), slot);
-        BlockPos threshold = realm.threshold();
-        if (world.getBlockState(threshold).canBeReplaced()) {
-            world.setBlock(threshold, ModBlocks.FOLD_THRESHOLD.get().defaultBlockState(), Block.UPDATE_ALL);
-        }
+        // No rune marks the threshold any more (rf142): the relic panel says where it is.
         data.add(realm);
         if (slot > 0 || data.inRoom(cell, slot + 1) != null) {
             openSeams(pocket, data.allInCell(cell));
             pocket.playSound(null, home, SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1.0f, 0.5f);
         }
-        if (!sprouts.isEmpty()) REGROWING.add(new Regrowth(world, sprouts, threshold, world.getGameTime() + REGROW_DELAY));
+        if (!sprouts.isEmpty()) REGROWING.add(new Regrowth(world, sprouts, null, world.getGameTime() + REGROW_DELAY));
         data.markFold(player.getUUID(), relic, player.server.overworld().getGameTime());
         fx(world, Vec3.atCenterOf(anchor), spec);
         world.playSound(null, anchor, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.2f, 0.6f);
         world.playSound(null, anchor, SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1.0f, 0.7f);
-        enter(player, realm, true);
+        withCompany(player, realm, true);
     }
 
     private static void enter(ServerPlayer player, RealmSavedData.Realm realm, boolean throughThreshold) {
@@ -341,10 +608,11 @@ public final class RealmService {
         Vec3 to = Vec3.atBottomCenterOf(home.offset(e[0], e[1], e[2]));
         ServerLevel from = player.serverLevel();
         fx(from, player.position().add(0, 1, 0), realm.spec());
-        Vec3 back = Vec3.atBottomCenterOf(realm.threshold());
+        RoomLinks.Spot entrance = entrance(player.server, realm);
+        Vec3 back = Vec3.atBottomCenterOf(entrance.pos());
         if (DimensionTravel.send(player, ModDimensions.POCKET, to, player.getYRot()) && throughThreshold) {
             // Through the threshold, you come back out at it (not wherever the cast caught you).
-            DimensionTravel.setReturn(player, realm.origin(), back, player.getYRot());
+            DimensionTravel.setReturn(player, entrance.dimension(), back, player.getYRot());
         }
         pocket.playSound(null, BlockPos.containing(to), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.0f, 0.8f);
     }
@@ -372,6 +640,13 @@ public final class RealmService {
         Rotation toWorld = rotation(realm.quarter());
         BlockPos threshold = realm.threshold();
         if (world.getBlockState(threshold).is(ModBlocks.FOLD_THRESHOLD.get())) world.setBlock(threshold, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        // What was stored comes out where the threshold stands now (pitched elsewhere, rf142, or where it was taken).
+        RoomLinks.Spot entrance = entrance(caster.server, realm);
+        ServerLevel dropLevel = caster.server.getLevel(entrance.dimension());
+        if (dropLevel == null) {
+            dropLevel = world;
+            entrance = new RoomLinks.Spot(world.dimension(), threshold, 0);
+        }
         List<int[]> box = box(spec);
         List<BlockPos> placed = new ArrayList<>();
         for (int[] o : box) {
@@ -382,7 +657,7 @@ public final class RealmService {
             if (!spec.returns()) {
                 // The world has its own blocks there (a copy, or regrown): the pocket just closes, and what
                 // was stored in it comes out at the threshold rather than vanishing with it.
-                if (be instanceof Container c) Containers.dropContents(world, threshold, c);
+                if (be instanceof Container c) Containers.dropContents(dropLevel, entrance.pos(), c);
                 continue;
             }
             BlockPos to = realm.anchor().offset(vec(CaptureVolume.rotate(o, realm.quarter())));
@@ -410,6 +685,7 @@ public final class RealmService {
             }
         }
         data.remove(realm);
+        RoomLinks.get(caster.server).forget(realm.key());
         reseal(pocket, data.allInCell(realm.cell()));
         data.markFold(realm.owner(), realm.relic(), caster.server.overworld().getGameTime());
         fx(world, Vec3.atCenterOf(realm.anchor()), spec);
@@ -533,8 +809,9 @@ public final class RealmService {
         RealmSavedData.Realm best = null;
         double bestD = THRESHOLD_REACH * THRESHOLD_REACH;
         for (RealmSavedData.Realm r : realms) {
-            if (!r.origin().equals(player.level().dimension())) continue;
-            double d = Vec3.atBottomCenterOf(r.threshold()).distanceToSqr(player.position());
+            RoomLinks.Spot e = entrance(player.server, r);
+            if (!e.dimension().equals(player.level().dimension())) continue;
+            double d = Vec3.atBottomCenterOf(e.pos()).distanceToSqr(player.position());
             if (d <= bestD) {
                 bestD = d;
                 best = r;

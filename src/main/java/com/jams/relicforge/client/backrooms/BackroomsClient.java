@@ -1,7 +1,7 @@
 package com.jams.relicforge.client.backrooms;
 
 import com.jams.relicforge.RelicForge;
-import com.jams.relicforge.backrooms.Backrooms;
+import com.jams.relicforge.backrooms.BackroomsLevels;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.world.phys.Vec3;
@@ -50,9 +50,10 @@ public final class BackroomsClient {
         @SubscribeEvent
         public static void fog(ViewportEvent.RenderFog event) {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.level == null || !mc.level.dimension().equals(Backrooms.LEVEL)) return;
+            BackroomsLevels.Def level = mc.level == null ? null : BackroomsLevels.of(mc.level);
+            if (level == null) return;
             event.setNearPlaneDistance(2.0f);
-            event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), 44.0f));
+            event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), level.fog()));
             event.setCanceled(true);
         }
     }

@@ -52,6 +52,7 @@ import java.util.Set;
  *   /relicforge backrooms                  noclip into the Backrooms
  *   /relicforge backrooms leave            go back the way you came
  *   /relicforge backrooms piece <id>       jump to the nearest set piece of that kind (inside the Backrooms)
+ *   /relicforge backrooms shuffle          a big shift now in the level you're in
  *   /relicforge artifact [rarity] [kind|any] [material|any] [quality]   roll an artifact into your inventory
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -121,6 +122,7 @@ public final class RelicCommand {
                 .then(Commands.literal("backrooms")
                         .executes(RelicCommand::backrooms)
                         .then(Commands.literal("leave").executes(RelicCommand::backroomsLeave))
+                        .then(Commands.literal("shuffle").executes(RelicCommand::backroomsShuffle))
                         .then(Commands.literal("piece")
                                 .then(Commands.argument("id", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
@@ -475,12 +477,23 @@ public final class RelicCommand {
         return 1;
     }
 
+    /** A big shift in the level you're in, now: everything nobody is near rearranges. */
+    private static int backroomsShuffle(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (!com.jams.relicforge.backrooms.BackroomsShuffle.forceBigShift(player.serverLevel())) {
+            c.getSource().sendFailure(Component.literal("You're not in the Backrooms"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("The Backrooms shift"), false);
+        return 1;
+    }
+
     /** Searches outward, region by region, for the nearest placement of a set piece and stands you at its showcase spot. */
     private static int backroomsPiece(CommandContext<CommandSourceStack> c, String id) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         com.jams.relicforge.core.backrooms.BackroomsLayout layout = com.jams.relicforge.backrooms.Backrooms.layout();
-        if (!com.jams.relicforge.backrooms.Backrooms.inside(player.level()) || layout == null) {
-            c.getSource().sendFailure(Component.literal("Go in first: /relicforge backrooms"));
+        if (!com.jams.relicforge.backrooms.Backrooms.lobby(player.level()) || layout == null) {
+            c.getSource().sendFailure(Component.literal("Go in first: /relicforge backrooms (set pieces are in the Lobby)"));
             return 0;
         }
         if (com.jams.relicforge.core.backrooms.Pieces.byId(id) == null) {
@@ -493,7 +506,8 @@ public final class RelicCommand {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    for (com.jams.relicforge.core.backrooms.BackroomsLayout.Placed p : layout.placements(rx0 + dx, rz0 + dz)) {
+                    int ep = com.jams.relicforge.backrooms.BackroomsLevels.epochs("lobby").epoch(rx0 + dx, rz0 + dz);
+                    for (com.jams.relicforge.core.backrooms.BackroomsLayout.Placed p : layout.placements(rx0 + dx, rz0 + dz, ep)) {
                         if (p == null || !p.piece().id().equals(id)) continue;
                         int[] at = p.piece().showcase(p.ctx());
                         player.stopRiding();

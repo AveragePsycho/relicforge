@@ -43,6 +43,13 @@ class PanelTest {
         return new ThrallSpec(2, 0.5, 60, 0.3, 6, grafts, "", 0);
     }
 
+    /** Two doorways into the newest room (one with a door inside), and the player looking at a world door. */
+    private static RoomsPanel.Doorways doors(String look, String lookRoom, String lookWhy, int max) {
+        return new RoomsPanel.Doorways(max, Map.of("3:1", List.of(
+                new RoomsPanel.Door("0", "", "overworld", 5, 64, 5, 12, false, false),
+                new RoomsPanel.Door("4", "Back gate", "the_nether", 1, 70, 1, -1, true, true))), look, lookRoom, lookWhy);
+    }
+
     private static List<RoomsPanel.Room> rooms() {
         return List.of(
                 new RoomsPanel.Room("3:0", "", 0, "overworld", 10, 64, -20, 3.5, 7, 5, 7, 0, 2, RoomsPanel.ACCESS_ANYONE, null),
@@ -126,6 +133,7 @@ class PanelTest {
                 OssuaryPanel.page(ossuary(6, ThrallRecipe.NONE), spec(3), "{}", List.of("a refused graft, explained at length"), view),
                 OssuaryPanel.page(ossuary(1, ThrallRecipe.NONE), spec(0), null, List.of(), view),
                 RoomsPanel.page(rooms(), 3, 12, 30, view),
+                RoomsPanel.page(rooms(), 3, 0, 30, doors(RoomsPanel.LOOK_WORLD, "", null, 4), view),
                 RoomsPanel.page(List.of(), 1, 0, 30, view));
         for (Page page : pages) {
             for (int width : new int[] {200, 352}) {
@@ -241,14 +249,85 @@ class PanelTest {
                 OssuaryPanel.page(ossuary(2, ThrallRecipe.NONE), spec(0), null, List.of(), view),
                 RoomsPanel.page(rooms(), 3, 5, 30, view),
                 RoomsPanel.page(rooms(), 3, 0, 30, Map.of(RoomsPanel.ROOM, "3:0")),
-                RoomsPanel.page(List.of(), 1, 0, 30, view));
+                RoomsPanel.page(List.of(), 1, 0, 30, view),
+                RoomsPanel.page(rooms(), 3, 0, 30, doors(RoomsPanel.LOOK_WORLD, "", null, 2), view),
+                RoomsPanel.page(rooms(), 3, 0, 30, doors(RoomsPanel.LOOK_INNER, "3:1", null, 4), view),
+                RoomsPanel.page(rooms(), 3, 0, 30, doors(RoomsPanel.LOOK_INNER, "3:0", null, 4), view),
+                RoomsPanel.page(rooms(), 3, 0, 30, doors(RoomsPanel.LOOK_NONE, "", null, 4), Map.of(RoomsPanel.ROOM, "3:0")),
+                RoomsPanel.page(rooms(), 3, 0, 30, doors(RoomsPanel.LOOK_WORLD, "", "panel.relicforge.rooms.anchor_taken", 4), view));
         for (Page p : pages) {
             collectKeys(p.toMap(), keys);
         }
+        for (String k : List.of("anchor_not_yours", "anchor_not_here", "pitch_not_here", "pitch_ground", "enter_inside")) {
+            keys.add("panel.relicforge.rooms." + k);
+        }
+        for (String k : List.of("company", "pitched", "evicted", "anchored", "anchored_inner", "door_gone")) keys.add("message.relicforge.fold." + k);
+        keys.add("rite.relicforge.pocket_realm.doorways");
         keys.removeIf(k -> k.startsWith("entity.minecraft."));
         keys.add("panel.relicforge.confirm");
         keys.add("panel.relicforge.input.hint");
         keys.add("key.relicforge.panel");
         for (String k : keys) assertTrue(lang.contains("\"" + k + "\""), "missing lang key " + k);
+    }
+
+    @Test
+    void roomsPageStepsInPitchesAndAnchorsDoors() {
+        Map<String, String> view = new HashMap<>();
+        List<RoomsPanel.Room> rooms = new ArrayList<>(rooms());
+        // The newest room: could step in, pitch here, has a guest inside.
+        RoomsPanel.Room r = rooms.get(1);
+        rooms.set(1, new RoomsPanel.Room(r.key(), r.name(), r.slot(), r.dimension(), r.x(), r.y(), r.z(), r.distance(), r.width(),
+                r.height(), r.depth(), 2, r.guests(), r.access(), r.unfoldWhy(), null, null, 1));
+        RoomsPanel.Doorways doors = doors(RoomsPanel.LOOK_WORLD, "", null, 4);
+        Panel panel = panelOf(RoomsPanel.page(rooms, 3, 0, 30, doors, view));
+        for (PanelAction a : offered(panel.pages().get(0))) assertNull(a.check(panel), a.toString());
+        assertEquals(new RoomsPanel.Change("3:1", RoomsPanel.ENTER, ""),
+                RoomsPanel.apply(rooms, doors, new PanelAction(RoomsPanel.PAGE, RoomsPanel.ENTER, ""), view));
+        assertEquals(new RoomsPanel.Change("3:1", RoomsPanel.EVICT, ""),
+                RoomsPanel.apply(rooms, doors, new PanelAction(RoomsPanel.PAGE, RoomsPanel.EVICT, ""), view));
+        // A world door anchors a new doorway; the newest doorway is open by default.
+        assertEquals(new RoomsPanel.Change("3:1", RoomsPanel.ANCHOR, ""),
+                RoomsPanel.apply(rooms, doors, new PanelAction(RoomsPanel.PAGE, RoomsPanel.ANCHOR, ""), view));
+        assertEquals(new RoomsPanel.Change("3:1", RoomsPanel.DOOR_REMOVE, "4"),
+                RoomsPanel.apply(rooms, doors, new PanelAction(RoomsPanel.PAGE, RoomsPanel.DOOR_REMOVE, ""), view));
+        view.put(RoomsPanel.DOOR, "0");
+        assertEquals(new RoomsPanel.Change("3:1", RoomsPanel.DOOR_NAME, "0|Pantry"),
+                RoomsPanel.apply(rooms, doors, new PanelAction(RoomsPanel.PAGE, RoomsPanel.DOOR_NAME, " Pantry "), view));
+        // Full: no more world doors.
+        RoomsPanel.Doorways full = doors(RoomsPanel.LOOK_WORLD, "", null, 2);
+        assertNotNull(new PanelAction(RoomsPanel.PAGE, RoomsPanel.ANCHOR, "").check(panelOf(RoomsPanel.page(rooms, 3, 0, 30, full, view))));
+        assertNull(RoomsPanel.apply(rooms, full, new PanelAction(RoomsPanel.PAGE, RoomsPanel.ANCHOR, ""), view));
+        // A door inside the room becomes the way out of the doorway picked.
+        RoomsPanel.Doorways inner = doors(RoomsPanel.LOOK_INNER, "3:1", null, 2);
+        assertNull(new PanelAction(RoomsPanel.PAGE, RoomsPanel.ANCHOR, "").check(panelOf(RoomsPanel.page(rooms, 3, 0, 30, inner, view))));
+        assertEquals(new RoomsPanel.Change("3:1", RoomsPanel.ANCHOR, "0"),
+                RoomsPanel.apply(rooms, inner, new PanelAction(RoomsPanel.PAGE, RoomsPanel.ANCHOR, ""), view));
+        // ... but not from another room, nor in a room with no doorway yet.
+        assertNull(RoomsPanel.apply(rooms, doors(RoomsPanel.LOOK_INNER, "3:0", null, 4), new PanelAction(RoomsPanel.PAGE, RoomsPanel.ANCHOR, ""), view));
+        Map<String, String> first = Map.of(RoomsPanel.ROOM, "3:0");
+        assertNull(RoomsPanel.apply(rooms, doors(RoomsPanel.LOOK_INNER, "3:0", null, 4), new PanelAction(RoomsPanel.PAGE, RoomsPanel.ANCHOR, ""), first));
+        // A room made with rf83's constructor steps in as it unfolds (from its threshold), and has nobody to send out.
+        assertEquals(new RoomsPanel.Change("3:0", RoomsPanel.ENTER, ""),
+                RoomsPanel.apply(rooms, doors, new PanelAction(RoomsPanel.PAGE, RoomsPanel.ENTER, ""), first));
+        assertNull(RoomsPanel.apply(rooms(), doors, new PanelAction(RoomsPanel.PAGE, RoomsPanel.ENTER, ""), view), "too far from its threshold");
+        assertNull(RoomsPanel.apply(rooms, doors, new PanelAction(RoomsPanel.PAGE, RoomsPanel.EVICT, ""), first));
+        // Below Fabled there's no doorway section at all.
+        assertFalse(RoomsPanel.page(rooms, 3, 0, 30, view).toMap().toString().contains(RoomsPanel.ANCHOR));
+        assertTrue(RoomsPanel.page(rooms, 3, 0, 30, doors, view).toMap().toString().contains(RoomsPanel.ANCHOR));
+    }
+
+    @Test
+    void doorstepsAndDoorwayLimits() {
+        // A door facing south (0): standing south of it (+z) is its south side; north of it, its north side.
+        assertEquals(0, com.jams.relicforge.core.realm.Doorstep.side(0, 0.1, 0.8));
+        assertEquals(2, com.jams.relicforge.core.realm.Doorstep.side(0, 0.1, -0.8));
+        assertEquals(3, com.jams.relicforge.core.realm.Doorstep.side(1, 0.9, 0));
+        assertArrayEquals(new int[] {-1, 0}, com.jams.relicforge.core.realm.Doorstep.step(1));
+        com.jams.relicforge.core.rite.Rite old = com.jams.relicforge.core.rite.Rite.of("pocket_realm", "cast", "width", 7);
+        assertEquals(0, com.jams.relicforge.core.realm.Doorstep.limit(old, com.jams.relicforge.core.relic.Rarity.RARE));
+        assertEquals(2, com.jams.relicforge.core.realm.Doorstep.limit(old, com.jams.relicforge.core.relic.Rarity.FABLED));
+        assertEquals(4, com.jams.relicforge.core.realm.Doorstep.limit(old, com.jams.relicforge.core.relic.Rarity.MYTHIC));
+        com.jams.relicforge.core.rite.Rite set = com.jams.relicforge.core.rite.Rite.of("pocket_realm", "cast", "doorways", 5);
+        assertEquals(5, com.jams.relicforge.core.realm.Doorstep.limit(set, com.jams.relicforge.core.relic.Rarity.RARE));
     }
 }

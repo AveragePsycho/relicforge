@@ -279,6 +279,9 @@ public final class BodyAnimator {
                     } else if (b.role().equals("split_l") || b.role().equals("split_r")) {
                         // A head split down the middle: its halves part sideways, like jaws.
                         o[2] += (b.role().equals("split_l") ? 1 : -1) * jaw(age, in) * 0.6;
+                    } else if (b.role().equals("mandible_l") || b.role().equals("mandible_r")) {
+                        // Mandibles: two jaws either side of the mouth that scissor apart to bite.
+                        o[1] += (b.role().equals("mandible_l") ? 1 : -1) * jaw(age, in) * 0.6;
                     } else if (b.role().equals("hinge")) {
                         // A head split on the slant: its top lifts away from the cut.
                         o[2] -= jaw(age, in) * 0.7;

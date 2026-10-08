@@ -37,6 +37,11 @@ public final class PlacedBlocks extends SavedData {
         return index.contains(pos.getX(), pos.getY(), pos.getZ());
     }
 
+    /** Whether players built anything in the columns x0..x1, z0..z1 (inclusive). */
+    public boolean anyIn(int x0, int z0, int x1, int z1) {
+        return index.anyIn(x0, z0, x1, z1);
+    }
+
     public void mark(BlockPos pos) {
         if (index.add(pos.getX(), pos.getY(), pos.getZ())) setDirty();
     }

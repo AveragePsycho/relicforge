@@ -5,6 +5,7 @@ import com.jams.relicforge.core.backrooms.BackroomsLayout.Column;
 import com.jams.relicforge.core.backrooms.BackroomsLayout.Mood;
 import com.jams.relicforge.core.backrooms.BackroomsLayout.Placed;
 import com.jams.relicforge.core.backrooms.BackroomsLayout.Solid;
+import com.jams.relicforge.core.backrooms.Epochs;
 import com.jams.relicforge.core.backrooms.Piece;
 import com.jams.relicforge.core.backrooms.Pieces;
 import com.jams.relicforge.core.backrooms.Tile;
@@ -32,11 +33,17 @@ class BackroomsTest {
     /** A filled block of whole regions, every floor. */
     static final class World {
         final BackroomsLayout layout;
+        final Epochs epochs;
         final int x0, z0, n;
         final int[] tiles;
 
         World(long seed, int r0, int regions) {
+            this(seed, r0, regions, Epochs.NONE);
+        }
+
+        World(long seed, int r0, int regions, Epochs epochs) {
             layout = new BackroomsLayout(seed);
+            this.epochs = epochs;
             x0 = r0 * SPAN;
             z0 = r0 * SPAN;
             n = regions * SPAN;
@@ -44,7 +51,7 @@ class BackroomsTest {
             java.util.Arrays.fill(tiles, Tile.FILLER);
             for (int cz = 0; cz < n; cz += 16) {
                 for (int cx = 0; cx < n; cx += 16) {
-                    layout.fill(x0 + cx, z0 + cz, Math.min(16, n - cx), Math.min(16, n - cz), (x, y, z, t) -> {
+                    layout.fill(x0 + cx, z0 + cz, Math.min(16, n - cx), Math.min(16, n - cz), epochs, (x, y, z, t) -> {
                         if (y >= 0 && y < H) tiles[idx(x, y, z)] = t;
                     });
                 }
@@ -81,7 +88,7 @@ class BackroomsTest {
                 while (ny > 0 && open(nx, ny - 1, nz)) ny--;
                 if (!stand(nx, ny, nz)) return -1;
             } else return -1;
-            Piece.Fold f = layout.foldAt(nx + 0.5, ny, nz + 0.5); // one jump: foldsLandOutsideFolds rules out chains
+            Piece.Fold f = layout.foldAt(nx + 0.5, ny, nz + 0.5, epochs); // one jump: foldsLandOutsideFolds rules out chains
             if (f != null) {
                 nx += f.dx();
                 ny += f.dy();
@@ -121,7 +128,7 @@ class BackroomsTest {
         boolean plain(int x, int y, int z) {
             int f = BackroomsLayout.floorOf(y);
             if (y != BackroomsLayout.base(f) + 1 || !stand(x, y, z)) return false;
-            Column c = layout.sampler(f).at(x, z);
+            Column c = layout.sampler(f, epochs).at(x, z);
             return !c.reserved() && c.solid() == Solid.AIR && !c.hole();
         }
     }
@@ -133,8 +140,47 @@ class BackroomsTest {
     @Test
     void connectedAndNoTraps() {
         Set<String> seenPieces = new java.util.TreeSet<>();
+        for (long seed = 1; seed <= 4; seed++) checkConnected(new World(seed, -1, 3), seed, seenPieces);
+        System.out.println("  pieces checked: " + seenPieces);
+    }
+
+    /** Shuffled regions (some of the nine at a new epoch) still join up with each other and the rest. */
+    @Test
+    void connectedAfterShuffles() {
+        Set<String> seenPieces = new java.util.TreeSet<>();
         for (long seed = 1; seed <= 4; seed++) {
-            World w = new World(seed, -1, 3);
+            long s = seed;
+            Epochs e = (rx, rz) -> (int) Math.floorMod(rx * 31 + rz * 17 + s * 5, 4);
+            checkConnected(new World(seed, -1, 3, e), seed, seenPieces);
+        }
+        System.out.println("  pieces checked after shuffles: " + seenPieces);
+    }
+
+    /**
+     * A region at a new epoch draws new rooms, and nothing outside it changes but the wall lines along its
+     * east and south sides (whose corner posts look at its walls).
+     */
+    @Test
+    void shuffleStaysInItsRegion() {
+        for (long seed = 1; seed <= 4; seed++) {
+            World a = new World(seed, -1, 3);
+            for (int ep = 1; ep <= 3; ep++) {
+                int epoch = ep;
+                World b = new World(seed, -1, 3, (rx, rz) -> rx == 0 && rz == 0 ? epoch : 0);
+                int inside = 0, changed = 0;
+                for (int y = 0; y < H; y++) for (int z = a.z0; z < a.z0 + a.n; z++) for (int x = a.x0; x < a.x0 + a.n; x++) {
+                    boolean mine = x >= 0 && x <= SPAN && z >= 0 && z <= SPAN;
+                    boolean diff = a.at(x, y, z) != b.at(x, y, z);
+                    if (mine && x < SPAN && z < SPAN) { inside++; if (diff) changed++; }
+                    if (!mine) assertTrue(!diff, "seed " + seed + " epoch " + ep + ": changed outside at " + x + "," + y + "," + z);
+                }
+                assertTrue(changed > inside / 20, "seed " + seed + " epoch " + ep + ": only " + changed + " of " + inside + " changed");
+            }
+        }
+    }
+
+    private static void checkConnected(World w, long seed, Set<String> seenPieces) {
+        {
             int[] dirs = {1, 0, -1, 0, 0, 1, 0, -1};
             BitSet reached = new BitSet(w.tiles.length);
             List<int[]> edges = new ArrayList<>();
@@ -181,15 +227,13 @@ class BackroomsTest {
             if (!trapped.isEmpty()) {
                 int i = trapped.nextSetBit(0);
                 int x = w.x0 + i % w.n, z = w.z0 + (i / w.n) % w.n, yy = i / (w.n * w.n);
-                Column c = w.layout.sampler(BackroomsLayout.floorOf(yy)).at(x, z);
-                Placed p = w.layout.sampler(BackroomsLayout.floorOf(yy)).pieceAt(x, z);
+                Placed p = w.layout.sampler(BackroomsLayout.floorOf(yy), w.epochs).pieceAt(x, z);
                 throw new AssertionError("seed " + seed + ": " + trapped.cardinality() + " trapped spots, e.g. " + x + "," + yy + "," + z
                         + (p == null ? "" : " in " + p.piece().id()));
             }
             for (int rz = -1; rz < 2; rz++) for (int rx = -1; rx < 2; rx++)
-                for (Placed p : w.layout.placements(rx, rz)) if (p != null) seenPieces.add(p.piece().id());
+                for (Placed p : w.layout.placements(rx, rz, w.epochs.epoch(rx, rz))) if (p != null) seenPieces.add(p.piece().id());
         }
-        System.out.println("  pieces checked: " + seenPieces);
     }
 
     /** A fold never drops you inside another fold's trigger, so one step is one jump, never a chain. */

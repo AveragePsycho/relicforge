@@ -52,41 +52,25 @@ public final class Backrooms {
 
     public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND }
 
-    private static volatile BackroomsLayout layout;
-
-    static {
-        DimensionTravel.register(LEVEL, Backrooms::rescue);
+    /** Registers the generator and every level's keeper (class loading does it; this touches the classes). */
+    public static void init() {
+        BackroomsLevels.all();
     }
 
-    /** Registers the generator and the dimension's keeper (class loading does it; this touches the class). */
-    public static void init() {}
-
-    /** The layout for the running server's world seed, or null with no server. */
+    /** Level 0's layout for the running server's world seed, or null with no server. */
     @Nullable
     public static BackroomsLayout layout() {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null) return null;
-        long seed = server.getWorldData().worldGenOptions().seed();
-        BackroomsLayout l = layout;
-        if (l == null || l.worldSeed() != seed) {
-            l = new BackroomsLayout(seed);
-            layout = l;
-        }
-        return l;
+        return (BackroomsLayout) BackroomsLevels.plan(BackroomsLevels.LOBBY.id());
     }
 
+    /** In any level of the Backrooms. */
     public static boolean inside(Level level) {
-        return level.dimension().equals(LEVEL);
+        return BackroomsLevels.is(level);
     }
 
-    /** Logging in (or, somehow, below the floor) in here: stay put, or land somewhere new. */
-    @Nullable
-    private static Vec3 rescue(ServerPlayer player) {
-        if (player.getY() > 0) return player.position();
-        BackroomsLayout l = layout();
-        if (l == null) return null;
-        int[] a = l.arrival(player.getUUID().getLeastSignificantBits() ^ player.level().getGameTime());
-        return new Vec3(a[0] + 0.5, a[1], a[2] + 0.5);
+    /** In Level 0, the Lobby. */
+    public static boolean lobby(Level level) {
+        return level.dimension().equals(LEVEL);
     }
 
     /** Sends a player in. Returns false if they're already there, or the dimension is missing. */
@@ -98,7 +82,7 @@ public final class Backrooms {
         Vec3 back = safeSpot(from, player.blockPosition(), cause);
         float yaw = player.getYRot();
         long salt = Seeds.combine(player.getUUID().getMostSignificantBits(), from.getGameTime());
-        int[] a = l.arrival(salt);
+        int[] a = l.arrival(salt, BackroomsLevels.epochs(BackroomsLevels.LOBBY.id()));
         if (!DimensionTravel.send(player, LEVEL, new Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360))) return false;
         if (!inside(player.level())) return false; // another mod cancelled the trip
         // Where an exit puts you back: beside where you went through, not inside the wall (or the void).

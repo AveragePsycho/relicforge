@@ -622,6 +622,39 @@ public class MutantFacsimile extends Facsimile {
         super.travel(new Vec3(mountSide * 0.7, 0, mountFwd));
     }
 
+    /** rf141: the body its rider's seat was worked out for, and the seat's pieces (core.facsimile.RiderSeat). */
+    @Nullable
+    private com.jams.relicforge.core.facsimile.BodyAssembly.Assembled seatFor;
+    private List<com.jams.relicforge.core.facsimile.HitParts.Part> seatPieces = List.of();
+
+    /**
+     * Its rider sits on it (rf141): on its shoulder if it stands up, on its back if it's long and low, turned with
+     * it. Leaning into its flight (on the client), the seat slides round onto its back and tips with it.
+     */
+    @Override
+    protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction move) {
+        com.jams.relicforge.core.facsimile.BodyAssembly.Assembled body = body();
+        if (mountOf == null || body == null || !hasPassenger(passenger)) {
+            super.positionRider(passenger, move);
+            return;
+        }
+        if (body != seatFor) {
+            seatFor = body;
+            seatPieces = com.jams.relicforge.core.facsimile.RiderSeat.pieces(body);
+        }
+        float pitch = leanPitch(1f), bank = bank(1f);
+        double[] seat = com.jams.relicforge.core.facsimile.RiderSeat.of(seatPieces, Math.max(0, pitch) / com.jams.relicforge.core.facsimile.RiderSeat.FLIGHT_LEAN);
+        if (seat == null) {
+            super.positionRider(passenger, move);
+            return;
+        }
+        com.jams.relicforge.core.facsimile.Mat4 tilt = com.jams.relicforge.core.facsimile.BodyClearance.tilt(body.scale(), 0, 0,
+                getBbHeight() * 0.5, pitch, bank);
+        if (tilt != null) seat = tilt.apply(seat[0], seat[1], seat[2]);
+        double[] w = bodyFrame(1f).toWorld(seat[0], seat[1], seat[2]);
+        move.accept(passenger, w[0], w[1] + passenger.getMyRidingOffset(), w[2]);
+    }
+
     /** Whether it's on the wing under its rider (a cast makes it dive, not slam). */
     public boolean mountFlying() {
         return (mountFree || mountDiving) && traits().winged() && !isInWater();
