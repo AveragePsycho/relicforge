@@ -20,12 +20,13 @@ public final class RuneTable implements Visual {
     public static final String[][][] RUNES = {
             {{"ward", "qaq"}, {"far_ward", "qaqw"}, {"tripwire", "ww"}, {"pressure", "aa"}, {"sight", "wqw"}, {"pulse", "qqqqq"},
                     {"hearing", "wdw"}, {"struck", "eae"}, {"powered", "wwqa"}, {"stocked", "qwwq"}, {"ripe", "aqwqa"}, {"and", "a"},
-                    {"not", "q"}, {"wounded", "dqdq"}, {"casting", "wqqw"}, {"burning", "eqwqe"}},
+                    {"not", "q"}, {"wounded", "dqdq"}, {"casting", "wqqw"}, {"burning", "eqwqe"}, {"blow", "dwe"}},
             {{"enemies", "dad"}, {"monsters", "dwd"}, {"players", "qqa"}, {"animals", "awe"}, {"undead", "dqd"}, {"items", "wwew"},
                     {"nearest", "w"}, {"weakest", "ea"}, {"strongest", "qd"}, {"all", "aqa"}},
             {{"emit", "qwq"}, {"bolt", "wwqww"}, {"spike", "adaa"}, {"snare", "eqe"}, {"slow", "qeeq"}, {"pull", "waa"}, {"push", "wdd"},
                     {"signal", "awaw"}, {"pulse_out", "wwe"}, {"latch", "wwaw"}, {"shove", "awwa"}, {"ferry", "qwwwq"},
-                    {"harvest", "aeaea"}, {"sow", "eaeqe"}, {"craft", "adada"}, {"kindle", "qqqq"}, {"dose", "qeqe"}},
+                    {"harvest", "aeaea"}, {"sow", "eaeqe"}, {"craft", "adada"}, {"kindle", "qqqq"}, {"dose", "qeqe"}, {"mend", "wqwq"},
+                    {"harden", "deed"}, {"surge", "wewe"}},
             {{"amplify", "wawaw"}, {"repeat", "qq"}, {"delay", "eww"}, {"fork", "aw"}, {"lead", "wwqq"}, {"widen", "dwa"},
                     {"extend", "qwe"}, {"quicken", "ewq"}, {"hidden", "dwdw"}, {"every", "qaqd"}}};
     private static final float ROW = 6.2f, TEXT = 0.6f;
@@ -34,6 +35,10 @@ public final class RuneTable implements Visual {
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
         int colW = w / 4;
+        int longest = 0;
+        for (String[][] col : RUNES) longest = Math.max(longest, col.length);
+        // Rows close up when a clause's list grows, so the longest still fits the page.
+        float row = Math.min(ROW, (h - 17f - TEXT * 8) / Math.max(1, longest - 1));
         int hoverCol = -1, hoverRow = -1;
         for (int i = 0; i < 4; i++) {
             int cx = x + i * colW + 4;
@@ -41,19 +46,19 @@ public final class RuneTable implements Visual {
             c.fill(cx, y + 12, cx + colW - 8, y + 13, Draw.FRAME);
             for (int k = 0; k < RUNES[i].length; k++) {
                 String key = "rune.relicforge.name." + RUNES[i][k][0];
-                float ry = y + 16 + k * ROW;
-                boolean over = c.hovering(cx - 1, (int) ry - 1, colW - 6, (int) Math.ceil(ROW));
+                float ry = y + 16 + k * row;
+                boolean over = c.hovering(cx - 1, (int) ry - 1, colW - 6, (int) Math.ceil(row));
                 if (over) {
                     hoverCol = i;
                     hoverRow = k;
-                    c.fill(cx - 2, (int) ry - 1, cx + colW - 8, (int) (ry + ROW - 1), Draw.alpha(COLOURS[i], 0.25));
+                    c.fill(cx - 2, (int) ry - 1, cx + colW - 8, (int) (ry + row - 1), Draw.alpha(COLOURS[i], 0.25));
                 }
                 c.scaled(key, cx, ry, TEXT, over ? COLOURS[i] : Draw.TEXT);
             }
         }
         if (hoverCol >= 0) {
             int cardX = hoverCol < 2 ? x + (hoverCol + 1) * colW - 2 : x + hoverCol * colW - CARD_W + 2;
-            int cardY = Math.max(y, Math.min(y + h - CARD_H, (int) (y + 16 + hoverRow * ROW) - CARD_H / 2));
+            int cardY = Math.max(y, Math.min(y + h - CARD_H, (int) (y + 16 + hoverRow * row) - CARD_H / 2));
             card(c, cardX, cardY, RUNES[hoverCol][hoverRow], COLOURS[hoverCol]);
         }
     }

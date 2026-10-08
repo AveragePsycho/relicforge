@@ -25,6 +25,8 @@ RUNES = {
     "wounded":    ("when", "wounded", "dqdq", "", 0, [], {}),
     "casting":    ("when", "cast", "wqqw", "", 1, [], {}),
     "burning":    ("when", "burning", "eqwqe", "", 0, [], {}),
+    # WHEN, for worn and flesh arrays only (armour and flesh awling): the bearer lands a blow
+    "blow":       ("when", "hit", "dwe", "", 0, [], {}),
     # WHO
     "enemies":    ("who", "enemies", "dad", "", 0, [], {}),
     "monsters":   ("who", "monsters", "dwd", "", 0, [], {}),
@@ -54,6 +56,10 @@ RUNES = {
     "craft":      ("what", "craft", "adada", "wright", 2, [], {}),
     "kindle":     ("what", "kindle", "qqqq", "lapidary", 0, [], {}),
     "dose":       ("what", "dose", "qeqe", "", 0, ["brew"], {}),
+    # WHAT, for worn and flesh arrays only: on the bearer
+    "mend":       ("what", "mend", "wqwq", "", 0, [], {}),
+    "harden":     ("what", "harden", "deed", "", 1, [], {}),
+    "surge":      ("what", "surge", "wewe", "", 1, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),
