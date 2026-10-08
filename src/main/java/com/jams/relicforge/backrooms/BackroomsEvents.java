@@ -41,13 +41,20 @@ public final class BackroomsEvents {
     /** Facsimiles kept near each player in there: a stalker or two, three in the dark. */
     static final int NEAR = 2, NEAR_DARK = 3;
     static final int SPAWN_EVERY = 200;
+    /** Exhaustion a tick from the boiler rooms' heat (a hunger point every forty seconds or so). */
+    static final float HEAT = 0.005f;
 
     /** Suffocating in a wall or falling into the void: now and then, you noclip out of reality instead. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
-        if (Backrooms.inside(player.level())) return;
         var source = event.getSource();
+        if (Backrooms.inside(player.level())) {
+            // In here, a wall you're stuck in can let you through into the next level instead (rf146).
+            if (source.is(DamageTypes.IN_WALL) && player.getRandom().nextDouble() < Backrooms.NOCLIP
+                    && BackroomsPassages.noclip(player)) event.setCanceled(true);
+            return;
+        }
         double chance = source.is(DamageTypes.IN_WALL) ? Backrooms.NOCLIP
                 : source.is(DamageTypes.FELL_OUT_OF_WORLD) ? Backrooms.VOID : 0;
         if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
@@ -73,6 +80,8 @@ public final class BackroomsEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (!Backrooms.inside(player.level()) || player.isSpectator()) return;
+        // The boiler rooms' heat wears on you: hunger drains about twice as fast down there (rf146).
+        if (player.level().dimension().equals(BackroomsLevels.BOILER_ROOMS.key()) && !player.isCreative()) player.causeFoodExhaustion(HEAT);
         LevelPlan layout = BackroomsLevels.plan(player.level());
         if (layout == null) return;
         Piece.Fold f = layout.foldAt(player.getX(), player.getY(), player.getZ(), epochs(player.level()));

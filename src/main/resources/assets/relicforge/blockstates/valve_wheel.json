@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "relicforge:block/valve_wheel"
+    },
+    "facing=east": {
+      "model": "relicforge:block/valve_wheel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "relicforge:block/valve_wheel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "relicforge:block/valve_wheel",
+      "y": 270
+    }
+  }
+}

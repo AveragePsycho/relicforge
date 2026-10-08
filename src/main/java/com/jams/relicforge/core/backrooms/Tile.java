@@ -34,6 +34,91 @@ public final class Tile {
              */
             DESK = 17, MONITOR = 18, CHAIR = 19;
 
+    // ---- the Parkade (rf145) ----------------------------------------------------------------------------
+    public static final int
+            /** Bare concrete (walls, ceilings, ramp bodies, curbs); variant: 0 plain, 1 stained, 2 cracked. */
+            CONCRETE = 20,
+            /** A deck's floor; variant: a {@link #MARK_LINE_X painted mark}, oil, a crack. */
+            PARKADE_FLOOR = 21,
+            /** A square column; variant: 0 plain, 1 its hazard-striped foot, 2 + n a painted bay sign (n 0 to 7). */
+            PILLAR = 22,
+            /** A concrete slab; variant 0 bottom half, 1 top half. */
+            CONCRETE_SLAB = 23,
+            /** A sodium lamp hung under the ceiling; variant a {@link #LAMP_ON lamp state}. */
+            SODIUM_LAMP = 24,
+            /** One block of a parked car (two wide, four long); variant: {@link #car}. */
+            CAR = 25;
+
+    // ---- the Boiler Rooms (rf145) -----------------------------------------------------------------------
+    public static final int
+            /** Industrial brick; variant: 0 plain, 1 sooty, 2 damp-stained. */
+            BRICK = 26,
+            /** Stained concrete floor; variant: 0 plain, 1 stained, 2 a drain grate. */
+            BOILER_FLOOR = 27,
+            /** Pipes run along the top of a wall; variant: the way they face, away from the wall (N, E, S or W). */
+            PIPES = 28,
+            /** A catwalk grate (you see down through it). */
+            GRATE = 29,
+            /** A caged bulb on a wall; variant: bits 0-1 the way it faces, bits 2-3 a {@link #LAMP_ON lamp state}. */
+            CAGED_LAMP = 30,
+            /** A boiler; variant: {@link #BOILER_SHELL} and the rest, bits 3-4 a facing (the firebox's door). */
+            BOILER = 31,
+            /** A valve wheel on a pipe stub out of a wall; variant: the way it faces. */
+            VALVE = 32,
+            /** A floor grate that now and then blows scalding steam. */
+            STEAM_VENT = 33;
+
+    // ---- the Pool Rooms (rf145) -------------------------------------------------------------------------
+    public static final int
+            /** Glazed tile; variant: 0 white, 1 mosaic, 2 pool blue, 3 grimy grout, 4 a dark blue lane stripe. */
+            POOL_TILE = 34,
+            /** Tiled stairs (and the haunches of arches, upside down); variant: bits 0-1 facing, bit 2 upside down. */
+            POOL_STAIR = 35,
+            /** A square light set in the ceiling; variant a {@link #LAMP_ON lamp state}. */
+            POOL_LIGHT = 36,
+            /** A chrome ladder; variant: bits 0-1 the way it faces, bit 3 ({@link #WET}) in water. */
+            POOL_LADDER = 37,
+            /** A catwalk or ramp-edge railing; variant: the side it stands on (N, E, S or W). */
+            RAILING = 38,
+            /** Steel-plate stairs; variant: facing. */
+            STEEL_STAIR = 39;
+
+    /** Lamp states (the sodium lamps, caged bulbs and pool lights). */
+    public static final int LAMP_ON = 0, LAMP_FLICKER = 1, LAMP_DEAD = 2;
+
+    /** Parkade floor marks: a painted line along x or z, oil, a painted arrow (N, E, S, W), a crack. */
+    public static final int MARK_NONE = 0, MARK_LINE_X = 1, MARK_LINE_Z = 2, MARK_OIL = 3, MARK_ARROW = 4, MARK_CRACK = 8;
+
+    /** Boiler parts: plain riveted shell, a band of rivets, the firebox (glowing), the flue going up. */
+    public static final int BOILER_SHELL = 0, BOILER_BAND = 1, BOILER_FIREBOX = 2, BOILER_FLUE = 3;
+
+    /**
+     * A car block: {@code facing} the way its front points, {@code w} 0 (its left, seen from behind) or 1,
+     * {@code l} 0 (the front row) to 3, {@code colour} 0 to 3.
+     */
+    public static int car(int facing, int w, int l, int colour) {
+        return of(CAR, facing | ((w + 2 * l) << 2) | (colour << 5));
+    }
+
+    /** A door's style: which level's door it is (the office door, the stairwell door, the boiler door, the pool door). */
+    public static final int STYLE_OFFICE = 0, STYLE_STAIRWELL = 1, STYLE_BOILER = 2, STYLE_POOL = 3;
+
+    /**
+     * One half of a level's door. {@code kind}: 0 locked, 1 the way out ({@code exit}), 2 a way to another
+     * level ({@link #passage}). They all look alike: you have to try them.
+     */
+    public static int door(boolean upper, int facing, int kind, int style) {
+        return of(upper ? DOOR_UPPER : DOOR_LOWER, facing | (kind == 1 ? 4 : 0) | (kind == 2 ? 64 : 0) | (style << 7));
+    }
+
+    public static boolean passage(int code) {
+        return (variant(code) & 64) != 0;
+    }
+
+    public static int doorStyle(int code) {
+        return (variant(code) >> 7) & 3;
+    }
+
     /** The variant bit for furniture and partitions standing in water (waterlogged). */
     public static final int WET = 8, PARTITION_WET = 16;
 
@@ -106,6 +191,7 @@ public final class Tile {
 
     /** Whether you can stand in it (air, or the shallow water of a flooded room). */
     public static boolean open(int code) {
-        return kind(code) == AIR || kind(code) == WATER;
+        int k = kind(code);
+        return k == AIR || k == WATER || k == VALVE || k == CAGED_LAMP || k == POOL_LADDER;
     }
 }

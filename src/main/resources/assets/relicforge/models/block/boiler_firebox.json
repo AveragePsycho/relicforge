@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/boiler_shell",
+    "north": "relicforge:block/boiler_firebox",
+    "south": "relicforge:block/boiler_shell",
+    "east": "relicforge:block/boiler_shell",
+    "west": "relicforge:block/boiler_shell",
+    "up": "relicforge:block/boiler_shell",
+    "down": "relicforge:block/boiler_shell"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "relicforge:block/steam_vent_top",
+    "side": "relicforge:block/boiler_floor_0",
+    "bottom": "relicforge:block/boiler_floor_0"
+  }
+}

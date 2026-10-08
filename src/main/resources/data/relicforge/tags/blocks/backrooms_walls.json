@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "relicforge:backrooms_wallpaper"
+    "relicforge:backrooms_wallpaper",
+    "relicforge:backrooms_concrete",
+    "relicforge:boiler_brick",
+    "relicforge:pool_tile"
   ]
 }

@@ -1,0 +1,30 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.8,
+  "downfall": 0.0,
+  "effects": {
+    "fog_color": 12575718,
+    "sky_color": 0,
+    "water_color": 8377568,
+    "water_fog_color": 6272200,
+    "ambient_sound": {
+      "sound_id": "relicforge:backrooms.pool_hum"
+    },
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "additions_sound": {
+      "sound": {
+        "sound_id": "relicforge:backrooms.pool_distant"
+      },
+      "tick_chance": 0.0008
+    }
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

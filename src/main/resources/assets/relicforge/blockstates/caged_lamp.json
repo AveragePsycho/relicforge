@@ -1,0 +1,46 @@
+{
+  "variants": {
+    "facing=north,lit=true": {
+      "model": "relicforge:block/caged_lamp_on"
+    },
+    "facing=east,lit=true": {
+      "model": "relicforge:block/caged_lamp_on",
+      "y": 90
+    },
+    "facing=south,lit=true": {
+      "model": "relicforge:block/caged_lamp_on",
+      "y": 180
+    },
+    "facing=west,lit=true": {
+      "model": "relicforge:block/caged_lamp_on",
+      "y": 270
+    },
+    "facing=up,lit=true": {
+      "model": "relicforge:block/caged_lamp_on"
+    },
+    "facing=down,lit=true": {
+      "model": "relicforge:block/caged_lamp_on"
+    },
+    "facing=north,lit=false": {
+      "model": "relicforge:block/caged_lamp_off"
+    },
+    "facing=east,lit=false": {
+      "model": "relicforge:block/caged_lamp_off",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "relicforge:block/caged_lamp_off",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "relicforge:block/caged_lamp_off",
+      "y": 270
+    },
+    "facing=up,lit=false": {
+      "model": "relicforge:block/caged_lamp_off"
+    },
+    "facing=down,lit=false": {
+      "model": "relicforge:block/caged_lamp_off"
+    }
+  }
+}

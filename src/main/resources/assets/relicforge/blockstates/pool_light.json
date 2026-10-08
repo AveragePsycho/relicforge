@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "relicforge:block/pool_light_on"
+    },
+    "lit=false": {
+      "model": "relicforge:block/pool_light_off"
+    }
+  }
+}

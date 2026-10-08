@@ -1,0 +1,484 @@
+{
+  "variants": {
+    "colour=0,facing=north,part=0": {
+      "model": "relicforge:block/parked_car_p0_c0"
+    },
+    "colour=1,facing=north,part=0": {
+      "model": "relicforge:block/parked_car_p0_c1"
+    },
+    "colour=2,facing=north,part=0": {
+      "model": "relicforge:block/parked_car_p0_c2"
+    },
+    "colour=3,facing=north,part=0": {
+      "model": "relicforge:block/parked_car_p0_c3"
+    },
+    "colour=0,facing=north,part=1": {
+      "model": "relicforge:block/parked_car_p1_c0"
+    },
+    "colour=1,facing=north,part=1": {
+      "model": "relicforge:block/parked_car_p1_c1"
+    },
+    "colour=2,facing=north,part=1": {
+      "model": "relicforge:block/parked_car_p1_c2"
+    },
+    "colour=3,facing=north,part=1": {
+      "model": "relicforge:block/parked_car_p1_c3"
+    },
+    "colour=0,facing=north,part=2": {
+      "model": "relicforge:block/parked_car_p2_c0"
+    },
+    "colour=1,facing=north,part=2": {
+      "model": "relicforge:block/parked_car_p2_c1"
+    },
+    "colour=2,facing=north,part=2": {
+      "model": "relicforge:block/parked_car_p2_c2"
+    },
+    "colour=3,facing=north,part=2": {
+      "model": "relicforge:block/parked_car_p2_c3"
+    },
+    "colour=0,facing=north,part=3": {
+      "model": "relicforge:block/parked_car_p3_c0"
+    },
+    "colour=1,facing=north,part=3": {
+      "model": "relicforge:block/parked_car_p3_c1"
+    },
+    "colour=2,facing=north,part=3": {
+      "model": "relicforge:block/parked_car_p3_c2"
+    },
+    "colour=3,facing=north,part=3": {
+      "model": "relicforge:block/parked_car_p3_c3"
+    },
+    "colour=0,facing=north,part=4": {
+      "model": "relicforge:block/parked_car_p4_c0"
+    },
+    "colour=1,facing=north,part=4": {
+      "model": "relicforge:block/parked_car_p4_c1"
+    },
+    "colour=2,facing=north,part=4": {
+      "model": "relicforge:block/parked_car_p4_c2"
+    },
+    "colour=3,facing=north,part=4": {
+      "model": "relicforge:block/parked_car_p4_c3"
+    },
+    "colour=0,facing=north,part=5": {
+      "model": "relicforge:block/parked_car_p5_c0"
+    },
+    "colour=1,facing=north,part=5": {
+      "model": "relicforge:block/parked_car_p5_c1"
+    },
+    "colour=2,facing=north,part=5": {
+      "model": "relicforge:block/parked_car_p5_c2"
+    },
+    "colour=3,facing=north,part=5": {
+      "model": "relicforge:block/parked_car_p5_c3"
+    },
+    "colour=0,facing=north,part=6": {
+      "model": "relicforge:block/parked_car_p6_c0"
+    },
+    "colour=1,facing=north,part=6": {
+      "model": "relicforge:block/parked_car_p6_c1"
+    },
+    "colour=2,facing=north,part=6": {
+      "model": "relicforge:block/parked_car_p6_c2"
+    },
+    "colour=3,facing=north,part=6": {
+      "model": "relicforge:block/parked_car_p6_c3"
+    },
+    "colour=0,facing=north,part=7": {
+      "model": "relicforge:block/parked_car_p7_c0"
+    },
+    "colour=1,facing=north,part=7": {
+      "model": "relicforge:block/parked_car_p7_c1"
+    },
+    "colour=2,facing=north,part=7": {
+      "model": "relicforge:block/parked_car_p7_c2"
+    },
+    "colour=3,facing=north,part=7": {
+      "model": "relicforge:block/parked_car_p7_c3"
+    },
+    "colour=0,facing=east,part=0": {
+      "model": "relicforge:block/parked_car_p0_c0",
+      "y": 90
+    },
+    "colour=1,facing=east,part=0": {
+      "model": "relicforge:block/parked_car_p0_c1",
+      "y": 90
+    },
+    "colour=2,facing=east,part=0": {
+      "model": "relicforge:block/parked_car_p0_c2",
+      "y": 90
+    },
+    "colour=3,facing=east,part=0": {
+      "model": "relicforge:block/parked_car_p0_c3",
+      "y": 90
+    },
+    "colour=0,facing=east,part=1": {
+      "model": "relicforge:block/parked_car_p1_c0",
+      "y": 90
+    },
+    "colour=1,facing=east,part=1": {
+      "model": "relicforge:block/parked_car_p1_c1",
+      "y": 90
+    },
+    "colour=2,facing=east,part=1": {
+      "model": "relicforge:block/parked_car_p1_c2",
+      "y": 90
+    },
+    "colour=3,facing=east,part=1": {
+      "model": "relicforge:block/parked_car_p1_c3",
+      "y": 90
+    },
+    "colour=0,facing=east,part=2": {
+      "model": "relicforge:block/parked_car_p2_c0",
+      "y": 90
+    },
+    "colour=1,facing=east,part=2": {
+      "model": "relicforge:block/parked_car_p2_c1",
+      "y": 90
+    },
+    "colour=2,facing=east,part=2": {
+      "model": "relicforge:block/parked_car_p2_c2",
+      "y": 90
+    },
+    "colour=3,facing=east,part=2": {
+      "model": "relicforge:block/parked_car_p2_c3",
+      "y": 90
+    },
+    "colour=0,facing=east,part=3": {
+      "model": "relicforge:block/parked_car_p3_c0",
+      "y": 90
+    },
+    "colour=1,facing=east,part=3": {
+      "model": "relicforge:block/parked_car_p3_c1",
+      "y": 90
+    },
+    "colour=2,facing=east,part=3": {
+      "model": "relicforge:block/parked_car_p3_c2",
+      "y": 90
+    },
+    "colour=3,facing=east,part=3": {
+      "model": "relicforge:block/parked_car_p3_c3",
+      "y": 90
+    },
+    "colour=0,facing=east,part=4": {
+      "model": "relicforge:block/parked_car_p4_c0",
+      "y": 90
+    },
+    "colour=1,facing=east,part=4": {
+      "model": "relicforge:block/parked_car_p4_c1",
+      "y": 90
+    },
+    "colour=2,facing=east,part=4": {
+      "model": "relicforge:block/parked_car_p4_c2",
+      "y": 90
+    },
+    "colour=3,facing=east,part=4": {
+      "model": "relicforge:block/parked_car_p4_c3",
+      "y": 90
+    },
+    "colour=0,facing=east,part=5": {
+      "model": "relicforge:block/parked_car_p5_c0",
+      "y": 90
+    },
+    "colour=1,facing=east,part=5": {
+      "model": "relicforge:block/parked_car_p5_c1",
+      "y": 90
+    },
+    "colour=2,facing=east,part=5": {
+      "model": "relicforge:block/parked_car_p5_c2",
+      "y": 90
+    },
+    "colour=3,facing=east,part=5": {
+      "model": "relicforge:block/parked_car_p5_c3",
+      "y": 90
+    },
+    "colour=0,facing=east,part=6": {
+      "model": "relicforge:block/parked_car_p6_c0",
+      "y": 90
+    },
+    "colour=1,facing=east,part=6": {
+      "model": "relicforge:block/parked_car_p6_c1",
+      "y": 90
+    },
+    "colour=2,facing=east,part=6": {
+      "model": "relicforge:block/parked_car_p6_c2",
+      "y": 90
+    },
+    "colour=3,facing=east,part=6": {
+      "model": "relicforge:block/parked_car_p6_c3",
+      "y": 90
+    },
+    "colour=0,facing=east,part=7": {
+      "model": "relicforge:block/parked_car_p7_c0",
+      "y": 90
+    },
+    "colour=1,facing=east,part=7": {
+      "model": "relicforge:block/parked_car_p7_c1",
+      "y": 90
+    },
+    "colour=2,facing=east,part=7": {
+      "model": "relicforge:block/parked_car_p7_c2",
+      "y": 90
+    },
+    "colour=3,facing=east,part=7": {
+      "model": "relicforge:block/parked_car_p7_c3",
+      "y": 90
+    },
+    "colour=0,facing=south,part=0": {
+      "model": "relicforge:block/parked_car_p0_c0",
+      "y": 180
+    },
+    "colour=1,facing=south,part=0": {
+      "model": "relicforge:block/parked_car_p0_c1",
+      "y": 180
+    },
+    "colour=2,facing=south,part=0": {
+      "model": "relicforge:block/parked_car_p0_c2",
+      "y": 180
+    },
+    "colour=3,facing=south,part=0": {
+      "model": "relicforge:block/parked_car_p0_c3",
+      "y": 180
+    },
+    "colour=0,facing=south,part=1": {
+      "model": "relicforge:block/parked_car_p1_c0",
+      "y": 180
+    },
+    "colour=1,facing=south,part=1": {
+      "model": "relicforge:block/parked_car_p1_c1",
+      "y": 180
+    },
+    "colour=2,facing=south,part=1": {
+      "model": "relicforge:block/parked_car_p1_c2",
+      "y": 180
+    },
+    "colour=3,facing=south,part=1": {
+      "model": "relicforge:block/parked_car_p1_c3",
+      "y": 180
+    },
+    "colour=0,facing=south,part=2": {
+      "model": "relicforge:block/parked_car_p2_c0",
+      "y": 180
+    },
+    "colour=1,facing=south,part=2": {
+      "model": "relicforge:block/parked_car_p2_c1",
+      "y": 180
+    },
+    "colour=2,facing=south,part=2": {
+      "model": "relicforge:block/parked_car_p2_c2",
+      "y": 180
+    },
+    "colour=3,facing=south,part=2": {
+      "model": "relicforge:block/parked_car_p2_c3",
+      "y": 180
+    },
+    "colour=0,facing=south,part=3": {
+      "model": "relicforge:block/parked_car_p3_c0",
+      "y": 180
+    },
+    "colour=1,facing=south,part=3": {
+      "model": "relicforge:block/parked_car_p3_c1",
+      "y": 180
+    },
+    "colour=2,facing=south,part=3": {
+      "model": "relicforge:block/parked_car_p3_c2",
+      "y": 180
+    },
+    "colour=3,facing=south,part=3": {
+      "model": "relicforge:block/parked_car_p3_c3",
+      "y": 180
+    },
+    "colour=0,facing=south,part=4": {
+      "model": "relicforge:block/parked_car_p4_c0",
+      "y": 180
+    },
+    "colour=1,facing=south,part=4": {
+      "model": "relicforge:block/parked_car_p4_c1",
+      "y": 180
+    },
+    "colour=2,facing=south,part=4": {
+      "model": "relicforge:block/parked_car_p4_c2",
+      "y": 180
+    },
+    "colour=3,facing=south,part=4": {
+      "model": "relicforge:block/parked_car_p4_c3",
+      "y": 180
+    },
+    "colour=0,facing=south,part=5": {
+      "model": "relicforge:block/parked_car_p5_c0",
+      "y": 180
+    },
+    "colour=1,facing=south,part=5": {
+      "model": "relicforge:block/parked_car_p5_c1",
+      "y": 180
+    },
+    "colour=2,facing=south,part=5": {
+      "model": "relicforge:block/parked_car_p5_c2",
+      "y": 180
+    },
+    "colour=3,facing=south,part=5": {
+      "model": "relicforge:block/parked_car_p5_c3",
+      "y": 180
+    },
+    "colour=0,facing=south,part=6": {
+      "model": "relicforge:block/parked_car_p6_c0",
+      "y": 180
+    },
+    "colour=1,facing=south,part=6": {
+      "model": "relicforge:block/parked_car_p6_c1",
+      "y": 180
+    },
+    "colour=2,facing=south,part=6": {
+      "model": "relicforge:block/parked_car_p6_c2",
+      "y": 180
+    },
+    "colour=3,facing=south,part=6": {
+      "model": "relicforge:block/parked_car_p6_c3",
+      "y": 180
+    },
+    "colour=0,facing=south,part=7": {
+      "model": "relicforge:block/parked_car_p7_c0",
+      "y": 180
+    },
+    "colour=1,facing=south,part=7": {
+      "model": "relicforge:block/parked_car_p7_c1",
+      "y": 180
+    },
+    "colour=2,facing=south,part=7": {
+      "model": "relicforge:block/parked_car_p7_c2",
+      "y": 180
+    },
+    "colour=3,facing=south,part=7": {
+      "model": "relicforge:block/parked_car_p7_c3",
+      "y": 180
+    },
+    "colour=0,facing=west,part=0": {
+      "model": "relicforge:block/parked_car_p0_c0",
+      "y": 270
+    },
+    "colour=1,facing=west,part=0": {
+      "model": "relicforge:block/parked_car_p0_c1",
+      "y": 270
+    },
+    "colour=2,facing=west,part=0": {
+      "model": "relicforge:block/parked_car_p0_c2",
+      "y": 270
+    },
+    "colour=3,facing=west,part=0": {
+      "model": "relicforge:block/parked_car_p0_c3",
+      "y": 270
+    },
+    "colour=0,facing=west,part=1": {
+      "model": "relicforge:block/parked_car_p1_c0",
+      "y": 270
+    },
+    "colour=1,facing=west,part=1": {
+      "model": "relicforge:block/parked_car_p1_c1",
+      "y": 270
+    },
+    "colour=2,facing=west,part=1": {
+      "model": "relicforge:block/parked_car_p1_c2",
+      "y": 270
+    },
+    "colour=3,facing=west,part=1": {
+      "model": "relicforge:block/parked_car_p1_c3",
+      "y": 270
+    },
+    "colour=0,facing=west,part=2": {
+      "model": "relicforge:block/parked_car_p2_c0",
+      "y": 270
+    },
+    "colour=1,facing=west,part=2": {
+      "model": "relicforge:block/parked_car_p2_c1",
+      "y": 270
+    },
+    "colour=2,facing=west,part=2": {
+      "model": "relicforge:block/parked_car_p2_c2",
+      "y": 270
+    },
+    "colour=3,facing=west,part=2": {
+      "model": "relicforge:block/parked_car_p2_c3",
+      "y": 270
+    },
+    "colour=0,facing=west,part=3": {
+      "model": "relicforge:block/parked_car_p3_c0",
+      "y": 270
+    },
+    "colour=1,facing=west,part=3": {
+      "model": "relicforge:block/parked_car_p3_c1",
+      "y": 270
+    },
+    "colour=2,facing=west,part=3": {
+      "model": "relicforge:block/parked_car_p3_c2",
+      "y": 270
+    },
+    "colour=3,facing=west,part=3": {
+      "model": "relicforge:block/parked_car_p3_c3",
+      "y": 270
+    },
+    "colour=0,facing=west,part=4": {
+      "model": "relicforge:block/parked_car_p4_c0",
+      "y": 270
+    },
+    "colour=1,facing=west,part=4": {
+      "model": "relicforge:block/parked_car_p4_c1",
+      "y": 270
+    },
+    "colour=2,facing=west,part=4": {
+      "model": "relicforge:block/parked_car_p4_c2",
+      "y": 270
+    },
+    "colour=3,facing=west,part=4": {
+      "model": "relicforge:block/parked_car_p4_c3",
+      "y": 270
+    },
+    "colour=0,facing=west,part=5": {
+      "model": "relicforge:block/parked_car_p5_c0",
+      "y": 270
+    },
+    "colour=1,facing=west,part=5": {
+      "model": "relicforge:block/parked_car_p5_c1",
+      "y": 270
+    },
+    "colour=2,facing=west,part=5": {
+      "model": "relicforge:block/parked_car_p5_c2",
+      "y": 270
+    },
+    "colour=3,facing=west,part=5": {
+      "model": "relicforge:block/parked_car_p5_c3",
+      "y": 270
+    },
+    "colour=0,facing=west,part=6": {
+      "model": "relicforge:block/parked_car_p6_c0",
+      "y": 270
+    },
+    "colour=1,facing=west,part=6": {
+      "model": "relicforge:block/parked_car_p6_c1",
+      "y": 270
+    },
+    "colour=2,facing=west,part=6": {
+      "model": "relicforge:block/parked_car_p6_c2",
+      "y": 270
+    },
+    "colour=3,facing=west,part=6": {
+      "model": "relicforge:block/parked_car_p6_c3",
+      "y": 270
+    },
+    "colour=0,facing=west,part=7": {
+      "model": "relicforge:block/parked_car_p7_c0",
+      "y": 270
+    },
+    "colour=1,facing=west,part=7": {
+      "model": "relicforge:block/parked_car_p7_c1",
+      "y": 270
+    },
+    "colour=2,facing=west,part=7": {
+      "model": "relicforge:block/parked_car_p7_c2",
+      "y": 270
+    },
+    "colour=3,facing=west,part=7": {
+      "model": "relicforge:block/parked_car_p7_c3",
+      "y": 270
+    }
+  }
+}

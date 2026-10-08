@@ -4,10 +4,13 @@ import com.jams.relicforge.core.backrooms.Tile;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -35,6 +38,33 @@ public final class BackroomsPalette {
             case Tile.UP -> Direction.UP;
             default -> Direction.DOWN;
         };
+    }
+
+    private static BlockState variant(BlockState s, int v) {
+        return s.setValue(BackroomsVariantBlock.VARIANT, Math.min(9, v));
+    }
+
+    /** A lamp in a {@link Tile#LAMP_ON lamp state}. */
+    private static BlockState lamp(BlockState s, Direction facing, int state) {
+        return s.setValue(FluorescentPanelBlock.FACING, facing).setValue(FluorescentPanelBlock.LIT, state != Tile.LAMP_DEAD)
+                .setValue(FluorescentPanelBlock.FLICKERS, state == Tile.LAMP_FLICKER);
+    }
+
+    /** A door: the office door, or the deeper levels' own (by its style); a way out, a way on, or locked. */
+    private static BlockState door(int code, int v) {
+        int style = Tile.doorStyle(code);
+        BlockState s = switch (style) {
+            case Tile.STYLE_STAIRWELL -> ModBlocks.STAIRWELL_DOOR.get().defaultBlockState();
+            case Tile.STYLE_BOILER -> ModBlocks.BOILER_DOOR.get().defaultBlockState();
+            case Tile.STYLE_POOL -> ModBlocks.POOL_DOOR.get().defaultBlockState();
+            default -> ModBlocks.OFFICE_DOOR.get().defaultBlockState()
+                    .setValue(OfficeDoorBlock.PATTERN, Math.min(2, (v >> 3) & 3))
+                    .setValue(OfficeDoorBlock.FLIPPED, (v & 32) != 0);
+        };
+        return s.setValue(OfficeDoorBlock.HALF, Tile.kind(code) == Tile.DOOR_UPPER ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER)
+                .setValue(OfficeDoorBlock.FACING, direction(v & 3))
+                .setValue(OfficeDoorBlock.EXIT, (v & 4) != 0)
+                .setValue(OfficeDoorBlock.PASSAGE, Tile.passage(code));
     }
 
     private static BlockState build(int code) {
@@ -72,12 +102,33 @@ public final class BackroomsPalette {
                     .setValue(FluorescentPanelBlock.PATTERN, Math.min(2, (v >> 3) & 3))
                     .setValue(FluorescentPanelBlock.LIT, Tile.kind(code) != Tile.LIGHT_DEAD)
                     .setValue(FluorescentPanelBlock.FLICKERS, Tile.kind(code) == Tile.LIGHT_FLICKER);
-            case Tile.DOOR_LOWER, Tile.DOOR_UPPER -> ModBlocks.OFFICE_DOOR.get().defaultBlockState()
-                    .setValue(OfficeDoorBlock.HALF, Tile.kind(code) == Tile.DOOR_UPPER ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER)
-                    .setValue(OfficeDoorBlock.FACING, direction(v & 3))
-                    .setValue(OfficeDoorBlock.EXIT, (v & 4) != 0)
-                    .setValue(OfficeDoorBlock.PATTERN, Math.min(2, (v >> 3) & 3))
-                    .setValue(OfficeDoorBlock.FLIPPED, (v & 32) != 0);
+            case Tile.DOOR_LOWER, Tile.DOOR_UPPER -> door(code, v);
+            // ---- rf146: the deeper levels ----
+            case Tile.CONCRETE -> variant(ModBlocks.BACKROOMS_CONCRETE.get().defaultBlockState(), v);
+            case Tile.PARKADE_FLOOR -> variant(ModBlocks.PARKADE_FLOOR.get().defaultBlockState(), v);
+            case Tile.PILLAR -> variant(ModBlocks.PARKADE_PILLAR.get().defaultBlockState(), v);
+            case Tile.CONCRETE_SLAB -> ModBlocks.CONCRETE_SLAB.get().defaultBlockState()
+                    .setValue(SlabBlock.TYPE, v == 1 ? SlabType.TOP : SlabType.BOTTOM);
+            case Tile.SODIUM_LAMP -> lamp(ModBlocks.SODIUM_LAMP.get().defaultBlockState(), Direction.DOWN, v);
+            case Tile.POOL_LIGHT -> lamp(ModBlocks.POOL_LIGHT.get().defaultBlockState(), Direction.DOWN, v);
+            case Tile.CAGED_LAMP -> lamp(ModBlocks.CAGED_LAMP.get().defaultBlockState(), direction(v & 3), (v >> 2) & 3);
+            case Tile.CAR -> ModBlocks.PARKED_CAR.get().defaultBlockState().setValue(ParkedCarBlock.FACING, direction(v & 3))
+                    .setValue(ParkedCarBlock.PART, (v >> 2) & 7).setValue(ParkedCarBlock.COLOUR, (v >> 5) & 3);
+            case Tile.BRICK -> variant(ModBlocks.BOILER_BRICK.get().defaultBlockState(), v);
+            case Tile.BOILER_FLOOR -> variant(ModBlocks.BOILER_FLOOR.get().defaultBlockState(), v);
+            case Tile.PIPES -> ModBlocks.WALL_PIPES.get().defaultBlockState().setValue(BackroomsFixtureBlock.FACING, direction(v & 3));
+            case Tile.VALVE -> ModBlocks.VALVE_WHEEL.get().defaultBlockState().setValue(BackroomsFixtureBlock.FACING, direction(v & 3));
+            case Tile.RAILING -> ModBlocks.RAILING.get().defaultBlockState().setValue(BackroomsFixtureBlock.FACING, direction(v & 3));
+            case Tile.GRATE -> ModBlocks.CATWALK_GRATE.get().defaultBlockState();
+            case Tile.BOILER -> ModBlocks.BOILER.get().defaultBlockState().setValue(BoilerBlock.PART, v & 3)
+                    .setValue(BoilerBlock.FACING, direction((v >> 3) & 3));
+            case Tile.STEAM_VENT -> ModBlocks.STEAM_VENT.get().defaultBlockState();
+            case Tile.POOL_TILE -> variant(ModBlocks.POOL_TILE.get().defaultBlockState(), v);
+            case Tile.POOL_STAIR -> ModBlocks.POOL_TILE_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3))
+                    .setValue(StairBlock.HALF, (v & 4) != 0 ? Half.TOP : Half.BOTTOM);
+            case Tile.STEEL_STAIR -> ModBlocks.STEEL_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
+            case Tile.POOL_LADDER -> Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, direction(v & 3))
+                    .setValue(LadderBlock.WATERLOGGED, (v & Tile.WET) != 0);
             default -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
         };
     }

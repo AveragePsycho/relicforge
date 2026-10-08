@@ -1,0 +1,12 @@
+{
+  "parent": "relicforge:block/office_door_upper_0",
+  "textures": {
+    "particle": "relicforge:block/boiler_door_leaf",
+    "leaf": "relicforge:block/boiler_door_leaf",
+    "casing": "relicforge:block/boiler_door_casing",
+    "glass": "relicforge:block/office_door_glass",
+    "metal": "relicforge:block/pipe_bracket",
+    "back": "relicforge:block/boiler_brick_0",
+    "edge": "relicforge:block/boiler_brick_0"
+  }
+}

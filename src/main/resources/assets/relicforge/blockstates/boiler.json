@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,part=0": {
+      "model": "relicforge:block/boiler_shell"
+    },
+    "facing=east,part=0": {
+      "model": "relicforge:block/boiler_shell",
+      "y": 90
+    },
+    "facing=south,part=0": {
+      "model": "relicforge:block/boiler_shell",
+      "y": 180
+    },
+    "facing=west,part=0": {
+      "model": "relicforge:block/boiler_shell",
+      "y": 270
+    },
+    "facing=north,part=1": {
+      "model": "relicforge:block/boiler_band"
+    },
+    "facing=east,part=1": {
+      "model": "relicforge:block/boiler_band",
+      "y": 90
+    },
+    "facing=south,part=1": {
+      "model": "relicforge:block/boiler_band",
+      "y": 180
+    },
+    "facing=west,part=1": {
+      "model": "relicforge:block/boiler_band",
+      "y": 270
+    },
+    "facing=north,part=2": {
+      "model": "relicforge:block/boiler_firebox"
+    },
+    "facing=east,part=2": {
+      "model": "relicforge:block/boiler_firebox",
+      "y": 90
+    },
+    "facing=south,part=2": {
+      "model": "relicforge:block/boiler_firebox",
+      "y": 180
+    },
+    "facing=west,part=2": {
+      "model": "relicforge:block/boiler_firebox",
+      "y": 270
+    },
+    "facing=north,part=3": {
+      "model": "relicforge:block/boiler_flue"
+    },
+    "facing=east,part=3": {
+      "model": "relicforge:block/boiler_flue",
+      "y": 90
+    },
+    "facing=south,part=3": {
+      "model": "relicforge:block/boiler_flue",
+      "y": 180
+    },
+    "facing=west,part=3": {
+      "model": "relicforge:block/boiler_flue",
+      "y": 270
+    }
+  }
+}

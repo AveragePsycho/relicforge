@@ -81,8 +81,8 @@ public final class BackroomsLayout implements LevelPlan {
     /** Ceiling light over a column. */
     public enum Light { NONE, ON, FLICKER, DEAD }
 
-    /** A door set in a wall: one that won't open, or the way out. */
-    public enum Door { NONE, FAKE, EXIT }
+    /** A door set in a wall: one that won't open, the way out, or a way into another level (rf145). */
+    public enum Door { NONE, FAKE, EXIT, PASSAGE }
 
     /**
      * One block column of one floor. {@code lintel}: a doorway column whose top block is wall.
@@ -479,6 +479,7 @@ public final class BackroomsLayout implements LevelPlan {
                     // Now and then, an office door in the wall. Rarely, it opens.
                     if (hashE(ep, cx, cz, floor, w ? 5 : 6) < 0.035 && pos == along(ep, cx, cz, floor, w, len, 9)) {
                         door = hashE(ep, cx, cz, floor, w ? 7 : 8) < 0.12 ? Door.EXIT : Door.FAKE;
+                        if (door == Door.FAKE && hashE(ep, cx, cz, floor, w ? 19 : 20) < 0.2) door = Door.PASSAGE;
                         // It faces one of the two rooms (never a set piece's wall); the other side is plain wallpaper.
                         boolean back = hashE(ep, cx, cz, floor, w ? 15 : 16) < 0.5;
                         if (pieceAt(w ? x - 1 : x, w ? z : z - 1) != null) back = false;
@@ -583,7 +584,10 @@ public final class BackroomsLayout implements LevelPlan {
             int t = Tile.AIR;
             if (c.solid() != Solid.AIR) t = Tile.wall(y == b + 1 ? Tile.BASEBOARD : Tile.WALL, c.pattern(), wear.wall(y - b, ceiling - b), wear.alongZ);
             else if (c.lintel() && y == b + 4) t = Tile.of(Tile.WALL, c.pattern());
-            if (c.door() != Door.NONE && (y == b + 1 || y == b + 2)) t = Tile.door(y == b + 2, c.doorFacing(), c.door() == Door.EXIT, c.pattern(), false);
+            if (c.door() != Door.NONE && (y == b + 1 || y == b + 2)) {
+                t = Tile.door(y == b + 2, c.doorFacing(), c.door() == Door.EXIT, c.pattern(), false);
+                if (c.door() == Door.PASSAGE) t |= 64 << 8;
+            }
             out.set(x, y, z, t);
         }
         int wall = Tile.of(Tile.WALL, c.pattern());

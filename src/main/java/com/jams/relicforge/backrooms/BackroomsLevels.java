@@ -2,6 +2,9 @@ package com.jams.relicforge.backrooms;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.backrooms.BackroomsLayout;
+import com.jams.relicforge.core.backrooms.BoilerLevel;
+import com.jams.relicforge.core.backrooms.ParkadeLevel;
+import com.jams.relicforge.core.backrooms.PoolLevel;
 import com.jams.relicforge.core.backrooms.Epochs;
 import com.jams.relicforge.core.backrooms.LevelPlan;
 import com.jams.relicforge.dimension.DimensionTravel;
@@ -38,6 +41,10 @@ public final class BackroomsLevels {
     private static final Map<ResourceKey<Level>, Def> BY_KEY = new LinkedHashMap<>();
 
     public static final Def LOBBY = add("lobby", Backrooms.LEVEL, BackroomsLayout::new, 44);
+    /** rf146: the deeper levels, through the passage doors (see {@link BackroomsPassages}). */
+    public static final Def PARKADE = add("parkade", key("parkade"), ParkadeLevel::new, 36);
+    public static final Def BOILER_ROOMS = add("boiler_rooms", key("boiler_rooms"), BoilerLevel::new, 26);
+    public static final Def POOL_ROOMS = add("pool_rooms", key("pool_rooms"), PoolLevel::new, 64);
 
     private static Def add(String id, ResourceKey<Level> key, LongFunction<LevelPlan> plan, float fog) {
         Def d = new Def(id, key, plan, fog);

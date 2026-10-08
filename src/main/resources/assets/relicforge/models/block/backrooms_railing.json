@@ -1,0 +1,137 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/railing_yellow",
+    "rail": "relicforge:block/railing_yellow"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        0,
+        0.5
+      ],
+      "to": [
+        9,
+        23,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail"
+        },
+        "east": {
+          "texture": "#rail"
+        },
+        "west": {
+          "texture": "#rail"
+        },
+        "up": {
+          "texture": "#rail"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        21,
+        0.5
+      ],
+      "to": [
+        16,
+        23,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail"
+        },
+        "up": {
+          "texture": "#rail"
+        },
+        "down": {
+          "texture": "#rail"
+        },
+        "east": {
+          "texture": "#rail",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#rail",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        11,
+        0.75
+      ],
+      "to": [
+        16,
+        12.5,
+        1.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail"
+        },
+        "up": {
+          "texture": "#rail"
+        },
+        "down": {
+          "texture": "#rail"
+        },
+        "east": {
+          "texture": "#rail",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#rail",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0.5
+      ],
+      "to": [
+        16,
+        1,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail"
+        },
+        "up": {
+          "texture": "#rail"
+        },
+        "east": {
+          "texture": "#rail",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#rail",
+          "cullface": "west"
+        }
+      }
+    }
+  ]
+}

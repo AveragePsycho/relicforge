@@ -1,0 +1,266 @@
+package com.jams.relicforge.core.backrooms;
+
+import com.jams.relicforge.core.random.SeededRandom;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * The Parkade: an endless underground car park, six decks deep. Grey concrete under sodium light, square
+ * columns on an eight-block bay grid with their feet striped and bay signs that never count in order,
+ * painted stalls with a dead car here and there, oil stains, and ramps that take you up and down a deck.
+ *
+ * <p>Each deck of each region is a {@link GridLevel} maze of bays. Most of it is open floor between columns
+ * (moods decide how much of it is walled off); walls sometimes hold a steel stairwell door, locked like
+ * every other door, though now and then one opens (to another level, or the way out). Each region has a
+ * ramp from every deck to the next: half a block a step, ten steps, the deck above cut away over it and
+ * kerbed round.
+ */
+public final class ParkadeLevel extends GridLevel {
+    public static final int CELLS = 8, CELL = 8, FLOORS = 6, STOREY = 5, HEIGHT = 32;
+    /** Ramps: four wide, ten steps of half a block (one deck). Where the deck above is cut away (step 1 on: stepping up onto step 2 your head passes under step 1). */
+    static final int RAMP_WIDTH = 4, RAMP_RUN = 10, RAMP_OPEN = 1;
+
+    public enum Mood {
+        /** Open decks, a few walls, most lamps lit. */
+        OPEN(0.92, 0.9, 0.15, 0.06, 0.25, 30),
+        /** Walled-off bays: closer to a maze. */
+        WALLED(0.30, 0.55, 0.20, 0.08, 0.25, 14),
+        /** The lamps are mostly out. */
+        DARK(0.85, 0.85, 0.75, 0.10, 0.25, 10),
+        /** More cars than anyone left here. */
+        FULL(0.90, 0.9, 0.15, 0.05, 0.55, 8);
+
+        final double braid, open, dead, flicker, cars;
+        final int weight;
+
+        Mood(double braid, double open, double dead, double flicker, double cars, int weight) {
+            this.braid = braid;
+            this.open = open;
+            this.dead = dead;
+            this.flicker = flicker;
+            this.cars = cars;
+            this.weight = weight;
+        }
+    }
+
+    /** A region deck: its maze, its mood, the ramp up from it and the one arriving from below. */
+    record Deck(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, int epoch) implements Mazed {}
+
+    public ParkadeLevel(long worldSeed) {
+        super(worldSeed, "parkade", CELLS, CELL, CELL, CELL, FLOORS, STOREY);
+    }
+
+    @Override
+    public int height() {
+        return HEIGHT;
+    }
+
+    @Override
+    protected double borderBraid(int floor) {
+        return 0.85;
+    }
+
+    @Override
+    protected double borderOpen(int floor) {
+        return 0.85;
+    }
+
+    public Mood mood(int rx, int rz, int epoch, int floor) {
+        return rand(rx, rz, epoch, floor, "mood").pickWeighted(Arrays.asList(Mood.values()), m -> m.weight);
+    }
+
+    Deck deck(int rx, int rz, int epoch, int floor) {
+        Mood mood = mood(rx, rz, epoch, floor);
+        Flight[] fl = flights(rx, rz, epoch, RAMP_WIDTH, RAMP_RUN, 1);
+        Flight up = floor + 1 < FLOORS ? fl[floor] : null, down = floor > 0 ? fl[floor - 1] : null;
+        List<int[]> forced = new ArrayList<>();
+        if (up != null) forced.add(crossing(up));
+        if (down != null) forced.add(crossing(down));
+        Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, List.of(), forced));
+        return new Deck(m[0], m[1], mood, up, down, epoch);
+    }
+
+    @Override
+    public void fill(int x0, int z0, int sizeX, int sizeZ, Epochs epochs, Out out) {
+        Cache<Deck> cache = new Cache<>(epochs, this::deck);
+        for (int z = z0; z < z0 + sizeZ; z++) {
+            for (int x = x0; x < x0 + sizeX; x++) {
+                for (int f = 0; f < FLOORS; f++) column(cache, f, x, z, out);
+                for (int y = base(FLOORS); y < HEIGHT; y++) out.set(x, y, z, Tile.FILLER);
+            }
+        }
+    }
+
+    private void column(Cache<Deck> cache, int f, int x, int z, Out out) {
+        int b = base(f);
+        int[] ax = locate(true, x), az = locate(false, z);
+        int rx = Math.floorDiv(x, span()), rz = Math.floorDiv(z, span());
+        Deck deck = cache.get(rx, rz, f);
+        int ep = deck.epoch();
+        int cx = ax[0], cz = az[0];
+        Part part = part(ax, az);
+
+        // The ramp arriving from the deck below owns this deck's floor block where it comes up through it.
+        int downStep = deck.down() == null ? -1 : flightStep(deck.down(), rx, rz, x, z);
+        if (downStep < RAMP_OPEN) out.set(x, b, z, floor(ep, x, z, f, ax, az, deck));
+
+        int upStep = deck.up() == null ? -1 : flightStep(deck.up(), rx, rz, x, z);
+        if (upStep >= 0) {
+            ramp(upStep, b, x, z, out);
+            return;
+        }
+        // Kerbs round the hole a ramp from below comes up through.
+        boolean kerb = deck.down() != null && flightRim(deck.down(), rx, rz, x, z, RAMP_OPEN);
+
+        int wallTop = -1;
+        int tile = Tile.AIR;
+        switch (part) {
+            case POST -> {
+                for (int y = b + 1; y < b + 4; y++) out.set(x, y, z, pillar(ep, cx, cz, f, y - b));
+                out.set(x, b + 4, z, Tile.of(Tile.CONCRETE, stain(ep, x, z, f)));
+                return;
+            }
+            case WALL_X, WALL_Z -> {
+                boolean alongZ = part == Part.WALL_Z;
+                Edge e = alongZ ? west(cache, cx, cz, f) : north(cache, cx, cz, f);
+                int pos = alongZ ? az[1] : ax[1], len = (alongZ ? az[2] : ax[2]) - 1;
+                boolean border = Math.floorMod(alongZ ? cx : cz, CELLS) == 0;
+                if (e == Edge.WALL) {
+                    wallTop = b + 3;
+                    tile = Tile.of(Tile.CONCRETE, stain(ep, x, z, f));
+                    // A stairwell door now and then. They look alike; one in four goes somewhere.
+                    if (hash(ep, cx, cz, f, alongZ ? 5 : 6) < 0.07 && pos == along(ep, cx, cz, f, alongZ, len) + 1) {
+                        double roll = hash(ep, cx, cz, f, alongZ ? 7 : 8);
+                        int kind = roll < 0.06 ? 1 : roll < 0.30 ? 2 : 0;
+                        boolean back = hash(ep, cx, cz, f, alongZ ? 15 : 16) < 0.5;
+                        int facing = alongZ ? (back ? Tile.W : Tile.E) : (back ? Tile.N : Tile.S);
+                        out.set(x, b + 1, z, Tile.door(false, facing, kind, Tile.STYLE_STAIRWELL));
+                        out.set(x, b + 2, z, Tile.door(true, facing, kind, Tile.STYLE_STAIRWELL));
+                        out.set(x, b + 3, z, Tile.of(Tile.CONCRETE, 0));
+                        out.set(x, b + 4, z, Tile.of(Tile.CONCRETE, 0));
+                        return;
+                    }
+                } else if (e == Edge.DOOR) {
+                    // A gap three wide between wall ends.
+                    int d = along(border ? 0 : ep, cx, cz, f, alongZ, len);
+                    if (pos < d || pos > d + 2) {
+                        wallTop = b + 3;
+                        tile = Tile.of(Tile.CONCRETE, stain(ep, x, z, f));
+                    }
+                }
+            }
+            default -> {}
+        }
+        if (wallTop > 0) {
+            for (int y = b + 1; y <= wallTop; y++) out.set(x, y, z, tile);
+            out.set(x, b + 4, z, Tile.of(Tile.CONCRETE, stain(ep, x, z, f)));
+            return;
+        }
+        // Open floor: maybe a car, a kerb, a lamp overhead.
+        int car = part == Part.INSIDE ? car(ep, cx, cz, f, ax, az, deck, x, z) : -1;
+        for (int y = b + 1; y < b + 4; y++) out.set(x, y, z, Tile.AIR);
+        if (car >= 0) out.set(x, b + 1, z, car);
+        if (kerb) out.set(x, b + 1, z, Tile.of(Tile.CONCRETE, 0));
+        int ceiling = Tile.of(Tile.CONCRETE, stain(ep, x, z, f));
+        if (part == Part.INSIDE && ax[1] == ax[2] / 2 && az[1] == az[2] / 2) {
+            double roll = hash(ep, cx, cz, f, 13);
+            int state = roll < deck.mood().dead ? Tile.LAMP_DEAD : roll < deck.mood().dead + deck.mood().flicker ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
+            ceiling = Tile.of(Tile.SODIUM_LAMP, state);
+        }
+        out.set(x, b + 4, z, ceiling);
+    }
+
+    /** A ramp column: half a block a step, concrete under it, the decks above cut away from step 2 on. */
+    private void ramp(int step, int b, int x, int z, Out out) {
+        int half = step + 1; // half blocks above the deck
+        int full = half / 2;
+        for (int y = b + 1; y <= b + 5; y++) {
+            int t = Tile.AIR;
+            if (y < b + 1 + full) t = Tile.of(Tile.CONCRETE, 0);
+            else if (y == b + 1 + full && (half & 1) == 1) t = Tile.of(Tile.CONCRETE_SLAB, 0);
+            else if (step < RAMP_OPEN && y == b + 4) t = Tile.of(Tile.CONCRETE, 0);
+            else if (step < RAMP_OPEN && y == b + 5) t = Tile.of(Tile.PARKADE_FLOOR, Tile.MARK_NONE);
+            out.set(x, y, z, t);
+        }
+    }
+
+    private int stain(int ep, int x, int z, int f) {
+        double r = hash(ep, x, z, f, 21);
+        return r < 0.08 ? 1 : r < 0.11 ? 2 : 0;
+    }
+
+    /** A column block: striped foot, sometimes a bay sign at eye height. */
+    private int pillar(int ep, int cx, int cz, int f, int ly) {
+        if (ly == 1) return Tile.of(Tile.PILLAR, 1);
+        if (ly == 2 && hash(ep, cx, cz, f, 31) < 0.5) return Tile.of(Tile.PILLAR, 2 + (int) (hash(ep, cx, cz, f, 32) * 8));
+        return Tile.of(Tile.PILLAR, 0);
+    }
+
+    /**
+     * How a bay's cars sit: nose in against one side ({@code side}, a Tile direction), stalls three wide
+     * across that side, four deep. Returns the side, or -1 for a driving lane.
+     */
+    private int stallSide(int ep, int cx, int cz, int f, Deck deck, int rx, int rz) {
+        int lx = Math.floorMod(cx, CELLS), lz = Math.floorMod(cz, CELLS);
+        if (deck.up() != null && deck.up().touches(lx, lz)) return -1;
+        if (deck.down() != null && deck.down().touches(lx, lz)) return -1;
+        if (hash(ep, cx, cz, f, 41) < 0.35) return -1;
+        return (int) (hash(ep, cx, cz, f, 42) * 4);
+    }
+
+    /** Painted lines, oil and cracks, arrows down the lanes. */
+    private int floor(int ep, int x, int z, int f, int[] ax, int[] az, Deck deck) {
+        int rx = Math.floorDiv(x, span()), rz = Math.floorDiv(z, span());
+        int side = ax[1] == 0 || az[1] == 0 ? -1 : stallSide(ep, ax[0], az[0], f, deck, rx, rz);
+        double r = hash(ep, x, z, f, 51);
+        if (side >= 0) {
+            // Stall lines run in from the side the cars face, four deep, every three blocks across.
+            int[] la = stallLocal(side, ax, az);
+            int depth = la[0], across = la[1];
+            if (depth >= 1 && depth <= 4 && (across - 1) % 3 == 0) {
+                return Tile.of(Tile.PARKADE_FLOOR, side == Tile.N || side == Tile.S ? Tile.MARK_LINE_Z : Tile.MARK_LINE_X);
+            }
+        } else if (ax[1] == ax[2] / 2 && az[1] == az[2] / 2 && ax[1] != 0 && hash(ep, ax[0], az[0], f, 52) < 0.3) {
+            return Tile.of(Tile.PARKADE_FLOOR, Tile.MARK_ARROW + (int) (hash(ep, ax[0], az[0], f, 53) * 4));
+        }
+        if (r < 0.025) return Tile.of(Tile.PARKADE_FLOOR, Tile.MARK_OIL);
+        if (r < 0.04) return Tile.of(Tile.PARKADE_FLOOR, Tile.MARK_CRACK);
+        return Tile.of(Tile.PARKADE_FLOOR, Tile.MARK_NONE);
+    }
+
+    /** {depth from the stall side (1 = against it), offset across the side (1 = first block)}. */
+    private static int[] stallLocal(int side, int[] ax, int[] az) {
+        return switch (side) {
+            case Tile.N -> new int[] {az[1], ax[1]};
+            case Tile.S -> new int[] {az[2] - az[1], ax[2] - ax[1]};
+            case Tile.W -> new int[] {ax[1], az[2] - az[1]};
+            default -> new int[] {ax[2] - ax[1], az[1]};
+        };
+    }
+
+    /** A car block at (x, z), or -1. Cars sit in stalls three wide, nose to the stall side, two wide and four long. */
+    private int car(int ep, int cx, int cz, int f, int[] ax, int[] az, Deck deck, int x, int z) {
+        int rx = Math.floorDiv(x, span()), rz = Math.floorDiv(z, span());
+        int side = stallSide(ep, cx, cz, f, deck, rx, rz);
+        if (side < 0) return -1;
+        int[] la = stallLocal(side, ax, az);
+        int depth = la[0], across = la[1];
+        if (depth < 1 || depth > 4 || across < 1) return -1;
+        int stall = (across - 1) / 3, inStall = (across - 1) % 3;
+        if (inStall == 0 || stall > 1) return -1;
+        if (hash(ep, cx, cz, f, 61, stall) >= deck.mood().cars) return -1;
+        int colour = (int) (hash(ep, cx, cz, f, 62, stall) * 4);
+        // The car faces the stall side. stallLocal counts "across" from the left as you look toward that side,
+        // so it is the car's own left to right, and depth runs back from its nose.
+        return Tile.car(side, inStall - 1, depth - 1, colour);
+    }
+
+    @Override
+    public String describe(int x, int y, int z, Epochs epochs) {
+        int f = floorOf(y), rx = Math.floorDiv(x, span()), rz = Math.floorDiv(z, span());
+        int ep = epochs.epoch(rx, rz);
+        return "Parkade: deck " + f + ", " + mood(rx, rz, ep, f).name().toLowerCase() + ", region " + rx + " " + rz + " epoch " + ep;
+    }
+}

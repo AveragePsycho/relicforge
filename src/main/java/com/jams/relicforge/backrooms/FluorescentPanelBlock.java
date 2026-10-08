@@ -27,7 +27,12 @@ public class FluorescentPanelBlock extends Block {
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty PATTERN = WallpaperBlock.PATTERN;
 
     public FluorescentPanelBlock(Properties properties) {
-        super(properties.lightLevel(s -> s.getValue(LIT) ? 15 : 0));
+        this(properties, 15);
+    }
+
+    /** A lamp of another kind that flickers the same way (rf146: sodium lamps, caged bulbs, pool lights). */
+    public FluorescentPanelBlock(Properties properties, int light) {
+        super(properties.lightLevel(s -> s.getValue(LIT) ? light : 0));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(LIT, true).setValue(FLICKERS, false).setValue(PATTERN, 0));
     }
 

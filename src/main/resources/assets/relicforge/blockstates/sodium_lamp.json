@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "relicforge:block/sodium_lamp_on"
+    },
+    "lit=false": {
+      "model": "relicforge:block/sodium_lamp_off"
+    }
+  }
+}

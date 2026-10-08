@@ -1,0 +1,70 @@
+package com.jams.relicforge.backrooms;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Something fixed to the edge of a block in the deeper levels (rf146): pipes run along the top of a
+ * boiler-room wall, a valve wheel on a stub out of it, a railing along a catwalk or a stair hole.
+ * {@link #FACING}: pipes and valves face away from their wall; a railing stands on that side of its block.
+ */
+public class BackroomsFixtureBlock extends HorizontalDirectionalBlock {
+    public enum Kind { PIPES, VALVE, RAILING }
+
+    private final Kind kind;
+    private final Map<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
+
+    public BackroomsFixtureBlock(Kind kind, Properties properties) {
+        super(properties);
+        this.kind = kind;
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        for (Direction d : Direction.Plane.HORIZONTAL) shapes.put(d, shape(kind, d));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    /** Boxes drawn for a fixture facing north (its wall to the south), turned to face {@code d}. */
+    private static VoxelShape shape(Kind kind, Direction d) {
+        return switch (kind) {
+            case PIPES -> turn(d, 0, 6, 9, 16, 16, 16);
+            case VALVE -> turn(d, 3, 3, 10, 13, 13, 16);
+            case RAILING -> turn(d, 0, 0, 0, 16, 24, 2);
+        };
+    }
+
+    /** A box given for north (x, y, z in pixels), turned about the block's centre to face {@code d}. */
+    static VoxelShape turn(Direction d, double x0, double y0, double z0, double x1, double y1, double z1) {
+        return switch (d) {
+            case EAST -> Block.box(16 - z1, y0, x0, 16 - z0, y1, x1);
+            case SOUTH -> Block.box(16 - x1, y0, 16 - z1, 16 - x0, y1, 16 - z0);
+            case WEST -> Block.box(z0, y0, 16 - x1, z1, y1, 16 - x0);
+            default -> Block.box(x0, y0, z0, x1, y1, z1);
+        };
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapes.get(state.getValue(FACING));
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return kind == Kind.VALVE ? Shapes.empty() : shapes.get(state.getValue(FACING));
+    }
+}

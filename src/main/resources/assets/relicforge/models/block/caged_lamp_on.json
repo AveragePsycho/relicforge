@@ -1,0 +1,184 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/pipe_bracket",
+    "base": "relicforge:block/pipe_bracket",
+    "cage": "relicforge:block/pipe_bracket",
+    "bulb": "relicforge:block/caged_bulb_on"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        3,
+        15
+      ],
+      "to": [
+        12,
+        13,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#base"
+        },
+        "up": {
+          "texture": "#base"
+        },
+        "down": {
+          "texture": "#base"
+        },
+        "east": {
+          "texture": "#base"
+        },
+        "west": {
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        5.5,
+        10.5
+      ],
+      "to": [
+        10,
+        10.5,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bulb"
+        },
+        "up": {
+          "texture": "#bulb"
+        },
+        "down": {
+          "texture": "#bulb"
+        },
+        "east": {
+          "texture": "#bulb"
+        },
+        "west": {
+          "texture": "#bulb"
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        3.5,
+        9
+      ],
+      "to": [
+        5,
+        12.5,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cage"
+        },
+        "east": {
+          "texture": "#cage"
+        },
+        "west": {
+          "texture": "#cage"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        3.5,
+        9
+      ],
+      "to": [
+        11.5,
+        12.5,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cage"
+        },
+        "east": {
+          "texture": "#cage"
+        },
+        "west": {
+          "texture": "#cage"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        3.5,
+        9
+      ],
+      "to": [
+        11,
+        4,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cage"
+        },
+        "up": {
+          "texture": "#cage"
+        },
+        "down": {
+          "texture": "#cage"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        12,
+        9
+      ],
+      "to": [
+        11,
+        12.5,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cage"
+        },
+        "up": {
+          "texture": "#cage"
+        },
+        "down": {
+          "texture": "#cage"
+        }
+      }
+    },
+    {
+      "from": [
+        7.75,
+        4,
+        9
+      ],
+      "to": [
+        8.25,
+        12,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cage"
+        },
+        "east": {
+          "texture": "#cage"
+        },
+        "west": {
+          "texture": "#cage"
+        }
+      }
+    }
+  ]
+}
