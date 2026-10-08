@@ -96,7 +96,7 @@ public final class FreshGround {
     public enum Fault { MIRRORED_X, MIRRORED_Z, HEAVED, SUNK, SLIPPED_X, SLIPPED_Z }
 
     /**
-     * The Backrooms seeping in (rf156b): the ground that was taken grows back as itself, made of the Backrooms,
+     * The Backrooms seeping in (rf157): the ground that was taken grows back as itself, made of the Backrooms,
      * and a little wrong. {@code was} is what each cell of a box (sx × sy × sz, indexed {@code x + sx*(z + sz*y)})
      * held before the fold; {@code in} marks the taken cells (keep a ring of the world round them in the box,
      * so the copy knows where it meets the air). Two faults move the copy (mirrored, heaved up or sunk a block,

@@ -1879,9 +1879,11 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
 - **Fresh ground** (rf153): ground a fold takes no longer grows back as it was. New ground grows in from
   somewhere far off in the same world, raised or sunk to meet the edges of the hole: a fold in a meadow might
   grow back birch and a pumpkin patch, or a scrap of cave. Near anything players built, only the ground itself
-  grows back. Rarely (mostly after Fabled and Mythic folds), the Backrooms seep in instead: a room of wallpaper
-  and damp carpet in the hillside, open on one side, with a door on the other that opens onto the Lobby. After
-  three days the world grows over it.
+  grows back. Rarely (mostly after Fabled and Mythic folds), the Backrooms seep in instead: the ground that was
+  taken grows back as itself made of the Backrooms (damp carpet on top, ceiling tiles and panels under overhangs,
+  wallpaper where it faces the air) and slightly wrong (mirrored, heaved up or sunk a block, slipped sideways), with
+  an unlocked door standing in one open spot that opens onto the Lobby. After three days the world grows over it.
+  Doors anchored to a fold leak violet motes round their edges, and shimmer when open.
 - **Four more levels** (rf156), through the same doors. **The Mall**: three storeys of a dead shopping centre,
   tiled concourses past dark shop windows, pulled-down shutters and unlit signs, dead shrubs in planters, an
   atrium open through every storey with glass balustrades, escalators and a dry fountain, and muzak playing to

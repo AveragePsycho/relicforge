@@ -3299,3 +3299,20 @@ show for 5 s after it fires (client `ClientInscriptions.REVEALED`); Hidden chanc
 - Not run in game: **check** the glass balustrade and chandelier render types, the dead bush staying put on its
   planter, the lift doors' look, and fog distances.
 
+
+## rf157: seepage copies the taken ground; anchored doors glow
+
+Jams: seepage shouldn't be a preset room; it should "backroomify" the area, an off-kilter duplicate, with a random
+1x2 air spot facing out as the entrance door. And doors that lead to folds should have an effect.
+- **Seepage** (`FreshGround.seep(was, in, ...)`, `RealmService.seep`): the taken blocks (the regrowth sprouts, read
+  as open / solid / water) plus a ring of the world round them are copied back with two `FreshGround.faults`
+  (mirrored x or z, heaved up or sunk a block, slipped a block in x or z), then each solid block becomes carpet (open
+  above), ceiling with a panel on a 4-grid (open below), wallpaper or baseboard (facing open air), or plain wall
+  (buried). Water stays water. The door: a random spot of open air two tall on the copy's ground, facing two open
+  blocks with ground under them, preferring one with wall at its back; passage office door as before. No spot (flat
+  fully-solid ground): no seep, fresh ground instead. Fading, Seeps bookkeeping and the door's drop are unchanged.
+- **Doorway glow** (`realm/DoorwayGlow`): every 4 ticks, anchored doors (and their inner doors in the pocket)
+  within 24 blocks of a player leak `REVERSE_PORTAL` motes from the jambs and the crack under the door, drifting
+  onto the doorstep; open, the opening fills with them; a thin portal hum now and then.
+- Tests: `FreshGroundTest` seep tests replaced (hillside copy is Backrooms tiles only with one reachable door,
+  every copy differs, flat solid ground gives none). Not run in game.
