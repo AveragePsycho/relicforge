@@ -161,6 +161,11 @@ public final class CalamityService {
 
     // --- rests ---------------------------------------------------------------------------------
 
+    /** Every calamity rest is over at once (rf152: /relicforge refill). */
+    public static void clearRests(ServerPlayer p) {
+        p.getPersistentData().remove(REST_KEY);
+    }
+
     private static long restUntil(ServerPlayer p, long seed) {
         CompoundTag t = p.getPersistentData().getCompound(REST_KEY);
         return t.getLong(Long.toHexString(seed));

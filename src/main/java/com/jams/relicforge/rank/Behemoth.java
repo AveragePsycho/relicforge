@@ -115,6 +115,14 @@ public final class Behemoth {
         return true;
     }
 
+    /** Its slam and leap are ready again (rf152: /relicforge refill). */
+    public static void refill(ServerPlayer p) {
+        Mount m = MOUNTS.get(p.getUUID());
+        if (m == null) return;
+        m.nextSlam = 0;
+        m.nextLeap = 0;
+    }
+
     /** The jump key going down while riding: it leaps (a winged or swimming one climbs instead). True if it was this. */
     public static boolean jump(ServerPlayer p) {
         return jump(p, true);

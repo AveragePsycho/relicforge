@@ -3216,6 +3216,11 @@ like the Lobby. Previews: project files `backrooms/v5/` (`tools/backrooms_previe
 - **Check in game:** haunt heat pace (how long until a base is copied), the translation of modded blocks, the
   lure spawn, the save size of copies.
 
+## rf152: /relicforge refill resets Behemoth cooldowns
+
+Jams: "Make the refill command reset behemoth cooldowns." `/relicforge refill` now also clears every calamity rest
+(`CalamityService.clearRests`, so a Mythic can Unleash again at once) and, while riding, a Behemoth's slam and leap
+cooldowns (`Behemoth.refill`). Relic cooldowns, including a calamity's burnout, were already reset by it.
 ## rf153: fresh ground where folds take the world, and Backrooms seepage
 
 - **Fresh ground** (`realm/DonorGround`, pure half `core/realm/FreshGround`): a regrowing fold no longer puts
