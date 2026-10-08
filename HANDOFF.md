@@ -3294,6 +3294,8 @@ show for 5 s after it fires (client `ClientInscriptions.REVEALED`); Hidden chanc
 - `BackroomsLevelsTest` covers the four (connected through shuffles, doors stand in walls, everything shows up).
   Previews: `LEVEL=mall tools/backrooms_preview/render.sh ...` (also hotel, school, library); renders in
   /mnt/project-files/backrooms/v7/.
+- Guide: no chapter (rf134b rule: the Backrooms stay a surprise). Three more torn pages at the end of Facsimiles
+  (`TornPage.deeper/shops/copies`), in other hands, atmosphere only: no ways in or out, no level names.
 - Not run in game: **check** the glass balustrade and chandelier render types, the dead bush staying put on its
   planter, the lift doors' look, and fog distances.
 

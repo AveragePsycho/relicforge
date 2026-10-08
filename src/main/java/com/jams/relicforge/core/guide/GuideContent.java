@@ -291,7 +291,10 @@ final class GuideContent {
                         "facsimile_remains", "facsimile_remains", "facsimile_remains"))), cap("facsimiles", "mutant"))
                 // No chapter for where they come from: it's meant to be found, not read about. Just a page someone
                 // tore out and tucked back in.
-                .page(TornPage::new, cap("facsimiles", "torn"));
+                .page(TornPage::new, cap("facsimiles", "torn"))
+                .page(TornPage::deeper, cap("facsimiles", "torn_deeper"))
+                .page(TornPage::shops, cap("facsimiles", "torn_shops"))
+                .page(TornPage::copies, cap("facsimiles", "torn_copies"));
 
         book.addChapter("death", Icon.of("minecraft:totem_of_undying"))
                 .page(DeathSplit::new, cap("death", "split"))

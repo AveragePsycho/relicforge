@@ -8,14 +8,46 @@ import com.jams.relicforge.core.guide.Draw;
  * A page someone tore out of the guide and someone else tucked back in: damp, yellowed, a ragged edge, a few
  * pencilled lines (one crossed out), a water stain. Nothing on it says where it's from, only that whoever wrote
  * it had been somewhere with a hum. Now and then the whole page dips, as if the light it's read by flickered.
+ * rf156: a few more of them, in other hands, about the places further in ({@link #deeper()}, {@link #shops()},
+ * {@link #copies()}).
  */
 public final class TornPage extends Anim {
     private static final int PAPER = 0xFFD8C98E, PAPER_DARK = 0xFFB8A66A, STAIN = 0x30705A20, PENCIL = 0xFF4A4338,
             FAINT = 0xFF8A7E5E;
-    private static final String[] LINES = {"hum", "carpet", "doors", "stairs", "still"};
+    private final String[] lines;
     /** How far each line is indented and tilted (its drop over the line), for a hand that wasn't steady. */
-    private static final int[] INDENT = {6, 14, 4, 10, 8};
-    private static final int[] DROP = {1, 0, 2, 1, 0};
+    private final int[] indent, drop;
+    /** The line crossed out (-1 for none). */
+    private final int crossed;
+
+    public TornPage() {
+        this(new String[] {"hum", "carpet", "doors", "stairs", "still"}, new int[] {6, 14, 4, 10, 8}, new int[] {1, 0, 2, 1, 0}, 3);
+    }
+
+    private TornPage(String[] lines, int[] indent, int[] drop, int crossed) {
+        this.lines = lines;
+        this.indent = indent;
+        this.drop = drop;
+        this.crossed = crossed;
+    }
+
+    /** Someone who found the doors that aren't locked. */
+    public static TornPage deeper() {
+        return new TornPage(new String[] {"deeper_doors", "deeper_cars", "deeper_heat", "deeper_water", "deeper_back"},
+                new int[] {4, 9, 6, 12, 5}, new int[] {0, 1, 1, 0, 2}, 4);
+    }
+
+    /** Someone who went shopping, and stayed somewhere, and went back to school. */
+    public static TornPage shops() {
+        return new TornPage(new String[] {"shops_music", "shops_rooms", "shops_bell", "shops_books", "shops_lift"},
+                new int[] {8, 3, 11, 6, 9}, new int[] {1, 2, 0, 1, 0}, 1);
+    }
+
+    /** Someone who found their own house in there. */
+    public static TornPage copies() {
+        return new TornPage(new String[] {"copies_house", "copies_learns", "copies_move", "copies_hill", "copies_mine"},
+                new int[] {5, 12, 7, 3, 10}, new int[] {2, 0, 1, 1, 0}, -1);
+    }
 
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
@@ -34,14 +66,14 @@ public final class TornPage extends Anim {
         for (int r = 0; r < 4; r++) Draw.disc(c, px + 18 + r * 3, py + ph - 26 + r, 16 - r * 3, STAIN);
         for (int ly = py + 16; ly < py + ph - 6; ly += 15) c.fill(px + 6, ly + 10, px + pw - 6, ly + 11, 0x28506080);
         // The pencilled lines.
-        for (int i = 0; i < LINES.length; i++) {
-            int lx = px + INDENT[i], ly = py + 14 + i * 15;
-            String key = "guide.relicforge.ui.torn." + LINES[i];
+        for (int i = 0; i < lines.length; i++) {
+            int lx = px + indent[i], ly = py + 14 + i * 15;
+            String key = "guide.relicforge.ui.torn." + lines[i];
             int lw = c.width(key);
-            float fit = Math.min(1, (pw - 10 - INDENT[i]) / (float) lw);
-            int ink = i == 3 ? FAINT : PENCIL;
-            c.scaled(key, lx, ly + DROP[i] * 0.5f, fit, ink);
-            if (i == 3) c.fill(lx - 1, ly + 4, lx + (int) (lw * fit) + 1, ly + 5, PENCIL);
+            float fit = Math.min(1, (pw - 10 - indent[i]) / (float) lw);
+            int ink = i == crossed ? FAINT : PENCIL;
+            c.scaled(key, lx, ly + drop[i] * 0.5f, fit, ink);
+            if (i == crossed) c.fill(lx - 1, ly + 4, lx + (int) (lw * fit) + 1, ly + 5, PENCIL);
         }
         // The light it's read by flickers, rarely.
         float k = t % 97;
