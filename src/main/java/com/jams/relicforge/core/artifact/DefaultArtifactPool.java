@@ -309,6 +309,9 @@ public final class DefaultArtifactPool {
                 List.of(StatLine.of("spirit", 1, 2)), List.of(), List.of());
         affix(a, "awl_lapidary", ArtifactAffix.Kind.STAT, 6, Rarity.UNCOMMON, tool, EnumSet.of(ArtifactKind.AWL), "Lapidary's", "",
                 List.of(StatLine.of("finesse", 1, 2)), List.of(), List.of());
+        // Flesh awling: only a Sanguine awl cuts runes into living bodies (core.rune.BodyRunes).
+        affix(a, "awl_sanguine", ArtifactAffix.Kind.STAT, 4, Rarity.RARE, tool, EnumSet.of(ArtifactKind.AWL), "Sanguine", "",
+                List.of(StatLine.of("vitality", 1, 2)), List.of(), List.of());
         gear(a, "of_the_sprinter", 4, Rarity.COMMON, ARMOR, "", "of the Sprinter",
                 rule("sprint_start", Map.of("cooldown", 10), EffectSpec.of("mob_effect", "effect", "minecraft:speed", "seconds", 4, "amplifier", 0, "target", "self")));
         gear(a, "of_vigor", 4, Rarity.UNCOMMON, TRINKET, "", "of Vigor", rule("interval", Map.of("seconds", 10), EffectSpec.of("heal", "share", 0.08, "target", "self")));

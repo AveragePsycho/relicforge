@@ -26,6 +26,8 @@ import java.util.Map;
  *   wounded   [share 0.4]     (seals only) the bearer falls below this share of their health
  *   cast      []              (seals only) the bearer casts a relic
  *   burning   []              (seals only) the bearer catches fire
+ *   hit       []              (worn and flesh arrays only) the bearer lands a blow
+ *   (worn and flesh arrays also take wounded, cast and burning; never a block's triggers. See BodyRunes.)
  * WHO (selectors; never the carver, their allies or their thralls)
  *   enemies   []   monsters, and players only where PvP is on      monsters []   players []   animals []
  *   undead    []   items [] (item entities, for machines)
@@ -46,6 +48,9 @@ import java.util.Map;
  *   craft     []              the item framed on the carved block is crafted from the carved container, into it
  *   kindle    [seconds 10]    the face sheds light
  *   dose      [share 1]       the brew set as the focus touches each target, and one of its doses is spent (rf114)
+ *   mend      [health 4]      (worn and flesh arrays) the bearer heals
+ *   harden    [seconds 4]     (worn and flesh arrays) the bearer takes less harm (Resistance I)
+ *   surge     [seconds 3]     (worn and flesh arrays) the bearer runs faster (Speed II)
  * HOW (modifiers on the whole array)
  *   amplify   [power 1.5, cost 2]    repeat [times 2]    delay [seconds 1]    fork [count 2, cost 1.6]
  *   lead      []   aims ahead of moving targets       widen [mult 1.5]  radius, length and range
@@ -95,6 +100,7 @@ public final class RuneTypes {
         t("wounded", Clause.WHEN, false, false, 0, "share", 0.4);
         t("cast", Clause.WHEN, false, false, 0);
         t("burning", Clause.WHEN, false, false, 0);
+        t("hit", Clause.WHEN, false, false, 0);
 
         for (String f : List.of("enemies", "monsters", "players", "animals", "undead", "items", "nearest", "weakest", "strongest")) {
             t(f, Clause.WHO, false, false, 0);
@@ -118,6 +124,9 @@ public final class RuneTypes {
         t("craft", Clause.WHAT, false, false, 5);
         t("kindle", Clause.WHAT, false, false, 1, "seconds", 10.0);
         t("dose", Clause.WHAT, false, true, 1, "share", 1.0);
+        t("mend", Clause.WHAT, false, false, 4, "health", 4.0);
+        t("harden", Clause.WHAT, false, false, 3, "seconds", 4.0);
+        t("surge", Clause.WHAT, false, false, 2, "seconds", 3.0);
 
         t("amplify", Clause.HOW, false, false, 0, "power", 1.5, "cost", 2.0);
         t("repeat", Clause.HOW, false, false, 0, "times", 2.0);

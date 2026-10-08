@@ -29,7 +29,7 @@ public final class SlatePanel {
     public static final double POUR_AMOUNT = 20;
     /** Most charge an array holds, by awl rank. */
     public static final double[] MAX_CHARGE = {200, 300, 400, 600, 800};
-    private static final int MUTED = 0x8A8070, BAD = 0xFF6B5E, CHARGE = 0x7FA8D8;
+    private static final int MUTED = 0x8A8070, BAD = 0xFF6B5E, CHARGE = 0x7FA8D8, BLOOD = 0xB0302A;
     /** Compile problems that stop a carving (the rest only stop the array firing until it's finished). */
     private static final Set<String> STOPS_CARVING = Set.of("stroke_short", "stroke_long", "stroke_gap", "stroke_retraced", "unknown",
             "too_many", "tier", "family");
@@ -48,16 +48,28 @@ public final class SlatePanel {
      * @param focus      the relic set in the array, or null
      * @param focusName  its name, when set
      * @param candidates relics in the pack that could be set
+     * @param ground     what it's carved into (armour and flesh have their own runes and limits)
+     * @param health     for flesh: the body's health now and its most before the runes' tax (0 elsewhere)
      */
     public record State(String block, List<Stroke> carved, Awl awl, boolean holding, boolean mine, Focus focus, Map<String, Object> focusName,
-                        double charge, double mana, List<Candidate> candidates) {
+                        double charge, double mana, List<Candidate> candidates, Ground ground, double health, double maxHealth) {
         public State {
             carved = List.copyOf(carved);
             candidates = List.copyOf(candidates);
         }
 
+        /** A block face's. */
+        public State(String block, List<Stroke> carved, Awl awl, boolean holding, boolean mine, Focus focus, Map<String, Object> focusName,
+                     double charge, double mana, List<Candidate> candidates) {
+            this(block, carved, awl, holding, mine, focus, focusName, charge, mana, candidates, Ground.FACE, 0, 0);
+        }
+
         public double maxCharge() {
             return MAX_CHARGE[awl.rank()];
+        }
+
+        public int maxRunes() {
+            return ground.maxRunes(awl);
         }
     }
 
@@ -94,8 +106,13 @@ public final class SlatePanel {
     /** Why the pencilled runes can't be carved as they stand (a {@code rune.relicforge.error.*} key), or null. */
     public static String carveProblem(State s, List<Stroke> draft, RuneBook book) {
         if (draft.isEmpty()) return "nothing";
-        ArrayCompiler.Result r = ArrayCompiler.compile(all(s, draft), book, s.awl(), s.focus());
+        ArrayCompiler.Result r = ArrayCompiler.compile(all(s, draft), book, s.awl(), s.focus(), s.ground());
         for (ArrayCompiler.Problem p : r.problems()) if (STOPS_CARVING.contains(p.key())) return p.key();
+        if (s.ground() == Ground.FLESH) {
+            if (!BodyRunes.cutsFlesh(s.awl())) return "flesh_awl";
+            if (!BodyRunes.roomFor(s.maxHealth(), s.carved().size() + draft.size())) return "flesh_room";
+            if (!BodyRunes.canBleed(s.health(), draft.size() * BodyRunes.CUT_PER_RUNE)) return "flesh_weak";
+        }
         return null;
     }
 
@@ -108,12 +125,12 @@ public final class SlatePanel {
                 draft.stream().map(Stroke::encode).toList(), 168, edit);
 
         List<Widget> reads = new ArrayList<>();
-        reads.add(Widgets.heading(Txt.of("panel.relicforge.slate.reads", s.carved().size() + draft.size(), s.awl().maxRunes())));
+        reads.add(Widgets.heading(Txt.of("panel.relicforge.slate.reads", s.carved().size() + draft.size(), s.maxRunes())));
         List<Stroke> strokes = all(s, draft);
         if (strokes.isEmpty()) {
             reads.add(Widgets.text(Txt.colored(Txt.of(edit ? "panel.relicforge.slate.empty" : "panel.relicforge.slate.need_awl"), MUTED)));
         } else {
-            ArrayCompiler.Result r = ArrayCompiler.compile(strokes, book, s.awl(), s.focus());
+            ArrayCompiler.Result r = ArrayCompiler.compile(strokes, book, s.awl(), s.focus(), s.ground());
             if (r.program() != null) for (Map<String, Object> line : r.program().lines()) reads.add(Widgets.text(line));
             for (ArrayCompiler.Problem p : r.problems()) {
                 Map<String, Object> why = Txt.of("rune.relicforge.error." + p.key(), p.args().toArray());
@@ -122,11 +139,13 @@ public final class SlatePanel {
         }
         if (!s.mine()) reads.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.not_yours"), MUTED)));
         String carveWhy = carveProblem(s, draft, book);
+        if (carveWhy != null && carveWhy.startsWith("flesh_")) reads.add(Widgets.text(Txt.colored(Txt.of("rune.relicforge.error." + carveWhy), BAD)));
         reads.add(Widgets.row(
                 Widgets.button(UNDO, Txt.of("panel.relicforge.slate.undo"), edit && !draft.isEmpty()),
                 Widgets.button(CLEAR, Txt.of("panel.relicforge.slate.clear"), edit && !draft.isEmpty())));
         reads.add(Widgets.row(
-                Widgets.button(CARVE, Txt.of("panel.relicforge.slate.carve", draft.size()), edit && carveWhy == null).with("style", "primary"),
+                Widgets.button(CARVE, Txt.of(s.ground() == Ground.FLESH ? "panel.relicforge.slate.cut" : "panel.relicforge.slate.carve", draft.size()),
+                        edit && carveWhy == null).with("style", "primary"),
                 Widgets.button(SCRAPE, Txt.of("panel.relicforge.slate.scrape"), edit && !s.carved().isEmpty())
                         .with("style", "danger").with("confirm", true)));
         col.add(Widgets.row(new double[] {1, 1.1}, slate, Widgets.column(reads)));
@@ -145,11 +164,20 @@ public final class SlatePanel {
             socket.add(Widgets.choice(FOCUS, Txt.of("panel.relicforge.slate.set_focus"), opts, "", s.mine()));
         }
         List<Widget> charge = new ArrayList<>();
-        charge.add(Widgets.heading(Txt.of("panel.relicforge.slate.charge")));
-        charge.add(Widgets.gauge(Txt.of("panel.relicforge.slate.charge_of", Math.round(s.charge()), Math.round(s.maxCharge())),
-                s.charge(), s.maxCharge(), CHARGE));
-        charge.add(Widgets.button(POUR, Txt.of("panel.relicforge.slate.pour", POUR_AMOUNT),
-                !s.carved().isEmpty() && s.mana() >= 1 && s.charge() < s.maxCharge() - 1e-6));
+        if (s.ground() == Ground.FLESH) {
+            // Flesh holds no charge: it bleeds. Its blood and the tax its runes take.
+            charge.add(Widgets.heading(Txt.of("panel.relicforge.slate.blood")));
+            charge.add(Widgets.gauge(Txt.of("panel.relicforge.slate.health_of", Math.round(s.health()),
+                    Math.round(s.maxHealth() - BodyRunes.tax(s.carved().size()))), s.health(), Math.max(1, s.maxHealth()), BLOOD));
+            charge.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.tax", BodyRunes.tax(s.carved().size() + draft.size()) / 2,
+                    BodyRunes.CUT_PER_RUNE * draft.size() / 2), MUTED)));
+        } else {
+            charge.add(Widgets.heading(Txt.of("panel.relicforge.slate.charge")));
+            charge.add(Widgets.gauge(Txt.of("panel.relicforge.slate.charge_of", Math.round(s.charge()), Math.round(s.maxCharge())),
+                    s.charge(), s.maxCharge(), CHARGE));
+            charge.add(Widgets.button(POUR, Txt.of("panel.relicforge.slate.pour", POUR_AMOUNT),
+                    !s.carved().isEmpty() && s.mana() >= 1 && s.charge() < s.maxCharge() - 1e-6));
+        }
         col.add(Widgets.row(Widgets.column(socket), Widgets.column(charge)));
         return new Page(PAGE, Txt.of("panel.relicforge.slate"), Widgets.column(col));
     }
@@ -182,7 +210,7 @@ public final class SlatePanel {
             case SCRAPE -> s.carved().isEmpty() ? null : new Change(SCRAPE, "");
             case FOCUS -> s.focus() == null ? new Change(FOCUS, action.value()) : null;
             case UNFOCUS -> s.focus() != null ? new Change(UNFOCUS, "") : null;
-            case POUR -> new Change(POUR, "");
+            case POUR -> s.ground() == Ground.FLESH ? null : new Change(POUR, "");
             default -> null;
         };
     }
@@ -194,9 +222,11 @@ public final class SlatePanel {
         if (!Slate.fits(st)) return "stroke_long";
         RuneDef r = book.read(st);
         if (r == null) return "unknown";
+        String misplaced = ArrayCompiler.misplaced(r, s.ground());
+        if (misplaced != null && s.ground().body()) return misplaced;
         if (r.tier() > s.awl().tier()) return "tier";
         if (!s.awl().cuts(r)) return "family";
-        if (s.carved().size() + draft.size() >= s.awl().maxRunes()) return "too_many";
+        if (s.carved().size() + draft.size() >= s.maxRunes()) return "too_many";
         return null;
     }
 }

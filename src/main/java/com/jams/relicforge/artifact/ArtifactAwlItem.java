@@ -2,10 +2,15 @@ package com.jams.relicforge.artifact;
 
 import com.google.common.collect.Multimap;
 import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.rune.BodySlates;
 import com.jams.relicforge.rune.InscriptionService;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -20,7 +25,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/** Awls (rf90): an artifact tool that mines stone slowly and, used on a block face, opens its slate to carve runes into it (rune.InscriptionService). */
+/**
+ * Awls (rf90): an artifact tool that mines stone slowly and, used on a block face, opens its slate to carve runes into it
+ * (rune.InscriptionService). Used in the air with armour in the off hand it carves the armour; used on a creature, or in
+ * the air while sneaking, it cuts flesh (rune.BodySlates).
+ */
 public class ArtifactAwlItem extends PickaxeItem implements ArtifactItem {
     private final ArtifactKind kind;
 
@@ -39,6 +48,25 @@ public class ArtifactAwlItem extends PickaxeItem implements ArtifactItem {
         if (ctx.getPlayer() == null) return InteractionResult.PASS;
         if (ctx.getPlayer() instanceof ServerPlayer sp) InscriptionService.openSlate(sp, ctx.getClickedPos(), ctx.getClickedFace());
         return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResultHolder.pass(stack);
+        boolean offArmour = player.getOffhandItem().getItem() instanceof net.minecraft.world.item.ArmorItem;
+        if (!offArmour && !player.isShiftKeyDown()) return InteractionResultHolder.pass(stack);
+        if (player instanceof ServerPlayer sp && !BodySlates.openFromAir(sp)) return InteractionResultHolder.pass(stack);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer sp) return BodySlates.openFlesh(sp, target) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        // The client can only guess whose flesh may be cut: animals and thralls.
+        return target instanceof net.minecraft.world.entity.animal.Animal || target instanceof com.jams.relicforge.entity.Facsimile
+                ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
     @Override

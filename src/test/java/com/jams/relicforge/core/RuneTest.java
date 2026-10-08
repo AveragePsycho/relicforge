@@ -234,13 +234,14 @@ class RuneTest {
         for (String f : RuneTypes.FILTERS) keys.add("rune.relicforge.who." + f);
         for (String p : RuneTypes.PICKS) keys.add("rune.relicforge.pick." + p);
         for (String e : List.of("stroke_short", "stroke_long", "stroke_gap", "stroke_retraced", "unknown", "too_many", "order", "tier",
-                "family", "no_focus", "focus_lacks", "and", "not", "no_trigger", "only_not", "no_action", "two_picks", "too_much")) {
+                "family", "no_focus", "focus_lacks", "and", "not", "no_trigger", "only_not", "no_action", "two_picks", "too_much", "seal_only",
+                "body_only", "body_when", "body_who", "body_what", "flesh_awl", "flesh_room", "flesh_weak")) {
             keys.add("rune.relicforge.error." + e);
         }
         for (Clause c : Clause.values()) keys.add("rune.relicforge.clause." + c.id());
         for (int t = 0; t <= 4; t++) keys.add("rune.relicforge.tier." + t);
-        for (String f : List.of("lapidary", "wright", "verdant", "grave")) keys.add("rune.relicforge.family." + f);
-        for (String k : List.of("not", "join.or", "join.and", "line.when", "line.who", "line.who_all", "line.cost")) keys.add("rune.relicforge." + k);
+        for (String f : List.of("lapidary", "wright", "verdant", "grave", "sanguine")) keys.add("rune.relicforge.family." + f);
+        for (String k : List.of("not", "join.or", "join.and", "line.when", "line.who", "line.who_all", "line.cost", "line.blood")) keys.add("rune.relicforge." + k);
         for (String k : keys) assertTrue(lang.contains("\"" + k + "\""), "missing lang key " + k);
     }
 

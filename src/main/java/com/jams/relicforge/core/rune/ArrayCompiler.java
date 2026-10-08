@@ -42,6 +42,11 @@ public final class ArrayCompiler {
      *              runes that borrow it are then a problem)
      */
     public static Result compile(List<Stroke> strokes, RuneBook book, Awl awl, Focus focus) {
+        return compile(strokes, book, awl, focus, Ground.FACE);
+    }
+
+    /** As {@link #compile(List, RuneBook, Awl, Focus)}, for an array carved into {@code ground} (BodyRunes). */
+    public static Result compile(List<Stroke> strokes, RuneBook book, Awl awl, Focus focus, Ground ground) {
         List<RuneDef> runes = new ArrayList<>();
         List<Problem> problems = new ArrayList<>();
         for (int i = 0; i < strokes.size(); i++) {
@@ -52,7 +57,7 @@ public final class ArrayCompiler {
             if (bad != null) problems.add(new Problem(i, "stroke_" + bad, List.of()));
             else if (r == null) problems.add(new Problem(i, "unknown", List.of()));
         }
-        if (strokes.size() > awl.maxRunes()) problems.add(new Problem(-1, "too_many", List.of((double) awl.maxRunes())));
+        if (strokes.size() > ground.maxRunes(awl)) problems.add(new Problem(-1, "too_many", List.of((double) ground.maxRunes(awl))));
 
         // Order, and what the awl and focus allow.
         Clause last = Clause.WHEN;
@@ -69,7 +74,8 @@ public final class ArrayCompiler {
                 problems.add(new Problem(i, "family", List.of(Txt.of("rune.relicforge.family." + r.family()))));
             }
             RuneTypes.Type t = r.kind();
-            if (r.clause() == Clause.WHEN && RuneTypes.SEAL_ONLY.contains(r.type())) problems.add(new Problem(i, "seal_only", List.of()));
+            String misplaced = misplaced(r, ground);
+            if (misplaced != null) problems.add(new Problem(i, misplaced, List.of()));
             if (t.focus() && focus != null && focus.brew()) problems.add(new Problem(i, "focus_brew", List.of()));
             else if (t.focus() && focus == null) problems.add(new Problem(i, "no_focus", List.of()));
             else if (focus != null && !focus.hasAny(r.requiresAny())) {
@@ -175,11 +181,28 @@ public final class ArrayCompiler {
             cost += t.cost() + (t.focus() && focus != null ? focus.castCost() * actions.get(i).num("share", 1) * FOCUS_COST_SHARE : 0);
         }
         cost = Math.max(0.5, Math.round(cost * costMul * repeats * 10) / 10.0);
-        int rest = Math.max(MIN_REST, (int) Math.round(BASE_REST * quicken));
+        if (ground == Ground.FLESH) power *= BodyRunes.FLESH_POWER;
+        int rest = Math.max(MIN_REST, (int) Math.round(BASE_REST * quicken * (ground == Ground.FLESH ? BodyRunes.FLESH_REST : 1)));
         Program.Mods mods = new Program.Mods(power, repeats, delay, forks, lead, hidden, every);
         Program p = new Program(triggers, all, filters, pick, max, actions, mods, cost, rest, strokes.size(), List.of());
-        return new Result(runes, new Program(triggers, all, filters, pick, max, actions, mods, cost, rest, strokes.size(), lines(p)),
+        return new Result(runes, new Program(triggers, all, filters, pick, max, actions, mods, cost, rest, strokes.size(), lines(p, ground)),
                 List.of());
+    }
+
+    /** Why rune {@code r} can't go into {@code ground} (a problem key), or null when it can. */
+    static String misplaced(RuneDef r, Ground ground) {
+        String t = r.type();
+        if (!ground.body()) {
+            if (r.clause() == Clause.WHEN && BodyRunes.BEARER_WHEN.contains(t)) return "seal_only";
+            if (r.clause() == Clause.WHAT && BodyRunes.BEARER_WHAT.contains(t)) return "body_only";
+            return null;
+        }
+        return switch (r.clause()) {
+            case WHEN -> BodyRunes.BLOCK_WHEN.contains(t) ? "body_when" : null;
+            case WHO -> t.equals("items") ? "body_who" : null;
+            case WHAT -> BodyRunes.BLOCK_WHAT.contains(t) ? "body_what" : null;
+            case HOW -> null;
+        };
     }
 
     private static boolean logic(RuneDef r) {
@@ -211,7 +234,7 @@ public final class ArrayCompiler {
     }
 
     /** The program in plain words: a line for when, who, each action, each twist, and the cost. */
-    static List<Map<String, Object>> lines(Program p) {
+    static List<Map<String, Object>> lines(Program p, Ground ground) {
         List<Map<String, Object>> out = new ArrayList<>();
         Map<String, Object> when = null;
         for (Program.Step t : p.triggers()) {
@@ -239,7 +262,8 @@ public final class ArrayCompiler {
         if (m.lead()) out.add(Txt.of("rune.relicforge.how.lead"));
         if (m.hidden()) out.add(Txt.of("rune.relicforge.how.hidden"));
         if (m.every() > 1) out.add(Txt.of("rune.relicforge.how.every", (double) m.every()));
-        out.add(Txt.of("rune.relicforge.line.cost", p.cost(), p.restTicks() / 20.0));
+        out.add(ground == Ground.FLESH ? Txt.of("rune.relicforge.line.blood", BodyRunes.bloodCost(p), p.restTicks() / 20.0)
+                : Txt.of("rune.relicforge.line.cost", p.cost(), p.restTicks() / 20.0));
         return out;
     }
 

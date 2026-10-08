@@ -179,6 +179,7 @@ public final class CastingService {
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
+        com.jams.relicforge.rune.BodyArrays.cast(player); // worn and flesh arrays hear it
 
         switch (profile.mode()) {
             case INSTANT -> {
@@ -251,6 +252,7 @@ public final class CastingService {
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
+        com.jams.relicforge.rune.BodyArrays.cast(player); // worn and flesh arrays hear it
         EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0));
         core.setCooldown(slot, profile.cooldownTicks());
         // Overcharged release: a deep crack (a martial art makes its own sound as it lands).

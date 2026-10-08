@@ -26,6 +26,7 @@ import com.jams.relicforge.core.guide.visual.WeaponRack;
 import com.jams.relicforge.core.guide.visual.AltarDemo;
 import com.jams.relicforge.core.guide.visual.AnvilDemo;
 import com.jams.relicforge.core.guide.visual.ArrayDemo;
+import com.jams.relicforge.core.guide.visual.BodyDemo;
 import com.jams.relicforge.core.guide.visual.MachineDemo;
 import com.jams.relicforge.core.guide.visual.RuneTable;
 import com.jams.relicforge.core.guide.visual.SlateDemo;
@@ -227,6 +228,7 @@ final class GuideContent {
                 .page(SlateDemo::new, cap("runes", "slate"))
                 .page(ArrayDemo::new, cap("runes", "arrays"))
                 .page(MachineDemo::new, cap("runes", "machines"))
+                .page(BodyDemo::new, cap("runes", "bodies"))
                 .page(RuneTable::new, cap("runes", "list"));
 
         book.addChapter("alchemy", Icon.brew(0, false))
