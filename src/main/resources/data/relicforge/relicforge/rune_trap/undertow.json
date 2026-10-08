@@ -2,5 +2,5 @@
   "spot": "floor",
   "weight": 2,
   "danger": [1, 4],
-  "runes": ["ward", "enemies", "pull", "snare", "emit?0.5", "hidden?0.6"]
+  "runes": ["ward", "enemies", "pull", "snare", "emit?0.5", "hidden?0.4"]
 }

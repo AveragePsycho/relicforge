@@ -553,11 +553,13 @@ public final class RelicCommand {
             c.getSource().sendFailure(Component.literal("Look at a block face within 8 blocks"));
             return 0;
         }
-        if (!com.jams.relicforge.rune.RuneTraps.carveAt(player.serverLevel(), hit.getBlockPos(), hit.getDirection(), b, danger)) {
+        List<List<String>> cut = com.jams.relicforge.rune.RuneTraps.carveAt(player.serverLevel(), hit.getBlockPos(), hit.getDirection(), b, danger);
+        if (cut == null) {
             c.getSource().sendFailure(Component.literal("Couldn't carve " + id + " there (no relic suited it, or its links found no walls nearby)"));
             return 0;
         }
-        c.getSource().sendSuccess(() -> Component.literal("Carved " + id + " (danger " + danger + ")"), false);
+        c.getSource().sendSuccess(() -> Component.literal("Carved " + id + " (danger " + danger + "): "
+                + String.join("; ", cut.stream().map(r -> String.join(" ", r)).toList())), false);
         return 1;
     }
 

@@ -117,6 +117,9 @@ public final class ClientInscriptions {
     /** Faces jolting out after firing (pos * 6 + face), and when they fired. */
     private static final Map<Long, Long> JOLTS = new HashMap<>();
     private static final float JOLT_TICKS = 9, JOLT = 0.2f;
+    /** Hidden faces that just fired (pos * 6 + face), and when; they show for {@link #REVEAL_TICKS}. */
+    private static final Map<Long, Long> REVEALED = new HashMap<>();
+    private static final long REVEAL_TICKS = 100;
 
     private static long key(BlockPos pos, Direction dir) {
         return pos.asLong() * 6 + dir.ordinal();
@@ -138,6 +141,8 @@ public final class ClientInscriptions {
             return;
         }
         JOLTS.put(key(pos, dir), level.getGameTime());
+        // A hidden array gives itself away as it fires: its grooves show for a few seconds (rf148).
+        REVEALED.put(key(pos, dir), level.getGameTime());
         if (f != null && !f.hidden()) chips(level, pos, dir, f.strokes(), 1);
         Vec3 c = Vec3.atCenterOf(pos).add(dir.getStepX() * 0.55, dir.getStepY() * 0.55, dir.getStepZ() * 0.55);
         for (int i = 0; i < 10; i++) {
@@ -147,6 +152,14 @@ public final class ClientInscriptions {
         }
         if (dir == Direction.UP) Heave.start(level, Vec3.atCenterOf(pos).add(0, 0.5, 0), 2.4f, 0.14f);
         level.playLocalSound(pos, state.getSoundType().getHitSound(), SoundSource.BLOCKS, 1f, 0.6f, false);
+    }
+
+    private static boolean revealed(ClientLevel level, long key) {
+        Long at = REVEALED.get(key);
+        if (at == null) return false;
+        if (level.getGameTime() - at <= REVEAL_TICKS && level.getGameTime() >= at) return true;
+        REVEALED.remove(key);
+        return false;
     }
 
     /** How far the face stands out of its block now (0 when still). */
@@ -197,6 +210,7 @@ public final class ClientInscriptions {
         if (event.getLevel().isClientSide()) {
             CHUNKS.clear();
             JOLTS.clear();
+            REVEALED.clear();
         }
     }
 
@@ -259,7 +273,8 @@ public final class ClientInscriptions {
                     if (f.strokes().isEmpty() || f.pos().distToCenterSqr(cam) > RANGE * RANGE) continue;
                     // A hidden array shows only to whoever cut it.
                     if (f.hidden() && (mc.player == null || mc.player.getUUID().hashCode() != f.owner())
-                            && !com.jams.relicforge.client.form.ClientTruesight.sees(Vec3.atCenterOf(f.pos()))) continue;
+                            && !com.jams.relicforge.client.form.ClientTruesight.sees(Vec3.atCenterOf(f.pos()))
+                            && !revealed(level, key(f.pos(), f.dir()))) continue;
                     BlockState state = level.getBlockState(f.pos());
                     if (state.isAir()) continue;
                     // Faces turned away can't be seen.

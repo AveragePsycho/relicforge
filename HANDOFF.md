@@ -3261,3 +3261,11 @@ Jams: the shoulder/back seat (rf141) didn't come out nicely; put the player insi
 - **Check in game:** the first-person view (does the head or an arm block it?); third person (the beast with no one on
   it); the hand still drawn in first person.
 
+
+## rf155: wild traps can be found (hidden ones no longer invisible to everyone)
+
+Jams playtested `/relicforge trap`: the runes showed nowhere (world, truesight, slate). Cause: the trap rolled the
+Hidden rune, and a hidden array shows only to its carver, which for a wild array is nobody. Now: the slate shows a
+wild array's runes to whoever opens the face with an awl (so it can be read and scraped); any hidden array's grooves
+show for 5 s after it fires (client `ClientInscriptions.REVEALED`); Hidden chances in the shipped traps lowered
+(plates 0.5, others 0.35-0.4, the alarm plate 0.6 instead of always); `/relicforge trap` lists the runes it cut.
