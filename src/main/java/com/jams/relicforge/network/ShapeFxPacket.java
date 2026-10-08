@@ -13,7 +13,7 @@ import java.util.function.Supplier;
  */
 public record ShapeFxPacket(int entityId, int kind, double x, double y, double z, double x2, double y2, double z2, float size) {
     public static final int SLAM = 0, LASH = 1, SEIZE = 2, THROW = 3, CONSUME = 4, DEVASTATOR = 5, POUNCE = 6, WHIRL = 7,
-            PARRY = 8, KNIT = 9, APEX = 10;
+            PARRY = 8, KNIT = 9, APEX = 10, IMPACT = 11;
 
     public static ShapeFxPacket at(int entityId, int kind, double x, double y, double z, float size) {
         return new ShapeFxPacket(entityId, kind, x, y, z, x, y, z, size);

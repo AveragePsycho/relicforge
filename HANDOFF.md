@@ -3025,7 +3025,59 @@ the base the rest builds on.
 - Threads compiled with the sandbox's javac 21 and no `--release`, so they never saw it. `tools/compile_check.sh`
   compiles the whole mod with `--release 17`; it passes on this commit and was the only such occurrence.
 
-## rf146: armour and flesh awling (two new kinds of Runic Awling)
+## rf146: four new Facsimile heads (eye bloom, peeled, mandibles, long face)
+
+Jams picked these from the head mockups ("keep the blockier head aesthetic"; sculpted and horned skull discarded). All in `tools/gen_facsimile.py` (rf146 heads section, `row_teeth` helper):
+- `eye_bloom`: skull burst into eyes on stalks (role twitch), small lipless mouth.
+- `peeled`: a face_human plate hinged open off a raw muscle head (role hinge, so it flaps with the jaw), sinew strand.
+- `mandibles`: two hooked jaws with inner fangs; new roles `mandible_l`/`mandible_r` in BodyAnimator scissor them apart (yaw) with the jaw cycle.
+- `long_face`: too-tall skull, sagging eye slits, long nose, jaw (role jaw) hanging to the chest with skin strung across the gape.
+Previews: /mnt/project-files/facsimile-quality/new_heads.png, new_heads_on_bodies.png. Not playtested.
+Follow-up (Jams): the mandibles head now meets its neck with a neck-width stem instead of a wide block (mandibles_neck.png).
+
+## rf147: Metamorph feel overhaul (own limb rig, strikes, landings, body lean) and metamorphic legs
+
+Jams: "Overhaul the feeling of using the metamorph relic to be more fluid and less floaty as currently it feels like
+it's just models pasted onto the player. Additionally implement metamorphic legs." Renders and GIFs in project files
+`metamorph/feel-overhaul/`.
+- **Own limb rig:** grafts no longer copy the vanilla arm pose. `core/shape/GraftMotion` (pure) works out each limb's
+  target pose (pitch, abd, twist, bend) from how the player moves, and a damped spring per angle chases it
+  (`GraftMotion.Spring`, 6 substeps a tick, read between ticks). Each shape has its own weight: claws snap
+  (omega 1.05), a hammerfist swings late and overshoots (0.46, zeta 0.42). `client/shape/ShapeRig` ticks one per
+  player in `ClientShapes`; `GraftDraw.poseLimb` turns the graft at the vanilla pivot by the rig's pose (vanilla pose
+  kept while using an item, swimming, gliding, asleep; legs also while riding). First person keeps the vanilla hand
+  pose with the rig's elbow.
+- **Strikes:** a swing starts that arms shape's own keyed blow (`GraftMotion.strike`: claws rake, blade sweeps flat,
+  hammerfist comes down overhead, whip cracks overhand, tendrils draw back and lunge, swollen arms jab), 8 to 14 ticks,
+  the striking arm's spring driven 1.35x harder. A landed blow sends `ShapeFxPacket.IMPACT` (spray along the blow, bone
+  chips for heavy arms, the arm recoils, your view jolts) and a per-shape hit sound.
+- **Locomotion:** arms hang by weight and swing against the stride, sweep back in a sprint, lift rising and brace
+  falling, raise a guard sneaking; whip links trail the arm's swing. The body leans into a sprint and a heavy blow,
+  banks into turns and squashes on landing (`ClientShapes.onRenderPlayerLean`, pose pushed at LOWEST, popped in Post).
+  Landings (`ShapeRules.LAND_MIN_SPEED` 0.28) kick the springs (arms fling, legs squat) and kick up dust
+  (`ShapeFx.landed`). With shapes out a fall pulls 0.025 harder a tick (`FALL_PULL`, local player only), so jumps
+  come down instead of drifting.
+- **Sinew roots:** new growth `sinew_roots` (weight 0): a muscle knot with veins over the skin where grafts meet the
+  torso, at `GraftPlace` `collar_l/r`, `blade_l/r` (every arms shape and musclemass) and `hip_l/r` (legs).
+- **Legs:** fourth slot `Shape.Slot.LEGS` (`Worn` has `legs`; the wheel tints it green). Grafted legs replace the
+  vanilla legs once 45% grown, fitted so the foot sits `Shape.LEG_DROP` (12 px) below the hip; the knee folds back and
+  the foot tips against it. Defaults picked (Jams to confirm):
+  - **Hindlegs** (`backward_knee`): +18% speed, +0.5 step height, a sprinting jump bounds forward, 4 more blocks of
+    safe fall.
+  - **Pillars** (`stumps`): knockback immune, -8% speed, no fall damage, and a fall of 3+ blocks lands as a
+    shockwave (`ShapeRules.pillarSlam`, the hammerfist slam scaled 0.6 to 2.2).
+  - **Clingers** (`hand_feet`): walk into a wall to climb it (client side; a regrip slip every 18 ticks so the server
+    never sees a long float), sneak to hang on sliding slowly, half fall damage, +5% speed.
+  The full body uses the relic's legs when it has some.
+- **Previews:** compile `tools/shape_motion/MotionDump.java` against the mod classes, then
+  `tools/preview_shapes.py --motion <classes> <dir with MotionDump.class>` renders `shape_legs.png` and
+  `shape_motion_*.gif` from a small Java dump driving `GraftMotion` (idle, walk, strike, jump, landing).
+- **Tests:** `ShapeTest` +4 (legs slot round-trip, springs settle and the hammerfist overshoots, strikes start and end
+  at rest, legs stride and tuck, pillar slam curve).
+- **Check in game:** strike timing against the vanilla attack cooldown; lean and bank with armour and capes; clinger
+  climbing on servers with strict movement checks; held items still follow the vanilla arm pose (grafted arms only grow
+  with an empty main hand, but a musclemass swells them whatever you hold).
+## rf148: armour and flesh awling (two new kinds of Runic Awling)
 
 Jams asked for armour awling and flesh awling. Arrays now go into three grounds (`core/rune/Ground`: FACE, ARMOUR,
 FLESH); the grammar is the same, `core/rune/BodyRunes` holds what differs and `ArrayCompiler.compile(..., ground)`

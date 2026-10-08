@@ -52,6 +52,12 @@ PLACES = {
     'back': ('body', (0, 4, 2), (90, 0, 0), False),
     'upper_back': ('body', (-1.8, 2, 2), (38, 0, 0), False),
     'chest': ('body', (0, 4.5, -2), (-90, 0, 0), False),
+    'collar_l': ('body', (3.0, 1.4, -2), (-90, 0, 0), False),
+    'collar_r': ('body', (-3.0, 1.4, -2), (-90, 0, 0), True),
+    'blade_l': ('body', (3.0, 1.4, 2), (90, 0, 0), False),
+    'blade_r': ('body', (-3.0, 1.4, 2), (90, 0, 0), True),
+    'hip_l': ('body', (2.0, 11.2, -2), (-90, 0, 0), False),
+    'hip_r': ('body', (-2.0, 11.2, -2), (-90, 0, 0), True),
     'shoulder_l': ('arm_l', (1, -2, 0), (0, 0, 25), False),
     'shoulder_r': ('arm_r', (-1, -2, 0), (0, 0, -25), True),
     'shoulder_cap_l': ('arm_l', (1, -2, 0), (0, 0, 0), False),
@@ -59,17 +65,24 @@ PLACES = {
 }
 
 # Shape: (slot, arm, growths, graftWidth, graftLength)
+ROOTS = ['sinew_roots@collar_l', 'sinew_roots@collar_r', 'sinew_roots@blade_l', 'sinew_roots@blade_r']
+HIPS = ['sinew_roots@hip_l', 'sinew_roots@hip_r']
 SHAPES = {
-    'claws': ('arms', 'claws', [], 1.8, 0.62),
-    'blade': ('arms', 'blade', [], 1.8, 0.6),
-    'hammerfist': ('arms', 'hammerfist', [], 0.95, 0.62),
-    'whipfist': ('arms', 'whipfist', [], 1.8, 0.62),
-    'tendrils': ('arms', 'grasping', ['tendrils@back'], 1.7, 0.6),
+    'claws': ('arms', 'claws', ROOTS, 1.8, 0.62),
+    'blade': ('arms', 'blade', ROOTS, 1.8, 0.6),
+    'hammerfist': ('arms', 'hammerfist', ROOTS, 0.95, 0.62),
+    'whipfist': ('arms', 'whipfist', ROOTS, 1.8, 0.62),
+    'tendrils': ('arms', 'grasping', ROOTS + ['tendrils@back'], 1.7, 0.6),
     'carapace': ('hide', '', ['carapace@back', 'carapace@chest', 'pauldron@shoulder_cap_l', 'pauldron@shoulder_cap_r'], 1, 1),
     'bone_shield': ('hide', 'bone_shield', [], 1.6, 0.62),
-    'musclemass': ('hide', 'swollen', ['hump@back'], 1.0, 0.62),
+    'musclemass': ('hide', 'swollen', ROOTS + ['hump@back'], 1.0, 0.62),
     'many_eyes': ('senses', '', ['eye_spread@temple_l', 'eye_spread@temple_r', 'eye_spread@nape', 'eye_stalk@upper_back'], 1, 1),
+    # rf147 legs: fitted so the foot is Shape.LEG_DROP below the hip.
+    'hindlegs': ('legs', 'backward_knee', HIPS, 1.3, 0),
+    'pillars': ('legs', 'stumps', HIPS, 0.9, 0),
+    'clingers': ('legs', 'hand_feet', HIPS, 1.3, 0),
 }
+LEG_DROP = 12
 
 
 def place_root(where, width=1.0, length=1.0):
@@ -246,8 +259,18 @@ SKIN_RGB, SHIRT, PANTS, HAIR, EYES = (198, 150, 118), (60, 168, 180), (58, 60, 1
 
 
 def player_parts(pose):
-    """Model parts: name -> matrix (model space, Y down, front -Z)."""
+    """Model parts: name -> matrix (model space, Y down, front -Z). A pose with 'al'/'ar'/'ll'/'lr' limbs (from
+    GraftMotion: pitch, abd, twist, bend) turns the limbs as GraftDraw.poseLimb does."""
     a = pose.get
+    if 'al' in pose:
+        al, ar, ll, lr = pose['al'], pose['ar'], pose['ll'], pose['lr']
+        return {
+            'head': T(0, 0, 0), 'body': T(0, 0, 0),
+            'arm_l': T(5, 2, 0) @ R(al[0], al[2], -al[1]),
+            'arm_r': T(-5, 2, 0) @ R(ar[0], -ar[2], ar[1]),
+            'leg_l': T(1.9, 12, 0) @ R(ll[0], 0, -ll[1]),
+            'leg_r': T(-1.9, 12, 0) @ R(lr[0], 0, lr[1]),
+        }
     return {
         'head': T(0, 0, 0) @ R(a('head_x', 0), a('head_y', 0), 0),
         'body': T(0, 0, 0),
@@ -258,7 +281,7 @@ def player_parts(pose):
     }
 
 
-def draw_player(scene, world, parts, hide_arms=False):
+def draw_player(scene, world, parts, hide_arms=False, hide_legs=False):
     flat_box(scene, world @ parts['head'], (-4, -8, -4), (4, 0, 4), SKIN_RGB)
     flat_box(scene, world @ parts['head'], (-4.05, -8.05, -4.05), (4.05, -6, 4.05), HAIR)
     flat_box(scene, world @ parts['head'], (-3, -4, -4.06), (-1, -3, -4.0), EYES)
@@ -269,12 +292,15 @@ def draw_player(scene, world, parts, hide_arms=False):
         flat_box(scene, world @ parts['arm_l'], (-1.02, 4, -2.02), (3.02, 10.02, 2.02), SKIN_RGB)
         flat_box(scene, world @ parts['arm_r'], (-3, -2, -2), (1, 10, 2), SHIRT)
         flat_box(scene, world @ parts['arm_r'], (-3.02, 4, -2.02), (1.02, 10.02, 2.02), SKIN_RGB)
-    flat_box(scene, world @ parts['leg_l'], (-2, 0, -2), (2, 12, 2), PANTS)
-    flat_box(scene, world @ parts['leg_r'], (-2, 0, -2), (2, 12, 2), PANTS)
+    if not hide_legs:
+        flat_box(scene, world @ parts['leg_l'], (-2, 0, -2), (2, 12, 2), PANTS)
+        flat_box(scene, world @ parts['leg_r'], (-2, 0, -2), (2, 12, 2), PANTS)
 
 
-def wear(scene, world, parts, shapes, tint, skin='skin_biomass', k=1.0, age=0.0):
-    """Draws the shapes on the player (ClientShapes does the same in game), knit k of the way (GraftDraw)."""
+def wear(scene, world, parts, shapes, tint, skin='skin_biomass', k=1.0, age=0.0, pose=None):
+    """Draws the shapes on the player (ClientShapes does the same in game), knit k of the way (GraftDraw). Returns
+    whether the arms and the legs are replaced."""
+    pose = pose or {}
     arms = next((s for s in shapes if SHAPES[s][0] == 'arms'), None)
     hide = next((s for s in shapes if SHAPES[s][0] == 'hide'), None)
     swell = 1.2 if hide == 'musclemass' else 1.0
@@ -287,8 +313,14 @@ def wear(scene, world, parts, shapes, tint, skin='skin_biomass', k=1.0, age=0.0)
             mount, root = shoulder_root(left, w * swell * (0.45 + 0.55 * k), l * swell)
             bones = graft(part, not left)
             grow = knit(bones, k)
+            bend = pose['al' if left else 'ar'][3] if 'al' in pose else 8
+            extra = {n: list(e) for n, e in curl(bones, grow, age, 11 if left else 13).items()}
+            for b in bones:
+                if b['role'] == 'lower':
+                    e = extra.setdefault(b['name'], [0, 0, 0])
+                    e[0] += bend
             f = draw_part(scene, world @ parts[mount] @ root, bones, skin, tint, salt=11 if left else 13, grow=grow,
-                          extra=curl(bones, grow, age, 11 if left else 13))
+                          extra=extra)
             lower_frames[left] = (f[[b['name'] for b in bones].index('lower')], w * swell, l * swell)
     for s in shapes:
         slot, part_id, growths, w, l = SHAPES[s]
@@ -311,7 +343,38 @@ def wear(scene, world, parts, shapes, tint, skin='skin_biomass', k=1.0, age=0.0)
             grow = knit(bones, k)
             salt = sum(ord(ch) * 31 ** i for i, ch in enumerate(g)) & 0xFFFF
             draw_part(scene, world @ parts[mount] @ root, bones, skin, tint, salt=salt, grow=grow, extra=curl(bones, grow, age, salt))
-    return arm_shape is not None and k > 0.45
+    legs = next((s for s in shapes if SHAPES[s][0] == 'legs'), None)
+    if legs and k > 0.01:
+        _, part_id, _, w, _ = SHAPES[legs]
+        part = load('leg', part_id)
+        for left in (True, False):
+            bones = graft(part, not left)
+            l = LEG_DROP / part_length(bones)
+            bend = pose['ll' if left else 'lr'][3] if 'll' in pose else 4
+            grow = knit(bones, k)
+            extra = {n: list(e) for n, e in curl(bones, grow, age, 17 if left else 19).items()}
+            for b in bones:
+                if b['role'] in ('lower', 'end'):
+                    e = extra.setdefault(b['name'], [0, 0, 0])
+                    e[0] += -bend if b['role'] == 'lower' else bend * 0.7
+            root = TO_MODEL @ S(w * (0.45 + 0.55 * k), l, w * (0.45 + 0.55 * k))
+            draw_part(scene, world @ parts['leg_l' if left else 'leg_r'] @ root, bones, skin, tint, salt=17 if left else 19,
+                      grow=grow, extra=extra)
+    return arm_shape is not None and k > 0.45, legs is not None and k > 0.45
+
+
+def part_length(bones):
+    """core.shape.Graft.length: root to the far end of the lowest cube at rest."""
+    f = frames(bones, np.eye(4))
+    low = 0
+    for i, b in enumerate(bones):
+        for c in b['cubes']:
+            for n in range(8):
+                x = c['from'][0] if n & 1 == 0 else c['to'][0]
+                y = (c['from'][1] if n & 2 == 0 else c['to'][1]) * b['stretch']
+                z = c['from'][2] if n & 4 == 0 else c['to'][2]
+                low = min(low, (f[i] @ np.array([x, y, z, 1.0]))[1])
+    return -low
 
 
 def render(scene, size, view, scale, center, ss=2):
@@ -372,16 +435,20 @@ def label(img, text):
     d.text((10, 8), text, fill=(235, 230, 220, 255), font=font)
 
 
-def panel(shapes, title, pose=None, yaw=-32, size=(300, 420), scale=11, tint=ELEMENT_TINT, k=1.0, age=0.0):
+def panel(shapes, title, pose=None, yaw=-32, size=(300, 420), scale=11, tint=ELEMENT_TINT, k=1.0, age=0.0, high=0.3):
     sc = Scene()
     pose = pose or {}
     parts = player_parts(pose)
     world = np.eye(4)
     tmp = Scene()
-    hide_arms = wear(tmp, world, parts, shapes, tint, k=k, age=age)
-    draw_player(sc, world, parts, hide_arms=hide_arms)
+    if 'lean' in pose:
+        # ClientShapes.onRenderPlayerLean: tipped forward and squashed about the feet; lifted by the jump.
+        q = 0.16 * pose['squash']
+        world = T(0, 24 - pose['y'], 0) @ R(pose['lean'], 0, 0) @ S(1 + q * 0.5, 1 - q, 1 + q * 0.5) @ T(0, -24, 0)
+    hide_arms, hide_legs = wear(tmp, world, parts, shapes, tint, k=k, age=age, pose=pose)
+    draw_player(sc, world, parts, hide_arms=hide_arms, hide_legs=hide_legs)
     sc.quads += tmp.quads
-    img = render(sc, size, view_matrix(yaw, -12), scale, (size[0] / 2, size[1] * 0.3))
+    img = render(sc, size, view_matrix(yaw, -12), scale, (size[0] / 2, size[1] * high))
     bg = Image.new('RGBA', size, (38, 36, 44, 255))
     bg.alpha_composite(img)
     label(bg, title)
@@ -437,9 +504,36 @@ def main():
              ('growth', 'carapace', 'carapace (growth)'), ('growth', 'hump', 'hump (growth)'),
              ('growth', 'eye_spread', 'eye_spread (growth)'), ('growth', 'pauldron', 'pauldron (growth)')]
     sheet([part_panel(*p) for p in parts], 4, f'{OUT}/shape_parts.png')
+    if '--motion' in sys.argv:
+        legs = [(['hindlegs'], 'Hindlegs'), (['pillars'], 'Pillar legs'), (['clingers'], 'Clingers'),
+                (['hindlegs', 'claws'], 'Hindlegs + claws'), (['pillars', 'hammerfist'], 'Pillars + hammerfist'),
+                (['clingers', 'whipfist'], 'Clingers + whipfist')]
+        sheet([panel(s, t) for s, t in legs] + [panel(s, t + ' (side)', yaw=-90) for s, t in legs[:3]]
+              + [panel(['hindlegs', 'blade'], 'Hindlegs + blade (back)', yaw=150)], 5, f'{OUT}/shape_legs.png')
+        motion_gif(['hammerfist', 'pillars'], 'Hammerfist + pillars', f'{OUT}/shape_motion_hammer.gif')
+        motion_gif(['claws', 'hindlegs'], 'Claws + hindlegs (sprint)', f'{OUT}/shape_motion_claws.gif', sprint=True)
+        motion_gif(['blade', 'clingers'], 'Blade + clingers', f'{OUT}/shape_motion_blade.gif')
+        motion_gif(['whipfist'], 'Whipfist', f'{OUT}/shape_motion_whip.gif')
     if '--knit' in sys.argv:
         knit_gif(['claws', 'carapace', 'many_eyes'], 'Knitting: claws + carapace + eyes', f'{OUT}/shape_knit.gif')
         knit_gif(['hammerfist', 'musclemass'], 'Knitting: hammerfist + musclemass', f'{OUT}/shape_knit_hammer.gif')
+
+
+def motion_gif(shapes, title, path, sprint=False, yaw=-60):
+    """The rig in motion: GraftMotion run by a small Java dump (idle, walk, a strike, a jump, a landing), two frames
+    a tick. Needs the compiled classes: tools/preview_shapes.py --motion <classes dir> <dump dir>."""
+    import subprocess
+    arms = next((s for s in shapes if SHAPES[s][0] == 'arms'), '-')
+    legs = next((s for s in shapes if SHAPES[s][0] == 'legs'), '-')
+    cp = sys.argv[sys.argv.index('--motion') + 1] + ':' + sys.argv[sys.argv.index('--motion') + 2]
+    out = subprocess.run(['java', '-cp', cp, 'MotionDump', arms, legs] + (['sprint'] if sprint else []), capture_output=True, text=True).stdout
+    poses = json.loads(out)
+    frames_ = []
+    for n, p in enumerate(poses):
+        frames_.append(panel(shapes, title, pose=p, yaw=yaw, age=n * 0.5, size=(300, 560), scale=10, high=0.42).convert('P', palette=Image.ADAPTIVE))
+    frames_[0].save(path, save_all=True, append_images=frames_[1:], duration=50, loop=0)
+    print('wrote', path)
+    return poses
 
 
 def knit_gif(shapes, title, path, ticks=12, hold=10):

@@ -362,6 +362,94 @@ part("head", "borrowed", 6, provides=["borrowed", "face"], affinity=["puppet", "
                          parent="neck", pivot=(0, 3, 0), role="head")],
      sockets=CROWN(8.5))
 
+# rf146 heads: blocky like the rest, but with features built out of cubes instead of painted on.
+
+
+def row_teeth(x0, x1, y, z, up=False, h=1.0, w=0.5, mat="teeth"):
+    """A row of square teeth along x, hanging down from y (or standing up from it)."""
+    out, x = [], x0
+    while x + w <= x1 + 1e-6:
+        out.append(cube((x, y if up else y - h, z), (x + w, y + h if up else y, z + 0.5), mat))
+        x += w * 1.6
+    return out
+
+
+# Eye bloom: the top of the skull burst open into wet eyes of every size, each on a short stalk, twitching about
+# on their own; a small lipless mouth below.
+bloom = []
+for i, (x, y, z, sz, rx, rz) in enumerate([(-1.6, 7.2, -1.5, 1.8, -20, 20), (1.8, 7.6, -0.5, 1.4, -10, -25),
+                                           (0.2, 8.0, 1.2, 1.1, 20, 5), (-2.6, 5.0, -3.0, 1.2, -70, 30),
+                                           (2.4, 4.6, -3.2, 1.6, -75, -20), (0, 3.2, -3.4, 0.9, -85, 0),
+                                           (-2.4, 7.6, 2, 1.0, 30, 30), (2.8, 7.0, 2.2, 0.8, 30, -40)]):
+    bloom.append(bone(f"stalk{i}", [cube((-0.3, 0, -0.3), (0.3, 1.0, 0.3), "muscle"),
+                                    cube((-sz / 2, 1.0, -sz / 2), (sz / 2, 1.0 + sz, sz / 2), "eye")],
+                      parent="head", pivot=(x, y, z), rot=(rx, 0, rz), role="twitch"))
+part("head", "eye_bloom", 10, provides=["eyes", "eye_bloom"], affinity=["beam", "element:psychic", "confuse"],
+     bones=[NECK(), bone("head", [cube((-3.5, 0, -3.5), (3.5, 7, 3.5)), cube((-3, 6.2, -3), (3, 7.6, 3), "muscle"),
+                                  cube((-1.6, 0.8, -3.7), (1.6, 1.6, -3.4), "dark")]
+                         + row_teeth(-1.4, 1.4, 1.6, -3.8, h=0.6, w=0.4),
+                         parent="neck", pivot=(0, 3, 0), role="head")] + bloom,
+     sockets=CROWN(7.6))
+
+# Peeled: a person's face swung open like a door on one edge, the head behind it raw muscle with staring eyes and a
+# lipless grin, sinew still strung between the two. The face flaps as it works its jaws.
+part("head", "peeled", 8, provides=["mouth", "peeled", "face"], affinity=["lifesteal", "element:blood", "confuse"],
+     bones=[NECK(), bone("head", [cube((-3.4, 0, -3), (3.4, 8.4, 3.4), "muscle"), cube((-2.6, 1.4, -3.3), (2.6, 3.0, -3), "gum"),
+                                  cube((-2.4, 5, -3.2), (-0.8, 6.4, -3.0), "eye"), cube((0.8, 5, -3.2), (2.4, 6.4, -3.0), "eye"),
+                                  cube((-3.0, 7.4, -3.4), (3.0, 8.4, -2.6))]
+                         + row_teeth(-2.4, 2.4, 3.0, -3.4) + row_teeth(-2.4, 2.4, 1.4, -3.4, up=True),
+                         parent="neck", pivot=(0, 3, 0), role="head"),
+            bone("face", [cube((0, -8, -0.5), (6.8, 0, 0), "skin", {"north": "face_human", "south": "face_human"}),
+                          cube((5.6, -8, -0.4), (6.8, -5, 0.6), "muscle")],
+                 parent="head", pivot=(-3.4, 8.2, -3.4), rot=(0, -115, 0), role="hinge"),
+            bone("sinew", [cube((-0.2, -4, -0.2), (0.2, 0, 0.2), "muscle"), cube((1.0, -3.2, -0.2), (1.3, 0, 0.1), "muscle")],
+                 parent="head", pivot=(-2.6, 6.5, -3.6), rot=(0, 0, 70), role="twitch")],
+     sockets=CROWN(8.4))
+
+
+# Mandibles: the lower face split into two hooked jaws that spread apart, fangs along their inner edges and a gullet
+# of teeth between them; three eyes above. The jaws scissor wide as it bites.
+def mandible(s):
+    side = "l" if s < 0 else "r"
+    fangs = [cube((min(-0.9 * s, -1.5 * s), -0.6, -z - 0.5), (max(-0.9 * s, -1.5 * s), 0.4, -z), "fang") for z in (1.4, 2.8, 4.2, 5.6)]
+    return bone("mandible_" + side, [cube((-0.9, -1.0, -5.2), (0.9, 1.4, 0)), cube((-0.5, -0.8, -7.4), (0.5, 0.6, -5.2), "bone"),
+                                     cube((-0.4, -0.6, -8.0), (0.4, 0.2, -7.2), "fang")] + fangs,
+                parent="head", pivot=(1.8 * s, 3.6, -1.6), rot=(-10, -30 * s, 0), role="mandible_" + side)
+
+
+part("head", "mandibles", 8, provides=["mouth", "mandibles"], affinity=["shred", "damage_over_time", "element:poison"],
+     stats={"attack": 1},
+     bones=[NECK(), bone("head", [cube((-3.2, 3, -2.6), (3.2, 8.6, 3.2)), cube((-2.2, 5.6, -2.9), (-0.8, 6.6, -2.6), "eye"),
+                                  cube((0.8, 5.6, -2.9), (2.2, 6.6, -2.6), "eye"), cube((-0.5, 6.8, -2.9), (0.5, 7.6, -2.6), "eye"),
+                                  cube((-2.8, 2.6, -1.4), (2.8, 3.4, 2.6)), cube((-1.1, 0, -1.1), (1.1, 2.6, 1.1)),  # the neck carried up into it
+                                  cube((-1.6, 2.4, -2.8), (1.6, 4.4, -1.0), "gum")] + row_teeth(-1.4, 1.4, 4.4, -2.9, h=0.8, w=0.4),
+                         parent="neck", pivot=(0, 3, 0), role="head"),
+            mandible(-1), mandible(1)],
+     sockets=CROWN(8.6))
+
+# Long face: a face pulled too tall, its eyes dragged down into long sagging slits, and a mouth hanging open far wider
+# than a mouth goes, the jaw dropped halfway down the chest on strings of stretched skin. It gapes wider to bite.
+part("head", "long_face", 8, provides=["mouth", "long_face", "face"], affinity=["drain_stamina", "drain_mana", "confuse"],
+     bones=[NECK(), bone("head", [cube((-3, 4.5, -3), (3, 14, 3)),                                      # the skull, too tall
+                                  cube((-2.4, 11.0, -3.15), (-0.8, 12.4, -3)), cube((0.8, 11.0, -3.15), (2.4, 12.4, -3)),  # brows
+                                  cube((-2.3, 7.6, -3.2), (-0.8, 11.0, -3), "dark"), cube((0.8, 7.6, -3.2), (2.3, 11.0, -3), "dark"),
+                                  cube((-1.9, 8.2, -3.25), (-1.1, 9.2, -3.1), "eye"), cube((1.1, 8.2, -3.25), (1.9, 9.2, -3.1), "eye"),
+                                  cube((-0.5, 6.4, -3.6), (0.5, 10.4, -3)),                               # a nose drawn long
+                                  cube((-0.7, 6.0, -3.5), (0.7, 6.6, -3), "dark"),
+                                  cube((-2.8, 4.5, -2.9), (2.8, 5.6, 2.4), "gum"),                        # the roof of the mouth
+                                  cube((-2.2, 0, -1.4), (2.2, 4.5, 2.2), "dark")]                         # the throat
+                         + row_teeth(-2.6, 2.6, 4.6, -3.0, h=0.9, w=0.5),
+                         parent="neck", pivot=(0, 3, 0), role="head"),
+            bone("jaw", [cube((-3, -9, -3.2), (3, -6.8, 1.0)),                                  # the chin, hanging
+                         cube((-2.6, -6.9, -2.8), (2.6, -6.6, 0.6), "gum"),
+                         cube((-2.8, -6.8, 0.2), (2.8, 0, 0.6), "dark"), cube((-2.8, -6.8, 0.6), (2.8, 0, 1.0)),  # the back of the gape
+                         cube((-3, -6.8, -3.0), (-2.6, 0, 1.0)), cube((2.6, -6.8, -3.0), (3, 0, 1.0)),   # cheeks pulled long
+                         cube((-1.9, -6.8, -2.9), (-1.6, 0, -2.6)), cube((1.2, -6.8, -2.9), (1.45, -1.5, -2.6)),  # skin strung across
+                         cube((0.2, -2.6, -2.9), (0.4, 0, -2.6))]
+                        + row_teeth(-2.6, 2.6, -6.8, -3.0, up=True, h=0.9, w=0.5),
+                 parent="head", pivot=(0, 4.6, 1.0), rot=(-8, 0, 0), role="jaw")],
+     sockets=CROWN(14))
+
 # ---------------------------------------------------------------------------------------------
 # arms (left; hang from the shoulder)
 
@@ -743,6 +831,23 @@ part("growth", "pauldron", 0, stats={"armor": 2}, affinity=["shield", "barrier",
                          cube((-3.5, -3.9, -2.3), (-2.9, -3.4, 2.3), "muscle")]),
             bone("spur0", [cube((-0.35, 0, -0.35), (0.35, 3.2, 0.35), "bone")], parent="cap", pivot=(-1.9, 1.3, 0.9), rot=(25, 0, 35)),
             bone("spur1", [cube((-0.3, 0, -0.3), (0.3, 2.3, 0.3), "bone")], parent="cap", pivot=(-1.0, 1.3, -0.8), rot=(18, 0, 28))])
+
+# rf147: sinew roots: where a Metamorph's graft meets the body, a knot of muscle with veins of black sinew creeping out
+# over the skin, so a grafted limb grows out of you rather than sitting on you. Lies flat (+Y out a hair); the veins
+# run towards +X and both ways along Z. Grown only by Metamorph grafts (weight 0).
+roots = [cube((-0.9, 0, -0.9), (0.9, 0.45, 0.9), "muscle"), cube((-0.5, 0.35, -0.5), (0.5, 0.6, 0.5))]
+for k, (ang, ln) in enumerate(((0, 3.4), (-40, 3.0), (-80, 2.6), (40, 2.8), (80, 2.2), (-130, 1.8), (150, 1.6))):
+    x, z, w = 0.4, 0.0, 0.42
+    a = math.radians(ang)
+    steps = int(ln / 0.8)
+    for i in range(steps):
+        wob = math.sin(i * 1.7 + k) * 0.35
+        nx, nz = x + math.cos(a) * 0.8 - math.sin(a) * wob * 0.3, z + math.sin(a) * 0.8 + math.cos(a) * wob * 0.3
+        h = w * 0.5
+        roots.append(cube((min(x, nx) - h, 0, min(z, nz) - h), (max(x, nx) + h, 0.18 + w * 0.3, max(z, nz) + h),
+                          "skin" if (i + k) % 3 else "muscle"))
+        x, z, w = nx, nz, max(0.22, w * 0.86)
+part("growth", "sinew_roots", 0, affinity=["element:blood"], attach=["back", "chest"], bones=[bone("roots", roots, role="sway")])
 
 # --- rf49: aerial, aquatic and more -----------------------------------------------------------
 

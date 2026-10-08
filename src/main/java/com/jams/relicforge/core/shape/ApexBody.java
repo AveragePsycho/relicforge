@@ -60,6 +60,14 @@ public final class ApexBody {
         // Legs it can run on: stilts would hold it far too tall and frail.
         String legL = "stilts".equals(base.legL()) ? "backward_knee" : base.legL();
         String legR = "stilts".equals(base.legR()) ? "backward_knee" : base.legR();
+        // (rf147) The relic's own legs, if it grows any.
+        for (Shape s : shapes) {
+            if (s.slot == Shape.Slot.LEGS && pool.get(BodyPart.Slot.LEG, s.arm).isPresent()) {
+                legL = s.arm;
+                legR = s.arm;
+                break;
+            }
+        }
         BodyGenome g = new BodyGenome(seed, base.plan(), base.torso(), 1, head, arm, arm, legL, legR, List.copyOf(growths),
                 skin, gait, List.of(), 1.0, tint);
         // Scaled to stand ShapeRules.APEX_HEIGHT tall, whatever its legs and neck.

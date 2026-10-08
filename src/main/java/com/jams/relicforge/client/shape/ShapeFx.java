@@ -5,11 +5,13 @@ import com.jams.relicforge.client.vfx.Heave;
 import com.jams.relicforge.client.vfx.Liquids;
 import com.jams.relicforge.client.vfx.Rubble;
 import com.jams.relicforge.client.vfx.ScreenFx;
+import com.jams.relicforge.core.shape.Shape;
 import com.jams.relicforge.core.visual.LiquidShape;
 import com.jams.relicforge.network.ShapeFxPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -20,6 +22,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+
+import javax.annotation.Nullable;
 
 /**
  * What a shape's moves look like (rf122): sinew lashing out and reeling in, the ground cracking under a slam, blood
@@ -61,6 +65,7 @@ public final class ShapeFx {
                 for (int i = 0; i < n / 2; i++) level.addParticle(ParticleTypes.CRIT, at.x, at.y, at.z, jitter(0.5), jitter(0.5), jitter(0.5));
             }
             case ShapeFxPacket.APEX -> apex(level, who, at);
+            case ShapeFxPacket.IMPACT -> impact(level, who, at, to, msg.size());
             default -> {}
         }
     }
@@ -98,6 +103,65 @@ public final class ShapeFx {
         }
         AirDistortion.wave(at.add(0, 0.2, 0), radius + 1.5f, 0.6f, true);
         ScreenFx.impact(at, 0x5A1010, 0.45f, radius * 3);
+    }
+
+    /**
+     * A shaped arm's blow landed (rf147): a spray off the hit thrown on along the blow, bone chips for the heavy ones,
+     * the striking arm recoiling, and a jolt through your own view when it's yours.
+     */
+    private static void impact(ClientLevel level, Entity who, Vec3 at, Vec3 dir, float size) {
+        int n = 6 + (int) (size * 14);
+        for (int i = 0; i < n; i++) {
+            Vec3 v = dir.scale(0.12 + RANDOM.nextDouble() * 0.2).add(jitter(0.18), 0.04 + RANDOM.nextDouble() * 0.12, jitter(0.18));
+            level.addParticle(i % 3 == 0 ? FLESH : SINEW, at.x, at.y, at.z, v.x, v.y, v.z);
+        }
+        if (size >= 0.6f) {
+            for (int i = 0; i < 6; i++) level.addParticle(BONE, at.x, at.y, at.z, jitter(0.25), RANDOM.nextDouble() * 0.2, jitter(0.25));
+            AirDistortion.wave(at, 0.8f + size, 0.35f, false);
+        }
+        ClientShapes.Entry e = ClientShapes.entry(who);
+        if (e != null) e.rig.recoil(size);
+        if (who != null && who == Minecraft.getInstance().player) ScreenFx.shake(0.15f + size * 0.35f, 3 + (int) (size * 4));
+    }
+
+    /**
+     * Landing with shapes out (rf147): dust kicked out in a ring, more from higher; pillars crack the ground; your own
+     * view jolts on a hard one. Client side, from {@link ShapeRig}, so every player's lands look the same to everyone.
+     */
+    static void landed(Player p, float hard, @Nullable Shape legs) {
+        if (!(p.level() instanceof ClientLevel level)) return;
+        Vec3 at = p.position();
+        BlockPos g = BlockPos.containing(at.x, at.y - 0.2, at.z);
+        BlockState ground = level.getBlockState(g);
+        if (ground.isAir()) return;
+        boolean pillars = legs == Shape.PILLARS;
+        int n = 6 + (int) (hard * (pillars ? 26 : 14));
+        ParticleOptions dust = new BlockParticleOption(ParticleTypes.BLOCK, ground);
+        for (int i = 0; i < n; i++) {
+            double q = RANDOM.nextDouble() * Math.PI * 2, sp = 0.08 + hard * 0.16;
+            level.addParticle(dust, at.x + Math.cos(q) * 0.35, at.y + 0.05, at.z + Math.sin(q) * 0.35, Math.cos(q) * sp, 0.05 + hard * 0.1, Math.sin(q) * sp);
+        }
+        if (pillars && hard > 0.4f) {
+            for (int i = 0; i < 4 + (int) (hard * 6); i++) {
+                double q = RANDOM.nextDouble() * Math.PI * 2;
+                Vec3 v = new Vec3(Math.cos(q) * 0.07, 0.2 + RANDOM.nextDouble() * 0.15, Math.sin(q) * 0.07);
+                Rubble.throwChunk(level, ground, g, at.add(Math.cos(q) * 0.5, 0.1, Math.sin(q) * 0.5), v, 0.1f + RANDOM.nextFloat() * 0.12f, 8 + RANDOM.nextInt(10));
+            }
+        }
+        if (p == Minecraft.getInstance().player && hard > 0.3f) ScreenFx.shake((pillars ? 0.5f : 0.25f) * hard, 4 + (int) (hard * 4));
+    }
+
+    /** A clinger shifting its grip on a wall: grit off the wall where its hands dig in. */
+    static void grip(Player p) {
+        if (!(p.level() instanceof ClientLevel level)) return;
+        Vec3 look = Vec3.directionFromRotation(0, p.getYRot());
+        BlockPos wall = BlockPos.containing(p.position().add(look.scale(0.6)).add(0, 1, 0));
+        BlockState state = level.getBlockState(wall);
+        if (state.isAir()) return;
+        ParticleOptions dust = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        Vec3 at = p.position().add(look.scale(0.35)).add(0, 1.2, 0);
+        for (int i = 0; i < 5; i++) level.addParticle(dust, at.x + jitter(0.3), at.y + jitter(0.3), at.z + jitter(0.3), 0, -0.05, 0);
+        p.playSound(state.getSoundType().getHitSound(), 0.3f, 0.8f);
     }
 
     /** A sinew strand from {@code a} to {@code b}, drawn in dust. */

@@ -7,22 +7,24 @@ import java.util.List;
  * The shapes a player has out now: at most one per slot. Chosen on the shape wheel; selecting the shape a slot already
  * wears takes it off. Written as a short comma list ("claws,carapace") for saving and syncing.
  */
-public record Worn(Shape arms, Shape hide, Shape senses) {
-    public static final Worn NONE = new Worn(null, null, null);
+public record Worn(Shape arms, Shape hide, Shape senses, Shape legs) {
+    public static final Worn NONE = new Worn(null, null, null, null);
 
     public Shape in(Shape.Slot slot) {
         return switch (slot) {
             case ARMS -> arms;
             case HIDE -> hide;
             case SENSES -> senses;
+            case LEGS -> legs;
         };
     }
 
     public Worn with(Shape.Slot slot, Shape s) {
         return switch (slot) {
-            case ARMS -> new Worn(s, hide, senses);
-            case HIDE -> new Worn(arms, s, senses);
-            case SENSES -> new Worn(arms, hide, s);
+            case ARMS -> new Worn(s, hide, senses, legs);
+            case HIDE -> new Worn(arms, s, senses, legs);
+            case SENSES -> new Worn(arms, hide, s, legs);
+            case LEGS -> new Worn(arms, hide, senses, s);
         };
     }
 
@@ -36,14 +38,15 @@ public record Worn(Shape arms, Shape hide, Shape senses) {
     }
 
     public boolean empty() {
-        return arms == null && hide == null && senses == null;
+        return arms == null && hide == null && senses == null && legs == null;
     }
 
     public List<Shape> list() {
-        List<Shape> out = new ArrayList<>(3);
+        List<Shape> out = new ArrayList<>(4);
         if (arms != null) out.add(arms);
         if (hide != null) out.add(hide);
         if (senses != null) out.add(senses);
+        if (legs != null) out.add(legs);
         return out;
     }
 
@@ -55,7 +58,7 @@ public record Worn(Shape arms, Shape hide, Shape senses) {
     public Worn within(List<Shape> carried) {
         // (An immutable list's contains throws on null, and an empty slot is null.)
         return new Worn(arms != null && carried.contains(arms) ? arms : null, hide != null && carried.contains(hide) ? hide : null,
-                senses != null && carried.contains(senses) ? senses : null);
+                senses != null && carried.contains(senses) ? senses : null, legs != null && carried.contains(legs) ? legs : null);
     }
 
     /** Switching on with nothing chosen: the first shape the relic has in each slot. */

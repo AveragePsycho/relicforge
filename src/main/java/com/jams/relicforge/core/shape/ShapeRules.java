@@ -92,6 +92,46 @@ public final class ShapeRules {
         return SPURS_FLAT + SPURS_SHARE * damageTaken;
     }
 
+    // --- legs (rf147) --------------------------------------------------------------------------------------
+
+    /** Hindlegs: faster, a step up blocks, and a sprinting jump becomes a leap this far forward; falls this much safer. */
+    public static final double HIND_SPEED = 0.18, HIND_STEP = 0.5, LEAP_FORWARD = 0.55, LEAP_UP = 0.08, HIND_SAFE_FALL = 4;
+    /** Pillars: never moved, a little slower; a fall from this high lands as a shockwave this many times your blow per block fallen. */
+    public static final double PILLAR_SPEED = -0.08, PILLAR_KNOCKBACK = 1.0, PILLAR_SLAM_FROM = 3, PILLAR_SLAM_PER_BLOCK = 0.12,
+            PILLAR_SLAM_MAX = 2.2;
+    /** Clingers: walk into a wall to climb it, sneak to hang on (sliding slowly); every so often they shift their grip. */
+    public static final double CLIMB_SPEED = 0.2, CLING_SLIDE = -0.035, CLINGER_SPEED = 0.05;
+    public static final int REGRIP_EVERY = 18;
+    /** Falls land at this share of their damage for clingers (they catch the wall). */
+    public static final double CLINGER_FALL = 0.5;
+
+    /** A pillar's landing shockwave for a fall of {@code blocks}, as a multiple of a slam (0 under the threshold). */
+    public static double pillarSlam(double blocks) {
+        if (blocks < PILLAR_SLAM_FROM) return 0;
+        return Math.min(PILLAR_SLAM_MAX, 0.6 + (blocks - PILLAR_SLAM_FROM) * PILLAR_SLAM_PER_BLOCK);
+    }
+
+    // --- weight (rf147: less floaty) ------------------------------------------------------------------------
+
+    /** With any shape out, a fall pulls this much harder each tick (blocks a tick per tick; gravity is 0.08). */
+    public static final double FALL_PULL = 0.025;
+    /** Landings: slower than this (blocks a tick) aren't felt; this fast is the hardest. */
+    public static final double LAND_MIN_SPEED = 0.28, LAND_FULL_SPEED = 1.3;
+    /** Degrees the body leans into a sprint, into a heavy blow at most, and banks into a turn at most. */
+    public static final double SPRINT_LEAN = 13, STRIKE_LEAN = 9, BANK_MAX = 11;
+
+    /** How heavy a blow from these arms feels (0..1): how hard the camera shakes and the arm recoils. */
+    public static float impact(Shape arms) {
+        if (arms == null) return 0.5f;
+        return switch (arms) {
+            case HAMMERFIST -> 1f;
+            case MUSCLEMASS -> 0.75f;
+            case BLADE -> 0.6f;
+            case WHIPFIST, TENDRILS -> 0.5f;
+            default -> 0.4f;
+        };
+    }
+
     // --- senses ------------------------------------------------------------------------------------------
 
     /** Many eyes: living things within this many blocks show through walls. */

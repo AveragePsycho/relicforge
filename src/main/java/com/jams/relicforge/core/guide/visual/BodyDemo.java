@@ -77,7 +77,7 @@ public final class BodyDemo extends Anim {
         // The arrow.
         if (since > -12 && since < 4) {
             float k = (since + 12) / 16;
-            int ax = (int) (x + w / 2 - 6 - k * (x + w / 2 - 6 - cx - 3 * u));
+            int ax = (int) (x + w / 2 - 18 - k * (x + w / 2 - 18 - cx - 3 * u));
             Draw.line(c, ax, ground - 17 * u, ax + 12, ground - 17 * u, 0xFFC8A060, 2);
             c.fill(ax + 10, ground - 17 * u - 2, ax + 13, ground - 17 * u + 3, 0xFFE8E4D8);
         }

@@ -34,6 +34,14 @@ public final class GraftPlace {
             case "back" -> new Place(Mount.BODY, new double[]{0, 4, 2}, new double[]{90, 0, 0});
             // (rf137) High on the back off to one side, leaning up: an eye stalk peers over the shoulder, not straight out.
             case "upper_back" -> new Place(Mount.BODY, new double[]{-1.8, 2, 2}, new double[]{38, 0, 0});
+            // (rf147) Where grafts meet the torso: the front and back of each shoulder's corner, and the front of each hip,
+            // for sinew roots laid flat over the skin.
+            case "collar_l" -> new Place(Mount.BODY, new double[]{3.0, 1.4, -2}, new double[]{-90, 0, 0});
+            case "collar_r" -> new Place(Mount.BODY, new double[]{-3.0, 1.4, -2}, new double[]{-90, 0, 0}, true);
+            case "blade_l" -> new Place(Mount.BODY, new double[]{3.0, 1.4, 2}, new double[]{90, 0, 0});
+            case "blade_r" -> new Place(Mount.BODY, new double[]{-3.0, 1.4, 2}, new double[]{90, 0, 0}, true);
+            case "hip_l" -> new Place(Mount.BODY, new double[]{2.0, 11.2, -2}, new double[]{-90, 0, 0});
+            case "hip_r" -> new Place(Mount.BODY, new double[]{-2.0, 11.2, -2}, new double[]{-90, 0, 0}, true);
             case "chest" -> new Place(Mount.BODY, new double[]{0, 4.5, -2}, new double[]{-90, 0, 0});
             case "shoulder_l" -> new Place(Mount.ARM_L, new double[]{1, -2, 0}, new double[]{0, 0, 25});
             case "shoulder_r" -> new Place(Mount.ARM_R, new double[]{-1, -2, 0}, new double[]{0, 0, -25}, true);
