@@ -1,0 +1,58 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        10,
+        9,
+        13
+      ],
+      "faces": {
+        "south": {
+          "texture": "#glass"
+        },
+        "east": {
+          "texture": "#glass"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        9,
+        0
+      ],
+      "to": [
+        10,
+        11,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body"
+        },
+        "south": {
+          "texture": "#body"
+        },
+        "east": {
+          "texture": "#body"
+        },
+        "down": {
+          "texture": "#body"
+        }
+      }
+    }
+  ],
+  "textures": {
+    "front": "relicforge:block/parked_car_front",
+    "rear": "relicforge:block/parked_car_rear",
+    "glass": "relicforge:block/parked_car_glass",
+    "tyre": "relicforge:block/parked_car_tyre",
+    "under": "relicforge:block/parked_car_under"
+  }
+}

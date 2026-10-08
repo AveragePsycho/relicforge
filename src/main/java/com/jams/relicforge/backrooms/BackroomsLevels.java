@@ -39,7 +39,12 @@ public final class BackroomsLevels {
      * A level: its id (as the generator JSON names it), its dimension, how to build its plan from the
      * world seed, and how many blocks away its fog closes in.
      */
-    public record Def(String id, ResourceKey<Level> key, LongFunction<LevelPlan> plan, float fog) {}
+    public record Def(String id, ResourceKey<Level> key, LongFunction<LevelPlan> plan, float fog) {
+        /** How far the fog hangs at height {@code y}: further off on the Parkade's open roof (rf161). */
+        public float fogAt(double y) {
+            return id.equals("parkade") && y >= ParkadeLevel.ROOF_Y + 1 ? ParkadeLevel.ROOF_FOG : fog;
+        }
+    }
 
     private static final Map<String, Def> BY_ID = new LinkedHashMap<>();
     private static final Map<ResourceKey<Level>, Def> BY_KEY = new LinkedHashMap<>();

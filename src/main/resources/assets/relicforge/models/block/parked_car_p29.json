@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [],
+  "textures": {
+    "front": "relicforge:block/parked_car_front",
+    "rear": "relicforge:block/parked_car_rear",
+    "glass": "relicforge:block/parked_car_glass",
+    "tyre": "relicforge:block/parked_car_tyre",
+    "under": "relicforge:block/parked_car_under"
+  }
+}

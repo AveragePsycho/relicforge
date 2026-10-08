@@ -3,12 +3,49 @@ painted decks, pillars with hazard feet and bay signs, the ramp slabs, sodium la
 doors), the Boiler Rooms (brick, stained floors, wall pipes, valve wheels, railings, catwalk grates, caged
 lamps, boilers, steam vents, steel stairs, boiler-room doors) and the Pool Rooms (white, mosaic, pool-blue,
 grimy and dark-stripe tile, tile stairs, ceiling lights, changing-room doors).
-rf156 adds the Mall, the Hotel, the School and the Library (only those: python3 tools/gen_backrooms_levels.py rf156).
+rf156 adds the Mall, the Hotel, the School and the Library (only those: python3 tools/gen_backrooms_levels.py rf156);
+rf161 their furnishings: hotel room furniture and paintings, machine-shop machines, the Mall's fittings (rf161).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from gen_backrooms import png, h, shade, mix, tex, model, state, el, TEX, MODELS, STATES  # noqa: E402
+from gen_backrooms import png, h, shade, mix, tex, state, el, TEX, MODELS, STATES  # noqa: E402
+from gen_backrooms import model as _model  # noqa: E402
+
+
+def default_uv(face, f, t):
+    """Minecraft's own uv for a face of an element with none given (pixels)."""
+    return {"north": [16 - t[0], 16 - t[1], 16 - f[0], 16 - f[1]], "south": [f[0], 16 - t[1], t[0], 16 - f[1]],
+            "west": [f[2], 16 - t[1], t[2], 16 - f[1]], "east": [16 - t[2], 16 - t[1], 16 - f[2], 16 - f[1]],
+            "up": [f[0], f[2], t[0], t[2]], "down": [f[0], 16 - t[2], t[0], 16 - f[2]]}[face]
+
+
+def fit(a, b):
+    """One axis of a uv pulled back onto the texture: an element poking out of its block (a rail post 23 px tall, a
+    lamp hung below its block) otherwise gets a uv off the texture's edge and draws a neighbour's pixels."""
+    lo, hi = min(a, b), max(a, b)
+    if lo >= 0 and hi <= 16:
+        return a, b
+    if hi - lo > 16:
+        return (0, 16) if a <= b else (16, 0)
+    shift = -16 * (lo // 16)
+    if hi + shift > 16:
+        shift = 16 - hi
+    return a + shift, b + shift
+
+
+def model(name, data):
+    """Writes a model, giving every face that would fall off its texture a uv that stays on it (rf161)."""
+    for e in data.get("elements", []):
+        for face, d in e["faces"].items():
+            if "uv" in d:
+                continue
+            uv = default_uv(face, e["from"], e["to"])
+            u0, u1 = fit(uv[0], uv[2])
+            v0, v1 = fit(uv[1], uv[3])
+            if [u0, v0, u1, v1] != uv:
+                d["uv"] = [round(u0, 3), round(v0, 3), round(u1, 3), round(v1, 3)]
+    _model(name, data)
 
 rf = "relicforge:block/"
 TURN = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}}
@@ -168,20 +205,22 @@ def steel_door(base, rust):
 
 
 def car_models():
-    """A car two blocks wide and four long, nose to the north: built in car space (x 0..32, z 0..64) and cut into
-    one model per block (w x 16 to w x 16 + 16, l x 16 on), each face's texture mapped across the whole part so
-    paint, glass and lights run on across the cut."""
+    """A car three blocks wide, five long and two high, nose to the north (rf161: life size; it was two by four and
+    knee high): built in car space (x 0..48, y 0..32, z 0..80) and cut into one model per block (w x 16, layer x 16,
+    l x 16 on), the nose and tail textures mapped across the whole part so the lights run on across the cut."""
     B = "body"
+    T = {"north": "tyre", "south": "tyre", "east": "tyre", "west": "tyre", "down": "tyre"}
     parts = [
-        ((2, 3, 2), (30, 10, 62), {"north": "front", "south": "rear", "east": B, "west": B, "up": B, "down": "under"}),
-        ((4, 10, 18), (28, 18, 46), {"north": "glass", "south": "glass", "east": "glass", "west": "glass"}),
-        ((4, 18, 18), (28, 19, 46), {"up": B, "north": B, "south": B, "east": B, "west": B}),
-        ((1, 0, 9), (5, 6, 17), {"north": "tyre", "south": "tyre", "east": "tyre", "west": "tyre", "down": "tyre"}),
-        ((27, 0, 9), (31, 6, 17), {"north": "tyre", "south": "tyre", "east": "tyre", "west": "tyre", "down": "tyre"}),
-        ((1, 0, 47), (5, 6, 55), {"north": "tyre", "south": "tyre", "east": "tyre", "west": "tyre", "down": "tyre"}),
-        ((27, 0, 47), (31, 6, 55), {"north": "tyre", "south": "tyre", "east": "tyre", "west": "tyre", "down": "tyre"}),
-        ((2, 3, 1), (30, 5, 2), {"north": "under", "east": "under", "west": "under", "up": "under"}),
-        ((2, 3, 62), (30, 5, 63), {"south": "under", "east": "under", "west": "under", "up": "under"}),
+        ((3, 4, 2), (45, 16, 78), {"north": "front", "south": "rear", "east": B, "west": B, "up": B, "down": "under"}),
+        ((6, 16, 25), (42, 25, 61), {"north": "glass", "south": "glass", "east": "glass", "west": "glass"}),
+        ((6, 25, 24), (42, 27, 62), {"up": B, "north": B, "south": B, "east": B, "west": B, "down": B}),
+        ((1, 0, 10), (7, 10, 22), T), ((41, 0, 10), (47, 10, 22), T),
+        ((1, 0, 58), (7, 10, 70), T), ((41, 0, 58), (47, 10, 70), T),
+        ((3, 4, 0), (45, 7, 2), {"north": "under", "east": "under", "west": "under", "up": "under", "down": "under"}),
+        ((3, 4, 78), (45, 7, 80), {"south": "under", "east": "under", "west": "under", "up": "under", "down": "under"}),
+        # wing mirrors
+        ((0, 15, 24), (3, 17, 27), {"north": B, "south": B, "east": B, "west": "glass", "up": B, "down": B}),
+        ((45, 15, 24), (48, 17, 27), {"north": B, "south": B, "west": B, "east": "glass", "up": B, "down": B}),
     ]
 
     def uv(face, a, b, ca, cb):
@@ -205,39 +244,42 @@ def car_models():
     # Body panels look the same everywhere, so they keep the default (block-space) uv; the faces with pictures
     # on them (the nose, the tail) are mapped across the car.
     mapped = {"front", "rear"}
-    for w in range(2):
-        for l in range(4):
-            ox, oz = 16 * w, 16 * l
-            els = []
-            for a, b, faces in parts:
-                ca = (max(a[0], ox), a[1], max(a[2], oz))
-                cb = (min(b[0], ox + 16), b[1], min(b[2], oz + 16))
-                if ca[0] >= cb[0] or ca[2] >= cb[2]:
-                    continue
-                out = {}
-                for face, key in faces.items():
-                    # Faces cut through by the block boundary are inside the car: leave them out.
-                    if face == "west" and ca[0] != a[0] or face == "east" and cb[0] != b[0]:
+    for layer in range(2):
+        for l in range(5):
+            for w in range(3):
+                ox, oy, oz = 16 * w, 16 * layer, 16 * l
+                els = []
+                for a, b, faces in parts:
+                    ca = (max(a[0], ox), max(a[1], oy), max(a[2], oz))
+                    cb = (min(b[0], ox + 16), min(b[1], oy + 16), min(b[2], oz + 16))
+                    if ca[0] >= cb[0] or ca[1] >= cb[1] or ca[2] >= cb[2]:
                         continue
-                    if face == "north" and ca[2] != a[2] or face == "south" and cb[2] != b[2]:
-                        continue
-                    f = {"texture": "#" + key}
-                    if key in mapped:
-                        f["uv"] = uv(face, a, b, ca, cb)
-                    out[face] = f
-                if out:
-                    els.append({"from": [ca[0] - ox, ca[1], ca[2] - oz], "to": [cb[0] - ox, cb[1], cb[2] - oz], "faces": out})
-            part = w + 2 * l
-            model("parked_car_p%d" % part, {"parent": "minecraft:block/block", "elements": els,
-                                            "textures": {"front": rf + "parked_car_front", "rear": rf + "parked_car_rear",
-                                                         "glass": rf + "parked_car_glass", "tyre": rf + "parked_car_tyre",
-                                                         "under": rf + "parked_car_under"}})
-            for c in range(4):
-                model("parked_car_p%d_c%d" % (part, c), {"parent": rf + "parked_car_p%d" % part, "textures": {
-                    "body": rf + "parked_car_paint_%d" % c, "particle": rf + "parked_car_paint_%d" % c}})
+                    out = {}
+                    for face, key in faces.items():
+                        # Faces cut through by the block boundary are inside the car: leave them out.
+                        if face == "west" and ca[0] != a[0] or face == "east" and cb[0] != b[0]:
+                            continue
+                        if face == "north" and ca[2] != a[2] or face == "south" and cb[2] != b[2]:
+                            continue
+                        if face == "down" and ca[1] != a[1] or face == "up" and cb[1] != b[1]:
+                            continue
+                        f = {"texture": "#" + key}
+                        if key in mapped:
+                            f["uv"] = uv(face, a, b, ca, cb)
+                        out[face] = f
+                    if out:
+                        els.append({"from": [ca[0] - ox, ca[1] - oy, ca[2] - oz], "to": [cb[0] - ox, cb[1] - oy, cb[2] - oz], "faces": out})
+                part = w + 3 * l + 15 * layer
+                model("parked_car_p%d" % part, {"parent": "minecraft:block/block", "elements": els,
+                                                "textures": {"front": rf + "parked_car_front", "rear": rf + "parked_car_rear",
+                                                             "glass": rf + "parked_car_glass", "tyre": rf + "parked_car_tyre",
+                                                             "under": rf + "parked_car_under"}})
+                for c in range(4):
+                    model("parked_car_p%d_c%d" % (part, c), {"parent": rf + "parked_car_p%d" % part, "textures": {
+                        "body": rf + "parked_car_paint_%d" % c, "particle": rf + "parked_car_paint_%d" % c}})
     variants = {}
     for f in FACINGS:
-        for p in range(8):
+        for p in range(30):
             for c in range(4):
                 variants["colour=%d,facing=%s,part=%d" % (c, f, p)] = dict({"model": rf + "parked_car_p%d_c%d" % (p, c)}, **TURN[f])
     state("parked_car", {"variants": variants})
@@ -908,9 +950,9 @@ def rf156_assets():
     facing_state("glass_railing", "glass_railing")
 
     # ---- the Hotel ----
-    variant_block("hotel_carpet", [hotel_carpet(k) for k in range(4)])
+    variant_block("hotel_carpet", [hotel_carpet(k) for k in range(4)] + [hotel_rug(k) for k in (4, 5, 6)])  # rugs: rf161
     variant_block("hotel_wall", [hotel_wall(k) for k in range(4)])
-    variant_block("hotel_ceiling", [hotel_ceiling(r) for r in (False, True)])
+    variant_block("hotel_ceiling", [hotel_ceiling(False), hotel_ceiling(True), coffer])  # coffer: rf161
     tex("hotel_brass", brass)
     for on in ("on", "off"):
         tex("hotel_shade_" + on, shade_cloth(on == "on"))
@@ -1070,7 +1112,7 @@ def main():
 
     # ---- the Boiler Rooms ----
     variant_block("boiler_brick", [brick(k) for k in range(3)])
-    variant_block("boiler_floor", [boiler_floor(k) for k in range(3)])
+    variant_block("boiler_floor", [boiler_floor(k) for k in range(3)] + [diamond_plate, hazard_floor])  # plate, hazard: rf161
 
     tex("pipe_metal", pipe_metal)
     tex("pipe_bracket", bracket)
@@ -1179,9 +1221,625 @@ def main():
          rf + "office_chrome", rf + "pool_tile_4", t0)
 
 
+# ---- rf161: furnished hotel rooms, machine shops, the Mall's odd corners ------------------------------------
+
+def walnut(x, y):
+    """Dark polished walnut: a long grain, a sheen every so often."""
+    c = shade((92, 56, 34), 0.82 + 0.1 * h(x, y // 5, 600) + 0.06 * h(x, y, 601))
+    return shade(c, 1.12) if (x + 3 * (y // 6)) % 9 == 0 else c
+
+
+def walnut_drawers(x, y):
+    """Two drawer fronts in a walnut carcase, a brass pull on each."""
+    c = walnut(x, y)
+    if y in (0, 15) or x in (0, 15) or y in (7, 8):
+        return shade(c, 0.7)
+    if x in (7, 8) and y in (3, 4, 11, 12):
+        return brass(x, y)
+    return c
+
+
+def wardrobe_front(top):
+    def fn(x, y):
+        c = walnut(x, y)
+        if x in (0, 15) or (top and y == 0) or (not top and y == 15) or x in (7, 8):
+            return shade(c, 0.7)
+        # A raised, moulded panel in each door.
+        lo, hi = (3, 15) if top else (1, 12)
+        if (x in (2, 5) or x in (10, 13)) and lo <= y <= hi or y in (lo, hi) and (2 <= x <= 5 or 10 <= x <= 13):
+            return shade(c, 1.15 if y == lo or x in (2, 10) else 0.75)
+        if not top and x in (6, 9) and 2 <= y <= 5:
+            return brass(x, y)
+        return c
+    return fn
+
+
+def duvet(x, y):
+    c = shade((232, 222, 196), 0.94 + 0.05 * h(x, y, 602))
+    if y in (2, 3):
+        return shade((176, 140, 70), 0.95)  # the gold piping along the turn-down
+    if h(x // 3, y // 2, 603) > 0.82:
+        c = shade(c, 0.92)  # creases
+    return c
+
+
+def pillow(x, y):
+    c = shade((244, 238, 224), 0.95 + 0.04 * h(x, y, 604))
+    return shade(c, 0.88) if x in (0, 15) or y in (0, 15) else c
+
+
+def tufted(x, y):
+    """A buttoned burgundy velvet headboard."""
+    c = shade((112, 26, 38), 0.86 + 0.1 * h(x, y, 605))
+    u, v = x % 8, (y + 4 * ((x // 8) % 2)) % 8
+    if (u, v) in ((4, 4),):
+        return shade((182, 144, 64), 0.9)
+    d = abs(u - 4) + abs(v - 4)
+    if d == 4:
+        return shade(c, 0.78)
+    return c
+
+
+def velvet(x, y):
+    c = shade((40, 86, 66), 0.84 + 0.12 * h(x, y, 606))
+    return shade(c, 1.1) if (x + y) % 7 == 0 else c
+
+
+def marble(x, y):
+    c = shade((228, 224, 216), 0.95 + 0.04 * h(x, y, 607))
+    vein = abs(((x * 0.7 + y + 5 * h(x // 4, y // 4, 608)) % 11) - 5.5)
+    if vein < 0.6:
+        c = mix(c, (120, 116, 112), 0.5)
+    return c
+
+
+def soot(x, y):
+    return shade((30, 26, 24), 0.8 + 0.3 * h(x, y, 609))
+
+
+def fire(x, y):
+    """Flames, cut out: brightest low down, licking up and thinning."""
+    top = 4 + 9 * h(x // 2, 0, 610)
+    if y < 16 - top - 2:
+        return (0, 0, 0, 0)
+    t = (y - (16 - top - 2)) / (top + 2)
+    if h(x, y, 611) > 0.75 and t < 0.4:
+        return (0, 0, 0, 0)
+    return mix((255, 220, 120), (230, 80, 20), 1 - t)[:3] + (255,)
+
+
+def logs(x, y):
+    if y < 3 or h(x, y // 3, 612) > 0.85:
+        return (255, 120, 40, 255)  # embers
+    return shade((70, 44, 26), 0.8 + 0.2 * h(x, y, 613))
+
+
+def gilt(x, y):
+    c = shade((190, 150, 70), 0.8 + 0.2 * h(x, y, 614))
+    return shade(c, 1.2) if (x + y) % 4 == 0 else c
+
+
+ARTS = 4
+
+
+def art(n, half):
+    """Half of a painting 32 x 16 px (half 1 its left half as you face it, half 0 its right): 0 a pastoral
+    landscape, 1 a portrait whose face was never painted, 2 this hotel's own corridor, 3 a ship in a storm."""
+    def fn(x, y):
+        X = x + (16 if half == 0 else 0)
+        if n == 0:
+            hill = 9 + 2.5 * __import__("math").sin(X / 5.0) + (X / 16.0)
+            if y > hill:
+                return shade((74, 96, 52), 0.8 + 0.2 * h(X, y, 620))
+            if 21 <= X <= 23 and 5 <= y <= hill:
+                return shade((60, 44, 30), 0.9)
+            if (X - 22) ** 2 / 9 + (y - 5) ** 2 / 4 <= 1:
+                return shade((52, 80, 44), 0.8 + 0.2 * h(X, y, 621))
+            return mix((150, 176, 196), (232, 210, 160), y / 10.0)
+        if n == 1:
+            bg = shade((34, 30, 28), 0.9 + 0.1 * h(X, y, 622))
+            if (X - 16) ** 2 / 20 + (y - 6) ** 2 / 14 <= 1:
+                return shade((214, 196, 172), 0.97)  # the face: smooth, nothing on it
+            if y >= 11 and abs(X - 16) <= 4 + (y - 11) * 1.5:
+                return shade((30, 40, 70), 0.9)
+            if (X - 16) ** 2 / 34 + (y - 4) ** 2 / 22 <= 1:
+                return shade((58, 36, 22), 0.9)
+            return bg
+        if n == 2:
+            # One-point perspective down a red corridor, a door each side, the far end dark.
+            dx, dy = abs(X - 15.5), abs(y - 7.5)
+            if dx < 2.5 and dy < 2:
+                return (12, 10, 10, 255)
+            if dy >= dx * 0.55:
+                return shade((126, 28, 34), 0.6 + 0.04 * dy) if y > 7.5 else shade((226, 214, 186), 0.7 + 0.03 * dy)
+            if 6 < dx < 10 and y > 4 and y < 12 and dy < dx * 0.55 - 0.5:
+                return shade((96, 58, 34), 0.8)
+            return shade((150, 44, 52), 0.55 + 0.04 * dx)
+        # A ship heeled over in a green sea under a black sky.
+        wave = 10 + 1.5 * __import__("math").sin(X / 3.0 + y)
+        if y > wave:
+            return shade((40, 74, 70), 0.7 + 0.3 * h(X, y, 623))
+        if 13 <= X <= 19 and 7 <= y <= 9 + (X - 13) // 3:
+            return shade((70, 46, 30), 0.85)
+        if X == 16 and 1 <= y <= 7 or 14 <= X <= 18 and 2 <= y <= 5 and X - 14 >= (5 - y):
+            return shade((214, 206, 186), 0.9) if X != 16 else shade((50, 36, 26), 1.0)
+        return shade((30, 32, 40), 0.7 + 0.3 * h(X // 2, y // 2, 624))
+    return fn
+
+
+def mirror(x, y):
+    return mix((200, 210, 214), (130, 144, 150), (x + y) / 30.0 + 0.1 * h(x, y, 625))
+
+
+def hotel_rug(kind):
+    """4 a rug's middle (a medallion on navy, gold and red figures); 5 its border; 6 a room's fitted green carpet."""
+    def fn(x, y):
+        if kind == 6:
+            c = shade((44, 74, 58), 0.88 + 0.1 * h(x, y, 630))
+            if (x % 8 == 4 and y % 8 == 4):
+                return shade((176, 140, 70), 0.85)
+            return c
+        if kind == 5:
+            if y in (0, 1, 14, 15) or x in (0, 1, 14, 15):
+                return shade((176, 140, 70), 0.9)
+            return shade((128, 30, 36), 0.9 + 0.08 * h(x, y, 631)) if (x + y) % 4 else shade((176, 140, 70), 0.8)
+        d = abs(x - 7.5) + abs(y - 7.5)
+        if d < 3:
+            return shade((176, 140, 70), 0.9)
+        if 5 < d < 6.5:
+            return shade((128, 30, 36), 0.9)
+        return shade((34, 42, 82), 0.88 + 0.1 * h(x, y, 632))
+    return fn
+
+
+def coffer(x, y):
+    """A coffered plaster ceiling: a sunk square in each block, a gilt bead round it."""
+    c = shade((232, 224, 204), 0.94 + 0.04 * h(x, y, 633))
+    if x in (2, 13) and 2 <= y <= 13 or y in (2, 13) and 2 <= x <= 13:
+        return shade((196, 160, 82), 0.9)
+    if 3 <= x <= 12 and 3 <= y <= 12:
+        return shade(c, 0.86)
+    return c
+
+
+# -- machine shop --
+
+MACHINE_GREEN = (104, 138, 116)
+
+
+def machine_paint(x, y):
+    c = shade(MACHINE_GREEN, 0.86 + 0.08 * h(x, y, 640))
+    if h(x // 2, y // 2, 641) > 0.9:
+        c = mix(c, (130, 128, 120), 0.5)  # chipped to the metal
+    return c
+
+
+def machine_steel(x, y):
+    return shade((168, 172, 174), 0.82 + 0.12 * h(x, y // 4, 642) + 0.06 * (x % 3 == 0))
+
+
+def machine_dark(x, y):
+    return shade((52, 54, 56), 0.85 + 0.15 * h(x, y, 643))
+
+
+def hazard(x, y):
+    return (230, 186, 30, 255) if ((x + y) // 4) % 2 == 0 else (28, 26, 24, 255)
+
+
+def hazard_floor(x, y):
+    """A steel floor plate painted with a hazard border: keep clear."""
+    if x < 3 or x > 12 or y < 3 or y > 12:
+        return shade(hazard(x, y), 0.9 + 0.08 * h(x, y, 644))
+    return diamond_plate(x, y)
+
+
+def saw_blade(x, y):
+    d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+    if d > 7.6 or d > 6.8 and (int(__import__("math").atan2(y - 7.5, x - 7.5) * 6) % 2):
+        return (0, 0, 0, 0)
+    if d < 1.2:
+        return (60, 60, 64, 255)
+    return shade((196, 200, 204), 0.8 + 0.2 * h(x, y, 645))
+
+
+def grinder_wheel(x, y):
+    d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+    if d > 7.8:
+        return (0, 0, 0, 0)
+    if d < 1.5:
+        return (80, 80, 84, 255)
+    return shade((150, 140, 128), 0.75 + 0.3 * h(x, y, 646))
+
+
+def flywheel(x, y):
+    """A cast-iron flywheel: a heavy rim, six spokes, the hub; daylight between."""
+    import math
+    d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+    if d > 7.9:
+        return (0, 0, 0, 0)
+    if d > 5.8 or d < 2:
+        return shade((44, 46, 48), 0.85 + 0.2 * h(x, y, 647))
+    a = math.atan2(y - 7.5, x - 7.5) % (math.pi / 3)
+    if min(a, math.pi / 3 - a) * d < 0.8:
+        return shade((44, 46, 48), 0.9)
+    return (0, 0, 0, 0)
+
+
+def tool_cabinet(x, y):
+    """A red roller cabinet: five drawers, a steel pull on each."""
+    c = shade((168, 40, 34), 0.86 + 0.08 * h(x, y, 648))
+    if x in (0, 15) or y % 3 == 0:
+        return shade(c, 0.65)
+    if y % 3 == 1 and 4 <= x <= 11:
+        return machine_steel(x, y)
+    return c
+
+
+def press_head(x, y):
+    c = machine_paint(x, y)
+    if 11 <= y <= 13:
+        return hazard(x, y)
+    if 3 <= x <= 12 and 3 <= y <= 8 and (x in (3, 12) or y in (3, 8)):
+        return shade(c, 0.7)
+    return c
+
+
+# -- the Mall --
+
+def mannequin(x, y):
+    return shade((226, 216, 200), 0.94 + 0.05 * h(x, y, 650))
+
+
+def arcade_side(x, y):
+    """Cabinet side art: a black side with a magenta and a cyan stripe sweeping across."""
+    s = (x + y) % 16
+    if s in (4, 5):
+        return (220, 50, 160, 255)
+    if s in (8, 9):
+        return (50, 200, 220, 255)
+    return shade((24, 22, 30), 0.9 + 0.1 * h(x, y, 651))
+
+
+def arcade_front(x, y):
+    c = shade((24, 22, 30), 0.9 + 0.1 * h(x, y, 652))
+    if 6 <= x <= 9 and 3 <= y <= 6:
+        return (200, 40, 40, 255) if x in (7, 8) and y in (4, 5) else shade((120, 120, 128), 0.9)  # coin door
+    return c
+
+
+def arcade_panel(x, y):
+    c = shade((40, 38, 50), 0.95)
+    if (x - 4) ** 2 + (y - 8) ** 2 <= 2:
+        return (200, 30, 30, 255)  # the stick's ball
+    for bx, col in ((9, (240, 200, 40)), (12, (40, 160, 230))):
+        if (x - bx) ** 2 + (y - 7) ** 2 <= 1.2:
+            return col + (255,)
+    return c
+
+
+def arcade_screen(on):
+    def fn(x, y):
+        if x in (0, 15) or y in (0, 15):
+            return (20, 20, 24, 255)
+        if not on:
+            return shade((22, 30, 30), 0.9 + 0.2 * h(x, y, 653))
+        if y % 2 == 0:
+            base = (10, 14, 30)
+        else:
+            base = (16, 22, 44)
+        if 5 <= x <= 7 and 9 <= y <= 11 or 10 <= x <= 11 and 4 <= y <= 5 or y == 13 and 2 <= x <= 13:
+            return (120, 255, 140, 255)
+        if h(x, y, 654) > 0.93:
+            return (255, 240, 120, 255)
+        return base + (255,)
+    return fn
+
+
+def arcade_marquee(x, y):
+    c = (250, 190, 40) if 4 <= y <= 11 else (200, 40, 120)
+    if 4 <= y <= 11 and (x + y) % 5 == 0:
+        c = (255, 240, 200)
+    return c + (255,)
+
+
+def fc_table(x, y):
+    return shade((236, 232, 222), 0.94 + 0.05 * h(x, y, 655))
+
+
+def fc_chair(x, y):
+    return shade((222, 110, 38), 0.88 + 0.08 * h(x, y, 656))
+
+
+CLOTHES = [(170, 46, 52), (40, 86, 160), (230, 226, 214), (46, 130, 80), (30, 30, 34), (200, 160, 60)]
+
+
+def garment(n):
+    """A shirt or a dress on a hanger: one colour, soft vertical folds."""
+    def fn(x, y):
+        c = CLOTHES[n % len(CLOTHES)]
+        return shade(c, 0.86 + 0.08 * h(x, y, 657 + n) - (0.12 if x % 4 == 3 else 0))
+    return fn
+
+
+def counter_glass(x, y):
+    if x in (0, 15) or y in (0, 15):
+        return (200, 210, 214, 255)
+    return (190, 214, 220, 70)
+
+
+def jewel(x, y):
+    return shade((214, 178, 80), 0.85 + 0.25 * h(x, y, 658)) if (x + y) % 3 else (200, 220, 255, 255)
+
+
+def carousel_horse(x, y):
+    c = shade((238, 232, 220), 0.94 + 0.04 * h(x, y, 659))
+    if y % 6 == 0:
+        return shade((196, 160, 82), 0.95)  # gilt trim
+    return c
+
+
+def carousel_saddle(x, y):
+    return shade((170, 34, 40), 0.85 + 0.1 * h(x, y, 660)) if y % 5 else shade((196, 160, 82), 0.95)
+
+
+def payphone(x, y):
+    c = shade((176, 180, 184), 0.85 + 0.08 * h(x, y, 661))
+    if 5 <= x <= 10 and 7 <= y <= 12:
+        return (40, 40, 44, 255) if (x - 5) % 2 == 0 and (y - 7) % 2 == 0 else shade(c, 0.8)  # the keypad
+    if 4 <= x <= 11 and 2 <= y <= 4:
+        return (60, 90, 70, 255)  # the dead display
+    return c
+
+
+def handset(x, y):
+    return shade((26, 26, 28), 0.9 + 0.2 * h(x, y, 662))
+
+
+def cut_models(prefix, parts, nx, nz, textures, extra=None):
+    """A piece built in its own space (nx by nz blocks, facing north) and cut into one model per block, prefix_ix_iz;
+    faces the cut runs through are left out."""
+    for ix in range(nx):
+        for iz in range(nz):
+            ox, oz = 16 * ix, 16 * iz
+            els = []
+            for a, b, faces in parts:
+                ca = (max(a[0], ox), a[1], max(a[2], oz))
+                cb = (min(b[0], ox + 16), b[1], min(b[2], oz + 16))
+                if ca[0] >= cb[0] or ca[2] >= cb[2]:
+                    continue
+                out = {}
+                for face, key in faces.items():
+                    if face == "west" and ca[0] != a[0] or face == "east" and cb[0] != b[0]:
+                        continue
+                    if face == "north" and ca[2] != a[2] or face == "south" and cb[2] != b[2]:
+                        continue
+                    out[face] = {"texture": "#" + key}
+                if out:
+                    els.append({"from": [ca[0] - ox, ca[1], ca[2] - oz], "to": [cb[0] - ox, cb[1], cb[2] - oz], "faces": out})
+            data = {"parent": "minecraft:block/block", "textures": textures, "elements": els}
+            if extra:
+                data.update(extra)
+            model("%s_%d_%d" % (prefix, ix, iz), data)
+
+
+def box(a, b, key, skip=(), **over):
+    """An element with every face (bar those in skip) in one texture, some faces overridden."""
+    faces = {d: key for d in ("north", "south", "east", "west", "up", "down") if d not in skip}
+    faces.update(over)
+    return (a, b, faces)
+
+
+def els(*boxes):
+    return [el(list(a), list(b), f) for a, b, f in boxes]
+
+
+def piece_state(name, models, extra=None):
+    """A furnishing's blockstate: facing x variant (variant n uses models[n], or the last), extra a property name
+    with a function (value, variant) -> model override."""
+    variants = {}
+    for f in FACINGS:
+        for v in range(10):
+            m = models[min(v, len(models) - 1)]
+            if extra:
+                prop, vals, fn = extra
+                for val in vals:
+                    variants["%s=%s,facing=%s,variant=%d" % (prop, val, f, v)] = dict({"model": rf + fn(val, v, m)}, **TURN[f])
+            else:
+                variants["facing=%s,variant=%d" % (f, v)] = dict({"model": rf + m}, **TURN[f])
+    state(name, {"variants": variants})
+
+
+def rf161_assets():
+    cut = {"render_type": "minecraft:cutout"}
+    # ---- the Hotel's rooms ----
+    for name, fn in (("hotel_walnut", walnut), ("hotel_drawers", walnut_drawers), ("hotel_wardrobe", wardrobe_front(False)),
+                     ("hotel_wardrobe_top", wardrobe_front(True)), ("hotel_duvet", duvet), ("hotel_pillow", pillow),
+                     ("hotel_tufted", tufted), ("hotel_velvet", velvet), ("hotel_marble", marble), ("hotel_soot", soot),
+                     ("hotel_fire", fire), ("hotel_logs", logs), ("hotel_gilt", gilt), ("hotel_mirror", mirror)):
+        tex(name, fn)
+    T = {"particle": rf + "hotel_walnut", "wood": rf + "hotel_walnut", "drawers": rf + "hotel_drawers", "duvet": rf + "hotel_duvet",
+         "pillow": rf + "hotel_pillow", "tufted": rf + "hotel_tufted", "velvet": rf + "hotel_velvet", "marble": rf + "hotel_marble",
+         "soot": rf + "hotel_soot", "fire": rf + "hotel_fire", "logs": rf + "hotel_logs", "brass": rf + "hotel_brass",
+         "wardrobe": rf + "hotel_wardrobe", "wardrobe_top": rf + "hotel_wardrobe_top"}
+    W = "wood"
+    # The bed: two wide, two long, foot to the north; turned-down duvet, two pillows, a tall buttoned headboard.
+    bed = [box((1, 0, 1), (3, 3, 3), W), box((29, 0, 1), (31, 3, 3), W), box((1, 0, 29), (3, 3, 31), W), box((29, 0, 29), (31, 3, 31), W),
+           box((1, 3, 1), (31, 6, 31), W),
+           box((1, 6, 1), (31, 9, 30), "duvet"),
+           box((3, 9, 23), (15, 11.5, 29.5), "pillow"), box((17, 9, 23), (29, 11.5, 29.5), "pillow"),
+           box((0, 0, 30), (32, 22, 32), W, north="tufted"),
+           box((-0.5, 22, 29.5), (32.5, 24, 32), W),
+           box((0, 0, 0), (32, 11, 1.5), W)]
+    cut_models("hotel_bed", bed, 2, 2, T)
+    nightstand = els(box((1.5, 0, 1.5), (3, 2, 3), W), box((13, 0, 1.5), (14.5, 2, 3), W), box((1.5, 0, 13), (3, 2, 14.5), W),
+                     box((13, 0, 13), (14.5, 2, 14.5), W), box((1, 2, 1), (15, 12, 15), W, north="drawers"))
+    model("hotel_nightstand", {"parent": "minecraft:block/block", "textures": T, "elements": nightstand})
+    V = "velvet"
+    model("hotel_armchair", {"parent": "minecraft:block/block", "textures": T, "elements": els(
+        box((2, 0, 2), (3.5, 3, 3.5), W), box((12.5, 0, 2), (14, 3, 3.5), W), box((2, 0, 12.5), (3.5, 3, 14), W), box((12.5, 0, 12.5), (14, 3, 14), W),
+        box((1, 3, 1), (15, 8, 15), V), box((1, 8, 12), (15, 21, 15.5), V),
+        box((0, 6, 1.5), (3, 12, 15), V), box((13, 6, 1.5), (16, 12, 15), V),
+        box((0, 12, 10), (3, 20, 15), V), box((13, 12, 10), (16, 20, 15), V))})
+    model("hotel_wardrobe", {"parent": "minecraft:block/block", "textures": T, "elements": els(
+        box((0, 0, 2), (16, 16, 16), W, north="wardrobe"))})
+    model("hotel_wardrobe_top", {"parent": "minecraft:block/block", "textures": T, "elements": els(
+        box((0, 0, 2), (16, 12, 16), W, north="wardrobe_top"), box((-0.5, 12, 1), (16.5, 14, 16), W))})
+    model("hotel_desk", {"parent": "minecraft:block/block", "textures": T, "elements": els(
+        box((0, 12, 4), (16, 13, 16), W), box((1, 0, 5), (6, 12, 15), W, north="drawers"),
+        box((14, 0, 5), (15, 12, 6), W), box((14, 0, 14), (15, 12, 15), W),
+        box((9, 13, 11), (12, 15, 13), "brass"))})
+    model("hotel_fireplace", dict({"parent": "minecraft:block/block", "textures": T, "elements": els(
+        box((0, 0, 4), (16, 1, 16), "marble"),
+        box((0, 1, 6), (3, 12, 16), "marble"), box((13, 1, 6), (16, 12, 16), "marble"),
+        box((-1, 12, 5), (17, 15, 16), "marble"), box((3, 1, 14), (13, 12, 16), "soot"),
+        box((4, 1, 9), (12, 3, 12), "logs"),
+        ((4, 2, 10.5), (12, 11, 10.5), {"north": "fire", "south": "fire"}),
+        ((8, 2, 7), (8, 11, 14), {"east": "fire", "west": "fire"}))}, **cut))
+    piece_state("hotel_furniture", ["hotel_bed_0_1", "hotel_bed_1_1", "hotel_bed_0_0", "hotel_bed_1_0", "hotel_nightstand",
+                                    "hotel_armchair", "hotel_wardrobe", "hotel_wardrobe_top", "hotel_desk", "hotel_fireplace"])
+    # Paintings (and a mirror) in gilt frames, two blocks wide: half 0 the frame's right side as you face it.
+    pmodels = []
+    for n in range(ARTS + 1):
+        for half in range(2):
+            name = "hotel_painting_%d_%d" % (n, half)
+            canvas = rf + ("hotel_mirror" if n == ARTS else "hotel_art_%d_%d" % (n, half))
+            if n < ARTS:
+                tex("hotel_art_%d_%d" % (n, half), art(n, half))
+            g = "gilt"
+            outer = box((0, 0.5, 14.5), (1.5, 15.5, 16), g) if half == 0 else box((14.5, 0.5, 14.5), (16, 15.5, 16), g)
+            model(name, {"parent": "minecraft:block/block", "textures": {"particle": rf + "hotel_gilt", g: rf + "hotel_gilt", "canvas": canvas},
+                         "elements": els(((0, 2, 15.5), (16, 14, 16), {"north": "canvas"}),
+                                         box((0, 0.5, 14.5), (16, 2, 16), g), box((0, 14, 14.5), (16, 15.5, 16), g),
+                                         outer)})
+            pmodels.append(name)
+    piece_state("hotel_painting", pmodels)
+    # The fringed lamp on the nightstand.
+    for on in ("on", "off"):
+        b, sh = "brass", "shade"
+        model("hotel_lamp_" + on, {"parent": "minecraft:block/block", "textures": {
+            "particle": rf + "hotel_brass", b: rf + "hotel_brass", sh: rf + "hotel_shade_" + on, "bulb": rf + "pendant_bulb_" + on},
+            "elements": els(box((5.5, 0, 5.5), (10.5, 1, 10.5), b), box((7.5, 1, 7.5), (8.5, 7, 8.5), b, skip=("up", "down")),
+                            box((4, 7, 4), (12, 12, 12), sh, skip=("down",)),
+                            ((4.5, 7.01, 4.5), (11.5, 7.01, 11.5), {"down": "bulb"}),
+                            box((3.5, 6, 3.5), (12.5, 7, 12.5), sh, skip=("up",)))})
+    lamp("hotel_lamp", "hotel_lamp_on", "hotel_lamp_off")
+
+    # ---- the Boiler Rooms' machine shops ----
+    for name, fn in (("machine_paint", machine_paint), ("machine_steel", machine_steel), ("machine_dark", machine_dark),
+                     ("machine_hazard", hazard), ("machine_saw_blade", saw_blade), ("machine_grinder_wheel", grinder_wheel),
+                     ("machine_flywheel", flywheel), ("machine_tool_cabinet", tool_cabinet), ("machine_press_head", press_head)):
+        tex(name, fn)
+    M = {"particle": rf + "machine_paint", "paint": rf + "machine_paint", "steel": rf + "machine_steel", "dark": rf + "machine_dark",
+         "hazard": rf + "machine_hazard", "blade": rf + "machine_saw_blade", "wheel": rf + "machine_grinder_wheel",
+         "fly": rf + "machine_flywheel", "cabinet": rf + "machine_tool_cabinet", "head": rf + "machine_press_head",
+         "plate": rf + "boiler_floor_4"}
+    P, S, D = "paint", "steel", "dark"
+
+    def mm(name, boxes, cutout=False):
+        data = {"parent": "minecraft:block/block", "textures": M, "elements": els(*boxes)}
+        if cutout:
+            data.update(cut)
+        model(name, data)
+    mm("machine_lathe", [box((2, 0, 5), (4, 6, 11), P), box((12, 0, 5), (14, 6, 11), P), box((1, 6, 5), (15, 9, 11), S),
+                         box((1, 9, 4), (6, 15, 12), P), box((6, 10, 6.5), (8, 14, 9.5), S), box((8, 11.5, 7.5), (13, 12.5, 8.5), S),
+                         box((13, 9, 6), (15, 13, 10), P), box((3, 15, 6), (5, 16, 10), D)])
+    mm("machine_drill", [box((2, 0, 2), (14, 2, 14), P), box((6.5, 2, 10), (9.5, 16, 13), S), box((4, 8, 2), (12, 9, 10), P),
+                         box((7, 2, 10.5), (9, 8, 12.5), D)])
+    mm("machine_drill_head", [box((6.5, 0, 10), (9.5, 4, 13), S), box((4, 4, 4), (12, 12, 14), P), box((5, 8, 13), (11, 14, 16), D),
+                              box((7.5, 0, 7.5), (8.5, 4, 8.5), S, skip=("up",)), box((12, 7, 7.5), (16, 7.5, 8), S),
+                              box((15, 6, 7), (16, 8.5, 8.5), D)])
+    mm("machine_saw", [box((2, 0, 2), (14, 10, 14), P), box((1, 10, 1), (15, 12, 15), S),
+                       ((7.75, 8, 3), (8.25, 16, 13), {"east": "blade", "west": "blade"}), box((1, 12, 1), (2.5, 14, 15), S)], True)
+    mm("machine_press_die", [box((0, 0, 0), (16, 3, 16), D, up="plate"), box((3, 3, 3), (13, 4, 13), S),
+                             box((0, 3, 6), (2, 32, 10), P), box((14, 3, 6), (16, 32, 10), P)])
+    for active in (False, True):
+        lo = -14 if active else 8
+        mm("machine_press_ram_%s" % ("down" if active else "up"),
+           [box((3, lo, 3), (13, 16, 13), S, down="dark"), box((2, lo, 2), (14, lo + 2, 14), D),
+            box((0, 0, 6), (2, 16, 10), P), box((14, 0, 6), (16, 16, 10), P)])
+    mm("machine_press_head", [box((0, 0, 0), (16, 16, 16), P, north="head", south="head", east="head", west="head")])
+    mm("machine_grinder", [box((4, 0, 4), (12, 1, 12), P), box((6.5, 1, 6.5), (9.5, 9, 9.5), P), box((5, 9, 6), (11, 13, 10), P),
+                           ((3, 8, 6), (5, 14, 10), {"east": "wheel", "west": "wheel", "up": "dark", "down": "dark", "north": "dark", "south": "dark"}),
+                           ((11, 8, 6), (13, 14, 10), {"east": "wheel", "west": "wheel", "up": "dark", "down": "dark", "north": "dark", "south": "dark"}),
+                           box((2.5, 11, 5.5), (5.5, 14.5, 10.5), D, skip=("down", "east", "west", "north")),
+                           box((10.5, 11, 5.5), (13.5, 14.5, 10.5), D, skip=("down", "east", "west", "north"))], True)
+    mm("machine_flywheel", [box((5, 0, 9), (11, 5, 14), P), box((6, 5, 9), (10, 9, 14), D),
+                            ((0.5, 0, 7.5), (15.5, 15, 8.5), {"north": "fly", "south": "fly"}),
+                            box((7, 6, 7), (9, 8, 9), S)], True)
+    mm("machine_cabinet", [box((0, 0, 3), (16, 16, 16), "cabinet", up=P, down=P, east=P, west=P, south=P)])
+    models = ["machine_lathe", "machine_drill", "machine_drill_head", "machine_saw", "machine_press_die", "machine_press_ram_up",
+              "machine_press_head", "machine_grinder", "machine_flywheel", "machine_cabinet"]
+    piece_state("machine", models, ("active", ("false", "true"),
+                                    lambda val, v, m: "machine_press_ram_down" if v == 5 and val == "true" else m))
+
+    # ---- the Mall's fittings ----
+    for name, fn in (("mall_mannequin", mannequin), ("mall_arcade_side", arcade_side), ("mall_arcade_front", arcade_front),
+                     ("mall_arcade_panel", arcade_panel), ("mall_arcade_screen_on", arcade_screen(True)),
+                     ("mall_arcade_screen_off", arcade_screen(False)), ("mall_arcade_marquee", arcade_marquee),
+                     ("mall_table", fc_table), ("mall_chair", fc_chair), ("mall_counter_glass", counter_glass),
+                     ("mall_jewel", jewel), ("mall_horse", carousel_horse), ("mall_saddle", carousel_saddle), ("mall_payphone", payphone),
+                     ("mall_handset", handset)):
+        tex(name, fn)
+    X = {"particle": rf + "mall_chrome", "chrome": rf + "mall_chrome", "plastic": rf + "mall_mannequin", "side": rf + "mall_arcade_side",
+         "front": rf + "mall_arcade_front", "panel": rf + "mall_arcade_panel", "screen": rf + "mall_arcade_screen_on",
+         "marquee": rf + "mall_arcade_marquee", "table": rf + "mall_table", "chair": rf + "mall_chair",
+         "glass": rf + "mall_counter_glass", "jewel": rf + "mall_jewel", "horse": rf + "mall_horse", "saddle": rf + "mall_saddle",
+         "brass": rf + "hotel_brass", "phone": rf + "mall_payphone", "handset": rf + "mall_handset", "wood": rf + "mall_tile_5"}
+    C, PL = "chrome", "plastic"
+    for n in range(4):
+        tex("mall_garment_%d" % n, garment(n))
+        X["garment%d" % n] = rf + "mall_garment_%d" % n
+
+    def fx(name, boxes, rtype=None):
+        data = {"parent": "minecraft:block/block", "textures": X, "elements": els(*boxes)}
+        if rtype:
+            data["render_type"] = rtype
+        model(name, data)
+    fx("mall_mannequin", [box((4, 0, 4), (12, 1, 12), C), box((7.5, 1, 7.5), (8.5, 3, 8.5), C, skip=("up", "down")),
+                          box((5, 3, 6.5), (7.5, 14, 9.5), PL), box((8.5, 3, 6.5), (11, 14, 9.5), PL), box((4.5, 13, 6), (11.5, 16, 10), PL)])
+    fx("mall_mannequin_top", [box((4.5, 0, 6), (11.5, 9, 10), PL), box((3, 0, 6.5), (4.5, 9, 9.5), PL), box((11.5, 0, 6.5), (13, 9, 9.5), PL),
+                              box((7, 9, 7), (9, 10, 9), PL), box((5.5, 10, 5.5), (10.5, 15, 10.5), PL)])
+    fx("mall_arcade", [box((1, 0, 2), (15, 16, 15), "side", north="front", up="side"),
+                       box((1, 12, 0), (15, 14, 4), "side", up="panel", north="front")])
+    for on in ("on", "off"):
+        X["screen"] = rf + "mall_arcade_screen_" + on
+        fx("mall_arcade_top_" + on, [box((1, 0, 4), (15, 10, 15), "side", north="screen"), box((1, 10, 2), (15, 14, 15), "side", north="marquee"),
+                                     box((1, 0, 2), (2, 10, 4), "side"), box((14, 0, 2), (15, 10, 4), "side")])
+    X["screen"] = rf + "mall_arcade_screen_on"
+    fx("mall_table", [box((4, 0, 4), (12, 1, 12), C), box((7, 1, 7), (9, 11, 9), C, skip=("up", "down")), box((1, 11, 1), (15, 12, 15), "table")])
+    fx("mall_chair", [box((3, 0, 3), (4, 7, 4), C), box((12, 0, 3), (13, 7, 4), C), box((3, 0, 12), (4, 7, 13), C), box((12, 0, 12), (13, 7, 13), C),
+                      box((3, 7, 3), (13, 8, 13), "chair"), box((3, 8, 12), (13, 16, 13), "chair")])
+    fx("mall_rack", [box((0.5, 0, 6), (1.5, 15, 10), C), box((14.5, 0, 6), (15.5, 15, 10), C), box((0, 14, 7.5), (16, 15, 8.5), C),
+                     box((0, 0, 5), (2, 1, 11), C), box((14, 0, 5), (16, 1, 11), C)]
+       + [b for i, bx in enumerate((2, 5, 8, 11)) for b in (
+           box((bx + 1, 13.5, 7.75), (bx + 1.5, 14, 8.25), C),  # the hanger's hook
+           box((bx, 10.5, 6.5), (bx + 2.5, 13.5, 9.5), "garment%d" % i),  # shoulders
+           box((bx, 3.5, 5.5), (bx + 2.5, 10.5, 10.5), "garment%d" % i))])  # the body, wider
+    fx("mall_counter", [box((0, 0, 2), (16, 4, 14), "wood"), ((0, 4, 2), (16, 14, 14), {d: "glass" for d in ("north", "south", "east", "west")}),
+                        box((0, 14, 2), (16, 15, 14), C), box((3, 4, 5), (6, 5.5, 8), "jewel"), box((9, 4, 7), (13, 5, 10), "jewel")],
+       "minecraft:translucent")
+    fx("mall_horse", [box((7.5, 0, 7.5), (8.5, 32, 8.5), "brass", skip=("down",)),
+                      box((5, 7, 2), (11, 13, 14), "horse"),  # the barrel
+                      box((5.5, 11, -1), (10.5, 19, 4), "horse"),  # the neck, rearing
+                      box((6, 16, -5), (10, 20, -1), "horse"),  # the head
+                      box((7, 18, 2), (9, 20, 4), "saddle"),  # the mane's crest
+                      box((5, 1, 1), (7, 7, 3.5), "horse"), box((9, 3, 0), (11, 9, 2.5), "horse"),  # forelegs, one raised
+                      box((5, 0, 11.5), (7, 7, 14), "horse"), box((9, 0, 11.5), (11, 7, 14), "horse"),
+                      box((7, 8, 14), (9, 12, 17), "saddle"),  # the tail
+                      box((4.5, 12.5, 5), (11.5, 14, 11), "saddle")])
+    fx("mall_payphone", [box((4, 2, 12), (12, 15, 16), "phone", up="phone"), box((3, 7, 11), (4.5, 13, 13), "handset"),
+                         box((4, 15, 11), (12, 16, 16), C)])
+    piece_state("mall_fixture", ["mall_mannequin", "mall_mannequin_top", "mall_arcade", "mall_arcade_top_on", "mall_table", "mall_chair",
+                                 "mall_rack", "mall_counter", "mall_horse", "mall_payphone"])
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["rf156"]:
         rf156_assets()
+        rf161_assets()
+    elif sys.argv[1:] == ["rf161"]:
+        rf161_assets()
     else:
         main()
         rf156_assets()
+        rf161_assets()

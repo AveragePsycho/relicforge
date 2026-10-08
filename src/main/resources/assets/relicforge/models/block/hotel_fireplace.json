@@ -1,0 +1,278 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/hotel_walnut",
+    "wood": "relicforge:block/hotel_walnut",
+    "drawers": "relicforge:block/hotel_drawers",
+    "duvet": "relicforge:block/hotel_duvet",
+    "pillow": "relicforge:block/hotel_pillow",
+    "tufted": "relicforge:block/hotel_tufted",
+    "velvet": "relicforge:block/hotel_velvet",
+    "marble": "relicforge:block/hotel_marble",
+    "soot": "relicforge:block/hotel_soot",
+    "fire": "relicforge:block/hotel_fire",
+    "logs": "relicforge:block/hotel_logs",
+    "brass": "relicforge:block/hotel_brass",
+    "wardrobe": "relicforge:block/hotel_wardrobe",
+    "wardrobe_top": "relicforge:block/hotel_wardrobe_top"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        4
+      ],
+      "to": [
+        16,
+        1,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#marble"
+        },
+        "south": {
+          "texture": "#marble"
+        },
+        "east": {
+          "texture": "#marble"
+        },
+        "west": {
+          "texture": "#marble"
+        },
+        "up": {
+          "texture": "#marble"
+        },
+        "down": {
+          "texture": "#marble"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        1,
+        6
+      ],
+      "to": [
+        3,
+        12,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#marble"
+        },
+        "south": {
+          "texture": "#marble"
+        },
+        "east": {
+          "texture": "#marble"
+        },
+        "west": {
+          "texture": "#marble"
+        },
+        "up": {
+          "texture": "#marble"
+        },
+        "down": {
+          "texture": "#marble"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        1,
+        6
+      ],
+      "to": [
+        16,
+        12,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#marble"
+        },
+        "south": {
+          "texture": "#marble"
+        },
+        "east": {
+          "texture": "#marble"
+        },
+        "west": {
+          "texture": "#marble"
+        },
+        "up": {
+          "texture": "#marble"
+        },
+        "down": {
+          "texture": "#marble"
+        }
+      }
+    },
+    {
+      "from": [
+        -1,
+        12,
+        5
+      ],
+      "to": [
+        17,
+        15,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#marble",
+          "uv": [
+            0,
+            1,
+            16,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#marble",
+          "uv": [
+            0,
+            1,
+            16,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#marble"
+        },
+        "west": {
+          "texture": "#marble"
+        },
+        "up": {
+          "texture": "#marble",
+          "uv": [
+            0,
+            5,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#marble",
+          "uv": [
+            0,
+            0,
+            16,
+            11
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        1,
+        14
+      ],
+      "to": [
+        13,
+        12,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#soot"
+        },
+        "south": {
+          "texture": "#soot"
+        },
+        "east": {
+          "texture": "#soot"
+        },
+        "west": {
+          "texture": "#soot"
+        },
+        "up": {
+          "texture": "#soot"
+        },
+        "down": {
+          "texture": "#soot"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        1,
+        9
+      ],
+      "to": [
+        12,
+        3,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#logs"
+        },
+        "south": {
+          "texture": "#logs"
+        },
+        "east": {
+          "texture": "#logs"
+        },
+        "west": {
+          "texture": "#logs"
+        },
+        "up": {
+          "texture": "#logs"
+        },
+        "down": {
+          "texture": "#logs"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        2,
+        10.5
+      ],
+      "to": [
+        12,
+        11,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fire"
+        },
+        "south": {
+          "texture": "#fire"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        2,
+        7
+      ],
+      "to": [
+        8,
+        11,
+        14
+      ],
+      "faces": {
+        "east": {
+          "texture": "#fire"
+        },
+        "west": {
+          "texture": "#fire"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

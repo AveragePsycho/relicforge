@@ -1,0 +1,109 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/hotel_walnut",
+    "wood": "relicforge:block/hotel_walnut",
+    "drawers": "relicforge:block/hotel_drawers",
+    "duvet": "relicforge:block/hotel_duvet",
+    "pillow": "relicforge:block/hotel_pillow",
+    "tufted": "relicforge:block/hotel_tufted",
+    "velvet": "relicforge:block/hotel_velvet",
+    "marble": "relicforge:block/hotel_marble",
+    "soot": "relicforge:block/hotel_soot",
+    "fire": "relicforge:block/hotel_fire",
+    "logs": "relicforge:block/hotel_logs",
+    "brass": "relicforge:block/hotel_brass",
+    "wardrobe": "relicforge:block/hotel_wardrobe",
+    "wardrobe_top": "relicforge:block/hotel_wardrobe_top"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        2
+      ],
+      "to": [
+        16,
+        12,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wardrobe_top"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.5,
+        12,
+        1
+      ],
+      "to": [
+        16.5,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            2,
+            16,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            2,
+            16,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            1,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            16,
+            15
+          ]
+        }
+      }
+    }
+  ]
+}

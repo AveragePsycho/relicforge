@@ -53,7 +53,7 @@ public final class BackroomsClient {
             BackroomsLevels.Def level = mc.level == null ? null : BackroomsLevels.of(mc.level);
             if (level == null) return;
             event.setNearPlaneDistance(2.0f);
-            event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), level.fog()));
+            event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), level.fogAt(event.getCamera().getPosition().y)));
             event.setCanceled(true);
         }
     }

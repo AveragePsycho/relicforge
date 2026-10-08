@@ -11,6 +11,11 @@ import java.util.List;
  * caged bulbs, steam vents in the floor that blow when you least want them to, and now and then a boiler
  * hall: two storeys tall, a riveted boiler glowing in the middle, a grated catwalk round the top.
  *
+ * <p>rf161: and in most regions a machine shop, one storey of steel floor plate under sodium lamps, rows of
+ * machines still running with nobody at them: lathes, table saws, drill presses, bench grinders, open
+ * flywheels and power presses that stamp on their own clock, hazard paint round every one, hoist chains
+ * hanging over the gangways. The machines catch whatever brushes them.
+ *
  * <p>Each storey of each region is a {@link GridLevel} maze of small cells; steel stairs join each storey to
  * the next in every region. It's hot down here (the game side drains your hunger a little).
  */
@@ -19,6 +24,8 @@ public final class BoilerLevel extends GridLevel {
     static final int STAIR_WIDTH = 2, STAIR_RUN = 6, STAIR_OPEN = 1;
     /** A hall's cell rectangle (square, cells a side) and the catwalk's width round its top. */
     static final int HALL = 3, CATWALK = 2;
+    /** The share of regions with a machine shop (rf161). */
+    static final double SHOPS = 0.7;
 
     public enum Mood {
         /** Corridors and pipes. */
@@ -54,7 +61,14 @@ public final class BoilerLevel extends GridLevel {
         }
     }
 
-    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Hall hall, int epoch) implements Mazed {}
+    /** A machine shop (rf161): a cell rectangle (region-local, end exclusive) on storey {@code floor}. */
+    record Shop(int floor, int cx0, int cz0, int cx1, int cz1) {
+        boolean in(int lx, int lz) {
+            return lx >= cx0 && lx < cx1 && lz >= cz0 && lz < cz1;
+        }
+    }
+
+    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Hall hall, Shop shop, int epoch) implements Mazed {}
 
     public BoilerLevel(long worldSeed) {
         super(worldSeed, "boiler_rooms", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -97,18 +111,41 @@ public final class BoilerLevel extends GridLevel {
         return null;
     }
 
+    /** The region's machine shop, if it has one: clear of its flights and its hall, a cell in from its border. */
+    Shop shop(int rx, int rz, int epoch, Flight[] flights, Hall hall) {
+        SeededRandom r = rand(rx, rz, epoch, 0, "shop");
+        if (!r.chance(SHOPS)) return null;
+        for (int attempt = 0; attempt < 12; attempt++) {
+            int f = r.nextInt(FLOORS);
+            int w = r.chance(0.5) ? 3 : 2, d = 5 - w;
+            int x0 = r.nextInt(1, CELLS - w), z0 = r.nextInt(1, CELLS - d);
+            Shop s = new Shop(f, x0, z0, x0 + w, z0 + d);
+            boolean clash = hall != null && hall.covers(f) && x0 < hall.cx1() + 1 && x0 + w + 1 > hall.cx0() && z0 < hall.cz1() + 1 && z0 + d + 1 > hall.cz0();
+            for (Flight fl : flights) {
+                if (fl == null || !(fl.floor() >= f - 1 && fl.floor() <= f)) continue;
+                for (int z = z0 - 1; z <= z0 + d; z++) for (int x = x0 - 1; x <= x0 + w; x++) if (fl.touches(x, z)) clash = true;
+            }
+            if (!clash) return s;
+        }
+        return null;
+    }
+
     Storey storey(int rx, int rz, int epoch, int floor) {
         Mood mood = mood(rx, rz, epoch, floor);
         Flight[] fl = flights(rx, rz, epoch, STAIR_WIDTH, STAIR_RUN, 1);
         Flight up = floor + 1 < FLOORS ? fl[floor] : null, down = floor > 0 ? fl[floor - 1] : null;
         Hall hall = hall(rx, rz, epoch, fl);
+        Shop shop = shop(rx, rz, epoch, fl, hall);
+        if (shop != null && shop.floor() != floor) shop = null;
         if (hall != null && !hall.covers(floor)) hall = null;
         List<int[]> forced = new ArrayList<>();
         if (up != null) forced.add(crossing(up));
         if (down != null) forced.add(crossing(down));
-        List<int[]> rooms = hall == null ? List.of() : List.of(new int[] {hall.cx0(), hall.cz0(), hall.cx1(), hall.cz1()});
+        List<int[]> rooms = new ArrayList<>();
+        if (hall != null) rooms.add(new int[] {hall.cx0(), hall.cz0(), hall.cx1(), hall.cz1()});
+        if (shop != null) rooms.add(new int[] {shop.cx0(), shop.cz0(), shop.cx1(), shop.cz1()});
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
-        return new Storey(m[0], m[1], mood, up, down, hall, epoch);
+        return new Storey(m[0], m[1], mood, up, down, hall, shop, epoch);
     }
 
     @Override
@@ -139,6 +176,9 @@ public final class BoilerLevel extends GridLevel {
         Part part = part(ax, az);
         Hall hall = st.hall();
         boolean inHall = hall != null && hall.in(lxc, lzc) && !(part != Part.INSIDE && (onHallEdge(hall, ax, az, lxc, lzc)));
+        Shop shop = st.shop();
+        boolean inShop = shop != null && shop.in(lxc, lzc) && !(part != Part.INSIDE && ((ax[1] == 0 && lxc == shop.cx0()) || (az[1] == 0 && lzc == shop.cz0())));
+        int[] sl = inShop ? rectLocal(shop.cx0(), shop.cz0(), shop.cx1(), shop.cz1(), rx, rz, x, z) : null;
 
         int downStep = st.down() == null ? -1 : flightStep(st.down(), rx, rz, x, z);
         int upStep = st.up() == null ? -1 : flightStep(st.up(), rx, rz, x, z);
@@ -148,6 +188,7 @@ public final class BoilerLevel extends GridLevel {
         if (downStep < STAIR_OPEN) {
             int floorTile;
             if (inHall && hall.floor() + 1 == f) floorTile = catwalk(hall, rx, rz, x, z) ? Tile.GRATE : Tile.AIR;
+            else if (inShop) floorTile = Tile.of(Tile.BOILER_FLOOR, operator(sl) ? 4 : 3);
             else floorTile = floorTile(ep, x, z, f, mood, part);
             out.set(x, b, z, floorTile);
         }
@@ -186,7 +227,9 @@ public final class BoilerLevel extends GridLevel {
             int railFacing = catwalkRail(hall, rx, rz, x, z);
             if (railFacing >= 0) out.set(x, b + 1, z, Tile.of(Tile.RAILING, railFacing));
         }
-        if (rail) out.set(x, b + 1, z, Tile.of(Tile.RAILING, railSide(st.down(), rx, rz, x, z)));
+        int side = rail ? railSide(st.down(), rx, rz, x, z) : -1;
+        if (side >= 0) out.set(x, b + 1, z, Tile.of(Tile.RAILING, side));
+        if (inShop && machines(ep, f, sl, rx, rz, b, x, z, out)) return;
         if (part == Part.INSIDE && !(inHall && hall.floor() + 1 == f)) {
             // Along the walls: pipes at the top, a caged bulb, a valve.
             int against = against(cache, f, ax, az);
@@ -241,6 +284,8 @@ public final class BoilerLevel extends GridLevel {
             int lx = Math.floorMod(cx, CELLS), lz = Math.floorMod(cz, CELLS);
             Hall h = st.hall();
             if (h != null && lx > h.cx0() && lx < h.cx1() && lz > h.cz0() && lz < h.cz1()) return 0; // inside a hall
+            Shop s = st.shop();
+            if (s != null && lx > s.cx0() && lx < s.cx1() && lz > s.cz0() && lz < s.cz1()) return 0; // inside a shop
             boolean any = west(cache, cx, cz, f) != Edge.OPEN || west(cache, cx, cz - 1, f) != Edge.OPEN
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.5 ? 1 : 0;
@@ -277,10 +322,70 @@ public final class BoilerLevel extends GridLevel {
 
     /** Hall-local block offsets {x, z, width, depth} of a column (from the hall's first inside block). */
     private int[] hallLocal(Hall h, int rx, int rz, int x, int z) {
+        return rectLocal(h.cx0(), h.cz0(), h.cx1(), h.cz1(), rx, rz, x, z);
+    }
+
+    /** Block offsets {x, z, width, depth} of a column in a cell rectangle (from its first inside block). */
+    private int[] rectLocal(int cx0, int cz0, int cx1, int cz1, int rx, int rz, int x, int z) {
         int[] cx = cuts(true, rx), cz = cuts(false, rz);
-        int ox = rx * span() + cx[h.cx0()] + 1, oz = rz * span() + cz[h.cz0()] + 1;
-        int w = cx[h.cx1()] - cx[h.cx0()] - 1, d = cz[h.cz1()] - cz[h.cz0()] - 1;
+        int ox = rx * span() + cx[cx0] + 1, oz = rz * span() + cz[cz0] + 1;
+        int w = cx[cx1] - cx[cx0] - 1, d = cz[cz1] - cz[cz0] - 1;
         return new int[] {x - ox, z - oz, w, d};
+    }
+
+    /**
+     * The machine station nearest a shop column ({@code l} its {@link #rectLocal}) if the column is on it or
+     * round it: {station x, station z}, else null. Stations stand in rows every four blocks (a gangway three wide
+     * between), every third block along a row, clear of the walls.
+     */
+    private static int[] station(int[] l) {
+        int sx = Math.round((l[0] - 1) / 3f) * 3 + 1, sz = Math.round((l[1] - 1) / 4f) * 4 + 1;
+        if (sx < 1 || sx > l[2] - 2 || sz < 1 || sz > l[3] - 3) return null;
+        return Math.abs(l[0] - sx) <= 1 && Math.abs(l[1] - sz) <= 1 ? new int[] {sx, sz} : null;
+    }
+
+    /** Whether a shop column is where a machine's operator stands (in front of it, painted keep-clear). */
+    private static boolean operator(int[] l) {
+        int[] st = station(l);
+        return st != null && st[0] == l[0] && st[1] + 1 == l[1];
+    }
+
+    /**
+     * A machine shop's machinery at a column: the machine on a station (facing the gangway south of it), a hoist
+     * chain or a lamp over a gangway. Returns whether it finished the column (a lamp in the ceiling); else the
+     * column goes on as usual (pipes along the walls, the ceiling).
+     */
+    private boolean machines(int ep, int f, int[] l, int rx, int rz, int b, int x, int z, Out out) {
+        int[] st = station(l);
+        if (st != null && st[0] == l[0] && st[1] == l[1]) {
+            double r = hash(ep, rx * 97 + st[0], rz * 89 + st[1], f, 111);
+            int face = Tile.S;
+            if (r < 0.18) out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_SAW));
+            else if (r < 0.36) out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_LATHE));
+            else if (r < 0.54) {
+                out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_PRESS_DIE));
+                out.set(x, b + 3, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_PRESS_RAM));
+                out.set(x, b + 4, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_PRESS_HEAD));
+            } else if (r < 0.68) out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_GRINDER));
+            else if (r < 0.82) {
+                out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_DRILL));
+                out.set(x, b + 2, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_DRILL_HEAD));
+            } else if (r < 0.92) out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_FLYWHEEL));
+            else out.set(x, b + 1, z, Tile.piece(Tile.MACHINE, face, Tile.MACH_CABINET));
+            return false;
+        }
+        int lane = Math.floorMod(l[1] - 1, 4);
+        if (lane == 2 && l[0] > 0 && l[0] < l[2] - 1 && l[1] < l[3] - 1) {
+            if (Math.floorMod(l[0], 4) == 1) {
+                out.set(x, b + 5, z, Tile.of(Tile.SODIUM_LAMP, lampState(hash(ep, x, z, f, 112), 0.2, 0.15)));
+                return true;
+            }
+            if (Math.floorMod(l[0], 5) == 3 && hash(ep, x, z, f, 113) < 0.5) {
+                out.set(x, b + 4, z, Tile.of(Tile.CHAIN, 0));
+                if (hash(ep, x, z, f, 114) < 0.6) out.set(x, b + 3, z, Tile.of(Tile.CHAIN, 0));
+            }
+        }
+        return false;
     }
 
     /** Whether a column of a hall's upper storey is catwalk (the ring round its walls). */
@@ -334,7 +439,7 @@ public final class BoilerLevel extends GridLevel {
             int dx = d == Tile.E ? 1 : d == Tile.W ? -1 : 0, dz = d == Tile.S ? 1 : d == Tile.N ? -1 : 0;
             if (flightStep(fl, rx, rz, x + dx, z + dz) >= STAIR_OPEN) return d;
         }
-        return Tile.N;
+        return -1; // a corner: no rail of its own
     }
 
     /** The catwalk rail's side (toward the drop) on a hall's upper storey, or -1. */

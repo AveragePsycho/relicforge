@@ -139,7 +139,8 @@ public class BackroomsPreview {
             case Tile.AIR, Tile.WATER, Tile.PARTITION, Tile.DESK, Tile.CHAIR, Tile.MONITOR, Tile.STAIR, Tile.STAIR_TOP,
                     Tile.CONCRETE_SLAB, Tile.CAR, Tile.PIPES, Tile.GRATE, Tile.CAGED_LAMP, Tile.VALVE, Tile.POOL_STAIR,
                     Tile.POOL_LADDER, Tile.RAILING, Tile.STEEL_STAIR, Tile.SHUTTER, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.SCONCE,
-                    Tile.READING_LAMP, Tile.DEAD_PLANT, Tile.HOTEL_STAIR, Tile.SCHOOL_STAIR, Tile.LIBRARY_STAIR -> false;
+                    Tile.READING_LAMP, Tile.DEAD_PLANT, Tile.HOTEL_STAIR, Tile.SCHOOL_STAIR, Tile.LIBRARY_STAIR,
+                    Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.HOTEL_LAMP, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.CHAIN -> false;
             case Tile.BOILER -> (Tile.variant(t) & 3) != Tile.BOILER_FLUE;
             default -> true;
         };
@@ -157,6 +158,9 @@ public class BackroomsPreview {
         if (k == Tile.CHANDELIER && Tile.variant(t) != Tile.LAMP_DEAD) return 15;
         if (k == Tile.PENDANT && Tile.variant(t) != Tile.LAMP_DEAD) return 13;
         if (k == Tile.READING_LAMP && Tile.variant(t) != Tile.LAMP_DEAD) return 11;
+        if (k == Tile.HOTEL_LAMP && Tile.variant(t) != Tile.LAMP_DEAD) return 11;
+        if (k == Tile.HOTEL_FURNITURE && Tile.piecePart(t) == Tile.FURN_FIREPLACE) return 13;
+        if (k == Tile.MALL_FIXTURE && Tile.piecePart(t) == Tile.FIX_ARCADE_TOP) return 7;
         if (k == Tile.SCONCE && ((Tile.variant(t) >> 2) & 3) != Tile.LAMP_DEAD) return 14;
         return 0;
     }
@@ -272,7 +276,7 @@ public class BackroomsPreview {
                 p.put("lit", "" + (v != Tile.LAMP_DEAD));
             }
             case Tile.CAGED_LAMP -> { b = "caged_lamp"; p.put("facing", DIR[v & 3]); p.put("lit", "" + (((v >> 2) & 3) != Tile.LAMP_DEAD)); }
-            case Tile.CAR -> { b = "parked_car"; p.put("facing", DIR[v & 3]); p.put("part", "" + ((v >> 2) & 7)); p.put("colour", "" + ((v >> 5) & 3)); }
+            case Tile.CAR -> { b = "parked_car"; p.put("facing", DIR[v & 3]); p.put("part", "" + ((v >> 2) & 31)); p.put("colour", "" + ((v >> 7) & 3)); }
             case Tile.PIPES -> { b = "wall_pipes"; p.put("facing", DIR[v & 3]); }
             case Tile.VALVE -> { b = "valve_wheel"; p.put("facing", DIR[v & 3]); }
             case Tile.RAILING -> { b = "backrooms_railing"; p.put("facing", DIR[v & 3]); }
@@ -316,6 +320,20 @@ public class BackroomsPreview {
             case Tile.BOOKSHELF -> { b = "library_bookshelf"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.LIBRARY_FLOOR -> { b = "library_floor"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.LIBRARY_WALL -> { b = "library_wall"; p.put("variant", "" + Math.min(9, v)); }
+            // ---- rf161 ----
+            case Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE -> {
+                b = switch (Tile.kind(code)) {
+                    case Tile.HOTEL_FURNITURE -> "hotel_furniture";
+                    case Tile.HOTEL_PAINTING -> "hotel_painting";
+                    case Tile.MACHINE -> "machine";
+                    default -> "mall_fixture";
+                };
+                p.put("facing", DIR[v & 3]);
+                p.put("variant", "" + Math.min(9, (v >> 2) & 15));
+                if (Tile.kind(code) == Tile.MACHINE) p.put("active", "false");
+            }
+            case Tile.HOTEL_LAMP -> { b = "hotel_lamp"; p.put("lit", "" + (v != Tile.LAMP_DEAD)); }
+            case Tile.CHAIN -> { return null; } // vanilla's chain: no texture here
             case Tile.HOTEL_STAIR, Tile.SCHOOL_STAIR, Tile.LIBRARY_STAIR -> {
                 b = Tile.kind(code) == Tile.HOTEL_STAIR ? "hotel_stairs" : Tile.kind(code) == Tile.SCHOOL_STAIR ? "school_stairs" : "library_stairs";
                 p.put("facing", DIR[v & 3]);
@@ -621,7 +639,8 @@ public class BackroomsPreview {
     static boolean protrudes(int code) {
         return switch (Tile.kind(code)) {
             case Tile.DOOR_LOWER, Tile.DOOR_UPPER, Tile.LIGHT, Tile.LIGHT_FLICKER, Tile.LIGHT_DEAD,
-                    Tile.SODIUM_LAMP, Tile.CAR, Tile.RAILING, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.CHANDELIER, Tile.PENDANT -> true;
+                    Tile.SODIUM_LAMP, Tile.CAR, Tile.RAILING, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.CHANDELIER, Tile.PENDANT,
+                    Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE -> true;
             case Tile.CEILING -> Tile.variant(code) == Tile.VENT;
             case Tile.WALL, Tile.BASEBOARD, Tile.CROWN -> Tile.decor(code) == Tile.OUTLET || Tile.decor(code) == Tile.WALL_VENT;
             default -> false;
@@ -693,7 +712,8 @@ public class BackroomsPreview {
                     int kk = Tile.kind(code);
                     if ((kk == Tile.CHANDELIER || kk == Tile.PENDANT) && Tile.variant(code) != Tile.LAMP_DEAD && p[1] - Math.floor(p[1]) > 0.3
                             && p[1] - Math.floor(p[1]) < 0.999) lens = true;
-                    if ((kk == Tile.SCONCE && ((Tile.variant(code) >> 2) & 3) != Tile.LAMP_DEAD) || (kk == Tile.READING_LAMP && Tile.variant(code) != Tile.LAMP_DEAD)) lens = true;
+                    if ((kk == Tile.SCONCE && ((Tile.variant(code) >> 2) & 3) != Tile.LAMP_DEAD) || (kk == Tile.READING_LAMP && Tile.variant(code) != Tile.LAMP_DEAD)
+                            || (kk == Tile.HOTEL_LAMP && Tile.variant(code) != Tile.LAMP_DEAD)) lens = true;
                     double[] l = glows(code, hit.normal) || lens ? new double[] {1.05, 1.05, 1.02} : shade(p, hit.normal);
                     if (Tile.kind(code) == Tile.BOILER && emits(code) > 0 && hit.normal[1] == 0) l = new double[] {Math.max(l[0], 0.9), Math.max(l[1], 0.7), Math.max(l[2], 0.5)};
                     if (Tile.kind(code) == Tile.MONITOR && emits(code) > 0) l = new double[] {Math.max(l[0], 0.8), Math.max(l[1], 0.8), Math.max(l[2], 0.8)};

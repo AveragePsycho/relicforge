@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "facing=north,variant=0": {
+      "model": "relicforge:block/mall_mannequin"
+    },
+    "facing=north,variant=1": {
+      "model": "relicforge:block/mall_mannequin_top"
+    },
+    "facing=north,variant=2": {
+      "model": "relicforge:block/mall_arcade"
+    },
+    "facing=north,variant=3": {
+      "model": "relicforge:block/mall_arcade_top_on"
+    },
+    "facing=north,variant=4": {
+      "model": "relicforge:block/mall_table"
+    },
+    "facing=north,variant=5": {
+      "model": "relicforge:block/mall_chair"
+    },
+    "facing=north,variant=6": {
+      "model": "relicforge:block/mall_rack"
+    },
+    "facing=north,variant=7": {
+      "model": "relicforge:block/mall_counter"
+    },
+    "facing=north,variant=8": {
+      "model": "relicforge:block/mall_horse"
+    },
+    "facing=north,variant=9": {
+      "model": "relicforge:block/mall_payphone"
+    },
+    "facing=east,variant=0": {
+      "model": "relicforge:block/mall_mannequin",
+      "y": 90
+    },
+    "facing=east,variant=1": {
+      "model": "relicforge:block/mall_mannequin_top",
+      "y": 90
+    },
+    "facing=east,variant=2": {
+      "model": "relicforge:block/mall_arcade",
+      "y": 90
+    },
+    "facing=east,variant=3": {
+      "model": "relicforge:block/mall_arcade_top_on",
+      "y": 90
+    },
+    "facing=east,variant=4": {
+      "model": "relicforge:block/mall_table",
+      "y": 90
+    },
+    "facing=east,variant=5": {
+      "model": "relicforge:block/mall_chair",
+      "y": 90
+    },
+    "facing=east,variant=6": {
+      "model": "relicforge:block/mall_rack",
+      "y": 90
+    },
+    "facing=east,variant=7": {
+      "model": "relicforge:block/mall_counter",
+      "y": 90
+    },
+    "facing=east,variant=8": {
+      "model": "relicforge:block/mall_horse",
+      "y": 90
+    },
+    "facing=east,variant=9": {
+      "model": "relicforge:block/mall_payphone",
+      "y": 90
+    },
+    "facing=south,variant=0": {
+      "model": "relicforge:block/mall_mannequin",
+      "y": 180
+    },
+    "facing=south,variant=1": {
+      "model": "relicforge:block/mall_mannequin_top",
+      "y": 180
+    },
+    "facing=south,variant=2": {
+      "model": "relicforge:block/mall_arcade",
+      "y": 180
+    },
+    "facing=south,variant=3": {
+      "model": "relicforge:block/mall_arcade_top_on",
+      "y": 180
+    },
+    "facing=south,variant=4": {
+      "model": "relicforge:block/mall_table",
+      "y": 180
+    },
+    "facing=south,variant=5": {
+      "model": "relicforge:block/mall_chair",
+      "y": 180
+    },
+    "facing=south,variant=6": {
+      "model": "relicforge:block/mall_rack",
+      "y": 180
+    },
+    "facing=south,variant=7": {
+      "model": "relicforge:block/mall_counter",
+      "y": 180
+    },
+    "facing=south,variant=8": {
+      "model": "relicforge:block/mall_horse",
+      "y": 180
+    },
+    "facing=south,variant=9": {
+      "model": "relicforge:block/mall_payphone",
+      "y": 180
+    },
+    "facing=west,variant=0": {
+      "model": "relicforge:block/mall_mannequin",
+      "y": 270
+    },
+    "facing=west,variant=1": {
+      "model": "relicforge:block/mall_mannequin_top",
+      "y": 270
+    },
+    "facing=west,variant=2": {
+      "model": "relicforge:block/mall_arcade",
+      "y": 270
+    },
+    "facing=west,variant=3": {
+      "model": "relicforge:block/mall_arcade_top_on",
+      "y": 270
+    },
+    "facing=west,variant=4": {
+      "model": "relicforge:block/mall_table",
+      "y": 270
+    },
+    "facing=west,variant=5": {
+      "model": "relicforge:block/mall_chair",
+      "y": 270
+    },
+    "facing=west,variant=6": {
+      "model": "relicforge:block/mall_rack",
+      "y": 270
+    },
+    "facing=west,variant=7": {
+      "model": "relicforge:block/mall_counter",
+      "y": 270
+    },
+    "facing=west,variant=8": {
+      "model": "relicforge:block/mall_horse",
+      "y": 270
+    },
+    "facing=west,variant=9": {
+      "model": "relicforge:block/mall_payphone",
+      "y": 270
+    }
+  }
+}

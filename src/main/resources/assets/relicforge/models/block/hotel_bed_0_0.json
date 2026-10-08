@@ -1,0 +1,134 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/hotel_walnut",
+    "wood": "relicforge:block/hotel_walnut",
+    "drawers": "relicforge:block/hotel_drawers",
+    "duvet": "relicforge:block/hotel_duvet",
+    "pillow": "relicforge:block/hotel_pillow",
+    "tufted": "relicforge:block/hotel_tufted",
+    "velvet": "relicforge:block/hotel_velvet",
+    "marble": "relicforge:block/hotel_marble",
+    "soot": "relicforge:block/hotel_soot",
+    "fire": "relicforge:block/hotel_fire",
+    "logs": "relicforge:block/hotel_logs",
+    "brass": "relicforge:block/hotel_brass",
+    "wardrobe": "relicforge:block/hotel_wardrobe",
+    "wardrobe_top": "relicforge:block/hotel_wardrobe_top"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        3,
+        3,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        3,
+        1
+      ],
+      "to": [
+        16,
+        6,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        6,
+        1
+      ],
+      "to": [
+        16,
+        9,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#duvet"
+        },
+        "west": {
+          "texture": "#duvet"
+        },
+        "up": {
+          "texture": "#duvet"
+        },
+        "down": {
+          "texture": "#duvet"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        11,
+        1.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    }
+  ]
+}

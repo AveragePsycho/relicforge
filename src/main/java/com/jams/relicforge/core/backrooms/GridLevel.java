@@ -400,6 +400,30 @@ public abstract class GridLevel implements LevelPlan {
         return -1;
     }
 
+    /**
+     * rf161: a dead-end room's own frame, given the side it opens on ({@code e}, a Tile direction): {depth from
+     * the entrance wall (1 the row against it), offset across (1 the row against side {@code (e + 3) & 3}), the
+     * room's depth, its width}.
+     * On the entrance wall's own line the offset across is right too (the depth there is 0 or past the end).
+     */
+    protected static int[] roomLocal(int e, int[] ax, int[] az) {
+        return switch (e) {
+            case Tile.N -> new int[] {az[1], ax[1], az[2] - 1, ax[2] - 1};
+            case Tile.S -> new int[] {az[2] - az[1], ax[2] - ax[1], az[2] - 1, ax[2] - 1};
+            case Tile.W -> new int[] {ax[1], az[2] - az[1], ax[2] - 1, az[2] - 1};
+            default -> new int[] {ax[2] - ax[1], az[1], ax[2] - 1, az[2] - 1};
+        };
+    }
+
+    /** The side of a dead-end cell its one way out is on, or -1 if it has more (or none). */
+    protected <R extends Mazed> int deadEnd(Cache<R> cache, int f, int cx, int cz) {
+        if (ways(cache, f, cx, cz) != 1) return -1;
+        if (west(cache, cx, cz, f) != Edge.WALL) return Tile.W;
+        if (west(cache, cx + 1, cz, f) != Edge.WALL) return Tile.E;
+        if (north(cache, cx, cz, f) != Edge.WALL) return Tile.N;
+        return Tile.S;
+    }
+
     /** How many of a cell's four edges are ways through (1: a dead end, a room off the corridor). */
     protected <R extends Mazed> int ways(Cache<R> cache, int f, int cx, int cz) {
         int n = 0;
@@ -410,14 +434,14 @@ public abstract class GridLevel implements LevelPlan {
         return n;
     }
 
-    /** Where column (x, z) is on a flight's rim on the storey above: the side toward the hole, or -1. */
+    /** Where column (x, z) is on a flight's rim on the storey above: the side toward the hole, or -1 (corners too). */
     protected int rimSide(Flight fl, int rx, int rz, int x, int z, int open) {
         if (!flightRim(fl, rx, rz, x, z, open)) return -1;
         for (int d = 0; d < 4; d++) {
             int dx = d == Tile.E ? 1 : d == Tile.W ? -1 : 0, dz = d == Tile.S ? 1 : d == Tile.N ? -1 : 0;
             if (flightStep(fl, rx, rz, x + dx, z + dz) >= open) return d;
         }
-        return Tile.N;
+        return -1; // a corner: the rails either side of it meet there, it needs none of its own
     }
 
     /** A wall-line door now and then (a passage or a way out, sometimes): {@code kind | facing << 2}, or -1. */

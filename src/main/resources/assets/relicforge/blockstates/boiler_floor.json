@@ -10,10 +10,10 @@
       "model": "relicforge:block/boiler_floor_2"
     },
     "variant=3": {
-      "model": "relicforge:block/boiler_floor_0"
+      "model": "relicforge:block/boiler_floor_3"
     },
     "variant=4": {
-      "model": "relicforge:block/boiler_floor_0"
+      "model": "relicforge:block/boiler_floor_4"
     },
     "variant=5": {
       "model": "relicforge:block/boiler_floor_0"

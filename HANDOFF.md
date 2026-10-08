@@ -3325,3 +3325,42 @@ Jams: seepage shouldn't be a preset room; it should "backroomify" the area, an o
   wall, floor on top); the charge fill sits above all three, its highlight one more step up.
 - Jams: a trap's relic should drop only when an awl retrieves it. Breaking or blasting a wild array's block no longer
   drops its focus (`InscriptionService.lose`), and lifting it out of a wild array's slate needs an awl in hand.
+
+## rf161: the deeper levels deepened (parkade roof, hotel rooms, machine shops, mall fittings)
+
+Jams: deepen the levels besides the Lobby. The Parkade wants a top storey with endless huge columns into the sky
+and cars sized to the player; the Hotel ornate furnished rooms; the Boiler Rooms machine shops with dangerous
+machinery; the Mall more unique places and oddities. And fix the hotel and boiler stair railings (malformed, the
+boiler ones with broken textures).
+- **Railings**: `GridLevel.rimSide` and `BoilerLevel.railSide` return -1 at a stairwell's corners (they used to
+  fall back to north and stick out sideways). Models whose elements poke out of 0..16 (the boiler railing's posts,
+  lamps hung below their block) drew neighbouring texture pixels: `gen_backrooms_levels.model` now gives every such
+  face a uv pulled back onto the texture (`fit`).
+- **Parkade** (`ParkadeLevel`): 7 decks, the top one (`ROOF`) has no walls, ceiling or filler; giant columns 5x5 at
+  every second post each way (`COLOSSUS`) run to the dimension's top with caged lamps on their faces every 9
+  blocks; the other posts are lamp posts. Its own dimension type `parkade` (128 tall); `BackroomsLevels.Def.fogAt`
+  pushes the fog out to 64 on the roof. Bays are 10 blocks; cars are 3 wide, 5 long, 2 high (`Tile.car(facing, w,
+  l, layer, colour)`, `ParkedCarBlock.PART` 0-29, the cabin a block over rows 1-3 with a lower collision box);
+  roof stalls face away from the bay's giant column.
+- **Furnishings**: `BackroomsFurnitureBlock` (facing + variant, a shape per piece turned with the facing, light per
+  piece) and its kinds `HotelFurnitureBlock` (bed in four blocks, nightstand, armchair, wardrobe x2, desk, fireplace
+  with fire), `hotel_painting` (4 paintings in two halves and a mirror, no collision), `hotel_lamp`
+  (`TableLampBlock`), `MachineBlock`, `MallFixtureBlock`. Tile kinds 67-72 (`Tile.piece(kind, facing, part)` with
+  the `FURN_`, `MACH_`, `FIX_` parts; `CHAIN` is vanilla's chain). Carpet 4-6 (rug, rug border, room carpet),
+  hotel ceiling 2 (coffered), boiler floor 3-4 (steel plate, keep-clear paint).
+- **Hotel rooms** (`HotelLevel.room/furnish`): 80% of dead ends (not ballroom or stair cells). The room's way in
+  becomes a wall with a one-wide doorway at its end (wall code 4); no locked doors open into rooms. Layout from the
+  doorway (`GridLevel.roomLocal`): bed against the back wall with a painting over it and nightstands, wardrobe in the
+  first corner, fireplace halfway down that side with an armchair facing it, desk across (rooms 5+ wide).
+- **Machine shops** (`BoilerLevel.Shop`): 70% of regions, 3x2 or 2x3 cells on one storey clear of the hall and the
+  stairs. Stations every 3 blocks in rows every 4 (`station`), keep-clear paint in front, sodium lamps and hoist
+  chains over the gangways. Saw 6, flywheel 5 (and flings you), lathe 4, grinder 3 damage on touch (new damage type
+  `relicforge:machinery`); the press ram (b+3, crosshead b+4, die plate b+1) cycles once a random tick starts it,
+  stepping on the die brings it down 8 ticks later, 14 damage in the stroke.
+- **Mall** (`MallLevel.fitOut`): shops are CLOTHES (rails, mannequins along the back), ARCADE (cabinets, screens
+  light 7, chirps), EATERY (counter, tables and chairs), MANNEQUINS (a crowd facing the door) or EMPTY; crossings 9+
+  blocks with 3+ ways are food courts (35%); payphones on concourse walls (ring now and then, client sound); 40% of
+  atriums have a carousel (painted drum, horses on brass poles) instead of the fountain. Mannequins turn to face the
+  nearest player within 24 who isn't looking at them (scheduled ticks once a random tick starts them).
+- `BackroomsLevelsTest.shuffleStaysInItsRegion` counts only built blocks (the parkade's open sky doesn't change).
+- Previews: /mnt/project-files/backrooms/v8/. Not run in game.

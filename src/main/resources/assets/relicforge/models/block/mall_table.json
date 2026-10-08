@@ -1,0 +1,119 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/mall_chrome",
+    "chrome": "relicforge:block/mall_chrome",
+    "plastic": "relicforge:block/mall_mannequin",
+    "side": "relicforge:block/mall_arcade_side",
+    "front": "relicforge:block/mall_arcade_front",
+    "panel": "relicforge:block/mall_arcade_panel",
+    "screen": "relicforge:block/mall_arcade_screen_on",
+    "marquee": "relicforge:block/mall_arcade_marquee",
+    "table": "relicforge:block/mall_table",
+    "chair": "relicforge:block/mall_chair",
+    "glass": "relicforge:block/mall_counter_glass",
+    "jewel": "relicforge:block/mall_jewel",
+    "horse": "relicforge:block/mall_horse",
+    "saddle": "relicforge:block/mall_saddle",
+    "brass": "relicforge:block/hotel_brass",
+    "phone": "relicforge:block/mall_payphone",
+    "handset": "relicforge:block/mall_handset",
+    "wood": "relicforge:block/mall_tile_5",
+    "garment0": "relicforge:block/mall_garment_0",
+    "garment1": "relicforge:block/mall_garment_1",
+    "garment2": "relicforge:block/mall_garment_2",
+    "garment3": "relicforge:block/mall_garment_3"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        1,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chrome"
+        },
+        "south": {
+          "texture": "#chrome"
+        },
+        "east": {
+          "texture": "#chrome"
+        },
+        "west": {
+          "texture": "#chrome"
+        },
+        "up": {
+          "texture": "#chrome"
+        },
+        "down": {
+          "texture": "#chrome"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        1,
+        7
+      ],
+      "to": [
+        9,
+        11,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chrome"
+        },
+        "south": {
+          "texture": "#chrome"
+        },
+        "east": {
+          "texture": "#chrome"
+        },
+        "west": {
+          "texture": "#chrome"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        11,
+        1
+      ],
+      "to": [
+        15,
+        12,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#table"
+        },
+        "south": {
+          "texture": "#table"
+        },
+        "east": {
+          "texture": "#table"
+        },
+        "west": {
+          "texture": "#table"
+        },
+        "up": {
+          "texture": "#table"
+        },
+        "down": {
+          "texture": "#table"
+        }
+      }
+    }
+  ]
+}

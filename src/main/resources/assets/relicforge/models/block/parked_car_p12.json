@@ -1,0 +1,96 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "from": [
+        3,
+        4,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        14
+      ],
+      "faces": {
+        "south": {
+          "texture": "#rear",
+          "uv": [
+            0.0,
+            0.0,
+            4.952,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#body"
+        },
+        "up": {
+          "texture": "#body"
+        },
+        "down": {
+          "texture": "#under"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0,
+        0
+      ],
+      "to": [
+        7,
+        10,
+        6
+      ],
+      "faces": {
+        "south": {
+          "texture": "#tyre"
+        },
+        "east": {
+          "texture": "#tyre"
+        },
+        "west": {
+          "texture": "#tyre"
+        },
+        "down": {
+          "texture": "#tyre"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        4,
+        14
+      ],
+      "to": [
+        16,
+        7,
+        16
+      ],
+      "faces": {
+        "south": {
+          "texture": "#under"
+        },
+        "west": {
+          "texture": "#under"
+        },
+        "up": {
+          "texture": "#under"
+        },
+        "down": {
+          "texture": "#under"
+        }
+      }
+    }
+  ],
+  "textures": {
+    "front": "relicforge:block/parked_car_front",
+    "rear": "relicforge:block/parked_car_rear",
+    "glass": "relicforge:block/parked_car_glass",
+    "tyre": "relicforge:block/parked_car_tyre",
+    "under": "relicforge:block/parked_car_under"
+  }
+}

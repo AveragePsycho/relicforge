@@ -10,6 +10,12 @@ import java.util.List;
  * out, and in most regions an atrium open through every storey: galleries with glass balustrades round it,
  * a dry-tiled fountain at the bottom still holding a little water.
  *
+ * <p>rf161: the shops are fitted out now: clothes shops (rails, and mannequins along the back that turn to face
+ * you while you aren't looking), arcades (cabinets still lit and chirping), food-counter eateries with tables,
+ * and here and there a shop holding nothing but a crowd of mannequins. Big crossings are food courts; payphones
+ * hang on the walls and sometimes ring; some atriums have a carousel instead of the fountain, its horses frozen
+ * mid-gallop, a few notes playing now and then.
+ *
  * <p>Each storey of each region is a {@link GridLevel} maze of big cells, its ways through open shop fronts
  * or nothing at all; dead-end cells are the shops (carpet or wood inside). Dead escalators (steel steps) join
  * each storey to the next in every region.
@@ -19,6 +25,9 @@ public final class MallLevel extends GridLevel {
     static final int STAIR_WIDTH = 2, STAIR_RUN = 7, STAIR_OPEN = 2;
     /** The atrium's galleries: how far they stand out from its walls. */
     static final int GALLERY = 2;
+
+    /** What a shop sells (rf161). */
+    enum Shop { EMPTY, CLOTHES, ARCADE, EATERY, MANNEQUINS }
 
     public enum Mood {
         /** Most panels still on. */
@@ -130,15 +139,132 @@ public final class MallLevel extends GridLevel {
             if (upper) {
                 int edge = galleryEdge(at, rx, rz, x, z, GALLERY);
                 if (edge >= 0) out.set(x, b + 1, z, Tile.of(Tile.GLASS_RAIL, edge));
+            } else if (hash(ep, rx, rz, at.floor(), 121) < 0.4) {
+                carousel(at, rx, rz, x, z, b, out);
             } else {
                 fountain(at, rx, rz, x, z, b, out);
             }
+        } else if (part == Part.INSIDE && fitOut(cache, st, f, ax, az, b, x, z, out)) {
+            // a shop's fittings, a food court, a payphone
         } else if (part == Part.INSIDE && ax[1] == ax[2] / 2 && az[1] == az[2] / 2 && ax[2] >= 7 && az[2] >= 7
                 && ways(cache, f, ax[0], az[0]) >= 2 && hash(ep, ax[0], az[0], f, 51) < 0.35) {
             out.set(x, b + 1, z, Tile.of(Tile.PLANTER, 0));
             out.set(x, b + 2, z, Tile.of(Tile.DEAD_PLANT, 0));
         }
         ceiling(st, in, gal, f, ax, az, b, x, z, out);
+    }
+
+    /**
+     * A shop's fittings, a food court's tables, a payphone on a concourse wall: true if it put something here
+     * (the planter is left out then).
+     */
+    private boolean fitOut(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az, int b, int x, int z, Out out) {
+        int cx = ax[0], cz = az[0], ep = st.epoch();
+        int e = shopSide(cache, st, f, cx, cz);
+        if (e >= 0) return shop(shop(ep, cx, cz, f), e, roomLocal(e, ax, az), ep, f, b, x, z, out);
+        int ways = ways(cache, f, cx, cz);
+        if (ways >= 3 && ax[2] >= 9 && az[2] >= 9 && hash(ep, cx, cz, f, 131) < 0.35) {
+            // A food court: tables in a grid, a chair each side.
+            int u = ax[1] - 1, v = az[1] - 1, w = ax[2] - 1, d = az[2] - 1;
+            if (u < 1 || v < 1 || u > w - 2 || v > d - 2) return false;
+            int tu = Math.floorMod(u - 1, 4), tv = Math.floorMod(v - 1, 3);
+            if (tv != 0 || u - tu + 2 > w - 2) return false;
+            if (tu == 1) out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, Tile.N, Tile.FIX_TABLE));
+            else if (tu == 0) out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, Tile.E, Tile.FIX_CHAIR));
+            else if (tu == 2) out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, Tile.W, Tile.FIX_CHAIR));
+            else return false;
+            return true;
+        }
+        int against = againstWall(cache, f, ax, az);
+        if (against >= 0 && hash(ep, cx, cz, f, against, 132) < 0.12) {
+            int mid = (against == Tile.N || against == Tile.S) ? ax[2] / 2 : az[2] / 2;
+            int pos = (against == Tile.N || against == Tile.S) ? ax[1] : az[1];
+            if (pos == mid + 2) {
+                out.set(x, b + 2, z, Tile.piece(Tile.MALL_FIXTURE, (against + 2) & 3, Tile.FIX_PAYPHONE));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The side a shop opens on (a dead end off the concourse, clear of the atrium and the escalators), or -1. */
+    private int shopSide(Cache<Storey> cache, Storey st, int f, int cx, int cz) {
+        int lx = Math.floorMod(cx, CELLS), lz = Math.floorMod(cz, CELLS);
+        Span at = st.atrium();
+        if (at != null && at.covers(f) && at.in(lx, lz)) return -1;
+        if (st.up() != null && st.up().touches(lx, lz) || st.down() != null && st.down().touches(lx, lz)) return -1;
+        return deadEnd(cache, f, cx, cz);
+    }
+
+    Shop shop(int ep, int cx, int cz, int f) {
+        double r = hash(ep, cx, cz, f, 133);
+        return r < 0.22 ? Shop.EMPTY : r < 0.5 ? Shop.CLOTHES : r < 0.67 ? Shop.ARCADE : r < 0.9 ? Shop.EATERY : Shop.MANNEQUINS;
+    }
+
+    /** A shop's fittings at one of its columns ({@code l} its {@link #roomLocal}, {@code e} the side it opens on). */
+    private boolean shop(Shop kind, int e, int[] l, int ep, int f, int b, int x, int z, Out out) {
+        int d = l[0], a = l[1], depth = l[2], width = l[3];
+        int low = (e + 3) & 3, high = (e + 1) & 3;
+        switch (kind) {
+            case CLOTHES -> {
+                if (d == depth && a > 1 && a < width && a % 2 == 0) return mannequin(e, b, x, z, out);
+                if (d >= 2 && d <= depth - 2 && d % 2 == 0 && a >= 2 && a <= width - 1 && a != (width + 1) / 2) {
+                    out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, e, Tile.FIX_RACK));
+                    return true;
+                }
+            }
+            case ARCADE -> {
+                int face = a == 1 ? high : a == width ? low : d == depth ? e : -1;
+                if (face >= 0 && d >= 2) {
+                    out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, face, Tile.FIX_ARCADE));
+                    out.set(x, b + 2, z, Tile.piece(Tile.MALL_FIXTURE, face, Tile.FIX_ARCADE_TOP));
+                    return true;
+                }
+            }
+            case EATERY -> {
+                if (d == depth - 1 && a < width) {
+                    out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, e, Tile.FIX_COUNTER));
+                    return true;
+                }
+                if (d >= 2 && d <= depth - 3 && Math.floorMod(d - 2, 3) == 0) {
+                    int t = Math.floorMod(a - 2, 4);
+                    if (a + (2 - t) > width - 1) return false;
+                    if (t == 1) out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, e, Tile.FIX_TABLE));
+                    else if (t == 0) out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, high, Tile.FIX_CHAIR));
+                    else if (t == 2) out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, low, Tile.FIX_CHAIR));
+                    else return false;
+                    return true;
+                }
+            }
+            case MANNEQUINS -> {
+                // Nothing for sale: a crowd of them, all facing the way in.
+                if (d >= 2 && d % 2 == 0 && a % 2 == 1) return mannequin(e, b, x, z, out);
+            }
+            default -> {}
+        }
+        return false;
+    }
+
+    private static boolean mannequin(int facing, int b, int x, int z, Out out) {
+        out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, facing, Tile.FIX_MANNEQUIN));
+        out.set(x, b + 2, z, Tile.piece(Tile.MALL_FIXTURE, facing, Tile.FIX_MANNEQUIN_TOP));
+        return true;
+    }
+
+    /** A carousel on the atrium's floor: a mirrored drum in the middle, horses round it all galloping the same way. */
+    private void carousel(Span at, int rx, int rz, int x, int z, int b, Out out) {
+        int[] l = spanLocal(at, rx, rz, x, z);
+        int u = l[0] - (l[2] / 2 - 1), v = l[1] - (l[3] / 2 - 1);
+        if (u >= 0 && u <= 1 && v >= 0 && v <= 1) {
+            // Its drum: painted panels, a band of each colour going up.
+            for (int y = b + 1; y <= b + 3; y++) out.set(x, y, z, Tile.of(Tile.MALL_WALL, 2 | (((y - b + u + v) & 3) << 2)));
+            return;
+        }
+        int ring = Math.max(Math.max(-u, u - 1), Math.max(-v, v - 1));
+        if (ring != 2 || (u + v & 1) != 0) return;
+        // Galloping round clockwise (seen from above): along the ring's side, the way round.
+        int facing = v <= -2 && u < 3 ? Tile.E : u >= 3 && v < 3 ? Tile.S : v >= 3 && u > -2 ? Tile.W : Tile.N;
+        out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, facing, Tile.FIX_HORSE));
     }
 
     /** The atrium's floor: a raised basin in the middle, water two by two inside its tiled rim, planters at the corners. */

@@ -1,0 +1,7 @@
+{
+  "parent": "relicforge:block/parked_car_p17",
+  "textures": {
+    "body": "relicforge:block/parked_car_paint_1",
+    "particle": "relicforge:block/parked_car_paint_1"
+  }
+}

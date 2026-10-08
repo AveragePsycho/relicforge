@@ -10,6 +10,11 @@ import java.util.List;
  * whose doors open onto somewhere else entirely, and in some regions a ballroom two storeys high, a balcony
  * round it and chandeliers hung over the gold carpet.
  *
+ * <p>rf161: most dead ends off the corridors are guest rooms you can walk into, through a doorway at one end
+ * of the wall: a double bed with a buttoned headboard against the back wall, a painting over it (or a mirror),
+ * nightstands with fringed lamps, a wardrobe by the door, a marble fireplace burning with nobody to light it, an
+ * armchair drawn up to it, a writing desk, a rug, a coffered ceiling and a chandelier.
+ *
  * <p>Each storey of each region is a {@link GridLevel} maze of small cells (corridors, mostly); carpeted
  * stairs join each storey to the next in every region.
  */
@@ -17,6 +22,8 @@ public final class HotelLevel extends GridLevel {
     public static final int CELLS = 10, CELL = 6, MIN_CELL = 5, MAX_CELL = 8, FLOORS = 4, STOREY = 6, HEIGHT = 26;
     static final int STAIR_WIDTH = 2, STAIR_RUN = 6, STAIR_OPEN = 1;
     static final int BALCONY = 2;
+    /** The share of dead ends that are guest rooms (rf161). */
+    static final double ROOMS = 0.8;
 
     public enum Mood {
         /** Every sconce lit, the carpet clean. */
@@ -105,7 +112,9 @@ public final class HotelLevel extends GridLevel {
 
         int downStep = st.down() == null ? -1 : flightStep(st.down(), rx, rz, x, z);
         int upStep = st.up() == null ? -1 : flightStep(st.up(), rx, rz, x, z);
-        if (downStep < STAIR_OPEN) out.set(x, b, z, upper && !gal ? Tile.AIR : carpet(cache, st, f, x, z, ax, az, part, in));
+        int re = part == Part.INSIDE ? room(cache, f, ax[0], az[0]) : -1;
+        int[] rl = re >= 0 ? roomLocal(re, ax, az) : null;
+        if (downStep < STAIR_OPEN) out.set(x, b, z, upper && !gal ? Tile.AIR : rl != null ? rug(rl) : carpet(cache, st, f, x, z, ax, az, part, in));
         if (upStep >= 0) {
             stairs(st.up(), upStep, b, x, z, out);
             return;
@@ -121,6 +130,9 @@ public final class HotelLevel extends GridLevel {
             out.set(x, b + 4, z, CROWN);
             if (wall == 3) {
                 for (int y = b + 1; y <= b + 3; y++) out.set(x, y, z, Tile.AIR);
+            } else if (wall == 4) {
+                out.set(x, b + 1, z, Tile.AIR);
+                out.set(x, b + 2, z, Tile.AIR);
             } else if (wall < 0) {
                 int code = -1 - wall, kind = code & 3, facing = (code >> 2) & 3, style = code >> 4;
                 out.set(x, b + 1, z, Tile.door(false, facing, kind, style));
@@ -135,6 +147,11 @@ public final class HotelLevel extends GridLevel {
         if (upper) {
             int edge = galleryEdge(ball, rx, rz, x, z, BALCONY);
             if (edge >= 0) out.set(x, b + 1, z, Tile.of(Tile.WOOD_RAIL, edge));
+        }
+        if (rl != null) {
+            furnish(st, re, rl, f, ax[0], az[0], b, x, z, out);
+            roomCeiling(st, rl, f, b, x, z, out);
+            return;
         }
         if (part == Part.INSIDE && !(upper && !gal)) {
             // A sconce in the middle of each full wall.
@@ -152,8 +169,9 @@ public final class HotelLevel extends GridLevel {
     }
 
     /**
-     * A wall-line column: 0 open, 1 wall, 3 an archway (open under the crown moulding), or negative for a door,
-     * {@code -1 - (kind | facing << 2 | style << 4)}: a room's door (most walls have one), or now and then a lift.
+     * A wall-line column: 0 open, 1 wall, 3 an archway (open under the crown moulding), 4 a guest room's doorway,
+     * or negative for a door, {@code -1 - (kind | facing << 2 | style << 4)}: a room's door (most walls have one),
+     * or now and then a lift.
      */
     private int solid(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az, Part part) {
         int cx = ax[0], cz = az[0], ep = st.epoch();
@@ -170,6 +188,15 @@ public final class HotelLevel extends GridLevel {
         Edge e = alongZ ? west(cache, cx, cz, f) : north(cache, cx, cz, f);
         int pos = alongZ ? az[1] : ax[1], len = (alongZ ? az[2] : ax[2]) - 1;
         boolean border = Math.floorMod(alongZ ? cx : cz, CELLS) == 0;
+        // A guest room's wall: its way out is a doorway at the end of the wall, and no other doors open into it.
+        int before = alongZ ? room(cache, f, cx - 1, cz) : room(cache, f, cx, cz - 1), after = room(cache, f, cx, cz);
+        int entrance = alongZ ? (before == Tile.E ? Tile.E : after == Tile.W ? Tile.W : -1)
+                : (before == Tile.S ? Tile.S : after == Tile.N ? Tile.N : -1);
+        if (entrance >= 0) {
+            int[] l = roomLocal(entrance, ax, az);
+            return l[1] == l[3] ? 4 : 1;
+        }
+        if (e == Edge.WALL && (before >= 0 || after >= 0)) return 1;
         if (e == Edge.OPEN) return 0;
         if (e == Edge.DOOR) {
             int d = along(border ? 0 : ep, cx, cz, f, alongZ, len);
@@ -179,6 +206,75 @@ public final class HotelLevel extends GridLevel {
         int door = lift ? wallDoor(ep, cx, cz, f, alongZ, pos, len, 1.0, 0.04, 0.4) : wallDoor(ep, cx, cz, f, alongZ, pos, len, 0.55, 0.008, 0.015);
         if (door < 0) return 1;
         return -1 - (door | (lift ? Tile.STYLE_ELEVATOR : Tile.STYLE_HOTEL) << 4);
+    }
+
+    /** The side a guest room opens on (its one way out), or -1 if cell (cx, cz) isn't one. */
+    private int room(Cache<Storey> cache, int f, int cx, int cz) {
+        int rx = Math.floorDiv(cx, CELLS), rz = Math.floorDiv(cz, CELLS), lx = Math.floorMod(cx, CELLS), lz = Math.floorMod(cz, CELLS);
+        Storey st = cache.get(rx, rz, f);
+        Span ball = st.ballroom();
+        if (ball != null && ball.covers(f) && ball.in(lx, lz)) return -1;
+        if (st.up() != null && st.up().touches(lx, lz) || st.down() != null && st.down().touches(lx, lz)) return -1;
+        if (hash(st.epoch(), cx, cz, f, 101) >= ROOMS) return -1;
+        int e = deadEnd(cache, f, cx, cz);
+        if (e < 0) return -1;
+        // Its doorway must open onto plain corridor (not a stairwell's rails, not over the ballroom's drop).
+        int nx = cx + (e == Tile.E ? 1 : e == Tile.W ? -1 : 0), nz = cz + (e == Tile.S ? 1 : e == Tile.N ? -1 : 0);
+        Storey ns = cache.get(Math.floorDiv(nx, CELLS), Math.floorDiv(nz, CELLS), f);
+        int nlx = Math.floorMod(nx, CELLS), nlz = Math.floorMod(nz, CELLS);
+        if (ns.up() != null && ns.up().touches(nlx, nlz) || ns.down() != null && ns.down().touches(nlx, nlz)) return -1;
+        if (ns.ballroom() != null && ns.ballroom().covers(f) && ns.ballroom().in(nlx, nlz)) return -1;
+        return e;
+    }
+
+    /**
+     * A guest room's furniture at one of its columns ({@code l} its {@link #roomLocal}). The bed's head is to the
+     * back wall with a painting over it and a nightstand each side; the wardrobe stands in the corner by the
+     * doorway's far side, the fireplace halfway down that side wall with an armchair facing it, the desk across.
+     */
+    private void furnish(Storey st, int e, int[] l, int f, int cx, int cz, int b, int x, int z, Out out) {
+        int d = l[0], a = l[1], depth = l[2], width = l[3], ep = st.epoch();
+        int low = (e + 3) & 3, high = (e + 1) & 3;
+        int c = (width - 2) / 2 + 1, m = (depth + 1) / 2;
+        Mood mood = st.mood();
+        if (d >= depth - 1 && (a == c || a == c + 1)) {
+            int half = a == c ? 0 : 1;
+            out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FURNITURE, e, half + (d == depth ? 0 : 2)));
+            if (d == depth) {
+                int art = (int) (hash(ep, cx, cz, f, 102) * 5);
+                out.set(x, b + 3, z, Tile.piece(Tile.HOTEL_PAINTING, e, 2 * art + half));
+            }
+        } else if (d == depth && (a == c - 1 || a == c + 2)) {
+            out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FURNITURE, e, Tile.FURN_NIGHTSTAND));
+            out.set(x, b + 2, z, Tile.of(Tile.HOTEL_LAMP, lampState(hash(ep, cx, cz, f, a, 103), mood.dead, mood.flicker)));
+        } else if (d == 1 && a == 1) {
+            out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FURNITURE, high, Tile.FURN_WARDROBE));
+            out.set(x, b + 2, z, Tile.piece(Tile.HOTEL_FURNITURE, high, Tile.FURN_WARDROBE_TOP));
+        } else if (d == m && a == 1) {
+            out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FURNITURE, high, Tile.FURN_FIREPLACE));
+        } else if (d == m && a == 3 && width >= 5) {
+            out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FURNITURE, low, Tile.FURN_ARMCHAIR));
+        } else if (d == 2 && a == width && width >= 5 && depth >= 5) {
+            out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FURNITURE, low, Tile.FURN_DESK));
+        }
+    }
+
+    /** A guest room's floor: a rug in the middle (its border a block wide), fitted green carpet round it. */
+    private static int rug(int[] l) {
+        int d = l[0], a = l[1], depth = l[2], width = l[3];
+        if (d < 1 || d > depth - 2 || a < 2 || a > width - 1) return Tile.of(Tile.HOTEL_CARPET, 6);
+        boolean edge = d == 1 || d == depth - 2 || a == 2 || a == width - 1;
+        return Tile.of(Tile.HOTEL_CARPET, edge && depth > 4 && width > 4 ? 5 : 4);
+    }
+
+    /** A guest room's coffered ceiling, a chandelier in the middle. */
+    private void roomCeiling(Storey st, int[] l, int f, int b, int x, int z, Out out) {
+        int t = Tile.of(Tile.HOTEL_CEILING, 2);
+        if (l[0] == (l[2] + 1) / 2 && l[1] == (l[3] + 1) / 2) {
+            Mood m = st.mood();
+            t = Tile.of(Tile.CHANDELIER, lampState(hash(st.epoch(), x, z, f, 104), m.dead, m.flicker));
+        }
+        out.set(x, b + 5, z, t);
     }
 
     /** Red carpet, worn down the middle of the corridors and stained here and there; gold in the ballroom. */

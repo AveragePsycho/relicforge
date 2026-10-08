@@ -1894,6 +1894,16 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   oak-panelled rooms whose walls are bookcases, stacks, reading rooms of green-shaded lamps, and great halls with
   a gallery. Each has its own fog, hum and far-off noises. The Lobby leads to all seven; the others lead to the
   Lobby and the levels that fit them (the Parkade to the Mall and the Hotel, the School to the Library).
+- **Deeper still** (rf161). **The Parkade** has a roof: open parking under a dark that never ends, giant concrete
+  columns going up past where the light gives out, lamps strapped to their sides; its cars are life size now.
+  **The Hotel**'s dead ends are guest rooms you can walk into: a double bed under a painting (or a mirror),
+  nightstands with fringed lamps, a wardrobe, a writing desk, an armchair drawn up to a marble fireplace that is
+  burning with nobody to light it, a rug and a chandelier. **The Boiler Rooms** have machine shops: rows of lathes,
+  table saws, drill presses, grinders, open flywheels and power presses, all still running, that catch whatever
+  brushes them; a press stamps on its own clock and comes down a moment after you step on its die. **The Mall**'s
+  shops are fitted out (clothes shops, arcades still lit and chirping, eateries with counters and tables), big
+  crossings are food courts, payphones ring now and then, and some atriums hold a carousel instead of a fountain.
+  Its mannequins turn to face you while you aren't looking; some shops hold nothing but a crowd of them.
 
 ## Relic panels (built in rf83)
 

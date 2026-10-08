@@ -149,6 +149,40 @@ public final class Tile {
             /** Oak stairs; variant: facing. */
             LIBRARY_STAIR = 66;
 
+    // ---- rf161: furnished rooms, machine shops, the Mall's odd corners -----------------------------------
+    public static final int
+            /** Hotel room furniture; variant {@link #piece}: one of the {@code FURN_} parts. */
+            HOTEL_FURNITURE = 67,
+            /** A gilt-framed painting (or a mirror) hung on a hotel room wall; variant {@link #piece}, part {@code 2 n + half}. */
+            HOTEL_PAINTING = 68,
+            /** A fringed table lamp on a nightstand; variant a {@link #LAMP_ON lamp state}. */
+            HOTEL_LAMP = 69,
+            /** Machine-shop machinery; variant {@link #piece}: one of the {@code MACH_} parts. */
+            MACHINE = 70,
+            /** The Mall's fittings; variant {@link #piece}: one of the {@code FIX_} parts. */
+            MALL_FIXTURE = 71,
+            /** A hanging chain (a machine shop's hoist). */
+            CHAIN = 72;
+
+    /** Hotel furniture parts: a double bed's four blocks (head or foot, its left or right), and the rest. */
+    public static final int FURN_BED_HEAD_L = 0, FURN_BED_HEAD_R = 1, FURN_BED_FOOT_L = 2, FURN_BED_FOOT_R = 3,
+            FURN_NIGHTSTAND = 4, FURN_ARMCHAIR = 5, FURN_WARDROBE = 6, FURN_WARDROBE_TOP = 7, FURN_DESK = 8, FURN_FIREPLACE = 9;
+    /** Machine parts: a press is a die plate on the floor, its ram over it and the crosshead over that. */
+    public static final int MACH_LATHE = 0, MACH_DRILL = 1, MACH_DRILL_HEAD = 2, MACH_SAW = 3, MACH_PRESS_DIE = 4,
+            MACH_PRESS_RAM = 5, MACH_PRESS_HEAD = 6, MACH_GRINDER = 7, MACH_FLYWHEEL = 8, MACH_CABINET = 9;
+    /** Mall fittings. */
+    public static final int FIX_MANNEQUIN = 0, FIX_MANNEQUIN_TOP = 1, FIX_ARCADE = 2, FIX_ARCADE_TOP = 3, FIX_TABLE = 4,
+            FIX_CHAIR = 5, FIX_RACK = 6, FIX_COUNTER = 7, FIX_HORSE = 8, FIX_PAYPHONE = 9;
+
+    /** A furnishing: its kind, the way its front faces (N, E, S or W) and its part. */
+    public static int piece(int kind, int facing, int part) {
+        return of(kind, (facing & 3) | (part << 2));
+    }
+
+    public static int piecePart(int code) {
+        return (variant(code) >> 2) & 15;
+    }
+
     /** Lamp states (the sodium lamps, caged bulbs and pool lights). */
     public static final int LAMP_ON = 0, LAMP_FLICKER = 1, LAMP_DEAD = 2;
 
@@ -158,12 +192,25 @@ public final class Tile {
     /** Boiler parts: plain riveted shell, a band of rivets, the firebox (glowing), the flue going up. */
     public static final int BOILER_SHELL = 0, BOILER_BAND = 1, BOILER_FIREBOX = 2, BOILER_FLUE = 3;
 
+    /** rf161: a car is three blocks wide, five long and two high (the cabin and roof stand on the middle three rows). */
+    public static final int CAR_WIDTH = 3, CAR_LENGTH = 5;
+
     /**
-     * A car block: {@code facing} the way its front points, {@code w} 0 (its left, seen from behind) or 1,
-     * {@code l} 0 (the front row) to 3, {@code colour} 0 to 3.
+     * A car block: {@code facing} the way its front points, {@code w} 0 (its left, seen from behind) to 2,
+     * {@code l} 0 (the front row) to 4, {@code layer} 0 (the body) or 1 (the cabin), {@code colour} 0 to 3.
      */
-    public static int car(int facing, int w, int l, int colour) {
-        return of(CAR, facing | ((w + 2 * l) << 2) | (colour << 5));
+    public static int car(int facing, int w, int l, int layer, int colour) {
+        return of(CAR, facing | (carPart(w, l, layer) << 2) | (colour << 7));
+    }
+
+    /** A car block's part, 0 to 29: {@code w + 3 l + 15 layer}. */
+    public static int carPart(int w, int l, int layer) {
+        return w + CAR_WIDTH * l + CAR_WIDTH * CAR_LENGTH * layer;
+    }
+
+    /** Whether a car has a cabin block over row {@code l} (the bonnet and boot rows are one block high). */
+    public static boolean carCabin(int l) {
+        return l >= 1 && l <= 3;
     }
 
     /** A door's style: which level's door it is (the office door, the stairwell door, the boiler door, the pool door). */
@@ -261,6 +308,7 @@ public final class Tile {
     public static boolean open(int code) {
         int k = kind(code);
         return k == AIR || k == WATER || k == VALVE || k == CAGED_LAMP || k == POOL_LADDER || k == DEAD_PLANT || k == SCONCE
-                || k == READING_LAMP;
+                || k == READING_LAMP || k == HOTEL_PAINTING || k == HOTEL_LAMP || k == CHAIN
+                || k == MALL_FIXTURE && piecePart(code) == FIX_PAYPHONE; // it hangs flat on the wall
     }
 }

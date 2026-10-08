@@ -1,0 +1,135 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/machine_paint",
+    "paint": "relicforge:block/machine_paint",
+    "steel": "relicforge:block/machine_steel",
+    "dark": "relicforge:block/machine_dark",
+    "hazard": "relicforge:block/machine_hazard",
+    "blade": "relicforge:block/machine_saw_blade",
+    "wheel": "relicforge:block/machine_grinder_wheel",
+    "fly": "relicforge:block/machine_flywheel",
+    "cabinet": "relicforge:block/machine_tool_cabinet",
+    "head": "relicforge:block/machine_press_head",
+    "plate": "relicforge:block/boiler_floor_4"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        9
+      ],
+      "to": [
+        11,
+        5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paint"
+        },
+        "south": {
+          "texture": "#paint"
+        },
+        "east": {
+          "texture": "#paint"
+        },
+        "west": {
+          "texture": "#paint"
+        },
+        "up": {
+          "texture": "#paint"
+        },
+        "down": {
+          "texture": "#paint"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        5,
+        9
+      ],
+      "to": [
+        10,
+        9,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#dark"
+        },
+        "south": {
+          "texture": "#dark"
+        },
+        "east": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "down": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        0.5,
+        0,
+        7.5
+      ],
+      "to": [
+        15.5,
+        15,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fly"
+        },
+        "south": {
+          "texture": "#fly"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        6,
+        7
+      ],
+      "to": [
+        9,
+        8,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

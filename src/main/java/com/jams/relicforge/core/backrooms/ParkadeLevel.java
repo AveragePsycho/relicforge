@@ -11,6 +11,10 @@ import java.util.List;
  * columns on an eight-block bay grid with their feet striped and bay signs that never count in order,
  * painted stalls with a dead car here and there, oil stains, and ramps that take you up and down a deck.
  *
+ * <p>rf161: the cars are life size (three by five, cabin and all, in stalls four wide on ten-block bays) and
+ * the top deck is a roof with nothing over it: open parking under a dark that never ends, columns five blocks
+ * square every second bay going up past where the light gives out, lamps strapped to their sides.
+ *
  * <p>Each deck of each region is a {@link GridLevel} maze of bays. Most of it is open floor between columns
  * (moods decide how much of it is walled off); walls sometimes hold a steel stairwell door, locked like
  * every other door, though now and then one opens (to another level, or the way out). Each region has a
@@ -18,7 +22,12 @@ import java.util.List;
  * kerbed round.
  */
 public final class ParkadeLevel extends GridLevel {
-    public static final int CELLS = 8, CELL = 8, FLOORS = 6, STOREY = 5, HEIGHT = 32;
+    public static final int CELLS = 8, CELL = 10, FLOORS = 7, STOREY = 5, HEIGHT = 128;
+    /** The roof: the top deck. Its fog hangs further off than the decks' below. */
+    public static final int ROOF = FLOORS - 1, ROOF_Y = ROOF * STOREY;
+    public static final float ROOF_FOG = 64;
+    /** The roof's giant columns: five blocks square, round every second post each way. */
+    static final int COLOSSUS = 2;
     /** Ramps: four wide, ten steps of half a block (one deck). Where the deck above is cut away (step 1 on: stepping up onto step 2 your head passes under step 1). */
     static final int RAMP_WIDTH = 4, RAMP_RUN = 10, RAMP_OPEN = 1;
 
@@ -59,12 +68,12 @@ public final class ParkadeLevel extends GridLevel {
 
     @Override
     protected double borderBraid(int floor) {
-        return 0.85;
+        return floor == ROOF ? 1 : 0.85;
     }
 
     @Override
     protected double borderOpen(int floor) {
-        return 0.85;
+        return floor == ROOF ? 1 : 0.85;
     }
 
     public Mood mood(int rx, int rz, int epoch, int floor) {
@@ -78,7 +87,9 @@ public final class ParkadeLevel extends GridLevel {
         List<int[]> forced = new ArrayList<>();
         if (up != null) forced.add(crossing(up));
         if (down != null) forced.add(crossing(down));
-        Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, List.of(), forced));
+        // The roof has no walls: open parking as far as you can see.
+        double braid = floor == ROOF ? 1 : mood.braid, open = floor == ROOF ? 1 : mood.open;
+        Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(braid, open, List.of(), forced));
         return new Deck(m[0], m[1], mood, up, down, epoch);
     }
 
@@ -87,8 +98,9 @@ public final class ParkadeLevel extends GridLevel {
         Cache<Deck> cache = new Cache<>(epochs, this::deck);
         for (int z = z0; z < z0 + sizeZ; z++) {
             for (int x = x0; x < x0 + sizeX; x++) {
+                // Over the roof there is nothing at all (the columns go up through it).
+                for (int y = base(ROOF) + 4; y < HEIGHT; y++) out.set(x, y, z, Tile.AIR);
                 for (int f = 0; f < FLOORS; f++) column(cache, f, x, z, out);
-                for (int y = base(FLOORS); y < HEIGHT; y++) out.set(x, y, z, Tile.FILLER);
             }
         }
     }
@@ -101,6 +113,7 @@ public final class ParkadeLevel extends GridLevel {
         int ep = deck.epoch();
         int cx = ax[0], cz = az[0];
         Part part = part(ax, az);
+        if (f == ROOF && roof(deck, rx, rz, ep, x, z, ax, az, b, out)) return;
 
         // The ramp arriving from the deck below owns this deck's floor block where it comes up through it.
         int downStep = deck.down() == null ? -1 : flightStep(deck.down(), rx, rz, x, z);
@@ -159,10 +172,14 @@ public final class ParkadeLevel extends GridLevel {
             return;
         }
         // Open floor: maybe a car, a kerb, a lamp overhead.
-        int car = part == Part.INSIDE ? car(ep, cx, cz, f, ax, az, deck, x, z) : -1;
+        int[] car = part == Part.INSIDE ? car(ep, cx, cz, f, ax, az, deck, x, z) : null;
         for (int y = b + 1; y < b + 4; y++) out.set(x, y, z, Tile.AIR);
-        if (car >= 0) out.set(x, b + 1, z, car);
+        if (car != null) {
+            out.set(x, b + 1, z, car[0]);
+            if (car[1] >= 0) out.set(x, b + 2, z, car[1]);
+        }
         if (kerb) out.set(x, b + 1, z, Tile.of(Tile.CONCRETE, 0));
+        if (f == ROOF) return;
         int ceiling = Tile.of(Tile.CONCRETE, stain(ep, x, z, f));
         if (part == Part.INSIDE && ax[1] == ax[2] / 2 && az[1] == az[2] / 2) {
             double roll = hash(ep, cx, cz, f, 13);
@@ -207,7 +224,14 @@ public final class ParkadeLevel extends GridLevel {
         if (deck.up() != null && deck.up().touches(lx, lz)) return -1;
         if (deck.down() != null && deck.down().touches(lx, lz)) return -1;
         if (hash(ep, cx, cz, f, 41) < 0.35) return -1;
-        return (int) (hash(ep, cx, cz, f, 42) * 4);
+        int side = (int) (hash(ep, cx, cz, f, 42) * 4);
+        if (f == ROOF) {
+            // Nose away from the bay's giant column (every bay has one corner on it), or the column would stand in the stalls.
+            boolean east = Math.floorMod(cx + 1, COLOSSUS) == 0, south = Math.floorMod(cz + 1, COLOSSUS) == 0;
+            int awayX = east ? Tile.W : Tile.E, awayZ = south ? Tile.N : Tile.S;
+            side = hash(ep, cx, cz, f, 43) < 0.5 ? awayX : awayZ;
+        }
+        return side;
     }
 
     /** Painted lines, oil and cracks, arrows down the lanes. */
@@ -216,10 +240,10 @@ public final class ParkadeLevel extends GridLevel {
         int side = ax[1] == 0 || az[1] == 0 ? -1 : stallSide(ep, ax[0], az[0], f, deck, rx, rz);
         double r = hash(ep, x, z, f, 51);
         if (side >= 0) {
-            // Stall lines run in from the side the cars face, four deep, every three blocks across.
+            // Stall lines run in from the side the cars face, five deep, every four blocks across.
             int[] la = stallLocal(side, ax, az);
             int depth = la[0], across = la[1];
-            if (depth >= 1 && depth <= 4 && (across - 1) % 3 == 0) {
+            if (depth >= 1 && depth <= Tile.CAR_LENGTH && (across - 1) % (Tile.CAR_WIDTH + 1) == 0) {
                 return Tile.of(Tile.PARKADE_FLOOR, side == Tile.N || side == Tile.S ? Tile.MARK_LINE_Z : Tile.MARK_LINE_X);
             }
         } else if (ax[1] == ax[2] / 2 && az[1] == az[2] / 2 && ax[1] != 0 && hash(ep, ax[0], az[0], f, 52) < 0.3) {
@@ -240,21 +264,105 @@ public final class ParkadeLevel extends GridLevel {
         };
     }
 
-    /** A car block at (x, z), or -1. Cars sit in stalls three wide, nose to the stall side, two wide and four long. */
-    private int car(int ep, int cx, int cz, int f, int[] ax, int[] az, Deck deck, int x, int z) {
+    /**
+     * The car blocks at (x, z), {body, cabin or -1}, or null. Cars sit in stalls four wide, nose to the stall
+     * side: three wide, five long, the cabin over the middle three rows.
+     */
+    private int[] car(int ep, int cx, int cz, int f, int[] ax, int[] az, Deck deck, int x, int z) {
         int rx = Math.floorDiv(x, span()), rz = Math.floorDiv(z, span());
         int side = stallSide(ep, cx, cz, f, deck, rx, rz);
-        if (side < 0) return -1;
+        if (side < 0) return null;
         int[] la = stallLocal(side, ax, az);
         int depth = la[0], across = la[1];
-        if (depth < 1 || depth > 4 || across < 1) return -1;
-        int stall = (across - 1) / 3, inStall = (across - 1) % 3;
-        if (inStall == 0 || stall > 1) return -1;
-        if (hash(ep, cx, cz, f, 61, stall) >= deck.mood().cars) return -1;
+        if (depth < 1 || depth > Tile.CAR_LENGTH || across < 2) return null;
+        int stall = (across - 2) / (Tile.CAR_WIDTH + 1), inStall = (across - 2) % (Tile.CAR_WIDTH + 1);
+        if (inStall >= Tile.CAR_WIDTH || stall > 1) return null;
+        if (hash(ep, cx, cz, f, 61, stall) >= deck.mood().cars) return null;
         int colour = (int) (hash(ep, cx, cz, f, 62, stall) * 4);
         // The car faces the stall side. stallLocal counts "across" from the left as you look toward that side,
         // so it is the car's own left to right, and depth runs back from its nose.
-        return Tile.car(side, inStall - 1, depth - 1, colour);
+        int l = depth - 1;
+        return new int[] {Tile.car(side, inStall, l, 0, colour), Tile.carCabin(l) ? Tile.car(side, inStall, l, 1, colour) : -1};
+    }
+
+    /**
+     * The roof's own blocks at (x, z): the giant columns, five square round every second post each way, and the
+     * lamp posts on the others. Returns whether it drew the column (else it is open roof, drawn as a deck).
+     */
+    private boolean roof(Deck deck, int rx, int rz, int ep, int x, int z, int[] ax, int[] az, int b, Out out) {
+        int[] px = nearPost(ax), pz = nearPost(az);
+        if (px == null || pz == null) return false;
+        int postX = px[0], postZ = pz[0], dx = px[1], dz = pz[1];
+        boolean giant = Math.floorMod(postX, COLOSSUS) == 0 && Math.floorMod(postZ, COLOSSUS) == 0 && !rampNear(deck, postX, postZ);
+        if (giant) {
+            if (Math.abs(dx) <= 2 && Math.abs(dz) <= 2) {
+                out.set(x, b, z, Tile.of(Tile.CONCRETE, 0));
+                for (int y = b + 1; y < HEIGHT; y++) out.set(x, y, z, colossus(ep, postX, postZ, dx, dz, y - b));
+                return true;
+            }
+            // Lamps strapped to the middle of each face, every few storeys up.
+            if ((Math.abs(dx) == 3 && dz == 0) || (Math.abs(dz) == 3 && dx == 0)) {
+                if (!floorOnly(out, deck, rx, rz, ep, x, z, ax, az, b)) return false;
+                int faces = dx == 3 ? Tile.E : dx == -3 ? Tile.W : dz == 3 ? Tile.S : Tile.N;
+                for (int y = b + 4; y < HEIGHT - 4; y += 9) {
+                    double r = hash(ep, postX, postZ, y, 71 + faces);
+                    if (y > b + 4 && r < 0.35) continue;
+                    int state = r < 0.06 ? Tile.LAMP_DEAD : r < 0.12 ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
+                    out.set(x, y, z, Tile.of(Tile.CAGED_LAMP, faces | (state << 2)));
+                }
+                return true;
+            }
+            return false;
+        }
+        if (dx != 0 || dz != 0) {
+            // A lamp each side of a lamp post, up at its top.
+            if (Math.abs(dx) + Math.abs(dz) != 1 || rampNear(deck, postX, postZ)) return false;
+            if (!floorOnly(out, deck, rx, rz, ep, x, z, ax, az, b)) return false;
+            int faces = dx == 1 ? Tile.E : dx == -1 ? Tile.W : dz == 1 ? Tile.S : Tile.N;
+            double r = hash(ep, postX, postZ, ROOF, 75 + faces);
+            int state = r < deck.mood().dead * 0.5 ? Tile.LAMP_DEAD : r < 0.5 * deck.mood().dead + deck.mood().flicker ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
+            out.set(x, b + 4, z, Tile.of(Tile.CAGED_LAMP, faces | (state << 2)));
+            return true;
+        }
+        // A lamp post: a column five high.
+        out.set(x, b, z, Tile.of(Tile.CONCRETE, 0));
+        for (int y = b + 1; y <= b + 4; y++) out.set(x, y, z, pillar(ep, ax[0], az[0], ROOF, y - b));
+        out.set(x, b + 5, z, Tile.of(Tile.CONCRETE, 0));
+        return true;
+    }
+
+    /** Draws a bare stretch of roof at (x, z) (floor and air): false if the ramp from below owns it. */
+    private boolean floorOnly(Out out, Deck deck, int rx, int rz, int ep, int x, int z, int[] ax, int[] az, int b) {
+        if (deck.down() != null && (flightStep(deck.down(), rx, rz, x, z) >= 0 || flightRim(deck.down(), rx, rz, x, z, RAMP_OPEN))) return false;
+        out.set(x, b, z, floor(ep, x, z, ROOF, ax, az, deck));
+        for (int y = b + 1; y < b + 4; y++) out.set(x, y, z, Tile.AIR);
+        return true;
+    }
+
+    /** {the nearest post's index along an axis, the offset from it}, or null if more than three off it. */
+    private static int[] nearPost(int[] a) {
+        if (a[1] <= 3) return new int[] {a[0], a[1]};
+        if (a[2] - a[1] <= 3) return new int[] {a[0] + 1, a[1] - a[2]};
+        return null;
+    }
+
+    /** Whether the ramp up onto the roof touches any bay round a post (no giant column there). */
+    private boolean rampNear(Deck deck, int postX, int postZ) {
+        if (deck.down() == null) return false;
+        int lx = Math.floorMod(postX, CELLS), lz = Math.floorMod(postZ, CELLS);
+        for (int i = -2; i <= 1; i++) for (int j = -2; j <= 1; j++) if (deck.down().touches(lx + i, lz + j)) return true;
+        return false;
+    }
+
+    /** A block of a giant column: banded with stripes at its foot, numbered high up where nobody reads it, stained. */
+    private int colossus(int ep, int postX, int postZ, int dx, int dz, int ly) {
+        boolean edge = Math.abs(dx) == 2 || Math.abs(dz) == 2;
+        if (!edge) return Tile.of(Tile.CONCRETE, 0);
+        if (ly == 1) return Tile.of(Tile.PILLAR, 1);
+        if (ly == 2 && (dx == 0 || dz == 0) && hash(ep, postX, postZ, ROOF, 81) < 0.6) return Tile.of(Tile.PILLAR, 2 + (int) (hash(ep, postX, postZ, ROOF, 82) * 8));
+        if (ly % 18 == 0 && (dx == 0 || dz == 0)) return Tile.of(Tile.PILLAR, 2 + (int) (hash(ep, postX, postZ, ly, 83) * 8));
+        double r = hash(ep, postX * 7 + dx, postZ * 7 + dz, ly, 84);
+        return r < 0.1 ? Tile.of(Tile.CONCRETE, 1 + (r < 0.03 ? 1 : 0)) : Tile.of(Tile.PILLAR, 0);
     }
 
     @Override

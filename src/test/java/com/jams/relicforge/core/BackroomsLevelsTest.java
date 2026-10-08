@@ -208,7 +208,9 @@ class BackroomsLevelsTest {
             for (int y = 0; y < a.h; y++) for (int z = a.z0; z < a.z0 + a.n; z++) for (int x = a.x0; x < a.x0 + a.n; x++) {
                 boolean mine = x >= 0 && x <= span && z >= 0 && z <= span;
                 boolean diff = a.at(x, y, z) != b.at(x, y, z);
-                if (mine && x < span && z < span) { inside++; if (diff) changed++; }
+                // Open sky (the parkade's roof) is the same at any epoch: count only what is built.
+                boolean built = a.at(x, y, z) != Tile.AIR || b.at(x, y, z) != Tile.AIR;
+                if (mine && x < span && z < span && built) { inside++; if (diff) changed++; }
                 if (!mine) assertTrue(!diff, l.id() + ": changed outside at " + x + "," + y + "," + z);
             }
             assertTrue(changed > inside / 20, l.id() + ": only " + changed + " of " + inside + " changed");

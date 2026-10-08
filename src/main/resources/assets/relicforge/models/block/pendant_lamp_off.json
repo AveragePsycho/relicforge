@@ -58,16 +58,40 @@
       ],
       "faces": {
         "north": {
-          "texture": "#brass"
+          "texture": "#brass",
+          "uv": [
+            7.5,
+            0,
+            8.5,
+            7
+          ]
         },
         "south": {
-          "texture": "#brass"
+          "texture": "#brass",
+          "uv": [
+            7.5,
+            0,
+            8.5,
+            7
+          ]
         },
         "east": {
-          "texture": "#brass"
+          "texture": "#brass",
+          "uv": [
+            7.5,
+            0,
+            8.5,
+            7
+          ]
         },
         "west": {
-          "texture": "#brass"
+          "texture": "#brass",
+          "uv": [
+            7.5,
+            0,
+            8.5,
+            7
+          ]
         }
       }
     },
@@ -84,16 +108,40 @@
       ],
       "faces": {
         "north": {
-          "texture": "#brass"
+          "texture": "#brass",
+          "uv": [
+            5,
+            7,
+            11,
+            10
+          ]
         },
         "south": {
-          "texture": "#brass"
+          "texture": "#brass",
+          "uv": [
+            5,
+            7,
+            11,
+            10
+          ]
         },
         "east": {
-          "texture": "#brass"
+          "texture": "#brass",
+          "uv": [
+            5,
+            7,
+            11,
+            10
+          ]
         },
         "west": {
-          "texture": "#brass"
+          "texture": "#brass",
+          "uv": [
+            5,
+            7,
+            11,
+            10
+          ]
         },
         "up": {
           "texture": "#brass"
@@ -116,16 +164,40 @@
           "texture": "#bulb"
         },
         "north": {
-          "texture": "#bulb"
+          "texture": "#bulb",
+          "uv": [
+            6,
+            10,
+            10,
+            10.5
+          ]
         },
         "south": {
-          "texture": "#bulb"
+          "texture": "#bulb",
+          "uv": [
+            6,
+            10,
+            10,
+            10.5
+          ]
         },
         "east": {
-          "texture": "#bulb"
+          "texture": "#bulb",
+          "uv": [
+            6,
+            10,
+            10,
+            10.5
+          ]
         },
         "west": {
-          "texture": "#bulb"
+          "texture": "#bulb",
+          "uv": [
+            6,
+            10,
+            10,
+            10.5
+          ]
         }
       }
     }

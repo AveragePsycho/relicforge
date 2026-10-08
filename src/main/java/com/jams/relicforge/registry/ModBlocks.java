@@ -357,4 +357,22 @@ public final class ModBlocks {
             levelStairs("library_stairs", LIBRARY_FLOOR, MapColor.WOOD, SoundType.WOOD);
     public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> LIBRARY_DOOR =
             levelDoor("library_door", MapColor.WOOD, SoundType.WOOD);
+
+    // --- rf161: furnished hotel rooms, machine shops, the Mall's odd corners. ---
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.HotelFurnitureBlock> HOTEL_FURNITURE = BLOCKS.register("hotel_furniture",
+            () -> new com.jams.relicforge.backrooms.HotelFurnitureBlock(backrooms(MapColor.COLOR_BROWN, SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsFurnitureBlock> HOTEL_PAINTING = BLOCKS.register("hotel_painting",
+            () -> new com.jams.relicforge.backrooms.BackroomsFurnitureBlock(backrooms(MapColor.GOLD, SoundType.WOOD).noOcclusion().noCollission(),
+                    null, painting(), painting(), painting(), painting(), painting(), painting(), painting(), painting(), painting(), painting()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.TableLampBlock> HOTEL_LAMP = BLOCKS.register("hotel_lamp",
+            () -> new com.jams.relicforge.backrooms.TableLampBlock(backrooms(MapColor.GOLD, SoundType.LANTERN).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.MachineBlock> MACHINE = BLOCKS.register("machine",
+            () -> new com.jams.relicforge.backrooms.MachineBlock(backrooms(MapColor.METAL, SoundType.METAL).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.MallFixtureBlock> MALL_FIXTURE = BLOCKS.register("mall_fixture",
+            () -> new com.jams.relicforge.backrooms.MallFixtureBlock(backrooms(MapColor.QUARTZ, SoundType.WOOD).noOcclusion()));
+
+    private static net.minecraft.world.phys.shapes.VoxelShape painting() {
+        return Block.box(0, 0, 14.5, 16, 16, 16);
+    }
 }

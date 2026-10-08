@@ -61,16 +61,40 @@
           "texture": "#lens"
         },
         "north": {
-          "texture": "#housing"
+          "texture": "#housing",
+          "uv": [
+            3,
+            0,
+            13,
+            3
+          ]
         },
         "south": {
-          "texture": "#housing"
+          "texture": "#housing",
+          "uv": [
+            3,
+            0,
+            13,
+            3
+          ]
         },
         "east": {
-          "texture": "#housing"
+          "texture": "#housing",
+          "uv": [
+            5,
+            0,
+            11,
+            3
+          ]
         },
         "west": {
-          "texture": "#housing"
+          "texture": "#housing",
+          "uv": [
+            5,
+            0,
+            11,
+            3
+          ]
         }
       }
     }

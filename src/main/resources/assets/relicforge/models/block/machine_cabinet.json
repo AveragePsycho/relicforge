@@ -1,0 +1,50 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/machine_paint",
+    "paint": "relicforge:block/machine_paint",
+    "steel": "relicforge:block/machine_steel",
+    "dark": "relicforge:block/machine_dark",
+    "hazard": "relicforge:block/machine_hazard",
+    "blade": "relicforge:block/machine_saw_blade",
+    "wheel": "relicforge:block/machine_grinder_wheel",
+    "fly": "relicforge:block/machine_flywheel",
+    "cabinet": "relicforge:block/machine_tool_cabinet",
+    "head": "relicforge:block/machine_press_head",
+    "plate": "relicforge:block/boiler_floor_4"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        3
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cabinet"
+        },
+        "south": {
+          "texture": "#paint"
+        },
+        "east": {
+          "texture": "#paint"
+        },
+        "west": {
+          "texture": "#paint"
+        },
+        "up": {
+          "texture": "#paint"
+        },
+        "down": {
+          "texture": "#paint"
+        }
+      }
+    }
+  ]
+}

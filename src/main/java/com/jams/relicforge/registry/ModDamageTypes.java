@@ -37,6 +37,8 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> NECROTIC = key("necrotic");
     /** rf96: thorns and strangling vines. */
     public static final ResourceKey<DamageType> VERDANT = key("verdant");
+    /** rf161: the Boiler Rooms' machine shops (not a relic's damage: not in {@link #ALL}). */
+    public static final ResourceKey<DamageType> MACHINERY = key("machinery");
 
     public static final List<ResourceKey<DamageType>> ALL =
             List.of(SLASHING, PIERCING, SCALDING, COLD, CORROSIVE, CHEMICAL_BURN, PSYCHIC, KINETIC, SHOCK, VOID, HEMORRHAGE,

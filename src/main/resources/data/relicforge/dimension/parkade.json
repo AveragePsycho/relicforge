@@ -1,7 +1,7 @@
 {
-  "type": "relicforge:backrooms",
+  "type": "relicforge:parkade",
   "generator": {
-    "type": "relicforge:backrooms",
+    "type": "relicforge:parkade",
     "level": "parkade",
     "biome_source": {
       "type": "minecraft:fixed",
