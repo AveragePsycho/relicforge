@@ -2922,3 +2922,23 @@ z-fighting at a distance; the vent louvres' 45 degree turn.
 ## rf140: a hiding mimic shows no relic at work
 
 Jams: "Mimic's hiding shouldn't give off relic particle effects". While a mimic's disguise is drawn (`MimicFacsimile.hiding(e)`, sitting or unfolding), BearerFx draws no relic motes, BearerService.tick only ticks resources (no motifs, infusions, arms, roles or windup visuals) and AuraService drops its aura fields. Everything resumes once it is fully out. Compiles against the real jars; not playtested.
+
+## rf141: Behemoth riders sit on it
+
+Jams (after rf135): the rider should visibly ride the Behemoth, on its shoulder or its back. Before, the rider took
+vanilla's seat (three quarters of the hitbox up, in its middle), which put them inside the body.
+
+- **Core:** `core/facsimile/RiderSeat`: boxes round each trunk bone and head/neck/jaw bone at rest, own cubes only (no
+  wings or growths, so nobody sits on a wing). A trunk taller than it is long is `upright`: the seat is on top of the
+  highest trunk bone, 20% in from its left edge and clear of a head rising there. Otherwise (crawlers, fish, eels) it
+  is on top of the trunk bone a little forward of the middle of its length. `of(parts, lean)` slides an upright one's
+  seat onto the middle of its back (`flightBack`, the trunk bone highest once laid out at `FLIGHT_LEAN` 80 degrees)
+  as a flier leans.
+- **Entity:** `MutantFacsimile.positionRider` (mounts only): seat, then the renderer's lean tilt
+  (`BodyClearance.tilt`, client side; the server has no lean), then `bodyFrame(1f).toWorld`, plus the passenger's
+  own riding offset.
+- **Tests:** `RiderSeatTest` 2 (seat on a trunk's top face for any/sky/sea bodies, fish on the back; laid flat the
+  seat is near the top).
+- **Check in game:** does the shoulder seat clash with an arm or a head part on some bodies; the seat while it walks
+  (the trunk bobs, the seat doesn't); first-person view from the shoulder.
+
