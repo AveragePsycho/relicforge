@@ -232,6 +232,7 @@ public final class BearerService {
 
     static void tick(Mob mob, RelicBearer b) {
         b.tickResources();
+        if (com.jams.relicforge.entity.MimicFacsimile.hiding(mob)) return; // a disguise shows no relic at work
         MotifRuntime.track(mob);
         Infusions.tick(mob);
         BearerArms.tick(mob, b);

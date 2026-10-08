@@ -167,6 +167,11 @@ public class MimicFacsimile extends Facsimile {
         }
     }
 
+    /** A mimic whose disguise is drawn gives nothing away: no relic motes, auras or role visuals. */
+    public static boolean hiding(net.minecraft.world.entity.Entity e) {
+        return e instanceof MimicFacsimile m && m.shownDisguise();
+    }
+
     public boolean revealing() {
         return shownDisguise() && entityData.get(REVEALING);
     }

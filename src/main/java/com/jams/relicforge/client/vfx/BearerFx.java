@@ -70,7 +70,7 @@ public final class BearerFx {
                 it.remove();
                 continue;
             }
-            if (e.distanceToSqr(eye) > RANGE * RANGE || e.isInvisible()) continue;
+            if (e.distanceToSqr(eye) > RANGE * RANGE || e.isInvisible() || com.jams.relicforge.entity.MimicFacsimile.hiding(e)) continue;
             State s = entry.getValue();
             if (RANDOM.nextFloat() > (s.elite() ? 0.3f : 0.14f)) continue;
             Fx f = s.relics().get(RANDOM.nextInt(s.relics().size()));

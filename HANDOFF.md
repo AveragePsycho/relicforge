@@ -2918,3 +2918,7 @@ files `backrooms/v4/`.
 **Check in game first:** water around waterlogged chairs and desks (no gaps, no flowing); the door's recessed leaf and
 glass lighting (full-collision blocks light faces from the block they face); troffer frames and outlet plates
 z-fighting at a distance; the vent louvres' 45 degree turn.
+
+## rf140: a hiding mimic shows no relic at work
+
+Jams: "Mimic's hiding shouldn't give off relic particle effects". While a mimic's disguise is drawn (`MimicFacsimile.hiding(e)`, sitting or unfolding), BearerFx draws no relic motes, BearerService.tick only ticks resources (no motifs, infusions, arms, roles or windup visuals) and AuraService drops its aura fields. Everything resumes once it is fully out. Compiles against the real jars; not playtested.

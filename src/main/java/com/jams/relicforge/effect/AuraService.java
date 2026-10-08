@@ -90,9 +90,10 @@ public final class AuraService {
         Map<UUID, Map<Long, Field>> byOwner = LIVE.computeIfAbsent(level, k -> new HashMap<>());
         Map<Long, Field> mine = byOwner.get(e.getUUID());
         Set<Long> keep = new HashSet<>();
+        boolean hiding = com.jams.relicforge.entity.MimicFacsimile.hiding(e); // no aura gives a disguised mimic away
         for (RelicGenome g : equipped) {
             Tenet t = TenetBook.awake(g);
-            if (!t.is(Tenet.AURA)) continue;
+            if (hiding || !t.is(Tenet.AURA)) continue;
             if (mine == null) mine = byOwner.computeIfAbsent(e.getUUID(), k -> new HashMap<>());
             Field f = mine.computeIfAbsent(g.seed(), k -> new Field());
             boolean fresh = f.owner == null;
