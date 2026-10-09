@@ -3875,7 +3875,7 @@ Timings in `core/blight/Behaviour` (`BlightBehaviourTest.attacksGiveYouTimeToSee
 - **TETHER**: three threads fly out (3 ticks), hook in, and reel you in for 14 ticks (beads of light run up them); they
   snap early out of sight or past 15 blocks.
 
-## rf187: the Blight, step 5 (Amalgams and the Hive Lord)
+## rf188: the Blight, step 5 (Amalgams and the Hive Lord)
 
 Numbers in `core/blight/Amalgam` and `core/blight/HiveLord` (`BlightFormsTest`, 3). Server in `blight/BlightForms`
 (form data in persistent tag `relicforge_blight_form`, synced by `network/BlightFormPacket`, PROTOCOL 48) and

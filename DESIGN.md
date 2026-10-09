@@ -2389,7 +2389,7 @@ bearer from 51), kills pay Assimilation XP, Hive Ichor and ichor artifacts (Hive
 an artifact ranked 30 strain higher.
 rf186: mutation attacks are real effects you can read and dodge: resin is a thrown glob, the reaching limb whips out
 and back, the core telegraphs and locks its aim before a beam, tethers hook in and reel.
-rf187 (step 5, forms): Amalgams wear the bodies their Hive has eaten (from strain 30, up to 3) and shed them as they
+rf188 (step 5, forms): Amalgams wear the bodies their Hive has eaten (from strain 30, up to 3) and shed them as they
 weaken; each Hive crowns a Hive Lord (from Hive strain 10): bigger, every attack, a ground pulse, a boss bar, calls
 the Hive and hatches its cocoons at each third of its health, and wards its Heart (unbreakable) while it lives.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
