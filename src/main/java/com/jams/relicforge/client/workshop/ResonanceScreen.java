@@ -20,7 +20,7 @@ import java.util.List;
  * scroll, or A/D; pick a ring by clicking it or with 1-5) until every notch points up at the
  * marker, then Seal. Clashing rings push each other away and strain the altar; lined-up
  * synergies hold steady. Turning a ring drags the rings it sings with along and pushes the ones it
- * clashes with back (rf187), and each ring hums its note of a chord, in tune when it's lined up.
+ * clashes with back (rf191), and each ring hums its note of a chord, in tune when it's lined up.
  */
 public class ResonanceScreen extends WorkshopScreen {
     private final ResonanceGame game;

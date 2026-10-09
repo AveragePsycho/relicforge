@@ -10,7 +10,7 @@ import com.jams.relicforge.core.random.SeededRandom;
  * narrow the band), and a flare can't be undone, only waited out.
  *
  * Every flare gives a second's warning ({@link #TELL}: the embers flicker and crackle), so a smith
- * who reads it eases off the bellows before it lands (rf187).
+ * who reads it eases off the bellows before it lands (rf191).
  *
  * Time spent in the band is the work's purity, and time in its white-hot core (the middle third)
  * counts extra: in the band for 80% of the run gives 90%, and the last tenth is the core's
@@ -28,9 +28,9 @@ public final class HeatGame {
     static final double PUMP = 0.055;
     static final double DAMPING = 0.86;
     static final double FULL_PURITY = 0.8;
-    /** What time in the band and time in its core are worth, against {@link #FULL_PURITY} of the run (rf187). */
+    /** What time in the band and time in its core are worth, against {@link #FULL_PURITY} of the run (rf191). */
     static final double BAND_SHARE = 0.9, CORE_SHARE = 0.25;
-    /** Ticks of warning before a flare lands (rf187). */
+    /** Ticks of warning before a flare lands (rf191). */
     public static final int TELL = 20;
 
     /** Half the band's width. */
@@ -68,8 +68,7 @@ public final class HeatGame {
         if (flareIn < 0 && flares.chance(0.008 + 0.03 * volatility)) {
             flareIn = TELL;
             flareSize = flares.nextDouble(0.008, 0.016 + 0.016 * volatility);
-        }
-        if (flareIn >= 0 && flareIn-- == 0) {
+        } else if (flareIn >= 0 && flareIn-- == 0) {
             velocity += flareSize;
             flaresSeen++;
         }

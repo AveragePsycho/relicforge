@@ -33,7 +33,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The crafting minigame polish (rf187): the Inscription Table's rune script and its marks, the weave, the stakes,
+ * The crafting minigame polish (rf191): the Inscription Table's rune script and its marks, the weave, the stakes,
  * the furnace's flare tells and white heat, the anvil's hammers, the altar's coupled rings, the seal's set, and the
  * results cards.
  */
@@ -100,7 +100,7 @@ class MinigamePolishTest {
                 "a rune reads the same turned and drawn from its other end");
         RuneScript.Mark blind = RuneScript.mark(ward, new RuneScript.Drawn(right, 10, true));
         assertTrue(blind.over(), "drawn blind and quick, it over-inscribes");
-        RuneScript.Mark slow = RuneScript.mark(ward, new RuneScript.Drawn(right, RuneScript.par(ward) * 2, true));
+        RuneScript.Mark slow = RuneScript.mark(ward, new RuneScript.Drawn(right, RuneScript.par(ward) * 5 / 2, true));
         assertTrue(slow.strength() < 0.9 && slow.strength() > RuneScript.SLOWEST);
         assertFalse(slow.over(), "too slow to over-inscribe");
         assertEquals(RuneScript.SLOWEST, RuneScript.mark(ward, new RuneScript.Drawn(right, 10000, false)).strength(), 1e-9);
@@ -125,7 +125,7 @@ class MinigamePolishTest {
         List<Double> s = RuneScript.strengths(script, marks, 2);
         assertEquals((1 + RuneScript.BROKEN) / 2, s.get(0), 1e-9);
         assertEquals(1, s.get(1), 1e-9);
-        assertEquals(1, RuneScript.choices(s.get(0)));
+        assertEquals(2, RuneScript.choices(s.get(0)), "one clean, one broken: just two");
         assertEquals(3, RuneScript.choices(s.get(1)));
         assertTrue(RuneScript.glimpse(Rarity.MYTHIC, false) < RuneScript.glimpse(Rarity.COMMON, false));
         assertEquals(RuneScript.glimpse(Rarity.RARE, false) / 2, RuneScript.glimpse(Rarity.RARE, true));

@@ -709,6 +709,18 @@ pick their tier model through a `relicforge:tier` item property (`ClientRegistra
 `BlockStateTag`. Previews: `tools/preview/workshop_blocks.png`, `workshop_tiers_closeup.png`.
 Not verified in game: the gems are static (no bobbing), and the glow shells rely on cutout rendering.
 
+## rf187: workbench tiers toned down to match the armour
+
+Asked for by the user: the upgraded stations' solid neon looked gaudy next to the armour's rank pass.
+`tools/gen_station_tiers.py` now shows the tier in metal, small accents and added equipment:
+Tempered = polished steel with blued-steel straps, Resonant = blackened netherite with gilded straps;
+nothing metal glows any more (the neon_/band_/emblem_ textures are gone). Accents: a plinth with a
+muted inlaid ring and strap corner brackets, the tier emblem engraved on a plaque, a few small
+full-bright chips, and (Resonant only) glowing amethyst clusters. Each station gains kit per tier
+(`KITS`): tongs, buckets, books, candles, flasks, scrolls, a drying rack on the Resonant Quench Trough,
+a condenser coil on the Resonant Alembic; Resonant keeps Tempered's kit. Crude is unchanged. Previews:
+/mnt/project-files/workbenches/. Not checked in game.
+
 ## rf39 (continued): quench rework, z-fighting, Leggings
 
 Asked for in the same round: textures on top of the Quench Trough and other items overlapped;
@@ -3863,10 +3875,85 @@ Timings in `core/blight/Behaviour` (`BlightBehaviourTest.attacksGiveYouTimeToSee
 - **TETHER**: three threads fly out (3 ticks), hook in, and reel you in for 14 ticks (beads of light run up them); they
   snap early out of sight or past 15 blocks.
 
-## rf187: crafting minigames polished; the Inscription Table rebuilt (Jams: 1A-5A)
+## rf188: the Blight, step 5 (Amalgams and the Hive Lord)
+
+Numbers in `core/blight/Amalgam` and `core/blight/HiveLord` (`BlightFormsTest`, 3). Server in `blight/BlightForms`
+(form data in persistent tag `relicforge_blight_form`, synced by `network/BlightFormPacket`, PROTOCOL 48) and
+`blight/Hives` (Lord upkeep); drawn by `client/blight/BlightAmalgam` and `BlightStrikes` (pulse, blast, tear).
+- **Eaten**: each Hive remembers the last 8 kinds it cocooned (`Hive.eaten`, saved). The loose Blight, or a Hive that
+  hasn't eaten, uses the kinds of creature nearby (so `/relicforge blight 60` on a mob makes an Amalgam to look at).
+- **Amalgams**: a creature turning (or restrained) at strain 30+ wears 1 body, one more per 30 strain (max 3), picked
+  from what its Hive ate; +35% max health each. Drawn as dummies of the victim's own type by its own renderer (modded
+  victims work), half sunk into its back and flanks, leaning out, writhing, looking about, flinching when hit, darkened,
+  with a lent light Blight look (`ClientBlight.lend`) and a chitin collar with lit threads. As health drops past each
+  `Amalgam.shedAt` mark the last body tears loose and fights as its own blighted creature (half strain, a bud: pays
+  nothing). Kinds that fail to build on the client are skipped (`BROKEN`).
+- **Hive Lord**: once a Hive's strain reaches 10 its strongest member near the Heart (not a Facsimile or bud) is crowned,
+  or failing that its newest eaten kind grows at the Heart. Strain = Hive + 25 (kept in step as the Hive grows), x3 max
+  health, Grown level 1 (1.6x, hidden infinite effect), persistent, an Amalgam with one extra body (max 4), all of
+  CORE/REACH/TETHER/RESIN/CROWN, a purple boss bar within 48 blocks, a crown of turning hex rings and spines.
+  - Ground pulse: when you're within ~5 blocks the ground lights up in a hex (30 ticks, flickers faster near the end, spines
+    rise at the rim), then it slams: 4x strain damage within 6 blocks + its half width, knockback; airborne takes 40%.
+    Cooldown 160 ticks, 30 shorter each phase.
+  - Phases at 2/3 and 1/3 health: a roar, the Hive is alerted on you, and every cocoon of the Hive hatches now.
+  - Leash 18 blocks from the Heart (it turns back unless its prey is near the Heart).
+  - **Ward**: while it lives within 45 blocks of its Heart, the Heart (`BlightHeartBlock.WARDED`) can't be mined or blown
+    up; hitting it says so. Motes are drawn into a warded Heart.
+  - Death: XP 200 + 25 x strain, a relic and an artifact ranked strain + 20, ichor; the Hive grows another after 10
+    minutes (a Lord missing 2 minutes while unloaded counts as lost, regrown after 2.5).
+  - Debug: `/relicforge blight lord` crowns the mob you look at for the nearest Hive.
+- Not done: corrupt infusions and a Blight resistance draught (alchemy), regional strain pushback; the visual-identity
+  elites (Chorus, Lattice, Budded, Bloom, Unspooled) belong to Holds (dungeons).
+
+## rf189: the Blight in alchemy (corrupt infusions, Blightward)
+
+Numbers in `core/alchemy/BlightBrews` (`BlightBrewsTest`, 2); in play in `blight/BlightBrewEffects`.
+- **Corrupt infusion**: new special aspect `corrupt` (Hive Ichor now corrupt 1.5, spite 1.2, potency 0.6, resolve 0.6).
+  At weight 0.75+ the brew is corrupt: one more effect slot (a 5th share, 0.36, added to `Brewing.SHARES`), potency up to
+  +36% with the cap raised from 1.25 to 1.6, toxicity x1.5, named "Corrupt Draught of ...", liquid darkened. Its cost is
+  a `taint` oddity lasting as long as its longest effect: Hive Taint (effect `hive_taint`): the Blight notices you 1.5x
+  as far and hits 1.2x as hard.
+- **Blightward** (oddity `blightward`; effect `blightward`, amplifier = brew rank): from Hive Comb (blightward 1.6,
+  cleanse 0.6, resolve 0.5) or Blight Chitin (0.8, shell 0.8), or a fermented eye turning ichor (corrupt and blightward
+  are opposites, so they also clash in the crucible). Takes 25% (Common) to 55% (Mythic) off the Blight's damage, its
+  resin no longer slows or burns you, tethers pull half as hard, and the Blight only notices you at 0.4x range (or once
+  you hit it). Splashed: a creature still turning is cured; a blighted one is seared for 6 to 40 by rank (half on a Lord).
+- Icons in `tools/gen_effect_icons.py` (only the two new PNGs committed; rerunning it rewrites the others slightly).
+  Reagents in `tools/gen_reagents.py` (ichor, comb and chitin now in its table, so a rerun keeps them).
+
+## rf190: the Blight's Holds, part 2 step 1 (floors, rooms, Knots, resin seals, the pocket; Hollow aspect)
+
+Plans in `core/blight/HoldPlan` (`BlightHoldTest`, 2); in play in `blight/Holds` (SavedData on the overworld,
+`relicforge_blight_holds`). Preview of four planned floors: project files `blight/holds_floors.png`.
+- **Digging in**: with the `relicforgeBlightHives` rule on, a Hive with 40+ food that is a day old digs its Hold (checked
+  every 10 s in `Hives.tick`). Floors: 1, +1 per 30 strain, up to 5; rooms per floor 6 + floor + strain/40 (max 12).
+- **A floor**: chambers grown from recent rooms along hex directions, with loops. The farthest room is the **Knot**
+  chamber; the dead end nearest it is the **Ossuary** (budded off if the floor has no dead end); the rest are Nests
+  (42%), Larders (20%), Guts (18%), Choirs (20%), at least one Nest. Walls are chitin with comb; a Gut's floor is
+  Blight Resin (slow, burns non-kin who aren't warded) and its inbound tunnel is shut by a resin wall to dig through.
+- **Floor 1** is carved into the world 18 below the Heart (kept 6 above the world's bottom), with a spiral comb stair
+  down a shaft beside the Heart. Only natural blocks (stone, dirt, ores, our chitin...) are touched, block entities
+  never, and no wall goes into open air under the sky. **Deeper floors** grow in the pocket at z = -65536, y = 100, x =
+  (cell*8 + floor)*512 + 256 (clear of realms, duels and limbo). Floors build 2500 blocks a tick; a floor cut off by a
+  restart starts again when a player is in that dimension.
+- **Waking**: a room wakes once when a player comes within its radius + 14: Nests fill (3 + strain/30, max 7), Choirs
+  2 (their alert reaches 3x as far, `Holds.CHOIR`), the Knot 2 guards at +15 strain, Larder cocoons hatch one by one.
+  Kinds: Hollow's underground set (zombie, skeleton, spiders, creeper, witch, husk) plus what the Hive has eaten.
+  Strain: the Hold's + 8 per floor. Hold creatures (`Holds.HELD`) are left alone by the Hive's territory leash.
+- **Knot** (`blight_knot`, strength 18, pickaxe): hitting it alerts the floor; breaking it opens the Ossuary doors
+  (seals of kind DOOR) and the seal down (kind DOWN), and starts growing the next floor. The last Knot breaks the Hold.
+  Ossuary chest: a relic and an artifact ranked floor strain + 10 per floor, and ichor (`BlightRewards.cache`).
+- **Seals** (`blight_seal`, unbreakable): crouch in an open DOWN or UP pit to travel (40-tick cooldown; if the floor
+  isn't grown yet it says so and starts it). Pocket floors' UP seal is at the entry and always open. Logging in on a
+  pocket floor keeps you there (`Holds.rescue`, called first in `RealmService.rescue`).
+- The Hold collapses with its Hive: seals open and anyone on a pocket floor is sent up to the Heart.
+- Debug: `/relicforge blight hold` (digs the nearest Hive's Hold, or describes it), `hold visit <floor>` (grows it if
+  needed, then takes you there), `hold cut` (cuts the first uncut Knot).
+- Not done: other aspects' room sets and hazards, Sovereigns (step 2), the visual-identity elites in rooms, Ledger quests.
+## rf191: crafting minigames polished; the Inscription Table rebuilt (Jams: 1A-5A)
 
 Proposals and Jams's answers in `/mnt/project-files/minigames/minigames-proposals.md`. Logic in core, tested in
-`MinigamePolishTest`; PROTOCOL 48. Not playtested.
+`MinigamePolishTest`; PROTOCOL 49. Not playtested.
 - **Inscription Table** (`core/workshop/RuneScript`, `client/workshop/InscriptionScreen`; `Rune` is gone): each slot is a
   word of runes (1 Common/Uncommon, 2 Rare/Fabled, 3 Mythic) drawn dot to dot on the Awling hex lattice. Guided runes'
   guides fade once you start; **memory** runes are only glimpsed. How many come from memory scales with

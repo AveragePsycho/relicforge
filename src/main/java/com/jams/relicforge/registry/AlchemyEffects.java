@@ -42,6 +42,15 @@ public final class AlchemyEffects {
     public static final RegistryObject<MobEffect> REPLENISH_HEALTH = ModEffects.EFFECTS.register("replenish_health",
             () -> new ReplenishEffect(Aspects.HEALTH, 0xE04060));
 
+    /**
+     * Blightward (amplifier = the brew's rank) and Hive Taint, from Blight brews ({@link com.jams.relicforge.core.alchemy.BlightBrews},
+     * worked in {@code blight.BlightBrewEffects}).
+     */
+    public static final RegistryObject<MobEffect> BLIGHTWARD = ModEffects.EFFECTS.register("blightward",
+            () -> new MarkerEffect(MobEffectCategory.BENEFICIAL, 0xBFF5E8));
+    public static final RegistryObject<MobEffect> HIVE_TAINT = ModEffects.EFFECTS.register("hive_taint",
+            () -> new MarkerEffect(MobEffectCategory.NEUTRAL, 0x2B3A36));
+
     /** Elixir effects by aspect id ("might", "mana_regen"...). */
     public static final Map<String, RegistryObject<MobEffect>> ELIXIRS = new LinkedHashMap<>();
 
@@ -153,6 +162,13 @@ public final class AlchemyEffects {
                 }
                 default -> {}
             }
+        }
+    }
+
+    /** An effect that does nothing itself: the code that cares asks whether you have it. */
+    public static final class MarkerEffect extends MobEffect {
+        MarkerEffect(MobEffectCategory category, int colour) {
+            super(category, colour);
         }
     }
 

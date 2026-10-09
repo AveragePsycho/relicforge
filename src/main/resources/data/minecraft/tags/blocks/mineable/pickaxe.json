@@ -10,6 +10,7 @@
     "relicforge:alembic",
     "relicforge:blight_heart",
     "relicforge:blight_chitin",
-    "relicforge:blight_comb"
+    "relicforge:blight_comb",
+    "relicforge:blight_knot"
   ]
 }

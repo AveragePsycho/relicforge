@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The weave (rf187): an artifact's inscribed affixes sit round a binding ring, each beside the next and the last
+ * The weave (rf191): an artifact's inscribed affixes sit round a binding ring, each beside the next and the last
  * beside the first, and neighbours pull on each other. Every affix has an {@link Aspect}; like beside like, and two
  * partners (might with rite, ward with flow), <b>sing</b> and lift both rolls; two rivals (might with ward, flow with
  * rite) <b>clash</b> and drag both down. The same pair always does the same thing, so a smith learns to pick affixes

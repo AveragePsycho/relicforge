@@ -64,6 +64,25 @@ public final class ClientBlight {
         LOOKS.remove(entityId);
     }
 
+    /** A look for a creature the server doesn't know (an Amalgam's worn body, drawn by {@link BlightAmalgam}). */
+    static void lend(int entityId, Look look) {
+        LOOKS.put(entityId, look);
+    }
+
+    /** What a creature wears and whether it is a Hive Lord; {@code grown} how many bodies it started with. */
+    public record Form(java.util.List<String> worn, int grown, boolean lord) {}
+
+    private static final Int2ObjectOpenHashMap<Form> FORMS = new Int2ObjectOpenHashMap<>();
+
+    public static void form(com.jams.relicforge.network.BlightFormPacket msg) {
+        if (msg.worn().isEmpty() && !msg.lord()) FORMS.remove(msg.entityId());
+        else FORMS.put(msg.entityId(), new Form(java.util.List.copyOf(msg.worn()), msg.grown(), msg.lord()));
+    }
+
+    public static Form form(int entityId) {
+        return FORMS.isEmpty() ? null : FORMS.get(entityId);
+    }
+
     public static void clear() {
         LOOKS.clear();
         ALERTS.clear();
@@ -74,8 +93,10 @@ public final class ClientBlight {
         if (event.getLevel().isClientSide()) {
             LOOKS.remove(event.getEntity().getId());
             ALERTS.remove(event.getEntity().getId());
-        BlightFacsimile.forget(event.getEntity().getId());
-        BlightMangler.forget(event.getEntity().getId());
+            FORMS.remove(event.getEntity().getId());
+            BlightFacsimile.forget(event.getEntity().getId());
+            BlightMangler.forget(event.getEntity().getId());
+            BlightAmalgam.forget(event.getEntity().getId());
         }
     }
 
@@ -83,6 +104,8 @@ public final class ClientBlight {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         LOOKS.clear();
         ALERTS.clear();
+        FORMS.clear();
+        BlightAmalgam.clear();
         BlightTextures.clear();
         BlightMangler.clear();
         BlightFacsimile.clear();

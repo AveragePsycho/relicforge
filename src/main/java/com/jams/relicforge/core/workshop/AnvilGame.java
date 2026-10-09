@@ -11,7 +11,7 @@ import java.util.List;
  * good, outside it a miss. Each strike moves the mark and quickens the marker. Waiting two full
  * sweeps without striking counts as a miss.
  *
- * From the third strike on, some marks call for the heavy hammer (rf187): strike them heavy, the
+ * From the third strike on, some marks call for the heavy hammer (rf191): strike them heavy, the
  * rest light. The wrong hammer lands at most a glancing blow (half). Perfect strikes in a row make
  * the anvil ring: from the third, each one adds {@link #RING} to the form.
  *
@@ -22,7 +22,7 @@ public final class AnvilGame {
     public static final int STRIKES = 8;
     static final double SPEED = 0.022;
     static final double QUICKEN = 1.07;
-    /** Form for each perfect strike past the second in a row (rf187). */
+    /** Form for each perfect strike past the second in a row (rf191). */
     public static final double RING = 0.02;
     /** Chance a mark (third strike on) calls for the heavy hammer. */
     static final double HEAVY = 0.4;

@@ -12,7 +12,7 @@ import com.jams.relicforge.core.workshop.Weave;
 import java.util.List;
 
 /**
- * The Inscription Table (rf187): a ghost hand draws a slot's word of runes dot to dot on the lattice. The first is
+ * The Inscription Table (rf191): a ghost hand draws a slot's word of runes dot to dot on the lattice. The first is
  * guided (its guide fades once the quill touches it); the second is from memory (glimpsed, then gone). Then the slot
  * offers its candidates, each with its aspect, and the chosen rite takes its place on the binding ring, singing with
  * the might beside it.

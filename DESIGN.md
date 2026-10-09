@@ -2386,7 +2386,19 @@ deep once the world is ready, and collapse when the Heart breaks.
 The Blight never fights itself, whatever the Hive (Jams, 2026-10-09: it should grow, not kill its own).
 rf185 (step 5, rewards): blighted creatures carry relics ranked by strain (Fabled from 30, Mythic from 75, always a
 bearer from 51), kills pay Assimilation XP, Hive Ichor and ichor artifacts (Hivebound set), Hearts drop a relic and
-an artifact ranked 30 strain higher. Amalgams and the Hive Lord next.
+an artifact ranked 30 strain higher.
+rf186: mutation attacks are real effects you can read and dodge: resin is a thrown glob, the reaching limb whips out
+and back, the core telegraphs and locks its aim before a beam, tethers hook in and reel.
+rf188 (step 5, forms): Amalgams wear the bodies their Hive has eaten (from strain 30, up to 3) and shed them as they
+weaken; each Hive crowns a Hive Lord (from Hive strain 10): bigger, every attack, a ground pulse, a boss bar, calls
+the Hive and hatches its cocoons at each third of its health, and wards its Heart (unbreakable) while it lives.
+rf189 (step 5, alchemy): Hive Ichor corrupts a brew (an extra slot, stronger, more toxic, and Hive Taint on the drinker);
+Hive Comb or chitin (or a fermented eye on ichor) brews Blightward, which softens the Blight's blows, hides you from it,
+and when splashed cures a creature still turning.
+rf190 (part 2, step 1, Holds): a Hive that has fed (40 food) for a day digs a Hold: a floor of comb rooms 18 blocks under
+its Heart, reached by a spiral stair, and up to 4 deeper floors grown in the pocket behind resin seals (1 floor, one
+more every 30 strain). Rooms wake as you near them (Nests, Larders of cocoons, burning Guts behind resin walls, Choirs
+that call the whole floor); cutting the Knot in the farthest room opens the Ossuary's cache and the seal down.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
 ## Open questions and known gaps

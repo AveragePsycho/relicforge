@@ -41,7 +41,7 @@ public final class Brewing {
     /** Effect slots by rank. */
     public static final int[] SLOTS = {1, 2, 2, 3, 4};
     /** Each slot's share of the budget, by how many there are. */
-    public static final double[] SHARES = {1.0, 0.65, 0.5, 0.42};
+    public static final double[] SHARES = {1.0, 0.65, 0.5, 0.42, 0.36};
     /** How much more a facet the leading element favours weighs, and is worth. */
     public static final double FAVOUR_WEIGHT = 1.15, FAVOUR_VALUE = 1.1;
     /** A draught's facets and oddities last this long, by rank (seconds, times the base). */
@@ -86,10 +86,14 @@ public final class Brewing {
         }
         candidates.sort(Comparator.comparingDouble((String a) -> -eff.get(a)).thenComparing(a -> a));
         int tier = rarity.ordinal();
-        int n = Math.min(SLOTS[tier], candidates.size());
-        double share = n == 0 ? 0 : SHARES[n - 1];
-        double potency = Math.min(MAX_POTENCY,
-                potencyScale * base.potency * (1 + Math.min(0.2, 0.04 * weights.getOrDefault(Aspects.POTENCY, 0.0))));
+        boolean corrupt = corrupt(w);
+        // Taint is corruption's cost, never something a brew is made for.
+        candidates.remove(Aspects.TAINT);
+        int n = Math.min(SLOTS[tier] + (corrupt ? BlightBrews.CORRUPT_SLOTS : 0), candidates.size());
+        double share = n == 0 ? 0 : SHARES[Math.min(SHARES.length, n) - 1];
+        double potency = Math.min(corrupt ? BlightBrews.CORRUPT_CAP : MAX_POTENCY,
+                potencyScale * base.potency * (1 + Math.min(0.2, 0.04 * weights.getOrDefault(Aspects.POTENCY, 0.0)))
+                        * (corrupt ? BlightBrews.corruptPotency(w.get(Aspects.CORRUPT)) : 1));
         List<BrewEffect> out = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             String a = candidates.get(i);
@@ -110,10 +114,26 @@ public final class Brewing {
                 case SPECIAL -> throw new IllegalStateException(a);
             });
         }
+        if (corrupt) {
+            // The cost: the drinker is tainted for as long as the brew's longest effect lasts.
+            int ticks = (int) Math.round(DRAUGHT_SECONDS[tier] * 20 * base.duration);
+            for (BrewEffect e : out) ticks = Math.max(ticks, e.ticks());
+            out.add(new BrewEffect(Aspects.TAINT, 0, ticks));
+        }
         if (scorched && out.stream().noneMatch(e -> e.aspect().equals("sour"))) {
             out.add(new BrewEffect("sour", SCORCH_SOUR, SCORCH_TICKS));
         }
         return out;
+    }
+
+    /** Whether these weights (after a fermented eye) make a corrupt brew: enough Hive Ichor in it. */
+    static boolean corrupt(Map<String, Double> weights) {
+        return weights.getOrDefault(Aspects.CORRUPT, 0.0) >= MIN_WEIGHT;
+    }
+
+    /** Whether a finished brew is corrupt (it taints). */
+    public static boolean corrupt(Brew brew) {
+        return brew.effect(Aspects.TAINT) != null;
     }
 
     /** Weights after a fermented eye: every facet with an opposite becomes it. */
@@ -136,23 +156,33 @@ public final class Brewing {
     public static double toxicity(Rarity rarity, Base base, double rawToxicity, List<BrewEffect> effects, double clarity, Quality q) {
         double strength = 0;
         int n = 0;
-        for (BrewEffect e : effects) if (!e.aspect().equals("sour") || e.value() != SCORCH_SOUR) n++;
+        boolean corrupt = false;
+        for (BrewEffect e : effects) {
+            if (e.aspect().equals(Aspects.TAINT)) {
+                corrupt = true;
+                continue;
+            }
+            if (!e.aspect().equals("sour") || e.value() != SCORCH_SOUR) n++;
+        }
         if (n > 0) strength = n * SHARES[Math.min(n, SHARES.length) - 1];
         double t = (rawToxicity + 3 * strength * (1 + 0.25 * rarity.ordinal())) * base.toxicity
-                * (1.4 - 0.8 * Math.max(0, Math.min(1, clarity))) * (q == Quality.FLAWED ? 1.3 : 1);
+                * (1.4 - 0.8 * Math.max(0, Math.min(1, clarity))) * (q == Quality.FLAWED ? 1.3 : 1) * (corrupt ? BlightBrews.CORRUPT_TOXIC : 1);
         return Math.round(Math.max(MIN_TOXICITY, Math.min(MAX_TOXICITY, t)) * 10) / 10.0;
     }
 
     /** "Draught of Warding and Mending": the form and up to two effects. */
     public static String name(Form form, List<BrewEffect> effects) {
         List<String> words = new ArrayList<>();
+        boolean corrupt = effects.stream().anyMatch(e -> e.aspect().equals(Aspects.TAINT));
         for (BrewEffect e : effects) {
+            if (e.aspect().equals(Aspects.TAINT)) continue;
             if (e.aspect().equals("sour") && e.value() == SCORCH_SOUR && effects.size() > 1) continue; // a scorch isn't the point
             words.add(noun(e.aspect()));
             if (words.size() == 2) break;
         }
-        if (words.isEmpty()) return form.title + " of Nothing";
-        return form.title + " of " + String.join(" and ", words);
+        String title = (corrupt ? "Corrupt " : "") + form.title;
+        if (words.isEmpty()) return title + " of Nothing";
+        return title + " of " + String.join(" and ", words);
     }
 
     private static final Map<String, String> NOUNS = Map.ofEntries(
@@ -167,7 +197,8 @@ public final class Brewing {
             Map.entry("intellect", "Intellect"), Map.entry("spirit", "Spirit"), Map.entry("resolve", "Resolve"),
             Map.entry("mana_regen", "the Wellspring"), Map.entry("stamina_regen", "Second Wind"), Map.entry("status_resist", "Steadfastness"),
             Map.entry("cleanse", "Cleansing"), Map.entry("water_breathing", "Gills"), Map.entry("night_vision", "Owl's Sight"),
-            Map.entry("fire_resist", "Embers"), Map.entry("shrink", "Shrinking"), Map.entry("grow", "Growth"));
+            Map.entry("fire_resist", "Embers"), Map.entry("shrink", "Shrinking"), Map.entry("grow", "Growth"),
+            Map.entry(Aspects.BLIGHTWARD, "Blightward"), Map.entry(Aspects.TAINT, "Hive Taint"));
 
     public static String noun(String aspect) {
         return NOUNS.getOrDefault(aspect, Aspects.title(aspect));

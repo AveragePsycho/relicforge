@@ -1,0 +1,12 @@
+{
+  "item": "relicforge:blight_chitin",
+  "aspects": {
+    "blightward": 0.8,
+    "shell": 0.8
+  },
+  "element": "earth",
+  "toxicity": 1,
+  "fineness": 0.8,
+  "bloom": 0.84,
+  "volatility": 0.0
+}

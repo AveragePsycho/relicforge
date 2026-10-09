@@ -40,7 +40,7 @@ public final class SealBenchDemo extends Anim {
             game.pressDown();
             pressed = ticks;
         }
-        // Held while the wax sets, lifted on the green arc (rf187).
+        // Held while the wax sets, lifted on the green arc (rf191).
         if (game.setting() && game.held() >= SealGame.SET) game.pressUp();
         game.tick();
     }

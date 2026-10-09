@@ -156,7 +156,7 @@ class AlchemyGamesTest {
             if (Math.abs(s.cursor() - SealGame.MARK) < s.pressHalf * 0.3) s.pressDown();
             else s.tick();
         }
-        // Held while the wax sets (rf187).
+        // Held while the wax sets (rf191).
         while (!s.done()) {
             if (s.held() >= SealGame.SET) s.pressUp();
             else s.tick();

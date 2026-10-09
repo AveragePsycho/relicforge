@@ -117,7 +117,7 @@ public final class DistilGame {
         return Math.max(0, Math.min(1, Math.min(1, good / heart) * purity * purity));
     }
 
-    /** The results card (rf187): how much of the heart was caught, and how clean the catch was. */
+    /** The results card (rf191): how much of the heart was caught, and how clean the catch was. */
     public com.jams.relicforge.core.workshop.StageReport report() {
         double heart = tails - heads, caught = good + bad, purity = caught <= 0 ? 0 : good / caught;
         var b = com.jams.relicforge.core.workshop.StageReport.of(score());

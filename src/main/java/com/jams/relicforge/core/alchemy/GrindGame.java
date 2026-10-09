@@ -134,7 +134,7 @@ public final class GrindGame {
         return Math.max(0, Math.min(1, sum / scores.length * (1 - Math.min(0.5, scatter))));
     }
 
-    /** The results card (rf187): each reagent's grind, the powder scattered, any scorching. */
+    /** The results card (rf191): each reagent's grind, the powder scattered, any scorching. */
     public com.jams.relicforge.core.workshop.StageReport report() {
         var b = com.jams.relicforge.core.workshop.StageReport.of(score());
         int good = 0;

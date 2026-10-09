@@ -14,7 +14,7 @@ import com.jams.relicforge.core.relic.Rarity;
  *       stable (under 0.45: the old "partial formation"), one up for a Perfect forging if the
  *       workshop's tier makes it.</li>
  *   <li>Flaws: one for a Flawed forging, one more each for a quench left brittle (0.5, 0.8), and on
- *       Fabled and Mythic work one per rune broken at the Inscription Table (rf187); two at most.</li>
+ *       Fabled and Mythic work one per rune broken at the Inscription Table (rf191); two at most.</li>
  *   <li>A relic's potency: its rolled potency times quality, hardness (0.96 to 1.04), the medium,
  *       2% per lined-up synergy, less 4% per flaw, and 3% per over-inscribed rune.</li>
  * </ul>
@@ -25,7 +25,7 @@ public final class Grading {
 
     public static final double PERFECT = 0.93, MASTERWORK = 0.82, FINE = 0.64, PLAIN = 0.42;
     public static final double PARTIAL_FORMATION = 0.45;
-    /** A relic's potency per over-inscribed rune (rf187; an artifact's go to its affix rolls instead). */
+    /** A relic's potency per over-inscribed rune (rf191; an artifact's go to its affix rolls instead). */
     public static final double OVER_POTENCY = 0.03;
 
     public record Outcome(Quality quality, Rarity rarity, int flaws, double potencyScale, double score) {}

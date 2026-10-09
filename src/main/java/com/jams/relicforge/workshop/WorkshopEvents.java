@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.Mod;
  * What the workshop keeps about a player, in the persisted part of their data (it survives death):
  * whether they've been given the Smith's Guide, how many forgings they've finished (their
  * mastery, which widens every stage's window a little), and the runes they've drawn at the
- * Inscription Table (rf187).
+ * Inscription Table (rf191).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class WorkshopEvents {
@@ -57,7 +57,7 @@ public final class WorkshopEvents {
 
     private static final String RUNES_DRAWN = "relicforge_runes_drawn";
 
-    /** The runes the player knows: drawn cleanly at the Inscription Table {@code RuneScript.KNOWN} times or more (rf187). */
+    /** The runes the player knows: drawn cleanly at the Inscription Table {@code RuneScript.KNOWN} times or more (rf191). */
     public static java.util.Set<String> knownRunes(Player p) {
         CompoundTag t = data(p).getCompound(RUNES_DRAWN);
         java.util.Set<String> out = new java.util.HashSet<>();

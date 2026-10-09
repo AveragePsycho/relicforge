@@ -55,7 +55,8 @@ public final class HiveMind {
         LAST.put(key, now);
 
         boolean tethered = BlightBehaviour.mutations(source).contains(Mutation.TETHER);
-        double r = Behaviour.alertRadius(tethered);
+        // A Hold's Choir calls its whole floor.
+        double r = Behaviour.alertRadius(tethered) * (source.getPersistentData().getBoolean(Holds.CHOIR) ? 3 : 1);
         List<Mob> hive = level.getEntitiesOfClass(Mob.class, source.getBoundingBox().inflate(r),
                 m -> m.isAlive() && m.distanceToSqr(source) <= r * r && inHive(m, s.hive()));
         int[] ids = new int[hive.size()], delays = new int[hive.size()];

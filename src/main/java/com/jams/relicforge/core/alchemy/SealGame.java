@@ -5,7 +5,7 @@ import com.jams.relicforge.core.random.SeededRandom;
 /**
  * The sealing bench (rf113). Two beats: pour the wax (hold, and let go with the cup at the line), then press the
  * seal: the stamp swings over the flask; bring it down as it passes the mark and <em>hold it</em> while the wax sets,
- * lifting when the setting ring reaches its green arc (rf187: lifted too soon the seal smears, held too long the
+ * lifting when the setting ring reaches its green arc (rf191: lifted too soon the seal smears, held too long the
  * neck cracks). The form (draught, splash, oil) is chosen on the bench before sealing.
  *
  * Score is the seal: half the pour, and half the press (its aim and its set, evenly). A good seal keeps the brew

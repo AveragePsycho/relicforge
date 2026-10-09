@@ -121,7 +121,7 @@ public final class SteepGame {
         return Math.max(0, Math.min(1, sum / accuracy.length * Math.max(0.4, 1 - 0.2 * boilovers)));
     }
 
-    /** The results card (rf187): drops on their bloom, and boil-overs. */
+    /** The results card (rf191): drops on their bloom, and boil-overs. */
     public com.jams.relicforge.core.workshop.StageReport report() {
         var b = com.jams.relicforge.core.workshop.StageReport.of(score());
         int good = 0;

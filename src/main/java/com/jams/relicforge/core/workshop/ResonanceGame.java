@@ -17,7 +17,7 @@ import java.util.List;
  * builds; full strain collapses the altar and shatters the work. Lined up, strain hardly moves,
  * so collapses are rare.
  *
- * <p>The rings are coupled (rf187): turning one drags each ring it sings with a fifth as far the same
+ * <p>The rings are coupled (rf191): turning one drags each ring it sings with a fifth as far the same
  * way, and pushes each ring it clashes with a fifth as far the other way, so the order they're set in
  * matters. Each ring hums a note of a chord ({@link #pitch}), in tune when it's lined up.
  */

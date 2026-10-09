@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * The Bellows Furnace: pump (click the bellows, or Space) to hold the needle in the glowing band.
  * The band wanders up and down the gauge; follow it (its next two seconds show faintly to the right,
- * rf187). Its white-hot middle counts extra. Embers flicker and crackle a second before a flare. The
+ * rf191). Its white-hot middle counts extra. Embers flicker and crackle a second before a flare. The
  * gauge runs to 1.2; past the red line the work starts to melt, and the meltdown meter fills.
  */
 public class HeatScreen extends WorkshopScreen {
@@ -49,7 +49,7 @@ public class HeatScreen extends WorkshopScreen {
         }
         if (game.inBand() && ticks() % 20 == 0) sound(SoundEvents.FIRE_AMBIENT, game.inCore() ? 1.6f : 1.2f, 0.4f);
         // The tell: a crackle as a flare gathers.
-        if (game.flareIn() == HeatGame.TELL - 1) sound(SoundEvents.CAMPFIRE_CRACKLE, 1.3f, 0.9f);
+        if (game.flareIn() == HeatGame.TELL) sound(SoundEvents.CAMPFIRE_CRACKLE, 1.3f, 0.9f);
         if (game.flareIn() > 0 && game.flareIn() % 6 == 0) sound(SoundEvents.FIRE_AMBIENT, 1.8f, 0.5f);
         if (game.done()) {
             Component text = game.disaster() ? Component.translatable("screen.relicforge.workshop.meltdown")

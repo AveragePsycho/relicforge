@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "relicforge:block/blight_seal"
+    },
+    "open=true": {
+      "model": "relicforge:block/blight_seal_open"
+    }
+  }
+}

@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  * @param strengths the inscription table's precision per rune
  * @param medium    the quench medium's index
  * @param dips      the quench's dips and lifts, as the tick of each (the server replays them)
- * @param runes     the inscription table's runes as drawn (rf187), as {@code RuneScript.Drawn.encode} writes them; the
+ * @param runes     the inscription table's runes as drawn (rf191), as {@code RuneScript.Drawn.encode} writes them; the
  *                  server reads them against the script itself
  */
 public record StageResultPacket(BlockPos pos, Stage stage, boolean offhand, boolean skip, boolean disaster, double score, double aux,

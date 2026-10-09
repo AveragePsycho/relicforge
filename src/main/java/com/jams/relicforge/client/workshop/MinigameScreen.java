@@ -21,7 +21,7 @@ import java.util.List;
  * sounds, the optional Skip button, and closing once the result is sent. The game itself never pauses: the
  * world goes on around the player. Walking away, or losing the work from the hand, closes it with no result.
  *
- * A finished game shows its results card (rf187: a grade, where the score came from and what cost points, and the
+ * A finished game shows its results card (rf191: a grade, where the score came from and what cost points, and the
  * personal best, see {@link Bests}) until the player clicks or presses a key. A practice run (sneak with an empty
  * hand at the station) plays the same game on a made-up work and sends nothing back.
  *
@@ -46,7 +46,7 @@ public abstract class MinigameScreen extends Screen {
     private int ticks, closeIn = -1;
     protected Component outcome;
     private boolean sent;
-    /** The results card once the game is over (rf187), and how the personal best went. */
+    /** The results card once the game is over (rf191), and how the personal best went. */
     private com.jams.relicforge.core.workshop.StageReport report;
     private double bestBefore = -1;
     private boolean newBest;
@@ -75,7 +75,7 @@ public abstract class MinigameScreen extends Screen {
     /** Tells the server the player skipped (accessibility). */
     protected abstract void sendSkip();
 
-    /** A practice run: nothing is held, nothing is sent (rf187). */
+    /** A practice run: nothing is held, nothing is sent (rf191). */
     protected boolean practice() {
         return false;
     }

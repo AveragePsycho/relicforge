@@ -59,6 +59,7 @@ class AlchemyTest {
             covered.addAll(r.aspects().keySet());
             assertNotNull(book.forItem(r.item()), r.id());
         }
+        if (covered.contains(Aspects.CORRUPT)) covered.add(Aspects.TAINT); // taint comes with corruption, never on its own
         for (String a : Aspects.effects()) assertTrue(covered.contains(a), "no reagent lends " + a);
         for (Base b : Base.values()) assertTrue(book.all().stream().anyMatch(r -> r.base() == b), "no reagent is the base " + b);
     }
@@ -149,7 +150,8 @@ class AlchemyTest {
         assertNull(brew.effect("mend"));
         for (Map.Entry<String, String> e : Aspects.OPPOSITE.entrySet()) {
             assertEquals(e.getKey(), Aspects.OPPOSITE.get(e.getValue()), "opposites go both ways");
-            assertTrue(Aspects.facet(e.getKey()));
+            // Facets, and the Blight's pair (a fermented eye turns corruption into Blightward).
+            assertTrue(Aspects.facet(e.getKey()) || e.getKey().equals(Aspects.CORRUPT) || e.getKey().equals(Aspects.BLIGHTWARD));
         }
     }
 

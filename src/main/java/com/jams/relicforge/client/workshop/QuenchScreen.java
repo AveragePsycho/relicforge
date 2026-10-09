@@ -115,7 +115,7 @@ public class QuenchScreen extends WorkshopScreen {
             hit(0.15f);
         }
         lastStrain = game.strain();
-        // The hiss (rf187): rises in pitch and loudness as the gap nears the line, so it can be played by ear.
+        // The hiss (rf191): rises in pitch and loudness as the gap nears the line, so it can be played by ear.
         double near = game.gap() / Math.max(1e-6, game.line());
         if (game.dipped() && near > QuenchGame.EASE * 0.8 && ticks() % 3 == 0) {
             sound(SoundEvents.FIRE_EXTINGUISH, 0.9f + (float) Math.min(1, near) * 0.9f, 0.08f + 0.25f * (float) Math.min(1.2, near));
@@ -316,7 +316,7 @@ public class QuenchScreen extends WorkshopScreen {
         }
         g.fill(-28, -4, 28, 4, colour);
         g.fill(-28, -4, 28, -3, lerpColour(colour, 0xFFFFFFFF, 0.4));
-        // Temper colours (rf187): as the core falls through the hardening band, its bright face runs straw to bronze
+        // Temper colours (rf191): as the core falls through the hardening band, its bright face runs straw to bronze
         // to purple to blue, in from the ends.
         if (game != null && game.core() <= QuenchGame.BAND_TOP) {
             double t = Math.max(0, Math.min(1, (QuenchGame.BAND_TOP - game.core()) / (QuenchGame.BAND_TOP - QuenchGame.BAND_BOTTOM)));

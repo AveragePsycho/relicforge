@@ -1,0 +1,77 @@
+package com.jams.relicforge.blight.block;
+
+import com.jams.relicforge.blight.Holds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * A resin seal in a Hold (part 2): the way down to the next floor ({@link Kind#DOWN}), the way back up from a pocket
+ * floor ({@link Kind#UP}), or a door on an Ossuary ({@link Kind#DOOR}). Sealed, nothing breaks it; its floor's Knot opens
+ * it ({@link Holds#knotCut}). Open, a way down or up is a pit lined with light: crouch on it to go through.
+ */
+public class BlightSealBlock extends Block {
+    public enum Kind implements StringRepresentable {
+        DOWN, UP, DOOR;
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    public static final EnumProperty<Kind> KIND = EnumProperty.create("kind", Kind.class);
+    public static final BooleanProperty OPEN = BooleanProperty.create("open");
+    private static final VoxelShape PIT = Block.box(0, 0, 0, 16, 2, 16);
+
+    public BlightSealBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(BlightBlocks.ASPECT, 0).setValue(KIND, Kind.DOWN).setValue(OPEN, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(BlightBlocks.ASPECT, KIND, OPEN);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return state.getValue(OPEN) ? PIT : super.getShape(state, level, pos, ctx);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public float getDestroyProgress(BlockState state, net.minecraft.world.entity.player.Player player, BlockGetter level, BlockPos pos) {
+        return 0; // only its Knot opens it
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity e) {
+        // Standing in the open pit (stepOn would see the block under it, the pit being so shallow).
+        if (!level.isClientSide && e instanceof ServerPlayer p && p.isShiftKeyDown() && state.getValue(OPEN) && state.getValue(KIND) != Kind.DOOR) {
+            Holds.travel(p, pos, state.getValue(KIND) == Kind.DOWN);
+        }
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (state.getValue(OPEN)) {
+            for (int i = 0; i < 2; i++) BlightBlocks.flake(state, level, pos, random, 0.2 + random.nextDouble() * 0.4);
+        } else if (random.nextInt(8) == 0) {
+            BlightBlocks.flake(state, level, pos, random, 1.05);
+        }
+    }
+}

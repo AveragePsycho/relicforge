@@ -12,7 +12,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * The Sealing Bench (rf113): pick the form (draught, splash or oil), then hold to pour wax into the neck (hold the
  * mouse on the flask, or Space) and let go at the line; then bring the stamp down (click, or Space) as it swings
- * past the mark and hold it while the wax sets, letting go when the setting ring reaches its green arc (rf187).
+ * past the mark and hold it while the wax sets, letting go when the setting ring reaches its green arc (rf191).
  */
 public class SealScreen extends LabScreen {
     private final SealGame game;
@@ -202,7 +202,7 @@ public class SealScreen extends LabScreen {
         g.fill(sx - 7, armY + 8 + drop, sx + 8, armY + 13 + drop, 0xFFC8A040);
         g.fill(sx - 5, armY + 13 + drop, sx + 6, armY + 15 + drop, 0xFF8A6A20);
         if ((game.setting() && drop >= 14) || game.done()) g.fill(fx - 9, neckTop - 2, fx + 9, neckTop + 1, lerpColour(wax, 0xFFC8A040, 0.3));
-        // The setting ring beside the stamp: fills while held; let go on the green arc (rf187).
+        // The setting ring beside the stamp: fills while held; let go on the green arc (rf191).
         if (game.setting() || game.done()) {
             int rcx = fx + 34, rcy = neckTop - 8;
             double f = Math.min(1, game.held() / (2.0 * SealGame.SET));

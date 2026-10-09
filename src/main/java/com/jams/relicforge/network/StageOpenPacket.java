@@ -19,8 +19,8 @@ import java.util.function.Supplier;
  * @param choices  per rune at the inscription table, the candidates a clean trace can pick from (first is the roll)
  * @param heat     the work's heat now (the quench starts from it)
  * @param aids     what widened this stage's window (flux, blaze powder, the smith's mastery), to show the player
- * @param glyphs   the inscription table's script (rf187): each rune as {@code RuneScript.Glyph.encode} writes it
- * @param practice a practice run (rf187): nothing is held and no result goes back
+ * @param glyphs   the inscription table's script (rf191): each rune as {@code RuneScript.Glyph.encode} writes it
+ * @param practice a practice run (rf191): nothing is held and no result goes back
  */
 public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double window, long seed, double volatility,
                               List<String> elements, List<String> options, List<List<Choice>> choices, double heat,

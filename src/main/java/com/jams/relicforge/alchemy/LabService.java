@@ -185,7 +185,7 @@ public final class LabService {
     }
 
     /**
-     * A practice run (rf187): sneaking with an empty hand at a lab station plays its game on three reagents picked at
+     * A practice run (rf191): sneaking with an empty hand at a lab station plays its game on three reagents picked at
      * random, at the station's window. Nothing is spent, made or recorded.
      */
     private static boolean practice(ServerPlayer player, BlockPos pos, LabStation station, WorkshopTier tier) {

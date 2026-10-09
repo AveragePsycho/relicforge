@@ -167,7 +167,7 @@ public final class ArtifactGenerator {
 
     /**
      * {@link #forge(ArtifactGenome, List, List, int)} with the Inscription Table's weave and over-inscriptions
-     * (rf187): after inscription each slot's rolls move by its weave ({@code Weave.apply}), and for each rune that
+     * (rf191): after inscription each slot's rolls move by its weave ({@code Weave.apply}), and for each rune that
      * over-inscribed a slot its rolls are rolled again, keeping the better.
      *
      * @param weaves per slot, -0.16..0.16 (missing: none)

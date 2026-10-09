@@ -18,6 +18,18 @@ public class BlightCocoonBlockEntity extends BlockEntity {
         super(ModBlockEntities.BLIGHT_COCOON.get(), pos, state);
     }
 
+    /** Hatches at its next chance (its Hive Lord calls it). */
+    public void hatchNow() {
+        hatch = 0;
+        setChanged();
+    }
+
+    /** Hatches at game time {@code at} (a Hold's Larder, woken by a passer-by). */
+    public void hatchAt(long at) {
+        hatch = at;
+        setChanged();
+    }
+
     public void setup(String type, long hive, long hatch) {
         this.type = type;
         this.hive = hive;

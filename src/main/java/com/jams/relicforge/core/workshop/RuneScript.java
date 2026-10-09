@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The Inscription Table's script (rf187): the real runes of Runic Awling, drawn dot to dot on the slate's lattice.
+ * The Inscription Table's script (rf191): the real runes of Runic Awling, drawn dot to dot on the slate's lattice.
  * Each affix slot of a work is inscribed with a <em>word</em> of one to three runes (more for rarer work), and the
  * more complicated the work, the more of those runes must be drawn from memory:
  * <ul>

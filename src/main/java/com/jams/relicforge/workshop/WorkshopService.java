@@ -365,13 +365,13 @@ public final class WorkshopService {
                 glyphs, false));
     }
 
-    /** The Inscription Table's script for a work with {@code slots} slots, as this smith sees it (rf187). */
+    /** The Inscription Table's script for a work with {@code slots} slots, as this smith sees it (rf191). */
     static List<RuneScript.Glyph> script(ServerPlayer player, WorkState w, int slots) {
         return RuneScript.plan(w.seed, w.rarity, w.elements.size(), w.kind == JobKind.FUSION, slots, RelicContent.runes().all(),
                 WorkshopEvents.knownRunes(player));
     }
 
-    // --- practice (rf187) ---------------------------------------------------------------------
+    // --- practice (rf191) ---------------------------------------------------------------------
 
     /**
      * A practice run: sneaking with an empty hand at a station plays its game on a made-up work, at the station's
@@ -621,7 +621,7 @@ public final class WorkshopService {
     private static void inscribe(ServerPlayer player, ItemStack stack, WorkState w, StageResultPacket msg) {
         List<List<StageOpenPacket.Choice>> offered = candidates(player, stack, w);
         int slots = offered.size();
-        // The runes are read here against the script, not taken on the client's word (rf187).
+        // The runes are read here against the script, not taken on the client's word (rf191).
         List<RuneScript.Glyph> script = script(player, w, slots);
         List<RuneScript.Mark> marks = new ArrayList<>();
         int[] overs = new int[slots];

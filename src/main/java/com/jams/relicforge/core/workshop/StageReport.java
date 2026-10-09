@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The results card after a crafting minigame (rf187): the score as a grade, and a few lines saying where it
+ * The results card after a crafting minigame (rf191): the score as a grade, and a few lines saying where it
  * came from and what cost points, so a smith can get better on purpose. Lines are translation keys under
  * {@code report.relicforge.} with one argument each (already formatted), and a tone.
  */

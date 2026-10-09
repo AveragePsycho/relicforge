@@ -23,6 +23,12 @@ public record BlightStrikePacket(int kind, int source, int target, double x, dou
     public static final int TETHER = 3;
     /** TETHER: the threads snap early. */
     public static final int SNAP = 4;
+    /** A Hive Lord's ground pulse: the tell (the ground at x/y/z lights up to its reach). */
+    public static final int PULSE = 5;
+    /** A Hive Lord's ground pulse: it lands. */
+    public static final int BLAST = 6;
+    /** A worn body tears loose from its host (x/y/z where). */
+    public static final int TEAR = 7;
 
     public static void encode(BlightStrikePacket msg, FriendlyByteBuf buf) {
         buf.writeByte(msg.kind);

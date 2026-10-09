@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  * @param reagents the reagents' ids, for labels
  * @param clashes  opposed aspect pairs (the crucible foams faster)
  * @param colour   the brew's colour so far
- * @param practice a practice run (rf187): nothing is held and no result goes back
+ * @param practice a practice run (rf191): nothing is held and no result goes back
  */
 public record LabOpenPacket(BlockPos pos, AlchemyStage stage, boolean offhand, double window, long seed, double volatility, int clashes,
                             List<Double> values, List<String> reagents, int colour, int rarity, List<Component> aids, boolean practice) {

@@ -3,7 +3,9 @@ package com.jams.relicforge.blight;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightCocoonBlockEntity;
+import com.jams.relicforge.core.blight.Amalgam;
 import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.HiveLord;
 import com.jams.relicforge.core.blight.HiveGrowth;
 import com.jams.relicforge.core.blight.Strain;
 import com.jams.relicforge.entity.MutantFacsimile;
@@ -86,6 +88,11 @@ public final class Hives extends SavedData {
         /** Veins it has grown, oldest first (they recede newest first). */
         final Deque<BlockPos> veins = new ArrayDeque<>();
         final List<BlockPos> cocoons = new ArrayList<>();
+        /** The kinds of creature it has eaten, newest first ({@link Amalgam#EATEN_KEEP} kept): what its Amalgams wear. */
+        final Deque<String> eaten = new ArrayDeque<>();
+        /** Its Hive Lord (null: none), when it may grow the next, and when its Lord was last seen (not saved). */
+        java.util.UUID lord;
+        long lordDue, lordSeen;
 
         Hive(long id, BlockPos heart, Aspect aspect, int start, long born, int food) {
             this.id = id;
@@ -108,6 +115,20 @@ public final class Hives extends SavedData {
             return food;
         }
 
+        public List<String> eaten() {
+            return List.copyOf(eaten);
+        }
+
+        void ate(String type) {
+            eaten.remove(type);
+            eaten.addFirst(type);
+            while (eaten.size() > Amalgam.EATEN_KEEP) eaten.removeLast();
+        }
+
+        public java.util.UUID lord() {
+            return lord;
+        }
+
         public boolean holds(double x, double y, double z) {
             return HiveGrowth.inside(x - heart.getX() - 0.5, y - heart.getY(), z - heart.getZ() - 0.5, radius());
         }
@@ -122,6 +143,11 @@ public final class Hives extends SavedData {
             t.putInt("Food", food);
             t.putLongArray("Veins", veins.stream().mapToLong(BlockPos::asLong).toArray());
             t.putLongArray("Cocoons", cocoons.stream().mapToLong(BlockPos::asLong).toArray());
+            ListTag ate = new ListTag();
+            for (String e : eaten) ate.add(net.minecraft.nbt.StringTag.valueOf(e));
+            t.put("Eaten", ate);
+            if (lord != null) t.putUUID("Lord", lord);
+            t.putLong("LordDue", lordDue);
             return t;
         }
 
@@ -130,6 +156,9 @@ public final class Hives extends SavedData {
                     t.getLong("Born"), t.getInt("Food"));
             for (long p : t.getLongArray("Veins")) h.veins.add(BlockPos.of(p));
             for (long p : t.getLongArray("Cocoons")) h.cocoons.add(BlockPos.of(p));
+            for (Tag e : t.getList("Eaten", Tag.TAG_STRING)) h.eaten.addLast(e.getAsString());
+            if (t.hasUUID("Lord")) h.lord = t.getUUID("Lord");
+            h.lordDue = t.getLong("LordDue");
             return h;
         }
     }
@@ -248,6 +277,93 @@ public final class Hives extends SavedData {
                         .ignoreLineOfSight().ignoreInvisibilityTesting().selector(e -> HiveMind.inHive(e, h.id)),
                 null, pos.getX(), pos.getY(), pos.getZ(), new AABB(pos).inflate(r, HiveGrowth.HEIGHT, r));
         if (source != null) HiveMind.alert(source, Blight.get(source), player);
+        if (level.getBlockState(pos).getOptionalValue(com.jams.relicforge.blight.block.BlightHeartBlock.WARDED).orElse(false)) {
+            player.displayClientMessage(Component.translatable("blight.relicforge.heart_warded"), true);
+        }
+    }
+
+    // --- the Hive Lord ----------------------------------------------------------------------------------------
+
+    /** Its Lord died: the Heart's ward falls, and the Hive grows another in time. */
+    static void lordDied(ServerLevel level, long hive, java.util.UUID who) {
+        Hives hs = of(level);
+        Hive h = hs.byId(hive);
+        if (h == null || !who.equals(h.lord)) return;
+        h.lord = null;
+        h.lordDue = level.getGameTime() + HiveLord.REGROW;
+        hs.setDirty();
+        ward(level, h, false);
+    }
+
+    /** Every cocoon of a Hive hatches now (its Lord calls them). */
+    static void hatchAll(ServerLevel level, long hive) {
+        Hive h = of(level).byId(hive);
+        if (h == null) return;
+        for (BlockPos p : List.copyOf(h.cocoons)) {
+            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof BlightCocoonBlockEntity be) be.hatchNow();
+        }
+    }
+
+    private static void ward(ServerLevel level, Hive h, boolean on) {
+        BlockState st = level.getBlockState(h.heart);
+        if (st.is(ModBlocks.BLIGHT_HEART.get()) && st.getValue(com.jams.relicforge.blight.block.BlightHeartBlock.WARDED) != on) {
+            level.setBlock(h.heart, st.setValue(com.jams.relicforge.blight.block.BlightHeartBlock.WARDED, on), 3);
+        }
+    }
+
+    /** Crowns {@code mob} Lord of {@code h} now (debug), in place of any Lord it had. */
+    public static void crownNow(ServerLevel level, Hive h, Mob mob) {
+        Hives hs = of(level);
+        BlightForms.crown(level, mob, h, h.strain(level.getGameTime()) + HiveLord.BONUS);
+        h.lord = mob.getUUID();
+        h.lordSeen = level.getGameTime();
+        hs.setDirty();
+    }
+
+    /** Keeps a Hive's Lord: finds it, wards the Heart while it lives, and crowns a new one when it's due. */
+    private static void lordTick(ServerLevel level, Hives hs, Hive h, int strain, long now) {
+        Mob lord = h.lord == null ? null : level.getEntity(h.lord) instanceof Mob m && m.isAlive() ? m : null;
+        if (lord != null) {
+            h.lordSeen = now;
+            int want = strain + HiveLord.BONUS;
+            Blight.State s = Blight.get(lord);
+            if (s != null && want - s.strain() >= 5) Blight.restrain(lord, want);
+            ward(level, h, BlightForms.near(lord, h.heart));
+            return;
+        }
+        ward(level, h, false);
+        if (h.lord != null) {
+            // Not found: in an unloaded chunk for a while is fine; gone for long, it is lost.
+            if (h.lordSeen == 0) h.lordSeen = now;
+            if (now - h.lordSeen < 2400) return;
+            h.lord = null;
+            h.lordDue = now + HiveLord.REGROW / 4;
+            hs.setDirty();
+        }
+        if (strain < HiveLord.FROM || now < h.lordDue) return;
+        // The strongest of the Hive near its Heart is crowned; failing that, one of what it has eaten grows at the Heart.
+        double r = h.radius();
+        Mob best = null;
+        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(r, HiveGrowth.HEIGHT, r), m -> {
+            Blight.State s = Blight.get(m);
+            return s != null && s.hive() == h.id && s.stage() >= Strain.BLIGHTED && !(m instanceof com.jams.relicforge.entity.Facsimile)
+                    && !m.getPersistentData().getBoolean(BlightBehaviour.BUD);
+        })) {
+            if (best == null || m.getMaxHealth() > best.getMaxHealth()) best = m;
+        }
+        if (best == null && !h.eaten.isEmpty()) {
+            Entity e = EntityType.byString(h.eaten.peekFirst()).map(t -> t.create(level)).orElse(null);
+            if (e instanceof Mob m) {
+                BlockPos at = h.heart.above();
+                m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+                if (level.addFreshEntity(m)) best = m;
+            }
+        }
+        if (best == null) return;
+        BlightForms.crown(level, best, h, strain + HiveLord.BONUS);
+        h.lord = best.getUUID();
+        h.lordSeen = now;
+        hs.setDirty();
     }
 
     /** Who is breaking the Heart at {@code pos}, for the reward when it goes. */
@@ -271,6 +387,7 @@ public final class Hives extends SavedData {
     public static void collapse(ServerLevel level, Hive h, ServerPlayer by) {
         Hives hs = of(level);
         if (!hs.hives.remove(h)) return;
+        Holds.collapse(level, h.id);
         long now = level.getGameTime();
         int strain = h.strain(now);
         // Its creatures: the newly turned die with it, the deeper ones burn out back into what they were.
@@ -328,6 +445,7 @@ public final class Hives extends SavedData {
             be.setup(type.toString(), h.id, level.getGameTime() + HiveGrowth.HATCH);
         }
         h.cocoons.add(at.immutable());
+        h.ate(EntityType.getKey(mob.getType()).toString());
         h.food += HiveGrowth.food(mob.getMaxHealth());
         hs.setDirty();
         level.playSound(null, at, SoundEvents.WOOL_PLACE, SoundSource.HOSTILE, 1, 0.5f);
@@ -398,6 +516,7 @@ public final class Hives extends SavedData {
     private static void tick(ServerLevel level, Hives hs, Hive h, long now) {
         int strain = h.strain(now), r = h.radius();
         veins(level, hs, h, r);
+        lordTick(level, hs, h, strain, now);
         double reach = r + HiveGrowth.STRAY + 16;
         for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(reach, HiveGrowth.HEIGHT, reach))) {
             Blight.State s = Blight.get(m);
@@ -412,8 +531,8 @@ public final class Hives extends SavedData {
                 } else m.getPersistentData().putInt(EXPOSURE, t);
                 continue;
             }
-            if (s.hive() != h.id || s.stage() < Strain.BLIGHTED) continue;
-            if (strain - s.strain() >= 5) Blight.restrain(m, strain); // it grows with its Hive
+            if (s.hive() != h.id || s.stage() < Strain.BLIGHTED || m.getPersistentData().getBoolean(Holds.HELD)) continue;
+            if (strain - s.strain() >= 5 && !BlightForms.lord(m)) Blight.restrain(m, strain); // it grows with its Hive
             double dx = m.getX() - h.heart.getX() - 0.5, dz = m.getZ() - h.heart.getZ() - 0.5;
             double d = Math.sqrt(dx * dx + dz * dz);
             if (d > r + HiveGrowth.STRAY) {
@@ -430,6 +549,9 @@ public final class Hives extends SavedData {
             }
         }
         if (level.getGameRules().getBoolean(NATURAL) && HiveGrowth.readyToSpread(h.food, now - h.born)) spread(level, hs, h);
+        // Fed long enough, it digs in: a Hold under its Heart.
+        if (level.getGameRules().getBoolean(NATURAL) && now % 200 == 0 && Holds.ready(h, now)
+                && Holds.of(level.getServer()).of(h.id) == null) Holds.dig(level, h);
     }
 
     /** Veins creep out from the Heart: the front widens as they grow, up to the territory's edge. */

@@ -1,0 +1,62 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "relicforge:block/blight_seal_open",
+    "base": "relicforge:block/blight_seal_open",
+    "glow": "relicforge:block/blight_seal_open_glow"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#base"
+        },
+        "up": {
+          "texture": "#base"
+        },
+        "north": {
+          "texture": "#base"
+        },
+        "south": {
+          "texture": "#base"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "east": {
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2.01,
+        0
+      ],
+      "to": [
+        16,
+        2.01,
+        16
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#glow",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

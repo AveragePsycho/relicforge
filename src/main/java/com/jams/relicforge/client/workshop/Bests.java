@@ -8,7 +8,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * The smith's personal best at each crafting minigame (rf187), kept on this computer in
+ * The smith's personal best at each crafting minigame (rf191), kept on this computer in
  * {@code config/relicforge-bests.properties}: it's the player's own skill, so it follows them from world to world.
  */
 public final class Bests {

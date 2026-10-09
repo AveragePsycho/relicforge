@@ -86,6 +86,10 @@ R = {
     "facsimile_remains":("relicforge:facsimile_remains", {"doom": 1.0, "spite": 0.8}, "necrotic", None, 4, 0.5, 0.4, 0.2),
     "mutant_carapace":  ("relicforge:mutant_carapace", {"shell": 2.0, "ward": 1.2, "resolve": 0.8}, "earth", "rare", 4, 0.7, 0.09, 0.1),
     "mutant_heart":     ("relicforge:mutant_heart", {"health": 2.5, "vitality": 1.5, "mend": 1.0}, "blood", "rare", 5, 0.2, 0.0, 0.3),
+    # the Blight (rf185, rf189): ichor corrupts a brew (core.alchemy.BlightBrews); comb and chitin ward against it
+    "blight_ichor":     ("relicforge:blight_ichor", {"corrupt": 1.5, "spite": 1.2, "potency": 0.6, "resolve": 0.6}, "psychic", "rare", 5, 0.75, 0.5, 0.35),
+    "blight_comb":      ("relicforge:blight_comb", {"blightward": 1.6, "cleanse": 0.6, "resolve": 0.5}, "", "uncommon", 2, 0.55, 0.47, 0.1),
+    "blight_chitin":    ("relicforge:blight_chitin", {"blightward": 0.8, "shell": 0.8}, "earth", None, 1, 0.8, 0.84, 0.0),
 }
 
 def main():
