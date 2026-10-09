@@ -1,5 +1,8 @@
 {
-  "order": 170,
+  "order": 176,
   "weight": 5,
-  "requires_any": ["projectile"]
+  "requires_any": ["projectile"],
+  "projectile": {
+    "add": {"homing": 0.2}
+  }
 }

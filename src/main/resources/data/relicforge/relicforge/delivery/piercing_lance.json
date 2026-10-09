@@ -1,0 +1,15 @@
+{
+  "order": 65,
+  "weight": 6,
+  "min_rarity": "uncommon",
+  "provides": ["missile", "projectile"],
+  "words": ["Lance", "Needle", "Skewer"],
+  "projectile": {
+    "look": "lance",
+    "speed": 2.8,
+    "size": 0.05,
+    "pierce": 2,
+    "falloff": 0.8,
+    "per_tier": {"pierce": 1}
+  }
+}

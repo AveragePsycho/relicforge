@@ -1,21 +1,30 @@
 package com.jams.relicforge.entity;
 
+import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectRunner;
 import com.jams.relicforge.cast.Targeting;
 import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.cast.ProjectileSpec;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.item.RelicNbt;
 import com.jams.relicforge.registry.ModEntities;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -26,49 +35,66 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.fml.DistExecutor;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
- * A relic in flight: bolts, lobbed flasks and thrown spears. It carries the relic's genome and
- * resolves the cast where it lands. Drawn by RelicProjectileRenderer (a glowing core and a ribbon
- * trail) plus a particle trail of the relic's own element sprites.
+ * A relic in flight. It carries the relic's genome and flies as the relic's {@link ProjectileSpec} says (rf200):
+ * passing through creatures, glancing off walls and creatures, clinging and bursting on a fuse, flying out and
+ * home again, bursting into fragments. Drawn by RelicProjectileRenderer (a glowing core and a ribbon trail, or the
+ * spec's own look) plus a particle trail of the relic's own element sprites.
  */
 public class RelicProjectile extends Projectile {
     /** The genome, synced so the client can draw the relic's own trail. */
     private static final EntityDataAccessor<CompoundTag> GENOME = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.COMPOUND_TAG);
-    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.INT);
+    /** rf200: its flight ({@link ProjectileSpec#values}), synced so the client draws its look at its size. */
+    private static final EntityDataAccessor<CompoundTag> SPEC = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.COMPOUND_TAG);
+    /** rf200: flying, clinging or coming home ({@link State}), and the fuse's ticks left while it clings. */
+    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> FUSE = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.INT);
     /** rf124: the conjured weapon form it flies as (Armoury of Ages), "" for an ordinary relic shot. */
     private static final EntityDataAccessor<String> ARMS = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.STRING);
 
-    public enum Kind {
-        BOLT(1.6, 0.0, 0.0),
-        FLASK(1.1, 0.05, 3.0),
-        SPEAR(2.2, 0.02, 0.0),
-        /** Conjured grenades: a heavier lob with a wider burst and no puddle. */
-        GRENADE(1.0, 0.06, com.jams.relicforge.core.conjure.ConjuredSpec.GRENADE_RADIUS);
+    public enum State { FLYING, CLINGING, RETURNING }
 
-        final double speed;
-        final double gravity;
-        final double splashRadius;
-
-        Kind(double speed, double gravity, double splashRadius) {
-            this.speed = speed;
-            this.gravity = gravity;
-            this.splashRadius = splashRadius;
-        }
-    }
-
-    private static final int MAX_LIFE = 100;
+    /** A shot that glanced off something slower than this has run out of bounce and bursts where it is. */
+    private static final double SPENT_SPEED = 0.12;
+    /** Ticks before a shot can strike the creature it just glanced off again. */
+    private static final int REHIT_TICKS = 10;
+    /** A returning shot is caught this close to its caster's hand. */
+    private static final double CATCH_RANGE = 1.3;
 
     private RelicGenome genome;
+    private ProjectileSpec spec = ProjectileSpec.BOLT;
     private double intensity = 1.0;
     /** Echo projectiles never schedule another echo. Saved so the flag survives reloads. */
     private boolean echo;
+    /** A fragment of another shot's burst: part of that cast, so no ground effects or fragments of its own (saved). */
+    private boolean fragment;
     private int life;
+    /** Creatures passed through so far: each costs the spec's falloff. */
+    private int passed;
+    private int bouncesLeft;
+    /** How far it has flown out (a returning shot turns at the relic's range). */
+    private double travelled;
+    /** Creatures struck on this leg of its flight (out, or home again); a piercing shot never strikes one twice. */
+    private final Set<Integer> struck = new HashSet<>();
+    private int lastStruck = -1;
+    private int lastStruckAt;
+    /** While clinging: the creature it clings to (-1 for a block), and where on it. */
+    private int clingTo = -1;
+    private Vec3 clingOffset = Vec3.ZERO;
+    private Vec3 clingNormal = new Vec3(0, 1, 0);
     private CastContext cachedContext;
     private RelicGenome clientGenome;
+    private ProjectileSpec clientSpec;
     /** Client side: recent positions, newest last, for the renderer's ribbon trail. */
     private final java.util.ArrayDeque<Vec3> trailPoints = new java.util.ArrayDeque<>();
     public static final int TRAIL_LENGTH = 9;
@@ -77,23 +103,41 @@ public class RelicProjectile extends Projectile {
         super(type, level);
     }
 
-    /** Conjured forms pick their own flight: bows loose bolts, javelins fly flat, grenades lob. */
-    public static Kind kindFor(RelicGenome genome) {
-        return switch (genome.form()) {
-            case "bow", "chakram" -> Kind.BOLT;
-            case "javelin", "harpoon" -> Kind.SPEAR;
-            case "flask" -> Kind.FLASK;
-            case "grenade" -> Kind.GRENADE;
-            default -> kindFor(genome.delivery());
-        };
+    /** The shot a relic fires: its delivery's, its form's, and what its motifs and modifiers do to it. */
+    public static ProjectileSpec specFor(RelicGenome genome) {
+        return ProjectileSpec.of(genome, RelicContent.pool());
     }
 
-    public static Kind kindFor(String delivery) {
-        return switch (delivery) {
-            case "lobbed_flask" -> Kind.FLASK;
-            case "thrown_spear" -> Kind.SPEAR;
-            default -> Kind.BOLT;
-        };
+    /**
+     * The relic's whole cast of shots from the caster's hand along {@code look}: its spec's count plus any extra
+     * targets, fanned {@code spread} apart and scattered, each landing its spec's share of {@code intensity}.
+     */
+    public static List<RelicProjectile> volley(CastContext ctx, Vec3 look, double intensity, boolean split) {
+        ProjectileSpec spec = specFor(ctx.genome());
+        // A split cast fires twice its own count at half the share, fanned twice as wide (a bolt: two at +-7 degrees,
+        // as before rf200); extra targets don't add to a split.
+        int shots = split ? spec.count() * 2 : spec.count() + ctx.profile().extraTargets();
+        double share = split ? spec.share() * 0.5 : spec.share();
+        double widen = split ? 2 : 1;
+        List<RelicProjectile> out = new ArrayList<>();
+        for (double degrees : spec.fan(shots)) {
+            Vec3 dir = look.yRot((float) Math.toRadians(degrees * widen));
+            if (spec.scatter() > 0) dir = scatter(ctx.level().getRandom(), dir, spec.scatter());
+            out.add(launch(ctx, dir, intensity * share));
+        }
+        return out;
+    }
+
+    /** {@code dir} turned up to {@code degrees} off true in a random direction. */
+    private static Vec3 scatter(net.minecraft.util.RandomSource random, Vec3 dir, double degrees) {
+        double off = Math.toRadians(degrees) * Math.sqrt(random.nextDouble());
+        double around = random.nextDouble() * Math.PI * 2;
+        Vec3 right = dir.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1e-6) right = new Vec3(1, 0, 0);
+        right = right.normalize();
+        Vec3 up = right.cross(dir).normalize();
+        Vec3 side = right.scale(Math.cos(around)).add(up.scale(Math.sin(around)));
+        return dir.scale(Math.cos(off)).add(side.scale(Math.sin(off))).normalize();
     }
 
     /** Launches from the caster's hand along {@code direction}. */
@@ -111,18 +155,21 @@ public class RelicProjectile extends Projectile {
 
     /** Launches from anywhere: sentinels fire from where they float. */
     public static RelicProjectile launchFrom(CastContext ctx, Vec3 start, Vec3 direction, double intensity) {
-        LivingEntity caster = ctx.caster();
-        Kind kind = kindFor(ctx.genome());
+        return launchSpec(ctx, specFor(ctx.genome()), start, direction, intensity, ctx.echo(), ctx.withIntensity(intensity));
+    }
+
+    private static RelicProjectile launchSpec(CastContext ctx, ProjectileSpec spec, Vec3 start, Vec3 direction, double intensity,
+                                              boolean echo, CastContext flightContext) {
         RelicProjectile p = new RelicProjectile(ModEntities.RELIC_PROJECTILE.get(), ctx.level());
-        p.setOwner(caster);
+        p.setOwner(ctx.caster());
         p.genome = ctx.genome();
         p.intensity = intensity;
-        p.echo = ctx.echo();
-        p.cachedContext = ctx.withIntensity(intensity);
-        p.entityData.set(KIND, kind.ordinal());
+        p.echo = echo;
+        p.cachedContext = flightContext;
+        p.setSpec(spec);
         p.entityData.set(GENOME, RelicNbt.write(ctx.genome()));
         p.setPos(start.x, start.y, start.z);
-        double speed = kind.speed * (ctx.profile().range() / 24.0);
+        double speed = spec.speed() * (ctx.profile().range() / 24.0);
         p.shoot(direction.x, direction.y, direction.z, (float) speed, 0f);
         ctx.level().addFreshEntity(p);
         return p;
@@ -139,13 +186,22 @@ public class RelicProjectile extends Projectile {
         p.intensity = intensity;
         p.echo = true; // a calamity's weapons never echo
         p.cachedContext = ctx.withIntensity(intensity);
-        p.entityData.set(KIND, Kind.SPEAR.ordinal());
+        // Flies as a spear; the relic's homing modifier still steers it, as it always did.
+        ProjectileSpec arms = ProjectileSpec.BOLT.withLook(ProjectileSpec.Look.SPEAR).with("speed", 2.2).with("gravity", 0.02)
+                .with("homing", specFor(ctx.genome()).homing());
+        p.setSpec(arms);
         p.entityData.set(GENOME, RelicNbt.write(ctx.genome()));
         p.entityData.set(ARMS, form);
         p.setPos(start.x, start.y, start.z);
-        p.shoot(direction.x, direction.y, direction.z, (float) (Kind.SPEAR.speed * 1.15), 0.6f);
+        p.shoot(direction.x, direction.y, direction.z, (float) (arms.speed() * 1.15), 0.6f);
         ctx.level().addFreshEntity(p);
         return p;
+    }
+
+    private void setSpec(ProjectileSpec s) {
+        spec = s;
+        bouncesLeft = s.bounces();
+        entityData.set(SPEC, write(s));
     }
 
     /** The conjured weapon form it flies as, "" for none. */
@@ -153,52 +209,376 @@ public class RelicProjectile extends Projectile {
         return entityData.get(ARMS);
     }
 
-    public Kind kind() {
-        int i = entityData.get(KIND);
-        return Kind.values()[Math.max(0, Math.min(Kind.values().length - 1, i))];
+    /** How it flies; on the client, as synced. */
+    public ProjectileSpec spec() {
+        if (!level().isClientSide()) return spec;
+        if (clientSpec == null) {
+            CompoundTag tag = entityData.get(SPEC);
+            if (tag.isEmpty()) return ProjectileSpec.BOLT;
+            clientSpec = read(tag);
+        }
+        return clientSpec;
+    }
+
+    public State state() {
+        int i = entityData.get(STATE);
+        return State.values()[Math.max(0, Math.min(State.values().length - 1, i))];
+    }
+
+    /** While clinging: how much of its fuse is left, 1 down to 0. */
+    public float fuseLeft() {
+        int total = Math.max(1, spec().fuseTicks());
+        return Mth.clamp(entityData.get(FUSE) / (float) total, 0f, 1f);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (SPEC.equals(key)) clientSpec = null;
     }
 
     @Override
     protected void defineSynchedData() {
         entityData.define(GENOME, new CompoundTag());
-        entityData.define(KIND, 0);
+        entityData.define(SPEC, new CompoundTag());
+        entityData.define(STATE, 0);
+        entityData.define(FUSE, 0);
         entityData.define(ARMS, "");
     }
+
+    // --- flight ------------------------------------------------------------------------------------
 
     @Override
     public void tick() {
         super.tick();
-        Vec3 motion = getDeltaMovement();
-
         if (level().isClientSide()) {
-            trail(motion);
-        } else {
-            if (++life > MAX_LIFE || genome == null) {
-                discard();
-                return;
+            trail(state() == State.CLINGING ? Vec3.ZERO : getDeltaMovement());
+            // Between the server's updates the client flies it on as the server would.
+            State st = state();
+            if (st != State.CLINGING) {
+                Vec3 m = getDeltaMovement();
+                setPos(getX() + m.x, getY() + m.y, getZ() + m.z);
+                if (st == State.FLYING) setDeltaMovement(m.scale(spec().drag()).add(0, -spec().gravity(), 0));
+                ProjectileUtil.rotateTowardsMovement(this, 0.5f);
             }
-            if (com.jams.relicforge.effect.NullZones.nullified(level(), position())) {
-                com.jams.relicforge.effect.NullZones.fizzle((net.minecraft.server.level.ServerLevel) level(), position());
-                discard();
-                return;
-            }
-            CastContext ctx = context();
-            if (ctx != null && ctx.effects().homing()) motion = steer(ctx, motion);
-            setDeltaMovement(motion);
-            HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-            if (hit.getType() != HitResult.Type.MISS && !ForgeEventFactory.onProjectileImpact(this, hit)) {
-                onHit(hit);
-            }
-            if (isRemoved()) return;
+            return;
         }
-
-        setPos(getX() + motion.x, getY() + motion.y, getZ() + motion.z);
-        setDeltaMovement(motion.scale(0.99).add(0, -kind().gravity, 0));
-        ProjectileUtil.rotateTowardsMovement(this, 0.5f);
+        life++;
+        if (genome == null) {
+            discard();
+            return;
+        }
+        if (com.jams.relicforge.effect.NullZones.nullified(level(), position())) {
+            com.jams.relicforge.effect.NullZones.fizzle((ServerLevel) level(), position());
+            discard();
+            return;
+        }
+        CastContext ctx = context();
+        if (ctx == null) {
+            discard();
+            return;
+        }
+        switch (state()) {
+            case CLINGING -> cling(ctx);
+            case RETURNING -> home(ctx);
+            default -> fly(ctx);
+        }
     }
 
+    private void fly(CastContext ctx) {
+        if (life > spec.lifeTicks()) {
+            if (spec.returns()) turnHome(ctx);
+            else discard(); // a shot that never found anything fades out of its own trail
+            return;
+        }
+        Vec3 motion = getDeltaMovement();
+        if (spec.homing() > 0) motion = steer(ctx, motion);
+        setDeltaMovement(motion);
+        Entity ownerBefore = getOwner();
+        Vec3 from = position();
+        Vec3 to = from.add(motion);
+        BlockHitResult block = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
+
+        // Creatures along the way, nearest first: a piercing shot strikes each and flies on.
+        for (EntityHitResult hit : creaturesAlong(ctx, from, end)) {
+            if (ForgeEventFactory.onProjectileImpact(this, hit)) {
+                if (deflected(motion, ownerBefore, hit.getLocation())) return; // swatted, reflected or stopped
+                continue; // turned aside (a stillness aura): it flies on past
+            }
+            LivingEntity e = (LivingEntity) hit.getEntity();
+            Vec3 at = hit.getLocation();
+            if (spec.clings()) {
+                clingTo(ctx, e, at);
+                return;
+            }
+            if (passed < spec.pierce() || spec.returns()) {
+                strike(ctx, e, at);
+                continue;
+            }
+            if (bouncesLeft > 0) {
+                strike(ctx, e, at);
+                bouncesLeft--;
+                glanceOff(ctx, e, at, motion);
+                return;
+            }
+            burst(ctx, at, e, motion.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : motion.normalize().scale(-1));
+            return;
+        }
+
+        if (isRemoved()) return;
+        if (block.getType() != HitResult.Type.MISS && !ForgeEventFactory.onProjectileImpact(this, block)) {
+            onHitBlock(block);
+            if (isRemoved() || state() != State.FLYING) return;
+            Vec3 n = normal(block.getDirection());
+            if (spec.clings()) {
+                clingToBlock(ctx, block.getLocation(), n);
+            } else if (bouncesLeft > 0) {
+                bounceOff(ctx, block.getLocation(), n, motion);
+            } else if (spec.returns()) {
+                setPos(block.getLocation().add(n.scale(0.1)));
+                turnHome(ctx);
+            } else {
+                burst(ctx, block.getLocation(), null, n);
+            }
+            return;
+        }
+
+        travelled += motion.length();
+        setPos(to.x, to.y, to.z);
+        setDeltaMovement(motion.scale(spec.drag()).add(0, -spec.gravity(), 0));
+        ProjectileUtil.rotateTowardsMovement(this, 0.5f);
+        if (spec.returns() && travelled >= ctx.profile().range()) turnHome(ctx);
+    }
+
+    /**
+     * After an impact listener said no: true when it did something to the shot (discarded it, sent it back, gave it
+     * to someone else), so this tick's flight stops where it was met and the shot goes on as the listener left it.
+     */
+    private boolean deflected(Vec3 motion, @Nullable Entity ownerBefore, Vec3 at) {
+        if (isRemoved()) return true;
+        if (getOwner() == ownerBefore && getDeltaMovement().distanceToSqr(motion) < 1e-8) return false;
+        setPos(at);
+        cachedContext = null; // a new owner casts it now
+        return true;
+    }
+
+    /** Coming home: straight for the caster's hand, through anything in the way, striking each creature once more. */
+    private void home(CastContext ctx) {
+        LivingEntity owner = ctx.caster();
+        if (life > spec.lifeTicks() * 2 + 40 || owner.isRemoved() || owner.level() != level()) {
+            Visuals.shot(ctx, position(), Vec3.ZERO, 0, Visuals.SHOT_FIZZLE);
+            discard();
+            return;
+        }
+        Vec3 hand = Targeting.handPos(owner);
+        Vec3 to = hand.subtract(position());
+        double speed = Math.max(spec.speed(), getDeltaMovement().length()) * ProjectileSpec.RETURN_SPEED;
+        if (to.length() <= Math.max(CATCH_RANGE, speed)) {
+            Visuals.shot(ctx, hand, getDeltaMovement(), 0, Visuals.SHOT_CATCH);
+            discard();
+            return;
+        }
+        Vec3 motion = to.normalize().scale(speed);
+        Vec3 from = position();
+        setDeltaMovement(motion);
+        Entity ownerBefore = getOwner();
+        for (EntityHitResult hit : creaturesAlong(ctx, from, from.add(motion))) {
+            if (ForgeEventFactory.onProjectileImpact(this, hit)) {
+                if (deflected(motion, ownerBefore, hit.getLocation())) return;
+                continue;
+            }
+            strike(ctx, (LivingEntity) hit.getEntity(), hit.getLocation());
+        }
+        setDeltaMovement(motion);
+        setPos(from.x + motion.x, from.y + motion.y, from.z + motion.z);
+        ProjectileUtil.rotateTowardsMovement(this, 1f);
+    }
+
+    /** Stuck fast: rides along with what it clings to until its fuse runs out, then bursts. */
+    private void cling(CastContext ctx) {
+        int left = entityData.get(FUSE) - 1;
+        entityData.set(FUSE, left);
+        Entity on = clingTo >= 0 ? level().getEntity(clingTo) : null;
+        if (on != null && on.isAlive()) setPos(on.position().add(clingOffset));
+        if (left <= 0) burst(ctx, position(), on instanceof LivingEntity l && l.isAlive() ? l : null, clingNormal);
+    }
+
+    // --- what it hits ------------------------------------------------------------------------------
+
+    /** Creatures whose bodies the segment {@code from}..{@code to} crosses, nearest first, that it may strike now. */
+    private List<EntityHitResult> creaturesAlong(CastContext ctx, Vec3 from, Vec3 to) {
+        double reach = 0.3 + spec.size();
+        AABB sweep = new AABB(from, to).inflate(reach + 1);
+        List<EntityHitResult> out = new ArrayList<>();
+        for (Entity e : level().getEntities(this, sweep, this::canHitEntity)) {
+            if (struck.contains(e.getId())) continue;
+            if (e.getId() == lastStruck && tickCount - lastStruckAt < REHIT_TICKS) continue;
+            AABB body = e.getBoundingBox().inflate(reach);
+            Optional<Vec3> at = body.contains(from) ? Optional.of(from) : body.clip(from, to);
+            at.ifPresent(v -> out.add(new EntityHitResult(e, v)));
+        }
+        out.sort(Comparator.comparingDouble(h -> h.getLocation().distanceToSqr(from)));
+        return out;
+    }
+
+    /** A hit on the way through: the relic lands on this one creature, and the shot loses some of its force. */
+    private void strike(CastContext ctx, LivingEntity e, Vec3 at) {
+        struck.add(e.getId());
+        lastStruck = e.getId();
+        lastStruckAt = tickCount;
+        CastContext hit = ctx.withIntensity(intensity * spec.forceAfter(passed));
+        passed++;
+        Visuals.burst(hit, at, 8);
+        EffectRunner.resolve(hit, List.of(e), null);
+    }
+
+    /** The end of its flight: the relic lands here (splash, ground effects, its form's own hit), then any fragments fly. */
+    private void burst(CastContext ctx, Vec3 at, @Nullable LivingEntity direct, Vec3 normal) {
+        if (isRemoved()) return;
+        CastContext hit = ctx.withIntensity(intensity * spec.forceAfter(passed));
+        double splash = spec.splash();
+        List<LivingEntity> targets = new ArrayList<>();
+        if (splash > 0) {
+            // Creatures it already passed through took their hit on the way: the burst behind them spares them.
+            for (LivingEntity t : Targeting.inArea(hit, at, splash)) if (!struck.contains(t.getId())) targets.add(t);
+        } else if (direct != null) {
+            targets.add(direct);
+        }
+        if (!arms().isEmpty()) {
+            // rf124: a thrown weapon lodges where it struck the ground, or breaks on what it hit.
+            Visuals.send((ServerLevel) level(), com.jams.relicforge.network.VfxPacket.Kind.ARMS_LODGE,
+                    hit.genome(), at, getDeltaMovement(), com.jams.relicforge.core.rank.ArmouryCalamity.WEAPON_FORMS.indexOf(arms()),
+                    direct != null ? 1 : 0);
+        }
+        Visuals.impact(hit, at, getDeltaMovement(), splash);
+        EffectRunner.resolve(hit, targets, at);
+        com.jams.relicforge.cast.ConjuredForms.onProjectileHit(hit, at, direct);
+        if (hit.depth() == 0 && hit.genome().form().equals("grenade") && hit.genome().activeMotifs().contains("aftershock")) {
+            com.jams.relicforge.cast.ConjuredForms.aftershock(hit, at);
+        }
+        Set<Integer> spared = new HashSet<>(struck);
+        for (LivingEntity t : targets) spared.add(t.getId());
+        fragments(hit, at, normal, spared);
+        discard();
+    }
+
+    /**
+     * Shards thrown out of a burst in a ring round {@code normal}, each a small pellet landing the spec's
+     * fragment share. They are part of this cast (no further ground effects, echoes or fragments of their own).
+     */
+    private void fragments(CastContext hit, Vec3 at, Vec3 normal, Set<Integer> spared) {
+        int n = spec.fragments();
+        if (n <= 0) return;
+        ProjectileSpec shard = spec.fragment();
+        Vec3 start = at.add(normal.scale(0.25));
+        double turn = random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < n; i++) {
+            double[] d = ProjectileSpec.fragmentDirection(i, n, normal.x, normal.y, normal.z, 0.55 + 0.2 * random.nextDouble());
+            Vec3 dir = new Vec3(d[0], d[1], d[2]);
+            dir = rotateAbout(dir, normal, turn).add(random.nextGaussian() * 0.08, random.nextGaussian() * 0.08, random.nextGaussian() * 0.08);
+            RelicProjectile f = launchSpec(hit, shard, start, dir.normalize(), intensity * spec.forceAfter(passed) * shard.share(), true,
+                    hit.deeper(shard.share()));
+            f.fragment = true;
+            f.struck.addAll(spared); // the burst already hit these: shards fly out past them
+        }
+        Visuals.shot(hit, at, normal, n, Visuals.SHOT_SPLIT);
+    }
+
+    /** Rodrigues' rotation of {@code v} by {@code angle} about unit {@code axis}. */
+    private static Vec3 rotateAbout(Vec3 v, Vec3 axis, double angle) {
+        double c = Math.cos(angle), s = Math.sin(angle);
+        return v.scale(c).add(axis.cross(v).scale(s)).add(axis.scale(axis.dot(v) * (1 - c)));
+    }
+
+    /** Off a wall: mirrored in the surface and slowed; a shot too slow to carry on bursts where it lies. */
+    private void bounceOff(CastContext ctx, Vec3 at, Vec3 n, Vec3 motion) {
+        double[] r = spec.reflect(motion.x, motion.y, motion.z, n.x, n.y, n.z);
+        Vec3 out = new Vec3(r[0], r[1], r[2]);
+        bouncesLeft--;
+        if (out.length() < SPENT_SPEED) {
+            burst(ctx, at, null, n);
+            return;
+        }
+        setPos(at.add(n.scale(0.08)));
+        setDeltaMovement(out);
+        Visuals.shot(ctx, at, n, (float) motion.length(), Visuals.SHOT_BOUNCE);
+    }
+
+    /** Off a creature: toward the next creature nearby when there is one (a carom), otherwise straight back off it. */
+    private void glanceOff(CastContext ctx, LivingEntity off, Vec3 at, Vec3 motion) {
+        double speed = Math.max(SPENT_SPEED * 2, motion.length() * spec.bounciness());
+        LivingEntity next = level().getEntitiesOfClass(LivingEntity.class, off.getBoundingBox().inflate(ProjectileSpec.GLANCE_RANGE),
+                        e -> e != off && canHitEntity(e) && !struck.contains(e.getId()) && hasLineOfSight(at, e))
+                .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(at))).orElse(null);
+        Vec3 out;
+        if (next != null) {
+            Vec3 aim = next.getBoundingBox().getCenter().subtract(at);
+            double ticks = aim.length() / speed;
+            out = aim.normalize().scale(speed).add(0, 0.5 * spec.gravity() * ticks, 0); // lofted to land on it
+        } else {
+            Vec3 n = at.subtract(off.getBoundingBox().getCenter());
+            n = n.lengthSqr() < 1e-6 ? motion.normalize().scale(-1) : n.normalize();
+            double[] r = spec.reflect(motion.x, motion.y, motion.z, n.x, n.y, n.z);
+            out = new Vec3(r[0], r[1], r[2]);
+        }
+        setPos(at);
+        setDeltaMovement(out);
+        Visuals.shot(ctx, at, out, (float) motion.length(), Visuals.SHOT_GLANCE);
+    }
+
+    private boolean hasLineOfSight(Vec3 from, Entity e) {
+        return level().clip(new ClipContext(from, e.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this))
+                .getType() == HitResult.Type.MISS;
+    }
+
+    private void clingTo(CastContext ctx, LivingEntity e, Vec3 at) {
+        clingTo = e.getId();
+        clingOffset = at.subtract(e.position());
+        Vec3 n = at.subtract(e.getBoundingBox().getCenter());
+        clingNormal = n.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : n.normalize();
+        startClinging(ctx, at);
+    }
+
+    private void clingToBlock(CastContext ctx, Vec3 at, Vec3 n) {
+        clingTo = -1;
+        clingNormal = n;
+        startClinging(ctx, at.add(n.scale(0.06)));
+    }
+
+    private void startClinging(CastContext ctx, Vec3 at) {
+        setPos(at);
+        setDeltaMovement(Vec3.ZERO);
+        entityData.set(FUSE, spec.fuseTicks());
+        entityData.set(STATE, State.CLINGING.ordinal());
+        Visuals.shot(ctx, at, clingNormal, spec.fuseTicks(), Visuals.SHOT_STICK);
+    }
+
+    private void turnHome(CastContext ctx) {
+        struck.clear(); // each creature once a way; the rehit guard still spares the one it turned on
+        entityData.set(STATE, State.RETURNING.ordinal());
+        Visuals.shot(ctx, position(), getDeltaMovement(), 0, Visuals.SHOT_TURN);
+    }
+
+    private static Vec3 normal(Direction d) {
+        return new Vec3(d.getStepX(), d.getStepY(), d.getStepZ());
+    }
+
+    /** Gentle turn toward the nearest valid target ahead (the homing modifier, or a spec's own homing). */
+    private Vec3 steer(CastContext ctx, Vec3 motion) {
+        double speed = motion.length();
+        LivingEntity target = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(12),
+                        e -> Targeting.isValidTarget(ctx, e) && !struck.contains(e.getId()) && e.position().subtract(position()).dot(motion) > 0)
+                .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(this))).orElse(null);
+        if (target == null || speed < 1e-4) return motion;
+        Vec3 wanted = target.getBoundingBox().getCenter().subtract(position()).normalize().scale(speed);
+        return motion.lerp(wanted, spec.homing()).normalize().scale(speed);
+    }
+
+    // --- client ------------------------------------------------------------------------------------
+
     /** Client side: the genome, once synced. */
-    @javax.annotation.Nullable
+    @Nullable
     public RelicGenome clientGenome() {
         return clientGenome;
     }
@@ -220,25 +600,21 @@ public class RelicProjectile extends Projectile {
         }
         RelicGenome g = clientGenome;
         Vec3 pos = position();
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.vfx.RelicVfx.trail(g, pos, motion));
+        ProjectileSpec s = spec();
+        State st = state();
+        float fuse = st == State.CLINGING ? fuseLeft() : -1f;
+        int age = tickCount;
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.vfx.RelicVfx.trail(g, s, pos, motion, fuse, age));
     }
 
-    /** Gentle turn toward the nearest valid target ahead (homing modifier). */
-    private Vec3 steer(CastContext ctx, Vec3 motion) {
-        double speed = motion.length();
-        LivingEntity target = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(12),
-                        e -> Targeting.isValidTarget(ctx, e) && e.position().subtract(position()).dot(motion) > 0)
-                .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(this))).orElse(null);
-        if (target == null || speed < 1e-4) return motion;
-        Vec3 wanted = target.getBoundingBox().getCenter().subtract(position()).normalize().scale(speed);
-        return motion.lerp(wanted, 0.2).normalize().scale(speed);
-    }
+    // --- plumbing ----------------------------------------------------------------------------------
 
     /** Built lazily and reused; rebuilt if the owner entity changed (e.g. respawned). */
     private CastContext context() {
         if (genome == null || !(getOwner() instanceof LivingEntity owner) || level().isClientSide()) return null;
         if (cachedContext == null || cachedContext.caster() != owner) {
             cachedContext = CastContext.of(owner, genome, intensity);
+            if (fragment) cachedContext = cachedContext.deeper(1.0);
         }
         return cachedContext;
     }
@@ -252,41 +628,29 @@ public class RelicProjectile extends Projectile {
 
     @Override
     protected void onHitEntity(EntityHitResult result) {
-        super.onHitEntity(result);
-        impact(result.getLocation(), result.getEntity() instanceof LivingEntity living ? living : null);
+        // Hits are worked out in fly() (a shot may pass through, glance off or cling); nothing else calls this.
     }
 
-    @Override
-    protected void onHitBlock(BlockHitResult result) {
-        super.onHitBlock(result); // lets blocks react, e.g. relic spikes shatter
-        impact(result.getLocation(), null);
+    private static CompoundTag write(ProjectileSpec s) {
+        CompoundTag tag = new CompoundTag();
+        for (Map.Entry<String, Object> e : s.values().entrySet()) {
+            if (e.getValue() instanceof String str) tag.putString(e.getKey(), str);
+            else if (e.getValue() instanceof Boolean b) tag.putBoolean(e.getKey(), b);
+            else if (e.getValue() instanceof Number n) tag.putDouble(e.getKey(), n.doubleValue());
+        }
+        return tag;
     }
 
-    private void impact(Vec3 at, LivingEntity direct) {
-        if (level().isClientSide() || isRemoved()) return;
-        CastContext ctx = context();
-        if (ctx != null) {
-            double splash = kind().splashRadius;
-            List<LivingEntity> targets = new ArrayList<>();
-            if (splash > 0) {
-                targets.addAll(Targeting.inArea(ctx, at, splash));
-            } else if (direct != null) {
-                targets.add(direct);
-            }
-            if (!arms().isEmpty()) {
-                // rf124: a thrown weapon lodges where it struck the ground, or breaks on what it hit.
-                Visuals.send((net.minecraft.server.level.ServerLevel) level(), com.jams.relicforge.network.VfxPacket.Kind.ARMS_LODGE,
-                        ctx.genome(), at, getDeltaMovement(), com.jams.relicforge.core.rank.ArmouryCalamity.WEAPON_FORMS.indexOf(arms()),
-                        direct != null ? 1 : 0);
-            }
-            Visuals.impact(ctx, at, getDeltaMovement(), splash);
-            EffectRunner.resolve(ctx, targets, at);
-            com.jams.relicforge.cast.ConjuredForms.onProjectileHit(ctx, at, direct);
-            if (kind() == Kind.GRENADE && ctx.genome().activeMotifs().contains("aftershock")) {
-                com.jams.relicforge.cast.ConjuredForms.aftershock(ctx, at);
+    private static ProjectileSpec read(CompoundTag tag) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (String k : tag.getAllKeys()) {
+            switch (tag.getTagType(k)) {
+                case Tag.TAG_STRING -> m.put(k, tag.getString(k));
+                case Tag.TAG_BYTE -> m.put(k, tag.getBoolean(k));
+                default -> m.put(k, tag.getDouble(k));
             }
         }
-        discard();
+        return ProjectileSpec.fromValues(m);
     }
 
     @Override
@@ -295,8 +659,15 @@ public class RelicProjectile extends Projectile {
         if (genome != null) tag.put("Relic", RelicNbt.write(genome));
         tag.putDouble("Intensity", intensity);
         tag.putBoolean("Echo", echo);
-        tag.putInt("Kind", entityData.get(KIND));
+        tag.putBoolean("Fragment", fragment);
+        tag.put("Spec", write(spec));
+        tag.putInt("State", entityData.get(STATE));
+        tag.putInt("Fuse", entityData.get(FUSE));
         tag.putInt("Life", life);
+        tag.putInt("Passed", passed);
+        tag.putInt("Bounces", bouncesLeft);
+        tag.putDouble("Travelled", travelled);
+        tag.putString("Arms", arms());
     }
 
     @Override
@@ -305,8 +676,17 @@ public class RelicProjectile extends Projectile {
         genome = tag.contains("Relic") ? RelicNbt.read(tag.getCompound("Relic")).orElse(null) : null;
         intensity = tag.getDouble("Intensity");
         echo = tag.getBoolean("Echo");
-        entityData.set(KIND, tag.getInt("Kind"));
+        fragment = tag.getBoolean("Fragment");
+        // Shots saved before rf200 carry only a kind: fly them as their relic's spec.
+        setSpec(tag.contains("Spec") ? read(tag.getCompound("Spec")) : genome != null ? specFor(genome) : ProjectileSpec.BOLT);
+        if (tag.contains("Bounces")) bouncesLeft = tag.getInt("Bounces");
+        entityData.set(STATE, tag.getInt("State"));
+        entityData.set(FUSE, tag.getInt("Fuse"));
         life = tag.getInt("Life");
+        passed = tag.getInt("Passed");
+        travelled = tag.getDouble("Travelled");
+        entityData.set(ARMS, tag.getString("Arms"));
         if (genome != null) entityData.set(GENOME, RelicNbt.write(genome));
+        // What it clung to isn't saved (entity ids change across a reload): it bursts where it is when its fuse runs out.
     }
 }

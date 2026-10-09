@@ -1,0 +1,18 @@
+{
+  "order": 70,
+  "weight": 6,
+  "provides": ["missile", "projectile"],
+  "words": ["Scattershot", "Buckshot", "Hail"],
+  "projectile": {
+    "look": "pellet",
+    "speed": 1.8,
+    "drag": 0.94,
+    "life": 0.8,
+    "size": 0.1,
+    "count": 6,
+    "spread": 5,
+    "scatter": 3,
+    "share": 0.3,
+    "per_tier": {"count": 1}
+  }
+}

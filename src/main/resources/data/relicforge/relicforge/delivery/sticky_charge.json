@@ -1,0 +1,15 @@
+{
+  "order": 69,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["area", "clings", "missile", "projectile"],
+  "words": ["Charge", "Limpet", "Barnacle"],
+  "projectile": {
+    "look": "charge",
+    "speed": 1.2,
+    "gravity": 0.03,
+    "fuse": 1.5,
+    "splash": 3,
+    "per_tier": {"splash": 0.25}
+  }
+}

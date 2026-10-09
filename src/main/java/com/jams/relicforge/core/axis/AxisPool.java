@@ -24,6 +24,14 @@ public final class AxisPool {
         return this;
     }
 
+    /** Swaps in a new version of an entry already in the pool, keeping its place in the roll order. */
+    public AxisPool replace(AxisEntry entry) {
+        Map<String, AxisEntry> map = byAxis.get(entry.axis());
+        if (!map.containsKey(entry.id())) throw new IllegalArgumentException("no " + entry.axis().id() + " entry to replace: " + entry.id());
+        map.put(entry.id(), entry);
+        return this;
+    }
+
     /** Entries in registration order, which keeps weighted rolls deterministic. */
     public List<AxisEntry> entries(AxisType axis) {
         return Collections.unmodifiableList(new ArrayList<>(byAxis.get(axis).values()));

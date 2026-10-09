@@ -4179,3 +4179,39 @@ Jams: "Onto step 4". Not playtested.
   Tests: BlightHegemonGaitTest (frames round trip, planted feet don't slide and stay in reach, list and kneel).
 - Not yet: breaking the Crucible's own pieces as it moves (step 5), wall-climbing Coils, pathing round obstacles.
   Next: step 5, the Crucible.
+
+## rf200: shots as data (configurable projectiles)
+
+Jams asked for the gaps that stop relics recreating more powers (report: project files
+relic-powers/power-gaps.md), then "work on 1", the configurable projectile. Not playtested.
+Design note from Jams: reactive triggers (struck, block, dodge, landing) stay off active relics' motifs, or purely
+reactive relics lose their point; new systems must match the rest of the mod's quality.
+
+- core/cast/ProjectileSpec: everything a shot does in the air as numbers (look, speed, gravity, drag, life, size,
+  count, spread, scatter, share, pierce + falloff, bounces + bounciness, returns, fuse, splash, fragments +
+  fragment_share, homing), clamped to safe limits. Tweak: a delivery or form sets values, a motif or modifier
+  adds / multiplies / adds per tier (`"projectile": {...}` in any axis JSON; AxisEntry.projectile). Applied
+  delivery, form, motifs, modifiers. Typos and unknown looks are load errors.
+- The four old kinds are presets now (bolt, flask, spear, grenade on their deliveries and forms); homing is a
+  data tweak (+0.2). Shots that fly as real missiles provide the tag "missile".
+- New deliveries: piercing_lance (pierce 2 +1/tier), rebound_orb (3 bounces +1/tier, caroms mob to mob),
+  cluster_shot (5 fragments +1/tier), boomerang (out to range and home, through everything), sticky_charge (clings,
+  1.5 s fuse, splash 3 +0.25/tier), scattershot (6 pellets +1/tier at 30% each, short range). New modifiers
+  (missiles only): piercing (+1), rebounding (+2 bounces), splintering (+3 fragments).
+- entity/RelicProjectile rewritten: sweeps creatures along each tick's path itself (pierce, glance, cling), clips
+  blocks (bounce, cling, turn home, burst), returning shots fly home through blocks and are caught at the hand,
+  fragments are deeper() casts (no ground effects, no further fragments). RelicProjectile.volley fires a relic's
+  whole cast (count + extra targets, split doubles at half share); Targeting and mob bearers use it, bearers lead
+  and loft by the shot's speed and gravity. Synced SPEC/STATE/FUSE; saves its spec (old saves fly their relic's).
+- Visuals: VfxPacket SHOT (bounce, glance, stick, turn, catch, split, fizzle) in RelicVfx.shot; trail per look;
+  renderer looks: lance needle, churning orb, small pellet, spinning disc, charge with a rune ring that beats
+  faster and whiter as its fuse runs.
+- Explanations: delivery.missile(.share) and shot.* lines come from the spec, so pack shots explain themselves.
+  Demo relics for each (creative tab). Tests: ProjectileSpecTest. Mock: tools/mock_shots.py
+  (relic-powers/shots.gif).
+- ExportShippedData no longer deletes the rune_trap and rune_trap_site folders.
+- In game to check: boomerang catch distance, scattershot range (~18 blocks), sticky charge riding a mob, orb
+  bounce feel on stairs, fragment counts on Mythic cluster shots.
+- Next gaps (relic-powers/power-gaps.md): target and world conditions on rules, world primitives (spawn, blocks
+  with revert, attributes, recall), elements as data.
+

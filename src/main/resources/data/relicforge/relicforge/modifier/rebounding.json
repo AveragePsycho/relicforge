@@ -1,0 +1,9 @@
+{
+  "order": 186,
+  "weight": 5,
+  "requires_any": ["missile"],
+  "excludes": ["clings"],
+  "projectile": {
+    "add": {"bounces": 2}
+  }
+}

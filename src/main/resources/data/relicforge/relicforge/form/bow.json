@@ -1,7 +1,8 @@
 {
-  "order": 196,
+  "order": 205,
   "weight": 8,
-  "provides": ["projectile", "ranged"],
+  "provides": ["missile", "projectile", "ranged"],
   "requires_any": ["wielded"],
-  "words": ["Bow", "Longbow", "Recurve"]
+  "words": ["Bow", "Longbow", "Recurve"],
+  "projectile": {"look": "bolt", "speed": 1.6}
 }

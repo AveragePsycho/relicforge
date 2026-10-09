@@ -405,15 +405,19 @@ public final class BearerService {
                 case AREA_AT_POINT, TRAP, WALL, SUMMON, BLINK, RITE -> true;
                 default -> false;
             };
-            lobbed = g.delivery().equals("lobbed_flask");
+            lobbed = false;
         }
+        // rf200: lead and loft by how the relic's shot really flies (a bolt is quick and flat, an orb slow and heavy).
+        com.jams.relicforge.core.cast.ProjectileSpec shot = com.jams.relicforge.entity.RelicProjectile.specFor(g);
+        lobbed |= shot.gravity() >= 0.03;
+        double speed = Math.max(0.5, shot.speed());
         Vec3 point = ground ? target.position().add(0, 0.1, 0) : target.getBoundingBox().getCenter();
         double dist = eye.distanceTo(point);
         if (!ground) {
             Vec3 v = target.getDeltaMovement();
-            point = point.add(v.x * dist / 1.6, 0, v.z * dist / 1.6);
+            point = point.add(v.x * dist / speed, 0, v.z * dist / speed);
         }
-        if (lobbed) point = point.add(0, dist * 0.08, 0);
+        if (lobbed) point = point.add(0, dist * Math.max(0.08, shot.gravity() * 1.6), 0);
         Vec3 dir = point.subtract(eye);
         return dir.lengthSqr() < 1e-6 ? mob.getLookAngle() : dir.normalize();
     }

@@ -510,6 +510,34 @@ New status effects (registry.ModEffects, behaviour in effect.ControlEffects): Vu
 Shredded, Rooted, Disarmed, Time-Slowed, Terrified, Confused, Puppeted, Mirrored. They show on
 the HUD, milk clears them, and a pack can hand any of them out with "mob_effect".
 
+## Shots as data (built in rf200)
+
+Every relic shot (bolts, conjured bows, javelins, flasks, grenades, sentinels' bolts, rune arrays) flies by a
+ProjectileSpec built from the relic: a plain bolt, then the `"projectile"` tweak of its delivery, form, motifs and
+modifiers in that order. A delivery or form sets values; a motif or modifier writes `add`, `times` or `per_tier`
+(added per rank above Common).
+
+    {"provides": ["projectile", "missile"], "words": ["Comet"],
+     "projectile": {"look": "orb", "speed": 0.9, "homing": 0.1, "fragments": 4, "per_tier": {"fragments": 1}}}
+
+| Field | Meaning | Limits |
+|---|---|---|
+| look | bolt, flask, spear, grenade, lance, orb, disc, pellet, charge | |
+| speed, gravity, drag | blocks a tick (at range 24), blocks a tick per tick, speed kept per tick | 0.1-4, 0-0.2, 0.8-1 |
+| life, size | seconds before it fizzles, extra hitbox reach | 0.25-20, 0-1.5 |
+| count, spread, scatter, share | shots per cast, degrees apart, random degrees off, hit per shot | 1-12, 0-45, 0-30, 0.05-2 |
+| pierce, falloff | creatures passed through, force kept per creature | 0-16, 0.1-1 |
+| bounces, bounciness | surfaces (and, once it can't pierce, creatures) glanced off, speed kept | 0-12, 0.2-1 |
+| returns | flies out to range and home to the hand | true/false |
+| fuse, splash | seconds clinging before it bursts, burst radius | 0-10, 0-8 |
+| fragments, fragment_share | shards thrown from the burst, hit per shard | 0-12, 0.05-1 |
+| homing | turn toward the nearest creature ahead each tick | 0-1 |
+
+Shot deliveries: piercing lance, rebound orb, cluster shot, boomerang, sticky charge, scattershot. Shot modifiers
+(need the "missile" tag): piercing, rebounding, splintering. A glancing shot off a creature caroms toward the next
+creature in sight; a clinging shot rides the creature it hit; fragments land as part of the cast (no ground
+effects or fragments of their own). Explanations are written from the spec.
+
 ## Relic signatures (built in rf50)
 
 User's ask: deepen payloads and motifs so each relic has a one-of-a-kind effect generated with it (an ice relic's

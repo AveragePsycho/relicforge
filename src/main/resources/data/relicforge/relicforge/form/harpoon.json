@@ -1,7 +1,8 @@
 {
-  "order": 201,
+  "order": 210,
   "weight": 7,
-  "provides": ["control", "tether"],
+  "provides": ["control", "missile", "tether"],
   "requires_any": ["hurled"],
-  "words": ["Harpoon", "Gaff"]
+  "words": ["Harpoon", "Gaff"],
+  "projectile": {"look": "spear", "speed": 2.2, "gravity": 0.02}
 }
