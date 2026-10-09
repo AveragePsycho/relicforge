@@ -36,6 +36,10 @@ import org.joml.Matrix4f;
  * outward at dawn and go out again from the edge inward at dusk, and at night a few lamps and the lit windows are
  * the stars. Everything is hazed by distance.
  *
+ * <p>rf170: that grey vault is now only what the sky is drawn on. Its inner face is tiled with screens that pretend
+ * to be the sky and get it wrong enough to tell ({@link SkyScreens}); the bare vault shows through only when they
+ * glitch. The land keeps vanilla's colourful light, and its fog takes the screens' horizon.
+ *
  * <p>Purely visual and client-side: the day cycle, skylight, crops, spawning and beds are untouched. It replaces
  * vanilla's overworld sky effects (Forge's registration is a plain map put) and falls back to the vanilla sky when
  * {@code indoorSky} is off in the client config, or in any other dimension that borrows the overworld's effects.
@@ -82,6 +86,15 @@ public final class IndoorSky {
         float day, rain, moon;
         float[] haze = new float[3];
         float hazeLen, ambient;
+
+        Light(Light o) {
+            day = o.day;
+            rain = o.rain;
+            moon = o.moon;
+            haze = o.haze.clone();
+            hazeLen = o.hazeLen;
+            ambient = o.ambient;
+        }
 
         Light(ClientLevel level, float partial) {
             float angle = level.getTimeOfDay(partial);
@@ -181,8 +194,18 @@ public final class IndoorSky {
         return CROWN - r * r / (2 * CURVE);
     }
 
+    /** Whether the screens are showing the bare vault this frame. */
+    static boolean bare(ClientLevel level, float partial) {
+        SkyScreens.Events.Glitch g = SkyScreens.Events.glitch;
+        return g != null && g.bare(level.getGameTime() + partial);
+    }
+
     static void draw(ClientLevel level, float partial, PoseStack stack, Camera camera) {
         Light light = new Light(level, partial);
+        if (!bare(level, partial)) {
+            SkyScreens.draw(level, partial, stack.last().pose(), camera, light);
+            return;
+        }
         Vec3 cam = camera.getPosition();
         float floor = (float) (FLOOR_Y - cam.y);
 
@@ -197,7 +220,7 @@ public final class IndoorSky {
         Sink s = new Sink(b, stack.last().pose(), light, floor);
 
         wall(s, light);
-        bank(s, light);
+        bank(s, light.bank());
         shell(s, light);
         beams(s, light);
         glow(s, light);
@@ -359,8 +382,11 @@ public final class IndoorSky {
      * The sea of fog round the wall's foot: opaque up to half the bank's height, thinning to nothing at its top,
      * which billows along the horizon. Drawn unhazed in the haze's own colour, so the land's fog runs into it.
      */
-    private static void bank(Sink s, Light l) {
-        float[] c = l.bank();
+    static void bankInto(BufferBuilder b, Matrix4f pose, float floor, float[] c) {
+        bank(new Sink(b, pose, null, floor), c);
+    }
+
+    private static void bank(Sink s, float[] c) {
         int around = 360, rows = 6;
         float r = WALL * 0.97f, bottom = -2000;
         for (int j = 0; j < around; j++) {
@@ -492,11 +518,14 @@ public final class IndoorSky {
             Minecraft mc = Minecraft.getInstance();
             if (!active(mc.level) || event.getCamera().getFluidInCamera() != FogType.NONE) return;
             if (blind(event.getCamera())) return;
-            Light l = new Light(mc.level, (float) event.getPartialTick());
-            float k = 0.85f;
-            event.setRed(event.getRed() * (1 - k) + l.haze[0] * k);
-            event.setGreen(event.getGreen() * (1 - k) + l.haze[1] * k);
-            event.setBlue(event.getBlue() * (1 - k) + l.haze[2] * k);
+            float partial = (float) event.getPartialTick();
+            Light l = new Light(mc.level, partial);
+            // under the screens the land's fog takes their horizon; under the bare vault, its grey haze
+            float[] c = bare(mc.level, partial) ? l.haze : new SkyScreens.Palette(l).horizon();
+            float k = bare(mc.level, partial) ? 0.85f : 0.6f;
+            event.setRed(event.getRed() * (1 - k) + c[0] * k);
+            event.setGreen(event.getGreen() * (1 - k) + c[1] * k);
+            event.setBlue(event.getBlue() * (1 - k) + c[2] * k);
         }
     }
 }

@@ -3545,3 +3545,23 @@ infected creatures and babies keep their shape.
   modded models with odd part trees (the anatomy needs a body, else no mangling); multipart/GeckoLib mobs (no
   `ModelPart` tree, so lattice only if a skin exists, no mangling); performance with `blight area` on a big herd.
 - **Next (step 3):** mutations' behaviour, hostility for passive mobs, hive-mind alerts.
+
+## rf170: the dome pretends to be the sky (sky screens)
+
+Jams: the overworld felt very Silent Hill under the dome; have the dome pretend to be sky but get it wrong enough
+that you can tell it's fake. From the previews (/mnt/project-files/indoor-sky/v3/): the top-right's obviousness, the
+sunset's stepped sun, plus the refresh line, screen repair and test-pattern/bare-structure glitch.
+- `client/sky/SkyScreens`: the dome is tiled with screens (a ring every 250*S, 96 round). Their picture is a
+  1024x160 `DynamicTexture` over (angle, radius), nearest-filtered so the sun and moon step at the edges, repainted
+  every 20-60 ticks as the hour moves (`paint`): gradient by elevation (`Palette`, day/dusk/night zenith and horizon,
+  banded to 9 levels at dusk, a pink belt, rain greys it), vanilla's sun with glow, a flat moon, stars on a lattice at
+  three brightnesses. Each screen gets its own calibration tint; faint seams; clouds are a second tiling 256 texture in
+  planar coords (tile 1400*S, drifting), slipped on ~2.5% of screens; ~0.25% screens dead, ~0.35% stuck on the other
+  hour. Above the fog the wall is screens in the horizon's colour with a ledge under the rim.
+- `Events`: a refresh line sweeping crown to rim (~every 3 min), a screen in front of you dying and repairing itself
+  (black, static, colour bars, wiped back; ~every 2 min), and the glitch (~once per 1.5 days, beacon-off sound):
+  flicker, test pattern on every screen, the bare rf163/rf166 vault for 1.5 s, flicker, back. `/skyscreen
+  glitch|repair|refresh` (client command) triggers them.
+- `IndoorSky.draw` draws the screens unless the glitch is showing the bare vault. The land's fog now takes the
+  screens' horizon (60%) instead of the grey haze, so vanilla's colourful light reads again.
+- Not playtested; compile-checked only. The texture repaint is CPU (~164k texels) at most every 20 ticks.

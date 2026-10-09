@@ -48,8 +48,9 @@ public final class ClientConfig {
             .defineInRange("creatureStackRange", 24, 4, 64);
 
     public static final ForgeConfigSpec.BooleanValue INDOOR_SKY = BUILDER
-            .comment("The overworld stands inside a superstructure: a vast ribbed vault overhead with lamp rings and a glowing oculus",
-                    "for a sun, and the structure's wall on the horizon. Purely visual. Turn off for the vanilla sky.")
+            .comment("The overworld stands inside a superstructure: a vast dome tiled with screens that pretend to be the sky and get",
+                    "it slightly wrong, and the structure's wall rising from fog on the horizon. Purely visual. Turn off for the vanilla sky.",
+                    "/skyscreen glitch|repair|refresh shows the screens' slips on demand.")
             .define("indoorSky", true);
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
