@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "relicforge:block/hung_chandelier_on"
+    },
+    "lit=false": {
+      "model": "relicforge:block/hung_chandelier_off"
+    }
+  }
+}

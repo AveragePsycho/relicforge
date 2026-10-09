@@ -6,7 +6,8 @@ grimy and dark-stripe tile, tile stairs, ceiling lights, changing-room doors).
 rf156 adds the Mall, the Hotel, the School and the Library (only those: python3 tools/gen_backrooms_levels.py rf156);
 rf161 their furnishings: hotel room furniture and paintings, machine-shop machines, the Mall's fittings (rf161);
 rf164 the Boiler Rooms' processing plants: belts, the hatch, rails, wrapped forms, curtains, vats, chutes, goods (rf164).
-rf165 hotel guest room doors, the nightstand and its lamp reworked (rf165).
+rf165 hotel guest room doors, the nightstand and its lamp reworked (rf165);
+rf170 the Hotel's lobby, lounges, atrium laylight, dumbwaiters and worn carpet (rf170).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
@@ -645,9 +646,52 @@ def chrome2(x, y):
 
 # ---- rf156: the Hotel ---------------------------------------------------------------------------------------
 
+def worn(c, x, y, kind):
+    """rf170: where the carpet is worn. Not a pale square: an uneven patch, gone at the block's edge so it blends into
+    the carpet round it, where the pile is crushed flat and dull (the pattern still there, greyed) and, at its heart,
+    worn through to the jute backing in a few frayed threads."""
+    import math
+    cx, cy, r = (7.5, 8.0, 7.5) if kind == 1 else (8.0, 7.5, 6.8)
+    d = math.hypot((x - cx) * (1.0 if kind == 1 else 0.75), (y - cy) * (0.7 if kind == 1 else 1.0))
+    wear = 1 - d / r + 0.45 * (h(x // 2, y // 2, 445 + kind) - 0.5) + 0.25 * (h(x, y, 446 + kind) - 0.5)
+    wear *= min(1.0, min(x + 0.5, 15.5 - x, y + 0.5, 15.5 - y) / 3.5)  # nothing at the edges
+    if wear <= 0:
+        return c
+    grey = (sum(c[:3]) // 3,) * 3
+    dull = mix(mix(c, grey, 0.55), (150, 116, 98), 0.35)  # crushed pile: matte, paler, the colour trodden out of it
+    flat = mix(c, dull, min(0.8, wear * 1.25))
+    if wear > 0.72 and (y % 2 == 0 or h(x, y, 447 + kind) > 0.75) and h(x, y // 2, 448 + kind) > 0.3:
+        return shade((150, 124, 90), 0.8 + 0.2 * h(x, y, 449))  # worn through to the backing
+    if wear > 0.35 and h(x, y, 450 + kind) > 0.92:
+        return shade((190, 150, 66), 0.7)  # a loose gold thread
+    return flat
+
+
+def lobby_marble(x, y):
+    """rf170: the lobby floor, cream and verde marble in a checker, a thin brass line between."""
+    if x % 8 == 0 or y % 8 == 0:
+        return shade((176, 140, 62), 0.85 + 0.1 * h(x, y, 760))
+    dark = (x // 8 + y // 8) % 2 == 1
+    if dark:
+        c = shade((36, 64, 52), 0.85 + 0.12 * h(x, y, 761))
+        vein = abs(((x * 0.9 - y + 4 * h(x // 3, y // 3, 762)) % 9) - 4.5)
+        return mix(c, (150, 170, 156), 0.45) if vein < 0.5 else c
+    return marble(x, y)
+
+
+def laylight(x, y):
+    """rf170: the atrium's laylight: leaded glass, four pale amber panes a block, lit from above by nothing in particular."""
+    if x in (0, 8) or y in (0, 8):
+        return (64, 54, 40, 255)
+    u, v = x % 8, y % 8
+    if (u, v) in ((4, 4),) or abs(u - 4) + abs(v - 4) == 3 and (u == 4 or v == 4):
+        return shade((236, 196, 120), 1.0)  # a small amber flower in each pane
+    return shade((255, 246, 222), 0.96 + 0.04 * h(x, y, 763) - 0.015 * (abs(u - 4) + abs(v - 4)))
+
+
 def hotel_carpet(kind):
     """Patterned hotel carpet: a deep red field, a gold diamond lattice with a medallion in each diamond.
-    1 worn to the backing down the middle, 2 stained, 3 the ballroom's gold with red figures."""
+    1 and 7 worn patches (rf170), 2 stained, 3 the ballroom's gold with red figures."""
     def fn(x, y):
         field, figure = ((176, 132, 54), (120, 30, 34)) if kind == 3 else ((126, 28, 34), (190, 150, 66))
         u, v = (x + y) % 16, (x - y) % 16
@@ -656,8 +700,8 @@ def hotel_carpet(kind):
             c = shade(figure, 0.86 + 0.12 * h(x, y, 441))
         elif abs(x - 8) + abs(y - 8) <= 2 or abs(x) + abs(y) <= 2 or abs(x - 16) + abs(y) <= 2:
             c = shade(figure, 0.9)
-        if kind == 1 and 4 <= x <= 11:
-            c = mix(c, (170, 150, 120), 0.35 + 0.25 * h(x, y, 442) * (1 - abs(x - 7.5) / 4))
+        if kind in (1, 7):
+            c = worn(c, x, y, kind)
         if kind == 2:
             d = ((x - 9) ** 2 + (y - 6) ** 2) ** 0.5 + 2 * h(x // 2, y // 2, 443)
             if d < 6:
@@ -952,9 +996,10 @@ def rf156_assets():
     facing_state("glass_railing", "glass_railing")
 
     # ---- the Hotel ----
-    variant_block("hotel_carpet", [hotel_carpet(k) for k in range(4)] + [hotel_rug(k) for k in (4, 5, 6)])  # rugs: rf161
+    variant_block("hotel_carpet", [hotel_carpet(k) for k in range(4)] + [hotel_rug(k) for k in (4, 5, 6)]  # rugs: rf161
+                  + [hotel_carpet(7), lobby_marble])  # rf170
     variant_block("hotel_wall", [hotel_wall(k) for k in range(4)])
-    variant_block("hotel_ceiling", [hotel_ceiling(False), hotel_ceiling(True), coffer])  # coffer: rf161
+    variant_block("hotel_ceiling", [hotel_ceiling(False), hotel_ceiling(True), coffer, laylight])  # coffer: rf161; laylight: rf170
     tex("hotel_brass", brass)
     for on in ("on", "off"):
         tex("hotel_shade_" + on, shade_cloth(on == "on"))
@@ -979,8 +1024,22 @@ def rf156_assets():
         model("chandelier_" + on, {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {
             "particle": hc, "c": hc, b: rf + "hotel_brass", sh: rf + "hotel_shade_" + on, cr: rf + "hotel_crystal_" + on},
             "elements": [el([0, 0, 0], [16, 16, 16], {d: ("c", None, 1) for d in ("north", "south", "east", "west", "up", "down")})] + hang})
+        # rf170: the same chandelier hung on its chain in mid-air (an atrium's): no ceiling, all within its own block.
+        def big(e, k=1.45, dy=12):
+            """Spread wider for the void it hangs in (and up: it fills its block)."""
+            f, t = e["from"], e["to"]
+            sx = lambda v: max(0.0, min(16.0, round(8 + (v - 8) * k, 2)))
+            return dict(e, **{"from": [sx(f[0]), f[1] + dy, sx(f[2])], "to": [sx(t[0]), t[1] + dy, sx(t[2])]})
+        hung = [big(e) for e in hang[1:]]
+        hung = [el([7.5, 3, 7.5], [8.5, 16, 8.5], {"north": b, "south": b, "east": b, "west": b})] + hung
+        # A second, smaller ring of crystals under the first.
+        hung += [big(e, 0.8, 8) for e in hang[1:]]
+        model("hung_chandelier_" + on, {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {
+            "particle": rf + "hotel_brass", b: rf + "hotel_brass", sh: rf + "hotel_shade_" + on, cr: rf + "hotel_crystal_" + on},
+            "elements": hung})
     lamp("hotel_sconce", "hotel_sconce_on", "hotel_sconce_off", facing=True)
     lamp("chandelier", "chandelier_on", "chandelier_off")
+    lamp("hung_chandelier", "hung_chandelier_on", "hung_chandelier_off")
     stairs("hotel_stairs", {"bottom": rf + "hotel_wall_1", "top": rf + "hotel_carpet_0", "side": rf + "hotel_wall_1"})
     tex("hotel_door_leaf", wood_leaf((96, 58, 34), plate=True))
     tex("hotel_door_casing", wood_leaf((70, 42, 26), panels=False))
@@ -2250,23 +2309,157 @@ def rf165_assets():
                             variants[key] = v
     state("hotel_room_door", {"variants": variants})
 
+
+# ---- rf170: the Hotel's lobbies, lounges, atriums and dumbwaiters ---------------------------------------
+
+def dumbwaiter_front(x, y):
+    """A dumbwaiter's hatch: a brass frame, a walnut sliding panel with a pull, a call button and a little card."""
+    if x in (1, 14) or y in (2, 13):
+        return shade(brass(x, y), 0.95)
+    if 2 <= x <= 13 and 3 <= y <= 12:
+        c = shade(DOOR_WALNUT, 0.84 + 0.08 * h(x, y // 3, 770))
+        if y % 3 == 0:
+            c = shade(c, 0.8)  # the slats of the roll-up panel
+        if 6 <= x <= 9 and y == 11:
+            return brass(x, y)
+        return c
+    if y == 0 or y == 15 or x == 0 or x == 15:
+        return hotel_wall(0)(x, y)
+    if 13 < y and 6 <= x <= 9:
+        return brass(x, y)
+    return hotel_wall(0)(x, y)
+
+
+def frond(x, y):
+    """A palm frond seen flat: a midrib up the middle, leaflets either side, browning at the tips."""
+    import math
+    mid = 7.5 + 1.5 * math.sin(y / 5)
+    if abs(x - mid) < 0.8:
+        return shade((96, 110, 54), 0.9)
+    if (int(abs(x - mid)) + y) % 3 == 0 and abs(x - mid) < 7 - 0.25 * max(0, 8 - y):
+        green = (62, 104, 46) if h(x, y, 771) > 0.3 else (130, 112, 60)
+        return shade(green, 0.8 + 0.2 * h(x, y, 772))
+    return (0, 0, 0, 0)
+
+
+def leather(x, y):
+    c = shade((106, 64, 36), 0.84 + 0.1 * h(x, y, 773))
+    if y in (0, 15) or x in (0, 15):
+        return shade(c, 0.7)
+    if y in (5, 10):
+        return shade((60, 40, 26), 0.9)  # straps
+    return c
+
+
+def pigeonholes(x, y):
+    """Walnut pigeonholes, a brass key on a fob hanging in most of them."""
+    if x % 4 == 0 or y % 4 == 0:
+        return shade(DOOR_WALNUT, 0.95 + 0.05 * h(x, y, 774))
+    if h(x // 4, y // 4, 775) > 0.25 and x % 4 == 2:
+        if y % 4 == 1:
+            return brass(x, y)
+        return shade((150, 30, 34), 0.9)  # the fob
+    return (22, 16, 12, 255)
+
+
+def ledger(x, y):
+    if x in (7, 8):
+        return (90, 70, 50, 255)
+    if y % 3 == 1 and 2 <= (x % 8) <= 6:
+        return (90, 84, 76, 255)
+    return shade((226, 216, 190), 0.94 + 0.05 * h(x, y, 776))
+
+
+def desk_front(x, y):
+    """The reception desk's front: walnut, two fielded panels, a brass kick plate."""
+    c = shade(DOOR_WALNUT, 0.84 + 0.08 * h(x, y // 5, 777))
+    if y >= 13:
+        return brass(x, y)
+    if y in (1, 11) and 1 <= x <= 14 or x in (1, 14) and 1 <= y <= 11:
+        return shade(c, 0.72 if y == 11 or x == 14 else 1.15)
+    return c
+
+
+def rf170_assets():
+    for name, fn in (("hotel_dumbwaiter", dumbwaiter_front), ("hotel_frond", frond), ("hotel_leather", leather),
+                     ("hotel_pigeonholes", pigeonholes), ("hotel_ledger", ledger), ("hotel_desk_front", desk_front)):
+        tex(name, fn)
+    T = {"particle": rf + "hotel_walnut", "wood": rf + "hotel_walnut", "paper": rf + "hotel_wall_0", "front": rf + "hotel_dumbwaiter",
+         "brass": rf + "hotel_brass", "dark": rf + "machine_dark", "silver": rf + "machine_steel", "marble": rf + "hotel_marble",
+         "desk": rf + "hotel_desk_front", "keys": rf + "hotel_pigeonholes", "ledger": rf + "hotel_ledger", "velvet": rf + "hotel_tufted",
+         "seat": rf + "hotel_velvet", "frond": rf + "hotel_frond", "leather": rf + "hotel_leather", "pot": rf + "hotel_marble",
+         "rope": rf + "hotel_tufted", "carpet": rf + "hotel_carpet_0"}
+    B, W = "brass", "wood"
+
+    def hm(name, boxes, cutout=False):
+        data = {"parent": "minecraft:block/block", "textures": T, "elements": els(*boxes)}
+        if cutout:
+            data["render_type"] = "minecraft:cutout"
+        model(name, data)
+    # The dumbwaiter: the wall block itself, its hatch on the north face; open, the shaft behind with a tray in it.
+    hm("hotel_dumbwaiter", [box((0, 0, 0), (16, 16, 16), "paper", north="front")])
+    hm("hotel_dumbwaiter_open", [box((0, 0, 0), (16, 16, 16), "paper", north="paper", skip=("north",)),
+                                box((0, 0, 0), (16, 3, 1), "paper"), box((0, 13, 0), (16, 16, 1), "paper"),
+                                box((0, 3, 0), (2, 13, 1), "paper"), box((14, 3, 0), (16, 13, 1), "paper"),
+                                box((1, 2, -0.5), (15, 3, 0.5), B), box((1, 13, -0.5), (15, 14, 0.5), B),
+                                box((1, 3, -0.5), (2, 13, 0.5), B), box((14, 3, -0.5), (15, 13, 0.5), B),
+                                box((2, 3, 1), (14, 13, 15), "dark", skip=("north",)),
+                                box((3, 4, 2), (13, 4.5, 12), "silver"),
+                                box((5, 4.5, 4), (11, 8, 10), "silver"), box((7.5, 8, 6.5), (8.5, 9, 7.5), "silver")])
+    # The reception desk: walnut front (the north face), a marble top proud of it; with the bell and the register.
+    desk = [box((0, 0, 1.5), (16, 14, 16), W, north="desk"), box((0, 14, 0), (16, 16, 16), "marble")]
+    hm("hotel_reception", desk)
+    hm("hotel_reception_bell", desk + [box((5, 16, 6), (8, 16.5, 9), B), box((5.5, 16.5, 6.5), (7.5, 18, 8.5), B),
+                                  box((6.25, 18, 7.25), (6.75, 18.75, 7.75), B),
+                                  box((9, 16, 4), (15, 16.75, 12), "ledger", north=W, south=W, east=W, west=W)])
+    hm("hotel_keys", [box((0, 0, 13), (16, 16, 16), W, north="keys")])
+    # A settee section: velvet seat and back, walnut rail and feet (rows of them make a sofa).
+    hm("hotel_settee", [box((1, 0, 3), (2.5, 3, 4.5), W), box((13.5, 0, 3), (15, 3, 4.5), W), box((1, 0, 13), (2.5, 3, 14.5), W),
+                        box((13.5, 0, 13), (15, 3, 14.5), W), box((0, 3, 2), (16, 8, 15), "seat"),
+                        box((0, 8, 12.5), (16, 17, 15), "velvet", north="velvet"), box((0, 17, 12), (16, 18, 15.5), W)])
+    # The palm: a marble urn with a brass band, the trunk; its fronds arch out above in four crossed planes.
+    hm("hotel_palm", [box((4, 0, 4), (12, 2, 12), "pot"), box((3, 2, 3), (13, 10, 13), "pot"), box((2.5, 8, 2.5), (13.5, 9, 13.5), B),
+                      box((4, 10, 4), (12, 10.5, 12), "dark"), box((7, 10.5, 7), (9, 16, 9), W)])
+    fr = {"north": "frond", "south": "frond"}
+    fe = {"east": "frond", "west": "frond"}
+    hm("hotel_palm_top", [box((7, 0, 7), (9, 6, 9), W),
+                          ((-4, 2, 7.99), (20, 14, 8.01), fr), ((7.99, 2, -4), (8.01, 14, 20), fe),
+                          ((-2, 6, 2), (18, 10, 2.01), fr), ((-2, 6, 14), (18, 10, 14.01), fr)], True)
+    # The luggage cart: a carpeted platform on four casters, brass uprights and arch, two suitcases and a hatbox.
+    hm("hotel_luggage", [box((1, 0.5, 3), (15, 2, 13), B, up="carpet"),
+                         box((1.5, 0, 3.5), (3, 1.5, 5), "dark"), box((13, 0, 3.5), (14.5, 1.5, 5), "dark"),
+                         box((1.5, 0, 11), (3, 1.5, 12.5), "dark"), box((13, 0, 11), (14.5, 1.5, 12.5), "dark"),
+                         box((1, 2, 7.5), (2, 22, 8.5), B), box((14, 2, 7.5), (15, 22, 8.5), B), box((1, 22, 7.5), (15, 23, 8.5), B),
+                         box((2.5, 2, 4), (13.5, 7, 12), "leather"), box((3.5, 7, 4.5), (12, 11, 11), "leather"),
+                         box((6, 11, 6), (10, 14, 10), "velvet")])
+    # A brass stanchion, the velvet rope sagging to its neighbours either side.
+    hm("hotel_stanchion", [box((5, 0, 5), (11, 1, 11), B), box((7.25, 1, 7.25), (8.75, 13, 8.75), B), box((6.5, 13, 6.5), (9.5, 15, 9.5), B),
+                           box((0, 11, 7.5), (16, 12, 8.5), "rope"), box((3, 10.5, 7.5), (13, 11, 8.5), "rope")])
+    piece_state("hotel_fixture", ["hotel_dumbwaiter", "hotel_dumbwaiter_open", "hotel_reception", "hotel_reception_bell", "hotel_keys",
+                                  "hotel_settee", "hotel_palm", "hotel_palm_top", "hotel_luggage", "hotel_stanchion"])
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["rf156"]:
         rf156_assets()
         rf161_assets()
         rf164_assets()
         rf165_assets()
+        rf170_assets()
     elif sys.argv[1:] == ["rf161"]:
         rf161_assets()
         rf164_assets()
         rf165_assets()
+        rf170_assets()
     elif sys.argv[1:] == ["rf164"]:
         rf164_assets()
     elif sys.argv[1:] == ["rf165"]:
         rf165_assets()
+    elif sys.argv[1:] == ["rf170"]:
+        rf170_assets()
     else:
         main()
         rf156_assets()
         rf161_assets()
         rf164_assets()
         rf165_assets()
+        rf170_assets()

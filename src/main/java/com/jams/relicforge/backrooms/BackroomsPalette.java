@@ -154,7 +154,8 @@ public final class BackroomsPalette {
             case Tile.HOTEL_WALL -> variant(ModBlocks.HOTEL_WALL.get().defaultBlockState(), v);
             case Tile.HOTEL_CEILING -> variant(ModBlocks.HOTEL_CEILING.get().defaultBlockState(), v);
             case Tile.SCONCE -> lamp(ModBlocks.SCONCE.get().defaultBlockState(), direction(v & 3), (v >> 2) & 3);
-            case Tile.CHANDELIER -> lamp(ModBlocks.CHANDELIER.get().defaultBlockState(), Direction.DOWN, v);
+            case Tile.CHANDELIER -> (v & Tile.HUNG) != 0 ? lamp(ModBlocks.HUNG_CHANDELIER.get().defaultBlockState(), Direction.DOWN, v & 3)
+                    : lamp(ModBlocks.CHANDELIER.get().defaultBlockState(), Direction.DOWN, v);
             case Tile.HOTEL_STAIR -> ModBlocks.HOTEL_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
             case Tile.LINOLEUM -> variant(ModBlocks.LINOLEUM.get().defaultBlockState(), v);
             case Tile.SCHOOL_WALL -> variant(ModBlocks.SCHOOL_WALL.get().defaultBlockState(), v);
@@ -181,6 +182,7 @@ public final class BackroomsPalette {
             // rf164
             case Tile.PROCESS -> piece(ModBlocks.PROCESS_LINE.get().defaultBlockState(), v);
             case Tile.PRODUCT -> ModBlocks.LINE_GOODS.get().defaultBlockState().setValue(ProductBlock.VARIANT, Math.min(9, v));
+            case Tile.HOTEL_FIXTURE -> piece(ModBlocks.HOTEL_FIXTURE.get().defaultBlockState(), v); // rf170
             // rf165
             case Tile.ROOM_DOOR -> ModBlocks.HOTEL_ROOM_DOOR.get().defaultBlockState()
                     .setValue(DoorBlock.FACING, direction(v & 3))

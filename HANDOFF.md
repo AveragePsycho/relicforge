@@ -3545,3 +3545,25 @@ infected creatures and babies keep their shape.
   modded models with odd part trees (the anatomy needs a body, else no mangling); multipart/GeckoLib mobs (no
   `ModelPart` tree, so lattice only if a skin exists, no mangling); performance with `blight area` on a big herd.
 - **Next (step 3):** mutations' behaviour, hostility for passive mobs, hive-mind alerts.
+
+## rf170: hotel lobbies, atriums, lounges, dumbwaiters, better worn carpet
+
+Jams (with a screenshot of the worn carpet): carry on with the hotel; dumbwaiters, lobby spaces and atriums; make the
+worn spot on the carpet look better.
+- **Atriums**: about a third of hotel regions (`ATRIUMS`) turn the ballroom span into an atrium, a 3x3-cell span through
+  every storey: galleries with rails round a void, a laylight at the top (`HOTEL_CEILING` variant 3, light 14), a cross
+  of five chandeliers hung on chains through the void (`CHANDELIER` with `Tile.HUNG`, block `hung_chandelier`, no
+  ceiling cube, bigger, no collision).
+- **Lobby** on the atrium's ground floor: marble floor (`HOTEL_CARPET` 8) with rugs, a reception desk across the north
+  side with a bell (`HotelFixtureBlock`: rings, and now and then a bell answers from somewhere else a few seconds
+  later), pigeonholes of keys behind it, a queue of brass stanchions, palms, settees, armchairs, a luggage cart.
+- **Lounges**: 40% of storeys (`LOUNGES`) get a single-storey 2x2-cell lounge clear of the hall and stairs: fireplace
+  with armchairs, a settee, corner palms, a writing desk.
+- Nothing furnishes a lobby or lounge cell beside a doorway, archway or door (`byDoor`), so rooms opening onto them stay
+  reachable (the walk test caught one blocked guest room).
+- **Dumbwaiters**: 6% of full walls facing a corridor (`DUMBWAITERS`) have a brass-framed hatch at chest height; use it
+  to slide it open or shut (a tray inside), and now and then one slides by itself.
+- **Worn carpet** (`HOTEL_CARPET` 1 and new 7): a soft patch fading out before the block edge (so it no longer shows a
+  square), crushed matte pile, jute backing only at the very centre, loose gold threads.
+- Tile kind 76 `HOTEL_FIXTURE` (`LOBBY_` parts); assets in `gen_backrooms_levels.rf170_assets` (run the whole generator
+  after touching the rf156 section). Previews: /mnt/project-files/backrooms/v11/. Not run in game.

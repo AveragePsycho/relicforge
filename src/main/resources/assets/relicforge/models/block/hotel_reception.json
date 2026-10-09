@@ -1,0 +1,89 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/hotel_walnut",
+    "wood": "relicforge:block/hotel_walnut",
+    "paper": "relicforge:block/hotel_wall_0",
+    "front": "relicforge:block/hotel_dumbwaiter",
+    "brass": "relicforge:block/hotel_brass",
+    "dark": "relicforge:block/machine_dark",
+    "silver": "relicforge:block/machine_steel",
+    "marble": "relicforge:block/hotel_marble",
+    "desk": "relicforge:block/hotel_desk_front",
+    "keys": "relicforge:block/hotel_pigeonholes",
+    "ledger": "relicforge:block/hotel_ledger",
+    "velvet": "relicforge:block/hotel_tufted",
+    "seat": "relicforge:block/hotel_velvet",
+    "frond": "relicforge:block/hotel_frond",
+    "leather": "relicforge:block/hotel_leather",
+    "pot": "relicforge:block/hotel_marble",
+    "rope": "relicforge:block/hotel_tufted",
+    "carpet": "relicforge:block/hotel_carpet_0"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        1.5
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#desk"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        14,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#marble"
+        },
+        "south": {
+          "texture": "#marble"
+        },
+        "east": {
+          "texture": "#marble"
+        },
+        "west": {
+          "texture": "#marble"
+        },
+        "up": {
+          "texture": "#marble"
+        },
+        "down": {
+          "texture": "#marble"
+        }
+      }
+    }
+  ]
+}

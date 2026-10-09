@@ -141,7 +141,7 @@ public class BackroomsPreview {
                     Tile.POOL_LADDER, Tile.RAILING, Tile.STEEL_STAIR, Tile.SHUTTER, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.SCONCE,
                     Tile.READING_LAMP, Tile.DEAD_PLANT, Tile.HOTEL_STAIR, Tile.SCHOOL_STAIR, Tile.LIBRARY_STAIR,
                     Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.HOTEL_LAMP, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.CHAIN,
-                    Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR -> false;
+                    Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_FIXTURE -> false;
             case Tile.BOILER -> (Tile.variant(t) & 3) != Tile.BOILER_FLUE;
             default -> true;
         };
@@ -156,13 +156,14 @@ public class BackroomsPreview {
         if (k == Tile.CAGED_LAMP && ((Tile.variant(t) >> 2) & 3) != Tile.LAMP_DEAD) return 14;
         if (k == Tile.BOILER && (Tile.variant(t) & 3) == Tile.BOILER_FIREBOX) return 9;
         if (k == Tile.MALL_LIGHT && Tile.variant(t) != Tile.LAMP_DEAD) return 14;
-        if (k == Tile.CHANDELIER && Tile.variant(t) != Tile.LAMP_DEAD) return 15;
+        if (k == Tile.CHANDELIER && (Tile.variant(t) & 3) != Tile.LAMP_DEAD) return 15;
         if (k == Tile.PENDANT && Tile.variant(t) != Tile.LAMP_DEAD) return 13;
         if (k == Tile.READING_LAMP && Tile.variant(t) != Tile.LAMP_DEAD) return 11;
         if (k == Tile.HOTEL_LAMP && Tile.variant(t) != Tile.LAMP_DEAD) return 11;
         if (k == Tile.HOTEL_FURNITURE && Tile.piecePart(t) == Tile.FURN_FIREPLACE) return 13;
         if (k == Tile.MALL_FIXTURE && Tile.piecePart(t) == Tile.FIX_ARCADE_TOP) return 7;
         if (k == Tile.PROCESS && Tile.piecePart(t) == Tile.LINE_VAT) return 6;
+        if (k == Tile.HOTEL_CEILING && Tile.variant(t) == 3) return 14;
         if (k == Tile.SCONCE && ((Tile.variant(t) >> 2) & 3) != Tile.LAMP_DEAD) return 14;
         return 0;
     }
@@ -174,6 +175,7 @@ public class BackroomsPreview {
         if (k == Tile.POOL_LIGHT && Tile.variant(code) != Tile.LAMP_DEAD) return normal[1] < -0.5;
         if (k == Tile.CAGED_LAMP) return ((Tile.variant(code) >> 2) & 3) != Tile.LAMP_DEAD;
         if (k == Tile.MALL_LIGHT && Tile.variant(code) != Tile.LAMP_DEAD) return normal[1] < -0.5;
+        if (k == Tile.HOTEL_CEILING && Tile.variant(code) == 3) return normal[1] < -0.5; // rf170: the atrium's laylight
         return false;
     }
 
@@ -300,11 +302,11 @@ public class BackroomsPreview {
             case Tile.MALL_LIGHT, Tile.CHANDELIER, Tile.PENDANT, Tile.READING_LAMP -> {
                 b = switch (Tile.kind(code)) {
                     case Tile.MALL_LIGHT -> "mall_light";
-                    case Tile.CHANDELIER -> "chandelier";
+                    case Tile.CHANDELIER -> (v & Tile.HUNG) != 0 ? "hung_chandelier" : "chandelier";
                     case Tile.PENDANT -> "pendant_lamp";
                     default -> "reading_lamp";
                 };
-                p.put("lit", "" + (v != Tile.LAMP_DEAD));
+                p.put("lit", "" + ((Tile.kind(code) == Tile.CHANDELIER ? v & 3 : v) != Tile.LAMP_DEAD));
             }
             case Tile.PLANTER -> b = "mall_planter";
             case Tile.DEAD_PLANT -> { return null; } // vanilla's dead bush: no texture here
@@ -323,12 +325,13 @@ public class BackroomsPreview {
             case Tile.LIBRARY_FLOOR -> { b = "library_floor"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.LIBRARY_WALL -> { b = "library_wall"; p.put("variant", "" + Math.min(9, v)); }
             // ---- rf161 ----
-            case Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS -> {
+            case Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.HOTEL_FIXTURE -> {
                 b = switch (Tile.kind(code)) {
                     case Tile.HOTEL_FURNITURE -> "hotel_furniture";
                     case Tile.HOTEL_PAINTING -> "hotel_painting";
                     case Tile.MACHINE -> "machine";
                     case Tile.PROCESS -> "process_line";
+                    case Tile.HOTEL_FIXTURE -> "hotel_fixture";
                     default -> "mall_fixture";
                 };
                 p.put("facing", DIR[v & 3]);
@@ -654,7 +657,7 @@ public class BackroomsPreview {
         return switch (Tile.kind(code)) {
             case Tile.DOOR_LOWER, Tile.DOOR_UPPER, Tile.LIGHT, Tile.LIGHT_FLICKER, Tile.LIGHT_DEAD,
                     Tile.SODIUM_LAMP, Tile.CAR, Tile.RAILING, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.CHANDELIER, Tile.PENDANT,
-                    Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_LAMP -> true;
+                    Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_LAMP, Tile.HOTEL_FIXTURE -> true;
             case Tile.CEILING -> Tile.variant(code) == Tile.VENT;
             case Tile.WALL, Tile.BASEBOARD, Tile.CROWN -> Tile.decor(code) == Tile.OUTLET || Tile.decor(code) == Tile.WALL_VENT;
             default -> false;
@@ -724,7 +727,7 @@ public class BackroomsPreview {
                             && p[1] - Math.floor(p[1]) > 0.5;
                     // rf156: whatever hangs below a chandelier or a pendant (and a sconce's shade, a reading lamp) glows.
                     int kk = Tile.kind(code);
-                    if ((kk == Tile.CHANDELIER || kk == Tile.PENDANT) && Tile.variant(code) != Tile.LAMP_DEAD && p[1] - Math.floor(p[1]) > 0.3
+                    if ((kk == Tile.CHANDELIER || kk == Tile.PENDANT) && (Tile.variant(code) & 3) != Tile.LAMP_DEAD && p[1] - Math.floor(p[1]) > 0.3
                             && p[1] - Math.floor(p[1]) < 0.999) lens = true;
                     if ((kk == Tile.SCONCE && ((Tile.variant(code) >> 2) & 3) != Tile.LAMP_DEAD) || (kk == Tile.READING_LAMP && Tile.variant(code) != Tile.LAMP_DEAD)
                             || (kk == Tile.HOTEL_LAMP && Tile.variant(code) != Tile.LAMP_DEAD)) lens = true;
