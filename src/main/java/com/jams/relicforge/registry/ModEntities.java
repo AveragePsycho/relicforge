@@ -95,6 +95,7 @@ public final class ModEntities {
                     .sized(2f, 2f)
                     .fireImmune()
                     .clientTrackingRange(20)
+                    .updateInterval(1) // every tick: its posed parts follow its body closely, and its hitboxes with them
                     .build(RelicForge.id("blight_hegemon").toString()));
 
     /** A double of a player, fighting beside them for a while (rf126, the Doppelganger set piece). */

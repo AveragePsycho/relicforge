@@ -4234,3 +4234,21 @@ Jams: "On to step 5". Not playtested.
 - Simplified: Tessellate's cells don't really fall away (the floor stays; you take the fall's cost); Lantern's
   plates don't visibly close (a particle shell); Recursion's buds are Vexes, not copies of its moves. Not yet:
   a Hold's own Crucible one cell below its Throne (step 6 spawning), Coils climbing walls, pathing round lattice.
+
+## rf200: Hegemons, smoother Coils and Rollers
+
+Jams: Coils and Rollers moved disjointedly and snapped between animation states. Causes and fixes:
+- **Coil spine snap.** The wave's phase was `time * (0.06 + 0.12*moving)`; with a world clock in the millions any change of
+  pace jumped the phase to a random place. `HegemonPose.Stance` now carries `wave` (the running sum of the wave's speed;
+  NaN keeps the clock formula for previews/tests) and the spine uses `sin(wave - i*0.5)`.
+- **Roller roll out of step.** ROLL was synced every tick unsmoothed while position came every 3 ticks with lerp. The synced
+  ROLL/SPEED are gone: each side reckons pace (eased 0.15/tick), wave and roll in `BlightHegemon.reckon()` from where the body
+  actually went (client: its smoothed position), and `stance()` lerps them by the partial tick. The entity now tracks every
+  tick (`updateInterval(1)` in ModEntities).
+- **Dead starts and stops.** Walking (Coil, Strider, Orrery) and rolling ease velocity (`ease`, about 5-6% of speed per tick).
+  A Roller slows while it turns, eases off as it nears its point, then brakes (`braking`) and opens only once still.
+- **Roller opening.** It rocks back to the nearest whole turn as its rim fans (`roll + (upright - roll) * ex`), so the rim
+  always opens upward and closing returns to its true roll with no jump.
+- Offline check: `tools/hegemon_preview/ingame.sh motion <seed> <coil|roller> [strain]` (strips in
+  /mnt/project-files/blight/hegemon_{coil,roller}_motion.png). Tests: BlightHegemonGaitTest continuity cases.
+Not playtested.
