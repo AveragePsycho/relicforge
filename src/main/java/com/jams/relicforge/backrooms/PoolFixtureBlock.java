@@ -16,7 +16,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The Pool Rooms' fittings (rf173), the {@code POOL_} parts of {@link Tile}. A diving board's tip is springy: land on it
+ * The Pool Rooms' fittings (rf176), the {@code POOL_} parts of {@link Tile}. A diving board's tip is springy: land on it
  * and it throws you back up, a little higher each time, and it takes the fall out of whatever lands on it. The lifeguard
  * chairs are always empty; now and then, near one, a whistle. The lane ropes float on the water and the lamps hung over
  * it are nothing to bump into; the lamps in the tank walls light the water from under it.

@@ -8,7 +8,7 @@ rf161 their furnishings: hotel room furniture and paintings, machine-shop machin
 rf164 the Boiler Rooms' processing plants: belts, the hatch, rails, wrapped forms, curtains, vats, chutes, goods (rf164).
 rf165 hotel guest room doors, the nightstand and its lamp reworked (rf165);
 rf172 the Hotel's lobby, lounges, atrium laylight, dumbwaiters and worn carpet (rf172);
-rf173 the Pool Rooms' halls: diving boards, lifeguard chairs, loungers, lane ropes, portholes, tank lamps, pendants (rf173).
+rf176 the Pool Rooms' halls: diving boards, lifeguard chairs, loungers, lane ropes, portholes, tank lamps, pendants (rf176).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
@@ -2440,7 +2440,7 @@ def rf172_assets():
                                   "hotel_settee", "hotel_palm", "hotel_palm_top", "hotel_luggage", "hotel_stanchion"])
 
 
-# ---- rf173: the Pool Rooms' halls ------------------------------------------------------------------------
+# ---- rf176: the Pool Rooms' halls ------------------------------------------------------------------------
 
 def board_top(x, y):
     """A diving board's top: pale blue fibreglass under a sandy non-slip coat, a white edge."""
@@ -2525,7 +2525,7 @@ def pendant_lens(x, y):
     return shade((255, 250, 232), 1.0 - 0.015 * r)
 
 
-def rf173_assets():
+def rf176_assets():
     for name, fn in (("pool_board_top", board_top), ("pool_board_side", board_side), ("pool_spring", spring_steel),
                      ("pool_lifeguard", lifeguard_white), ("pool_lifeguard_red", lifeguard_red), ("pool_strap", lounger_strap),
                      ("pool_float_red", float_colour((200, 40, 36))), ("pool_float_white", float_colour((236, 236, 230))),
@@ -2586,21 +2586,21 @@ if __name__ == "__main__":
         rf164_assets()
         rf165_assets()
         rf172_assets()
-        rf173_assets()
+        rf176_assets()
     elif sys.argv[1:] == ["rf161"]:
         rf161_assets()
         rf164_assets()
         rf165_assets()
         rf172_assets()
-        rf173_assets()
+        rf176_assets()
     elif sys.argv[1:] == ["rf164"]:
         rf164_assets()
     elif sys.argv[1:] == ["rf165"]:
         rf165_assets()
     elif sys.argv[1:] == ["rf172"]:
         rf172_assets()
-    elif sys.argv[1:] == ["rf173"]:
-        rf173_assets()
+    elif sys.argv[1:] == ["rf176"]:
+        rf176_assets()
     else:
         main()
         rf156_assets()
@@ -2608,4 +2608,4 @@ if __name__ == "__main__":
         rf164_assets()
         rf165_assets()
         rf172_assets()
-        rf173_assets()
+        rf176_assets()

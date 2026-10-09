@@ -3608,7 +3608,7 @@ worn spot on the carpet look better.
 
 Jams: slow the clouds to 4x their rf170 speed. `SkyScreens.CLOUD_SPEED` 6 -> 2 world units a tick.
 
-## rf173: the Pool Rooms get halls, diving boards and bigger rooms
+## rf176: the Pool Rooms get halls, diving boards and bigger rooms
 
 Jams: give the Pool Rooms the treatment the other levels got: larger rooms, strange structures, diving boards.
 - **Halls** (`PoolLevel.HALLS`, half the regions): a span of 3-4 by 3-4 cells through all three storeys. Storey 0 is the
@@ -3627,5 +3627,5 @@ Jams: give the Pool Rooms the treatment the other levels got: larger rooms, stra
   jumps go higher, and take the fall damage away. Lifeguard chairs now and then whistle.
 - **Fix**: the bottom storey sat on y 0, so its pools were open to the void below; `PoolLevel` overrides `base()` and
   `floorOf()` to stand everything a block up (y 0 is filler).
-- Tile kind 77 `POOL_FIXTURE` (`POOL_` parts); assets in `gen_backrooms_levels.rf173_assets`. Previews:
+- Tile kind 77 `POOL_FIXTURE` (`POOL_` parts); assets in `gen_backrooms_levels.rf176_assets`. Previews:
   /mnt/project-files/backrooms/v12/. Not run in game.

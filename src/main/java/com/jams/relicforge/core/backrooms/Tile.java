@@ -203,13 +203,13 @@ public final class Tile {
     public static final int LOBBY_DUMBWAITER = 0, LOBBY_DUMBWAITER_OPEN = 1, LOBBY_DESK = 2, LOBBY_DESK_BELL = 3, LOBBY_KEYS = 4,
             LOBBY_SETTEE = 5, LOBBY_PALM = 6, LOBBY_PALM_TOP = 7, LOBBY_LUGGAGE = 8, LOBBY_STANCHION = 9;
 
-    // ---- rf173: the Pool Rooms' halls ------------------------------------------------------------------------
+    // ---- rf176: the Pool Rooms' halls ------------------------------------------------------------------------
     public static final int
             /** The Pool Rooms' fittings; variant {@link #piece}: one of the {@code POOL_} parts. */
             POOL_FIXTURE = 77;
 
     /**
-     * Pool fittings (rf173): a diving board's stand, a length of board, its springy tip; a lifeguard's chair (its legs
+     * Pool fittings (rf176): a diving board's stand, a length of board, its springy tip; a lifeguard's chair (its legs
      * and its seat); a lounger; a lane rope's floats lying on the water; a porthole into a pool's tank; a lamp set in a
      * pool's wall under the water; an enamel lamp hung on a chain over the water.
      */

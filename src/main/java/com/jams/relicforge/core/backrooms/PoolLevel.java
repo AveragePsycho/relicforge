@@ -13,7 +13,7 @@ import java.util.List;
  * in a tiled tube of water into the pool of the room beneath (swim down it, or back up). Tiled stairs join
  * each storey to the next in every region.
  *
- * <p>rf173: about half the regions have a hall ({@link #HALLS}), three or four cells square and open through the two
+ * <p>rf176: about half the regions have a hall ({@link #HALLS}), three or four cells square and open through the two
  * upper storeys, a gallery round the top: one great pool, its deep end sunk through the storey below as a tiled tank
  * you can walk round and look into through portholes; a diving tower with stairs and a board, springboards off the side
  * decks, a high board off the gallery, ladders, lane ropes, lifeguard chairs, loungers, lamps hung on chains over the
@@ -26,7 +26,7 @@ public final class PoolLevel extends GridLevel {
     static final int STAIR_WIDTH = 2, STAIR_RUN = 10, STAIR_OPEN = 5;
     /** An arch: three wide, open five blocks up, its haunches the sixth. */
     static final int ARCH = 3, ARCH_HIGH = 5;
-    /** How often a region has a hall (rf173), and how often a big room holds one pool (on top of its mood's pools). */
+    /** How often a region has a hall (rf176), and how often a big room holds one pool (on top of its mood's pools). */
     static final double HALLS = 0.5, LIDOS = 0.3;
     /** A hall: its gallery's width; how far its pool stands in from its walls (on the tower's side, the north, further). */
     static final int BALCONY = 2, INSET = 4, INSET_N = 6;
@@ -58,7 +58,7 @@ public final class PoolLevel extends GridLevel {
     record Chute(int floor, int cx, int cz) {}
 
     /**
-     * {@code hall}: the region's hall (rf173), a span from storey 0 through all three (the bottom storey is the
+     * {@code hall}: the region's hall (rf176), a span from storey 0 through all three (the bottom storey is the
      * undercroft round its tank), or null; {@code lidos}: this storey's big rooms that hold one pool.
      */
     record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Chute chute, Chute chuteAbove, Span hall,
@@ -74,7 +74,7 @@ public final class PoolLevel extends GridLevel {
     }
 
     /**
-     * The bottom storey stands a block up (rf173): with its floor at the world's floor, its pools had nothing under
+     * The bottom storey stands a block up (rf176): with its floor at the world's floor, its pools had nothing under
      * them but the void.
      */
     @Override
@@ -118,7 +118,7 @@ public final class PoolLevel extends GridLevel {
         return null;
     }
 
-    /** The region's hall (rf173), or null: three or four cells each way, clear of every flight. */
+    /** The region's hall (rf176), or null: three or four cells each way, clear of every flight. */
     Span hall(int rx, int rz, int epoch, Flight[] fl) {
         var r = rand(rx, rz, epoch, 0, "hall size");
         int w = r.nextInt(3, 4), d = r.nextInt(3, 4);
@@ -189,7 +189,7 @@ public final class PoolLevel extends GridLevel {
         Part part = part(ax, az);
         int wall = wall(cache, st, f, ax, az, part);
 
-        // The hall (rf173) furnishes its own inside, every storey of it.
+        // The hall (rf176) furnishes its own inside, every storey of it.
         if (wall == 0 && inSpan(st.hall(), f, ax, az, lxc, lzc)) {
             hall(cache, st, f, spanLocal(st.hall(), rx, rz, x, z), rx, rz, b, x, z, out);
             return;
@@ -253,7 +253,7 @@ public final class PoolLevel extends GridLevel {
         return Tile.of(Tile.POOL_LIGHT, state);
     }
 
-    // ---- the halls (rf173) ---------------------------------------------------------------------------------
+    // ---- the halls (rf176) ---------------------------------------------------------------------------------
 
     /**
      * Where a hall column is over its tank, from the hall-local place {@code u, v} in its {@code w} by {@code d} inside:
@@ -427,7 +427,7 @@ public final class PoolLevel extends GridLevel {
         return u == INSET ? Tile.E : u == w - 1 - INSET ? Tile.W : -1;
     }
 
-    // ---- lidos (rf173) -------------------------------------------------------------------------------------
+    // ---- lidos (rf176) -------------------------------------------------------------------------------------
 
     /** What a lido has: 0 just the pool, 1 an island with a lifeguard chair, 2 an archway in the water, 3 a stair into the ceiling, 4 a springboard. */
     private int lidoKind(Storey st, Span lido, int[] l, int f) {
