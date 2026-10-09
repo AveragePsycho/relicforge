@@ -4071,3 +4071,27 @@ project files blight/blight-hegemons-design.md).
   the time, so they branch), only to places that stay joined, leaning outward; 1 in 12, or when stuck, a new strand
   sprouts within the front.
 - Not playtested: check the arms line up on walls and ceilings and over outer edges, and that the pulse animates.
+
+## rf195: Hegemons, part 3 step 1 (body grammar, genome, pose, offline contact sheet)
+
+Jams said go on Hegemons (answers 17D 18B 19C 20B 21A-25A). Step 1 of the plan's build order
+(project files blight/blight-hegemons-design.md section 13): pure core only, nothing in game yet. Jams reviews the
+contact sheet (blight/hegemon_sheet.png, blight/hegemon_classes.png) before step 2 (entity + renderer).
+
+- core/blight/hegemon: V3; HegemonPart (Kind CORE SPAR NODE PLATE FILAMENT CROWN BUD CAGE LOOM; at/dir/size, copy,
+  depth, flags LEG FOOT CHAIN BUDDED ORBIT RIM; radius(), hitboxes(): spar per 6 blocks, filament per 5, a leg half 1);
+  Hegemon (section 10 numbers); HegemonGenome (version 1, locomotion, symmetry, name, parts; packParts/unpackParts
+  12 floats a part, all values float-quantised so a round trip is exact); HegemonGen (locomotion rolled first, then
+  one arm grown by the grammar and copied round k; budgets enforced by regrowing shallower; problems(): parts,
+  hitboxes, cores, width, floor, aspect ratio 1:3-3:1, a core in reach when exposed, no face, legs reach 1.2x,
+  closed Roller rim; 8 tries, half of them with a copy fewer, then a plain template with fewer copies);
+  HegemonPose.at(genome, act REST/EXPOSE, amount, time) (crowns/cages turn, plates step on the 40-tick beat,
+  filaments sway, buds and Orrery shells orbit, Coil spine slithers, Roller rolls and unfolds its rim over the hub,
+  Strider legs by two-bone IK with feet planted; equal-length bones 1.22x the hip-foot reach).
+- Classes: Strider (core on 3-6 IK legs, limbs between), Drifter (hovering core, limbs, tendrils), Coil (head on the
+  floor, spine wound up a helix, fins and crowns), Roller (hub on an axle, 2k rim plates hovering), Orrery (caged
+  core, 2-3 tilted shells of plates/buds/cores), Anchor (base core, loom tower, base plates, floor filaments).
+- tools/hegemon_preview/render.sh sheet [n] | classes [strain] | one <seed> <strain> [time] [expose]: half-block voxel
+  isometric from the same pose (no game). Over 6,000 test bodies: no fallbacks.
+- Tests: BlightHegemonTest. Next (step 2): entity/BlightHegemon + HegemonPart hitboxes + client renderer from
+  HegemonPose, Drifter first; debug command `/relicforge blight hegemon [seed] [strain] [class]`.
