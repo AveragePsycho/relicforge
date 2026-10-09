@@ -392,6 +392,11 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.HotelFixtureBlock> HOTEL_FIXTURE = BLOCKS.register("hotel_fixture",
             () -> new com.jams.relicforge.backrooms.HotelFixtureBlock(backrooms(MapColor.COLOR_BROWN, SoundType.WOOD).noOcclusion()));
 
+    // --- rf173: the Pool Rooms' halls. ---
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.PoolFixtureBlock> POOL_FIXTURE = BLOCKS.register("pool_fixture",
+            () -> new com.jams.relicforge.backrooms.PoolFixtureBlock(backrooms(MapColor.SNOW, SoundType.STONE).noOcclusion()));
+
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);
     }

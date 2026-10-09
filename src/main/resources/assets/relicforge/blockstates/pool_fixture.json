@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "facing=north,variant=0": {
+      "model": "relicforge:block/pool_stand"
+    },
+    "facing=north,variant=1": {
+      "model": "relicforge:block/pool_board"
+    },
+    "facing=north,variant=2": {
+      "model": "relicforge:block/pool_board_tip"
+    },
+    "facing=north,variant=3": {
+      "model": "relicforge:block/pool_chair"
+    },
+    "facing=north,variant=4": {
+      "model": "relicforge:block/pool_chair_top"
+    },
+    "facing=north,variant=5": {
+      "model": "relicforge:block/pool_lounger"
+    },
+    "facing=north,variant=6": {
+      "model": "relicforge:block/pool_rope"
+    },
+    "facing=north,variant=7": {
+      "model": "relicforge:block/pool_porthole"
+    },
+    "facing=north,variant=8": {
+      "model": "relicforge:block/pool_lamp"
+    },
+    "facing=north,variant=9": {
+      "model": "relicforge:block/pool_pendant"
+    },
+    "facing=east,variant=0": {
+      "model": "relicforge:block/pool_stand",
+      "y": 90
+    },
+    "facing=east,variant=1": {
+      "model": "relicforge:block/pool_board",
+      "y": 90
+    },
+    "facing=east,variant=2": {
+      "model": "relicforge:block/pool_board_tip",
+      "y": 90
+    },
+    "facing=east,variant=3": {
+      "model": "relicforge:block/pool_chair",
+      "y": 90
+    },
+    "facing=east,variant=4": {
+      "model": "relicforge:block/pool_chair_top",
+      "y": 90
+    },
+    "facing=east,variant=5": {
+      "model": "relicforge:block/pool_lounger",
+      "y": 90
+    },
+    "facing=east,variant=6": {
+      "model": "relicforge:block/pool_rope",
+      "y": 90
+    },
+    "facing=east,variant=7": {
+      "model": "relicforge:block/pool_porthole",
+      "y": 90
+    },
+    "facing=east,variant=8": {
+      "model": "relicforge:block/pool_lamp",
+      "y": 90
+    },
+    "facing=east,variant=9": {
+      "model": "relicforge:block/pool_pendant",
+      "y": 90
+    },
+    "facing=south,variant=0": {
+      "model": "relicforge:block/pool_stand",
+      "y": 180
+    },
+    "facing=south,variant=1": {
+      "model": "relicforge:block/pool_board",
+      "y": 180
+    },
+    "facing=south,variant=2": {
+      "model": "relicforge:block/pool_board_tip",
+      "y": 180
+    },
+    "facing=south,variant=3": {
+      "model": "relicforge:block/pool_chair",
+      "y": 180
+    },
+    "facing=south,variant=4": {
+      "model": "relicforge:block/pool_chair_top",
+      "y": 180
+    },
+    "facing=south,variant=5": {
+      "model": "relicforge:block/pool_lounger",
+      "y": 180
+    },
+    "facing=south,variant=6": {
+      "model": "relicforge:block/pool_rope",
+      "y": 180
+    },
+    "facing=south,variant=7": {
+      "model": "relicforge:block/pool_porthole",
+      "y": 180
+    },
+    "facing=south,variant=8": {
+      "model": "relicforge:block/pool_lamp",
+      "y": 180
+    },
+    "facing=south,variant=9": {
+      "model": "relicforge:block/pool_pendant",
+      "y": 180
+    },
+    "facing=west,variant=0": {
+      "model": "relicforge:block/pool_stand",
+      "y": 270
+    },
+    "facing=west,variant=1": {
+      "model": "relicforge:block/pool_board",
+      "y": 270
+    },
+    "facing=west,variant=2": {
+      "model": "relicforge:block/pool_board_tip",
+      "y": 270
+    },
+    "facing=west,variant=3": {
+      "model": "relicforge:block/pool_chair",
+      "y": 270
+    },
+    "facing=west,variant=4": {
+      "model": "relicforge:block/pool_chair_top",
+      "y": 270
+    },
+    "facing=west,variant=5": {
+      "model": "relicforge:block/pool_lounger",
+      "y": 270
+    },
+    "facing=west,variant=6": {
+      "model": "relicforge:block/pool_rope",
+      "y": 270
+    },
+    "facing=west,variant=7": {
+      "model": "relicforge:block/pool_porthole",
+      "y": 270
+    },
+    "facing=west,variant=8": {
+      "model": "relicforge:block/pool_lamp",
+      "y": 270
+    },
+    "facing=west,variant=9": {
+      "model": "relicforge:block/pool_pendant",
+      "y": 270
+    }
+  }
+}

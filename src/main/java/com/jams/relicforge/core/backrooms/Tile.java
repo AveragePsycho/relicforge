@@ -203,6 +203,19 @@ public final class Tile {
     public static final int LOBBY_DUMBWAITER = 0, LOBBY_DUMBWAITER_OPEN = 1, LOBBY_DESK = 2, LOBBY_DESK_BELL = 3, LOBBY_KEYS = 4,
             LOBBY_SETTEE = 5, LOBBY_PALM = 6, LOBBY_PALM_TOP = 7, LOBBY_LUGGAGE = 8, LOBBY_STANCHION = 9;
 
+    // ---- rf173: the Pool Rooms' halls ------------------------------------------------------------------------
+    public static final int
+            /** The Pool Rooms' fittings; variant {@link #piece}: one of the {@code POOL_} parts. */
+            POOL_FIXTURE = 77;
+
+    /**
+     * Pool fittings (rf173): a diving board's stand, a length of board, its springy tip; a lifeguard's chair (its legs
+     * and its seat); a lounger; a lane rope's floats lying on the water; a porthole into a pool's tank; a lamp set in a
+     * pool's wall under the water; an enamel lamp hung on a chain over the water.
+     */
+    public static final int POOL_STAND = 0, POOL_BOARD = 1, POOL_BOARD_TIP = 2, POOL_CHAIR = 3, POOL_CHAIR_TOP = 4, POOL_LOUNGER = 5,
+            POOL_ROPE = 6, POOL_PORTHOLE = 7, POOL_LAMP = 8, POOL_PENDANT = 9;
+
     /** A chandelier's variant bit: hung on its chain in mid-air (rf172). */
     public static final int HUNG = 4;
 
@@ -364,6 +377,7 @@ public final class Tile {
                 || k == MALL_FIXTURE && piecePart(code) == FIX_PAYPHONE // it hangs flat on the wall
                 || k == ROOM_DOOR // it opens
                 || k == HOTEL_FIXTURE && (piecePart(code) == LOBBY_KEYS || piecePart(code) == LOBBY_PALM_TOP)
+                || k == POOL_FIXTURE && (piecePart(code) == POOL_ROPE || piecePart(code) == POOL_PENDANT)
                 || k == PROCESS && (piecePart(code) == LINE_FORM || piecePart(code) == LINE_FORM_LOW || piecePart(code) == LINE_CURTAIN);
     }
 }
