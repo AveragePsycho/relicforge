@@ -68,6 +68,13 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Crucibles extends SavedData {
     private static final String NAME = RelicForge.MODID + "_blight_crucibles";
+    /** Whether Hegemons appear on their own (game rule {@code relicforgeBlightHegemons}, on). */
+    public static final net.minecraft.world.level.GameRules.Key<net.minecraft.world.level.GameRules.BooleanValue> NATURAL =
+            net.minecraft.world.level.GameRules.register("relicforgeBlightHegemons", net.minecraft.world.level.GameRules.Category.MOBS,
+                    net.minecraft.world.level.GameRules.BooleanValue.create(true));
+
+    /** Where a Crucible came from (step 6): the debug command, an old Hold, a Convergence, or the Underbelly. */
+    public enum Source { DEBUG, ASCENSION, CONVERGENCE, UNDERBELLY }
     /** The debug command's Crucibles: their own row of pocket cells, two below the Holds' (a Hold's own is one below its Throne). */
     static final int ROW_Z = Holds.POCKET_Z + Holds.CELL * 2;
     /** Blocks of hall placed a tick while one grows. */
@@ -147,6 +154,12 @@ public final class Crucibles extends SavedData {
         long fightStart = -1, emptySince = -1, nextBuild;
         int missing;
         boolean[] cut;
+        Source source = Source.DEBUG;
+        /** Where it is in the world, for the spawn rules (a Hold's Heart, a Spire's foot); null for none. */
+        ResourceKey<Level> anchorDim;
+        BlockPos anchor;
+        /** Strain its Hives have fed it, added to its Hegemon when it rises (a Convergence's). */
+        int fed;
         final List<Standing> pieces = new ArrayList<>();
         final LongOpenHashSet log = new LongOpenHashSet();
         private CruciblePlan.Plan plan;
@@ -195,6 +208,10 @@ public final class Crucibles extends SavedData {
             t.putBoolean("Sealed", sealed);
             if (hegemon != null) t.putUUID("Hegemon", hegemon);
             t.putLong("FightStart", fightStart);
+            t.putString("Source", source.name());
+            if (anchorDim != null) t.putString("AnchorDim", anchorDim.location().toString());
+            if (anchor != null) t.putLong("Anchor", anchor.asLong());
+            t.putInt("Fed", fed);
             if (cut != null) {
                 byte[] b = new byte[cut.length];
                 for (int i = 0; i < cut.length; i++) b[i] = (byte) (cut[i] ? 1 : 0);
@@ -224,6 +241,13 @@ public final class Crucibles extends SavedData {
             c.sealed = t.getBoolean("Sealed");
             if (t.hasUUID("Hegemon")) c.hegemon = t.getUUID("Hegemon");
             c.fightStart = t.contains("FightStart") ? t.getLong("FightStart") : -1;
+            try {
+                if (t.contains("Source")) c.source = Source.valueOf(t.getString("Source"));
+            } catch (IllegalArgumentException ignored) {
+            }
+            if (t.contains("AnchorDim")) c.anchorDim = key(t.getString("AnchorDim"));
+            if (t.contains("Anchor")) c.anchor = BlockPos.of(t.getLong("Anchor"));
+            c.fed = t.getInt("Fed");
             if (t.contains("Cut")) {
                 byte[] b = t.getByteArray("Cut");
                 c.cut = new boolean[b.length];
@@ -244,6 +268,8 @@ public final class Crucibles extends SavedData {
 
     private final List<Crucible> crucibles = new ArrayList<>();
     private int nextId;
+    /** Sovereigns dethroned in this world: none, and no Hegemon appears on its own. */
+    private int dethrones;
 
     public static Crucibles of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(Crucibles::load, Crucibles::new, NAME);
@@ -253,6 +279,7 @@ public final class Crucibles extends SavedData {
         Crucibles cs = new Crucibles();
         for (Tag c : t.getList("Crucibles", Tag.TAG_COMPOUND)) cs.crucibles.add(Crucible.load((CompoundTag) c));
         cs.nextId = t.getInt("NextId");
+        cs.dethrones = t.getInt("Dethrones");
         return cs;
     }
 
@@ -262,7 +289,119 @@ public final class Crucibles extends SavedData {
         for (Crucible c : crucibles) l.add(c.save());
         t.put("Crucibles", l);
         t.putInt("NextId", nextId);
+        t.putInt("Dethrones", dethrones);
         return t;
+    }
+
+    public List<Crucible> all() {
+        return List.copyOf(crucibles);
+    }
+
+    /** A Sovereign was dethroned: the world has seen one now. */
+    public static void dethroned(MinecraftServer server) {
+        Crucibles cs = of(server);
+        cs.dethrones++;
+        cs.setDirty();
+    }
+
+    /**
+     * Whether a Hegemon may appear on its own at {@code at} in {@code level} (section 9): the game rule on, not on
+     * Peaceful, a Sovereign dethroned somewhere in the world already, far enough from world spawn (in the overworld)
+     * and from every live Hegemon in that dimension.
+     */
+    public static boolean allowed(ServerLevel level, BlockPos at) {
+        Crucibles cs = of(level.getServer());
+        double fromSpawn = Double.POSITIVE_INFINITY;
+        if (level.dimension().equals(Level.OVERWORLD)) {
+            BlockPos sp = level.getSharedSpawnPos();
+            fromSpawn = Math.hypot(at.getX() - sp.getX(), at.getZ() - sp.getZ());
+        }
+        double nearest = Double.POSITIVE_INFINITY;
+        for (Crucible c : cs.crucibles) {
+            if (c.beaten || c.anchor == null || !level.dimension().equals(c.anchorDim)) continue;
+            nearest = Math.min(nearest, Math.hypot(at.getX() - c.anchor.getX(), at.getZ() - c.anchor.getZ()));
+        }
+        return com.jams.relicforge.core.blight.hegemon.HegemonSpawn.allowed(level.getGameRules().getBoolean(NATURAL),
+                level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL, cs.dethrones > 0, fromSpawn, nearest);
+    }
+
+    /**
+     * A Crucible appears (step 6): at {@code origin} in the pocket, its Hegemon from {@code seed} at {@code strain}
+     * in {@code aspect}, any class; its seal back leads to {@code back} in {@code backDim}. It grows a slice a tick.
+     */
+    public static Crucible spawn(MinecraftServer server, Source source, long seed, int strain, Aspect aspect, long hive,
+                                 BlockPos origin, ResourceKey<Level> anchorDim, BlockPos anchor, ResourceKey<Level> backDim, BlockPos back) {
+        ServerLevel pocket = server.getLevel(ModDimensions.POCKET);
+        if (pocket == null) return null;
+        Crucibles cs = of(server);
+        Crucible c = new Crucible(cs.nextId++, seed, Math.max(Hegemon.MIN_STRAIN, strain), null, aspect, hive);
+        c.source = source;
+        c.dim = pocket.dimension();
+        c.origin = origin != null ? origin : new BlockPos(c.id * Holds.CELL + Holds.CELL / 2, Holds.POCKET_Y, ROW_Z);
+        c.anchorDim = anchorDim;
+        c.anchor = anchor;
+        c.backDim = backDim;
+        c.back = back;
+        cs.crucibles.add(c);
+        cs.setDirty();
+        JOBS.add(new Job(pocket, c));
+        return c;
+    }
+
+    /**
+     * The Underbelly's hook (step 6; the Underbelly isn't built yet): its every 10th floor
+     * ({@link com.jams.relicforge.core.blight.hegemon.HegemonSpawn#underbellyCrucible}) calls this for its Crucible,
+     * at {@code origin} in the pocket, its Hegemon taking the aspect of the floors above ({@code above}, nearest
+     * first); its seal back leads to {@code back}.
+     */
+    public static Crucible underbelly(MinecraftServer server, long seed, int strain, List<Aspect> above, BlockPos origin,
+                                      ResourceKey<Level> backDim, BlockPos back) {
+        return spawn(server, Source.UNDERBELLY, seed, strain, com.jams.relicforge.core.blight.hegemon.HegemonSpawn.underbellyAspect(above),
+                0, origin, null, null, backDim, back);
+    }
+
+    /** Where Crucible {@code id}'s seal back now leads (its way in has gone or moved). */
+    public static void retarget(MinecraftServer server, int id, ResourceKey<Level> dim, BlockPos back) {
+        Crucible c = of(server).byId(id);
+        if (c == null) return;
+        c.backDim = dim;
+        c.back = back;
+        of(server).setDirty();
+    }
+
+    /**
+     * Its way in is gone (its Hold fell with its Hive): an unwoken, empty one goes with it; one being fought (or
+     * beaten, or with someone in it) stays, its seal leading up to {@code back}.
+     */
+    public static void abandon(MinecraftServer server, int id, ResourceKey<Level> dim, BlockPos back) {
+        Crucibles cs = of(server);
+        Crucible c = cs.byId(id);
+        if (c == null) return;
+        ServerLevel level = c.dim == null ? null : server.getLevel(c.dim);
+        boolean anyone = c.built && level != null && !inside(level, c).isEmpty();
+        if (c.hegemon == null && !c.beaten && !anyone) {
+            cs.crucibles.remove(c);
+            JOBS.removeIf(j -> j.c == c);
+        } else {
+            c.backDim = dim;
+            c.back = back;
+            c.source = Source.DEBUG; // nothing left above it to bring down
+        }
+        cs.setDirty();
+    }
+
+    /** A Convergence's Hives feed its Crucible: {@code strain} more for its Hegemon, up to the most. */
+    public static void feed(MinecraftServer server, int id, int strain) {
+        Crucible c = of(server).byId(id);
+        if (c == null || c.hegemon != null || c.beaten) return;
+        int was = c.fed;
+        c.fed = Math.min(com.jams.relicforge.core.blight.hegemon.HegemonSpawn.FED_MOST, c.fed + strain);
+        if (c.fed != was) of(server).setDirty();
+    }
+
+    public boolean built(int id) {
+        Crucible c = byId(id);
+        return c != null && c.built;
     }
 
     public Crucible byId(int id) {
@@ -408,10 +547,13 @@ public final class Crucibles extends SavedData {
         for (Crucible c : of(server).crucibles) {
             sb.append("\n  #").append(c.id).append(": strain ").append(c.strain).append(", seed ").append(c.seed)
                     .append(c.loco != null ? ", " + c.loco.name().toLowerCase(java.util.Locale.ROOT) : "")
+                    .append(c.source != Source.DEBUG ? ", " + c.source.name().toLowerCase(java.util.Locale.ROOT) : "")
+                    .append(c.fed > 0 ? ", fed " + c.fed : "")
                     .append(c.built ? "" : ", growing").append(c.beaten ? ", beaten" : c.hegemon != null ? ", fighting" : "")
                     .append(c.sealed ? ", sealed" : "").append(", ").append(c.pieces.size()).append(" pieces");
         }
-        return sb.isEmpty() ? "No Crucibles" : "Crucibles:" + sb;
+        String conv = Convergences.describe(server);
+        return (sb.isEmpty() ? "No Crucibles" : "Crucibles:" + sb) + (conv.isEmpty() ? "" : "\n" + conv);
     }
 
     /** For the debug command: back into Crucible {@code id} (a beaten one wakes again). */
@@ -472,7 +614,7 @@ public final class Crucibles extends SavedData {
 
     /** Its Hegemon rises in the middle, facing the entry. */
     private static void rise(ServerLevel level, Crucible c, long now) {
-        HegemonGenome g = HegemonGen.generate(c.seed, c.strain, c.aspect, c.loco);
+        HegemonGenome g = HegemonGen.generate(c.seed, c.strain + c.fed, c.aspect, c.loco);
         BlightHegemon h = ModEntities.BLIGHT_HEGEMON.get().create(level);
         if (h == null) return;
         BlockPos centre = c.centre();
@@ -529,6 +671,12 @@ public final class Crucibles extends SavedData {
         for (Standing s : c.pieces) s.down = true;
         if (c.sealed) seal(level, c, false);
         of(level.getServer()).setDirty();
+        // What it came from goes with it.
+        switch (c.source) {
+            case ASCENSION -> Holds.unmade(level.getServer(), c.hive, c.id);
+            case CONVERGENCE -> Convergences.unmade(level.getServer(), c.id);
+            default -> {}
+        }
     }
 
     /** Every logged lattice block gone at once. */

@@ -150,9 +150,17 @@ public final class RelicCommand {
                                 .executes(c -> blightHold(c, null, 0))
                                 .then(Commands.literal("cut").executes(c -> blightHold(c, "cut", 0)))
                                 .then(Commands.literal("throne").executes(c -> blightHold(c, "visit", -1)))
+                                .then(Commands.literal("ascend").executes(c -> blightHold(c, "ascend", 0)))
                                 .then(Commands.literal("visit")
                                         .then(Commands.argument("floor", IntegerArgumentType.integer(1, 8))
                                                 .executes(c -> blightHold(c, "visit", IntegerArgumentType.getInteger(c, "floor"))))))
+                        .then(Commands.literal("converge")
+                                .executes(c -> blightConverge(c, false))
+                                .then(Commands.literal("now").executes(c -> blightConverge(c, true)))
+                                .then(Commands.literal("visit")
+                                        .then(Commands.argument("id", IntegerArgumentType.integer(0))
+                                                .executes(c -> com.jams.relicforge.blight.Convergences.visit(c.getSource().getPlayerOrException(),
+                                                        IntegerArgumentType.getInteger(c, "id")) ? 1 : 0))))
                         .then(Commands.literal("feed")
                                 .then(Commands.argument("food", IntegerArgumentType.integer(-1000, 1000))
                                         .executes(c -> blightFeed(c, IntegerArgumentType.getInteger(c, "food")))))
@@ -485,11 +493,19 @@ public final class RelicCommand {
         boolean ok = true;
         if ("cut".equals(what)) ok = com.jams.relicforge.blight.Holds.cutKnot(player, hold);
         else if ("visit".equals(what)) ok = com.jams.relicforge.blight.Holds.visit(player, hold, floor < 0 ? hold.depth() - 1 : floor - 1);
+        else if ("ascend".equals(what)) ok = h != null && com.jams.relicforge.blight.Holds.ascend(player.server, hold, h.strain(player.level().getGameTime()));
         if (!ok) {
             c.getSource().sendFailure(Component.literal("Nothing to do (no such floor, or every grown Knot is cut)"));
             return 0;
         }
         String text = com.jams.relicforge.blight.Holds.describe(hold);
+        c.getSource().sendSuccess(() -> Component.literal(text), false);
+        return 1;
+    }
+
+    /** The Hives round the nearest one converge now (with {@code now}, their Spire rises at once). */
+    private static int blightConverge(CommandContext<CommandSourceStack> c, boolean now) throws CommandSyntaxException {
+        String text = com.jams.relicforge.blight.Convergences.force(c.getSource().getPlayerOrException(), now);
         c.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }

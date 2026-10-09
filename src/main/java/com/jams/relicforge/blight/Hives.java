@@ -647,7 +647,8 @@ public final class Hives extends SavedData {
                 m.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, true, false));
             }
         }
-        if (level.getGameRules().getBoolean(NATURAL) && HiveGrowth.readyToSpread(h.food, now - h.born)) spread(level, hs, h);
+        if (level.getGameRules().getBoolean(NATURAL) && HiveGrowth.readyToSpread(h.food, now - h.born)
+                && !Convergences.feeding(level, h.id)) spread(level, hs, h); // in a Convergence it feeds its Spire instead
         // Fed long enough, it digs in: a Hold under its Heart.
         if (level.getGameRules().getBoolean(NATURAL) && now % 200 == 0 && Holds.ready(h, now)
                 && Holds.of(level.getServer()).of(h.id) == null) Holds.dig(level, h);

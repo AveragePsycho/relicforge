@@ -20,7 +20,7 @@ import java.util.List;
  * <p>Usage: java CrucibleShot out.png strain seed [rounds]
  */
 public class CrucibleShot {
-    static final byte AIR = 0, SHELL = 1, COMB = 2, LATTICE = 3, CONDUIT = 4, BUILT = 5, HALF = 6;
+    static final byte AIR = 0, SHELL = 1, COMB = 2, LATTICE = 3, CONDUIT = 4, BUILT = 5, HALF = 6, GROUND = 7;
 
     static int r, h, ox, oz, sx, sy, sz;
     static double gain = 1;
@@ -175,6 +175,12 @@ public class CrucibleShot {
                 rr = 0.2;
                 gg = 0.2;
                 bb = 0.3;
+            }
+            case GROUND -> {
+                double n = (((x * 73856093) ^ (z * 83492791)) & 15) / 15.0 * 0.05;
+                rr = 0.28 + n;
+                gg = 0.34 + n;
+                bb = 0.26 + n;
             }
             case BUILT, HALF -> {
                 boolean seam = ((x + y + z) & 3) == 0;

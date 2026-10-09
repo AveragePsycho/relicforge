@@ -357,6 +357,10 @@ public class BlightSovereign extends Monster {
         super.customServerAiStep();
         ServerLevel level = (ServerLevel) level();
         long now = level.getGameTime();
+        if (now % 100 == 0 && hive != 0 && com.jams.relicforge.blight.Holds.ascended(level.getServer(), hive)) {
+            com.jams.relicforge.blight.Holds.unmake(level, this); // its Hold ascended while it was away
+            return;
+        }
         setSpeed(0);
         bar(level);
         if (now % 10 == 0) nodes(level);

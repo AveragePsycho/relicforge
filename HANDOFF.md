@@ -4252,3 +4252,38 @@ Jams: Coils and Rollers moved disjointedly and snapped between animation states.
 - Offline check: `tools/hegemon_preview/ingame.sh motion <seed> <coil|roller> [strain]` (strips in
   /mnt/project-files/blight/hegemon_{coil,roller}_motion.png). Tests: BlightHegemonGaitTest continuity cases.
 Not playtested.
+
+## rf202: Hegemons, part 3 step 6 (spawning: Ascension, Convergence and the Spire, the Underbelly hook)
+
+Section 9 of `blight/blight-hegemons-design.md`, built in Jams's order (17D). Not playtested.
+- **Rules** (core `HegemonSpawn`, tested in BlightHegemonSpawnTest): never on Peaceful, with game rule
+  `relicforgeBlightHegemons` off (registered in `Crucibles.NATURAL`), before the world has seen a Sovereign dethroned
+  (`Crucibles.dethrones`, counted in `Holds.dethroned`; dethrones before rf202 don't count), within 1,024 of world spawn
+  (overworld) or of another unbeaten Hegemon's anchor (`Crucibles.allowed`). Crucibles now keep `source`
+  (DEBUG/ASCENSION/CONVERGENCE/UNDERBELLY), an `anchor` in the world and `fed`; `Crucibles.spawn(...)` is the one way in.
+- **Ascension** (`Holds.grow`, every 1200 ticks): a Hold nobody has set foot on for 7 days since it dug in (`dugAt`, new;
+  older Holds start counting when next seen) or whose Hive reaches strain 150, with nobody down there, ascends
+  (`Holds.ascend`): a Crucible at strain hive+20 grows at x = the Throne's slot, z = POCKET_Z + CELL (one cell slot below
+  the Throne); the Throne grows if it hasn't; a loaded Sovereign is unmade (flakes up, discarded), an unloaded one unmakes
+  itself when it next ticks (BlightSovereign checks `Holds.ascended`); no Sovereign is crowned after. Once the Throne is
+  built a seal down sits where the Sovereign stood (`sealDown`, it becomes the Throne's `down`) and `travel` takes you
+  into the Crucible; its seal back leads beside it. Killing the Hegemon (`Holds.unmade`) brings the Hold down like a
+  dethrone and points the Crucible's seal up to the surface. If the Hive dies first, an unwoken empty Crucible goes with
+  it (`Crucibles.abandon`). The Ledger rumour waits for step 7 (a chat line for now).
+- **Convergence** (new `blight/Convergences`, SavedData on the overworld): every 2400 ticks per dimension with players,
+  3 to 5 Hives within 512 of one another fed 120+ between them converge (not ones already in one). A day of filaments
+  (dust + a running END_ROD pulse, sent long-range to players within 640) arcs Heart to Heart round the ring; if fewer
+  than 3 of its Hives live it fades. Then a **Spire** (core `SpirePlan`: plinth, closed base hall with an east arch and a
+  seal down in its middle, a tapering twisting open lattice with 6 corner ribs, 2 lit spiral conduits, a chitin core and a
+  3-spike crown, 40-80 tall; 3-5 lit veins out over the ground for step 7's Sever) rises a layer a tick once its chunk is
+  loaded, and its Crucible (strain = strongest Hive + 30) grows in the debug row at the same time. While it stands its
+  Hives don't spread (`Hives.tick` checks `Convergences.feeding`), their filaments run into its crown, and every 2400
+  ticks they feed it (2 strain each, up to +30, added when its Hegemon rises). Killing it collapses every Hive and the
+  Spire goes dark (conduits unlit) and stays as a landmark. Preview: `tools/hegemon_preview/spire.sh <strain> <seed>`
+  (picture /mnt/project-files/blight/hegemon_spire.png).
+- **Underbelly hook**: `Crucibles.underbelly(server, seed, strain, aspectsAbove, origin, backDim, back)` for when the
+  Underbelly is built; `HegemonSpawn.underbellyCrucible(floor)` is every 10th, the aspect the commonest of the 10 above.
+- **Commands**: `/relicforge blight hold ascend` (the nearest Hive's Hold ascends now, no rules), `/relicforge blight
+  converge [now]` (the Hives within 512 of the nearest converge now, however fed; `now` skips the day), `converge visit
+  <id>`; `crucible list` also shows sources and Convergences.
+- Next: step 7, the Ledger (Survey rumours, Sever on the Spire's veins, Witness, Unmake), rewards, the Model trophy.

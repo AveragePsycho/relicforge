@@ -9,6 +9,8 @@ import com.jams.relicforge.core.blight.Geometry;
 import com.jams.relicforge.core.blight.HoldPlan;
 import com.jams.relicforge.core.blight.Sovereign;
 import com.jams.relicforge.core.blight.ThronePlan;
+import com.jams.relicforge.core.blight.hegemon.HegemonSpawn;
+import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.entity.BlightSovereign;
 import com.jams.relicforge.registry.ModEntities;
@@ -18,6 +20,7 @@ import com.jams.relicforge.registry.ModBlocks;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -151,6 +154,10 @@ public final class Holds extends SavedData {
         final List<Floor> floors = new ArrayList<>();
         /** Once its Sovereign falls: when it comes down (-1 while it stands). */
         long collapseAt = -1;
+        /** When it dug in (-1: before rf202, set when next seen). */
+        long dugAt = -1;
+        /** Once it has ascended (step 6): its Crucible under the Throne (-1: it hasn't). */
+        int crucible = -1;
 
         Hold(long hive, ResourceKey<Level> dim, BlockPos heart, long seed, int cell, Aspect aspect) {
             this.hive = hive;
@@ -177,6 +184,8 @@ public final class Holds extends SavedData {
             for (Floor f : floors) l.add(f.save());
             t.put("Floors", l);
             t.putLong("CollapseAt", collapseAt);
+            t.putLong("DugAt", dugAt);
+            t.putInt("Crucible", crucible);
             return t;
         }
 
@@ -185,6 +194,8 @@ public final class Holds extends SavedData {
                     BlockPos.of(t.getLong("Heart")), t.getLong("Seed"), t.getInt("Cell"), Aspect.byId(t.getString("Aspect")));
             for (Tag f : t.getList("Floors", Tag.TAG_COMPOUND)) h.floors.add(Floor.load((CompoundTag) f));
             h.collapseAt = t.contains("CollapseAt") ? t.getLong("CollapseAt") : -1;
+            h.dugAt = t.contains("DugAt") ? t.getLong("DugAt") : -1;
+            h.crucible = t.contains("Crucible") ? t.getInt("Crucible") : -1;
             if (h.floors.stream().noneMatch(f -> f.throne)) h.addThrone(); // dug before Thrones grew
             return h;
         }
@@ -248,6 +259,7 @@ public final class Holds extends SavedData {
         if (old != null) return old;
         int strain = h.strain(level.getGameTime());
         Hold hold = new Hold(h.id, level.dimension(), h.heart, h.id ^ 0x4F1DL, hs.nextCell++, h.aspect);
+        hold.dugAt = level.getGameTime();
         for (int i = 0; i < HoldPlan.floors(strain); i++) hold.floors.add(new Floor(i));
         hold.addThrone();
         hs.holds.add(hold);
@@ -267,6 +279,7 @@ public final class Holds extends SavedData {
         hs.holds.remove(hold);
         hs.setDirty();
         JOBS.removeIf(j -> j.hold == hold);
+        if (hold.crucible >= 0) Crucibles.abandon(level.getServer(), hold.crucible, hold.dim, hold.heart.above(2));
         for (Floor f : hold.floors) {
             ServerLevel fl = f.dim == null ? null : level.getServer().getLevel(f.dim);
             if (fl == null || !f.built) continue;
@@ -751,6 +764,7 @@ public final class Holds extends SavedData {
         Holds hs = of(level.getServer());
         Hold hold = hs.of(hive);
         if (hold == null || hold.collapseAt >= 0) return;
+        if (hold.crucible < 0) Crucibles.dethroned(level.getServer()); // the world has seen a Sovereign fall
         Floor t = hold.throne();
         if (t != null) t.knotCut = true;
         hold.collapseAt = level.getGameTime() + Sovereign.COLLAPSE;
@@ -837,6 +851,19 @@ public final class Holds extends SavedData {
         ServerLevel home = server.getLevel(hold.dim);
         Hives.Hive h = home == null ? null : Hives.of(home).byId(hold.hive);
         Floor throne = hold.throne();
+        if (hold.dugAt < 0) {
+            hold.dugAt = now;
+            of(server).setDirty();
+        }
+        if (h != null && hold.crucible < 0 && throne != null) {
+            long seen = -1;
+            for (Floor f : hold.floors) seen = Math.max(seen, f.lastSeen);
+            int strain = h.strain(home.getGameTime());
+            if (HegemonSpawn.ascends(now, hold.dugAt, seen, strain, !below(server, hold).isEmpty()) && Crucibles.allowed(home, hold.heart)) {
+                ascend(server, hold, strain);
+                return;
+            }
+        }
         if (h != null && throne != null && !throne.built && !building(throne)) {
             int want = HoldPlan.floors(h.strain(home.getGameTime()));
             while (hold.floors.size() - 1 < want) {
@@ -851,6 +878,78 @@ public final class Holds extends SavedData {
             if (level == null) continue;
             regrow(level, hold, f);
         }
+    }
+
+    /**
+     * A Hold left too long ascends (step 6): its Sovereign is unmade, its light running down into a Crucible that
+     * grows one cell slot below its Throne (the Throne grows first if nobody has been down to it), with a seal down in
+     * the Throne's middle where the Sovereign sat. Whoever is near its Heart feels it.
+     */
+    public static boolean ascend(MinecraftServer server, Hold hold, int hiveStrain) {
+        if (hold.crucible >= 0 || hold.collapseAt >= 0) return false;
+        Floor throne = hold.throne();
+        if (throne == null) return false;
+        int strain = HegemonSpawn.ascensionStrain(hiveStrain);
+        int slot = hold.cell * 8 + 7;
+        BlockPos origin = new BlockPos(slot * CELL + CELL / 2, POCKET_Y, POCKET_Z + CELL);
+        BlockPos entry = new BlockPos(slot * CELL + CELL / 2 + 2, POCKET_Y, POCKET_Z);
+        Crucibles.Crucible c = Crucibles.spawn(server, Crucibles.Source.ASCENSION, Seeds.combine(hold.seed, 0xA5CE4DL), strain, hold.aspect,
+                hold.hive, origin, hold.dim, hold.heart, ModDimensions.POCKET, entry);
+        if (c == null) return false;
+        hold.crucible = c.id;
+        of(server).setDirty();
+        ServerLevel pocket = server.getLevel(ModDimensions.POCKET);
+        if (!throne.built && pocket != null) build(pocket, hold, throne, hold.floors.get(0).strain > 0 ? hold.floors.get(0).strain : hiveStrain);
+        if (throne.sovereign != null && pocket != null && pocket.getEntity(throne.sovereign) instanceof BlightSovereign sov) unmake(pocket, sov);
+        ServerLevel home = server.getLevel(hold.dim);
+        if (home != null) {
+            home.playSound(null, hold.heart, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4f, 0.4f);
+            Component msg = Component.translatable("blight.relicforge.hold_ascends");
+            for (ServerPlayer p : home.players()) if (p.blockPosition().closerThan(hold.heart, 256)) p.displayClientMessage(msg, false);
+        }
+        return true;
+    }
+
+    /** A Sovereign on an ascended Throne: its host flakes away upward, and it's gone. */
+    public static void unmake(ServerLevel level, BlightSovereign sov) {
+        DustParticleOptions dust = new DustParticleOptions(new org.joml.Vector3f(0.3f, 0.6f, 0.95f), 2.5f);
+        for (int i = 0; i < 6; i++) {
+            level.sendParticles(dust, sov.getX(), sov.getY() + sov.getBbHeight() * (i / 6.0), sov.getZ(), 30,
+                    sov.getBbWidth() * 0.6, 0.4, sov.getBbWidth() * 0.6, 0.02);
+        }
+        level.sendParticles(ParticleTypes.SCULK_SOUL, sov.getX(), sov.getY() + 1, sov.getZ(), 40, 1.5, 2, 1.5, 0.05);
+        level.playSound(null, sov.blockPosition(), SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 3f, 0.5f);
+        sov.discard();
+    }
+
+    /** Whether {@code hive}'s Hold has ascended (its Sovereign has no place any more). */
+    public static boolean ascended(MinecraftServer server, long hive) {
+        Hold h = of(server).of(hive);
+        return h != null && h.crucible >= 0;
+    }
+
+    /**
+     * An ascended Hold's Hegemon is dead: the Hold comes down as if dethroned, and its Crucible's seal leads up to the
+     * surface by the Heart.
+     */
+    public static void unmade(MinecraftServer server, long hive, int crucible) {
+        Hold hold = of(server).of(hive);
+        if (hold == null || hold.crucible != crucible) return;
+        Crucibles.retarget(server, crucible, hold.dim, hold.heart.above(2));
+        ServerLevel home = server.getLevel(hold.dim);
+        if (home != null) dethroned(home, hive);
+    }
+
+    /** Its Throne's seal down into its Crucible, in the middle where its Sovereign sat. */
+    private static void sealDown(ServerLevel level, Hold hold, Floor f) {
+        ThronePlan.Plan t = ThronePlan.plan(f.strain);
+        BlockPos at = f.origin.offset(t.cx(), -1, t.cz());
+        level.setBlock(at, ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, hold.aspect.ordinal())
+                .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOWN).setValue(BlightSealBlock.OPEN, true), 3);
+        for (int y = 0; y <= 2; y++) if (!level.getBlockState(at.above(y + 1)).isAir()) level.setBlock(at.above(y + 1), Blocks.CAVE_AIR.defaultBlockState(), 2);
+        f.down = at;
+        Crucibles.retarget(level.getServer(), hold.crucible, level.dimension(), at.offset(-1, 1, 0));
+        of(level.getServer()).setDirty();
     }
 
     /** Ticks a pocket floor must be left alone (with its Knot cut) before it regrows: two days. */
@@ -900,6 +999,7 @@ public final class Holds extends SavedData {
                     build(level, hold, f, f.strain); // the server stopped while it grew: start again
                 }
                 if (!f.built || f.dim == null || !f.dim.equals(level.dimension())) continue;
+                if (f.throne && hold.crucible >= 0 && f.down == null) sealDown(level, hold, f);
                 HoldPlan.Floor plan = null;
                 for (Player p : level.players()) {
                     if (p.isSpectator() || !p.blockPosition().closerThan(f.origin, 96)) continue;
@@ -907,7 +1007,7 @@ public final class Holds extends SavedData {
                     if (f.throne) {
                         // Its Sovereign stands once someone comes in past the threshold (once: when it falls, it's done).
                         // Creative players count too: it's how the hall gets tried out.
-                        if (!f.knotCut && p.blockPosition().closerThan(f.origin, 16)) {
+                        if (!f.knotCut && hold.crucible < 0 && p.blockPosition().closerThan(f.origin, 16)) {
                             if (f.sovereign == null) crownSovereign(level, hold, f);
                             else if (missing(level, f)) {
                                 // Its Sovereign is gone without dying (killed by a command, swept away on Peaceful): crown again.
@@ -1055,9 +1155,22 @@ public final class Holds extends SavedData {
         Floor f = floorAt(level, seal, down ? x -> x.down : x -> x.up, h);
         if (f == null) {
             if (!down && Crucibles.leave(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // a Crucible's way out
+            if (down && Convergences.descend(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // a Spire's way down
             return;
         }
         Hold hold = h[0];
+        if (f.throne && down) {
+            // An ascended Throne's seal: down into its Crucible.
+            Crucibles.Crucible c = Crucibles.of(p.server).byId(hold.crucible);
+            if (c == null) return;
+            if (!Crucibles.of(p.server).built(c.id)) {
+                p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
+                return;
+            }
+            LAST_TRAVEL.put(p.getUUID(), now);
+            Crucibles.enter(p, c);
+            return;
+        }
         Floor to = hold.floors.get(down ? f.index + 1 : f.index - 1);
         if (!to.built) {
             build(level, hold, to, f.strain);
@@ -1111,6 +1224,7 @@ public final class Holds extends SavedData {
                     .append(f.dim != null && f.index > 0 ? " (pocket)" : "")
                     .append(f.throne && f.knotCut ? ", dethroned" : f.throne && f.sovereign != null ? ", Sovereign crowned" : f.throne && f.built ? ", waiting (step in)" : "");
         }
+        if (hold.crucible >= 0) sb.append("\n  ascended: Crucible #").append(hold.crucible);
         if (hold.collapseAt >= 0) sb.append("\n  collapsing");
         return sb.toString();
     }

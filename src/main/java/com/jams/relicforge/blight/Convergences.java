@@ -1,0 +1,522 @@
+package com.jams.relicforge.blight;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.blight.block.BlightBlocks;
+import com.jams.relicforge.blight.block.BlightConduitBlock;
+import com.jams.relicforge.blight.block.BlightSealBlock;
+import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.SpirePlan;
+import com.jams.relicforge.core.blight.hegemon.HegemonSpawn;
+import com.jams.relicforge.core.blight.hegemon.V3;
+import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.dimension.ModDimensions;
+import com.jams.relicforge.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Convergences (part 3, section 9, step 6): when three or more Hives within 512 blocks are fed 120 between them, their
+ * threads join. For a day lit filaments arc across the sky from Heart to Heart; then a Spire ({@link SpirePlan})
+ * breaks the surface at their middle, a layer a tick, over a Crucible in the pocket (its Hegemon the strongest Hive's
+ * strain + 30). While it stands its Hives don't spread: they feed it, their filaments running into its crown. Killing
+ * its Hegemon collapses every one of them, and the Spire stays, dark, as a landmark. If the Hives die before it rises,
+ * it fades. Kept on the overworld's data.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Convergences extends SavedData {
+    private static final String NAME = RelicForge.MODID + "_blight_convergences";
+
+    static final int ARCING = 0, RISING = 1, STANDING = 2, UNMADE = 3;
+    /** How often it looks for Hives to converge (per dimension with players in it). */
+    private static final int LOOK_EVERY = 2400;
+    /** How often, while it stands, its Hives feed it, and how much each. */
+    private static final int FEED_EVERY = 2400, FEED = 2;
+
+    static final class Convergence {
+        final int id;
+        final ResourceKey<Level> dim;
+        final long[] hives;
+        final List<BlockPos> hearts;
+        final List<Aspect> aspects;
+        final int x, z;
+        final long seed;
+        final int strain;
+        final long start;
+        int stage;
+        /** The Spire's foot (null until its ground is known), and the next layer of it to rise. */
+        BlockPos base;
+        int layer = -SpirePlan.PLINTH;
+        int crucible = -1;
+        private SpirePlan.Plan plan;
+
+        Convergence(int id, ResourceKey<Level> dim, long[] hives, List<BlockPos> hearts, List<Aspect> aspects, int x, int z, long seed, int strain, long start) {
+            this.id = id;
+            this.dim = dim;
+            this.hives = hives;
+            this.hearts = hearts;
+            this.aspects = aspects;
+            this.x = x;
+            this.z = z;
+            this.seed = seed;
+            this.strain = strain;
+            this.start = start;
+        }
+
+        SpirePlan.Plan plan() {
+            if (plan == null) plan = SpirePlan.plan(seed, strain);
+            return plan;
+        }
+
+        Aspect aspect() {
+            return aspects.isEmpty() ? Aspect.HOLLOW : aspects.get(0);
+        }
+
+        boolean active() {
+            return stage < UNMADE;
+        }
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putInt("Id", id);
+            t.putString("Dim", dim.location().toString());
+            t.putLongArray("Hives", hives);
+            t.putLongArray("Hearts", hearts.stream().mapToLong(BlockPos::asLong).toArray());
+            ListTag a = new ListTag();
+            for (Aspect asp : aspects) a.add(net.minecraft.nbt.StringTag.valueOf(asp.id()));
+            t.put("Aspects", a);
+            t.putInt("X", x);
+            t.putInt("Z", z);
+            t.putLong("Seed", seed);
+            t.putInt("Strain", strain);
+            t.putLong("Start", start);
+            t.putInt("Stage", stage);
+            if (base != null) t.putLong("Base", base.asLong());
+            t.putInt("Layer", layer);
+            t.putInt("Crucible", crucible);
+            return t;
+        }
+
+        static Convergence load(CompoundTag t) {
+            List<BlockPos> hearts = new ArrayList<>();
+            for (long p : t.getLongArray("Hearts")) hearts.add(BlockPos.of(p));
+            List<Aspect> aspects = new ArrayList<>();
+            for (Tag a : t.getList("Aspects", Tag.TAG_STRING)) aspects.add(Aspect.byId(a.getAsString()));
+            Convergence c = new Convergence(t.getInt("Id"), ResourceKey.create(Registries.DIMENSION, new ResourceLocation(t.getString("Dim"))),
+                    t.getLongArray("Hives"), hearts, aspects, t.getInt("X"), t.getInt("Z"), t.getLong("Seed"), t.getInt("Strain"), t.getLong("Start"));
+            c.stage = t.getInt("Stage");
+            if (t.contains("Base")) c.base = BlockPos.of(t.getLong("Base"));
+            c.layer = t.getInt("Layer");
+            c.crucible = t.getInt("Crucible");
+            return c;
+        }
+    }
+
+    private final List<Convergence> all = new ArrayList<>();
+    private int nextId;
+
+    public static Convergences of(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(Convergences::load, Convergences::new, NAME);
+    }
+
+    private static Convergences load(CompoundTag t) {
+        Convergences cs = new Convergences();
+        for (Tag c : t.getList("Convergences", Tag.TAG_COMPOUND)) cs.all.add(Convergence.load((CompoundTag) c));
+        cs.nextId = t.getInt("NextId");
+        return cs;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag t) {
+        ListTag l = new ListTag();
+        for (Convergence c : all) l.add(c.save());
+        t.put("Convergences", l);
+        t.putInt("NextId", nextId);
+        return t;
+    }
+
+    /** Whether {@code hive} is part of a Convergence that still stands (it doesn't spread: it feeds it). */
+    public static boolean feeding(ServerLevel level, long hive) {
+        for (Convergence c : of(level.getServer()).all) {
+            if (!c.active() || !c.dim.equals(level.dimension())) continue;
+            for (long h : c.hives) if (h == hive) return true;
+        }
+        return false;
+    }
+
+    // --- coming together ------------------------------------------------------------------------------------------
+
+    /** Its Hives in this dimension as a Convergence sees them, those already in one left out. */
+    private static List<HegemonSpawn.HiveAt> candidates(ServerLevel level, Convergences cs) {
+        long now = level.getGameTime();
+        List<HegemonSpawn.HiveAt> out = new ArrayList<>();
+        for (Hives.Hive h : Hives.of(level).all()) {
+            if (feeding(level, h.id)) continue;
+            out.add(new HegemonSpawn.HiveAt(h.id, h.heart.getX(), h.heart.getZ(), h.food(), h.strain(now)));
+        }
+        return out;
+    }
+
+    private static void look(ServerLevel level) {
+        Convergences cs = of(level.getServer());
+        List<HegemonSpawn.HiveAt> group = HegemonSpawn.converge(candidates(level, cs));
+        if (group.isEmpty()) return;
+        double[] c = HegemonSpawn.centre(group);
+        if (!Crucibles.allowed(level, BlockPos.containing(c[0], 64, c[1]))) return;
+        begin(level, group, level.getGameTime());
+    }
+
+    /** Its threads join: the filaments start to arc. */
+    private static Convergence begin(ServerLevel level, List<HegemonSpawn.HiveAt> group, long start) {
+        Convergences cs = of(level.getServer());
+        Hives hs = Hives.of(level);
+        double[] mid = HegemonSpawn.centre(group);
+        // Round their middle, so the filaments run Heart to Heart round a ring.
+        List<HegemonSpawn.HiveAt> ring = new ArrayList<>(group);
+        ring.sort(Comparator.comparingDouble(h -> Math.atan2(h.z() - mid[1], h.x() - mid[0])));
+        long[] ids = new long[ring.size()];
+        List<BlockPos> hearts = new ArrayList<>();
+        List<Aspect> aspects = new ArrayList<>();
+        int strongest = 0;
+        long seed = 0x6E5C0L;
+        for (int i = 0; i < ring.size(); i++) {
+            Hives.Hive h = hs.byId(ring.get(i).id());
+            ids[i] = ring.get(i).id();
+            hearts.add(h.heart);
+            aspects.add(h.aspect);
+            strongest = Math.max(strongest, ring.get(i).strain());
+            seed = Seeds.combine(seed, ids[i]);
+        }
+        // The strongest Hive's aspect leads (its colour is the Hegemon's until phase 3).
+        int lead = 0;
+        for (int i = 0; i < ring.size(); i++) if (ring.get(i).strain() > ring.get(lead).strain()) lead = i;
+        aspects.add(0, aspects.remove(lead));
+        Convergence c = new Convergence(cs.nextId++, level.dimension(), ids, hearts, aspects, (int) Math.round(mid[0]), (int) Math.round(mid[1]),
+                seed, HegemonSpawn.convergenceStrain(strongest), start);
+        cs.all.add(c);
+        cs.setDirty();
+        Component msg = Component.translatable("blight.relicforge.convergence_begins");
+        for (ServerPlayer p : level.players()) if (near(p, c, 600)) p.displayClientMessage(msg, false);
+        return c;
+    }
+
+    private static boolean near(ServerPlayer p, Convergence c, double r) {
+        return Math.hypot(p.getX() - c.x, p.getZ() - c.z) <= r;
+    }
+
+    // --- ticking --------------------------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        if (level.dimension().equals(ModDimensions.POCKET)) return;
+        long now = level.getGameTime();
+        Convergences cs = of(level.getServer());
+        if (now % LOOK_EVERY == LOOK_EVERY / 2 && !level.players().isEmpty()) look(level);
+        for (Convergence c : List.copyOf(cs.all)) {
+            if (!c.dim.equals(level.dimension()) || !c.active()) continue;
+            tick(level, cs, c, now);
+        }
+    }
+
+    private static void tick(ServerLevel level, Convergences cs, Convergence c, long now) {
+        switch (c.stage) {
+            case ARCING -> {
+                if (now % 20 == 0 && alive(level, c) < HegemonSpawn.CONVERGE_HIVES) {
+                    fade(level, cs, c);
+                    return;
+                }
+                if (now % 10 == 0) arcs(level, c, now, false);
+                if (now - c.start >= HegemonSpawn.ARC_TICKS) {
+                    c.stage = RISING;
+                    cs.setDirty();
+                }
+            }
+            case RISING -> {
+                if (c.base == null) {
+                    if (!level.hasChunkAt(new BlockPos(c.x, 64, c.z))) return; // it waits for someone to be there
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.x, c.z);
+                    c.base = new BlockPos(c.x, Math.max(level.getMinBuildHeight() + SpirePlan.PLINTH + 1, y), c.z);
+                    open(level, cs, c);
+                    cs.setDirty();
+                }
+                if (!level.hasChunkAt(c.base)) return;
+                rise(level, cs, c);
+                if (now % 10 == 0) arcs(level, c, now, true);
+            }
+            case STANDING -> {
+                if (now % 40 == 0) arcs(level, c, now, true);
+                if (now % FEED_EVERY == 0) Crucibles.feed(level.getServer(), c.crucible, FEED * alive(level, c));
+            }
+            default -> {}
+        }
+    }
+
+    /** How many of its Hives still live. */
+    private static int alive(ServerLevel level, Convergence c) {
+        Hives hs = Hives.of(level);
+        int n = 0;
+        for (long h : c.hives) if (hs.byId(h) != null) n++;
+        return n;
+    }
+
+    /** Its Hives died before it rose: it's over. */
+    private static void fade(ServerLevel level, Convergences cs, Convergence c) {
+        cs.all.remove(c);
+        cs.setDirty();
+        Component msg = Component.translatable("blight.relicforge.convergence_fades");
+        for (ServerPlayer p : level.players()) if (near(p, c, 600)) p.displayClientMessage(msg, true);
+    }
+
+    /** The filaments: Heart to Heart round the ring across the sky (once the Spire stands, each Heart into its crown). */
+    private static void arcs(ServerLevel level, Convergence c, long now, boolean toSpire) {
+        List<ServerPlayer> watching = new ArrayList<>();
+        for (ServerPlayer p : level.players()) if (near(p, c, 640)) watching.add(p);
+        if (watching.isEmpty()) return;
+        Hives hs = Hives.of(level);
+        int n = c.hearts.size();
+        V3 crown = c.base == null ? null : new V3(c.base.getX() + 0.5, c.base.getY() + Math.max(8, c.layer), c.base.getZ() + 0.5);
+        for (int i = 0; i < n; i++) {
+            if (hs.byId(c.hives[i]) == null) continue;
+            BlockPos h = c.hearts.get(i);
+            V3 a = new V3(h.getX() + 0.5, h.getY() + 1.5, h.getZ() + 0.5);
+            V3 b;
+            if (toSpire && crown != null) b = crown;
+            else {
+                if (hs.byId(c.hives[(i + 1) % n]) == null) continue;
+                BlockPos o = c.hearts.get((i + 1) % n);
+                b = new V3(o.getX() + 0.5, o.getY() + 1.5, o.getZ() + 0.5);
+            }
+            int col = c.aspects.get(Math.min(i + 1, c.aspects.size() - 1)).colour;
+            DustParticleOptions dust = new DustParticleOptions(new Vector3f(((col >> 16) & 255) / 255f, ((col >> 8) & 255) / 255f, (col & 255) / 255f), 4f);
+            int points = Math.max(24, (int) (Math.hypot(b.x() - a.x(), b.z() - a.z()) / 6));
+            double pulse = (now / 10 % 30) / 30.0;
+            for (int k = 0; k <= points; k++) {
+                V3 at = HegemonSpawn.arc(a, b, k / (double) points);
+                for (ServerPlayer p : watching) level.sendParticles(p, dust, true, at.x(), at.y(), at.z(), 1, 0.2, 0.2, 0.2, 0);
+            }
+            // A bright pulse running along it, Heart to Heart (or into the Spire).
+            V3 at = HegemonSpawn.arc(a, b, pulse);
+            for (ServerPlayer p : watching) level.sendParticles(p, ParticleTypes.END_ROD, true, at.x(), at.y(), at.z(), 3, 0.3, 0.3, 0.3, 0.01);
+        }
+    }
+
+    // --- the Spire ------------------------------------------------------------------------------------------------
+
+    /** Its Crucible starts growing in the pocket as the Spire starts to rise. */
+    private static void open(ServerLevel level, Convergences cs, Convergence c) {
+        int[] land = c.plan().landing();
+        Crucibles.Crucible cr = Crucibles.spawn(level.getServer(), Crucibles.Source.CONVERGENCE, Seeds.combine(c.seed, 0xC0FL), c.strain,
+                c.aspect(), c.hives[0], null, level.dimension(), c.base, level.dimension(), c.base.offset(land[0], land[1], land[2]));
+        if (cr != null) c.crucible = cr.id;
+        level.playSound(null, c.base, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 6f, 0.3f);
+        Component msg = Component.translatable("blight.relicforge.spire_rises");
+        for (ServerPlayer p : level.players()) if (near(p, c, 600)) p.displayClientMessage(msg, false);
+    }
+
+    /** A layer of the Spire a tick, from the bottom of its plinth up; then its veins and its seal. */
+    private static void rise(ServerLevel level, Convergences cs, Convergence c) {
+        SpirePlan.Plan plan = c.plan();
+        int aspect = c.aspect().ordinal();
+        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+        BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+        BlockState lattice = ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+        BlockState conduit = ModBlocks.BLIGHT_CONDUIT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+        int r = plan.radius() + 3, top = plan.height() + 8;
+        if (c.layer <= top) {
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+            int y = c.layer;
+            for (int x = -r; x <= r; x++) {
+                for (int z = -r; z <= r; z++) {
+                    SpirePlan.Block b = plan.block(x, y, z);
+                    if (b == SpirePlan.Block.NONE) continue;
+                    at.set(c.base.getX() + x, c.base.getY() + y, c.base.getZ() + z);
+                    if (level.getBlockEntity(at) != null || level.getBlockState(at).is(Blocks.BEDROCK)) continue;
+                    BlockState s = switch (b) {
+                        case SHELL -> chitin;
+                        case COMB -> comb;
+                        case LATTICE -> lattice;
+                        case CONDUIT -> conduit;
+                        default -> Blocks.AIR.defaultBlockState();
+                    };
+                    level.setBlock(at, s, 2);
+                }
+            }
+            if (y % 6 == 0) level.playSound(null, c.base.above(Math.max(0, y)), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 4f, 0.4f + y * 0.01f);
+            if (y >= 0 && y % 2 == 0) {
+                level.sendParticles(ParticleTypes.SCULK_SOUL, c.base.getX() + 0.5, c.base.getY() + y, c.base.getZ() + 0.5, 12,
+                        plan.radiusAt(y) * 0.6, 0.5, plan.radiusAt(y) * 0.6, 0.02);
+            }
+            c.layer++;
+            cs.setDirty();
+            return;
+        }
+        // Its veins over the ground, and its seal down.
+        for (SpirePlan.Vein v : plan.veins()) {
+            for (int[] cell : v.cells()) {
+                int gx = c.base.getX() + cell[0], gz = c.base.getZ() + cell[1];
+                if (!level.hasChunkAt(new BlockPos(gx, c.base.getY(), gz))) continue;
+                int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz) - 1;
+                BlockPos at = new BlockPos(gx, gy, gz);
+                if (level.getBlockEntity(at) == null && !level.getBlockState(at).isAir()) level.setBlock(at, conduit, 2);
+            }
+        }
+        int[] s = plan.seal();
+        level.setBlock(c.base.offset(s[0], s[1], s[2]), ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
+                .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOWN).setValue(BlightSealBlock.OPEN, true), 3);
+        c.stage = STANDING;
+        cs.setDirty();
+    }
+
+    /** A player crouched on an open seal: if it's a Spire's, down they go into its Crucible. */
+    static boolean descend(ServerPlayer p, BlockPos seal) {
+        for (Convergence c : of(p.server).all) {
+            if (c.base == null || c.stage < STANDING || !p.level().dimension().equals(c.dim)) continue;
+            int[] s = c.plan().seal();
+            if (!seal.equals(c.base.offset(s[0], s[1], s[2]))) continue;
+            Crucibles.Crucible cr = Crucibles.of(p.server).byId(c.crucible);
+            if (cr == null) return false;
+            if (!Crucibles.of(p.server).built(cr.id)) {
+                p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
+                return true;
+            }
+            Crucibles.enter(p, cr);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Its Hegemon is dead: every one of its Hives collapses, and the Spire goes dark (its conduits and veins unlit),
+     * left standing as a landmark.
+     */
+    static void unmade(MinecraftServer server, int crucible) {
+        Convergences cs = of(server);
+        for (Convergence c : cs.all) {
+            if (c.crucible != crucible || !c.active()) continue;
+            c.stage = UNMADE;
+            cs.setDirty();
+            ServerLevel level = server.getLevel(c.dim);
+            if (level == null) return;
+            Hives hs = Hives.of(level);
+            for (long id : c.hives) {
+                Hives.Hive h = hs.byId(id);
+                if (h == null) continue;
+                level.removeBlock(h.heart, false);
+                Hives.collapse(level, h, null);
+            }
+            if (c.base != null) {
+                SpirePlan.Plan plan = c.plan();
+                int r = plan.radius() + 3;
+                BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+                for (int y = -1; y <= plan.height(); y++) {
+                    for (int x = -r; x <= r; x++) {
+                        for (int z = -r; z <= r; z++) {
+                            at.set(c.base.getX() + x, c.base.getY() + y, c.base.getZ() + z);
+                            darken(level, at);
+                        }
+                    }
+                }
+                for (SpirePlan.Vein v : plan.veins()) {
+                    for (int[] cell : v.cells()) {
+                        int gx = c.base.getX() + cell[0], gz = c.base.getZ() + cell[1];
+                        for (int dy = -8; dy <= 8; dy++) darken(level, at.set(gx, c.base.getY() + dy, gz));
+                    }
+                }
+            }
+            Component msg = Component.translatable("blight.relicforge.spire_unmade");
+            for (ServerPlayer p : level.players()) if (near(p, c, 600)) p.displayClientMessage(msg, false);
+            return;
+        }
+    }
+
+    private static void darken(ServerLevel level, BlockPos at) {
+        BlockState s = level.getBlockState(at);
+        if (s.is(ModBlocks.BLIGHT_CONDUIT.get()) && s.getValue(BlightConduitBlock.LIT)) level.setBlock(at, s.setValue(BlightConduitBlock.LIT, false), 2);
+    }
+
+    // --- debug ----------------------------------------------------------------------------------------------------
+
+    /**
+     * For the debug command: the Hives within 512 of the one nearest {@code p} converge now, however fed (at least
+     * {@link HegemonSpawn#CONVERGE_HIVES}); with {@code now}, their day of filaments is skipped.
+     */
+    public static String force(ServerPlayer p, boolean now) {
+        ServerLevel level = p.serverLevel();
+        Convergences cs = of(p.server);
+        Hives.Hive near = Hives.of(level).nearest(p.blockPosition());
+        if (near == null) return "No Hive near";
+        if (feeding(level, near.id)) return "That Hive is already in a Convergence";
+        List<HegemonSpawn.HiveAt> group = new ArrayList<>();
+        for (HegemonSpawn.HiveAt h : candidates(level, cs)) {
+            if (Math.hypot(h.x() - near.heart.getX(), h.z() - near.heart.getZ()) <= HegemonSpawn.REACH) group.add(h);
+        }
+        if (group.size() < HegemonSpawn.CONVERGE_HIVES) return "Only " + group.size() + " Hives within " + HegemonSpawn.REACH + " (needs " + HegemonSpawn.CONVERGE_HIVES + ")";
+        group.sort(Comparator.comparingInt(HegemonSpawn.HiveAt::food).reversed());
+        if (group.size() > HegemonSpawn.CONVERGE_MOST) group = new ArrayList<>(group.subList(0, HegemonSpawn.CONVERGE_MOST));
+        long t = level.getGameTime();
+        Convergence c = begin(level, group, now ? t - HegemonSpawn.ARC_TICKS : t);
+        return "Convergence #" + c.id + " of " + group.size() + " Hives at " + c.x + ", " + c.z + " (strain " + c.strain + ")"
+                + (now ? ", its Spire rising" : ", filaments for a day");
+    }
+
+    /** For the debug command: what's converging. */
+    static String describe(MinecraftServer server) {
+        StringBuilder sb = new StringBuilder();
+        long now = server.overworld().getGameTime();
+        for (Convergence c : of(server).all) {
+            sb.append("\n  #").append(c.id).append(": ").append(c.hives.length).append(" Hives at ").append(c.x).append(", ").append(c.z)
+                    .append(", strain ").append(c.strain).append(", ")
+                    .append(switch (c.stage) {
+                        case ARCING -> "arcing (" + Math.max(0, (HegemonSpawn.ARC_TICKS - (now - c.start)) / 20) + " s left)";
+                        case RISING -> c.base == null ? "waiting to rise" : "rising";
+                        case STANDING -> "standing";
+                        default -> "unmade";
+                    })
+                    .append(c.crucible >= 0 ? ", Crucible #" + c.crucible : "");
+        }
+        return sb.isEmpty() ? "" : "Convergences:" + sb;
+    }
+
+    /** For the debug command: takes {@code p} to Convergence {@code id}'s Spire (or its middle, before it rises). */
+    public static boolean visit(ServerPlayer p, int id) {
+        for (Convergence c : of(p.server).all) {
+            if (c.id != id) continue;
+            ServerLevel level = p.server.getLevel(c.dim);
+            if (level == null) return false;
+            int x = c.x + c.plan().radius() + 8;
+            level.getChunkAt(new BlockPos(x, 0, c.z)); // loaded, so its ground is known
+            Vec3 at = new Vec3(x + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, c.z), c.z + 0.5);
+            if (p.level() == level) p.teleportTo(at.x, at.y, at.z);
+            else com.jams.relicforge.dimension.DimensionTravel.send(p, c.dim, at, p.getYRot());
+            return true;
+        }
+        return false;
+    }
+}
