@@ -3565,3 +3565,19 @@ sunset's stepped sun, plus the refresh line, screen repair and test-pattern/bare
 - `IndoorSky.draw` draws the screens unless the glitch is showing the bare vault. The land's fog now takes the
   screens' horizon (60%) instead of the grey haze, so vanilla's colourful light reads again.
 - Not playtested; compile-checked only. The texture repaint is CPU (~164k texels) at most every 20 ticks.
+
+## rf171: sky screens drift in and out of sync; CRT roll; the picture actually shows
+
+Jams on rf170 (screenshots): no permanently dead or wrong screens, they should slip in and out of sync over time; the
+refresh line should look like a CRT; the night was too bright with no stars or moon, the day had no sun; clouds didn't
+move as they should.
+- The picture never painted: `paint`'s "painted recently" test overflowed on its `Long.MIN_VALUE` start, so the
+  texture stayed blank and the fog colour showed through the screens. Now a `drawn` flag; sun, moon, stars and the
+  gradient come back with it. Night colours darker (zenith 0x02040C, horizon 0x0B1124).
+- `SkyScreens.drift`: every screen runs its own 80-200 s cycle; in each spell ~0.4% go dark, ~0.8% show another
+  hour (`Palette.at`, 0.15-0.5 days off either way, their clouds shifted to match), ~1% slip their clouds; they
+  flicker for 24 ticks going out and coming back. Replaces the fixed `broken` screens.
+- Refresh line is a CRT roll (`drawRefresh`/`stripe`): a dark scanlined roll bar crossing the dome straight, in a random
+  direction, led by a bright edge with cyan and red fringes and a faint phosphor glow, 90 ticks.
+- Clouds drift at `CLOUD_SPEED` 6 units a tick (was 0.5, invisible kilometres up).
+- Not playtested; compile-checked only.

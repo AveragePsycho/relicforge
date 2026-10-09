@@ -33,11 +33,12 @@ import static com.jams.relicforge.client.sky.IndoorSky.*;
 /**
  * The vault's sky screens (rf170). The dome pretends to be the sky and gets it wrong enough to tell: it is tiled
  * with screens, each calibrated a little differently, with faint seams between them; the clouds repeat on a tile and
- * have slipped out of register on a few screens; the sun and moon are drawn at the screens' coarse resolution, so
- * their edges step; the sunset comes in bands; the stars stand on a lattice at three brightnesses; a few screens are
- * dead and a few are stuck on another hour. Above the fog the wall is screens too, holding the horizon's colour.
+ * have slipped out of register on some screens; the sun and moon are drawn at the screens' coarse resolution, so
+ * their edges step; the sunset comes in bands; the stars stand on a lattice at three brightnesses. Screens drift in
+ * and out of sync on their own slow cycles ({@link #drift}): a few at a time go dark, show another hour, or slip their
+ * clouds, flickering as they go and come back (rf171). Above the fog the wall is screens holding the horizon's colour.
  *
- * <p>Now and then it slips further. A refresh line sweeps from the crown to the rim; a screen in front of you dies
+ * <p>Now and then it slips further. A CRT roll bar rolls across the dome; a screen in front of you dies
  * and repairs itself (black, static, colour bars, wiped back to sky); and, rarely, the whole dome stutters to a test
  * pattern and then shows what it is drawn on, the grey vault of rf163, for a second and a half. {@code /skyscreen
  * glitch|repair|refresh} triggers them on demand.
@@ -55,16 +56,19 @@ public final class SkyScreens {
     static final int TEX_W = 1024, TEX_H = 160;
     static final int CLOUD_SIZE = 256;
     static final float CLOUD_TILE = 1400 * S;
+    /** World units a tick the clouds drift: kilometres up, they need real speed to be seen moving (~2 degrees a second). */
+    static final float CLOUD_SPEED = 6;
 
     static final ResourceLocation PICTURE = RelicForge.id("sky_screens");
     static final ResourceLocation CLOUDS = RelicForge.id("sky_clouds");
     private static DynamicTexture picture, clouds;
-    private static long drawnAt = Long.MIN_VALUE;
+    private static long drawnAt;
+    private static boolean drawn;
     private static float[] COS, SIN;
     private static float drawnDay = -1;
 
     // zenith and horizon for day, dusk and night
-    static final int DAY_Z = 0x2F6FD6, DAY_H = 0xA8CDEE, DUSK_Z = 0x262A66, DUSK_H = 0xFF9A3C, NIGHT_Z = 0x050817, NIGHT_H = 0x16203E;
+    static final int DAY_Z = 0x2F6FD6, DAY_H = 0xA8CDEE, DUSK_Z = 0x262A66, DUSK_H = 0xFF9A3C, NIGHT_Z = 0x02040C, NIGHT_H = 0x0B1124;
     static final int[] BARS = {0xC0C0C0, 0xC0C000, 0x00C0C0, 0x00C000, 0xC000C0, 0xC00000, 0x0000C0};
 
     // ---- the hour's colours ------------------------------------------------------------------------------------
@@ -113,11 +117,10 @@ public final class SkyScreens {
             return c;
         }
 
-        /** The same picture at another hour, for screens stuck on it. */
-        static Palette other(Light l) {
+        /** The same picture at another time of day (vanilla's 0..1 celestial angle), for screens out of sync. */
+        static Palette at(Light l, float angle) {
             Light o = new Light(l);
-            o.day = l.day > 0.5f ? 0 : 1;
-            o.rain = 0;
+            o.day = clamp((float) Math.cos(angle * Math.PI * 2) * 2 + 0.5f);
             return new Palette(o);
         }
     }
@@ -174,8 +177,10 @@ public final class SkyScreens {
     /** Redraws the picture when the hour has moved enough to show. */
     private static void paint(ClientLevel level, Light l, Palette p) {
         long now = level.getGameTime();
-        if (now >= drawnAt && now - drawnAt < 20) return;
-        if (Math.abs(l.day - drawnDay) < 0.01f && now - drawnAt < 60 && now >= drawnAt) return;
+        // (a repaint is due on the first frame, after travelling back in time, and as the hour moves)
+        if (drawn && now >= drawnAt && now - drawnAt < 20) return;
+        if (drawn && now >= drawnAt && Math.abs(l.day - drawnDay) < 0.01f && now - drawnAt < 60) return;
+        drawn = true;
         drawnAt = now;
         drawnDay = l.day;
         float angle = level.getTimeOfDay(0);
@@ -282,12 +287,18 @@ public final class SkyScreens {
             RenderSystem.setShaderTexture(0, CLOUDS);
             b = begin(DefaultVertexFormat.POSITION_TEX_COLOR);
             float[] tint = mix(mix(rgb(0xFFFFFF), rgb(0xFFB48A), p.dusk), rgb(0x8A8F98), p.rain * 0.8f);
-            float drift = (float) ((now * 0.5 / CLOUD_TILE) % 1.0);
+            float drift = (float) ((now * CLOUD_SPEED / CLOUD_TILE) % 1.0);
             float a = Math.min(1, cloudA * (1 + 0.3f * p.rain));
+            float[] st = new float[2];
             for (int ring = 0; ring < RINGS_P; ring++) {
                 for (int seg = 0; seg < SEGS; seg++) {
-                    if (broken(ring, seg) != 0 || Events.covered(ring, seg, now)) continue;
-                    float slip = hash(ring, seg, 45) < 0.025f ? 160 * S / CLOUD_TILE : 0;
+                    if (Events.covered(ring, seg, now)) continue;
+                    int k = drift(ring, seg, now, st);
+                    boolean on = st[0] > 0.5f;
+                    if (k == DARK && on) continue;
+                    float slip = 0;
+                    if (k == SLIPPED && on) slip = 160 * S / CLOUD_TILE;
+                    if (k == OTHER_HOUR && on) slip = (st[1] * 24000 * CLOUD_SPEED / CLOUD_TILE) % 1;
                     panel(b, pose, floor, ring, seg, scale(tint, 1), a, true, drift + slip);
                 }
             }
@@ -297,15 +308,17 @@ public final class SkyScreens {
         // dead and stuck screens, seams, and whatever the screens are doing just now
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         b = begin(DefaultVertexFormat.POSITION_COLOR);
-        Palette other = Palette.other(l);
+        float[] st = new float[2];
+        long dayTime = level.getDayTime();
         for (int ring = 0; ring < RINGS_P; ring++) {
             for (int seg = 0; seg < SEGS; seg++) {
-                int k = broken(ring, seg);
-                if (k == 1) flat(b, pose, floor, ring, seg, 0, 1, 0, 1, rgb(0x0A0B0E), 1);
-                else if (k == 2) {
+                int k = drift(ring, seg, now, st);
+                if (st[0] <= 0) continue;
+                if (k == DARK) flat(b, pose, floor, ring, seg, 0, 1, 0, 1, rgb(0x0A0B0E), st[0]);
+                else if (k == OTHER_HOUR) {
+                    Palette other = Palette.at(l, level.dimensionType().timeOfDay(dayTime + (long) (st[1] * 24000)));
                     float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP);
-                    float[] c0 = other.at(elevation(r0)), c1 = other.at(elevation(r1));
-                    gradient(b, pose, floor, ring, seg, c0, c1);
+                    gradient(b, pose, floor, ring, seg, other.at(elevation(r0)), other.at(elevation(r1)), st[0]);
                 }
             }
         }
@@ -328,10 +341,32 @@ public final class SkyScreens {
         return b;
     }
 
-    /** 0 working, 1 dead, 2 stuck on another hour. */
-    static int broken(int ring, int seg) {
-        float h = hash(ring, seg, 46);
-        return h < 0.0025f ? 1 : h < 0.006f ? 2 : 0;
+    static final int IN_SYNC = 0, DARK = 1, OTHER_HOUR = 2, SLIPPED = 3;
+    /** Ticks of flicker as a screen slips out of sync, and again as it comes back. */
+    static final float FLICKER = 24;
+
+    /**
+     * What a screen is doing just now. Every screen drifts on its own slow cycle (80 to 200 seconds), and in each
+     * spell a few fall out of sync with the rest: gone dark, showing another hour, or their clouds slipped out of
+     * register. They flicker as they slip out and again as they come back. {@code out[0]} is how much it shows
+     * (0 or 1 while flickering), {@code out[1]} the other hour's offset in days.
+     */
+    static int drift(int ring, int seg, double now, float[] out) {
+        float period = 1600 + 2400 * hash(ring, seg, 70);
+        double t = now + hash(ring, seg, 71) * period;
+        long epoch = (long) Math.floor(t / period);
+        float f = (float) (t - epoch * period);
+        int e = (int) epoch;
+        float h = hash(ring * 131 + e, seg + 97 * (e >> 12), 72);
+        int kind = h < 0.004f ? DARK : h < 0.012f ? OTHER_HOUR : h < 0.022f ? SLIPPED : IN_SYNC;
+        out[0] = 0;
+        out[1] = 0;
+        if (kind == IN_SYNC) return kind;
+        float edge = Math.min(f, period - f);
+        out[0] = edge >= FLICKER ? 1 : ((int) (edge / 3)) % 2 == 0 ? 0 : 1;
+        float lag = 0.15f + 0.35f * hash(ring + e, seg, 73);
+        out[1] = hash(ring, seg + e, 74) < 0.5f ? lag : -lag;
+        return kind;
     }
 
     /** Each screen's colour is calibrated a little differently. */
@@ -379,13 +414,13 @@ public final class SkyScreens {
         put(b, pose, point(r0, t1, floor), c, a);
     }
 
-    static void gradient(BufferBuilder b, Matrix4f pose, float floor, int ring, int seg, float[] c0, float[] c1) {
+    static void gradient(BufferBuilder b, Matrix4f pose, float floor, int ring, int seg, float[] c0, float[] c1, float a) {
         float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP);
         float t0 = th(seg, 0), t1 = th(seg, 1);
-        put(b, pose, point(r0, t0, floor), c0, 1);
-        put(b, pose, point(r1, t0, floor), c1, 1);
-        put(b, pose, point(r1, t1, floor), c1, 1);
-        put(b, pose, point(r0, t1, floor), c0, 1);
+        put(b, pose, point(r0, t0, floor), c0, a);
+        put(b, pose, point(r1, t0, floor), c1, a);
+        put(b, pose, point(r1, t1, floor), c1, a);
+        put(b, pose, point(r0, t1, floor), c0, a);
     }
 
     static void put(BufferBuilder b, Matrix4f pose, float[] q, float[] c, float a) {
@@ -480,11 +515,12 @@ public final class SkyScreens {
         private Events() {}
 
         static final Random RANDOM = new Random();
-        static final float REFRESH_TICKS = 70, REPAIR_TICKS = 200;
+        static final float REFRESH_TICKS = 90, REPAIR_TICKS = 200;
         /** Chances per tick: a refresh line every ~3 minutes, a repair every ~2, the glitch about once a day and a half. */
         static final float REFRESH_CHANCE = 1 / 3600f, REPAIR_CHANCE = 1 / 2400f, GLITCH_CHANCE = 1 / 36000f;
 
         static double refreshAt = -1e9;
+        static float refreshDir;
         static int repairRing, repairSeg;
         static double repairAt = -1e9;
         static Glitch glitch;
@@ -531,6 +567,7 @@ public final class SkyScreens {
 
         static void refresh(double now) {
             refreshAt = now;
+            refreshDir = (float) (RANDOM.nextFloat() * Math.PI * 2);
         }
 
         /** Picks a screen in front of the camera, between low and high in the sky, and kills it. */
@@ -553,25 +590,52 @@ public final class SkyScreens {
             return ring == repairRing && seg == repairSeg && now - repairAt < 150;
         }
 
-        /** A bright line sweeping from the crown to the rim. */
+        /**
+         * A CRT's roll: a dark bar rolls straight across the dome, thick with scanlines, led by a bright edge with
+         * red and cyan fringes either side and a faint glow of fresh phosphor ahead of it.
+         */
         static void drawRefresh(BufferBuilder b, Matrix4f pose, float floor, double now) {
             float t = (float) ((now - refreshAt) / REFRESH_TICKS);
             if (t < 0 || t > 1) return;
-            float r = WALL * t, w = 150 * S;
-            float[] c = {1, 1, 1};
-            int around = SEGS * 2;
-            for (int j = 0; j < around; j++) {
-                float t0 = (float) (Math.PI * 2 * j / around), t1 = (float) (Math.PI * 2 * (j + 1) / around);
-                float ra = Math.max(0, r - w), rb = Math.min(WALL, r + w);
-                put(b, pose, point(ra, t0, floor), c, 0);
-                put(b, pose, point(r, t0, floor), c, 0.22f);
-                put(b, pose, point(r, t1, floor), c, 0.22f);
-                put(b, pose, point(ra, t1, floor), c, 0);
-                put(b, pose, point(r, t0, floor), c, 0.22f);
-                put(b, pose, point(rb, t0, floor), c, 0);
-                put(b, pose, point(rb, t1, floor), c, 0);
-                put(b, pose, point(r, t1, floor), c, 0.22f);
+            float dir = refreshDir;
+            float u = -WALL + 2 * WALL * t;
+            float bar = 900 * S;
+            float[] black = {0, 0, 0}, white = {1, 1, 1}, red = {1, 0.15f, 0.1f}, cyan = {0.1f, 0.9f, 1};
+            // the roll bar, darkening toward the edge, cut by scanlines
+            int lines = 16;
+            for (int i = 0; i < lines; i++) {
+                float u0 = u - bar + bar * i / lines, u1 = u - bar + bar * (i + 1) / lines;
+                float a0 = 0.28f * i / lines, a1 = 0.28f * (i + 1) / lines;
+                stripe(b, pose, floor, dir, u0, u1, black, a0, a1);
+                float mid = (u0 + u1) / 2;
+                stripe(b, pose, floor, dir, mid, mid + bar / lines * 0.35f, black, 0.2f, 0.2f);
             }
+            stripe(b, pose, floor, dir, u - 22 * S, u - 12 * S, cyan, 0.25f, 0.25f);
+            stripe(b, pose, floor, dir, u - 12 * S, u, white, 0.45f, 0.45f);
+            stripe(b, pose, floor, dir, u, u + 8 * S, red, 0.3f, 0.3f);
+            stripe(b, pose, floor, dir, u + 8 * S, u + 160 * S, white, 0.12f, 0);
+        }
+
+        /** A straight band across the dome between u0 and u1 along {@code dir}, following its curve. */
+        static void stripe(BufferBuilder b, Matrix4f pose, float floor, float dir, float u0, float u1, float[] c, float a0, float a1) {
+            float lo = Math.max(-WALL + 1, Math.min(u0, u1)), hi = Math.min(WALL - 1, Math.max(u0, u1));
+            if (hi <= lo) return;
+            float cu = (float) Math.cos(dir), su = (float) Math.sin(dir);
+            int steps = 40;
+            float w0max = (float) Math.sqrt(WALL * WALL - lo * lo), w1max = (float) Math.sqrt(WALL * WALL - hi * hi);
+            for (int i = 0; i < steps; i++) {
+                float f0 = -1 + 2f * i / steps, f1 = -1 + 2f * (i + 1) / steps;
+                stripePoint(b, pose, floor, cu, su, lo, f0 * w0max, c, a0);
+                stripePoint(b, pose, floor, cu, su, hi, f0 * w1max, c, a1);
+                stripePoint(b, pose, floor, cu, su, hi, f1 * w1max, c, a1);
+                stripePoint(b, pose, floor, cu, su, lo, f1 * w0max, c, a0);
+            }
+        }
+
+        static void stripePoint(BufferBuilder b, Matrix4f pose, float floor, float cu, float su, float u, float w, float[] c, float a) {
+            float x = u * cu - w * su, z = u * su + w * cu;
+            float r = (float) Math.sqrt(x * x + z * z);
+            put(b, pose, new float[] {x, floor + vaultY(r), z}, c, a);
         }
 
         /** Black, then static, then colour bars, then the sky wiped back on across the screen. */
