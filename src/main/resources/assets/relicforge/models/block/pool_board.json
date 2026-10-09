@@ -1,0 +1,55 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/pool_tile_0",
+    "tile": "relicforge:block/pool_tile_0",
+    "top": "relicforge:block/pool_board_top",
+    "side": "relicforge:block/pool_board_side",
+    "spring": "relicforge:block/pool_spring",
+    "chrome": "relicforge:block/mall_chrome",
+    "white": "relicforge:block/pool_lifeguard",
+    "red": "relicforge:block/pool_lifeguard_red",
+    "strap": "relicforge:block/pool_strap",
+    "fr": "relicforge:block/pool_float_red",
+    "fw": "relicforge:block/pool_float_white",
+    "fb": "relicforge:block/pool_float_blue",
+    "port": "relicforge:block/pool_porthole",
+    "lamp": "relicforge:block/pool_tank_lamp",
+    "enamel": "relicforge:block/pool_enamel",
+    "lens": "relicforge:block/pool_pendant_lens"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        12,
+        0
+      ],
+      "to": [
+        13,
+        15,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}

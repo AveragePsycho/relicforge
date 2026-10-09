@@ -7,7 +7,8 @@ rf156 adds the Mall, the Hotel, the School and the Library (only those: python3 
 rf161 their furnishings: hotel room furniture and paintings, machine-shop machines, the Mall's fittings (rf161);
 rf164 the Boiler Rooms' processing plants: belts, the hatch, rails, wrapped forms, curtains, vats, chutes, goods (rf164).
 rf165 hotel guest room doors, the nightstand and its lamp reworked (rf165);
-rf172 the Hotel's lobby, lounges, atrium laylight, dumbwaiters and worn carpet (rf172).
+rf172 the Hotel's lobby, lounges, atrium laylight, dumbwaiters and worn carpet (rf172);
+rf176 the Pool Rooms' halls: diving boards, lifeguard chairs, loungers, lane ropes, portholes, tank lamps, pendants (rf176).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
@@ -2438,6 +2439,146 @@ def rf172_assets():
     piece_state("hotel_fixture", ["hotel_dumbwaiter", "hotel_dumbwaiter_open", "hotel_reception", "hotel_reception_bell", "hotel_keys",
                                   "hotel_settee", "hotel_palm", "hotel_palm_top", "hotel_luggage", "hotel_stanchion"])
 
+
+# ---- rf176: the Pool Rooms' halls ------------------------------------------------------------------------
+
+def board_top(x, y):
+    """A diving board's top: pale blue fibreglass under a sandy non-slip coat, a white edge."""
+    if x in (0, 15):
+        return shade((236, 240, 240), 0.95 + 0.05 * h(x, y, 900))
+    c = (204, 226, 234) if h(x, y, 901) > 0.25 else (176, 206, 220)
+    return shade(c, 0.94 + 0.06 * h(x, y, 902))
+
+
+def board_side(x, y):
+    if 6 <= y <= 9:
+        return shade((44, 92, 160), 0.95 + 0.05 * h(x, y, 903))  # the blue band down its edge
+    return shade((236, 240, 240), 0.94 + 0.05 * h(x, y, 904))
+
+
+def spring_steel(x, y):
+    c = shade((70, 76, 82), 0.85 + 0.15 * h(x, y, 905))
+    if y % 4 == 1:
+        return shade(c, 1.25)  # coils
+    return c
+
+
+def lifeguard_white(x, y):
+    """Painted timber, white over grain that shows through, the paint flaking now and then."""
+    c = shade((232, 230, 222), 0.9 + 0.06 * h(x, y // 4, 906))
+    if h(x, y, 907) > 0.93:
+        return shade((150, 120, 84), 0.9)
+    return c
+
+
+def lifeguard_red(x, y):
+    c = shade((188, 34, 32), 0.85 + 0.1 * h(x, y, 908))
+    if 6 <= x <= 9 and 3 <= y <= 12 or 6 <= y <= 9 and 3 <= x <= 12:
+        return shade((236, 232, 226), 0.95)  # the white cross
+    return c
+
+
+def lounger_strap(x, y):
+    if y % 3 == 0:
+        return shade((150, 156, 160), 0.8)  # the gaps between the straps
+    return shade((236, 238, 232) if x % 8 < 4 else (82, 150, 196), 0.9 + 0.08 * h(x, y, 909))
+
+
+def float_colour(c):
+    def fn(x, y):
+        k = shade(c, 0.86 + 0.1 * h(x, y, 910))
+        if y in (0, 15):
+            return shade(k, 0.75)
+        return shade(k, 1.08) if x in (5, 6) else k
+    return fn
+
+
+def porthole(x, y):
+    """A porthole through the tank wall: white tile round a chrome ring, thick green-blue glass in it."""
+    import math
+    r = math.hypot(x - 7.5, y - 7.5)
+    if r < 4.6:
+        return (120, 190, 200, 70 if (x + y) % 7 else 110)
+    if r < 6.2:
+        return shade((206, 212, 216), 0.78 + 0.22 * h(x, y, 911) if r > 5.6 else 1.05)
+    return pool_tile(0)(x, y)
+
+
+def tank_lamp(x, y):
+    """A lamp set in the tank wall under the water: a round lens in a chrome ring."""
+    import math
+    r = math.hypot(x - 7.5, y - 7.5)
+    if r < 4.2:
+        return shade((236, 252, 255), 1.0 - 0.02 * r)
+    if r < 5.4:
+        return shade((206, 212, 216), 0.9 + 0.1 * h(x, y, 912))
+    return pool_tile(0)(x, y)
+
+
+def enamel(x, y):
+    return shade((228, 232, 226), 0.88 + 0.08 * h(x, y, 913))
+
+
+def pendant_lens(x, y):
+    import math
+    r = math.hypot(x - 7.5, y - 7.5)
+    return shade((255, 250, 232), 1.0 - 0.015 * r)
+
+
+def rf176_assets():
+    for name, fn in (("pool_board_top", board_top), ("pool_board_side", board_side), ("pool_spring", spring_steel),
+                     ("pool_lifeguard", lifeguard_white), ("pool_lifeguard_red", lifeguard_red), ("pool_strap", lounger_strap),
+                     ("pool_float_red", float_colour((200, 40, 36))), ("pool_float_white", float_colour((236, 236, 230))),
+                     ("pool_float_blue", float_colour((40, 80, 170))), ("pool_porthole", porthole), ("pool_tank_lamp", tank_lamp),
+                     ("pool_enamel", enamel), ("pool_pendant_lens", pendant_lens)):
+        tex(name, fn)
+    T = {"particle": rf + "pool_tile_0", "tile": rf + "pool_tile_0", "top": rf + "pool_board_top", "side": rf + "pool_board_side",
+         "spring": rf + "pool_spring", "chrome": rf + "mall_chrome", "white": rf + "pool_lifeguard", "red": rf + "pool_lifeguard_red",
+         "strap": rf + "pool_strap", "fr": rf + "pool_float_red", "fw": rf + "pool_float_white", "fb": rf + "pool_float_blue",
+         "port": rf + "pool_porthole", "lamp": rf + "pool_tank_lamp", "enamel": rf + "pool_enamel", "lens": rf + "pool_pendant_lens"}
+
+    def pm(name, boxes, render=None, extra=()):
+        data = {"parent": "minecraft:block/block", "textures": T, "elements": els(*boxes) + list(extra)}
+        if render:
+            data["render_type"] = "minecraft:" + render
+        model(name, data)
+    # The board (built facing north: its tip toward the north, its root toward the south).
+    board = [box((3, 12, 0), (13, 15, 16), "side", up="top", down="side")]
+    # The stand: a steel fulcrum frame, its roller under the board's root.
+    pm("pool_stand", board + [box((3, 0, 4), (4, 12, 12), "spring"), box((12, 0, 4), (13, 12, 12), "spring"),
+                              box((3, 0, 3), (13, 1, 13), "spring"), box((4, 10, 6), (12, 12, 10), "spring"),
+                              box((2, 11, 7), (14, 12, 9), "chrome")])
+    pm("pool_board", board)
+    pm("pool_board_tip", [box((3, 12, 2), (13, 15, 16), "side", up="top", down="side"), box((4, 12, 0.5), (12, 15, 2), "side", up="top"),
+                          box((5.5, 12, 0), (10.5, 15, 0.5), "side", up="top")])
+    # The lifeguard's chair: tall white legs, rungs up the back, the seat with a red back over them.
+    legs = [box((1, 0, 1), (3, 16, 3), "white"), box((13, 0, 1), (15, 16, 3), "white"),
+            box((1, 0, 13), (3, 16, 15), "white"), box((13, 0, 13), (15, 16, 15), "white")]
+    pm("pool_chair", legs + [box((3, 5, 1.5), (13, 6.5, 2.5), "white"), box((3, 5, 13.5), (13, 6.5, 14.5), "white")]
+       + [box((3, y, 13.5), (13, y + 1, 14.5), "white") for y in (2, 9, 12)]
+       + [box((1.5, 5, 3), (2.5, 6.5, 13), "white"), box((13.5, 5, 3), (14.5, 6.5, 13), "white")])
+    pm("pool_chair_top", [box((1, 0, 1), (15, 2, 15), "white"), box((1, 2, 13), (15, 14, 15), "red", north="red", south="white"),
+                          box((1, 2, 1), (2, 9, 2), "chrome"), box((14, 2, 1), (15, 9, 2), "chrome"),
+                          box((1, 8, 2), (2, 9, 13), "chrome"), box((14, 8, 2), (15, 9, 13), "chrome")])
+    # A lounger: a chrome frame, the strapped bed, its back propped up at the south end.
+    pm("pool_lounger", [box((1, 0, 1), (2, 7, 2), "chrome"), box((14, 0, 1), (15, 7, 2), "chrome"),
+                        box((1, 0, 14), (2, 7, 15), "chrome"), box((14, 0, 14), (15, 7, 15), "chrome"),
+                        box((1, 7, 0), (15, 8.5, 16), "strap")]
+       + [box((1, 8.5 + 1.75 * i, 9 + 2 * i), (15, 10.25 + 1.75 * i, 11 + 2 * i), "strap") for i in range(4)])
+    # A lane rope: floats on a cord, half under the water.
+    fl = []
+    for i, z in enumerate((0, 4, 8, 12)):
+        key = ("fr", "fw", "fb", "fw")[i]
+        fl.append(box((6, -2.5, z + 0.5), (10, 1.5, z + 3.5), key))
+    pm("pool_rope", fl + [box((7.75, -0.75, 0), (8.25, -0.25, 16), "chrome")])
+    pm("pool_porthole", [box((0, 0, 0), (16, 16, 16), "tile", north="port", south="port")], render="translucent")
+    pm("pool_lamp", [box((0, 0, 0), (16, 16, 16), "tile", north="lamp")])
+    # An enamel dome lamp on a short stem (its chain runs up from it), lit underneath.
+    pm("pool_pendant", [box((7.5, 12, 7.5), (8.5, 16, 8.5), "chrome"), box((6, 11, 6), (10, 12, 10), "enamel"),
+                        box((4, 9, 4), (12, 11, 12), "enamel"), box((2, 6, 2), (14, 9, 14), "enamel", down="lens")])
+    piece_state("pool_fixture", ["pool_stand", "pool_board", "pool_board_tip", "pool_chair", "pool_chair_top", "pool_lounger",
+                                 "pool_rope", "pool_porthole", "pool_lamp", "pool_pendant"])
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["rf156"]:
         rf156_assets()
@@ -2445,17 +2586,21 @@ if __name__ == "__main__":
         rf164_assets()
         rf165_assets()
         rf172_assets()
+        rf176_assets()
     elif sys.argv[1:] == ["rf161"]:
         rf161_assets()
         rf164_assets()
         rf165_assets()
         rf172_assets()
+        rf176_assets()
     elif sys.argv[1:] == ["rf164"]:
         rf164_assets()
     elif sys.argv[1:] == ["rf165"]:
         rf165_assets()
     elif sys.argv[1:] == ["rf172"]:
         rf172_assets()
+    elif sys.argv[1:] == ["rf176"]:
+        rf176_assets()
     else:
         main()
         rf156_assets()
@@ -2463,3 +2608,4 @@ if __name__ == "__main__":
         rf164_assets()
         rf165_assets()
         rf172_assets()
+        rf176_assets()

@@ -279,7 +279,7 @@ class BackroomsLevelsTest {
             }
             int[] want = w.level instanceof ParkadeLevel ? new int[] {Tile.CAR, Tile.CONCRETE_SLAB, Tile.PILLAR, Tile.SODIUM_LAMP, Tile.DOOR_LOWER}
                     : w.level instanceof BoilerLevel ? new int[] {Tile.BOILER, Tile.GRATE, Tile.RAILING, Tile.PIPES, Tile.CAGED_LAMP, Tile.STEEL_STAIR, Tile.STEAM_VENT, Tile.VALVE, Tile.DOOR_LOWER}
-                    : w.level instanceof PoolLevel ? new int[] {Tile.WATER, Tile.POOL_STAIR, Tile.POOL_LIGHT, Tile.DOOR_LOWER}
+                    : w.level instanceof PoolLevel ? new int[] {Tile.WATER, Tile.POOL_STAIR, Tile.POOL_LIGHT, Tile.POOL_FIXTURE, Tile.POOL_LADDER, Tile.GLASS_RAIL, Tile.CHAIN, Tile.DOOR_LOWER}
                     : w.level instanceof MallLevel ? new int[] {Tile.STOREFRONT, Tile.SHUTTER, Tile.MALL_LIGHT, Tile.PLANTER, Tile.DEAD_PLANT, Tile.GLASS_RAIL, Tile.WATER, Tile.STEEL_STAIR, Tile.DOOR_LOWER}
                     : w.level instanceof HotelLevel ? new int[] {Tile.HOTEL_CARPET, Tile.SCONCE, Tile.CHANDELIER, Tile.HOTEL_STAIR, Tile.WOOD_RAIL, Tile.DOOR_LOWER}
                     : w.level instanceof SchoolLevel ? new int[] {Tile.LOCKER, Tile.CHALKBOARD, Tile.DESK, Tile.CHAIR, Tile.GYM_FLOOR, Tile.SCHOOL_STAIR, Tile.LIGHT, Tile.DOOR_LOWER}

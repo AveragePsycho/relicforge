@@ -3652,6 +3652,28 @@ Preview (offline, real plans and the real rig): `blight/step3_ik_hollowed.png`.
   measured from the frame); hitbox vs. raised body; Hollowed creatures' armour/held items (part scale isn't copied to
   armour models); blighted Facsimiles' plates on borrowed faces; frame rate with `/relicforge blight area 8 70`.
 
+## rf176: the Pool Rooms get halls, diving boards and bigger rooms
+
+Jams: give the Pool Rooms the treatment the other levels got: larger rooms, strange structures, diving boards.
+- **Halls** (`PoolLevel.HALLS`, half the regions): a span of 3-4 by 3-4 cells through all three storeys. Storey 0 is the
+  undercroft, a tiled room walked round a tank: the hall pool's deep end (9 deep) sinks through it, with portholes
+  (`POOL_PORTHOLE`, translucent) to look into the water and lamps (`POOL_LAMP`) lighting it from the tank walls; the
+  shallow end hangs over the undercroft as its ceiling. Storey 1 is the pool: lane ropes, lane stripes on the bottom,
+  ladders at the end of the deep end, a tiled diving tower with stairs and a board over the deep end, springboards off
+  both side decks, empty lifeguard chairs, loungers along the south deck, enamel lamps hung on chains over the water.
+  Storey 2 is a glass-railed gallery round the walls with a high board out over the deep end, skylit ceiling.
+  Geometry in `basin()`, `deepTo()`, `highBoard()`, `pendant()`, `ladder()`.
+- **Bigger rooms**: 2-3 cells each way, more of them in open moods. Many become **lidos** (one pool for the whole
+  room, pillars standing in it); a lido may have an island with an empty lifeguard chair, a tiled archway standing in
+  the water, a stair climbing out of the water into the ceiling, or a springboard; loungers along the south side.
+  Cell pools now and then get a short springboard too. Nothing is put in front of a door or arch (`byDoor`).
+- **Springboard tips** (`PoolFixtureBlock`) throw you back up with the whole fall plus a little (capped), so repeated
+  jumps go higher, and take the fall damage away. Lifeguard chairs now and then whistle.
+- **Fix**: the bottom storey sat on y 0, so its pools were open to the void below; `PoolLevel` overrides `base()` and
+  `floorOf()` to stand everything a block up (y 0 is filler).
+- Tile kind 77 `POOL_FIXTURE` (`POOL_` parts); assets in `gen_backrooms_levels.rf176_assets`. Previews:
+  /mnt/project-files/backrooms/v12/. Not run in game.
+
 ## rf177: blighted Facsimiles warped geometrically (fractal shards, fans, crowns)
 
 Jams: the rf175 Facsimile warp "just looks like a sloppy retexture". Now the Blight rebuilds the body's geometry.
