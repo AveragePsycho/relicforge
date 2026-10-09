@@ -3461,3 +3461,18 @@ for the guest rooms.
   (`TAG`). The blockstate's turns are worked out in `gen_backrooms_levels.rf165_assets` from DoorBlock's own shapes.
 - The preview tool draws the room door and lets the lamp protrude (but not into a solid block below, so the lamp's
   base doesn't show there). Previews: /mnt/project-files/backrooms/v10/. Not run in game.
+
+## rf166: the indoor sky's wall stands far off, rising from a sea of fog
+
+Jams on rf163: the outer wall didn't feel far enough away, so the scale felt off; have it rise from a fog that
+covers the bottom two thirds of the horizon. Preview approved first (/mnt/project-files/indoor-sky/v2/).
+- `IndoorSky`: wall radius 3600 -> 15000, crown 1500 -> 5200, rim 260 -> 2400. The vault's pattern (oculus, ring
+  step, rib and beam widths, lamps, glow, bloom) scales with `S` = WALL/3600; the wall's storeys, buttresses and
+  windows with `WS` = S/2, so it has more, larger floors. `K` 0.02 -> 0.004 to stay inside the far plane. Haze length
+  follows the wall (WALL/1.6 at night to WALL/1.25 by day).
+- `bank`: a cylinder of fog just inside the wall, drawn unhazed in the haze's colour (`Light.bank`, a little brighter,
+  faintly lit at night): solid to half of `BANK` (two thirds of the rim), smoothstepped to nothing at `BANK`, whose top
+  billows +-15% along the horizon (`billow`, seamless `loopNoise`).
+- The wall is darker (in its own shadow), lit windows are sparser and only built above the fog, and a lit cornice
+  under the rim marks the wall's crown.
+- Not playtested; compile-checked only.

@@ -29,7 +29,9 @@ import org.joml.Matrix4f;
 /**
  * The overworld's indoor sky (rf163): the world stands inside a superstructure. Overhead is a vast ribbed vault,
  * kilometres up and kilometres across, with rings of lamps along its ring beams and a glowing oculus at the crown
- * where the sun should be; round the horizon runs the structure's wall, floor upon floor of windows. Day and night
+ * where the sun should be; round the horizon, some fifteen kilometres off, the structure's wall rises out of a sea of
+ * fog that hides its lower two thirds, floor upon floor of windows up to a lit cornice under the rim (rf166: the wall
+ * was four times nearer and read as a room, not a world). Day and night
  * are its lighting: the oculus brightens and dims with the sun, the lamp rings wake one after another from the crown
  * outward at dawn and go out again from the edge inward at dusk, and at night a few lamps and the lit windows are
  * the stars. Everything is hazed by distance.
@@ -46,13 +48,17 @@ public final class IndoorSky {
     private IndoorSky() {}
 
     /** World units: the vault's crown above the floor, the wall's radius, the rim where vault meets wall. */
-    static final float CROWN = 1500, WALL = 3600, RIM = 260, FLOOR_Y = 63;
+    static final float CROWN = 5200, WALL = 15000, RIM = 2400, FLOOR_Y = 63;
     /** Paraboloid curvature so the vault meets the wall at the rim. */
     static final float CURVE = WALL * WALL / (2 * (CROWN - RIM));
-    static final float OCULUS = 380, RING_STEP = 500;
+    /** The vault's pattern was laid out for a 3600 wall; S scales it to the real one, WS the wall's storeys. */
+    static final float S = WALL / 3600, WS = S * 0.5f;
+    static final float OCULUS = 380 * S, RING_STEP = 500 * S;
     static final int RIBS = 48, RINGS = 7, LAMPS_PER_RING = 192;
-    /** Scale from world units to sky units; the farthest point lands ~72 out, inside the smallest far plane. */
-    static final float K = 0.02f;
+    /** The fog bank covers the wall to two thirds of the rim, billowing by this much either way. */
+    static final float BANK = RIM * 2 / 3f, BILLOW = 0.15f;
+    /** Scale from world units to sky units; the farthest point lands ~61 out, inside the smallest far plane. */
+    static final float K = 0.004f;
 
     static final int SHELL = 0x4A4F57, BEAM = 0x26292E, WALL_C = 0x3E4148, SLAB = 0x2A2C31, BUTTRESS = 0x30333A;
     static final int LAMP = 0xFFF1D6, GLOW = 0xFFE7C0, OCULUS_C = 0xFFF6E4;
@@ -89,7 +95,7 @@ public final class IndoorSky {
                 c = c + (u - c) * dusk * 0.55f;
                 haze[i] = c * (1 - 0.25f * rain);
             }
-            hazeLen = 2200 + 1000 * day - 600 * rain;
+            hazeLen = WALL / (1.6f - 0.35f * day) * (1 - 0.2f * rain);
             ambient = (0.13f + 0.87f * day) * (1 - 0.3f * rain);
         }
 
@@ -105,7 +111,15 @@ public final class IndoorSky {
         }
 
         float windowsLit() {
-            return 0.12f + 0.3f * (1 - day);
+            return (0.12f + 0.3f * (1 - day)) * 0.45f;
+        }
+
+        /** The fog bank's colour: the haze, a little brighter, and faintly lit by the windows at night. */
+        float[] bank() {
+            float[] b = new float[3];
+            float night = 1 - day;
+            for (int i = 0; i < 3; i++) b[i] = clamp(Math.max(haze[i] * (1.08f + 0.17f * night), channel(0x252B37, i) * night));
+            return b;
         }
     }
 
@@ -127,11 +141,17 @@ public final class IndoorSky {
 
         void v(float x, float y, float z, float r, float g, float bl, float a) {
             float d = (float) Math.sqrt(x * x + y * y + z * z);
+
             float f = 1 - (float) Math.exp(-d / light.hazeLen);
             float[] h = light.haze;
             b.vertex(pose, x * K, y * K, z * K)
                     .color(clamp(r * (1 - f) + h[0] * f), clamp(g * (1 - f) + h[1] * f), clamp(bl * (1 - f) + h[2] * f), a)
                     .endVertex();
+        }
+
+        /** A vertex with no haze, for the fog itself. */
+        void raw(float x, float y, float z, float r, float g, float bl, float a) {
+            b.vertex(pose, x * K, y * K, z * K).color(clamp(r), clamp(g), clamp(bl), a).endVertex();
         }
 
         /** A point on the vault at radius r and angle th. */
@@ -148,7 +168,7 @@ public final class IndoorSky {
         }
 
         void wallQuad(float t0, float t1, float y0, float y1, float inset, float[] c) {
-            float r = WALL - inset;
+            float r = WALL - inset * WS;
             float c0 = (float) Math.cos(t0), s0 = (float) Math.sin(t0), c1 = (float) Math.cos(t1), s1 = (float) Math.sin(t1);
             v(r * c0, floor + y0, r * s0, c[0], c[1], c[2], 1);
             v(r * c0, floor + y1, r * s0, c[0], c[1], c[2], 1);
@@ -177,6 +197,7 @@ public final class IndoorSky {
         Sink s = new Sink(b, stack.last().pose(), light, floor);
 
         wall(s, light);
+        bank(s, light);
         shell(s, light);
         beams(s, light);
         glow(s, light);
@@ -207,7 +228,7 @@ public final class IndoorSky {
 
     /** The vault's colour at radius r: dim ambient, brightened round the oculus by day. */
     private static float[] shellColour(float r, Light l, float sun, float k) {
-        float lit = 0.28f * l.ambient + 1.2f * sun * (float) Math.exp(-Math.max(r - OCULUS, 0) / 900f);
+        float lit = 0.28f * l.ambient + 1.2f * sun * (float) Math.exp(-Math.max(r - OCULUS, 0) / (900f * S));
         return new float[] {channel(SHELL, 0) * lit * k, channel(SHELL, 1) * lit * k, channel(SHELL, 2) * lit * k};
     }
 
@@ -219,12 +240,12 @@ public final class IndoorSky {
             float th = (float) (Math.PI * 2 * rib / RIBS);
             for (int i = 0; i < steps; i++) {
                 float r0 = OCULUS + (WALL - OCULUS) * i / steps, r1 = OCULUS + (WALL - OCULUS) * (i + 1) / steps;
-                float w0 = 30 / r0, w1 = 30 / r1;
+                float w0 = 30 * S / r0, w1 = 30 * S / r1;
                 float[] c0 = beamColour(shellColour(r0, l, sun, 1)), c1 = beamColour(shellColour(r1, l, sun, 1));
-                s.vault(r0, th - w0, 6, c0, 1);
-                s.vault(r1, th - w1, 6, c1, 1);
-                s.vault(r1, th + w1, 6, c1, 1);
-                s.vault(r0, th + w0, 6, c0, 1);
+                s.vault(r0, th - w0, 6 * S, c0, 1);
+                s.vault(r1, th - w1, 6 * S, c1, 1);
+                s.vault(r1, th + w1, 6 * S, c1, 1);
+                s.vault(r0, th + w0, 6 * S, c0, 1);
             }
         }
         // ring beams, and the oculus's own rim
@@ -234,7 +255,7 @@ public final class IndoorSky {
             int around = 128;
             for (int j = 0; j < around; j++) {
                 float t0 = (float) (Math.PI * 2 * j / around), t1 = (float) (Math.PI * 2 * (j + 1) / around);
-                s.vaultQuad(r - 22, r + 22, t0, t1, 8, c, c, 1, 1);
+                s.vaultQuad(r - 22 * S, r + 22 * S, t0, t1, 8 * S, c, c, 1, 1);
             }
         }
     }
@@ -250,14 +271,14 @@ public final class IndoorSky {
         float[] g = rgb(GLOW);
         int around = 128;
         for (int ring = 1; ring <= RINGS; ring++) {
-            float r = ring * RING_STEP + 40;
-            if (r > WALL - 60) continue;
+            float r = ring * RING_STEP + 40 * S;
+            if (r > WALL - 60 * S) continue;
             float a = 0.32f * l.ring(ring - 1);
             if (a < 0.01f) continue;
             for (int j = 0; j < around; j++) {
                 float t0 = (float) (Math.PI * 2 * j / around), t1 = (float) (Math.PI * 2 * (j + 1) / around);
-                s.vaultQuad(r - 90, r, t0, t1, 10, g, g, 0, a);
-                s.vaultQuad(r, r + 90, t0, t1, 10, g, g, a, 0);
+                s.vaultQuad(r - 90 * S, r, t0, t1, 10 * S, g, g, 0, a);
+                s.vaultQuad(r, r + 90 * S, t0, t1, 10 * S, g, g, a, 0);
             }
         }
     }
@@ -265,13 +286,13 @@ public final class IndoorSky {
     private static void lamps(Sink s, Light l) {
         float[] c = rgb(LAMP);
         for (int ring = 1; ring <= RINGS; ring++) {
-            float r = ring * RING_STEP + 40;
-            if (r > WALL - 60) continue;
+            float r = ring * RING_STEP + 40 * S;
+            if (r > WALL - 60 * S) continue;
             float on = l.ring(ring - 1);
             for (int j = 0; j < LAMPS_PER_RING; j++) {
                 if (hash(ring, j, 7) >= on) continue;
-                float th = (float) (Math.PI * 2 * (j + 0.5) / LAMPS_PER_RING), w = 9 / r;
-                s.vaultQuad(r - 8, r + 8, th - w, th + w, 12, c, c, 1, 1);
+                float th = (float) (Math.PI * 2 * (j + 0.5) / LAMPS_PER_RING), w = 9 * S / r;
+                s.vaultQuad(r - 8 * S, r + 8 * S, th - w, th + w, 12 * S, c, c, 1, 1);
             }
         }
     }
@@ -285,47 +306,114 @@ public final class IndoorSky {
         int around = 48;
         for (int j = 0; j < around; j++) {
             float t0 = (float) (Math.PI * 2 * j / around), t1 = (float) (Math.PI * 2 * (j + 1) / around);
-            s.vaultQuad(0, OCULUS - 22, t0, t1, 4, c, c, 1, 1);
+            s.vaultQuad(0, OCULUS - 22 * S, t0, t1, 4 * S, c, c, 1, 1);
             // the bloom round the eye
-            s.vaultQuad(OCULUS, OCULUS + 700, t0, t1, 14, eye, eye, 0.55f * sun, 0);
+            s.vaultQuad(OCULUS, OCULUS + 700 * S, t0, t1, 14 * S, eye, eye, 0.55f * sun, 0);
         }
     }
 
     private static void wall(Sink s, Light l) {
-        float amb = 0.35f * l.ambient + 0.05f;
+        // the wall stands in its own shadow, darker than the vault it holds up
+        float amb = (0.35f * l.ambient + 0.05f) * 0.6f;
         float[] wall = scale(rgb(WALL_C), amb), slab = scale(rgb(SLAB), amb), butt = scale(rgb(BUTTRESS), amb);
-        float bottom = -900, top = RIM;
+        float bottom = -2000, top = RIM, storey = 60 * WS;
         int around = 96;
         for (int j = 0; j < around; j++) {
             float t0 = (float) (Math.PI * 2 * j / around), t1 = (float) (Math.PI * 2 * (j + 1) / around);
             s.wallQuad(t0, t1, bottom, top, 0, wall);
-            for (float y = bottom + 60; y < top; y += 60) s.wallQuad(t0, t1, y - 4, y + 4, 2, slab);
+            for (float y = bottom + storey; y < top; y += storey) s.wallQuad(t0, t1, y - 4 * WS, y + 4 * WS, 2, slab);
         }
-        int buttresses = Math.round((float) (Math.PI * 2 * WALL / 400));
+        int buttresses = Math.round((float) (Math.PI * 2 * WALL / (400 * WS)));
         for (int i = 0; i < buttresses; i++) {
-            float th = (float) (Math.PI * 2 * i / buttresses), w = 22 / WALL;
+            float th = (float) (Math.PI * 2 * i / buttresses), w = 22 * WS / WALL;
             s.wallQuad(th - w, th + w, bottom, top, 6, butt);
         }
-        // windows only from just below the floor up: lower ones would always be behind the land
-        if (windows == null) windows = buildWindows(-150, top);
+        // windows only where the fog bank thins: lower ones are always hidden in it
+        if (windows == null) {
+            float from = bottom + storey * (float) Math.ceil((BANK * (0.5f - BILLOW) - bottom) / storey);
+            windows = buildWindows(from, top - 75 * WS, storey);
+        }
         float lit = l.windowsLit();
         float[] warm = scale(rgb(0xFFD9A0), 1), cool = scale(rgb(0xA8D0FF), 1);
         for (int i = 0; i < windows.length; i += 4) {
             if (windows[i + 3] >= lit) continue;
-            float th = windows[i], y = windows[i + 1], w = 8 / WALL;
-            s.wallQuad(th - w, th + w, y - 10, y + 10, 4, windows[i + 2] < 0.7f ? warm : cool);
+            float th = windows[i], y = windows[i + 1], w = 8 * WS / WALL;
+            s.wallQuad(th - w, th + w, y - 10 * WS, y + 10 * WS, 4, windows[i + 2] < 0.7f ? warm : cool);
+        }
+        // a lit cornice under the rim, so the wall's crown reads against the haze
+        float c0 = top - 70 * WS, c1 = top - 25 * WS;
+        float[] dark = scale(rgb(0x1A1C20), 1);
+        for (int j = 0; j < around; j++) {
+            float t0 = (float) (Math.PI * 2 * j / around), t1 = (float) (Math.PI * 2 * (j + 1) / around);
+            s.wallQuad(t0, t1, c0, c1, 6, dark);
+        }
+        float[] bead = scale(rgb(LAMP), Math.min(1, 1.6f * Math.max(l.ring(RINGS - 1), 0.35f)));
+        int beads = Math.round((float) (Math.PI * 2 * WALL / (80 * WS)));
+        for (int i = 0; i < beads; i++) {
+            float th = (float) (Math.PI * 2 * (i + 0.5) / beads), w = 26 * WS / WALL;
+            s.wallQuad(th - w, th + w, c0, c1, 8, bead);
         }
     }
 
-    private static float[] buildWindows(float bottom, float top) {
-        int cols = Math.round((float) (Math.PI * 2 * WALL / 40));
-        int rows = (int) ((top - bottom) / 60);
+    /**
+     * The sea of fog round the wall's foot: opaque up to half the bank's height, thinning to nothing at its top,
+     * which billows along the horizon. Drawn unhazed in the haze's own colour, so the land's fog runs into it.
+     */
+    private static void bank(Sink s, Light l) {
+        float[] c = l.bank();
+        int around = 360, rows = 6;
+        float r = WALL * 0.97f, bottom = -2000;
+        for (int j = 0; j < around; j++) {
+            float t0 = (float) (Math.PI * 2 * j / around), t1 = (float) (Math.PI * 2 * (j + 1) / around);
+            float h0 = BANK * (1 + BILLOW * (2 * billow(t0) - 1)), h1 = BANK * (1 + BILLOW * (2 * billow(t1) - 1));
+            float x0 = r * (float) Math.cos(t0), z0 = r * (float) Math.sin(t0);
+            float x1 = r * (float) Math.cos(t1), z1 = r * (float) Math.sin(t1);
+            // the solid lower half
+            s.raw(x0, s.floor + bottom, z0, c[0], c[1], c[2], 1);
+            s.raw(x0, s.floor + h0 * 0.5f, z0, c[0], c[1], c[2], 1);
+            s.raw(x1, s.floor + h1 * 0.5f, z1, c[0], c[1], c[2], 1);
+            s.raw(x1, s.floor + bottom, z1, c[0], c[1], c[2], 1);
+            // the thinning upper half, smoothstepped
+            for (int k = 0; k < rows; k++) {
+                float f0 = (float) k / rows, f1 = (float) (k + 1) / rows;
+                float a0 = 1 - smooth(f0), a1 = 1 - smooth(f1);
+                float y00 = h0 * (0.5f + 0.5f * f0), y01 = h0 * (0.5f + 0.5f * f1);
+                float y10 = h1 * (0.5f + 0.5f * f0), y11 = h1 * (0.5f + 0.5f * f1);
+                s.raw(x0, s.floor + y00, z0, c[0], c[1], c[2], a0);
+                s.raw(x0, s.floor + y01, z0, c[0], c[1], c[2], a1);
+                s.raw(x1, s.floor + y11, z1, c[0], c[1], c[2], a1);
+                s.raw(x1, s.floor + y10, z1, c[0], c[1], c[2], a0);
+            }
+        }
+    }
+
+    /** 0..1 along the horizon: slow swells with smaller billows on them. */
+    static float billow(float th) {
+        return 0.6f * loopNoise(th, 75, 31) + 0.4f * loopNoise(th, 251, 32);
+    }
+
+    /** Smooth value noise round the circle with {@code cells} cells, so it meets itself at 2*pi without a seam. */
+    static float loopNoise(float th, int cells, int seed) {
+        float x = (float) (th / (Math.PI * 2)) * cells;
+        int i = (int) Math.floor(x);
+        float f = smooth(x - i);
+        float a = hash(Math.floorMod(i, cells), 0, seed), b = hash(Math.floorMod(i + 1, cells), 0, seed);
+        return a + (b - a) * f;
+    }
+
+    static float smooth(float x) {
+        return x * x * (3 - 2 * x);
+    }
+
+    private static float[] buildWindows(float bottom, float top, float storey) {
+        int cols = Math.round((float) (Math.PI * 2 * WALL / (40 * WS)));
+        int rows = (int) ((top - bottom) / storey);
         float[] out = new float[cols * rows * 4];
         int n = 0;
         for (int c = 0; c < cols; c++) {
             for (int r = 0; r < rows; r++) {
                 out[n++] = (float) (Math.PI * 2 * (c + 0.5) / cols);
-                out[n++] = bottom + 30 + 60 * r;
+                out[n++] = bottom + storey * (r + 0.5f);
                 out[n++] = hash(c, r, 13);
                 out[n++] = hash(c, r, 12);
             }
