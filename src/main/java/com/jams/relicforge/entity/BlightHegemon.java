@@ -9,6 +9,7 @@ import com.jams.relicforge.core.blight.Sovereign;
 import com.jams.relicforge.core.blight.hegemon.Hegemon;
 import com.jams.relicforge.core.blight.hegemon.HegemonBoxes;
 import com.jams.relicforge.core.blight.hegemon.HegemonGen;
+import com.jams.relicforge.core.blight.hegemon.HegemonGait;
 import com.jams.relicforge.core.blight.hegemon.HegemonGenome;
 import com.jams.relicforge.core.blight.hegemon.HegemonGenome.Locomotion;
 import com.jams.relicforge.core.blight.hegemon.HegemonHealth;
@@ -87,6 +88,9 @@ public class BlightHegemon extends Monster {
     private static final EntityDataAccessor<Integer> PHASE = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FOCUS = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FOCUS_TICK = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<CompoundTag> FEET = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Float> ROLL = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.FLOAT);
 
     /** Hitboxes it keeps (the most any genome needs, {@link Hegemon#hitboxes}). */
     public static final int BOXES = 32;
@@ -121,6 +125,10 @@ public class BlightHegemon extends Monster {
     private final List<Active> active = new ArrayList<>();
     private final Map<UUID, Double> dealt = new HashMap<>();
     private SeededRandom brain;
+    /** An Orrery relocating: where it reassembles, and when it next goes. A Roller: when its roll ends or starts. */
+    private Vec3 relocateTo;
+    private long nextRelocate, rollUntil, rollFrom;
+    private Vec3 rollAim;
 
     /** A move under way: told at {@code start}, landing at {@code fire}. */
     private static final class Active {
@@ -180,6 +188,9 @@ public class BlightHegemon extends Monster {
         entityData.define(PHASE, 1);
         entityData.define(FOCUS, -1);
         entityData.define(FOCUS_TICK, 0);
+        entityData.define(FEET, new CompoundTag());
+        entityData.define(ROLL, 0f);
+        entityData.define(SPEED, 0f);
     }
 
     /** Grows it from {@code g}, for {@code hive}, its arena centred on {@code home} with {@code radius}. */
@@ -294,7 +305,7 @@ public class BlightHegemon extends Monster {
     public double actAmount(double time) {
         double t = actTime(time);
         double f = switch (act()) {
-            case EXPOSE -> t < EXPOSE_IN ? t / EXPOSE_IN : t < EXPOSE_IN + EXPOSE_HOLD ? 1 : 1 - (t - EXPOSE_IN - EXPOSE_HOLD) / EXPOSE_IN;
+            case EXPOSE -> t < EXPOSE_IN ? t / EXPOSE_IN : t < EXPOSE_IN + EXPOSE_HOLD || kneeling() ? 1 : 1 - (t - EXPOSE_IN - EXPOSE_HOLD) / EXPOSE_IN;
             case UNSPOOL -> t / UNSPOOL_TICKS;
             case BLUEPRINT -> t / BLUEPRINT_TICKS;
             case ASSEMBLE -> t / ASSEMBLE_TICKS;
@@ -319,10 +330,69 @@ public class BlightHegemon extends Monster {
         if (g == null) return List.of();
         int act = act();
         double f = actAmount(time);
-        List<HegemonPose.Posed> posed = HegemonPose.at(g, act == EXPOSE ? HegemonPose.Act.EXPOSE : HegemonPose.Act.REST, act == EXPOSE ? f : 0, time);
+        List<HegemonPose.Posed> posed = HegemonPose.at(g, act == EXPOSE ? HegemonPose.Act.EXPOSE : HegemonPose.Act.REST, act == EXPOSE ? f : 0, time,
+                stance(g, time));
         if (act == UNSPOOL) return HegemonPose.unspool(posed, f);
         if (act == ASSEMBLE) return HegemonPose.unspool(posed, 1 - f);
         return posed;
+    }
+
+    // The parsed feet, cached against their tag.
+    private CompoundTag feetFrom;
+    private List<HegemonGait.Foot> feetParsed = List.of();
+
+    /** A Strider's planted feet (synced; the same on both sides). */
+    public List<HegemonGait.Foot> feet() {
+        CompoundTag t = entityData.get(FEET);
+        if (t != feetFrom) {
+            feetFrom = t;
+            List<HegemonGait.Foot> out = new ArrayList<>();
+            long[] l = t.getLongArray("F");
+            for (int i = 0; i + 7 < l.length; i += 8) {
+                out.add(new HegemonGait.Foot((int) l[i], new V3(Double.longBitsToDouble(l[i + 2]), Double.longBitsToDouble(l[i + 3]), Double.longBitsToDouble(l[i + 4])),
+                        new V3(Double.longBitsToDouble(l[i + 5]), Double.longBitsToDouble(l[i + 6]), Double.longBitsToDouble(l[i + 7])), l[i + 1]));
+            }
+            feetParsed = out;
+        }
+        return feetParsed;
+    }
+
+    private void setFeet(List<HegemonGait.Foot> feet) {
+        long[] l = new long[feet.size() * 8];
+        int i = 0;
+        for (HegemonGait.Foot f : feet) {
+            l[i++] = f.part();
+            l[i++] = f.start();
+            for (V3 v : new V3[]{f.from(), f.to()}) {
+                l[i++] = Double.doubleToRawLongBits(v.x());
+                l[i++] = Double.doubleToRawLongBits(v.y());
+                l[i++] = Double.doubleToRawLongBits(v.z());
+            }
+        }
+        CompoundTag t = new CompoundTag();
+        t.putLongArray("F", l);
+        entityData.set(FEET, t);
+    }
+
+    /** Whether it's a Strider down on its knees (half its legs cut). */
+    public boolean kneeling() {
+        HegemonGenome g = genome();
+        return g != null && HegemonGait.kneels(g, alive());
+    }
+
+    /** How it stands in the world at {@code time}: a Strider's feet and list, a Roller's roll, a Coil's pace. */
+    private HegemonPose.Stance stance(HegemonGenome g, double time) {
+        double pt = Mth.clamp(time - level().getGameTime(), 0, 1);
+        Vec3 o = getPosition((float) pt);
+        double yaw = Mth.rotLerp((float) pt, yRotO, getYRot());
+        java.util.Map<Integer, V3> feet = java.util.Map.of();
+        double[] list = {1, 0, 0};
+        if (g.locomotion() == Locomotion.STRIDER) {
+            feet = HegemonGait.inBody(feet(), new V3(o.x, o.y, o.z), yaw, time, 1 + Hegemon.span(strain()) * 0.04);
+            list = HegemonGait.list(g, alive());
+        }
+        return new HegemonPose.Stance(feet, new V3(list[0], 0, list[1]), list[2],
+                g.locomotion() == Locomotion.ROLLER ? entityData.get(ROLL) : Double.NaN, entityData.get(SPEED));
     }
 
     /**
@@ -594,6 +664,15 @@ public class BlightHegemon extends Monster {
         switch (act()) {
             case UNSPOOL -> {
                 if (t < UNSPOOL_TICKS) return;
+                if (relocateTo != null) {
+                    // An Orrery comes together again elsewhere (its blueprint shows where first).
+                    double y = ground(level, relocateTo);
+                    setPos(relocateTo.x, Double.isNaN(y) ? relocateTo.y : y, relocateTo.z);
+                    relocateTo = null;
+                    start(BLUEPRINT);
+                    playSound(SoundEvents.BEACON_ACTIVATE, 5f, 0.6f);
+                    return;
+                }
                 if (next == null) next = genome();
                 double cores = health.cores();
                 entityData.set(GENOME, write(next));
@@ -699,13 +778,43 @@ public class BlightHegemon extends Monster {
             setTarget(target);
         }
         long since = now - entityData.get(ACT_TICK);
-        if (act() == EXPOSE && since >= EXPOSE_IN * 2 + EXPOSE_HOLD) {
+        boolean kneel = kneeling();
+        if (kneel && act() != EXPOSE) {
+            expose(); // half its legs gone: down it goes, and stays
+            playSound(SoundEvents.WARDEN_ROAR, 4f, 1.2f);
+        } else if (act() == EXPOSE && since >= EXPOSE_IN * 2 + EXPOSE_HOLD && !kneel) {
             start(REST);
-        } else if (act() == REST && since >= EXPOSE_EVERY && target != null) {
+        } else if (act() == REST && since >= EXPOSE_EVERY && target != null && g.locomotion() != Locomotion.ROLLER) {
             expose();
         }
-        if (target != null) face(target.position(), g.locomotion() == Locomotion.DRIFTER ? 1.2f : 0.6f);
-        if (g.locomotion() == Locomotion.DRIFTER) drift(level, g, target);
+        Vec3 before = position();
+        switch (g.locomotion()) {
+            case DRIFTER -> {
+                if (target != null) face(target.position(), 1.2f);
+                drift(level, g, target);
+            }
+            case STRIDER -> {
+                if (target != null) face(target.position(), 0.8f);
+                walk(level, g, target, 0.35, 0.1);
+                feet(level, g, now, position().subtract(before));
+            }
+            case COIL -> {
+                if (target != null) face(target.position(), 1.5f);
+                walk(level, g, target, 0.3, 0.12);
+            }
+            case ROLLER -> roll(level, g, target, now);
+            case ORRERY -> {
+                if (target != null) face(target.position(), 0.4f);
+                walk(level, g, target, 0.4, 0.04);
+                if (target != null && now >= nextRelocate) relocate(level, target, now);
+            }
+            case ANCHOR -> {
+                if (target != null) face(target.position(), 0.3f);
+            }
+        }
+        double moved = position().subtract(before).horizontalDistance();
+        float pace = (float) Mth.clamp(moved / Math.max(1e-3, HegemonGait.speed(g, alive())), 0, 1);
+        if (Math.abs(pace - entityData.get(SPEED)) > 0.05) entityData.set(SPEED, pace);
         moves(level, g, now);
     }
 
@@ -745,6 +854,103 @@ public class BlightHegemon extends Monster {
         setDeltaMovement(Vec3.ZERO);
     }
 
+    /**
+     * Walking (a Strider over its legs, a Coil slithering, an Orrery's slow drift): after its target to a standoff of
+     * {@code stand} of its span, at its class's speed (still while it's down), keeping {@code settle} of the way to
+     * its height over the ground each tick, never out of its arena.
+     */
+    private void walk(ServerLevel level, HegemonGenome g, LivingEntity target, double stand, double settle) {
+        Vec3 pos = position();
+        Vec3 want = Vec3.ZERO;
+        double speed = HegemonGait.speed(g, alive());
+        if (target != null && act() == REST && speed > 0) {
+            Vec3 to = target.position().subtract(pos).multiply(1, 0, 1);
+            double d = to.length(), keep = Hegemon.span(strain) * stand;
+            if (d > keep + 2) want = to.normalize().scale(Math.min(speed, (d - keep) * 0.03));
+            else if (d < keep - 4) want = to.normalize().scale(-speed * 0.5);
+        }
+        Vec3 c = Vec3.atBottomCenterOf(centre());
+        Vec3 next = pos.add(want);
+        if (next.multiply(1, 0, 1).distanceTo(c.multiply(1, 0, 1)) > radius) next = pos;
+        double ground = ground(level, next);
+        double y = Double.isNaN(ground) ? next.y : Mth.lerp(settle, next.y, ground);
+        setPos(next.x, y, next.z);
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** A Strider's feet: planted where they stand, stepping on the counts toward where its body has gone. */
+    private void feet(ServerLevel level, HegemonGenome g, long now, Vec3 moved) {
+        V3 o = new V3(getX(), getY(), getZ());
+        java.util.function.ToDoubleBiFunction<Double, Double> ground = (x, z) -> ground(level, new Vec3(x, getY() + 2, z));
+        List<HegemonGait.Foot> was = feet();
+        List<HegemonGait.Foot> now2 = was.isEmpty() ? HegemonGait.plant(g, o, getYRot(), ground)
+                : HegemonGait.step(g, alive(), was, o, getYRot(), new V3(moved.x, 0, moved.z), now, ground);
+        if (!now2.equals(was)) {
+            setFeet(now2);
+            for (HegemonGait.Foot f : now2) {
+                if (f.start() == now) level.playSound(null, f.to().x(), f.to().y(), f.to().z(), SoundEvents.RAVAGER_STEP,
+                        net.minecraft.sounds.SoundSource.HOSTILE, 1.6f, 0.5f);
+            }
+        }
+    }
+
+    /**
+     * A Roller's way: it turns its axle across its way, rolls at a point by its target for a few seconds, then stops
+     * and unfolds over its hub (its core in reach while it's open, and its moves come then), and goes again.
+     */
+    private void roll(ServerLevel level, HegemonGenome g, LivingEntity target, long now) {
+        if (act() != REST) return; // open: it stays put
+        if (rollAim == null) {
+            if (target == null || now < rollFrom) return;
+            Vec3 off = new Vec3(brain.nextDouble() - 0.5, 0, brain.nextDouble() - 0.5).normalize().scale(Hegemon.span(strain) * 0.3);
+            rollAim = target.position().add(off);
+            rollUntil = now + 100;
+        }
+        Vec3 to = rollAim.subtract(position()).multiply(1, 0, 1);
+        if (to.length() < 1.5 || now >= rollUntil) {
+            // There (or rolled long enough): it stops and opens.
+            rollAim = null;
+            rollFrom = now + EXPOSE_IN * 2 + EXPOSE_HOLD + 20;
+            expose();
+            return;
+        }
+        // Its axle across its way: its body's x runs the way it rolls.
+        float want = (float) Math.toDegrees(Math.atan2(to.z, to.x));
+        float yaw = Mth.approachDegrees(getYRot(), want, 6);
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+        if (Math.abs(Mth.wrapDegrees(yaw - want)) > 20) return; // turning first
+        Vec3 before = position();
+        walkTo(level, rollAim, HegemonGait.speed(g, alive()));
+        double r = Hegemon.span(strain) * 0.3 + 1;
+        entityData.set(ROLL, (float) (entityData.get(ROLL) + position().subtract(before).horizontalDistance() / r));
+    }
+
+    private void walkTo(ServerLevel level, Vec3 at, double speed) {
+        Vec3 pos = position();
+        Vec3 to = at.subtract(pos).multiply(1, 0, 1);
+        Vec3 next = pos.add(to.length() < 1e-3 ? Vec3.ZERO : to.normalize().scale(Math.min(speed, to.length())));
+        Vec3 c = Vec3.atBottomCenterOf(centre());
+        if (next.multiply(1, 0, 1).distanceTo(c.multiply(1, 0, 1)) > radius) next = pos;
+        double ground = ground(level, next);
+        setPos(next.x, Double.isNaN(ground) ? next.y : Mth.lerp(0.2, next.y, ground), next.z);
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** An Orrery relocates: it comes apart, shows its blueprint where it's going, and comes together there. */
+    private void relocate(ServerLevel level, LivingEntity target, long now) {
+        nextRelocate = now + 520;
+        double a = brain.nextDouble() * Math.PI * 2, d = Hegemon.span(strain) * 0.4;
+        Vec3 at = target.position().add(Math.cos(a) * d, 0, Math.sin(a) * d);
+        Vec3 c = Vec3.atBottomCenterOf(centre());
+        if (at.multiply(1, 0, 1).distanceTo(c.multiply(1, 0, 1)) > radius) return;
+        relocateTo = at;
+        active.clear();
+        start(UNSPOOL);
+        playSound(SoundEvents.BEACON_DEACTIVATE, 4f, 0.7f);
+    }
+
     /** The top of the ground under {@code at}, looking from a little over it down 24, or NaN for none. */
     private double ground(ServerLevel level, Vec3 at) {
         BlockPos.MutableBlockPos p = BlockPos.containing(at.x, at.y + 4, at.z).mutable();
@@ -778,7 +984,10 @@ public class BlightHegemon extends Monster {
                 it.remove();
             }
         }
-        if (!HegemonMoves.onBeat(now) || act() == EXPOSE) return;
+        if (!HegemonMoves.onBeat(now)) return;
+        // A Drifter holds still while it dips (your window); a Roller attacks only once it has stopped and opened.
+        boolean open = act() == EXPOSE;
+        if (g.locomotion() == Locomotion.DRIFTER && open || g.locomotion() == Locomotion.ROLLER && !open) return;
         List<ServerPlayer> players = arena(level);
         if (players.isEmpty() || active.size() >= Hegemon.threats(phase(), players.size())) return;
         double span = Hegemon.span(strain);

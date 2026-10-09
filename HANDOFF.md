@@ -4157,3 +4157,25 @@ Jams: "continue with the hegemon implementation". Step 3 of the design's build o
   (project files blight/hegemon_rewrite.png). Tests: BlightHegemonFightTest.
 - Not yet: plates turning to face the biggest threat, Wall, Toll, set pieces (section 8), conduits (Crucible step 5),
   multiplayer part spreading beyond the per-move random target. Next: step 4 (Strider, Coil, Orrery, Roller, Anchor).
+
+## rf198: Hegemons, part 3 step 4 (each class's way of moving)
+
+Jams: "Onto step 4". Not playtested.
+
+- core/blight/hegemon/HegemonGait: a Strider's feet are planted in the world (Foot: shin part, from/to world, start
+  tick) and step in two alternating groups (copy % 2) on 10-tick counts once 1.2 blocks behind where they'd stand
+  (leading by 1.5 steps of velocity), lifted in an arc; toBody/toWorld frames (= BlightHegemon.world); list(): a
+  lean of up to 0.25 rad toward cut legs; kneels(): half its legs or more cut; speed() per class (Strider scales
+  with legs left, 0 kneeling).
+- HegemonPose.Stance (feet in body frame, tilt, roll, moving): legs IK to the planted feet; a Roller's roll angle
+  from distance rolled (synced ROLL) instead of its clock; a Coil's spine wave grows with its pace (synced SPEED).
+- entity/BlightHegemon: synced FEET (long array, updated only when a foot steps), ROLL, SPEED. Strider walks to a
+  0.35-span standoff and kneels (EXPOSE held) once half its legs are cut; Coil slithers to 0.3 span; Roller turns
+  its axle across its way, rolls at a point near its target for up to 5 s, stops and unfolds (EXPOSE: core in
+  reach, and only then attacks), repeats; Orrery drifts at 0.02 and every 26 s relocates (UNSPOOL, moves, shows its
+  BLUEPRINT at the new spot, ASSEMBLE: standing in it hurts); Anchor stays rooted. Drifters hold their moves while
+  dipped; Rollers attack only while open.
+- tools/hegemon_preview/ingame.sh walk <seed> [strain] [cut] (blight/hegemon_strider_walk.png, _kneel.png).
+  Tests: BlightHegemonGaitTest (frames round trip, planted feet don't slide and stay in reach, list and kneel).
+- Not yet: breaking the Crucible's own pieces as it moves (step 5), wall-climbing Coils, pathing round obstacles.
+  Next: step 5, the Crucible.

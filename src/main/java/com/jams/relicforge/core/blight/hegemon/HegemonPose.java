@@ -57,8 +57,23 @@ public final class HegemonPose {
         }
     }
 
+    /**
+     * How it stands in the world, beyond its genome, act and time (step 4's gaits): where a Strider's feet are planted
+     * (by shin part index, in the body's frame; a missing one stands where it stood at rest), a lean of {@code tilt}
+     * radians about {@code tiltAxis} (a Strider listing on cut legs), how far a Roller has rolled ({@code roll},
+     * radians; NaN: it turns on its own clock) and how fast it moves (0-1: a Coil's spine slithers harder).
+     */
+    public record Stance(java.util.Map<Integer, V3> feet, V3 tiltAxis, double tilt, double roll, double moving) {
+        public static final Stance NONE = new Stance(java.util.Map.of(), V3.X, 0, Double.NaN, 0);
+    }
+
     /** Its parts posed at {@code time} (ticks), {@code amount} (0-1) of the way into {@code act}. */
     public static List<Posed> at(HegemonGenome g, Act act, double amount, double time) {
+        return at(g, act, amount, time, Stance.NONE);
+    }
+
+    /** As {@link #at(HegemonGenome, Act, double, double)}, standing as {@code stance} says. */
+    public static List<Posed> at(HegemonGenome g, Act act, double amount, double time, Stance stance) {
         List<HegemonPart> parts = g.parts();
         HegemonPart root = parts.get(0);
         Locomotion loco = g.locomotion();
@@ -69,8 +84,9 @@ public final class HegemonPose {
             body = Xf.turn(V3.UP, time * 0.004, V3.ZERO);
             body = Xf.move(new V3(0, Math.sin(time * 0.05) * 0.5 * (1 - ex), 0)).then(body);
         } else if (loco == Locomotion.ROLLER) {
-            body = Xf.turn(V3.Z, time * 0.02 * (1 - ex), root.at());
+            body = Xf.turn(V3.Z, Double.isNaN(stance.roll()) ? time * 0.02 * (1 - ex) : -stance.roll(), root.at());
         }
+        if (stance.tilt() != 0) body = Xf.turn(stance.tiltAxis(), stance.tilt(), new V3(root.at().x(), 0, root.at().z())).then(body);
         if (ex > 0 && loco != Locomotion.COIL && loco != Locomotion.ANCHOR) {
             double drop = Math.max(0, root.at().y() - root.size() - 2.5);
             body = Xf.move(new V3(0, -drop * ex, 0)).then(body);
@@ -80,14 +96,14 @@ public final class HegemonPose {
         for (int i = 0; i < parts.size(); i++) {
             HegemonPart p = parts.get(i);
             Xf parent = p.parent() < 0 ? body : xf[p.parent()];
-            Xf local = local(g, p, i, time, ex);
+            Xf local = local(g, p, i, time, ex, stance.moving());
             xf[i] = local == null ? parent : parent.then(local);
             V3 at = xf[i].apply(p.at()), axis = xf[i].rot(p.dir());
             // A shell's plate faces out from what it orbits (its dir is the orbit's axis).
             if (p.has(HegemonPart.ORBIT) && p.kind() == Kind.PLATE && p.parent() >= 0) axis = at.sub(out.get(p.parent()).at()).unit();
             out.add(new Posed(i, p, at, at.add(axis.mul(longPart(p) ? p.size() : 0)), axis));
         }
-        if (loco == Locomotion.STRIDER) legs(parts, out);
+        if (loco == Locomotion.STRIDER) legs(parts, out, stance.feet());
         return out;
     }
 
@@ -114,7 +130,7 @@ public final class HegemonPose {
     }
 
     /** A part's own motion about its pivot, or null for none. */
-    private static Xf local(HegemonGenome g, HegemonPart p, int i, double time, double ex) {
+    private static Xf local(HegemonGenome g, HegemonPart p, int i, double time, double ex, double moving) {
         HegemonPart parent = p.parent() >= 0 ? g.parts().get(p.parent()) : null;
         if (p.has(HegemonPart.ORBIT) && parent != null) {
             // Round its own shell's axis (its dir), the inner shells faster.
@@ -148,24 +164,25 @@ public final class HegemonPose {
             }
             case FILAMENT -> p.has(HegemonPart.LEG) || p.has(HegemonPart.FOOT) ? null
                     : Xf.turn(p.dir().perpendicular(), 0.18 * Math.sin(time * 0.07 + i * 0.9), p.at());
-            case SPAR -> p.has(HegemonPart.CHAIN) ? Xf.turn(V3.UP, 0.12 * Math.sin(time * 0.06 - i * 0.5), p.at()) : null;
+            // A Coil's spine: a slow sway at rest, a travelling wave while it slithers.
+            case SPAR -> p.has(HegemonPart.CHAIN) ? Xf.turn(V3.UP, (0.12 + 0.22 * moving) * Math.sin(time * (0.06 + 0.12 * moving) - i * 0.5), p.at()) : null;
             default -> null;
         };
     }
 
     /** A Strider's legs: each foot stays where it stands, the knee found from the hip by two-bone IK. */
-    private static void legs(List<HegemonPart> parts, List<Posed> out) {
+    private static void legs(List<HegemonPart> parts, List<Posed> out, java.util.Map<Integer, V3> feet) {
         for (int i = 0; i < parts.size(); i++) {
             HegemonPart shin = parts.get(i);
             if (!shin.has(HegemonPart.FOOT)) continue;
             HegemonPart thigh = parts.get(shin.parent());
-            V3 hip = out.get(shin.parent()).at(), foot = shin.end();
+            V3 hip = out.get(shin.parent()).at(), foot = feet.getOrDefault(i, shin.end());
             double l1 = thigh.size(), l2 = shin.size();
             V3 to = foot.sub(hip);
             double d = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min(l1 + l2 - 1e-3, to.length()));
             V3 u = to.unit();
             // Bend the way it bent at rest: up and out.
-            V3 restMid = thigh.at().add(foot).mul(0.5);
+            V3 restMid = thigh.at().add(shin.end()).mul(0.5);
             V3 pole = shin.at().sub(restMid);
             V3 v = pole.sub(u.mul(pole.dot(u)));
             v = v.length() < 1e-6 ? V3.UP : v.unit();

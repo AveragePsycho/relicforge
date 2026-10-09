@@ -227,7 +227,63 @@ public final class HegemonShot {
         ImageIO.write(img, "png", new File(out));
     }
 
+    /** A Strider walking: frames {@code every} ticks apart, its feet planted in the world as its body passes over. */
+    static void walk(String out, long seed, int strain, boolean cutTwo) throws Exception {
+        HegemonGenome g = HegemonGen.generate(seed, strain, Aspect.HOLLOW, HegemonGenome.Locomotion.STRIDER);
+        long[] bits = HegemonBoxes.all(g.parts().size());
+        if (cutTwo) {
+            List<Integer> shins = com.jams.relicforge.core.blight.hegemon.HegemonGait.shins(g, null);
+            for (int i = 0; i < Math.min(2, shins.size() - 1); i++) {
+                int t = g.parts().get(shins.get(i)).parent();
+                bits[t / 64] &= ~(1L << (t % 64));
+            }
+        }
+        boolean[] alive = HegemonBoxes.alive(g.parts(), bits);
+        var gait = com.jams.relicforge.core.blight.hegemon.HegemonGait.class;
+        com.jams.relicforge.core.blight.hegemon.V3 o = com.jams.relicforge.core.blight.hegemon.V3.ZERO;
+        double yaw = -90; // its body's +z (its front) along world +x
+        var feet = com.jams.relicforge.core.blight.hegemon.HegemonGait.plant(g, o, yaw, (x, z) -> 0.0);
+        double speed = Math.max(0.0, com.jams.relicforge.core.blight.hegemon.HegemonGait.speed(g, alive));
+        var v = new com.jams.relicforge.core.blight.hegemon.V3(speed, 0, 0);
+        float[] c = {((g.aspect().colour >> 16) & 255) / 255f, ((g.aspect().colour >> 8) & 255) / 255f, (g.aspect().colour & 255) / 255f};
+        int frames = 6, every = 12, cell = 420;
+        BufferedImage img = canvas(frames * cell, cell);
+        long t = 0;
+        for (int fr = 0; fr < frames; fr++) {
+            for (int k = 0; k < every; k++, t++) {
+                o = o.add(v);
+                feet = com.jams.relicforge.core.blight.hegemon.HegemonGait.step(g, alive, feet, o, yaw, v, t, (x, z) -> 0.0);
+            }
+            double[] list = com.jams.relicforge.core.blight.hegemon.HegemonGait.list(g, alive);
+            boolean kneel = com.jams.relicforge.core.blight.hegemon.HegemonGait.kneels(g, alive);
+            var stance = new HegemonPose.Stance(com.jams.relicforge.core.blight.hegemon.HegemonGait.inBody(feet, o, yaw, t, 1.8),
+                    new com.jams.relicforge.core.blight.hegemon.V3(list[0], 0, list[1]), list[2], Double.NaN, 1);
+            List<HegemonPose.Posed> posed = HegemonPose.at(g, kneel ? HegemonPose.Act.EXPOSE : HegemonPose.Act.REST, kneel ? 1 : 0, t, stance);
+            List<Quad> quads = new ArrayList<>();
+            PoseStack pose = new PoseStack();
+            HegemonRenderer.Draw chitin = new HegemonRenderer.Draw(pose, new Catcher(quads, false), 0, 0xF000F0, 0, t, c);
+            for (HegemonPose.Posed p : posed) if (alive[p.index()]) HegemonRenderer.chitin(chitin, p);
+            HegemonRenderer.Draw lit = new HegemonRenderer.Draw(pose, new Catcher(quads, true), 0, 0xF000F0, 0, t, c);
+            for (HegemonPose.Posed p : posed) if (alive[p.index()]) HegemonRenderer.lit(lit, p);
+            // A ground grid under it, fixed in the world (moving back as it walks forward), so planted feet show.
+            for (int gx = -12; gx <= 12; gx += 2) {
+                for (int gz = -12; gz <= 12; gz += 2) {
+                    var wpt = com.jams.relicforge.core.blight.hegemon.HegemonGait.toBody(new com.jams.relicforge.core.blight.hegemon.V3(Math.round(o.x() / 2) * 2 + gx, 0, gz), o, yaw);
+                    float x = (float) wpt.x(), z = (float) wpt.z();
+                    quads.add(new Quad(new float[]{x - 0.08f, 0, z - 0.08f, x + 0.08f, 0, z - 0.08f, x + 0.08f, 0, z + 0.08f, x - 0.08f, 0, z + 0.08f}, 0.3f, 0.3f, 0.35f, true, 0, 1, 0));
+                }
+            }
+            raster(quads, img, fr * cell, 0, cell, fit(g) * 1.1);
+            label(img, fr * cell, 0, g.name() + " t=" + t + (kneel ? " (kneeling)" : ""));
+        }
+        ImageIO.write(img, "png", new File(out));
+    }
+
     public static void main(String[] a) throws Exception {
+        if (a[0].equals("walk")) {
+            walk(a[1], Long.parseLong(a[2]), Integer.parseInt(a[3]), a.length > 4 && a[4].equals("cut"));
+            return;
+        }
         if (a[0].equals("rewrite")) {
             rewrite(a[1], Long.parseLong(a[2]), Integer.parseInt(a[3]), a[4]);
             return;
