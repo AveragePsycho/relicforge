@@ -3607,3 +3607,15 @@ worn spot on the carpet look better.
 ## rf173: sky-screen clouds slowed
 
 Jams: slow the clouds to 4x their rf170 speed. `SkyScreens.CLOUD_SPEED` 6 -> 2 world units a tick.
+
+## rf174: sky screens stop costing frames
+
+Jams: the screens pull a lot of framerate, with regular dips.
+- The regular dips were the picture repaint: all 164k texels (an acos, two exps and the star lattice each) in one
+  frame every 1-3 s. Now a `PaintJob` paints `ROWS_PER_FRAME` (12) rows a frame and uploads when done (~14 frames per
+  repaint); sun and moon glow maths are skipped where they are negligible. Only the very first paint runs whole.
+- The parts that never change shape (the picture's 1440 screens, the seams, the wall screens, the fog bank) are
+  baked once into static `VertexBuffer`s round the dome's floor and drawn with a pose translated by the camera's
+  height; the wall and fog are baked white and tinted with `setShaderColor` (the horizon). Only the clouds and the
+  out-of-sync screens/events are built per frame, without per-vertex allocations.
+- Not playtested; compile-checked only.
