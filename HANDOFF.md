@@ -3690,6 +3690,16 @@ Jams: the rf175 Facsimile warp "just looks like a sloppy retexture". Now the Bli
 - Test: `BlightFacsimileTest.theBlightTakesTheBodyApartAndNeverShowsAFace`. Preview: project files
   `blight/step3b_facsimile_warp.png`. Not playtested; watch frame cost on big centipedes at Hollowed (cells recurse).
 
+
+## rf178: the Pool Rooms' ambience, calm and sad
+
+Jams: the Pool Rooms' ambience should be more melancholic and calm; the washing sound wasn't great.
+- `pool_hum` (`gen_backrooms_sounds.pool_hum`, `python3 tools/gen_backrooms_sounds.py pool`) is now a 32 s loop: a soft
+  organ-like pad drifting between D minor nine and B flat major seven, a slow swell of still water under it, and now
+  and then a high note like a drop falling into a pool, all through a long, soft tiled reverb. The old 900 Hz lapping
+  noise (the "wash") is gone. The far-off drip and splash stay. A copy: /mnt/project-files/backrooms/v12/pool_ambience.ogg.
+  Not heard in game.
+
 ## rf179: the Blight, step 3: hunting, mutations, the Hive's alert, spread by wounds
 
 Step 3 of project files `blight/blight-design.md`. Numbers in `core/blight/Behaviour` (`BlightBehaviourTest`, 4).
