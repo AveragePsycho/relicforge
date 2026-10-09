@@ -95,6 +95,42 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         sink = entity.sunk(partial) * (float) (body.heightBlocks() + 0.3);
         shudder = entity.mutating() ? ageInTicks : -1;
         wearing = entity.borrowedFace().isPresent();
+        // Blighted (client.blight.BlightFacsimile): faces sealed, growths taken, neck links and arms floating apart.
+        blightHidden = com.jams.relicforge.client.blight.BlightFacsimile.mangle(entity, body, frames, ageInTicks);
+    }
+
+    /** Bones the Blight has taken this frame (not drawn), or null. */
+    private boolean[] blightHidden;
+
+    /** The body being drawn this frame and its bone frames (body space), or null before the first pose. */
+    public BodyAssembly.Assembled body() {
+        return body;
+    }
+
+    public Mat4[] frames() {
+        return frames;
+    }
+
+    /**
+     * Moves the pose from the renderer's model space into the body's own space (pixels, Y up, front -Z), as the body is
+     * drawn this frame (rising from the ground, convulsing). The caller pushes and pops.
+     */
+    public void bodySpace(PoseStack pose) {
+        // (The renderer's space is upside down here: +y is down.) Still rising from the ground; or convulsing.
+        if (sink > 0) pose.translate(0, sink, 0);
+        if (heave != 0) pose.translate(0, -heave, 0);
+        if (stepLag != 0) pose.translate(0, -stepLag, 0);
+        if (shudder >= 0) {
+            float j = (float) (0.06 * body.scale());
+            pose.translate(Mth.sin(shudder * 2.9f) * j, Mth.sin(shudder * 4.1f) * j * 0.5f, Mth.cos(shudder * 3.7f) * j);
+            float swell = 1 + 0.04f * Mth.sin(shudder * 0.9f);
+            pose.scale(swell, 1 / swell, swell);
+        }
+        // Undo the living-entity renderer's flip so the body draws in its own space: Y up, front -Z.
+        pose.translate(0, 1.501, 0);
+        pose.scale(-1, -1, 1);
+        float s = (float) (body.scale() / 16.0);
+        pose.scale(s, s, s);
     }
 
     @Override
@@ -137,21 +173,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     private void draw(PoseStack pose, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a, boolean borrowed) {
         if (body == null || genome == null || frames == null || frames.length != body.bones().size()) return;
         pose.pushPose();
-        // (The renderer's space is upside down here: +y is down.) Still rising from the ground; or convulsing.
-        if (sink > 0) pose.translate(0, sink, 0);
-        if (heave != 0) pose.translate(0, -heave, 0);
-        if (stepLag != 0) pose.translate(0, -stepLag, 0);
-        if (shudder >= 0) {
-            float j = (float) (0.06 * body.scale());
-            pose.translate(Mth.sin(shudder * 2.9f) * j, Mth.sin(shudder * 4.1f) * j * 0.5f, Mth.cos(shudder * 3.7f) * j);
-            float swell = 1 + 0.04f * Mth.sin(shudder * 0.9f);
-            pose.scale(swell, 1 / swell, swell);
-        }
-        // Undo the living-entity renderer's flip so the body draws in its own space: Y up, front -Z.
-        pose.translate(0, 1.501, 0);
-        pose.scale(-1, -1, 1);
-        float s = (float) (body.scale() / 16.0);
-        pose.scale(s, s, s);
+        bodySpace(pose);
 
         List<BodyAssembly.Placed> bones = body.bones();
         Matrix4f base = pose.last().pose();
@@ -161,7 +183,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         long seed = genome.seed();
         for (int i = 0; i < bones.size(); i++) {
             BodyAssembly.Placed p = bones.get(i);
-            if (p.cubes().isEmpty()) continue;
+            if (p.cubes().isEmpty() || (blightHidden != null && i < blightHidden.length && blightHidden[i])) continue;
             Mat4 f = frames[i];
             Matrix3f n = new Matrix3f(baseNormal).mul(rotation(f));
             Matrix4f cm = new Matrix4f(base).mul(matrix(f)).scale(1, (float) p.stretch(), 1);

@@ -1009,8 +1009,16 @@ public class Facsimile extends Monster {
             boolean standing = onGround() || (!Double.isNaN(below) && Math.abs(below - getY()) < 0.3) || on != SurfaceFrame.Mode.GROUND;
             boolean grounded = standing && !isInWater() && !isInLava() && deathTime == 0 && !isPassenger();
             rig.hold(surface == null ? 0 : surface.homeRaise(), surface == null ? 0 : surface.hug());
+            // Blighted, it steps to its Hive's counts, like everything of that Hive (core.blight.Rot.count).
+            long hive = com.jams.relicforge.blight.Blight.clientHive.applyAsLong(this);
+            String gait = g.gait();
+            if (hive != Long.MIN_VALUE) {
+                gait = "hive";
+                rig.beat(com.jams.relicforge.core.blight.Rot.count(level().getGameTime(), hive,
+                        com.jams.relicforge.core.blight.Rot.BEAT, com.jams.relicforge.core.blight.Rot.COUNTS));
+            }
             rig.tick(frame, new double[]{getX() - xo, getY() - yo, getZ() - zo}, surface == null ? null : surface.surfaceUp(),
-                    grounded, holding(), g.gait(), terrain);
+                    grounded, holding(), gait, terrain);
             lift = rig.fit(1f, frame).dy() * body.scale() / 16.0;
         }
         HandRig hands = rigging.hands();
@@ -1083,42 +1091,12 @@ public class Facsimile extends Monster {
                 .map(p -> FacsimileKit.kit(p.attacks())).orElse(java.util.Set.of());
     }
 
-    /** The world as the rigs feel it: the ground under a spot, and the first solid face along a line. */
-    private final LimbRig.Ground terrain = new LimbRig.Ground() {
-        @Override
-        public double surface(double x, double z, double nearY) {
-            return groundAt(x, z, nearY);
-        }
-
-        @Override
-        public double[] cast(double x0, double y0, double z0, double x1, double y1, double z1) {
-            BlockHitResult hit = level().clip(new ClipContext(new Vec3(x0, y0, z0), new Vec3(x1, y1, z1),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, Facsimile.this));
-            if (hit.getType() == HitResult.Type.MISS || hit.isInside()) return null;
-            Vec3 at = hit.getLocation();
-            Direction face = hit.getDirection();
-            return new double[]{at.x, at.y, at.z, face.getStepX(), face.getStepY(), face.getStepZ()};
-        }
-
-        @Override
-        public boolean inside(double x, double y, double z) {
-            BlockPos pos = BlockPos.containing(x, y, z);
-            BlockState state = level().getBlockState(pos);
-            if (state.isAir()) return false;
-            double lx = x - pos.getX(), ly = y - pos.getY(), lz = z - pos.getZ();
-            for (AABB box : state.getCollisionShape(level(), pos).toAabbs()) {
-                if (box.contains(lx, ly, lz)) return true;
-            }
-            return false;
-        }
-    };
+    /** The world as the rigs feel it: the ground under a spot, and the first solid face along a line (shared: LevelGround). */
+    private final LevelGround terrain = new LevelGround(this);
 
     /** The top of whatever solid is under (x, z), looking from a block above {@code nearY} to three below. */
     private double groundAt(double x, double z, double nearY) {
-        BlockHitResult hit = level().clip(new ClipContext(new Vec3(x, nearY + 1.1, z), new Vec3(x, nearY - 3, z),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-        // Starting inside something (beside a wall, under a low roof) finds nothing: not the inside of the block.
-        return hit.getType() == HitResult.Type.MISS || hit.isInside() ? Double.NaN : hit.getLocation().y;
+        return terrain.surface(x, z, nearY);
     }
 
     // --- behaviour --------------------------------------------------------------------------------

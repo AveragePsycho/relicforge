@@ -3607,3 +3607,35 @@ worn spot on the carpet look better.
 ## rf173: sky-screen clouds slowed
 
 Jams: slow the clouds to 4x their rf170 speed. `SkyScreens.CLOUD_SPEED` 6 -> 2 world units a tick.
+
+## rf175: the Blight walks to its Hive; blighted Facsimiles; Hollowed and stilts
+
+Survey and Jams's answers (2026-10-09, all five recommended): project files `blight/blight-ik-facsimile-survey.md`.
+Preview (offline, real plans and the real rig): `blight/step3_ik_hollowed.png`.
+- **Shared ground:** `entity/LevelGround` is the Facsimile's old `terrain` (ground under a spot, casts, inside), used by
+  Facsimiles and the Blight's rigs.
+- **Lockstep:** `LimbRig` has a `hive` gait: steps only on the Hive's counts (`Rot.count`, ten to a beat, groups taking
+  turns, set with `rig.beat(group)` before each tick), 2-tick snapped steps lifted high. A blighted Facsimile's own rig
+  switches to it (`Blight.clientHive`, filled in by `ClientBlight`).
+- **Legs on strings:** `core/blight/Puppet` makes `BodyLimbs.Limb`s for detached legs that reach the ground (and for
+  stilts); `client/blight/BlightRig` ticks a `LimbRig` per creature as it's drawn and turns world points into model
+  space (`ToModel`: Pre's pose inverse times the layer's). `BlightMangler.hang` puts a detached leg's far end on its
+  foothold, pointing back at its joint, the gap (at least 1.5 px) opening as the body walks on.
+- **Facsimiles:** `core/blight/FacsimileBlight` (`BlightFacsimileTest`, 2): an Anatomy from the bones (root = half a turn
+  about Z so the generic planner reads them), comb/crown/core/tethers from `Mangle`, chitin plates with a lit slit
+  over every face showing a feature (half when blighted, all when deep), growth bones hidden and replaced by spines
+  (deep), neck links and a biped's free arms split off with their subtrees (deep). Hooked at the end of
+  `FacsimileModel.setupAnim` (`client/blight/BlightFacsimile`); `FacsimileModel.bodySpace` is the body-space transform
+  the layer draws growths in.
+- **Hollowed:** `Strain.HOLLOWED` (stage 4) from strain 60; rot stage 4. `Mangle.hollowed`: drawn 1.25x (top-level
+  part scales), limbs and head float out flat round the body (`Explode`), body a husk at 50-60% in a chitin cage with a
+  core (`Hollow`: drawn with `ModelPart.Cube.compile`), 3-6 head copies turning in a ring over it (`Ring`), buds on both
+  cheeks, 3-5 tethers. Facsimiles at Hollowed keep their own body (deep look plus the hollowed comb).
+- **Stilts:** `Mangle.Stilt` 3/4/6/8 chitin legs of 2-4 segments, radial or mirrored, body raised by half its old legs
+  (max 10 px); `Puppet` feet planted by the rig, bent by `LimbIK.solve` each frame from a rest chain bowed toward the
+  knees (no flicker), drawn as tapering chitin bars with lit joints.
+- **Tests:** `BlightPuppetTest` (7): cow feet, arms aren't feet, counts shared and alternating, hive gait steps only on
+  counts and keeps up, Hollowed from 60, hollowed cow plan and stilts reach, stilts bend to footholds.
+- **Check in game:** marionette legs on cows/pigs/sheep while walking; stilts on big or scaled mobs (the rig's scale is
+  measured from the frame); hitbox vs. raised body; Hollowed creatures' armour/held items (part scale isn't copied to
+  armour models); blighted Facsimiles' plates on borrowed faces; frame rate with `/relicforge blight area 8 70`.

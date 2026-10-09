@@ -15,7 +15,8 @@ import java.util.List;
  * The gait shapes the stepping: stutter teleports each foot to its new spot, glide never lifts its
  * feet (they slide far behind, then skate to catch up), scuttle takes many quick low steps, limp
  * scrapes its bad leg along the ground, drag hauls the body along on long reaching arm-pulls, and
- * offbeat steps a little wrong every time (too quick, too slow, too high). A centipede doesn't
+ * offbeat steps a little wrong every time (too quick, too slow, too high), and hive (the Blight's) steps only on its
+ * Hive's beat, one group on each count, quick and high, then stands still till the next count. A centipede doesn't
  * take turns in two groups: a wave of steps runs up its body from the tail to the head.
  *
  * A foot in the air never passes through the ground: stepping up onto a ledge, it rises over the
@@ -98,6 +99,17 @@ public final class LimbRig {
     private double raise;
     /** How far it presses itself down to what it's on, past where its legs would hold it, body pixels (hugging a wall). */
     private double hug;
+
+    /** The hive gait's count this tick: which group steps now, or -1 between counts (see {@link #beat}). */
+    private int count = -1;
+
+    /**
+     * For the hive gait: the Hive's count this tick ({@code group}: the group that steps on it, 0 or 1), or -1 between
+     * counts. Set before each {@link #tick}. Everything of one Hive gets the same counts, so a herd steps together.
+     */
+    public void beat(int group) {
+        count = group;
+    }
 
     public LimbRig(List<BodyLimbs.Limb> limbs, String family) {
         this(limbs, family, family.equals("many"));
@@ -345,6 +357,12 @@ public final class LimbRig {
                     go[i] = passes || settle;
                     anyStepping |= settle;
                 }
+            } else if (gait.equals("hive")) {
+                // Only on a count: that count's group, and any foot left a stride behind whatever its group.
+                for (int i = 0; i < n; i++) {
+                    if (stepping[i] || count < 0) continue;
+                    go[i] = (group[i] == count && offs[i] > strides[i] * 0.15) || offs[i] > strides[i];
+                }
             } else {
                 for (int i = 0; i < n; i++) {
                     if (stepping[i]) continue;
@@ -355,7 +373,7 @@ public final class LimbRig {
             }
             for (int i = 0; i < n; i++) {
                 if (stepping[i] || held[i]) continue;
-                boolean urgent = offs[i] > strides[i] * 1.5;
+                boolean urgent = offs[i] > strides[i] * 1.5 && (!gait.equals("hive") || count >= 0);
                 if (!urgent && !go[i]) continue;
                 stepping[i] = true;
                 t[i] = 0;
@@ -458,6 +476,7 @@ public final class LimbRig {
             case "drag" -> d += limb.kind() == BodyAssembly.Kind.ARM ? 2 : 0;
             case "limp" -> d = limb.kind() == BodyAssembly.Kind.LEG && limb.side() < 0 ? d * 2 + 1 : d;
             case "offbeat" -> d = Math.max(2, d - 1 + (int) (unit(roll) * 4));     // never quite the same twice
+            case "hive" -> d = 2;                                                   // snapped, never strolled
             default -> {}
         }
         return d;
@@ -470,6 +489,7 @@ public final class LimbRig {
             case "scuttle" -> a * 0.6;
             case "limp" -> limb.kind() == BodyAssembly.Kind.LEG && limb.side() < 0 ? 0 : a;   // scraped along
             case "drag" -> limb.kind() == BodyAssembly.Kind.ARM ? a * 1.4 : a;
+            case "hive" -> a * 1.5;                                                 // lifted high, like on a string
             default -> a;
         };
     }
