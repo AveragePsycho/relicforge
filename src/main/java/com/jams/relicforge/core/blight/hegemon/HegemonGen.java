@@ -31,6 +31,42 @@ public final class HegemonGen {
 
     /** As {@link #generate(long, int, Aspect)}, but of class {@code only} (null: rolled), for the debug command. */
     public static HegemonGenome generate(long seed, int strain, Aspect aspect, Locomotion only) {
+        return generate(seed, strain, aspect, only, Limits.NONE);
+    }
+
+    /**
+     * What a Rewrite allows a regrown body (section 6): at most {@code parts} parts and {@code cores} cores (what
+     * survived, plus a little), grown {@code deeper} levels past its strain's depth.
+     */
+    public record Limits(int parts, int cores, int deeper) {
+        public static final Limits NONE = new Limits(Hegemon.MAX_PARTS, Integer.MAX_VALUE, 0);
+
+        /** The fewest parts any body can be built in. */
+        public static final int FLOOR = 18;
+
+        boolean allows(HegemonGenome g) {
+            return g.parts().size() <= Math.max(FLOOR, parts) && g.cores() <= Math.max(1, cores);
+        }
+    }
+
+    /**
+     * A Rewrite's regrowth (section 6): of a few bodies grown from {@code seed} within {@code limits}, the fullest
+     * (the most parts it's allowed), so a Hegemon that lost little comes back about as big, and one taken apart well
+     * comes back smaller, never bigger.
+     */
+    public static HegemonGenome regrow(long seed, int strain, Aspect aspect, Locomotion loco, Limits limits) {
+        HegemonGenome best = null;
+        for (int i = 0; i < 6; i++) {
+            HegemonGenome g = generate(Seeds.combine(seed, 0x2E6L + i), strain, aspect, loco, limits);
+            boolean fits = limits.allows(g), bestFits = best != null && limits.allows(best);
+            if (best == null || (fits && !bestFits) || (fits == bestFits && (fits ? g.parts().size() > best.parts().size()
+                    : g.parts().size() < best.parts().size()))) best = g;
+        }
+        return best;
+    }
+
+    /** As {@link #generate(long, int, Aspect, Locomotion)}, within {@code limits}. */
+    public static HegemonGenome generate(long seed, int strain, Aspect aspect, Locomotion only, Limits limits) {
         int s = Hegemon.s(strain);
         SeededRandom plan = new SeededRandom(Seeds.combine(seed, Seeds.ofString("relicforge:hegemon:plan")));
         Locomotion loco = plan.pickWeighted(List.of(Locomotion.values()), l -> switch (l) {
@@ -48,21 +84,24 @@ public final class HegemonGen {
             case COIL -> 3;
         };
         for (int attempt = 0; attempt < TRIES; attempt++) {
-            if (attempt >= TRIES / 2 && k > 3 && loco != Locomotion.COIL) k--; // half the tries failed: a copy fewer each try
-            Build b = new Build(s, loco, k, new SeededRandom(Seeds.combine(seed, 0x5EEDL + attempt)), false);
+            // Half the tries failed (or, regrowing within limits, the first): a copy fewer each try.
+            if (attempt >= (limits == Limits.NONE ? TRIES / 2 : 1) && k > 3 && loco != Locomotion.COIL) k--;
+            Build b = new Build(s, loco, k, new SeededRandom(Seeds.combine(seed, 0x5EEDL + attempt)), false, limits);
             b.body();
             HegemonGenome g = new HegemonGenome(HegemonGenome.VERSION, seed, s, aspect, loco, k, name(b, seed), b.parts, false);
-            if (problems(g).isEmpty()) return g;
+            if (problems(g).isEmpty() && limits.allows(g)) return g;
         }
-        // The plain template, with fewer copies until it fits.
-        HegemonGenome g = null;
+        // The plain template, with fewer copies until it fits (its limits too, if any copy count can).
+        HegemonGenome g = null, sound = null;
         for (int c = k; c >= 3; c--) {
-            Build b = new Build(s, loco, c, new SeededRandom(Seeds.combine(seed, 0x7E3DL)), true);
+            Build b = new Build(s, loco, c, new SeededRandom(Seeds.combine(seed, 0x7E3DL)), true, limits);
             b.body();
             g = new HegemonGenome(HegemonGenome.VERSION, seed, s, aspect, loco, c, name(b, seed), b.parts, true);
-            if (problems(g).isEmpty()) break;
+            if (!problems(g).isEmpty()) continue;
+            if (limits.allows(g)) return g;
+            if (sound == null) sound = g;
         }
-        return g;
+        return sound != null ? sound : g;
     }
 
     // --- the checks ---------------------------------------------------------------------------------------------
@@ -201,22 +240,23 @@ public final class HegemonGen {
     // --- the grammar --------------------------------------------------------------------------------------------
 
     static final class Build {
-        final int strain, k, depth, coresMax, hitboxMax;
+        final int strain, k, depth, coresMax, hitboxMax, partsMax;
         final double span;
         final Locomotion loco;
         final SeededRandom rng;
         final boolean plain;
         final List<HegemonPart> parts = new ArrayList<>();
 
-        Build(int strain, Locomotion loco, int k, SeededRandom rng, boolean plain) {
+        Build(int strain, Locomotion loco, int k, SeededRandom rng, boolean plain, Limits limits) {
             this.strain = strain;
             this.loco = loco;
             this.k = k;
             this.rng = rng;
             this.plain = plain;
             this.span = Hegemon.span(strain);
-            this.depth = plain ? 1 : Hegemon.depth(strain);
-            this.coresMax = Hegemon.cores(strain);
+            this.depth = plain ? 1 : Math.min(6, Hegemon.depth(strain) + limits.deeper());
+            this.coresMax = Math.max(1, Math.min(Hegemon.cores(strain), limits.cores()));
+            this.partsMax = Math.max(Limits.FLOOR, Math.min(Hegemon.MAX_PARTS, limits.parts()));
             this.hitboxMax = Hegemon.hitboxes(strain);
         }
 
@@ -268,7 +308,7 @@ public final class HegemonGen {
                 while (parts.size() > start) parts.remove(parts.size() - 1);
                 grow.accept(d);
                 int arm = hitboxes(start), armParts = parts.size() - start, armCores = cores() - coresBefore;
-                if (base + arm * k + reserve <= hitboxMax && start + armParts * k <= Hegemon.MAX_PARTS - 6
+                if (base + arm * k + reserve <= hitboxMax && start + armParts * k <= partsMax - 6
                         && coresBefore + armCores * k <= coresMax) break;
             }
             int end = parts.size();
@@ -312,7 +352,7 @@ public final class HegemonGen {
                 }
             } else if (r < 0.82) {
                 add(Kind.CROWN, node, end, dir, 1 + span / 30, 0, depth - d + 1, flags);
-            } else if (r < 0.9) {
+            } else if (r < 0.9 && cores() + k <= coresMax) { // (no room for another core in every copy: a bud instead)
                 int core = add(Kind.CORE, node, end.add(dir.unit().mul(0.9)), dir, 0.8 + span / 60, 0, depth - d + 1, flags);
                 if (rng.chance(0.4)) add(Kind.CAGE, core, end.add(dir.unit().mul(0.9)), dir, (0.8 + span / 60) * 1.8, 0, depth - d + 1, flags);
             } else {
@@ -425,7 +465,9 @@ public final class HegemonGen {
 
         /** A head on the floor, a spine wound up from it in a helix, fins and spines along it. */
         void coil() {
-            int n = Math.min(10, 6 + strain / 60);
+            // Its spine: longer with strain, shorter when a Rewrite regrows it from less (never under six).
+            int n = Math.max(6, Math.min(Math.min(10, 6 + strain / 60), (partsMax - 4) / 3));
+            boolean lean = partsMax < 30;
             double rh = span * 0.2, rise = span * 0.55 / n, step = 2 * Math.PI / n;
             V3[] p = new V3[n + 1];
             double base = coreRadius() + 0.4;
@@ -443,7 +485,7 @@ public final class HegemonGen {
                         V3 off = side.rotate(u, 2 * Math.PI * j / 3);
                         add(Kind.PLATE, node, p[i].add(off.mul(1.6)), off, 1 + span / 40, j, 2, 0);
                     }
-                } else if (i % 2 == 1) {
+                } else if (i % 2 == 1 && (!lean || i % 4 == 1)) {
                     add(Kind.CROWN, node, p[i], u, 1 + span / 40, 0, 2, 0);
                 }
                 if (i % 4 == 0 && cores < coresMax && hitboxes(0) + 4 < hitboxMax) {

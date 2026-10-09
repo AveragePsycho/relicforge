@@ -1,6 +1,7 @@
 package com.jams.relicforge.client.blight;
 
 import com.jams.relicforge.client.vfx.RelicRenderTypes;
+import com.jams.relicforge.core.blight.hegemon.Hegemon;
 import com.jams.relicforge.core.blight.hegemon.HegemonGenome;
 import com.jams.relicforge.core.blight.hegemon.HegemonPart;
 import com.jams.relicforge.core.blight.hegemon.HegemonPart.Kind;
@@ -110,14 +111,87 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
             float f = Math.min(1, (e.deathTime + pt) / 20f);
             pose.scale(1 - f * 0.9f, 1 - f * 0.9f, 1 - f * 0.9f);
         }
+        if (e.act() == BlightHegemon.BLUEPRINT) {
+            // Its next form, shown as a lit wireframe where it will stand, flickering.
+            Draw ghost = new Draw(pose, buffers.getBuffer(RenderType.eyes(RelicRenderTypes.WHITE)), tier, light, overlay, time, colour);
+            float flicker = 0.55f + 0.45f * Mth.sin(time * 0.9f);
+            for (Posed p : posed) if (!ghost.over(p.part())) ghost(ghost, p, flicker);
+            pose.popPose();
+            super.render(e, yaw, pt, pose, buffers, light);
+            return;
+        }
         // One buffer at a time: asking for the next one may close the last.
         Draw chitin = new Draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE)), tier, light, overlay, time, colour);
         for (Posed p : posed) if (alive.length > p.index() && alive[p.index()] && !chitin.over(p.part())) chitin(chitin, p);
         Draw lit = new Draw(pose, buffers.getBuffer(RenderType.eyes(RelicRenderTypes.WHITE)), tier, light, overlay, time, colour);
         lit.boxes = chitin.boxes;
         for (Posed p : posed) if (alive.length > p.index() && alive[p.index()] && !lit.over(p.part())) lit(lit, p);
+        flare(lit, e, posed, alive, time);
         pose.popPose();
         super.render(e, yaw, pt, pose, buffers, light);
+    }
+
+    /**
+     * A move's tell on its body: the vein from the part's core out to the part lights up and thickens over the tell,
+     * and the part's end gathers light.
+     */
+    private static void flare(Draw d, BlightHegemon e, List<Posed> posed, boolean[] alive, float time) {
+        int focus = e.focus();
+        if (focus < 0 || focus >= posed.size() || focus >= alive.length || !alive[focus]) return;
+        int tell = Hegemon.tell(e.strain());
+        float t = time - e.focusTick();
+        if (t < 0 || t > tell + 2) return;
+        float f = Math.min(1, t / tell);
+        float width = 0.12f + 0.3f * f, bright = 1.2f + 0.8f * f * (0.7f + 0.3f * Mth.sin(time * 1.3f));
+        HegemonGenome g = e.genome();
+        int at = focus;
+        while (at >= 0) {
+            int up = g.parts().get(at).parent();
+            Posed p = posed.get(at);
+            if (up >= 0) d.lit(v(posed.get(up).at()), v(p.at()), width, bright);
+            if (g.parts().get(at).kind() == Kind.CORE && at != focus) break;
+            at = up;
+        }
+        Posed p = posed.get(focus);
+        d.lit(v(p.at()), v(p.end()), width, bright);
+        d.pose.pushPose();
+        Vector3f end = v(p.end());
+        d.pose.translate(end.x, end.y, end.z);
+        float s = 0.3f + 1.1f * f;
+        d.pose.scale(s, s, s);
+        BlightDraw.cube(d.pose, d.vc, Mth.lerp(0.5f, d.c[0], 1), Mth.lerp(0.5f, d.c[1], 1), Mth.lerp(0.5f, d.c[2], 1), 1, FULL, OverlayTexture.NO_OVERLAY);
+        d.pose.popPose();
+    }
+
+    /** A part of its next form in a Rewrite's blueprint: its outline in light. */
+    static void ghost(Draw d, Posed p, float flicker) {
+        HegemonPart part = p.part();
+        if (d.tier != NEAR && part.has(HegemonPart.BUDDED)) return;
+        Vector3f at = v(p.at()), end = v(p.end()), axis = v(p.axis());
+        float r = (float) part.radius(), w = 0.07f;
+        float[] c = d.c;
+        switch (part.kind()) {
+            case SPAR, LOOM, FILAMENT -> {
+                Vector3f side = new Vector3f(axis).cross(0, 1, 0);
+                if (side.lengthSquared() < 1e-4f) side.set(1, 0, 0);
+                side.normalize().mul(r * 0.7f);
+                d.lit(new Vector3f(at).add(side), new Vector3f(end).add(side), w, flicker);
+                d.lit(new Vector3f(at).sub(side), new Vector3f(end).sub(side), w, flicker);
+            }
+            default -> {
+                float rr = part.kind() == Kind.CAGE || part.kind() == Kind.CROWN ? (float) part.size() : r;
+                d.pose.pushPose();
+                BlightDraw.orient(d.pose, at, axis);
+                BlightDraw.ring(d.pose, d.vc, 0, rr * (part.kind() == Kind.CORE ? 1.35f : 1.02f), 0, w, c[0] * flicker, c[1] * flicker, c[2] * flicker, FULL, OverlayTexture.NO_OVERLAY);
+                if (part.kind() == Kind.CORE) {
+                    BlightDraw.ring(d.pose, d.vc, r, r * 1.35f, 0, w, c[0] * flicker, c[1] * flicker, c[2] * flicker, FULL, OverlayTexture.NO_OVERLAY);
+                    BlightDraw.ring(d.pose, d.vc, -r, r * 1.35f, 0, w, c[0] * flicker, c[1] * flicker, c[2] * flicker, FULL, OverlayTexture.NO_OVERLAY);
+                    d.boxes += 12;
+                }
+                d.boxes += 6;
+                d.pose.popPose();
+            }
+        }
     }
 
     private static Vector3f v(V3 v) {

@@ -124,10 +124,12 @@ public final class BlightStrikes {
 
     /** Where a creature's core sits: in its chest. */
     private static Vec3 core(Entity e, float pt) {
+        if (e instanceof com.jams.relicforge.entity.BlightHegemon h) return h.focusPoint(pt); // the part winding up
         return e.getPosition(pt).add(0, e.getBbHeight() * 0.55, 0);
     }
 
     private static Vec3 middle(Entity e, float pt) {
+        if (e instanceof com.jams.relicforge.entity.BlightHegemon h) return h.focusPoint(pt);
         return e.getPosition(pt).add(0, e.getBbHeight() * 0.5, 0);
     }
 

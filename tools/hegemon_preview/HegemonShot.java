@@ -188,7 +188,50 @@ public final class HegemonShot {
         gr.dispose();
     }
 
+    /** A body with parts cut, coming apart, its blueprint, assembling: the four looks of a fight and its Rewrite. */
+    static void rewrite(String out, long seed, int strain, String cls) throws Exception {
+        HegemonGenome g = HegemonGen.generate(seed, strain, Aspect.HOLLOW, cls.equals("any") ? null : HegemonGenome.Locomotion.valueOf(cls.toUpperCase()));
+        com.jams.relicforge.core.blight.hegemon.HegemonHealth h = new com.jams.relicforge.core.blight.hegemon.HegemonHealth(g, 10000, 10000);
+        int cut = 0;
+        for (int i = 1; i < g.parts().size() && cut < 2; i++) {
+            var p = g.parts().get(i);
+            if (p.kind() != com.jams.relicforge.core.blight.hegemon.HegemonPart.Kind.SPAR || p.has(com.jams.relicforge.core.blight.hegemon.HegemonPart.BUDDED) || p.parent() != 0) continue;
+            while (h.alive()[i]) h.hit(i, 50, false);
+            cut++;
+        }
+        boolean[] alive = h.alive();
+        float[] c = {((g.aspect().colour >> 16) & 255) / 255f, ((g.aspect().colour >> 8) & 255) / 255f, (g.aspect().colour & 255) / 255f};
+        var next = HegemonGen.regrow(seed + 1, strain, Aspect.HOLLOW, g.locomotion(), new HegemonGen.Limits((int) Math.ceil(h.standing() * 1.3), h.coresStanding(), 1));
+        BufferedImage img = canvas(4 * 500, 500);
+        String[] names = {"two limbs cut", "coming apart", "blueprint (" + next.parts().size() + " parts)", "assembling"};
+        for (int panel = 0; panel < 4; panel++) {
+            HegemonGenome body = panel < 2 ? g : next;
+            List<HegemonPose.Posed> posed = HegemonPose.at(body, HegemonPose.Act.REST, 0, 60);
+            if (panel == 1) posed = HegemonPose.unspool(posed, 0.6);
+            if (panel == 3) posed = HegemonPose.unspool(posed, 0.4);
+            boolean[] live = panel < 2 ? alive : HegemonBoxes.alive(body.parts(), null);
+            List<Quad> quads = new ArrayList<>();
+            PoseStack pose = new PoseStack();
+            if (panel == 2) {
+                HegemonRenderer.Draw ghost = new HegemonRenderer.Draw(pose, new Catcher(quads, true), 0, 0xF000F0, 0, 60, c);
+                for (HegemonPose.Posed p : posed) HegemonRenderer.ghost(ghost, p, 1);
+            } else {
+                HegemonRenderer.Draw chitin = new HegemonRenderer.Draw(pose, new Catcher(quads, false), 0, 0xF000F0, 0, 60, c);
+                for (HegemonPose.Posed p : posed) if (live[p.index()]) HegemonRenderer.chitin(chitin, p);
+                HegemonRenderer.Draw lit = new HegemonRenderer.Draw(pose, new Catcher(quads, true), 0, 0xF000F0, 0, 60, c);
+                for (HegemonPose.Posed p : posed) if (live[p.index()]) HegemonRenderer.lit(lit, p);
+            }
+            raster(quads, img, panel * 500, 0, 500, fit(g) * 1.3);
+            label(img, panel * 500, 0, g.name() + ": " + names[panel]);
+        }
+        ImageIO.write(img, "png", new File(out));
+    }
+
     public static void main(String[] a) throws Exception {
+        if (a[0].equals("rewrite")) {
+            rewrite(a[1], Long.parseLong(a[2]), Integer.parseInt(a[3]), a[4]);
+            return;
+        }
         if (a[0].equals("sheet")) {
             String cls = a[2];
             int strain = Integer.parseInt(a[3]), count = Integer.parseInt(a[4]), cols = 4, cell = 360;

@@ -91,6 +91,24 @@ public final class HegemonPose {
         return out;
     }
 
+    /**
+     * Its body coming apart (a Rewrite's unspooling, section 6), {@code f} of the way (0-1): every part lifts off
+     * from its root core along the line out to it and up, the deeper parts further, so it hangs as a slow cloud round
+     * its cores. Run backwards it's the assembly, from the outside in.
+     */
+    public static List<Posed> unspool(List<Posed> posed, double f) {
+        if (f <= 0 || posed.isEmpty()) return posed;
+        V3 root = posed.get(0).at();
+        List<Posed> out = new ArrayList<>(posed.size());
+        for (Posed p : posed) {
+            double d = p.part().depth() + (p.part().has(HegemonPart.BUDDED) ? 1 : 0);
+            V3 off = p.at().sub(root);
+            V3 move = off.mul(f * (0.35 + 0.2 * d)).add(new V3(0, f * (1.5 + d), 0));
+            out.add(new Posed(p.index(), p.part(), p.at().add(move), p.end().add(move), p.axis()));
+        }
+        return out;
+    }
+
     static boolean longPart(HegemonPart p) {
         return p.kind() == Kind.SPAR || p.kind() == Kind.FILAMENT || p.kind() == Kind.LOOM;
     }

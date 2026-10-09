@@ -2,6 +2,7 @@
 # Offline shot of a Hegemon as the game's own HegemonRenderer draws it (part 3, step 2), no game needed:
 #   tools/hegemon_preview/ingame.sh one <seed> <strain> <class|any> [time] [expose] -> build/hegemon_preview/ingame_<seed>.png (near, mid, far)
 #   tools/hegemon_preview/ingame.sh sheet <class|any> [strain] [count]              -> build/hegemon_preview/ingame_<class>.png
+#   tools/hegemon_preview/ingame.sh rewrite <seed> [strain] [class|any]              -> limbs cut, unspooling, blueprint, assembling
 # Compiles the mod against the real Forge jars (as tools/compile_check.sh does), so it takes a minute the first time.
 set -e
 cd "$(dirname "$0")/../.."
@@ -14,7 +15,10 @@ if [ -z "$NOCOMPILE" ]; then
   javac --release 17 -nowarn -proc:none -d $O/mod -cp "$CP" @$O/modsrcs.txt tools/hegemon_preview/HegemonShot.java
 fi
 RUN="java -Djava.awt.headless=true -cp $O/mod:$CP com.jams.relicforge.client.blight.HegemonShot"
-if [ "$1" = "sheet" ]; then
+if [ "$1" = "rewrite" ]; then
+  $RUN rewrite $O/ingame_rewrite_$2.png $2 ${3:-200} ${4:-any}
+  echo "$O/ingame_rewrite_$2.png"
+elif [ "$1" = "sheet" ]; then
   $RUN sheet $O/ingame_$2.png $2 ${3:-200} ${4:-12}
   echo "$O/ingame_$2.png"
 else

@@ -4129,3 +4129,31 @@ Jams liked the contact sheet ("keep going", nothing to drop). Step 2 of the desi
   every Blight bar (Sovereign, Hegemon, Warden, Hive Lord): each half second it drops players who are dead, gone, in
   another dimension or out of range, and clears a bar whose owner is gone or hasn't ticked for 2 s; death, respawn,
   dimension change and logout drop you from every bar at once. Arenas no longer count or re-add dead players.
+
+## rf197: Hegemons, part 3 step 3 (fighting through parts, moves, the Rewrite)
+
+Jams: "continue with the hegemon implementation". Step 3 of the design's build order. Not playtested.
+
+- core/blight/hegemon/HegemonHealth: cores share the bar (by size squared); other parts have their own health as a
+  share of the strain's full health (spar 0.4%/block, filament 0.3%/block, plate 1.5%, cage 2%, bud 1.5%, loom 4%,
+  a leg half 3.5%). Cores take x2 (x3 exposed, x0.25 while their cage is over half). Filaments take x0.75. A blow
+  to a part passes 40% to its core (10% through a plate). Breaking a part cuts its subtree and costs its core 8%
+  (a bud: 3% of the bar). A core with a live core below it holds at 1, so the root dies last. Phases at 2/3, 1/3.
+  scale(k) when the arena's player count changes.
+- HegemonMoves: BEAM/PULSE (core), LANCE (spar), SLAM (plate), LASH/TETHER (filament, tether needs 2), VOLLEY
+  (crown), DIVE (bud); options from standing parts only, reach per move, damage = Sovereign's x1.5, +10% per extra
+  copy (max +50%). Picked weighted on the 20-tick beat, within Hegemon.threats(phase, players).
+- entity/BlightHegemon: hurtPart goes through HegemonHealth (armour applied with CombatRules); vanilla health only
+  mirrors the bar (so no 1024 cap issue). Synced FOCUS/FOCUS_TICK: the part telling a move; the renderer lights the
+  vein from its core to it and gathers light at its end; BlightStrikes draws Hegemon beams/spears from that part
+  (BlightHegemon.focusPoint). Targets: a random player in the arena per move, Beams at whoever hurt it most.
+  Severed parts burst into rising dust in the aspect colour + END_ROD + TEAR. A Drifter dips (EXPOSE) after Slam
+  and at least every 20 s. Acts: REST, EXPOSE, UNSPOOL (80), BLUEPRINT (60), ASSEMBLE (24); invulnerable and
+  boxless in a Rewrite; at its end players inside the new body are struck and thrown out.
+- Rewrite: HegemonGen.regrow(seed', strain, aspect, class, Limits(standing x1.3, cores standing, deeper 1)) takes
+  the fullest of six bodies within the limits; phase 3 at strain 200+ may change class (50%). Limits also shorten
+  Coil spines and stop the grammar adding a small core when there's no room for one in every copy.
+- tools/hegemon_preview/ingame.sh rewrite <seed> [strain] [class]: cut limbs, unspool, blueprint, assembly
+  (project files blight/hegemon_rewrite.png). Tests: BlightHegemonFightTest.
+- Not yet: plates turning to face the biggest threat, Wall, Toll, set pieces (section 8), conduits (Crucible step 5),
+  multiplayer part spreading beyond the per-move random target. Next: step 4 (Strider, Coil, Orrery, Roller, Anchor).
