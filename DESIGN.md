@@ -2392,6 +2392,9 @@ and back, the core telegraphs and locks its aim before a beam, tethers hook in a
 rf188 (step 5, forms): Amalgams wear the bodies their Hive has eaten (from strain 30, up to 3) and shed them as they
 weaken; each Hive crowns a Hive Lord (from Hive strain 10): bigger, every attack, a ground pulse, a boss bar, calls
 the Hive and hatches its cocoons at each third of its health, and wards its Heart (unbreakable) while it lives.
+rf189 (step 5, alchemy): Hive Ichor corrupts a brew (an extra slot, stronger, more toxic, and Hive Taint on the drinker);
+Hive Comb or chitin (or a fermented eye on ichor) brews Blightward, which softens the Blight's blows, hides you from it,
+and when splashed cures a creature still turning.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
 ## Open questions and known gaps

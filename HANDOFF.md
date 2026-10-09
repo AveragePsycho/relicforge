@@ -3904,3 +3904,19 @@ Numbers in `core/blight/Amalgam` and `core/blight/HiveLord` (`BlightFormsTest`, 
   - Debug: `/relicforge blight lord` crowns the mob you look at for the nearest Hive.
 - Not done: corrupt infusions and a Blight resistance draught (alchemy), regional strain pushback; the visual-identity
   elites (Chorus, Lattice, Budded, Bloom, Unspooled) belong to Holds (dungeons).
+
+## rf189: the Blight in alchemy (corrupt infusions, Blightward)
+
+Numbers in `core/alchemy/BlightBrews` (`BlightBrewsTest`, 2); in play in `blight/BlightBrewEffects`.
+- **Corrupt infusion**: new special aspect `corrupt` (Hive Ichor now corrupt 1.5, spite 1.2, potency 0.6, resolve 0.6).
+  At weight 0.75+ the brew is corrupt: one more effect slot (a 5th share, 0.36, added to `Brewing.SHARES`), potency up to
+  +36% with the cap raised from 1.25 to 1.6, toxicity x1.5, named "Corrupt Draught of ...", liquid darkened. Its cost is
+  a `taint` oddity lasting as long as its longest effect: Hive Taint (effect `hive_taint`): the Blight notices you 1.5x
+  as far and hits 1.2x as hard.
+- **Blightward** (oddity `blightward`; effect `blightward`, amplifier = brew rank): from Hive Comb (blightward 1.6,
+  cleanse 0.6, resolve 0.5) or Blight Chitin (0.8, shell 0.8), or a fermented eye turning ichor (corrupt and blightward
+  are opposites, so they also clash in the crucible). Takes 25% (Common) to 55% (Mythic) off the Blight's damage, its
+  resin no longer slows or burns you, tethers pull half as hard, and the Blight only notices you at 0.4x range (or once
+  you hit it). Splashed: a creature still turning is cured; a blighted one is seared for 6 to 40 by rank (half on a Lord).
+- Icons in `tools/gen_effect_icons.py` (only the two new PNGs committed; rerunning it rewrites the others slightly).
+  Reagents in `tools/gen_reagents.py` (ichor, comb and chitin now in its table, so a rerun keeps them).

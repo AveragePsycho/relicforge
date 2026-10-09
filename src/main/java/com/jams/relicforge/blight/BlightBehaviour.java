@@ -255,7 +255,7 @@ public final class BlightBehaviour {
                 send(mob, BlightStrikePacket.SNAP, t, t.position(), s.colour(), 1);
             } else if (now >= latched && mob.distanceTo(t) > reachOf(mob) + 0.5) {
                 if (now == latched) level.playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.HOSTILE, 1, 0.5f);
-                Vec3 pull = mob.position().subtract(t.position()).multiply(1, 0, 1).normalize().scale(Behaviour.tetherStep(s.strain()));
+                Vec3 pull = mob.position().subtract(t.position()).multiply(1, 0, 1).normalize().scale(Behaviour.tetherStep(s.strain()) * BlightBrewEffects.pull(t));
                 t.setDeltaMovement(t.getDeltaMovement().add(pull.x, now == latched ? 0.3 : 0.02, pull.z));
                 t.hurtMarked = true;
             }

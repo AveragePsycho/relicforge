@@ -61,7 +61,13 @@ public final class BrewText {
             case ELIXIR -> Component.translatable("tooltip.relicforge.brew.elixir", (long) e.value(),
                     Component.translatable("tooltip.relicforge.brew.elixir." + e.aspect()), time);
             case CLEANSE -> Component.translatable("tooltip.relicforge.brew.cleanse", (long) e.value());
-            case ODDITY -> Component.translatable("tooltip.relicforge.brew.oddity", noun, time);
+            case ODDITY -> switch (e.aspect()) {
+                case com.jams.relicforge.core.alchemy.Aspects.BLIGHTWARD -> Component.translatable("tooltip.relicforge.brew.blightward",
+                        pct(com.jams.relicforge.core.alchemy.BlightBrews.ward(b.rarity().ordinal())), time);
+                case com.jams.relicforge.core.alchemy.Aspects.TAINT -> Component.translatable("tooltip.relicforge.brew.taint", time)
+                        .withStyle(ChatFormatting.DARK_AQUA);
+                default -> Component.translatable("tooltip.relicforge.brew.oddity", noun, time);
+            };
             case SPECIAL -> Component.literal(e.aspect());
         };
     }

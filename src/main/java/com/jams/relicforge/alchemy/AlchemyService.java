@@ -216,15 +216,21 @@ public final class AlchemyService {
                         case "fire_resist" -> MobEffects.FIRE_RESISTANCE;
                         case "shrink" -> ModEffects.SHRUNK.get();
                         case "grow" -> ModEffects.GROWN.get();
+                        case Aspects.BLIGHTWARD -> AlchemyEffects.BLIGHTWARD.get();
+                        case Aspects.TAINT -> AlchemyEffects.HIVE_TAINT.get();
                         default -> null;
                     };
+                    if (e.aspect().equals(Aspects.BLIGHTWARD) && splash) {
+                        com.jams.relicforge.blight.BlightBrewEffects.splashed(target, brew.rarity().ordinal(), strength, source);
+                    }
                     if (effect == null) continue;
                     boolean sized = e.aspect().equals("shrink") || e.aspect().equals("grow");
                     if (sized) {
                         // Shrink and grow undo each other.
                         target.removeEffect(e.aspect().equals("shrink") ? ModEffects.GROWN.get() : ModEffects.SHRUNK.get());
                     }
-                    target.addEffect(new MobEffectInstance(effect, Math.max(40, ticks), sized ? Math.min(2, brew.rarity().ordinal()) : 0, false, true, true));
+                    int amp = sized ? Math.min(2, brew.rarity().ordinal()) : e.aspect().equals(Aspects.BLIGHTWARD) ? brew.rarity().ordinal() : 0;
+                    target.addEffect(new MobEffectInstance(effect, Math.max(40, ticks), amp, false, true, true));
                 }
                 default -> {}
             }

@@ -1,0 +1,13 @@
+{
+  "item": "relicforge:blight_comb",
+  "aspects": {
+    "blightward": 1.6,
+    "cleanse": 0.6,
+    "resolve": 0.5
+  },
+  "rarity": "uncommon",
+  "toxicity": 2,
+  "fineness": 0.55,
+  "bloom": 0.47,
+  "volatility": 0.1
+}

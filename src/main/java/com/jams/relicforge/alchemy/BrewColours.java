@@ -10,6 +10,15 @@ public final class BrewColours {
     private BrewColours() {}
 
     public static int of(Brew b) {
+        int c = plain(b);
+        if (b.effect(Aspects.TAINT) == null) return c;
+        // Corrupt: darkened most of the way to chitin black, a cast of hive light kept.
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, bl = c & 255;
+        return ((int) (r * 0.3 + 10)) << 16 | ((int) (g * 0.3 + 40)) << 8 | (int) (bl * 0.3 + 34);
+    }
+
+    private static int plain(Brew b) {
+        if (b.effect(Aspects.BLIGHTWARD) != null && b.effects().get(0).aspect().equals(Aspects.BLIGHTWARD)) return 0xBFF5E8;
         if (!b.element().isEmpty()) return ElementStyle.of(b.element()).color();
         if (b.effects().isEmpty()) return 0x6A8FB8;
         BrewEffect e = b.effects().get(0);

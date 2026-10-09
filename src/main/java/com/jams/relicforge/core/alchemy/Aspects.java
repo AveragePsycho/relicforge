@@ -20,7 +20,7 @@ import java.util.Set;
  *   <li><b>cleanse</b>: strips afflictions and the mod's crowd control;</li>
  *   <li>an <b>oddity</b>: water breathing, night vision, fire resistance, shrink or grow.</li>
  * </ul>
- * Two special aspects never become effects: {@link #INVERT} (a fermented eye) turns every facet in the brew
+ * Special aspects never become effects: {@link #CORRUPT} (Hive Ichor) makes the brew corrupt ({@link BlightBrews}); {@link #INVERT} (a fermented eye) turns every facet in the brew
  * into its opposite, and {@link #POTENCY} (essences) strengthens everything a little.
  */
 public final class Aspects {
@@ -33,8 +33,11 @@ public final class Aspects {
     public static final String MANA_REGEN = "mana_regen", STAMINA_REGEN = "stamina_regen", STATUS_RESIST = "status_resist";
     public static final List<String> DERIVED_ELIXIRS = List.of(MANA_REGEN, STAMINA_REGEN, STATUS_RESIST);
     public static final String CLEANSE = "cleanse";
-    public static final List<String> ODDITIES = List.of("water_breathing", "night_vision", "fire_resist", "shrink", "grow");
-    public static final String INVERT = "invert", POTENCY = "potency";
+    /** Blightward and Hive Taint ({@link BlightBrews}): oddities, the second only ever put there by corruption. */
+    public static final String BLIGHTWARD = "blightward", TAINT = "taint";
+    public static final List<String> ODDITIES = List.of("water_breathing", "night_vision", "fire_resist", "shrink", "grow", BLIGHTWARD, TAINT);
+    /** Corruption (Hive Ichor, {@link BlightBrews}) never becomes an effect itself: it makes the brew corrupt. */
+    public static final String INVERT = "invert", POTENCY = "potency", CORRUPT = "corrupt";
 
     /** Each facet's opposite, both ways (bleed and doom have none). */
     public static final Map<String, String> OPPOSITE;
@@ -42,7 +45,8 @@ public final class Aspects {
     static {
         Map<String, String> m = new HashMap<>();
         String[][] pairs = {{"mend", "rot"}, {"ward", "expose"}, {"fervor", "weaken"}, {"quicken", "slow"}, {"keen", "falter"},
-                {"shell", "shred"}, {"poise", "anchor"}, {"thirst", "leech"}, {"radiance", "sting"}, {"spite", "sour"}};
+                {"shell", "shred"}, {"poise", "anchor"}, {"thirst", "leech"}, {"radiance", "sting"}, {"spite", "sour"},
+                {CORRUPT, BLIGHTWARD}}; // a fermented eye turns a corrupt brew into a ward against the Blight
         for (String[] p : pairs) {
             m.put(p[0], p[1]);
             m.put(p[1], p[0]);
@@ -62,6 +66,7 @@ public final class Aspects {
         for (String o : ODDITIES) m.put(o, Kind.ODDITY);
         m.put(INVERT, Kind.SPECIAL);
         m.put(POTENCY, Kind.SPECIAL);
+        m.put(CORRUPT, Kind.SPECIAL);
         KINDS = Map.copyOf(m);
     }
 

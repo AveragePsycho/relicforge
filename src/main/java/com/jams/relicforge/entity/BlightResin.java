@@ -87,7 +87,7 @@ public class BlightResin extends ThrowableItemProjectile {
         AABB around = getBoundingBox().inflate(Behaviour.RESIN_SPLASH);
         for (LivingEntity victim : level().getEntitiesOfClass(LivingEntity.class, around, v -> v.isAlive() && !HiveMind.kin(v))) {
             if (victim.distanceToSqr(this) > (Behaviour.RESIN_SPLASH + victim.getBbWidth()) * (Behaviour.RESIN_SPLASH + victim.getBbWidth())) continue;
-            if (victim.hurt(damageSources().mobProjectile(this, by), damage)) {
+            if (victim.hurt(damageSources().mobProjectile(this, by), damage) && com.jams.relicforge.blight.BlightBrewEffects.ward(victim) < 0) {
                 victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Behaviour.RESIN_SLOW_TICKS, slow), owner);
                 victim.setSecondsOnFire(Behaviour.RESIN_BURN_SECONDS);
             }

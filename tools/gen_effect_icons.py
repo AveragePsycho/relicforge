@@ -144,7 +144,21 @@ def elixir(d, c, k):       # a flask with a rising chevron
     flask_shape(d, c, k)
     d.line(P((6, 13), (9, 10), (12, 13)), fill=(255, 255, 255, 255), width=int(1.4 * S))
 
+def blightward(d, c, k):   # a hex shield with a lit seam
+    import math
+    pts = [(9 + 7 * math.cos(math.pi / 6 + i * math.pi / 3), 9 + 7 * math.sin(math.pi / 6 + i * math.pi / 3)) for i in range(6)]
+    d.polygon(P(*pts), fill=k)
+    inner = [(9 + 5.4 * math.cos(math.pi / 6 + i * math.pi / 3), 9 + 5.4 * math.sin(math.pi / 6 + i * math.pi / 3)) for i in range(6)]
+    d.polygon(P(*inner), fill=(24, 22, 28, 255))
+    d.line(P((9, 4), (9, 14)), fill=c, width=int(1.6 * S))
+    d.line(P((5, 7), (13, 11)), fill=c, width=int(1.2 * S))
+
+def hive_taint(d, c, k):   # a black drop with a teal seam
+    d.polygon(P((9, 2), (14, 10), (12.5, 14.5), (9, 16), (5.5, 14.5), (4, 10)), fill=(20, 22, 24, 255))
+    d.line(P((7, 9), (9, 11), (11, 8.5), (12, 12)), fill=(70, 255, 200, 255), width=int(1.3 * S))
+
 for name, col, fn in [
+    ('blightward', (0xBF, 0xF5, 0xE8), blightward), ('hive_taint', (0x2B, 0x3A, 0x36), hive_taint),
     ('toxicity', (0x7C, 0xA0, 0x40), toxicity), ('replenish_mana', (0x4A, 0x8C, 0xFF), replenish_mana),
     ('replenish_stamina', (0xF0, 0xC0, 0x40), replenish_stamina), ('replenish_health', (0xE0, 0x40, 0x60), replenish_health),
     ('elixir_might', (0xC0, 0x39, 0x2B), elixir), ('elixir_finesse', (0x2E, 0xCC, 0x71), elixir),
