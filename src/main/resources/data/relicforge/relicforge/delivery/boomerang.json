@@ -1,0 +1,16 @@
+{
+  "order": 68,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["missile", "pierces_all", "projectile", "returns"],
+  "words": ["Boomerang", "Glaive", "Crescent"],
+  "projectile": {
+    "look": "disc",
+    "speed": 1.3,
+    "life": 6,
+    "size": 0.35,
+    "returns": true,
+    "pierce": 16,
+    "falloff": 0.9
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "order": 232,
+  "order": 241,
   "weight": 7,
   "provides": ["boon", "boon:movement"],
   "words": ["Feather", "Descent", "Drift"]

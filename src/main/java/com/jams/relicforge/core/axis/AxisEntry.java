@@ -24,6 +24,8 @@ import java.util.Set;
  *                    built-in payloads, whose behaviour is in code under their id)
  * @param rules       for motifs written as data: when-conditions-actions rules (empty for built-in motifs)
  * @param description optional plain-language line a datapack can give its entry, shown in the explanation
+ * @param projectile  how it shapes the relic's shot (rf201, core.cast.ProjectileSpec): a delivery or form sets its
+ *                    flight, a motif or modifier adjusts it; {@code Tweak.NONE} for everything else
  */
 public record AxisEntry(
         String id,
@@ -36,7 +38,8 @@ public record AxisEntry(
         List<String> words,
         List<EffectSpec> effects,
         List<MotifRule> rules,
-        String description
+        String description,
+        com.jams.relicforge.core.cast.ProjectileSpec.Tweak projectile
 ) {
     public AxisEntry {
         provides = Set.copyOf(provides);
@@ -46,12 +49,25 @@ public record AxisEntry(
         effects = List.copyOf(effects);
         rules = List.copyOf(rules);
         description = description == null ? "" : description;
+        if (projectile == null) projectile = com.jams.relicforge.core.cast.ProjectileSpec.Tweak.NONE;
+    }
+
+    /** An entry that leaves the relic's shot alone (every entry before rf201). */
+    public AxisEntry(String id, AxisType axis, int weight, Rarity minRarity, Set<String> provides, Set<String> requiresAny,
+                     Set<String> excludes, List<String> words, List<EffectSpec> effects, List<MotifRule> rules, String description) {
+        this(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description,
+                com.jams.relicforge.core.cast.ProjectileSpec.Tweak.NONE);
     }
 
     /** An entry whose behaviour is built into the code, found by its id. */
     public AxisEntry(String id, AxisType axis, int weight, Rarity minRarity, Set<String> provides, Set<String> requiresAny,
                      Set<String> excludes, List<String> words) {
         this(id, axis, weight, minRarity, provides, requiresAny, excludes, words, List.of(), List.of(), "");
+    }
+
+    /** The same entry shaping the relic's shot with {@code tweak}. */
+    public AxisEntry withProjectile(com.jams.relicforge.core.cast.ProjectileSpec.Tweak tweak) {
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, tweak);
     }
 
     /** True for entries defined by data (effects or rules) rather than built-in behaviour. */

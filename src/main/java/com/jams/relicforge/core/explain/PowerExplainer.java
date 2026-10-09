@@ -9,6 +9,7 @@ import com.jams.relicforge.core.compose.Primitives;
 import com.jams.relicforge.core.cast.CastMode;
 import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.cast.DeliveryRules;
+import com.jams.relicforge.core.cast.ProjectileSpec;
 import com.jams.relicforge.core.cast.ResourceKind;
 import com.jams.relicforge.core.conjure.ConjuredSpec;
 import com.jams.relicforge.core.effect.EffectProfile;
@@ -84,6 +85,7 @@ public final class PowerExplainer {
         reactiveLine(g, rp, out);
         if (g.isActive()) castLine(g, cp, fx, out);
         deliveryLine(g, cp, fx, out);
+        shotLines(g, cp, pool, out);
         damageLine(g, cp, out);
         payloadLines(g, cp, fx, out);
         afflictionLines(g, cp, fx, out);
@@ -294,8 +296,54 @@ public final class PowerExplainer {
                 if (share > 0) out.add(Line.of(Section.DELIVERY, "delivery.veil.touch"));
             }
             case "raise_dead" -> out.add(Line.of(Section.DELIVERY, "delivery.raise_dead", range, num(DeliveryRules.RAISE_RADIUS)));
-            default -> out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
+            default -> {
+                if (firesShots(g, POOL.get())) {
+                    // rf201: a shot delivery (a datapack's too): how many fly and how hard each lands; shotLines says the rest.
+                    ProjectileSpec shot = ProjectileSpec.of(g, POOL.get());
+                    int n = (shot.count() + cp.extraTargets()) * (fx.split() ? 2 : 1);
+                    double share = shot.share() * (fx.split() ? 0.5 : 1);
+                    if (share < 0.999) out.add(Line.of(Section.DELIVERY, "delivery.missile.share", String.valueOf(n), range, pct(share)));
+                    else out.add(Line.of(Section.DELIVERY, "delivery.missile", String.valueOf(n), range));
+                } else {
+                    out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
+                }
+            }
         }
+    }
+
+    /** True when the relic's casts (or its conjured weapon) fire real shots: its delivery or form is a missile (rf201). */
+    public static boolean firesShots(RelicGenome g, AxisPool pool) {
+        if (pool == null) return false;
+        if (pool.get(AxisType.DELIVERY, g.delivery()).map(e -> e.provides().contains("missile")).orElse(false)) return true;
+        return g.hasForm() && pool.get(AxisType.FORM, g.form()).map(e -> e.provides().contains("missile")).orElse(false);
+    }
+
+    /**
+     * What a relic's shot does in the air (rf201, core.cast.ProjectileSpec): passing through, glancing off, coming home,
+     * clinging, bursting and splitting. Written from the spec, so a datapack's shot explains itself too. The four
+     * pre-rf201 shots (bolt, flask, spear, grenade) say nothing more here unless something changed them.
+     */
+    private static void shotLines(RelicGenome g, CastProfile cp, AxisPool pool, List<Line> out) {
+        if (!firesShots(g, pool)) return;
+        ProjectileSpec s = ProjectileSpec.of(g, pool);
+        if (s.pierce() > 0) {
+            if (s.pierce() >= 16) out.add(Line.of(Section.DELIVERY, "shot.pierce_all", pct(1 - s.falloff())));
+            else out.add(Line.of(Section.DELIVERY, "shot.pierce", String.valueOf(s.pierce()), pct(1 - s.falloff())));
+        }
+        if (s.bounces() > 0) out.add(Line.of(Section.DELIVERY, "shot.bounce", String.valueOf(s.bounces())));
+        if (s.returns()) out.add(Line.of(Section.DELIVERY, "shot.returns", num(cp.range())));
+        if (s.clings()) {
+            out.add(Line.of(Section.DELIVERY, "shot.cling", secs(s.fuseTicks()), num(s.splash())));
+        } else if (s.splash() > 0 && !lobbedPreset(g)) {
+            out.add(Line.of(Section.DELIVERY, "shot.splash", num(s.splash())));
+        }
+        if (s.fragments() > 0) out.add(Line.of(Section.DELIVERY, "shot.fragments", String.valueOf(s.fragments()), pct(s.fragmentShare())));
+        if (s.homing() > 0 && !g.activeModifiers().contains("homing")) out.add(Line.of(Section.DELIVERY, "shot.homing"));
+    }
+
+    /** Flasks and grenades say how wide they burst in their own lines. */
+    private static boolean lobbedPreset(RelicGenome g) {
+        return g.delivery().equals("lobbed_flask") || g.form().equals("flask") || g.form().equals("grenade");
     }
 
     /**

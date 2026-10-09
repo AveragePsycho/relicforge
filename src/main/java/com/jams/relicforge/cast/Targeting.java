@@ -40,7 +40,6 @@ public final class Targeting {
         }
     }
 
-    private static final double SPLIT_ANGLE = Math.toRadians(7);
     /** Vertical reach of area effects below and above their centre. */
     public static final double AREA_BELOW = 1.5, AREA_ABOVE = 3.0;
     private static final double SPLIT_CONE_COS = Math.cos(Math.toRadians(25));
@@ -71,6 +70,7 @@ public final class Targeting {
             default -> {
                 Set<String> tags = RelicContent.pool().get(AxisType.DELIVERY, delivery).map(AxisEntry::provides).orElse(Set.of());
                 if (tags.contains("rite_cast")) yield Shape.RITE; // a datapack rite delivery
+                if (tags.contains("missile")) yield Shape.PROJECTILE; // rf201: a shot delivery (a datapack's too)
                 if (tags.contains("telekinesis")) yield Shape.TELEKINESIS;
                 if (tags.contains("channel")) yield Shape.BEAM;
                 if (tags.contains("touch")) yield Shape.TOUCH;
@@ -114,16 +114,8 @@ public final class Targeting {
 
         return switch (shape) {
             case PROJECTILE -> {
-                if (split) {
-                    RelicProjectile.launch(ctx, look.yRot((float) SPLIT_ANGLE), ctx.intensity() * 0.5);
-                    RelicProjectile.launch(ctx, look.yRot((float) -SPLIT_ANGLE), ctx.intensity() * 0.5);
-                } else {
-                    for (int i = 0; i < count; i++) {
-                        // Extra targets become extra projectiles in a small fan.
-                        double offset = (i - (count - 1) / 2.0) * SPLIT_ANGLE;
-                        RelicProjectile.launch(ctx, look.yRot((float) offset), ctx.intensity());
-                    }
-                }
+                // rf201: the relic's own shot (core.cast.ProjectileSpec) decides how many fly and how they spread.
+                RelicProjectile.volley(ctx, look, ctx.intensity(), split);
                 yield Hit.none();
             }
             case HITSCAN, BEAM -> {

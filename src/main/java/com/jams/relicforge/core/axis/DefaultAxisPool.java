@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.axis;
 
+import com.jams.relicforge.core.cast.ProjectileSpec.Tweak;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.relic.Rarity;
@@ -24,6 +25,8 @@ import java.util.Set;
  *   self_only  the power acts on the caster alone (transformations)
  *   toggle     cast mode: switched on and off, drains its resource continuously
  *   physical   paid with Stamina instead of Mana
+ *   missile    fires a real shot (core.cast.ProjectileSpec) that the shot modifiers (piercing, rebounding, splintering)
+ *              can change: bolts, the rf201 shot deliveries, and the hurled and lobbed forms and bows
  *   lingers    leaves a zone behind that keeps applying the relic for a while (rain, flask puddles)
  *   conjured   casting hands you an item (see core.conjure.ConjuredSpec); the relic rolls a form:
  *     wielded (weapons), throwable (hurled spears, lobbed flasks), placed (traps), placeable (structures)
@@ -451,7 +454,72 @@ public final class DefaultAxisPool {
                 "Siege", "Engine", "Battery");
         delivery(pool, "slip_stream", 3, Rarity.FABLED, tags("rite_cast", "ground", "area", "set_piece", "rite:slip_stream"),
                 "Slip", "Noclip", "Passage");
+
+        // --- rf201: shots as data (core.cast.ProjectileSpec) ----------------------------------------
+        // The four shots from before rf201 become presets on their deliveries and forms...
+        shot(pool, AxisType.DELIVERY, "bolt", Tweak.sets("look", "bolt", "speed", 1.6));
+        shot(pool, AxisType.DELIVERY, "lobbed_flask", FLASK);
+        shot(pool, AxisType.DELIVERY, "thrown_spear", SPEAR);
+        shot(pool, AxisType.FORM, "bow", Tweak.sets("look", "bolt", "speed", 1.6));
+        shot(pool, AxisType.FORM, "chakram", Tweak.sets("look", "bolt", "speed", 1.6));
+        shot(pool, AxisType.FORM, "javelin", SPEAR);
+        shot(pool, AxisType.FORM, "harpoon", SPEAR);
+        shot(pool, AxisType.FORM, "flask", FLASK);
+        shot(pool, AxisType.FORM, "grenade", Tweak.sets("look", "grenade", "speed", 1.0, "gravity", 0.06,
+                "splash", com.jams.relicforge.core.conjure.ConjuredSpec.GRENADE_RADIUS));
+        shot(pool, AxisType.MODIFIER, "homing", Tweak.adds("homing", 0.2));
+        // ...shots that fly like real missiles are tagged "missile" (the shot modifiers below need one)...
+        for (String id : List.of("bolt", "lobbed_flask", "thrown_spear")) tag(pool, AxisType.DELIVERY, id, "missile");
+        for (String id : List.of("bow", "javelin", "harpoon", "flask", "grenade")) tag(pool, AxisType.FORM, id, "missile");
+        // ...and six new deliveries are nothing but a shot.
+        missile(pool, "piercing_lance", 6, Rarity.UNCOMMON, tags(), Tweak.sets("look", "lance", "speed", 2.8, "size", 0.05,
+                "pierce", 2, "falloff", 0.8).perTierToo("pierce", 1), "Lance", "Needle", "Skewer");
+        missile(pool, "rebound_orb", 6, Rarity.COMMON, tags(), Tweak.sets("look", "orb", "speed", 1.1, "gravity", 0.035, "life", 7.0,
+                "size", 0.2, "bounces", 3, "bounciness", 0.75).perTierToo("bounces", 1), "Orb", "Globe", "Marble");
+        missile(pool, "cluster_shot", 5, Rarity.UNCOMMON, tags("area"), Tweak.sets("look", "grenade", "speed", 1.3, "gravity", 0.03,
+                "splash", 1.5, "fragments", 5, "fragment_share", 0.3).perTierToo("fragments", 1), "Cluster", "Shrapnel", "Burst");
+        missile(pool, "boomerang", 5, Rarity.UNCOMMON, tags("returns", "pierces_all"), Tweak.sets("look", "disc", "speed", 1.3, "life", 6.0, "size", 0.35,
+                "returns", true, "pierce", 16, "falloff", 0.9), "Boomerang", "Glaive", "Crescent");
+        missile(pool, "sticky_charge", 5, Rarity.UNCOMMON, tags("area", "clings"), Tweak.sets("look", "charge", "speed", 1.2, "gravity", 0.03,
+                "fuse", 1.5, "splash", 3.0).perTierToo("splash", 0.25), "Charge", "Limpet", "Barnacle");
+        missile(pool, "scattershot", 6, Rarity.COMMON, tags(), Tweak.sets("look", "pellet", "speed", 1.8, "drag", 0.94, "life", 0.8,
+                "size", 0.1, "count", 6, "spread", 5, "scatter", 3, "share", 0.3).perTierToo("count", 1), "Scattershot", "Buckshot", "Hail");
+        // Shot modifiers: any missile can roll them.
+        // (A boomerang already passes through everything and never bursts; a charge clings to the first thing it hits.)
+        shotModifier(pool, "piercing", 5, tags("pierces_all", "clings"), Tweak.adds("pierce", 1));
+        shotModifier(pool, "rebounding", 5, tags("clings"), Tweak.adds("bounces", 2));
+        shotModifier(pool, "splintering", 4, tags("returns"), Tweak.adds("fragments", 3));
         return pool;
+    }
+
+    private static final Tweak FLASK = Tweak.sets("look", "flask", "speed", 1.1, "gravity", 0.05, "splash", 3.0);
+    private static final Tweak SPEAR = Tweak.sets("look", "spear", "speed", 2.2, "gravity", 0.02);
+
+    /** Gives an entry already in the pool a shot tweak. */
+    private static void shot(AxisPool p, AxisType axis, String id, Tweak t) {
+        p.replace(p.require(axis, id).withProjectile(t));
+    }
+
+    /** Adds a tag an entry already in the pool provides. */
+    private static void tag(AxisPool p, AxisType axis, String id, String tag) {
+        AxisEntry e = p.require(axis, id);
+        Set<String> provides = new java.util.HashSet<>(e.provides());
+        provides.add(tag);
+        p.replace(new AxisEntry(e.id(), e.axis(), e.weight(), e.minRarity(), provides, e.requiresAny(), e.excludes(), e.words(),
+                e.effects(), e.rules(), e.description(), e.projectile()));
+    }
+
+    /** A delivery that is nothing but a shot: fired from the hand like a bolt, flying as its tweak says. */
+    private static void missile(AxisPool p, String id, int w, Rarity min, Set<String> more, Tweak t, String... nouns) {
+        Set<String> provides = new java.util.HashSet<>(more);
+        provides.add("projectile");
+        provides.add("missile");
+        p.add(new AxisEntry(id, AxisType.DELIVERY, w, min, provides, none(), none(), List.of(nouns)).withProjectile(t));
+    }
+
+    /** A modifier that only changes how the relic's shots fly. */
+    private static void shotModifier(AxisPool p, String id, int w, Set<String> excludes, Tweak t) {
+        p.add(new AxisEntry(id, AxisType.MODIFIER, w, Rarity.COMMON, none(), tags("missile"), excludes, List.of()).withProjectile(t));
     }
 
     /** Pairwise element relationships used by the forge: positive is synergy, negative is conflict. */

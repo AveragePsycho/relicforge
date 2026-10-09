@@ -36,6 +36,16 @@ public final class DemoRelics {
     private static final List<Spec> SPECS = List.of(
             // --- deliveries ---------------------------------------------------------------------
             spec("bolt", Rarity.UNCOMMON, "bolt", p("burst_damage"), none(), none(), e("fire")),
+            // rf201: shots as data (core.cast.ProjectileSpec), one demo for each new shot delivery and shot modifier
+            spec("piercing_lance", Rarity.RARE, "piercing_lance", p("burst_damage"), none(), none(), e("lightning")),
+            spec("rebound_orb", Rarity.UNCOMMON, "rebound_orb", p("burst_damage", "knockback"), none(), none(), e("force")),
+            spec("cluster_shot", Rarity.RARE, "cluster_shot", p("burst_damage"), none(), none(), e("fire")),
+            spec("boomerang", Rarity.RARE, "boomerang", p("burst_damage", "slow"), none(), none(), e("ice")),
+            spec("sticky_charge", Rarity.RARE, "sticky_charge", p("burst_damage", "ignite"), none(), none(), e("fire")),
+            spec("scattershot", Rarity.UNCOMMON, "scattershot", p("burst_damage"), none(), none(), e("earth")),
+            spec("piercing_bolt", Rarity.UNCOMMON, "bolt", p("burst_damage"), none(), m("piercing"), e("void")),
+            spec("rebounding_bolt", Rarity.UNCOMMON, "bolt", p("stacking_affliction"), none(), m("rebounding"), e("water")),
+            spec("splintering_bolt", Rarity.UNCOMMON, "bolt", p("burst_damage"), none(), m("splintering"), e("ice")),
             spec("beam", Rarity.UNCOMMON, "beam", p("burst_damage"), none(), none(), e("lightning")),
             spec("eruption", Rarity.RARE, "ground_eruption", p("burst_damage", "terrain_spikes"), none(), none(), e("earth", "ice")),
             spec("rain", Rarity.RARE, "rain_zone", p("burst_damage", "slow"), none(), none(), e("water")),

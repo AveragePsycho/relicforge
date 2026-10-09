@@ -1,7 +1,8 @@
 {
-  "order": 200,
+  "order": 209,
   "weight": 10,
-  "provides": ["reach"],
+  "provides": ["missile", "reach"],
   "requires_any": ["hurled"],
-  "words": ["Javelin", "Pilum", "Spear"]
+  "words": ["Javelin", "Pilum", "Spear"],
+  "projectile": {"look": "spear", "speed": 2.2, "gravity": 0.02}
 }

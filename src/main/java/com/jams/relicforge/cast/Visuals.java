@@ -48,6 +48,15 @@ public final class Visuals {
         send(ctx, Kind.CAST, hand, look, 0, (float) ctx.intensity());
     }
 
+    /** What a shot is doing when it sends {@link Kind#SHOT} (rf201): see VfxPacket.Kind.SHOT for each one's fields. */
+    public static final int SHOT_BOUNCE = 0, SHOT_GLANCE = 1, SHOT_STICK = 2, SHOT_TURN = 3, SHOT_CATCH = 4, SHOT_SPLIT = 5,
+            SHOT_FIZZLE = 6;
+
+    /** A shot bouncing, glancing, clinging, turning for home, caught, splitting or giving out (rf201). */
+    public static void shot(CastContext ctx, Vec3 a, Vec3 b, float radius, int what) {
+        send(ctx, Kind.SHOT, a, b, radius, what);
+    }
+
     /** A projectile landing; {@code splash} is its area radius (0 for a direct hit). */
     public static void impact(CastContext ctx, Vec3 at, Vec3 motion, double splash) {
         send(ctx, Kind.IMPACT, at, motion, (float) splash, 1);

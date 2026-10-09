@@ -1,5 +1,5 @@
 {
-  "order": 99,
+  "order": 105,
   "weight": 3,
   "provides": ["control", "exotic"],
   "excludes": ["centered", "self_only", "zone"],

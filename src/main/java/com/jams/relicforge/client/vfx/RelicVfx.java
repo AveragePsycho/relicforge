@@ -1,5 +1,7 @@
 package com.jams.relicforge.client.vfx;
 
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.cast.ProjectileSpec;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.visual.ColorMath;
 import com.jams.relicforge.core.visual.ConjureMotion;
@@ -147,6 +149,7 @@ public final class RelicVfx {
             case SIEGE -> SiegeFx.play(f, a, b, r, (int) s);
             case SLIP -> SlipFx.play(f, a, b, r, (int) s);
             case TWIN -> TwinFx.play(f, a, b, r, (int) s);
+            case SHOT -> shot(f, a, b, r, Math.round(s));
         }
     }
 
@@ -357,33 +360,141 @@ public final class RelicVfx {
 
     // --- projectiles ------------------------------------------------------------------------
 
-    /** Called every client tick by a projectile in flight. The renderer draws its core and ribbon; this adds substance. */
-    public static void trail(RelicGenome genome, Vec3 pos, Vec3 motion) {
+    /**
+     * Called every client tick by a projectile in flight. The renderer draws its core and ribbon; this adds substance.
+     * {@code fuse} is how much of a clinging charge's fuse is left (1 to 0), or below 0 while it flies.
+     */
+    public static void trail(RelicGenome genome, ProjectileSpec spec, Vec3 pos, Vec3 motion, float fuse, int age) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         Fx f = new Fx(level, genome.seed(), genome.elements(), genome.delivery(), genome.rarity().ordinal());
-        int steps = f.count(1.2);
+        ProjectileSpec.Look look = spec.look();
+        if (fuse >= 0) {
+            clinging(f, pos, fuse, age);
+            return;
+        }
+        // Pellets fly in handfuls: each sheds less so a scattershot doesn't drown the screen.
+        double density = look == ProjectileSpec.Look.PELLET ? 0.4 : look == ProjectileSpec.Look.ORB ? 1.6 : 1.2;
+        int steps = f.count(density);
         Vec3 back = motion.lengthSqr() < 1e-6 ? Vec3.ZERO : motion.normalize().scale(-1);
         for (int i = 0; i < steps; i++) {
             ElementLook l = f.look(i);
             Vec3 at = pos.subtract(motion.scale(i / (double) steps)).add(jitter(0.08), jitter(0.08), jitter(0.08));
             Vec3 drift = back.scale(0.02).add(0, l.bodyRise(), 0).add(jitter(0.01), jitter(0.01), jitter(0.01));
-            f.body(l, 0.85f, 10 + RANDOM.nextInt(6)).setMotion(drift).spawn(level, at.x, at.y, at.z);
+            f.body(l, look == ProjectileSpec.Look.PELLET ? 0.5f : 0.85f, 10 + RANDOM.nextInt(6)).setMotion(drift).spawn(level, at.x, at.y, at.z);
         }
         LiquidShape.Liquid liquid = liquid(f);
-        if (liquid != null && RANDOM.nextFloat() < 0.6f - 0.3f * liquid.thickness()) {
+        if (liquid != null && look != ProjectileSpec.Look.PELLET && RANDOM.nextFloat() < 0.6f - 0.3f * liquid.thickness()) {
             Liquids.drop(pos.subtract(motion.scale(0.3)).add(jitter(0.12), jitter(0.12), jitter(0.12)),
                     motion.scale(0.25).add(0, -0.02, 0), 0.04f + RANDOM.nextFloat() * 0.04f, liquid, liquidColour(liquid, f.primary()));
         }
-        // Flasks drip, spears shed sparks; everything glints.
-        if (genome.delivery().equals("lobbed_flask") && !genome.form().equals("grenade") && RANDOM.nextFloat() < 0.6f) {
-            f.debris(f.anyLook(), 0.6f, 16).setMotion(jitter(0.02), -0.05, jitter(0.02)).spawn(level, pos.x, pos.y, pos.z);
+        switch (look) {
+            // Flasks drip, spears and lances shed sparks, discs throw them off their rim.
+            case FLASK -> {
+                if (RANDOM.nextFloat() < 0.6f) f.debris(f.anyLook(), 0.6f, 16).setMotion(jitter(0.02), -0.05, jitter(0.02)).spawn(level, pos.x, pos.y, pos.z);
+            }
+            case SPEAR, LANCE -> {
+                if (RANDOM.nextFloat() < (look == ProjectileSpec.Look.LANCE ? 0.9f : 0.5f)) {
+                    f.streak(0.4f, 0.5f, 6).setMotion(back.scale(0.15).add(jitter(0.05), jitter(0.05), jitter(0.05))).spawn(level, pos.x, pos.y, pos.z);
+                }
+            }
+            case DISC -> {
+                double size = 0.45 + spec.size() * 0.6;
+                for (int i = 0; i < f.count(1.0); i++) {
+                    double a = age * 1.3 + RANDOM.nextDouble() * Math.PI * 2;
+                    Vec3 rim = pos.add(Math.cos(a) * size, 0, Math.sin(a) * size);
+                    f.body(f.look(i), 0.55f, 8).setMotion(new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(0.12).add(back.scale(0.04)))
+                            .spawn(level, rim.x, rim.y, rim.z);
+                }
+                if (age % 4 == 0) f.sound(() -> net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, pos, 0.22f, 1.8f);
+            }
+            case ORB -> {
+                if (RANDOM.nextFloat() < 0.35f) f.glow(1.4f, 8).setMotion(jitter(0.01), jitter(0.01), jitter(0.01)).spawn(level, pos.x, pos.y, pos.z);
+            }
+            default -> { }
         }
-        if (genome.delivery().equals("thrown_spear") && RANDOM.nextFloat() < 0.5f) {
-            f.streak(0.4f, 0.5f, 6).setMotion(back.scale(0.15).add(jitter(0.05), jitter(0.05), jitter(0.05))).spawn(level, pos.x, pos.y, pos.z);
-        }
-        if (RANDOM.nextFloat() < f.v.sparkle() * 0.6f) {
+        if (RANDOM.nextFloat() < f.v.sparkle() * (look == ProjectileSpec.Look.PELLET ? 0.2f : 0.6f)) {
             f.accent(f.anyLook()).setMotion(jitter(0.03), jitter(0.03), jitter(0.03)).spawn(level, pos.x, pos.y, pos.z);
+        }
+    }
+
+    /** A clinging charge: it spits sparks and ticks, faster and higher as its fuse runs down. */
+    private static void clinging(Fx f, Vec3 pos, float fuse, int age) {
+        int gap = 2 + Math.round(10 * fuse);
+        if (age % gap == 0) {
+            f.sound(() -> net.minecraft.sounds.SoundEvents.TRIPWIRE_CLICK_ON, pos, 0.5f, 1.2f + 0.8f * (1 - fuse));
+            WorldFx.flash(pos, 0.35f + 0.25f * (1 - fuse), f.highlight(), 3);
+            for (int i = 0; i < f.count(1.5); i++) {
+                f.accent(f.anyLook()).setMotion(randomDir().scale(0.06 + 0.06 * (1 - fuse))).spawn(f.level, pos.x, pos.y, pos.z);
+            }
+        }
+        if (RANDOM.nextFloat() < 0.4f) {
+            f.body(f.anyLook(), 0.5f, 8).setMotion(0, 0.02 + f.anyLook().bodyRise(), 0).spawn(f.level, pos.x, pos.y, pos.z);
+        }
+    }
+
+    /**
+     * A shot doing something in flight besides landing (rf201, VfxPacket.Kind.SHOT): glancing off a wall or a
+     * creature, clinging, turning for home, being caught, splitting into fragments, or giving out.
+     */
+    private static void shot(Fx f, Vec3 a, Vec3 b, float r, int what) {
+        switch (what) {
+            case Visuals.SHOT_BOUNCE -> {
+                // A hard glancing blow: a flash on the surface, sparks thrown off it, a scuff where it struck.
+                float hard = Math.min(1f, r / 1.5f);
+                WorldFx.flash(a, 0.45f + 0.35f * hard, f.highlight(), 5);
+                for (int i = 0; i < f.count(3 + 4 * hard); i++) {
+                    Vec3 dir = b.add(randomDir().scale(0.7)).normalize();
+                    f.debris(f.look(i), 0.6f, 10 + RANDOM.nextInt(6)).setMotion(dir.scale(0.08 + RANDOM.nextDouble() * 0.1))
+                            .spawn(f.level, a.x, a.y, a.z);
+                }
+                if (b.y > 0.7) f.decal(f.look(), a, 0.45f + 0.2f * hard, 40);
+                f.impactSound(a, 0.2f + 0.2f * hard);
+                f.sound(() -> net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, a, 0.4f + 0.3f * hard, 1.5f);
+            }
+            case Visuals.SHOT_GLANCE -> {
+                WorldFx.flash(a, 0.6f, f.primary(), 5);
+                Vec3 along = b.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : b.normalize();
+                for (int i = 0; i < f.count(4); i++) {
+                    f.streak(0.35f, 0.5f, 6).setMotion(along.add(randomDir().scale(0.4)).normalize().scale(0.18)).spawn(f.level, a.x, a.y, a.z);
+                }
+                f.sound(() -> net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT, a, 0.5f, 1.8f);
+            }
+            case Visuals.SHOT_STICK -> {
+                WorldFx.flash(a, 0.5f, f.highlight(), 5);
+                for (int i = 0; i < f.count(5); i++) {
+                    f.debris(f.look(i), 0.5f, 10).setMotion(b.add(randomDir().scale(0.8)).normalize().scale(0.07)).spawn(f.level, a.x, a.y, a.z);
+                }
+                f.sound(() -> net.minecraft.sounds.SoundEvents.HONEY_BLOCK_PLACE, a, 0.8f, 1.3f);
+                f.sound(() -> net.minecraft.sounds.SoundEvents.TRIPWIRE_ATTACH, a, 0.6f, 1.6f);
+            }
+            case Visuals.SHOT_TURN -> {
+                WorldFx.flash(a, 0.45f, f.highlight(), 4);
+                f.sound(() -> net.minecraft.sounds.SoundEvents.TRIDENT_RETURN, a, 0.6f, 1.6f);
+            }
+            case Visuals.SHOT_CATCH -> {
+                WorldFx.flash(a, 0.5f, f.highlight(), 5);
+                for (int i = 0; i < f.count(4); i++) {
+                    f.body(f.look(i), 0.6f, 8).setMotion(randomDir().scale(0.04)).spawn(f.level, a.x, a.y, a.z);
+                }
+                f.sound(() -> net.minecraft.sounds.SoundEvents.TRIDENT_RETURN, a, 0.45f, 1.9f);
+            }
+            case Visuals.SHOT_SPLIT -> {
+                // The shell cracks: a ring of streaks along the way the fragments go, and a sharp report.
+                Vec3 n = b.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : b.normalize();
+                int shards = Math.max(3, Math.round(r));
+                for (int i = 0; i < shards * 2; i++) {
+                    Vec3 dir = n.add(randomDir().scale(1.1)).normalize();
+                    f.streak(0.5f, 0.6f, 7).setMotion(dir.scale(0.25)).spawn(f.level, a.x, a.y, a.z);
+                }
+                f.sound(() -> net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST, a, 0.7f, 1.3f);
+            }
+            case Visuals.SHOT_FIZZLE -> {
+                for (int i = 0; i < f.count(4); i++) {
+                    f.body(f.look(i), 0.7f, 10).setMotion(randomDir().scale(0.03).add(0, f.look(i).bodyRise(), 0)).spawn(f.level, a.x, a.y, a.z);
+                }
+            }
+            default -> { }
         }
     }
 

@@ -1,7 +1,8 @@
 {
-  "order": 202,
+  "order": 211,
   "weight": 10,
-  "provides": ["lingering"],
+  "provides": ["lingering", "missile"],
   "requires_any": ["lobbed"],
-  "words": ["Flask", "Cocktail", "Vial"]
+  "words": ["Flask", "Cocktail", "Vial"],
+  "projectile": {"look": "flask", "speed": 1.1, "gravity": 0.05, "splash": 3}
 }

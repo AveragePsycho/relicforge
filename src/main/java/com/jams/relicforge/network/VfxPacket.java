@@ -191,7 +191,15 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * along the thread from a to b; 2 the thread between linked bearers, a to b; 3 (to one player only) look
          * through the eyes of entity b.x for radius ticks; 4 a swap, from a to b.
          */
-        TWIN
+        TWIN,
+        /**
+         * A shot in flight doing something besides landing (rf201, entity.RelicProjectile); strength says what (the
+         * SHOT_* codes in cast.Visuals). Bounce: a where, b the surface's normal, radius how fast it was going. Glance:
+         * a where it struck, b its new motion, radius how fast it was going. Stick: a where, b the surface's normal,
+         * radius the fuse in ticks. Turn: a where it turns for home. Catch: a the caster's hand, b its motion. Split: a
+         * the burst, b the normal it splits round, radius how many fragments. Fizzle: a where it gave out.
+         */
+        SHOT
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

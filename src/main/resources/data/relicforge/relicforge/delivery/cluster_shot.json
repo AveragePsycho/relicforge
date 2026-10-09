@@ -1,0 +1,16 @@
+{
+  "order": 67,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["area", "missile", "projectile"],
+  "words": ["Cluster", "Shrapnel", "Burst"],
+  "projectile": {
+    "look": "grenade",
+    "speed": 1.3,
+    "gravity": 0.03,
+    "splash": 1.5,
+    "fragments": 5,
+    "fragment_share": 0.3,
+    "per_tier": {"fragments": 1}
+  }
+}

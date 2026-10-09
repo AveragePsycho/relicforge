@@ -1,0 +1,16 @@
+{
+  "order": 66,
+  "weight": 6,
+  "provides": ["missile", "projectile"],
+  "words": ["Orb", "Globe", "Marble"],
+  "projectile": {
+    "look": "orb",
+    "speed": 1.1,
+    "gravity": 0.035,
+    "life": 7,
+    "size": 0.2,
+    "bounces": 3,
+    "bounciness": 0.75,
+    "per_tier": {"bounces": 1}
+  }
+}
