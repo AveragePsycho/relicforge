@@ -230,6 +230,11 @@ public class BlightSovereign extends Monster {
     }
 
     @Override
+    public boolean shouldDespawnInPeaceful() {
+        return false; // a Throne keeps its Sovereign whatever the difficulty
+    }
+
+    @Override
     public boolean canBeLeashed(Player player) {
         return false;
     }
@@ -330,7 +335,7 @@ public class BlightSovereign extends Monster {
         double r = radius + 6;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || p.isCreative()) continue;
-            if (p.position().distanceToSqr(c) <= r * r && Math.abs(p.getY() - c.y) < 24) out.add(p);
+            if (p.position().distanceToSqr(c) <= r * r && Math.abs(p.getY() - c.y) < 64) out.add(p);
         }
         return out;
     }

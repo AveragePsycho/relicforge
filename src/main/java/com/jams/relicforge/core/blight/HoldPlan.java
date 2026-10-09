@@ -16,8 +16,8 @@ import java.util.List;
  * victims), Guts (a resin floor that burns, a resin wall to cut through), Choirs (creatures that call the whole floor
  * when they see you), an Ossuary (a loot cache, sealed until the Knot is cut) and the Knot chamber, the farthest room,
  * whose Knot holds shut the seal down. Pure and seeded: the same Hold, floor and strain always grow the same floor.
- * Positions are blocks from the floor's origin; a room is an ellipsoid of half sizes {@code rx} (across) and
- * {@code ry} (up), its floor at {@code y}.
+ * Positions are blocks from the floor's origin; a room is a hex prism {@code rx} out to its corners, {@code ry} up
+ * to its faceted roof, its floor at {@code y}.
  */
 public final class HoldPlan {
     private HoldPlan() {}
@@ -112,7 +112,7 @@ public final class HoldPlan {
             int from = rooms.size() - 1 - Math.min(rooms.size() - 1, (int) Math.floor(Math.pow(rng.nextDouble(), 1.6) * rooms.size()));
             Chamber f = rooms.get(from);
             int[] dir = HEX[rng.nextInt(HEX.length)];
-            int rx = 4 + rng.nextInt(3), ry = 3 + rng.nextInt(3);
+            int rx = 4 + rng.nextInt(3), ry = 4 + rng.nextInt(3);
             double len = (f.rx + rx + 5 + rng.nextInt(5)) / Math.hypot(dir[0], dir[1]);
             Chamber c = new Chamber(Room.NEST, f.x + (int) Math.round(dir[0] * len), f.y + rng.nextInt(2 * flat + 1) - flat,
                     f.z + (int) Math.round(dir[1] * len), rx, ry);
@@ -137,7 +137,7 @@ public final class HoldPlan {
         int knot = 1;
         for (int i = 1; i < rooms.size(); i++) if (depth[i] > depth[knot]) knot = i;
         Chamber k = rooms.get(knot);
-        rooms.set(knot, new Chamber(Room.KNOT, k.x, k.y, k.z, Math.max(k.rx, 6), Math.max(k.ry, 5)));
+        rooms.set(knot, new Chamber(Room.KNOT, k.x, k.y, k.z, Math.max(k.rx, 6), Math.max(k.ry, 6)));
         int ossuary = -1;
         double best = Double.MAX_VALUE;
         for (int i = 1; i < rooms.size(); i++) {
@@ -210,12 +210,62 @@ public final class HoldPlan {
         return false;
     }
 
-    /** Whether ({@code dx}, {@code dy}, {@code dz}) from a chamber's floor centre is inside it (its dome). */
+    /** What a block of a room is: nothing (outside it), chitin, lit comb, or open air. */
+    public enum Cell { NONE, SHELL, COMB, AIR }
+
+    /**
+     * A room's roof height at hex distance {@code hd} from its middle: {@code ry} over the middle, faceted down to
+     * about six tenths of it at the walls (a hex pyramid, not a dome: Jams, 2026-10-09, the Blight builds, it doesn't
+     * grow).
+     */
+    public static double roof(Chamber c, double hd) {
+        double t = Math.max(0, hd / c.rx - 0.4) / 0.6;
+        return c.ry + 0.5 - t * c.ry * 0.4;
+    }
+
+    /** Whether ({@code dx}, {@code dy}, {@code dz}) from a chamber's floor centre is inside it: a hex prism, faceted roof. */
     public static boolean inside(Chamber c, double dx, double dy, double dz) {
         if (dy < 0) return false;
-        double h = dx * dx / (double) (c.rx * c.rx) + dz * dz / (double) (c.rx * c.rx);
-        double v = (dy - 0.5) / (c.ry + 0.5);
-        return h + v * v <= 1.0 && h <= 1.0;
+        double hd = ThronePlan.hex(dx, dz);
+        return hd <= c.rx + 0.3 && dy < roof(c, hd);
+    }
+
+    /**
+     * A room's block at ({@code dx}, {@code dy}, {@code dz}) from its floor centre, walls included. The protomolecule's
+     * built look: lit comb columns up the six corners, ribs round the walls (lit at intervals), six spokes under the
+     * roof running in from the corners, a floor inlaid with nested hex rings of comb.
+     */
+    public static Cell cell(Chamber c, int dx, int dy, int dz) {
+        double hd = ThronePlan.hex(dx, dz);
+        if (inside(c, dx, dy, dz)) {
+            boolean skin = hd > c.rx - 0.7;
+            double corner = 9;
+            for (int k = 0; k < 6; k++) {
+                double a = k * Math.PI / 3, cos = Math.cos(a), sin = Math.sin(a);
+                if (dx * cos + dz * sin <= 0) continue;
+                corner = Math.min(corner, Math.abs(-sin * dx + cos * dz));
+            }
+            if (skin && corner < 0.6) return Cell.COMB;
+            if (skin) {
+                int ribs = 6 * Math.max(2, c.rx / 2);
+                double rib = Math.abs(frac(Math.atan2(dz, dx) / (Math.PI * 2) * ribs) - 0.5);
+                if (rib > 0.38) return dy % 3 == 1 && rib > 0.45 ? Cell.COMB : Cell.SHELL;
+            }
+            if (!inside(c, dx, dy + 1, dz) && hd > 1.2 && corner < 0.6) {
+                return Math.floorMod((int) Math.round(hd), 2) == 0 ? Cell.COMB : Cell.SHELL;
+            }
+            return Cell.AIR;
+        }
+        if (dy == -1 && hd <= c.rx + 0.3) {
+            int ring = (int) Math.round(hd);
+            return ring > 0 && ring % 3 == 0 ? Cell.COMB : Cell.SHELL;
+        }
+        // The wall: WALL thick all round, over the faceted roof too (its height a WALL in from here, and WALL more).
+        return dy >= -WALL && hd <= c.rx + 0.3 + WALL && dy < roof(c, Math.max(0, hd - WALL)) + WALL ? Cell.SHELL : Cell.NONE;
+    }
+
+    private static double frac(double v) {
+        return v - Math.floor(v);
     }
 
     /** How many creatures a room holds: a Nest 3 + strain/30 (max 7), a Choir 2, the Knot's guard 2; others none. */
@@ -230,6 +280,16 @@ public final class HoldPlan {
     /** Cocoons in a Larder. */
     public static int cocoons(int strain) {
         return Math.min(8, 3 + Math.max(0, strain) / 25);
+    }
+
+    /** Rune traps cut into a floor's rooms: 2, one more a floor down and every 40 strain, up to 10. */
+    public static int traps(int index, int strain) {
+        return Math.min(10, 2 + index + Math.max(0, strain) / 40);
+    }
+
+    /** How dangerous a floor's traps are (0 to 4, as rune trap sites): 1, one more a floor down and every 50 strain. */
+    public static int trapDanger(int index, int strain) {
+        return Math.min(4, 1 + index + Math.max(0, strain) / 50);
     }
 
     /** Strain of a floor's creatures: the Hold's, plus 8 a floor deeper. */

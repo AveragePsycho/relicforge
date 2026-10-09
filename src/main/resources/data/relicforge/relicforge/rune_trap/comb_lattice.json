@@ -1,0 +1,8 @@
+{
+  "spot": "wall",
+  "weight": 2,
+  "danger": [2, 4],
+  "hive": true,
+  "runes": ["sight", "enemies", "bolt", "fork", "lead?0.5", "repeat?0.3"],
+  "affinity": ["bolt"]
+}

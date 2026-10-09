@@ -2458,3 +2458,10 @@ The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 A Relicforge item's tooltip taller than the screen scrolls with the mouse wheel while hovered: the name stays on
 top, "▲ N more" and "▼ N more" show what's cut, and the tooltip keeps one height as it scrolls (`core/ui/TooltipWindow`,
 `client/TooltipScroll`). Other items and tooltips that fit are untouched.
+
+rf193 (the Blight's look, after the protomolecule): the Blight builds rather than grows. Its rooms are hex halls with
+faceted roofs, lit corners, ribs and floor rings; each kind of room has a geometric centrepiece (spire, fractal ring,
+sponge pillars, hanging shards, a helix round the Knot); Hives raise spires, rings, helices, arches and sponges in
+their territory and hang shards from cave roofs; the Throne grows to radius 64 and nearly twice its Sovereign's height.
+Holds cut their own rune traps (Hive-only blueprints) deeper and worse floor by floor. Hegemons, the hostless bosses
+the Blight builds toward, are planned in project files blight/blight-hegemons-design.md.

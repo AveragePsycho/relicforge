@@ -1,0 +1,11 @@
+{
+  "spot": "floor",
+  "weight": 3,
+  "danger": [1, 4],
+  "hive": true,
+  "runes": ["pressure", "signal", "hidden?0.5"],
+  "links": [
+    { "spot": "wall", "count": [2, 3], "runes": ["hearing", "enemies", "bolt|emit", "fork?0.4"] }
+  ],
+  "affinity": ["bolt"]
+}

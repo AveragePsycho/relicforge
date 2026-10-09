@@ -4016,3 +4016,37 @@ strain-40 Throne (floor, ceiling, section): project files `blight/throne_hall.pn
 - Debug: `/relicforge blight hold throne` (grows and visits the Throne), `hold visit <1-8>`, `/relicforge blight
   sovereign [host] [strain]` (one where you look, no hall or nodes), `/relicforge blight warden` (the mob you look at).
 - Not done: other archetypes and aspects, the Hold rooms' protomolecule restyle, multi-Sovereign Holds, the Ledger.
+
+## rf193: bigger Throne, the missing Sovereign, protomolecule Holds and Hives, Hive rune traps, retexture, Hegemon plan
+
+Jams (2026-10-09): scale the Throne up, find why a Throne stood empty, restyle the Hives (structure after The Expanse's
+protomolecule), more rune traps, more geometric bizarreness, retexture the Hive blocks, plan Hegemons.
+
+- **Missing Sovereign** (Holds): it only woke for a survival player, so a creative tester never saw one. Now any
+  non-spectator within 16 of the Throne's way in crowns it; if the Floor says it has a Sovereign but none is found
+  three checks running (killed by command, Peaceful), it re-crowns. BlightSovereign no longer despawns in Peaceful.
+  `/relicforge blight hold` describe says "waiting (step in)" while it hasn't woken.
+- **Throne** (ThronePlan): radius 40 + strain/4 up to 64; height max(28, Sovereign height x1.8 + 10); pillars 3 wide
+  (4 from radius 52) at 0.6r; terraces at height - h/6 and - h/3. Pocket jobs build 7500 blocks a tick.
+- **Geometry** (core/blight/Geometry.java, pure): spire (twisted hex prism, lit edges), shard (hanging spire), frame
+  (hex ring with budding rings), helix, lattice (sponge, lit core), arch; roll(shape, strain, rng), pick(rng),
+  structures(radius) (2 at first, up to 8). Preview: project files blight/blight_shapes.png.
+- **Hold rooms** (HoldPlan.cell/roof/inside): hex prisms with a faceted roof (ry over the middle, ~0.6 ry at the
+  walls), lit comb up the six corners, wall ribs lit every third block, spokes under the roof, hex rings of comb in
+  the floor; tunnels get a lit band every ~6 blocks; shell speckle 1 in 12 (was 1 in 4). Room ry now 4-6, Knot 6.
+  Centrepieces (Holds.centrepiece): Nest spire, Choir hanging fractal ring, Larder sponge pillars, Gut hanging
+  shards, Knot helix; only into air and never across an aisle from a way in to the middle; the seal down is cleared.
+  Mobs wake somewhere open (8 tries). Preview: blight/hold_rooms_geometry.png.
+- **Hive chamber** (Hives.chamber): now HoldPlan.cell of a 4x5 hex hall, not a sphere.
+- **Territory shapes** (Hives.raise): every 400 ticks a Hive under its structures(radius) count raises a rolled
+  shape 6..r out on open ground (or a shard from a cave roof 6+ up); needs four fifths of its blocks in the clear and
+  nothing built within 12. Saved as Raised/RaisedBlocks; they recede with the veins when the Hive dies (12 a tick).
+- **Rune traps**: blueprints may say `"hive": true` (only Holds cut them; world sites skip them unless they name
+  them). Six new: hive_choir_plate, comb_lattice, knot_ward, tunnel_volley, spike_field, undertow_pull.
+  RuneTraps.carveIn cuts HoldPlan.traps(index, strain) (2 + index + strain/40, max 10) per floor at
+  trapDanger (1 + index + strain/50, max 4), Hive traps 3x as likely. Not in the Throne.
+- **Retexture** (tools/gen_blight_blocks.py): all 16 Blight block textures redrawn (plated chitin, deep hex comb,
+  spiral heart, crystal Knot, crackled resin, iris seals, angular veins, caged cocoon). Sheet:
+  blight/blight_textures_v2.png. The vein's tiling still repeats visibly.
+- **Hegemons**: plan only, project files blight/blight-hegemons-design.md, questions 17-25 for Jams.
+- Tests: BlightGeometryTest. Not playtested.

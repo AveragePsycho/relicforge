@@ -5,6 +5,7 @@ import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightCocoonBlockEntity;
 import com.jams.relicforge.blight.block.BlightSealBlock;
 import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.Geometry;
 import com.jams.relicforge.core.blight.HoldPlan;
 import com.jams.relicforge.core.blight.Sovereign;
 import com.jams.relicforge.core.blight.ThronePlan;
@@ -371,12 +372,21 @@ public final class Holds extends SavedData {
                 for (int dz = -big.rx(); dz <= big.rx(); dz++) {
                     for (int dy = -w; dy <= big.ry(); dy++) {
                         long p = BlockPos.asLong(o.getX() + c.x() + dx, o.getY() + c.y() + dy, o.getZ() + c.z() + dz);
-                        if (HoldPlan.inside(c, dx, dy, dz)) {
-                            boolean gut = c.type() == HoldPlan.Room.GUT && dy == 0;
-                            m.put(p, CARVE);
-                            if (gut) m.put(BlockPos.asLong(o.getX() + c.x() + dx, o.getY() + c.y() - 1, o.getZ() + c.z() + dz), RESIN);
-                        } else if (HoldPlan.inside(big, dx, dy + w, dz) && !m.containsKey(p)) {
-                            m.put(p, SHELL);
+                        switch (HoldPlan.cell(c, dx, dy, dz)) {
+                            case AIR -> {
+                                m.put(p, CARVE);
+                                if (c.type() == HoldPlan.Room.GUT && dy == 0) {
+                                    m.put(BlockPos.asLong(o.getX() + c.x() + dx, o.getY() + c.y() - 1, o.getZ() + c.z() + dz), RESIN);
+                                }
+                            }
+                            case COMB -> {
+                                byte was = m.getOrDefault(p, (byte) 0);
+                                if (was == 0 || was == SHELL) m.put(p, COMB);
+                            }
+                            case SHELL -> {
+                                if (!m.containsKey(p)) m.put(p, SHELL);
+                            }
+                            default -> {}
                         }
                     }
                 }
@@ -392,6 +402,7 @@ public final class Holds extends SavedData {
                 int cx = (int) Math.round(a.x() + (b.x() - a.x()) * k), cy = (int) Math.round(a.y() + (b.y() - a.y()) * k),
                         cz = (int) Math.round(a.z() + (b.z() - a.z()) * k);
                 boolean wall = t.walled() && Math.abs(k - 0.5) < 0.04;
+                boolean ring = s % 12 == 6;
                 for (int dx = -half - w; dx <= half + w; dx++) {
                     for (int dz = -half - w; dz <= half + w; dz++) {
                         for (int dy = -w; dy < HoldPlan.TUNNEL_HEIGHT + w; dy++) {
@@ -401,6 +412,9 @@ public final class Holds extends SavedData {
                             if (hollow) {
                                 if (was == CARVE || was == RESIN) continue;
                                 m.put(p, wall ? RESIN : TUNNEL);
+                            } else if (ring && Math.abs(dx) <= half + 1 && Math.abs(dz) <= half + 1 && dy >= -1 && dy <= HoldPlan.TUNNEL_HEIGHT
+                                    && (was == 0 || was == SHELL)) {
+                                m.put(p, COMB); // a lit band round the tunnel every few blocks
                             } else if (was == 0) {
                                 m.put(p, SHELL);
                             }
@@ -470,7 +484,7 @@ public final class Holds extends SavedData {
         BlockState door = ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
                 .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOOR);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int end = Math.min(j.pos.length, j.at + BUDGET);
+        int end = Math.min(j.pos.length, j.at + (j.world ? BUDGET : BUDGET * 3));
         for (; j.at < end; j.at++) {
             p.set(j.pos[j.at]);
             BlockState was = j.level.getBlockState(p);
@@ -478,7 +492,7 @@ public final class Holds extends SavedData {
             switch (j.kind[j.at]) {
                 case SHELL -> {
                     if (j.world && was.isAir() && j.level.canSeeSky(p)) continue; // never walls up the open air
-                    j.level.setBlock(p, rng.nextInt(4) == 0 ? comb : chitin, 2);
+                    j.level.setBlock(p, rng.nextInt(12) == 0 ? comb : chitin, 2);
                 }
                 case CARVE, TUNNEL -> j.level.setBlock(p, Blocks.CAVE_AIR.defaultBlockState(), 2);
                 case RESIN -> j.level.setBlock(p, resin, 2);
@@ -570,6 +584,84 @@ public final class Holds extends SavedData {
                 if (vein != null && level.getBlockState(under).isAir()) level.setBlock(under, vein, 2);
             }
         }
+        // Each room's centrepiece: the Blight's geometry grown into it.
+        SeededRandom geo = new SeededRandom(hold.seed * 31 + f.index * 7919L + 5);
+        for (int i = 0; i < plan.chambers().size(); i++) {
+            HoldPlan.Chamber c = plan.chambers().get(i);
+            List<double[]> ways = new ArrayList<>();
+            for (int n : plan.links(i)) {
+                HoldPlan.Chamber to = plan.chambers().get(n);
+                double dx = to.x() - c.x(), dz = to.z() - c.z(), len = Math.max(1e-6, Math.hypot(dx, dz));
+                ways.add(new double[]{dx / len, dz / len});
+            }
+            centrepiece(level, c, o.offset(c.x(), c.y(), c.z()), aspect, geo, ways);
+        }
+        if (f.down != null) {
+            // Never stand anything over the seal down.
+            for (int y = 1; y <= 2; y++) if (!level.getBlockState(f.down.above(y)).isAir()) level.setBlock(f.down.above(y), Blocks.CAVE_AIR.defaultBlockState(), 2);
+        }
+        // Rune traps cut into the walls, floors and ceilings: more, and worse, the deeper.
+        List<net.minecraft.world.level.levelgen.structure.BoundingBox> rooms = new ArrayList<>();
+        for (HoldPlan.Chamber c : plan.chambers()) {
+            if (c.type() == HoldPlan.Room.ENTRY) continue;
+            rooms.add(new net.minecraft.world.level.levelgen.structure.BoundingBox(o.getX() + c.x() - c.rx(), o.getY() + c.y(), o.getZ() + c.z() - c.rx(),
+                    o.getX() + c.x() + c.rx(), o.getY() + c.y() + 1, o.getZ() + c.z() + c.rx()));
+        }
+        com.jams.relicforge.rune.RuneTraps.carveIn(level, rooms, HoldPlan.trapDanger(f.index, f.strain), HoldPlan.traps(f.index, f.strain),
+                hold.seed * 13 + f.index);
+    }
+
+    /**
+     * A room's centrepiece (rf193, after the protomolecule): a Nest's twisted spire, a Choir's hanging fractal rings,
+     * a Larder's sponge pillars, a Gut's hanging shards, and a helix wound round the Knot. Grown only into
+     * open air, and never across an aisle from a way in to the middle.
+     */
+    private static void centrepiece(ServerLevel level, HoldPlan.Chamber c, BlockPos cc, int aspect, SeededRandom rng, List<double[]> ways) {
+        int top = c.ry() - 1;
+        // An aisle from every way in to the middle is kept open.
+        java.util.function.BiPredicate<Integer, Integer> aisle = (dx, dz) -> {
+            if (Math.hypot(dx, dz) < 2.5) return false;
+            for (double[] w : ways) {
+                double along = dx * w[0] + dz * w[1], off = Math.abs(-w[1] * dx + w[0] * dz);
+                if (along > 0 && off < 2.2) return true;
+            }
+            return false;
+        };
+        switch (c.type()) {
+            case NEST -> raise(level, aisle, cc, Geometry.spire(top, Math.min(1.9, c.rx() / 3.0), 0.12 + rng.nextDouble() * 0.1), cc, aspect);
+            case CHOIR -> {
+                double r = Math.min(2.5, (c.ry() - 1) / 2.0);
+                raise(level, aisle, cc, Geometry.frame(r, 1, rng.chance(0.5)), cc.above((int) Math.round(c.ry() - r - 0.5)), aspect);
+            }
+            case LARDER -> {
+                for (int i = 0; i < 3; i++) {
+                    double a = i * Math.PI * 2 / 3 + rng.nextDouble();
+                    BlockPos at = cc.offset((int) Math.round(Math.cos(a) * c.rx() * 0.55), 0, (int) Math.round(Math.sin(a) * c.rx() * 0.55));
+                    for (int y = 0; y + 3 <= c.ry(); y += 3) raise(level, aisle, cc, Geometry.lattice(1), at.above(y), aspect);
+                }
+            }
+            case GUT -> {
+                for (int i = 0; i < 4; i++) {
+                    double a = rng.nextDouble() * Math.PI * 2, d = 1.5 + rng.nextDouble() * (c.rx() - 2.5);
+                    BlockPos at = cc.offset((int) Math.round(Math.cos(a) * d), c.ry() - 1, (int) Math.round(Math.sin(a) * d));
+                    raise(level, aisle, cc, Geometry.shard(2 + rng.nextInt(Math.max(1, c.ry() - 3)), 1.1, 0.2), at, aspect);
+                }
+            }
+            case KNOT -> raise(level, aisle, cc, Geometry.helix(c.ry(), 3), cc, aspect);
+            default -> {}
+        }
+    }
+
+    /** Sets a shape's blocks at {@code at}, into open air only. */
+    private static void raise(ServerLevel level, java.util.function.BiPredicate<Integer, Integer> aisle, BlockPos middle, List<Geometry.Voxel> shape,
+                              BlockPos at, int aspect) {
+        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+        BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+        for (Geometry.Voxel v : shape) {
+            BlockPos p = at.offset(v.x(), v.y(), v.z());
+            if (aisle.test(p.getX() - middle.getX(), p.getZ() - middle.getZ())) continue;
+            if (level.getBlockState(p).isAir()) level.setBlock(p, v.lit() ? comb : chitin, 2);
+        }
     }
 
     // --- the Throne ---------------------------------------------------------------------------------------------
@@ -599,6 +691,21 @@ public final class Holds extends SavedData {
         BlockState seal = ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, hold.aspect.ordinal());
         f.up = f.origin.below();
         level.setBlock(f.up, seal.setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.UP).setValue(BlightSealBlock.OPEN, true), 3);
+    }
+
+    /** How many checks in a row each Throne's Sovereign was nowhere to be found (it may just not be loaded yet). */
+    private static final Map<Floor, Integer> MISSING = new java.util.WeakHashMap<>();
+
+    private static boolean missing(ServerLevel level, Floor f) {
+        Entity e = level.getEntity(f.sovereign);
+        if (e != null && e.isAlive()) {
+            MISSING.remove(f);
+            return false;
+        }
+        int n = MISSING.merge(f, 1, Integer::sum);
+        if (n < 3) return false;
+        MISSING.remove(f);
+        return true;
     }
 
     /** Someone has come into the Throne: its Sovereign is crowned, wearing one of the Hold's creatures, and wakes. */
@@ -667,7 +774,7 @@ public final class Holds extends SavedData {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.isSpectator()) continue;
             for (Floor f : hold.floors) {
-                if (f.built && p.level().dimension().equals(f.dim) && p.blockPosition().closerThan(f.origin, f.throne ? 64 : 96)) {
+                if (f.built && p.level().dimension().equals(f.dim) && p.blockPosition().closerThan(f.origin, f.throne ? 140 : 96)) {
                     out.add(p);
                     break;
                 }
@@ -799,8 +906,14 @@ public final class Holds extends SavedData {
                     f.lastSeen = level.getGameTime();
                     if (f.throne) {
                         // Its Sovereign stands once someone comes in past the threshold (once: when it falls, it's done).
-                        if (f.sovereign == null && !f.knotCut && p.blockPosition().closerThan(f.origin, 12) && !p.isCreative()) {
-                            crownSovereign(level, hold, f);
+                        // Creative players count too: it's how the hall gets tried out.
+                        if (!f.knotCut && p.blockPosition().closerThan(f.origin, 16)) {
+                            if (f.sovereign == null) crownSovereign(level, hold, f);
+                            else if (missing(level, f)) {
+                                // Its Sovereign is gone without dying (killed by a command, swept away on Peaceful): crown again.
+                                f.sovereign = null;
+                                crownSovereign(level, hold, f);
+                            }
                         }
                         break;
                     }
@@ -836,9 +949,16 @@ public final class Holds extends SavedData {
         for (int i = 0; i < n; i++) {
             Entity e = EntityType.byString(kinds.get(rng.nextInt(kinds.size()))).map(t -> t.create(level)).orElse(null);
             if (!(e instanceof Mob mob) || !Blight.canTake(mob)) continue;
-            double a = rng.nextDouble() * Math.PI * 2, r = rng.nextDouble() * (c.rx() - 1.5);
-            BlockPos at = cc.offset((int) Math.round(Math.cos(a) * r), 1, (int) Math.round(Math.sin(a) * r));
-            if (!level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir()) at = cc.above();
+            BlockPos at = cc.above();
+            for (int t = 0; t < 8; t++) {
+                // Somewhere open (the room's centrepiece stands in the middle).
+                double a = rng.nextDouble() * Math.PI * 2, r = 1.5 + rng.nextDouble() * (c.rx() - 2.5);
+                BlockPos q = cc.offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
+                if (level.getBlockState(q).isAir() && level.getBlockState(q.above()).isAir()) {
+                    at = q;
+                    break;
+                }
+            }
             mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rng.nextFloat() * 360, 0);
             mob.setPersistenceRequired();
             mob.getPersistentData().putBoolean(HELD, true);
@@ -984,7 +1104,7 @@ public final class Holds extends SavedData {
                     .append(f.knotCut ? ", Knot cut" : "")
                     .append(f.knot != null ? ", Knot at " + f.knot.toShortString() : "")
                     .append(f.dim != null && f.index > 0 ? " (pocket)" : "")
-                    .append(f.throne && f.knotCut ? ", dethroned" : f.throne && f.sovereign != null ? ", Sovereign crowned" : "");
+                    .append(f.throne && f.knotCut ? ", dethroned" : f.throne && f.sovereign != null ? ", Sovereign crowned" : f.throne && f.built ? ", waiting (step in)" : "");
         }
         if (hold.collapseAt >= 0) sb.append("\n  collapsing");
         return sb.toString();

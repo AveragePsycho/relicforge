@@ -174,6 +174,27 @@ public final class RuneTraps {
         return carved;
     }
 
+    /**
+     * Carves up to {@code count} traps in these boxes at {@code danger} (a Blight Hold's rooms, rf193): the Hive's
+     * own traps three times as likely as the world's. Returns how many were carved.
+     */
+    public static int carveIn(ServerLevel level, List<BoundingBox> boxes, int danger, int count, long seed) {
+        TrapData traps = RelicContent.traps();
+        if (traps.traps().isEmpty() || boxes.isEmpty()) return 0;
+        SeededRandom rng = new SeededRandom(Seeds.combine(seed, Seeds.ofString("relicforge:hold_traps")));
+        List<TrapBlueprint> ok = new ArrayList<>();
+        for (TrapBlueprint b : traps.traps()) if (b.weight() > 0 && b.at(danger)) ok.add(b);
+        if (ok.isEmpty()) return 0;
+        Spots spots = Spots.scan(level, boxes, rng, COLUMNS);
+        List<Spot> taken = new ArrayList<>();
+        int carved = 0;
+        for (int i = 0; i < count * 2 && carved < count; i++) {
+            TrapBlueprint b = rng.pickWeighted(ok, t -> t.weight() * (t.hive() ? 3 : 1));
+            if (b != null && carve(level, b, danger, spots, taken, null, rng) != null) carved++;
+        }
+        return carved;
+    }
+
     /** Each site's boxes within this chunk. */
     static Map<TrapSite, List<BoundingBox>> regions(ServerLevel level, ChunkPos cp, List<TrapSite> sites) {
         Map<TrapSite, List<BoundingBox>> out = new java.util.LinkedHashMap<>();

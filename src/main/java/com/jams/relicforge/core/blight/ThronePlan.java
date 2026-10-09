@@ -27,7 +27,7 @@ public final class ThronePlan {
         /** The ceiling's height over (x, z): highest in the middle third, stepping down twice toward the walls. */
         public int ceiling(int x, int z) {
             double d = hexDistance(x, z) / radius;
-            return d < 1 / 3.0 ? height : d < 2 / 3.0 ? height - 3 : height - 6;
+            return d < 1 / 3.0 ? height : d < 2 / 3.0 ? height - height / 6 : height - height / 3;
         }
 
         /** Whether (x, z) is the hall's floor (inside the walls, clear of the pillars). */
@@ -90,20 +90,25 @@ public final class ThronePlan {
         return Math.max(az * 2 / Math.sqrt(3), ax + az / Math.sqrt(3));
     }
 
-    /** Its size by strain: radius 22, one more every 8 strain, up to 36; height to match. */
+    /** Its size by strain: radius 40, one more every 4 strain, up to 64 (room for a 20-block Sovereign to walk). */
     public static int radius(int strain) {
-        return Math.min(36, 22 + Math.max(0, strain) / 8);
+        return Math.min(64, 40 + Math.max(0, strain) / 4);
+    }
+
+    /** Its height in the middle: nearly twice its Sovereign's, and more. */
+    public static int height(int strain) {
+        return Math.max(28, (int) Math.round(Sovereign.height(strain) * 1.8 + 10));
     }
 
     public static Plan plan(int strain) {
         int r = radius(strain);
-        int h = Math.max(16, (int) Math.round(Sovereign.height(strain) + 8));
+        int h = height(strain);
         int cx = r - 3, cz = 0; // the origin (where you come in) is just inside the west wall
         List<int[]> pillars = new ArrayList<>();
-        int pr = 2;
+        int pr = r >= 52 ? 4 : 3;
         for (int i = 0; i < 6; i++) {
             double a = Math.PI / 6 + i * Math.PI / 3;
-            pillars.add(new int[]{cx + (int) Math.round(Math.cos(a) * r * 0.58), cz + (int) Math.round(Math.sin(a) * r * 0.58)});
+            pillars.add(new int[]{cx + (int) Math.round(Math.cos(a) * r * 0.6), cz + (int) Math.round(Math.sin(a) * r * 0.6)});
         }
         // Node slots: in the walls, at the six corners and six sides, at head height and above.
         List<int[]> nodes = new ArrayList<>();
@@ -111,7 +116,7 @@ public final class ThronePlan {
             double a = i * Math.PI / 6;
             // A corner is r out; a side's middle r * cos 30.
             double out = (i % 2 == 0 ? r : r * Math.sqrt(3) / 2) + 1;
-            int y = 3 + (i % 3) * 2;
+            int y = 3 + (i % 3) * 4;
             nodes.add(new int[]{cx + (int) Math.round(Math.cos(a) * out), y, cz + (int) Math.round(Math.sin(a) * out)});
         }
         return new Plan(r, h, cx, cz, List.copyOf(pillars), pr, List.copyOf(nodes));

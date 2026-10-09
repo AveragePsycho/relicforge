@@ -13,13 +13,14 @@ import java.util.Map;
  *   "danger": [0, 4],                // the place dangers it turns up at (core.rune.TrapSite)
  *   "runes": ["pressure", "enemies", "emit|spike", "snare?0.3", "hidden?0.8"],
  *   "affinity": ["ground_eruption"], // nudges the focus relic rolled for it (as creature drops do)
- *   "links": [ { "spot": "wall", "count": [1, 2], "runes": ["hearing", "enemies", "bolt|emit"] } ] }
+ *   "links": [ { "spot": "wall", "count": [1, 2], "runes": ["hearing", "enemies", "bolt|emit"] } ],
+ *   "hive": false }                  // true: only the Blight's Holds cut it (rf193), never the world's places
  * </pre>
  * Runes are ids in clause order. {@code a|b} carves one of them (whichever the focus can serve);
  * {@code x?0.3} carves x that often, a tenth more often for each step of danger. Links are more arrays
  * carved within a few blocks of it, facing it: a plate that signals, and the walls that hear.
  */
-public record TrapBlueprint(String id, int weight, int minDanger, int maxDanger, Part main, List<Link> links, List<String> affinity) {
+public record TrapBlueprint(String id, int weight, int minDanger, int maxDanger, Part main, List<Link> links, List<String> affinity, boolean hive) {
     public enum Spot {
         FLOOR, WALL, CEILING;
 
@@ -95,7 +96,7 @@ public record TrapBlueprint(String id, int weight, int minDanger, int maxDanger,
         }
         List<String> affinity = new ArrayList<>();
         if (m.get("affinity") instanceof List<?> a) for (Object o : a) affinity.add(String.valueOf(o));
-        return new TrapBlueprint(id, Math.max(0, weight), lo, hi, main, links, affinity);
+        return new TrapBlueprint(id, Math.max(0, weight), lo, hi, main, links, affinity, Boolean.TRUE.equals(m.get("hive")));
     }
 
     private static Part part(String id, Map<String, Object> m) {

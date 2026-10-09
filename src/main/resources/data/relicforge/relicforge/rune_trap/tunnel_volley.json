@@ -1,0 +1,8 @@
+{
+  "spot": "wall",
+  "weight": 2,
+  "danger": [1, 4],
+  "hive": true,
+  "runes": ["tripwire", "all", "bolt", "fork", "repeat?0.3", "hidden?0.4"],
+  "affinity": ["bolt"]
+}

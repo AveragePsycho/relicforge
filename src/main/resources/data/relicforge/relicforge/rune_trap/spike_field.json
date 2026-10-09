@@ -1,0 +1,11 @@
+{
+  "spot": "floor",
+  "weight": 3,
+  "danger": [1, 4],
+  "hive": true,
+  "runes": ["pressure", "enemies", "spike", "hidden?0.5"],
+  "links": [
+    { "spot": "floor", "count": [2, 3], "runes": ["hearing", "enemies", "spike", "delay?0.5"] }
+  ],
+  "affinity": ["ground_eruption"]
+}

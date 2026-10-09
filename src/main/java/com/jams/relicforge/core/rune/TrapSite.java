@@ -36,7 +36,10 @@ public record TrapSite(String id, List<String> structures, boolean spawners, boo
     /** A trap it may carve, by weight; null if none suits it. */
     public TrapBlueprint pick(List<TrapBlueprint> all, SeededRandom rng) {
         List<TrapBlueprint> ok = new ArrayList<>();
-        for (TrapBlueprint b : all) if (b.weight() > 0 && b.at(danger) && (traps.isEmpty() || traps.contains(b.id()))) ok.add(b);
+        for (TrapBlueprint b : all) {
+            boolean named = traps.isEmpty() ? !b.hive() : traps.contains(b.id());
+            if (b.weight() > 0 && b.at(danger) && named) ok.add(b);
+        }
         return ok.isEmpty() ? null : rng.pickWeighted(ok, TrapBlueprint::weight);
     }
 

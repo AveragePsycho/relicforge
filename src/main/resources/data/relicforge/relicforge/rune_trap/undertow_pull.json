@@ -1,0 +1,10 @@
+{
+  "spot": "floor",
+  "weight": 2,
+  "danger": [1, 4],
+  "hive": true,
+  "runes": ["ward", "enemies", "pull", "snare", "slow?0.5", "hidden?0.4"],
+  "links": [
+    { "spot": "ceiling", "count": [0, 1], "runes": ["hearing", "enemies", "spike|emit"] }
+  ]
+}

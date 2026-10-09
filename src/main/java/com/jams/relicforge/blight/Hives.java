@@ -88,6 +88,9 @@ public final class Hives extends SavedData {
         /** Veins it has grown, oldest first (they recede newest first). */
         final Deque<BlockPos> veins = new ArrayDeque<>();
         final List<BlockPos> cocoons = new ArrayList<>();
+        /** Shapes it has raised in its territory, and their blocks (they come down with it). */
+        int raised;
+        final Deque<BlockPos> raisedBlocks = new ArrayDeque<>();
         /** The kinds of creature it has eaten, newest first ({@link Amalgam#EATEN_KEEP} kept): what its Amalgams wear. */
         final Deque<String> eaten = new ArrayDeque<>();
         /** Its Hive Lord (null: none), when it may grow the next, and when its Lord was last seen (not saved). */
@@ -143,6 +146,8 @@ public final class Hives extends SavedData {
             t.putInt("Food", food);
             t.putLongArray("Veins", veins.stream().mapToLong(BlockPos::asLong).toArray());
             t.putLongArray("Cocoons", cocoons.stream().mapToLong(BlockPos::asLong).toArray());
+            t.putInt("Raised", raised);
+            t.putLongArray("RaisedBlocks", raisedBlocks.stream().mapToLong(BlockPos::asLong).toArray());
             ListTag ate = new ListTag();
             for (String e : eaten) ate.add(net.minecraft.nbt.StringTag.valueOf(e));
             t.put("Eaten", ate);
@@ -156,6 +161,8 @@ public final class Hives extends SavedData {
                     t.getLong("Born"), t.getInt("Food"));
             for (long p : t.getLongArray("Veins")) h.veins.add(BlockPos.of(p));
             for (long p : t.getLongArray("Cocoons")) h.cocoons.add(BlockPos.of(p));
+            h.raised = t.getInt("Raised");
+            for (long p : t.getLongArray("RaisedBlocks")) h.raisedBlocks.add(BlockPos.of(p));
             for (Tag e : t.getList("Eaten", Tag.TAG_STRING)) h.eaten.addLast(e.getAsString());
             if (t.hasUUID("Lord")) h.lord = t.getUUID("Lord");
             h.lordDue = t.getLong("LordDue");
@@ -237,31 +244,116 @@ public final class Hives extends SavedData {
         return h;
     }
 
-    /** The chamber: natural rock carved hollow round the Heart, lined with chitin and comb. Nothing built is touched. */
+    /**
+     * The chamber: natural rock cut into a hex hall round the Heart (rf193, after the protomolecule): a faceted roof,
+     * lit comb up its six corners, a lit hex ring in its chitin floor. Nothing built is touched.
+     */
     private static void chamber(ServerLevel level, Hive h) {
         int a = h.aspect.ordinal();
-        RandomSource rng = level.getRandom();
         BlockPos c = h.heart;
-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-4, -2, -4), c.offset(4, 4, 4))) {
-            double dx = p.getX() - c.getX(), dy = (p.getY() - c.getY() - 1) * 1.25, dz = p.getZ() - c.getZ();
-            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (d > 3.8) continue;
+        BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, a);
+        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+        com.jams.relicforge.core.blight.HoldPlan.Chamber room =
+                new com.jams.relicforge.core.blight.HoldPlan.Chamber(com.jams.relicforge.core.blight.HoldPlan.Room.ENTRY, 0, 0, 0, 4, 5);
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-7, -3, -7), c.offset(7, 8, 7))) {
+            var cell = com.jams.relicforge.core.blight.HoldPlan.cell(room, p.getX() - c.getX(), p.getY() - c.getY(), p.getZ() - c.getZ());
+            if (cell == com.jams.relicforge.core.blight.HoldPlan.Cell.NONE) continue;
             BlockState s = level.getBlockState(p);
             boolean natural = s.isAir() || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER)
                     || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(net.minecraft.world.level.block.Blocks.GRAVEL)
                     || s.is(BlockTags.TERRACOTTA) || s.is(net.minecraft.world.level.block.Blocks.END_STONE);
             if (!natural || !level.getFluidState(p).isEmpty() || level.getBlockEntity(p) != null) continue;
-            if (p.getY() < c.getY()) {
-                level.setBlock(p, (rng.nextInt(3) == 0 ? ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, a)
-                        : ModBlocks.BLIGHT_CHITIN.get().defaultBlockState()), 2);
-            } else if (d <= 2.7) {
-                if (!s.isAir()) level.setBlock(p, net.minecraft.world.level.block.Blocks.CAVE_AIR.defaultBlockState(), 2);
-            } else if (!s.isAir()) {
-                level.setBlock(p, (rng.nextInt(3) == 0 ? ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, a)
-                        : ModBlocks.BLIGHT_CHITIN.get().defaultBlockState()), 2);
+            switch (cell) {
+                case AIR -> {
+                    if (!s.isAir()) level.setBlock(p, net.minecraft.world.level.block.Blocks.CAVE_AIR.defaultBlockState(), 2);
+                }
+                case COMB -> level.setBlock(p, comb, 2);
+                default -> {
+                    // Never walls up the open air.
+                    if (!s.isAir() || !level.canSeeSky(p)) level.setBlock(p, chitin, 2);
+                }
             }
         }
         level.setBlock(c, ModBlocks.BLIGHT_HEART.get().defaultBlockState().setValue(BlightBlocks.ASPECT, a), 3);
+    }
+
+    // --- its territory's structures ---------------------------------------------------------------------------
+
+    /**
+     * Now and then a Hive raises one of the Blight's shapes in its territory (rf193): spires, fractal rings, helices,
+     * arches and sponges on open ground, shards hanging from cave roofs. Only into open air, never near anything
+     * built; they come down with the Hive.
+     */
+    private static void raise(ServerLevel level, Hives hs, Hive h, int r) {
+        if (h.raised >= com.jams.relicforge.core.blight.Geometry.structures(r)) return;
+        RandomSource rng = level.getRandom();
+        double ang = rng.nextDouble() * Math.PI * 2, d = 6 + rng.nextDouble() * Math.max(1, r - 6);
+        int x = h.heart.getX() + (int) Math.round(Math.cos(ang) * d), z = h.heart.getZ() + (int) Math.round(Math.sin(ang) * d);
+        // The first standing place down from a little over the Heart, and the roof over it if there is one.
+        BlockPos ground = null;
+        for (int y = h.heart.getY() + 16; y >= h.heart.getY() - 16; y--) {
+            BlockPos p = new BlockPos(x, y, z);
+            if (!level.isLoaded(p)) return;
+            if (level.getBlockState(p).isAir() && level.getFluidState(p).isEmpty() && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) {
+                ground = p;
+                break;
+            }
+        }
+        if (ground == null || built(level, ground)) return;
+        BlockPos roof = null;
+        for (int y = 1; y <= 14; y++) {
+            BlockPos p = ground.above(y);
+            if (!level.getBlockState(p).isAir()) {
+                roof = p;
+                break;
+            }
+        }
+        com.jams.relicforge.core.random.SeededRandom geo = new com.jams.relicforge.core.random.SeededRandom(rng.nextLong());
+        int strain = h.strain(level.getGameTime());
+        List<com.jams.relicforge.core.blight.Geometry.Voxel> shape;
+        BlockPos at;
+        if (roof != null && roof.getY() - ground.getY() >= 6 && geo.chance(0.6)) {
+            shape = com.jams.relicforge.core.blight.Geometry.roll(com.jams.relicforge.core.blight.Geometry.Shape.SHARD, strain, geo);
+            at = roof.below();
+        } else {
+            shape = com.jams.relicforge.core.blight.Geometry.roll(com.jams.relicforge.core.blight.Geometry.pick(geo), strain, geo);
+            at = ground;
+        }
+        int turn = geo.nextInt(4);
+        List<BlockPos> place = new ArrayList<>();
+        int blocked = 0;
+        for (var v : shape) {
+            int vx = v.x(), vz = v.z();
+            for (int t = 0; t < turn; t++) {
+                int ox = vx;
+                vx = -vz;
+                vz = ox;
+            }
+            BlockPos p = at.offset(vx, v.y(), vz);
+            if (!level.isLoaded(p)) return;
+            BlockState s = level.getBlockState(p);
+            if (s.isAir() || (s.canBeReplaced() && s.getFluidState().isEmpty())) place.add(p);
+            else blocked++;
+        }
+        // Mostly in the clear, or not at all (a shape half sunk in a hill reads as noise).
+        if (place.isEmpty() || blocked > shape.size() / 5) return;
+        BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, h.aspect.ordinal());
+        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+        for (var v : shape) {
+            int vx = v.x(), vz = v.z();
+            for (int t = 0; t < turn; t++) {
+                int ox = vx;
+                vx = -vz;
+                vz = ox;
+            }
+            BlockPos p = at.offset(vx, v.y(), vz);
+            if (!place.contains(p)) continue;
+            level.setBlock(p, v.lit() ? comb : chitin, 2);
+            h.raisedBlocks.addLast(p.immutable());
+        }
+        h.raised++;
+        hs.setDirty();
+        level.playSound(null, at, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2, 0.4f);
     }
 
     // --- the Heart -------------------------------------------------------------------------------------------
@@ -406,6 +498,7 @@ public final class Hives extends SavedData {
         for (BlockPos p : h.cocoons) if (level.getBlockState(p).is(ModBlocks.BLIGHT_COCOON.get())) level.removeBlock(p, false);
         // Newest veins first.
         for (BlockPos p : h.veins) hs.receding.addFirst(p);
+        for (BlockPos p : h.raisedBlocks) hs.receding.addFirst(p);
         // The Hives round it weaken: the front gets weaker where you fight it.
         for (Hive o : hs.hives) {
             if (o.heart.distSqr(h.heart) <= (double) HiveGrowth.REGION * HiveGrowth.REGION) o.start = Math.max(0, o.start - 5);
@@ -495,9 +588,12 @@ public final class Hives extends SavedData {
         Hives hs = of(level);
         long now = level.getGameTime();
         // Dead Hives' veins recede, a few a tick.
-        for (int i = 0; i < 6 && !hs.receding.isEmpty(); i++) {
+        for (int i = 0; i < 12 && !hs.receding.isEmpty(); i++) {
             BlockPos p = hs.receding.pollFirst();
-            if (level.isLoaded(p) && level.getBlockState(p).is(ModBlocks.BLIGHT_VEIN.get())) level.removeBlock(p, false);
+            if (level.isLoaded(p)) {
+                BlockState b = level.getBlockState(p);
+                if (b.is(ModBlocks.BLIGHT_VEIN.get()) || b.is(ModBlocks.BLIGHT_CHITIN.get()) || b.is(ModBlocks.BLIGHT_COMB.get())) level.removeBlock(p, false);
+            }
             hs.setDirty();
         }
         if (now % 40 == 0) {
@@ -516,6 +612,7 @@ public final class Hives extends SavedData {
     private static void tick(ServerLevel level, Hives hs, Hive h, long now) {
         int strain = h.strain(now), r = h.radius();
         veins(level, hs, h, r);
+        if (now % 400 == 0) raise(level, hs, h, r);
         lordTick(level, hs, h, strain, now);
         double reach = r + HiveGrowth.STRAY + 16;
         for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(reach, HiveGrowth.HEIGHT, reach))) {

@@ -18,24 +18,63 @@ MODELS = os.path.join(ROOT, "models", "block")
 ITEMS = os.path.join(ROOT, "models", "item")
 STATES = os.path.join(ROOT, "blockstates")
 
-CHITIN = (22, 20, 26)
-CHITIN_HI = (52, 48, 60)
-CHITIN_LO = (10, 9, 12)
+# --- palette -------------------------------------------------------------------------------------------------------
+# Chitin is a dark blue-violet-grey, never flat black: a ramp from the deepest groove to a lit edge. Every base texture
+# picks its values from this ramp (by index), so the blocks share one material and read cleanly at 16 px.
+RAMP = [(5, 5, 10), (10, 10, 18), (15, 15, 26), (21, 21, 35), (28, 28, 45), (36, 36, 56), (46, 46, 70), (58, 59, 86),
+        (74, 76, 106), (96, 100, 134), (128, 134, 168)]
+CHITIN = RAMP[3]
+CHITIN_HI = RAMP[7]
+CHITIN_LO = RAMP[1]
+CLEAR = (0, 0, 0, 0)
 
 
 def img():
-    return Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    return Image.new("RGBA", (16, 16), CLEAR)
 
 
-def hex_centres(size=16, r=4.0):
-    """Centres of a hex grid that tiles across a 16 px block (it repeats at the block edge)."""
-    w = r * math.sqrt(3)
-    out = []
-    rows = int(size / (r * 1.5)) + 2
-    for j in range(-1, rows):
-        for i in range(-1, int(size / w) + 2):
-            out.append((i * w + (w / 2 if j % 2 else 0), j * r * 1.5))
-    return out
+def tone(i):
+    """A ramp value by (clamped, rounded) index, opaque."""
+    return RAMP[max(0, min(len(RAMP) - 1, int(round(i))))] + (255,)
+
+
+def lit(v):
+    """A glow pixel: greyscale luminance the Hive colour multiplies; 0 leaves the base showing."""
+    v = int(max(0, min(255, v)))
+    return (v, v, v, 255) if v > 0 else CLEAR
+
+
+def noise(seed):
+    """Fixed per-pixel jitter in [-1, 1], so every block varies a little but always the same way."""
+    rng = random.Random(seed)
+    return [[rng.uniform(-1, 1) for _ in range(16)] for _ in range(16)]
+
+
+def cells(points, x, y, period=16):
+    """Toroidal Voronoi at a pixel centre: (cell index, offset from its site, distance to the nearest cell border).
+    Lattices of sites give hexagons; it wraps at the block edge, so whatever is drawn with it tiles."""
+    px, py = x + 0.5, y + 0.5
+    cand = []
+    for i, (sx, sy) in enumerate(points):
+        for ox in (-period, 0, period):
+            for oy in (-period, 0, period):
+                cx, cy = sx + ox, sy + oy
+                cand.append(((px - cx) ** 2 + (py - cy) ** 2, i, cx, cy))
+    cand.sort()
+    _, i, ax, ay = cand[0]
+    edge = 99.0
+    for _, _, bx, by in cand[1:12]:
+        nx, ny = bx - ax, by - ay
+        ln = math.hypot(nx, ny)
+        if ln < 1e-6:
+            continue
+        mx, my = (ax + bx) / 2, (ay + by) / 2
+        edge = min(edge, -((px - mx) * nx + (py - my) * ny) / ln)
+    return i, px - ax, py - ay, edge
+
+
+# Pointy-top hexes whose sides are vertical and 2:1 diagonals (the cleanest hex a 16 px grid can draw); 4 per block.
+HEX4 = [(0.5, 0.5), (8.5, 0.5), (4.5, 8.5), (12.5, 8.5)]
 
 
 def hex_dist(x, y, cx, cy):
@@ -45,108 +84,412 @@ def hex_dist(x, y, cx, cy):
 
 
 def chitin():
-    """Black chitin plates: hexagons with a lit rim and dark seams."""
+    """Chitin: overlapping plates in staggered rows, each an elongated hex (pointed top and bottom, 2:1 edges), so the
+    seams make a lattice that tiles. Each plate is ribbed down its length with a brighter spine, sits in the shadow of
+    the plate above at its top and ends in a lit lip where it overlaps the plate below."""
     im = img()
-    rng = random.Random(7)
-    cells = hex_centres(r=4.6)
+    n = noise(7)
+
+    def top(j, x):
+        return 8 * j + abs(((x + 4 * j) % 8) - 4) / 2
+
     for y in range(16):
         for x in range(16):
-            best = min(cells, key=lambda c: hex_dist(x + 0.5, y + 0.5, *c))
-            d = hex_dist(x + 0.5, y + 0.5, *best) / 4.6
-            if d > 0.86:
-                c = CHITIN_LO
-            elif d > 0.7 and (x + 0.5) - best[0] + (y + 0.5) - best[1] < 0:
-                c = CHITIN_HI
+            j = -1
+            while top(j + 1, x) <= y:
+                j += 1
+            cx = (x + 4 * j) % 8          # across the plate: 0 is the seam between plates, 4 the spine
+            dy = y - top(j, x)            # down from the plate's top edge
+            span = top(j + 1, x) - top(j, x)
+            if cx == 0:
+                t = 0.8                   # the seam between plates in a row
+            elif dy < 1:
+                t = 1.3                   # in the shadow of the plate above
+            elif span - dy <= 1:
+                t = 9.0 if cx < 4 else 7.6  # the lip, catching the light
             else:
-                k = rng.randint(-4, 4)
-                c = tuple(max(0, v + k) for v in CHITIN)
-            im.putpixel((x, y), c + (255,))
+                g = dy / span             # brighter toward the lip
+                t = 3.0 + 2.6 * g
+                if cx == 4:
+                    t += 1.6              # the spine
+                elif cx % 2 == 0:
+                    t += 0.7              # ribs
+                elif cx == 1:
+                    t += 0.9              # the left edge faces the light
+                elif cx == 7:
+                    t -= 0.9
+                t += (0.0, 0.6, -0.5, 0.3)[(j % 2) * 2 + ((x + 4 * j) // 8) % 2]  # each plate its own shade
+            im.putpixel((x, y), tone(t + 0.3 * n[y][x]))
     return im
 
 
 def comb():
-    """Comb: deep hex cells in chitin walls. The overlay lights each cell's floor, brighter at its middle."""
+    """Comb: deep hex cells. The walls are chitin with a lit seam down the crest of each; inside, the cell steps down
+    (one ribbed terrace) into the dark, its lower-right inner wall catching the light. The overlay is the seam lattice,
+    hottest at the nodes where three cells meet, with a small lit bead deep in one cell."""
     base, glow = img(), img()
-    cells = hex_centres(r=3.6)
-    rng = random.Random(11)
-    lit = {i: rng.random() for i in range(len(cells))}
+    n = noise(11)
+    hubs = [(cx + ox, cy + oy) for cx, cy in ((4.5, 3.17), (0.5, 5.83), (8.5, 5.83), (12.5, 3.17))
+            for ox in (-16, 0, 16) for oy in (-16, 0, 16)]
     for y in range(16):
         for x in range(16):
-            i, best = min(enumerate(cells), key=lambda c: hex_dist(x + 0.5, y + 0.5, *c[1]))
-            d = hex_dist(x + 0.5, y + 0.5, *best) / 3.6
-            if d > 0.72:
-                base.putpixel((x, y), (CHITIN_HI if d < 0.82 else CHITIN) + (255,))
+            i, dx, dy, e = cells(HEX4, x, y)
+            if e < 0.5:
+                base.putpixel((x, y), tone(6))
+                hub = min(math.hypot(x + 0.5 - hx, y + 0.5 - hy) for hx, hy in hubs)
+                glow.putpixel((x, y), lit(255 if hub < 1.2 else 170 + 25 * n[y][x]))
+            elif e < 1.5:
+                facing = (-dx - dy) / (abs(dx) + abs(dy) + 1e-6)
+                base.putpixel((x, y), tone(7.2 + 1.8 * facing))
             else:
-                base.putpixel((x, y), (8, 7, 10, 255))
-                v = int(255 * (0.35 + 0.65 * lit[i]) * (1 - d / 0.72) ** 0.6)
-                glow.putpixel((x, y), (v, v, v, 255 if v > 30 else 0))
+                depth = min(1.0, (e - 1.5) / 2.2)
+                facing = (dx + dy) / (abs(dx) + abs(dy) + 1e-6)
+                t = 4.4 - 3.8 * depth + 1.8 * facing * (1 - depth * 0.6) + 0.25 * n[y][x]
+                if 2.4 <= e < 3.0:
+                    t -= 1.0  # the terrace's groove
+                base.putpixel((x, y), tone(t))
+                if i == 2 and math.hypot(dx, dy) < 1.0:
+                    glow.putpixel((x, y), lit(140))
     return base, glow
 
 
 def heart():
-    """The Heart: chitin ribs meeting over a lit core; the overlay is the core and the seams between ribs."""
+    """The Heart: a radial spiral core. Six chitin blades wind in (logarithmic spirals) toward a lit core; each blade is
+    bright on its leading edge and falls to shadow on its trailing one, so the whole thing reads as turning. The
+    overlay is the core and a one-pixel filament of light down each seam between blades, fading as it winds out,
+    with lit points at the cradle's corners."""
     base, glow = img(), img()
+    k = 0.9  # spiral pitch
     for y in range(16):
         for x in range(16):
             dx, dy = x - 7.5, y - 7.5
             r = math.hypot(dx, dy)
             a = math.atan2(dy, dx)
-            rib = abs(math.sin(a * 3))  # six ribs
-            if r < 3.2:
-                base.putpixel((x, y), (30, 30, 34, 255))
-                v = int(255 * (1 - r / 3.2 * 0.45))
-                glow.putpixel((x, y), (v, v, v, 255))
-            elif rib < 0.28:
-                base.putpixel((x, y), (6, 6, 8, 255))
-                v = int(230 * max(0.25, 1 - (r - 3.2) / 8))
-                glow.putpixel((x, y), (v, v, v, 255))
-            else:
-                k = int(18 * (1 - rib))
-                base.putpixel((x, y), tuple(min(255, c + k) for c in CHITIN) + (255,))
-    # a rim at the block edge, so stacked faces read as one core in a cradle
-    for i in range(16):
-        for (x, y) in ((i, 0), (i, 15), (0, i), (15, i)):
-            base.putpixel((x, y), CHITIN_LO + (255,))
+            if r < 2.0:
+                base.putpixel((x, y), tone(8))
+                glow.putpixel((x, y), lit(255 if r < 1.2 else 205))
+                continue
+            s = ((a - k * math.log(r)) * 6 / (2 * math.pi)) % 1.0  # position across a blade, 0..1
+            d_seam = min(s, 1 - s) * (2 * math.pi / 6) * r / math.sqrt(1 + k * k)
+            if r > 7.3:
+                # the cradle: corner plates, bevelled, with a lit node in each corner
+                cx, cy = (0 if dx < 0 else 15), (0 if dy < 0 else 15)
+                c = max(abs(x - cx), abs(y - cy))
+                t = 3.4 + (1.4 if dx + dy < 0 else -0.8)
+                if r < 8.1:
+                    t = 7.6 if dx + dy < 0 else 4.6   # the cradle's rim
+                elif c == 0:
+                    t = 1
+                base.putpixel((x, y), tone(t))
+                if c == 1 and abs(x - cx) == 1 and abs(y - cy) == 1:
+                    glow.putpixel((x, y), lit(210))
+                continue
+            if d_seam < 0.42:
+                base.putpixel((x, y), tone(0))
+                glow.putpixel((x, y), lit(250 - 125 * (r - 1.9) / 5.4))
+                continue
+            t = 7.6 - 5.4 * s - 0.2 * (r - 1.9)
+            if r < 2.8:
+                t += 1.5  # the collar round the core
+            base.putpixel((x, y), tone(t))
     return base, glow
 
 
 def vein():
-    """Veins: branching chitin threads on nothing (transparent), with a lit seam down the thicker ones."""
+    """Veins: thin filaments of hive light on bare stone. They run straight and turn or fork only at sharp 60 degree
+    angles (horizontal and 2:1 diagonals: the triangular lattice as a 16 px grid draws it), like something building
+    itself to a plan. Trunks carry a chitin sheath, lit on one side and dark on the other; forks are a single lit thread
+    dimming toward the tip, each fork marked by a bright node, and forks fork again (self-similar). The trunks leave
+    each edge where they enter the opposite one, so veins run on across a wall."""
     base, glow = img(), img()
-    rng = random.Random(23)
+    dirs = [(1, 0), (1, 2), (-1, 2), (-1, 0), (-1, -2), (1, -2)]
 
-    def branch(x, y, a, length, width, depth):
-        for _ in range(int(length)):
-            for wx in range(-int(width), int(width) + 1):
-                px, py = int(x + wx * math.sin(a)) % 16, int(y - wx * math.cos(a)) % 16
-                base.putpixel((px, py), (CHITIN_HI if wx == 0 else CHITIN) + (255,))
-                if wx == 0 and width >= 1:
-                    glow.putpixel((px, py), (220, 220, 220, 255))
-            x += math.cos(a)
-            y += math.sin(a)
-            a += rng.uniform(-0.35, 0.35)
-            if depth < 3 and rng.random() < 0.14:
-                branch(x, y, a + rng.choice((-1, 1)) * rng.uniform(0.6, 1.1), length * 0.55, max(0, width - 1), depth + 1)
+    def put(im, x, y, c, over=True):
+        x, y = x % 16, y % 16
+        if over or im.getpixel((x, y))[3] == 0:
+            im.putpixel((x, y), c)
 
-    for start in ((0, 8, 0.0), (8, 0, math.pi / 2), (3, 14, -0.9)):
-        branch(start[0], start[1], start[2], 16, 1, 0)
+    def path(x, y, legs):
+        """Pixels of a path of straight legs [(direction, length)] from (x, y)."""
+        out = []
+        for d, n in legs:
+            sx, sy = dirs[d]
+            for i in range(1, n + 1):
+                if sy:
+                    out.append((x + sx * ((i + (0 if sx > 0 else 1)) // 2), y + (sy // 2) * i))
+                else:
+                    out.append((x + sx * i, y))
+            x, y = out[-1]
+        return out
+
+    def draw(pts, level, fade, sheath):
+        for j, (px, py) in enumerate(pts):
+            if sheath:
+                put(base, px, py + 1, tone(1), over=False)
+                put(base, px + 1, py, tone(2), over=False)
+        for j, (px, py) in enumerate(pts):
+            put(base, px, py, tone(2))
+            put(glow, px, py, lit(level * (1 - fade * j / len(pts))), over=level > 200)
+
+    def node(x, y):
+        for ox, oy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+            put(base, x + ox, y + oy, tone(8 if oy < 0 or ox < 0 else 2))
+        put(base, x, y, tone(3))
+        put(glow, x, y, lit(255))
+
+    # one trunk: east, up at 60, east, down at 60, east, back to its own height so it runs on into the next block
+    trunk = path(0, 11, [(0, 3), (5, 6), (0, 5), (1, 6)])
+    trunk += path(*trunk[-1], [(0, 15 - trunk[-1][0])])
+    draw(trunk, 230, 0.1, True)
+    # forks at 60 degrees off the trunk, and a fork off a fork (self-similar), dimming toward their tips
+    forks = [
+        (trunk[11], [(5, 9)], 200),          # up-right off the top run, out of the top edge and in at the bottom
+        (trunk[1], [(1, 4)], 185),           # down-right off the low run
+        (trunk[16], [(3, 4), (2, 3)], 190),  # west off the falling leg, then down-left
+    ]
+    tips = []
+    for (fx, fy), legs, lv in forks:
+        pts = path(fx, fy, legs)
+        draw(pts, lv, 0.45, False)
+        node(fx, fy)
+        tips.append(pts)
+    sub = path(*tips[2][3], [(4, 3)])        # a fork off a fork
+    draw(sub, 140, 0.4, False)
+    put(glow, *tips[2][3], lit(215))
     return base, glow
 
 
 def cocoon():
-    """A cocoon: pale threads wound round and round, a few of them lit."""
+    """A cocoon: a cage of single chitin strands wound round a pod in two crossing helices (a 45 degree diamond
+    lattice), lit along their length (brightest down the middle, as on a round body) with a raised knot where they
+    cross. The pod inside is smooth and dark. The overlay is the pod's own light: a lit seam down its middle, seen
+    through the gaps, and the light it throws on the underside of the strands nearest it."""
     base, glow = img(), img()
-    rng = random.Random(31)
     for y in range(16):
         for x in range(16):
-            band = math.sin((y + x * 0.35) * 1.7) * 0.5 + 0.5
-            v = int(150 + 70 * band + rng.randint(-10, 10))
-            base.putpixel((x, y), (v, v - 6, v - 14, 255))
-            if band > 0.93 and rng.random() < 0.5:
-                glow.putpixel((x, y), (255, 255, 255, 255))
-    for _ in range(14):
-        x, y = rng.randrange(16), rng.randrange(16)
-        base.putpixel((x, y), (60, 56, 64, 255))
+            u, v = (x + y) % 5, (x - y) % 5
+            roundness = math.cos((x - 7.5) / 5.5)
+            if u == 0 and v == 0:
+                base.putpixel((x, y), tone(7.0 + 3.0 * roundness))
+            elif u == 0 or v == 0:
+                base.putpixel((x, y), tone(4.4 + 3.2 * roundness))
+            else:
+                under = (u == 1 and v == 1)  # just below a knot
+                base.putpixel((x, y), tone(0.6 + 1.6 * roundness - (0.8 if under else 0)))
+                if x in (7, 8) and not under:
+                    glow.putpixel((x, y), lit(200 if y % 5 in (1, 3) else 150))
+                elif (u == 1 or v == 4) and abs(x - 7.5) < 3 and not under:
+                    glow.putpixel((x, y), lit(110))
+    return base, glow
+
+
+def knot():
+    """A Knot: a crystalline spiral node, like a cut gem seen end on. An outer hexagon, a table hexagon inside it turned
+    30 degrees and a lit hex core turned back again; the crown facets between them are shaded by the way they face
+    (light from the top left), so the stone looks cut. The ridges run core corner to table corner to girdle corner,
+    and because each hexagon is turned against the last they bend as they go out: a pinwheel spiral. The overlay
+    lights the core and runs a fading filament up every ridge."""
+    base, glow = img(), img()
+    light = math.radians(225)
+    C = 7.5
+
+    def hexv(R, rot):
+        return [(C + R * math.cos(rot + i * math.pi / 3), C + R * math.sin(rot + i * math.pi / 3)) for i in range(6)]
+
+    outer, table, core = hexv(7.6, math.pi / 6), hexv(4.3, 0), hexv(2.0, math.pi / 6)
+
+    def inside(poly, px, py):
+        sgn = None
+        for i in range(len(poly)):
+            (ax, ay), (bx, by) = poly[i], poly[(i + 1) % len(poly)]
+            c = (bx - ax) * (py - ay) - (by - ay) * (px - ax)
+            if sgn is None:
+                sgn = c > 0
+            elif (c > 0) != sgn:
+                return False
+        return True
+
+    def seg(px, py, a, b):
+        (ax, ay), (bx, by) = a, b
+        ux, uy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((px - ax) * ux + (py - ay) * uy) / (ux * ux + uy * uy)))
+        return math.hypot(px - ax - ux * t, py - ay - uy * t), t
+
+    ridges = []
+    for i in range(6):
+        ridges.append((core[i], table[i], 0))
+        ridges.append((table[i], outer[i], 1))
+    for y in range(16):
+        for x in range(16):
+            px, py = x + 0.5, y + 0.5
+            a = math.atan2(py - C, px - C)
+            if not inside(outer, px, py):
+                cx, cy = (0 if px < C else 15), (0 if py < C else 15)
+                t = 3.0 + (1.2 if px + py < 16 else -0.6) - (1.4 if abs(x - cx) + abs(y - cy) <= 1 else 0)
+                base.putpixel((x, y), tone(t + (0.6 if (x + y) % 2 else 0)))
+                continue
+            if inside(core, px, py):
+                base.putpixel((x, y), tone(9))
+                glow.putpixel((x, y), lit(255))
+                continue
+            in_table = inside(table, px, py)
+            # the facet's facing: crown facets slope outward, table facets slope in toward the core
+            sec = round((a - (0 if in_table else math.pi / 6)) / (math.pi / 3))
+            normal = sec * math.pi / 3 + (0 if in_table else math.pi / 6) + (math.pi if in_table else 0)
+            face = math.cos(normal - light)
+            t = (3.6 if in_table else 4.6) + 3.4 * face
+            best = min((seg(px, py, a0, b0) + (k,) for a0, b0, k in ridges), key=lambda r: r[0])
+            rim = min(seg(px, py, table[i], table[(i + 1) % 6])[0] for i in range(6))
+            if rim < 0.42:
+                base.putpixel((x, y), tone(2))
+                glow.putpixel((x, y), lit(215))
+                continue
+            if best[0] < 0.45:
+                if best[2] == 1:
+                    base.putpixel((x, y), tone(2))
+                    glow.putpixel((x, y), lit(200 - 90 * best[1]))
+                else:
+                    base.putpixel((x, y), tone(8.5))  # inner ridges: lit chitin crests, no glow
+                continue
+            base.putpixel((x, y), tone(t))
+    return base, glow
+
+
+def resin():
+    """Burning resin: black glass with an amber depth, cracked in a hex crackle that burns through the seams. Cells sit
+    on a jittered hex lattice (it wraps, so the floor tiles); each is glassy, red-black at its rim deepening toward its
+    middle, a few with a slow amber ember deep inside, and a gloss fleck at the upper left. The cracks are one pixel of
+    orange fire, white-gold where three meet, with a dull ember halo."""
+    im = img()
+    rng = random.Random(41)
+    pts = [((sx + rng.uniform(-1.2, 1.2)) % 16, (sy + rng.uniform(-1.0, 1.0)) % 16) for sx, sy in HEX4]
+    pts += [((sx + rng.uniform(-1.0, 1.0)) % 16, (sy + rng.uniform(-1.0, 1.0)) % 16) for sx, sy in ((4.5, 4.0), (12.5, 12.0))]
+    embers = {1, 4}
+    n = noise(43)
+    for y in range(16):
+        for x in range(16):
+            i, dx, dy, e = cells(pts, x, y)
+            k = n[y][x]
+            d = math.hypot(dx, dy)
+            if e < 0.42:
+                c = (255, 140 + int(30 * k), 34)
+            elif e < 1.0:
+                c = (86 + int(10 * k), 26, 12)
+            else:
+                g = min(1.0, (e - 1.0) / 2.0)
+                c = (int(58 - 36 * g + 4 * k), int(22 - 13 * g + 2 * k), int(16 - 6 * g))
+                if i in embers and d < 1.6:
+                    c = (120, 46, 10) if d < 0.9 else (78, 28, 10)
+                elif -2.8 < dx + dy < -1.8 and abs(dx - dy) < 0.9 and e > 1.4:
+                    c = (132, 84, 60)  # gloss on the glass
+            im.putpixel((x, y), tuple(max(0, min(255, v)) for v in c) + (255,))
+    for y in range(16):
+        for x in range(16):
+            if im.getpixel((x, y))[1] >= 130:
+                around = sum(1 for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                             if im.getpixel(((x + ox) % 16, (y + oy) % 16))[1] >= 130)
+                if around >= 3:
+                    im.putpixel((x, y), (255, 228, 140, 255))
+    return im
+
+
+def _frame(x, y):
+    """The seal's square frame: a bevelled chitin rim round the iris (the same on every side, so seals tile)."""
+    dx, dy = x - 7.5, y - 7.5
+    edge = 7.5 - max(abs(dx), abs(dy))
+    if edge < 1:
+        return tone(2)
+    t = 4 + (1.8 if dx + dy < 0 else -0.8)
+    if edge < 2:
+        t += 1.6 if (dy < -abs(dx) + 0.1 or dx < -abs(dy) + 0.1) else -1.4
+    return tone(t)
+
+
+def seal():
+    """A resin seal: an iris of six chitin blades closed over the way through, in a hex opening in a square frame. The
+    seams run straight out from the corners of a small hex hole at the middle (a camera iris); the blades alternate in
+    shade, rise in a shallow funnel toward the rim and are bright along their leading seam. The overlay is a thin lit
+    line down every seam, brightest at the hole, and a spark in the hole."""
+    base, glow = img(), img()
+    hole = 1.7
+    R = 7.0
+    verts = [(hole * math.cos(i * math.pi / 3 - math.pi / 2), hole * math.sin(i * math.pi / 3 - math.pi / 2)) for i in range(6)]
+    seams = []
+    for i in range(6):
+        (ax, ay), (bx, by) = verts[i], verts[(i + 1) % 6]
+        ln = math.hypot(bx - ax, by - ay)
+        seams.append((ax, ay, (bx - ax) / ln, (by - ay) / ln))
+
+    def seam_at(sm, px, py):
+        """(distance to the seam ray, angle of the seam at this pixel's radius)."""
+        ax, ay, ux, uy = sm
+        t = max(0.0, (px - ax) * ux + (py - ay) * uy)
+        d = math.hypot(px - ax - ux * t, py - ay - uy * t)
+        r = math.hypot(px, py)
+        b = ax * ux + ay * uy
+        c = ax * ax + ay * ay - r * r
+        tr = -b + math.sqrt(max(0.0, b * b - c))
+        return d, math.atan2(ay + uy * tr, ax + ux * tr)
+
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            r = math.hypot(dx, dy)
+            h = hex_dist(dx, dy, 0, 0)
+            if h > R:
+                base.putpixel((x, y), _frame(x, y))
+                continue
+            if h > R - 1:
+                base.putpixel((x, y), tone(8.4 if dx + dy < 0 else 4.4))
+                continue
+            if h < hole * 0.9:
+                base.putpixel((x, y), tone(0))
+                glow.putpixel((x, y), lit(255))
+                continue
+            a = math.atan2(dy, dx)
+            info = [seam_at(sm, dx, dy) for sm in seams]
+            if min(d for d, _ in info) < 0.5:
+                base.putpixel((x, y), tone(0.6))
+                glow.putpixel((x, y), lit(240 - 16 * r))
+                continue
+            blade = min(range(6), key=lambda k: (a - info[k][1]) % (2 * math.pi))
+            behind = (a - info[blade][1]) % (2 * math.pi)
+            t = 3.0 + 0.32 * r + (1.0 if blade % 2 else 0)  # a shallow funnel, blades alternating
+            if behind * r < 1.3:
+                t += 1.8  # the leading edge of the blade, lifted over its neighbour
+            base.putpixel((x, y), tone(t))
+    return base, glow
+
+
+def pit():
+    """An open seal: the iris drawn back into its rim, a hex shaft stepping down into the dark, and the light deep in
+    it. Each terrace is darker than the one above, its far wall catching a little light; the overlay traces the rim's
+    corners, the faint edge of each step and the core at the bottom."""
+    base, glow = img(), img()
+    step = [[0] * 16 for _ in range(16)]
+    for y in range(16):
+        for x in range(16):
+            step[y][x] = int(hex_dist(x - 7.5, y - 7.5, 0, 0) / 1.6)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            h = hex_dist(dx, dy, 0, 0)
+            if h > 7.4:
+                base.putpixel((x, y), _frame(x, y))
+                continue
+            if h > 6.4:
+                base.putpixel((x, y), tone(8.4 if dx + dy < 0 else 4.6))
+                continue
+            s = step[y][x]
+            t = 0.4 + s * 0.8 + (1.0 if dx + dy > 0 else 0)
+            inner = any(step[y + oy][x + ox] < s for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + ox < 16 and 0 <= y + oy < 16)
+            if inner and s >= 1:
+                t += 1.4
+                if 1 <= s <= 3:
+                    glow.putpixel((x, y), lit(150 - 30 * (s - 1)))
+            base.putpixel((x, y), tone(t))
+            if h < 1.0:
+                glow.putpixel((x, y), lit(255))
     return base, glow
 
 
@@ -170,93 +513,6 @@ def ichor():
                 c = (150, 160, 170, 255)  # the gloss
             im.putpixel((x, y), c)
     return im
-
-
-def resin():
-    """Burning resin: amber, set in hex cells, brighter where it pools, a few dark flecks."""
-    im = img()
-    cells = hex_centres(r=4.0)
-    rng = random.Random(41)
-    for y in range(16):
-        for x in range(16):
-            best = min(cells, key=lambda c: hex_dist(x + 0.5, y + 0.5, *c))
-            d = hex_dist(x + 0.5, y + 0.5, *best) / 4.0
-            k = rng.randint(-8, 8)
-            if d > 0.85:
-                c = (120 + k, 52, 10)
-            else:
-                t = 1 - d
-                c = (min(255, int(200 + 50 * t) + k), min(255, int(110 + 80 * t) + k), int(20 + 30 * t))
-            im.putpixel((x, y), c + (255,))
-    for _ in range(6):
-        im.putpixel((rng.randrange(16), rng.randrange(16)), (40, 18, 6, 255))
-    return im
-
-
-def seal():
-    """A resin seal: a chitin iris closed over the way through; the overlay lights its six seams and rim."""
-    base, glow = img(), img()
-    for y in range(16):
-        for x in range(16):
-            dx, dy = x - 7.5, y - 7.5
-            r = math.hypot(dx, dy)
-            a = math.atan2(dy, dx)
-            # six blades spiralling in
-            blade = (a * 3 / math.pi + r * 0.18) % 1.0
-            if r > 7.2:
-                base.putpixel((x, y), CHITIN_LO + (255,))
-                glow.putpixel((x, y), (200, 200, 200, 255))
-            elif blade < 0.12:
-                base.putpixel((x, y), (8, 8, 10, 255))
-                v = int(230 * max(0.3, 1 - r / 8))
-                glow.putpixel((x, y), (v, v, v, 255))
-            else:
-                k = int(20 * blade)
-                base.putpixel((x, y), tuple(min(255, c + k) for c in CHITIN) + (255,))
-    return base, glow
-
-
-def pit():
-    """An open seal: a dark pit, its rim and the light deep in it."""
-    base, glow = img(), img()
-    for y in range(16):
-        for x in range(16):
-            r = math.hypot(x - 7.5, y - 7.5)
-            if r > 6.8:
-                base.putpixel((x, y), CHITIN + (255,))
-                if r < 7.6:
-                    glow.putpixel((x, y), (255, 255, 255, 255))
-            else:
-                v = int(4 + 10 * (r / 6.8))
-                base.putpixel((x, y), (v, v, v + 2, 255))
-                if r < 2.2:
-                    g = int(160 * (1 - r / 2.2))
-                    glow.putpixel((x, y), (g, g, g, 255 if g > 20 else 0))
-    return base, glow
-
-
-def knot():
-    """A Knot: a lit core bound in crossing threads of chitin."""
-    base, glow = img(), img()
-    rng = random.Random(53)
-    for y in range(16):
-        for x in range(16):
-            base.putpixel((x, y), (14, 13, 17, 255))
-            r = math.hypot(x - 7.5, y - 7.5)
-            if r < 3.5:
-                v = int(255 * (1 - r / 3.5 * 0.5))
-                glow.putpixel((x, y), (v, v, v, 255))
-    for _ in range(7):
-        a = rng.uniform(0, math.pi)
-        off = rng.uniform(-5, 5)
-        for t in range(-12, 13):
-            px = int(7.5 + math.cos(a) * t - math.sin(a) * off)
-            py = int(7.5 + math.sin(a) * t + math.cos(a) * off)
-            if 0 <= px < 16 and 0 <= py < 16:
-                base.putpixel((px, py), CHITIN_HI + (255,))
-                if glow.getpixel((px, py))[3] and rng.random() < 0.7:
-                    glow.putpixel((px, py), (0, 0, 0, 0))
-    return base, glow
 
 
 def overlay_cube(base, glow, particle=None):
