@@ -175,7 +175,7 @@ public class BackroomsPreview {
         if (k == Tile.POOL_LIGHT && Tile.variant(code) != Tile.LAMP_DEAD) return normal[1] < -0.5;
         if (k == Tile.CAGED_LAMP) return ((Tile.variant(code) >> 2) & 3) != Tile.LAMP_DEAD;
         if (k == Tile.MALL_LIGHT && Tile.variant(code) != Tile.LAMP_DEAD) return normal[1] < -0.5;
-        if (k == Tile.HOTEL_CEILING && Tile.variant(code) == 3) return normal[1] < -0.5; // rf170: the atrium's laylight
+        if (k == Tile.HOTEL_CEILING && Tile.variant(code) == 3) return normal[1] < -0.5; // rf172: the atrium's laylight
         return false;
     }
 

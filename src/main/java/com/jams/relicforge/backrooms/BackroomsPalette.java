@@ -182,7 +182,7 @@ public final class BackroomsPalette {
             // rf164
             case Tile.PROCESS -> piece(ModBlocks.PROCESS_LINE.get().defaultBlockState(), v);
             case Tile.PRODUCT -> ModBlocks.LINE_GOODS.get().defaultBlockState().setValue(ProductBlock.VARIANT, Math.min(9, v));
-            case Tile.HOTEL_FIXTURE -> piece(ModBlocks.HOTEL_FIXTURE.get().defaultBlockState(), v); // rf170
+            case Tile.HOTEL_FIXTURE -> piece(ModBlocks.HOTEL_FIXTURE.get().defaultBlockState(), v); // rf172
             // rf165
             case Tile.ROOM_DOOR -> ModBlocks.HOTEL_ROOM_DOOR.get().defaultBlockState()
                     .setValue(DoorBlock.FACING, direction(v & 3))

@@ -3546,7 +3546,7 @@ infected creatures and babies keep their shape.
   `ModelPart` tree, so lattice only if a skin exists, no mangling); performance with `blight area` on a big herd.
 - **Next (step 3):** mutations' behaviour, hostility for passive mobs, hive-mind alerts.
 
-## rf170: hotel lobbies, atriums, lounges, dumbwaiters, better worn carpet
+## rf172: hotel lobbies, atriums, lounges, dumbwaiters, better worn carpet
 
 Jams (with a screenshot of the worn carpet): carry on with the hotel; dumbwaiters, lobby spaces and atriums; make the
 worn spot on the carpet look better.
@@ -3565,5 +3565,5 @@ worn spot on the carpet look better.
   to slide it open or shut (a tray inside), and now and then one slides by itself.
 - **Worn carpet** (`HOTEL_CARPET` 1 and new 7): a soft patch fading out before the block edge (so it no longer shows a
   square), crushed matte pile, jute backing only at the very centre, loose gold threads.
-- Tile kind 76 `HOTEL_FIXTURE` (`LOBBY_` parts); assets in `gen_backrooms_levels.rf170_assets` (run the whole generator
+- Tile kind 76 `HOTEL_FIXTURE` (`LOBBY_` parts); assets in `gen_backrooms_levels.rf172_assets` (run the whole generator
   after touching the rf156 section). Previews: /mnt/project-files/backrooms/v11/. Not run in game.

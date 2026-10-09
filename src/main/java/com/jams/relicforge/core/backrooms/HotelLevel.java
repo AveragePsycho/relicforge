@@ -18,7 +18,7 @@ import java.util.List;
  * armchair drawn up to it, a writing desk, a rug, a coffered ceiling and a chandelier. rf165: each room has its own
  * door, numbered (the numbers repeat), which opens; some are left ajar, some have a card on the handle.
  *
- * <p>rf170: some regions have an atrium instead of the ballroom, open through every storey under a glowing laylight,
+ * <p>rf172: some regions have an atrium instead of the ballroom, open through every storey under a glowing laylight,
  * balconies round it on each floor and a cross of chandeliers hung on long chains; its ground floor is the lobby
  * (marble, the reception desk with its bell and register, the pigeonholes of keys behind it, a queue of brass
  * stanchions, settees round a palm, a luggage cart nobody comes for). Lounges on any storey: a fireplace, settees and
@@ -33,7 +33,7 @@ public final class HotelLevel extends GridLevel {
     static final int BALCONY = 2;
     /** The share of dead ends that are guest rooms (rf161). */
     static final double ROOMS = 0.8;
-    /** The share of regions with an atrium (rf170), of storeys with a lounge, of corridor walls with a dumbwaiter. */
+    /** The share of regions with an atrium (rf172), of storeys with a lounge, of corridor walls with a dumbwaiter. */
     static final double ATRIUMS = 0.35, LOUNGES = 0.4, DUMBWAITERS = 0.06;
 
     public enum Mood {
@@ -57,7 +57,7 @@ public final class HotelLevel extends GridLevel {
         }
     }
 
-    /** {@code ballroom}: the region's ballroom or, when {@code atrium}, its atrium (rf170); {@code lounge} this storey's lounge. */
+    /** {@code ballroom}: the region's ballroom or, when {@code atrium}, its atrium (rf172); {@code lounge} this storey's lounge. */
     record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span ballroom, boolean atrium, Span lounge, int epoch) implements Mazed {}
 
     public HotelLevel(long worldSeed) {
@@ -100,7 +100,7 @@ public final class HotelLevel extends GridLevel {
         return new Storey(m[0], m[1], mood, up, down, ballroom, atrium != null, lounge, epoch);
     }
 
-    /** A storey's lounge (rf170), if it has one: two cells square, clear of the hall and the stairs, a cell in from the border. */
+    /** A storey's lounge (rf172), if it has one: two cells square, clear of the hall and the stairs, a cell in from the border. */
     private Span lounge(int rx, int rz, int epoch, int floor, Flight[] flights, Span hall) {
         SeededRandom r = rand(rx, rz, epoch, floor, "lounge");
         if (!r.chance(LOUNGES)) return null;
@@ -182,7 +182,7 @@ public final class HotelLevel extends GridLevel {
                 out.set(x, b + 1, z, Tile.roomDoor(false, e, open, true, tag, number));
                 out.set(x, b + 2, z, Tile.roomDoor(true, e, open, true, tag, number));
             } else if (wall == 1) {
-                // Now and then a dumbwaiter's hatch at chest height (rf170), shut, or open with a tray in it.
+                // Now and then a dumbwaiter's hatch at chest height (rf172), shut, or open with a tray in it.
                 int dw = dumbwaiter(cache, st, f, ax, az, part);
                 if (dw >= 0) {
                     boolean open = hash(ep, x, z, f, 52) < 0.3;
@@ -362,7 +362,7 @@ public final class HotelLevel extends GridLevel {
         if (r < st.mood().stains * 0.4) return Tile.of(Tile.HOTEL_CARPET, 2);
         boolean middle = ax[1] == ax[2] / 2 || az[1] == az[2] / 2;
         if (part == Part.INSIDE && middle && ways(cache, f, ax[0], az[0]) >= 2 && hash(ep, x, z, f, 32) < 0.5) {
-            return Tile.of(Tile.HOTEL_CARPET, hash(ep, x, z, f, 33) < 0.5 ? 1 : 7); // two worn patches (rf170)
+            return Tile.of(Tile.HOTEL_CARPET, hash(ep, x, z, f, 33) < 0.5 ? 1 : 7); // two worn patches (rf172)
         }
         return Tile.of(Tile.HOTEL_CARPET, 0);
     }
@@ -401,7 +401,7 @@ public final class HotelLevel extends GridLevel {
         }
     }
 
-    /** A corridor wall's dumbwaiter (rf170): the way its hatch faces (onto plain corridor), or -1 for none. */
+    /** A corridor wall's dumbwaiter (rf172): the way its hatch faces (onto plain corridor), or -1 for none. */
     private int dumbwaiter(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az, Part part) {
         if (part != Part.WALL_X && part != Part.WALL_Z) return -1;
         boolean alongZ = part == Part.WALL_Z;
@@ -429,7 +429,7 @@ public final class HotelLevel extends GridLevel {
         return !(st.up() != null && st.up().touches(lx, lz) || st.down() != null && st.down().touches(lx, lz));
     }
 
-    /** The lobby's floor (rf170): marble, a rug under the settees round the palm. */
+    /** The lobby's floor (rf172): marble, a rug under the settees round the palm. */
     private static int lobbyFloor(int[] l) {
         int cu = l[2] / 2, cv = l[3] / 2 + 1;
         int du = Math.abs(l[0] - cu), dv = Math.abs(l[1] - cv);
@@ -438,7 +438,7 @@ public final class HotelLevel extends GridLevel {
     }
 
     /**
-     * The lobby on an atrium's ground floor (rf170; {@code l} the column's span-local place): the reception desk across
+     * The lobby on an atrium's ground floor (rf172; {@code l} the column's span-local place): the reception desk across
      * the north side with the bell and the register in its middle, pigeonholes of keys on the wall behind it, a queue of
      * stanchions in front, a palm in the middle with settees and armchairs round it, palms in the corners, a luggage cart.
      */
@@ -464,7 +464,7 @@ public final class HotelLevel extends GridLevel {
         }
     }
 
-    /** A lounge's floor (rf170): the corridor carpet, a rug in the middle. */
+    /** A lounge's floor (rf172): the corridor carpet, a rug in the middle. */
     private static int loungeFloor(int[] l) {
         int du = Math.abs(l[0] - l[2] / 2), dv = Math.abs(l[1] - (l[3] / 2 + 1));
         if (du <= 2 && dv <= 2) return Tile.of(Tile.HOTEL_CARPET, du == 2 || dv == 2 ? 5 : 4);
@@ -472,7 +472,7 @@ public final class HotelLevel extends GridLevel {
     }
 
     /**
-     * A lounge (rf170): a fireplace in the middle of its north wall with an armchair either side of the hearth, a settee
+     * A lounge (rf172): a fireplace in the middle of its north wall with an armchair either side of the hearth, a settee
      * facing it across the rug, palms in the corners, a writing desk against the east wall.
      */
     private void lounge(Storey st, int[] l, int b, int x, int z, Out out) {
@@ -493,7 +493,7 @@ public final class HotelLevel extends GridLevel {
     }
 
     /**
-     * An atrium's chandeliers (rf170): a cross of five hung on chains from the laylight down through the void, the
+     * An atrium's chandeliers (rf172): a cross of five hung on chains from the laylight down through the void, the
      * middle one lowest, all of them a storey and a half over the lobby floor.
      */
     private void chandeliers(Storey st, Span s, int f, int[] l, int b, int x, int z, Out out) {

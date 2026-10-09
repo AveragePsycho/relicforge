@@ -7,7 +7,7 @@ rf156 adds the Mall, the Hotel, the School and the Library (only those: python3 
 rf161 their furnishings: hotel room furniture and paintings, machine-shop machines, the Mall's fittings (rf161);
 rf164 the Boiler Rooms' processing plants: belts, the hatch, rails, wrapped forms, curtains, vats, chutes, goods (rf164).
 rf165 hotel guest room doors, the nightstand and its lamp reworked (rf165);
-rf170 the Hotel's lobby, lounges, atrium laylight, dumbwaiters and worn carpet (rf170).
+rf172 the Hotel's lobby, lounges, atrium laylight, dumbwaiters and worn carpet (rf172).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
@@ -647,7 +647,7 @@ def chrome2(x, y):
 # ---- rf156: the Hotel ---------------------------------------------------------------------------------------
 
 def worn(c, x, y, kind):
-    """rf170: where the carpet is worn. Not a pale square: an uneven patch, gone at the block's edge so it blends into
+    """rf172: where the carpet is worn. Not a pale square: an uneven patch, gone at the block's edge so it blends into
     the carpet round it, where the pile is crushed flat and dull (the pattern still there, greyed) and, at its heart,
     worn through to the jute backing in a few frayed threads."""
     import math
@@ -668,7 +668,7 @@ def worn(c, x, y, kind):
 
 
 def lobby_marble(x, y):
-    """rf170: the lobby floor, cream and verde marble in a checker, a thin brass line between."""
+    """rf172: the lobby floor, cream and verde marble in a checker, a thin brass line between."""
     if x % 8 == 0 or y % 8 == 0:
         return shade((176, 140, 62), 0.85 + 0.1 * h(x, y, 760))
     dark = (x // 8 + y // 8) % 2 == 1
@@ -680,7 +680,7 @@ def lobby_marble(x, y):
 
 
 def laylight(x, y):
-    """rf170: the atrium's laylight: leaded glass, four pale amber panes a block, lit from above by nothing in particular."""
+    """rf172: the atrium's laylight: leaded glass, four pale amber panes a block, lit from above by nothing in particular."""
     if x in (0, 8) or y in (0, 8):
         return (64, 54, 40, 255)
     u, v = x % 8, y % 8
@@ -691,7 +691,7 @@ def laylight(x, y):
 
 def hotel_carpet(kind):
     """Patterned hotel carpet: a deep red field, a gold diamond lattice with a medallion in each diamond.
-    1 and 7 worn patches (rf170), 2 stained, 3 the ballroom's gold with red figures."""
+    1 and 7 worn patches (rf172), 2 stained, 3 the ballroom's gold with red figures."""
     def fn(x, y):
         field, figure = ((176, 132, 54), (120, 30, 34)) if kind == 3 else ((126, 28, 34), (190, 150, 66))
         u, v = (x + y) % 16, (x - y) % 16
@@ -997,9 +997,9 @@ def rf156_assets():
 
     # ---- the Hotel ----
     variant_block("hotel_carpet", [hotel_carpet(k) for k in range(4)] + [hotel_rug(k) for k in (4, 5, 6)]  # rugs: rf161
-                  + [hotel_carpet(7), lobby_marble])  # rf170
+                  + [hotel_carpet(7), lobby_marble])  # rf172
     variant_block("hotel_wall", [hotel_wall(k) for k in range(4)])
-    variant_block("hotel_ceiling", [hotel_ceiling(False), hotel_ceiling(True), coffer, laylight])  # coffer: rf161; laylight: rf170
+    variant_block("hotel_ceiling", [hotel_ceiling(False), hotel_ceiling(True), coffer, laylight])  # coffer: rf161; laylight: rf172
     tex("hotel_brass", brass)
     for on in ("on", "off"):
         tex("hotel_shade_" + on, shade_cloth(on == "on"))
@@ -1024,7 +1024,7 @@ def rf156_assets():
         model("chandelier_" + on, {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {
             "particle": hc, "c": hc, b: rf + "hotel_brass", sh: rf + "hotel_shade_" + on, cr: rf + "hotel_crystal_" + on},
             "elements": [el([0, 0, 0], [16, 16, 16], {d: ("c", None, 1) for d in ("north", "south", "east", "west", "up", "down")})] + hang})
-        # rf170: the same chandelier hung on its chain in mid-air (an atrium's): no ceiling, all within its own block.
+        # rf172: the same chandelier hung on its chain in mid-air (an atrium's): no ceiling, all within its own block.
         def big(e, k=1.45, dy=12):
             """Spread wider for the void it hangs in (and up: it fills its block)."""
             f, t = e["from"], e["to"]
@@ -2310,7 +2310,7 @@ def rf165_assets():
     state("hotel_room_door", {"variants": variants})
 
 
-# ---- rf170: the Hotel's lobbies, lounges, atriums and dumbwaiters ---------------------------------------
+# ---- rf172: the Hotel's lobbies, lounges, atriums and dumbwaiters ---------------------------------------
 
 def dumbwaiter_front(x, y):
     """A dumbwaiter's hatch: a brass frame, a walnut sliding panel with a pull, a call button and a little card."""
@@ -2380,7 +2380,7 @@ def desk_front(x, y):
     return c
 
 
-def rf170_assets():
+def rf172_assets():
     for name, fn in (("hotel_dumbwaiter", dumbwaiter_front), ("hotel_frond", frond), ("hotel_leather", leather),
                      ("hotel_pigeonholes", pigeonholes), ("hotel_ledger", ledger), ("hotel_desk_front", desk_front)):
         tex(name, fn)
@@ -2444,22 +2444,22 @@ if __name__ == "__main__":
         rf161_assets()
         rf164_assets()
         rf165_assets()
-        rf170_assets()
+        rf172_assets()
     elif sys.argv[1:] == ["rf161"]:
         rf161_assets()
         rf164_assets()
         rf165_assets()
-        rf170_assets()
+        rf172_assets()
     elif sys.argv[1:] == ["rf164"]:
         rf164_assets()
     elif sys.argv[1:] == ["rf165"]:
         rf165_assets()
-    elif sys.argv[1:] == ["rf170"]:
-        rf170_assets()
+    elif sys.argv[1:] == ["rf172"]:
+        rf172_assets()
     else:
         main()
         rf156_assets()
         rf161_assets()
         rf164_assets()
         rf165_assets()
-        rf170_assets()
+        rf172_assets()

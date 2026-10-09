@@ -105,19 +105,19 @@ public final class Tile {
     // ---- the Hotel (rf158) -----------------------------------------------------------------------------
     public static final int
             /**
-             * Patterned carpet; variant: 0 red, 1 and 7 worn (rf170: worn patches), 2 stained, 3 the ballroom's gold, 4-6 a
-             * guest room's rug, border and carpet (rf161), 8 lobby marble (rf170).
+             * Patterned carpet; variant: 0 red, 1 and 7 worn (rf172: worn patches), 2 stained, 3 the ballroom's gold, 4-6 a
+             * guest room's rug, border and carpet (rf161), 8 lobby marble (rf172).
              */
             HOTEL_CARPET = 48,
             /** Walls; variant: 0 damask, 1 the dark wood wainscot, 2 damask water-stained, 3 the crown moulding. */
             HOTEL_WALL = 49,
-            /** Plaster ceiling; variant: 0 plain, 1 a moulded rose, 2 coffered (rf161), 3 an atrium's glowing laylight (rf170). */
+            /** Plaster ceiling; variant: 0 plain, 1 a moulded rose, 2 coffered (rf161), 3 an atrium's glowing laylight (rf172). */
             HOTEL_CEILING = 50,
             /** A brass sconce on a wall; variant: bits 0-1 the way it faces, bits 2-3 a {@link #LAMP_ON lamp state}. */
             SCONCE = 51,
             /**
              * A crystal chandelier hung from the ceiling; variant a {@link #LAMP_ON lamp state}, plus {@link #HUNG} for one hung
-             * on a chain in mid-air (rf170, an atrium's) instead of set in the ceiling.
+             * on a chain in mid-air (rf172, an atrium's) instead of set in the ceiling.
              */
             CHANDELIER = 52,
             /** Carpeted stairs; variant: facing. */
@@ -190,20 +190,20 @@ public final class Tile {
         return of(ROOM_DOOR, (facing & 3) | (upper ? 4 : 0) | (open ? 8 : 0) | (hingeRight ? 16 : 0) | (tag ? 32 : 0) | ((number & 3) << 6));
     }
 
-    // ---- rf170: the Hotel's lobbies, lounges and atriums -----------------------------------------------------
+    // ---- rf172: the Hotel's lobbies, lounges and atriums -----------------------------------------------------
     public static final int
             /** The Hotel's public fittings; variant {@link #piece}: one of the {@code LOBBY_} parts. */
             HOTEL_FIXTURE = 76;
 
     /**
-     * Hotel fittings (rf170): a dumbwaiter's hatch in a corridor wall (shut, or open with a covered tray in it), the
+     * Hotel fittings (rf172): a dumbwaiter's hatch in a corridor wall (shut, or open with a covered tray in it), the
      * reception desk (plain, or with the bell and the register), the pigeonholes of room keys behind it, a settee, a
      * potted palm (pot and fronds), a brass luggage cart, a brass stanchion.
      */
     public static final int LOBBY_DUMBWAITER = 0, LOBBY_DUMBWAITER_OPEN = 1, LOBBY_DESK = 2, LOBBY_DESK_BELL = 3, LOBBY_KEYS = 4,
             LOBBY_SETTEE = 5, LOBBY_PALM = 6, LOBBY_PALM_TOP = 7, LOBBY_LUGGAGE = 8, LOBBY_STANCHION = 9;
 
-    /** A chandelier's variant bit: hung on its chain in mid-air (rf170). */
+    /** A chandelier's variant bit: hung on its chain in mid-air (rf172). */
     public static final int HUNG = 4;
 
     /** Hotel furniture parts: a double bed's four blocks (head or foot, its left or right), and the rest. */

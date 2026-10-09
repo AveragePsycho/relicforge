@@ -19,7 +19,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The Hotel's public fittings (rf170), the {@code LOBBY_} parts of {@link Tile}. A dumbwaiter's hatch slides up or down
+ * The Hotel's public fittings (rf172), the {@code LOBBY_} parts of {@link Tile}. A dumbwaiter's hatch slides up or down
  * when you work it, and now and then dings and opens by itself: something has come up. Ring the reception desk's bell
  * and, sometimes, somewhere further off in the building, a bell rings back. The pigeonholes and the palm's fronds are
  * nothing to bump into.

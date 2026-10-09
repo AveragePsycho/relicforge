@@ -315,7 +315,7 @@ public final class ModBlocks {
             variant("hotel_wall", MapColor.COLOR_RED, SoundType.WOOD);
     public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> HOTEL_CEILING = BLOCKS.register("hotel_ceiling",
             () -> new com.jams.relicforge.backrooms.BackroomsVariantBlock(backrooms(MapColor.QUARTZ, SoundType.STONE)
-                    .lightLevel(s -> s.getValue(com.jams.relicforge.backrooms.BackroomsVariantBlock.VARIANT) == 3 ? 14 : 0))); // 3: the atrium's laylight (rf170)
+                    .lightLevel(s -> s.getValue(com.jams.relicforge.backrooms.BackroomsVariantBlock.VARIANT) == 3 ? 14 : 0))); // 3: the atrium's laylight (rf172)
     public static final RegistryObject<com.jams.relicforge.backrooms.CagedLampBlock> SCONCE = BLOCKS.register("hotel_sconce",
             () -> new com.jams.relicforge.backrooms.CagedLampBlock(backrooms(MapColor.GOLD, SoundType.LANTERN).noOcclusion().noCollission()));
     public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> CHANDELIER = BLOCKS.register("chandelier",
@@ -385,7 +385,7 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.GuestDoorBlock> HOTEL_ROOM_DOOR = BLOCKS.register("hotel_room_door",
             () -> new com.jams.relicforge.backrooms.GuestDoorBlock(backrooms(MapColor.COLOR_BROWN, SoundType.WOOD).noOcclusion()));
 
-    // --- rf170: the Hotel's lobbies, lounges, atriums and dumbwaiters. ---
+    // --- rf172: the Hotel's lobbies, lounges, atriums and dumbwaiters. ---
 
     public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> HUNG_CHANDELIER = BLOCKS.register("hung_chandelier",
             () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.GOLD, SoundType.GLASS).noOcclusion().noCollission(), 15));
