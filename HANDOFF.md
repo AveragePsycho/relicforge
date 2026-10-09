@@ -709,6 +709,18 @@ pick their tier model through a `relicforge:tier` item property (`ClientRegistra
 `BlockStateTag`. Previews: `tools/preview/workshop_blocks.png`, `workshop_tiers_closeup.png`.
 Not verified in game: the gems are static (no bobbing), and the glow shells rely on cutout rendering.
 
+## rf187: workbench tiers toned down to match the armour
+
+Asked for by the user: the upgraded stations' solid neon looked gaudy next to the armour's rank pass.
+`tools/gen_station_tiers.py` now shows the tier in metal, small accents and added equipment:
+Tempered = polished steel with blued-steel straps, Resonant = blackened netherite with gilded straps;
+nothing metal glows any more (the neon_/band_/emblem_ textures are gone). Accents: a plinth with a
+muted inlaid ring and strap corner brackets, the tier emblem engraved on a plaque, a few small
+full-bright chips, and (Resonant only) glowing amethyst clusters. Each station gains kit per tier
+(`KITS`): tongs, buckets, books, candles, flasks, scrolls, a drying rack on the Resonant Quench Trough,
+a condenser coil on the Resonant Alembic; Resonant keeps Tempered's kit. Crude is unchanged. Previews:
+/mnt/project-files/workbenches/. Not checked in game.
+
 ## rf39 (continued): quench rework, z-fighting, Leggings
 
 Asked for in the same round: textures on top of the Quench Trough and other items overlapped;
