@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "facing=north,variant=0": {
+      "model": "relicforge:block/lounger_foot"
+    },
+    "facing=north,variant=1": {
+      "model": "relicforge:block/lounger_head"
+    },
+    "facing=north,variant=2": {
+      "model": "relicforge:block/lounger_head"
+    },
+    "facing=north,variant=3": {
+      "model": "relicforge:block/lounger_head"
+    },
+    "facing=north,variant=4": {
+      "model": "relicforge:block/lounger_head"
+    },
+    "facing=north,variant=5": {
+      "model": "relicforge:block/lounger_head"
+    },
+    "facing=north,variant=6": {
+      "model": "relicforge:block/lounger_head"
+    },
+    "facing=north,variant=7": {
+      "model": "relicforge:block/lounger_head"
+    },
+    "facing=north,variant=8": {
+      "model": "relicforge:block/lounger_head"
+    },
+    "facing=north,variant=9": {
+      "model": "relicforge:block/lounger_head"
+    },
+    "facing=east,variant=0": {
+      "model": "relicforge:block/lounger_foot",
+      "y": 90
+    },
+    "facing=east,variant=1": {
+      "model": "relicforge:block/lounger_head",
+      "y": 90
+    },
+    "facing=east,variant=2": {
+      "model": "relicforge:block/lounger_head",
+      "y": 90
+    },
+    "facing=east,variant=3": {
+      "model": "relicforge:block/lounger_head",
+      "y": 90
+    },
+    "facing=east,variant=4": {
+      "model": "relicforge:block/lounger_head",
+      "y": 90
+    },
+    "facing=east,variant=5": {
+      "model": "relicforge:block/lounger_head",
+      "y": 90
+    },
+    "facing=east,variant=6": {
+      "model": "relicforge:block/lounger_head",
+      "y": 90
+    },
+    "facing=east,variant=7": {
+      "model": "relicforge:block/lounger_head",
+      "y": 90
+    },
+    "facing=east,variant=8": {
+      "model": "relicforge:block/lounger_head",
+      "y": 90
+    },
+    "facing=east,variant=9": {
+      "model": "relicforge:block/lounger_head",
+      "y": 90
+    },
+    "facing=south,variant=0": {
+      "model": "relicforge:block/lounger_foot",
+      "y": 180
+    },
+    "facing=south,variant=1": {
+      "model": "relicforge:block/lounger_head",
+      "y": 180
+    },
+    "facing=south,variant=2": {
+      "model": "relicforge:block/lounger_head",
+      "y": 180
+    },
+    "facing=south,variant=3": {
+      "model": "relicforge:block/lounger_head",
+      "y": 180
+    },
+    "facing=south,variant=4": {
+      "model": "relicforge:block/lounger_head",
+      "y": 180
+    },
+    "facing=south,variant=5": {
+      "model": "relicforge:block/lounger_head",
+      "y": 180
+    },
+    "facing=south,variant=6": {
+      "model": "relicforge:block/lounger_head",
+      "y": 180
+    },
+    "facing=south,variant=7": {
+      "model": "relicforge:block/lounger_head",
+      "y": 180
+    },
+    "facing=south,variant=8": {
+      "model": "relicforge:block/lounger_head",
+      "y": 180
+    },
+    "facing=south,variant=9": {
+      "model": "relicforge:block/lounger_head",
+      "y": 180
+    },
+    "facing=west,variant=0": {
+      "model": "relicforge:block/lounger_foot",
+      "y": 270
+    },
+    "facing=west,variant=1": {
+      "model": "relicforge:block/lounger_head",
+      "y": 270
+    },
+    "facing=west,variant=2": {
+      "model": "relicforge:block/lounger_head",
+      "y": 270
+    },
+    "facing=west,variant=3": {
+      "model": "relicforge:block/lounger_head",
+      "y": 270
+    },
+    "facing=west,variant=4": {
+      "model": "relicforge:block/lounger_head",
+      "y": 270
+    },
+    "facing=west,variant=5": {
+      "model": "relicforge:block/lounger_head",
+      "y": 270
+    },
+    "facing=west,variant=6": {
+      "model": "relicforge:block/lounger_head",
+      "y": 270
+    },
+    "facing=west,variant=7": {
+      "model": "relicforge:block/lounger_head",
+      "y": 270
+    },
+    "facing=west,variant=8": {
+      "model": "relicforge:block/lounger_head",
+      "y": 270
+    },
+    "facing=west,variant=9": {
+      "model": "relicforge:block/lounger_head",
+      "y": 270
+    }
+  }
+}

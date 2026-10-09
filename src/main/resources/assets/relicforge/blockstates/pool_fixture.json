@@ -16,7 +16,7 @@
       "model": "relicforge:block/pool_chair_top"
     },
     "facing=north,variant=5": {
-      "model": "relicforge:block/pool_lounger"
+      "model": "relicforge:block/lounger_foot"
     },
     "facing=north,variant=6": {
       "model": "relicforge:block/pool_rope"
@@ -51,7 +51,7 @@
       "y": 90
     },
     "facing=east,variant=5": {
-      "model": "relicforge:block/pool_lounger",
+      "model": "relicforge:block/lounger_foot",
       "y": 90
     },
     "facing=east,variant=6": {
@@ -91,7 +91,7 @@
       "y": 180
     },
     "facing=south,variant=5": {
-      "model": "relicforge:block/pool_lounger",
+      "model": "relicforge:block/lounger_foot",
       "y": 180
     },
     "facing=south,variant=6": {
@@ -131,7 +131,7 @@
       "y": 270
     },
     "facing=west,variant=5": {
-      "model": "relicforge:block/pool_lounger",
+      "model": "relicforge:block/lounger_foot",
       "y": 270
     },
     "facing=west,variant=6": {

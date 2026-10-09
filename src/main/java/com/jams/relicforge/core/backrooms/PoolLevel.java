@@ -390,8 +390,8 @@ public final class PoolLevel extends GridLevel {
                 out.set(x, b + 1, z, Tile.piece(Tile.POOL_FIXTURE, face, Tile.POOL_CHAIR));
                 out.set(x, b + 2, z, Tile.piece(Tile.POOL_FIXTURE, face, Tile.POOL_CHAIR_TOP));
             }
-            if (v == d - 2 && u >= INSET && u <= w - 1 - INSET && (u - INSET) % 2 == 0 && hash(ep, x, z, f, 93) < 0.75) {
-                out.set(x, b + 1, z, Tile.piece(Tile.POOL_FIXTURE, Tile.N, Tile.POOL_LOUNGER));
+            if ((v == d - 3 || v == d - 2) && u >= INSET && u <= w - 1 - INSET && (u - INSET) % 2 == 0 && hash(ep, x, f, 93) < 0.75) {
+                out.set(x, b + 1, z, Tile.piece(Tile.LOUNGER, Tile.N, v == d - 3 ? Tile.LOUNGER_FOOT : Tile.LOUNGER_HEAD));
             }
             if (pendant > 0) {
                 out.set(x, b + 7, z, Tile.piece(Tile.POOL_FIXTURE, Tile.N, Tile.POOL_PENDANT));
@@ -483,9 +483,9 @@ public final class PoolLevel extends GridLevel {
             }
             default -> {}
         }
-        // Loungers along the south side, wherever they don't stand in a doorway.
-        if (v == d - 1 && u >= 2 && u <= w - 3 && u % 3 == 1 && hash(ep, x, z, f, 94) < 0.6 && !byDoor(cache, f, x, z)) {
-            out.set(x, b + 1, z, Tile.piece(Tile.POOL_FIXTURE, Tile.N, Tile.POOL_LOUNGER));
+        // Loungers along the south side (two blocks, the head against the wall), wherever they don't stand in a doorway.
+        if (v >= d - 2 && u >= 2 && u <= w - 3 && u % 3 == 1 && hash(ep, x, f, 94) < 0.6 && !byDoor(cache, f, x, z + d - 1 - v)) {
+            out.set(x, b + 1, z, Tile.piece(Tile.LOUNGER, Tile.N, v == d - 2 ? Tile.LOUNGER_FOOT : Tile.LOUNGER_HEAD));
         }
     }
 

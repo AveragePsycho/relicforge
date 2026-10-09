@@ -3699,3 +3699,13 @@ Jams: the Pool Rooms' ambience should be more melancholic and calm; the washing 
   and then a high note like a drop falling into a pool, all through a long, soft tiled reverb. The old 900 Hz lapping
   noise (the "wash") is gone. The far-off drip and splash stay. A copy: /mnt/project-files/backrooms/v12/pool_ambience.ogg.
   Not heard in game.
+
+## rf179: pool loungers two blocks long, reclined
+
+Jams (with a photo of a strap lounger): rework the pool lounger to be two blocks long and reclined like the photo.
+- New block `pool_lounger` (a `BackroomsFurnitureBlock`, Tile kind 78 `LOUNGER`, parts `LOUNGER_FOOT`/`LOUNGER_HEAD`,
+  facing the way the feet point): a white tubular frame, vinyl straps across (a few blue), arms, the back reclined in
+  eight climbing straps with a prop behind. Models `lounger_foot`/`lounger_head` in `gen_backrooms_levels.rf179_assets`.
+- Halls put them along the south deck (foot then head, the head toward the wall); lidos along their south side (head
+  against the wall, skipped where the head would block a door). The old one-block lounger part of `pool_fixture` now
+  shows the foot model and isn't placed. Previews: /mnt/project-files/backrooms/v12/lounger_side.png, loungers2.png.

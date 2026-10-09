@@ -396,6 +396,10 @@ public final class ModBlocks {
 
     public static final RegistryObject<com.jams.relicforge.backrooms.PoolFixtureBlock> POOL_FIXTURE = BLOCKS.register("pool_fixture",
             () -> new com.jams.relicforge.backrooms.PoolFixtureBlock(backrooms(MapColor.SNOW, SoundType.STONE).noOcclusion()));
+    /** A pool lounger (rf179): its foot, and its head with the back reclined. */
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsFurnitureBlock> POOL_LOUNGER = BLOCKS.register("pool_lounger",
+            () -> new com.jams.relicforge.backrooms.BackroomsFurnitureBlock(backrooms(MapColor.SNOW, SoundType.METAL).noOcclusion(), null,
+                    Block.box(1, 0, 0, 15, 7, 16), Block.box(1, 0, 0, 15, 12, 16)));
 
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);
