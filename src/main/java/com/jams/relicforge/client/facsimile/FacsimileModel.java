@@ -97,7 +97,11 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         wearing = entity.borrowedFace().isPresent();
         // Blighted (client.blight.BlightFacsimile): faces sealed, growths taken, neck links and arms floating apart.
         blightHidden = com.jams.relicforge.client.blight.BlightFacsimile.mangle(entity, body, frames, ageInTicks);
+        blightExtras = blightHidden == null ? java.util.List.of() : com.jams.relicforge.client.blight.BlightFacsimile.extras(entity);
     }
+
+    /** The Blight's shards and copies this frame (drawn with the body, so the rot and seam passes have them too). */
+    private java.util.List<com.jams.relicforge.core.blight.FacsimileBlight.Extra> blightExtras = java.util.List.of();
 
     /** Bones the Blight has taken this frame (not drawn), or null. */
     private boolean[] blightHidden;
@@ -206,6 +210,13 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                     cube(skinMaterial, vc, cm, n, cube, p.stretch(), light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + i * 977L + c * 131L);
                 }
                 c++;
+            }
+        }
+        if (!borrowed && camo == null) {
+            for (com.jams.relicforge.core.blight.FacsimileBlight.Extra x : blightExtras) {
+                Matrix3f n = new Matrix3f(baseNormal).mul(rotation(x.frame()));
+                Matrix4f cm = new Matrix4f(base).mul(matrix(x.frame()));
+                cube(skinMaterial, vc, cm, n, x.cube(), x.stretch(), light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + x.salt());
             }
         }
         pose.popPose();

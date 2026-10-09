@@ -66,4 +66,29 @@ class BlightFacsimileTest {
         }
         fail("no body split");
     }
+
+    @Test
+    void theBlightTakesTheBodyApartAndNeverShowsAFace() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        java.util.Set<String> features = java.util.Set.of("eye", "eye_shut", "eye_fish", "teeth", "fang", "mouth_teeth", "mouth_vertical",
+                "face_human", "face_grin", "eyes_only", "face_half_r", "face_half_l", "mask", "palm", "player_head", "player_hat");
+        for (long seed = 0; seed < 30; seed++) {
+            BodyAssembly.Assembled body = BodyAssembly.assemble(pool, BodyGenerator.generate(pool, seed));
+            int last = 0;
+            for (int stage : new int[]{Strain.BLIGHTED, Strain.DEEP, Strain.HOLLOWED}) {
+                FacsimileBlight plan = FacsimileBlight.plan(body, seed, stage, List.of());
+                Mat4[] frames = BodyPose.fk(body, null).world();
+                plan.apply(body, frames, 10, new ArrayList<>());
+                List<FacsimileBlight.Extra> extras = plan.warp(body, frames, 10);
+                assertFalse(extras.isEmpty(), "shards from blighted on (seed " + seed + ")");
+                assertTrue(extras.size() >= last, "deeper takes it further apart: " + extras.size() + " < " + last);
+                last = extras.size();
+                for (FacsimileBlight.Extra x : extras) {
+                    assertFalse(features.contains(x.cube().mat()), "no feature on a shard or copy");
+                    if (x.cube().faces() != null) for (String m : x.cube().faces().values()) assertFalse(features.contains(m));
+                    for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++) assertTrue(Double.isFinite(x.frame().get(r, c)));
+                }
+            }
+        }
+    }
 }

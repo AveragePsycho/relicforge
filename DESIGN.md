@@ -2363,7 +2363,7 @@ of a focus); 4A shard essences, Facsimile parts and vanilla reagents; 5A draught
   the four games played on the real game classes (Grind, Steep, Distil, Seal), the three forms, the toxicity meter,
   rune seals and array doses (`core/guide/visual/*Demo`, `LabMap`, shared art in `AlchemyArt`).
 
-## The Blight (design agreed; built so far in rf168, rf169, rf175)
+## The Blight (design agreed; built so far in rf168, rf169, rf175, rf177)
 
 A hive mind that takes any creature (other mods' too), modifying it rather than replacing it, and the next danger after
 Facsimiles; scales endlessly with strain. Full design in project files `blight/` (three docs). Step 1: blighted
@@ -2374,6 +2374,9 @@ rf175 (survey: project files `blight/blight-ik-facsimile-survey.md`): feet step 
 LimbRig, gait `hive`), detached legs hang from their footholds, Facsimiles are blighted their own way (faces sealed,
 growths taken, necks and arms apart), and strain 60+ is Hollowed (exploded diagram, husk in a cage, head ring, chitin
 stilts bent by LimbIK).
+rf177: blighted Facsimiles are taken apart geometrically, not retextured: limbs (and necks and torsos when deep) are
+drawn as twisted slabs and recursive cells with gaps, limbs fan into shrinking copies, the head gets a spinning crown
+of copies (copies of copies at Hollowed), and every face on them goes dark.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
 ## Open questions and known gaps

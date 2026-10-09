@@ -26,6 +26,8 @@ public final class BlightFacsimile {
         final FacsimileBlight plan;
         /** Threads across the gaps opened this frame, body space: {from xyz, to xyz}. */
         final List<double[]> threads = new ArrayList<>();
+        /** Shards and copies to draw this frame (FacsimileModel draws them with the body, so every pass has them). */
+        List<FacsimileBlight.Extra> extras = List.of();
 
         Cached(BodyAssembly.Assembled body, int stage, int strain, long seed, FacsimileBlight plan) {
             this.body = body;
@@ -55,7 +57,14 @@ public final class BlightFacsimile {
         }
         c.threads.clear();
         c.plan.apply(body, frames, time, c.threads);
+        c.extras = c.plan.warp(body, frames, time);
         return c.plan.hidden;
+    }
+
+    /** This frame's shards and copies for a blighted Facsimile (after {@link #mangle}), or none. */
+    public static List<FacsimileBlight.Extra> extras(Facsimile e) {
+        Cached c = PLANS.get(e.getId());
+        return c == null ? List.of() : c.extras;
     }
 
     static Cached current(int id) {

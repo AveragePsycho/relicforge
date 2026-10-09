@@ -3651,3 +3651,20 @@ Preview (offline, real plans and the real rig): `blight/step3_ik_hollowed.png`.
 - **Check in game:** marionette legs on cows/pigs/sheep while walking; stilts on big or scaled mobs (the rig's scale is
   measured from the frame); hitbox vs. raised body; Hollowed creatures' armour/held items (part scale isn't copied to
   armour models); blighted Facsimiles' plates on borrowed faces; frame rate with `/relicforge blight area 8 70`.
+
+## rf177: blighted Facsimiles warped geometrically (fractal shards, fans, crowns)
+
+Jams: the rf175 Facsimile warp "just looks like a sloppy retexture". Now the Blight rebuilds the body's geometry.
+- `core/blight/FacsimileBlight`: `plan(body, seed, stage)` marks shattered bones (ARM/LEG from Blighted, NECK/TORSO
+  from Deep) as hidden; `warp(body, frames, time)` returns `Extra(frame, cube, stretch, salt)` boxes drawn in their
+  place. Long cubes become 2 to 5 slabs twisted alternately about the long axis and spread by a gap (0.8/1.8/3.0 px,
+  twist 12/30/45 degrees by stage); bulky cubes become octant cells pushed out and turned, recursing (depth 1 at Deep,
+  2 at Hollowed). Feature materials and faces turn `dark` (no faces on the Blight).
+- Copies (Deep+): chain-0 limbs off the torso fan out in shrinking copies (0.72 per step; free biped arms 2, else 1,
+  one more at Hollowed); the head gets a crown of 4 copies (6 at Hollowed, each with 3 smaller copies) turning at
+  1.2 degrees a tick. Necks and biped arms still split as in rf175, shattered or not.
+- `client/blight/BlightFacsimile.extras(e)`; `FacsimileModel.draw` draws the extras after the bones (not when borrowed
+  or under camo), so the rot and seam passes cover them too.
+- Test: `BlightFacsimileTest.theBlightTakesTheBodyApartAndNeverShowsAFace`. Preview: project files
+  `blight/step3b_facsimile_warp.png`. Not playtested; watch frame cost on big centipedes at Hollowed (cells recurse).
+
