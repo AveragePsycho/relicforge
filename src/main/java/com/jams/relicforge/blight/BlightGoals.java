@@ -44,7 +44,7 @@ final class BlightGoals {
                 return true;
             }
             TargetingConditions creatures = TargetingConditions.forCombat().range(Behaviour.HUNT_RANGE * 0.75)
-                    .selector(e -> !(e instanceof ArmorStand) && !HiveMind.kin(e, s.hive()));
+                    .selector(e -> !(e instanceof ArmorStand) && !HiveMind.kin(e));
             found = mob.level().getNearestEntity(mob.level().getEntitiesOfClass(LivingEntity.class,
                             mob.getBoundingBox().inflate(Behaviour.HUNT_RANGE * 0.75, 4, Behaviour.HUNT_RANGE * 0.75), e -> e != mob),
                     creatures, mob, mob.getX(), mob.getEyeY(), mob.getZ());

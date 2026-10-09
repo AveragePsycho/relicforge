@@ -71,6 +71,11 @@ public final class StatService {
         if (dirty) sync(player, core);
     }
 
+    /** A player's Assimilation XP (0 without a core). */
+    public static long xp(ServerPlayer player) {
+        return SpatialCore.get(player).map(core -> core.stats().xp()).orElse(0L);
+    }
+
     /** XP for something done; levels up with a flourish. */
     public static void award(ServerPlayer player, long xp) {
         if (xp <= 0) return;

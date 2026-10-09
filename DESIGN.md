@@ -2363,7 +2363,7 @@ of a focus); 4A shard essences, Facsimile parts and vanilla reagents; 5A draught
   the four games played on the real game classes (Grind, Steep, Distil, Seal), the three forms, the toxicity meter,
   rune seals and array doses (`core/guide/visual/*Demo`, `LabMap`, shared art in `AlchemyArt`).
 
-## The Blight (design agreed; built so far in rf168, rf169, rf175, rf177, rf179)
+## The Blight (design agreed; built so far in rf168, rf169, rf175, rf177, rf179, rf182)
 
 A hive mind that takes any creature (other mods' too), modifying it rather than replacing it, and the next danger after
 Facsimiles; scales endlessly with strain. Full design in project files `blight/` (three docs). Step 1: blighted
@@ -2380,6 +2380,10 @@ of copies (copies of copies at Hollowed), and every face on them goes dark.
 rf179 (step 3): blighted creatures hunt everything outside their Hive (a cow gets an attack; other Hives count), each
 mutation does what its growth shows, a Hive alerted to you ripples, freezes for one beat and then charges, wounds
 spread the Blight (game rule `relicforgeBlightSpread`), and budding creatures fall apart into buds.
+rf182 (step 4): Hives. A Heart in a grown chitin chamber, a territory whose veins creep over everything, induction,
+leash and strength by the Heart, victims cocooned and hatched blighted, spread to new Hives, rare seeding far out and
+deep once the world is ready, and collapse when the Heart breaks.
+The Blight never fights itself, whatever the Hive (Jams, 2026-10-09: it should grow, not kill its own).
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
 ## Open questions and known gaps

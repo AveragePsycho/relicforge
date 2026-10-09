@@ -3232,5 +3232,11 @@
   "panel.relicforge.flesh.yours": "Your Flesh",
   "guide.relicforge.page.runes.bodies": "An awl carves armour held in your off hand; it fires when you are struck or hurt. A Sanguine awl cuts flesh: it bleeds you and costs most health, but hits harder.",
   "guide.relicforge.ui.rune.armour": "Armour",
-  "guide.relicforge.ui.rune.flesh": "Flesh"
+  "guide.relicforge.ui.rune.flesh": "Flesh",
+  "block.relicforge.blight_heart": "Hive Heart",
+  "block.relicforge.blight_chitin": "Blight Chitin",
+  "block.relicforge.blight_comb": "Blight Comb",
+  "block.relicforge.blight_vein": "Blight Veins",
+  "block.relicforge.blight_cocoon": "Blight Cocoon",
+  "blight.relicforge.hive_dies": "The Hive dies. Its veins begin to recede."
 }

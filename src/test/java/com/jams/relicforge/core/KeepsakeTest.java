@@ -54,6 +54,7 @@ class KeepsakeTest {
     void workshopBlocksAlwaysDropEvenInAnExplosion() throws IOException {
         try (Stream<Path> files = Files.list(Path.of("src/main/resources/data/relicforge/loot_tables/blocks"))) {
             for (Path p : files.toList()) {
+                if (p.getFileName().toString().startsWith("blight_")) continue; // the Blight's plain blocks have no tier
                 String json = Files.readString(p);
                 assertFalse(json.contains("survives_explosion"), p.getFileName() + " loses upgraded stations to creepers");
                 assertTrue(json.contains("copy_state"), p.getFileName() + " keeps its tier");

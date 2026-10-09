@@ -36,10 +36,12 @@ public final class HiveMind {
         return s != null && s.stage() >= Strain.BLIGHTED && s.hive() == hive;
     }
 
-    /** Whether {@code m} is of the Hive {@code hive} at all, still turning or turned: never prey to it. */
-    static boolean kin(LivingEntity m, long hive) {
-        Blight.State s = Blight.get(m);
-        return s != null && s.hive() == hive;
+    /**
+     * Whether {@code m} carries the Blight at all, still turning or turned, of any Hive. The Blight never fights
+     * itself: what it takes grows the Hive (Jams, 2026-10-09).
+     */
+    static boolean kin(LivingEntity m) {
+        return m != null && Blight.get(m) != null;
     }
 
     /** {@code source} (blighted, in {@code s}'s Hive) has found {@code prey}: the Hive learns of it. */

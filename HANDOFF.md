@@ -3733,3 +3733,42 @@ Jams (with a photo of a strap lounger): rework the pool lounger to be two blocks
 - Halls put them along the south deck (foot then head, the head toward the wall); lidos along their south side (head
   against the wall, skipped where the head would block a door). The old one-block lounger part of `pool_fixture` now
   shows the foot model and isn't placed. Previews: /mnt/project-files/backrooms/v12/lounger_side.png, loungers2.png.
+
+## rf182: the Blight, step 4: Hives
+
+Step 4 of project files `blight/blight-design.md`. Numbers in `core/blight/HiveGrowth` (`BlightHiveTest`, 5).
+- **The Blight never fights itself** (Jams: Hive members were killing each other instead of growing the Hive). Anything
+  carrying the Blight, infected or blighted, of any Hive, can't target anything else that carries it
+  (`HiveMind.kin`, `BlightBehaviour.onChangeTarget`); blows between them are cancelled (`onAttack`, so no grudge
+  starts); a brain's `ATTACK_TARGET`/`ANGRY_AT` or a neutral mob's anger at kin is dropped (`forgive`). The likely
+  cause in rf179: the loose hive id was per aspect, and aspect changes with height and water, so one herd could split
+  into two Hives that hunted each other. The loose Blight is now one Hive per dimension. Hive wars are gone for now.
+- **Blocks** (`blight/block`, textures and models from `tools/gen_blight_blocks.py`): `blight_heart` (hardness 30,
+  light 12), `blight_chitin`, `blight_comb`, `blight_vein` (a `MultifaceBlock`, grows into air, drops nothing),
+  `blight_cocoon` (block entity: victim type, Hive, hatch time). Each has an `aspect` property (0 to 14); its lit
+  overlay (tint 0) takes the Hive's colour (`ClientRegistration.registerBlockColors`). Flakes drift up off them.
+- **`blight/Hives`** (SavedData per level, `relicforge_blight_hives`): Hive = id, Heart, aspect, start strain, born,
+  food, veins (oldest first), cocoons. Every 40 ticks for a loaded Heart: veins creep out (front widens with their
+  count, up to the territory radius 24 + food, max 96, 32 up and down); creatures that linger 600 ticks inside catch
+  the Blight into this Hive; its blighted grow with its strain (`Blight.restrain`), walk back when outside with no
+  target, weaken and take 1 damage per 2 s past radius + 16, and get Strength I and Resistance I near the Heart.
+- **Victims**: a creature killed by one of the Hive's blighted inside its territory drops nothing; a cocoon grows where
+  it fell, feeds the Hive (1, or 3 if over 20 max health) and hatches it blighted after 1200 ticks if the Hive lives.
+- **Spread**: food 20+ and a day old, a Hive seeds another 128 to 224 blocks off (costs 15). **Seeding**: once the
+  world is unlocked (a Mutant Facsimile killed, or a player at level 20; kept on the overworld's list), every 1200
+  ticks each player has a 1 in 40 chance of a Hive 48 to 96 blocks away, at least 12 under the surface. Never within
+  512 of overworld spawn, 80 of another Hive, past `relicforgeBlightMaxHives` (3) within 512, near any block entity
+  (a crude "someone built here"), in unloaded ground or on Peaceful. Game rule `relicforgeBlightHives` stops both.
+- **Strain** starts from nearby players (`HiveGrowth.level` adds Paragon levels past 60 at 40,000 XP each; the highest
+  nudged toward the average; 1.5 strain per level past 20), plus 2 a day and 1 per 4 food.
+- **The Heart**: hitting it alerts the Hive; breaking it (or anything removing it) collapses the Hive: infected kin
+  are cleansed, blighted below strain 30 die, deeper ones burn out back to normal (on fire, Weakness II), cocoons go,
+  veins recede newest first (6 a tick), nearby Hives lose 5 start strain, the breaker gets 300 + 20 x strain
+  Assimilation XP and vanilla XP. Relic loot and ichor are step 5.
+- `Blight.hiveOf` now gives the Hive whose territory a creature stands in; `infect`/`blight` take a hive id (wounds and
+  buds keep the parent's). Commands: `/relicforge blight hive [strain]` (grows one 5 blocks ahead, no rules),
+  `/relicforge blight hives`, `/relicforge blight feed <n>`. Preview: project files `blight/step4_hive.png`.
+- Not playtested. Not done from the design: carriers walking out to seed (it seeds directly), victims dragged to the
+  Heart (cocooned where they fall), player death bait, sickly light/fog/sound in territory, Heart defences. Next:
+  step 5 (rewards: ichor, relic drops by strain, XP; then Amalgams and the Hive Lord).
+

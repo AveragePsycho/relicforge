@@ -121,6 +121,7 @@ public final class BlightBehaviour {
     @SubscribeEvent
     public static void onTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
+        if (level.getGameTime() % 10 == mob.getId() % 10 && Blight.get(mob) != null) forgive(mob);
         Blight.State s = blighted(mob);
         if (s == null) return;
         if (HiveMind.tick(mob)) return;
@@ -194,6 +195,28 @@ public final class BlightBehaviour {
         return mob.getBbWidth() + 1.5;
     }
 
+    /**
+     * Drops any grudge against the Blight that slipped past the target event (a brain's memory, another mod setting a
+     * target directly): nothing with the Blight hunts anything else with it.
+     */
+    private static void forgive(Mob mob) {
+        if (HiveMind.kin(mob.getTarget())) mob.setTarget(null);
+        var brain = mob.getBrain();
+        if (brain.checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)
+                && HiveMind.kin(brain.getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null))) {
+            brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
+        }
+        if (!(mob.level() instanceof ServerLevel sl)) return;
+        if (brain.checkMemory(MemoryModuleType.ANGRY_AT, MemoryStatus.REGISTERED)
+                && brain.getMemory(MemoryModuleType.ANGRY_AT).map(id -> sl.getEntity(id) instanceof LivingEntity l && HiveMind.kin(l)).orElse(false)) {
+            brain.eraseMemory(MemoryModuleType.ANGRY_AT);
+        }
+        if (mob instanceof net.minecraft.world.entity.NeutralMob n && n.getPersistentAngerTarget() != null
+                && sl.getEntity(n.getPersistentAngerTarget()) instanceof LivingEntity l && HiveMind.kin(l)) {
+            n.stopBeingAngry();
+        }
+    }
+
     /** A blow from a blighted creature: its own attack if it has one, otherwise the shim's. */
     static void strike(Mob mob, Blight.State s, LivingEntity target) {
         if (mob.getAttribute(Attributes.ATTACK_DAMAGE) != null) mob.doHurtTarget(target);
@@ -228,17 +251,25 @@ public final class BlightBehaviour {
 
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
-        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide) return;
-        Blight.State s = blighted(mob);
-        if (s == null) return;
+        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide || Blight.get(mob) == null) return;
         LivingEntity next = event.getNewTarget();
         if (next == null) return;
-        // Frozen for the alert, or turning on its own Hive: no.
-        if (HiveMind.frozen(mob) || HiveMind.kin(next, s.hive())) {
+        // Turning on the Blight (its own Hive, another, or a creature still turning), or frozen for the alert: no.
+        if (HiveMind.kin(next) || HiveMind.frozen(mob)) {
             event.setCanceled(true);
             return;
         }
+        Blight.State s = blighted(mob);
+        if (s == null) return;
         if (next instanceof Player p && !p.isCreative() && !p.isSpectator() && mob.getTarget() != next) HiveMind.alert(mob, s, p);
+    }
+
+    /** Blows between creatures of the Blight (a stray arrow, a sweep, a creeper) do nothing, so no grudge starts. */
+    @SubscribeEvent
+    public static void onAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide || !HiveMind.kin(victim)) return;
+        if (event.getSource().getEntity() instanceof Mob by && by != victim && HiveMind.kin(by)) event.setCanceled(true);
     }
 
     // --- hits --------------------------------------------------------------------------------------------
@@ -287,7 +318,7 @@ public final class BlightBehaviour {
         Blight.State by = blighted(event.getSource().getDirectEntity());
         if (by != null && victim instanceof Mob prey && Blight.get(prey) == null && Blight.canTake(prey)
                 && level.getGameRules().getBoolean(Blight.SPREAD) && prey.getRandom().nextDouble() < Behaviour.INFECT_CHANCE) {
-            Blight.infect(prey, Behaviour.woundStrain(by.strain()), Aspect.byId(by.aspect()));
+            Blight.infect(prey, Behaviour.woundStrain(by.strain()), Aspect.byId(by.aspect()), by.hive());
         }
 
         // Budding: half its health gone, a bud falls off (once).
@@ -324,7 +355,7 @@ public final class BlightBehaviour {
         bud.getPersistentData().putBoolean(BUD, true);
         bud.setDeltaMovement(Math.cos(a) * 0.3, 0.35, Math.sin(a) * 0.3);
         if (!level.addFreshEntity(bud)) return;
-        Blight.blight(bud, Behaviour.budStrain(s.strain()), Aspect.byId(s.aspect()));
+        Blight.blight(bud, Behaviour.budStrain(s.strain()), Aspect.byId(s.aspect()), s.hive());
         bud.setHealth(bud.getMaxHealth() * 0.5f);
         if (parent.getTarget() != null) bud.setTarget(parent.getTarget());
         level.playSound(null, bud.getX(), bud.getY(), bud.getZ(), SoundEvents.SLIME_SQUISH, SoundSource.HOSTILE, 1, 0.5f);

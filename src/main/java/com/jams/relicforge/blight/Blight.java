@@ -59,7 +59,9 @@ public final class Blight {
                     net.minecraft.world.level.GameRules.BooleanValue.create(true));
 
     /** Loads the game rule (called once from mod construction so it's registered before worlds load). */
-    public static void init() {}
+    public static void init() {
+        Hives.NATURAL.getId(); // and the Hives' rules
+    }
 
     public static final TagKey<EntityType<?>> IMMUNE = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("blight_immune"));
 
@@ -111,27 +113,67 @@ public final class Blight {
         return Aspect.of(e.level().dimension().location().toString(), e.getY(), water);
     }
 
-    /** A Hive's beat seed for the place: every creature of one aspect in one dimension pulses together (until Hives). */
+    /**
+     * The Hive a creature turning here joins: the Hive whose territory it stands in, otherwise the loose Blight of the
+     * dimension (one Hive, pulsing and alerting together, whatever colour each took from where it turned).
+     */
     public static long hiveOf(LivingEntity e, Aspect aspect) {
-        return Seeds.combine(Seeds.ofString(e.level().dimension().location().toString()), aspect.ordinal());
+        if (e.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            Hives.Hive h = Hives.of(level).at(e.getX(), e.getY(), e.getZ());
+            if (h != null) return h.id;
+        }
+        return Seeds.ofString(e.level().dimension().location().toString());
+    }
+
+    /** The colour and aspect a creature of {@code hive} shows: its Hive's, when it has one. */
+    private static Aspect aspectOf(LivingEntity e, long hive, Aspect fallback) {
+        if (e.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            Hives.Hive h = Hives.of(level).byId(hive);
+            if (h != null) return h.aspect;
+        }
+        return fallback;
     }
 
     /** Starts an infection: it convulses for {@link #INCUBATION} ticks, then turns at {@code strain}. */
     public static void infect(Mob mob, int strain, Aspect aspect) {
+        infect(mob, strain, aspect, hiveOf(mob, aspect));
+    }
+
+    /** Starts an infection that turns into {@code hive}. */
+    public static void infect(Mob mob, int strain, Aspect aspect, long hive) {
         State old = get(mob);
         long seed = old != null ? old.seed() : mob.getUUID().getLeastSignificantBits() ^ mob.getUUID().getMostSignificantBits();
-        put(mob, new State(Strain.INFECTED, Math.max(0, strain), seed, hiveOf(mob, aspect), aspect.colour, aspect.id(), INCUBATION));
+        aspect = aspectOf(mob, hive, aspect);
+        put(mob, new State(Strain.INFECTED, Math.max(0, strain), seed, hive, aspect.colour, aspect.id(), INCUBATION));
         attributes(mob, null);
     }
 
     /** Blights a creature now, at {@code strain}. */
     public static void blight(Mob mob, int strain, Aspect aspect) {
+        blight(mob, strain, aspect, hiveOf(mob, aspect));
+    }
+
+    /** Blights a creature now, into {@code hive}. */
+    public static void blight(Mob mob, int strain, Aspect aspect, long hive) {
         State old = get(mob);
         long seed = old != null ? old.seed() : mob.getUUID().getLeastSignificantBits() ^ mob.getUUID().getMostSignificantBits();
-        State s = new State(Strain.stage(strain), Math.max(0, strain), seed, hiveOf(mob, aspect), aspect.colour, aspect.id(), 0);
+        aspect = aspectOf(mob, hive, aspect);
+        State s = new State(Strain.stage(strain), Math.max(0, strain), seed, hive, aspect.colour, aspect.id(), 0);
         put(mob, s);
         attributes(mob, s);
         mob.setHealth(mob.getMaxHealth());
+        BlightBehaviour.turned(mob, s);
+    }
+
+    /** A blighted creature's strain rises with its Hive (its share of health kept, its mutations added to). */
+    public static void restrain(Mob mob, int strain) {
+        State old = get(mob);
+        if (old == null || old.stage() < Strain.BLIGHTED) return;
+        float share = mob.getHealth() / Math.max(1e-3f, mob.getMaxHealth());
+        State s = new State(Strain.stage(strain), Math.max(0, strain), old.seed(), old.hive(), old.colour(), old.aspect(), 0);
+        put(mob, s);
+        attributes(mob, s);
+        mob.setHealth(mob.getMaxHealth() * share);
         BlightBehaviour.turned(mob, s);
     }
 
@@ -184,7 +226,7 @@ public final class Blight {
             data.put(TAG, new State(s.stage(), s.strain(), s.seed(), s.hive(), s.colour(), s.aspect(), s.timer() - 1).save());
             return;
         }
-        blight(mob, s.strain(), Aspect.byId(s.aspect()));
+        blight(mob, s.strain(), Aspect.byId(s.aspect()), s.hive());
     }
 
     @SubscribeEvent

@@ -401,6 +401,32 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.backrooms.BackroomsFurnitureBlock(backrooms(MapColor.SNOW, SoundType.METAL).noOcclusion(), null,
                     Block.box(1, 0, 0, 15, 7, 16), Block.box(1, 0, 0, 15, 12, 16)));
 
+    // --- The Blight, step 4: Hives. ---
+
+    /** A Hive's Heart: break it and the Hive collapses. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightHeartBlock> BLIGHT_HEART = BLOCKS.register("blight_heart",
+            () -> new com.jams.relicforge.blight.block.BlightHeartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(30f, 1200f).sound(SoundType.SCULK_CATALYST).lightLevel(s -> 12).pushReaction(PushReaction.BLOCK)
+                    .noLootTable()));
+    /** Black chitin, the Heart's chamber walls. */
+    public static final RegistryObject<Block> BLIGHT_CHITIN = BLOCKS.register("blight_chitin",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(3f, 6f)
+                    .sound(SoundType.BASALT).requiresCorrectToolForDrops()));
+    /** Comb: chitin cells with the Hive's light in them. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightLitBlock> BLIGHT_COMB = BLOCKS.register("blight_comb",
+            () -> new com.jams.relicforge.blight.block.BlightLitBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(2f, 4f).sound(SoundType.SCULK).lightLevel(s -> 5)));
+    /** Veins creeping over a territory; they grow into air and take nothing. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightVeinBlock> BLIGHT_VEIN = BLOCKS.register("blight_vein",
+            () -> new com.jams.relicforge.blight.block.BlightVeinBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .noCollission().strength(0.2f).sound(SoundType.SCULK_VEIN).lightLevel(s -> 2).replaceable()
+                    .pushReaction(PushReaction.DESTROY).noLootTable()));
+    /** A victim wrapped in threads, re-emerging blighted. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightCocoonBlock> BLIGHT_COCOON = BLOCKS.register("blight_cocoon",
+            () -> new com.jams.relicforge.blight.block.BlightCocoonBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE)
+                    .strength(0.8f).sound(SoundType.WOOL).noOcclusion().lightLevel(s -> 4).pushReaction(PushReaction.DESTROY)
+                    .noLootTable()));
+
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);
     }
