@@ -46,6 +46,12 @@ public final class Blight {
     static final String TAG = "relicforge_blight";
     /** Ticks an infection takes to turn (the convulsing stage). */
     public static final int INCUBATION = 100;
+
+    /**
+     * On the client: the Hive a blighted creature steps to (its feet on the Hive's counts), or Long.MIN_VALUE. Set by
+     * client.blight.ClientBlight once it has a look; the server never asks.
+     */
+    public static java.util.function.ToLongFunction<net.minecraft.world.entity.Entity> clientHive = e -> Long.MIN_VALUE;
     /** Creatures the Blight never takes. */
     public static final TagKey<EntityType<?>> IMMUNE = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("blight_immune"));
 

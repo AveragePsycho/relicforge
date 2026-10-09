@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -174,62 +175,79 @@ public final class SkyScreens {
         return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
     }
 
-    /** Redraws the picture when the hour has moved enough to show. */
-    private static void paint(ClientLevel level, Light l, Palette p) {
-        long now = level.getGameTime();
-        // (a repaint is due on the first frame, after travelling back in time, and as the hour moves)
-        if (drawn && now >= drawnAt && now - drawnAt < 20) return;
-        if (drawn && now >= drawnAt && Math.abs(l.day - drawnDay) < 0.01f && now - drawnAt < 60) return;
-        drawn = true;
-        drawnAt = now;
-        drawnDay = l.day;
-        float angle = level.getTimeOfDay(0);
-        double sa = Math.PI * 2 * angle;
-        // vanilla's sun crosses from east (+x) over the top to west; the moon opposite
-        float sx = (float) -Math.sin(sa), sy = (float) Math.cos(sa), sz = 0.12f;
-        float sn = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
-        sx /= sn; sy /= sn; sz /= sn;
-        float sunR = (float) Math.toRadians(2.6f + 1.4f * p.dusk), moonR = (float) Math.toRadians(2.0f);
-        float glowW = (float) Math.toRadians(9 + 5 * p.dusk);
-        float[] sunC = mix(rgb(0xFFFBE8), rgb(0xFFD27A), p.dusk), glowC = mix(rgb(0xFFF3C8), rgb(0xFF8A40), p.dusk);
-        float glowK = (0.6f + 0.2f * p.dusk) * (1 - 0.7f * p.rain);
-        float sunUp = clamp(sy * 8 + 0.3f) * (1 - 0.8f * p.rain), moonUp = clamp(-sy * 8 + 0.3f) * p.night * (1 - 0.8f * p.rain);
-        float stars = clamp(p.night * 1.4f - 0.4f) * (1 - p.rain);
-        NativeImage img = picture.getPixels();
-        if (COS == null) {
-            COS = new float[TEX_W];
-            SIN = new float[TEX_W];
-            for (int x = 0; x < TEX_W; x++) {
-                double th = Math.PI * 2 * (x + 0.5) / TEX_W;
-                COS[x] = (float) Math.cos(th);
-                SIN[x] = (float) Math.sin(th);
-            }
+    /**
+     * The picture is repainted as the hour moves, but never in one go: a repaint is a job that paints
+     * {@link #ROWS_PER_FRAME} rows a frame into the image and uploads it when the last row is done, so the work
+     * (~164k texels) is spread over several frames instead of landing as a dip. Only the very first paint, with
+     * nothing on the screens yet, runs whole.
+     */
+    static final int ROWS_PER_FRAME = 12;
+    private static PaintJob job;
+
+    static final class PaintJob {
+        final Palette p;
+        final float sx, sy, sz, sunR, moonR, glowW, glowK, sunUp, moonUp, stars, moonGlowW;
+        final float[] sunC, glowC;
+        int row;
+
+        PaintJob(ClientLevel level, Palette p) {
+            this.p = p;
+            double sa = Math.PI * 2 * level.getTimeOfDay(0);
+            // vanilla's sun crosses from east (+x) over the top to west; the moon opposite
+            float x = (float) -Math.sin(sa), y = (float) Math.cos(sa), z = 0.12f;
+            float n = (float) Math.sqrt(x * x + y * y + z * z);
+            sx = x / n;
+            sy = y / n;
+            sz = z / n;
+            sunR = (float) Math.toRadians(2.6f + 1.4f * p.dusk);
+            moonR = (float) Math.toRadians(2.0f);
+            glowW = (float) Math.toRadians(9 + 5 * p.dusk);
+            moonGlowW = (float) Math.toRadians(7);
+            sunC = mix(rgb(0xFFFBE8), rgb(0xFFD27A), p.dusk);
+            glowC = mix(rgb(0xFFF3C8), rgb(0xFF8A40), p.dusk);
+            glowK = (0.6f + 0.2f * p.dusk) * (1 - 0.7f * p.rain);
+            sunUp = clamp(sy * 8 + 0.3f) * (1 - 0.8f * p.rain);
+            moonUp = clamp(-sy * 8 + 0.3f) * p.night * (1 - 0.8f * p.rain);
+            stars = clamp(p.night * 1.4f - 0.4f) * (1 - p.rain);
         }
-        for (int y = 0; y < TEX_H; y++) {
+
+        /** Paints up to {@code rows} rows; true when the picture is finished and uploaded. */
+        boolean step(int rows) {
+            NativeImage img = picture.getPixels();
+            int end = Math.min(TEX_H, row + rows);
+            for (; row < end; row++) paintRow(img, row);
+            if (row < TEX_H) return false;
+            picture.upload();
+            return true;
+        }
+
+        void paintRow(NativeImage img, int y) {
             float r = WALL * (y + 0.5f) / TEX_H;
             float e = elevation(r);
             float[] base = p.at(e);
             float ce = (float) Math.cos(e), se = (float) Math.sin(e);
+            // glow is negligible past ~7 widths: skip its maths there
+            float sunFar = (float) Math.cos(Math.min(Math.PI, glowW * 7)), moonFar = (float) Math.cos(Math.min(Math.PI, moonGlowW * 7));
             for (int x = 0; x < TEX_W; x++) {
                 float dx = COS[x] * ce, dz = SIN[x] * ce;
                 float cr = base[0], cg = base[1], cb = base[2];
-                // sun
                 float dot = dx * sx + se * sy + dz * sz;
-                float ang = (float) Math.acos(Math.max(-1, Math.min(1, dot)));
-                if (sunUp > 0) {
+                boolean onMoon = false;
+                if (sunUp > 0 && dot > sunFar) {
+                    float ang = (float) Math.acos(Math.min(1, dot));
                     float g = (float) Math.exp(-ang / glowW) * glowK * sunUp;
                     cr += glowC[0] * g; cg += glowC[1] * g; cb += glowC[2] * g;
                     if (ang < sunR) { cr = sunC[0]; cg = sunC[1]; cb = sunC[2]; }
                 }
-                // moon: a flat disc, no phase shading
-                float ma = (float) Math.PI - ang;
-                if (moonUp > 0) {
-                    float g = (float) Math.exp(-ma / (float) Math.toRadians(7)) * 0.4f * moonUp;
+                // the moon: a flat disc, no phase shading
+                if (moonUp > 0 && -dot > moonFar) {
+                    float ma = (float) Math.acos(Math.min(1, -dot));
+                    float g = (float) Math.exp(-ma / moonGlowW) * 0.4f * moonUp;
                     cr += 0.23f * g; cg += 0.29f * g; cb += 0.47f * g;
-                    if (ma < moonR) { cr = 0.9f; cg = 0.91f; cb = 0.94f; }
+                    if (ma < moonR) { cr = 0.9f; cg = 0.91f; cb = 0.94f; onMoon = true; }
                 }
                 // stars on a lattice, at three brightnesses
-                if (stars > 0 && ma >= moonR) {
+                if (stars > 0 && !onMoon) {
                     float px = r * COS[x] / (46 * S), pz = r * SIN[x] / (46 * S);
                     int ix = (int) Math.floor(px), iz = (int) Math.floor(pz);
                     float fx = px - ix - 0.5f, fz = pz - iz - 0.5f;
@@ -242,16 +260,78 @@ public final class SkyScreens {
                 img.setPixelRGBA(x, y, abgr(cr, cg, cb, 1));
             }
         }
-        picture.upload();
+    }
+
+    /** Advances the repaint, starting one when the hour has moved enough to show. */
+    private static void paint(ClientLevel level, Light l, Palette p) {
+        if (COS == null) {
+            COS = new float[TEX_W];
+            SIN = new float[TEX_W];
+            for (int x = 0; x < TEX_W; x++) {
+                double th = Math.PI * 2 * (x + 0.5) / TEX_W;
+                COS[x] = (float) Math.cos(th);
+                SIN[x] = (float) Math.sin(th);
+            }
+        }
+        if (job != null) {
+            if (job.step(ROWS_PER_FRAME)) job = null;
+            return;
+        }
+        long now = level.getGameTime();
+        // (a repaint is due on the first frame, after travelling back in time, and as the hour moves)
+        if (drawn && now >= drawnAt && now - drawnAt < 20) return;
+        if (drawn && now >= drawnAt && Math.abs(l.day - drawnDay) < 0.01f && now - drawnAt < 60) return;
+        drawnAt = now;
+        drawnDay = l.day;
+        PaintJob next = new PaintJob(level, p);
+        if (!drawn) next.step(TEX_H);
+        else job = next;
+        drawn = true;
     }
 
     // ---- drawing -----------------------------------------------------------------------------------------------
 
-    static void draw(ClientLevel level, float partial, Matrix4f pose, Camera camera, Light l) {
+    static final Matrix4f IDENTITY = new Matrix4f();
+    /** The parts that never change shape, built once round the dome's floor and drawn from GPU buffers. */
+    private static VertexBuffer pictureVb, seamsVb, wallVb, bankVb;
+
+    private static VertexBuffer bake(VertexFormat format, java.util.function.Consumer<BufferBuilder> build) {
+        BufferBuilder b = begin(format);
+        build.accept(b);
+        VertexBuffer vb = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        vb.bind();
+        vb.upload(b.end());
+        VertexBuffer.unbind();
+        return vb;
+    }
+
+    private static void ensureBuffers() {
+        if (pictureVb != null) return;
+        pictureVb = bake(DefaultVertexFormat.POSITION_TEX_COLOR, b -> {
+            for (int ring = 0; ring < RINGS_P; ring++) {
+                for (int seg = 0; seg < SEGS; seg++) panel(b, IDENTITY, 0, ring, seg, calibration(ring, seg), 1, false, 0);
+            }
+        });
+        seamsVb = bake(DefaultVertexFormat.POSITION_COLOR, b -> seams(b, IDENTITY, 0));
+        // the wall and the fog are baked in white and tinted with the horizon as they are drawn
+        wallVb = bake(DefaultVertexFormat.POSITION_COLOR, b -> wallScreens(b, IDENTITY, 0, new float[] {1, 1, 1}, false));
+        bankVb = bake(DefaultVertexFormat.POSITION_COLOR, b -> IndoorSky.bankInto(b, IDENTITY, 0, new float[] {1, 1, 1}));
+    }
+
+    private static void drawVb(VertexBuffer vb, Matrix4f pose, net.minecraft.client.renderer.ShaderInstance shader) {
+        vb.bind();
+        vb.drawWithShader(pose, RenderSystem.getProjectionMatrix(), shader);
+        VertexBuffer.unbind();
+    }
+
+    static void draw(ClientLevel level, float partial, Matrix4f view, Camera camera, Light l) {
         ensureTextures();
+        ensureBuffers();
         Palette p = new Palette(l);
         paint(level, l, p);
+        // everything is built round the dome's floor; the camera's height is a translation
         float floor = (float) (FLOOR_Y - camera.getPosition().y);
+        Matrix4f pose = new Matrix4f(view).translate(0, floor * K, 0);
         double now = level.getGameTime() + (double) partial;
         Events.Glitch glitch = Events.glitch;
         boolean pattern = glitch != null && glitch.pattern(now);
@@ -262,30 +342,29 @@ public final class SkyScreens {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
-        // the wall's screens above the fog, then the fog
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder b = begin(DefaultVertexFormat.POSITION_COLOR);
-        wallScreens(b, pose, floor, p, pattern);
-        IndoorSky.bankInto(b, pose, floor, p.horizon());
-        BufferUploader.drawWithShader(b.end());
+        // the wall's screens above the fog, then the fog, both tinted the horizon's colour
+        float[] hor = p.horizon();
+        RenderSystem.setShaderColor(hor[0], hor[1], hor[2], 1);
+        drawVb(wallVb, pose, GameRenderer.getPositionColorShader());
+        drawVb(bankVb, pose, GameRenderer.getPositionColorShader());
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        if (pattern) {
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            BufferBuilder b = begin(DefaultVertexFormat.POSITION_COLOR);
+            wallScreens(b, pose, 0, hor, true);
+            BufferUploader.drawWithShader(b.end());
+        }
 
         // the picture
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, PICTURE);
-        b = begin(DefaultVertexFormat.POSITION_TEX_COLOR);
-        for (int ring = 0; ring < RINGS_P; ring++) {
-            for (int seg = 0; seg < SEGS; seg++) {
-                float[] cal = calibration(ring, seg);
-                panel(b, pose, floor, ring, seg, cal, 1, false, 0);
-            }
-        }
-        BufferUploader.drawWithShader(b.end());
+        drawVb(pictureVb, pose, GameRenderer.getPositionTexColorShader());
 
         // the clouds, slipped on a few screens
         float cloudA = (1 - p.night * 0.9f) * (pattern ? 0 : 1);
         if (cloudA > 0.02f) {
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             RenderSystem.setShaderTexture(0, CLOUDS);
-            b = begin(DefaultVertexFormat.POSITION_TEX_COLOR);
+            BufferBuilder b = begin(DefaultVertexFormat.POSITION_TEX_COLOR);
             float[] tint = mix(mix(rgb(0xFFFFFF), rgb(0xFFB48A), p.dusk), rgb(0x8A8F98), p.rain * 0.8f);
             float drift = (float) ((now * CLOUD_SPEED / CLOUD_TILE) % 1.0);
             float a = Math.min(1, cloudA * (1 + 0.3f * p.rain));
@@ -299,35 +378,36 @@ public final class SkyScreens {
                     float slip = 0;
                     if (k == SLIPPED && on) slip = 160 * S / CLOUD_TILE;
                     if (k == OTHER_HOUR && on) slip = (st[1] * 24000 * CLOUD_SPEED / CLOUD_TILE) % 1;
-                    panel(b, pose, floor, ring, seg, scale(tint, 1), a, true, drift + slip);
+                    panel(b, pose, 0, ring, seg, tint, a, true, drift + slip);
                 }
             }
             BufferUploader.drawWithShader(b.end());
         }
 
-        // dead and stuck screens, seams, and whatever the screens are doing just now
+        // screens out of sync, seams, and whatever the screens are doing just now
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        b = begin(DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder b = begin(DefaultVertexFormat.POSITION_COLOR);
         float[] st = new float[2];
+        float[] dark = rgb(0x0A0B0E);
         long dayTime = level.getDayTime();
         for (int ring = 0; ring < RINGS_P; ring++) {
             for (int seg = 0; seg < SEGS; seg++) {
                 int k = drift(ring, seg, now, st);
                 if (st[0] <= 0) continue;
-                if (k == DARK) flat(b, pose, floor, ring, seg, 0, 1, 0, 1, rgb(0x0A0B0E), st[0]);
+                if (k == DARK) flat(b, pose, 0, ring, seg, 0, 1, 0, 1, dark, st[0]);
                 else if (k == OTHER_HOUR) {
                     Palette other = Palette.at(l, level.dimensionType().timeOfDay(dayTime + (long) (st[1] * 24000)));
                     float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP);
-                    gradient(b, pose, floor, ring, seg, other.at(elevation(r0)), other.at(elevation(r1)), st[0]);
+                    gradient(b, pose, 0, ring, seg, other.at(elevation(r0)), other.at(elevation(r1)), st[0]);
                 }
             }
         }
-        seams(b, pose, floor);
-        if (pattern) testPattern(b, pose, floor);
-        Events.drawRefresh(b, pose, floor, now);
-        Events.drawRepair(b, pose, floor, now, p);
-        if (glitch != null && glitch.black(now)) blackout(b, pose, floor);
+        if (pattern) testPattern(b, pose, 0);
+        Events.drawRefresh(b, pose, 0, now);
+        Events.drawRepair(b, pose, 0, now, p);
+        if (glitch != null && glitch.black(now)) blackout(b, pose, 0);
         BufferUploader.drawWithShader(b.end());
+        drawVb(seamsVb, pose, GameRenderer.getPositionColorShader());
 
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
@@ -388,19 +468,18 @@ public final class SkyScreens {
     static void panel(BufferBuilder b, Matrix4f pose, float floor, int ring, int seg, float[] c, float a, boolean planar, float shift) {
         float r0 = ring * PANEL_STEP, r1 = Math.min(WALL, r0 + PANEL_STEP);
         float t0 = th(seg, 0), t1 = th(seg, 1);
-        float[][] corners = {{r0, t0}, {r1, t0}, {r1, t1}, {r0, t1}};
-        for (float[] rt : corners) {
-            float[] q = point(rt[0], rt[1], floor);
-            float u, v;
-            if (planar) {
-                u = q[0] / CLOUD_TILE + shift;
-                v = q[2] / CLOUD_TILE;
-            } else {
-                u = (float) (rt[1] / (Math.PI * 2));
-                v = rt[0] / WALL;
-            }
-            b.vertex(pose, q[0] * K, q[1] * K, q[2] * K).uv(u, v).color(c[0], c[1], c[2], a).endVertex();
-        }
+        float c0 = (float) Math.cos(t0), s0 = (float) Math.sin(t0), c1 = (float) Math.cos(t1), s1 = (float) Math.sin(t1);
+        float y0 = floor + vaultY(r0), y1 = floor + vaultY(r1);
+        corner(b, pose, r0 * c0, y0, r0 * s0, r0, t0, c, a, planar, shift);
+        corner(b, pose, r1 * c0, y1, r1 * s0, r1, t0, c, a, planar, shift);
+        corner(b, pose, r1 * c1, y1, r1 * s1, r1, t1, c, a, planar, shift);
+        corner(b, pose, r0 * c1, y0, r0 * s1, r0, t1, c, a, planar, shift);
+    }
+
+    private static void corner(BufferBuilder b, Matrix4f pose, float x, float y, float z, float r, float t, float[] c, float a, boolean planar, float shift) {
+        float u = planar ? x / CLOUD_TILE + shift : (float) (t / (Math.PI * 2));
+        float v = planar ? z / CLOUD_TILE : r / WALL;
+        b.vertex(pose, x * K, y * K, z * K).uv(u, v).color(c[0], c[1], c[2], a).endVertex();
     }
 
     /** A flat-coloured part of a screen: f0..f1 across its angle, g0..g1 down its radius. */
@@ -454,8 +533,7 @@ public final class SkyScreens {
     }
 
     /** Above the fog, the wall is screens holding the horizon's colour, with a ledge where it meets the vault. */
-    static void wallScreens(BufferBuilder b, Matrix4f pose, float floor, Palette p, boolean pattern) {
-        float[] hor = p.horizon();
+    static void wallScreens(BufferBuilder b, Matrix4f pose, float floor, float[] hor, boolean pattern) {
         float row = 400 * WS, ledge0 = RIM - 38 * WS, ledge1 = RIM - 22 * WS;
         for (int seg = 0; seg < SEGS; seg++) {
             float t0 = th(seg, 0), t1 = th(seg, 1);

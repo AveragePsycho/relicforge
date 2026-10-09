@@ -20,12 +20,12 @@ public final class Rot {
     /** Chitin: near-black violet, with a lighter sheen at a cell's centre. */
     static final int CHITIN = 0x1A1222, CHITIN_SHEEN = 0x4E3E68;
 
-    /** Share of cells hardened to chitin, by stage (none, infected, blighted, deep). */
-    static final double[] HARD = {0, 0.15, 0.4, 0.6};
+    /** Share of cells hardened to chitin, by stage (none, infected, blighted, deep, hollowed). */
+    static final double[] HARD = {0, 0.15, 0.4, 0.6, 0.85};
     /** How far colour is drained from the skin that's left, by stage. */
-    static final double[] DRAIN = {0, 0.35, 0.55, 0.7};
+    static final double[] DRAIN = {0, 0.35, 0.55, 0.7, 0.85};
     /** Seam width as a share of a cell, by stage. */
-    static final double[] SEAM = {0, 0.16, 0.16, 0.16};
+    static final double[] SEAM = {0, 0.16, 0.16, 0.16, 0.2};
 
     /** Cell size for a skin this wide: about 20 cells across. */
     static double cellSize(int width) {
@@ -34,11 +34,11 @@ public final class Rot {
 
     /**
      * @param argb the skin, row-major, 0xAARRGGBB
-     * @param stage {@link Strain#INFECTED}, {@link Strain#BLIGHTED} or {@link Strain#DEEP}
+     * @param stage {@link Strain#INFECTED} to {@link Strain#HOLLOWED}
      * @param seed the lattice's seed (per creature kind, so every cow of a Hive cracks alike)
      */
     public static Layers paint(int[] argb, int width, int height, int stage, long seed) {
-        int st = Math.max(0, Math.min(3, stage));
+        int st = Math.max(0, Math.min(Strain.HOLLOWED, stage));
         double cell = cellSize(width);
         int gw = (int) Math.ceil(width / cell) + 2, gh = (int) Math.ceil(height / cell) + 2;
         double[] px = new double[gw * gh], py = new double[gw * gh], hard = new double[gw * gh];
@@ -112,5 +112,18 @@ public final class Rot {
         double phase = ((gameTime + partial + Math.floorMod(hiveSeed, period)) % period) / period;
         double swell = phase < 0.18 ? phase / 0.18 : 1 - (phase - 0.18) / 0.82;
         return swell * swell;
+    }
+
+    /** Ticks per beat of a Hive's heart, and counts (steps) to a beat. */
+    public static final int BEAT = 40, COUNTS = 10;
+
+    /**
+     * The Hive's counts, {@code counts} to a beat: on a count, which of two groups steps (0, 1, 0, 1...); between counts
+     * -1. The same for every creature of a Hive at the same tick, like {@link #beat}.
+     */
+    public static int count(long gameTime, long hiveSeed, int period, int counts) {
+        long t = gameTime + Math.floorMod(hiveSeed, period);
+        int step = Math.max(1, period / counts);
+        return t % step == 0 ? (int) ((t / step) % 2) : -1;
     }
 }

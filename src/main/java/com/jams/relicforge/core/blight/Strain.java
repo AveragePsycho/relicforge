@@ -14,12 +14,17 @@ public final class Strain {
     public static final int BLIGHTED = 2;
     /** Deep blight: mostly chitin; parts start to come away from the body. */
     public static final int DEEP = 3;
-    /** Strain from which a blighted creature looks {@link #DEEP}. */
-    public static final int DEEP_FROM = 30;
+    /**
+     * Hollowed: beyond recognition. Its parts float apart round a lit core, its bulk is hollowed to a chitin cage, its
+     * head repeats in a ring, and it walks on chitin stilts.
+     */
+    public static final int HOLLOWED = 4;
+    /** Strain from which a blighted creature looks {@link #DEEP}, and {@link #HOLLOWED}. */
+    public static final int DEEP_FROM = 30, HOLLOWED_FROM = 60;
 
     /** The look for a creature that has finished turning. */
     public static int stage(int strain) {
-        return strain >= DEEP_FROM ? DEEP : BLIGHTED;
+        return strain >= HOLLOWED_FROM ? HOLLOWED : strain >= DEEP_FROM ? DEEP : BLIGHTED;
     }
 
     /** Max health multiplier: x(1 + S/20) up to strain 100, then a gentler x0.03 per strain. */

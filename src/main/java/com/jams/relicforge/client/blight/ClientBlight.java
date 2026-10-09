@@ -19,6 +19,14 @@ public final class ClientBlight {
 
     private static final Int2ObjectOpenHashMap<Look> LOOKS = new Int2ObjectOpenHashMap<>();
 
+    static {
+        // Common code (a Facsimile's own rig) asks which Hive a creature steps to.
+        com.jams.relicforge.blight.Blight.clientHive = e -> {
+            Look l = LOOKS.get(e.getId());
+            return l == null || l.stage() < com.jams.relicforge.core.blight.Strain.BLIGHTED ? Long.MIN_VALUE : l.hive();
+        };
+    }
+
     public static void apply(BlightPacket msg) {
         if (msg.stage() <= 0) LOOKS.remove(msg.entityId());
         else LOOKS.put(msg.entityId(), new Look(msg.stage(), msg.strain(), msg.seed(), msg.hive(), msg.colour()));
@@ -40,7 +48,8 @@ public final class ClientBlight {
     public static void onLeave(EntityLeaveLevelEvent event) {
         if (event.getLevel().isClientSide()) {
             LOOKS.remove(event.getEntity().getId());
-            BlightMangler.forget(event.getEntity().getId());
+        BlightFacsimile.forget(event.getEntity().getId());
+        BlightMangler.forget(event.getEntity().getId());
         }
     }
 
@@ -49,5 +58,6 @@ public final class ClientBlight {
         LOOKS.clear();
         BlightTextures.clear();
         BlightMangler.clear();
+        BlightFacsimile.clear();
     }
 }

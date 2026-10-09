@@ -36,7 +36,43 @@ public final class Mangle {
     /** A rising thread from a point in the model's frame, {@code length} pixels up, fading out. */
     public record Tether(double x, double y, double z, double length, double lean) {}
 
+    /**
+     * Hollowed: a part floating out from the body along (dx, dy, dz) (model space, unit), {@code distance} pixels, bobbing
+     * and turning slowly.
+     */
+    public record Explode(int part, double dx, double dy, double dz, double distance, double phase, double tiltX, double tiltZ) {}
+
+    /** Hollowed: the part's bulk shrunk to a husk ({@code keep} of its size) in a chitin cage the size it was, a core inside. */
+    public record Hollow(int part, double keep) {}
+
+    /**
+     * Hollowed: copies of a part ({@code part}, its main cube's centre at {@code centre}) at {@code scale}, {@code count}
+     * of them in a ring of {@code radius} round {@code at} (in frame {@code frame}), turning {@code speed} degrees a tick.
+     */
+    public record Ring(int frame, Mat4 at, double radius, int count, int part, double[] centre, double scale, double speed) {}
+
+    /**
+     * Hollowed: a chitin stilt it walks on. {@code hip} is in the body part's frame (pixels); {@code home} where its foot
+     * rests, in the model's space as drawn (grown and raised, pixels, Y down, on the ground); {@code lengths} its
+     * segments, hip first; {@code out} the way its knees bend (model space, unit).
+     */
+    public record Stilt(double[] hip, double[] home, double[] lengths, double[] out, int side) {
+        public double length() {
+            double t = 0;
+            for (double l : lengths) t += l;
+            return t;
+        }
+    }
+
     public final List<Detach> detached = new ArrayList<>();
+    public final List<Stilt> stilts = new ArrayList<>();
+    /** Hollowed: how far up the whole creature is held on its stilts, pixels (model space, as drawn). */
+    public double raise;
+    public final List<Explode> exploded = new ArrayList<>();
+    public final List<Hollow> hollows = new ArrayList<>();
+    public final List<Ring> rings = new ArrayList<>();
+    /** How much bigger the whole creature is drawn (1 until hollowed). */
+    public double grow = 1;
     public final List<Lift> lifts = new ArrayList<>();
     public final List<Piece> pieces = new ArrayList<>();
     public final List<Bud> buds = new ArrayList<>();
@@ -44,7 +80,7 @@ public final class Mangle {
 
     /** Whether any of the creature's own parts move (then the client draws its model itself). */
     public boolean distorts() {
-        return !detached.isEmpty() || !lifts.isEmpty();
+        return !detached.isEmpty() || !lifts.isEmpty() || !exploded.isEmpty() || !hollows.isEmpty() || grow != 1 || raise != 0;
     }
 
     public static Mangle plan(Anatomy a, long seed, int stage, List<Mutation> mutations) {
@@ -52,6 +88,10 @@ public final class Mangle {
         if (stage < Strain.BLIGHTED || a.body < 0) return m;
         SeededRandom rng = new SeededRandom(seed ^ 0x510E527FADE682D1L);
         boolean deep = stage >= Strain.DEEP;
+        if (stage >= Strain.HOLLOWED) {
+            m.hollowed(a, rng, mutations);
+            return m;
+        }
 
         // Comb on the body's back: a small crust on every blighted creature, a spread with COMB, filled with RESIN.
         boolean comb = mutations.contains(Mutation.COMB);
@@ -90,6 +130,110 @@ public final class Mangle {
                     rng.nextDouble(28, 44), rng.nextDouble(-0.15, 0.15)));
         }
         return m;
+    }
+
+    /**
+     * Beyond recognition (Strain.HOLLOWED): the body a husk in a chitin cage round a lit core; its limbs and head
+     * floating out from it like a diagram of what it was; copies of its head turning in a ring over it; buds on both
+     * cheeks; comb and core always; drawn a quarter bigger.
+     */
+    private void hollowed(Anatomy a, SeededRandom rng, List<Mutation> mutations) {
+        grow = 1.25;
+        comb(a, a.body, 0.45 * faceSpan(a, a.body), 3.6, 0.6, rng);
+        hollows.add(new Hollow(a.body, rng.nextDouble(0.5, 0.6)));
+        if (a.head >= 0 && mutations.contains(Mutation.CROWN)) crown(a, a.head, rng);
+        if (a.head >= 0) {
+            buds(a, a.head, rng, true);
+            buds(a, a.head, rng, false);
+        }
+        double[] bc = a.centre(a.body);
+        List<Integer> out = new ArrayList<>();
+        for (int l : a.limbs) {
+            boolean twin = false;
+            for (int k : a.limbs) if (k < l && contains(a.twins[k], l)) twin = true;
+            if (!twin) out.add(l);
+        }
+        if (a.head >= 0) out.add(a.head);
+        for (int p : out) {
+            double[] c = a.centre(p);
+            double dx = c[0] - bc[0], dz = c[2] - bc[2];
+            double flat = Math.sqrt(dx * dx + dz * dz);
+            if (flat < 1e-6) { dx = 0; dz = -1; flat = 1; }
+            dx /= flat;
+            dz /= flat;
+            // Straight out round the body and up (model up is -Y): the diagram hangs round the core, nothing stands
+            // on the ground where its legs were. Limbs swing out flat as they go, the head just lifts.
+            boolean limb = p != a.head;
+            double dy = limb ? -0.55 : -0.9;
+            double l2 = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double tilt = limb ? rng.nextDouble(45, 75) : 0;
+            exploded.add(new Explode(p, dx / l2, dy / l2, dz / l2, limb ? rng.nextDouble(6, 9) : rng.nextDouble(5, 7),
+                    rng.nextDouble(0, Math.PI * 2), tilt * dz, -tilt * dx));
+        }
+        if (a.head >= 0) {
+            double[] box = a.mainBox(a.head);
+            double[] hc = {(box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2};
+            Face top = upFace(a, a.body);
+            double span = Math.max(top.w, top.h);
+            int n = 3 + rng.nextInt(4);
+            rings.add(new Ring(a.body, top.at(top.cu, top.cv, span * 0.2 + 3), span * 0.5, n, a.head, hc, 0.45,
+                    rng.chance(0.5) ? 0.9 : -0.9));
+        }
+        stilts(a, rng);
+        int threads = mutations.contains(Mutation.TETHER) ? 5 : 3;
+        double[] top = topPoint(a, a.body);
+        for (int k = 0; k < threads; k++) {
+            tethers.add(new Tether(top[0] + rng.nextDouble(-3, 3), top[1], top[2] + rng.nextDouble(-4, 4),
+                    rng.nextDouble(34, 52), rng.nextDouble(-0.2, 0.2)));
+        }
+    }
+
+    /**
+     * Chitin stilts under the body, 3, 4, 6 or 8 of them, always symmetrical (in a ring, or mirrored pairs), splayed out
+     * so it stands like a table on legs; the body held up by half its old legs' length. Two to four segments each, long
+     * enough that the knees stand well up and out.
+     */
+    private void stilts(Anatomy a, SeededRandom rng) {
+        double[] bb = a.bounds[a.body];
+        double ground = a.ground, g = grow;
+        double legs = Math.max(4, ground - bb[4]);
+        raise = Math.min(10, legs * 0.5 + 2);
+        int[] counts = {3, 4, 6, 8};
+        int n = counts[rng.nextInt(counts.length)];
+        int segments = 2 + rng.nextInt(3);
+        double rx = (bb[3] - bb[0]) * 0.42, rz = (bb[5] - bb[2]) * 0.42;
+        double cx = (bb[0] + bb[3]) / 2, cz = (bb[2] + bb[5]) / 2;
+        Mat4 inv = invertRigid(a.frames[a.body]);
+        double phase = n % 2 == 1 ? -90 : 180.0 / n; // an odd ring points one leg forward, an even one mirrors in pairs
+        for (int k = 0; k < n; k++) {
+            double ang = Math.toRadians(phase + 360.0 * k / n);
+            double ux = Math.cos(ang), uz = Math.sin(ang);
+            double[] hipModel = {cx + ux * rx, bb[4] - 0.5, cz + uz * rz};
+            double[] hip = inv.apply(hipModel[0], hipModel[1], hipModel[2]);
+            // Drawn: grown about the ground and raised.
+            double hx = hipModel[0] * g, hy = ground - (ground - hipModel[1]) * g - raise, hz = hipModel[2] * g;
+            double spread = 1.6 + rng.nextDouble(0, 0.3);
+            double[] home = {cx * g + ux * rx * g * spread, ground, cz * g + uz * rz * g * spread};
+            double reach = Math.sqrt((home[0] - hx) * (home[0] - hx) + (home[1] - hy) * (home[1] - hy) + (home[2] - hz) * (home[2] - hz));
+            double total = reach * 1.6;
+            double[] lengths = new double[segments];
+            for (int j = 0; j < segments; j++) lengths[j] = total / segments * (j == segments - 1 ? 1.1 : 0.95 + 0.1 * j / Math.max(1, segments - 1));
+            double sum = 0;
+            for (double l : lengths) sum += l;
+            for (int j = 0; j < segments; j++) lengths[j] *= total / sum;
+            // Knees up and out (model up is -Y).
+            double ox = ux, oy = -1.2, oz = uz, ol = Math.sqrt(ox * ox + oy * oy + oz * oz);
+            int side = Math.abs(ux) < 0.2 ? 0 : ux < 0 ? 1 : -1; // model +x is the body's left (x flips)
+            stilts.add(new Stilt(hip, home, lengths, new double[]{ox / ol, oy / ol, oz / ol}, side));
+        }
+    }
+
+    /** The inverse of a rotation-and-translation frame. */
+    static Mat4 invertRigid(Mat4 m) {
+        double[] r = m.rotation(), o = m.origin();
+        double[] t = {r[0], r[3], r[6], r[1], r[4], r[7], r[2], r[5], r[8]};
+        double[] io = {-(t[0] * o[0] + t[1] * o[1] + t[2] * o[2]), -(t[3] * o[0] + t[4] * o[1] + t[5] * o[2]), -(t[6] * o[0] + t[7] * o[1] + t[8] * o[2])};
+        return Mat4.of(t, io);
     }
 
     // --- growths ------------------------------------------------------------------------------------
@@ -146,7 +290,11 @@ public final class Mangle {
      * size (then a quarter), centred just off the face, turned a little: upright like the head, not laid on the face.
      */
     private void buds(Anatomy a, int head, SeededRandom rng) {
-        Face f = sideFace(a, head, rng.chance(0.5));
+        buds(a, head, rng, rng.chance(0.5));
+    }
+
+    private void buds(Anatomy a, int head, SeededRandom rng, boolean left) {
+        Face f = sideFace(a, head, left);
         double[] box = a.mainBox(head);
         double[] c = {(box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2};
         double size = Math.max(box[3] - box[0], Math.max(box[4] - box[1], box[5] - box[2]));
