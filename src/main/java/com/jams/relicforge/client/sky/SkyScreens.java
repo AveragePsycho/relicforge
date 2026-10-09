@@ -56,8 +56,8 @@ public final class SkyScreens {
     static final int TEX_W = 1024, TEX_H = 160;
     static final int CLOUD_SIZE = 256;
     static final float CLOUD_TILE = 1400 * S;
-    /** World units a tick the clouds drift: kilometres up, they need real speed to be seen moving (~2 degrees a second). */
-    static final float CLOUD_SPEED = 6;
+    /** World units a tick the clouds drift (rf173: Jams set it to 4x the original 0.5). */
+    static final float CLOUD_SPEED = 2;
 
     static final ResourceLocation PICTURE = RelicForge.id("sky_screens");
     static final ResourceLocation CLOUDS = RelicForge.id("sky_clouds");

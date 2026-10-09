@@ -3603,3 +3603,7 @@ worn spot on the carpet look better.
   square), crushed matte pile, jute backing only at the very centre, loose gold threads.
 - Tile kind 76 `HOTEL_FIXTURE` (`LOBBY_` parts); assets in `gen_backrooms_levels.rf172_assets` (run the whole generator
   after touching the rf156 section). Previews: /mnt/project-files/backrooms/v11/. Not run in game.
+
+## rf173: sky-screen clouds slowed
+
+Jams: slow the clouds to 4x their rf170 speed. `SkyScreens.CLOUD_SPEED` 6 -> 2 world units a tick.
