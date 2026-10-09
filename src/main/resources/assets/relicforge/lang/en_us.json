@@ -3244,6 +3244,9 @@
   "block.relicforge.blight_vein": "Blight Veins",
   "block.relicforge.blight_cocoon": "Blight Cocoon",
   "blight.relicforge.hive_dies": "The Hive dies. Its veins begin to recede.",
+  "blight.relicforge.hive_lord": "Hive Lord (%s)",
+  "blight.relicforge.lord_rises": "The Hive crowns its Lord.",
+  "blight.relicforge.heart_warded": "The Hive Lord wards this Heart. Kill it first.",
   "item.relicforge.blight_ichor": "Hive Ichor",
   "artifact.relicforge.material.blight_ichor": "Hive ichor"
 }

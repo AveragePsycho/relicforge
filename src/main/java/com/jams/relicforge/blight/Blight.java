@@ -164,6 +164,7 @@ public final class Blight {
         mob.setHealth(mob.getMaxHealth());
         BlightBehaviour.turned(mob, s);
         BlightRewards.turned(mob, s);
+        BlightForms.turned(mob, s);
     }
 
     /** A blighted creature's strain rises with its Hive (its share of health kept, its mutations added to). */
@@ -174,14 +175,16 @@ public final class Blight {
         State s = new State(Strain.stage(strain), Math.max(0, strain), old.seed(), old.hive(), old.colour(), old.aspect(), 0);
         put(mob, s);
         attributes(mob, s);
-        mob.setHealth(mob.getMaxHealth() * share);
         BlightBehaviour.turned(mob, s);
+        BlightForms.turned(mob, s);
+        mob.setHealth(mob.getMaxHealth() * share);
     }
 
     /** Takes the Blight off (debug, and later the Heart's death). */
     public static void clear(Mob mob) {
         mob.getPersistentData().remove(TAG);
         mob.getPersistentData().remove(BlightBehaviour.CELLS);
+        BlightForms.clear(mob);
         attributes(mob, null);
         BlightBehaviour.goals(mob, false);
         mob.setHealth(Math.min(mob.getHealth(), mob.getMaxHealth()));

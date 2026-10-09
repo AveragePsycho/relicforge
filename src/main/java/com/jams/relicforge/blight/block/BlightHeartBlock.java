@@ -15,14 +15,29 @@ import net.minecraft.world.level.block.state.StateDefinition;
  * it and the Hive collapses ({@link Hives#heartGone}).
  */
 public class BlightHeartBlock extends Block {
+    /** Its Hive Lord lives nearby: it can't be broken (or blown up) until the Lord dies ({@link Hives}). */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty WARDED =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("warded");
+
     public BlightHeartBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(BlightBlocks.ASPECT, 0));
+        registerDefaultState(stateDefinition.any().setValue(BlightBlocks.ASPECT, 0).setValue(WARDED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(BlightBlocks.ASPECT);
+        builder.add(BlightBlocks.ASPECT, WARDED);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public float getDestroyProgress(BlockState state, Player player, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return state.getValue(WARDED) ? 0 : super.getDestroyProgress(state, player, level, pos);
+    }
+
+    @Override
+    public float getExplosionResistance(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        return state.getValue(WARDED) ? 3_600_000f : super.getExplosionResistance(state, level, pos, explosion);
     }
 
     @Override
@@ -46,5 +61,14 @@ public class BlightHeartBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         for (int i = 0; i < 2; i++) BlightBlocks.flake(state, level, pos, random, 0.5 + random.nextDouble() * 0.6);
+        if (state.getValue(WARDED)) {
+            // Warded: motes of its light drawn in from all round, as if held shut.
+            for (int i = 0; i < 3; i++) {
+                double a = random.nextDouble() * Math.PI * 2, b = random.nextDouble() * Math.PI - Math.PI / 2, r = 1.6;
+                double x = Math.cos(a) * Math.cos(b) * r, y = Math.sin(b) * r, z = Math.sin(a) * Math.cos(b) * r;
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5 + x, pos.getY() + 0.5 + y, pos.getZ() + 0.5 + z,
+                        -x * 0.05, -y * 0.05, -z * 0.05);
+            }
+        }
     }
 }

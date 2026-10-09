@@ -2386,7 +2386,12 @@ deep once the world is ready, and collapse when the Heart breaks.
 The Blight never fights itself, whatever the Hive (Jams, 2026-10-09: it should grow, not kill its own).
 rf185 (step 5, rewards): blighted creatures carry relics ranked by strain (Fabled from 30, Mythic from 75, always a
 bearer from 51), kills pay Assimilation XP, Hive Ichor and ichor artifacts (Hivebound set), Hearts drop a relic and
-an artifact ranked 30 strain higher. Amalgams and the Hive Lord next.
+an artifact ranked 30 strain higher.
+rf186: mutation attacks are real effects you can read and dodge: resin is a thrown glob, the reaching limb whips out
+and back, the core telegraphs and locks its aim before a beam, tethers hook in and reel.
+rf187 (step 5, forms): Amalgams wear the bodies their Hive has eaten (from strain 30, up to 3) and shed them as they
+weaken; each Hive crowns a Hive Lord (from Hive strain 10): bigger, every attack, a ground pulse, a boss bar, calls
+the Hive and hatches its cocoons at each third of its health, and wards its Heart (unbreakable) while it lives.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
 ## Open questions and known gaps

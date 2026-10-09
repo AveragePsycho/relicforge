@@ -73,7 +73,7 @@ public final class BlightRewards {
         if (!(event.getEntity() instanceof Mob mob) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         Blight.State s = Blight.get(mob);
         if (s == null || s.stage() < Strain.BLIGHTED || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
-        StatService.award(player, BlightLoot.xp(s.strain()));
+        StatService.award(player, BlightForms.lord(mob) ? com.jams.relicforge.core.blight.HiveLord.xp(s.strain()) : BlightLoot.xp(s.strain()));
     }
 
     @SubscribeEvent
@@ -84,6 +84,11 @@ public final class BlightRewards {
         if (s == null || s.stage() < Strain.BLIGHTED) return;
         int ichor = BlightLoot.ichor(s.strain()) + event.getLootingLevel();
         event.getDrops().add(drop(level, mob.position(), new ItemStack(ModItems.BLIGHT_ICHOR.get(), ichor)));
+        if (BlightForms.lord(mob)) {
+            // A Lord's prize: a relic and an artifact ranked above its strain, like a Heart's.
+            prize(level, mob.position(), s.strain() + com.jams.relicforge.core.blight.HiveLord.PRIZE_BONUS, event.getDrops()::add);
+            return;
+        }
         SeededRandom rng = new SeededRandom(mob.getRandom().nextLong());
         if (rng.chance(BlightLoot.artifactChance(s.strain()))) {
             artifact(rng, s.strain()).ifPresent(st -> event.getDrops().add(drop(level, mob.position(), st)));
@@ -92,13 +97,17 @@ public final class BlightRewards {
 
     /** A Heart's prize, dropped where it stood. */
     static void heart(ServerLevel level, Vec3 at, int strain) {
+        prize(level, at, strain + BlightLoot.HEART_BONUS, level::addFreshEntity);
+        level.addFreshEntity(drop(level, at, new ItemStack(ModItems.BLIGHT_ICHOR.get(), 4 + BlightLoot.ichor(strain) * 2)));
+    }
+
+    /** A relic and an artifact ranked as {@code ranked} strain. */
+    private static void prize(ServerLevel level, Vec3 at, int ranked, java.util.function.Consumer<ItemEntity> out) {
         SeededRandom rng = new SeededRandom(level.getRandom().nextLong());
-        int ranked = strain + BlightLoot.HEART_BONUS;
         RelicGenome g = RelicContent.generator().generate(BlightLoot.rarity(ranked, rng), rng.nextLong(), Set.of());
         int lvl = BlightLoot.level(ranked);
-        level.addFreshEntity(drop(level, at, RelicNbt.toStack(lvl > 1 ? g.withLevel(lvl) : g)));
-        artifact(rng, ranked).ifPresent(st -> level.addFreshEntity(drop(level, at, st)));
-        level.addFreshEntity(drop(level, at, new ItemStack(ModItems.BLIGHT_ICHOR.get(), 4 + BlightLoot.ichor(strain) * 2)));
+        out.accept(drop(level, at, RelicNbt.toStack(lvl > 1 ? g.withLevel(lvl) : g)));
+        artifact(rng, ranked).ifPresent(st -> out.accept(drop(level, at, st)));
     }
 
     /** An artifact made of ichor (falling back to what bearers carry, and then a rank lower, if nothing fits). */

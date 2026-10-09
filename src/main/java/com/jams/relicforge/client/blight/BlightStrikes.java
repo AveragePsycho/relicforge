@@ -82,6 +82,16 @@ public final class BlightStrikes {
             snap(level, p.source());
             return;
         }
+        if (p.kind() == BlightStrikePacket.BLAST) {
+            blast(level, new Vec3(p.x(), p.y(), p.z()), p.colour());
+            return;
+        }
+        if (p.kind() == BlightStrikePacket.TEAR) {
+            Vec3 at = new Vec3(p.x(), p.y(), p.z());
+            WorldFx.flash(at, 1.8f, brighter(p.colour(), 0.4f), 8);
+            burst(level, at, p.colour(), 20, 0.3);
+            return;
+        }
         if (ACTIVE.size() >= MAX) ACTIVE.remove(0);
         Strike s = new Strike(p, level.getGameTime());
         ACTIVE.add(s);
@@ -147,6 +157,19 @@ public final class BlightStrikes {
                 burst(level, mid, s.colour, 8, 0.15);
                 level.playLocalSound(mid.x, mid.y, mid.z, SoundEvents.LEASH_KNOT_BREAK, SoundSource.HOSTILE, 1f, 0.6f, false);
             }
+        }
+    }
+
+    /** A Hive Lord's pulse lands: a ring tears across the ground, the ground flashes, chitin and light thrown up. */
+    private static void blast(ClientLevel level, Vec3 at, int colour) {
+        float r = (float) com.jams.relicforge.core.blight.HiveLord.PULSE_RADIUS;
+        WorldFx.shockwave(at.add(0, 0.05, 0), r + 1, brighter(colour, 0.3f), 14);
+        WorldFx.shockwave(at.add(0, 0.1, 0), r * 0.6f, colour, 10);
+        WorldFx.flash(at.add(0, 0.5, 0), 3f, brighter(colour, 0.5f), 8);
+        WorldFx.groundGlow(at.add(0, 0.05, 0), r, colour, 30);
+        for (int i = 0; i < 12; i++) {
+            double a = i * Math.PI / 6;
+            burst(level, at.add(Math.cos(a) * r * 0.8, 0.2, Math.sin(a) * r * 0.8), colour, 4, 0.2);
         }
     }
 
@@ -265,6 +288,7 @@ public final class BlightStrikes {
                 case BlightStrikePacket.CHARGE -> charge(pen, s, src, age, pt);
                 case BlightStrikePacket.BEAM -> beamRings(pen, s, src, age, pt);
                 case BlightStrikePacket.TETHER -> tether(pen, s, src, tgt, age, pt);
+                case BlightStrikePacket.PULSE -> pulse(pen, s, src, age, pt);
                 default -> {}
             }
         }
@@ -371,6 +395,29 @@ public final class BlightStrikes {
             if (((int) (age * 3)) % 2 == 0 || t > 0.6f) pen.glow(at, s.point, w, c);
             Vec3 axis = s.point.subtract(at).normalize();
             hex(pen, s.point.subtract(axis.scale(0.1)), axis, 0.5 - 0.3 * t, age * 0.3, 0.03f, c);
+        }
+    }
+
+    /**
+     * A Hive Lord's pulse, the tell: the ground it will hit is outlined in a hex of light that flickers faster as it
+     * comes, and a filled ring creeps out from under it to the edge; spines of chitin push up round the rim.
+     */
+    private static void pulse(Pen pen, Strike s, Entity src, float age, float pt) {
+        Vec3 at = src.getPosition(pt).add(0, 0.08, 0);
+        float t = Mth.clamp(age / s.ticks, 0, 1);
+        float[] c = rgb(s.colour);
+        double r = com.jams.relicforge.core.blight.HiveLord.PULSE_RADIUS + src.getBbWidth() * 0.5;
+        Vec3 up = new Vec3(0, 1, 0);
+        boolean on = t > 0.75f ? ((int) (age * 4)) % 2 == 0 : ((int) (age * 1.5)) % 2 == 0 || t < 0.3f;
+        if (on) hex(pen, at, up, r, 0, 0.06f, c);
+        // The creeping fill: rings of hex out to where it has reached.
+        double reach = r * t;
+        for (double k = 0.6; k < reach; k += 0.9) hex(pen, at, up, k, k * 0.2, 0.03f, c);
+        // Spines push up round the rim as it comes.
+        for (int i = 0; i < 12; i++) {
+            double a = i * Math.PI / 6 + 0.26;
+            Vec3 base = at.add(Math.cos(a) * r, -0.1, Math.sin(a) * r);
+            pen.chitin(base, base.add(Math.cos(a) * -0.15, 0.2 + 0.6 * t, Math.sin(a) * -0.15), 0.09f);
         }
     }
 

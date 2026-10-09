@@ -107,6 +107,7 @@ public final class RelicCommand {
                                 .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
                                         .executes(c -> blightHive(c, IntegerArgumentType.getInteger(c, "strain")))))
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
+                        .then(Commands.literal("lord").executes(RelicCommand::blightLord))
                         .then(Commands.literal("feed")
                                 .then(Commands.argument("food", IntegerArgumentType.integer(-1000, 1000))
                                         .executes(c -> blightFeed(c, IntegerArgumentType.getInteger(c, "food")))))
@@ -409,6 +410,20 @@ public final class RelicCommand {
                     + ", strain " + h.strain(now) + ", fed " + h.food() + ", territory " + h.radius()), false);
         }
         return hives.size();
+    }
+
+    private static int blightLord(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var mob = lookedMob(c);
+        if (mob == null) return 0;
+        var h = com.jams.relicforge.blight.Hives.of(player.serverLevel()).nearest(mob.blockPosition());
+        if (h == null || !com.jams.relicforge.blight.Blight.canTake(mob)) {
+            c.getSource().sendFailure(Component.literal(h == null ? "No Hive in this dimension (make one with /relicforge blight hive)" : "The Blight can't take that"));
+            return 0;
+        }
+        com.jams.relicforge.blight.Hives.crownNow(player.serverLevel(), h, mob);
+        c.getSource().sendSuccess(() -> Component.literal("Crowned ").append(mob.getDisplayName()).append(" Lord of the Hive at " + h.heart.toShortString()), false);
+        return 1;
     }
 
     private static int blightFeed(CommandContext<CommandSourceStack> c, int food) throws CommandSyntaxException {

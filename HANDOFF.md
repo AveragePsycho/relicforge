@@ -3862,3 +3862,33 @@ Timings in `core/blight/Behaviour` (`BlightBehaviourTest.attacksGiveYouTimeToSee
   clipped by blocks, that hits whatever stands in it. Step aside after the lock and it misses.
 - **TETHER**: three threads fly out (3 ticks), hook in, and reel you in for 14 ticks (beads of light run up them); they
   snap early out of sight or past 15 blocks.
+
+## rf187: the Blight, step 5 (Amalgams and the Hive Lord)
+
+Numbers in `core/blight/Amalgam` and `core/blight/HiveLord` (`BlightFormsTest`, 3). Server in `blight/BlightForms`
+(form data in persistent tag `relicforge_blight_form`, synced by `network/BlightFormPacket`, PROTOCOL 48) and
+`blight/Hives` (Lord upkeep); drawn by `client/blight/BlightAmalgam` and `BlightStrikes` (pulse, blast, tear).
+- **Eaten**: each Hive remembers the last 8 kinds it cocooned (`Hive.eaten`, saved). The loose Blight, or a Hive that
+  hasn't eaten, uses the kinds of creature nearby (so `/relicforge blight 60` on a mob makes an Amalgam to look at).
+- **Amalgams**: a creature turning (or restrained) at strain 30+ wears 1 body, one more per 30 strain (max 3), picked
+  from what its Hive ate; +35% max health each. Drawn as dummies of the victim's own type by its own renderer (modded
+  victims work), half sunk into its back and flanks, leaning out, writhing, looking about, flinching when hit, darkened,
+  with a lent light Blight look (`ClientBlight.lend`) and a chitin collar with lit threads. As health drops past each
+  `Amalgam.shedAt` mark the last body tears loose and fights as its own blighted creature (half strain, a bud: pays
+  nothing). Kinds that fail to build on the client are skipped (`BROKEN`).
+- **Hive Lord**: once a Hive's strain reaches 10 its strongest member near the Heart (not a Facsimile or bud) is crowned,
+  or failing that its newest eaten kind grows at the Heart. Strain = Hive + 25 (kept in step as the Hive grows), x3 max
+  health, Grown level 1 (1.6x, hidden infinite effect), persistent, an Amalgam with one extra body (max 4), all of
+  CORE/REACH/TETHER/RESIN/CROWN, a purple boss bar within 48 blocks, a crown of turning hex rings and spines.
+  - Ground pulse: when you're within ~5 blocks the ground lights up in a hex (30 ticks, flickers faster near the end, spines
+    rise at the rim), then it slams: 4x strain damage within 6 blocks + its half width, knockback; airborne takes 40%.
+    Cooldown 160 ticks, 30 shorter each phase.
+  - Phases at 2/3 and 1/3 health: a roar, the Hive is alerted on you, and every cocoon of the Hive hatches now.
+  - Leash 18 blocks from the Heart (it turns back unless its prey is near the Heart).
+  - **Ward**: while it lives within 45 blocks of its Heart, the Heart (`BlightHeartBlock.WARDED`) can't be mined or blown
+    up; hitting it says so. Motes are drawn into a warded Heart.
+  - Death: XP 200 + 25 x strain, a relic and an artifact ranked strain + 20, ichor; the Hive grows another after 10
+    minutes (a Lord missing 2 minutes while unloaded counts as lost, regrown after 2.5).
+  - Debug: `/relicforge blight lord` crowns the mob you look at for the nearest Hive.
+- Not done: corrupt infusions and a Blight resistance draught (alchemy), regional strain pushback; the visual-identity
+  elites (Chorus, Lattice, Budded, Bloom, Unspooled) belong to Holds (dungeons).

@@ -81,6 +81,8 @@ public final class BlightBehaviour {
             mind.strain = s.strain();
             List<Mutation> list = s.mutations();
             mind.mutations = list.isEmpty() ? EnumSet.noneOf(Mutation.class) : EnumSet.copyOf(list);
+            // A Hive Lord has every attack the Blight has, and always knows where you are.
+            if (BlightForms.lord(m)) mind.mutations.addAll(EnumSet.of(Mutation.CORE, Mutation.REACH, Mutation.TETHER, Mutation.RESIN, Mutation.CROWN));
         }
         return mind;
     }
@@ -154,7 +156,8 @@ public final class BlightBehaviour {
             if (cells > 0) mob.heal((float) Behaviour.combHeal(cells, s.strain()));
         }
         attacks(level, mob, s, mind, now);
-        if (target == null) return;
+        BlightForms.tick(level, mob, s, target, now);
+        if (target == null || BlightForms.busy(mob)) return;
 
         double d = mob.distanceTo(target);
         boolean sees = mob.hasLineOfSight(target);
@@ -262,6 +265,18 @@ public final class BlightBehaviour {
     private static void send(Mob mob, int kind, LivingEntity target, Vec3 at, int colour, int ticks) {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> mob),
                 new BlightStrikePacket(kind, mob.getId(), target == null ? -1 : target.getId(), at.x, at.y, at.z, colour, ticks));
+    }
+
+    /** Lets go of the prey it would otherwise keep hunting (a Hive Lord turning back to its Heart). */
+    static void forgetPrey(Mob mob) {
+        Mind mind = MINDS.get(mob);
+        if (mind != null) mind.prey = null;
+    }
+
+    /** Whether it is charging its core (it starts nothing else meanwhile). */
+    static boolean busy(Mob mob) {
+        Mind mind = MINDS.get(mob);
+        return mind != null && mind.coreAt != null;
     }
 
     private static boolean ready(Mind mind, Mutation m, long now) {
