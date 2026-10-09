@@ -3734,6 +3734,20 @@ Jams (with a photo of a strap lounger): rework the pool lounger to be two blocks
   against the wall, skipped where the head would block a door). The old one-block lounger part of `pool_fixture` now
   shows the foot model and isn't placed. Previews: /mnt/project-files/backrooms/v12/lounger_side.png, loungers2.png.
 
+## rf181: boiler plant belts run from the start; workshop noise stays on its floor
+
+Jams: goods on the Boiler Rooms' conveyor belts don't move, and the workshops' noise carries too far; it should only be
+heard on the same floor, with just steam hissing in the pipes from above or below.
+- Goods, chutes and press rams only started on a random tick (about a minute on average, and goods queue behind
+  unstarted ones), because worldgen writes blocks straight into sections where `onPlace` never runs.
+  `BackroomsChunkGenerator.fillFromNoise` now schedules a tick in the proto chunk for each of them (`runs`), so a plant
+  is moving as soon as its chunk loads. Chutes and press rams also start from `onPlace` (shifts redraw with `setBlock`).
+- New `PlantSound`: every sound `MachineBlock`, `ProcessingBlock` and `ProductBlock` make goes through it. Server sounds
+  are sent only to players on the same floor (`floorDiv(y, BoilerLevel.STOREY)`); a player one floor up or down gets,
+  one time in four, a quiet low `FIRE_EXTINGUISH` hiss instead. Client running noise (animateTick) checks the local
+  player's floor the same way (`ClientHooks.localPlayer` via DistExecutor), with a rarer hiss through the slab.
+- Not playtested.
+
 ## rf182: the Blight, step 4: Hives
 
 Step 4 of project files `blight/blight-design.md`. Numbers in `core/blight/HiveGrowth` (`BlightHiveTest`, 5).

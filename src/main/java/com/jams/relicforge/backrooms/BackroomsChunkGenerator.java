@@ -2,6 +2,7 @@ package com.jams.relicforge.backrooms;
 
 import com.jams.relicforge.core.backrooms.Epochs;
 import com.jams.relicforge.core.backrooms.LevelPlan;
+import com.jams.relicforge.core.backrooms.Tile;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.ticks.ScheduledTick;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -78,10 +80,19 @@ public class BackroomsChunkGenerator extends ChunkGenerator {
             int lx = x & 15, ly = y & 15, lz = z & 15;
             if (s.isAir() && section.getBlockState(lx, ly, lz).isAir()) return;
             section.setBlockState(lx, ly, lz, s, false);
+            // A plant's goods, chutes and presses run from the moment the chunk loads (rf181), not from a random tick.
+            if (runs(s)) chunk.getBlockTicks().schedule(new ScheduledTick<>(s.getBlock(), new BlockPos(x, y, z), 0, 0));
             ocean.update(lx, y, lz, s);
             surface.update(lx, y, lz, s);
         });
         return CompletableFuture.completedFuture(chunk);
+    }
+
+    /** Whether a block keeps itself going on scheduled ticks once started: goods on their belts, chutes, press rams. */
+    private static boolean runs(BlockState s) {
+        if (s.getBlock() instanceof ProductBlock) return true;
+        if (s.getBlock() instanceof ProcessingBlock) return ProcessingBlock.piece(s) == Tile.LINE_CHUTE;
+        return s.getBlock() instanceof MachineBlock && MachineBlock.piece(s) == Tile.MACH_PRESS_RAM;
     }
 
     private BlockState[] column(int x, int z, LevelHeightAccessor height) {
