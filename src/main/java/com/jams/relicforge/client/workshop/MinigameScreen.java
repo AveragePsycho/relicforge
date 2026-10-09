@@ -21,6 +21,10 @@ import java.util.List;
  * sounds, the optional Skip button, and closing once the result is sent. The game itself never pauses: the
  * world goes on around the player. Walking away, or losing the work from the hand, closes it with no result.
  *
+ * A finished game shows its results card (rf187: a grade, where the score came from and what cost points, and the
+ * personal best, see {@link Bests}) until the player clicks or presses a key. A practice run (sneak with an empty
+ * hand at the station) plays the same game on a made-up work and sends nothing back.
+ *
  * The panel and the hint strip under it shrink to fit small windows and large GUI scales: the
  * whole screen is drawn at {@link #uiScale} in a virtual space, and mouse input is mapped into it
  * before the subclasses see it (they handle {@link #clicked}, {@link #dragged}, {@link #released}
@@ -42,6 +46,11 @@ public abstract class MinigameScreen extends Screen {
     private int ticks, closeIn = -1;
     protected Component outcome;
     private boolean sent;
+    /** The results card once the game is over (rf187), and how the personal best went. */
+    private com.jams.relicforge.core.workshop.StageReport report;
+    private double bestBefore = -1;
+    private boolean newBest;
+    private int reportAt;
 
     protected MinigameScreen(Component title, double window) {
         super(title);
@@ -66,6 +75,11 @@ public abstract class MinigameScreen extends Screen {
     /** Tells the server the player skipped (accessibility). */
     protected abstract void sendSkip();
 
+    /** A practice run: nothing is held, nothing is sent (rf187). */
+    protected boolean practice() {
+        return false;
+    }
+
     @Override
     protected void init() {
         tips.clear();
@@ -76,7 +90,7 @@ public abstract class MinigameScreen extends Screen {
         }
         px = (width - panelW) / 2;
         py = Math.max(4, (height - panelH - STRIP) / 2);
-        if (ClientConfig.forgeSkip()) {
+        if (ClientConfig.forgeSkip() && !practice()) {
             addRenderableWidget(button(Component.translatable("screen.relicforge.workshop.skip"), b -> skip(), px + panelW - 74, py + 4, 68, 14));
         }
     }
@@ -109,10 +123,12 @@ public abstract class MinigameScreen extends Screen {
             return;
         }
         boolean far = mc.player.distanceToSqr(Vec3.atCenterOf(stationPos())) > 8 * 8;
-        if (far || !holding(mc.player.getItemInHand(hand()))) {
+        // Once the result is in, the card stays up even though the work may have changed in the hand.
+        if (far || !sent && !practice() && !holding(mc.player.getItemInHand(hand()))) {
             onClose();
             return;
         }
+        if (report != null) return;
         tickGame();
     }
 
@@ -139,6 +155,28 @@ public abstract class MinigameScreen extends Screen {
         return true;
     }
 
+    /**
+     * {@link #markSent} with a results card: the card shows after a short beat and stays until the player clicks or
+     * presses a key (or a while passes). {@code game} names the personal best it counts towards.
+     */
+    protected boolean markSent(boolean disaster, Component outcomeText, com.jams.relicforge.core.workshop.StageReport card, String game) {
+        if (!markSent(disaster, outcomeText)) return false;
+        if (card == null) return true;
+        report = card;
+        reportAt = ticks + 12;
+        bestBefore = Bests.best(game);
+        newBest = !disaster && Bests.record(game, card.score());
+        closeIn = 20 * 20;
+        return true;
+    }
+
+    /** The card is up: any click or key (but Escape, which closes as always) puts it away. */
+    private boolean dismissCard() {
+        if (report == null || ticks < reportAt + 6) return false;
+        onClose();
+        return true;
+    }
+
     private void skip() {
         if (sent) return;
         sent = true;
@@ -162,7 +200,14 @@ public abstract class MinigameScreen extends Screen {
 
     @Override
     public final boolean mouseClicked(double x, double y, int button) {
+        if (report != null) return dismissCard() || true;
         return clicked(x / uiScale, y / uiScale, button);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (report != null && key != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) return dismissCard() || true;
+        return super.keyPressed(key, scan, mods);
     }
 
     @Override
@@ -215,7 +260,9 @@ public abstract class MinigameScreen extends Screen {
         g.fill(px, py, px + panelW, py + panelH, PANEL);
         g.drawString(font, title, px + 8, py + 7, TEXT, false);
         drawGame(g, mouseX, mouseY, partialTick);
-        if (outcome != null) {
+        if (report != null && ticks >= reportAt) {
+            drawCard(g, partialTick);
+        } else if (outcome != null) {
             int w = font.width(outcome);
             g.fill(px + panelW / 2 - w / 2 - 6, py + panelH - 30, px + panelW / 2 + w / 2 + 6, py + panelH - 14, 0xE0000000);
             g.drawString(font, outcome, px + panelW / 2 - w / 2, py + panelH - 26, 0xFFFFFFFF, false);
@@ -233,6 +280,59 @@ public abstract class MinigameScreen extends Screen {
             break;
         }
         g.pose().popPose();
+    }
+
+    /** The results card over the panel: the grade, the lines, the personal best. */
+    private void drawCard(GuiGraphics g, float partialTick) {
+        float in = Math.min(1, (ticks - reportAt + partialTick) / 6f);
+        g.fill(px, py, px + panelW, py + panelH, (int) (in * 0xB0) << 24 | 0x0A080E);
+        int w = Math.min(panelW - 24, 220), lines = report.lines().size();
+        int h = 66 + lines * 11, x = px + (panelW - w) / 2, y = py + Math.max(6, (panelH - h) / 2) + (int) ((1 - in) * 10);
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, PANEL_EDGE);
+        g.fill(x, y, x + w, y + h, 0xF8191520);
+        String grade = report.grade();
+        int gc = switch (grade) {
+            case "S" -> 0xFFFFD86B;
+            case "A" -> GOOD;
+            case "B" -> 0xFF8FC8FF;
+            case "C" -> WARN;
+            default -> BAD;
+        };
+        // The grade, large, with the score beside it.
+        g.pose().pushPose();
+        g.pose().translate(x + 12, y + 8, 0);
+        g.pose().scale(3, 3, 1);
+        g.drawString(font, grade, 0, 0, gc, true);
+        g.pose().popPose();
+        int tx = x + 40;
+        text(g, Component.translatable("report.relicforge.title", title), tx, y + 9, w - 46, TEXT);
+        text(g, Component.translatable("report.relicforge.score", Math.round(report.score() * 100) + "%"), tx, y + 21, w - 46, gc);
+        g.fill(x + 8, y + 36, x + w - 8, y + 37, 0x40FFFFFF);
+        for (int i = 0; i < lines; i++) {
+            var l = report.lines().get(i);
+            int c = switch (l.tone()) {
+                case GOOD -> GOOD;
+                case FAIR -> WARN;
+                case POOR -> BAD;
+                case PLAIN -> TEXT;
+            };
+            g.fill(x + 10, y + 43 + i * 11, x + 13, y + 46 + i * 11, c);
+            text(g, Component.translatable("report.relicforge." + l.key(), l.arg()), x + 17, y + 41 + i * 11, w - 24, TEXT);
+        }
+        int by = y + 44 + lines * 11;
+        Component best = newBest ? Component.translatable(bestBefore < 0 ? "report.relicforge.first" : "report.relicforge.new_best",
+                bestBefore < 0 ? "" : Math.round(bestBefore * 100) + "%")
+                : Component.translatable("report.relicforge.best", Math.round(bestBefore * 100) + "%", com.jams.relicforge.core.workshop.StageReport.grade(bestBefore));
+        text(g, best, x + 10, by, w - 20, newBest ? 0xFFFFD86B : MUTED);
+        if (practice()) {
+            Component p = Component.translatable("report.relicforge.practice");
+            text(g, p, x + w - 8 - Math.min(w / 2, font.width(p)), y + 23, w / 2, MUTED);
+        }
+        if (ticks >= reportAt + 6) {
+            Component more = Component.translatable("report.relicforge.dismiss");
+            int mw = Math.min(w - 16, font.width(more));
+            text(g, more, x + w - 8 - mw, by + 11, mw, 0xFF6E6680);
+        }
     }
 
     /** Under the panel: how to play (up to three lines), and what widened the window. */

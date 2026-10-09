@@ -134,6 +134,17 @@ public final class GrindGame {
         return Math.max(0, Math.min(1, sum / scores.length * (1 - Math.min(0.5, scatter))));
     }
 
+    /** The results card (rf187): each reagent's grind, the powder scattered, any scorching. */
+    public com.jams.relicforge.core.workshop.StageReport report() {
+        var b = com.jams.relicforge.core.workshop.StageReport.of(score());
+        int good = 0;
+        for (double s : scores) if (s >= 0.85) good++;
+        b.line("grind.ground", good + "/" + scores.length, com.jams.relicforge.core.workshop.StageReport.tone(good / (double) Math.max(1, scores.length), 0.99, 0.6));
+        if (scatter > 0.01) b.line("grind.scatter", com.jams.relicforge.core.workshop.StageReport.pct(Math.min(0.5, scatter)), com.jams.relicforge.core.workshop.StageReport.Tone.POOR);
+        if (scorched) b.line("grind.scorched", "", com.jams.relicforge.core.workshop.StageReport.Tone.POOR);
+        return b.build();
+    }
+
     /**
      * The fewest ticks a grind can honestly take: every reagent ground up to its band at the steadiest pace, with
      * the window as wide as the accessibility setting can make it. The server turns down results sooner than this.

@@ -3862,3 +3862,26 @@ Timings in `core/blight/Behaviour` (`BlightBehaviourTest.attacksGiveYouTimeToSee
   clipped by blocks, that hits whatever stands in it. Step aside after the lock and it misses.
 - **TETHER**: three threads fly out (3 ticks), hook in, and reel you in for 14 ticks (beads of light run up them); they
   snap early out of sight or past 15 blocks.
+
+## rf187: crafting minigames polished; the Inscription Table rebuilt (Jams: 1A-5A)
+
+Proposals and Jams's answers in `/mnt/project-files/minigames/minigames-proposals.md`. Logic in core, tested in
+`MinigamePolishTest`; PROTOCOL 48. Not playtested.
+- **Inscription Table** (`core/workshop/RuneScript`, `client/workshop/InscriptionScreen`; `Rune` is gone): each slot is a
+  word of runes (1 Common/Uncommon, 2 Rare/Fabled, 3 Mythic) drawn dot to dot on the Awling hex lattice. Guided runes'
+  guides fade once you start; **memory** runes are only glimpsed. How many come from memory scales with
+  `complexity` = rarity + extra elements + fusion. Runes you've drawn 3+ times (`relicforge_runes_drawn` in persisted
+  NBT, `WorkshopEvents.knownRunes`) glimpse shorter. Speed vs par sets strength; strength sets 1-3 choices. The server
+  re-reads every stroke against the script (`WorkshopService.inscribe`).
+- **Stakes**: a broken rune flaws Fabled/Mythic work (`WorkState.broken`, `Grading`, still capped at 2 flaws); a rune
+  drawn blind (hold B, or any memory rune) that is quick enough **over-inscribes**: the slot re-rolls and keeps the
+  best (`ArtifactGenerator.forge` with overs), or +3% potency per over on relic jobs.
+- **Weave ring** (`core/workshop/Weave`): each affix has an aspect (Might/Ward/Flow/Rite from its stat); neighbours on
+  the ring sing (+8% roll) or clash (-8%). Choice buttons preview the link.
+- **Furnace**: white-hot core band (counts extra), flares warned 20 ticks ahead by embers. **Anvil**: heavy (red) marks
+  from the third strike want right click / H; three perfect in a row ring (+2% each). **Altar**: rings are coupled
+  (`COUPLING` 0.2), each hums a pitch. **Quench**: hiss rising near the line, temper colours. **Seal bench**: press and
+  hold the stamp, lift when the ring chimes (`SealGame.SET`).
+- **Results cards** (`MinigameScreen.drawCard`, `StageReport`): S-D grade, per-game lines, personal best kept per
+  computer in `config/relicforge-bests.properties` (`client/workshop/Bests`).
+- **Practice**: sneak-use any workshop or lab station with an empty main hand; a made-up work, nothing spent or sent.

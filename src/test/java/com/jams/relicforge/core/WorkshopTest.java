@@ -23,7 +23,6 @@ import com.jams.relicforge.core.workshop.JobKind;
 import com.jams.relicforge.core.workshop.Medium;
 import com.jams.relicforge.core.workshop.QuenchGame;
 import com.jams.relicforge.core.workshop.ResonanceGame;
-import com.jams.relicforge.core.workshop.Rune;
 import com.jams.relicforge.core.workshop.Stage;
 import com.jams.relicforge.core.workshop.Volatility;
 import com.jams.relicforge.core.workshop.WorkState;
@@ -133,9 +132,9 @@ class WorkshopTest {
                 perfect.advance(0.05);
                 best = Math.min(best, err);
             }
-            perfect.strike();
+            perfect.strike(perfect.heavy());
         }
-        assertTrue(perfect.form() > 0.97, "on the mark every time: " + perfect.form());
+        assertTrue(perfect.form() > 0.97, "on the mark every time, with the right hammer: " + perfect.form());
 
         AnvilGame absent = new AnvilGame(1.0, 7);
         for (int i = 0; i < 100000 && !absent.done(); i++) absent.advance(1);
@@ -158,7 +157,8 @@ class WorkshopTest {
     void theAltarRewardsAlignmentAndClashesCanCollapseIt() {
         SynergyTable t = new SynergyTable().set("fire", "ice", -3).set("fire", "earth", 2);
         ResonanceGame aligned = new ResonanceGame(List.of("fire", "earth"), t, 1.0, 3);
-        for (int i = 0; i < aligned.rings(); i++) aligned.turn(i, -aligned.angle(i));
+        // Coupled rings drag each other, so lining them up takes a few passes.
+        for (int pass = 0; pass < 12; pass++) for (int i = 0; i < aligned.rings(); i++) aligned.turn(i, -aligned.angle(i));
         for (int k = 0; k < 40; k++) aligned.tick();
         aligned.seal();
         assertFalse(aligned.collapsed());
@@ -180,27 +180,6 @@ class WorkshopTest {
         }
         assertFalse(held.collapsed(), "held in line, the clash is survivable");
         assertTrue(held.stability() > 0.9);
-    }
-
-    @Test
-    void runesScoreCleanTracesHigh() {
-        Rune r = Rune.of(99, 0, 1.0);
-        assertTrue(r.points.size() >= 4 && r.points.size() <= 6);
-        assertEquals(r.points.get(2)[0], Rune.of(99, 0, 1.0).points.get(2)[0], "the same rune every time");
-        List<double[]> clean = new ArrayList<>();
-        for (int i = 1; i < r.points.size(); i++) {
-            double[] a = r.points.get(i - 1), b = r.points.get(i);
-            for (int k = 0; k <= 20; k++) clean.add(new double[]{a[0] + (b[0] - a[0]) * k / 20.0, a[1] + (b[1] - a[1]) * k / 20.0});
-        }
-        assertTrue(r.precision(clean) > 0.98);
-        assertEquals(3, Rune.choices(r.precision(clean)));
-        List<double[]> half = clean.subList(0, clean.size() / 2);
-        assertTrue(r.precision(half) < 0.7, "half a rune isn't a rune");
-        List<double[]> corner = new ArrayList<>();
-        for (int i = 0; i < 30; i++) corner.add(new double[]{0.01 * (i % 3), 0.01});
-        assertTrue(r.precision(corner) < 0.2);
-        assertEquals(1, Rune.choices(0.3));
-        assertEquals(0, r.precision(clean.subList(0, 3)), "a tap isn't a trace");
     }
 
     @Test

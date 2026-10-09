@@ -18,9 +18,10 @@ import java.util.function.Supplier;
  * @param reagents the reagents' ids, for labels
  * @param clashes  opposed aspect pairs (the crucible foams faster)
  * @param colour   the brew's colour so far
+ * @param practice a practice run (rf187): nothing is held and no result goes back
  */
 public record LabOpenPacket(BlockPos pos, AlchemyStage stage, boolean offhand, double window, long seed, double volatility, int clashes,
-                            List<Double> values, List<String> reagents, int colour, int rarity, List<Component> aids) {
+                            List<Double> values, List<String> reagents, int colour, int rarity, List<Component> aids, boolean practice) {
     public static void encode(LabOpenPacket p, FriendlyByteBuf buf) {
         buf.writeBlockPos(p.pos);
         buf.writeEnum(p.stage);
@@ -34,6 +35,7 @@ public record LabOpenPacket(BlockPos pos, AlchemyStage stage, boolean offhand, d
         buf.writeInt(p.colour);
         buf.writeVarInt(p.rarity);
         buf.writeCollection(p.aids, FriendlyByteBuf::writeComponent);
+        buf.writeBoolean(p.practice);
     }
 
     public static LabOpenPacket decode(FriendlyByteBuf buf) {
@@ -49,7 +51,7 @@ public record LabOpenPacket(BlockPos pos, AlchemyStage stage, boolean offhand, d
         int colour = buf.readInt();
         int rarity = buf.readVarInt();
         List<Component> aids = buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 8), FriendlyByteBuf::readComponent);
-        return new LabOpenPacket(pos, stage, offhand, window, seed, vol, clashes, values, reagents, colour, rarity, aids);
+        return new LabOpenPacket(pos, stage, offhand, window, seed, vol, clashes, values, reagents, colour, rarity, aids, buf.readBoolean());
     }
 
     public static void handle(LabOpenPacket msg, Supplier<NetworkEvent.Context> ctx) {

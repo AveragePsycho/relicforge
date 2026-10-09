@@ -19,7 +19,8 @@ import java.util.List;
  * The Resonance Altar: one ring per element, each with a notch. Turn the selected ring (drag,
  * scroll, or A/D; pick a ring by clicking it or with 1-5) until every notch points up at the
  * marker, then Seal. Clashing rings push each other away and strain the altar; lined-up
- * synergies hold steady.
+ * synergies hold steady. Turning a ring drags the rings it sings with along and pushes the ones it
+ * clashes with back (rf187), and each ring hums its note of a chord, in tune when it's lined up.
  */
 public class ResonanceScreen extends WorkshopScreen {
     private final ResonanceGame game;
@@ -69,6 +70,12 @@ public class ResonanceScreen extends WorkshopScreen {
             }
             chimed[i] = aligned;
         }
+        // The hum: each ring's note in turn, sharp or flat as it's out of line.
+        int beat = ticks() % 24;
+        if (beat % 6 == 0 && beat / 6 < game.rings()) {
+            int i = beat / 6;
+            sound(SoundEvents.NOTE_BLOCK_CHIME.value(), (float) game.pitch(i), 0.25f + 0.25f * (float) game.alignment(i));
+        }
         if (game.strain() > 0.6 && ticks() % 12 == 0) {
             hit(0.25f + (float) game.strain() * 0.4f);
             sound(SoundEvents.AMETHYST_BLOCK_BREAK, 0.6f, 0.5f);
@@ -79,7 +86,7 @@ public class ResonanceScreen extends WorkshopScreen {
                     Math.round(game.stability() * 100) + "%");
             if (game.collapsed()) hit(1.0f);
             else sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 1f);
-            send(game.collapsed(), game.stability(), game.synergies(), "", List.of(), List.of(), 0, text);
+            send(game.collapsed(), game.stability(), game.synergies(), "", List.of(), List.of(), 0, text, game.report());
         }
     }
 

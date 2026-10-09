@@ -12,8 +12,9 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * What the workshop keeps about a player, in the persisted part of their data (it survives death):
- * whether they've been given the Smith's Guide, and how many forgings they've finished (their
- * mastery, which widens every stage's window a little).
+ * whether they've been given the Smith's Guide, how many forgings they've finished (their
+ * mastery, which widens every stage's window a little), and the runes they've drawn at the
+ * Inscription Table (rf187).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class WorkshopEvents {
@@ -52,6 +53,24 @@ public final class WorkshopEvents {
     public static void forged(Player p) {
         CompoundTag d = data(p);
         d.putInt(FORGINGS, d.getInt(FORGINGS) + 1);
+    }
+
+    private static final String RUNES_DRAWN = "relicforge_runes_drawn";
+
+    /** The runes the player knows: drawn cleanly at the Inscription Table {@code RuneScript.KNOWN} times or more (rf187). */
+    public static java.util.Set<String> knownRunes(Player p) {
+        CompoundTag t = data(p).getCompound(RUNES_DRAWN);
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (String id : t.getAllKeys()) if (t.getInt(id) >= com.jams.relicforge.core.workshop.RuneScript.KNOWN) out.add(id);
+        return out;
+    }
+
+    /** Counts a rune drawn cleanly. */
+    public static void drewRune(Player p, String id) {
+        CompoundTag d = data(p);
+        CompoundTag t = d.getCompound(RUNES_DRAWN);
+        t.putInt(id, t.getInt(id) + 1);
+        d.put(RUNES_DRAWN, t);
     }
 
     /** Mastery in percent: one per finished forging, at most {@link #MASTERY_CAP}. */

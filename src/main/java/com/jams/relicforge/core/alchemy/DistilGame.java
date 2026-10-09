@@ -117,6 +117,15 @@ public final class DistilGame {
         return Math.max(0, Math.min(1, Math.min(1, good / heart) * purity * purity));
     }
 
+    /** The results card (rf187): how much of the heart was caught, and how clean the catch was. */
+    public com.jams.relicforge.core.workshop.StageReport report() {
+        double heart = tails - heads, caught = good + bad, purity = caught <= 0 ? 0 : good / caught;
+        var b = com.jams.relicforge.core.workshop.StageReport.of(score());
+        b.line("distil.heart", com.jams.relicforge.core.workshop.StageReport.pct(Math.min(1, good / heart)), com.jams.relicforge.core.workshop.StageReport.tone(good / heart, 0.9, 0.7));
+        b.line("distil.clean", com.jams.relicforge.core.workshop.StageReport.pct(purity), com.jams.relicforge.core.workshop.StageReport.tone(purity, 0.95, 0.85));
+        return b.build();
+    }
+
     /** Fewest ticks a run can honestly take: the heads drawn off at full heat. */
     public static int leastTicks() {
         return (int) (0.17 / (DRIP_MIN + DRIP_HEAT));

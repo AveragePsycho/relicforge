@@ -121,6 +121,16 @@ public final class SteepGame {
         return Math.max(0, Math.min(1, sum / accuracy.length * Math.max(0.4, 1 - 0.2 * boilovers)));
     }
 
+    /** The results card (rf187): drops on their bloom, and boil-overs. */
+    public com.jams.relicforge.core.workshop.StageReport report() {
+        var b = com.jams.relicforge.core.workshop.StageReport.of(score());
+        int good = 0;
+        for (double a : accuracy) if (a >= 0.85) good++;
+        b.line("steep.drops", good + "/" + accuracy.length, com.jams.relicforge.core.workshop.StageReport.tone(good / (double) Math.max(1, accuracy.length), 0.99, 0.6));
+        if (boilovers > 0) b.line("steep.boilovers", boilovers, com.jams.relicforge.core.workshop.StageReport.Tone.POOR);
+        return b.build();
+    }
+
     /** Fewest ticks a steep can honestly take: a few per drop. */
     public static int leastTicks(int reagents) {
         return reagents * 4;
