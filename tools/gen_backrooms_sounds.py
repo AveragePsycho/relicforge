@@ -4,7 +4,8 @@ noises (a far-off thud, footsteps somewhere else, a door closing a long way away
 of carpet and drywall. Deterministic. Needs numpy and ffmpeg (libvorbis): python3 tools/gen_backrooms_sounds.py
 rf150 adds the deeper levels' hums and far-off noises (the parkade, the boiler rooms, the pool rooms); pass
 "levels" to make only those: python3 tools/gen_backrooms_sounds.py levels
-rf156 adds the Mall, the Hotel, the School and the Library: python3 tools/gen_backrooms_sounds.py rf156"""
+rf156 adds the Mall, the Hotel, the School and the Library: python3 tools/gen_backrooms_sounds.py rf156
+rf178 makes the Pool Rooms' hum calm and sad instead of a wash of water: python3 tools/gen_backrooms_sounds.py pool"""
 import os, subprocess, tempfile, wave
 import numpy as np
 
@@ -168,15 +169,45 @@ def boiler_hum():
 
 
 def pool_hum():
-    """The pool rooms: still air in a huge tiled hall, water lapping at a pool's edge, a filter pump's faint hum."""
-    rng = np.random.default_rng(1463)
-    n = 8 * RATE
+    """The pool rooms (rf178; the old one was a lapping wash): calm and sad. A soft organ-like pad drifting between two
+    chords (D minor nine, then B flat major seven, and back) through a huge tiled hall, a slow swell of still water
+    under it, now and then a high note like a drop falling into a pool somewhere, ringing on and on off the tile.
+    32 s; every partial completes whole cycles in the loop and the reverb's tail folds back over its start."""
+    rng = np.random.default_rng(1771)
+    T = 32
+    n = T * RATE
     t = np.arange(n) / RATE
-    lap = noise_loop(rng, n, 900) * (0.5 + 0.5 * np.sin(2 * np.pi * t / 2) * np.sin(2 * np.pi * t / 8 * 3))
-    pump = sum(a * np.sin(2 * np.pi * f * t + rng.uniform(0, 6.3)) for f, a in ((60, 0.4), (120, 1.0), (240, 0.2)))
-    air = noise_loop(rng, n, 2500)
-    x = 0.45 * lap + 0.12 * pump / np.abs(pump).max() + 0.12 * air
-    x = looped(fft_reverb(x, 3.0, rng, 0.7, 4000, 4.0), n)  # tile: long and bright
+
+    def q(f):  # a frequency that completes whole cycles in the loop
+        return round(f * T) / T
+
+    def voice(f, a):
+        f = q(f)
+        w = np.sin(2 * np.pi * f * t + rng.uniform(0, 6.3)) + 0.18 * np.sin(2 * np.pi * 2 * f * t + rng.uniform(0, 6.3))
+        w += 0.7 * np.sin(2 * np.pi * (f + 3 / T) * t + rng.uniform(0, 6.3))  # a slow beat against itself
+        return a * w
+
+    dm9 = sum(voice(f, a) for f, a in ((73.42, 0.55), (110.0, 0.5), (174.61, 0.4), (261.63, 0.28), (329.63, 0.2)))
+    bbmaj7 = sum(voice(f, a) for f, a in ((58.27, 0.55), (87.31, 0.5), (146.83, 0.4), (220.0, 0.3), (349.23, 0.18)))
+    turn = 0.5 + 0.5 * np.cos(2 * np.pi * t / T)
+    pad = dm9 * turn + bbmaj7 * (1 - turn)
+    pad *= 0.8 + 0.2 * np.sin(2 * np.pi * t / 8) ** 2  # it breathes
+    pad /= np.abs(pad).max()
+    # Still water: barely moving, deep and slow.
+    water = noise_loop(rng, n, 220) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 16) ** 2)
+    air = noise_loop(rng, n, 1800)
+    # Drops: a soft high note now and then, picked from the chord that's sounding.
+    drops = np.zeros(n)
+    for at, f in ((2.5, 587.33), (9.0, 880.0), (13.5, 698.46), (19.0, 466.16), (24.5, 587.33), (29.0, 698.46)):
+        k = int(2.5 * RATE)
+        u = np.arange(k) / RATE
+        d = np.sin(2 * np.pi * f * u) * np.exp(-u * 2.2) * np.minimum(1, u / 0.004)
+        d += 0.25 * np.sin(2 * np.pi * 2 * f * u) * np.exp(-u * 5)
+        j = int(at * RATE)
+        end = min(n, j + k)
+        drops[j:end] += d[:end - j]
+    x = 0.55 * pad + 0.1 * water + 0.03 * air + 0.16 * drops
+    x = looped(fft_reverb(x, 5.0, rng, 0.72, 3200, 3.5), n)  # tile: long, and soft at the top
     save("pool_hum", x, 0.4)
 
 
@@ -349,6 +380,8 @@ if __name__ == "__main__":
         levels()
     elif sys.argv[1:] == ["rf156"]:
         rf156()
+    elif sys.argv[1:] == ["pool"]:
+        pool_hum()
     else:
         hum()
         distant()
