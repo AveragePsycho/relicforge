@@ -456,6 +456,19 @@ public final class ModBlocks {
                     .strength(18f, 1200f).sound(SoundType.SCULK_SHRIEKER).lightLevel(s -> 11).pushReaction(PushReaction.BLOCK)
                     .noLootTable()));
 
+    // --- The Blight, part 3: Hegemons. ---
+
+    /** Lattice: what a Hegemon builds in its Crucible (and the hall's scaffolds). Unbreakable; it takes its own down. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightLatticeBlock> BLIGHT_LATTICE = BLOCKS.register("blight_lattice",
+            () -> new com.jams.relicforge.blight.block.BlightLatticeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1f, 3_600_000f).sound(SoundType.BASALT).lightLevel(s -> 2).pushReaction(PushReaction.BLOCK)
+                    .noLootTable().noOcclusion()));
+    /** A Crucible's conduit: while lit, the part it feeds regrows plates and cages. As tough as a Knot. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightConduitBlock> BLIGHT_CONDUIT = BLOCKS.register("blight_conduit",
+            () -> new com.jams.relicforge.blight.block.BlightConduitBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(12f, 1200f).sound(SoundType.SCULK_SHRIEKER).lightLevel(s -> s.getValue(com.jams.relicforge.blight.block.BlightConduitBlock.LIT) ? 9 : 0)
+                    .pushReaction(PushReaction.BLOCK).noLootTable().noOcclusion()));
+
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);
     }

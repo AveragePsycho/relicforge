@@ -69,7 +69,7 @@ public final class Holds extends SavedData {
     /** On a Hold's creatures: they keep to their rooms, not to the Hive's territory above. */
     public static final String HELD = "relicforge_blight_held";
     /** Where pocket floors are grown: their own row of cells, clear of folds, duels and limbo. */
-    private static final int POCKET_Z = -65_536, POCKET_Y = 100, CELL = 512;
+    static final int POCKET_Z = -65_536, POCKET_Y = 100, CELL = 512;
     /** Blocks placed per tick while a floor grows. */
     private static final int BUDGET = 2500;
     /** Kinds the Hold fills its rooms with when its Hive hasn't eaten enough (Hollow: what lives underground). */
@@ -1053,7 +1053,10 @@ public final class Holds extends SavedData {
         if (last != null && now - last < 40) return;
         Hold[] h = new Hold[1];
         Floor f = floorAt(level, seal, down ? x -> x.down : x -> x.up, h);
-        if (f == null) return;
+        if (f == null) {
+            if (!down && Crucibles.leave(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // a Crucible's way out
+            return;
+        }
         Hold hold = h[0];
         Floor to = hold.floors.get(down ? f.index + 1 : f.index - 1);
         if (!to.built) {
@@ -1080,6 +1083,8 @@ public final class Holds extends SavedData {
      * null when they aren't on one.
      */
     public static Vec3 rescue(ServerPlayer p) {
+        Vec3 crucible = Crucibles.rescue(p);
+        if (crucible != null) return crucible;
         for (Hold hold : of(p.server).holds) {
             for (Floor f : hold.floors) {
                 if (f.index == 0 || !f.built || !p.level().dimension().equals(f.dim)) continue;

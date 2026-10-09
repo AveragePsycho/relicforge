@@ -129,6 +129,9 @@ public class BlightHegemon extends Monster {
     private Vec3 relocateTo;
     private long nextRelocate, rollUntil, rollFrom;
     private Vec3 rollAim;
+    /** The Crucible it fights in (-1: none), and whether its plates are closed round its cores (a Lantern). */
+    private int crucible = -1;
+    private boolean warded;
 
     /** A move under way: told at {@code start}, landing at {@code fire}. */
     private static final class Active {
@@ -208,6 +211,68 @@ public class BlightHegemon extends Monster {
         syncHealth();
         Blight.sovereign(this, strain, aspect, hive);
         placeParts();
+    }
+
+    // --- its Crucible -------------------------------------------------------------------------------------------
+
+    public void setCrucible(int id) {
+        crucible = id;
+    }
+
+    public int crucible() {
+        return crucible;
+    }
+
+    public long hive() {
+        return hive;
+    }
+
+    /** Its plates closed round its cores (a Lantern): no blow gets in. */
+    public void ward(boolean on) {
+        warded = on;
+    }
+
+    /** Its tell flares on part {@code part} (a set piece's). */
+    public void focusOn(int part) {
+        entityData.set(FOCUS, part);
+        entityData.set(FOCUS_TICK, (int) level().getGameTime());
+    }
+
+    /** It brings its cores into reach now (a set piece's prize). */
+    public void exposeNow() {
+        if (act() == REST) expose();
+    }
+
+    /** Heals its standing cores by {@code share} of their health (buds come home). */
+    public void healCores(double share) {
+        if (health == null) return;
+        health.healCores(share);
+        syncHealth();
+    }
+
+    /** Its cores, standing or not. */
+    public List<Integer> coreParts() {
+        return health == null ? List.of() : health.coreParts();
+    }
+
+    /** A conduit's work: one broken plate or cage bar on core {@code core} regrows. The part, or -1. */
+    public int regrowPart(int core) {
+        if (health == null || rewriting()) return -1;
+        int i = health.regrow(core);
+        if (i >= 0) syncHealth();
+        return i;
+    }
+
+    /** Its hitboxes in the world now (what it breaks lattice with). */
+    public List<AABB> partBoxes() {
+        List<AABB> out = new ArrayList<>();
+        for (HegemonPartEntity p : parts) if (p.index() >= 0) out.add(p.getBoundingBox());
+        return out;
+    }
+
+    /** Who it fights: the players in its arena who can be hurt. */
+    public List<ServerPlayer> fighters(ServerLevel level) {
+        return arena(level);
     }
 
     // --- its genome ------------------------------------------------------------------------------------------
@@ -550,6 +615,11 @@ public class BlightHegemon extends Monster {
         if (rewriting() || invulnerableTime > 10 || isInvulnerableTo(source)) return false;
         Entity by = source.getEntity();
         if (by instanceof LivingEntity le && HiveMind.kin(le)) return false; // the Blight never fights itself
+        if (warded) {
+            playSound(SoundEvents.SHIELD_BLOCK, 2f, 0.5f);
+            invulnerableTime = 20;
+            return true; // its plates are closed round its cores
+        }
         float a = CombatRules.getDamageAfterAbsorb(amount, getArmorValue(), (float) getAttributeValue(Attributes.ARMOR_TOUGHNESS));
         HegemonHealth.Hit hit = health.hit(index < 0 ? 0 : index, a, exposed());
         if (hit.dealt() <= 0 && hit.severed().isEmpty()) {
@@ -646,6 +716,8 @@ public class BlightHegemon extends Monster {
     private void rewrite(int phase) {
         entityData.set(PHASE, phase);
         active.clear();
+        warded = false;
+        if (level() instanceof ServerLevel sl) com.jams.relicforge.blight.Crucibles.phaseChanged(sl, this);
         entityData.set(FOCUS, -1);
         HegemonGenome g = genome();
         SeededRandom rng = new SeededRandom(Seeds.combine(g.seed(), 0x5E3A11L + phase));
@@ -768,6 +840,9 @@ public class BlightHegemon extends Monster {
         if (health == null) health = new HegemonHealth(g, full = Hegemon.health(strain, 1), full);
         if (brain == null) brain = new SeededRandom(Seeds.combine(g.seed(), getUUID().getLeastSignificantBits()));
         if (now % 100 == 0) rescale(level);
+        com.jams.relicforge.blight.Crucibles.tend(level, this, now);
+        if (isRemoved()) return;
+        boolean setPiece = com.jams.relicforge.blight.HegemonSetPieces.tick(level, this, now);
         if (rewriting()) {
             rewriteTick(level, now);
             return;
@@ -788,6 +863,13 @@ public class BlightHegemon extends Monster {
             expose();
         }
         Vec3 before = position();
+        if (setPiece) {
+            // It holds its ground while a set piece plays.
+            if (target != null) face(target.position(), 0.6f);
+            if (g.locomotion() == Locomotion.STRIDER) feet(level, g, now, Vec3.ZERO);
+            moves(level, g, now);
+            return;
+        }
         switch (g.locomotion()) {
             case DRIFTER -> {
                 if (target != null) face(target.position(), 1.2f);
@@ -984,7 +1066,7 @@ public class BlightHegemon extends Monster {
                 it.remove();
             }
         }
-        if (!HegemonMoves.onBeat(now)) return;
+        if (!HegemonMoves.onBeat(now) || com.jams.relicforge.blight.HegemonSetPieces.busy(this)) return;
         // A Drifter holds still while it dips (your window); a Roller attacks only once it has stopped and opened.
         boolean open = act() == EXPOSE;
         if (g.locomotion() == Locomotion.DRIFTER && open || g.locomotion() == Locomotion.ROLLER && !open) return;
@@ -1196,6 +1278,7 @@ public class BlightHegemon extends Monster {
         super.die(source);
         if (bar != null) BlightBossBars.done(bar);
         playSound(SoundEvents.WARDEN_DEATH, 5f, 0.4f);
+        if (level() instanceof ServerLevel sl) com.jams.relicforge.blight.Crucibles.won(sl, this);
         if (level() instanceof ServerLevel && health != null) {
             // It all comes apart.
             List<Integer> all = new ArrayList<>();
@@ -1256,6 +1339,7 @@ public class BlightHegemon extends Monster {
         tag.putInt("Phase", phase());
         tag.putInt("Act", act());
         tag.putDouble("Full", full);
+        tag.putInt("Crucible", crucible);
         if (health != null) {
             tag.putLongArray("Hp", bits(health.health()));
             tag.putLongArray("Max", bits(health.maxima()));
@@ -1275,6 +1359,7 @@ public class BlightHegemon extends Monster {
         radius = tag.contains("Radius") ? tag.getInt("Radius") : 48;
         entityData.set(PHASE, Math.max(1, tag.getInt("Phase")));
         full = tag.contains("Full") ? tag.getDouble("Full") : Hegemon.health(strain, 1);
+        crucible = tag.contains("Crucible") ? tag.getInt("Crucible") : -1;
         HegemonGenome g = genome();
         if (g != null) {
             health = tag.contains("Hp") ? new HegemonHealth(g, doubles(tag.getLongArray("Hp")), doubles(tag.getLongArray("Max")), tag.getLongArray("Cut"))

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=false": {
+      "model": "relicforge:block/blight_lattice"
+    },
+    "half=true": {
+      "model": "relicforge:block/blight_lattice_half"
+    }
+  }
+}

@@ -41,6 +41,17 @@ public record BlightStrikePacket(int kind, int source, int target, double x, dou
     public static final int WAVE = 10;
     /** A sweep's tell: a fan of its reach ({@code size}) toward x/y/z. */
     public static final int SWEEP = 11;
+    /**
+     * A Hegemon's Blueprint: a wireframe box lit for {@code ticks}, then filled in. x/y/z its low corner; {@code target}
+     * packs its width, height and depth (blocks, a byte each).
+     */
+    public static final int BLUEPRINT = 12;
+    /**
+     * A Hegemon's Helix or Orrery: a ring round x/y/z of radius {@code size} for {@code ticks}, with a travelling gap.
+     * {@code target} packs the gap's starting angle (degrees, 9 bits), its way round (bit 9: anticlockwise) and the
+     * mode (bits 10-11: 0 a double helix tightening on the beat; 1 to 3 an Orrery ring, inner to outer).
+     */
+    public static final int HELIX = 13;
 
     public static void encode(BlightStrikePacket msg, FriendlyByteBuf buf) {
         buf.writeByte(msg.kind);

@@ -4179,3 +4179,58 @@ Jams: "Onto step 4". Not playtested.
   Tests: BlightHegemonGaitTest (frames round trip, planted feet don't slide and stay in reach, list and kneel).
 - Not yet: breaking the Crucible's own pieces as it moves (step 5), wall-climbing Coils, pathing round obstacles.
   Next: step 5, the Crucible.
+
+## rf199: Hegemons, part 3 step 5 (the Crucible, lattice, conduits, set pieces)
+
+Jams: "On to step 5". Not playtested.
+
+- core/blight/CruciblePlan: the Hegemon's hall, built like ThronePlan but larger (radius 40 + strain/10, max 64;
+  height 32 + (strain-100)/20, 32 to 48), darker and unfinished: floor rings every 12 lit only in broken stretches,
+  wall ribs stopping at their own heights, ceiling arms reaching part way in, 8 to 12 half-built lattice scaffolds
+  (hex frames, ragged posts) round the edge, no pillars. 3 to 6 conduits (3 + (strain-100)/100) run edge to edge
+  from glowing wall sockets in to 0.28 of the radius, never from the entry's side. The entry (origin, west corner)
+  keeps 8 blocks clear. grid(): floor cells 8 apart for columns.
+- core/blight/hegemon/HegemonLattice: pieces in plan coords {x,y,z,half}, built bottom up and taken down top first:
+  COLUMN (hex prism, clusters of 2-3 on the grid), RAMP (half a block a step, full steps only when out of room, a
+  landing 3 out from the core, posts every 6), HELIX (rib up the wall), BRIDGE (flat span), CAGE, WALL (Blueprint).
+  next(): a high core (middle 6.6+ up) with no way up gets a ramp, or a rib and a bridge where there's no room;
+  else columns for cover or a rib. routes(): BFS from the entry over floor cells, so nothing seals off every way
+  to its cores. MAX_STANDING 10.
+- core/blight/hegemon/HegemonSetPiece: the eight set pieces' selection (2, or 3 from strain 150, of those its parts
+  allow, falling back to Accretion and Blueprint; phase 3 adds Tessellate for Drifters/Orreries, Orrery for 6+
+  orbiting parts, else Blueprint) and their timing/shapes (accretion rings, helix radius/gap, tessellate hex cells
+  and paths, lantern slits, orrery gaps that line up every 4 beats, volley spokes). HegemonHealth.regrow(core),
+  healCores(share), coreParts().
+- Blocks: blight_lattice (half property, unbreakable, cutout truss texture) and blight_conduit (lit property, 6 px
+  high, strength 12 like the design says; breaking any block darkens the whole run). Textures from
+  tools/gen_blight_blocks.py.
+- blight/Crucibles (SavedData): grows a hall a slice a tick (6000 blocks), its seal back out (open) and conduits.
+  The Hegemon rises when someone walks 6 blocks in; the entry seals 60 s into the fight; if nobody is left standing
+  in it for 5 s (or its Hegemon goes missing) it resets: lattice gone, conduits relit, same genome next time. Its
+  death takes the lattice down and opens the seal. Lattice: the Hegemon plans every 12 s (8 s in phase 3), pieces
+  extrude 10 blocks a tick (set pieces 60), 400 a tick across all Hegemons, each block logged (saved), never into
+  a player's 1-block margin (it waits, then gives up on that block), never over the hall's own blocks; threads of
+  light from its nearest Loom (or core) to each block. It breaks logged lattice its hitboxes pass through (never
+  walls, floor or seals: they aren't logged). Lit conduits each regrow one plate or cage bar on the core they feed
+  every 6 s. A Hegemon whose Crucible reset without it discards itself.
+- blight/HegemonSetPieces: plays them, one at a time, first 15 s in, then 30 s after each ends; ordinary moves
+  wait and it holds its ground. Accretion (marked rings from the edge, columns punch up 30 ticks later and stay for
+  the phase), Helix (double strand round the wall, tightens on the beat; caught outside its gap: struck), Tessellate
+  (4 waves; cells near players light and drop a beat later, costing 30% health but never killing; a path per player
+  to it stays lit), Lantern (warded: no damage gets in; sight fan 7 ticks, then a beam sweeps each slit; cutting a
+  conduit ends it), Recursion (a blighted Vex per bud, up to 6; those alive after 20 s come home and heal 5% each),
+  Orrery (three rings round it, gaps align every 4 beats; it dips its core into reach), Volley (its crown's star,
+  then turned half a spoke), Blueprint (a cage, wall or ring of columns round each player as a wireframe for 3 s,
+  then filled; whoever's in the lines is struck; down after 15 s).
+- BlightStrikePacket BLUEPRINT (wireframe box) and HELIX (ring with a travelling gap; helix or orrery mode), drawn
+  in client/blight/BlightStrikes. Network PROTOCOL "52".
+- Debug: /relicforge blight crucible [seed] [strain] [class] grows one in its own pocket row (z = pocket row + 2
+  cells) and takes you in; crucible list; crucible visit <id> (a beaten one wakes again). Its seal leads back to
+  where you ran the command. Holds.travel/rescue know Crucibles.
+- tools/hegemon_preview/crucible.sh <strain> <seed> [rounds]: offline picture (project files blight/hegemon_crucible.png).
+  Tests: BlightCrucibleTest (size, closed hall and open entry, conduits joined edge to edge, unfinished with
+  scaffolds, pieces keep the rules and order, ramps climb half a block a step to their core, routes, conduit
+  regrowth, set piece selection and tells, helix, orrery chord, tessellate paths, bud healing).
+- Simplified: Tessellate's cells don't really fall away (the floor stays; you take the fall's cost); Lantern's
+  plates don't visibly close (a particle shell); Recursion's buds are Vexes, not copies of its moves. Not yet:
+  a Hold's own Crucible one cell below its Throne (step 6 spawning), Coils climbing walls, pathing round lattice.
