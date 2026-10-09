@@ -298,8 +298,8 @@ public final class ModBlocks {
             variant("mall_tile", MapColor.TERRACOTTA_WHITE, SoundType.STONE);
     public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> MALL_WALL =
             variant("mall_wall", MapColor.SAND, SoundType.STONE);
-    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> STOREFRONT =
-            variant("storefront", MapColor.COLOR_BLACK, SoundType.GLASS);
+    public static final RegistryObject<com.jams.relicforge.backrooms.ShopWindowBlock> STOREFRONT = BLOCKS.register("storefront",
+            () -> new com.jams.relicforge.backrooms.ShopWindowBlock(backrooms(MapColor.NONE, SoundType.GLASS))); // see-through (the Mall's polish)
     public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> SHUTTER = BLOCKS.register("shop_shutter",
             () -> new com.jams.relicforge.backrooms.BackroomsVariantBlock(backrooms(MapColor.METAL, SoundType.CHAIN).noOcclusion()));
     public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> MALL_LIGHT =
@@ -391,6 +391,18 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.GOLD, SoundType.GLASS).noOcclusion().noCollission(), 15));
     public static final RegistryObject<com.jams.relicforge.backrooms.HotelFixtureBlock> HOTEL_FIXTURE = BLOCKS.register("hotel_fixture",
             () -> new com.jams.relicforge.backrooms.HotelFixtureBlock(backrooms(MapColor.COLOR_BROWN, SoundType.WOOD).noOcclusion()));
+
+    // --- The Mall's polish: concourse furniture, shop signs, escalators. ---
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.MallDecorBlock> MALL_DECOR = BLOCKS.register("mall_decor",
+            () -> new com.jams.relicforge.backrooms.MallDecorBlock(backrooms(MapColor.QUARTZ, SoundType.METAL).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsFacingBlock> MALL_SIGN = BLOCKS.register("mall_sign",
+            () -> new com.jams.relicforge.backrooms.BackroomsFacingBlock(backrooms(MapColor.SAND, SoundType.STONE)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsFacingBlock> MALL_SIGN_LIT = BLOCKS.register("mall_sign_lit",
+            () -> new com.jams.relicforge.backrooms.BackroomsFacingBlock(backrooms(MapColor.SAND, SoundType.STONE).lightLevel(s -> 9)));
+    public static final RegistryObject<com.jams.relicforge.backrooms.EscalatorBlock> MALL_ESCALATOR = BLOCKS.register("mall_escalator",
+            () -> new com.jams.relicforge.backrooms.EscalatorBlock(() -> MALL_TILE.get().defaultBlockState(),
+                    backrooms(MapColor.METAL, SoundType.METAL).noOcclusion()));
 
     // --- rf176: the Pool Rooms' halls. ---
 

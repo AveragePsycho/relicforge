@@ -141,7 +141,8 @@ public class BackroomsPreview {
                     Tile.POOL_LADDER, Tile.RAILING, Tile.STEEL_STAIR, Tile.SHUTTER, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.SCONCE,
                     Tile.READING_LAMP, Tile.DEAD_PLANT, Tile.HOTEL_STAIR, Tile.SCHOOL_STAIR, Tile.LIBRARY_STAIR,
                     Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.HOTEL_LAMP, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.CHAIN,
-                    Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER -> false;
+                    Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER, Tile.STOREFRONT -> false;
+            case Tile.MALL_DECOR -> Tile.piecePart(t) == Tile.DECOR_SKYLIGHT;
             case Tile.BOILER -> (Tile.variant(t) & 3) != Tile.BOILER_FLUE;
             default -> true;
         };
@@ -167,6 +168,9 @@ public class BackroomsPreview {
         if (k == Tile.POOL_FIXTURE && Tile.piecePart(t) == Tile.POOL_PENDANT) return 15;
         if (k == Tile.HOTEL_CEILING && Tile.variant(t) == 3) return 14;
         if (k == Tile.SCONCE && ((Tile.variant(t) >> 2) & 3) != Tile.LAMP_DEAD) return 14;
+        if (k == Tile.MALL_DECOR && Tile.piecePart(t) == Tile.DECOR_SKYLIGHT) return 15; // the Mall's polish
+        if (k == Tile.MALL_DECOR && Tile.piecePart(t) == Tile.DECOR_DIRECTORY_TOP) return 6;
+        if (k == Tile.MALL_SIGN && Tile.signLit(t)) return 9;
         return 0;
     }
 
@@ -179,6 +183,8 @@ public class BackroomsPreview {
         if (k == Tile.MALL_LIGHT && Tile.variant(code) != Tile.LAMP_DEAD) return normal[1] < -0.5;
         if (k == Tile.HOTEL_CEILING && Tile.variant(code) == 3) return normal[1] < -0.5; // rf172: the atrium's laylight
         if (k == Tile.POOL_FIXTURE && Tile.piecePart(code) == Tile.POOL_PENDANT) return normal[1] < -0.5; // rf176
+        if (k == Tile.MALL_DECOR && Tile.piecePart(code) == Tile.DECOR_SKYLIGHT) return normal[1] < -0.5;
+        if (k == Tile.MALL_DECOR && Tile.piecePart(code) == Tile.DECOR_DIRECTORY_TOP) return Math.abs(normal[1]) < 0.5;
         return false;
     }
 
@@ -291,17 +297,22 @@ public class BackroomsPreview {
             case Tile.STEAM_VENT -> b = "steam_vent";
             case Tile.BOILER -> { b = "boiler"; p.put("part", "" + (v & 3)); p.put("facing", DIR[(v >> 3) & 3]); }
             case Tile.STEEL_STAIR, Tile.POOL_STAIR -> {
-                b = Tile.kind(code) == Tile.STEEL_STAIR ? "steel_stairs" : "pool_tile_stairs";
+                b = Tile.kind(code) == Tile.STEEL_STAIR ? ((v & Tile.ESCALATOR) != 0 ? "mall_escalator" : "steel_stairs") : "pool_tile_stairs";
                 p.put("facing", DIR[v & 3]);
                 p.put("half", (v & 4) != 0 && Tile.kind(code) == Tile.POOL_STAIR ? "top" : "bottom");
+                if (b.equals("mall_escalator")) p.put("far", "" + ((v & Tile.ESCALATOR_FAR) != 0));
                 p.put("shape", "straight");
             }
             case Tile.POOL_LADDER -> { return null; }
             // ---- rf156: the Mall, the Hotel, the School, the Library ----
             case Tile.MALL_TILE -> { b = "mall_tile"; p.put("variant", "" + Math.min(9, v)); }
-            case Tile.MALL_WALL -> { b = "mall_wall"; p.put("variant", "" + ((v & 3) == 2 ? 4 + ((v >> 2) & 3) : v & 3)); }
+            case Tile.MALL_WALL -> {
+                b = "mall_wall";
+                p.put("variant", "" + (v >= Tile.MALL_SKIRTING ? (v == Tile.MALL_SKIRTING ? 8 : v == Tile.MALL_CLADDING ? 2 : 9)
+                        : (v & 3) == 2 ? 4 + ((v >> 2) & 3) : v & 3));
+            }
             case Tile.STOREFRONT -> { b = "storefront"; p.put("variant", "" + Math.min(9, v)); }
-            case Tile.SHUTTER -> b = "shop_shutter";
+            case Tile.SHUTTER -> { b = "shop_shutter"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.MALL_LIGHT, Tile.CHANDELIER, Tile.PENDANT, Tile.READING_LAMP -> {
                 b = switch (Tile.kind(code)) {
                     case Tile.MALL_LIGHT -> "mall_light";
@@ -328,8 +339,11 @@ public class BackroomsPreview {
             case Tile.LIBRARY_FLOOR -> { b = "library_floor"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.LIBRARY_WALL -> { b = "library_wall"; p.put("variant", "" + Math.min(9, v)); }
             // ---- rf161 ----
-            case Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER -> {
+            case Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE,
+                    Tile.LOUNGER, Tile.MALL_DECOR, Tile.MALL_SIGN -> {
                 b = switch (Tile.kind(code)) {
+                    case Tile.MALL_DECOR -> "mall_decor";
+                    case Tile.MALL_SIGN -> Tile.signLit(code) ? "mall_sign_lit" : "mall_sign";
                     case Tile.HOTEL_FURNITURE -> "hotel_furniture";
                     case Tile.HOTEL_PAINTING -> "hotel_painting";
                     case Tile.MACHINE -> "machine";
@@ -377,6 +391,8 @@ public class BackroomsPreview {
     record Part(List<Box> boxes, int rx, int ry) {}
 
     static final Map<String, BufferedImage> TEXTURES = new HashMap<>();
+    /** Textures a translucent model draws (glass): their part-clear pixels tint what's behind instead of hiding it. */
+    static final java.util.Set<BufferedImage> GLASS = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     static final Map<String, List<Box>> MODELS = new HashMap<>();
     static final Map<Integer, List<Part>> BAKED = new HashMap<>();
 
@@ -433,9 +449,11 @@ public class BackroomsPreview {
             JsonArray elements = null;
             String parent = r;
             List<JsonObject> chain = new ArrayList<>();
+            boolean glass = false;
             while (parent != null && parent.startsWith("relicforge:")) {
                 JsonObject m = json("models/" + parent.substring("relicforge:".length()) + ".json");
                 chain.add(m);
+                if (m.has("render_type") && m.get("render_type").getAsString().endsWith("translucent")) glass = true;
                 parent = m.has("parent") ? m.get("parent").getAsString() : null;
             }
             for (int i = chain.size() - 1; i >= 0; i--) {
@@ -455,6 +473,7 @@ public class BackroomsPreview {
                     double[] uv = fo.has("uv") ? new double[] {fo.getAsJsonArray("uv").get(0).getAsDouble(), fo.getAsJsonArray("uv").get(1).getAsDouble(),
                             fo.getAsJsonArray("uv").get(2).getAsDouble(), fo.getAsJsonArray("uv").get(3).getAsDouble()} : defaultUv(e.getKey(), f, t);
                     faces[List.of(DIR).indexOf(e.getKey())] = new Face(texture(tr), uv);
+                    if (glass) GLASS.add(texture(tr));
                 }
                 boxes.add(new Box(new double[] {f[0] / 16, f[1] / 16, f[2] / 16}, new double[] {t[0] / 16, t[1] / 16, t[2] / 16}, faces));
             }
@@ -596,10 +615,11 @@ public class BackroomsPreview {
                 int tw = f.tex.getWidth();
                 int px = Math.min(tw - 1, Math.max(0, (int) Math.floor(u / 16 * tw))), py = Math.min(tw - 1, Math.max(0, (int) Math.floor(v / 16 * tw)));
                 int argb = f.tex.getRGB(px, py);
-                if ((argb >>> 24) < 128) continue;
+                boolean glass = GLASS.contains(f.tex);
+                if ((argb >>> 24) < (glass ? 8 : 128)) continue;
                 double[] nm = new double[3];
                 nm[axis] = neg ? -1 : 1;
-                best = new Hit(t0, fromModel(nm, part.rx, part.ry), argb & 0xFFFFFF, 1);
+                best = new Hit(t0, fromModel(nm, part.rx, part.ry), argb & 0xFFFFFF, glass ? Math.min(1, (argb >>> 24) / 255.0) : 1);
             }
         }
         return best;
@@ -662,8 +682,9 @@ public class BackroomsPreview {
         return switch (Tile.kind(code)) {
             case Tile.DOOR_LOWER, Tile.DOOR_UPPER, Tile.LIGHT, Tile.LIGHT_FLICKER, Tile.LIGHT_DEAD,
                     Tile.SODIUM_LAMP, Tile.CAR, Tile.RAILING, Tile.GLASS_RAIL, Tile.WOOD_RAIL, Tile.CHANDELIER, Tile.PENDANT,
-                    Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_LAMP, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER -> true;
+                    Tile.HOTEL_FURNITURE, Tile.HOTEL_PAINTING, Tile.MACHINE, Tile.MALL_FIXTURE, Tile.PROCESS, Tile.PRODUCT, Tile.ROOM_DOOR, Tile.HOTEL_LAMP, Tile.HOTEL_FIXTURE, Tile.POOL_FIXTURE, Tile.LOUNGER, Tile.MALL_DECOR -> true;
             case Tile.CEILING -> Tile.variant(code) == Tile.VENT;
+            case Tile.STEEL_STAIR -> (Tile.variant(code) & Tile.ESCALATOR) != 0; // its balustrade stands up into the step above
             case Tile.WALL, Tile.BASEBOARD, Tile.CROWN -> Tile.decor(code) == Tile.OUTLET || Tile.decor(code) == Tile.WALL_VENT;
             default -> false;
         };
@@ -689,6 +710,7 @@ public class BackroomsPreview {
         double mx = (sx > 0 ? x + 1 - o[0] : o[0] - x) * ix, my = (sy > 0 ? y + 1 - o[1] : o[1] - y) * iy, mz = (sz > 0 ? z + 1 - o[2] : o[2] - z) * iz;
         double t = 0;
         boolean inWater = wet(at(x, y, z));
+        double tGlass = 0; // past a pane of glass already drawn
         for (int step = 0; step < 400 && t < FOG_FAR + 2; step++) {
             double next = Math.min(mx, Math.min(my, mz));
             int code = at(x, y, z);
@@ -710,7 +732,8 @@ public class BackroomsPreview {
             }
             // Partitions stand a block and a half tall: their top half shows in the cell above.
             int under = at(x, y - 1, z);
-            Hit tall = Tile.kind(under) == Tile.PARTITION ? traceBlock(under, x, y - 1, z, o, d, t, next) : null;
+            double t0 = Math.max(t, tGlass);
+            Hit tall = Tile.kind(under) == Tile.PARTITION ? traceBlock(under, x, y - 1, z, o, d, t0, next) : null;
             if (tall != null) {
                 code = under;
             }
@@ -719,12 +742,31 @@ public class BackroomsPreview {
                 for (int[] n : NEIGHBOURS) {
                     int nc = at(x + n[0], y + n[1], z + n[2]);
                     if (!protrudes(nc)) continue;
-                    Hit h = traceBlock(nc, x + n[0], y + n[1], z + n[2], o, d, t, next);
+                    Hit h = traceBlock(nc, x + n[0], y + n[1], z + n[2], o, d, t0, next);
                     if (h != null && (tall == null || h.t < tall.t)) { tall = h; code = nc; }
                 }
             }
             if (tall != null || Tile.kind(code) != Tile.AIR && Tile.kind(code) != Tile.WATER) {
-                Hit hit = tall != null ? tall : traceBlock(code, x, y, z, o, d, t, next);
+                Hit hit = tall != null ? tall : traceBlock(code, x, y, z, o, d, t0, next);
+                if (hit != null && hit.alpha < 1) {
+                    // Glass: tint by what it shows, then look on through it.
+                    double[] p = {o[0] + d[0] * hit.t, o[1] + d[1] * hit.t, o[2] + d[2] * hit.t};
+                    double[] l = shade(p, hit.normal);
+                    double f = fog(hit.t);
+                    for (int i = 0; i < 3; i++) {
+                        double c = ((hit.rgb >> (16 - 8 * i)) & 255) / 255.0 * l[i];
+                        col[i] += through * hit.alpha * (c * (1 - f) + FOG[i] * f);
+                    }
+                    through *= 1 - hit.alpha;
+                    tGlass = hit.t + 1e-4;
+                    hit = null;
+                    tall = null;
+                    code = at(x, y, z);
+                    // Anything else in this cell past the glass (furniture behind a rail).
+                    if (Tile.kind(code) != Tile.AIR && Tile.kind(code) != Tile.WATER && Tile.kind(code) != Tile.STOREFRONT
+                            && Tile.kind(code) != Tile.GLASS_RAIL) hit = traceBlock(code, x, y, z, o, d, tGlass, next);
+                    if (hit != null && hit.alpha < 1) hit = null;
+                }
                 if (hit != null) {
                     double[] p = {o[0] + d[0] * hit.t, o[1] + d[1] * hit.t, o[2] + d[2] * hit.t};
                     // A sodium lamp's lens is the underside of its housing, hung below the block.
