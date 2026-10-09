@@ -2363,11 +2363,13 @@ of a focus); 4A shard essences, Facsimile parts and vanilla reagents; 5A draught
   the four games played on the real game classes (Grind, Steep, Distil, Seal), the three forms, the toxicity meter,
   rune seals and array doses (`core/guide/visual/*Demo`, `LabMap`, shared art in `AlchemyArt`).
 
-## The Blight (design agreed; step 1 built in rf168)
+## The Blight (design agreed; steps 1-2 built in rf168-rf169)
 
 A hive mind that takes any creature (other mods' too), modifying it rather than replacing it, and the next danger after
 Facsimiles; scales endlessly with strain. Full design in project files `blight/` (three docs). Step 1: blighted
 creatures (strain, mutations rolled, hive colour by aspect) and the lattice look drawn over any model. See HANDOFF rf168.
+Step 2 (rf169): the creature's own model is mangled (limbs float off at the joint, the head lifts over a lit core) and the
+Blight's growths (comb, crowns, cores, chitin, buds, threads) grow on it, read from any model's part tree.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
 ## Open questions and known gaps

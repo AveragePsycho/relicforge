@@ -38,12 +38,16 @@ public final class ClientBlight {
 
     @SubscribeEvent
     public static void onLeave(EntityLeaveLevelEvent event) {
-        if (event.getLevel().isClientSide()) LOOKS.remove(event.getEntity().getId());
+        if (event.getLevel().isClientSide()) {
+            LOOKS.remove(event.getEntity().getId());
+            BlightMangler.forget(event.getEntity().getId());
+        }
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         LOOKS.clear();
         BlightTextures.clear();
+        BlightMangler.clear();
     }
 }

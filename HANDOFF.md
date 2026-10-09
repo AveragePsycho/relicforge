@@ -3520,3 +3520,28 @@ chitin, one hive light per Hive; never eyes, mouths, teeth, hands, faces or fles
   of this step's real `Rot` output: project files `blight/step1_lattice.png`.
 - **Check in game:** the rot layer over villagers (it covers profession clothing), baby animals, horses with markings,
   modded mobs; seam glow with shader packs; z-fighting on any model that draws its own skin twice.
+
+## rf169: the Blight, step 2 (mangling and growths)
+
+Any model's own parts are moved and grown on, from its part tree; nothing is replaced. Blighted (strain 2+) adults only;
+infected creatures and babies keep their shape.
+- **Core** `core/blight` (`BlightMangleTest`, 6): `Anatomy` reads a part tree (pivots, rotations, boxes) and finds the
+  body (by name, else the biggest box with most parts joined to it), head (name, else shape), limbs (leg/arm names,
+  else long thin parts off the body; tails, wings, ears, horns, jaws, hats excluded) and twins (hat over head, sleeve
+  over arm, which move with them). `Mangle.plan(anatomy, seed, stage, mutations)` is deterministic: comb on the back
+  (always), resin nodules (RESIN), crown (CROWN), core (CORE), buds (BUDDING: small copies of its own head off the
+  shoulder), detached limbs (REACH 1, deep +2: shortened to 68-76% and floated off the joint, bobbing), lifted head
+  (deep, 65%: hovers over a lit core at the neck, tilted), tethers up toward the Hive (1, or 3 with TETHER).
+- **Client** `client/blight`: `ModelAnatomy` reads any `EntityModel` (hierarchical root, else its ModelPart fields;
+  ModelPart children/cubes by reflection, by type, so it works unmapped), cached per model. `BlightMangler` hides
+  every part (`skipDraw`) in `RenderLivingEvent.Pre` (LOWEST) when the plan moves parts and restores every part in
+  `Post`; a model hidden by a lost Post is fixed on its next Pre. `BlightLayer` is now inserted **first** in each
+  renderer's layer list (reflection; falls back to last) so it moves the parts, draws the skin, and every later layer
+  (held items, armour, eyes) follows the moved parts. `BlightDraw`: growths as chitin cubes and lit `eyes` cubes,
+  threads across gaps, buds drawn with skin + rot + seams.
+- **Preview** (offline, the real plan on vanilla-shaped cow and zombie fixtures): project files `blight/step2_mangle.png`.
+- **Check in game:** models whose `setupAnim` changes `skipDraw` or `visible` (the restore keeps the values from Pre);
+  renderers drawing with translucent types (the skin redraw is cutout); held items and armour following detached arms;
+  modded models with odd part trees (the anatomy needs a body, else no mangling); multipart/GeckoLib mobs (no
+  `ModelPart` tree, so lattice only if a skin exists, no mangling); performance with `blight area` on a big herd.
+- **Next (step 3):** mutations' behaviour, hostility for passive mobs, hive-mind alerts.
