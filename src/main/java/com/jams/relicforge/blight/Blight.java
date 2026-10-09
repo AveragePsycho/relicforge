@@ -163,6 +163,7 @@ public final class Blight {
         attributes(mob, s);
         mob.setHealth(mob.getMaxHealth());
         BlightBehaviour.turned(mob, s);
+        BlightRewards.turned(mob, s);
     }
 
     /** A blighted creature's strain rises with its Hive (its share of health kept, its mutations added to). */

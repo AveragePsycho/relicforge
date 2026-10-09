@@ -168,6 +168,9 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.QUENCH_TROUGH.get(), new Item.Properties()));
     // The alchemy lab (rf113).
     public static final RegistryObject<BlockItem> ATHANOR = ITEMS.register("athanor", () -> new BlockItem(ModBlocks.ATHANOR.get(), new Item.Properties()));
+    /** Hive ichor: what blighted creatures bleed; an alchemy reagent and an artifact material. */
+    public static final RegistryObject<Item> BLIGHT_ICHOR = ITEMS.register("blight_ichor",
+            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final RegistryObject<BlockItem> BLIGHT_HEART = ITEMS.register("blight_heart", () -> new BlockItem(ModBlocks.BLIGHT_HEART.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_CHITIN = ITEMS.register("blight_chitin", () -> new BlockItem(ModBlocks.BLIGHT_CHITIN.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_COMB = ITEMS.register("blight_comb", () -> new BlockItem(ModBlocks.BLIGHT_COMB.get(), new Item.Properties()));

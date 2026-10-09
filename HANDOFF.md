@@ -3828,3 +3828,21 @@ times a frame (skin, rot, seams), with two JOML matrices made per box per pass.
 - `FacsimileModel.draw` reuses scratch matrices and converts a frame once for all cubes that share it.
 - Result: Hollowed max 420 up close (277 average), about 150 average far off; the close-up look is unchanged.
 
+## rf185: the Blight, step 5 (rewards)
+
+Numbers in `core/blight/BlightLoot` (`BlightLootTest`, 2; `ArtifactTest.theBlightDropsIchor`).
+- **Relics carried** (`blight/BlightRewards.turned`, from `Blight.blight`, once per creature, never buds): chance
+  15% + strain/60 (always from 51); 1 relic plus one per 40 strain (max 3), level 1 + strain/20 (max 8); each rank
+  rolled by `BlightLoot.rarity`: Common fades out by 60, Rare grows, Fabled from 30, Mythic from 75. Drops through the
+  usual bearer drop rules.
+- **Kills by a player**: Assimilation XP 15 + 3 x strain; Hive Ichor 1 + strain/25 (+ looting); an artifact
+  4% + strain/400 (max 50%), new `ArtifactGenerator.Source.BLIGHT`, whose only material is `blight_ichor`.
+- **Hearts**: XP now 300 + 40 x strain (`BlightLoot.heartXp`), and drop a relic and an artifact ranked as strain + 30,
+  plus ichor.
+- **Hive Ichor** (`blight_ichor`, texture from `tools/gen_blight_blocks.py`): alchemy reagent (spite, potency, resolve;
+  psychic; toxicity 5) and artifact material (all categories, tier 4, might and health regen, set **Hivebound**: 2
+  might 4 and health regen 0.2; 4 when struck 30% a 4-block lash for half the hit). Both in `DefaultArtifactPool`
+  (shipped JSON exported from it).
+- Not done from the design: corrupt infusions and a Blight resistance draught (alchemy outcomes), regional strain
+  pushback beyond Heart kills. Next: Amalgams and the Hive Lord.
+

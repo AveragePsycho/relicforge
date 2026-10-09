@@ -1,0 +1,14 @@
+{
+  "item": "relicforge:blight_ichor",
+  "aspects": {
+    "spite": 1.6,
+    "potency": 1.0,
+    "resolve": 0.6
+  },
+  "element": "psychic",
+  "rarity": "rare",
+  "toxicity": 5,
+  "fineness": 0.75,
+  "bloom": 0.5,
+  "volatility": 0.35
+}

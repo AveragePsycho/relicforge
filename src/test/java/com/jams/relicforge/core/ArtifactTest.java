@@ -104,6 +104,17 @@ class ArtifactTest {
     }
 
     @Test
+    void theBlightDropsIchor() {
+        for (long seed = 0; seed < 100; seed++) {
+            for (Rarity r : List.of(Rarity.UNCOMMON, Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
+                ArtifactGenome g = GEN.generate(seed, ArtifactGenerator.Request.of(r, ArtifactGenerator.Source.BLIGHT)).orElseThrow();
+                assertEquals("blight_ichor", g.material());
+                assertNotNull(ArtifactProfile.of(g, POOL));
+            }
+        }
+    }
+
+    @Test
     void dropsComeOutOfWhatTheirSourceCarries() {
         for (ArtifactGenerator.Source s : List.of(ArtifactGenerator.Source.BEARER, ArtifactGenerator.Source.FACSIMILE, ArtifactGenerator.Source.MUTANT)) {
             Set<String> mats = new HashSet<>();

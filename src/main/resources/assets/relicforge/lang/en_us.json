@@ -3242,5 +3242,7 @@
   "block.relicforge.blight_comb": "Blight Comb",
   "block.relicforge.blight_vein": "Blight Veins",
   "block.relicforge.blight_cocoon": "Blight Cocoon",
-  "blight.relicforge.hive_dies": "The Hive dies. Its veins begin to recede."
+  "blight.relicforge.hive_dies": "The Hive dies. Its veins begin to recede.",
+  "item.relicforge.blight_ichor": "Hive Ichor",
+  "artifact.relicforge.material.blight_ichor": "Hive ichor"
 }

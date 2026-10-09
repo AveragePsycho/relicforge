@@ -220,6 +220,10 @@ public final class DefaultArtifactPool {
                 lines(StatLine.of("might", 2, 4)), "Mutant", "Carapace");
         material(m, "mutant_heart", 4, Rarity.UNCOMMON, TRINKET, Set.of("mutant"), "", "mutant", "relicforge:mutant_heart", 0xA3243B,
                 nums("power", 1.4), lines(StatLine.of("vitality", 3, 5), StatLine.of("health_regen", 0.2, 0.4)), "Heartbound", "Throbbing");
+        // The Blight, step 5: what blighted creatures bleed.
+        material(m, "blight_ichor", 6, Rarity.UNCOMMON, ALL, Set.of("blight"), "", "hive", "relicforge:blight_ichor", 0x1E2A26,
+                nums("power", 1.3, "durability", 2.2, "tool_durability", 7, "toughness", 2, "mining_speed", 9, "tier", 4),
+                lines(StatLine.of("might", 2, 4), StatLine.of("health_regen", 0.1, 0.25)), "Ichor", "Hivebound");
     }
 
     // --- affixes ----------------------------------------------------------------------------
@@ -362,6 +366,10 @@ public final class DefaultArtifactPool {
                 bonus(lines(StatLine.fixed("might", 4), StatLine.fixed("vitality", 4))),
                 new ArtifactSet.Bonus(lines(StatLine.fixed("toughness", 0.2)), List.of(),
                         List.of(rule("kill", Map.of(), EffectSpec.of("heal", "share", 0.4, "target", "self")))));
+        set(s, "hive", "Hivebound",
+                bonus(lines(StatLine.fixed("might", 4), StatLine.fixed("health_regen", 0.2))),
+                new ArtifactSet.Bonus(List.of(), List.of(), List.of(rule("struck", Map.of("chance", 0.3),
+                        EffectSpec.of("area", "radius", 4, "effects", List.of(EffectSpec.of("damage", "share", 0.5)))))));
     }
 
     // --- builders ---------------------------------------------------------------------------

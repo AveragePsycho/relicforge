@@ -25,7 +25,7 @@ public final class ArtifactGenerator {
 
     /** Where a piece turned up, which decides what it can be made of. The forge takes anything. */
     public enum Source {
-        BEARER, FACSIMILE, MUTANT, FORGE;
+        BEARER, FACSIMILE, MUTANT, BLIGHT, FORGE;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);

@@ -296,9 +296,10 @@ public final class Hives extends SavedData {
         hs.setDirty();
         level.playSound(null, h.heart, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 3, 0.6f);
         if (by != null) {
-            StatService.award(by, 300 + strain * 20L);
+            StatService.award(by, com.jams.relicforge.core.blight.BlightLoot.heartXp(strain));
             ExperienceOrb.award(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), 50 + strain);
         }
+        BlightRewards.heart(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), strain);
         Component msg = Component.translatable("blight.relicforge.hive_dies");
         for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(h.heart, h.radius() + 32)) p.displayClientMessage(msg, true);
     }

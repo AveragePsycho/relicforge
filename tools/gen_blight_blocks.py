@@ -150,6 +150,28 @@ def cocoon():
     return base, glow
 
 
+def ichor():
+    """Hive ichor (an item): a bead of black resin with a lit seam of hive light (Hollow's teal) through it."""
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            dx, dy = (x - 7.5) / 5.5, (y - 8.5) / 6.5
+            top = (y - 2.5) / 6.0  # a drop: narrow at the top
+            if dy < 0:
+                dx /= max(0.15, 1 + dy * 0.9)
+            r = dx * dx + dy * dy
+            if r > 1 or top < 0:
+                continue
+            v = int(18 + 30 * (1 - r))
+            c = (v, v + 4, v + 6, 255)
+            if abs(dx * 0.8 - dy * 0.5 + 0.1) < 0.12 and r < 0.85:
+                c = (70, 255, 200, 255)
+            if (x - 5) ** 2 + (y - 8) ** 2 < 2:
+                c = (150, 160, 170, 255)  # the gloss
+            im.putpixel((x, y), c)
+    return im
+
+
 def overlay_cube(base, glow, particle=None):
     """A full cube with its base texture and a tinted overlay just outside it."""
     faces = lambda tex, tint: {f: dict({"texture": tex}, **({"tintindex": 0} if tint else {})) for f in ("down", "up", "north", "south", "west", "east")}
@@ -230,6 +252,11 @@ def main():
 
     for name in ("blight_chitin", "blight_comb", "blight_heart"):
         save(os.path.join(ITEMS, name + ".json"), {"parent": "relicforge:block/" + name})
+
+    item_tex = os.path.join(ROOT, "textures", "item")
+    os.makedirs(item_tex, exist_ok=True)
+    ichor().save(os.path.join(item_tex, "blight_ichor.png"))
+    save(os.path.join(ITEMS, "blight_ichor.json"), {"parent": "item/generated", "textures": {"layer0": "relicforge:item/blight_ichor"}})
 
 
 if __name__ == "__main__":

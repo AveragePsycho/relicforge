@@ -1,0 +1,22 @@
+{
+  "weight": 6,
+  "min_rarity": "uncommon",
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "sources": ["blight"],
+  "numbers": {
+    "durability": 2.2,
+    "mining_speed": 9,
+    "power": 1.3,
+    "tier": 4,
+    "tool_durability": 7,
+    "toughness": 2
+  },
+  "leanings": [
+    {"stat": "might", "min": 2, "max": 4},
+    {"stat": "health_regen", "min": 0.1, "max": 0.25}
+  ],
+  "set": "hive",
+  "repair": "relicforge:blight_ichor",
+  "tint": "#1E2A26",
+  "words": ["Ichor", "Hivebound"]
+}

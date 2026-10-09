@@ -1,0 +1,28 @@
+{
+  "name": "Hivebound",
+  "bonuses": {
+    "2": {
+      "stats": [
+        {"stat": "might", "value": 4},
+        {"stat": "health_regen", "value": 0.2}
+      ]
+    },
+    "4": {
+      "rules": [
+        {
+          "when": "struck",
+          "if": {"chance": 0.3},
+          "do": [
+            {
+              "type": "area",
+              "radius": 4,
+              "effects": [
+                {"type": "damage", "share": 0.5}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
