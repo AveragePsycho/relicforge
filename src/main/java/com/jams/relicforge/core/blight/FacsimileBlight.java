@@ -51,7 +51,11 @@ public final class FacsimileBlight {
     public record Extra(Mat4 frame, BodyPart.Cube cube, double stretch, long salt) {}
 
     /** A copy of a bone and all hung on it, placed by {@code at} in the bone's own frame. */
-    record Copy(int bone, Mat4 at) {}
+    /**
+     * A copy of a bone's subtree at {@code at}, {@code scale} of its size. {@code rank} is how much it can be spared: 0 the
+     * crown's heads, 1 a limb's first copy, 2 later fan copies, 3 copies of copies. Far away, the higher ranks go.
+     */
+    record Copy(int bone, Mat4 at, double scale, int rank, boolean spins) {}
 
     final int stage;
     /** Shattered bones: their cubes broken into twisting slabs (long ones) or nested cells (bulky ones). */
@@ -59,8 +63,7 @@ public final class FacsimileBlight {
     final List<Copy> copies = new ArrayList<>();
     /** Each bone's subtree (itself first), for copies. */
     private int[][] subtree;
-    /** Head copies turn round the head: which copies, and how fast (degrees a tick). */
-    private final List<Integer> spinning = new ArrayList<>();
+    /** How fast the head copies turn round the head (degrees a tick). */
     private double spin;
 
     private FacsimileBlight(Anatomy anatomy, Mangle growths, int bones, int stage) {
@@ -154,7 +157,10 @@ public final class FacsimileBlight {
                 default -> {}
             }
         }
-        if (deep) f.copies(body, rng);
+        if (deep) {
+            f.copies(body, rng);
+            f.copies.sort(java.util.Comparator.comparingInt(Copy::rank)); // the ones spared last first, for the budget
+        }
         return f;
     }
 
@@ -189,7 +195,7 @@ public final class FacsimileBlight {
             for (int k = 1; k <= count; k++) {
                 double scale = Math.pow(0.72, k);
                 double ang = step * k * (p.side() < 0 ? -1 : 1);
-                copies.add(new Copy(i, Mat4.identity().rotate(0, 0, ang).scale(scale, scale, scale)));
+                copies.add(new Copy(i, Mat4.identity().rotate(0, 0, ang).scale(scale, scale, scale), scale, k == 1 ? 1 : 2, false));
             }
         }
         // A crown of heads.
@@ -205,15 +211,13 @@ public final class FacsimileBlight {
                     Mat4 ring = Mat4.identity().translate(c[0], hb[4], c[2]).rotate(0, 360.0 * k / count, 0)
                             .translate(0, size * 0.15, size * 0.62).rotate(-38, 0, 0);
                     Mat4 at = ring.scale(0.42, 0.42, 0.42).translate(-c[0], -c[1], -c[2]);
-                    spinning.add(copies.size());
-                    copies.add(new Copy(head, at));
+                    copies.add(new Copy(head, at, 0.42, 0, true));
                     if (hollowed) {
                         // Copies of the copy: a smaller crown on each small head.
                         for (int q = 0; q < 3; q++) {
                             Mat4 sub = Mat4.identity().translate(c[0], hb[4], c[2]).rotate(0, 120.0 * q + 60, 0)
                                     .translate(0, size * 0.15, size * 0.62).rotate(-38, 0, 0).scale(0.42, 0.42, 0.42).translate(-c[0], -c[1], -c[2]);
-                            spinning.add(copies.size());
-                            copies.add(new Copy(head, at.mul(sub)));
+                            copies.add(new Copy(head, at.mul(sub), 0.42 * 0.42, 3, true));
                         }
                     }
                 }
@@ -240,33 +244,57 @@ public final class FacsimileBlight {
      * never shows an eye or a mouth.
      */
     public List<Extra> warp(BodyAssembly.Assembled body, Mat4[] frames, double time) {
+        return warp(body, frames, time, DETAIL_NEAR);
+    }
+
+    /** Detail levels for {@link #warp}: up close everything, middle distance fewer copies and cells, far only shards. */
+    public static final int DETAIL_FAR = 0, DETAIL_MID = 1, DETAIL_NEAR = 2;
+
+    /** The most boxes a blighted Facsimile adds at each stage (Blighted, Deep, Hollowed): its draw cost's ceiling. */
+    public static int budget(int stage) {
+        return stage >= Strain.HOLLOWED ? 420 : stage >= Strain.DEEP ? 280 : 140;
+    }
+
+    /**
+     * This frame's shards and copies at a level of {@code detail}: far off, no copies but the crown and no cells within
+     * cells, and fewer slabs. The body's own shards are always all drawn (a missing one is a hole); copies stop at
+     * {@link #budget} boxes, the ones that can best be spared first.
+     */
+    public List<Extra> warp(BodyAssembly.Assembled body, Mat4[] frames, double time, int detail) {
         List<Extra> out = new ArrayList<>();
         List<BodyAssembly.Placed> bones = body.bones();
         double gap = stage >= Strain.HOLLOWED ? 3.0 : stage >= Strain.DEEP ? 1.8 : 0.8;
         double twist = stage >= Strain.HOLLOWED ? 45 : stage >= Strain.DEEP ? 30 : 12;
-        int depth = stage >= Strain.HOLLOWED ? 2 : stage >= Strain.DEEP ? 1 : 0;
+        int depth = Math.min(detail, stage >= Strain.HOLLOWED ? 2 : stage >= Strain.DEEP ? 1 : 0);
+        int budget = budget(stage);
         for (int i = 0; i < bones.size() && i < frames.length; i++) {
             if (!shattered[i]) continue;
             BodyAssembly.Placed p = bones.get(i);
             int c = 0;
             for (BodyPart.Cube cube : p.cubes()) {
-                shatter(out, frames[i], dark(cube), p.stretch(), gap, twist, depth, time, i * 977L + (c++) * 131L);
+                shatter(out, frames[i], dark(cube), p.stretch(), gap, twist, depth, detail == DETAIL_FAR ? 3 : 5, time, i * 977L + (c++) * 131L);
             }
         }
         for (int k = 0; k < copies.size(); k++) {
             Copy cp = copies.get(k);
+            if (cp.rank() > detail + 1) break; // sorted by rank
             if (cp.bone() >= frames.length) continue;
             Mat4 root = frames[cp.bone()];
             Mat4 at = cp.at();
-            if (spinning.contains(k)) at = Mat4.identity().rotate(0, time * spin, 0).mul(at);
+            if (cp.spins()) at = Mat4.identity().rotate(0, time * spin, 0).mul(at);
             // Copy = root * at * root^-1, applied to every bone hung on it.
             Mat4 t = root.mul(at).mul(Mangle.invertRigid(root));
             for (int j : subtree[cp.bone()]) {
                 if (j >= frames.length || hidden[j] && !shattered[j]) continue;
                 BodyAssembly.Placed p = bones.get(j);
                 int c = 0;
+                Mat4 frame = null;
                 for (BodyPart.Cube cube : p.cubes()) {
-                    out.add(new Extra(t.mul(frames[j]).scale(1, p.stretch(), 1), dark(cube), p.stretch(), j * 977L + (c++) * 131L + k * 7919L));
+                    c++;
+                    if (tiny(cube, p.stretch(), cp.scale())) continue; // a talon at a fifth of its size is a speck
+                    if (out.size() >= budget) return out;
+                    if (frame == null) frame = t.mul(frames[j]).scale(1, p.stretch(), 1);
+                    out.add(new Extra(frame, dark(cube), p.stretch(), j * 977L + (c - 1) * 131L + k * 7919L));
                 }
             }
         }
@@ -279,7 +307,7 @@ public final class FacsimileBlight {
      * cell into eight again. Small ones just come loose a little.
      */
     private static void shatter(List<Extra> out, Mat4 frame, BodyPart.Cube cube, double stretch, double gap, double twist, int depth,
-                                double time, long salt) {
+                                int slabs, double time, long salt) {
         double[] lo = {Math.min(cube.from()[0], cube.to()[0]), Math.min(cube.from()[1], cube.to()[1]), Math.min(cube.from()[2], cube.to()[2])};
         double[] hi = {Math.max(cube.from()[0], cube.to()[0]), Math.max(cube.from()[1], cube.to()[1]), Math.max(cube.from()[2], cube.to()[2])};
         double[] size = {hi[0] - lo[0], (hi[1] - lo[1]) * stretch, hi[2] - lo[2]};
@@ -287,7 +315,7 @@ public final class FacsimileBlight {
         double mid = Math.max(Math.min(size[0], size[1]), Math.min(Math.max(size[0], size[1]), size[2]));
         double vol = size[0] * size[1] * size[2];
         if (size[axis] >= 1.8 * mid && size[axis] >= 3) {
-            int k = (int) Math.max(2, Math.min(5, Math.round(size[axis] / 3.5)));
+            int k = (int) Math.max(2, Math.min(slabs, Math.round(size[axis] / 3.5)));
             double len = (hi[axis] - lo[axis]) / k;
             for (int i = 0; i < k; i++) {
                 double[] a = lo.clone(), b = hi.clone();
@@ -346,8 +374,22 @@ public final class FacsimileBlight {
         return new Extra(m, new BodyPart.Cube(a, b, cube.mat(), cube.faces()), stretch, salt);
     }
 
+    /** Whether a cube drawn at {@code scale} would be under a pixel across at its widest. */
+    private static boolean tiny(BodyPart.Cube cube, double stretch, double scale) {
+        double w = Math.abs(cube.to()[0] - cube.from()[0]), h = Math.abs(cube.to()[1] - cube.from()[1]) * stretch,
+                d = Math.abs(cube.to()[2] - cube.from()[2]);
+        return Math.max(w, Math.max(h, d)) * scale < 1.0;
+    }
+
+    /** Darkened cubes, made once (the body's cubes don't change). */
+    private final Map<BodyPart.Cube, BodyPart.Cube> darkened = new java.util.IdentityHashMap<>();
+
     /** The cube with every feature it shows turned to dark chitin. */
-    private static BodyPart.Cube dark(BodyPart.Cube cube) {
+    private BodyPart.Cube dark(BodyPart.Cube cube) {
+        return darkened.computeIfAbsent(cube, FacsimileBlight::darken);
+    }
+
+    private static BodyPart.Cube darken(BodyPart.Cube cube) {
         String mat = FEATURES.contains(cube.mat()) ? "dark" : cube.mat();
         Map<String, String> faces = cube.faces();
         if (faces != null && !faces.isEmpty()) {

@@ -3786,3 +3786,15 @@ Step 4 of project files `blight/blight-design.md`. Numbers in `core/blight/HiveG
   Heart (cocooned where they fall), player death bait, sickly light/fog/sound in territory, Heart defences. Next:
   step 5 (rewards: ichor, relic drops by strain, XP; then Amalgams and the Hive Lord).
 
+## rf184: blighted Facsimiles drawn cheaper (Jams: lag looking at them)
+
+Measured offline over 60 bodies: a Hollowed Facsimile added up to 1,228 boxes (532 on average), each drawn three
+times a frame (skin, rot, seams), with two JOML matrices made per box per pass.
+- `FacsimileBlight.warp(body, frames, time, detail)`: copies carry a rank (crown heads 0, a limb's first copy 1, later
+  fan copies 2, copies of copies 3) and are sorted by it; `DETAIL_NEAR` (camera within 12 blocks) draws all,
+  `DETAIL_MID` (to 28) drops rank 3 and cells within cells, `DETAIL_FAR` keeps only the crown, slabs at most 3 and
+  no cells. Copies stop at `budget(stage)` boxes (140/280/420); the body's own shards are never cut (that would be a
+  hole). Copied cubes under a pixel across are skipped; darkened cubes are cached per plan.
+- `FacsimileModel.draw` reuses scratch matrices and converts a frame once for all cubes that share it.
+- Result: Hollowed max 420 up close (277 average), about 150 average far off; the close-up look is unchanged.
+

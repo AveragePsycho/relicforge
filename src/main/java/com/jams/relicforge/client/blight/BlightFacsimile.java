@@ -57,8 +57,15 @@ public final class BlightFacsimile {
         }
         c.threads.clear();
         c.plan.apply(body, frames, time, c.threads);
-        c.extras = c.plan.warp(body, frames, time);
+        c.extras = c.plan.warp(body, frames, time, detail(e));
         return c.plan.hidden;
+    }
+
+    /** Up close the whole fractal; past 12 blocks fewer copies and cells; past 28 only the shards and the crown. */
+    private static int detail(Facsimile e) {
+        net.minecraft.client.Camera cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+        double d2 = cam.getPosition().distanceToSqr(e.getX(), e.getY(), e.getZ());
+        return d2 < 12 * 12 ? FacsimileBlight.DETAIL_NEAR : d2 < 28 * 28 ? FacsimileBlight.DETAIL_MID : FacsimileBlight.DETAIL_FAR;
     }
 
     /** This frame's shards and copies for a blighted Facsimile (after {@link #mangle}), or none. */

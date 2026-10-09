@@ -213,13 +213,32 @@ public class FacsimileModel extends EntityModel<Facsimile> {
             }
         }
         if (!borrowed && camo == null) {
+            // Hundreds of boxes, three passes a frame: the matrices are reused rather than made anew for each.
+            Matrix4f cm = SCRATCH_M, f = SCRATCH_F;
+            Matrix3f n = SCRATCH_N;
+            Mat4 last = null;
             for (com.jams.relicforge.core.blight.FacsimileBlight.Extra x : blightExtras) {
-                Matrix3f n = new Matrix3f(baseNormal).mul(rotation(x.frame()));
-                Matrix4f cm = new Matrix4f(base).mul(matrix(x.frame()));
+                if (x.frame() != last) { // a copied bone's cubes share one frame
+                    last = x.frame();
+                    into(last, f);
+                    cm.set(base).mul(f);
+                    n.set(baseNormal).mul(rotationInto(last, SCRATCH_R));
+                }
                 cube(skinMaterial, vc, cm, n, x.cube(), x.stretch(), light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + x.salt());
             }
         }
         pose.popPose();
+    }
+
+    private static final Matrix4f SCRATCH_M = new Matrix4f(), SCRATCH_F = new Matrix4f();
+    private static final Matrix3f SCRATCH_N = new Matrix3f(), SCRATCH_R = new Matrix3f();
+
+    /** A core frame into a JOML matrix, without making one. */
+    private static void into(Mat4 f, Matrix4f out) {
+        out.set((float) f.get(0, 0), (float) f.get(1, 0), (float) f.get(2, 0), 0f,
+                (float) f.get(0, 1), (float) f.get(1, 1), (float) f.get(2, 1), 0f,
+                (float) f.get(0, 2), (float) f.get(1, 2), (float) f.get(2, 2), 0f,
+                (float) f.get(0, 3), (float) f.get(1, 3), (float) f.get(2, 3), 1f);
     }
 
     /** A core frame (row major) as a JOML matrix (column major). */
@@ -232,6 +251,19 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     }
 
     /** The turn part of a frame, for normals: a frame may be stretched or swollen, so each axis is scaled back to unit length. */
+    /** {@link #rotation} into {@code out}, without making one. */
+    private static Matrix3f rotationInto(Mat4 f, Matrix3f out) {
+        for (int col = 0; col < 3; col++) {
+            double x = f.get(0, col), y = f.get(1, col), z = f.get(2, col);
+            double l = Math.sqrt(x * x + y * y + z * z);
+            if (l < 1e-9) l = 1;
+            out.set(col, 0, (float) (x / l));
+            out.set(col, 1, (float) (y / l));
+            out.set(col, 2, (float) (z / l));
+        }
+        return out;
+    }
+
     public static Matrix3f rotation(Mat4 f) {
         float[] c = new float[9];
         for (int col = 0; col < 3; col++) {
