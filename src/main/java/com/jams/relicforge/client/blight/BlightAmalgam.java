@@ -130,7 +130,7 @@ public final class BlightAmalgam {
                 Worn w = worn(host, look, i, places, worn.get(i));
                 if (w != null) body(host, look, w, Amalgam.anchor(look.seed(), i, places), pose, buffers, light, time, pt);
             }
-            if (f.lord()) crown(host, look, pose, buffers, light, time);
+            if (f.lord() || f.warden()) crown(host, look, pose, buffers, light, time, f.lord());
         } finally {
             drawing = false;
             pose.popPose();
@@ -208,8 +208,8 @@ public final class BlightAmalgam {
         }
     }
 
-    /** The Lord's crown: two hex rings of light turning opposite ways over its head, ringed with chitin spines. */
-    private static void crown(LivingEntity host, ClientBlight.Look look, PoseStack pose, MultiBufferSource buffers, int light, float time) {
+    /** The Lord's crown (a Warden's has one ring): two hex rings of light turning opposite ways over its head, ringed with chitin spines. */
+    private static void crown(LivingEntity host, ClientBlight.Look look, PoseStack pose, MultiBufferSource buffers, int light, float time, boolean lord) {
         int c = look.colour();
         float cr = ((c >> 16) & 255) / 255f, cg = ((c >> 8) & 255) / 255f, cb = (c & 255) / 255f;
         float h = host.getBbHeight() + 0.25f + Mth.sin(time * 0.08f) * 0.06f;
@@ -222,7 +222,7 @@ public final class BlightAmalgam {
             BlightDraw.thread(pose, chitin, base, tip, 0.07f, 0.09f, 0.08f, 0.11f, light, OverlayTexture.NO_OVERLAY);
         }
         VertexConsumer lit = buffers.getBuffer(RenderType.eyes(RelicRenderTypes.WHITE));
-        for (int ring = 0; ring < 2; ring++) {
+        for (int ring = 0; ring < (lord ? 2 : 1); ring++) { // a Warden wears one ring, a Lord two
             float rr = ring == 0 ? r : r * 0.6f;
             float spin = (ring == 0 ? 1 : -1.6f) * time * 0.04f;
             float y = h + ring * 0.18f;

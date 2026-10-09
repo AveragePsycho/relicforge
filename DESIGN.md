@@ -2399,6 +2399,13 @@ rf190 (part 2, step 1, Holds): a Hive that has fed (40 food) for a day digs a Ho
 its Heart, reached by a spiral stair, and up to 4 deeper floors grown in the pocket behind resin seals (1 floor, one
 more every 30 strain). Rooms wake as you near them (Nests, Larders of cocoons, burning Guts behind resin walls, Choirs
 that call the whole floor); cutting the Knot in the farthest room opens the Ossuary's cache and the seal down.
+rf192 (part 2, step 2, Sovereigns): below a Hold's last Knot is its Throne, a hexagonal hall in the pocket built in a
+ribbed, spiralling style (Jams: the protomolecule from The Expanse is the reference; Holds' rooms are too biological
+and get the same treatment later). Its Sovereign is one of the Hold's creatures crowned and grown to 8 to 20 blocks,
+drawn as its host: a Colossus you fight by its legs (they bring its heart down), shielded by heart nodes in the walls,
+with stomps, sweeps, Earthshaker rings and the Hollow's Listening (crouch or be struck). Each Knot has a Warden. When
+the Sovereign falls the Hold collapses and you climb out. Holds dig new floors as their strain climbs, and pocket
+floors left alone for two days regrow with new rooms.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
 ## Open questions and known gaps

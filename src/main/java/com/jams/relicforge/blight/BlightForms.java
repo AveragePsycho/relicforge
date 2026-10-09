@@ -3,6 +3,7 @@ package com.jams.relicforge.blight;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.blight.Amalgam;
 import com.jams.relicforge.core.blight.HiveLord;
+import com.jams.relicforge.core.blight.Sovereign;
 import com.jams.relicforge.core.blight.Strain;
 import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.network.BlightFormPacket;
@@ -64,9 +65,12 @@ public final class BlightForms {
     static final String TAG = "relicforge_blight_form";
     private static final UUID AMALGAM = UUID.fromString("5c0a7e2e-3b5e-4d8f-9a61-b1197e000004");
     private static final UUID LORD = UUID.fromString("5c0a7e2e-3b5e-4d8f-9a61-b1197e000005");
+    private static final UUID WARDEN = UUID.fromString("5c0a7e2e-3b5e-4d8f-9a61-b1197e000006");
+    /** In persistent data: where a Warden keeps (its Knot), as a packed BlockPos. */
+    static final String HOME = "relicforge_blight_home";
 
-    public record Form(List<String> worn, int grown, boolean lord) {
-        static final Form NONE = new Form(List.of(), 0, false);
+    public record Form(List<String> worn, int grown, boolean lord, boolean warden) {
+        static final Form NONE = new Form(List.of(), 0, false, false);
 
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
@@ -75,13 +79,14 @@ public final class BlightForms {
             t.put("Worn", l);
             t.putInt("Grown", grown);
             t.putBoolean("Lord", lord);
+            t.putBoolean("Warden", warden);
             return t;
         }
 
         static Form load(CompoundTag t) {
             List<String> worn = new ArrayList<>();
             for (Tag w : t.getList("Worn", Tag.TAG_STRING)) worn.add(w.getAsString());
-            return new Form(worn, t.getInt("Grown"), t.getBoolean("Lord"));
+            return new Form(worn, t.getInt("Grown"), t.getBoolean("Lord"), t.getBoolean("Warden"));
         }
     }
 
@@ -94,10 +99,15 @@ public final class BlightForms {
         return e.getPersistentData().contains(TAG) && e.getPersistentData().getCompound(TAG).getBoolean("Lord");
     }
 
+    public static boolean warden(LivingEntity e) {
+        return e.getPersistentData().contains(TAG) && e.getPersistentData().getCompound(TAG).getBoolean("Warden");
+    }
+
     static void put(Mob mob, Form f) {
         mob.getPersistentData().put(TAG, f.save());
         modifier(mob, AMALGAM, "Blight amalgam", f.grown() * Amalgam.HEALTH_PER);
         modifier(mob, LORD, "Hive Lord", f.lord() ? HiveLord.HEALTH : 0);
+        modifier(mob, WARDEN, "Hold Warden", f.warden() ? Sovereign.WARDEN_HEALTH : 0);
         sync(mob, f);
     }
 
@@ -107,6 +117,7 @@ public final class BlightForms {
         mob.getPersistentData().remove(TAG);
         modifier(mob, AMALGAM, "Blight amalgam", 0);
         modifier(mob, LORD, "Hive Lord", 0);
+        modifier(mob, WARDEN, "Hold Warden", 0);
         mob.removeEffect(ModEffects.GROWN.get());
         sync(mob, Form.NONE);
         ServerBossEvent bar = BARS.remove(mob.getUUID());
@@ -122,7 +133,7 @@ public final class BlightForms {
 
     static void sync(Mob mob, Form f) {
         if (mob.level().isClientSide) return;
-        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> mob), new BlightFormPacket(mob.getId(), f.worn(), f.grown(), f.lord()));
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> mob), new BlightFormPacket(mob.getId(), f.worn(), f.grown(), f.lord(), f.warden()));
     }
 
     @SubscribeEvent
@@ -130,7 +141,7 @@ public final class BlightForms {
         if (!(event.getTarget() instanceof Mob mob) || !(event.getEntity() instanceof ServerPlayer watcher)) return;
         if (!mob.getPersistentData().contains(TAG)) return;
         Form f = get(mob);
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new BlightFormPacket(mob.getId(), f.worn(), f.grown(), f.lord()));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new BlightFormPacket(mob.getId(), f.worn(), f.grown(), f.lord(), f.warden()));
     }
 
     // --- amalgams ---------------------------------------------------------------------------------------
@@ -143,7 +154,7 @@ public final class BlightForms {
         if (n <= 0) return;
         List<String> worn = Amalgam.pick(s.seed(), eaten(level, mob, s.hive()), n);
         if (worn.isEmpty()) return;
-        put(mob, new Form(worn, worn.size(), false));
+        put(mob, new Form(worn, worn.size(), false, false));
         mob.setHealth(mob.getMaxHealth());
     }
 
@@ -172,7 +183,7 @@ public final class BlightForms {
         List<String> worn = new ArrayList<>(f.worn());
         int index = worn.size() - 1;
         String type = worn.remove(index);
-        put(mob, new Form(worn, f.grown(), f.lord()));
+        put(mob, new Form(worn, f.grown(), f.lord(), f.warden()));
         Amalgam.Anchor a = Amalgam.anchor(s.seed(), index, f.grown());
         double yaw = Math.toRadians(mob.yBodyRot + a.azimuth());
         Vec3 at = mob.position().add(-Math.sin(yaw) * mob.getBbWidth() * 0.6, mob.getBbHeight() * a.height(), Math.cos(yaw) * mob.getBbWidth() * 0.6);
@@ -201,7 +212,7 @@ public final class BlightForms {
     /** Per Lord: its phase, and its pulse (when it lands, and when it can start the next). */
     private static final class Rule {
         int phase = -1;
-        long pulseAt = -1, nextPulse;
+        long pulseAt = -1, nextPulse, nextHush;
     }
 
     private static final Map<Mob, Rule> RULES = new WeakHashMap<>();
@@ -209,13 +220,13 @@ public final class BlightForms {
     /** Whether a Lord is in the middle of its pulse (it starts nothing else meanwhile). */
     static boolean busy(Mob mob) {
         Rule r = RULES.get(mob);
-        return r != null && r.pulseAt >= 0;
+        return (r != null && r.pulseAt >= 0) || BlightSetPieces.listening(mob);
     }
 
     /** Crowns {@code mob} its Hive's Lord, at {@code strain}. */
     static void crown(ServerLevel level, Mob mob, Hives.Hive h, int strain) {
         List<String> worn = Amalgam.pick(mob.getUUID().getLeastSignificantBits(), eaten(level, mob, h.id), Amalgam.count(strain, true));
-        put(mob, new Form(worn, worn.size(), true));
+        put(mob, new Form(worn, worn.size(), true, false));
         Blight.State s = Blight.get(mob);
         if (s != null && s.stage() >= Strain.BLIGHTED) Blight.restrain(mob, strain);
         else Blight.blight(mob, strain, h.aspect, h.id);
@@ -228,12 +239,31 @@ public final class BlightForms {
         for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(h.heart, h.radius() + 32)) p.displayClientMessage(msg, true);
     }
 
+    /**
+     * Crowns {@code mob} a Warden of a Hold's floor (part 2, step 2): grown to 4 to 9 blocks, much harder, it keeps to
+     * {@code home} (its Knot), with a boss bar, the Lord's ground pulse and a Hush (a short Listening).
+     */
+    static void crownWarden(ServerLevel level, Mob mob, int strain, com.jams.relicforge.core.blight.Aspect aspect, long hive, BlockPos home) {
+        Blight.blight(mob, strain, aspect, hive);
+        Form f = get(mob);
+        put(mob, new Form(f.worn(), f.grown(), false, true));
+        mob.getPersistentData().putLong(HOME, home.asLong());
+        mob.addEffect(new MobEffectInstance(ModEffects.GROWN.get(), MobEffectInstance.INFINITE_DURATION, Sovereign.wardenGrown(strain), false, false, false));
+        mob.setPersistenceRequired();
+        mob.setHealth(mob.getMaxHealth());
+    }
+
     /** Every tick for a blighted creature: tearing loose, and a Lord's rule. */
     static void tick(ServerLevel level, Mob mob, Blight.State s, LivingEntity target, long now) {
         if (now % 5 == mob.getId() % 5 && mob.getPersistentData().contains(TAG)) shed(level, mob, s);
-        if (!lord(mob)) return;
+        boolean warden = warden(mob);
+        if (!lord(mob) && !warden) return;
         Rule rule = RULES.computeIfAbsent(mob, k -> new Rule());
         bar(level, mob);
+        if (warden) {
+            wardenTick(level, mob, s, target, rule, now);
+            return;
+        }
         float share = mob.getHealth() / Math.max(1e-3f, mob.getMaxHealth());
         int phase = HiveLord.phase(share);
         if (rule.phase < 0) rule.phase = phase;
@@ -254,11 +284,41 @@ public final class BlightForms {
         pulse(level, mob, s, target, rule, now);
     }
 
+    /** A Warden: it keeps to its Knot, pulses, and hushes the floor now and then once it has found you. */
+    private static void wardenTick(ServerLevel level, Mob mob, Blight.State s, LivingEntity target, Rule rule, long now) {
+        BlockPos home = BlockPos.of(mob.getPersistentData().getLong(HOME));
+        if (rule.pulseAt < 0 && !BlightSetPieces.listening(mob)) {
+            double away = Math.sqrt(mob.blockPosition().distSqr(home));
+            boolean chasing = target != null && Math.sqrt(target.blockPosition().distSqr(home)) < Sovereign.WARDEN_LEASH * 1.5;
+            if (away > Sovereign.WARDEN_LEASH && !chasing) {
+                if (target != null) mob.setTarget(null);
+                BlightBehaviour.forgetPrey(mob);
+                if (now % 20 == 0) mob.getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 1.1);
+            }
+        }
+        if (target != null && rule.pulseAt < 0 && now >= rule.nextHush && !BlightSetPieces.listening(mob) && mob.hasLineOfSight(target)) {
+            if (rule.nextHush == 0) {
+                rule.nextHush = now + 100; // not the moment it sees you
+            } else {
+                rule.nextHush = now + Sovereign.HUSH_COOLDOWN;
+                BlightSetPieces.listen(level, mob, mob.position(), Sovereign.WARDEN_LEASH + 8, Sovereign.HUSH,
+                        (float) Sovereign.strikeDamage(s.strain()) * 0.6f, s.colour());
+            }
+        }
+        if (BlightSetPieces.listening(mob)) {
+            mob.getNavigation().stop(); // still, listening
+            return;
+        }
+        pulse(level, mob, s, target, rule, now);
+    }
+
     private static void bar(ServerLevel level, Mob mob) {
         ServerBossEvent bar = BARS.computeIfAbsent(mob.getUUID(), k -> {
-            ServerBossEvent b = new ServerBossEvent(Component.translatable("blight.relicforge.hive_lord", mob.getType().getDescription()),
-                    BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
-            b.setDarkenScreen(true);
+            boolean warden = warden(mob);
+            ServerBossEvent b = new ServerBossEvent(Component.translatable(warden ? "blight.relicforge.warden" : "blight.relicforge.hive_lord",
+                    mob.getType().getDescription()), warden ? BossEvent.BossBarColor.WHITE : BossEvent.BossBarColor.PURPLE,
+                    warden ? BossEvent.BossBarOverlay.PROGRESS : BossEvent.BossBarOverlay.NOTCHED_6);
+            b.setDarkenScreen(!warden);
             return b;
         });
         bar.setProgress(Math.max(0, Math.min(1, mob.getHealth() / mob.getMaxHealth())));
@@ -318,7 +378,14 @@ public final class BlightForms {
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level) || !lord(mob)) return;
+        if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
+        if (warden(mob)) {
+            ServerBossEvent bar = BARS.remove(mob.getUUID());
+            if (bar != null) bar.removeAllPlayers();
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 1.5f, 1.1f);
+            return;
+        }
+        if (!lord(mob)) return;
         ServerBossEvent bar = BARS.remove(mob.getUUID());
         if (bar != null) bar.removeAllPlayers();
         Blight.State s = Blight.get(mob);

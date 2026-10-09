@@ -6,6 +6,11 @@ import com.jams.relicforge.blight.block.BlightCocoonBlockEntity;
 import com.jams.relicforge.blight.block.BlightSealBlock;
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.HoldPlan;
+import com.jams.relicforge.core.blight.Sovereign;
+import com.jams.relicforge.core.blight.ThronePlan;
+import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.entity.BlightSovereign;
+import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.dimension.DimensionTravel;
 import com.jams.relicforge.dimension.ModDimensions;
 import com.jams.relicforge.registry.ModBlocks;
@@ -71,7 +76,14 @@ public final class Holds extends SavedData {
             "minecraft:cave_spider", "minecraft:creeper", "minecraft:witch", "minecraft:husk");
 
     static final class Floor {
-        final int index;
+        int index;
+        /** The Throne: the Sovereign's hall, the floor below the last Knot. */
+        boolean throne;
+        /** How many times it has regrown (its rooms are planned anew each time). */
+        int generation;
+        /** When a player was last on it. */
+        long lastSeen;
+        java.util.UUID sovereign;
         ResourceKey<Level> dim;
         BlockPos origin;
         int strain;
@@ -87,6 +99,10 @@ public final class Holds extends SavedData {
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putInt("Index", index);
+            t.putBoolean("Throne", throne);
+            t.putInt("Generation", generation);
+            t.putLong("LastSeen", lastSeen);
+            if (sovereign != null) t.putUUID("Sovereign", sovereign);
             if (dim != null) t.putString("Dim", dim.location().toString());
             if (origin != null) t.putLong("Origin", origin.asLong());
             t.putInt("Strain", strain);
@@ -102,6 +118,10 @@ public final class Holds extends SavedData {
 
         static Floor load(CompoundTag t) {
             Floor f = new Floor(t.getInt("Index"));
+            f.throne = t.getBoolean("Throne");
+            f.generation = t.getInt("Generation");
+            f.lastSeen = t.getLong("LastSeen");
+            if (t.hasUUID("Sovereign")) f.sovereign = t.getUUID("Sovereign");
             if (t.contains("Dim")) f.dim = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(t.getString("Dim")));
             if (t.contains("Origin")) f.origin = BlockPos.of(t.getLong("Origin"));
             f.strain = t.getInt("Strain");
@@ -116,7 +136,7 @@ public final class Holds extends SavedData {
         }
 
         HoldPlan.Floor plan(long seed) {
-            return HoldPlan.floor(seed, index, strain);
+            return HoldPlan.floor(seed + generation * 0x5851F42D4C957F2DL, index, strain);
         }
     }
 
@@ -128,6 +148,8 @@ public final class Holds extends SavedData {
         final int cell;
         final Aspect aspect;
         final List<Floor> floors = new ArrayList<>();
+        /** Once its Sovereign falls: when it comes down (-1 while it stands). */
+        long collapseAt = -1;
 
         Hold(long hive, ResourceKey<Level> dim, BlockPos heart, long seed, int cell, Aspect aspect) {
             this.hive = hive;
@@ -153,6 +175,7 @@ public final class Holds extends SavedData {
             ListTag l = new ListTag();
             for (Floor f : floors) l.add(f.save());
             t.put("Floors", l);
+            t.putLong("CollapseAt", collapseAt);
             return t;
         }
 
@@ -160,7 +183,21 @@ public final class Holds extends SavedData {
             Hold h = new Hold(t.getLong("Hive"), ResourceKey.create(Registries.DIMENSION, new ResourceLocation(t.getString("Dim"))),
                     BlockPos.of(t.getLong("Heart")), t.getLong("Seed"), t.getInt("Cell"), Aspect.byId(t.getString("Aspect")));
             for (Tag f : t.getList("Floors", Tag.TAG_COMPOUND)) h.floors.add(Floor.load((CompoundTag) f));
+            h.collapseAt = t.contains("CollapseAt") ? t.getLong("CollapseAt") : -1;
+            if (h.floors.stream().noneMatch(f -> f.throne)) h.addThrone(); // dug before Thrones grew
             return h;
+        }
+
+        /** The Throne, below the last floor. */
+        Floor throne() {
+            Floor f = floors.get(floors.size() - 1);
+            return f.throne ? f : null;
+        }
+
+        void addThrone() {
+            Floor t = new Floor(floors.size());
+            t.throne = true;
+            floors.add(t);
         }
     }
 
@@ -211,6 +248,7 @@ public final class Holds extends SavedData {
         int strain = h.strain(level.getGameTime());
         Hold hold = new Hold(h.id, level.dimension(), h.heart, h.id ^ 0x4F1DL, hs.nextCell++, h.aspect);
         for (int i = 0; i < HoldPlan.floors(strain); i++) hold.floors.add(new Floor(i));
+        hold.addThrone();
         hs.holds.add(hold);
         hs.setDirty();
         build(level, hold, hold.floors.get(0), strain);
@@ -266,7 +304,7 @@ public final class Holds extends SavedData {
     }
 
     private static final List<Job> JOBS = new ArrayList<>();
-    private static final byte SHELL = 1, CARVE = 2, TUNNEL = 3, RESIN = 4, DOOR = 5;
+    private static final byte SHELL = 1, CARVE = 2, TUNNEL = 3, RESIN = 4, DOOR = 5, CLEAR = 6, COMB = 7;
 
     private static boolean building(Floor f) {
         for (Job j : JOBS) if (j.floor == f) return true;
@@ -275,6 +313,10 @@ public final class Holds extends SavedData {
 
     /** Starts growing floor {@code f} at {@code strain}: the first under the Heart, the rest in the pocket. */
     static void build(ServerLevel any, Hold hold, Floor f, int strain) {
+        build(any, hold, f, strain, null);
+    }
+
+    private static void build(ServerLevel any, Hold hold, Floor f, int strain, Long2ByteOpenHashMap clear) {
         if (f.built || building(f)) return;
         MinecraftServer server = any.getServer();
         ServerLevel level;
@@ -286,19 +328,24 @@ public final class Holds extends SavedData {
             }
         } else {
             level = server.getLevel(ModDimensions.POCKET);
-            f.origin = new BlockPos((hold.cell * 8 + f.index) * CELL + CELL / 2, POCKET_Y, POCKET_Z);
+            int slot = f.throne ? 7 : f.index; // the Throne keeps its own cell, whatever floors grow above it
+            f.origin = new BlockPos((hold.cell * 8 + slot) * CELL + CELL / 2, POCKET_Y, POCKET_Z);
         }
         if (level == null) return;
         f.dim = level.dimension();
         f.strain = strain;
-        HoldPlan.Floor plan = f.plan(hold.seed);
-        Long2ByteOpenHashMap marks = marks(plan, f.origin);
+        HoldPlan.Floor plan = f.throne ? null : f.plan(hold.seed);
+        Long2ByteOpenHashMap marks = f.throne ? throneMarks(ThronePlan.plan(strain), f.origin) : marks(plan, f.origin);
         if (f.index == 0) shaft(marks, hold.heart, f.origin);
+        if (clear != null) {
+            // Regrowing: whatever the old floor had that the new one doesn't goes first.
+            for (var e : clear.long2ByteEntrySet()) if (!marks.containsKey(e.getLongKey())) marks.put(e.getLongKey(), CLEAR);
+        }
         long[] pos = new long[marks.size()];
         byte[] kind = new byte[marks.size()];
         int i = 0;
         // Walls first, then the hollows (so a hollow never leaves a wall standing in it), then resin and doors.
-        for (byte pass : new byte[]{SHELL, CARVE, TUNNEL, RESIN, DOOR}) {
+        for (byte pass : new byte[]{CLEAR, SHELL, COMB, CARVE, TUNNEL, RESIN, DOOR}) {
             for (var e : marks.long2ByteEntrySet()) {
                 if (e.getByteValue() != pass) continue;
                 pos[i] = e.getLongKey();
@@ -306,7 +353,10 @@ public final class Holds extends SavedData {
             }
         }
         Job job = new Job(level, hold, f, pos, kind, f.index == 0);
-        job.after = () -> furnish(level, hold, f, plan);
+        job.after = () -> {
+            if (f.throne) furnishThrone(level, hold, f);
+            else furnish(level, hold, f, plan);
+        };
         JOBS.add(job);
         of(server).setDirty();
     }
@@ -401,7 +451,16 @@ public final class Holds extends SavedData {
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || JOBS.isEmpty()) return;
+        if (event.phase != TickEvent.Phase.END) return;
+        MinecraftServer server = event.getServer();
+        if (server != null) {
+            long now = server.overworld().getGameTime();
+            for (Hold hold : List.copyOf(of(server).holds)) {
+                if (hold.collapseAt >= 0) collapsing(server, hold, now);
+                else if (now % 1200 == 0) grow(server, hold, now);
+            }
+        }
+        if (JOBS.isEmpty()) return;
         Job j = JOBS.get(0);
         RandomSource rng = j.level.getRandom();
         int aspect = j.hold.aspect.ordinal();
@@ -423,6 +482,8 @@ public final class Holds extends SavedData {
                 }
                 case CARVE, TUNNEL -> j.level.setBlock(p, Blocks.CAVE_AIR.defaultBlockState(), 2);
                 case RESIN -> j.level.setBlock(p, resin, 2);
+                case COMB -> j.level.setBlock(p, comb, 2);
+                case CLEAR -> j.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                 case DOOR -> {
                     j.level.setBlock(p, door, 2);
                     j.floor.doors.add(p.immutable());
@@ -511,6 +572,198 @@ public final class Holds extends SavedData {
         }
     }
 
+    // --- the Throne ---------------------------------------------------------------------------------------------
+
+    /**
+     * The Throne's blocks: a hexagonal hall (nested hex rings of lit comb in its floor), its walls ribbed inside, its
+     * ceiling stepped up in hex terraces toward the middle with ribs spiralling in to the centre, and six hex pillars
+     * wound with lit comb. Built, not grown: ribbed lattice and spirals, not caves.
+     */
+    private static Long2ByteOpenHashMap throneMarks(ThronePlan.Plan t, BlockPos o) {
+        Long2ByteOpenHashMap m = new Long2ByteOpenHashMap();
+        int w = ThronePlan.WALL, r = t.radius();
+        for (int x = t.cx() - r - w - 1; x <= t.cx() + r + w + 1; x++) {
+            for (int z = t.cz() - r - w - 1; z <= t.cz() + r + w + 1; z++) {
+                for (int y = -w; y < t.height() + w; y++) {
+                    ThronePlan.Block k = t.block(x, y, z);
+                    if (k == ThronePlan.Block.NONE) continue;
+                    m.put(BlockPos.asLong(o.getX() + x, o.getY() + y, o.getZ() + z), k == ThronePlan.Block.SHELL ? SHELL : k == ThronePlan.Block.COMB ? COMB : CARVE);
+                }
+            }
+        }
+        return m;
+    }
+
+    /** The Throne's fittings: its seal back up. The Sovereign stands when someone comes in. */
+    private static void furnishThrone(ServerLevel level, Hold hold, Floor f) {
+        BlockState seal = ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, hold.aspect.ordinal());
+        f.up = f.origin.below();
+        level.setBlock(f.up, seal.setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.UP).setValue(BlightSealBlock.OPEN, true), 3);
+    }
+
+    /** Someone has come into the Throne: its Sovereign is crowned, wearing one of the Hold's creatures, and wakes. */
+    private static void crownSovereign(ServerLevel level, Hold hold, Floor f) {
+        ThronePlan.Plan t = ThronePlan.plan(f.strain);
+        List<String> kinds = kinds(level, hold);
+        String host = colossus(level, kinds, new SeededRandom(hold.seed ^ f.generation));
+        BlightSovereign sov = ModEntities.BLIGHT_SOVEREIGN.get().create(level);
+        if (sov == null) return;
+        BlockPos centre = f.origin.offset(t.cx(), 0, t.cz());
+        List<BlockPos> slots = new ArrayList<>();
+        for (int[] n : t.nodes()) slots.add(f.origin.offset(n[0], n[1], n[2]));
+        sov.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, 90, 0); // facing the way you came in
+        sov.setup(host, HoldPlan.floorStrain(f.strain, f.index) + Sovereign.BONUS, hold.aspect, hold.hive, centre, t.radius(), slots, kinds);
+        if (!level.addFreshEntity(sov)) return;
+        f.sovereign = sov.getUUID();
+        of(level.getServer()).setDirty();
+        sov.awaken();
+        Component msg = Component.translatable("blight.relicforge.sovereign_rises", sov.getDisplayName());
+        for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(centre, t.radius() + 16)) p.displayClientMessage(msg, true);
+    }
+
+    /** A host for a Colossus: a walker of the Hold's kinds (not a flier or a swimmer), the same for the same Hold. */
+    private static String colossus(ServerLevel level, List<String> kinds, SeededRandom rng) {
+        List<String> walkers = new ArrayList<>();
+        for (String k : new java.util.LinkedHashSet<>(kinds)) {
+            Entity e = EntityType.byString(k).map(t -> t.create(level)).orElse(null);
+            if (!(e instanceof Mob m) || !Blight.canTake(m)) continue;
+            if (m instanceof net.minecraft.world.entity.FlyingMob || m instanceof net.minecraft.world.entity.animal.FlyingAnimal
+                    || m instanceof net.minecraft.world.entity.animal.WaterAnimal || m.getBbHeight() > 4 || m.getBbHeight() < 0.4) continue;
+            walkers.add(k);
+        }
+        if (walkers.isEmpty()) return "minecraft:zombie";
+        return walkers.get(rng.nextInt(walkers.size()));
+    }
+
+    /**
+     * Its Sovereign has fallen: its Hold comes down (15A). Every seal opens and the ceilings start to fall; you have
+     * {@link Sovereign#COLLAPSE} ticks to climb out before it all comes down on whoever is still below, and its Hive's
+     * Heart breaks with it.
+     */
+    public static void dethroned(ServerLevel level, long hive) {
+        Holds hs = of(level.getServer());
+        Hold hold = hs.of(hive);
+        if (hold == null || hold.collapseAt >= 0) return;
+        Floor t = hold.throne();
+        if (t != null) t.knotCut = true;
+        hold.collapseAt = level.getGameTime() + Sovereign.COLLAPSE;
+        hs.setDirty();
+        for (Floor f : hold.floors) {
+            ServerLevel fl = f.dim == null ? null : level.getServer().getLevel(f.dim);
+            if (fl == null || !f.built) continue;
+            if (f.down != null) open(fl, f.down);
+            for (BlockPos d : f.doors) if (fl.getBlockState(d).is(ModBlocks.BLIGHT_SEAL.get())) fl.removeBlock(d, false);
+        }
+        Component msg = Component.translatable("blight.relicforge.hold_collapsing");
+        for (ServerPlayer p : below(level.getServer(), hold)) {
+            p.displayClientMessage(msg, false);
+            p.playNotifySound(SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 1.5f, 0.5f);
+        }
+    }
+
+    /** Players on any of a Hold's floors. */
+    private static List<ServerPlayer> below(MinecraftServer server, Hold hold) {
+        List<ServerPlayer> out = new ArrayList<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p.isSpectator()) continue;
+            for (Floor f : hold.floors) {
+                if (f.built && p.level().dimension().equals(f.dim) && p.blockPosition().closerThan(f.origin, f.throne ? 64 : 96)) {
+                    out.add(p);
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    /** While it comes down: the ceilings fall round whoever is still below; then it's over. */
+    private static void collapsing(MinecraftServer server, Hold hold, long now) {
+        if (now >= hold.collapseAt) {
+            for (ServerPlayer p : below(server, hold)) {
+                boolean pocket = !p.level().dimension().equals(hold.dim);
+                p.hurt(p.damageSources().fellOutOfWorld(), (float) (p.getMaxHealth() * Sovereign.CRUSHED));
+                if (pocket && p.isAlive()) DimensionTravel.send(p, hold.dim, Vec3.atBottomCenterOf(hold.heart.above(2)), p.getYRot());
+            }
+            ServerLevel home = server.getLevel(hold.dim);
+            Hives.Hive h = home == null ? null : Hives.of(home).byId(hold.hive);
+            if (h != null) {
+                home.removeBlock(h.heart, false);
+                Hives.collapse(home, h, null); // its Hold goes with it
+            } else {
+                Holds hs = of(server);
+                hs.holds.remove(hold);
+                hs.setDirty();
+            }
+            return;
+        }
+        if (now % Sovereign.FALL_EVERY != 0) return;
+        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+        for (ServerPlayer p : below(server, hold)) {
+            ServerLevel level = p.serverLevel();
+            RandomSource rng = level.getRandom();
+            for (int i = 0; i < 3; i++) {
+                BlockPos at = p.blockPosition().offset(rng.nextInt(9) - 4, 2, rng.nextInt(9) - 4);
+                for (int up = 0; up < 14; up++, at = at.above()) {
+                    BlockState s = level.getBlockState(at);
+                    if (s.isAir()) continue;
+                    if (s.is(chitin.getBlock()) || s.is(ModBlocks.BLIGHT_COMB.get())) {
+                        net.minecraft.world.entity.item.FallingBlockEntity fall = net.minecraft.world.entity.item.FallingBlockEntity.fall(level, at, s);
+                        fall.setHurtsEntities(2f, 40);
+                        fall.dropItem = false;
+                    }
+                    break;
+                }
+            }
+            if (rng.nextInt(3) == 0) level.playSound(null, p.blockPosition(), SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 2f, 0.5f);
+            long left = (hold.collapseAt - now) / 20;
+            if (left % 10 == 0 && (hold.collapseAt - now) % 20 < Sovereign.FALL_EVERY) {
+                p.displayClientMessage(Component.translatable("blight.relicforge.hold_collapse_left", left), true);
+            }
+        }
+    }
+
+    /**
+     * A Hold changes while it lives: as its Hive's strain climbs it digs more floors (above its Throne, until someone
+     * has been down to it), and a pocket floor whose Knot was cut, left alone for two days, regrows with new rooms.
+     */
+    private static void grow(MinecraftServer server, Hold hold, long now) {
+        ServerLevel home = server.getLevel(hold.dim);
+        Hives.Hive h = home == null ? null : Hives.of(home).byId(hold.hive);
+        Floor throne = hold.throne();
+        if (h != null && throne != null && !throne.built && !building(throne)) {
+            int want = HoldPlan.floors(h.strain(home.getGameTime()));
+            while (hold.floors.size() - 1 < want) {
+                hold.floors.add(hold.floors.size() - 1, new Floor(hold.floors.size() - 1));
+                throne.index = hold.floors.size() - 1;
+                of(server).setDirty();
+            }
+        }
+        for (Floor f : hold.floors) {
+            if (f.index == 0 || f.throne || !f.built || !f.knotCut || building(f) || now - f.lastSeen < REGROW) continue;
+            ServerLevel level = server.getLevel(f.dim);
+            if (level == null) continue;
+            regrow(level, hold, f);
+        }
+    }
+
+    /** Ticks a pocket floor must be left alone (with its Knot cut) before it regrows: two days. */
+    private static final long REGROW = 48_000;
+
+    private static void regrow(ServerLevel level, Hold hold, Floor f) {
+        Long2ByteOpenHashMap old = marks(f.plan(hold.seed), f.origin);
+        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(f.origin).inflate(CELL / 2.0, 64, CELL / 2.0), m -> m.getPersistentData().getBoolean(HELD))) {
+            m.discard();
+        }
+        f.generation++;
+        f.built = false;
+        f.knotCut = false;
+        f.woken = 0;
+        f.knot = null;
+        f.down = null;
+        f.doors.clear();
+        build(level, hold, f, f.strain, old);
+    }
+
     /** Steps of comb spiralling down the shaft round a chitin pillar. */
     private static void stair(ServerLevel level, BlockPos heart, BlockPos origin, BlockState comb) {
         int cx = heart.getX() + 3, cz = heart.getZ();
@@ -543,6 +796,14 @@ public final class Holds extends SavedData {
                 HoldPlan.Floor plan = null;
                 for (Player p : level.players()) {
                     if (p.isSpectator() || !p.blockPosition().closerThan(f.origin, 96)) continue;
+                    f.lastSeen = level.getGameTime();
+                    if (f.throne) {
+                        // Its Sovereign stands once someone comes in past the threshold (once: when it falls, it's done).
+                        if (f.sovereign == null && !f.knotCut && p.blockPosition().closerThan(f.origin, 12) && !p.isCreative()) {
+                            crownSovereign(level, hold, f);
+                        }
+                        break;
+                    }
                     if (plan == null) plan = f.plan(hold.seed);
                     for (int i = 0; i < plan.chambers().size() && i < 31; i++) {
                         if ((f.woken & (1 << i)) != 0) continue;
@@ -583,6 +844,11 @@ public final class Holds extends SavedData {
             mob.getPersistentData().putBoolean(HELD, true);
             if (c.type() == HoldPlan.Room.CHOIR) mob.getPersistentData().putBoolean(CHOIR, true);
             if (!level.addFreshEntity(mob)) continue;
+            if (c.type() == HoldPlan.Room.KNOT && i == 0) {
+                // The Knot's Warden: grown, much harder, keeping to its Knot.
+                BlightForms.crownWarden(level, mob, strain + Sovereign.WARDEN_BONUS, hold.aspect, hold.hive, f.knot != null ? f.knot : cc);
+                continue;
+            }
             Blight.blight(mob, c.type() == HoldPlan.Room.KNOT ? strain + 15 : strain, hold.aspect, hold.hive);
         }
         if (c.type() == HoldPlan.Room.LARDER) {
@@ -638,7 +904,8 @@ public final class Holds extends SavedData {
         level.playSound(null, pos, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 2f, 0.5f);
         level.playSound(null, pos, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 1f, 1.4f);
         boolean last = f.index >= hold.floors.size() - 1;
-        Component msg = Component.translatable(last ? "blight.relicforge.hold_broken" : "blight.relicforge.knot_cut");
+        boolean toThrone = !last && hold.floors.get(f.index + 1).throne;
+        Component msg = Component.translatable(last ? "blight.relicforge.hold_broken" : toThrone ? "blight.relicforge.throne_opens" : "blight.relicforge.knot_cut");
         for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(pos, 64)) p.displayClientMessage(msg, true);
         if (!last) {
             ServerLevel home = level.getServer().getLevel(hold.dim);
@@ -684,7 +951,8 @@ public final class Holds extends SavedData {
         level.playSound(null, p.blockPosition(), SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.PLAYERS, 1f, 0.6f);
         if (to.dim.equals(level.dimension())) p.teleportTo(at.x, at.y, at.z);
         else DimensionTravel.send(p, to.dim, at, p.getYRot());
-        p.displayClientMessage(Component.translatable("blight.relicforge.floor", to.index + 1, hold.floors.size()), true);
+        p.displayClientMessage(to.throne ? Component.translatable("blight.relicforge.throne")
+                : Component.translatable("blight.relicforge.floor", to.index + 1, hold.floors.size() - 1), true);
     }
 
     /**
@@ -702,16 +970,23 @@ public final class Holds extends SavedData {
         return null;
     }
 
+    /** For the debug command: crowns {@code mob} a Warden at {@code strain}, keeping to {@code home}. */
+    public static void crownWarden(ServerLevel level, Mob mob, int strain, long hive, BlockPos home) {
+        BlightForms.crownWarden(level, mob, strain, com.jams.relicforge.core.blight.Aspect.HOLLOW, hive, home);
+    }
+
     /** For the debug command: the Hold under the nearest Hive (dug now if it hasn't), with its floors' state. */
     public static String describe(Hold hold) {
         StringBuilder sb = new StringBuilder("Hold of " + hold.floors.size() + " floors under " + hold.heart.toShortString() + ":");
         for (Floor f : hold.floors) {
-            sb.append("\n  floor ").append(f.index + 1).append(": ")
+            sb.append("\n  ").append(f.throne ? "Throne" : "floor " + (f.index + 1)).append(": ")
                     .append(f.built ? "grown" : building(f) ? "growing" : "not grown")
                     .append(f.knotCut ? ", Knot cut" : "")
                     .append(f.knot != null ? ", Knot at " + f.knot.toShortString() : "")
-                    .append(f.dim != null && f.index > 0 ? " (pocket)" : "");
+                    .append(f.dim != null && f.index > 0 ? " (pocket)" : "")
+                    .append(f.throne && f.knotCut ? ", dethroned" : f.throne && f.sovereign != null ? ", Sovereign crowned" : "");
         }
+        if (hold.collapseAt >= 0) sb.append("\n  collapsing");
         return sb.toString();
     }
 

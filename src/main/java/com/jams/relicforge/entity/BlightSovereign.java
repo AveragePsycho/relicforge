@@ -1,0 +1,657 @@
+package com.jams.relicforge.entity;
+
+import com.jams.relicforge.blight.Blight;
+import com.jams.relicforge.blight.BlightSetPieces;
+import com.jams.relicforge.blight.Holds;
+import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.Sovereign;
+import com.jams.relicforge.dimension.ModDimensions;
+import com.jams.relicforge.network.BlightStrikePacket;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.registry.ModBlocks;
+import com.jams.relicforge.blight.block.BlightBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.entity.PartEntity;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A Sovereign (part 2, step 2 of project files blight/blight-dungeons-design.md): a creature that was a real mob,
+ * crowned by its Hold and grown to 8 to 20 blocks. Its own boss entity wearing its host's model (drawn by the host
+ * type's own renderer, client.blight.SovereignRenderer), with its host's sounds and drops, but our brain (Jams's 10A).
+ *
+ * <p>The Colossus: it walks you down, stomps where you stand (the ground is marked first), sweeps the ground in front
+ * of it (jump), from its second phase rears and sends Earthshaker rings out (jump each), and in its third goes still
+ * for the Hollow's Listening (crouch, or be struck). Its trunk is chitin (half damage); its legs take blows, and
+ * enough of them bring it to its knees, its heart (the weak point, double, triple while it listens) down within reach.
+ * Heart nodes grown in the Throne's walls at each phase shield it (a quarter gets through) until cut. Health scales
+ * with the players in its arena (16A). When it falls, its Hold comes down (15A, {@link Holds#dethroned}).
+ */
+public class BlightSovereign extends Monster {
+    private static final EntityDataAccessor<String> HOST = SynchedEntityData.defineId(BlightSovereign.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(BlightSovereign.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(BlightSovereign.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<CompoundTag> NODES = SynchedEntityData.defineId(BlightSovereign.class, EntityDataSerializers.COMPOUND_TAG);
+
+    public static final int WALK = 0, STOMP = 1, SWEEP = 2, QUAKE = 3, LISTEN = 4, KNEEL = 5, ROAR = 6;
+
+    private final SovereignPart[] parts;
+
+    private int strain;
+    private Aspect aspect = Aspect.HOLLOW;
+    private long hive;
+    private BlockPos home;
+    private int radius = 24;
+    private int phase;
+    private long actStart, actEnds;
+    private long stompReady, sweepReady, quakeReady, listenReady;
+    private float legDamage;
+    private Vec3 aim;
+    private final List<BlockPos> slots = new ArrayList<>();
+    private final List<BlockPos> nodes = new ArrayList<>();
+    private final List<String> adds = new ArrayList<>();
+    private ServerBossEvent bar;
+
+    public BlightSovereign(EntityType<? extends BlightSovereign> type, Level level) {
+        super(type, level);
+        parts = new SovereignPart[]{
+                new SovereignPart(this, Sovereign.Part.LEG), new SovereignPart(this, Sovereign.Part.LEG),
+                new SovereignPart(this, Sovereign.Part.LEG), new SovereignPart(this, Sovereign.Part.LEG),
+                new SovereignPart(this, Sovereign.Part.TRUNK), new SovereignPart(this, Sovereign.Part.HEART)};
+        moveControl = new MoveControl(this) {
+            @Override
+            public void tick() {} // it walks by its own brain
+        };
+        xpReward = 0;
+        setPersistenceRequired();
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 500)
+                .add(Attributes.MOVEMENT_SPEED, 0.3)
+                .add(Attributes.ARMOR, 8)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1)
+                .add(Attributes.FOLLOW_RANGE, 64)
+                .add(Attributes.ATTACK_DAMAGE, 10);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(HOST, "minecraft:zombie");
+        entityData.define(SIZE, 4f);
+        entityData.define(ACT, WALK);
+        entityData.define(NODES, new CompoundTag());
+    }
+
+    /**
+     * Crowns it: {@code host} it wears, at {@code strain}, for {@code hive}, its arena centred on {@code home} with
+     * {@code radius}; {@code slots} where its heart nodes grow, {@code adds} the kinds it calls.
+     */
+    public void setup(String host, int strain, Aspect aspect, long hive, BlockPos home, int radius, List<BlockPos> slots, List<String> adds) {
+        this.strain = strain;
+        this.aspect = aspect;
+        this.hive = hive;
+        this.home = home;
+        this.radius = radius;
+        this.slots.clear();
+        this.slots.addAll(slots);
+        this.adds.clear();
+        this.adds.addAll(adds);
+        entityData.set(HOST, host);
+        EntityDimensions d = hostDimensions(host);
+        entityData.set(SIZE, (float) Sovereign.scale(strain, d.width, d.height));
+        refreshDimensions();
+        getAttribute(Attributes.ARMOR).setBaseValue(Sovereign.armour(strain));
+        rescale();
+        setHealth(getMaxHealth());
+        Blight.sovereign(this, strain, aspect, hive);
+        setMaxUpStep(Math.max(1.1f, getBbHeight() * 0.12f));
+    }
+
+    public String host() {
+        return entityData.get(HOST);
+    }
+
+    public float size() {
+        return entityData.get(SIZE);
+    }
+
+    public int act() {
+        return entityData.get(ACT);
+    }
+
+    /** The heart nodes still standing (for the threads drawn to its heart). */
+    public List<BlockPos> liveNodes() {
+        List<BlockPos> out = new ArrayList<>();
+        for (long l : entityData.get(NODES).getLongArray("N")) out.add(BlockPos.of(l));
+        return out;
+    }
+
+    public int strain() {
+        return strain;
+    }
+
+    private static EntityDimensions hostDimensions(String host) {
+        return EntityType.byString(host).map(EntityType::getDimensions).orElse(EntityDimensions.scalable(0.6f, 1.95f));
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        EntityDimensions d = hostDimensions(host());
+        float s = size();
+        return EntityDimensions.scalable(Math.min(14, d.width * s), d.height * s);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (HOST.equals(key) || SIZE.equals(key)) refreshDimensions();
+    }
+
+    // --- parts -----------------------------------------------------------------------------------------------
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public PartEntity<?>[] getParts() {
+        return parts;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return false; // its parts are what you hit
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void pushEntities() {}
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed(Player player) {
+        return false;
+    }
+
+    /** Puts its parts where its body is: four legs, the trunk over them, the heart on its front (lower as it kneels). */
+    private void placeParts() {
+        double w = getBbWidth(), h = getBbHeight();
+        double yaw = Math.toRadians(yBodyRot);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw), sx = Math.cos(yaw), sz = Math.sin(yaw);
+        double drop = act() == KNEEL ? h * 0.3 : 0;
+        int i = 0;
+        for (int side = -1; side <= 1; side += 2) {
+            for (int end = -1; end <= 1; end += 2) {
+                double cx = getX() + sx * side * w * 0.3 + fx * end * w * 0.28, cz = getZ() + sz * side * w * 0.3 + fz * end * w * 0.28;
+                double r = Math.max(0.4, w * 0.12);
+                parts[i++].place(new AABB(cx - r, getY(), cz - r, cx + r, getY() + h * 0.42, cz + r));
+            }
+        }
+        double tr = w * 0.38;
+        parts[4].place(new AABB(getX() - tr, getY() + h * 0.42 - drop, getZ() - tr, getX() + tr, getY() + h * 0.95 - drop, getZ() + tr));
+        double hr = Math.max(0.6, w * 0.09);
+        double hx = getX() + fx * w * 0.42, hy = getY() + h * 0.55 - drop, hz = getZ() + fz * w * 0.42;
+        parts[5].place(new AABB(hx - hr, hy - hr, hz - hr, hx + hr, hy + hr, hz + hr));
+    }
+
+    /** Where its heart is now (drawn there, and the threads from its nodes run to it). */
+    public Vec3 heart(float pt) {
+        double w = getBbWidth(), h = getBbHeight();
+        double yaw = Math.toRadians(Mth.rotLerp(pt, yBodyRotO, yBodyRot));
+        double drop = act() == KNEEL ? h * 0.3 : 0;
+        return getPosition(pt).add(-Math.sin(yaw) * w * 0.42, h * 0.55 - drop, Math.cos(yaw) * w * 0.42);
+    }
+
+    // --- being hit -------------------------------------------------------------------------------------------
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return hurtPart(Sovereign.Part.TRUNK, source, amount);
+    }
+
+    boolean hurtPart(Sovereign.Part part, DamageSource source, float amount) {
+        if (source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.FALL)) return false;
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || level().isClientSide) return super.hurt(source, amount);
+        boolean listening = BlightSetPieces.listening(this);
+        double scale = Sovereign.hitScale(part, listening) * (shielded() ? Sovereign.SHIELDED : 1);
+        if (part == Sovereign.Part.HEART && listening) {
+            // You found its heart in the dark: it reels.
+            BlightSetPieces.stopListening(this);
+            start(KNEEL, Sovereign.KNEEL);
+        }
+        boolean hit = super.hurt(source, (float) (amount * scale));
+        if (!hit) return false;
+        if (shielded()) playSound(SoundEvents.AMETHYST_BLOCK_HIT, 2f, 0.5f);
+        if (part == Sovereign.Part.HEART) playSound(SoundEvents.SCULK_SHRIEKER_BREAK, 2f, 0.7f);
+        if (part == Sovereign.Part.LEG) {
+            legDamage += amount * scale;
+            if (legDamage >= Sovereign.KNEEL_AT * getMaxHealth() && act() != KNEEL && act() != ROAR) {
+                legDamage = 0;
+                BlightSetPieces.stopListening(this);
+                start(KNEEL, Sovereign.KNEEL);
+                playSound(SoundEvents.WARDEN_ROAR, 2.5f, 1.3f);
+            }
+        }
+        return true;
+    }
+
+    private boolean shielded() {
+        return entityData.get(NODES).getLongArray("N").length > 0;
+    }
+
+    // --- living --------------------------------------------------------------------------------------------------
+
+    @Override
+    public void tick() {
+        super.tick();
+        placeParts();
+    }
+
+    private void start(int act, int ticks) {
+        long now = level().getGameTime();
+        entityData.set(ACT, act);
+        actStart = now;
+        actEnds = now + ticks;
+    }
+
+    private void send(int kind, Entity target, Vec3 at, int ticks, float size) {
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> this),
+                new BlightStrikePacket(kind, getId(), target == null ? -1 : target.getId(), at.x, at.y, at.z, aspect.colour, ticks, size));
+    }
+
+    private BlockPos centre() {
+        return home != null ? home : blockPosition();
+    }
+
+    private List<ServerPlayer> arena(ServerLevel level) {
+        List<ServerPlayer> out = new ArrayList<>();
+        Vec3 c = Vec3.atBottomCenterOf(centre());
+        double r = radius + 6;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || p.isCreative()) continue;
+            if (p.position().distanceToSqr(c) <= r * r && Math.abs(p.getY() - c.y) < 24) out.add(p);
+        }
+        return out;
+    }
+
+    /** Its health for the players in its arena now, keeping its share. */
+    private void rescale() {
+        if (!(level() instanceof ServerLevel level)) return;
+        float share = getMaxHealth() > 0 ? getHealth() / getMaxHealth() : 1;
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(Sovereign.health(strain, Math.max(1, arena(level).size())));
+        setHealth(getMaxHealth() * share);
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        ServerLevel level = (ServerLevel) level();
+        long now = level.getGameTime();
+        setSpeed(0);
+        bar(level);
+        if (now % 10 == 0) nodes(level);
+        LivingEntity target = getTarget();
+        if (now % 20 == 0 || target == null || !target.isAlive()) {
+            target = null;
+            double best = Double.MAX_VALUE;
+            for (ServerPlayer p : arena(level)) {
+                double d = p.distanceToSqr(this);
+                if (d < best) {
+                    best = d;
+                    target = p;
+                }
+            }
+            setTarget(target);
+        }
+        int phase = Sovereign.phase(getHealth() / Math.max(1e-3f, getMaxHealth()));
+        if (phase > this.phase && act() != KNEEL) {
+            this.phase = phase;
+            roar(level);
+        }
+        int act = act();
+        if (act != WALK && now >= actEnds && !(act == LISTEN && BlightSetPieces.listening(this))) {
+            entityData.set(ACT, WALK);
+            act = WALK;
+        }
+        switch (act) {
+            case STOMP, KNEEL, ROAR -> {}
+            case SWEEP -> sweep(level, now);
+            case QUAKE -> quake(level, now);
+            case LISTEN -> {}
+            default -> walk(level, target, now);
+        }
+    }
+
+    private void face(Vec3 at, float turn) {
+        float want = (float) (Mth.atan2(at.z - getZ(), at.x - getX()) * Mth.RAD_TO_DEG) - 90;
+        float yaw = Mth.approachDegrees(yBodyRot, want, turn);
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = Mth.approachDegrees(yHeadRot, want, 8);
+    }
+
+    private void walk(ServerLevel level, LivingEntity target, long now) {
+        if (target == null) {
+            Vec3 c = Vec3.atBottomCenterOf(centre());
+            if (position().distanceTo(c) > 3) {
+                face(c, Sovereign.turn(phase));
+                setSpeed((float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * Sovereign.walk(0)));
+            }
+            return;
+        }
+        face(target.position(), Sovereign.turn(phase));
+        double d = Math.sqrt(Mth.square(target.getX() - getX()) + Mth.square(target.getZ() - getZ()));
+        double reach = Sovereign.reach(getBbWidth());
+        if (phase >= 2 && now >= listenReady) {
+            listenReady = now + Sovereign.LISTEN_COOLDOWN;
+            start(LISTEN, Sovereign.LISTEN);
+            BlightSetPieces.listen(level, this, Vec3.atBottomCenterOf(centre()), radius + 6, Sovereign.LISTEN,
+                    (float) Sovereign.strikeDamage(strain), aspect.colour);
+            return;
+        }
+        if (phase >= 1 && now >= quakeReady) {
+            quakeReady = now + Sovereign.QUAKE_COOLDOWN;
+            start(QUAKE, Sovereign.QUAKE_REAR + Sovereign.QUAKE_GAP * (Sovereign.QUAKE_RINGS - 1) + 10);
+            playSound(SoundEvents.RAVAGER_ROAR, 3f, 0.5f);
+            return;
+        }
+        if (d <= reach) {
+            Vec3 to = target.position().subtract(position()).normalize();
+            double yaw = Math.toRadians(yBodyRot);
+            double ahead = -Math.sin(yaw) * to.x + Math.cos(yaw) * to.z;
+            if (now >= sweepReady && ahead > 0.6 && (now >= stompReady ? random.nextBoolean() : true)) {
+                sweepReady = now + Sovereign.SWEEP_COOLDOWN;
+                aim = target.position();
+                start(SWEEP, Sovereign.SWEEP_CHARGE + 8);
+                send(BlightStrikePacket.SWEEP, null, aim, Sovereign.SWEEP_CHARGE, (float) reach);
+                playSound(SoundEvents.RAVAGER_ATTACK, 2f, 0.5f);
+                return;
+            }
+            if (now >= stompReady) {
+                stompReady = now + Sovereign.STOMP_COOLDOWN - phase * 8L;
+                Vec3 at = target.position().add(target.getDeltaMovement().multiply(4, 0, 4));
+                start(STOMP, Sovereign.STOMP_CHARGE + 6);
+                BlightSetPieces.strike(level, this, at, Sovereign.STOMP_RADIUS, (float) Sovereign.stompDamage(strain), Sovereign.STOMP_CHARGE, aspect.colour);
+                playSound(SoundEvents.RAVAGER_STEP, 3f, 0.4f);
+                return;
+            }
+        }
+        if (d > reach * 0.7) setSpeed((float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * Sovereign.walk(phase)));
+        if (horizontalCollision && level.dimension().equals(ModDimensions.POCKET)) smash(level);
+    }
+
+    /** Walking into its own hall's walls and pillars, it breaks through them (never the nodes or seals). */
+    private void smash(ServerLevel level) {
+        AABB box = getBoundingBox().move(getLookAngle().multiply(1, 0, 1).normalize().scale(0.6)).deflate(0.1, 0, 0.1).move(0, maxUpStep(), 0);
+        int broke = 0;
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            BlockState s = level.getBlockState(p);
+            if (!s.is(ModBlocks.BLIGHT_CHITIN.get()) && !s.is(ModBlocks.BLIGHT_COMB.get())) continue;
+            // Only inside its hall (its pillars and ribs), never through the walls, floor or ceiling.
+            BlockPos c = centre();
+            if (p.getY() <= c.getY() - 1 || Math.hypot(p.getX() - c.getX(), p.getZ() - c.getZ()) > radius - 1.5) continue;
+            level.destroyBlock(p, false, this);
+            if (++broke >= 24) break;
+        }
+    }
+
+    private void sweep(ServerLevel level, long now) {
+        if (now != actStart + Sovereign.SWEEP_CHARGE || aim == null) return;
+        double reach = Sovereign.reach(getBbWidth());
+        Vec3 dir = aim.subtract(position()).multiply(1, 0, 1).normalize();
+        double cos = Math.cos(Math.toRadians(Sovereign.SWEEP_ARC / 2));
+        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(reach, 2, reach), v -> v != this && v.isAlive() && !com.jams.relicforge.blight.HiveMind.kin(v))) {
+            if (v instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
+            Vec3 to = v.position().subtract(position());
+            Vec3 flat = to.multiply(1, 0, 1);
+            if (flat.length() > reach || flat.normalize().dot(dir) < cos || to.y > 2.5 || to.y < -1.5) continue;
+            if (!v.onGround() && v.getY() > getY() + 0.5) continue; // jumped it
+            if (v.hurt(damageSources().mobAttack(this), (float) Sovereign.sweepDamage(strain))) {
+                Vec3 side = new Vec3(-dir.z, 0, dir.x);
+                double s = side.dot(flat) >= 0 ? 1 : -1;
+                v.setDeltaMovement(v.getDeltaMovement().add(side.x * s * 1.4 + dir.x * 0.4, 0.5, side.z * s * 1.4 + dir.z * 0.4));
+                v.hurtMarked = true;
+            }
+        }
+        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 3f, 0.4f);
+        playSound(SoundEvents.RAVAGER_ATTACK, 3f, 0.4f);
+    }
+
+    private void quake(ServerLevel level, long now) {
+        long t = now - actStart - Sovereign.QUAKE_REAR;
+        if (t < 0 || t % Sovereign.QUAKE_GAP != 0 || t / Sovereign.QUAKE_GAP >= Sovereign.QUAKE_RINGS) return;
+        BlightSetPieces.wave(level, this, position(), Sovereign.QUAKE_SPEED, radius + 4, (float) Sovereign.quakeDamage(strain), aspect.colour);
+        send(BlightStrikePacket.SPIKE, null, position(), 16, getBbWidth() * 0.7f);
+    }
+
+    /** It wakes as you come into its hall: it roars, and the first heart nodes grow in the walls. */
+    public void awaken() {
+        if (level() instanceof ServerLevel level) roar(level);
+    }
+
+    /** A phase turns: it roars, the walls grow new heart nodes, it calls the Hold, and it reckons its arena again. */
+    private void roar(ServerLevel level) {
+        BlightSetPieces.stopListening(this);
+        start(ROAR, Sovereign.ROAR);
+        rescale();
+        playSound(SoundEvents.WARDEN_ROAR, 4f, 0.5f);
+        playSound(SoundEvents.RAVAGER_ROAR, 4f, 0.4f);
+        send(BlightStrikePacket.SPIKE, null, position(), 20, getBbWidth());
+        // Heart nodes in the walls.
+        List<BlockPos> free = new ArrayList<>();
+        for (BlockPos s : slots) if (!nodes.contains(s)) free.add(s);
+        java.util.Collections.shuffle(free, new java.util.Random(getUUID().getLeastSignificantBits() + phase));
+        BlockState knot = ModBlocks.BLIGHT_KNOT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect.ordinal());
+        for (int i = 0; i < Sovereign.nodes(phase) && i < free.size(); i++) {
+            BlockPos p = free.get(i);
+            level.setBlock(p, knot, 3);
+            nodes.add(p);
+            level.playSound(null, p, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2f, 0.6f);
+        }
+        nodes(level);
+        // Its Hold's creatures, called out of the walls.
+        if (adds.isEmpty()) return;
+        Vec3 c = Vec3.atBottomCenterOf(centre());
+        for (int i = 0; i < Sovereign.adds(phase, strain); i++) {
+            double a = random.nextDouble() * Math.PI * 2, r = radius * (0.7 + random.nextDouble() * 0.2);
+            BlockPos at = BlockPos.containing(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r);
+            if (!level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir()) continue;
+            Entity e = EntityType.byString(adds.get(random.nextInt(adds.size()))).map(t -> t.create(level)).orElse(null);
+            if (!(e instanceof Mob mob) || !Blight.canTake(mob)) continue;
+            mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360, 0);
+            mob.setPersistenceRequired();
+            mob.getPersistentData().putBoolean(Holds.HELD, true);
+            if (!level.addFreshEntity(mob)) continue;
+            Blight.blight(mob, Math.max(0, strain - Sovereign.BONUS), aspect, hive);
+            if (getTarget() != null) mob.setTarget(getTarget());
+        }
+    }
+
+    /** Which of its nodes still stand; synced so its shield is drawn. */
+    private void nodes(ServerLevel level) {
+        nodes.removeIf(p -> !level.getBlockState(p).is(ModBlocks.BLIGHT_KNOT.get()));
+        long[] live = nodes.stream().mapToLong(BlockPos::asLong).toArray();
+        if (!java.util.Arrays.equals(live, entityData.get(NODES).getLongArray("N"))) {
+            CompoundTag t = new CompoundTag();
+            t.putLongArray("N", live);
+            entityData.set(NODES, t);
+            if (live.length == 0 && phase >= 0) playSound(SoundEvents.SCULK_SHRIEKER_BREAK, 3f, 0.4f);
+        }
+    }
+
+    private void bar(ServerLevel level) {
+        if (bar == null) {
+            Component name = EntityType.byString(host()).map(EntityType::getDescription).orElse(Component.literal(host()));
+            bar = new ServerBossEvent(Component.translatable("blight.relicforge.sovereign", name), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_6);
+            bar.setDarkenScreen(true);
+            bar.setCreateWorldFog(true);
+        }
+        bar.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0, 1));
+        if (tickCount % 10 != 0) return;
+        List<ServerPlayer> in = arena(level);
+        for (ServerPlayer p : in) if (!bar.getPlayers().contains(p)) bar.addPlayer(p);
+        for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (!in.contains(p)) bar.removePlayer(p);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (bar != null) bar.removeAllPlayers();
+        super.remove(reason);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!(level() instanceof ServerLevel level)) return;
+        if (bar != null) bar.removeAllPlayers();
+        BlightSetPieces.stopListening(this);
+        for (BlockPos p : nodes) if (level.getBlockState(p).is(ModBlocks.BLIGHT_KNOT.get())) level.removeBlock(p, false);
+        playSound(SoundEvents.WARDEN_DEATH, 4f, 0.5f);
+        Holds.dethroned(level, hive);
+    }
+
+    // --- its host's voice and drops ------------------------------------------------------------------------------
+
+    private SoundEvent hostSound(String what, SoundEvent fallback) {
+        ResourceLocation id = ResourceLocation.tryParse(host());
+        if (id == null) return fallback;
+        SoundEvent s = BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation(id.getNamespace(), "entity." + id.getPath() + "." + what));
+        return s != null ? s : fallback;
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return hostSound("ambient", SoundEvents.RAVAGER_AMBIENT);
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return hostSound("hurt", SoundEvents.RAVAGER_HURT);
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return hostSound("death", SoundEvents.RAVAGER_DEATH);
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        playSound(SoundEvents.RAVAGER_STEP, 1.5f, 0.5f);
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 0.45f + random.nextFloat() * 0.1f;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 3f;
+    }
+
+    @Override
+    protected ResourceLocation getDefaultLootTable() {
+        return EntityType.byString(host()).map(EntityType::getDefaultLootTable).orElse(super.getDefaultLootTable());
+    }
+
+    // --- saving --------------------------------------------------------------------------------------------------
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("Host", host());
+        tag.putFloat("Size", size());
+        tag.putInt("Strain", strain);
+        tag.putString("Aspect", aspect.id());
+        tag.putLong("Hive", hive);
+        if (home != null) tag.putLong("Home", home.asLong());
+        tag.putInt("Radius", radius);
+        tag.putInt("Phase", phase);
+        tag.putLongArray("Slots", slots.stream().mapToLong(BlockPos::asLong).toArray());
+        tag.putLongArray("Nodes", nodes.stream().mapToLong(BlockPos::asLong).toArray());
+        ListTag l = new ListTag();
+        for (String a : adds) l.add(StringTag.valueOf(a));
+        tag.put("Adds", l);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(HOST, tag.getString("Host"));
+        entityData.set(SIZE, tag.contains("Size") ? tag.getFloat("Size") : 4f);
+        strain = tag.getInt("Strain");
+        aspect = Aspect.byId(tag.getString("Aspect"));
+        hive = tag.getLong("Hive");
+        home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
+        radius = tag.contains("Radius") ? tag.getInt("Radius") : 24;
+        phase = tag.getInt("Phase");
+        slots.clear();
+        for (long p : tag.getLongArray("Slots")) slots.add(BlockPos.of(p));
+        nodes.clear();
+        for (long p : tag.getLongArray("Nodes")) nodes.add(BlockPos.of(p));
+        adds.clear();
+        for (Tag a : tag.getList("Adds", Tag.TAG_STRING)) adds.add(a.getAsString());
+        refreshDimensions();
+    }
+}

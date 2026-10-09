@@ -70,13 +70,13 @@ public final class ClientBlight {
     }
 
     /** What a creature wears and whether it is a Hive Lord; {@code grown} how many bodies it started with. */
-    public record Form(java.util.List<String> worn, int grown, boolean lord) {}
+    public record Form(java.util.List<String> worn, int grown, boolean lord, boolean warden) {}
 
     private static final Int2ObjectOpenHashMap<Form> FORMS = new Int2ObjectOpenHashMap<>();
 
     public static void form(com.jams.relicforge.network.BlightFormPacket msg) {
-        if (msg.worn().isEmpty() && !msg.lord()) FORMS.remove(msg.entityId());
-        else FORMS.put(msg.entityId(), new Form(java.util.List.copyOf(msg.worn()), msg.grown(), msg.lord()));
+        if (msg.worn().isEmpty() && !msg.lord() && !msg.warden()) FORMS.remove(msg.entityId());
+        else FORMS.put(msg.entityId(), new Form(java.util.List.copyOf(msg.worn()), msg.grown(), msg.lord(), msg.warden()));
     }
 
     public static Form form(int entityId) {

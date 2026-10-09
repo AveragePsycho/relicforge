@@ -81,6 +81,14 @@ public final class ModEntities {
                     .updateInterval(10)
                     .build(RelicForge.id("thrown_flask").toString()));
 
+    /** A Blight Sovereign (part 2, step 2): sized for a start, each one's real size from its host and strain. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightSovereign>> BLIGHT_SOVEREIGN = ENTITIES.register("blight_sovereign",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightSovereign>of(com.jams.relicforge.entity.BlightSovereign::new, MobCategory.MONSTER)
+                    .sized(3f, 8f)
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .build(RelicForge.id("blight_sovereign").toString()));
+
     /** A double of a player, fighting beside them for a while (rf126, the Doppelganger set piece). */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.Doppelganger>> DOPPELGANGER = ENTITIES.register("doppelganger",
             () -> EntityType.Builder.<com.jams.relicforge.entity.Doppelganger>of(com.jams.relicforge.entity.Doppelganger::new, MobCategory.MISC)
@@ -98,6 +106,7 @@ public final class ModEntities {
             event.put(SUNKEN_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(WINGED_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(MUTANT_FACSIMILE.get(), com.jams.relicforge.entity.MutantFacsimile.createAttributes().build());
+            event.put(BLIGHT_SOVEREIGN.get(), com.jams.relicforge.entity.BlightSovereign.createAttributes().build());
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(DOPPELGANGER.get(), com.jams.relicforge.entity.Doppelganger.createAttributes().build());
         }

@@ -3950,3 +3950,46 @@ Plans in `core/blight/HoldPlan` (`BlightHoldTest`, 2); in play in `blight/Holds`
 - Debug: `/relicforge blight hold` (digs the nearest Hive's Hold, or describes it), `hold visit <floor>` (grows it if
   needed, then takes you there), `hold cut` (cuts the first uncut Knot).
 - Not done: other aspects' room sets and hazards, Sovereigns (step 2), the visual-identity elites in rooms, Ledger quests.
+
+## rf192: the Blight's Sovereigns, part 2 step 2 (Wardens, the Throne, the Colossus, the collapse)
+
+Numbers in `core/blight/Sovereign`, the hall in `core/blight/ThronePlan` (`BlightSovereignTest`, 2). Preview of a
+strain-40 Throne (floor, ceiling, section): project files `blight/throne_hall.png`.
+- **Style**: Jams (2026-10-09) wants the Blight's structures modelled on the protomolecule (The Expanse); the rf190
+  Hold rooms are "a touch too biological" and are to be revisited. The Throne is the first built that way: a hexagonal
+  hall, nested hex rings of lit comb in the floor, ribs up the walls lit at intervals, a ceiling stepped up in hex
+  terraces with six ribbed arms spiralling in to the centre, six hex pillars wound with lit comb.
+- **The Throne** is a Hold's last floor (old Holds get one on load), grown in the pocket at cell slot 7 (x = (cell*8 +
+  7)*512 + 256) once the last Knot is cut ("the way down to the Throne is open"). Radius 22 + strain/8 (max 36). You
+  arrive at its west edge by an always-open UP seal; the Sovereign is crowned when someone (not in creative) comes in.
+- **Sovereign** (`entity/BlightSovereign`, `SovereignPart`, drawn by `client/blight/SovereignRenderer`): its own entity
+  wearing a host (a walker from the Hold's kinds; no fliers or swimmers), drawn by the host type's renderer at scale
+  (height 8 + strain/8, max 20) with the Blight look lent at strain <= 80, a radial crown of spines and self-similar
+  hex rings, a lit heart on its front. Host sounds by name (`entity.<id>.hurt` etc.), the host's loot table, our brain.
+  Marked as the Blight's (`Blight.sovereign`) but skipped by `BlightBehaviour` (no goals, attacks or forms).
+  - Health 500 x (1 + strain/40) x (1 + 0.5 per extra player in the arena), recounted each phase. Armour 8 + strain/15.
+  - Parts: four legs (full damage; 10% of its health on them and it kneels for 4 s, heart dropped to reach), trunk
+    (half), heart (double, triple while listening; hitting it while it listens ends the Listening and drops it).
+  - Heart nodes: at waking and each phase (2/3, 1/3 health) it roars, grows 2/3/4 Knot blocks in the wall slots, calls
+    2 + phase + strain/40 creatures, and while any node stands only 25% of damage gets through (threads of light run
+    from the nodes to its heart).
+  - Attacks: Stomp (ground marked, lands after 24 ticks, r 3.5), Sweep (120-degree fan of its reach, jump it), from
+    phase 2 Earthshaker (rears, three rings out across the hall, jump each), in phase 3 the Listening (12 s of darkness;
+    move without crouching and a strike comes up under you after 14 ticks). It breaks its own pillars and ribs when it
+    walks into them (never the walls, floor, nodes or seals).
+  - Death: XP 1000 + 60 x strain, two relics and two artifacts ranked strain + 40, ichor.
+- **Collapse** (15A, `Holds.dethroned`): every seal opens, "Climb out!", and for 90 s the ceilings drop chitin on anyone
+  on the Hold's floors; then whoever is still below takes half their health and is sent up to the Heart, and the Heart
+  breaks (the Hive and Hold die).
+- **Wardens** (`BlightForms.crownWarden`): one of each Knot room's guards, grown 2x (2.5x from strain 60, 3x from 120),
+  +15 strain, 4x health, a boss bar, the Lord's ground pulse, keeps within 14 of its Knot, and a Hush every 26 s once
+  it has seen you (a 6 s Listening). XP 300 + 30 x strain, a prize ranked strain + 10. `BlightFormPacket` carries it;
+  it wears a one-ring crown.
+- Set pieces in `blight/BlightSetPieces` (strike, wave, listen); visuals are new `BlightStrikePacket` kinds MARK,
+  SPIKE, WAVE, SWEEP (the packet gained a `size`). Protocol 49.
+- **Further floors**: every minute a Hold whose Throne isn't grown yet adds floors if its Hive's strain now calls for
+  more. A pocket floor whose Knot is cut and that nobody has been on for two days regrows: its old blocks cleared, new
+  rooms planned (`Floor.generation` changes the plan's seed), its Knot and seals reset.
+- Debug: `/relicforge blight hold throne` (grows and visits the Throne), `hold visit <1-8>`, `/relicforge blight
+  sovereign [host] [strain]` (one where you look, no hall or nodes), `/relicforge blight warden` (the mob you look at).
+- Not done: other archetypes and aspects, the Hold rooms' protomolecule restyle, multi-Sovereign Holds, the Ledger.

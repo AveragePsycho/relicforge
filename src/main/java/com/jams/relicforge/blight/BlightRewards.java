@@ -73,7 +73,10 @@ public final class BlightRewards {
         if (!(event.getEntity() instanceof Mob mob) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         Blight.State s = Blight.get(mob);
         if (s == null || s.stage() < Strain.BLIGHTED || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
-        StatService.award(player, BlightForms.lord(mob) ? com.jams.relicforge.core.blight.HiveLord.xp(s.strain()) : BlightLoot.xp(s.strain()));
+        long xp = mob instanceof com.jams.relicforge.entity.BlightSovereign ? com.jams.relicforge.core.blight.Sovereign.xp(s.strain())
+                : BlightForms.warden(mob) ? com.jams.relicforge.core.blight.Sovereign.wardenXp(s.strain())
+                : BlightForms.lord(mob) ? com.jams.relicforge.core.blight.HiveLord.xp(s.strain()) : BlightLoot.xp(s.strain());
+        StatService.award(player, xp);
     }
 
     @SubscribeEvent
@@ -84,6 +87,18 @@ public final class BlightRewards {
         if (s == null || s.stage() < Strain.BLIGHTED) return;
         int ichor = BlightLoot.ichor(s.strain()) + event.getLootingLevel();
         event.getDrops().add(drop(level, mob.position(), new ItemStack(ModItems.BLIGHT_ICHOR.get(), ichor)));
+        if (mob instanceof com.jams.relicforge.entity.BlightSovereign) {
+            // A Sovereign's prize: two relics and two artifacts ranked well above its strain, and a heap of ichor.
+            for (int i = 0; i < com.jams.relicforge.core.blight.Sovereign.PRIZES; i++) {
+                prize(level, mob.position(), s.strain() + com.jams.relicforge.core.blight.Sovereign.PRIZE_BONUS, event.getDrops()::add);
+            }
+            event.getDrops().add(drop(level, mob.position(), new ItemStack(ModItems.BLIGHT_ICHOR.get(), 8 + ichor * 3)));
+            return;
+        }
+        if (BlightForms.warden(mob)) {
+            prize(level, mob.position(), s.strain() + com.jams.relicforge.core.blight.Sovereign.WARDEN_PRIZE_BONUS, event.getDrops()::add);
+            return;
+        }
         if (BlightForms.lord(mob)) {
             // A Lord's prize: a relic and an artifact ranked above its strain, like a Heart's.
             prize(level, mob.position(), s.strain() + com.jams.relicforge.core.blight.HiveLord.PRIZE_BONUS, event.getDrops()::add);

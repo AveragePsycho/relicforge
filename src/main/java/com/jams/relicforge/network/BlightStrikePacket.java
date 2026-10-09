@@ -12,7 +12,11 @@ import java.util.function.Supplier;
  * {@code source} and {@code target} are entity ids (-1 for none), {@code x/y/z} a point (where a beam ends), {@code colour}
  * the Hive's, {@code ticks} how long it lasts.
  */
-public record BlightStrikePacket(int kind, int source, int target, double x, double y, double z, int colour, int ticks) {
+public record BlightStrikePacket(int kind, int source, int target, double x, double y, double z, int colour, int ticks, float size) {
+    public BlightStrikePacket(int kind, int source, int target, double x, double y, double z, int colour, int ticks) {
+        this(kind, source, target, x, y, z, colour, ticks, 0);
+    }
+
     /** REACH: the limb shoots out to the target and back. */
     public static final int SPEAR = 0;
     /** CORE: the core swells and gathers light (the tell). */
@@ -29,6 +33,14 @@ public record BlightStrikePacket(int kind, int source, int target, double x, dou
     public static final int BLAST = 6;
     /** A worn body tears loose from its host (x/y/z where). */
     public static final int TEAR = 7;
+    /** A Sovereign's or Warden's tell: the ground at x/y/z marked in hex light out to {@code size}, for {@code ticks}. */
+    public static final int MARK = 8;
+    /** Spines of chitin burst up at x/y/z, {@code size} across (a stomp or a strike lands). */
+    public static final int SPIKE = 9;
+    /** A ring running out across the ground from x/y/z at {@code size} blocks a tick (the Colossus's Earthshaker). */
+    public static final int WAVE = 10;
+    /** A sweep's tell: a fan of its reach ({@code size}) toward x/y/z. */
+    public static final int SWEEP = 11;
 
     public static void encode(BlightStrikePacket msg, FriendlyByteBuf buf) {
         buf.writeByte(msg.kind);
@@ -39,11 +51,13 @@ public record BlightStrikePacket(int kind, int source, int target, double x, dou
         buf.writeDouble(msg.z);
         buf.writeInt(msg.colour);
         buf.writeVarInt(msg.ticks);
+        buf.writeFloat(msg.size);
     }
 
     public static BlightStrikePacket decode(FriendlyByteBuf buf) {
         return new BlightStrikePacket(buf.readByte(), buf.readVarInt() - 1, buf.readVarInt() - 1,
-                buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readInt(), Math.min(buf.readVarInt(), 400));
+                buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readInt(), Math.min(buf.readVarInt(), 400),
+                Math.max(0, Math.min(buf.readFloat(), 64)));
     }
 
     public static void handle(BlightStrikePacket msg, Supplier<NetworkEvent.Context> ctx) {

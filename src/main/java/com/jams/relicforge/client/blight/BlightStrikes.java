@@ -58,6 +58,7 @@ public final class BlightStrikes {
 
     private static final class Strike {
         final int kind, source, target, colour, ticks;
+        final float size;
         final Vec3 point;
         final long born;
         /** The far end once it stopped following the target (a limb that has landed, a target that is gone). */
@@ -70,6 +71,7 @@ public final class BlightStrikes {
             this.target = p.target();
             this.colour = p.colour();
             this.ticks = p.ticks();
+            this.size = p.size();
             this.point = new Vec3(p.x(), p.y(), p.z());
             this.born = born;
         }
@@ -91,6 +93,12 @@ public final class BlightStrikes {
             WorldFx.flash(at, 1.8f, brighter(p.colour(), 0.4f), 8);
             burst(level, at, p.colour(), 20, 0.3);
             return;
+        }
+        if (p.kind() == BlightStrikePacket.SPIKE) {
+            Vec3 at = new Vec3(p.x(), p.y(), p.z());
+            WorldFx.shockwave(at.add(0, 0.05, 0), p.size() + 1, brighter(p.colour(), 0.3f), 12);
+            WorldFx.flash(at.add(0, 0.5, 0), Math.max(1.5f, p.size()), brighter(p.colour(), 0.5f), 6);
+            burst(level, at.add(0, 0.3, 0), p.colour(), 10 + (int) (p.size() * 4), 0.3);
         }
         if (ACTIVE.size() >= MAX) ACTIVE.remove(0);
         Strike s = new Strike(p, level.getGameTime());
@@ -289,6 +297,10 @@ public final class BlightStrikes {
                 case BlightStrikePacket.BEAM -> beamRings(pen, s, src, age, pt);
                 case BlightStrikePacket.TETHER -> tether(pen, s, src, tgt, age, pt);
                 case BlightStrikePacket.PULSE -> pulse(pen, s, src, age, pt);
+                case BlightStrikePacket.MARK -> mark(pen, s, age);
+                case BlightStrikePacket.SPIKE -> spikes(pen, s, age);
+                case BlightStrikePacket.WAVE -> wave(pen, s, age);
+                case BlightStrikePacket.SWEEP -> sweep(pen, s, src, age, pt);
                 default -> {}
             }
         }
@@ -418,6 +430,83 @@ public final class BlightStrikes {
             double a = i * Math.PI / 6 + 0.26;
             Vec3 base = at.add(Math.cos(a) * r, -0.1, Math.sin(a) * r);
             pen.chitin(base, base.add(Math.cos(a) * -0.15, 0.2 + 0.6 * t, Math.sin(a) * -0.15), 0.09f);
+        }
+    }
+
+    /**
+     * A Sovereign's or Warden's tell: the ground it will strike outlined in a hex of light, nested hexes closing in
+     * on the middle as it comes, flickering faster at the end.
+     */
+    private static void mark(Pen pen, Strike s, float age) {
+        Vec3 at = s.point.add(0, 0.08, 0);
+        float t = Mth.clamp(age / Math.max(1, s.ticks), 0, 1);
+        float[] c = rgb(s.colour);
+        Vec3 up = new Vec3(0, 1, 0);
+        boolean on = t > 0.7f ? ((int) (age * 4)) % 2 == 0 : true;
+        if (on) hex(pen, at, up, s.size, 0, 0.07f, c);
+        for (int i = 1; i <= 3; i++) {
+            double k = s.size * (1 - ((t + i / 3.0) % 1.0));
+            hex(pen, at, up, Math.max(0.2, k), k * 0.3, 0.035f, c);
+        }
+    }
+
+    /** Spines of chitin burst up where it struck, lit at the tips, then sink. */
+    private static void spikes(Pen pen, Strike s, float age) {
+        float t = Mth.clamp(age / Math.max(1, s.ticks), 0, 1);
+        float rise = t < 0.2f ? t / 0.2f : 1 - (t - 0.2f) / 0.8f;
+        float[] c = rgb(s.colour);
+        int n = 6 + (int) (s.size * 3);
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.PI * 2 / n + (i % 2) * 0.3;
+            double r = s.size * (i % 3 == 0 ? 0.3 : 0.8);
+            Vec3 base = s.point.add(Math.cos(a) * r, -0.3, Math.sin(a) * r);
+            double h = (0.8 + s.size * 0.5 + (i % 2) * 0.6) * rise;
+            Vec3 tip = base.add(Math.cos(a) * 0.3 * h, h, Math.sin(a) * 0.3 * h);
+            pen.chitin(base, tip, 0.18f);
+            pen.glow(tip.lerp(base, 0.25), tip, 0.08f, c);
+        }
+    }
+
+    /** The Earthshaker's ring: a hex of light running out across the ground, spines thrown up along its front. */
+    private static void wave(Pen pen, Strike s, float age) {
+        double r = age * s.size;
+        float[] c = rgb(s.colour);
+        Vec3 at = s.point.add(0, 0.1, 0);
+        Vec3 up = new Vec3(0, 1, 0);
+        hex(pen, at, up, r, 0, 0.12f, c);
+        hex(pen, at.add(0, 0.25, 0), up, Math.max(0.1, r - 0.4), 0, 0.05f, c);
+        int n = Math.max(12, (int) (r * 2));
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.PI * 2 / n;
+            Vec3 base = at.add(Math.cos(a) * r, -0.2, Math.sin(a) * r);
+            pen.chitin(base, base.add(Math.cos(a) * 0.2, 0.5 + (i % 2) * 0.3, Math.sin(a) * 0.2), 0.14f);
+        }
+    }
+
+    /** A sweep's tell: the fan of ground in front of it lit in spokes and arcs, filling as it comes. */
+    private static void sweep(Pen pen, Strike s, Entity src, float age, float pt) {
+        Vec3 from = src.getPosition(pt).add(0, 0.1, 0);
+        Vec3 dir = s.point.subtract(from).multiply(1, 0, 1);
+        if (dir.lengthSqr() < 1e-4) return;
+        dir = dir.normalize();
+        float t = Mth.clamp(age / Math.max(1, s.ticks), 0, 1);
+        float[] c = rgb(s.colour);
+        double half = Math.toRadians(com.jams.relicforge.core.blight.Sovereign.SWEEP_ARC / 2);
+        double base = Math.atan2(dir.z, dir.x);
+        int spokes = 7;
+        for (int i = 0; i < spokes; i++) {
+            double a = base - half + 2 * half * i / (spokes - 1);
+            pen.glow(from, from.add(Math.cos(a) * s.size, 0, Math.sin(a) * s.size), 0.05f, c);
+        }
+        for (double k = 1; k <= 3; k++) {
+            double rr = s.size * (k / 3) * (k == 3 ? 1 : t);
+            Vec3 prev = null;
+            for (int i = 0; i <= 12; i++) {
+                double a = base - half + 2 * half * i / 12;
+                Vec3 p = from.add(Math.cos(a) * rr, 0, Math.sin(a) * rr);
+                if (prev != null) pen.glow(prev, p, k == 3 ? 0.08f : 0.04f, c);
+                prev = p;
+            }
         }
     }
 

@@ -3260,5 +3260,14 @@
   "blight.relicforge.lord_rises": "The Hive crowns its Lord.",
   "blight.relicforge.heart_warded": "The Hive Lord wards this Heart. Kill it first.",
   "item.relicforge.blight_ichor": "Hive Ichor",
-  "artifact.relicforge.material.blight_ichor": "Hive ichor"
+  "artifact.relicforge.material.blight_ichor": "Hive ichor",
+  "blight.relicforge.warden": "%s, Warden of the Hold",
+  "blight.relicforge.sovereign": "%s, Sovereign of the Hold",
+  "blight.relicforge.sovereign_rises": "%s rises from its Throne",
+  "blight.relicforge.throne_opens": "The Knot is cut. The way down to the Throne is open",
+  "blight.relicforge.throne": "The Throne",
+  "blight.relicforge.listening": "It is listening. Crouch, and keep still",
+  "blight.relicforge.hold_collapsing": "The Sovereign has fallen and the Hold is coming down. Climb out!",
+  "blight.relicforge.hold_collapse_left": "The Hold comes down in %s seconds",
+  "entity.relicforge.blight_sovereign": "Blight Sovereign"
 }

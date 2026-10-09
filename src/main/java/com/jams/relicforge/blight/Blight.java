@@ -167,6 +167,15 @@ public final class Blight {
         BlightForms.turned(mob, s);
     }
 
+    /**
+     * Marks a Sovereign as the Blight's (its Hive, colour and strain, for kinship and its look) without giving it the
+     * ordinary creature's goals, attacks or forms: it has its own brain.
+     */
+    public static void sovereign(Mob mob, int strain, Aspect aspect, long hive) {
+        long seed = mob.getUUID().getLeastSignificantBits() ^ mob.getUUID().getMostSignificantBits();
+        put(mob, new State(Strain.stage(strain), Math.max(0, strain), seed, hive, aspect.colour, aspect.id(), 0));
+    }
+
     /** A blighted creature's strain rises with its Hive (its share of health kept, its mutations added to). */
     public static void restrain(Mob mob, int strain) {
         State old = get(mob);

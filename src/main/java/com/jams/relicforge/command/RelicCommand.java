@@ -108,11 +108,20 @@ public final class RelicCommand {
                                         .executes(c -> blightHive(c, IntegerArgumentType.getInteger(c, "strain")))))
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
                         .then(Commands.literal("lord").executes(RelicCommand::blightLord))
+                        .then(Commands.literal("warden").executes(RelicCommand::blightWarden))
+                        .then(Commands.literal("sovereign")
+                                .executes(c -> blightSovereign(c, "minecraft:zombie", 20))
+                                .then(Commands.argument("host", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                        .executes(c -> blightSovereign(c, net.minecraft.commands.arguments.ResourceLocationArgument.getId(c, "host").toString(), 20))
+                                        .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
+                                                .executes(c -> blightSovereign(c, net.minecraft.commands.arguments.ResourceLocationArgument.getId(c, "host").toString(),
+                                                        IntegerArgumentType.getInteger(c, "strain"))))))
                         .then(Commands.literal("hold")
                                 .executes(c -> blightHold(c, null, 0))
                                 .then(Commands.literal("cut").executes(c -> blightHold(c, "cut", 0)))
+                                .then(Commands.literal("throne").executes(c -> blightHold(c, "visit", -1)))
                                 .then(Commands.literal("visit")
-                                        .then(Commands.argument("floor", IntegerArgumentType.integer(1, 5))
+                                        .then(Commands.argument("floor", IntegerArgumentType.integer(1, 8))
                                                 .executes(c -> blightHold(c, "visit", IntegerArgumentType.getInteger(c, "floor"))))))
                         .then(Commands.literal("feed")
                                 .then(Commands.argument("food", IntegerArgumentType.integer(-1000, 1000))
@@ -445,13 +454,47 @@ public final class RelicCommand {
         }
         boolean ok = true;
         if ("cut".equals(what)) ok = com.jams.relicforge.blight.Holds.cutKnot(player, hold);
-        else if ("visit".equals(what)) ok = com.jams.relicforge.blight.Holds.visit(player, hold, floor - 1);
+        else if ("visit".equals(what)) ok = com.jams.relicforge.blight.Holds.visit(player, hold, floor < 0 ? hold.depth() - 1 : floor - 1);
         if (!ok) {
             c.getSource().sendFailure(Component.literal("Nothing to do (no such floor, or every grown Knot is cut)"));
             return 0;
         }
         String text = com.jams.relicforge.blight.Holds.describe(hold);
         c.getSource().sendSuccess(() -> Component.literal(text), false);
+        return 1;
+    }
+
+    /** Crowns the mob you look at a Warden, keeping to where it stands. */
+    private static int blightWarden(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var mob = lookedMob(c);
+        if (mob == null) return 0;
+        if (!com.jams.relicforge.blight.Blight.canTake(mob)) {
+            c.getSource().sendFailure(Component.literal("The Blight can't take that"));
+            return 0;
+        }
+        var h = com.jams.relicforge.blight.Hives.of(player.serverLevel()).nearest(mob.blockPosition());
+        com.jams.relicforge.blight.Holds.crownWarden(player.serverLevel(), mob, 30, h != null ? h.id : 0, mob.blockPosition());
+        c.getSource().sendSuccess(() -> Component.literal("Crowned ").append(mob.getDisplayName()).append(" a Warden"), false);
+        return 1;
+    }
+
+    /** A Sovereign where you stand (no Throne round it: no heart nodes, it keeps to here). */
+    private static int blightSovereign(CommandContext<CommandSourceStack> c, String host, int strain) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        if (net.minecraft.world.entity.EntityType.byString(host).isEmpty()) {
+            c.getSource().sendFailure(Component.literal("No such creature: " + host));
+            return 0;
+        }
+        var sov = com.jams.relicforge.registry.ModEntities.BLIGHT_SOVEREIGN.get().create(player.serverLevel());
+        if (sov == null) return 0;
+        var h = com.jams.relicforge.blight.Hives.of(player.serverLevel()).nearest(player.blockPosition());
+        var at = player.position().add(player.getLookAngle().multiply(1, 0, 1).normalize().scale(12));
+        sov.moveTo(at.x, player.getY(), at.z, player.getYRot() + 180, 0);
+        sov.setup(host, strain, com.jams.relicforge.core.blight.Aspect.HOLLOW, h != null ? h.id : 0, sov.blockPosition(), 28, java.util.List.of(), java.util.List.of());
+        player.serverLevel().addFreshEntity(sov);
+        sov.awaken();
+        c.getSource().sendSuccess(() -> Component.literal("A Sovereign rises: " + host + " at strain " + strain), false);
         return 1;
     }
 
