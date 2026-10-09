@@ -47,6 +47,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.MUTANT_FACSIMILE_SPAWN_EGG.get());
                 output.accept(ModItems.BLIGHT_CHITIN.get());
                 output.accept(ModItems.BLIGHT_COMB.get());
+                output.accept(ModItems.BLIGHT_RESIN.get());
                 output.accept(ModItems.FACSIMILE_REMAINS.get());
                 output.accept(ModItems.MUTANT_EFFIGY.get());
                 output.accept(ModItems.ASSIMILATION_TONIC.get());

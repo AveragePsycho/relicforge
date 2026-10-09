@@ -387,6 +387,7 @@ public final class Hives extends SavedData {
     public static void collapse(ServerLevel level, Hive h, ServerPlayer by) {
         Hives hs = of(level);
         if (!hs.hives.remove(h)) return;
+        Holds.collapse(level, h.id);
         long now = level.getGameTime();
         int strain = h.strain(now);
         // Its creatures: the newly turned die with it, the deeper ones burn out back into what they were.
@@ -530,7 +531,7 @@ public final class Hives extends SavedData {
                 } else m.getPersistentData().putInt(EXPOSURE, t);
                 continue;
             }
-            if (s.hive() != h.id || s.stage() < Strain.BLIGHTED) continue;
+            if (s.hive() != h.id || s.stage() < Strain.BLIGHTED || m.getPersistentData().getBoolean(Holds.HELD)) continue;
             if (strain - s.strain() >= 5 && !BlightForms.lord(m)) Blight.restrain(m, strain); // it grows with its Hive
             double dx = m.getX() - h.heart.getX() - 0.5, dz = m.getZ() - h.heart.getZ() - 0.5;
             double d = Math.sqrt(dx * dx + dz * dz);
@@ -548,6 +549,9 @@ public final class Hives extends SavedData {
             }
         }
         if (level.getGameRules().getBoolean(NATURAL) && HiveGrowth.readyToSpread(h.food, now - h.born)) spread(level, hs, h);
+        // Fed long enough, it digs in: a Hold under its Heart.
+        if (level.getGameRules().getBoolean(NATURAL) && now % 200 == 0 && Holds.ready(h, now)
+                && Holds.of(level.getServer()).of(h.id) == null) Holds.dig(level, h);
     }
 
     /** Veins creep out from the Heart: the front widens as they grow, up to the territory's edge. */

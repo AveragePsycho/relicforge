@@ -24,6 +24,12 @@ public class BlightCocoonBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** Hatches at game time {@code at} (a Hold's Larder, woken by a passer-by). */
+    public void hatchAt(long at) {
+        hatch = at;
+        setChanged();
+    }
+
     public void setup(String type, long hive, long hatch) {
         this.type = type;
         this.hive = hive;

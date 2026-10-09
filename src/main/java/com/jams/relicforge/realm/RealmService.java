@@ -724,6 +724,8 @@ public final class RealmService {
     /** Where someone in the pocket dimension belongs: their cell's entry, or home if it's gone. */
     @Nullable
     private static Vec3 rescue(ServerPlayer player) {
+        Vec3 held = com.jams.relicforge.blight.Holds.rescue(player); // a Blight Hold's floor grown in the pocket
+        if (held != null) return held;
         int cell = RealmGrid.cellAt(player.getX(), player.getZ());
         if (cell < 0) return null;
         RealmSavedData data = RealmSavedData.get(player.server);

@@ -108,6 +108,12 @@ public final class RelicCommand {
                                         .executes(c -> blightHive(c, IntegerArgumentType.getInteger(c, "strain")))))
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
                         .then(Commands.literal("lord").executes(RelicCommand::blightLord))
+                        .then(Commands.literal("hold")
+                                .executes(c -> blightHold(c, null, 0))
+                                .then(Commands.literal("cut").executes(c -> blightHold(c, "cut", 0)))
+                                .then(Commands.literal("visit")
+                                        .then(Commands.argument("floor", IntegerArgumentType.integer(1, 5))
+                                                .executes(c -> blightHold(c, "visit", IntegerArgumentType.getInteger(c, "floor"))))))
                         .then(Commands.literal("feed")
                                 .then(Commands.argument("food", IntegerArgumentType.integer(-1000, 1000))
                                         .executes(c -> blightFeed(c, IntegerArgumentType.getInteger(c, "food")))))
@@ -423,6 +429,29 @@ public final class RelicCommand {
         }
         com.jams.relicforge.blight.Hives.crownNow(player.serverLevel(), h, mob);
         c.getSource().sendSuccess(() -> Component.literal("Crowned ").append(mob.getDisplayName()).append(" Lord of the Hive at " + h.heart.toShortString()), false);
+        return 1;
+    }
+
+    /** The nearest Hive's Hold (dug now if it hasn't), or the first Hold when down in the pocket. */
+    private static int blightHold(CommandContext<CommandSourceStack> c, String what, int floor) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var holds = com.jams.relicforge.blight.Holds.of(player.server);
+        var h = com.jams.relicforge.blight.Hives.of(player.serverLevel()).nearest(player.blockPosition());
+        var hold = h != null ? holds.of(h.id) : holds.all().isEmpty() ? null : holds.all().get(0);
+        if (hold == null && h != null && what == null) hold = com.jams.relicforge.blight.Holds.dig(player.serverLevel(), h);
+        if (hold == null) {
+            c.getSource().sendFailure(Component.literal(h == null ? "No Hive or Hold (make a Hive with /relicforge blight hive)" : "That Hive has no Hold yet: /relicforge blight hold"));
+            return 0;
+        }
+        boolean ok = true;
+        if ("cut".equals(what)) ok = com.jams.relicforge.blight.Holds.cutKnot(player, hold);
+        else if ("visit".equals(what)) ok = com.jams.relicforge.blight.Holds.visit(player, hold, floor - 1);
+        if (!ok) {
+            c.getSource().sendFailure(Component.literal("Nothing to do (no such floor, or every grown Knot is cut)"));
+            return 0;
+        }
+        String text = com.jams.relicforge.blight.Holds.describe(hold);
+        c.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }
 

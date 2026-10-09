@@ -172,6 +172,93 @@ def ichor():
     return im
 
 
+def resin():
+    """Burning resin: amber, set in hex cells, brighter where it pools, a few dark flecks."""
+    im = img()
+    cells = hex_centres(r=4.0)
+    rng = random.Random(41)
+    for y in range(16):
+        for x in range(16):
+            best = min(cells, key=lambda c: hex_dist(x + 0.5, y + 0.5, *c))
+            d = hex_dist(x + 0.5, y + 0.5, *best) / 4.0
+            k = rng.randint(-8, 8)
+            if d > 0.85:
+                c = (120 + k, 52, 10)
+            else:
+                t = 1 - d
+                c = (min(255, int(200 + 50 * t) + k), min(255, int(110 + 80 * t) + k), int(20 + 30 * t))
+            im.putpixel((x, y), c + (255,))
+    for _ in range(6):
+        im.putpixel((rng.randrange(16), rng.randrange(16)), (40, 18, 6, 255))
+    return im
+
+
+def seal():
+    """A resin seal: a chitin iris closed over the way through; the overlay lights its six seams and rim."""
+    base, glow = img(), img()
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            r = math.hypot(dx, dy)
+            a = math.atan2(dy, dx)
+            # six blades spiralling in
+            blade = (a * 3 / math.pi + r * 0.18) % 1.0
+            if r > 7.2:
+                base.putpixel((x, y), CHITIN_LO + (255,))
+                glow.putpixel((x, y), (200, 200, 200, 255))
+            elif blade < 0.12:
+                base.putpixel((x, y), (8, 8, 10, 255))
+                v = int(230 * max(0.3, 1 - r / 8))
+                glow.putpixel((x, y), (v, v, v, 255))
+            else:
+                k = int(20 * blade)
+                base.putpixel((x, y), tuple(min(255, c + k) for c in CHITIN) + (255,))
+    return base, glow
+
+
+def pit():
+    """An open seal: a dark pit, its rim and the light deep in it."""
+    base, glow = img(), img()
+    for y in range(16):
+        for x in range(16):
+            r = math.hypot(x - 7.5, y - 7.5)
+            if r > 6.8:
+                base.putpixel((x, y), CHITIN + (255,))
+                if r < 7.6:
+                    glow.putpixel((x, y), (255, 255, 255, 255))
+            else:
+                v = int(4 + 10 * (r / 6.8))
+                base.putpixel((x, y), (v, v, v + 2, 255))
+                if r < 2.2:
+                    g = int(160 * (1 - r / 2.2))
+                    glow.putpixel((x, y), (g, g, g, 255 if g > 20 else 0))
+    return base, glow
+
+
+def knot():
+    """A Knot: a lit core bound in crossing threads of chitin."""
+    base, glow = img(), img()
+    rng = random.Random(53)
+    for y in range(16):
+        for x in range(16):
+            base.putpixel((x, y), (14, 13, 17, 255))
+            r = math.hypot(x - 7.5, y - 7.5)
+            if r < 3.5:
+                v = int(255 * (1 - r / 3.5 * 0.5))
+                glow.putpixel((x, y), (v, v, v, 255))
+    for _ in range(7):
+        a = rng.uniform(0, math.pi)
+        off = rng.uniform(-5, 5)
+        for t in range(-12, 13):
+            px = int(7.5 + math.cos(a) * t - math.sin(a) * off)
+            py = int(7.5 + math.sin(a) * t + math.cos(a) * off)
+            if 0 <= px < 16 and 0 <= py < 16:
+                base.putpixel((px, py), CHITIN_HI + (255,))
+                if glow.getpixel((px, py))[3] and rng.random() < 0.7:
+                    glow.putpixel((px, py), (0, 0, 0, 0))
+    return base, glow
+
+
 def overlay_cube(base, glow, particle=None):
     """A full cube with its base texture and a tinted overlay just outside it."""
     faces = lambda tex, tint: {f: dict({"texture": tex}, **({"tintindex": 0} if tint else {})) for f in ("down", "up", "north", "south", "west", "east")}
@@ -241,6 +328,29 @@ def main():
     save(os.path.join(MODELS, "blight_heart.json"), overlay_cube("relicforge:block/blight_heart", "relicforge:block/blight_heart_glow"))
     save(os.path.join(MODELS, "blight_vein.json"), vein_model())
     save(os.path.join(MODELS, "blight_cocoon.json"), cocoon_model())
+
+    # Holds (part 2): resin, seals, Knots.
+    resin().save(os.path.join(TEX, "blight_resin.png"))
+    for name, fn in (("blight_seal", seal), ("blight_seal_open", pit), ("blight_knot", knot)):
+        b, g = fn()
+        b.save(os.path.join(TEX, name + ".png"))
+        g.save(os.path.join(TEX, name + "_glow.png"))
+    save(os.path.join(MODELS, "blight_resin.json"), {"parent": "block/cube_all", "textures": {"all": "relicforge:block/blight_resin"}})
+    save(os.path.join(MODELS, "blight_seal.json"), overlay_cube("relicforge:block/blight_seal", "relicforge:block/blight_seal_glow"))
+    save(os.path.join(MODELS, "blight_knot.json"), overlay_cube("relicforge:block/blight_knot", "relicforge:block/blight_knot_glow"))
+    save(os.path.join(MODELS, "blight_seal_open.json"), {
+        "parent": "block/block", "render_type": "minecraft:cutout",
+        "textures": {"particle": "relicforge:block/blight_seal_open", "base": "relicforge:block/blight_seal_open",
+                     "glow": "relicforge:block/blight_seal_open_glow"},
+        "elements": [
+            {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {f: {"texture": "#base"} for f in ("down", "up", "north", "south", "west", "east")}},
+            {"from": [0, 2.01, 0], "to": [16, 2.01, 16], "shade": False, "faces": {"up": {"texture": "#glow", "tintindex": 0}}},
+        ]})
+    save(os.path.join(STATES, "blight_resin.json"), {"variants": {"": {"model": "relicforge:block/blight_resin"}}})
+    save(os.path.join(STATES, "blight_knot.json"), {"variants": {"": {"model": "relicforge:block/blight_knot"}}})
+    save(os.path.join(STATES, "blight_seal.json"), {"variants": {"open=false": {"model": "relicforge:block/blight_seal"},
+                                                               "open=true": {"model": "relicforge:block/blight_seal_open"}}})
+    save(os.path.join(ITEMS, "blight_resin.json"), {"parent": "relicforge:block/blight_resin"})
 
     for name in ("blight_chitin", "blight_comb", "blight_heart", "blight_cocoon"):
         save(os.path.join(STATES, name + ".json"), {"variants": {"": {"model": "relicforge:block/" + name}}})

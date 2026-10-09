@@ -439,6 +439,23 @@ public final class ModBlocks {
                     .strength(0.8f).sound(SoundType.WOOL).noOcclusion().lightLevel(s -> 4).pushReaction(PushReaction.DESTROY)
                     .noLootTable()));
 
+    // --- The Blight, part 2: Holds. ---
+
+    /** Burning resin: a Gut's floor, and the walls you cut through. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightResinBlock> BLIGHT_RESIN = BLOCKS.register("blight_resin",
+            () -> new com.jams.relicforge.blight.block.BlightResinBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE)
+                    .strength(1.5f, 3f).sound(SoundType.HONEY_BLOCK).speedFactor(0.45f).lightLevel(s -> 6)));
+    /** A Hold's resin seal: the way down, the way up, an Ossuary's door. Its Knot opens it. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightSealBlock> BLIGHT_SEAL = BLOCKS.register("blight_seal",
+            () -> new com.jams.relicforge.blight.block.BlightSealBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1f, 3_600_000f).sound(SoundType.SCULK_CATALYST).lightLevel(s -> 7).pushReaction(PushReaction.BLOCK)
+                    .noLootTable().noOcclusion()));
+    /** A Hold floor's Knot: cut it to open the floor's seals. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightKnotBlock> BLIGHT_KNOT = BLOCKS.register("blight_knot",
+            () -> new com.jams.relicforge.blight.block.BlightKnotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(18f, 1200f).sound(SoundType.SCULK_SHRIEKER).lightLevel(s -> 11).pushReaction(PushReaction.BLOCK)
+                    .noLootTable()));
+
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);
     }

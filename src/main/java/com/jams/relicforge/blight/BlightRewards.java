@@ -101,6 +101,14 @@ public final class BlightRewards {
         level.addFreshEntity(drop(level, at, new ItemStack(ModItems.BLIGHT_ICHOR.get(), 4 + BlightLoot.ichor(strain) * 2)));
     }
 
+    /** A Hold's Ossuary cache: a relic and an artifact ranked as {@code strain}, and ichor. */
+    static java.util.List<ItemStack> cache(ServerLevel level, int strain) {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        prize(level, Vec3.ZERO, strain, e -> out.add(e.getItem()));
+        out.add(new ItemStack(ModItems.BLIGHT_ICHOR.get(), 2 + BlightLoot.ichor(strain)));
+        return out;
+    }
+
     /** A relic and an artifact ranked as {@code ranked} strain. */
     private static void prize(ServerLevel level, Vec3 at, int ranked, java.util.function.Consumer<ItemEntity> out) {
         SeededRandom rng = new SeededRandom(level.getRandom().nextLong());

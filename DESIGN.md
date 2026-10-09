@@ -2395,6 +2395,10 @@ the Hive and hatches its cocoons at each third of its health, and wards its Hear
 rf189 (step 5, alchemy): Hive Ichor corrupts a brew (an extra slot, stronger, more toxic, and Hive Taint on the drinker);
 Hive Comb or chitin (or a fermented eye on ichor) brews Blightward, which softens the Blight's blows, hides you from it,
 and when splashed cures a creature still turning.
+rf190 (part 2, step 1, Holds): a Hive that has fed (40 food) for a day digs a Hold: a floor of comb rooms 18 blocks under
+its Heart, reached by a spiral stair, and up to 4 deeper floors grown in the pocket behind resin seals (1 floor, one
+more every 30 strain). Rooms wake as you near them (Nests, Larders of cocoons, burning Guts behind resin walls, Choirs
+that call the whole floor); cutting the Knot in the farthest room opens the Ossuary's cache and the seal down.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
 ## Open questions and known gaps

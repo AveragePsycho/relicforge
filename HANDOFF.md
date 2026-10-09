@@ -3920,3 +3920,33 @@ Numbers in `core/alchemy/BlightBrews` (`BlightBrewsTest`, 2); in play in `blight
   you hit it). Splashed: a creature still turning is cured; a blighted one is seared for 6 to 40 by rank (half on a Lord).
 - Icons in `tools/gen_effect_icons.py` (only the two new PNGs committed; rerunning it rewrites the others slightly).
   Reagents in `tools/gen_reagents.py` (ichor, comb and chitin now in its table, so a rerun keeps them).
+
+## rf190: the Blight's Holds, part 2 step 1 (floors, rooms, Knots, resin seals, the pocket; Hollow aspect)
+
+Plans in `core/blight/HoldPlan` (`BlightHoldTest`, 2); in play in `blight/Holds` (SavedData on the overworld,
+`relicforge_blight_holds`). Preview of four planned floors: project files `blight/holds_floors.png`.
+- **Digging in**: with the `relicforgeBlightHives` rule on, a Hive with 40+ food that is a day old digs its Hold (checked
+  every 10 s in `Hives.tick`). Floors: 1, +1 per 30 strain, up to 5; rooms per floor 6 + floor + strain/40 (max 12).
+- **A floor**: chambers grown from recent rooms along hex directions, with loops. The farthest room is the **Knot**
+  chamber; the dead end nearest it is the **Ossuary** (budded off if the floor has no dead end); the rest are Nests
+  (42%), Larders (20%), Guts (18%), Choirs (20%), at least one Nest. Walls are chitin with comb; a Gut's floor is
+  Blight Resin (slow, burns non-kin who aren't warded) and its inbound tunnel is shut by a resin wall to dig through.
+- **Floor 1** is carved into the world 18 below the Heart (kept 6 above the world's bottom), with a spiral comb stair
+  down a shaft beside the Heart. Only natural blocks (stone, dirt, ores, our chitin...) are touched, block entities
+  never, and no wall goes into open air under the sky. **Deeper floors** grow in the pocket at z = -65536, y = 100, x =
+  (cell*8 + floor)*512 + 256 (clear of realms, duels and limbo). Floors build 2500 blocks a tick; a floor cut off by a
+  restart starts again when a player is in that dimension.
+- **Waking**: a room wakes once when a player comes within its radius + 14: Nests fill (3 + strain/30, max 7), Choirs
+  2 (their alert reaches 3x as far, `Holds.CHOIR`), the Knot 2 guards at +15 strain, Larder cocoons hatch one by one.
+  Kinds: Hollow's underground set (zombie, skeleton, spiders, creeper, witch, husk) plus what the Hive has eaten.
+  Strain: the Hold's + 8 per floor. Hold creatures (`Holds.HELD`) are left alone by the Hive's territory leash.
+- **Knot** (`blight_knot`, strength 18, pickaxe): hitting it alerts the floor; breaking it opens the Ossuary doors
+  (seals of kind DOOR) and the seal down (kind DOWN), and starts growing the next floor. The last Knot breaks the Hold.
+  Ossuary chest: a relic and an artifact ranked floor strain + 10 per floor, and ichor (`BlightRewards.cache`).
+- **Seals** (`blight_seal`, unbreakable): crouch in an open DOWN or UP pit to travel (40-tick cooldown; if the floor
+  isn't grown yet it says so and starts it). Pocket floors' UP seal is at the entry and always open. Logging in on a
+  pocket floor keeps you there (`Holds.rescue`, called first in `RealmService.rescue`).
+- The Hold collapses with its Hive: seals open and anyone on a pocket floor is sent up to the Heart.
+- Debug: `/relicforge blight hold` (digs the nearest Hive's Hold, or describes it), `hold visit <floor>` (grows it if
+  needed, then takes you there), `hold cut` (cuts the first uncut Knot).
+- Not done: other aspects' room sets and hazards, Sovereigns (step 2), the visual-identity elites in rooms, Ledger quests.

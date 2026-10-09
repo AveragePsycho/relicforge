@@ -1,0 +1,746 @@
+package com.jams.relicforge.blight;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.blight.block.BlightBlocks;
+import com.jams.relicforge.blight.block.BlightCocoonBlockEntity;
+import com.jams.relicforge.blight.block.BlightSealBlock;
+import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.HoldPlan;
+import com.jams.relicforge.dimension.DimensionTravel;
+import com.jams.relicforge.dimension.ModDimensions;
+import com.jams.relicforge.registry.ModBlocks;
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Holds (part 2, step 1 of project files blight/blight-dungeons-design.md): a Hive that has fed long enough digs in.
+ * Its first floor is carved into the world under its Heart (a spiral shaft down from the Heart's chamber); deeper floors
+ * are grown in the pocket dimension behind resin seals (Jams's answer 9C). Each floor is planned by {@link HoldPlan};
+ * its rooms wake when a player comes near (Nests and Choirs fill with blighted creatures, Larders' cocoons hatch, the
+ * Knot's guards stand), and cutting its Knot opens the seal down and the Ossuary's door. Floors are built a slice a tick.
+ * Kept on the overworld's data (server-wide); a Hold dies with its Hive.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Holds extends SavedData {
+    private static final String NAME = RelicForge.MODID + "_blight_holds";
+    /** In persistent data: a Choir's screecher (its alert carries three times as far). */
+    public static final String CHOIR = "relicforge_blight_choir";
+    /** On a Hold's creatures: they keep to their rooms, not to the Hive's territory above. */
+    public static final String HELD = "relicforge_blight_held";
+    /** Where pocket floors are grown: their own row of cells, clear of folds, duels and limbo. */
+    private static final int POCKET_Z = -65_536, POCKET_Y = 100, CELL = 512;
+    /** Blocks placed per tick while a floor grows. */
+    private static final int BUDGET = 2500;
+    /** Kinds the Hold fills its rooms with when its Hive hasn't eaten enough (Hollow: what lives underground). */
+    private static final List<String> DEPTHS = List.of("minecraft:zombie", "minecraft:skeleton", "minecraft:spider",
+            "minecraft:cave_spider", "minecraft:creeper", "minecraft:witch", "minecraft:husk");
+
+    static final class Floor {
+        final int index;
+        ResourceKey<Level> dim;
+        BlockPos origin;
+        int strain;
+        boolean built, knotCut;
+        int woken; // a bit per room
+        BlockPos knot, down, up;
+        final List<BlockPos> doors = new ArrayList<>();
+
+        Floor(int index) {
+            this.index = index;
+        }
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putInt("Index", index);
+            if (dim != null) t.putString("Dim", dim.location().toString());
+            if (origin != null) t.putLong("Origin", origin.asLong());
+            t.putInt("Strain", strain);
+            t.putBoolean("Built", built);
+            t.putBoolean("KnotCut", knotCut);
+            t.putInt("Woken", woken);
+            if (knot != null) t.putLong("Knot", knot.asLong());
+            if (down != null) t.putLong("Down", down.asLong());
+            if (up != null) t.putLong("Up", up.asLong());
+            t.putLongArray("Doors", doors.stream().mapToLong(BlockPos::asLong).toArray());
+            return t;
+        }
+
+        static Floor load(CompoundTag t) {
+            Floor f = new Floor(t.getInt("Index"));
+            if (t.contains("Dim")) f.dim = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(t.getString("Dim")));
+            if (t.contains("Origin")) f.origin = BlockPos.of(t.getLong("Origin"));
+            f.strain = t.getInt("Strain");
+            f.built = t.getBoolean("Built");
+            f.knotCut = t.getBoolean("KnotCut");
+            f.woken = t.getInt("Woken");
+            if (t.contains("Knot")) f.knot = BlockPos.of(t.getLong("Knot"));
+            if (t.contains("Down")) f.down = BlockPos.of(t.getLong("Down"));
+            if (t.contains("Up")) f.up = BlockPos.of(t.getLong("Up"));
+            for (long p : t.getLongArray("Doors")) f.doors.add(BlockPos.of(p));
+            return f;
+        }
+
+        HoldPlan.Floor plan(long seed) {
+            return HoldPlan.floor(seed, index, strain);
+        }
+    }
+
+    public static final class Hold {
+        public final long hive;
+        final ResourceKey<Level> dim;
+        final BlockPos heart;
+        final long seed;
+        final int cell;
+        final Aspect aspect;
+        final List<Floor> floors = new ArrayList<>();
+
+        Hold(long hive, ResourceKey<Level> dim, BlockPos heart, long seed, int cell, Aspect aspect) {
+            this.hive = hive;
+            this.dim = dim;
+            this.heart = heart;
+            this.seed = seed;
+            this.cell = cell;
+            this.aspect = aspect;
+        }
+
+        public int depth() {
+            return floors.size();
+        }
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putLong("Hive", hive);
+            t.putString("Dim", dim.location().toString());
+            t.putLong("Heart", heart.asLong());
+            t.putLong("Seed", seed);
+            t.putInt("Cell", cell);
+            t.putString("Aspect", aspect.id());
+            ListTag l = new ListTag();
+            for (Floor f : floors) l.add(f.save());
+            t.put("Floors", l);
+            return t;
+        }
+
+        static Hold load(CompoundTag t) {
+            Hold h = new Hold(t.getLong("Hive"), ResourceKey.create(Registries.DIMENSION, new ResourceLocation(t.getString("Dim"))),
+                    BlockPos.of(t.getLong("Heart")), t.getLong("Seed"), t.getInt("Cell"), Aspect.byId(t.getString("Aspect")));
+            for (Tag f : t.getList("Floors", Tag.TAG_COMPOUND)) h.floors.add(Floor.load((CompoundTag) f));
+            return h;
+        }
+    }
+
+    private final List<Hold> holds = new ArrayList<>();
+    private int nextCell;
+
+    public static Holds of(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(Holds::load, Holds::new, NAME);
+    }
+
+    private static Holds load(CompoundTag t) {
+        Holds hs = new Holds();
+        for (Tag h : t.getList("Holds", Tag.TAG_COMPOUND)) hs.holds.add(Hold.load((CompoundTag) h));
+        hs.nextCell = t.getInt("NextCell");
+        return hs;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag t) {
+        ListTag l = new ListTag();
+        for (Hold h : holds) l.add(h.save());
+        t.put("Holds", l);
+        t.putInt("NextCell", nextCell);
+        return t;
+    }
+
+    public Hold of(long hive) {
+        for (Hold h : holds) if (h.hive == hive) return h;
+        return null;
+    }
+
+    public List<Hold> all() {
+        return List.copyOf(holds);
+    }
+
+    // --- digging in -------------------------------------------------------------------------------------------
+
+    /** Whether a Hive is ready to dig in. */
+    static boolean ready(Hives.Hive h, long now) {
+        return h.food() >= HoldPlan.DIG_FOOD && now - h.born >= HoldPlan.DIG_AGE;
+    }
+
+    /** {@code h} digs in: its Hold is planned and its first floor starts growing under the Heart. */
+    public static Hold dig(ServerLevel level, Hives.Hive h) {
+        Holds hs = of(level.getServer());
+        Hold old = hs.of(h.id);
+        if (old != null) return old;
+        int strain = h.strain(level.getGameTime());
+        Hold hold = new Hold(h.id, level.dimension(), h.heart, h.id ^ 0x4F1DL, hs.nextCell++, h.aspect);
+        for (int i = 0; i < HoldPlan.floors(strain); i++) hold.floors.add(new Floor(i));
+        hs.holds.add(hold);
+        hs.setDirty();
+        build(level, hold, hold.floors.get(0), strain);
+        level.playSound(null, h.heart, SoundEvents.WARDEN_DIG, SoundSource.HOSTILE, 2f, 0.6f);
+        Component msg = Component.translatable("blight.relicforge.hold_digs");
+        for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(h.heart, h.radius() + 32)) p.displayClientMessage(msg, true);
+        return hold;
+    }
+
+    /** The Hive died: its Hold dies with it. Its seals open; anyone still down in the pocket is brought up. */
+    static void collapse(ServerLevel level, long hive) {
+        Holds hs = of(level.getServer());
+        Hold hold = hs.of(hive);
+        if (hold == null) return;
+        hs.holds.remove(hold);
+        hs.setDirty();
+        JOBS.removeIf(j -> j.hold == hold);
+        for (Floor f : hold.floors) {
+            ServerLevel fl = f.dim == null ? null : level.getServer().getLevel(f.dim);
+            if (fl == null || !f.built) continue;
+            if (f.down != null) open(fl, f.down);
+            for (BlockPos d : f.doors) if (fl.getBlockState(d).is(ModBlocks.BLIGHT_SEAL.get())) fl.removeBlock(d, false);
+            if (f.index > 0) {
+                for (ServerPlayer p : List.copyOf(fl.players())) {
+                    if (p.blockPosition().closerThan(f.origin, CELL / 2.0)) {
+                        DimensionTravel.send(p, hold.dim, Vec3.atBottomCenterOf(hold.heart.above(2)), p.getYRot());
+                    }
+                }
+            }
+        }
+    }
+
+    // --- building a floor ---------------------------------------------------------------------------------------
+
+    private static final class Job {
+        final ServerLevel level;
+        final Hold hold;
+        final Floor floor;
+        final long[] pos;
+        final byte[] kind;
+        final boolean world;
+        int at;
+        Runnable after;
+
+        Job(ServerLevel level, Hold hold, Floor floor, long[] pos, byte[] kind, boolean world) {
+            this.level = level;
+            this.hold = hold;
+            this.floor = floor;
+            this.pos = pos;
+            this.kind = kind;
+            this.world = world;
+        }
+    }
+
+    private static final List<Job> JOBS = new ArrayList<>();
+    private static final byte SHELL = 1, CARVE = 2, TUNNEL = 3, RESIN = 4, DOOR = 5;
+
+    private static boolean building(Floor f) {
+        for (Job j : JOBS) if (j.floor == f) return true;
+        return false;
+    }
+
+    /** Starts growing floor {@code f} at {@code strain}: the first under the Heart, the rest in the pocket. */
+    static void build(ServerLevel any, Hold hold, Floor f, int strain) {
+        if (f.built || building(f)) return;
+        MinecraftServer server = any.getServer();
+        ServerLevel level;
+        if (f.index == 0) {
+            level = server.getLevel(hold.dim);
+            f.origin = hold.heart.below(HoldPlan.FIRST_DEPTH);
+            if (level != null && f.origin.getY() < level.getMinBuildHeight() + 6) {
+                f.origin = new BlockPos(f.origin.getX(), level.getMinBuildHeight() + 6, f.origin.getZ());
+            }
+        } else {
+            level = server.getLevel(ModDimensions.POCKET);
+            f.origin = new BlockPos((hold.cell * 8 + f.index) * CELL + CELL / 2, POCKET_Y, POCKET_Z);
+        }
+        if (level == null) return;
+        f.dim = level.dimension();
+        f.strain = strain;
+        HoldPlan.Floor plan = f.plan(hold.seed);
+        Long2ByteOpenHashMap marks = marks(plan, f.origin);
+        if (f.index == 0) shaft(marks, hold.heart, f.origin);
+        long[] pos = new long[marks.size()];
+        byte[] kind = new byte[marks.size()];
+        int i = 0;
+        // Walls first, then the hollows (so a hollow never leaves a wall standing in it), then resin and doors.
+        for (byte pass : new byte[]{SHELL, CARVE, TUNNEL, RESIN, DOOR}) {
+            for (var e : marks.long2ByteEntrySet()) {
+                if (e.getByteValue() != pass) continue;
+                pos[i] = e.getLongKey();
+                kind[i++] = pass;
+            }
+        }
+        Job job = new Job(level, hold, f, pos, kind, f.index == 0);
+        job.after = () -> furnish(level, hold, f, plan);
+        JOBS.add(job);
+        of(server).setDirty();
+    }
+
+    /** Every block of a floor: walls ({@link #SHELL}), room hollows, tunnels, resin and Ossuary doors. */
+    private static Long2ByteOpenHashMap marks(HoldPlan.Floor plan, BlockPos o) {
+        Long2ByteOpenHashMap m = new Long2ByteOpenHashMap();
+        int w = HoldPlan.WALL;
+        for (HoldPlan.Chamber c : plan.chambers()) {
+            HoldPlan.Chamber big = new HoldPlan.Chamber(c.type(), c.x(), c.y(), c.z(), c.rx() + w, c.ry() + w);
+            for (int dx = -big.rx(); dx <= big.rx(); dx++) {
+                for (int dz = -big.rx(); dz <= big.rx(); dz++) {
+                    for (int dy = -w; dy <= big.ry(); dy++) {
+                        long p = BlockPos.asLong(o.getX() + c.x() + dx, o.getY() + c.y() + dy, o.getZ() + c.z() + dz);
+                        if (HoldPlan.inside(c, dx, dy, dz)) {
+                            boolean gut = c.type() == HoldPlan.Room.GUT && dy == 0;
+                            m.put(p, CARVE);
+                            if (gut) m.put(BlockPos.asLong(o.getX() + c.x() + dx, o.getY() + c.y() - 1, o.getZ() + c.z() + dz), RESIN);
+                        } else if (HoldPlan.inside(big, dx, dy + w, dz) && !m.containsKey(p)) {
+                            m.put(p, SHELL);
+                        }
+                    }
+                }
+            }
+        }
+        int half = HoldPlan.TUNNEL_WIDTH / 2;
+        for (HoldPlan.Tunnel t : plan.tunnels()) {
+            HoldPlan.Chamber a = plan.chambers().get(t.a()), b = plan.chambers().get(t.b());
+            double len = Math.hypot(Math.hypot(b.x() - a.x(), b.z() - a.z()), b.y() - a.y());
+            int steps = (int) Math.ceil(len * 2);
+            for (int s = 0; s <= steps; s++) {
+                double k = s / (double) steps;
+                int cx = (int) Math.round(a.x() + (b.x() - a.x()) * k), cy = (int) Math.round(a.y() + (b.y() - a.y()) * k),
+                        cz = (int) Math.round(a.z() + (b.z() - a.z()) * k);
+                boolean wall = t.walled() && Math.abs(k - 0.5) < 0.04;
+                for (int dx = -half - w; dx <= half + w; dx++) {
+                    for (int dz = -half - w; dz <= half + w; dz++) {
+                        for (int dy = -w; dy < HoldPlan.TUNNEL_HEIGHT + w; dy++) {
+                            long p = BlockPos.asLong(o.getX() + cx + dx, o.getY() + cy + dy, o.getZ() + cz + dz);
+                            boolean hollow = Math.abs(dx) <= half && Math.abs(dz) <= half && dy >= 0 && dy < HoldPlan.TUNNEL_HEIGHT;
+                            byte was = m.getOrDefault(p, (byte) 0);
+                            if (hollow) {
+                                if (was == CARVE || was == RESIN) continue;
+                                m.put(p, wall ? RESIN : TUNNEL);
+                            } else if (was == 0) {
+                                m.put(p, SHELL);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The Ossuary's doors: its tunnel's hollow just outside the room.
+        int oss = plan.ossuary();
+        if (oss > 0) {
+            HoldPlan.Chamber c = plan.chambers().get(oss);
+            for (var e : m.long2ByteEntrySet()) {
+                if (e.getByteValue() != TUNNEL) continue;
+                BlockPos p = BlockPos.of(e.getLongKey());
+                double d = Math.hypot(p.getX() - o.getX() - c.x(), p.getZ() - o.getZ() - c.z());
+                if (d <= c.rx() + 1.6 && Math.abs(p.getY() - o.getY() - c.y()) < HoldPlan.TUNNEL_HEIGHT + 1) e.setValue(DOOR);
+            }
+        }
+        return m;
+    }
+
+    /** The first floor's way in: a spiral shaft from the Heart's chamber floor down to the entry. */
+    private static void shaft(Long2ByteOpenHashMap m, BlockPos heart, BlockPos origin) {
+        int cx = heart.getX() + 3, cz = heart.getZ();
+        int top = heart.getY() - 1, bottom = origin.getY() + 1;
+        for (int y = bottom; y <= top; y++) {
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    double r = Math.hypot(dx, dz);
+                    long p = BlockPos.asLong(cx + dx, y, cz + dz);
+                    byte was = m.getOrDefault(p, (byte) 0);
+                    if (r <= 2.5) {
+                        if (was != CARVE) m.put(p, TUNNEL);
+                    } else if (r <= 3.6 && was == 0) {
+                        m.put(p, SHELL);
+                    }
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        JOBS.clear();
+        LAST_TRAVEL.clear();
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || JOBS.isEmpty()) return;
+        Job j = JOBS.get(0);
+        RandomSource rng = j.level.getRandom();
+        int aspect = j.hold.aspect.ordinal();
+        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+        BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+        BlockState resin = ModBlocks.BLIGHT_RESIN.get().defaultBlockState();
+        BlockState door = ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
+                .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOOR);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int end = Math.min(j.pos.length, j.at + BUDGET);
+        for (; j.at < end; j.at++) {
+            p.set(j.pos[j.at]);
+            BlockState was = j.level.getBlockState(p);
+            if (j.world && !natural(j.level, p, was)) continue; // nothing built is touched
+            switch (j.kind[j.at]) {
+                case SHELL -> {
+                    if (j.world && was.isAir() && j.level.canSeeSky(p)) continue; // never walls up the open air
+                    j.level.setBlock(p, rng.nextInt(4) == 0 ? comb : chitin, 2);
+                }
+                case CARVE, TUNNEL -> j.level.setBlock(p, Blocks.CAVE_AIR.defaultBlockState(), 2);
+                case RESIN -> j.level.setBlock(p, resin, 2);
+                case DOOR -> {
+                    j.level.setBlock(p, door, 2);
+                    j.floor.doors.add(p.immutable());
+                }
+                default -> {}
+            }
+        }
+        if (j.at >= j.pos.length) {
+            JOBS.remove(0);
+            j.after.run();
+            j.floor.built = true;
+            of(j.level.getServer()).setDirty();
+        }
+    }
+
+    private static boolean natural(ServerLevel level, BlockPos p, BlockState s) {
+        if (level.getBlockEntity(p) != null) return false;
+        return s.isAir() || !s.getFluidState().isEmpty() || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER)
+                || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.END_STONE)
+                || s.is(BlockTags.COAL_ORES) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES) || s.is(Blocks.TUFF)
+                || s.is(Blocks.CALCITE) || s.is(Blocks.SMOOTH_BASALT) || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.POINTED_DRIPSTONE)
+                || s.is(BlockTags.CAVE_VINES) || s.is(Blocks.GLOW_LICHEN) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.MOSS_CARPET)
+                || s.is(ModBlocks.BLIGHT_CHITIN.get()) || s.is(ModBlocks.BLIGHT_COMB.get()) || s.is(ModBlocks.BLIGHT_VEIN.get());
+    }
+
+    /** A floor's fittings once it has grown: the Knot, its seals, the Ossuary's cache, the Larders' cocoons, the stair. */
+    private static void furnish(ServerLevel level, Hold hold, Floor f, HoldPlan.Floor plan) {
+        int aspect = hold.aspect.ordinal();
+        BlockPos o = f.origin;
+        BlockState seal = ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+        BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+        RandomSource rng = RandomSource.create(hold.seed + f.index);
+        // The Knot on a pedestal of comb, the seal down beside it.
+        int knot = plan.knot();
+        HoldPlan.Chamber k = plan.chambers().get(knot);
+        BlockPos kc = o.offset(k.x(), k.y(), k.z());
+        level.setBlock(kc, comb, 2);
+        f.knot = kc.above();
+        level.setBlock(f.knot, ModBlocks.BLIGHT_KNOT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect), 3);
+        if (f.index < hold.floors.size() - 1) {
+            f.down = kc.offset(3, -1, 0);
+            level.setBlock(f.down, seal.setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOWN), 3);
+        }
+        // The way back up from a pocket floor: always open.
+        if (f.index > 0) {
+            f.up = o.below();
+            level.setBlock(f.up, seal.setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.UP).setValue(BlightSealBlock.OPEN, true), 3);
+        } else {
+            stair(level, hold.heart, o, comb);
+        }
+        for (HoldPlan.Chamber c : plan.chambers()) {
+            BlockPos cc = o.offset(c.x(), c.y(), c.z());
+            switch (c.type()) {
+                case OSSUARY -> {
+                    level.setBlock(cc, Blocks.CHEST.defaultBlockState(), 3);
+                    if (level.getBlockEntity(cc) instanceof ChestBlockEntity chest) {
+                        List<net.minecraft.world.item.ItemStack> loot = BlightRewards.cache(level, HoldPlan.floorStrain(f.strain, f.index) + 10 * f.index);
+                        for (int i = 0; i < loot.size() && i < chest.getContainerSize(); i++) chest.setItem(i * 3 % chest.getContainerSize(), loot.get(i));
+                    }
+                }
+                case LARDER -> {
+                    List<String> kinds = kinds(level, hold);
+                    for (int i = 0; i < HoldPlan.cocoons(f.strain); i++) {
+                        double a = rng.nextDouble() * Math.PI * 2, r = Math.sqrt(rng.nextDouble()) * (c.rx() - 1.5);
+                        BlockPos at = cc.offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
+                        if (!level.getBlockState(at).isAir() || level.getBlockState(at.below()).isAir()) continue;
+                        level.setBlock(at, ModBlocks.BLIGHT_COCOON.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect), 3);
+                        if (level.getBlockEntity(at) instanceof BlightCocoonBlockEntity be) {
+                            be.setup(kinds.get(rng.nextInt(kinds.size())), hold.hive, Long.MAX_VALUE); // hatch when woken
+                        }
+                    }
+                }
+                default -> {}
+            }
+        }
+        // Lit threads hang from the ceilings.
+        for (HoldPlan.Chamber c : plan.chambers()) {
+            for (int i = 0; i < 3; i++) {
+                double a = rng.nextDouble() * Math.PI * 2, r = rng.nextDouble() * (c.rx() - 1);
+                BlockPos top = o.offset(c.x() + (int) Math.round(Math.cos(a) * r), c.y() + c.ry(), c.z() + (int) Math.round(Math.sin(a) * r));
+                for (int d = 0; d < 4 && level.getBlockState(top).isAir(); d++) top = top.above();
+                BlockPos under = top.below();
+                BlockState vein = ModBlocks.BLIGHT_VEIN.get().grown(level, under, aspect);
+                if (vein != null && level.getBlockState(under).isAir()) level.setBlock(under, vein, 2);
+            }
+        }
+    }
+
+    /** Steps of comb spiralling down the shaft round a chitin pillar. */
+    private static void stair(ServerLevel level, BlockPos heart, BlockPos origin, BlockState comb) {
+        int cx = heart.getX() + 3, cz = heart.getZ();
+        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+        int top = heart.getY() - 1, bottom = origin.getY();
+        for (int y = bottom; y <= top; y++) {
+            BlockPos c = new BlockPos(cx, y, cz);
+            if (level.getBlockState(c).isAir()) level.setBlock(c, chitin, 2);
+            double a = (top - y) * Math.PI / 4;
+            for (int r = 1; r <= 2; r++) {
+                BlockPos s = new BlockPos(cx + (int) Math.round(Math.cos(a) * r), y, cz + (int) Math.round(Math.sin(a) * r));
+                if (level.getBlockState(s).isAir()) level.setBlock(s, comb, 2);
+            }
+        }
+    }
+
+    // --- floors coming alive ----------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.getGameTime() % 20 != 7) return;
+        if (level.players().isEmpty()) return;
+        Holds hs = of(level.getServer());
+        for (Hold hold : hs.holds) {
+            for (Floor f : hold.floors) {
+                if (!f.built && f.origin != null && f.dim != null && f.dim.equals(level.dimension()) && !building(f)) {
+                    build(level, hold, f, f.strain); // the server stopped while it grew: start again
+                }
+                if (!f.built || f.dim == null || !f.dim.equals(level.dimension())) continue;
+                HoldPlan.Floor plan = null;
+                for (Player p : level.players()) {
+                    if (p.isSpectator() || !p.blockPosition().closerThan(f.origin, 96)) continue;
+                    if (plan == null) plan = f.plan(hold.seed);
+                    for (int i = 0; i < plan.chambers().size() && i < 31; i++) {
+                        if ((f.woken & (1 << i)) != 0) continue;
+                        HoldPlan.Chamber c = plan.chambers().get(i);
+                        BlockPos cc = f.origin.offset(c.x(), c.y(), c.z());
+                        if (!p.blockPosition().closerThan(cc, c.rx() + 14)) continue;
+                        f.woken |= 1 << i;
+                        hs.setDirty();
+                        wake(level, hold, f, c, cc);
+                    }
+                }
+            }
+        }
+    }
+
+    private static List<String> kinds(ServerLevel any, Hold hold) {
+        List<String> out = new ArrayList<>(DEPTHS);
+        ServerLevel home = any.getServer().getLevel(hold.dim);
+        Hives.Hive h = home == null ? null : Hives.of(home).byId(hold.hive);
+        if (h != null) out.addAll(h.eaten()); // what it has eaten, alongside what lives down here
+        return out;
+    }
+
+    /** A room wakes: its creatures stand, its cocoons split open. */
+    private static void wake(ServerLevel level, Hold hold, Floor f, HoldPlan.Chamber c, BlockPos cc) {
+        int strain = HoldPlan.floorStrain(f.strain, f.index);
+        RandomSource rng = level.getRandom();
+        List<String> kinds = kinds(level, hold);
+        int n = HoldPlan.population(c.type(), strain);
+        for (int i = 0; i < n; i++) {
+            Entity e = EntityType.byString(kinds.get(rng.nextInt(kinds.size()))).map(t -> t.create(level)).orElse(null);
+            if (!(e instanceof Mob mob) || !Blight.canTake(mob)) continue;
+            double a = rng.nextDouble() * Math.PI * 2, r = rng.nextDouble() * (c.rx() - 1.5);
+            BlockPos at = cc.offset((int) Math.round(Math.cos(a) * r), 1, (int) Math.round(Math.sin(a) * r));
+            if (!level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir()) at = cc.above();
+            mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rng.nextFloat() * 360, 0);
+            mob.setPersistenceRequired();
+            mob.getPersistentData().putBoolean(HELD, true);
+            if (c.type() == HoldPlan.Room.CHOIR) mob.getPersistentData().putBoolean(CHOIR, true);
+            if (!level.addFreshEntity(mob)) continue;
+            Blight.blight(mob, c.type() == HoldPlan.Room.KNOT ? strain + 15 : strain, hold.aspect, hold.hive);
+        }
+        if (c.type() == HoldPlan.Room.LARDER) {
+            long now = level.getGameTime();
+            int i = 0;
+            for (BlockPos p : BlockPos.betweenClosed(cc.offset(-c.rx(), 0, -c.rx()), cc.offset(c.rx(), 2, c.rx()))) {
+                if (level.getBlockEntity(p) instanceof BlightCocoonBlockEntity be) be.hatchAt(now + 60 + 30L * i++);
+            }
+        }
+    }
+
+    // --- Knots and seals -------------------------------------------------------------------------------------
+
+    private static Floor floorAt(ServerLevel level, BlockPos pos, java.util.function.Function<Floor, BlockPos> which, Hold[] holdOut) {
+        for (Hold h : of(level.getServer()).holds) {
+            for (Floor f : h.floors) {
+                if (level.dimension().equals(f.dim) && pos.equals(which.apply(f))) {
+                    holdOut[0] = h;
+                    return f;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** A Knot is struck: the floor turns on whoever did it. */
+    public static void knotStruck(ServerLevel level, BlockPos pos, Player player) {
+        if (player.isCreative() || player.isSpectator()) return;
+        Hold[] h = new Hold[1];
+        Floor f = floorAt(level, pos, x -> x.knot, h);
+        if (f == null) return;
+        Mob source = level.getNearestEntity(Mob.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat()
+                        .ignoreLineOfSight().selector(e -> HiveMind.inHive(e, h[0].hive)),
+                null, pos.getX(), pos.getY(), pos.getZ(), new AABB(pos).inflate(40, 16, 40));
+        if (source != null) HiveMind.alert(source, Blight.get(source), player);
+    }
+
+    /** A Knot is cut: its floor's seal down and the Ossuary's doors open, and the next floor starts to grow. */
+    public static void knotCut(ServerLevel level, BlockPos pos) {
+        Hold[] h = new Hold[1];
+        Floor f = floorAt(level, pos, x -> x.knot, h);
+        if (f == null || f.knotCut) return;
+        Hold hold = h[0];
+        f.knotCut = true;
+        of(level.getServer()).setDirty();
+        if (f.down != null) open(level, f.down);
+        BlockParticleOption flake = new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState());
+        for (BlockPos d : f.doors) {
+            if (!level.getBlockState(d).is(ModBlocks.BLIGHT_SEAL.get())) continue;
+            level.removeBlock(d, false);
+            level.sendParticles(flake, d.getX() + 0.5, d.getY() + 0.5, d.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.05);
+        }
+        level.playSound(null, pos, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 2f, 0.5f);
+        level.playSound(null, pos, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 1f, 1.4f);
+        boolean last = f.index >= hold.floors.size() - 1;
+        Component msg = Component.translatable(last ? "blight.relicforge.hold_broken" : "blight.relicforge.knot_cut");
+        for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(pos, 64)) p.displayClientMessage(msg, true);
+        if (!last) {
+            ServerLevel home = level.getServer().getLevel(hold.dim);
+            Hives.Hive hive = home == null ? null : Hives.of(home).byId(hold.hive);
+            int strain = hive != null && home != null ? hive.strain(home.getGameTime()) : f.strain;
+            build(level, hold, hold.floors.get(f.index + 1), strain);
+        }
+    }
+
+    private static void open(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        if (s.is(ModBlocks.BLIGHT_SEAL.get()) && !s.getValue(BlightSealBlock.OPEN)) {
+            level.setBlock(p, s.setValue(BlightSealBlock.OPEN, true), 3);
+            level.playSound(null, p, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.5f, 0.6f);
+        }
+    }
+
+    private static final Map<java.util.UUID, Long> LAST_TRAVEL = new HashMap<>();
+
+    /** A player crouches on an open seal: down to the next floor, or back up. */
+    public static void travel(ServerPlayer p, BlockPos seal, boolean down) {
+        ServerLevel level = p.serverLevel();
+        long now = level.getGameTime();
+        Long last = LAST_TRAVEL.get(p.getUUID());
+        if (last != null && now - last < 40) return;
+        Hold[] h = new Hold[1];
+        Floor f = floorAt(level, seal, down ? x -> x.down : x -> x.up, h);
+        if (f == null) return;
+        Hold hold = h[0];
+        Floor to = hold.floors.get(down ? f.index + 1 : f.index - 1);
+        if (!to.built) {
+            build(level, hold, to, f.strain);
+            p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
+            return;
+        }
+        LAST_TRAVEL.put(p.getUUID(), now);
+        Vec3 at;
+        if (down) {
+            at = Vec3.atBottomCenterOf(to.origin.offset(2, 0, 0)); // beside the seal back up, in the entry
+        } else {
+            at = Vec3.atBottomCenterOf(to.down.offset(-1, 1, 0)); // beside the seal you went down
+        }
+        level.playSound(null, p.blockPosition(), SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.PLAYERS, 1f, 0.6f);
+        if (to.dim.equals(level.dimension())) p.teleportTo(at.x, at.y, at.z);
+        else DimensionTravel.send(p, to.dim, at, p.getYRot());
+        p.displayClientMessage(Component.translatable("blight.relicforge.floor", to.index + 1, hold.floors.size()), true);
+    }
+
+    /**
+     * Where a player who logs in (or falls) on a pocket floor belongs: where they stood, or its entry if they fell;
+     * null when they aren't on one.
+     */
+    public static Vec3 rescue(ServerPlayer p) {
+        for (Hold hold : of(p.server).holds) {
+            for (Floor f : hold.floors) {
+                if (f.index == 0 || !f.built || !p.level().dimension().equals(f.dim)) continue;
+                if (Math.abs(p.getX() - f.origin.getX()) > CELL / 2.0 || Math.abs(p.getZ() - f.origin.getZ()) > CELL / 2.0) continue;
+                return p.getY() > f.origin.getY() - 24 ? p.position() : Vec3.atBottomCenterOf(f.origin.offset(2, 0, 0));
+            }
+        }
+        return null;
+    }
+
+    /** For the debug command: the Hold under the nearest Hive (dug now if it hasn't), with its floors' state. */
+    public static String describe(Hold hold) {
+        StringBuilder sb = new StringBuilder("Hold of " + hold.floors.size() + " floors under " + hold.heart.toShortString() + ":");
+        for (Floor f : hold.floors) {
+            sb.append("\n  floor ").append(f.index + 1).append(": ")
+                    .append(f.built ? "grown" : building(f) ? "growing" : "not grown")
+                    .append(f.knotCut ? ", Knot cut" : "")
+                    .append(f.knot != null ? ", Knot at " + f.knot.toShortString() : "")
+                    .append(f.dim != null && f.index > 0 ? " (pocket)" : "");
+        }
+        return sb.toString();
+    }
+
+    /** For the debug command: cuts the Knot of the floor {@code p} is on (or the first uncut one). */
+    public static boolean cutKnot(ServerPlayer p, Hold hold) {
+        for (Floor f : hold.floors) {
+            if (f.built && !f.knotCut && f.knot != null) {
+                ServerLevel fl = p.server.getLevel(f.dim);
+                if (fl == null) return false;
+                fl.removeBlock(f.knot, false);
+                if (!f.knotCut) knotCut(fl, f.knot); // the Knot was gone already
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** For the debug command: takes {@code p} to the entry of floor {@code index} (0-based), growing it if needed. */
+    public static boolean visit(ServerPlayer p, Hold hold, int index) {
+        if (index < 0 || index >= hold.floors.size()) return false;
+        Floor f = hold.floors.get(index);
+        if (!f.built) {
+            build(p.serverLevel(), hold, f, hold.floors.get(0).strain);
+            p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
+            return true;
+        }
+        Vec3 at = Vec3.atBottomCenterOf(f.origin.offset(2, 0, 0));
+        if (f.dim.equals(p.level().dimension())) p.teleportTo(at.x, at.y, at.z);
+        else DimensionTravel.send(p, f.dim, at, p.getYRot());
+        return true;
+    }
+}
