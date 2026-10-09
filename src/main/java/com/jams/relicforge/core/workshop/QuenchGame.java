@@ -136,6 +136,18 @@ public final class QuenchGame {
         return clamp(1 - (shortfall + 1.2 * strain) / window);
     }
 
+    /** The results card: hardness against par, the strain taken, how many dips. */
+    public StageReport report() {
+        StageReport.Builder b = StageReport.of(score());
+        double par = par(medium, start);
+        b.line("quench.speed", StageReport.pct(speed()) + " / " + StageReport.pct(par), StageReport.tone(speed() / Math.max(1e-6, par), 0.95, 0.8));
+        b.line("quench.hardness", StageReport.pct(hardness()), StageReport.Tone.PLAIN);
+        b.line("quench.strain", StageReport.pct(brittleness()), brittleness() >= 0.5 ? StageReport.Tone.POOR
+                : brittleness() >= 0.25 ? StageReport.Tone.FAIR : StageReport.Tone.GOOD);
+        b.line("quench.dips", (toggles.size() + 1) / 2, StageReport.Tone.PLAIN);
+        return b.build();
+    }
+
     /** The score window for a station's window. */
     public static double window(double stationWindow) {
         return Math.min(0.6, 0.3 * stationWindow);

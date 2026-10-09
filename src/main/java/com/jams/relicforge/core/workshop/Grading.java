@@ -13,10 +13,10 @@ import com.jams.relicforge.core.relic.Rarity;
  *   <li>Rarity: the inputs' rarity, one down if a Fabled or Mythic work came off the altar barely
  *       stable (under 0.45: the old "partial formation"), one up for a Perfect forging if the
  *       workshop's tier makes it.</li>
- *   <li>Flaws: one for a Flawed forging, one more each for a quench left brittle (0.5, 0.8); two at
- *       most.</li>
+ *   <li>Flaws: one for a Flawed forging, one more each for a quench left brittle (0.5, 0.8), and on
+ *       Fabled and Mythic work one per rune broken at the Inscription Table (rf191); two at most.</li>
  *   <li>A relic's potency: its rolled potency times quality, hardness (0.96 to 1.04), the medium,
- *       2% per lined-up synergy, less 4% per flaw.</li>
+ *       2% per lined-up synergy, less 4% per flaw, and 3% per over-inscribed rune.</li>
  * </ul>
  * Skipping the minigames gives a fixed Plain, unflawed result at the inputs' rarity.
  */
@@ -25,6 +25,8 @@ public final class Grading {
 
     public static final double PERFECT = 0.93, MASTERWORK = 0.82, FINE = 0.64, PLAIN = 0.42;
     public static final double PARTIAL_FORMATION = 0.45;
+    /** A relic's potency per over-inscribed rune (rf191; an artifact's go to its affix rolls instead). */
+    public static final double OVER_POTENCY = 0.03;
 
     public record Outcome(Quality quality, Rarity rarity, int flaws, double potencyScale, double score) {}
 
@@ -61,9 +63,13 @@ public final class Grading {
         }
         if (q == Quality.PERFECT && r != Rarity.MYTHIC && w.tier.makes(r.promoted())) r = r.promoted();
         r = w.tier.cap(r);
-        int flaws = (q == Quality.FLAWED ? 1 : 0) + (w.brittleness >= 0.5 ? 1 : 0) + (w.brittleness >= 0.8 ? 1 : 0);
+        int flaws = (q == Quality.FLAWED ? 1 : 0) + (w.brittleness >= 0.5 ? 1 : 0) + (w.brittleness >= 0.8 ? 1 : 0)
+                + (w.rarity.atLeast(Rarity.FABLED) ? w.broken : 0);
         flaws = Math.min(2, flaws);
-        double potency = q.scale() * (0.96 + 0.08 * w.hardness) * w.medium.potency * (1 + 0.02 * w.synergies) * (1 - 0.04 * flaws);
+        int overs = 0;
+        for (int o : w.overs) overs += o;
+        double potency = q.scale() * (0.96 + 0.08 * w.hardness) * w.medium.potency * (1 + 0.02 * w.synergies) * (1 - 0.04 * flaws)
+                * (w.kind.relic() ? 1 + OVER_POTENCY * overs : 1);
         return new Outcome(q, r, flaws, potency, score);
     }
 

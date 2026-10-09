@@ -27,9 +27,10 @@ import com.jams.relicforge.core.workshop.HeatGame;
 import com.jams.relicforge.core.workshop.JobKind;
 import com.jams.relicforge.core.workshop.Medium;
 import com.jams.relicforge.core.workshop.QuenchGame;
-import com.jams.relicforge.core.workshop.Rune;
+import com.jams.relicforge.core.workshop.RuneScript;
 import com.jams.relicforge.core.workshop.Stage;
 import com.jams.relicforge.core.workshop.Volatility;
+import com.jams.relicforge.core.workshop.Weave;
 import com.jams.relicforge.core.workshop.WorkState;
 import com.jams.relicforge.core.workshop.WorkshopTier;
 import com.jams.relicforge.item.RelicItem;
@@ -261,7 +262,7 @@ public final class WorkshopService {
                 : WorkpieceNbt.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
         WorkshopTier tier = Workshop.tierAt(player.level(), pos);
         if (hand == null) {
-            info(player, station, tier);
+            if (!practice(player, pos, station, tier)) info(player, station, tier);
             return;
         }
         if (Workshop.hearthNear(player.level(), pos) == null) {
@@ -343,9 +344,13 @@ public final class WorkshopService {
         }
         List<String> options = new ArrayList<>();
         List<List<StageOpenPacket.Choice>> choices = new ArrayList<>();
+        List<String> glyphs = new ArrayList<>();
         switch (stage) {
             case SHAPE -> options.addAll(patterns(stack, w));
-            case INSCRIBE -> choices.addAll(candidates(player, stack, w));
+            case INSCRIBE -> {
+                choices.addAll(candidates(player, stack, w));
+                for (RuneScript.Glyph g : script(player, w, choices.size())) glyphs.add(g.encode());
+            }
             case QUENCH -> {
                 options.add(Medium.WATER.id());
                 options.add(Medium.OIL.id());
@@ -356,7 +361,65 @@ public final class WorkshopService {
         }
         PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime(), window, heat));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, hand == InteractionHand.OFF_HAND,
-                window, w.seed, Volatility.of(w.elements), w.elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal(), aids));
+                window, w.seed, Volatility.of(w.elements), w.elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal(), aids,
+                glyphs, false));
+    }
+
+    /** The Inscription Table's script for a work with {@code slots} slots, as this smith sees it (rf191). */
+    static List<RuneScript.Glyph> script(ServerPlayer player, WorkState w, int slots) {
+        return RuneScript.plan(w.seed, w.rarity, w.elements.size(), w.kind == JobKind.FUSION, slots, RelicContent.runes().all(),
+                WorkshopEvents.knownRunes(player));
+    }
+
+    // --- practice (rf191) ---------------------------------------------------------------------
+
+    /**
+     * A practice run: sneaking with an empty hand at a station plays its game on a made-up work, at the station's
+     * window and the highest rank its tier makes. Nothing is spent, made or recorded (but the results card still
+     * keeps the smith's personal best).
+     */
+    public static boolean practice(ServerPlayer player, BlockPos pos, Station station, WorkshopTier tier) {
+        if (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty() || station.stage == null) return false;
+        SeededRandom r = new SeededRandom(Seeds.combine(player.level().getGameTime(), player.getUUID().getLeastSignificantBits()));
+        long seed = r.nextLong();
+        Rarity rarity = tier.maxRarity;
+        List<String> elements = new ArrayList<>();
+        List<String> pool = new ArrayList<>(Stats.ELEMENTS);
+        int n = station.stage == Stage.RESONANCE ? 2 + r.nextInt(2) : 1 + r.nextInt(2);
+        for (int i = 0; i < n && !pool.isEmpty(); i++) elements.add(pool.remove(r.nextInt(pool.size())));
+        List<String> options = new ArrayList<>();
+        List<List<StageOpenPacket.Choice>> choices = new ArrayList<>();
+        List<String> glyphs = new ArrayList<>();
+        switch (station.stage) {
+            case QUENCH -> {
+                options.add(Medium.WATER.id());
+                options.add(Medium.OIL.id());
+            }
+            case INSCRIBE -> {
+                ArtifactGenerator gen = RelicContent.artifactGenerator();
+                ArtifactGenome planned = gen.generate(seed, ArtifactGenerator.Request.of(rarity, ArtifactGenerator.Source.FORGE)
+                        .quality(Quality.FINE)).orElse(null);
+                if (planned != null) {
+                    for (int i = 0; i < Math.min(3, planned.affixes().size()); i++) {
+                        List<StageOpenPacket.Choice> slot = new ArrayList<>();
+                        for (ArtifactGenome.Affix a : gen.choices(planned, i, 3)) slot.add(affixChoice(a));
+                        choices.add(slot);
+                    }
+                }
+                if (choices.isEmpty()) choices.add(List.of());
+                WorkState w = new WorkState();
+                w.seed = seed;
+                w.rarity = rarity;
+                w.elements = elements;
+                for (RuneScript.Glyph g : script(player, w, choices.size())) glyphs.add(g.encode());
+            }
+            default -> {
+            }
+        }
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, station.stage, false, tier.window, seed,
+                Volatility.of(elements), elements, options, choices, 1.0, JobKind.ARTIFACT.ordinal(), rarity.ordinal(),
+                List.of(Component.translatable("screen.relicforge.workshop.practice")), glyphs, true));
+        return true;
     }
 
     /** The anvil's patterns: artifact kinds the material and rank allow, or the delivery families the inputs bring. */
@@ -383,7 +446,7 @@ public final class WorkshopService {
             ArtifactGenerator gen = RelicContent.artifactGenerator();
             for (int i = 0; i < Math.min(3, planned.affixes().size()); i++) {
                 List<StageOpenPacket.Choice> slot = new ArrayList<>();
-                for (ArtifactGenome.Affix a : gen.choices(planned, i, 3)) slot.add(new StageOpenPacket.Choice(a.id(), affixLabel(a)));
+                for (ArtifactGenome.Affix a : gen.choices(planned, i, 3)) slot.add(affixChoice(a));
                 out.add(slot);
             }
             return out;
@@ -433,6 +496,16 @@ public final class WorkshopService {
             com.jams.relicforge.RelicForge.LOGGER.warn("Workshop couldn't form a relic from its inputs", e);
             return null;
         }
+    }
+
+    /** An affix as a candidate at the table, with its weave aspect. */
+    private static StageOpenPacket.Choice affixChoice(ArtifactGenome.Affix a) {
+        return new StageOpenPacket.Choice(a.id(), affixLabel(a), aspect(a.id()) == null ? "" : aspect(a.id()).id());
+    }
+
+    @Nullable
+    private static Weave.Aspect aspect(String affixId) {
+        return RelicContent.artifacts().affixes().stream().filter(x -> x.id().equals(affixId)).findFirst().map(Weave::of).orElse(null);
     }
 
     private static Component affixLabel(ArtifactGenome.Affix a) {
@@ -547,20 +620,40 @@ public final class WorkshopService {
 
     private static void inscribe(ServerPlayer player, ItemStack stack, WorkState w, StageResultPacket msg) {
         List<List<StageOpenPacket.Choice>> offered = candidates(player, stack, w);
-        List<Double> strengths = new ArrayList<>();
-        for (int i = 0; i < Math.min(offered.size(), msg.strengths().size()); i++) strengths.add(clamp(msg.strengths().get(i)));
-        while (strengths.size() < offered.size()) strengths.add(0.0);
+        int slots = offered.size();
+        // The runes are read here against the script, not taken on the client's word (rf191).
+        List<RuneScript.Glyph> script = script(player, w, slots);
+        List<RuneScript.Mark> marks = new ArrayList<>();
+        int[] overs = new int[slots];
+        int broken = 0;
+        for (int i = 0; i < script.size(); i++) {
+            RuneScript.Glyph g = script.get(i);
+            RuneScript.Drawn d = i < msg.runes().size() ? RuneScript.Drawn.decode(msg.runes().get(i)) : null;
+            RuneScript.Mark m = RuneScript.mark(g, d);
+            marks.add(m);
+            if (m.broken()) broken++;
+            else WorkshopEvents.drewRune(player, g.id());
+            if (m.over() && g.slot() < slots) overs[g.slot()]++;
+        }
+        List<Double> strengths = script.isEmpty() ? new ArrayList<>(java.util.Collections.nCopies(slots, 0.5))
+                : RuneScript.strengths(script, marks, slots);
         List<String> picks = new ArrayList<>();
-        for (int i = 0; i < offered.size(); i++) {
+        List<Weave.Aspect> ring = new ArrayList<>();
+        for (int i = 0; i < slots; i++) {
             List<StageOpenPacket.Choice> slot = offered.get(i);
             String want = i < msg.picks().size() ? msg.picks().get(i) : "";
-            int allowed = Rune.choices(strengths.get(i));
+            int allowed = RuneScript.choices(strengths.get(i));
             String pick = slot.isEmpty() ? "" : slot.get(0).id();
             for (int k = 0; k < Math.min(allowed, slot.size()); k++) if (slot.get(k).id().equals(want)) pick = want;
             picks.add(pick);
+            ring.add(w.kind == JobKind.ARTIFACT && !pick.isEmpty() ? aspect(pick) : null);
         }
         w.strengths = strengths;
         w.picks = picks;
+        w.weaves = w.kind == JobKind.ARTIFACT ? Weave.weave(ring) : new ArrayList<>();
+        w.overs = new ArrayList<>();
+        for (int o : overs) w.overs.add(o);
+        w.broken = broken;
         double sum = 0;
         for (double d : strengths) sum += d;
         w.scores.put(Stage.INSCRIBE, strengths.isEmpty() ? 0.5 : sum / strengths.size());
@@ -610,7 +703,7 @@ public final class WorkshopService {
                     a = new ArtifactGenome(a.seed(), a.rarity(), a.quality(), a.kind(), a.base(), a.material(), element,
                             a.baseRolls(), a.materialRolls(), a.affixes(), a.name());
                 }
-                a = gen.forge(a, w.picks, w.strengths, o.flaws());
+                a = gen.forge(a, w.picks, w.strengths, w.weaves, w.overs, o.flaws());
                 result = ArtifactNbt.toStack(a);
                 name = result.getHoverName();
             }

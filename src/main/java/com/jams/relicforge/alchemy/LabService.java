@@ -156,7 +156,7 @@ public final class LabService {
         InteractionHand hand = vesselHand(player);
         WorkshopTier tier = Workshop.tierAt(player.level(), pos);
         if (hand == null) {
-            info(player, station, tier);
+            if (!practice(player, pos, station, tier)) info(player, station, tier);
             return;
         }
         if (Lab.athanorNear(player.level(), pos) == null) {
@@ -181,7 +181,47 @@ public final class LabService {
         PENDING.put(player.getUUID(), new Pending(pos.immutable(), next, hand, player.level().getGameTime(), window));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new LabOpenPacket(pos, next, hand == InteractionHand.OFF_HAND,
                 window, s.seed, s.volatility, SteepGame.clashes(s.weights), values, s.reagents, BrewColours.of(Brewing.finish(s)),
-                s.rarity.ordinal(), aids));
+                s.rarity.ordinal(), aids, false));
+    }
+
+    /**
+     * A practice run (rf191): sneaking with an empty hand at a lab station plays its game on three reagents picked at
+     * random, at the station's window. Nothing is spent, made or recorded.
+     */
+    private static boolean practice(ServerPlayer player, BlockPos pos, LabStation station, WorkshopTier tier) {
+        if (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty() || station.stage == null) return false;
+        var r = new com.jams.relicforge.core.random.SeededRandom(Seeds.combine(player.level().getGameTime(), player.getUUID().getMostSignificantBits()));
+        List<com.jams.relicforge.core.alchemy.Reagent> pool = new ArrayList<>();
+        for (var g : com.jams.relicforge.RelicContent.reagents().all()) if (!g.isBase()) pool.add(g);
+        pool.sort(java.util.Comparator.comparing(com.jams.relicforge.core.alchemy.Reagent::id));
+        List<String> reagents = new ArrayList<>();
+        List<Double> values = new ArrayList<>();
+        double vol = 0;
+        for (int i = 0; i < 3 && !pool.isEmpty(); i++) {
+            var g = pool.remove(r.nextInt(pool.size()));
+            reagents.add(g.id());
+            values.add(station.stage == AlchemyStage.STEEP ? g.bloom() : g.fineness());
+            vol = Math.max(vol, g.volatility());
+        }
+        if (station.stage == AlchemyStage.STEEP) {
+            // The crucible takes them in bloom order, as a brew would.
+            List<Integer> idx = new ArrayList<>();
+            for (int i = 0; i < values.size(); i++) idx.add(i);
+            idx.sort(java.util.Comparator.comparing(values::get));
+            List<String> rs = new ArrayList<>();
+            List<Double> vs = new ArrayList<>();
+            for (int i : idx) {
+                rs.add(reagents.get(i));
+                vs.add(values.get(i));
+            }
+            reagents = rs;
+            values = vs;
+        }
+        int colour = net.minecraft.util.Mth.hsvToRgb((float) r.nextDouble(), 0.6f, 0.8f);
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new LabOpenPacket(pos, station.stage, false, tier.window,
+                r.nextLong(), vol, 0, values, reagents, colour, tier.maxRarity.ordinal(),
+                List.of(Component.translatable("screen.relicforge.workshop.practice")), true));
+        return true;
     }
 
     /** The station tier's window, widened by brewing mastery (each widening named in {@code aids}). */
@@ -220,7 +260,7 @@ public final class LabService {
         PENDING.put(player.getUUID(), new Pending(pos.immutable(), AlchemyStage.RESONANCE, hand, player.level().getGameTime(), window));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, Stage.RESONANCE,
                 hand == InteractionHand.OFF_HAND, window, s.seed, s.volatility, s.elements, List.of(), List.of(), 0,
-                StageOpenPacket.BREW_JOB, s.rarity.ordinal(), aids));
+                StageOpenPacket.BREW_JOB, s.rarity.ordinal(), aids, List.of(), false));
         return true;
     }
 

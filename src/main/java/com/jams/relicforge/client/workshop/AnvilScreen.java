@@ -15,8 +15,10 @@ import java.util.List;
 
 /**
  * The Anvil: first pick the pattern (an artifact's shape, or the delivery family a relic leans
- * to), then strike (click or Space) as the marker crosses the glowing mark. Eight strikes; each
- * one quickens the marker.
+ * to), then strike as the marker crosses the glowing mark: light (left click or Space) on a gold
+ * mark, heavy (right click or H) on a red one (rf191). Eight strikes; each one quickens the
+ * marker, and three perfect strikes in a row set the anvil ringing. The work on the face takes
+ * the pattern's shape a strike at a time.
  */
 public class AnvilScreen extends WorkshopScreen {
     private final AnvilGame game;
@@ -25,7 +27,8 @@ public class AnvilScreen extends WorkshopScreen {
     private boolean choosing;
     private final List<Button> patternButtons = new ArrayList<>();
     private double lastTime = -1;
-    private int flash;
+    private int flash, wrongFlash, ringing;
+    private boolean lastHeavy;
     private final AnvilArt art = new AnvilArt();
 
     public AnvilScreen(StageOpenPacket open) {
@@ -66,9 +69,15 @@ public class AnvilScreen extends WorkshopScreen {
         return ticks() + partialTick;
     }
 
-    private void strike() {
+    private void strike(boolean heavy) {
         if (choosing || finished() || game.done()) return;
-        record(game.strike());
+        boolean wrong = heavy != game.heavy();
+        lastHeavy = heavy;
+        record(game.strike(heavy));
+        if (wrong && !hits.isEmpty() && hits.get(hits.size() - 1) != AnvilGame.Hit.MISS) {
+            sound(SoundEvents.CHAIN_HIT, 0.7f, 0.6f);
+            wrongFlash = 10;
+        }
     }
 
     private void record(AnvilGame.Hit h) {
@@ -76,8 +85,13 @@ public class AnvilScreen extends WorkshopScreen {
         hits.add(h);
         switch (h) {
             case PERFECT -> {
-                art.strike(1f);
-                sound(SoundEvents.ANVIL_USE, 1.5f, 0.6f);
+                art.strike(lastHeavy ? 1.3f : 1f);
+                sound(SoundEvents.ANVIL_USE, lastHeavy ? 1.1f : 1.5f, 0.6f);
+                // The anvil rings from the third perfect strike in a row, higher each time.
+                if (game.perfectRun() >= 3) {
+                    ringing = 30;
+                    sound(SoundEvents.BELL_BLOCK, 1.2f + 0.1f * Math.min(5, game.perfectRun() - 3), 0.5f);
+                }
                 hit(0.9f);
                 flash = 6;
                 fx(ForgeFxPacket.Kind.STRIKE_PERFECT);
@@ -97,21 +111,23 @@ public class AnvilScreen extends WorkshopScreen {
         }
         if (game.done()) {
             send(false, game.form(), 0, lean, List.of(), List.of(), 0, Component.translatable("screen.relicforge.workshop.result",
-                    Component.translatable("workshop.relicforge.measure.shape"), Math.round(game.form() * 100) + "%"));
+                    Component.translatable("workshop.relicforge.measure.shape"), Math.round(game.form() * 100) + "%"), game.report());
         }
     }
 
     @Override
     protected void tickGame() {
         if (flash > 0) flash--;
+        if (wrongFlash > 0) wrongFlash--;
+        if (ringing > 0) ringing--;
         art.tick();
     }
 
     @Override
     protected boolean clicked(double mouseX, double mouseY, int button) {
         if (super.clicked(mouseX, mouseY, button)) return true;
-        if (button == 0 && !choosing) {
-            strike();
+        if ((button == 0 || button == 1) && !choosing) {
+            strike(button == 1);
             return true;
         }
         return false;
@@ -119,8 +135,8 @@ public class AnvilScreen extends WorkshopScreen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (key == GLFW.GLFW_KEY_SPACE && !choosing) {
-            strike();
+        if ((key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_H) && !choosing) {
+            strike(key == GLFW.GLFW_KEY_H);
             return true;
         }
         return super.keyPressed(key, scan, mods);
@@ -149,10 +165,22 @@ public class AnvilScreen extends WorkshopScreen {
         double w = game.window;
         int m0 = bx + (int) ((game.mark() - w) * bw), m1 = bx + (int) ((game.mark() + w) * bw);
         int p0 = bx + (int) ((game.mark() - w / 3) * bw), p1 = bx + (int) ((game.mark() + w / 3) * bw);
-        g.fill(Math.max(bx, m0), by, Math.min(bx + bw, m1), by + bh, 0xA0B07A2E);
-        g.fill(Math.max(bx, p0), by, Math.min(bx + bw, p1), by + bh, flash > 0 ? 0xFFFFFFFF : 0xFFF2C14E);
+        boolean heavy = game.heavy();
+        g.fill(Math.max(bx, m0), by, Math.min(bx + bw, m1), by + bh, heavy ? 0xA0A03A24 : 0xA0B07A2E);
+        g.fill(Math.max(bx, p0), by, Math.min(bx + bw, p1), by + bh, flash > 0 ? 0xFFFFFFFF : heavy ? 0xFFE0522E : 0xFFF2C14E);
+        // The hammer the mark calls for, over it.
+        int hx = bx + (int) (game.mark() * bw);
+        hammerIcon(g, hx, by - 10, heavy);
+        if (ringing > 0) {
+            int a = ringing * 6;
+            g.fill(bx - 2, by - 2, bx + bw + 2, by, a << 24 | 0xFFF2C8);
+            g.fill(bx - 2, by + bh, bx + bw + 2, by + bh + 2, a << 24 | 0xFFF2C8);
+        }
+        if (wrongFlash > 0) centred(g, Component.translatable("screen.relicforge.workshop.wrong_hammer"), px + panelW / 2, by + bh + 4, BAD);
         int mx = bx + (int) (game.marker() * bw);
         g.fill(mx - 1, by - 6, mx + 2, by + bh + 6, 0xFFFFFFFF);
+
+        drawWork(g, px + panelW - 64, py + 40);
 
         // Strikes so far.
         for (int i = 0; i < AnvilGame.STRIKES; i++) {
@@ -164,12 +192,45 @@ public class AnvilScreen extends WorkshopScreen {
             };
             g.fill(cx, cy, cx + 10, cy + 10, c);
         }
-        g.drawString(font, Component.translatable("screen.relicforge.workshop.streak", game.streak()), px + 20, py + 152, MUTED, false);
+        g.drawString(font, Component.translatable(game.perfectRun() >= 3 ? "screen.relicforge.workshop.ringing" : "screen.relicforge.workshop.streak",
+                game.streak()), px + 20, py + 152, game.perfectRun() >= 3 ? 0xFFFFE8A0 : MUTED, false);
         g.drawString(font, Component.translatable("screen.relicforge.workshop.form", Math.round(game.form() * 100) + "%"), px + 20, py + 164, TEXT, false);
         if (!lean.isEmpty()) {
             Component l = open.job() == com.jams.relicforge.core.workshop.JobKind.ARTIFACT.ordinal()
                     ? Component.translatable("artifact.relicforge.kind." + lean) : Component.translatable("workshop.relicforge.family." + lean);
             g.drawString(font, l, px + panelW - 20 - font.width(l), py + 152, EMBER, false);
+        }
+    }
+
+    /** A small hammer: a light one, or a heavy one with a broad red head. */
+    private static void hammerIcon(GuiGraphics g, int x, int y, boolean heavy) {
+        g.fill(x, y, x + 1, y + 7, 0xFF8A6238);
+        if (heavy) g.fill(x - 4, y - 3, x + 5, y + 1, 0xFFE0522E);
+        else g.fill(x - 2, y - 2, x + 3, y, 0xFFF2C14E);
+    }
+
+    /**
+     * The work as it takes shape: a lump that draws out towards a long, tapered bar strike by strike (good strikes
+     * draw it further; misses leave it lumpy), glowing with its heat.
+     */
+    private void drawWork(GuiGraphics g, int cx, int cy) {
+        double shaped = 0, lumps = 0;
+        for (AnvilGame.Hit h : hits) {
+            shaped += h == AnvilGame.Hit.PERFECT ? 1 : h == AnvilGame.Hit.GOOD ? 0.6 : 0.1;
+            if (h == AnvilGame.Hit.MISS) lumps++;
+        }
+        double f = shaped / AnvilGame.STRIKES;
+        int len = (int) Math.round(14 + 34 * f), thick = (int) Math.round(10 - 6 * f);
+        double glow = Math.max(0.3, open.heat() - hits.size() * 0.04);
+        int colour = 0xFF000000 | com.jams.relicforge.workshop.WorkpieceNbt.heatColor(glow);
+        g.fill(cx - 30, cy - 14, cx + 30, cy + 14, 0x50000000);
+        for (int x = -len / 2; x <= len / 2; x++) {
+            double t = (x + len / 2.0) / Math.max(1, len);
+            // Tapers to a point on the right as it's drawn out; a missed strike leaves a bulge.
+            int h = (int) Math.max(1, Math.round(thick * (1 - f * 0.7 * Math.max(0, t - 0.4) / 0.6)));
+            if (lumps > 0 && Math.abs(Math.sin(t * Math.PI * (1 + lumps))) > 0.85) h += 2;
+            g.fill(cx + x, cy - h / 2, cx + x + 1, cy - h / 2 + h, colour);
+            g.fill(cx + x, cy - h / 2, cx + x + 1, cy - h / 2 + 1, lerpColour(colour, 0xFFFFFFFF, 0.4));
         }
     }
 }

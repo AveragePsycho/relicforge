@@ -66,6 +66,10 @@ public final class WorkpieceNbt {
         w.picks = strings(t.getList("Picks", Tag.TAG_STRING));
         ListTag str = t.getList("Strengths", Tag.TAG_DOUBLE);
         for (int i = 0; i < str.size(); i++) w.strengths.add(str.getDouble(i));
+        ListTag weaves = t.getList("Weaves", Tag.TAG_DOUBLE);
+        for (int i = 0; i < weaves.size(); i++) w.weaves.add(weaves.getDouble(i));
+        for (int o : t.getIntArray("Overs")) w.overs.add(o);
+        w.broken = t.getInt("Broken");
         w.medium = Medium.byId(t.getString("Medium"));
         w.hardness = t.getDouble("Hardness");
         w.brittleness = t.getDouble("Brittleness");
@@ -89,6 +93,11 @@ public final class WorkpieceNbt {
         t.put("Picks", strings(w.picks));
         ListTag str = new ListTag();
         for (double d : w.strengths) str.add(DoubleTag.valueOf(d));
+        ListTag weaves = new ListTag();
+        for (double d : w.weaves) weaves.add(DoubleTag.valueOf(d));
+        t.put("Weaves", weaves);
+        t.putIntArray("Overs", w.overs);
+        t.putInt("Broken", w.broken);
         t.put("Strengths", str);
         t.putString("Medium", w.medium.id());
         t.putDouble("Hardness", w.hardness);

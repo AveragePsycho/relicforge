@@ -3950,6 +3950,29 @@ Plans in `core/blight/HoldPlan` (`BlightHoldTest`, 2); in play in `blight/Holds`
 - Debug: `/relicforge blight hold` (digs the nearest Hive's Hold, or describes it), `hold visit <floor>` (grows it if
   needed, then takes you there), `hold cut` (cuts the first uncut Knot).
 - Not done: other aspects' room sets and hazards, Sovereigns (step 2), the visual-identity elites in rooms, Ledger quests.
+## rf191: crafting minigames polished; the Inscription Table rebuilt (Jams: 1A-5A)
+
+Proposals and Jams's answers in `/mnt/project-files/minigames/minigames-proposals.md`. Logic in core, tested in
+`MinigamePolishTest`; PROTOCOL 49. Not playtested.
+- **Inscription Table** (`core/workshop/RuneScript`, `client/workshop/InscriptionScreen`; `Rune` is gone): each slot is a
+  word of runes (1 Common/Uncommon, 2 Rare/Fabled, 3 Mythic) drawn dot to dot on the Awling hex lattice. Guided runes'
+  guides fade once you start; **memory** runes are only glimpsed. How many come from memory scales with
+  `complexity` = rarity + extra elements + fusion. Runes you've drawn 3+ times (`relicforge_runes_drawn` in persisted
+  NBT, `WorkshopEvents.knownRunes`) glimpse shorter. Speed vs par sets strength; strength sets 1-3 choices. The server
+  re-reads every stroke against the script (`WorkshopService.inscribe`).
+- **Stakes**: a broken rune flaws Fabled/Mythic work (`WorkState.broken`, `Grading`, still capped at 2 flaws); a rune
+  drawn blind (hold B, or any memory rune) that is quick enough **over-inscribes**: the slot re-rolls and keeps the
+  best (`ArtifactGenerator.forge` with overs), or +3% potency per over on relic jobs.
+- **Weave ring** (`core/workshop/Weave`): each affix has an aspect (Might/Ward/Flow/Rite from its stat); neighbours on
+  the ring sing (+8% roll) or clash (-8%). Choice buttons preview the link.
+- **Furnace**: white-hot core band (counts extra), flares warned 20 ticks ahead by embers. **Anvil**: heavy (red) marks
+  from the third strike want right click / H; three perfect in a row ring (+2% each). **Altar**: rings are coupled
+  (`COUPLING` 0.2), each hums a pitch. **Quench**: hiss rising near the line, temper colours. **Seal bench**: press and
+  hold the stamp, lift when the ring chimes (`SealGame.SET`).
+- **Results cards** (`MinigameScreen.drawCard`, `StageReport`): S-D grade, per-game lines, personal best kept per
+  computer in `config/relicforge-bests.properties` (`client/workshop/Bests`).
+- **Practice**: sneak-use any workshop or lab station with an empty main hand; a made-up work, nothing spent or sent.
+
 
 ## rf192: the Blight's Sovereigns, part 2 step 2 (Wardens, the Throne, the Colossus, the collapse)
 
@@ -3986,7 +4009,7 @@ strain-40 Throne (floor, ceiling, section): project files `blight/throne_hall.pn
   it has seen you (a 6 s Listening). XP 300 + 30 x strain, a prize ranked strain + 10. `BlightFormPacket` carries it;
   it wears a one-ring crown.
 - Set pieces in `blight/BlightSetPieces` (strike, wave, listen); visuals are new `BlightStrikePacket` kinds MARK,
-  SPIKE, WAVE, SWEEP (the packet gained a `size`). Protocol 49.
+  SPIKE, WAVE, SWEEP (the packet gained a `size`). Protocol 50.
 - **Further floors**: every minute a Hold whose Throne isn't grown yet adds floors if its Hive's strain now calls for
   more. A pocket floor whose Knot is cut and that nobody has been on for two days regrows: its old blocks cleared, new
   rooms planned (`Floor.generation` changes the plan's seed), its Knot and seals reset.

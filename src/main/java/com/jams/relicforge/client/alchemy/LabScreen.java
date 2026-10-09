@@ -43,7 +43,7 @@ public abstract class LabScreen extends MinigameScreen {
 
     @Override
     protected boolean holding(ItemStack inHand) {
-        return BrewVesselItem.is(inHand);
+        return open.practice() || BrewVesselItem.is(inHand);
     }
 
     @Override
@@ -62,12 +62,24 @@ public abstract class LabScreen extends MinigameScreen {
     }
 
     protected void send(double score, int aux, Component outcomeText) {
-        if (!markSent(false, outcomeText)) return;
+        send(score, aux, outcomeText, com.jams.relicforge.core.workshop.StageReport.of(score).build());
+    }
+
+    /** Sends the result (none for a practice run) and shows its results card. */
+    protected void send(double score, int aux, Component outcomeText, com.jams.relicforge.core.workshop.StageReport card) {
+        if (!markSent(false, outcomeText, card, "lab_" + open.stage().id())) return;
+        if (practice()) return;
         ModNetwork.CHANNEL.sendToServer(new LabResultPacket(open.pos(), open.stage(), open.offhand(), false, score, aux));
     }
 
     @Override
+    protected boolean practice() {
+        return open.practice();
+    }
+
+    @Override
     protected void sendSkip() {
+        if (practice()) return;
         ModNetwork.CHANNEL.sendToServer(new LabResultPacket(open.pos(), open.stage(), open.offhand(), true, 0, 0));
     }
 

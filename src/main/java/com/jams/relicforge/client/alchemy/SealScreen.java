@@ -11,15 +11,15 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * The Sealing Bench (rf113): pick the form (draught, splash or oil), then hold to pour wax into the neck (hold the
- * mouse on the flask, or Space) and let go at the line; then press the seal (click, or Space) as the swinging stamp
- * passes the mark.
+ * mouse on the flask, or Space) and let go at the line; then bring the stamp down (click, or Space) as it swings
+ * past the mark and hold it while the wax sets, letting go when the setting ring reaches its green arc (rf191).
  */
 public class SealScreen extends LabScreen {
     private final SealGame game;
     private final Button[] forms = new Button[Form.values().length];
     private Form form = Form.DRAUGHT;
     private boolean holdMouse, holdKey;
-    private int pressedAt = -1;
+    private int pressedAt = -1, liftedAt = -1;
 
     public SealScreen(LabOpenPacket open) {
         super(open);
@@ -75,21 +75,28 @@ public class SealScreen extends LabScreen {
         game.tick();
         if (game.pouring() && ticks() % 5 == 0) sound(SoundEvents.HONEY_BLOCK_SLIDE, 1.3f, 0.35f);
         if (wasPouring && game.poured()) sound(SoundEvents.CANDLE_EXTINGUISH, 1f, 0.6f);
+        if (game.setting() && game.held() == SealGame.SET) sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6f, 0.4f);
+        if (game.setting() && game.held() > SealGame.SET + game.setHalf && ticks() % 4 == 0) sound(SoundEvents.GLASS_HIT, 1.4f, 0.4f);
         if (game.done()) {
-            if (pressedAt < 0) pressedAt = ticks();
-            if (ticks() - pressedAt >= 8) {
+            if (liftedAt < 0) liftedAt = ticks();
+            if (ticks() - liftedAt >= 8) {
                 send(game.score(), form.ordinal(), Component.translatable("screen.relicforge.workshop.result",
-                        Component.translatable("alchemy.relicforge.measure.seal"), Math.round(game.score() * 100) + "%"));
+                        Component.translatable("alchemy.relicforge.measure.seal"), Math.round(game.score() * 100) + "%"), game.report());
             }
         }
     }
 
     private void press() {
-        if (!game.poured() || game.done() || finished()) return;
-        game.press();
+        if (!game.poured() || game.setting() || game.done() || finished()) return;
+        game.pressDown();
         pressedAt = ticks();
         hit(0.3f);
         sound(SoundEvents.ANVIL_PLACE, 1.6f, 0.4f);
+    }
+
+    private void lift() {
+        if (!game.setting() || finished()) return;
+        game.pressUp();
         sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.3f, 0.6f);
     }
 
@@ -106,6 +113,7 @@ public class SealScreen extends LabScreen {
     @Override
     protected boolean released(double x, double y, int button) {
         holdMouse = false;
+        if (button == 0) lift();
         return super.released(x, y, button);
     }
 
@@ -125,7 +133,10 @@ public class SealScreen extends LabScreen {
 
     @Override
     public boolean keyReleased(int key, int scan, int mods) {
-        if (key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_ENTER) holdKey = false;
+        if (key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_ENTER) {
+            holdKey = false;
+            lift();
+        }
         return super.keyReleased(key, scan, mods);
     }
 
@@ -185,11 +196,24 @@ public class SealScreen extends LabScreen {
         int mark = (int) ((armR - armL) * game.pressHalf);
         g.fill(fx - mark, armY + 2, fx + mark, armY + 4, game.poured() && !game.done() ? GOOD : 0xFF3A5A3A);
         int sx = armL + (int) ((armR - armL) * game.cursor());
-        int drop = game.done() ? Math.min(14, (ticks() - pressedAt) * 4) : 0;
+        int drop = game.setting() || game.done() ? Math.min(14, (ticks() - pressedAt) * 4) : 0;
+        if (game.done() && liftedAt >= 0) drop = Math.max(0, 14 - (ticks() - liftedAt) * 3);
         g.fill(sx - 1, armY, sx + 2, armY + 8 + drop, 0xFF8A6A3A);
         g.fill(sx - 7, armY + 8 + drop, sx + 8, armY + 13 + drop, 0xFFC8A040);
         g.fill(sx - 5, armY + 13 + drop, sx + 6, armY + 15 + drop, 0xFF8A6A20);
-        if (game.done() && drop >= 14) g.fill(fx - 9, neckTop - 2, fx + 9, neckTop + 1, lerpColour(wax, 0xFFC8A040, 0.3));
+        if ((game.setting() && drop >= 14) || game.done()) g.fill(fx - 9, neckTop - 2, fx + 9, neckTop + 1, lerpColour(wax, 0xFFC8A040, 0.3));
+        // The setting ring beside the stamp: fills while held; let go on the green arc (rf191).
+        if (game.setting() || game.done()) {
+            int rcx = fx + 34, rcy = neckTop - 8;
+            double f = Math.min(1, game.held() / (2.0 * SealGame.SET));
+            for (int k = 0; k < 40; k++) {
+                double at = k / 40.0, a = -Math.PI / 2 + at * Math.PI * 2;
+                boolean green = Math.abs(at - 0.5) * 2 * SealGame.SET <= game.setHalf;
+                int col = at <= f ? (green ? GOOD : at > 0.5 ? BAD : EMBER) : green ? 0xFF2E5A3A : 0xFF3A3150;
+                int rx0 = rcx + (int) Math.round(Math.cos(a) * 11), ry0 = rcy + (int) Math.round(Math.sin(a) * 11);
+                g.fill(rx0 - 1, ry0 - 1, rx0 + 1, ry0 + 1, col);
+            }
+        }
 
         // Right: the form's note and the steps.
         int rx = px + 168;

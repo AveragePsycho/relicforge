@@ -19,11 +19,18 @@ import java.util.function.Supplier;
  * @param choices  per rune at the inscription table, the candidates a clean trace can pick from (first is the roll)
  * @param heat     the work's heat now (the quench starts from it)
  * @param aids     what widened this stage's window (flux, blaze powder, the smith's mastery), to show the player
+ * @param glyphs   the inscription table's script (rf191): each rune as {@code RuneScript.Glyph.encode} writes it
+ * @param practice a practice run (rf191): nothing is held and no result goes back
  */
 public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double window, long seed, double volatility,
                               List<String> elements, List<String> options, List<List<Choice>> choices, double heat,
-                              int job, int rarity, List<Component> aids) {
-    public record Choice(String id, Component label) {}
+                              int job, int rarity, List<Component> aids, List<String> glyphs, boolean practice) {
+    /** A candidate: its id, label, and its weave aspect at the inscription table ("" for none). */
+    public record Choice(String id, Component label, String tag) {
+        public Choice(String id, Component label) {
+            this(id, label, "");
+        }
+    }
 
     /** The job index a brew carried to the Resonance Altar opens with (alchemy, rf113). */
     public static final int BREW_JOB = 99;
@@ -43,12 +50,15 @@ public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double
             for (Choice c : l) {
                 buf.writeUtf(c.id);
                 buf.writeComponent(c.label);
+                buf.writeUtf(c.tag);
             }
         }
         buf.writeDouble(p.heat);
         buf.writeVarInt(p.job);
         buf.writeVarInt(p.rarity);
         buf.writeCollection(p.aids, FriendlyByteBuf::writeComponent);
+        buf.writeCollection(p.glyphs, FriendlyByteBuf::writeUtf);
+        buf.writeBoolean(p.practice);
     }
 
     public static StageOpenPacket decode(FriendlyByteBuf buf) {
@@ -65,7 +75,7 @@ public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double
         for (int i = 0; i < n; i++) {
             int m = Math.min(8, buf.readVarInt());
             List<Choice> l = new ArrayList<>();
-            for (int k = 0; k < m; k++) l.add(new Choice(buf.readUtf(), buf.readComponent()));
+            for (int k = 0; k < m; k++) l.add(new Choice(buf.readUtf(), buf.readComponent(), buf.readUtf(16)));
             choices.add(l);
         }
         double heat = buf.readDouble();
@@ -73,7 +83,9 @@ public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double
         int na = Math.min(8, buf.readVarInt());
         List<Component> aids = new ArrayList<>();
         for (int i = 0; i < na; i++) aids.add(buf.readComponent());
-        return new StageOpenPacket(pos, stage, offhand, window, seed, vol, elements, options, choices, heat, job, rarity, aids);
+        List<String> glyphs = buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 16), b -> b.readUtf(128));
+        boolean practice = buf.readBoolean();
+        return new StageOpenPacket(pos, stage, offhand, window, seed, vol, elements, options, choices, heat, job, rarity, aids, glyphs, practice);
     }
 
     public static void handle(StageOpenPacket msg, Supplier<NetworkEvent.Context> ctx) {

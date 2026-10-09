@@ -75,7 +75,7 @@ public class GrindScreen extends LabScreen {
         if (game.done()) {
             sound(SoundEvents.BREWING_STAND_BREW, 1.2f, 0.6f);
             send(game.score(), game.scorched() ? 1 : 0, Component.translatable("screen.relicforge.workshop.result",
-                    Component.translatable("alchemy.relicforge.measure.grind"), Math.round(game.score() * 100) + "%"));
+                    Component.translatable("alchemy.relicforge.measure.grind"), Math.round(game.score() * 100) + "%"), game.report());
         }
     }
 

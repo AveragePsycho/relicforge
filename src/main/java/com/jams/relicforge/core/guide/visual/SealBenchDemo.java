@@ -36,10 +36,12 @@ public final class SealBenchDemo extends Anim {
             return;
         }
         game.pour(!game.poured() && game.wax() < SealGame.POUR_TARGET - 0.02);
-        if (game.poured() && Math.abs(game.cursor() - SealGame.MARK) < game.pressHalf * 0.3) {
-            game.press();
+        if (game.poured() && !game.setting() && !game.done() && Math.abs(game.cursor() - SealGame.MARK) < game.pressHalf * 0.3) {
+            game.pressDown();
             pressed = ticks;
         }
+        // Held while the wax sets, lifted on the green arc (rf191).
+        if (game.setting() && game.held() >= SealGame.SET) game.pressUp();
         game.tick();
     }
 
@@ -82,15 +84,27 @@ public final class SealBenchDemo extends Anim {
         c.fill(mark, ty - 4, mark + 1, ty + 12, Draw.WHITE);
         if (game.poured()) {
             int sx = tx + (int) Math.round(game.cursor() * tw);
-            boolean down = ticks - pressed < 8;
+            boolean down = game.setting() || ticks - pressed < SealGame.SET + 6;
             int drop = down ? 6 : 0;
             c.fill(sx - 5, ty - 26 + drop, sx + 6, ty - 12 + drop, 0xFF8A6A3A);
             c.fill(sx - 7, ty - 12 + drop, sx + 8, ty - 8 + drop, 0xFFC9A23A);
-            if (down) Draw.sparkle(c, sx, ty + 4, 5, Draw.WHITE);
+            if (game.setting()) {
+                // The setting ring fills; lift on its green arc.
+                double f = game.held() / (2.0 * SealGame.SET);
+                for (int k = 0; k < 24; k++) {
+                    double a = -Math.PI / 2 + k / 24.0 * Math.PI * 2, at = k / 24.0;
+                    boolean green = Math.abs(at - 0.5) * 2 * SealGame.SET <= game.setHalf;
+                    int col = at <= f ? (green ? Draw.GOOD : Draw.EMBER) : green ? 0x606BE08A : 0x40FFFFFF;
+                    int px = sx + 16 + (int) Math.round(Math.cos(a) * 7), py = ty - 20 + (int) Math.round(Math.sin(a) * 7);
+                    c.fill(px, py, px + 2, py + 2, col);
+                }
+            } else if (down) {
+                Draw.sparkle(c, sx, ty + 4, 5, Draw.WHITE);
+            }
         } else {
             AlchemyArt.small(c, "guide.relicforge.ui.alchemy.then_press", tx + tw / 2, ty - 18, 0.6f, Draw.MUTED);
         }
-        Draw.key(c, "guide.relicforge.ui.alchemy.press", x + 110, y + 106, ticks - pressed < 6);
+        Draw.key(c, "guide.relicforge.ui.alchemy.press", x + 110, y + 106, game.setting());
         if (game.done()) {
             Draw.pill(c, "guide.relicforge.ui.alchemy.keeps", x + 190, y + 92, Draw.GOOD, Brewing.keepDays(game.score()));
         }

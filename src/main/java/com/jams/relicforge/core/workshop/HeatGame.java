@@ -9,9 +9,14 @@ import com.jams.relicforge.core.random.SeededRandom;
  * Each pump is a coarse push, the fire flares on its own (more with volatile elements, which also
  * narrow the band), and a flare can't be undone, only waited out.
  *
- * Time spent in the band is the work's purity: in it for 80% of the run is full purity. A second
- * and a half past melting is a disaster: the work is lost. The screen and the tests drive it the
- * same way: {@link #pump} on input, {@link #tick} twenty times a second.
+ * Every flare gives a second's warning ({@link #TELL}: the embers flicker and crackle), so a smith
+ * who reads it eases off the bellows before it lands (rf191).
+ *
+ * Time spent in the band is the work's purity, and time in its white-hot core (the middle third)
+ * counts extra: in the band for 80% of the run gives 90%, and the last tenth is the core's
+ * ({@link #BAND_SHARE}, {@link #CORE_SHARE}). A second and a half past melting is a disaster: the
+ * work is lost. The screen and the tests drive it the same way: {@link #pump} on input,
+ * {@link #tick} twenty times a second.
  */
 public final class HeatGame {
     public static final int DURATION = 300;
@@ -23,6 +28,10 @@ public final class HeatGame {
     static final double PUMP = 0.055;
     static final double DAMPING = 0.86;
     static final double FULL_PURITY = 0.8;
+    /** What time in the band and time in its core are worth, against {@link #FULL_PURITY} of the run (rf191). */
+    static final double BAND_SHARE = 0.9, CORE_SHARE = 0.25;
+    /** Ticks of warning before a flare lands (rf191). */
+    public static final int TELL = 20;
 
     /** Half the band's width. */
     public final double half;
@@ -30,7 +39,8 @@ public final class HeatGame {
     private final SeededRandom flares;
     private final double phaseA, phaseB, periodA, periodB;
     private double temp = 0.1, velocity;
-    private int tick, inBand, overheat;
+    private int tick, inBand, inCore, overheat, flareIn = -1, flaresSeen, peakOverheat;
+    private double flareSize;
     private boolean disaster;
 
     /**
@@ -55,14 +65,22 @@ public final class HeatGame {
 
     public void tick() {
         if (done()) return;
-        if (flares.chance(0.008 + 0.03 * volatility)) velocity += flares.nextDouble(0.008, 0.016 + 0.016 * volatility);
+        if (flareIn < 0 && flares.chance(0.008 + 0.03 * volatility)) {
+            flareIn = TELL;
+            flareSize = flares.nextDouble(0.008, 0.016 + 0.016 * volatility);
+        } else if (flareIn >= 0 && flareIn-- == 0) {
+            velocity += flareSize;
+            flaresSeen++;
+        }
         temp += velocity;
         velocity *= DAMPING;
         temp -= cooling(temp);
         if (temp < 0) temp = 0;
         if (inBand()) inBand++;
+        if (inCore()) inCore++;
         if (temp > MELT) {
             if (++overheat >= MELTDOWN_TICKS) disaster = true;
+            peakOverheat = Math.max(peakOverheat, overheat);
         } else {
             overheat = Math.max(0, overheat - 1);
         }
@@ -96,6 +114,16 @@ public final class HeatGame {
         return temp >= low() && temp <= high();
     }
 
+    /** In the band's white-hot middle third. */
+    public boolean inCore() {
+        return Math.abs(temp - centre()) <= half / 3;
+    }
+
+    /** Ticks until the next flare lands, or -1 if none is coming. */
+    public int flareIn() {
+        return flareIn;
+    }
+
     public boolean done() {
         return tick >= DURATION || disaster;
     }
@@ -104,9 +132,20 @@ public final class HeatGame {
         return disaster;
     }
 
-    /** 0..1: in the band for {@link #FULL_PURITY} of the run is full purity. */
+    /** 0..1: in the band for {@link #FULL_PURITY} of the run is 90% purity; the rest is time in the core. */
     public double purity() {
-        return Math.min(1, inBand / (DURATION * FULL_PURITY));
+        return Math.min(1, (BAND_SHARE * inBand + CORE_SHARE * inCore) / (DURATION * FULL_PURITY));
+    }
+
+    /** The results card: time in the band and in its core, flares weathered, any brush with melting. */
+    public StageReport report() {
+        StageReport.Builder b = StageReport.of(disaster ? 0 : purity());
+        double band = tick == 0 ? 0 : inBand / (double) tick, core = tick == 0 ? 0 : inCore / (double) tick;
+        b.line("heat.band", StageReport.pct(band), StageReport.tone(band, 0.8, 0.55));
+        b.line("heat.core", StageReport.pct(core), StageReport.tone(core, 0.3, 0.15));
+        if (flaresSeen > 0) b.line("heat.flares", flaresSeen, StageReport.Tone.PLAIN);
+        if (peakOverheat > 0) b.line("heat.melting", StageReport.pct(peakOverheat / (double) MELTDOWN_TICKS), StageReport.Tone.POOR);
+        return b.build();
     }
 
     public double temperature() {

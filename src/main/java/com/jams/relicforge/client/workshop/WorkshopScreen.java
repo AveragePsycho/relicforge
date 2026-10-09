@@ -40,6 +40,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
 
     @Override
     protected boolean holding(net.minecraft.world.item.ItemStack inHand) {
+        if (open.practice()) return true;
         // A brew carried to the Resonance Altar (alchemy, rf113) plays the altar's game too.
         return open.job() == StageOpenPacket.BREW_JOB ? com.jams.relicforge.item.BrewVesselItem.is(inHand) : WorkpieceNbt.is(inHand);
     }
@@ -59,25 +60,34 @@ public abstract class WorkshopScreen extends MinigameScreen {
         return open.aids();
     }
 
+    @Override
+    protected boolean practice() {
+        return open.practice();
+    }
+
+    /** Sends the result (none for a practice run) and shows its results card. */
     protected void send(boolean disaster, double score, double aux, String lean, List<String> picks, List<Double> strengths, int medium,
-                        Component outcomeText) {
-        send(disaster, score, aux, lean, picks, strengths, medium, List.of(), outcomeText);
+                        Component outcomeText, com.jams.relicforge.core.workshop.StageReport card) {
+        send(disaster, score, aux, lean, picks, strengths, medium, List.of(), List.of(), outcomeText, card);
     }
 
     protected void send(boolean disaster, double score, double aux, String lean, List<String> picks, List<Double> strengths, int medium,
-                        List<Integer> dips, Component outcomeText) {
-        if (!markSent(disaster, outcomeText)) return;
+                        List<Integer> dips, List<String> runes, Component outcomeText, com.jams.relicforge.core.workshop.StageReport card) {
+        if (!markSent(disaster, outcomeText, card, open.stage().id())) return;
+        if (practice()) return;
         ModNetwork.CHANNEL.sendToServer(new StageResultPacket(open.pos(), open.stage(), open.offhand(), false, disaster, score, aux,
-                lean, picks, strengths, medium, dips));
+                lean, picks, strengths, medium, dips, runes));
     }
 
     @Override
     protected void sendSkip() {
+        if (practice()) return;
         ModNetwork.CHANNEL.sendToServer(new StageResultPacket(open.pos(), open.stage(), open.offhand(), true, false, 0, 0, "",
-                List.of(), List.of(), 0, List.of()));
+                List.of(), List.of(), 0, List.of(), List.of()));
     }
 
     protected void fx(ForgeFxPacket.Kind kind) {
+        if (practice()) return;
         ModNetwork.CHANNEL.sendToServer(new ForgeFxPacket(open.pos(), kind));
     }
 

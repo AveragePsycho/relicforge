@@ -162,6 +162,19 @@ public final class ArtifactGenerator {
      * @param strengths 0..1 per slot; slots past the list take the last entry (none: unchanged)
      */
     public ArtifactGenome forge(ArtifactGenome g, List<String> picks, List<Double> strengths, int flaws) {
+        return forge(g, picks, strengths, List.of(), List.of(), flaws);
+    }
+
+    /**
+     * {@link #forge(ArtifactGenome, List, List, int)} with the Inscription Table's weave and over-inscriptions
+     * (rf191): after inscription each slot's rolls move by its weave ({@code Weave.apply}), and for each rune that
+     * over-inscribed a slot its rolls are rolled again, keeping the better.
+     *
+     * @param weaves per slot, -0.16..0.16 (missing: none)
+     * @param overs  per slot, over-inscribed runes (missing: none)
+     */
+    public ArtifactGenome forge(ArtifactGenome g, List<String> picks, List<Double> strengths, List<Double> weaves, List<Integer> overs,
+                                int flaws) {
         List<ArtifactGenome.Affix> affixes = new ArrayList<>(g.affixes());
         for (int i = 0; i < Math.min(picks.size(), affixes.size()); i++) {
             String want = picks.get(i);
@@ -181,6 +194,19 @@ public final class ArtifactGenerator {
                 for (double r : a.rolls()) rolls.add(inscribe(r, s));
                 affixes.set(i, new ArtifactGenome.Affix(a.id(), a.element(), rolls));
             }
+        }
+        for (int i = 0; i < affixes.size(); i++) {
+            double weave = i < weaves.size() ? weaves.get(i) : 0;
+            int over = i < overs.size() ? overs.get(i) : 0;
+            if (weave == 0 && over <= 0) continue;
+            ArtifactGenome.Affix a = affixes.get(i);
+            SeededRandom r = new SeededRandom(g.seed()).fork("over:" + i);
+            List<Double> rolls = new ArrayList<>();
+            for (double roll : a.rolls()) {
+                for (int k = 0; k < over; k++) roll = Math.max(roll, Math.round(r.nextDouble() * 1000) / 1000.0);
+                rolls.add(com.jams.relicforge.core.workshop.Weave.apply(roll, weave));
+            }
+            affixes.set(i, new ArtifactGenome.Affix(a.id(), a.element(), rolls));
         }
         if (flaws > 0) {
             List<ArtifactAffix> open = new ArrayList<>(pool.affixes().stream().filter(a -> a.flaw() && a.categories().contains(g.category())).toList());

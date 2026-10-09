@@ -16,18 +16,26 @@ import java.util.List;
  * plus a little for each lined-up synergy pair. While clashing rings sit out of line, strain
  * builds; full strain collapses the altar and shatters the work. Lined up, strain hardly moves,
  * so collapses are rare.
+ *
+ * <p>The rings are coupled (rf191): turning one drags each ring it sings with a fifth as far the same
+ * way, and pushes each ring it clashes with a fifth as far the other way, so the order they're set in
+ * matters. Each ring hums a note of a chord ({@link #pitch}), in tune when it's lined up.
  */
 public final class ResonanceGame {
     public static final int DURATION = 400;
     static final double DRIFT = 0.35;
     static final double STRAIN = 0.0025;
+    /** How far a turn drags a coupled ring, as a share of the turn. */
+    public static final double COUPLING = 0.2;
+    /** The chord the rings hum when lined up: root, third, fifth, octave, tenth. */
+    private static final double[] CHORD = {1, 1.26, 1.5, 2, 2.52};
 
     public final List<String> elements;
     public final double tolerance;
     private final double[] angle, drift;
     private final int[][] score;
     private int tick;
-    private double strain;
+    private double strain, peakStrain;
     private boolean sealed, collapsed;
 
     public ResonanceGame(List<String> elements, SynergyTable synergies, double window, long seed) {
@@ -60,6 +68,20 @@ public final class ResonanceGame {
     public void turn(int ring, double degrees) {
         if (done() || ring < 0 || ring >= angle.length) return;
         angle[ring] = wrap(angle[ring] + degrees);
+        for (int j = 0; j < angle.length; j++) {
+            if (j == ring || score[ring][j] == 0) continue;
+            angle[j] = wrap(angle[j] + Math.signum(score[ring][j]) * COUPLING * degrees);
+        }
+    }
+
+    /**
+     * The note ring {@code ring} hums, as a sound pitch: its note of the chord, sharp or flat as far as it's out of
+     * line (a quarter tone at the tolerance, up to a whole tone).
+     */
+    public double pitch(int ring) {
+        double base = 0.6 * CHORD[Math.min(ring, CHORD.length - 1)];
+        double off = Math.max(-1, Math.min(1, angle[ring] / Math.max(1, tolerance * 4)));
+        return base * Math.pow(2, off * 2 / 12.0);
     }
 
     public void tick() {
@@ -74,6 +96,7 @@ public final class ResonanceGame {
             for (int j = i + 1; j < angle.length; j++)
                 pressure += Math.max(0, -score[i][j]);
         strain += STRAIN * pressure * (1 - meanAlignment());
+        peakStrain = Math.max(peakStrain, strain);
         if (strain >= 1) collapsed = true;
         tick++;
     }
@@ -136,6 +159,17 @@ public final class ResonanceGame {
 
     public double stability() {
         return Math.min(1, meanAlignment() + 0.05 * synergies());
+    }
+
+    /** The results card: how well the rings lined up, synergies held, the worst of the strain. */
+    public StageReport report() {
+        StageReport.Builder b = StageReport.of(collapsed ? 0 : stability());
+        b.line("altar.aligned", StageReport.pct(meanAlignment()), StageReport.tone(meanAlignment(), 0.85, 0.6));
+        int pairs = synergyPairs().size();
+        if (pairs > 0) b.line("altar.synergies", synergies() + "/" + pairs, StageReport.tone(synergies() / (double) pairs, 0.99, 0.5));
+        if (peakStrain > 0.05) b.line("altar.strain", StageReport.pct(Math.min(1, peakStrain)), StageReport.tone(1 - peakStrain, 0.7, 0.4));
+        b.line("altar.time", StageReport.pct(progress()), StageReport.Tone.PLAIN);
+        return b.build();
     }
 
     static double wrap(double a) {

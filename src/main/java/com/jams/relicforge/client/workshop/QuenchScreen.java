@@ -90,8 +90,8 @@ public class QuenchScreen extends WorkshopScreen {
     private void conclude() {
         sound(SoundEvents.FIRE_EXTINGUISH, 1f, 0.7f);
         hit(0.4f);
-        send(false, game.score(), 0, "", List.of(), List.of(), medium.ordinal(), game.toggles(),
-                Component.translatable("screen.relicforge.workshop.quenched", pct(game.hardness()), pct(game.brittleness())));
+        send(false, game.score(), 0, "", List.of(), List.of(), medium.ordinal(), game.toggles(), List.of(),
+                Component.translatable("screen.relicforge.workshop.quenched", pct(game.hardness()), pct(game.brittleness())), game.report());
     }
 
     private static String pct(double v) {
@@ -115,6 +115,11 @@ public class QuenchScreen extends WorkshopScreen {
             hit(0.15f);
         }
         lastStrain = game.strain();
+        // The hiss (rf191): rises in pitch and loudness as the gap nears the line, so it can be played by ear.
+        double near = game.gap() / Math.max(1e-6, game.line());
+        if (game.dipped() && near > QuenchGame.EASE * 0.8 && ticks() % 3 == 0) {
+            sound(SoundEvents.FIRE_EXTINGUISH, 0.9f + (float) Math.min(1, near) * 0.9f, 0.08f + 0.25f * (float) Math.min(1.2, near));
+        }
         if (game.dipped() && ticks() % 5 == 0) sound(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.8f + random.nextFloat() * 0.4f, 0.35f);
         else if (!game.dipped() && ticks() % 10 == 0) sound(SoundEvents.FIRE_AMBIENT, 1.6f, 0.15f);
         if (game.done()) conclude();
@@ -311,6 +316,16 @@ public class QuenchScreen extends WorkshopScreen {
         }
         g.fill(-28, -4, 28, 4, colour);
         g.fill(-28, -4, 28, -3, lerpColour(colour, 0xFFFFFFFF, 0.4));
+        // Temper colours (rf191): as the core falls through the hardening band, its bright face runs straw to bronze
+        // to purple to blue, in from the ends.
+        if (game != null && game.core() <= QuenchGame.BAND_TOP) {
+            double t = Math.max(0, Math.min(1, (QuenchGame.BAND_TOP - game.core()) / (QuenchGame.BAND_TOP - QuenchGame.BAND_BOTTOM)));
+            int temper = t < 0.33 ? lerpColour(0xFFE8D27A, 0xFFB8783A, t / 0.33) : t < 0.66 ? lerpColour(0xFFB8783A, 0xFF7A4AA8, (t - 0.33) / 0.33)
+                    : lerpColour(0xFF7A4AA8, 0xFF3A6AC8, (t - 0.66) / 0.34);
+            int reach = (int) Math.round(6 + 22 * t);
+            g.fill(-28, -3, -28 + reach, 0, temper);
+            g.fill(28 - reach, -3, 28, 0, temper);
+        }
         g.fill(-28, 3, 28, 4, lerpColour(colour, 0xFF000000, 0.4));
         // The tongs: jaws on the billet, reins up out of the panel.
         g.fill(-4, -7, 4, -4, 0xFF4A4A52);

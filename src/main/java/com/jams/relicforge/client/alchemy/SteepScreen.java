@@ -73,7 +73,7 @@ public class SteepScreen extends LabScreen {
         }
         if (game.done()) {
             send(game.score(), 0, Component.translatable("screen.relicforge.workshop.result",
-                    Component.translatable("alchemy.relicforge.measure.steep"), Math.round(game.score() * 100) + "%"));
+                    Component.translatable("alchemy.relicforge.measure.steep"), Math.round(game.score() * 100) + "%"), game.report());
         }
     }
 

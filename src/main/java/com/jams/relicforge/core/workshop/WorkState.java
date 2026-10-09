@@ -28,6 +28,12 @@ public final class WorkState {
     public List<String> picks = new ArrayList<>();
     /** Per inscribed slot, the trace's precision. */
     public List<Double> strengths = new ArrayList<>();
+    /** Per inscribed slot, how its neighbours on the binding ring move its rolls (rf191, {@link Weave}). */
+    public List<Double> weaves = new ArrayList<>();
+    /** Per inscribed slot, runes that over-inscribed it (rf191, {@link RuneScript}). */
+    public List<Integer> overs = new ArrayList<>();
+    /** Runes broken at the Inscription Table: each one a flaw on Fabled and Mythic work (rf191). */
+    public int broken;
     public Medium medium = Medium.WATER;
     public double hardness, brittleness;
     /** Synergy pairs lined up at the altar. */

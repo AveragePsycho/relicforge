@@ -12,8 +12,9 @@ import java.util.List;
 
 /**
  * The Bellows Furnace: pump (click the bellows, or Space) to hold the needle in the glowing band.
- * The band wanders up and down the gauge; follow it. The gauge runs to 1.2; past the red line the
- * work starts to melt, and the meltdown meter fills.
+ * The band wanders up and down the gauge; follow it (its next two seconds show faintly to the right,
+ * rf191). Its white-hot middle counts extra. Embers flicker and crackle a second before a flare. The
+ * gauge runs to 1.2; past the red line the work starts to melt, and the meltdown meter fills.
  */
 public class HeatScreen extends WorkshopScreen {
     private static final double TOP = 1.2;
@@ -46,13 +47,16 @@ public class HeatScreen extends WorkshopScreen {
             hit(0.3f);
             sound(SoundEvents.LAVA_POP, 0.8f, 0.6f);
         }
-        if (game.inBand() && ticks() % 20 == 0) sound(SoundEvents.FIRE_AMBIENT, 1.2f, 0.4f);
+        if (game.inBand() && ticks() % 20 == 0) sound(SoundEvents.FIRE_AMBIENT, game.inCore() ? 1.6f : 1.2f, 0.4f);
+        // The tell: a crackle as a flare gathers.
+        if (game.flareIn() == HeatGame.TELL) sound(SoundEvents.CAMPFIRE_CRACKLE, 1.3f, 0.9f);
+        if (game.flareIn() > 0 && game.flareIn() % 6 == 0) sound(SoundEvents.FIRE_AMBIENT, 1.8f, 0.5f);
         if (game.done()) {
             Component text = game.disaster() ? Component.translatable("screen.relicforge.workshop.meltdown")
                     : Component.translatable("screen.relicforge.workshop.result", Component.translatable("workshop.relicforge.measure.heat"),
                     Math.round(game.purity() * 100) + "%");
             if (game.disaster()) hit(1.0f);
-            send(game.disaster(), game.purity(), 0, "", List.of(), List.of(), 0, text);
+            send(game.disaster(), game.purity(), 0, "", List.of(), List.of(), 0, text, game.report());
         }
     }
 
@@ -86,12 +90,34 @@ public class HeatScreen extends WorkshopScreen {
         }
         int bandTop = gy + (int) ((1 - game.high() / TOP) * gh), bandBottom = gy + (int) ((1 - game.low() / TOP) * gh);
         g.fill(gx, bandTop, gx + gw, bandBottom, game.inBand() ? 0xC0F2C14E : 0x80B07A2E);
+        // The white-hot core of the band.
+        double coreHalf = game.half / 3;
+        int coreTop = gy + (int) ((1 - (game.centre() + coreHalf) / TOP) * gh), coreBottom = gy + (int) ((1 - (game.centre() - coreHalf) / TOP) * gh);
+        g.fill(gx, coreTop, gx + gw, Math.max(coreTop + 1, coreBottom), game.inCore() ? 0xE0FFF8E0 : 0x60FFF0C8);
+        // Where the band is heading: its next two seconds, fading out to the right.
+        int ax = gx + gw + 3;
+        for (int k = 1; k <= 20; k++) {
+            double c = game.centreAt(game.ticks() + k * 2);
+            int t0 = gy + (int) ((1 - (c + game.half) / TOP) * gh), t1 = gy + (int) ((1 - (c - game.half) / TOP) * gh);
+            int alpha = (int) (0x70 * (1 - k / 21.0));
+            g.fill(ax + k - 1, t0, ax + k, t1, alpha << 24 | 0xF2C14E);
+        }
         int melt = gy + (int) ((1 - HeatGame.MELT / TOP) * gh);
         g.fill(gx - 4, melt, gx + gw + 4, melt + 1, BAD);
         double temp = Math.min(TOP, game.temperature());
         int fillTop = gy + (int) ((1 - temp / TOP) * gh);
         g.fill(gx + 7, fillTop, gx + gw - 7, gy + gh, lerpColour(0xFF8A2010, 0xFFFFF2C0, temp / TOP));
         g.fill(gx - 6, fillTop - 1, gx + gw + 6, fillTop + 1, 0xFFFFFFFF);
+
+        // A flare gathering: the embers at the gauge's foot flicker brighter as it nears.
+        if (game.flareIn() >= 0) {
+            float near = 1 - game.flareIn() / (float) HeatGame.TELL;
+            for (int i = 0; i < 3 + (int) (near * 8); i++) {
+                int ex = gx - 2 + (int) (Math.random() * (gw + 4)), ey = gy + gh - 2 - (int) (Math.random() * (6 + near * 26));
+                g.fill(ex, ey, ex + 2, ey + 2, Math.random() < near ? 0xFFFFF2A0 : EMBER);
+            }
+            text(g, Component.translatable("screen.relicforge.workshop.flare"), gx - 6, gy + gh + 6, 62, lerpColour(WARN, BAD, near));
+        }
 
         // The bellows: squashes on each pump.
         int bx = px + 90, by = py + 60, squash = pumpAnim * 3;
