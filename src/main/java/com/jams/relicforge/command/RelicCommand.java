@@ -99,6 +99,26 @@ public final class RelicCommand {
                         .then(Commands.literal("clear").executes(RelicCommand::bearerClear))
                         .then(Commands.argument("rarity", StringArgumentType.word())
                                 .executes(c -> bearer(c, StringArgumentType.getString(c, "rarity")))))
+                .then(Commands.literal("blight")
+                        .executes(c -> blight(c, 10, null, false))
+                        .then(Commands.literal("clear").executes(RelicCommand::blightClear))
+                        .then(Commands.literal("infect")
+                                .executes(c -> blight(c, 10, null, true))
+                                .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
+                                        .executes(c -> blight(c, IntegerArgumentType.getInteger(c, "strain"), null, true))))
+                        .then(Commands.literal("area")
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(1, 64))
+                                        .executes(c -> blightArea(c, IntegerArgumentType.getInteger(c, "radius"), 10))
+                                        .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
+                                                .executes(c -> blightArea(c, IntegerArgumentType.getInteger(c, "radius"),
+                                                        IntegerArgumentType.getInteger(c, "strain"))))))
+                        .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
+                                .executes(c -> blight(c, IntegerArgumentType.getInteger(c, "strain"), null, false))
+                                .then(Commands.argument("aspect", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(
+                                                com.jams.relicforge.core.blight.Aspect.values()).map(a -> a.id()), b))
+                                        .executes(c -> blight(c, IntegerArgumentType.getInteger(c, "strain"),
+                                                StringArgumentType.getString(c, "aspect"), false)))))
                 .then(Commands.literal("artifact")
                         .executes(c -> artifact(c, null, null, null, null))
                         .then(Commands.argument("rarity", StringArgumentType.word())
@@ -313,6 +333,47 @@ public final class RelicCommand {
         if (mob == null) return 0;
         com.jams.relicforge.bearer.RelicBearer.get(mob).ifPresent(b -> com.jams.relicforge.bearer.BearerEvents.disarm(mob, b));
         c.getSource().sendSuccess(() -> Component.literal("Cleared ").append(mob.getDisplayName()), false);
+        return 1;
+    }
+
+    // --- the Blight (step 1) -------------------------------------------------------------------------
+
+    private static int blight(CommandContext<CommandSourceStack> c, int strain, String aspectId, boolean infect) throws CommandSyntaxException {
+        var mob = lookedMob(c);
+        if (mob == null) return 0;
+        if (!com.jams.relicforge.blight.Blight.canTake(mob)) {
+            c.getSource().sendFailure(Component.literal("The Blight can't take ").append(mob.getDisplayName()));
+            return 0;
+        }
+        var aspect = aspectId != null ? com.jams.relicforge.core.blight.Aspect.byId(aspectId)
+                : com.jams.relicforge.blight.Blight.aspectAt(mob);
+        if (infect) com.jams.relicforge.blight.Blight.infect(mob, strain, aspect);
+        else com.jams.relicforge.blight.Blight.blight(mob, strain, aspect);
+        var s = com.jams.relicforge.blight.Blight.get(mob);
+        String muts = s.mutations().stream().map(m -> m.id()).collect(java.util.stream.Collectors.joining(", "));
+        c.getSource().sendSuccess(() -> Component.literal((infect ? "Infected " : "Blighted "))
+                .append(mob.getDisplayName()).append(" (strain " + strain + ", " + aspect.id() + "; mutations: " + muts + ")"), false);
+        return 1;
+    }
+
+    private static int blightArea(CommandContext<CommandSourceStack> c, int radius, int strain) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        int n = 0;
+        for (var mob : player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, player.getBoundingBox().inflate(radius))) {
+            if (!com.jams.relicforge.blight.Blight.canTake(mob)) continue;
+            com.jams.relicforge.blight.Blight.blight(mob, strain, com.jams.relicforge.blight.Blight.aspectAt(mob));
+            n++;
+        }
+        int count = n;
+        c.getSource().sendSuccess(() -> Component.literal("Blighted " + count + " creatures at strain " + strain), false);
+        return count;
+    }
+
+    private static int blightClear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        var mob = lookedMob(c);
+        if (mob == null) return 0;
+        com.jams.relicforge.blight.Blight.clear(mob);
+        c.getSource().sendSuccess(() -> Component.literal("Cleansed ").append(mob.getDisplayName()), false);
         return 1;
     }
 

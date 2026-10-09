@@ -74,6 +74,8 @@ public final class ClientRegistration {
             net.minecraft.client.renderer.entity.EntityRenderer<?> renderer = event.getEntityRenderer(type);
             if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer r) {
                 r.addLayer(new com.jams.relicforge.client.rune.BodyRuneLayer<>(r));
+                // The Blight's lattice on any creature it has taken.
+                r.addLayer(new com.jams.relicforge.client.blight.BlightLayer<>(r));
                 // The rank glow on worn artifact armour (players, armour stands, mobs wearing it).
                 if (r.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>)
                     r.addLayer(new com.jams.relicforge.client.armor.ArtifactArmorGlowLayer<>(r));

@@ -3495,3 +3495,28 @@ Jams: bring the K Spatial Core screen up to the quality and design language of t
   `core.trinket_slot`; `core.place` shortened to fit two lines.
 - Offline preview: `tools/ui_preview/CorePreview.java` (before and after); stills in /mnt/project-files/spatial-core-ui/.
   Not playtested; compile-checked only.
+
+## rf168: the Blight, step 1 (blighted creatures and the lattice)
+
+Design (Jams, 2026-10-09; all 16 questions answered): project files `blight/blight-design.md` (hives, mangling, strain),
+`blight/blight-dungeons-design.md` (Holds, Sovereigns, the Ledger), `blight/blight-visual-identity.md` (the look: comb,
+chitin, one hive light per Hive; never eyes, mouths, teeth, hands, faces or flesh, which are the Facsimile's).
+- **Calamity rename:** the Mythic calamity M7 shows as **Encroachment** now (lang only); its id stays `blight`, so
+  rolled relics and `rank/Blight`, `BlightCalamity`, `BlightFx` are unchanged.
+- **Core** `core/blight` (`BlightTest`, 5): `Strain` (stage, health x(1+S/20), damage x(1+S/40), armour, mutation
+  count; no ceiling, gentler past 100), `Mutation` (8, rolled from the creature's seed, more strain only adds),
+  `Aspect` (15, from dimension, height, water; the hive colour), `Rot` (jittered-grid Voronoi over the creature's own
+  skin: cells harden to chitin, light runs along the edges of hardened plates; `beat` = a Hive's shared pulse).
+- **Server** `blight/Blight`: state in the creature's persistent data (`relicforge_blight`), numbers as permanent
+  attribute modifiers (max health, attack damage, armour). `infect` convulses for 100 ticks then turns. Tag
+  `relicforge:blight_immune` (dragon, wither, warden, elder guardian, Mutant Facsimile); only `Mob`s that can change
+  dimension. `BlightPacket` on change and start tracking (protocol 45).
+- **Client** `client/blight`: `BlightLayer` on every `LivingEntityRenderer` redraws the creature's own model with its
+  rotted skin, then emissive (`RenderType.eyes`) seams in the hive colour on the Hive's beat (infected ones gutter out
+  of step). `BlightTextures` makes one rot per skin and stage from the resource; skins that aren't resources get none.
+- **Debug:** `/relicforge blight [strain] [aspect]`, `blight infect [strain]`, `blight area <radius> [strain]` (see a
+  herd pulse in unison), `blight clear`.
+- **Not yet:** distortion, Blight growths (`tools/gen_blight.py`), hostility, Hives, mutations' behaviour. Preview
+  of this step's real `Rot` output: project files `blight/step1_lattice.png`.
+- **Check in game:** the rot layer over villagers (it covers profession clothing), baby animals, horses with markings,
+  modded mobs; seam glow with shader packs; z-fighting on any model that draws its own skin twice.
