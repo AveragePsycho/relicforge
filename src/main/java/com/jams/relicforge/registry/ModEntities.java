@@ -89,6 +89,14 @@ public final class ModEntities {
                     .clientTrackingRange(16)
                     .build(RelicForge.id("blight_sovereign").toString()));
 
+    /** A Blight Hegemon (part 3, step 2): its real reach is its posed parts; this box is only its middle. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightHegemon>> BLIGHT_HEGEMON = ENTITIES.register("blight_hegemon",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightHegemon>of(com.jams.relicforge.entity.BlightHegemon::new, MobCategory.MONSTER)
+                    .sized(2f, 2f)
+                    .fireImmune()
+                    .clientTrackingRange(20)
+                    .build(RelicForge.id("blight_hegemon").toString()));
+
     /** A double of a player, fighting beside them for a while (rf126, the Doppelganger set piece). */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.Doppelganger>> DOPPELGANGER = ENTITIES.register("doppelganger",
             () -> EntityType.Builder.<com.jams.relicforge.entity.Doppelganger>of(com.jams.relicforge.entity.Doppelganger::new, MobCategory.MISC)
@@ -107,6 +115,7 @@ public final class ModEntities {
             event.put(WINGED_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(MUTANT_FACSIMILE.get(), com.jams.relicforge.entity.MutantFacsimile.createAttributes().build());
             event.put(BLIGHT_SOVEREIGN.get(), com.jams.relicforge.entity.BlightSovereign.createAttributes().build());
+            event.put(BLIGHT_HEGEMON.get(), com.jams.relicforge.entity.BlightHegemon.createAttributes().build());
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(DOPPELGANGER.get(), com.jams.relicforge.entity.Doppelganger.createAttributes().build());
         }

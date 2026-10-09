@@ -322,10 +322,11 @@ public final class BlightForms {
             return b;
         });
         bar.setProgress(Math.max(0, Math.min(1, mob.getHealth() / mob.getMaxHealth())));
+        BlightBossBars.tended(bar, mob, HiveLord.BAR_RANGE + 2);
         if (mob.tickCount % 10 != 0) return;
         double r2 = HiveLord.BAR_RANGE * HiveLord.BAR_RANGE;
         for (ServerPlayer p : level.players()) {
-            boolean near = p.distanceToSqr(mob) <= r2 && !p.isSpectator();
+            boolean near = p.distanceToSqr(mob) <= r2 && !p.isSpectator() && p.isAlive();
             if (near && !bar.getPlayers().contains(p)) bar.addPlayer(p);
             else if (!near && bar.getPlayers().contains(p)) bar.removePlayer(p);
         }

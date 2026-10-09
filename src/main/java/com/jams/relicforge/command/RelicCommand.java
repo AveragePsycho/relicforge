@@ -116,6 +116,17 @@ public final class RelicCommand {
                                         .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
                                                 .executes(c -> blightSovereign(c, net.minecraft.commands.arguments.ResourceLocationArgument.getId(c, "host").toString(),
                                                         IntegerArgumentType.getInteger(c, "strain"))))))
+                        .then(Commands.literal("hegemon")
+                                .executes(c -> blightHegemon(c, null, com.jams.relicforge.core.blight.hegemon.Hegemon.MIN_STRAIN, null))
+                                .then(Commands.argument("seed", LongArgumentType.longArg())
+                                        .executes(c -> blightHegemon(c, LongArgumentType.getLong(c, "seed"), com.jams.relicforge.core.blight.hegemon.Hegemon.MIN_STRAIN, null))
+                                        .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
+                                                .executes(c -> blightHegemon(c, LongArgumentType.getLong(c, "seed"), IntegerArgumentType.getInteger(c, "strain"), null))
+                                                .then(Commands.argument("class", StringArgumentType.word())
+                                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(
+                                                                com.jams.relicforge.core.blight.hegemon.HegemonGenome.Locomotion.values()).map(l -> l.name().toLowerCase(java.util.Locale.ROOT)), b))
+                                                        .executes(c -> blightHegemon(c, LongArgumentType.getLong(c, "seed"), IntegerArgumentType.getInteger(c, "strain"),
+                                                                StringArgumentType.getString(c, "class")))))))
                         .then(Commands.literal("hold")
                                 .executes(c -> blightHold(c, null, 0))
                                 .then(Commands.literal("cut").executes(c -> blightHold(c, "cut", 0)))
@@ -495,6 +506,35 @@ public final class RelicCommand {
         player.serverLevel().addFreshEntity(sov);
         sov.awaken();
         c.getSource().sendSuccess(() -> Component.literal("A Sovereign rises: " + host + " at strain " + strain), false);
+        return 1;
+    }
+
+    /** A Hegemon where you look (no Crucible round it: it keeps to here). {@code seed} null: a random one. */
+    private static int blightHegemon(CommandContext<CommandSourceStack> c, Long seed, int strain, String kind) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var level = player.serverLevel();
+        com.jams.relicforge.core.blight.hegemon.HegemonGenome.Locomotion loco = null;
+        if (kind != null) {
+            try {
+                loco = com.jams.relicforge.core.blight.hegemon.HegemonGenome.Locomotion.valueOf(kind.toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                c.getSource().sendFailure(Component.literal("No such class: " + kind + " (strider, drifter, coil, roller, orrery, anchor)"));
+                return 0;
+            }
+        }
+        long s = seed != null ? seed : level.random.nextLong();
+        var aspect = com.jams.relicforge.core.blight.Aspect.of(level.dimension().location().toString(), player.getY(), player.isInWater());
+        var genome = com.jams.relicforge.core.blight.hegemon.HegemonGen.generate(s, strain, aspect, loco);
+        var heg = com.jams.relicforge.registry.ModEntities.BLIGHT_HEGEMON.get().create(level);
+        if (heg == null) return 0;
+        var h = com.jams.relicforge.blight.Hives.of(level).nearest(player.blockPosition());
+        double away = com.jams.relicforge.core.blight.hegemon.Hegemon.span(strain) * 0.6 + 6;
+        var at = player.position().add(player.getLookAngle().multiply(1, 0, 1).normalize().scale(away));
+        heg.moveTo(at.x, player.getY(), at.z, player.getYRot() + 180, 0);
+        heg.setup(genome, h != null ? h.id : 0, heg.blockPosition(), 48);
+        level.addFreshEntity(heg);
+        c.getSource().sendSuccess(() -> Component.literal("A Hegemon: " + genome.name() + " (" + genome.locomotion().name().toLowerCase(java.util.Locale.ROOT)
+                + ", seed " + s + ", strain " + genome.strain() + ", " + genome.parts().size() + " parts" + (genome.fallback() ? ", template" : "") + ")"), false);
         return 1;
     }
 

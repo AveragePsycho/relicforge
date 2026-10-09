@@ -2,6 +2,7 @@ package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.hegemon.Hegemon;
+import com.jams.relicforge.core.blight.hegemon.HegemonBoxes;
 import com.jams.relicforge.core.blight.hegemon.HegemonGen;
 import com.jams.relicforge.core.blight.hegemon.HegemonGenome;
 import com.jams.relicforge.core.blight.hegemon.HegemonPart;
@@ -14,7 +15,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Part 3, step 1: the Hegemon's body grammar, genome and pose. */
+/** Part 3, steps 1 and 2: the Hegemon's body grammar, genome, pose and hitboxes. */
 class BlightHegemonTest {
     private static final int[] STRAINS = {100, 160, 250, 400};
 
@@ -110,5 +111,57 @@ class BlightHegemonTest {
         assertEquals(32, Hegemon.hitboxes(400));
         assertEquals(6, Hegemon.cores(400));
         assertEquals(3, Hegemon.depth(100));
+    }
+
+    @Test
+    void itsHitboxesKeepToTheBudgetAndCoverItsCores() {
+        for (int strain : STRAINS) {
+            for (long seed = 1; seed <= 300; seed++) {
+                HegemonGenome g = HegemonGen.generate(seed * 104729, strain);
+                int max = Math.min(32, Hegemon.hitboxes(strain));
+                for (double t : new double[]{0, 77, 400}) {
+                    List<HegemonPose.Posed> posed = HegemonPose.at(g, HegemonPose.Act.REST, 0, t);
+                    List<HegemonBoxes.Box> boxes = HegemonBoxes.of(posed, HegemonBoxes.alive(g.parts(), HegemonBoxes.all(g.parts().size())), max);
+                    assertTrue(boxes.size() <= max, g.name());
+                    assertEquals(g.hitboxes(), boxes.size(), "every part that needs a box gets one: " + g.name());
+                    // Every core (not a bud's) has a box round where it's drawn.
+                    for (HegemonPose.Posed p : posed) {
+                        if (p.part().kind() != HegemonPart.Kind.CORE || p.part().has(HegemonPart.BUDDED)) continue;
+                        assertTrue(boxes.stream().anyMatch(b -> b.index() == p.index() && b.a().sub(p.at()).length() < 1e-9), g.name());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void aSeveredPartTakesWhatHangsFromIt() {
+        HegemonGenome g = HegemonGen.generate(4242, 200, Aspect.HOLLOW, HegemonGenome.Locomotion.DRIFTER);
+        assertEquals(HegemonGenome.Locomotion.DRIFTER, g.locomotion());
+        int cut = -1;
+        for (int i = 1; i < g.parts().size() && cut < 0; i++) {
+            final int k = i;
+            if (g.parts().stream().anyMatch(p -> p.parent() == k)) cut = i;
+        }
+        assertTrue(cut > 0, "something hangs from something");
+        long[] bits = HegemonBoxes.all(g.parts().size());
+        bits[cut / 64] &= ~(1L << (cut % 64));
+        boolean[] alive = HegemonBoxes.alive(g.parts(), bits);
+        assertFalse(alive[cut]);
+        assertTrue(alive[0]);
+        for (int i = 0; i < g.parts().size(); i++) if (g.parts().get(i).parent() == cut) assertFalse(alive[i]);
+        List<HegemonBoxes.Box> boxes = HegemonBoxes.of(HegemonPose.at(g, HegemonPose.Act.REST, 0, 0), alive, 32);
+        for (HegemonBoxes.Box b : boxes) assertTrue(alive[b.index()]);
+    }
+
+    @Test
+    void anyClassCanBeAskedFor() {
+        for (HegemonGenome.Locomotion l : HegemonGenome.Locomotion.values()) {
+            for (long seed = 1; seed <= 40; seed++) {
+                HegemonGenome g = HegemonGen.generate(seed, 150, Aspect.VOID, l);
+                assertEquals(l, g.locomotion());
+                assertEquals(List.of(), HegemonGen.problems(g), l + " seed " + seed);
+            }
+        }
     }
 }

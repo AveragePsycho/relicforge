@@ -94,7 +94,7 @@ public final class BlightBehaviour {
     }
 
     private static Blight.State blighted(Entity e) {
-        if (!(e instanceof Mob m) || e instanceof com.jams.relicforge.entity.BlightSovereign) return null; // its own brain
+        if (!(e instanceof Mob m) || e instanceof com.jams.relicforge.entity.BlightSovereign || e instanceof com.jams.relicforge.entity.BlightHegemon) return null; // its own brain
         Blight.State s = Blight.get(m);
         return s != null && s.stage() >= Strain.BLIGHTED ? s : null;
     }

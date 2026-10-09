@@ -3344,5 +3344,7 @@
   "blight.relicforge.listening": "It is listening. Crouch, and keep still",
   "blight.relicforge.hold_collapsing": "The Sovereign has fallen and the Hold is coming down. Climb out!",
   "blight.relicforge.hold_collapse_left": "The Hold comes down in %s seconds",
-  "entity.relicforge.blight_sovereign": "Blight Sovereign"
+  "entity.relicforge.blight_sovereign": "Blight Sovereign",
+  "entity.relicforge.blight_hegemon": "Blight Hegemon",
+  "blight.relicforge.hegemon": "%s, Hegemon of the Blight"
 }

@@ -4095,3 +4095,37 @@ contact sheet (blight/hegemon_sheet.png, blight/hegemon_classes.png) before step
   isometric from the same pose (no game). Over 6,000 test bodies: no fallbacks.
 - Tests: BlightHegemonTest. Next (step 2): entity/BlightHegemon + HegemonPart hitboxes + client renderer from
   HegemonPose, Drifter first; debug command `/relicforge blight hegemon [seed] [strain] [class]`.
+
+## rf196: Hegemons, part 3 step 2 (entity, hitboxes, renderer, debug command)
+
+Jams liked the contact sheet ("keep going", nothing to drop). Step 2 of the design's build order. Not playtested.
+
+- entity/BlightHegemon (scaffolded from BlightSovereign): synced GENOME (tag: header + parts as float bits, ~6 KB at
+  most), ALIVE (bits per part; a severed part takes its subtree), ACT/ACT_TICK (REST/EXPOSE, eased by game time),
+  PHASE. Its pose is HegemonPose.at(genome, act, amount, gameTime + partial) on both sides, turned by -yaw
+  (BlightHegemon.world on the server = Axis.YP(-yaw) in the renderer), so hitboxes and drawing agree.
+- entity/HegemonPartEntity: 32 PartEntities laid each tick from core/blight/hegemon/HegemonBoxes (long parts cut
+  per HegemonPart.hitboxes along them, plates as their disc's box, cores/buds/cages as balls; unused boxes sit at
+  its middle, unpickable). Blows: a core takes the full blow, any other part half (fighting through parts is step 3).
+- Health past the vanilla 1024 cap: it is given min(real, cap) and blows are scaled by given/real ("pool"). The same
+  fix went into BlightSovereign, whose health was being clamped at 1024 from strain ~45 up.
+- Brain (step 2 only): targets the nearest non-spectator in its arena (creative too, so you can look at it, but they
+  never count for health), turns to face; a Drifter drifts to a standoff of 0.45 span and keeps its height over the
+  ground; EXPOSE (dip) every 30 s on a clock. Other classes stand where they're spawned (step 4 moves them).
+- client/blight/HegemonRenderer: chitin pass then light pass (RenderType.eyes). Spars/looms ribbed bars with lit
+  bands, plates hex prisms (BlightDraw.prism: three bars at 60 degrees) with lit rims and half-size rings, cores a
+  beating lit cube in a turning hex frame, filaments light threads beaded with chitin, legs chitin with lit joints,
+  crowns of 8 spines with lit tips, cages hex ribs with lit rings, buds lit cubes in a chitin ring. LOD: near (24
+  past its reach) all, mid (64) buds' copies plain, far cores/spars/plates only; box budgets 2000/800/200 cut
+  depth > 1 first. New BlightDraw.prism/ring/orient.
+- `/relicforge blight hegemon [seed] [strain] [class]` spawns one ahead of you (aspect from where you stand);
+  HegemonGen.generate(seed, strain, aspect, class) forces a class.
+- tools/hegemon_preview/ingame.sh one <seed> <strain> <class|any> | sheet <class|any> [strain] [count]: runs the
+  renderer's own passes into a vertex catcher offline and rasterises them (project files
+  blight/hegemon_ingame_drifters.png, hegemon_ingame_classes.png). Network protocol 51.
+- Next (step 3): health through cores, severing, plate shields, moves from parts, tempo, Rewrite, Blueprint.
+- Boss bar fix (Jams: after dying in the arena the Sovereign bar and fog never went away): a bar was only updated
+  while its owner ticked, and the Throne stops ticking once you respawn far away. New blight/BlightBossBars tracks
+  every Blight bar (Sovereign, Hegemon, Warden, Hive Lord): each half second it drops players who are dead, gone, in
+  another dimension or out of range, and clears a bar whose owner is gone or hasn't ticked for 2 s; death, respawn,
+  dimension change and logout drop you from every bar at once. Arenas no longer count or re-add dead players.

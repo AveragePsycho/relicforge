@@ -26,6 +26,11 @@ public final class HegemonGen {
     }
 
     public static HegemonGenome generate(long seed, int strain, Aspect aspect) {
+        return generate(seed, strain, aspect, null);
+    }
+
+    /** As {@link #generate(long, int, Aspect)}, but of class {@code only} (null: rolled), for the debug command. */
+    public static HegemonGenome generate(long seed, int strain, Aspect aspect, Locomotion only) {
         int s = Hegemon.s(strain);
         SeededRandom plan = new SeededRandom(Seeds.combine(seed, Seeds.ofString("relicforge:hegemon:plan")));
         Locomotion loco = plan.pickWeighted(List.of(Locomotion.values()), l -> switch (l) {
@@ -34,6 +39,7 @@ public final class HegemonGen {
             case COIL, ORRERY -> 15;
             case ROLLER -> 9;
         });
+        if (only != null) loco = only;
         int k = switch (loco) {
             case STRIDER -> 3 + plan.nextInt(4);   // 3-6 legs
             case DRIFTER, ORRERY -> 3 + plan.nextInt(4) + (plan.chance(0.15) ? 2 : 0);

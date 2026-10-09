@@ -66,6 +66,36 @@ final class BlightDraw {
     }
 
     /**
+     * A flat hex prism centred on the origin, its faces up and down (the pose's y), {@code r} from its middle to a
+     * corner and {@code thickness} through: three bars, each between a pair of opposite edges, turned 60 degrees
+     * apart (their union is the hexagon).
+     */
+    static void prism(PoseStack pose, VertexConsumer vc, float r, float thickness, float red, float g, float b, float a, int light, int overlay) {
+        for (int i = 0; i < 3; i++) {
+            pose.pushPose();
+            pose.mulPose(new Quaternionf().rotationY((float) (i * Math.PI / 3)));
+            pose.scale(r, thickness, r * 1.7320508f);
+            cube(pose, vc, red, g, b, a, light, overlay);
+            pose.popPose();
+        }
+    }
+
+    /** A hex ring of threads round the origin in the pose's xz plane, at {@code y}, turned by {@code spin}. */
+    static void ring(PoseStack pose, VertexConsumer vc, float y, float r, float spin, float width, float red, float g, float b, int light, int overlay) {
+        for (int i = 0; i < 6; i++) {
+            double a0 = spin + i * Math.PI / 3, a1 = spin + (i + 1) * Math.PI / 3;
+            thread(pose, vc, new Vector3f((float) Math.cos(a0) * r, y, (float) Math.sin(a0) * r),
+                    new Vector3f((float) Math.cos(a1) * r, y, (float) Math.sin(a1) * r), width, red, g, b, light, overlay);
+        }
+    }
+
+    /** Moves the pose to {@code at} with its y along {@code axis} (push it first). */
+    static void orient(PoseStack pose, Vector3f at, Vector3f axis) {
+        pose.translate(at.x, at.y, at.z);
+        if (axis.lengthSquared() > 1e-8f) pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), new Vector3f(axis).normalize()));
+    }
+
+    /**
      * Draws a part (and what hangs under it) at the origin of the pose, ignoring where the model put it, once per pass
      * (its skin, its rot, its seams), each with its own buffer, colour and light.
      */

@@ -89,6 +89,8 @@ public class BlightSovereign extends Monster {
     private final List<BlockPos> nodes = new ArrayList<>();
     private final List<String> adds = new ArrayList<>();
     private ServerBossEvent bar;
+    /** Its real health over the vanilla health it's given (which can't pass the attribute's cap of 1024). */
+    private double pool = 1;
 
     public BlightSovereign(EntityType<? extends BlightSovereign> type, Level level) {
         super(type, level);
@@ -279,7 +281,7 @@ public class BlightSovereign extends Monster {
         if (source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.FALL)) return false;
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || level().isClientSide) return super.hurt(source, amount);
         boolean listening = BlightSetPieces.listening(this);
-        double scale = Sovereign.hitScale(part, listening) * (shielded() ? Sovereign.SHIELDED : 1);
+        double scale = Sovereign.hitScale(part, listening) * (shielded() ? Sovereign.SHIELDED : 1) / pool;
         if (part == Sovereign.Part.HEART && listening) {
             // You found its heart in the dark: it reels.
             BlightSetPieces.stopListening(this);
@@ -334,7 +336,7 @@ public class BlightSovereign extends Monster {
         Vec3 c = Vec3.atBottomCenterOf(centre());
         double r = radius + 6;
         for (ServerPlayer p : level.players()) {
-            if (p.isSpectator() || p.isCreative()) continue;
+            if (p.isSpectator() || p.isCreative() || !p.isAlive()) continue;
             if (p.position().distanceToSqr(c) <= r * r && Math.abs(p.getY() - c.y) < 64) out.add(p);
         }
         return out;
@@ -344,7 +346,9 @@ public class BlightSovereign extends Monster {
     private void rescale() {
         if (!(level() instanceof ServerLevel level)) return;
         float share = getMaxHealth() > 0 ? getHealth() / getMaxHealth() : 1;
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(Sovereign.health(strain, Math.max(1, arena(level).size())));
+        double real = Sovereign.health(strain, Math.max(1, arena(level).size())), given = Math.min(real, BlightHegemon.healthCap());
+        pool = real / given;
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(given);
         setHealth(getMaxHealth() * share);
     }
 
@@ -553,6 +557,7 @@ public class BlightSovereign extends Monster {
             bar.setCreateWorldFog(true);
         }
         bar.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0, 1));
+        com.jams.relicforge.blight.BlightBossBars.tended(bar, this, radius * 2 + 16);
         if (tickCount % 10 != 0) return;
         List<ServerPlayer> in = arena(level);
         for (ServerPlayer p : in) if (!bar.getPlayers().contains(p)) bar.addPlayer(p);
@@ -561,7 +566,7 @@ public class BlightSovereign extends Monster {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (bar != null) bar.removeAllPlayers();
+        if (bar != null) com.jams.relicforge.blight.BlightBossBars.done(bar);
         super.remove(reason);
     }
 
@@ -569,7 +574,7 @@ public class BlightSovereign extends Monster {
     public void die(DamageSource source) {
         super.die(source);
         if (!(level() instanceof ServerLevel level)) return;
-        if (bar != null) bar.removeAllPlayers();
+        if (bar != null) com.jams.relicforge.blight.BlightBossBars.done(bar);
         BlightSetPieces.stopListening(this);
         for (BlockPos p : nodes) if (level.getBlockState(p).is(ModBlocks.BLIGHT_KNOT.get())) level.removeBlock(p, false);
         playSound(SoundEvents.WARDEN_DEATH, 4f, 0.5f);
@@ -651,6 +656,8 @@ public class BlightSovereign extends Monster {
         home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
         radius = tag.contains("Radius") ? tag.getInt("Radius") : 24;
         phase = tag.getInt("Phase");
+        double real = Sovereign.health(strain, 1);
+        pool = real / Math.min(real, BlightHegemon.healthCap());
         slots.clear();
         for (long p : tag.getLongArray("Slots")) slots.add(BlockPos.of(p));
         nodes.clear();
