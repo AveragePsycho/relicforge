@@ -10,7 +10,6 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -79,11 +78,20 @@ public class ProcessingBlock extends BackroomsFurnitureBlock {
             }
             if (piece == Tile.LINE_BLADE && !level.isClientSide && entity instanceof LivingEntity living && !living.isSpectator()
                     && living.hurt(ModDamageTypes.source(level, ModDamageTypes.MACHINERY, null), 5.0f)) {
-                level.playSound(null, pos, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.BLOCKS, 0.9f, 0.6f);
+                PlantSound.play(level, pos, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.6f);
             }
         } else if (piece == Tile.LINE_VAT && !level.isClientSide && entity instanceof LivingEntity living && !living.isSpectator()
                 && living.hurt(level.damageSources().hotFloor(), 3.0f)) {
-            level.playSound(null, pos, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.BLOCKS, 0.6f, 0.7f);
+            PlantSound.play(level, pos, SoundEvents.GENERIC_EXTINGUISH_FIRE, 0.6f, 0.7f);
+        }
+    }
+
+    /** A chute set down by a shift starts its clock at once. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        if (!level.isClientSide && !old.is(this) && piece(state) == Tile.LINE_CHUTE && !level.getBlockTicks().hasScheduledTick(pos, this)) {
+            level.scheduleTick(pos, this, 1 + level.random.nextInt(FEED));
         }
     }
 
@@ -109,8 +117,8 @@ public class ProcessingBlock extends BackroomsFurnitureBlock {
             if (carries(level.getBlockState(at.below()))) {
                 level.setBlock(at, ModBlocks.LINE_GOODS.get().defaultBlockState()
                         .setValue(ProductBlock.VARIANT, BoilerLevel.chuteGoods(pos.getX(), pos.getY(), pos.getZ())), Block.UPDATE_ALL);
-                level.playSound(null, at, SoundEvents.HONEY_BLOCK_FALL, SoundSource.BLOCKS, 1.0f, 0.5f + random.nextFloat() * 0.1f);
-                level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.5f, 0.6f);
+                PlantSound.play(level, at, SoundEvents.HONEY_BLOCK_FALL, 1.0f, 0.5f + random.nextFloat() * 0.1f);
+                PlantSound.play(level, pos, SoundEvents.IRON_TRAPDOOR_OPEN, 0.5f, 0.6f);
                 break;
             }
             at = at.below();
@@ -127,19 +135,19 @@ public class ProcessingBlock extends BackroomsFurnitureBlock {
             case Tile.LINE_FORM_LOW -> {
                 // It drips.
                 if (random.nextInt(4) == 0) level.addParticle(DRIP, c.x + (random.nextDouble() - 0.5) * 0.3, pos.getY() - 0.3, c.z + (random.nextDouble() - 0.5) * 0.3, 0, -0.1, 0);
-                if (random.nextInt(60) == 0) level.playLocalSound(c.x, c.y, c.z, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.3f, 0.5f, false);
+                if (random.nextInt(60) == 0) PlantSound.local(level, pos, SoundEvents.CHAIN_STEP, 0.3f, 0.5f, random);
             }
             case Tile.LINE_VAT -> {
                 if (random.nextInt(2) == 0) level.addParticle(ParticleTypes.BUBBLE_POP, c.x + (random.nextDouble() - 0.5) * 0.7, pos.getY() + 0.85, c.z + (random.nextDouble() - 0.5) * 0.7, 0, 0.02, 0);
                 if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.CLOUD, c.x + (random.nextDouble() - 0.5) * 0.6, pos.getY() + 0.9, c.z + (random.nextDouble() - 0.5) * 0.6, 0, 0.03, 0);
-                if (random.nextInt(12) == 0) level.playLocalSound(c.x, c.y, c.z, SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.BLOCKS, 0.4f, 0.6f, false);
+                if (random.nextInt(12) == 0) PlantSound.local(level, pos, SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, 0.4f, 0.6f, random);
             }
             case Tile.LINE_BLADE -> {
                 if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.CRIT, c.x, pos.getY() + 1.2, c.z, 0, 0.05, 0);
-                if (random.nextInt(8) == 0) level.playLocalSound(c.x, c.y, c.z, SoundEvents.MINECART_INSIDE, SoundSource.BLOCKS, 0.15f, 1.9f, false);
+                if (random.nextInt(8) == 0) PlantSound.local(level, pos, SoundEvents.MINECART_INSIDE, 0.15f, 1.9f, random);
             }
             case Tile.LINE_BELT -> {
-                if (random.nextInt(24) == 0) level.playLocalSound(c.x, c.y, c.z, SoundEvents.MINECART_INSIDE, SoundSource.BLOCKS, 0.06f, 0.5f, false);
+                if (random.nextInt(24) == 0) PlantSound.local(level, pos, SoundEvents.MINECART_INSIDE, 0.06f, 0.5f, random);
             }
             default -> {}
         }

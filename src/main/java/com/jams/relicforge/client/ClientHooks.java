@@ -6,6 +6,11 @@ import net.minecraft.client.gui.screens.Screen;
 public final class ClientHooks {
     private ClientHooks() {}
 
+    /** The player at this client, or null before a world is joined. */
+    public static net.minecraft.world.entity.player.Player localPlayer() {
+        return net.minecraft.client.Minecraft.getInstance().player;
+    }
+
     public static boolean shiftDown() {
         return Screen.hasShiftDown();
     }

@@ -8,7 +8,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -82,8 +81,7 @@ public class MachineBlock extends BackroomsFurnitureBlock {
         float bite = bite(piece(state));
         if (bite <= 0 || level.isClientSide || !(entity instanceof LivingEntity living) || living.isSpectator()) return;
         if (living.hurt(ModDamageTypes.source(level, ModDamageTypes.MACHINERY, null), bite)) {
-            level.playSound(null, pos, piece(state) == Tile.MACH_GRINDER ? SoundEvents.GRINDSTONE_USE : SoundEvents.PLAYER_ATTACK_SWEEP,
-                    SoundSource.BLOCKS, 0.9f, 0.7f + level.random.nextFloat() * 0.2f);
+            PlantSound.play(level, pos, piece(state) == Tile.MACH_GRINDER ? SoundEvents.GRINDSTONE_USE : SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.7f + level.random.nextFloat() * 0.2f);
             if (piece(state) == Tile.MACH_FLYWHEEL) {
                 // The wheel flings you off it, the way it turns.
                 Direction spin = state.getValue(FACING).getClockWise();
@@ -117,6 +115,15 @@ public class MachineBlock extends BackroomsFurnitureBlock {
         return null;
     }
 
+    /** A press set down by a shift starts its clock at once. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        if (!level.isClientSide && !old.is(this) && piece(state) == Tile.MACH_PRESS_RAM && !level.getBlockTicks().hasScheduledTick(pos, this)) {
+            level.scheduleTick(pos, this, 1 + level.random.nextInt(UP));
+        }
+    }
+
     @Override
     public boolean isRandomlyTicking(BlockState state) {
         return piece(state) == Tile.MACH_PRESS_RAM;
@@ -135,13 +142,13 @@ public class MachineBlock extends BackroomsFurnitureBlock {
         if (piece(state) != Tile.MACH_PRESS_RAM) return;
         if (state.getValue(ACTIVE)) {
             level.setBlock(pos, state.setValue(ACTIVE, false), Block.UPDATE_CLIENTS);
-            level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.8f, 0.6f);
+            PlantSound.play(level, pos, SoundEvents.PISTON_CONTRACT, 0.8f, 0.6f);
             level.scheduleTick(pos, this, UP + random.nextInt(20));
             return;
         }
         level.setBlock(pos, state.setValue(ACTIVE, true), Block.UPDATE_CLIENTS);
-        level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.9f, 0.5f + random.nextFloat() * 0.1f);
-        level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.8f, 0.5f);
+        PlantSound.play(level, pos, SoundEvents.ANVIL_LAND, 0.9f, 0.5f + random.nextFloat() * 0.1f);
+        PlantSound.play(level, pos, SoundEvents.PISTON_EXTEND, 0.8f, 0.5f);
         // The ram drives down through the gap to the die: whatever is in it is crushed. A plant's press (rf164) stands
         // over a belt instead and comes down on the goods riding it.
         BlockPos die = pos.below();
@@ -178,14 +185,14 @@ public class MachineBlock extends BackroomsFurnitureBlock {
                     level.addParticle(ParticleTypes.ELECTRIC_SPARK, c.x + side.getStepX() * 0.35 * s, pos.getY() + 0.7,
                             c.z + side.getStepZ() * 0.35 * s, (random.nextDouble() - 0.5) * 0.2, 0.05, (random.nextDouble() - 0.5) * 0.2);
                 }
-                if (random.nextInt(6) == 0) level.playLocalSound(c.x, c.y, c.z, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.4f, 1.4f, false);
+                if (random.nextInt(6) == 0) PlantSound.local(level, pos, SoundEvents.GRINDSTONE_USE, 0.4f, 1.4f, random);
             }
             case Tile.MACH_SAW -> {
                 if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.CRIT, c.x, pos.getY() + 0.85, c.z, 0, 0.05, 0);
-                if (random.nextInt(10) == 0) level.playLocalSound(c.x, c.y, c.z, SoundEvents.MINECART_INSIDE, SoundSource.BLOCKS, 0.15f, 1.8f, false);
+                if (random.nextInt(10) == 0) PlantSound.local(level, pos, SoundEvents.MINECART_INSIDE, 0.15f, 1.8f, random);
             }
             case Tile.MACH_LATHE, Tile.MACH_FLYWHEEL, Tile.MACH_DRILL_HEAD -> {
-                if (random.nextInt(8) == 0) level.playLocalSound(c.x, c.y, c.z, SoundEvents.MINECART_INSIDE, SoundSource.BLOCKS, 0.12f, 0.6f, false);
+                if (random.nextInt(8) == 0) PlantSound.local(level, pos, SoundEvents.MINECART_INSIDE, 0.12f, 0.6f, random);
             }
             case Tile.MACH_PRESS_RAM -> {
                 if (state.getValue(ACTIVE)) level.addParticle(ParticleTypes.SMOKE, c.x, pos.getY() - 0.8, c.z, 0, 0.02, 0);
