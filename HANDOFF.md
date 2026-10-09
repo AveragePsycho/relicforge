@@ -3699,3 +3699,33 @@ Jams: the Pool Rooms' ambience should be more melancholic and calm; the washing 
   and then a high note like a drop falling into a pool, all through a long, soft tiled reverb. The old 900 Hz lapping
   noise (the "wash") is gone. The far-off drip and splash stay. A copy: /mnt/project-files/backrooms/v12/pool_ambience.ogg.
   Not heard in game.
+
+## rf182: the Mall, polished into a whole place
+
+Jams: put some love into the Mall; review its texturing and overall design so it feels like a fully fledged, polished
+dimension. Before/after renders: /mnt/project-files/backrooms/mall-polish/ (`compare_*.png`). Not run in game.
+- **Textures** (`gen_backrooms_levels.py`, mall section; `python3 tools/gen_backrooms_levels.py mall` writes the Mall's
+  whole set): cream terrazzo floors with brass divider strips and a slate terrazzo for bands and checkers; a carpet
+  with a 90s confetti for shops; narrow oak strips; plaster over a granite skirting (`MALL_WALL` 8) on every plain
+  wall and post; a ceiling of its own (`MALL_WALL` 9, `Tile.MALL_CEILING`); recessed troffers with prismatic lenses;
+  bronze mullions; planters clad in terrazzo; fascias in satin colours with chrome trim (no more fake letter blocks).
+- **Shop windows you see into** (`ShopWindowBlock`, translucent, panes skip the faces between them): clear glass with
+  dust settling to the bottom, a faded poster, whitewashed (45% of fronts in closed moods or on CLOSED shops), cracked.
+- **Signs** (`Tile.MALL_SIGN` 80, blocks `mall_sign` / `mall_sign_lit` light 9): every open front has a two-block sign
+  in neon tube letters, readable from both sides, saying what is behind it: STYLE (clothes), GAMES (arcade), DINER,
+  COPIES (the mannequin crowds), CLOSED (empty). Lit by mood (half in LIT, a quarter DIM, 5% CLOSED; arcades +40%).
+  `Tile.mallSign(facing, word, end, lit)`; end 0 is the wall's low x/z. Test: `mallSignsComeInPairs`.
+- **Grilles** have a bottom rail with a lock and a housing at the top (`SHUTTER` variants 1, 2).
+- **Furniture** (`Tile.MALL_DECOR` 79, `MallDecorBlock`): concourse islands (60% of cells with two ways or more: bin,
+  bench, planter or plastic palm, bench, bin, two clear of the end walls); directories at big crossings that aren't
+  food courts (half), benches facing away round them, the map's three "you are here" dots; wet-floor signs (8%);
+  plastic palms. Palm fronds, banners and wet-floor signs have no collision (`Tile.open`).
+- **Skylights** (`DECOR_SKYLIGHT`, light 15): an atrium's whole roof over the drop; a two-wide strip down the top storey's
+  concourses (not CLOSED). Banners hang down the middle of an atrium's top storey. Gallery undersides got lamps.
+- **Atrium**: fountain six by six, water round an island with a palm, benches facing it from four sides, palms at two
+  corners; galleries cream with a slate band along the drop (the slab edges no longer show checker).
+- **Escalators** (`STEEL_STAIR | Tile.ESCALATOR`, `EscalatorBlock` with `far`): grooved treads with yellow edges on a steel
+  truss, a glass balustrade and black handrail on each lane's outside (stepped, block by block).
+- Preview: glass now tints instead of hiding (translucent models' part-clear pixels), escalator rails drawn.
+- **Check in game**: shop window glass sorting against counters and rails; the sign faces reading the right way from
+  both sides (end 0 the low x/z); whether lit signs want more light; the palm crowns' look; the escalator rails.

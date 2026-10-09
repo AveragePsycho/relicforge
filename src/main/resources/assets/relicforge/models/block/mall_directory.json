@@ -1,0 +1,87 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/mall_chrome",
+    "chrome": "relicforge:block/mall_chrome",
+    "slats": "relicforge:block/mall_slats",
+    "bin": "relicforge:block/mall_bin",
+    "kiosk": "relicforge:block/mall_kiosk",
+    "map": "relicforge:block/mall_map",
+    "pot": "relicforge:block/mall_pot",
+    "soil": "relicforge:block/mall_soil",
+    "trunk": "relicforge:block/mall_trunk",
+    "fns": "relicforge:block/mall_frond_ns",
+    "few": "relicforge:block/mall_frond_ew",
+    "sky": "relicforge:block/mall_skylight",
+    "ceiling": "relicforge:block/mall_wall_9",
+    "btop": "relicforge:block/mall_banner_top",
+    "banner": "relicforge:block/mall_banner",
+    "wet": "relicforge:block/mall_wet_floor"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        6
+      ],
+      "to": [
+        13,
+        16,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kiosk"
+        },
+        "south": {
+          "texture": "#kiosk"
+        },
+        "east": {
+          "texture": "#kiosk"
+        },
+        "west": {
+          "texture": "#kiosk"
+        },
+        "up": {
+          "texture": "#kiosk"
+        },
+        "down": {
+          "texture": "#kiosk"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        0,
+        5.5
+      ],
+      "to": [
+        13.5,
+        1,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kiosk"
+        },
+        "south": {
+          "texture": "#kiosk"
+        },
+        "east": {
+          "texture": "#kiosk"
+        },
+        "west": {
+          "texture": "#kiosk"
+        },
+        "up": {
+          "texture": "#kiosk"
+        },
+        "down": {
+          "texture": "#kiosk"
+        }
+      }
+    }
+  ]
+}

@@ -87,11 +87,14 @@ public final class Tile {
     public static final int
             /** Polished floor tile; variant: 0 cream, 1 dark checker, 2 grimy, 3 cracked, 4 a shop's blue carpet, 5 a shop's wood. */
             MALL_TILE = 40,
-            /** Painted plaster; variant: 0 cream, 1 water-stained, 2 a dead shop sign (colour 0-3 in bits 2-3), 3 a grey mullion. */
+            /**
+             * Painted plaster; variant: 0 cream, 1 water-stained, 2 a shop's fascia (colour 0-3 in bits 2-3), 3 a mullion,
+             * {@link #MALL_SKIRTING}, {@link #MALL_CLADDING}, {@link #MALL_CEILING}.
+             */
             MALL_WALL = 41,
-            /** A dark shop window; variant: 0 plain, 1 a faded poster behind it. */
+            /** A shop window (you see into the shop); variant: 0 clear, 1 a faded poster behind it, 2 whitewashed, 3 cracked. */
             STOREFRONT = 42,
-            /** A roll-down shop grille, pulled shut (you see through it, you don't get through it). */
+            /** A roll-down shop grille, pulled shut (you see through it, you don't get through it); variant 0 grille, 1 its bottom rail, 2 its housing. */
             SHUTTER = 43,
             /** A light panel set in the ceiling; variant a {@link #LAMP_ON lamp state}. */
             MALL_LIGHT = 44,
@@ -215,6 +218,44 @@ public final class Tile {
      */
     public static final int POOL_STAND = 0, POOL_BOARD = 1, POOL_BOARD_TIP = 2, POOL_CHAIR = 3, POOL_CHAIR_TOP = 4, POOL_LOUNGER = 5,
             POOL_ROPE = 6, POOL_PORTHOLE = 7, POOL_LAMP = 8, POOL_PENDANT = 9;
+
+    // ---- the Mall's polish: concourse furniture, shop signs --------------------------------------------------
+    public static final int
+            /** The Mall's public furniture; variant {@link #piece}: one of the {@code DECOR_} parts. */
+            MALL_DECOR = 79,
+            /** A shop's sign over its open front, readable from both sides; variant {@link #mallSign}. */
+            MALL_SIGN = 80;
+
+    /**
+     * Mall furniture: a slatted bench, a steel litter bin, a directory (its plinth and its lit map), a plastic palm (its
+     * pot and its fronds), a skylight in the ceiling, a banner hung in an atrium (its rod and its tail), a wet-floor sign.
+     */
+    public static final int DECOR_BENCH = 0, DECOR_BIN = 1, DECOR_DIRECTORY = 2, DECOR_DIRECTORY_TOP = 3, DECOR_PALM = 4,
+            DECOR_PALM_TOP = 5, DECOR_SKYLIGHT = 6, DECOR_BANNER_TOP = 7, DECOR_BANNER = 8, DECOR_WET_FLOOR = 9;
+
+    /** The words over the Mall's shops: one per kind of shop (the empty ones say they're closed). */
+    public static final int SIGN_STYLE = 0, SIGN_GAMES = 1, SIGN_DINER = 2, SIGN_COPIES = 3, SIGN_CLOSED = 4;
+
+    /**
+     * One of a shop sign's two blocks: {@code facing} N or E (the wall runs across it), {@code word} a {@code SIGN_} word,
+     * {@code end} 0 for the block at the wall's lower x or z, 1 the other; {@code lit} its letters still glowing.
+     */
+    public static int mallSign(int facing, int word, int end, boolean lit) {
+        return piece(MALL_SIGN, facing, word * 2 + end) | (lit ? of(0, 64) : 0);
+    }
+
+    public static boolean signLit(int code) {
+        return (variant(code) & 64) != 0;
+    }
+
+    /**
+     * STEEL_STAIR's variant bits for the Mall's dead escalators (their own grooved steps), and for the balustrade on the
+     * step's right going up (else its left).
+     */
+    public static final int ESCALATOR = 4, ESCALATOR_FAR = 8;
+
+    /** MALL_WALL variants past the sign colours: plaster with a granite skirting, an escalator's steel cladding, the ceiling. */
+    public static final int MALL_SKIRTING = 16, MALL_CLADDING = 17, MALL_CEILING = 18;
 
     /** A chandelier's variant bit: hung on its chain in mid-air (rf172). */
     public static final int HUNG = 4;
@@ -377,6 +418,8 @@ public final class Tile {
                 || k == MALL_FIXTURE && piecePart(code) == FIX_PAYPHONE // it hangs flat on the wall
                 || k == ROOM_DOOR // it opens
                 || k == HOTEL_FIXTURE && (piecePart(code) == LOBBY_KEYS || piecePart(code) == LOBBY_PALM_TOP)
+                || k == MALL_DECOR && (piecePart(code) == DECOR_PALM_TOP || piecePart(code) == DECOR_BANNER_TOP
+                        || piecePart(code) == DECOR_BANNER || piecePart(code) == DECOR_WET_FLOOR)
                 || k == POOL_FIXTURE && (piecePart(code) == POOL_ROPE || piecePart(code) == POOL_PENDANT)
                 || k == PROCESS && (piecePart(code) == LINE_FORM || piecePart(code) == LINE_FORM_LOW || piecePart(code) == LINE_CURTAIN);
     }

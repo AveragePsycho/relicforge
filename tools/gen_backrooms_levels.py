@@ -9,6 +9,8 @@ rf164 the Boiler Rooms' processing plants: belts, the hatch, rails, wrapped form
 rf165 hotel guest room doors, the nightstand and its lamp reworked (rf165);
 rf172 the Hotel's lobby, lounges, atrium laylight, dumbwaiters and worn carpet (rf172);
 rf176 the Pool Rooms' halls: diving boards, lifeguard chairs, loungers, lane ropes, portholes, tank lamps, pendants (rf176).
+The Mall's polish pass: terrazzo, see-through shop windows, signs, benches, bins, directories, palms, skylights, banners,
+wet-floor signs, escalators (mall: the Mall's whole set).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
@@ -527,97 +529,195 @@ def facing_state(name, m):
 
 # ---- rf156: the Mall ----------------------------------------------------------------------------------------
 
+def terrazzo(x, y, base, chips, salt):
+    """Poured terrazzo: a smooth ground with marble chips scattered through it, polished (a soft sheen across)."""
+    c = shade(base, 0.96 + 0.03 * h(x // 3, y // 3, salt) + 0.02 * h(x, y, salt + 1))
+    r = h(x, y, salt + 2)
+    if r > 0.9:
+        c = mix(c, chips[int(h(x, y, salt + 3) * len(chips)) % len(chips)], 0.7)
+    elif r > 0.8:
+        c = mix(c, chips[int(h(y, x, salt + 5) * len(chips)) % len(chips)], 0.35)
+    if 9 <= (x + y) % 23 <= 11:
+        c = shade(c, 1.04)  # the polish catching the light
+    return c
+
+
+CREAM_CHIPS = [(246, 242, 232), (168, 156, 136), (112, 106, 100), (196, 150, 118), (226, 206, 160)]
+SLATE_CHIPS = [(214, 210, 200), (146, 156, 160), (36, 42, 46), (178, 150, 120)]
+
+
 def mall_tile(kind):
-    """Big polished floor tiles (8 px) in thin grout. 0 cream, 1 charcoal (the checker), 2 grimy, 3 cracked,
-    4 a shop's blue carpet, 5 a shop's wood strip floor."""
+    """The Mall's floors (the polish pass). 0 cream terrazzo with a brass divider strip along two edges (so the strips
+    run as a grid), 1 slate terrazzo (the bands and the checker), 2 cream scuffed and grimy, 3 cream cracked, 4 a shop's
+    carpet (navy with a confetti of squiggles), 5 a shop's wood strip floor."""
     def fn(x, y):
         if kind == 4:
-            return shade((58, 74, 112), 0.86 + 0.14 * h(x, y, 400))
+            c = shade((40, 48, 82), 0.86 + 0.12 * h(x, y, 400))
+            # Confetti: short squiggles in teal, magenta and mustard, a few per block.
+            for n, col in enumerate(((52, 170, 160), (200, 70, 150), (214, 170, 60))):
+                ox, oy = int(h(n, 1, 470) * 16), int(h(n, 2, 471) * 16)
+                u, v = (x - ox) % 16, (y - oy) % 16
+                if v == 0 and u < 4 or v == 1 and 3 <= u < 6 or u == 0 and 9 <= v < 12 or u == 1 and 11 <= v < 13:
+                    c = shade(col, 0.9 + 0.08 * h(x, y, 472))
+            return c
         if kind == 5:
-            plank = y // 4
-            c = shade((150, 108, 66), 0.86 + 0.1 * h((x + plank * 5) // 6, plank, 401) + 0.04 * h(x, y, 402))
-            return shade(c, 0.8) if y % 4 == 3 or (x + plank * 5) % 12 == 0 else c
-        base = (64, 62, 64) if kind == 1 else (226, 216, 196)
-        if x % 8 == 0 or y % 8 == 0:
-            return shade((170, 162, 146) if kind != 1 else (90, 88, 88), 0.95 + 0.05 * h(x, y, 403))
-        c = shade(base, 0.95 + 0.04 * h(x // 8, y // 8, 404) + 0.02 * h(x, y, 405))
-        if (x % 8 + y % 8) in (3, 4) and x % 8 < 4:
-            c = shade(c, 1.06)  # the polish catching the skylight
-        if kind == 2 and h(x // 2, y // 2, 406) > 0.6:
-            c = mix(c, (120, 108, 86), 0.35)
+            # Narrow oak strips, long boards with their joints staggered.
+            strip = y // 3
+            joint = int(h(strip, 0, 401) * 16)
+            board = (x - joint) % 16 < 9
+            c = shade((156, 110, 66), 0.84 + 0.1 * h(strip, board, 402) + 0.04 * h(x, y, 403))
+            if h(x // 4, y, 473) > 0.78:
+                c = shade(c, 0.92)  # the grain
+            return shade(c, 0.76) if y % 3 == 2 or (x - joint) % 16 in (0, 9) else c
+        if kind == 1:
+            c = terrazzo(x, y, (62, 72, 78), SLATE_CHIPS, 474)
+        else:
+            c = terrazzo(x, y, (224, 214, 194), CREAM_CHIPS, 480)
+        if x == 0 or y == 0:
+            c = mix(c, (190, 156, 92), 0.7)  # the brass strip
+        if kind == 2:
+            d = h(x // 3, y // 3, 406) + 0.3 * h(x, y, 407)
+            if d > 0.75:
+                c = mix(c, (120, 104, 80), 0.3 + 0.2 * (d - 0.75) * 4)
+            if (x * 3 + y * 7) % 19 == 0 and h(x, y, 408) > 0.4:
+                c = shade(c, 0.78)  # a black heel scuff
         if kind == 3:
             cx = 2 + int(2 * h(y // 3, 2, 407)) + (y * 3) // 4
-            if x == cx:
+            if x == cx or x == cx + 1 and h(x, y, 409) > 0.7:
                 c = shade(c, 0.55)
         return c
     return fn
 
 
-SIGN_COLOURS = [(170, 46, 52), (40, 86, 160), (46, 130, 80), (200, 140, 30)]
+SIGN_COLOURS = [(150, 36, 52), (34, 62, 120), (30, 104, 92), (186, 128, 34)]
+
+
+def fascia(col, x, y):
+    """A shop's fascia: a satin-painted band, chrome trim along its top and bottom."""
+    if y in (0, 15):
+        return shade((200, 204, 208), 0.92 + 0.06 * h(x, y, 418))
+    if y in (1, 14):
+        return shade((96, 98, 104), 0.95)
+    c = shade(col, 0.86 + 0.06 * h(x // 2, y, 415) + 0.03 * h(x, y, 416))
+    return shade(c, 1.08) if y == 2 else c
+
+
+def plaster(x, y):
+    return shade((222, 212, 188), 0.94 + 0.04 * h(x, y, 410) + 0.02 * h(x // 4, y // 4, 411))
 
 
 def mall_wall(kind):
-    """Painted plaster. 0 cream, 1 water-stained, 3 a grey mullion between shop windows; 4-7 a dead shop sign,
-    a coloured fascia with pale block letters gone dark."""
+    """0 painted plaster, 1 water-stained, 2 an escalator's brushed steel cladding (a panel joint, rivets), 3 an anodised
+    bronze mullion between shop windows, 4-7 a shop's fascia in its colour, 8 plaster over a polished granite skirting,
+    9 the ceiling (fine-stippled gypsum, a faint board joint)."""
     def fn(x, y):
-        c = shade((222, 212, 188), 0.93 + 0.05 * h(x, y, 410) + 0.02 * h(x // 4, y // 4, 411))
+        c = plaster(x, y)
         if kind == 1:
             run = 5 + 9 * h(x // 3, 0, 412)
             if h(x // 3, 1, 413) > 0.4 and y < run:
                 c = mix(c, (150, 130, 90), 0.4 * (1 - y / run) + 0.12)
-        if kind == 3:
-            c = shade((120, 124, 128), 0.9 + 0.08 * h(x, y, 414))
-            if x in (0, 15):
-                c = shade(c, 0.8)
-            if x in (7, 8):
+        if kind == 2:
+            c = shade((176, 180, 184), 0.86 + 0.08 * h(x, y // 6, 419) + 0.04 * h(x, y, 420))
+            if y == 15 or x == 15:
+                c = shade(c, 0.7)
+            if y == 0 or x == 0:
                 c = shade(c, 1.1)
-        if kind >= 4:
-            col = SIGN_COLOURS[kind - 4]
-            if y in (0, 15):
-                return shade((90, 92, 96), 0.95)
-            c = shade(col, 0.82 + 0.1 * h(x, y, 415))
-            if 5 <= y <= 10 and x % 4 != 3 and h(x // 4, kind, 416) > 0.25:
-                c = shade((236, 230, 214), 0.75 + 0.15 * h(x, y, 417))  # unlit letters
+            if (x, y) in ((2, 2), (13, 2), (2, 13), (13, 13)):
+                c = shade(c, 0.62)
+        if kind == 3:
+            c = shade((92, 80, 64), 0.9 + 0.06 * h(x, y, 414))
+            if x in (0, 15):
+                c = shade(c, 0.75)
+            if x in (6, 7):
+                c = shade(c, 1.15)
+        if kind >= 4 and kind <= 7:
+            return fascia(SIGN_COLOURS[kind - 4], x, y)
+        if kind == 8:
+            if y == 11:
+                return shade((120, 112, 98), 0.95)  # the shadow gap
+            if y >= 12:
+                g = terrazzo(x, y, (54, 52, 54), [(150, 146, 140), (24, 22, 24), (110, 92, 84)], 488)
+                return shade(g, 1.15) if y == 12 else g
+        if kind == 9:
+            c = shade((232, 228, 216), 0.95 + 0.03 * h(x, y, 421) + 0.02 * h(x // 2, y // 2, 422))
+            if x == 0 or y == 0:
+                c = shade(c, 0.93)
         return c
     return fn
 
 
-def storefront(poster):
-    """A dark shop window in an aluminium frame, a streak of reflection across it; 1 a sun-faded poster behind."""
+def storefront(kind):
+    """A shop window, see-through (the polish pass): faintly grey-green glass with dust settled toward the bottom, a
+    streak of reflection, a bronze frame along its top and one side. 1 a sun-faded poster stuck behind it, 2 whitewashed
+    from inside (soap swirls you can't see through), 3 cracked from a corner."""
     def fn(x, y):
-        if y in (0, 15) or x in (0, 15):
-            return shade((150, 154, 158), 0.9 + 0.08 * h(x, y, 420))
-        c = shade((28, 34, 40), 0.9 + 0.1 * h(x // 2, y // 2, 421))
-        if poster and 4 <= x <= 11 and 3 <= y <= 12:
-            p = (196, 160, 150) if y < 8 else (150, 170, 190)
-            if 6 <= x <= 9 and 5 <= y <= 7:
-                p = (220, 210, 180)
-            c = mix(c, p, 0.5)
-        if 10 <= x + y <= 12 or x + y == 20:
-            c = mix(c, (190, 200, 210), 0.3)
-        return c
+        if y == 0 or x == 0:
+            return shade((92, 80, 64), 0.9 + 0.08 * h(x, y, 420))
+        a = 64 + int(40 * (y / 15) ** 2) + int(14 * h(x // 2, y // 2, 421))
+        c = (170, 186, 184)
+        if x + y == 11 or x + y == 13 and 4 < x < 11:
+            c, a = (236, 244, 246), a + 34
+        if kind == 1 and 3 <= x <= 12 and 2 <= y <= 13:
+            p = (210, 176, 160) if y < 7 else (156, 178, 196)
+            if 5 <= x <= 10 and 4 <= y <= 6:
+                p = (232, 222, 196)
+            if 9 <= y <= 11 and 4 <= x <= 11 and (x + y) % 3 != 0:
+                p = (176, 60, 70)  # a faded red price
+            return shade(p, 0.88 + 0.08 * h(x, y, 422))
+        if kind == 2:
+            swirl = 0.5 + 0.5 * __import__("math").sin((x * 0.9 + 3 * __import__("math").sin(y * 0.7)) * 1.3)
+            return shade((228, 226, 216), 0.86 + 0.12 * swirl)[:3] + (226 + int(20 * swirl),)
+        if kind == 3:
+            import math
+            r = math.hypot(x - 12, y - 3)
+            ang = math.atan2(y - 3, x - 12)
+            ray = any(abs(r * math.sin(ang - (k * 0.9 + 0.4))) < 0.55 and math.cos(ang - (k * 0.9 + 0.4)) > 0 for k in range(7))
+            if r < 12 and ray or 3.4 < r < 4.3 and h(x, y, 423) > 0.3 or 7.2 < r < 7.9 and h(x, y, 424) > 0.5:
+                c, a = (232, 240, 240), 210
+        return c + (min(a, 255),)
     return fn
 
 
-def shutter(x, y):
-    """A roll-down grille: horizontal links with gaps you can see through."""
-    if y % 4 == 3:
-        return (0, 0, 0, 0)
-    if y % 4 == 1 and x % 4 == 2:
-        return (0, 0, 0, 0)
-    c = shade((150, 154, 156), 0.85 + 0.1 * h(x, y, 425))
-    return shade(c, 1.12) if y % 4 == 0 else c
+def shutter(kind):
+    """A roll-down grille: horizontal links with gaps you can see through. 1 its bottom rail (a steel bar with a lock
+    and handle), 2 its housing, the box it rolls up into."""
+    def fn(x, y):
+        if kind == 1 and y >= 12:
+            c = shade((128, 132, 136), 0.9 + 0.06 * h(x, y, 426))
+            if y == 12:
+                c = shade(c, 1.15)
+            if 6 <= x <= 9 and 13 <= y <= 14:
+                return shade((60, 58, 56), 1.0) if x in (7, 8) and y == 13 else shade((176, 150, 80), 0.9)  # the lock
+            return c
+        if kind == 2 and y < 9:
+            c = shade((140, 144, 148), 0.88 + 0.06 * h(x, y, 427))
+            if y in (2, 5):
+                c = shade(c, 0.8)
+            if y == 8:
+                c = shade(c, 0.6)
+            return c
+        if y % 4 == 3:
+            return (0, 0, 0, 0)
+        if y % 4 == 1 and x % 4 == 2:
+            return (0, 0, 0, 0)
+        c = shade((150, 154, 156), 0.85 + 0.1 * h(x, y, 425))
+        return shade(c, 1.12) if y % 4 == 0 else c
+    return fn
 
 
 def mall_lens(on):
+    """A recessed square troffer: the ceiling round it, a dark reveal, a prismatic lens (a fine diamond grid)."""
     def fn(x, y):
         if x in (0, 15) or y in (0, 15):
-            return mall_wall(0)(x, y)
+            return mall_wall(9)(x, y)
         if x in (1, 14) or y in (1, 14):
-            return shade((200, 200, 196), 1.0)
+            return shade((120, 120, 118), 1.0)
+        if x in (2, 13) or y in (2, 13):
+            return shade((214, 214, 210), 1.0)
+        prism = (x + y) % 3 == 0 or (x - y) % 3 == 0
         if on:
-            return shade((248, 250, 244), 0.97 + 0.03 * ((x // 2 + y // 2) % 2))
-        return shade((150, 150, 146), 0.9 + 0.06 * h(x, y, 426))
+            return shade((252, 252, 244), 0.97 if prism else 1.0)
+        return shade((150, 150, 146), (0.86 if prism else 0.92) + 0.05 * h(x, y, 426))
     return fn
 
 
@@ -629,10 +729,13 @@ def soil(x, y):
 
 
 def planter_side(x, y):
+    """A planter (the polish pass): clad in cream terrazzo like the floor, a polished slate cap, a dark kick at the foot."""
     if y < 2:
-        return shade((196, 190, 178), 0.95 + 0.05 * h(x, y, 432))
-    c = shade((168, 104, 72), 0.88 + 0.08 * h(x, y // 2, 433))
-    return shade(c, 0.85) if (y - 2) % 5 == 4 or x % 8 == 0 else c
+        return shade(terrazzo(x, y, (62, 72, 78), SLATE_CHIPS, 474), 1.12 if y == 0 else 1.0)
+    if y >= 14:
+        return terrazzo(x, y, (54, 52, 54), [(150, 146, 140), (24, 22, 24)], 488)
+    c = terrazzo(x, y, (224, 214, 194), CREAM_CHIPS, 480)
+    return shade(c, 0.9) if y == 2 else c
 
 
 def glass_pane(x, y):
@@ -969,12 +1072,12 @@ def rf156_assets():
 
     # ---- the Mall ----
     variant_block("mall_tile", [mall_tile(k) for k in range(6)])
-    variant_block("mall_wall", [mall_wall(k) for k in (0, 1, 0, 3, 4, 5, 6, 7)])
-    variant_block("storefront", [storefront(p) for p in (False, True)])
-    tex("shop_shutter", shutter)
-    model("shop_shutter", dict({"parent": "minecraft:block/cube_all", "textures": {"all": rf + "shop_shutter"}}, **cut))
-    state("shop_shutter", {"variants": {"": {"model": rf + "shop_shutter"}}})
-    m0 = rf + "mall_wall_0"
+    variant_block("mall_wall", [mall_wall(k) for k in range(10)])
+    variant_block("storefront", [storefront(k) for k in range(4)], lambda i: {
+        "parent": "minecraft:block/cube_all", "render_type": "minecraft:translucent", "textures": {"all": rf + "storefront_%d" % i}})
+    variant_block("shop_shutter", [shutter(k) for k in range(3)], lambda i: dict({
+        "parent": "minecraft:block/cube_all", "textures": {"all": rf + "shop_shutter_%d" % i}}, **cut))
+    m0 = rf + "mall_wall_9"
     for on in ("on", "off"):
         tex("mall_lens_" + on, mall_lens(on == "on"))
         model("mall_light_" + on, {"parent": "minecraft:block/cube_bottom_top", "textures": {
@@ -2579,6 +2682,313 @@ def rf176_assets():
     piece_state("pool_fixture", ["pool_stand", "pool_board", "pool_board_tip", "pool_chair", "pool_chair_top", "pool_lounger",
                                  "pool_rope", "pool_porthole", "pool_lamp", "pool_pendant"])
 
+# ---- The Mall's polish: shop signs, concourse furniture, skylights, banners, escalators ---------------------------
+
+GLYPHS = {
+    "A": [".##.", "#..#", "#..#", "####", "#..#", "#..#", "#..#"],
+    "C": [".###", "#...", "#...", "#...", "#...", "#...", ".###"],
+    "D": ["###.", "#..#", "#..#", "#..#", "#..#", "#..#", "###."],
+    "E": ["####", "#...", "#...", "###.", "#...", "#...", "####"],
+    "G": [".###", "#...", "#...", "#.##", "#..#", "#..#", ".###"],
+    "I": ["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"],
+    "L": ["#...", "#...", "#...", "#...", "#...", "#...", "####"],
+    "M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+    "N": ["#..#", "##.#", "##.#", "#.##", "#.##", "#..#", "#..#"],
+    "O": [".##.", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."],
+    "P": ["###.", "#..#", "#..#", "###.", "#...", "#...", "#..."],
+    "R": ["###.", "#..#", "#..#", "###.", "#.#.", "#..#", "#..#"],
+    "S": [".###", "#...", "#...", ".##.", "...#", "...#", "###."],
+    "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+    "Y": ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
+}
+# The words (Tile.SIGN_*), each with its fascia colour (SIGN_COLOURS) and its neon.
+WORDS = [("STYLE", 0, (255, 96, 156)), ("GAMES", 1, (84, 220, 255)), ("DINER", 2, (255, 214, 120)),
+         ("COPIES", 3, (236, 240, 255)), ("CLOSED", 1, (255, 70, 56))]
+
+
+def word_mask(word):
+    """The word in neon letters across 32 x 16 pixels: a set of (x, y) lit by its tubes."""
+    widths = [len(GLYPHS[ch][0]) for ch in word]
+    total = sum(widths) + len(word) - 1
+    x0, y0, out = (32 - total) // 2, 5, set()
+    for ch, w in zip(word, widths):
+        for gy, row in enumerate(GLYPHS[ch]):
+            for gx, bit in enumerate(row):
+                if bit == "#":
+                    out.add((x0 + gx, y0 + gy))
+        x0 += w + 1
+    return out
+
+
+def sign_face(n, half, lit):
+    """Half of a shop sign (half 0 the left, 1 the right): the fascia, the word's neon tubes on standoffs. Lit: white-hot
+    cores in the colour, a glow round them; dead: grey glass tubes, the colour only a tint, dust on top."""
+    word, colour, neon = WORDS[n]
+    mask = word_mask(word)
+
+    def fn(x, y):
+        X = x + 16 * half
+        c = fascia(SIGN_COLOURS[colour], x, y)
+        if (X, y) in mask:
+            if lit:
+                return mix(neon, (255, 255, 255), 0.45 if (X, y - 1) in mask and (X, y + 1) in mask or (X - 1, y) in mask and (X + 1, y) in mask else 0.15)
+            t = mix(neon, (150, 150, 146), 0.68)
+            return shade(t, 1.08) if (X, y - 1) not in mask else shade(t, 0.9 + 0.06 * h(X, y, 490))
+        if lit and 2 <= y <= 13:
+            near = sum((X + dx, y + dy) in mask for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+            if near:
+                return mix(c, neon, min(0.55, 0.16 * near))
+        if (X - 1, y - 1) in mask and 2 <= y <= 13:
+            return shade(c, 0.78)  # the tube's shadow on the fascia
+        return c
+    return fn
+
+
+def slats(x, y):
+    """A bench's teak slats, oiled once, long ago."""
+    c = shade((150, 100, 62), 0.84 + 0.1 * h(x // 5, y, 491) + 0.05 * h(x, y, 492))
+    return shade(c, 0.9) if h(x // 3, y, 493) > 0.85 else c
+
+
+def bin_steel(x, y):
+    """A litter bin: dark bronze steel, a band round it, its slot."""
+    c = shade((84, 74, 62), 0.86 + 0.08 * h(x, y // 5, 494) + 0.03 * h(x, y, 495))
+    if y in (3, 4):
+        c = shade((176, 158, 112), 0.9)
+    if 5 <= x <= 10 and 6 <= y <= 7:
+        c = (26, 24, 22, 255)
+    return c
+
+
+def kiosk(x, y):
+    return shade((52, 54, 58), 0.88 + 0.06 * h(x, y, 496) + 0.03 * h(x // 4, y, 497))
+
+
+def mall_map(x, y):
+    """A directory's backlit map: pastel shops round white concourses, a legend down one side, and the red dot that
+    says you are here. There are three of them."""
+    if x in (0, 15) or y in (0, 15):
+        return shade((40, 40, 44), 1.0)
+    if y in (1, 2):
+        return shade((236, 230, 214), 1.0) if 3 <= x <= 12 and (x % 3 != 2) and y == 2 else shade((70, 82, 104), 1.0)
+    if x >= 12:
+        return shade((236, 232, 222), 1.0) if (y % 3) else shade(((200, 120, 140), (120, 160, 200), (140, 196, 150), (232, 200, 120))[(y // 3) % 4], 1.0)
+    if (x, y) in ((4, 7), (9, 11), (6, 13)):
+        return (220, 30, 36, 255)
+    if y in (6, 10) or x in (5, 9):
+        return shade((246, 244, 236), 1.0)  # concourses
+    pal = [(232, 176, 176), (176, 206, 232), (190, 226, 186), (240, 220, 156), (214, 190, 230)]
+    return shade(pal[(x // 4 * 3 + y // 4) % len(pal)], 0.95 + 0.04 * h(x // 4, y // 4, 498))
+
+
+def pot(x, y):
+    c = shade((226, 222, 212), 0.9 + 0.06 * h(x, y, 499))
+    if y <= 1:
+        c = shade(c, 1.06)
+    if y >= 12 and h(x, y, 500) > 0.5:
+        c = mix(c, (170, 156, 130), 0.3)  # mop marks
+    return c
+
+
+def trunk(x, y):
+    """A plastic palm's trunk: overlapping brown husk scales."""
+    c = shade((112, 82, 52), 0.82 + 0.14 * h(x, y, 501))
+    if (x + y) % 4 == 0 or (x - y) % 4 == 0:
+        c = shade(c, 0.7)  # the husks' criss-cross
+    elif (x + y) % 4 == 2 and (x - y) % 4 == 2:
+        c = shade(c, 1.15)
+    return c
+
+
+def frond(along_y):
+    """A palm frond seen from above: a pale rib down its length, leaflets off it, too green, dusty at the tips."""
+    def fn(x, y):
+        u, v = (x, y) if along_y else (y, x)
+        d = abs(u - 7.5)
+        if d < 1:
+            return shade((150, 170, 96), 0.95)
+        reach = 7.5 - 2.5 * abs(v - 8) / 8
+        if d < reach and (v + int(d)) % 3 != 0:
+            g = shade((52, 128, 56), 0.84 + 0.14 * h(x, y, 502))
+            return mix(g, (150, 150, 130), 0.35) if d > reach - 1.5 else g
+        return (0, 0, 0, 0)
+    return fn
+
+
+def skylight(x, y):
+    """A skylight from below: four panes a block in white glazing bars, a pale daylight through them that comes from
+    nowhere, a little grime gathered in their corners."""
+    if x in (0, 15) or y in (0, 15):
+        return shade((214, 216, 214), 1.0)
+    if x in (7, 8) or y in (7, 8):
+        return shade((196, 200, 200), 1.0)
+    c = shade((236, 244, 250), 0.99 - 0.006 * (abs(x - 7.5) + abs(y - 7.5)))
+    u, v = x % 8, y % 8
+    if (u in (1, 6) and v in (1, 6)) and h(x, y, 503) > 0.4:
+        c = mix(c, (170, 170, 150), 0.25)
+    return c
+
+
+def banner(top):
+    """Half a hung banner: faded teal cloth with a peach sunrise (its arc on the top half, its rays below), the tail cut
+    in a swallowtail."""
+    import math
+
+    def fn(x, y):
+        Y = y if top else y + 16
+        if not top and y >= 11 and abs(x - 7.5) < (y - 10) * 1.3:
+            return (0, 0, 0, 0)
+        c = shade((72, 138, 140), 0.86 + 0.06 * h(x, Y // 2, 504))
+        r = math.hypot(x - 7.5, Y - 14)
+        if Y <= 14 and 4.2 < r < 6.4:
+            c = shade((236, 168, 128), 0.92)
+        if Y > 15 and Y < 24 and abs((math.atan2(Y - 14, x - 7.5) * 6 / math.pi) % 1 - 0.5) > 0.36:
+            c = shade((236, 168, 128), 0.88)
+        if x in (0, 15):
+            c = shade(c, 0.85)
+        if h(x, Y, 505) > 0.9:
+            c = shade(c, 1.1)  # sun-faded threads
+        return c
+    return fn
+
+
+def wet_floor(x, y):
+    """A yellow wet-floor sign: a black-edged warning triangle, a figure slipping in it."""
+    c = shade((236, 196, 40), 0.9 + 0.06 * h(x, y, 506))
+    tri = y >= 2 and y <= 10 and abs(x - 7.5) <= (y - 2) * 0.75 + 0.5
+    if tri:
+        edge = y == 10 or abs(x - 7.5) > (y - 2) * 0.75 - 0.6
+        c = (24, 22, 20, 255) if edge else c
+        if (x, y) in ((8, 4), (8, 5), (7, 6), (9, 6), (6, 7), (8, 7), (9, 8), (6, 8)):
+            c = (24, 22, 20, 255)
+    if y >= 12 and (x % 4 == 1) and h(x, y, 507) > 0.3:
+        c = shade(c, 0.8)  # scuffs
+    return c
+
+
+def escalator_tread(x, y):
+    """An escalator step's tread: grooved aluminium cleats, yellow demarcation along its edges."""
+    if y in (0, 1) or x in (0, 15):
+        return shade((228, 186, 40), 0.9 + 0.06 * h(x, y, 508))
+    return shade((176, 178, 178) if x % 2 else (96, 98, 100), 0.9 + 0.08 * h(x, y // 4, 509))
+
+
+def escalator_riser(x, y):
+    """A step's riser: fine vertical cleats, the comb's teeth."""
+    return shade((150, 152, 154) if x % 2 else (84, 86, 88), 0.88 + 0.08 * h(x // 2, y, 510))
+
+
+def mall_polish_assets():
+    cut = {"render_type": "minecraft:cutout"}
+    # The signs: each word's two halves, dead and lit; a cube, the word both ways, the fascia's colour round it.
+    for n in range(len(WORDS)):
+        for half in (0, 1):
+            for lit in (False, True):
+                tex("mall_sign_%d_%d%s" % (n, half, "_lit" if lit else ""), sign_face(n, half, lit))
+    for lit in ("", "_lit"):
+        variants = {}
+        for n in range(len(WORDS)):
+            for end in (0, 1):
+                # The end at the wall's low x (or z) shows the right half to the north (or east), the left to the south.
+                north, south = (1, 0) if end == 0 else (0, 1)
+                m = "mall_sign_%d_e%d%s" % (n, end, lit)
+                band = rf + "mall_wall_%d" % (4 + WORDS[n][1])
+                model(m, {"parent": "minecraft:block/cube", "textures": {
+                    "particle": band, "north": rf + "mall_sign_%d_%d%s" % (n, north, lit), "south": rf + "mall_sign_%d_%d%s" % (n, south, lit),
+                    "east": band, "west": band, "up": rf + "mall_wall_0", "down": rf + "mall_wall_9"}})
+                for f in FACINGS:
+                    variants["facing=%s,variant=%d" % (f, n * 2 + end)] = dict({"model": rf + m}, **TURN[f])
+        state("mall_sign" + lit, {"variants": variants})
+
+    # The escalators: stairs of grooved steps on a steel truss.
+    tex("mall_escalator_tread", escalator_tread)
+    tex("mall_escalator_riser", escalator_riser)
+    # Built facing east (as vanilla's stairs): the low step to the west, the balustrade along the north side (far: south).
+    E = {"particle": rf + "mall_escalator_tread", "tread": rf + "mall_escalator_tread", "riser": rf + "mall_escalator_riser",
+         "clad": rf + "mall_wall_2", "glass": rf + "glass_pane", "rubber": rf + "mall_handrail"}
+    tex("mall_handrail", lambda x, y: shade((30, 30, 32), 0.9 + 0.12 * h(x, y // 4, 511)))
+    steps = [box((0, 0, 0), (16, 8, 16), "clad", up="tread", west="riser"),
+             box((8, 8, 0), (16, 16, 16), "clad", up="tread", west="riser")]
+    for far in (False, True):
+        z0 = 14.5 if far else 0
+        rail = [box((0, 0, z0), (16, 10, z0 + 1.5), "clad"),
+                ((0, 10, z0 + 0.5), (16, 26, z0 + 1), {d: "glass" for d in ("north", "south", "east", "west")}),
+                box((0, 26, z0 + 0.25), (16, 27.5, z0 + 1.25), "rubber")]
+        model("mall_escalator" + ("_far" if far else ""), {"parent": "minecraft:block/block", "render_type": "minecraft:translucent",
+                                                          "textures": E, "elements": els(*(steps + rail))})
+    variants = {}
+    for facing, y in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
+        for half in ("bottom", "top"):
+            for shape in ("straight", "inner_left", "inner_right", "outer_left", "outer_right"):
+                for far in ("false", "true"):
+                    v = {"model": rf + "mall_escalator" + ("_far" if far == "true" else "")}
+                    if y:
+                        v["y"] = y
+                    if half == "top":
+                        v["x"] = 180
+                    variants["facing=%s,far=%s,half=%s,shape=%s" % (facing, far, half, shape)] = v
+    state("mall_escalator", {"variants": variants})
+
+    # The furniture.
+    for name, fn in (("mall_slats", slats), ("mall_bin", bin_steel), ("mall_kiosk", kiosk), ("mall_map", mall_map), ("mall_pot", pot),
+                     ("mall_trunk", trunk), ("mall_frond_ns", frond(True)), ("mall_frond_ew", frond(False)), ("mall_skylight", skylight),
+                     ("mall_banner_top", banner(True)), ("mall_banner", banner(False)), ("mall_wet_floor", wet_floor)):
+        tex(name, fn)
+    D = {"particle": rf + "mall_chrome", "chrome": rf + "mall_chrome", "slats": rf + "mall_slats", "bin": rf + "mall_bin",
+         "kiosk": rf + "mall_kiosk", "map": rf + "mall_map", "pot": rf + "mall_pot", "soil": rf + "mall_soil", "trunk": rf + "mall_trunk",
+         "fns": rf + "mall_frond_ns", "few": rf + "mall_frond_ew", "sky": rf + "mall_skylight", "ceiling": rf + "mall_wall_9",
+         "btop": rf + "mall_banner_top", "banner": rf + "mall_banner", "wet": rf + "mall_wet_floor"}
+    C = "chrome"
+
+    def dm(name, boxes, render=None, extra=()):
+        data = {"parent": "minecraft:block/block", "textures": D, "elements": els(*boxes) + list(extra)}
+        if render:
+            data["render_type"] = "minecraft:" + render
+        model(name, data)
+
+    # A bench facing north: steel end frames, three slats to sit on, two to lean on.
+    dm("mall_bench", [box((1, 0, 4), (2, 6, 12), C), box((14, 0, 4), (15, 6, 12), C),
+                      box((1, 6, 12), (2, 15, 13), C), box((14, 6, 12), (15, 15, 13), C)]
+       + [box((0, 6, z), (16, 7.5, z + 2.5), "slats") for z in (4, 7, 10)]
+       + [box((0, y, 12.5), (16, y + 2.5, 13.5), "slats") for y in (9, 12)])
+    # A litter bin: a bronze drum, a chrome rim and domed lid.
+    dm("mall_bin", [box((4, 0, 4), (12, 12, 12), "bin", up="bin"), box((3.5, 12, 3.5), (12.5, 13, 12.5), C),
+                    box((5, 13, 5), (11, 14.5, 11), C)])
+    # A directory: a plinth, the map on both faces above it, a cap.
+    full = {"uv": [0, 0, 16, 16]}
+    dm("mall_directory", [box((3, 0, 6), (13, 16, 10), "kiosk"), box((2.5, 0, 5.5), (13.5, 1, 10.5), "kiosk")])
+    dm("mall_directory_top", [box((3, 0, 6), (13, 13, 10), "kiosk", north=("map", [0, 0, 16, 16]), south=("map", [0, 0, 16, 16])),
+                              box((2.5, 13, 5.5), (13.5, 14, 10.5), "kiosk")])
+    # A plastic palm: its pot and the trunk going up out of it; then the rest of the trunk and its crown of fronds,
+    # drooping in steps to the four sides, a tuft standing up in the middle.
+    dm("mall_palm", [box((4, 0, 4), (12, 7, 12), "pot", up="soil"), box((3.5, 6, 3.5), (12.5, 7, 12.5), "pot", up="soil", down="pot"),
+                     box((7, 7, 7), (9, 16, 9), "trunk", skip=("up",))])
+    fr = [box((7, 0, 7), (9, 7, 9), "trunk")]
+    for (a, b, key) in (((4, 7, -2), (12, 7, 8), "fns"), ((4, 7, 8), (12, 7, 18), "fns"),
+                        ((-2, 6.99, 4), (8, 6.99, 12), "few"), ((8, 6.99, 4), (18, 6.99, 12), "few"),
+                        ((5, 5, -7), (11, 5, -2), "fns"), ((5, 5, 18), (11, 5, 23), "fns"),
+                        ((-7, 4.99, 5), (-2, 4.99, 11), "few"), ((18, 4.99, 5), (23, 4.99, 11), "few")):
+        fr.append((a, b, {"up": key, "down": key}))
+    fr += [((8, 7, 3), (8, 12, 13), {"east": "fns", "west": "fns"}), ((3, 7, 8), (13, 12, 8), {"north": "few", "south": "few"})]
+    dm("mall_palm_top", fr, render="cutout")
+    # A skylight: glazing underneath, the ceiling round it.
+    dm("mall_skylight", [box((0, 0, 0), (16, 16, 16), "ceiling", down="sky")])
+    # A banner hung from a rod (built facing north: its faces to the north and south).
+    cloth = lambda y0, y1, key: ((2, y0, 7.75), (14, y1, 8.25), {"north": key, "south": key, "east": "banner", "west": "banner"})
+    dm("mall_banner_top", [box((1, 14.5, 7.5), (15, 15.5, 8.5), C), box((7.75, 15.5, 7.75), (8.25, 16, 8.25), C),
+                           cloth(0, 14.5, "btop")], render="cutout")
+    dm("mall_banner", [cloth(0, 16, "banner")], render="cutout")
+    # A wet-floor sign: an A-frame in yellow, the warning on both faces.
+    wet = []
+    for (y0, y1, z0, z1) in ((0, 4, 6, 10), (4, 8, 6.5, 9.5), (8, 11, 7, 9)):
+        uv = [0, (12 - y1) / 12 * 16, 16, (12 - y0) / 12 * 16]
+        wet.append(((5, y0, z0), (11, y1, z1), {"north": ("wet", uv), "south": ("wet", uv), "east": "wet", "west": "wet", "up": "wet"}))
+    wet.append(box((5.5, 11, 7.5), (10.5, 12, 8.5), "wet"))
+    dm("mall_wet_floor", wet)
+    piece_state("mall_decor", ["mall_bench", "mall_bin", "mall_directory", "mall_directory_top", "mall_palm", "mall_palm_top",
+                               "mall_skylight", "mall_banner_top", "mall_banner", "mall_wet_floor"])
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["rf156"]:
         rf156_assets()
@@ -2587,6 +2997,7 @@ if __name__ == "__main__":
         rf165_assets()
         rf172_assets()
         rf176_assets()
+        mall_polish_assets()
     elif sys.argv[1:] == ["rf161"]:
         rf161_assets()
         rf164_assets()
@@ -2601,6 +3012,9 @@ if __name__ == "__main__":
         rf172_assets()
     elif sys.argv[1:] == ["rf176"]:
         rf176_assets()
+    elif sys.argv[1:] == ["mall"]:
+        rf156_assets()
+        mall_polish_assets()
     else:
         main()
         rf156_assets()
@@ -2609,3 +3023,4 @@ if __name__ == "__main__":
         rf165_assets()
         rf172_assets()
         rf176_assets()
+        mall_polish_assets()

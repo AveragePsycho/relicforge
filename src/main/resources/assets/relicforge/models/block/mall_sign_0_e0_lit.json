@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/mall_wall_4",
+    "north": "relicforge:block/mall_sign_0_1_lit",
+    "south": "relicforge:block/mall_sign_0_0_lit",
+    "east": "relicforge:block/mall_wall_4",
+    "west": "relicforge:block/mall_wall_4",
+    "up": "relicforge:block/mall_wall_0",
+    "down": "relicforge:block/mall_wall_9"
+  }
+}

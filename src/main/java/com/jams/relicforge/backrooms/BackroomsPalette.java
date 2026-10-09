@@ -48,6 +48,12 @@ public final class BackroomsPalette {
 
     /** A lamp in a {@link Tile#LAMP_ON lamp state}. */
     /** A furnishing: its facing and piece ({@link Tile#piece}). */
+    /** A MALL_WALL tile's block variant: plain, stained, a mullion; a fascia is 4 + its colour; skirting 8, cladding 2, ceiling 9. */
+    public static int mallWall(int v) {
+        if (v >= Tile.MALL_SKIRTING) return v == Tile.MALL_SKIRTING ? 8 : v == Tile.MALL_CLADDING ? 2 : 9;
+        return (v & 3) == 2 ? 4 + ((v >> 2) & 3) : v & 3;
+    }
+
     private static BlockState piece(BlockState s, int v) {
         return s.setValue(BackroomsFurnitureBlock.FACING, direction(v & 3)).setValue(BackroomsFurnitureBlock.VARIANT, Math.min(9, (v >> 2) & 15));
     }
@@ -137,15 +143,19 @@ public final class BackroomsPalette {
             case Tile.POOL_TILE -> variant(ModBlocks.POOL_TILE.get().defaultBlockState(), v);
             case Tile.POOL_STAIR -> ModBlocks.POOL_TILE_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3))
                     .setValue(StairBlock.HALF, (v & 4) != 0 ? Half.TOP : Half.BOTTOM);
-            case Tile.STEEL_STAIR -> ModBlocks.STEEL_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
+            case Tile.STEEL_STAIR -> (v & Tile.ESCALATOR) != 0
+                    ? ModBlocks.MALL_ESCALATOR.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3))
+                            .setValue(EscalatorBlock.FAR, (v & Tile.ESCALATOR_FAR) != 0)
+                    : ModBlocks.STEEL_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
             case Tile.POOL_LADDER -> Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, direction(v & 3))
                     .setValue(LadderBlock.WATERLOGGED, (v & Tile.WET) != 0);
             // ---- rf158: the Mall, the Hotel, the School, the Library ----
             case Tile.MALL_TILE -> variant(ModBlocks.MALL_TILE.get().defaultBlockState(), v);
             // Plain, stained, a mullion; a dead sign is 4 + its colour.
-            case Tile.MALL_WALL -> variant(ModBlocks.MALL_WALL.get().defaultBlockState(), (v & 3) == 2 ? 4 + ((v >> 2) & 3) : v & 3);
+            // Skirting, cladding and ceiling (the Mall's polish) are block variants 8, 2 and 9.
+            case Tile.MALL_WALL -> variant(ModBlocks.MALL_WALL.get().defaultBlockState(), mallWall(v));
             case Tile.STOREFRONT -> variant(ModBlocks.STOREFRONT.get().defaultBlockState(), v);
-            case Tile.SHUTTER -> ModBlocks.SHUTTER.get().defaultBlockState();
+            case Tile.SHUTTER -> variant(ModBlocks.SHUTTER.get().defaultBlockState(), v);
             case Tile.MALL_LIGHT -> lamp(ModBlocks.MALL_LIGHT.get().defaultBlockState(), Direction.DOWN, v);
             case Tile.PLANTER -> ModBlocks.PLANTER.get().defaultBlockState();
             case Tile.DEAD_PLANT -> Blocks.DEAD_BUSH.defaultBlockState();
@@ -184,6 +194,8 @@ public final class BackroomsPalette {
             case Tile.PRODUCT -> ModBlocks.LINE_GOODS.get().defaultBlockState().setValue(ProductBlock.VARIANT, Math.min(9, v));
             case Tile.HOTEL_FIXTURE -> piece(ModBlocks.HOTEL_FIXTURE.get().defaultBlockState(), v); // rf172
             case Tile.POOL_FIXTURE -> piece(ModBlocks.POOL_FIXTURE.get().defaultBlockState(), v); // rf176
+            case Tile.MALL_DECOR -> piece(ModBlocks.MALL_DECOR.get().defaultBlockState(), v);
+            case Tile.MALL_SIGN -> piece((Tile.signLit(code) ? ModBlocks.MALL_SIGN_LIT : ModBlocks.MALL_SIGN).get().defaultBlockState(), v & 63);
             // rf165
             case Tile.ROOM_DOOR -> ModBlocks.HOTEL_ROOM_DOOR.get().defaultBlockState()
                     .setValue(DoorBlock.FACING, direction(v & 3))

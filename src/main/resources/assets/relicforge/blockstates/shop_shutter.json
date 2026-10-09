@@ -1,7 +1,34 @@
 {
   "variants": {
-    "": {
-      "model": "relicforge:block/shop_shutter"
+    "variant=0": {
+      "model": "relicforge:block/shop_shutter_0"
+    },
+    "variant=1": {
+      "model": "relicforge:block/shop_shutter_1"
+    },
+    "variant=2": {
+      "model": "relicforge:block/shop_shutter_2"
+    },
+    "variant=3": {
+      "model": "relicforge:block/shop_shutter_0"
+    },
+    "variant=4": {
+      "model": "relicforge:block/shop_shutter_0"
+    },
+    "variant=5": {
+      "model": "relicforge:block/shop_shutter_0"
+    },
+    "variant=6": {
+      "model": "relicforge:block/shop_shutter_0"
+    },
+    "variant=7": {
+      "model": "relicforge:block/shop_shutter_0"
+    },
+    "variant=8": {
+      "model": "relicforge:block/shop_shutter_0"
+    },
+    "variant=9": {
+      "model": "relicforge:block/shop_shutter_0"
     }
   }
 }

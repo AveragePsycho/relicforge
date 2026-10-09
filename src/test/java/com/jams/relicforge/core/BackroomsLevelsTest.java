@@ -280,12 +280,37 @@ class BackroomsLevelsTest {
             int[] want = w.level instanceof ParkadeLevel ? new int[] {Tile.CAR, Tile.CONCRETE_SLAB, Tile.PILLAR, Tile.SODIUM_LAMP, Tile.DOOR_LOWER}
                     : w.level instanceof BoilerLevel ? new int[] {Tile.BOILER, Tile.GRATE, Tile.RAILING, Tile.PIPES, Tile.CAGED_LAMP, Tile.STEEL_STAIR, Tile.STEAM_VENT, Tile.VALVE, Tile.DOOR_LOWER}
                     : w.level instanceof PoolLevel ? new int[] {Tile.WATER, Tile.POOL_STAIR, Tile.POOL_LIGHT, Tile.POOL_FIXTURE, Tile.POOL_LADDER, Tile.GLASS_RAIL, Tile.CHAIN, Tile.DOOR_LOWER}
-                    : w.level instanceof MallLevel ? new int[] {Tile.STOREFRONT, Tile.SHUTTER, Tile.MALL_LIGHT, Tile.PLANTER, Tile.DEAD_PLANT, Tile.GLASS_RAIL, Tile.WATER, Tile.STEEL_STAIR, Tile.DOOR_LOWER}
+                    : w.level instanceof MallLevel ? new int[] {Tile.STOREFRONT, Tile.SHUTTER, Tile.MALL_LIGHT, Tile.PLANTER, Tile.DEAD_PLANT, Tile.GLASS_RAIL, Tile.WATER, Tile.STEEL_STAIR, Tile.DOOR_LOWER,
+                            Tile.MALL_SIGN, Tile.MALL_DECOR}
                     : w.level instanceof HotelLevel ? new int[] {Tile.HOTEL_CARPET, Tile.SCONCE, Tile.CHANDELIER, Tile.HOTEL_STAIR, Tile.WOOD_RAIL, Tile.DOOR_LOWER}
                     : w.level instanceof SchoolLevel ? new int[] {Tile.LOCKER, Tile.CHALKBOARD, Tile.DESK, Tile.CHAIR, Tile.GYM_FLOOR, Tile.SCHOOL_STAIR, Tile.LIGHT, Tile.DOOR_LOWER}
                     : new int[] {Tile.BOOKSHELF, Tile.READING_LAMP, Tile.PENDANT, Tile.WOOD_RAIL, Tile.LIBRARY_STAIR, Tile.DESK, Tile.DOOR_LOWER};
             for (int k : want) assertTrue(kinds.getOrDefault(k, 0) > 0, w.level.id() + ": no tile kind " + k);
             System.out.println("  " + w.level.id() + ": doors to other levels " + passages + ", exits " + exits + ", kinds " + kinds.keySet());
         }
+    }
+
+    /** The Mall's polish: each shop sign is two blocks side by side, the same word, one of each end, lit or dead together. */
+    @Test
+    void mallSignsComeInPairs() {
+        MallLevel l = new MallLevel(7);
+        java.util.Map<Long, Integer> signs = new java.util.HashMap<>();
+        l.fill(-64, -64, 128, 128, Epochs.NONE, (x, y, z, t) -> {
+            if (Tile.kind(t) == Tile.MALL_SIGN) signs.put(((long) x << 40) ^ ((long) y << 20) ^ (z & 0xFFFFF), t);
+        });
+        assertTrue(signs.size() > 20, "too few signs: " + signs.size());
+        int[] checked = {0};
+        l.fill(-64, -64, 128, 128, Epochs.NONE, (x, y, z, t) -> {
+            if (Tile.kind(t) != Tile.MALL_SIGN || Tile.piecePart(t) % 2 != 0) return;
+            boolean alongZ = (Tile.variant(t) & 3) == Tile.E;
+            int nx = alongZ ? x : x + 1, nz = alongZ ? z + 1 : z;
+            if (nx >= 64 || nz >= 64) return;
+            Integer o = signs.get(((long) nx << 40) ^ ((long) y << 20) ^ (nz & 0xFFFFF));
+            assertTrue(o != null, "a sign's low end with no high end beside it at " + x + " " + y + " " + z);
+            assertEquals(Tile.piecePart(t) + 1, Tile.piecePart(o), "the two ends say different words at " + x + " " + y + " " + z);
+            assertEquals(Tile.signLit(t), Tile.signLit(o), "one end lit, the other dead at " + x + " " + y + " " + z);
+            checked[0]++;
+        });
+        assertTrue(checked[0] > 10);
     }
 }
