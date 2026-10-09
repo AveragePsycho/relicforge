@@ -3546,6 +3546,42 @@ infected creatures and babies keep their shape.
   `ModelPart` tree, so lattice only if a skin exists, no mangling); performance with `blight area` on a big herd.
 - **Next (step 3):** mutations' behaviour, hostility for passive mobs, hive-mind alerts.
 
+## rf170: the dome pretends to be the sky (sky screens)
+
+Jams: the overworld felt very Silent Hill under the dome; have the dome pretend to be sky but get it wrong enough
+that you can tell it's fake. From the previews (/mnt/project-files/indoor-sky/v3/): the top-right's obviousness, the
+sunset's stepped sun, plus the refresh line, screen repair and test-pattern/bare-structure glitch.
+- `client/sky/SkyScreens`: the dome is tiled with screens (a ring every 250*S, 96 round). Their picture is a
+  1024x160 `DynamicTexture` over (angle, radius), nearest-filtered so the sun and moon step at the edges, repainted
+  every 20-60 ticks as the hour moves (`paint`): gradient by elevation (`Palette`, day/dusk/night zenith and horizon,
+  banded to 9 levels at dusk, a pink belt, rain greys it), vanilla's sun with glow, a flat moon, stars on a lattice at
+  three brightnesses. Each screen gets its own calibration tint; faint seams; clouds are a second tiling 256 texture in
+  planar coords (tile 1400*S, drifting), slipped on ~2.5% of screens; ~0.25% screens dead, ~0.35% stuck on the other
+  hour. Above the fog the wall is screens in the horizon's colour with a ledge under the rim.
+- `Events`: a refresh line sweeping crown to rim (~every 3 min), a screen in front of you dying and repairing itself
+  (black, static, colour bars, wiped back; ~every 2 min), and the glitch (~once per 1.5 days, beacon-off sound):
+  flicker, test pattern on every screen, the bare rf163/rf166 vault for 1.5 s, flicker, back. `/skyscreen
+  glitch|repair|refresh` (client command) triggers them.
+- `IndoorSky.draw` draws the screens unless the glitch is showing the bare vault. The land's fog now takes the
+  screens' horizon (60%) instead of the grey haze, so vanilla's colourful light reads again.
+- Not playtested; compile-checked only. The texture repaint is CPU (~164k texels) at most every 20 ticks.
+
+## rf171: sky screens drift in and out of sync; CRT roll; the picture actually shows
+
+Jams on rf170 (screenshots): no permanently dead or wrong screens, they should slip in and out of sync over time; the
+refresh line should look like a CRT; the night was too bright with no stars or moon, the day had no sun; clouds didn't
+move as they should.
+- The picture never painted: `paint`'s "painted recently" test overflowed on its `Long.MIN_VALUE` start, so the
+  texture stayed blank and the fog colour showed through the screens. Now a `drawn` flag; sun, moon, stars and the
+  gradient come back with it. Night colours darker (zenith 0x02040C, horizon 0x0B1124).
+- `SkyScreens.drift`: every screen runs its own 80-200 s cycle; in each spell ~0.4% go dark, ~0.8% show another
+  hour (`Palette.at`, 0.15-0.5 days off either way, their clouds shifted to match), ~1% slip their clouds; they
+  flicker for 24 ticks going out and coming back. Replaces the fixed `broken` screens.
+- Refresh line is a CRT roll (`drawRefresh`/`stripe`): a dark scanlined roll bar crossing the dome straight, in a random
+  direction, led by a bright edge with cyan and red fringes and a faint phosphor glow, 90 ticks.
+- Clouds drift at `CLOUD_SPEED` 6 units a tick (was 0.5, invisible kilometres up).
+- Not playtested; compile-checked only.
+
 ## rf172: hotel lobbies, atriums, lounges, dumbwaiters, better worn carpet
 
 Jams (with a screenshot of the worn carpet): carry on with the hotel; dumbwaiters, lobby spaces and atriums; make the
