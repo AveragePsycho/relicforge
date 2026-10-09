@@ -3690,3 +3690,27 @@ Jams: the rf175 Facsimile warp "just looks like a sloppy retexture". Now the Bli
 - Test: `BlightFacsimileTest.theBlightTakesTheBodyApartAndNeverShowsAFace`. Preview: project files
   `blight/step3b_facsimile_warp.png`. Not playtested; watch frame cost on big centipedes at Hollowed (cells recurse).
 
+## rf179: the Blight, step 3: hunting, mutations, the Hive's alert, spread by wounds
+
+Step 3 of project files `blight/blight-design.md`. Numbers in `core/blight/Behaviour` (`BlightBehaviourTest`, 4).
+- **Hostility shim** (`blight/BlightGoals`): every blighted mob (not Facsimiles, which keep their own combat) gets
+  `Hunt` (nearest player, else nearest creature not of its Hive; other Hives are prey, so Hives fight). Mobs that
+  aren't `Enemy` and have no `MeleeAttackGoal` also get `Strike` (chase and hit; `baseMelee` = 2 x the Blight's damage
+  scaling when they have no attack-damage attribute). Brain mobs get `ATTACK_TARGET` set (`BlightBehaviour.shimBrain`).
+  Blighted mobs can't target their own Hive, infected kin included.
+- **Mutations** (`blight/BlightBehaviour`): CROWN finds lost prey again within 12 to 32 blocks, through walls; COMB +4
+  armour and regrows health from lit cells (3 to 8; each hit of 2+ breaks one for good, in persistent data);
+  RESIN spit at 3 to 16 blocks (slow, burn); REACH strikes at up to 4.5 to 7 blocks; CORE takes x1.25 damage and fires
+  a light pulse within 10; TETHER yanks prey in within 10 and carries alerts 16 blocks farther, instantly; BLOOM cuts
+  frontal damage to 40% except just after it strikes; BUDDING drops a bud at half health (once) and 2 to 4 on death
+  (babies where the type has them, half strain, never bud, drop nothing). Effects are dust-particle lines in the hive
+  colour; no new entities.
+- **The Hive's alert** (`blight/HiveMind`): a blighted mob targeting a player, or hit by one, alerts every mob of its
+  Hive within 24 blocks. Each flares after a ripple delay (1.5 ticks a block), stands frozen for one beat (40 ticks;
+  target cleared, navigation stopped), then is sent at the player. Once per Hive and player every 200 ticks.
+  `BlightAlertPacket` (protocol 46) makes the client flash then glare (`ClientBlight.alerted`, `BlightLayer.glow`).
+- **Spread**: a melee wound from a blighted mob infects 20% of the time at 3/4 strain (same aspect), game rule
+  `relicforgeBlightSpread` (on). With no Hives yet, nothing stops a spread but killing; turn the rule off to test calmly.
+- Not playtested. Next: step 4 (Hives: Heart, territory, cocooned victims, collapse), which also gives "a Hive" its
+  real meaning (now it's every blighted mob of one aspect in one dimension).
+

@@ -300,9 +300,18 @@ public class BlightLayer<T extends LivingEntity, M extends EntityModel<T>> exten
             k = 0.25 + 0.5 * Math.max(0, Math.sin(t) * Math.sin(t * 0.37));
         } else {
             k = 0.5 + 0.5 * Rot.beat(e.level().getGameTime(), partial, look.hive(), BEAT);
+            // Alerted: a flash runs through it, then it glares, steady and full, for the beat it stands frozen.
+            double f = ClientBlight.alerted(e.getId(), e.level().getGameTime() + partial);
+            if (f >= 0) k = f < 0.15 ? 1.0 + (1 - f / 0.15) * 0.6 : 1.0;
         }
-        return new float[]{(float) (((look.colour() >> 16) & 255) / 255.0 * k), (float) (((look.colour() >> 8) & 255) / 255.0 * k),
-                (float) ((look.colour() & 255) / 255.0 * k)};
+        // Past full (the alert's flash) the light runs toward white rather than overflowing.
+        double w = Math.max(0, k - 1), l = Math.min(1, k);
+        return new float[]{flash(((look.colour() >> 16) & 255) / 255.0 * l, w), flash(((look.colour() >> 8) & 255) / 255.0 * l, w),
+                flash((look.colour() & 255) / 255.0 * l, w)};
+    }
+
+    private static float flash(double c, double w) {
+        return (float) (c + (1 - c) * w);
     }
 
     private void growths(BlightMangler.Active a, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
