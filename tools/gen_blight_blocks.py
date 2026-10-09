@@ -195,68 +195,94 @@ def heart():
     return base, glow
 
 
-def vein():
-    """Veins: thin filaments of hive light on bare stone. They run straight and turn or fork only at sharp 60 degree
-    angles (horizontal and 2:1 diagonals: the triangular lattice as a 16 px grid draws it), like something building
-    itself to a plan. Trunks carry a chitin sheath, lit on one side and dark on the other; forks are a single lit thread
-    dimming toward the tip, each fork marked by a bright node, and forks fork again (self-similar). The trunks leave
-    each edge where they enter the opposite one, so veins run on across a wall."""
-    base, glow = img(), img()
-    dirs = [(1, 0), (1, 2), (-1, 2), (-1, 0), (-1, -2), (1, -2)]
+# --- veins (rf194): slime-mould strands that link block to block, like redstone, on any face -----------------------
+# Drawn in parts the vein model (client/blight/VeinModel) lays out per face: a lumpy node in the middle, and an arm
+# from the middle out to each edge where a neighbouring vein joins it (beside it, round an inner corner, or over an
+# outer edge). Every arm leaves its edge on pixels 7 and 8, so the arm of the next block meets it whichever way that
+# block's face is turned. The glow is animated (8 frames, the Heart's beat): a pulse crawls out from each node.
+VEIN_FRAMES = 8
 
-    def put(im, x, y, c, over=True):
-        x, y = x % 16, y % 16
-        if over or im.getpixel((x, y))[3] == 0:
-            im.putpixel((x, y), c)
 
-    def path(x, y, legs):
-        """Pixels of a path of straight legs [(direction, length)] from (x, y)."""
-        out = []
-        for d, n in legs:
-            sx, sy = dirs[d]
-            for i in range(1, n + 1):
-                if sy:
-                    out.append((x + sx * ((i + (0 if sx > 0 else 1)) // 2), y + (sy // 2) * i))
-                else:
-                    out.append((x + sx * i, y))
-            x, y = out[-1]
-        return out
+def _vein_arm_shape(x, y):
+    """How far pixel (x, y) is inside the arm (> 0 inside): from the top edge (y = 0) to the middle (y = 8)."""
+    t = min(1.0, (y + 0.5) / 8.0)
+    cx = 8.0 + 0.85 * math.sin(math.pi * t) * math.sin(math.pi * t * 1.5)
+    w = 1.0 + 0.7 * t + 0.75 * math.exp(-((t - 0.45) / 0.13) ** 2)  # a lump partway along, as slime mould beads
+    return w - abs(x + 0.5 - cx), cx
 
-    def draw(pts, level, fade, sheath):
-        for j, (px, py) in enumerate(pts):
-            if sheath:
-                put(base, px, py + 1, tone(1), over=False)
-                put(base, px + 1, py, tone(2), over=False)
-        for j, (px, py) in enumerate(pts):
-            put(base, px, py, tone(2))
-            put(glow, px, py, lit(level * (1 - fade * j / len(pts))), over=level > 200)
 
-    def node(x, y):
-        for ox, oy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
-            put(base, x + ox, y + oy, tone(8 if oy < 0 or ox < 0 else 2))
-        put(base, x, y, tone(3))
-        put(glow, x, y, lit(255))
+def _vein_node_shape(x, y):
+    """How far pixel (x, y) is inside the node (> 0 inside): a lumpy blob with three short pseudopods."""
+    dx, dy = x + 0.5 - 8.0, y + 0.5 - 8.0
+    r = math.hypot(dx, dy)
+    a = math.atan2(dy, dx)
+    edge = 3.3 + 0.45 * math.sin(3 * a + 0.7) + 0.3 * math.sin(5 * a + 2.1)
+    for pa, ln in ((0.80, 4.6), (2.45, 4.0), (-2.30, 4.3)):  # pseudopods on the diagonals, clear of the arms
+        da = math.atan2(math.sin(a - pa), math.cos(a - pa))
+        if abs(da) < 0.32:
+            edge = max(edge, ln * (1 - abs(da) / 0.32) + 1.2 * (abs(da) / 0.32))
+    return edge - r
 
-    # one trunk: east, up at 60, east, down at 60, east, back to its own height so it runs on into the next block
-    trunk = path(0, 11, [(0, 3), (5, 6), (0, 5), (1, 6)])
-    trunk += path(*trunk[-1], [(0, 15 - trunk[-1][0])])
-    draw(trunk, 230, 0.1, True)
-    # forks at 60 degrees off the trunk, and a fork off a fork (self-similar), dimming toward their tips
-    forks = [
-        (trunk[11], [(5, 9)], 200),          # up-right off the top run, out of the top edge and in at the bottom
-        (trunk[1], [(1, 4)], 185),           # down-right off the low run
-        (trunk[16], [(3, 4), (2, 3)], 190),  # west off the falling leg, then down-left
-    ]
-    tips = []
-    for (fx, fy), legs, lv in forks:
-        pts = path(fx, fy, legs)
-        draw(pts, lv, 0.45, False)
-        node(fx, fy)
-        tips.append(pts)
-    sub = path(*tips[2][3], [(4, 3)])        # a fork off a fork
-    draw(sub, 140, 0.4, False)
-    put(glow, *tips[2][3], lit(215))
+
+def vein_arm():
+    base = img()
+    glow = Image.new("RGBA", (16, 16 * VEIN_FRAMES), CLEAR)
+    for y in range(9):
+        for x in range(16):
+            inside, cx = _vein_arm_shape(x, y)
+            if inside <= 0:
+                continue
+            side = (x + 0.5) - cx  # light from the left: the left flank is lit, the right falls into shadow
+            base.putpixel((x, y), tone(2.0 + 3.5 * max(0, -side) if inside > 0.55 else 1.5 + 2.5 * max(0, -side)))
+            core = inside > 0.7
+            for f in range(VEIN_FRAMES):
+                pulse = 8.0 - (f + 0.5) * 9.0 / VEIN_FRAMES  # crawling out from the node toward the edge
+                bump = math.exp(-((y + 0.5 - pulse) / 1.3) ** 2)
+                v = (120 + 120 * bump) if core else (40 + 90 * bump if inside > 0.35 else 0)
+                if v > 0:
+                    glow.putpixel((x, y + 16 * f), lit(v))
     return base, glow
+
+
+def vein_node():
+    base = img()
+    glow = Image.new("RGBA", (16, 16 * VEIN_FRAMES), CLEAR)
+    for y in range(16):
+        for x in range(16):
+            inside = _vein_node_shape(x, y)
+            if inside <= 0:
+                continue
+            dx, dy = x + 0.5 - 8.0, y + 0.5 - 8.0
+            light = -(dx + dy) / 4.0  # top-left lit
+            base.putpixel((x, y), tone(2.5 + 2.5 * max(-0.4, light) + (1.5 if inside > 1.2 else 0)))
+            r = math.hypot(dx, dy)
+            for f in range(VEIN_FRAMES):
+                beat = 0.5 + 0.5 * math.cos(2 * math.pi * f / VEIN_FRAMES)
+                if r < 1.3:
+                    v = 200 + 55 * beat
+                elif inside > 0.6:
+                    v = 70 + 70 * beat * max(0, 1 - r / 4)
+                else:
+                    v = 0
+                if v > 0:
+                    glow.putpixel((x, y + 16 * f), lit(v))
+    return base, glow
+
+
+def vein_whole(arm, node):
+    """The node with all four arms: the particle texture and the fallback model's."""
+    out = img()
+    for turn in range(4):
+        out.alpha_composite(arm.rotate(90 * turn))
+    out.alpha_composite(node)
+    return out
+
+
+def save_animated(im, path):
+    im.save(path)
+    with open(path + ".mcmeta", "w") as f:
+        json.dump({"animation": {"frametime": 3}}, f)
+        f.write("\n")
 
 
 def cocoon():
@@ -574,7 +600,15 @@ def save(path, data):
 def main():
     os.makedirs(TEX, exist_ok=True)
     chitin().save(os.path.join(TEX, "blight_chitin.png"))
-    for name, fn in (("blight_comb", comb), ("blight_heart", heart), ("blight_vein", vein), ("blight_cocoon", cocoon)):
+    arm_b, arm_g = vein_arm()
+    node_b, node_g = vein_node()
+    arm_b.save(os.path.join(TEX, "blight_vein_arm.png"))
+    save_animated(arm_g, os.path.join(TEX, "blight_vein_arm_glow.png"))
+    node_b.save(os.path.join(TEX, "blight_vein_node.png"))
+    save_animated(node_g, os.path.join(TEX, "blight_vein_node_glow.png"))
+    vein_whole(arm_b, node_b).save(os.path.join(TEX, "blight_vein.png"))
+    vein_whole(arm_g.crop((0, 0, 16, 16)), node_g.crop((0, 0, 16, 16))).save(os.path.join(TEX, "blight_vein_glow.png"))
+    for name, fn in (("blight_comb", comb), ("blight_heart", heart), ("blight_cocoon", cocoon)):
         b, g = fn()
         b.save(os.path.join(TEX, name + ".png"))
         g.save(os.path.join(TEX, name + "_glow.png"))

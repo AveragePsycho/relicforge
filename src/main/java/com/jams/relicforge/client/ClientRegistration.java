@@ -51,6 +51,16 @@ public final class ClientRegistration {
      * Spikes take the colour of the element that raised them. Walls and ramparts aren't tinted (rf82): each
      * element has its own material, colour and all (tools/gen_conjured_blocks.py).
      */
+    /** The Blight's veins draw joined to their neighbours (rf194): every vein state's model is wrapped. */
+    @SubscribeEvent
+    public static void wrapVeinModels(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event) {
+        for (var state : ModBlocks.BLIGHT_VEIN.get().getStateDefinition().getPossibleStates()) {
+            var key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
+            var model = event.getModels().get(key);
+            if (model != null) event.getModels().put(key, new com.jams.relicforge.client.blight.VeinModel(model));
+        }
+    }
+
     @SubscribeEvent
     public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tintIndex) -> ElementStyle.ofIndex(state.getValue(RelicSpikeBlock.ELEMENT)).color(),

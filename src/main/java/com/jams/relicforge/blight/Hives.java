@@ -12,6 +12,7 @@ import com.jams.relicforge.entity.MutantFacsimile;
 import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.stats.StatService;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -34,6 +35,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -651,29 +653,96 @@ public final class Hives extends SavedData {
                 && Holds.of(level.getServer()).of(h.id) == null) Holds.dig(level, h);
     }
 
-    /** Veins creep out from the Heart: the front widens as they grow, up to the territory's edge. */
+    /**
+     * Veins crawl out from the Heart like slime mould (rf194): each new one grows on from the end of a strand already
+     * there (mostly the newest, sometimes an old one, so strands branch), onto the next block's face, round a corner or
+     * over an edge, leaning outward; the front widens as they grow, up to the territory's edge. Now and then, or where
+     * a strand has nowhere to go, a fresh one starts near the front.
+     */
     private static void veins(ServerLevel level, Hives hs, Hive h, int r) {
         if (h.veins.size() >= HiveGrowth.veins(r)) return;
         RandomSource rng = level.getRandom();
         double front = Math.min(r, 5 + Math.sqrt(h.veins.size()) * 1.6);
-        var vein = ModBlocks.BLIGHT_VEIN.get();
         for (int i = 0; i < HiveGrowth.VEINS_PER_TICK; i++) {
-            double a = rng.nextDouble() * Math.PI * 2, d = Math.sqrt(rng.nextDouble()) * front;
-            int x = h.heart.getX() + (int) Math.round(Math.cos(a) * d), z = h.heart.getZ() + (int) Math.round(Math.sin(a) * d);
-            int y0 = h.heart.getY() + rng.nextInt(17) - 8;
-            for (int k = 0; k < 16; k++) {
-                BlockPos p = new BlockPos(x, y0 - k, z);
-                if (!level.isLoaded(p)) break;
-                BlockState s = level.getBlockState(p);
-                if (!s.isAir() || !level.getFluidState(p).isEmpty()) continue;
-                BlockState grown = vein.grown(level, p, h.aspect.ordinal());
-                if (grown == null) continue;
-                level.setBlock(p, grown, 2);
-                h.veins.addLast(p.immutable());
-                hs.setDirty();
-                break;
-            }
+            BlockPos grown = h.veins.isEmpty() || rng.nextInt(12) == 0 ? null : crawl(level, h, rng, front);
+            if (grown == null) grown = sprout(level, h, rng, front);
+            if (grown == null) continue;
+            h.veins.addLast(grown);
+            hs.setDirty();
         }
+    }
+
+    private static final Direction[] DIRS = Direction.values();
+
+    /** Grows a vein on from the end of a strand: into open air beside it that holds a vein, leaning out from the Heart. */
+    private static BlockPos crawl(ServerLevel level, Hive h, RandomSource rng, double front) {
+        var vein = ModBlocks.BLIGHT_VEIN.get();
+        int n = h.veins.size();
+        for (int tries = 0; tries < 4; tries++) {
+            // Mostly a tip (one of the newest), sometimes anywhere along the strands, so they branch.
+            int back = rng.nextInt(4) == 0 ? rng.nextInt(n) : rng.nextInt(Math.min(n, 12));
+            BlockPos from = null;
+            var it = h.veins.descendingIterator();
+            for (int k = 0; it.hasNext(); k++) {
+                BlockPos p = it.next();
+                if (k == back) {
+                    from = p;
+                    break;
+                }
+            }
+            if (from == null || !level.isLoaded(from) || !level.getBlockState(from).is(vein)) continue;
+            BlockState at = level.getBlockState(from);
+            BlockPos best = null;
+            double bestScore = -1e9;
+            for (Direction a : DIRS) {
+                for (Direction b : DIRS) {
+                    // Beside it on a face it shares (b == a), or over an outer edge: a step out, then down round the
+                    // block it lies on (b, a face it holds), so the strand stays joined (BlightVeinBlock.links).
+                    if (b != a && (b.getAxis() == a.getAxis() || !MultifaceBlock.hasFace(at, b) || !level.getBlockState(from.relative(a)).isAir())) continue;
+                    BlockPos p = b == a ? from.relative(a) : from.relative(a).relative(b);
+                    double dx = p.getX() - h.heart.getX() - 0.5, dz = p.getZ() - h.heart.getZ() - 0.5;
+                    double out = Math.sqrt(dx * dx + dz * dz);
+                    if (out > front || Math.abs(p.getY() - h.heart.getY()) > HiveGrowth.HEIGHT || !level.isLoaded(p)) continue;
+                    if (!level.getBlockState(p).isAir() || !level.getFluidState(p).isEmpty()) continue;
+                    BlockState g = vein.grown(level, p, h.aspect.ordinal());
+                    if (g == null) continue;
+                    if (b == a) {
+                        boolean shares = false;
+                        for (Direction f : DIRS) if (f.getAxis() != a.getAxis() && MultifaceBlock.hasFace(at, f) && MultifaceBlock.hasFace(g, f)) shares = true;
+                        if (!shares) continue;
+                    } else if (!MultifaceBlock.hasFace(g, a.getOpposite())) continue;
+                    double fromOut = Math.hypot(from.getX() - h.heart.getX() - 0.5, from.getZ() - h.heart.getZ() - 0.5);
+                    double score = (out - fromOut) * 1.5 + rng.nextDouble() * 2.0;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = p;
+                    }
+                }
+            }
+            if (best == null) continue;
+            level.setBlock(best, vein.grown(level, best, h.aspect.ordinal()), 2);
+            return best.immutable();
+        }
+        return null;
+    }
+
+    /** Starts a fresh strand somewhere within the front: the first open, holding block down a column. */
+    private static BlockPos sprout(ServerLevel level, Hive h, RandomSource rng, double front) {
+        var vein = ModBlocks.BLIGHT_VEIN.get();
+        double a = rng.nextDouble() * Math.PI * 2, d = Math.sqrt(rng.nextDouble()) * front;
+        int x = h.heart.getX() + (int) Math.round(Math.cos(a) * d), z = h.heart.getZ() + (int) Math.round(Math.sin(a) * d);
+        int y0 = h.heart.getY() + rng.nextInt(17) - 8;
+        for (int k = 0; k < 16; k++) {
+            BlockPos p = new BlockPos(x, y0 - k, z);
+            if (!level.isLoaded(p)) return null;
+            BlockState s = level.getBlockState(p);
+            if (!s.isAir() || !level.getFluidState(p).isEmpty()) continue;
+            BlockState grown = vein.grown(level, p, h.aspect.ordinal());
+            if (grown == null) continue;
+            level.setBlock(p, grown, 2);
+            return p.immutable();
+        }
+        return null;
     }
 
     /** A well-fed Hive seeds another some way off. */

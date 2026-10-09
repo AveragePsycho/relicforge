@@ -4050,3 +4050,24 @@ protomolecule), more rune traps, more geometric bizarreness, retexture the Hive 
   blight/blight_textures_v2.png. The vein's tiling still repeats visibly.
 - **Hegemons**: plan only, project files blight/blight-hegemons-design.md, questions 17-25 for Jams.
 - Tests: BlightGeometryTest. Not playtested.
+
+## rf194: slime-mould veins that link like redstone on any face; Hegemon answers
+
+Jams (2026-10-09): "Make vein into something more continuous that crawls like slime mold and links together across
+blocks like redstone but on any face." Hegemon answers 17D 18B 19C 20B 21A 22A 23A 24A 25A (recorded at the top of
+project files blight/blight-hegemons-design.md).
+
+- **Links** (BlightVeinBlock.links/bit): per face held, an arm to each edge where the strand runs on: round an inner
+  corner (the block holds that face too), flat onto the next block's same face, or over an outer edge onto the face
+  round the corner of its support (the side block must not be solid). 36 bits, face x 6 + edge.
+- **Model** (client/blight/VeinModel, wired in ClientRegistration.wrapVeinModels on ModelEvent.ModifyBakingResult):
+  wraps every vein state's model; getModelData computes links, getQuads lays a node and the linked arms on each face
+  (chitin layer plus a tint-0 lit layer, layers a hair apart so nothing z-fights), cached per (links, faces). The old
+  multipart JSON stays for the particle texture only.
+- **Textures** (tools/gen_blight_blocks.py): blight_vein_node / blight_vein_arm (+ _glow, 8-frame animations,
+  frametime 3: a pulse crawls out from each node on the Heart's beat). Arms leave every edge on pixels 7-8, so
+  neighbours meet whichever way their face is turned. blight_vein(_glow) is now the node with four arms (particles).
+- **Growth** (Hives.veins/crawl/sprout): new veins grow on from a strand's tip (the newest 12, or any one a quarter of
+  the time, so they branch), only to places that stay joined, leaning outward; 1 in 12, or when stuck, a new strand
+  sprouts within the front.
+- Not playtested: check the arms line up on walls and ceilings and over outer edges, and that the pulse animates.

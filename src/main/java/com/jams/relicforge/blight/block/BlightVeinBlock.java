@@ -12,9 +12,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 /**
- * Blight veins: a membrane of chitin threads with the Hive's light in them, creeping over the floors, walls and
- * ceilings of a territory (Jams's answer 3A). They take nothing: they grow into air over what's there, and when the
- * Heart dies they recede, newest first.
+ * Blight veins: strands of chitin with the Hive's light in them, crawling over the floors, walls and ceilings of a
+ * territory like slime mould (Jams's answer 3A; rf194: continuous, linking block to block like redstone on any face).
+ * They take nothing: they grow into air over what's there, and when the Heart dies they recede, newest first. Each
+ * face draws a node, and an arm to each edge a neighbouring vein meets ({@link #links}).
  */
 public class BlightVeinBlock extends MultifaceBlock {
     private final MultifaceSpreader spreader = new MultifaceSpreader(this);
@@ -47,6 +48,39 @@ public class BlightVeinBlock extends MultifaceBlock {
             }
         }
         return any ? s : null;
+    }
+
+    /** The bit for an arm on {@code face}'s vein running to its {@code edge}. */
+    public static long bit(Direction face, Direction edge) {
+        return 1L << (face.ordinal() * 6 + edge.ordinal());
+    }
+
+    /**
+     * Where this block's veins join their neighbours', as {@link #bit}s: on each face it holds, toward each edge, when
+     * the strand runs on there: round an inner corner (this block holds that side's face too), flat onto the next
+     * block's same face, or over an outer edge onto the face round the corner of the block it lies on.
+     */
+    public static long links(BlockGetter level, BlockPos pos, BlockState state) {
+        long out = 0;
+        if (!(state.getBlock() instanceof BlightVeinBlock)) return 0;
+        for (Direction face : Direction.values()) {
+            if (!hasFace(state, face)) continue;
+            for (Direction edge : Direction.values()) {
+                if (edge.getAxis() == face.getAxis()) continue;
+                boolean joined = hasFace(state, edge);
+                if (!joined) {
+                    BlockPos side = pos.relative(edge);
+                    BlockState n = level.getBlockState(side);
+                    if (n.getBlock() instanceof BlightVeinBlock) joined = hasFace(n, face);
+                    if (!joined && (n.isAir() || n.getBlock() instanceof BlightVeinBlock || !n.isSolidRender(level, side))) {
+                        BlockState over = level.getBlockState(side.relative(face));
+                        joined = over.getBlock() instanceof BlightVeinBlock && hasFace(over, edge.getOpposite());
+                    }
+                }
+                if (joined) out |= bit(face, edge);
+            }
+        }
+        return out;
     }
 
     @Override
