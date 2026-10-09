@@ -18,6 +18,8 @@ public final class ClientBlight {
     public record Look(int stage, int strain, long seed, long hive, int colour) {}
 
     private static final Int2ObjectOpenHashMap<Look> LOOKS = new Int2ObjectOpenHashMap<>();
+    /** When each alerted creature flares (client game time); it glares and holds still for a beat from then. */
+    private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap ALERTS = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
 
     static {
         // Common code (a Facsimile's own rig) asks which Hive a creature steps to.
@@ -32,6 +34,28 @@ public final class ClientBlight {
         else LOOKS.put(msg.entityId(), new Look(msg.stage(), msg.strain(), msg.seed(), msg.hive(), msg.colour()));
     }
 
+    public static void alert(com.jams.relicforge.network.BlightAlertPacket msg) {
+        net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null) return;
+        long now = level.getGameTime();
+        if (ALERTS.size() > 512) ALERTS.clear();
+        for (int i = 0; i < msg.ids().length; i++) ALERTS.put(msg.ids()[i], now + msg.delays()[i]);
+    }
+
+    /**
+     * How far through its alert a creature is at {@code time} (client game time plus partial tick): 0 to 1 while it
+     * glares, frozen, through the beat; -1 when it isn't alerted.
+     */
+    public static double alerted(int entityId, double time) {
+        if (ALERTS.isEmpty() || !ALERTS.containsKey(entityId)) return -1;
+        double f = (time - ALERTS.get(entityId)) / com.jams.relicforge.core.blight.Behaviour.FREEZE;
+        if (f >= 1) {
+            ALERTS.remove(entityId);
+            return -1;
+        }
+        return f < 0 ? -1 : f;
+    }
+
     public static Look get(int entityId) {
         return LOOKS.isEmpty() ? null : LOOKS.get(entityId);
     }
@@ -42,12 +66,14 @@ public final class ClientBlight {
 
     public static void clear() {
         LOOKS.clear();
+        ALERTS.clear();
     }
 
     @SubscribeEvent
     public static void onLeave(EntityLeaveLevelEvent event) {
         if (event.getLevel().isClientSide()) {
             LOOKS.remove(event.getEntity().getId());
+            ALERTS.remove(event.getEntity().getId());
         BlightFacsimile.forget(event.getEntity().getId());
         BlightMangler.forget(event.getEntity().getId());
         }
@@ -56,6 +82,7 @@ public final class ClientBlight {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         LOOKS.clear();
+        ALERTS.clear();
         BlightTextures.clear();
         BlightMangler.clear();
         BlightFacsimile.clear();

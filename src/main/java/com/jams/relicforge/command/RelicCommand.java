@@ -102,6 +102,14 @@ public final class RelicCommand {
                 .then(Commands.literal("blight")
                         .executes(c -> blight(c, 10, null, false))
                         .then(Commands.literal("clear").executes(RelicCommand::blightClear))
+                        .then(Commands.literal("hive")
+                                .executes(c -> blightHive(c, -1))
+                                .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
+                                        .executes(c -> blightHive(c, IntegerArgumentType.getInteger(c, "strain")))))
+                        .then(Commands.literal("hives").executes(RelicCommand::blightHives))
+                        .then(Commands.literal("feed")
+                                .then(Commands.argument("food", IntegerArgumentType.integer(-1000, 1000))
+                                        .executes(c -> blightFeed(c, IntegerArgumentType.getInteger(c, "food")))))
                         .then(Commands.literal("infect")
                                 .executes(c -> blight(c, 10, null, true))
                                 .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
@@ -374,6 +382,46 @@ public final class RelicCommand {
         if (mob == null) return 0;
         com.jams.relicforge.blight.Blight.clear(mob);
         c.getSource().sendSuccess(() -> Component.literal("Cleansed ").append(mob.getDisplayName()), false);
+        return 1;
+    }
+
+    /** Grows a Hive where you stand (step 4), ignoring every rule that keeps them away; strain -1 meets you. */
+    private static int blightHive(CommandContext<CommandSourceStack> c, int strain) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        int start = strain >= 0 ? strain : com.jams.relicforge.core.blight.HiveGrowth.startStrain(
+                com.jams.relicforge.core.blight.HiveGrowth.level(com.jams.relicforge.stats.StatService.xp(player)));
+        var pos = player.blockPosition().relative(player.getDirection(), 5);
+        var h = com.jams.relicforge.blight.Hives.create(player.serverLevel(), pos, start);
+        c.getSource().sendSuccess(() -> Component.literal("A Hive takes root at " + pos.toShortString() + " (" + h.aspect.id()
+                + ", strain " + start + ")"), true);
+        return 1;
+    }
+
+    private static int blightHives(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var hives = com.jams.relicforge.blight.Hives.of(player.serverLevel()).all();
+        long now = player.serverLevel().getGameTime();
+        c.getSource().sendSuccess(() -> Component.literal(hives.size() + " Hives here (Blight "
+                + (com.jams.relicforge.blight.Hives.unlocked(player.serverLevel()) ? "unlocked" : "not yet unlocked") + ")"), false);
+        for (var h : hives) {
+            int d = (int) Math.sqrt(h.heart.distSqr(player.blockPosition()));
+            c.getSource().sendSuccess(() -> Component.literal("  " + h.heart.toShortString() + ", " + d + " blocks: " + h.aspect.id()
+                    + ", strain " + h.strain(now) + ", fed " + h.food() + ", territory " + h.radius()), false);
+        }
+        return hives.size();
+    }
+
+    private static int blightFeed(CommandContext<CommandSourceStack> c, int food) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var hives = com.jams.relicforge.blight.Hives.of(player.serverLevel());
+        var h = hives.nearest(player.blockPosition());
+        if (h == null) {
+            c.getSource().sendFailure(Component.literal("No Hive in this dimension"));
+            return 0;
+        }
+        hives.feed(h, food);
+        c.getSource().sendSuccess(() -> Component.literal("Fed the Hive at " + h.heart.toShortString() + " (now " + h.food()
+                + ", territory " + h.radius() + ")"), false);
         return 1;
     }
 

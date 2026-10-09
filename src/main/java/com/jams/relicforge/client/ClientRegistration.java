@@ -57,6 +57,9 @@ public final class ClientRegistration {
         event.register((state, level, pos, tintIndex) -> tintIndex != 0 || !state.hasProperty(com.jams.relicforge.block.StationTier.PROPERTY) ? -1
                         : state.getValue(com.jams.relicforge.block.StationTier.PROPERTY).color(),
                 ModBlocks.workshop().toArray(net.minecraft.world.level.block.Block[]::new));
+        // The Blight's blocks: their lit parts (tint 0) in the Hive's colour.
+        event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.blight.block.BlightBlocks.colour(state),
+                ModBlocks.BLIGHT_HEART.get(), ModBlocks.BLIGHT_COMB.get(), ModBlocks.BLIGHT_VEIN.get(), ModBlocks.BLIGHT_COCOON.get());
     }
 
     /** rf122: a metamorph relic's grafts ride every player model. */

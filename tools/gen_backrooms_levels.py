@@ -2664,10 +2664,6 @@ def rf176_assets():
                           box((1, 2, 1), (2, 9, 2), "chrome"), box((14, 2, 1), (15, 9, 2), "chrome"),
                           box((1, 8, 2), (2, 9, 13), "chrome"), box((14, 8, 2), (15, 9, 13), "chrome")])
     # A lounger: a chrome frame, the strapped bed, its back propped up at the south end.
-    pm("pool_lounger", [box((1, 0, 1), (2, 7, 2), "chrome"), box((14, 0, 1), (15, 7, 2), "chrome"),
-                        box((1, 0, 14), (2, 7, 15), "chrome"), box((14, 0, 14), (15, 7, 15), "chrome"),
-                        box((1, 7, 0), (15, 8.5, 16), "strap")]
-       + [box((1, 8.5 + 1.75 * i, 9 + 2 * i), (15, 10.25 + 1.75 * i, 11 + 2 * i), "strap") for i in range(4)])
     # A lane rope: floats on a cord, half under the water.
     fl = []
     for i, z in enumerate((0, 4, 8, 12)):
@@ -2679,8 +2675,62 @@ def rf176_assets():
     # An enamel dome lamp on a short stem (its chain runs up from it), lit underneath.
     pm("pool_pendant", [box((7.5, 12, 7.5), (8.5, 16, 8.5), "chrome"), box((6, 11, 6), (10, 12, 10), "enamel"),
                         box((4, 9, 4), (12, 11, 12), "enamel"), box((2, 6, 2), (14, 9, 14), "enamel", down="lens")])
-    piece_state("pool_fixture", ["pool_stand", "pool_board", "pool_board_tip", "pool_chair", "pool_chair_top", "pool_lounger",
+    piece_state("pool_fixture", ["pool_stand", "pool_board", "pool_board_tip", "pool_chair", "pool_chair_top", "lounger_foot",
                                  "pool_rope", "pool_porthole", "pool_lamp", "pool_pendant"])
+    rf180_assets()
+
+
+def frame_white(x, y):
+    """A lounger's tubular frame: white enamel, a soft highlight down the tube."""
+    return shade((236, 238, 236), 1.06 if y in (6, 7) else 0.9 + 0.04 * h(x, y, 920))
+
+
+def strap(c):
+    def fn(x, y):
+        k = shade(c, 0.9 + 0.06 * h(x, y, 921))
+        return shade(k, 1.08) if y in (5, 6, 7) else shade(k, 0.86) if y in (0, 15) else k
+    return fn
+
+
+def rf180_assets():
+    """rf180: the pool lounger, two blocks long like a real one: a white tubular frame, vinyl straps (a few blue), arms,
+    its back reclined. Built facing north: the foot block, then the head block south of it."""
+    tex("pool_frame", frame_white)
+    tex("pool_strap_white", strap((232, 234, 228)))
+    tex("pool_strap_blue", strap((40, 86, 190)))
+    T = {"particle": rf + "pool_frame", "frame": rf + "pool_frame", "white": rf + "pool_strap_white", "blue": rf + "pool_strap_blue"}
+
+    def lm(name, boxes):
+        model(name, {"parent": "minecraft:block/block", "textures": T, "elements": els(*boxes)})
+    F = "frame"
+    seat = 6  # the seat's height
+    # The foot: front legs, the side tubes, straps across (one blue near the end, as in the photo).
+    foot = [box((1.5, 0, 1), (2.5, seat, 2), F), box((13.5, 0, 1), (14.5, seat, 2), F),
+            box((1, seat, 0.5), (2, seat + 1, 16), F), box((14, seat, 0.5), (15, seat + 1, 16), F),
+            box((1, seat, 0), (15, seat + 1, 1), F), box((1.5, 1.5, 1.25), (14.5, 2.25, 1.75), F)]
+    for i, z in enumerate(range(2, 16, 2)):
+        foot.append(box((2, seat + 0.2, z), (14, seat + 0.8, z + 1.4), "blue" if i == 1 else "white"))
+    lm("lounger_foot", foot)
+    # The head: the seat runs on under the arms, then the back rises in steps of strap, the frame tubes alongside.
+    head = [box((1, seat, 0), (2, seat + 1, 7), F), box((14, seat, 0), (15, seat + 1, 7), F),
+            box((1.5, 0, 5), (2.5, seat, 6), F), box((13.5, 0, 5), (14.5, seat, 6), F),
+            box((1.5, 1.5, 5.25), (14.5, 2.25, 5.75), F)]
+    for z in (0, 2, 4):
+        head.append(box((2, seat + 0.2, z), (14, seat + 0.8, z + 1.4), "white"))
+    # Arms: a post at either end, a rail along the top.
+    for x0 in (0.5, 14.5):
+        head += [box((x0, seat + 1, 0), (x0 + 1, 11, 1), F), box((x0, seat + 1, 7), (x0 + 1, 11, 8), F),
+                 box((x0, 11, -1), (x0 + 1, 12, 8.5), F)]
+    # The back: eight straps climbing from the seat's end to above the block, the side tubes stepping with them.
+    for i in range(8):
+        z, y = 7 + i * 1.05, seat + 0.4 + i * 1.45
+        head.append(box((2, y, z), (14, y + 1.1, z + 1.2), "blue" if i in (5, 6) else "white"))
+        head += [box((1, y - 0.3, z), (2, y + 1.4, z + 1.25), F), box((14, y - 0.3, z), (15, y + 1.4, z + 1.25), F)]
+    head.append(box((1, seat + 0.4 + 8 * 1.45, 15.4), (15, seat + 1.4 + 8 * 1.45, 16.4), F))
+    # The back's prop down to the ground behind.
+    head += [box((1.5, 0, 14), (2.5, seat + 6, 15), F), box((13.5, 0, 14), (14.5, seat + 6, 15), F)]
+    lm("lounger_head", head)
+    piece_state("pool_lounger", ["lounger_foot", "lounger_head"])
 
 # ---- The Mall's polish: shop signs, concourse furniture, skylights, banners, escalators ---------------------------
 
@@ -2800,7 +2850,7 @@ def trunk(x, y):
     return c
 
 
-def frond(along_y):
+def mall_frond(along_y):
     """A palm frond seen from above: a pale rib down its length, leaflets off it, too green, dusty at the tips."""
     def fn(x, y):
         u, v = (x, y) if along_y else (y, x)
@@ -2931,7 +2981,7 @@ def mall_polish_assets():
 
     # The furniture.
     for name, fn in (("mall_slats", slats), ("mall_bin", bin_steel), ("mall_kiosk", kiosk), ("mall_map", mall_map), ("mall_pot", pot),
-                     ("mall_trunk", trunk), ("mall_frond_ns", frond(True)), ("mall_frond_ew", frond(False)), ("mall_skylight", skylight),
+                     ("mall_trunk", trunk), ("mall_frond_ns", mall_frond(True)), ("mall_frond_ew", mall_frond(False)), ("mall_skylight", skylight),
                      ("mall_banner_top", banner(True)), ("mall_banner", banner(False)), ("mall_wet_floor", wet_floor)):
         tex(name, fn)
     D = {"particle": rf + "mall_chrome", "chrome": rf + "mall_chrome", "slats": rf + "mall_slats", "bin": rf + "mall_bin",

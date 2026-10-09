@@ -35,4 +35,10 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.AthanorBlockEntity>> ATHANOR =
             BLOCK_ENTITIES.register("athanor", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.AthanorBlockEntity::new,
                     ModBlocks.ATHANOR.get()).build(null));
+
+    /** A Blight cocoon: its victim and when it hatches. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightCocoonBlockEntity>> BLIGHT_COCOON =
+            BLOCK_ENTITIES.register("blight_cocoon", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightCocoonBlockEntity::new,
+                    ModBlocks.BLIGHT_COCOON.get()).build(null));
 }

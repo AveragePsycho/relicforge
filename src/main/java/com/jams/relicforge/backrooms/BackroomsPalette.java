@@ -194,6 +194,7 @@ public final class BackroomsPalette {
             case Tile.PRODUCT -> ModBlocks.LINE_GOODS.get().defaultBlockState().setValue(ProductBlock.VARIANT, Math.min(9, v));
             case Tile.HOTEL_FIXTURE -> piece(ModBlocks.HOTEL_FIXTURE.get().defaultBlockState(), v); // rf172
             case Tile.POOL_FIXTURE -> piece(ModBlocks.POOL_FIXTURE.get().defaultBlockState(), v); // rf176
+            case Tile.LOUNGER -> piece(ModBlocks.POOL_LOUNGER.get().defaultBlockState(), v); // rf180
             case Tile.MALL_DECOR -> piece(ModBlocks.MALL_DECOR.get().defaultBlockState(), v);
             case Tile.MALL_SIGN -> piece((Tile.signLit(code) ? ModBlocks.MALL_SIGN_LIT : ModBlocks.MALL_SIGN).get().defaultBlockState(), v & 63);
             // rf165

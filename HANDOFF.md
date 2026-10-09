@@ -3700,7 +3700,93 @@ Jams: the Pool Rooms' ambience should be more melancholic and calm; the washing 
   noise (the "wash") is gone. The far-off drip and splash stay. A copy: /mnt/project-files/backrooms/v12/pool_ambience.ogg.
   Not heard in game.
 
-## rf182: the Mall, polished into a whole place
+## rf179: the Blight, step 3: hunting, mutations, the Hive's alert, spread by wounds
+
+Step 3 of project files `blight/blight-design.md`. Numbers in `core/blight/Behaviour` (`BlightBehaviourTest`, 4).
+- **Hostility shim** (`blight/BlightGoals`): every blighted mob (not Facsimiles, which keep their own combat) gets
+  `Hunt` (nearest player, else nearest creature not of its Hive; other Hives are prey, so Hives fight). Mobs that
+  aren't `Enemy` and have no `MeleeAttackGoal` also get `Strike` (chase and hit; `baseMelee` = 2 x the Blight's damage
+  scaling when they have no attack-damage attribute). Brain mobs get `ATTACK_TARGET` set (`BlightBehaviour.shimBrain`).
+  Blighted mobs can't target their own Hive, infected kin included.
+- **Mutations** (`blight/BlightBehaviour`): CROWN finds lost prey again within 12 to 32 blocks, through walls; COMB +4
+  armour and regrows health from lit cells (3 to 8; each hit of 2+ breaks one for good, in persistent data);
+  RESIN spit at 3 to 16 blocks (slow, burn); REACH strikes at up to 4.5 to 7 blocks; CORE takes x1.25 damage and fires
+  a light pulse within 10; TETHER yanks prey in within 10 and carries alerts 16 blocks farther, instantly; BLOOM cuts
+  frontal damage to 40% except just after it strikes; BUDDING drops a bud at half health (once) and 2 to 4 on death
+  (babies where the type has them, half strain, never bud, drop nothing). Effects are dust-particle lines in the hive
+  colour; no new entities.
+- **The Hive's alert** (`blight/HiveMind`): a blighted mob targeting a player, or hit by one, alerts every mob of its
+  Hive within 24 blocks. Each flares after a ripple delay (1.5 ticks a block), stands frozen for one beat (40 ticks;
+  target cleared, navigation stopped), then is sent at the player. Once per Hive and player every 200 ticks.
+  `BlightAlertPacket` (protocol 46) makes the client flash then glare (`ClientBlight.alerted`, `BlightLayer.glow`).
+- **Spread**: a melee wound from a blighted mob infects 20% of the time at 3/4 strain (same aspect), game rule
+  `relicforgeBlightSpread` (on). With no Hives yet, nothing stops a spread but killing; turn the rule off to test calmly.
+- Not playtested. Next: step 4 (Hives: Heart, territory, cocooned victims, collapse), which also gives "a Hive" its
+  real meaning (now it's every blighted mob of one aspect in one dimension).
+
+## rf180: pool loungers two blocks long, reclined
+
+Jams (with a photo of a strap lounger): rework the pool lounger to be two blocks long and reclined like the photo.
+- New block `pool_lounger` (a `BackroomsFurnitureBlock`, Tile kind 78 `LOUNGER`, parts `LOUNGER_FOOT`/`LOUNGER_HEAD`,
+  facing the way the feet point): a white tubular frame, vinyl straps across (a few blue), arms, the back reclined in
+  eight climbing straps with a prop behind. Models `lounger_foot`/`lounger_head` in `gen_backrooms_levels.rf180_assets`.
+- Halls put them along the south deck (foot then head, the head toward the wall); lidos along their south side (head
+  against the wall, skipped where the head would block a door). The old one-block lounger part of `pool_fixture` now
+  shows the foot model and isn't placed. Previews: /mnt/project-files/backrooms/v12/lounger_side.png, loungers2.png.
+
+## rf181: boiler plant belts run from the start; workshop noise stays on its floor
+
+Jams: goods on the Boiler Rooms' conveyor belts don't move, and the workshops' noise carries too far; it should only be
+heard on the same floor, with just steam hissing in the pipes from above or below.
+- Goods, chutes and press rams only started on a random tick (about a minute on average, and goods queue behind
+  unstarted ones), because worldgen writes blocks straight into sections where `onPlace` never runs.
+  `BackroomsChunkGenerator.fillFromNoise` now schedules a tick in the proto chunk for each of them (`runs`), so a plant
+  is moving as soon as its chunk loads. Chutes and press rams also start from `onPlace` (shifts redraw with `setBlock`).
+- New `PlantSound`: every sound `MachineBlock`, `ProcessingBlock` and `ProductBlock` make goes through it. Server sounds
+  are sent only to players on the same floor (`floorDiv(y, BoilerLevel.STOREY)`); a player one floor up or down gets,
+  one time in four, a quiet low `FIRE_EXTINGUISH` hiss instead. Client running noise (animateTick) checks the local
+  player's floor the same way (`ClientHooks.localPlayer` via DistExecutor), with a rarer hiss through the slab.
+- Not playtested.
+
+## rf182: the Blight, step 4: Hives
+
+Step 4 of project files `blight/blight-design.md`. Numbers in `core/blight/HiveGrowth` (`BlightHiveTest`, 5).
+- **The Blight never fights itself** (Jams: Hive members were killing each other instead of growing the Hive). Anything
+  carrying the Blight, infected or blighted, of any Hive, can't target anything else that carries it
+  (`HiveMind.kin`, `BlightBehaviour.onChangeTarget`); blows between them are cancelled (`onAttack`, so no grudge
+  starts); a brain's `ATTACK_TARGET`/`ANGRY_AT` or a neutral mob's anger at kin is dropped (`forgive`). The likely
+  cause in rf179: the loose hive id was per aspect, and aspect changes with height and water, so one herd could split
+  into two Hives that hunted each other. The loose Blight is now one Hive per dimension. Hive wars are gone for now.
+- **Blocks** (`blight/block`, textures and models from `tools/gen_blight_blocks.py`): `blight_heart` (hardness 30,
+  light 12), `blight_chitin`, `blight_comb`, `blight_vein` (a `MultifaceBlock`, grows into air, drops nothing),
+  `blight_cocoon` (block entity: victim type, Hive, hatch time). Each has an `aspect` property (0 to 14); its lit
+  overlay (tint 0) takes the Hive's colour (`ClientRegistration.registerBlockColors`). Flakes drift up off them.
+- **`blight/Hives`** (SavedData per level, `relicforge_blight_hives`): Hive = id, Heart, aspect, start strain, born,
+  food, veins (oldest first), cocoons. Every 40 ticks for a loaded Heart: veins creep out (front widens with their
+  count, up to the territory radius 24 + food, max 96, 32 up and down); creatures that linger 600 ticks inside catch
+  the Blight into this Hive; its blighted grow with its strain (`Blight.restrain`), walk back when outside with no
+  target, weaken and take 1 damage per 2 s past radius + 16, and get Strength I and Resistance I near the Heart.
+- **Victims**: a creature killed by one of the Hive's blighted inside its territory drops nothing; a cocoon grows where
+  it fell, feeds the Hive (1, or 3 if over 20 max health) and hatches it blighted after 1200 ticks if the Hive lives.
+- **Spread**: food 20+ and a day old, a Hive seeds another 128 to 224 blocks off (costs 15). **Seeding**: once the
+  world is unlocked (a Mutant Facsimile killed, or a player at level 20; kept on the overworld's list), every 1200
+  ticks each player has a 1 in 40 chance of a Hive 48 to 96 blocks away, at least 12 under the surface. Never within
+  512 of overworld spawn, 80 of another Hive, past `relicforgeBlightMaxHives` (3) within 512, near any block entity
+  (a crude "someone built here"), in unloaded ground or on Peaceful. Game rule `relicforgeBlightHives` stops both.
+- **Strain** starts from nearby players (`HiveGrowth.level` adds Paragon levels past 60 at 40,000 XP each; the highest
+  nudged toward the average; 1.5 strain per level past 20), plus 2 a day and 1 per 4 food.
+- **The Heart**: hitting it alerts the Hive; breaking it (or anything removing it) collapses the Hive: infected kin
+  are cleansed, blighted below strain 30 die, deeper ones burn out back to normal (on fire, Weakness II), cocoons go,
+  veins recede newest first (6 a tick), nearby Hives lose 5 start strain, the breaker gets 300 + 20 x strain
+  Assimilation XP and vanilla XP. Relic loot and ichor are step 5.
+- `Blight.hiveOf` now gives the Hive whose territory a creature stands in; `infect`/`blight` take a hive id (wounds and
+  buds keep the parent's). Commands: `/relicforge blight hive [strain]` (grows one 5 blocks ahead, no rules),
+  `/relicforge blight hives`, `/relicforge blight feed <n>`. Preview: project files `blight/step4_hive.png`.
+- Not playtested. Not done from the design: carriers walking out to seed (it seeds directly), victims dragged to the
+  Heart (cocooned where they fall), player death bait, sickly light/fog/sound in territory, Heart defences. Next:
+  step 5 (rewards: ichor, relic drops by strain, XP; then Amalgams and the Hive Lord).
+
+## rf183: the Mall, polished into a whole place
 
 Jams: put some love into the Mall; review its texturing and overall design so it feels like a fully fledged, polished
 dimension. Before/after renders: /mnt/project-files/backrooms/mall-polish/ (`compare_*.png`). Not run in game.

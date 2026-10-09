@@ -1,0 +1,558 @@
+package com.jams.relicforge.blight;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.blight.block.BlightBlocks;
+import com.jams.relicforge.blight.block.BlightCocoonBlockEntity;
+import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.HiveGrowth;
+import com.jams.relicforge.core.blight.Strain;
+import com.jams.relicforge.entity.MutantFacsimile;
+import com.jams.relicforge.registry.ModBlocks;
+import com.jams.relicforge.stats.StatService;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Hives (step 4 of project files blight/blight-design.md), one list per level. A Hive is a Heart in a small grown
+ * chamber and the territory round it. Its veins creep out over the territory; creatures that linger in it catch the
+ * Blight; its blighted stay near it, weaken when they stray and fight hardest by the Heart; what they kill in it is
+ * cocooned and comes back blighted, feeding the Hive, which grows, gets stronger and seeds new Hives. Break the Heart
+ * and it collapses: its creatures die or burn out, its veins recede, and the Hives round it weaken.
+ *
+ * <p>Hives appear on their own once the world is ready (the first Mutant killed, or a player at level 20): rarely, far
+ * from spawn and deep underground, near a player (Jams's answers 2A and 5).
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Hives extends SavedData {
+    private static final String NAME = RelicForge.MODID + "_blight_hives";
+
+    /** Whether Hives grow and spread on their own (game rule {@code relicforgeBlightHives}, on). */
+    public static final GameRules.Key<GameRules.BooleanValue> NATURAL = GameRules.register("relicforgeBlightHives",
+            GameRules.Category.MOBS, GameRules.BooleanValue.create(true));
+    /** Most Hives within 512 blocks of one another (game rule {@code relicforgeBlightMaxHives}). */
+    public static final GameRules.Key<GameRules.IntegerValue> MAX = GameRules.register("relicforgeBlightMaxHives",
+            GameRules.Category.MOBS, GameRules.IntegerValue.create(HiveGrowth.MAX_PER_REGION));
+
+    /** In persistent data: ticks a creature has lingered in a territory; a victim the Hive took (it drops nothing). */
+    static final String EXPOSURE = "relicforge_blight_exposure", TAKEN = "relicforge_blight_taken";
+
+    /** One Hive. */
+    public static final class Hive {
+        public final long id;
+        public final BlockPos heart;
+        public final Aspect aspect;
+        int start;
+        final long born;
+        int food;
+        /** Veins it has grown, oldest first (they recede newest first). */
+        final Deque<BlockPos> veins = new ArrayDeque<>();
+        final List<BlockPos> cocoons = new ArrayList<>();
+
+        Hive(long id, BlockPos heart, Aspect aspect, int start, long born, int food) {
+            this.id = id;
+            this.heart = heart;
+            this.aspect = aspect;
+            this.start = start;
+            this.born = born;
+            this.food = food;
+        }
+
+        public int strain(long now) {
+            return HiveGrowth.strain(start, now - born, food);
+        }
+
+        public int radius() {
+            return HiveGrowth.radius(food);
+        }
+
+        public int food() {
+            return food;
+        }
+
+        public boolean holds(double x, double y, double z) {
+            return HiveGrowth.inside(x - heart.getX() - 0.5, y - heart.getY(), z - heart.getZ() - 0.5, radius());
+        }
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putLong("Id", id);
+            t.putLong("Heart", heart.asLong());
+            t.putString("Aspect", aspect.id());
+            t.putInt("Start", start);
+            t.putLong("Born", born);
+            t.putInt("Food", food);
+            t.putLongArray("Veins", veins.stream().mapToLong(BlockPos::asLong).toArray());
+            t.putLongArray("Cocoons", cocoons.stream().mapToLong(BlockPos::asLong).toArray());
+            return t;
+        }
+
+        static Hive load(CompoundTag t) {
+            Hive h = new Hive(t.getLong("Id"), BlockPos.of(t.getLong("Heart")), Aspect.byId(t.getString("Aspect")), t.getInt("Start"),
+                    t.getLong("Born"), t.getInt("Food"));
+            for (long p : t.getLongArray("Veins")) h.veins.add(BlockPos.of(p));
+            for (long p : t.getLongArray("Cocoons")) h.cocoons.add(BlockPos.of(p));
+            return h;
+        }
+    }
+
+    private final List<Hive> hives = new ArrayList<>();
+    /** Veins of dead Hives, still receding (newest first). */
+    private final Deque<BlockPos> receding = new ArrayDeque<>();
+    /** Whether the world is ready for the Blight (kept on the overworld's list). */
+    private boolean unlocked;
+
+    public static Hives of(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(Hives::load, Hives::new, NAME);
+    }
+
+    public List<Hive> all() {
+        return List.copyOf(hives);
+    }
+
+    public Hive byId(long id) {
+        for (Hive h : hives) if (h.id == id) return h;
+        return null;
+    }
+
+    /** The Hive whose territory holds ({@code x}, {@code y}, {@code z}), the nearest Heart if several do. */
+    public Hive at(double x, double y, double z) {
+        Hive best = null;
+        double bd = Double.MAX_VALUE;
+        for (Hive h : hives) {
+            if (!h.holds(x, y, z)) continue;
+            double d = h.heart.distToCenterSqr(x, y, z);
+            if (d < bd) {
+                bd = d;
+                best = h;
+            }
+        }
+        return best;
+    }
+
+    public Hive nearest(BlockPos pos) {
+        Hive best = null;
+        double bd = Double.MAX_VALUE;
+        for (Hive h : hives) {
+            double d = h.heart.distSqr(pos);
+            if (d < bd) {
+                bd = d;
+                best = h;
+            }
+        }
+        return best;
+    }
+
+    public static boolean unlocked(ServerLevel any) {
+        return of(any.getServer().overworld()).unlocked;
+    }
+
+    static void unlock(ServerLevel any) {
+        Hives o = of(any.getServer().overworld());
+        if (!o.unlocked) {
+            o.unlocked = true;
+            o.setDirty();
+        }
+    }
+
+    // --- growing a Hive -----------------------------------------------------------------------------------
+
+    /** Grows a Hive with its Heart at {@code pos}: the chamber, the Heart, the record. */
+    public static Hive create(ServerLevel level, BlockPos pos, int start) {
+        Aspect aspect = Aspect.of(level.dimension().location().toString(), pos.getY(), !level.getFluidState(pos).isEmpty());
+        RandomSource rng = level.getRandom();
+        Hive h = new Hive(rng.nextLong(), pos.immutable(), aspect, Math.max(0, start), level.getGameTime(), 0);
+        chamber(level, h);
+        Hives hs = of(level);
+        hs.hives.add(h);
+        hs.setDirty();
+        level.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2, 0.5f);
+        return h;
+    }
+
+    /** The chamber: natural rock carved hollow round the Heart, lined with chitin and comb. Nothing built is touched. */
+    private static void chamber(ServerLevel level, Hive h) {
+        int a = h.aspect.ordinal();
+        RandomSource rng = level.getRandom();
+        BlockPos c = h.heart;
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-4, -2, -4), c.offset(4, 4, 4))) {
+            double dx = p.getX() - c.getX(), dy = (p.getY() - c.getY() - 1) * 1.25, dz = p.getZ() - c.getZ();
+            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (d > 3.8) continue;
+            BlockState s = level.getBlockState(p);
+            boolean natural = s.isAir() || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER)
+                    || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(net.minecraft.world.level.block.Blocks.GRAVEL)
+                    || s.is(BlockTags.TERRACOTTA) || s.is(net.minecraft.world.level.block.Blocks.END_STONE);
+            if (!natural || !level.getFluidState(p).isEmpty() || level.getBlockEntity(p) != null) continue;
+            if (p.getY() < c.getY()) {
+                level.setBlock(p, (rng.nextInt(3) == 0 ? ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, a)
+                        : ModBlocks.BLIGHT_CHITIN.get().defaultBlockState()), 2);
+            } else if (d <= 2.7) {
+                if (!s.isAir()) level.setBlock(p, net.minecraft.world.level.block.Blocks.CAVE_AIR.defaultBlockState(), 2);
+            } else if (!s.isAir()) {
+                level.setBlock(p, (rng.nextInt(3) == 0 ? ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, a)
+                        : ModBlocks.BLIGHT_CHITIN.get().defaultBlockState()), 2);
+            }
+        }
+        level.setBlock(c, ModBlocks.BLIGHT_HEART.get().defaultBlockState().setValue(BlightBlocks.ASPECT, a), 3);
+    }
+
+    // --- the Heart -------------------------------------------------------------------------------------------
+
+    private static final Map<Long, ServerPlayer> BREAKERS = new HashMap<>();
+
+    /** A player hits the Heart: the territory turns on them. */
+    public static void heartStruck(ServerLevel level, BlockPos pos, Player player) {
+        Hive h = heartAt(level, pos);
+        if (h == null || player.isCreative() || player.isSpectator()) return;
+        double r = h.radius();
+        Mob source = level.getNearestEntity(Mob.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat()
+                        .ignoreLineOfSight().ignoreInvisibilityTesting().selector(e -> HiveMind.inHive(e, h.id)),
+                null, pos.getX(), pos.getY(), pos.getZ(), new AABB(pos).inflate(r, HiveGrowth.HEIGHT, r));
+        if (source != null) HiveMind.alert(source, Blight.get(source), player);
+    }
+
+    /** Who is breaking the Heart at {@code pos}, for the reward when it goes. */
+    public static void breaking(ServerLevel level, BlockPos pos, Player player) {
+        if (player instanceof ServerPlayer sp) BREAKERS.put(pos.asLong(), sp);
+    }
+
+    /** The Heart at {@code pos} is gone (broken, blown up, replaced): the Hive collapses. */
+    public static void heartGone(ServerLevel level, BlockPos pos) {
+        Hive h = heartAt(level, pos);
+        ServerPlayer by = BREAKERS.remove(pos.asLong());
+        if (h != null) collapse(level, h, by);
+    }
+
+    private static Hive heartAt(ServerLevel level, BlockPos pos) {
+        for (Hive h : of(level).hives) if (h.heart.equals(pos)) return h;
+        return null;
+    }
+
+    /** The Hive dies. */
+    public static void collapse(ServerLevel level, Hive h, ServerPlayer by) {
+        Hives hs = of(level);
+        if (!hs.hives.remove(h)) return;
+        long now = level.getGameTime();
+        int strain = h.strain(now);
+        // Its creatures: the newly turned die with it, the deeper ones burn out back into what they were.
+        double r = h.radius() * 1.5 + HiveGrowth.STRAY;
+        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(r, HiveGrowth.HEIGHT + 16, r),
+                m -> { Blight.State s = Blight.get(m); return s != null && s.hive() == h.id; })) {
+            Blight.State s = Blight.get(m);
+            if (s.stage() == Strain.INFECTED) Blight.clear(m);
+            else if (s.strain() < Strain.DEEP_FROM) m.kill();
+            else {
+                Blight.clear(m);
+                m.setSecondsOnFire(5);
+                m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600, 1));
+            }
+        }
+        for (BlockPos p : h.cocoons) if (level.getBlockState(p).is(ModBlocks.BLIGHT_COCOON.get())) level.removeBlock(p, false);
+        // Newest veins first.
+        for (BlockPos p : h.veins) hs.receding.addFirst(p);
+        // The Hives round it weaken: the front gets weaker where you fight it.
+        for (Hive o : hs.hives) {
+            if (o.heart.distSqr(h.heart) <= (double) HiveGrowth.REGION * HiveGrowth.REGION) o.start = Math.max(0, o.start - 5);
+        }
+        hs.setDirty();
+        level.playSound(null, h.heart, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 3, 0.6f);
+        if (by != null) {
+            StatService.award(by, 300 + strain * 20L);
+            ExperienceOrb.award(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), 50 + strain);
+        }
+        Component msg = Component.translatable("blight.relicforge.hive_dies");
+        for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(h.heart, h.radius() + 32)) p.displayClientMessage(msg, true);
+    }
+
+    // --- victims ----------------------------------------------------------------------------------------------
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onDeath(LivingDeathEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (!(victim.level() instanceof ServerLevel level)) return;
+        if (victim instanceof MutantFacsimile) unlock(level);
+        if (!(victim instanceof Mob mob) || Blight.get(mob) != null || !Blight.canTake(mob) || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
+        Entity killer = event.getSource().getEntity();
+        if (!(killer instanceof Mob k)) return;
+        Blight.State ks = Blight.get(k);
+        if (ks == null || ks.stage() < Strain.BLIGHTED) return;
+        Hives hs = of(level);
+        Hive h = hs.byId(ks.hive());
+        if (h == null || !h.holds(mob.getX(), mob.getY(), mob.getZ())) return;
+        BlockPos at = cocoonSpot(level, mob.blockPosition());
+        if (at == null) return;
+        mob.getPersistentData().putBoolean(TAKEN, true);
+        level.setBlock(at, ModBlocks.BLIGHT_COCOON.get().defaultBlockState().setValue(BlightBlocks.ASPECT, h.aspect.ordinal()), 3);
+        if (level.getBlockEntity(at) instanceof BlightCocoonBlockEntity be) {
+            ResourceLocation type = EntityType.getKey(mob.getType());
+            be.setup(type.toString(), h.id, level.getGameTime() + HiveGrowth.HATCH);
+        }
+        h.cocoons.add(at.immutable());
+        h.food += HiveGrowth.food(mob.getMaxHealth());
+        hs.setDirty();
+        level.playSound(null, at, SoundEvents.WOOL_PLACE, SoundSource.HOSTILE, 1, 0.5f);
+    }
+
+    private static BlockPos cocoonSpot(ServerLevel level, BlockPos feet) {
+        for (int dy = 0; dy <= 2; dy++) {
+            for (BlockPos p : new BlockPos[]{feet.above(dy), feet.above(dy).north(), feet.above(dy).south(), feet.above(dy).east(), feet.above(dy).west()}) {
+                BlockState s = level.getBlockState(p);
+                if ((s.isAir() || s.is(ModBlocks.BLIGHT_VEIN.get())) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) return p;
+            }
+        }
+        return null;
+    }
+
+    @SubscribeEvent
+    public static void onDrops(LivingDropsEvent event) {
+        if (event.getEntity().getPersistentData().getBoolean(TAKEN)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onExperience(LivingExperienceDropEvent event) {
+        if (event.getEntity().getPersistentData().getBoolean(TAKEN)) event.setDroppedExperience(0);
+    }
+
+    /** A cocoon's time is up: its victim comes back out, blighted, if its Hive still lives. */
+    public static void hatch(ServerLevel level, BlockPos pos, String type, long hiveId) {
+        Hives hs = of(level);
+        Hive h = hs.byId(hiveId);
+        level.removeBlock(pos, false);
+        if (h == null) return;
+        h.cocoons.remove(pos);
+        hs.setDirty();
+        Entity e = EntityType.byString(type).map(t -> t.create(level)).orElse(null);
+        if (!(e instanceof Mob mob)) return;
+        mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+        if (!level.addFreshEntity(mob)) return;
+        Blight.blight(mob, h.strain(level.getGameTime()), h.aspect, h.id);
+        level.playSound(null, pos, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1, 0.6f);
+    }
+
+    // --- every few seconds ----------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        Hives hs = of(level);
+        long now = level.getGameTime();
+        // Dead Hives' veins recede, a few a tick.
+        for (int i = 0; i < 6 && !hs.receding.isEmpty(); i++) {
+            BlockPos p = hs.receding.pollFirst();
+            if (level.isLoaded(p) && level.getBlockState(p).is(ModBlocks.BLIGHT_VEIN.get())) level.removeBlock(p, false);
+            hs.setDirty();
+        }
+        if (now % 40 == 0) {
+            for (Hive h : List.copyOf(hs.hives)) {
+                if (!level.isLoaded(h.heart)) continue;
+                if (!level.getBlockState(h.heart).is(ModBlocks.BLIGHT_HEART.get())) {
+                    collapse(level, h, null);
+                    continue;
+                }
+                tick(level, hs, h, now);
+            }
+        }
+        if (now % HiveGrowth.SEED_EVERY == 0) seed(level, hs);
+    }
+
+    private static void tick(ServerLevel level, Hives hs, Hive h, long now) {
+        int strain = h.strain(now), r = h.radius();
+        veins(level, hs, h, r);
+        double reach = r + HiveGrowth.STRAY + 16;
+        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(reach, HiveGrowth.HEIGHT, reach))) {
+            Blight.State s = Blight.get(m);
+            boolean inside = h.holds(m.getX(), m.getY(), m.getZ());
+            if (s == null) {
+                // Lingering in the territory: it catches the Blight.
+                if (!inside || !Blight.canTake(m)) continue;
+                int t = m.getPersistentData().getInt(EXPOSURE) + 40;
+                if (t >= HiveGrowth.INDUCTION) {
+                    m.getPersistentData().remove(EXPOSURE);
+                    Blight.infect(m, strain, h.aspect, h.id);
+                } else m.getPersistentData().putInt(EXPOSURE, t);
+                continue;
+            }
+            if (s.hive() != h.id || s.stage() < Strain.BLIGHTED) continue;
+            if (strain - s.strain() >= 5) Blight.restrain(m, strain); // it grows with its Hive
+            double dx = m.getX() - h.heart.getX() - 0.5, dz = m.getZ() - h.heart.getZ() - 0.5;
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d > r + HiveGrowth.STRAY) {
+                // Cut off from the Hive: it weakens and burns out.
+                m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
+                m.hurt(m.damageSources().magic(), 1);
+            }
+            if (d > r && m.getTarget() == null) {
+                m.getNavigation().moveTo(h.heart.getX() + 0.5, h.heart.getY(), h.heart.getZ() + 0.5, 1.0);
+            } else if (d <= r * HiveGrowth.CORE_SHARE) {
+                // By the Heart it fights hardest.
+                m.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 60, 0, true, false));
+                m.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, true, false));
+            }
+        }
+        if (level.getGameRules().getBoolean(NATURAL) && HiveGrowth.readyToSpread(h.food, now - h.born)) spread(level, hs, h);
+    }
+
+    /** Veins creep out from the Heart: the front widens as they grow, up to the territory's edge. */
+    private static void veins(ServerLevel level, Hives hs, Hive h, int r) {
+        if (h.veins.size() >= HiveGrowth.veins(r)) return;
+        RandomSource rng = level.getRandom();
+        double front = Math.min(r, 5 + Math.sqrt(h.veins.size()) * 1.6);
+        var vein = ModBlocks.BLIGHT_VEIN.get();
+        for (int i = 0; i < HiveGrowth.VEINS_PER_TICK; i++) {
+            double a = rng.nextDouble() * Math.PI * 2, d = Math.sqrt(rng.nextDouble()) * front;
+            int x = h.heart.getX() + (int) Math.round(Math.cos(a) * d), z = h.heart.getZ() + (int) Math.round(Math.sin(a) * d);
+            int y0 = h.heart.getY() + rng.nextInt(17) - 8;
+            for (int k = 0; k < 16; k++) {
+                BlockPos p = new BlockPos(x, y0 - k, z);
+                if (!level.isLoaded(p)) break;
+                BlockState s = level.getBlockState(p);
+                if (!s.isAir() || !level.getFluidState(p).isEmpty()) continue;
+                BlockState grown = vein.grown(level, p, h.aspect.ordinal());
+                if (grown == null) continue;
+                level.setBlock(p, grown, 2);
+                h.veins.addLast(p.immutable());
+                hs.setDirty();
+                break;
+            }
+        }
+    }
+
+    /** A well-fed Hive seeds another some way off. */
+    private static void spread(ServerLevel level, Hives hs, Hive h) {
+        RandomSource rng = level.getRandom();
+        double a = rng.nextDouble() * Math.PI * 2;
+        int d = HiveGrowth.SPREAD_MIN + rng.nextInt(HiveGrowth.SPREAD_MAX - HiveGrowth.SPREAD_MIN + 1);
+        BlockPos site = site(level, hs, h.heart.getX() + (int) (Math.cos(a) * d), h.heart.getZ() + (int) (Math.sin(a) * d), h.heart.getY());
+        if (site == null) return;
+        h.food -= HiveGrowth.SPREAD_COST;
+        hs.setDirty();
+        create(level, site, h.strain(level.getGameTime()) * 3 / 4);
+    }
+
+    /** Now and then the world grows a Hive near a player who is far enough out, once the world is ready. */
+    private static void seed(ServerLevel level, Hives hs) {
+        if (!unlocked(level)) {
+            for (ServerPlayer p : level.players()) {
+                if (HiveGrowth.level(StatService.xp(p)) >= HiveGrowth.UNLOCK_LEVEL) {
+                    unlock(level);
+                    break;
+                }
+            }
+            if (!unlocked(level)) return;
+        }
+        if (!level.getGameRules().getBoolean(NATURAL) || level.getDifficulty() == Difficulty.PEACEFUL) return;
+        RandomSource rng = level.getRandom();
+        for (ServerPlayer p : level.players()) {
+            if (p.isCreative() || p.isSpectator() || rng.nextDouble() >= HiveGrowth.SEED_CHANCE) continue;
+            double a = rng.nextDouble() * Math.PI * 2;
+            int d = 48 + rng.nextInt(49);
+            BlockPos site = site(level, hs, p.getBlockX() + (int) (Math.cos(a) * d), p.getBlockZ() + (int) (Math.sin(a) * d), p.getBlockY());
+            if (site == null) continue;
+            List<Integer> levels = new ArrayList<>();
+            for (ServerPlayer q : level.players()) if (q.blockPosition().closerThan(site, 128)) levels.add(HiveGrowth.level(StatService.xp(q)));
+            create(level, site, HiveGrowth.startStrain(HiveGrowth.meets(levels.stream().mapToInt(Integer::intValue).toArray())));
+        }
+    }
+
+    /**
+     * Where a Hive could take root in the column at ({@code x}, {@code z}): a cave pocket at least
+     * {@link HiveGrowth#SEED_DEPTH} under the surface, far enough from spawn and other Hives, in loaded ground with
+     * nothing built near it. Null if there's nowhere.
+     */
+    static BlockPos site(ServerLevel level, Hives hs, int x, int z, int nearY) {
+        if (!level.isLoaded(new BlockPos(x, nearY, z))) return null;
+        if (level.dimension() == Level.OVERWORLD
+                && level.getSharedSpawnPos().distSqr(new BlockPos(x, level.getSharedSpawnPos().getY(), z)) < (double) HiveGrowth.SPAWN_CLEAR * HiveGrowth.SPAWN_CLEAR) return null;
+        int near = 0;
+        for (Hive o : hs.hives) {
+            double dx = o.heart.getX() - x, dz = o.heart.getZ() - z;
+            double dd = dx * dx + dz * dz;
+            if (dd < (double) HiveGrowth.APART * HiveGrowth.APART) return null;
+            if (dd < (double) HiveGrowth.REGION * HiveGrowth.REGION) near++;
+        }
+        if (near >= level.getGameRules().getInt(MAX)) return null;
+        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        if (level.dimension() != Level.OVERWORLD) top = Math.min(top, nearY + 24);
+        for (int y = top - HiveGrowth.SEED_DEPTH; y > level.getMinBuildHeight() + 6; y--) {
+            BlockPos p = new BlockPos(x, y, z);
+            if (!level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir()) continue;
+            if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) continue;
+            if (built(level, p)) return null;
+            return p;
+        }
+        return null;
+    }
+
+    /** Whether anything with a block entity (chests, furnaces, beds) is within 12 blocks: someone's been here. */
+    private static boolean built(ServerLevel level, BlockPos p) {
+        for (BlockPos q : BlockPos.betweenClosed(p.offset(-12, -6, -12), p.offset(12, 6, 12))) {
+            if (level.getBlockState(q).hasBlockEntity()) return true;
+        }
+        return false;
+    }
+
+    // --- saving -------------------------------------------------------------------------------------------
+
+    @Override
+    public CompoundTag save(CompoundTag tag) {
+        ListTag list = new ListTag();
+        for (Hive h : hives) list.add(h.save());
+        tag.put("Hives", list);
+        tag.putLongArray("Receding", receding.stream().mapToLong(BlockPos::asLong).toArray());
+        tag.putBoolean("Unlocked", unlocked);
+        return tag;
+    }
+
+    static Hives load(CompoundTag tag) {
+        Hives hs = new Hives();
+        for (Tag t : tag.getList("Hives", Tag.TAG_COMPOUND)) hs.hives.add(Hive.load((CompoundTag) t));
+        for (long p : tag.getLongArray("Receding")) hs.receding.add(BlockPos.of(p));
+        hs.unlocked = tag.getBoolean("Unlocked");
+        return hs;
+    }
+
+    /** Debug: feeds the Hive. */
+    public void feed(Hive h, int food) {
+        h.food = Math.max(0, h.food + food);
+        setDirty();
+    }
+}

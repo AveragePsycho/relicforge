@@ -8,7 +8,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -90,8 +89,8 @@ public class ProductBlock extends Block {
         if (there.getBlock() instanceof ProcessingBlock && ProcessingBlock.piece(there) == Tile.LINE_END_TOP) {
             // Into the hatch, through the curtain. Something on the other side takes it.
             level.removeBlock(pos, false);
-            level.playSound(null, next, SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.BLOCKS, 0.9f, 0.5f);
-            level.playSound(null, next, SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.5f);
+            PlantSound.play(level, next, SoundEvents.HONEY_BLOCK_SLIDE, 0.9f, 0.5f);
+            PlantSound.play(level, next, SoundEvents.WOODEN_TRAPDOOR_CLOSE, 0.5f, 0.5f);
             return;
         }
         BlockState onto = level.getBlockState(next.below());
@@ -99,8 +98,8 @@ public class ProductBlock extends Block {
             int goods = state.getValue(VARIANT);
             if (ProcessingBlock.piece(onto) == Tile.LINE_BLADE) {
                 int cut = BoilerLevel.cut(goods);
-                level.playSound(null, next, SoundEvents.SLIME_SQUISH, SoundSource.BLOCKS, 0.9f, 0.5f);
-                level.playSound(null, next, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.6f, 0.5f);
+                PlantSound.play(level, next, SoundEvents.SLIME_SQUISH, 0.9f, 0.5f);
+                PlantSound.play(level, next, SoundEvents.SHEEP_SHEAR, 0.6f, 0.5f);
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PINK_TERRACOTTA.defaultBlockState()),
                         next.getX() + 0.5, next.getY() + 0.3, next.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 0.05);
                 goods = cut;
@@ -117,7 +116,7 @@ public class ProductBlock extends Block {
     static void stamp(ServerLevel level, BlockPos pos, BlockState state) {
         int goods = state.getValue(VARIANT), pressed = BoilerLevel.press(goods);
         if (pressed != goods) level.setBlock(pos, state.setValue(VARIANT, pressed), Block.UPDATE_ALL);
-        level.playSound(null, pos, SoundEvents.SLIME_BLOCK_FALL, SoundSource.BLOCKS, 1.0f, 0.5f);
+        PlantSound.play(level, pos, SoundEvents.SLIME_BLOCK_FALL, 1.0f, 0.5f);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PINK_TERRACOTTA.defaultBlockState()),
                 pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5, 10, 0.3, 0.05, 0.3, 0.1);
     }

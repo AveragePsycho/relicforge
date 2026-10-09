@@ -168,6 +168,9 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.QUENCH_TROUGH.get(), new Item.Properties()));
     // The alchemy lab (rf113).
     public static final RegistryObject<BlockItem> ATHANOR = ITEMS.register("athanor", () -> new BlockItem(ModBlocks.ATHANOR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_HEART = ITEMS.register("blight_heart", () -> new BlockItem(ModBlocks.BLIGHT_HEART.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_CHITIN = ITEMS.register("blight_chitin", () -> new BlockItem(ModBlocks.BLIGHT_CHITIN.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_COMB = ITEMS.register("blight_comb", () -> new BlockItem(ModBlocks.BLIGHT_COMB.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> MORTAR = ITEMS.register("mortar", () -> new BlockItem(ModBlocks.MORTAR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> CRUCIBLE = ITEMS.register("crucible", () -> new BlockItem(ModBlocks.CRUCIBLE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> ALEMBIC = ITEMS.register("alembic", () -> new BlockItem(ModBlocks.ALEMBIC.get(), new Item.Properties()));

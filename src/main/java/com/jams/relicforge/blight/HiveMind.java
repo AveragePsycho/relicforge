@@ -1,0 +1,112 @@
+package com.jams.relicforge.blight;
+
+import com.jams.relicforge.core.blight.Behaviour;
+import com.jams.relicforge.core.blight.Mutation;
+import com.jams.relicforge.core.blight.Strain;
+import com.jams.relicforge.network.BlightAlertPacket;
+import com.jams.relicforge.network.ModNetwork;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * The Hive's alert (step 3): when one blighted creature finds you, a pulse runs out through its Hive. Each creature
+ * it reaches flares and stands frozen mid-step for one beat, then turns on you together. Until Hives exist (step 4)
+ * a Hive is every blighted creature sharing a hive seed (one per aspect and dimension) within the alert's reach.
+ */
+public final class HiveMind {
+    private HiveMind() {}
+
+    /** A creature waiting for the alert ({@code start}), frozen until {@code end}, then sent at {@code prey}. */
+    private record Hold(long start, long end, LivingEntity prey) {}
+
+    private static final Map<Mob, Hold> HOLDS = new WeakHashMap<>();
+    /** When each (dimension, hive, prey) was last alerted, so a fight doesn't freeze the Hive over and over. */
+    private static final Map<String, Long> LAST = new HashMap<>();
+
+    /** Whether {@code m} belongs to the Hive {@code hive} and has finished turning. */
+    static boolean inHive(LivingEntity m, long hive) {
+        Blight.State s = Blight.get(m);
+        return s != null && s.stage() >= Strain.BLIGHTED && s.hive() == hive;
+    }
+
+    /**
+     * Whether {@code m} carries the Blight at all, still turning or turned, of any Hive. The Blight never fights
+     * itself: what it takes grows the Hive (Jams, 2026-10-09).
+     */
+    static boolean kin(LivingEntity m) {
+        return m != null && Blight.get(m) != null;
+    }
+
+    /** {@code source} (blighted, in {@code s}'s Hive) has found {@code prey}: the Hive learns of it. */
+    public static void alert(Mob source, Blight.State s, LivingEntity prey) {
+        if (!(source.level() instanceof ServerLevel level) || prey == null || !prey.isAlive()) return;
+        long now = level.getGameTime();
+        String key = level.dimension().location() + "/" + s.hive() + "/" + prey.getUUID();
+        Long last = LAST.get(key);
+        if (last != null && now - last < Behaviour.ALERT_COOLDOWN) return;
+        if (LAST.size() > 256) LAST.values().removeIf(t -> now - t >= Behaviour.ALERT_COOLDOWN);
+        LAST.put(key, now);
+
+        boolean tethered = BlightBehaviour.mutations(source).contains(Mutation.TETHER);
+        double r = Behaviour.alertRadius(tethered);
+        List<Mob> hive = level.getEntitiesOfClass(Mob.class, source.getBoundingBox().inflate(r),
+                m -> m.isAlive() && m.distanceToSqr(source) <= r * r && inHive(m, s.hive()));
+        int[] ids = new int[hive.size()], delays = new int[hive.size()];
+        for (int i = 0; i < hive.size(); i++) {
+            Mob m = hive.get(i);
+            int delay = Behaviour.alertDelay(m.distanceTo(source), tethered);
+            HOLDS.put(m, new Hold(now + delay, now + delay + Behaviour.FREEZE, prey));
+            ids[i] = m.getId();
+            delays[i] = delay;
+        }
+        if (ids.length > 0) {
+            ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> source), new BlightAlertPacket(ids, delays));
+        }
+    }
+
+    /** Whether {@code m} is standing frozen for the alert now. */
+    public static boolean frozen(Mob m) {
+        Hold h = HOLDS.get(m);
+        if (h == null) return false;
+        long now = m.level().getGameTime();
+        return now >= h.start() && now < h.end();
+    }
+
+    /**
+     * Runs a held creature's alert this tick: nothing before its turn, frozen through the beat, then sent at the
+     * prey. Returns whether it is frozen (it does nothing else this tick).
+     */
+    static boolean tick(Mob m) {
+        Hold h = HOLDS.get(m);
+        if (h == null) return false;
+        long now = m.level().getGameTime();
+        if (now < h.start()) return false;
+        if (now >= h.end()) {
+            HOLDS.remove(m);
+            LivingEntity prey = h.prey();
+            if (prey.isAlive() && prey.level() == m.level() && !prey.isSpectator()) {
+                m.setTarget(prey);
+                BlightBehaviour.shimBrain(m, prey);
+            }
+            return false;
+        }
+        m.getNavigation().stop();
+        m.setTarget(null);
+        m.setZza(0);
+        m.setXxa(0);
+        m.setJumping(false);
+        m.setDeltaMovement(0, m.isNoGravity() ? 0 : Math.min(0, m.getDeltaMovement().y), 0);
+        return true;
+    }
+
+    static void forget(Mob m) {
+        HOLDS.remove(m);
+    }
+}
