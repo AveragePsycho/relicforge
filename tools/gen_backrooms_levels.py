@@ -2574,7 +2574,7 @@ def rf176_assets():
                         box((4, 9, 4), (12, 11, 12), "enamel"), box((2, 6, 2), (14, 9, 14), "enamel", down="lens")])
     piece_state("pool_fixture", ["pool_stand", "pool_board", "pool_board_tip", "pool_chair", "pool_chair_top", "lounger_foot",
                                  "pool_rope", "pool_porthole", "pool_lamp", "pool_pendant"])
-    rf179_assets()
+    rf180_assets()
 
 
 def frame_white(x, y):
@@ -2589,8 +2589,8 @@ def strap(c):
     return fn
 
 
-def rf179_assets():
-    """rf179: the pool lounger, two blocks long like a real one: a white tubular frame, vinyl straps (a few blue), arms,
+def rf180_assets():
+    """rf180: the pool lounger, two blocks long like a real one: a white tubular frame, vinyl straps (a few blue), arms,
     its back reclined. Built facing north: the foot block, then the head block south of it."""
     tex("pool_frame", frame_white)
     tex("pool_strap_white", strap((232, 234, 228)))

@@ -216,7 +216,7 @@ public final class Tile {
     public static final int POOL_STAND = 0, POOL_BOARD = 1, POOL_BOARD_TIP = 2, POOL_CHAIR = 3, POOL_CHAIR_TOP = 4, POOL_LOUNGER = 5,
             POOL_ROPE = 6, POOL_PORTHOLE = 7, POOL_LAMP = 8, POOL_PENDANT = 9;
 
-    /** A pool lounger, two blocks long (rf179); variant {@link #piece}: {@link #LOUNGER_FOOT} or {@link #LOUNGER_HEAD}, facing the way its feet point. */
+    /** A pool lounger, two blocks long (rf180); variant {@link #piece}: {@link #LOUNGER_FOOT} or {@link #LOUNGER_HEAD}, facing the way its feet point. */
     public static final int LOUNGER = 78;
     public static final int LOUNGER_FOOT = 0, LOUNGER_HEAD = 1;
 
