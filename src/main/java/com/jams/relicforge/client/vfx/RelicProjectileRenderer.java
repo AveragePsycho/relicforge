@@ -27,7 +27,7 @@ import java.util.List;
 
 /**
  * A relic in flight: a bright pulsing core and a tapering ribbon trail in the relic's colours.
- * Its look comes from its shot (rf200, core.cast.ProjectileSpec): spears and lances draw a shaft along their heading,
+ * Its look comes from its shot (rf201, core.cast.ProjectileSpec): spears and lances draw a shaft along their heading,
  * orbs churn, pellets are small, discs spin flat, charges pulse faster as their fuse runs down. Thrown conjured weapons (javelin, harpoon,
  * chakram, flask, grenade) and Armoury of Ages weapons fly as the weapon's own model. The element particles that
  * stream off it come from RelicVfx.trail.

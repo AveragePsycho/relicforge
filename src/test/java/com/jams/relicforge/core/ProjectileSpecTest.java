@@ -21,7 +21,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf200: shots as data (core.cast.ProjectileSpec). */
+/** rf201: shots as data (core.cast.ProjectileSpec). */
 class ProjectileSpecTest {
     private final AxisPool pool = DefaultAxisPool.create();
 
@@ -36,7 +36,7 @@ class ProjectileSpecTest {
 
     @Test
     void theOldShotsAreNowPresets() {
-        // The four kinds from before rf200 fly exactly as they did.
+        // The four kinds from before rf201 fly exactly as they did.
         ProjectileSpec bolt = shot("bolt", Rarity.COMMON);
         assertEquals(Look.BOLT, bolt.look());
         assertEquals(1.6, bolt.speed(), 1e-9);

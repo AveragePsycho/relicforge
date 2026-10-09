@@ -36,7 +36,7 @@ public final class DemoRelics {
     private static final List<Spec> SPECS = List.of(
             // --- deliveries ---------------------------------------------------------------------
             spec("bolt", Rarity.UNCOMMON, "bolt", p("burst_damage"), none(), none(), e("fire")),
-            // rf200: shots as data (core.cast.ProjectileSpec), one demo for each new shot delivery and shot modifier
+            // rf201: shots as data (core.cast.ProjectileSpec), one demo for each new shot delivery and shot modifier
             spec("piercing_lance", Rarity.RARE, "piercing_lance", p("burst_damage"), none(), none(), e("lightning")),
             spec("rebound_orb", Rarity.UNCOMMON, "rebound_orb", p("burst_damage", "knockback"), none(), none(), e("force")),
             spec("cluster_shot", Rarity.RARE, "cluster_shot", p("burst_damage"), none(), none(), e("fire")),

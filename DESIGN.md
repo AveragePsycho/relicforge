@@ -510,7 +510,7 @@ New status effects (registry.ModEffects, behaviour in effect.ControlEffects): Vu
 Shredded, Rooted, Disarmed, Time-Slowed, Terrified, Confused, Puppeted, Mirrored. They show on
 the HUD, milk clears them, and a pack can hand any of them out with "mob_effect".
 
-## Shots as data (built in rf200)
+## Shots as data (built in rf201)
 
 Every relic shot (bolts, conjured bows, javelins, flasks, grenades, sentinels' bolts, rune arrays) flies by a
 ProjectileSpec built from the relic: a plain bolt, then the `"projectile"` tweak of its delivery, form, motifs and

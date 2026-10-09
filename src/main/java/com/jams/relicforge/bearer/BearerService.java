@@ -407,7 +407,7 @@ public final class BearerService {
             };
             lobbed = false;
         }
-        // rf200: lead and loft by how the relic's shot really flies (a bolt is quick and flat, an orb slow and heavy).
+        // rf201: lead and loft by how the relic's shot really flies (a bolt is quick and flat, an orb slow and heavy).
         com.jams.relicforge.core.cast.ProjectileSpec shot = com.jams.relicforge.entity.RelicProjectile.specFor(g);
         lobbed |= shot.gravity() >= 0.03;
         double speed = Math.max(0.5, shot.speed());

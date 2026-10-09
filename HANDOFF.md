@@ -4253,7 +4253,7 @@ Jams: Coils and Rollers moved disjointedly and snapped between animation states.
   /mnt/project-files/blight/hegemon_{coil,roller}_motion.png). Tests: BlightHegemonGaitTest continuity cases.
 Not playtested.
 
-## rf200: shots as data (configurable projectiles)
+## rf201: shots as data (configurable projectiles)
 
 Jams asked for the gaps that stop relics recreating more powers (report: project files
 relic-powers/power-gaps.md), then "work on 1", the configurable projectile. Not playtested.

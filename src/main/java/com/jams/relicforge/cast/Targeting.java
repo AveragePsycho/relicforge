@@ -70,7 +70,7 @@ public final class Targeting {
             default -> {
                 Set<String> tags = RelicContent.pool().get(AxisType.DELIVERY, delivery).map(AxisEntry::provides).orElse(Set.of());
                 if (tags.contains("rite_cast")) yield Shape.RITE; // a datapack rite delivery
-                if (tags.contains("missile")) yield Shape.PROJECTILE; // rf200: a shot delivery (a datapack's too)
+                if (tags.contains("missile")) yield Shape.PROJECTILE; // rf201: a shot delivery (a datapack's too)
                 if (tags.contains("telekinesis")) yield Shape.TELEKINESIS;
                 if (tags.contains("channel")) yield Shape.BEAM;
                 if (tags.contains("touch")) yield Shape.TOUCH;
@@ -114,7 +114,7 @@ public final class Targeting {
 
         return switch (shape) {
             case PROJECTILE -> {
-                // rf200: the relic's own shot (core.cast.ProjectileSpec) decides how many fly and how they spread.
+                // rf201: the relic's own shot (core.cast.ProjectileSpec) decides how many fly and how they spread.
                 RelicProjectile.volley(ctx, look, ctx.intensity(), split);
                 yield Hit.none();
             }

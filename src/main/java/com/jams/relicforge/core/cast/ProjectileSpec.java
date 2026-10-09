@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * How a relic's shot flies (rf200): everything entity.RelicProjectile does in the air, as numbers a datapack
- * can write. Before rf200 a shot was one of four fixed kinds (bolt, flask, spear, grenade); now those are
+ * How a relic's shot flies (rf201): everything entity.RelicProjectile does in the air, as numbers a datapack
+ * can write. Before rf201 a shot was one of four fixed kinds (bolt, flask, spear, grenade); now those are
  * presets and any delivery, form, motif or modifier can carry a {@link Tweak} under {@code "projectile"}.
  *
  * <p>A delivery or form sets values outright: {@code "projectile": {"look": "lance", "speed": 2.8, "pierce": 3}}.
@@ -62,7 +62,7 @@ public record ProjectileSpec(
         double fragmentShare,
         double homing
 ) {
-    /** How a shot is drawn. The first four are the shots from before rf200. */
+    /** How a shot is drawn. The first four are the shots from before rf201. */
     public enum Look {
         BOLT, FLASK, SPEAR, GRENADE,
         /** A long white-hot needle. */
@@ -89,7 +89,7 @@ public record ProjectileSpec(
     public static final int TICKS_PER_SECOND = 20;
     /** Vanilla's own per-tick drag on a thrown thing. */
     public static final double DRAG = 0.99;
-    /** The pre-rf200 fan: neighbouring shots 7 degrees apart. */
+    /** The pre-rf201 fan: neighbouring shots 7 degrees apart. */
     public static final double FAN_DEGREES = 7;
     /** How far a glancing shot looks for the next creature. */
     public static final double GLANCE_RANGE = 8;
@@ -254,7 +254,7 @@ public record ProjectileSpec(
 
     /**
      * Horizontal angles in degrees for {@code shots} shots (its own count plus any extra targets), centred on the
-     * aim and {@link #spread} apart, as the pre-rf200 fan was.
+     * aim and {@link #spread} apart, as the pre-rf201 fan was.
      */
     public double[] fan(int shots) {
         double[] out = new double[Math.max(1, shots)];

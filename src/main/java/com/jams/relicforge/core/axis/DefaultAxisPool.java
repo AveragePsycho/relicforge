@@ -26,7 +26,7 @@ import java.util.Set;
  *   toggle     cast mode: switched on and off, drains its resource continuously
  *   physical   paid with Stamina instead of Mana
  *   missile    fires a real shot (core.cast.ProjectileSpec) that the shot modifiers (piercing, rebounding, splintering)
- *              can change: bolts, the rf200 shot deliveries, and the hurled and lobbed forms and bows
+ *              can change: bolts, the rf201 shot deliveries, and the hurled and lobbed forms and bows
  *   lingers    leaves a zone behind that keeps applying the relic for a while (rain, flask puddles)
  *   conjured   casting hands you an item (see core.conjure.ConjuredSpec); the relic rolls a form:
  *     wielded (weapons), throwable (hurled spears, lobbed flasks), placed (traps), placeable (structures)
@@ -455,8 +455,8 @@ public final class DefaultAxisPool {
         delivery(pool, "slip_stream", 3, Rarity.FABLED, tags("rite_cast", "ground", "area", "set_piece", "rite:slip_stream"),
                 "Slip", "Noclip", "Passage");
 
-        // --- rf200: shots as data (core.cast.ProjectileSpec) ----------------------------------------
-        // The four shots from before rf200 become presets on their deliveries and forms...
+        // --- rf201: shots as data (core.cast.ProjectileSpec) ----------------------------------------
+        // The four shots from before rf201 become presets on their deliveries and forms...
         shot(pool, AxisType.DELIVERY, "bolt", Tweak.sets("look", "bolt", "speed", 1.6));
         shot(pool, AxisType.DELIVERY, "lobbed_flask", FLASK);
         shot(pool, AxisType.DELIVERY, "thrown_spear", SPEAR);

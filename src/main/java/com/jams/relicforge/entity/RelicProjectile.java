@@ -46,7 +46,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * A relic in flight. It carries the relic's genome and flies as the relic's {@link ProjectileSpec} says (rf200):
+ * A relic in flight. It carries the relic's genome and flies as the relic's {@link ProjectileSpec} says (rf201):
  * passing through creatures, glancing off walls and creatures, clinging and bursting on a fuse, flying out and
  * home again, bursting into fragments. Drawn by RelicProjectileRenderer (a glowing core and a ribbon trail, or the
  * spec's own look) plus a particle trail of the relic's own element sprites.
@@ -54,9 +54,9 @@ import java.util.Set;
 public class RelicProjectile extends Projectile {
     /** The genome, synced so the client can draw the relic's own trail. */
     private static final EntityDataAccessor<CompoundTag> GENOME = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.COMPOUND_TAG);
-    /** rf200: its flight ({@link ProjectileSpec#values}), synced so the client draws its look at its size. */
+    /** rf201: its flight ({@link ProjectileSpec#values}), synced so the client draws its look at its size. */
     private static final EntityDataAccessor<CompoundTag> SPEC = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.COMPOUND_TAG);
-    /** rf200: flying, clinging or coming home ({@link State}), and the fuse's ticks left while it clings. */
+    /** rf201: flying, clinging or coming home ({@link State}), and the fuse's ticks left while it clings. */
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FUSE = SynchedEntityData.defineId(RelicProjectile.class, EntityDataSerializers.INT);
     /** rf124: the conjured weapon form it flies as (Armoury of Ages), "" for an ordinary relic shot. */
@@ -115,7 +115,7 @@ public class RelicProjectile extends Projectile {
     public static List<RelicProjectile> volley(CastContext ctx, Vec3 look, double intensity, boolean split) {
         ProjectileSpec spec = specFor(ctx.genome());
         // A split cast fires twice its own count at half the share, fanned twice as wide (a bolt: two at +-7 degrees,
-        // as before rf200); extra targets don't add to a split.
+        // as before rf201); extra targets don't add to a split.
         int shots = split ? spec.count() * 2 : spec.count() + ctx.profile().extraTargets();
         double share = split ? spec.share() * 0.5 : spec.share();
         double widen = split ? 2 : 1;
@@ -677,7 +677,7 @@ public class RelicProjectile extends Projectile {
         intensity = tag.getDouble("Intensity");
         echo = tag.getBoolean("Echo");
         fragment = tag.getBoolean("Fragment");
-        // Shots saved before rf200 carry only a kind: fly them as their relic's spec.
+        // Shots saved before rf201 carry only a kind: fly them as their relic's spec.
         setSpec(tag.contains("Spec") ? read(tag.getCompound("Spec")) : genome != null ? specFor(genome) : ProjectileSpec.BOLT);
         if (tag.contains("Bounces")) bouncesLeft = tag.getInt("Bounces");
         entityData.set(STATE, tag.getInt("State"));

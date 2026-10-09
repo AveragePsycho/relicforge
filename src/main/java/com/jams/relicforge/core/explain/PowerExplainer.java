@@ -298,7 +298,7 @@ public final class PowerExplainer {
             case "raise_dead" -> out.add(Line.of(Section.DELIVERY, "delivery.raise_dead", range, num(DeliveryRules.RAISE_RADIUS)));
             default -> {
                 if (firesShots(g, POOL.get())) {
-                    // rf200: a shot delivery (a datapack's too): how many fly and how hard each lands; shotLines says the rest.
+                    // rf201: a shot delivery (a datapack's too): how many fly and how hard each lands; shotLines says the rest.
                     ProjectileSpec shot = ProjectileSpec.of(g, POOL.get());
                     int n = (shot.count() + cp.extraTargets()) * (fx.split() ? 2 : 1);
                     double share = shot.share() * (fx.split() ? 0.5 : 1);
@@ -311,7 +311,7 @@ public final class PowerExplainer {
         }
     }
 
-    /** True when the relic's casts (or its conjured weapon) fire real shots: its delivery or form is a missile (rf200). */
+    /** True when the relic's casts (or its conjured weapon) fire real shots: its delivery or form is a missile (rf201). */
     public static boolean firesShots(RelicGenome g, AxisPool pool) {
         if (pool == null) return false;
         if (pool.get(AxisType.DELIVERY, g.delivery()).map(e -> e.provides().contains("missile")).orElse(false)) return true;
@@ -319,9 +319,9 @@ public final class PowerExplainer {
     }
 
     /**
-     * What a relic's shot does in the air (rf200, core.cast.ProjectileSpec): passing through, glancing off, coming home,
+     * What a relic's shot does in the air (rf201, core.cast.ProjectileSpec): passing through, glancing off, coming home,
      * clinging, bursting and splitting. Written from the spec, so a datapack's shot explains itself too. The four
-     * pre-rf200 shots (bolt, flask, spear, grenade) say nothing more here unless something changed them.
+     * pre-rf201 shots (bolt, flask, spear, grenade) say nothing more here unless something changed them.
      */
     private static void shotLines(RelicGenome g, CastProfile cp, AxisPool pool, List<Line> out) {
         if (!firesShots(g, pool)) return;

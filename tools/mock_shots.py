@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mockup of the rf200 shot deliveries: python3 tools/mock_shots.py [out_dir] -> shots.gif (+ shots.png).
+"""Mockup of the rf201 shot deliveries: python3 tools/mock_shots.py [out_dir] -> shots.gif (+ shots.png).
 
 Six panels, one per new shot delivery, simulated tick by tick with the numbers in core.axis.DefaultAxisPool and the
 rules in entity.RelicProjectile (speed and gravity per tick, drag, bounces mirrored in the surface and slowed, a

@@ -434,7 +434,7 @@ public final class RelicVfx {
     }
 
     /**
-     * A shot doing something in flight besides landing (rf200, VfxPacket.Kind.SHOT): glancing off a wall or a
+     * A shot doing something in flight besides landing (rf201, VfxPacket.Kind.SHOT): glancing off a wall or a
      * creature, clinging, turning for home, being caught, splitting into fragments, or giving out.
      */
     private static void shot(Fx f, Vec3 a, Vec3 b, float r, int what) {

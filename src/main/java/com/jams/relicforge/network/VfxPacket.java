@@ -193,7 +193,7 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         TWIN,
         /**
-         * A shot in flight doing something besides landing (rf200, entity.RelicProjectile); strength says what (the
+         * A shot in flight doing something besides landing (rf201, entity.RelicProjectile); strength says what (the
          * SHOT_* codes in cast.Visuals). Bounce: a where, b the surface's normal, radius how fast it was going. Glance:
          * a where it struck, b its new motion, radius how fast it was going. Stick: a where, b the surface's normal,
          * radius the fuse in ticks. Turn: a where it turns for home. Catch: a the caster's hand, b its motion. Split: a

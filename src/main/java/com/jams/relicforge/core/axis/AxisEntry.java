@@ -24,7 +24,7 @@ import java.util.Set;
  *                    built-in payloads, whose behaviour is in code under their id)
  * @param rules       for motifs written as data: when-conditions-actions rules (empty for built-in motifs)
  * @param description optional plain-language line a datapack can give its entry, shown in the explanation
- * @param projectile  how it shapes the relic's shot (rf200, core.cast.ProjectileSpec): a delivery or form sets its
+ * @param projectile  how it shapes the relic's shot (rf201, core.cast.ProjectileSpec): a delivery or form sets its
  *                    flight, a motif or modifier adjusts it; {@code Tweak.NONE} for everything else
  */
 public record AxisEntry(
@@ -52,7 +52,7 @@ public record AxisEntry(
         if (projectile == null) projectile = com.jams.relicforge.core.cast.ProjectileSpec.Tweak.NONE;
     }
 
-    /** An entry that leaves the relic's shot alone (every entry before rf200). */
+    /** An entry that leaves the relic's shot alone (every entry before rf201). */
     public AxisEntry(String id, AxisType axis, int weight, Rarity minRarity, Set<String> provides, Set<String> requiresAny,
                      Set<String> excludes, List<String> words, List<EffectSpec> effects, List<MotifRule> rules, String description) {
         this(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description,
