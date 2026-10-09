@@ -3476,3 +3476,22 @@ covers the bottom two thirds of the horizon. Preview approved first (/mnt/projec
 - The wall is darker (in its own shadow), lit windows are sparser and only built above the fog, and a lit cornice
   under the rim marks the wall's crown.
 - Not playtested; compile-checked only.
+
+## rf167: the Spatial Core screen in walnut and brass
+
+Jams: bring the K Spatial Core screen up to the quality and design language of the J character sheet.
+- `CoreScreen` now draws with `core/ui/ForgeFrame` like `CharacterScreen`: framed walnut window, title between two
+  rules, brass headings with rules ("Altar", "Offerings"), a brass column divider, a rule over the inventory.
+- Slots are sunk into the wood (coloured rim, dark well, lit lip): brass for core slots (selected gold with a halo,
+  toggled cyan), ember for offerings, teal with brass corner brackets for trinkets, dark for the inventory. The altar
+  sits in a studded brass setting and glows in its relic's colour.
+- The core is drawn like an astrolabe: a brass track under the slots, dotted spokes, inner ring, warm orb.
+- Trinkets moved from a row under the ring into the ring's four corners (amulet top left, charm top right, rings
+  below; `CoreMenu.trinketPos`); an empty trinket slot's tooltip names what it takes.
+- The vanilla Sacrifice and Character buttons are now brass plates (same as the sheet's Spatial Core button) on one
+  line under the two columns; the Character button no longer floats above the window. Unused-offerings tooltip kept.
+- The level bar is a `ForgeFrame.bar` in the relic's colour; the line under it turns gold while offerings are queued.
+- `CoreMenu`: 240 x 238 (was 230 x 226), slot positions moved to match. New lang: `core.offerings`,
+  `core.trinket_slot`; `core.place` shortened to fit two lines.
+- Offline preview: `tools/ui_preview/CorePreview.java` (before and after); stills in /mnt/project-files/spatial-core-ui/.
+  Not playtested; compile-checked only.

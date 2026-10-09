@@ -28,19 +28,18 @@ import java.util.List;
  * Altar and offerings are a scratch container that returns to the inventory on close.
  */
 public class CoreMenu extends AbstractContainerMenu {
-    public static final int WIDTH = 230;
-    public static final int RING_X = 64, RING_Y = 70, RING_R = 44;
-    public static final int ALTAR_X = 167, ALTAR_Y = 34;
-    public static final int PYRE_X = 140, PYRE_Y = 80, PYRE_COLS = 4, PYRE = 8;
-    public static final int INVENTORY_X = (WIDTH - 162) / 2 + 1, INVENTORY_Y = 144;
+    public static final int WIDTH = 240, HEIGHT = 238;
+    public static final int RING_X = 68, RING_Y = 72, RING_R = 42;
+    public static final int ALTAR_X = 179, ALTAR_Y = 36;
+    public static final int PYRE_X = 152, PYRE_Y = 92, PYRE_COLS = 4, PYRE = 8;
+    public static final int INVENTORY_X = (WIDTH - 162) / 2 + 1, INVENTORY_Y = 156;
 
     public static final int CORE_FIRST = 0;
     public static final int ALTAR = SpatialCore.SLOTS;
     public static final int PYRE_FIRST = ALTAR + 1;
     public static final int INV_FIRST = PYRE_FIRST + PYRE;
-    /** Trinket slots (two rings, amulet, charm) in a row under the ring; after the inventory so nothing else moves. */
+    /** Trinket slots (two rings, amulet, charm) in the ring's corners; after the inventory so nothing else moves. */
     public static final int TRINKET_FIRST = INV_FIRST + 36;
-    public static final int TRINKET_X = 10, TRINKET_Y = 124;
 
     public static final int BUTTON_SACRIFICE = 0;
 
@@ -79,8 +78,10 @@ public class CoreMenu extends AbstractContainerMenu {
         }
     }
 
+    /** Top-left of trinket slot {@code i}: rings in the ring's lower corners, the amulet top left, the charm top right. */
     public static int[] trinketPos(int i) {
-        return new int[]{TRINKET_X + i * 18, TRINKET_Y};
+        int dx = i == 0 || i == 2 ? -56 : 40, dy = i < 2 ? 34 : -50;
+        return new int[]{RING_X + dx, RING_Y + dy};
     }
 
     private static IItemHandler clientTrinkets() {

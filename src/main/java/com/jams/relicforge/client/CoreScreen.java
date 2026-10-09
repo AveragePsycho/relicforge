@@ -6,13 +6,12 @@ import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.item.RelicItem;
 import com.jams.relicforge.item.RelicNbt;
 import com.jams.relicforge.item.Sacrifice;
+import com.jams.relicforge.core.ui.ForgeFrame;
 import com.jams.relicforge.menu.CoreMenu;
 import com.jams.relicforge.spatial.SpatialCore;
 import com.mojang.math.Axis;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -34,12 +33,15 @@ import java.util.Optional;
  * altar. A relic on the altar is fed by the offerings below it; pressing Sacrifice lifts each
  * offering out of its slot, spirals it into the altar and bursts it into sparks, and only when
  * the last one lands does the server actually consume them. A level up flares rings and a
- * floating "Level N" over the altar.
+ * floating "Level N" over the altar. Drawn in the forge's walnut and brass ({@link ForgeFrame}), like
+ * the character sheet: trinkets sit in the ring's corners, and the way to the sheet and the
+ * Sacrifice press are brass plates on one line under the two columns.
  */
 public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
-    private static final int PANEL = 0xFF1A1724, PANEL_EDGE = 0xFF4E4270, SLOT_BG = 0xFF0E0C14, SLOT_EDGE = 0xFF3A3150;
-    private static final int ALTAR_EDGE = 0xFFB08A2E, PYRE_EDGE = 0xFF6B2A2A, TRINKET_EDGE = 0xFF3F7F8F;
-    private static final int TEXT = 0xFFD8CFEA, MUTED = 0xFF8E84A3;
+    private static final int SLOT_BG = ForgeFrame.FIELD, SELECTED = 0xFFE8C860, TOGGLED = 0xFF5BC0DE;
+    private static final int PYRE_EDGE = 0xFF7A3A22, TRINKET_EDGE = 0xFF4F807A, INV_EDGE = 0xFF2A1F15;
+    /** The column divider, and the line both plate buttons sit on. */
+    private static final int DIVIDER = 136, BUTTON_Y = CoreMenu.PYRE_Y + 38, BUTTON_H = 14, BUTTON_W = 70;
 
     // Timing, in milliseconds.
     private static final long FLIGHT = 650, STAGGER = 110, COVER_GRACE = 600, BURST = 1300;
@@ -75,27 +77,27 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
     private int awaitLevel;
     private long awaitUntil = -1;
 
-    private Button sacrificeButton;
+    private final long seed = System.identityHashCode(this);
 
     public CoreScreen(CoreMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = CoreMenu.WIDTH;
-        imageHeight = CoreMenu.INVENTORY_Y + 58 + 24;
+        imageHeight = CoreMenu.HEIGHT;
     }
 
-    @Override
-    protected void init() {
-        super.init();
-        sacrificeButton = addRenderableWidget(Button.builder(Component.translatable("screen.relicforge.core.sacrifice"),
-                b -> startSacrifice()).bounds(leftPos + CoreMenu.PYRE_X, topPos + CoreMenu.PYRE_Y + 40, 70, 16).build());
-        // The character sheet (depth pass, step 2): close the core properly, then open the sheet.
-        addRenderableWidget(Button.builder(Component.translatable("screen.relicforge.character.open"), b -> {
-            if (minecraft != null && minecraft.player != null) {
-                minecraft.player.closeContainer();
-                minecraft.setScreen(new CharacterScreen());
-            }
-        }).bounds(leftPos + imageWidth - 70, topPos - 18, 70, 16).build());
-        refreshButton();
+    /** The Sacrifice plate, as {x, y, w, h}: under the offerings. */
+    private int[] sacrificeButton() {
+        return new int[] {leftPos + CoreMenu.PYRE_X, topPos + BUTTON_Y, BUTTON_W, BUTTON_H};
+    }
+
+    /** The character sheet plate, as {x, y, w, h}: under the ring, on the Sacrifice plate's line. */
+    private int[] characterButton() {
+        int w = Math.max(BUTTON_W, font.width(Component.translatable("screen.relicforge.character.open")) + 16);
+        return new int[] {leftPos + CoreMenu.RING_X - w / 2, topPos + BUTTON_Y, w, BUTTON_H};
+    }
+
+    private static boolean in(double mx, double my, int[] r) {
+        return mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
     }
 
     // --- state -------------------------------------------------------------------------------
@@ -108,22 +110,23 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         return Sacrifice.preview(menu.altarStack(), menu.offerings());
     }
 
-    private void refreshButton() {
-        if (sacrificeButton == null) return;
+    private boolean canSacrifice() {
         Optional<Sacrifice.Plan> plan = plan();
-        sacrificeButton.active = !animating() && plan.isPresent() && plan.get().used() > 0;
+        return !animating() && plan.isPresent() && plan.get().used() > 0;
+    }
+
+    /** Offerings on the pyre the relic can't take (it would hit the level cap). */
+    private int unusedOfferings() {
+        Optional<Sacrifice.Plan> plan = plan();
+        if (plan.isEmpty()) return 0;
         int offered = 0;
         for (ItemStack s : menu.offerings()) if (!s.isEmpty()) offered++;
-        int unused = plan.isPresent() ? offered - plan.get().used() : 0;
-        sacrificeButton.setTooltip(unused > 0
-                ? Tooltip.create(Component.translatable("screen.relicforge.core.unused", unused))
-                : null);
+        return offered - plan.get().used();
     }
 
     @Override
     protected void containerTick() {
         super.containerTick();
-        refreshButton();
         watchAltar();
         // Embers drift up from offerings waiting on the pyre.
         if (!animating()) {
@@ -208,7 +211,6 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         animStart = Util.getMillis();
         sent = false;
         play(SoundEvents.SOUL_ESCAPE, 0.8f, 0.8f);
-        refreshButton();
     }
 
     private long totalFlight() {
@@ -257,6 +259,22 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (animating()) return true; // hands off while the offerings are in flight
+        if (button == 0 && in(mouseX, mouseY, sacrificeButton())) {
+            if (canSacrifice()) {
+                play(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
+                startSacrifice();
+            }
+            return true;
+        }
+        if (button == 0 && in(mouseX, mouseY, characterButton())) {
+            // The character sheet (depth pass, step 2): close the core properly, then open the sheet.
+            play(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
+            if (minecraft != null && minecraft.player != null) {
+                minecraft.player.closeContainer();
+                minecraft.setScreen(new CharacterScreen());
+            }
+            return true;
+        }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -284,51 +302,132 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         drawFlights(g, now);
         drawBurst(g, now);
 
-        if (!animating()) renderTooltip(g, mouseX, mouseY);
+        if (animating()) return;
+        renderTooltip(g, mouseX, mouseY);
+        int unused = unusedOfferings();
+        if (in(mouseX, mouseY, sacrificeButton()) && unused > 0) {
+            g.renderTooltip(font, Component.translatable("screen.relicforge.core.unused", unused), mouseX, mouseY);
+        } else if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.index >= CoreMenu.TRINKET_FIRST) {
+            // An empty trinket slot says what it takes.
+            int i = hoveredSlot.index - CoreMenu.TRINKET_FIRST;
+            g.renderComponentTooltip(font, List.of(
+                    Component.translatable("artifact.relicforge.kind." + SpatialCore.trinketKind(i).id()).withStyle(net.minecraft.ChatFormatting.GOLD),
+                    Component.translatable("screen.relicforge.core.trinket_slot").withStyle(net.minecraft.ChatFormatting.GRAY)), mouseX, mouseY);
+        }
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
-        g.fill(x, y, x + imageWidth, y + imageHeight, PANEL_EDGE);
-        g.fill(x + 1, y + 1, x + imageWidth - 1, y + imageHeight - 1, PANEL);
-        // Divider between the core and the altar.
-        g.fill(x + 124, y + 18, x + 125, y + 136, SLOT_EDGE);
+        ForgeFrame.window(g::fill, x, y, imageWidth, imageHeight, seed);
+        // The line between the core and the altar, and the rule over the inventory.
+        g.fill(x + DIVIDER, y + 22, x + DIVIDER + 1, y + BUTTON_Y + BUTTON_H, ForgeFrame.BRASS_DARK);
+        g.fill(x + DIVIDER + 1, y + 22, x + DIVIDER + 2, y + BUTTON_Y + BUTTON_H, 0x14FFFFFF);
+        ForgeFrame.rule(g::fill, x + 10, x + imageWidth - 10, y + CoreMenu.INVENTORY_Y - 7);
 
         drawCore(g, x + CoreMenu.RING_X, y + CoreMenu.RING_Y);
+        drawAltarHalo(g);
 
         for (Slot slot : menu.slots) {
             int sx = x + slot.x, sy = y + slot.y;
-            int edge = SLOT_EDGE, pad = 1;
             if (slot.index < SpatialCore.SLOTS) {
-                if (slot.index == ClientCoreState.selected) edge = 0xFFE8C860;
-                else if (ClientCoreState.isToggled(slot.index)) edge = 0xFF5BC0DE;
+                boolean selected = slot.index == ClientCoreState.selected;
+                if (selected) ForgeFrame.outline(g::fill, sx - 3, sy - 3, 22, 22, 0x60E8C860);
+                slotFrame(g, sx, sy, selected ? SELECTED : ClientCoreState.isToggled(slot.index) ? TOGGLED : ForgeFrame.BRASS_DARK);
             } else if (slot.index == CoreMenu.ALTAR) {
-                edge = ALTAR_EDGE;
-                pad = 3;
+                altarFrame(g, sx, sy);
             } else if (slot.index < CoreMenu.INV_FIRST) {
-                edge = PYRE_EDGE;
+                slotFrame(g, sx, sy, PYRE_EDGE);
             } else if (slot.index >= CoreMenu.TRINKET_FIRST) {
-                edge = TRINKET_EDGE;
+                slotFrame(g, sx, sy, TRINKET_EDGE);
+                // Brass brackets on the slot's outer corners mark it as worn, not carried.
+                int c = ForgeFrame.BRASS;
+                for (int[] k : new int[][] {{sx - 3, sy - 3, 1, 1}, {sx + 18, sy - 3, -1, 1}, {sx - 3, sy + 18, 1, -1}, {sx + 18, sy + 18, -1, -1}}) {
+                    g.fill(Math.min(k[0], k[0] + k[2] * 3), k[1], Math.max(k[0], k[0] + k[2] * 3) + 1, k[1] + 1, c);
+                    g.fill(k[0], Math.min(k[1], k[1] + k[3] * 3), k[0] + 1, Math.max(k[1], k[1] + k[3] * 3) + 1, c);
+                }
+            } else {
+                slotFrame(g, sx, sy, INV_EDGE);
             }
-            g.fill(sx - pad, sy - pad, sx + 16 + pad, sy + 16 + pad, edge);
-            g.fill(sx - pad + 1, sy - pad + 1, sx + 16 + pad - 1, sy + 16 + pad - 1, SLOT_BG);
+        }
+
+        int[] sac = sacrificeButton(), sheet = characterButton();
+        boolean busy = animating();
+        plate(g, sac, Component.translatable("screen.relicforge.core.sacrifice"), canSacrifice(), !busy && in(mouseX, mouseY, sac));
+        plate(g, sheet, Component.translatable("screen.relicforge.character.open"), !busy, !busy && in(mouseX, mouseY, sheet));
+    }
+
+    /** A slot sunk into the wood: a coloured rim, a dark well with a shadowed top, a lit lip below. */
+    private static void slotFrame(GuiGraphics g, int sx, int sy, int edge) {
+        g.fill(sx - 1, sy - 1, sx + 17, sy + 17, edge);
+        g.fill(sx, sy, sx + 16, sy + 16, SLOT_BG);
+        g.fill(sx, sy, sx + 16, sy + 1, 0x60000000);
+        g.fill(sx - 1, sy + 17, sx + 17, sy + 18, 0x18FFFFFF);
+    }
+
+    /** The altar's setting: a wider well inside a brass band with studs at its corners. */
+    private static void altarFrame(GuiGraphics g, int sx, int sy) {
+        g.fill(sx - 4, sy - 4, sx + 20, sy + 20, ForgeFrame.EDGE);
+        g.fill(sx - 3, sy - 3, sx + 19, sy + 19, ForgeFrame.BRASS);
+        g.fill(sx - 3, sy - 3, sx + 19, sy - 2, ForgeFrame.BRASS_LIGHT);
+        g.fill(sx - 2, sy - 2, sx + 18, sy + 18, SLOT_BG);
+        g.fill(sx - 2, sy - 2, sx + 18, sy - 1, 0x60000000);
+        for (int[] c : new int[][] {{sx - 4, sy - 4}, {sx + 18, sy - 4}, {sx - 4, sy + 18}, {sx + 18, sy + 18}}) {
+            g.fill(c[0], c[1], c[0] + 2, c[1] + 2, ForgeFrame.BRASS_LIGHT);
+            g.fill(c[0] + 1, c[1] + 1, c[0] + 2, c[1] + 2, ForgeFrame.BRASS_DARK);
+        }
+        g.fill(sx - 4, sy + 21, sx + 20, sy + 22, 0x18FFFFFF);
+    }
+
+    /** A relic on the altar lights the wood around it in its colour. */
+    private void drawAltarHalo(GuiGraphics g) {
+        ItemStack stack = menu.altarStack();
+        if (RelicNbt.fromStack(stack).isEmpty()) return;
+        int color = colorOf(stack);
+        float pulse = 0.5f + 0.5f * Mth.sin(Util.getMillis() / 500f);
+        int cx = (int) altarCx(), cy = (int) altarCy();
+        for (int r = 22; r > 13; r--) {
+            int alpha = (int) ((22 - r) * (2.2f + 1.4f * pulse));
+            disc(g, cx, cy, r, (alpha << 24) | color);
         }
     }
 
-    /** The core itself: concentric rings and a slow-pulsing orb in the selected relic's colour. */
+    /** A brass plate button, as the character sheet draws its own: dimmed while it can't be pressed. */
+    private void plate(GuiGraphics g, int[] r, Component text, boolean enabled, boolean over) {
+        over &= enabled;
+        g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], !enabled ? 0xFF241A12 : over ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
+        if (enabled) g.fill(r[0] + 1, r[1] + 1, r[0] + r[2] - 1, r[1] + 2, 0x18FFFFFF);
+        ForgeFrame.outline(g::fill, r[0], r[1], r[2], r[3], !enabled ? 0xFF3A2C1F : over ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
+        g.drawCenteredString(font, text, r[0] + r[2] / 2, r[1] + 3,
+                !enabled ? 0xFF5A5048 : over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK);
+    }
+
+    /**
+     * The core itself, drawn like an astrolabe: a brass track the slots sit on, spokes out to each
+     * slot, an inner ring, and a slow-pulsing orb in the selected relic's colour.
+     */
     private void drawCore(GuiGraphics g, int cx, int cy) {
-        ring(g, cx, cy, CoreMenu.RING_R, 0xFF2A2440, 1);
-        ring(g, cx, cy, 24, 0xFF2A2440, 1);
-        RelicGenome selected = ClientCoreState.genome(ClientCoreState.selected);
-        int color = selected == null ? 0x6B5B95 : RelicItemColors.colorOf(selected) & 0xFFFFFF;
-        float pulse = 0.5f + 0.5f * Mth.sin(Util.getMillis() / 600f);
-        for (int r = 14; r > 0; r--) {
-            float k = (14 - r) / 14f;
-            int alpha = (int) (40 + 160 * k * (0.6f + 0.4f * pulse));
-            disc(g, cx, cy, r, (alpha << 24) | lerpColor(0x1A1724, color, k));
+        for (int i = 0; i < SpatialCore.SLOTS; i++) {
+            double a = -Math.PI / 2 + i * (Math.PI * 2 / SpatialCore.SLOTS);
+            for (int r = 27; r < CoreMenu.RING_R - 12; r += 2) {
+                int px = cx + (int) Math.round(Math.cos(a) * r), py = cy + (int) Math.round(Math.sin(a) * r);
+                g.fill(px, py, px + 1, py + 1, 0x705A4630);
+            }
         }
-        disc(g, cx, cy, 3, 0xFFFFFFFF);
+        ring(g, cx, cy, CoreMenu.RING_R, 0xFF3A2C1F, 2);
+        ring(g, cx, cy, CoreMenu.RING_R + 1, 0x305A4630, 1);
+        ring(g, cx, cy, 24, ForgeFrame.BRASS_DARK, 1);
+        ring(g, cx, cy, 26, 0x305A4630, 1);
+        RelicGenome selected = ClientCoreState.genome(ClientCoreState.selected);
+        int color = selected == null ? ForgeFrame.BRASS & 0xFFFFFF : RelicItemColors.colorOf(selected) & 0xFFFFFF;
+        float pulse = 0.5f + 0.5f * Mth.sin(Util.getMillis() / 600f);
+        for (int r = 16; r > 0; r--) {
+            float k = (16 - r) / 16f;
+            int alpha = (int) (30 + 170 * k * (0.6f + 0.4f * pulse));
+            disc(g, cx, cy, r, (alpha << 24) | lerpColor(0x241A12, color, k));
+        }
+        disc(g, cx, cy, 3, 0xFFFFF4D8);
+        g.fill(cx - 1, cy - 2, cx + 1, cy - 1, 0xFFFFFFFF);
     }
 
     private void coverLiftedSlots(GuiGraphics g, long now) {
@@ -464,39 +563,46 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, title, 8, 6, TEXT, false);
-        Component altarLabel = Component.translatable("screen.relicforge.core.altar");
-        int ax = CoreMenu.ALTAR_X + 8;
-        g.drawString(font, altarLabel, ax - font.width(altarLabel) / 2, 6, MUTED, false);
+        // Title between two rules, as the character sheet has it.
+        int w = imageWidth;
+        g.drawCenteredString(font, title, w / 2, 8, ForgeFrame.BRASS_LIGHT);
+        int tw = font.width(title) / 2 + 8;
+        ForgeFrame.rule(g::fill, 10, w / 2 - tw, 12);
+        ForgeFrame.rule(g::fill, w / 2 + tw, w - 10, 12);
+
+        int cx = DIVIDER + 8, cw = w - 10 - cx, ax = CoreMenu.ALTAR_X + 8;
+        heading(g, Component.translatable("screen.relicforge.core.altar"), cx, 22, cw);
+        heading(g, Component.translatable("screen.relicforge.core.offerings"), cx, 81, cw);
 
         ItemStack target = menu.altarStack();
         Optional<RelicGenome> genome = RelicNbt.fromStack(target);
-        int barX = CoreMenu.PYRE_X, barW = 70, barY = CoreMenu.ALTAR_Y + 23;
+        int barX = CoreMenu.PYRE_X + 1, barW = 68, barY = CoreMenu.ALTAR_Y + 25;
         if (genome.isEmpty()) {
             // Wrapped to the altar column so it never spills over the divider.
             List<net.minecraft.util.FormattedCharSequence> lines =
-                    font.split(Component.translatable("screen.relicforge.core.place"), CoreMenu.WIDTH - 132);
+                    font.split(Component.translatable("screen.relicforge.core.place"), cw);
             for (int i = 0; i < lines.size(); i++) {
-                g.drawString(font, lines.get(i), ax - font.width(lines.get(i)) / 2, barY + i * 10, MUTED, false);
+                g.drawString(font, lines.get(i), ax - font.width(lines.get(i)) / 2, barY - 2 + i * 9, ForgeFrame.MUTED, false);
             }
             return;
         }
         Optional<Sacrifice.Plan> plan = plan();
         Leveling.Progress now = RelicNbt.progress(target, genome.get());
         int color = 0xFF000000 | colorOf(target);
-        g.fill(barX, barY, barX + barW, barY + 3, SLOT_BG);
+        int dark = ForgeFrame.mix(color, 0xFF000000, 0.45);
         if (!now.maxed()) {
-            int filled = Math.round(barW * now.sacrificed() / (float) now.needed());
+            ForgeFrame.bar(g::fill, barX, barY, barW, 4, now.sacrificed() / (double) now.needed(), color, dark);
             if (plan.isPresent() && plan.get().used() > 0 && !animating()) {
+                // What the offerings would add, blinking past the current fill.
                 Leveling.Progress after = plan.get().after();
+                int filled = Math.round(barW * now.sacrificed() / (float) now.needed());
                 int preview = after.level() > now.level() ? barW
                         : Math.round(barW * after.sacrificed() / (float) Math.max(1, after.needed()));
                 float blink = 0.55f + 0.45f * Mth.sin(Util.getMillis() / 180f);
-                g.fill(barX + filled, barY, barX + preview, barY + 3, ((int) (110 * blink) << 24) | (color & 0xFFFFFF));
+                if (preview > filled) g.fill(barX + filled, barY, barX + preview, barY + 4, ((int) (130 * blink) << 24) | (color & 0xFFFFFF));
             }
-            g.fill(barX, barY, barX + filled, barY + 3, color);
         } else {
-            g.fill(barX, barY, barX + barW, barY + 3, color);
+            ForgeFrame.bar(g::fill, barX, barY, barW, 4, 1, color, dark);
         }
 
         Component line;
@@ -509,7 +615,14 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
             Leveling.Progress shown = plan.map(Sacrifice.Plan::after).orElse(now);
             line = Component.translatable("screen.relicforge.core.progress", now.level(), shown.sacrificed(), shown.needed());
         }
-        g.drawString(font, line, ax - font.width(line) / 2, barY + 6, TEXT, false);
+        boolean rising = plan.isPresent() && plan.get().used() > 0;
+        g.drawString(font, line, ax - font.width(line) / 2, barY + 8, rising ? ForgeFrame.VALUE : ForgeFrame.INK, false);
+    }
+
+    /** A brass heading with a rule running to the column's edge. */
+    private void heading(GuiGraphics g, Component text, int x, int y, int w) {
+        g.drawString(font, text, x, y, ForgeFrame.BRASS_LIGHT, true);
+        ForgeFrame.rule(g::fill, x + font.width(text) + 4, x + w, y + 4);
     }
 
     // --- primitives --------------------------------------------------------------------------
