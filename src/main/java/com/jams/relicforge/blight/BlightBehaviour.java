@@ -5,8 +5,10 @@ import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.Behaviour;
 import com.jams.relicforge.core.blight.Mutation;
 import com.jams.relicforge.core.blight.Strain;
+import com.jams.relicforge.entity.BlightResin;
 import com.jams.relicforge.entity.Facsimile;
-import net.minecraft.core.particles.DustParticleOptions;
+import com.jams.relicforge.network.BlightStrikePacket;
+import com.jams.relicforge.network.ModNetwork;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -34,6 +36,7 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
 import org.joml.Vector3f;
 
 import java.util.EnumSet;
@@ -63,6 +66,10 @@ public final class BlightBehaviour {
         long seed = Long.MIN_VALUE;
         int strain = -1;
         Set<Mutation> mutations = EnumSet.noneOf(Mutation.class);
+        /** Attacks under way: the limb in flight, the core charging (and where it locked), the threads reeling. */
+        LivingEntity reachAt, coreAt, tetherAt;
+        long reachLands, coreFires, tetherEnds;
+        Vec3 coreAim;
     }
 
     private static final Map<Mob, Mind> MINDS = new WeakHashMap<>();
@@ -146,44 +153,115 @@ public final class BlightBehaviour {
             int cells = mob.getPersistentData().getInt(CELLS);
             if (cells > 0) mob.heal((float) Behaviour.combHeal(cells, s.strain()));
         }
+        attacks(level, mob, s, mind, now);
         if (target == null) return;
 
         double d = mob.distanceTo(target);
         boolean sees = mob.hasLineOfSight(target);
-        Vector3f colour = colour(s);
-        if (mind.mutations.contains(Mutation.RESIN) && ready(mind, Mutation.RESIN, now) && sees
+        int colour = s.colour();
+        if (mind.mutations.contains(Mutation.RESIN) && ready(mind, Mutation.RESIN, now) && sees && mind.coreAt == null
                 && d >= Behaviour.RESIN_MIN && d <= Behaviour.RESIN_MAX) {
+            // A glob you can see coming and step out of: thrown where you'll be, arcing.
             mind.ready[Mutation.RESIN.ordinal()] = now + Behaviour.RESIN_COOLDOWN;
-            line(level, mob.getEyePosition(), target.getEyePosition(), new Vector3f(0.75f, 0.45f, 0.1f), 1.4f);
-            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.LLAMA_SPIT, SoundSource.HOSTILE, 1, 0.6f);
-            if (target.hurt(mob.damageSources().mobAttack(mob), (float) Behaviour.resinDamage(s.strain()))) {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Behaviour.RESIN_SLOW_TICKS, Behaviour.resinSlow(s.strain())), mob);
-                target.setSecondsOnFire(Behaviour.RESIN_BURN_SECONDS);
-            }
+            BlightResin glob = new BlightResin(level, mob, (float) Behaviour.resinDamage(s.strain()), Behaviour.resinSlow(s.strain()), colour);
+            Vec3 from = mob.getEyePosition().add(mob.getLookAngle().scale(mob.getBbWidth() * 0.5));
+            glob.setPos(from.x, from.y - 0.1, from.z);
+            Vec3 aim = target.position().add(0, target.getBbHeight() * 0.5, 0).add(target.getDeltaMovement().multiply(1, 0, 1).scale(d / Behaviour.RESIN_SPEED * 0.6));
+            Vec3 to = aim.subtract(glob.position());
+            glob.shoot(to.x, to.y + Behaviour.resinLift(Math.sqrt(to.x * to.x + to.z * to.z)), to.z, Behaviour.RESIN_SPEED, 2f);
+            level.addFreshEntity(glob);
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.LLAMA_SPIT, SoundSource.HOSTILE, 1, 0.5f);
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.HOSTILE, 0.8f, 0.6f);
         }
-        if (mind.mutations.contains(Mutation.REACH) && ready(mind, Mutation.REACH, now) && sees
+        if (mind.mutations.contains(Mutation.REACH) && ready(mind, Mutation.REACH, now) && sees && mind.reachAt == null
                 && d > reachOf(mob) && d <= Behaviour.reach(s.strain())) {
-            // The hovering limb shoots out along its threads and back.
+            // The hovering limb shoots out along its threads, lands its blow when it gets there, and is drawn back.
             mind.ready[Mutation.REACH.ordinal()] = now + Behaviour.REACH_COOLDOWN;
-            line(level, mob.position().add(0, mob.getBbHeight() * 0.5, 0), target.position().add(0, target.getBbHeight() * 0.5, 0), colour, 0.8f);
+            mind.reachAt = target;
+            mind.reachLands = now + Behaviour.REACH_OUT;
+            send(mob, BlightStrikePacket.SPEAR, target, target.position(), colour, Behaviour.REACH_OUT + 1 + Behaviour.REACH_BACK);
             mob.swing(InteractionHand.MAIN_HAND);
-            strike(mob, s, target);
         }
-        if (mind.mutations.contains(Mutation.CORE) && ready(mind, Mutation.CORE, now) && sees && d <= Behaviour.CORE_RANGE) {
+        if (mind.mutations.contains(Mutation.CORE) && ready(mind, Mutation.CORE, now) && sees && mind.coreAt == null && d <= Behaviour.CORE_RANGE) {
+            // The tell: the core swells for a moment before it fires.
             mind.ready[Mutation.CORE.ordinal()] = now + Behaviour.CORE_COOLDOWN;
-            line(level, mob.position().add(0, mob.getBbHeight() * 0.55, 0), target.getEyePosition(), colour, 1.8f);
-            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 0.8f, 1.6f);
-            target.hurt(mob.damageSources().indirectMagic(mob, mob), (float) Behaviour.corePulse(s.strain()));
+            mind.coreAt = target;
+            mind.coreFires = now + Behaviour.CORE_CHARGE;
+            mind.coreAim = null;
+            send(mob, BlightStrikePacket.CHARGE, target, new Vec3(Double.NaN, 0, 0), colour, Behaviour.CORE_CHARGE - Behaviour.CORE_LOCK);
         }
-        if (mind.mutations.contains(Mutation.TETHER) && ready(mind, Mutation.TETHER, now) && sees
+        if (mind.mutations.contains(Mutation.TETHER) && ready(mind, Mutation.TETHER, now) && sees && mind.tetherAt == null
                 && d > reachOf(mob) + 1 && d <= Behaviour.TETHER_RANGE) {
             mind.ready[Mutation.TETHER.ordinal()] = now + Behaviour.TETHER_COOLDOWN;
-            line(level, mob.position().add(0, mob.getBbHeight() * 0.5, 0), target.position().add(0, target.getBbHeight() * 0.5, 0), colour, 0.6f);
-            level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.HOSTILE, 1, 0.5f);
-            Vec3 pull = mob.position().subtract(target.position()).normalize().scale(Behaviour.tetherPull(s.strain()));
-            target.setDeltaMovement(target.getDeltaMovement().add(pull.x, 0.25, pull.z));
-            target.hurtMarked = true;
+            mind.tetherAt = target;
+            mind.tetherEnds = now + Behaviour.TETHER_SHOT + Behaviour.TETHER_HOLD;
+            send(mob, BlightStrikePacket.TETHER, target, target.position(), colour, Behaviour.TETHER_SHOT + Behaviour.TETHER_HOLD);
         }
+    }
+
+    /** Attacks under way: the limb landing, the core charging and firing, the threads reeling you in. */
+    private static void attacks(ServerLevel level, Mob mob, Blight.State s, Mind mind, long now) {
+        if (mind.reachAt != null && now >= mind.reachLands) {
+            LivingEntity t = mind.reachAt;
+            mind.reachAt = null;
+            if (t.isAlive() && t.level() == level && mob.distanceTo(t) <= Behaviour.reach(s.strain()) + 1.5) {
+                strike(mob, s, t);
+                level.playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.TRIDENT_HIT, SoundSource.HOSTILE, 0.8f, 0.7f);
+            }
+        }
+        if (mind.coreAt != null) {
+            LivingEntity t = mind.coreAt;
+            Vec3 core = mob.position().add(0, mob.getBbHeight() * 0.55, 0);
+            if (!t.isAlive() || t.level() != level) {
+                mind.coreAt = null;
+            } else {
+                // It holds still and stares while it charges.
+                mob.getNavigation().stop();
+                mob.getLookControl().setLookAt(t, 30, 30);
+                if (mind.coreAim == null && now >= mind.coreFires - Behaviour.CORE_LOCK) {
+                    mind.coreAim = t.position().add(0, t.getBbHeight() * 0.5, 0);
+                    send(mob, BlightStrikePacket.CHARGE, t, mind.coreAim, s.colour(), Behaviour.CORE_LOCK);
+                    level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 0.9f, 1.8f);
+                }
+                if (now >= mind.coreFires) {
+                    mind.coreAt = null;
+                    Vec3 aim = mind.coreAim != null ? mind.coreAim : t.position().add(0, t.getBbHeight() * 0.5, 0);
+                    Vec3 dir = aim.subtract(core).normalize();
+                    Vec3 far = core.add(dir.scale(Behaviour.CORE_BEAM_RANGE));
+                    var block = level.clip(new net.minecraft.world.level.ClipContext(core, far, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                            net.minecraft.world.level.ClipContext.Fluid.NONE, mob));
+                    Vec3 end = block.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? far : block.getLocation();
+                    // Whatever stands in the beam is hit, not just its prey (but never the Blight).
+                    for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(core, end).inflate(1),
+                            v -> v != mob && v.isAlive() && !HiveMind.kin(v))) {
+                        var hit = v.getBoundingBox().inflate(Behaviour.CORE_BEAM_WIDTH).clip(core, end);
+                        if (hit.isPresent()) v.hurt(mob.damageSources().indirectMagic(mob, mob), (float) Behaviour.corePulse(s.strain()));
+                    }
+                    send(mob, BlightStrikePacket.BEAM, t, end, s.colour(), Behaviour.CORE_BEAM);
+                }
+            }
+        }
+        if (mind.tetherAt != null) {
+            LivingEntity t = mind.tetherAt;
+            long latched = mind.tetherEnds - Behaviour.TETHER_HOLD;
+            boolean gone = !t.isAlive() || t.level() != level;
+            if (gone || now >= mind.tetherEnds) {
+                mind.tetherAt = null;
+            } else if (mob.distanceTo(t) > Behaviour.TETHER_SNAP || (now > latched && !mob.hasLineOfSight(t))) {
+                mind.tetherAt = null;
+                send(mob, BlightStrikePacket.SNAP, t, t.position(), s.colour(), 1);
+            } else if (now >= latched && mob.distanceTo(t) > reachOf(mob) + 0.5) {
+                if (now == latched) level.playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.HOSTILE, 1, 0.5f);
+                Vec3 pull = mob.position().subtract(t.position()).multiply(1, 0, 1).normalize().scale(Behaviour.tetherStep(s.strain()));
+                t.setDeltaMovement(t.getDeltaMovement().add(pull.x, now == latched ? 0.3 : 0.02, pull.z));
+                t.hurtMarked = true;
+            }
+        }
+    }
+
+    private static void send(Mob mob, int kind, LivingEntity target, Vec3 at, int colour, int ticks) {
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> mob),
+                new BlightStrikePacket(kind, mob.getId(), target == null ? -1 : target.getId(), at.x, at.y, at.z, colour, ticks));
     }
 
     private static boolean ready(Mind mind, Mutation m, long now) {
@@ -234,17 +312,6 @@ public final class BlightBehaviour {
     static Vector3f colour(Blight.State s) {
         int c = s.colour();
         return new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f);
-    }
-
-    /** A line of hive-light (or resin) motes from {@code a} to {@code b}. */
-    static void line(ServerLevel level, Vec3 a, Vec3 b, Vector3f colour, float size) {
-        DustParticleOptions dust = new DustParticleOptions(colour, size);
-        double len = a.distanceTo(b);
-        int n = Math.max(2, (int) (len * 3));
-        for (int i = 0; i <= n; i++) {
-            Vec3 p = a.lerp(b, i / (double) n);
-            level.sendParticles(dust, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-        }
     }
 
     // --- targets -----------------------------------------------------------------------------------------

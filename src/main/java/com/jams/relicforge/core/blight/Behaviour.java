@@ -55,6 +55,14 @@ public final class Behaviour {
 
     public static final int RESIN_COOLDOWN = 80, RESIN_BURN_SECONDS = 3, RESIN_SLOW_TICKS = 60;
     public static final double RESIN_MIN = 3, RESIN_MAX = 16;
+    /** The glob is a real projectile you can sidestep: its speed, and how wide its splash is. */
+    public static final float RESIN_SPEED = 1.0f;
+    public static final double RESIN_SPLASH = 1.6;
+
+    /** How much higher than straight at you the glob is thrown, so it arcs onto you from {@code distance} away. */
+    public static double resinLift(double distance) {
+        return Math.max(0, distance) * 0.12;
+    }
 
     public static double resinDamage(int strain) {
         return 1.5 * Strain.damage(strain);
@@ -68,6 +76,8 @@ public final class Behaviour {
     // --- REACH: the limb shoots out along its threads ---------------------------------------------------
 
     public static final int REACH_COOLDOWN = 30;
+    /** The limb's flight out (it lands its blow when it gets there) and the slower pull back, in ticks. */
+    public static final int REACH_OUT = 4, REACH_BACK = 9;
 
     /** How far the hovering limb strikes: 4.5 blocks, up to 7. */
     public static double reach(int strain) {
@@ -92,6 +102,13 @@ public final class Behaviour {
     public static final double CORE_WEAKNESS = 1.25;
     public static final int CORE_COOLDOWN = 100;
     public static final double CORE_RANGE = 10;
+    /**
+     * The core charges for {@link #CORE_CHARGE} ticks before it fires (it swells and gathers light, the tell), and its
+     * aim locks {@link #CORE_LOCK} ticks before the shot: step aside in that window and the beam misses.
+     */
+    public static final int CORE_CHARGE = 22, CORE_LOCK = 7, CORE_BEAM = 8;
+    /** How far past its range the beam still reaches once fired, and how wide it is when it decides who it hit. */
+    public static final double CORE_BEAM_RANGE = CORE_RANGE + 6, CORE_BEAM_WIDTH = 0.35;
 
     public static double corePulse(int strain) {
         return 3 * Strain.damage(strain);
@@ -101,6 +118,15 @@ public final class Behaviour {
 
     public static final int TETHER_COOLDOWN = 80;
     public static final double TETHER_RANGE = 10, TETHER_ALERT = 16;
+    /** The threads fly out ({@link #TETHER_SHOT} ticks), latch and reel you in for {@link #TETHER_HOLD} ticks, then snap. */
+    public static final int TETHER_SHOT = 3, TETHER_HOLD = 14;
+    /** Past this far (or out of sight) the threads snap early. */
+    public static final double TETHER_SNAP = TETHER_RANGE + 5;
+
+    /** Each tick of reeling adds this much speed towards it; the whole reel adds up to about {@link #tetherPull}. */
+    public static double tetherStep(int strain) {
+        return tetherPull(strain) * 2.2 / TETHER_HOLD;
+    }
 
     /** Speed the threads yank you towards it: 0.6, up to 1.2. */
     public static double tetherPull(int strain) {

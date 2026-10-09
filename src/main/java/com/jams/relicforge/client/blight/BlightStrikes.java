@@ -1,0 +1,438 @@
+package com.jams.relicforge.client.blight;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.client.vfx.RelicRenderTypes;
+import com.jams.relicforge.client.vfx.WorldFx;
+import com.jams.relicforge.core.blight.Behaviour;
+import com.jams.relicforge.entity.BlightResin;
+import com.jams.relicforge.network.BlightStrikePacket;
+import com.jams.relicforge.registry.ModBlocks;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+/**
+ * How blighted creatures' mutation attacks look (in the Blight's own language from project files
+ * blight/blight-visual-identity.md: black chitin, hex shapes, threads, cores of hive light). The server says when
+ * ({@link BlightStrikePacket}); each strike follows the creatures it joins and animates itself from its age.
+ * <ul>
+ *   <li>REACH: a jointed chitin limb with a lit seam whips out to you, barb first, and is drawn back.</li>
+ *   <li>CORE: the core swells and hex rings close on it (the tell), a sight line shows where it has locked, then a
+ *   thick beam fires with hex rings running down it.</li>
+ *   <li>TETHER: three threads shoot out, hook into you and stay taut while beads of light run up them, then snap.</li>
+ *   <li>RESIN: a real glob ({@link BlightResin}, drawn by {@link BlightResinRenderer}) that bursts where it lands.</li>
+ * </ul>
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
+public final class BlightStrikes {
+    private BlightStrikes() {}
+
+    private static final RandomSource RANDOM = RandomSource.create();
+    private static final int MAX = 256;
+    private static final List<Strike> ACTIVE = new ArrayList<>();
+
+    private static final class Strike {
+        final int kind, source, target, colour, ticks;
+        final Vec3 point;
+        final long born;
+        /** The far end once it stopped following the target (a limb that has landed, a target that is gone). */
+        Vec3 end;
+        boolean landed;
+
+        Strike(BlightStrikePacket p, long born) {
+            this.kind = p.kind();
+            this.source = p.source();
+            this.target = p.target();
+            this.colour = p.colour();
+            this.ticks = p.ticks();
+            this.point = new Vec3(p.x(), p.y(), p.z());
+            this.born = born;
+        }
+    }
+
+    public static void play(BlightStrikePacket p) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        if (p.kind() == BlightStrikePacket.SNAP) {
+            snap(level, p.source());
+            return;
+        }
+        if (ACTIVE.size() >= MAX) ACTIVE.remove(0);
+        Strike s = new Strike(p, level.getGameTime());
+        ACTIVE.add(s);
+        Entity src = level.getEntity(p.source());
+        switch (p.kind()) {
+            case BlightStrikePacket.SPEAR -> {
+                if (src != null) level.playLocalSound(src.getX(), src.getY(), src.getZ(), SoundEvents.TRIDENT_THROW, SoundSource.HOSTILE, 0.7f, 1.4f, false);
+            }
+            case BlightStrikePacket.CHARGE -> {
+                if (src != null) {
+                    level.playLocalSound(src.getX(), src.getY(), src.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1f, 1.7f, false);
+                    level.playLocalSound(src.getX(), src.getY(), src.getZ(), SoundEvents.SCULK_CLICKING, SoundSource.HOSTILE, 1f, 0.6f, false);
+                }
+            }
+            case BlightStrikePacket.BEAM -> fire(level, s, src);
+            case BlightStrikePacket.TETHER -> {
+                if (src != null) level.playLocalSound(src.getX(), src.getY(), src.getZ(), SoundEvents.FISHING_BOBBER_THROW, SoundSource.HOSTILE, 1f, 0.5f, false);
+            }
+            default -> {}
+        }
+    }
+
+    /** Where a creature's core sits: in its chest. */
+    private static Vec3 core(Entity e, float pt) {
+        return e.getPosition(pt).add(0, e.getBbHeight() * 0.55, 0);
+    }
+
+    private static Vec3 middle(Entity e, float pt) {
+        return e.getPosition(pt).add(0, e.getBbHeight() * 0.5, 0);
+    }
+
+    private static float[] rgb(int c) {
+        return new float[]{((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f};
+    }
+
+    private static int brighter(int c, float t) {
+        float[] f = rgb(c);
+        int r = (int) (255 * Mth.lerp(t, f[0], 1)), g = (int) (255 * Mth.lerp(t, f[1], 1)), b = (int) (255 * Mth.lerp(t, f[2], 1));
+        return r << 16 | g << 8 | b;
+    }
+
+    // --- one-off bursts ---------------------------------------------------------------------------------
+
+    private static void fire(ClientLevel level, Strike s, Entity src) {
+        Vec3 from = src != null ? core(src, 1) : s.point;
+        WorldFx.beam(from, s.point, 0.55f, 0xFFFFFF, s.colour, Behaviour.CORE_BEAM, false);
+        WorldFx.beam(from, s.point, 0.18f, 0xFFFFFF, brighter(s.colour, 0.6f), Behaviour.CORE_BEAM + 2, true);
+        WorldFx.flash(from, 1.6f, brighter(s.colour, 0.5f), 6);
+        WorldFx.flash(s.point, 2.2f, brighter(s.colour, 0.3f), 9);
+        WorldFx.shockwave(s.point, 2.2f, s.colour, 12);
+        burst(level, s.point, s.colour, 14, 0.25);
+        level.playLocalSound(from.x, from.y, from.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.2f, 1.9f, false);
+        level.playLocalSound(s.point.x, s.point.y, s.point.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.HOSTILE, 1.2f, 0.6f, false);
+    }
+
+    private static void snap(ClientLevel level, int source) {
+        for (Strike s : ACTIVE) {
+            if (s.kind != BlightStrikePacket.TETHER || s.source != source) continue;
+            s.landed = true; // ends it at the next draw
+            Entity a = level.getEntity(s.source), b = level.getEntity(s.target);
+            if (a != null && b != null) {
+                Vec3 mid = middle(a, 1).lerp(middle(b, 1), 0.5);
+                burst(level, mid, s.colour, 8, 0.15);
+                level.playLocalSound(mid.x, mid.y, mid.z, SoundEvents.LEASH_KNOT_BREAK, SoundSource.HOSTILE, 1f, 0.6f, false);
+            }
+        }
+    }
+
+    /** Motes of hive light and flakes of chitin thrown out from {@code at}. */
+    private static void burst(ClientLevel level, Vec3 at, int colour, int n, double speed) {
+        float[] c = rgb(colour);
+        DustParticleOptions light = new DustParticleOptions(new Vector3f(c[0], c[1], c[2]), 1.1f);
+        BlockParticleOption chitin = new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState());
+        for (int i = 0; i < n; i++) {
+            double vx = (RANDOM.nextDouble() - 0.5) * speed * 2, vy = RANDOM.nextDouble() * speed * 1.5, vz = (RANDOM.nextDouble() - 0.5) * speed * 2;
+            level.addParticle(i % 3 == 0 ? chitin : light, at.x, at.y, at.z, vx, vy, vz);
+        }
+    }
+
+    /** Where a resin glob lands: a burst of burning resin, a ring and a glow on the ground. */
+    public static void splash(BlightResin resin) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        Vec3 at = resin.position();
+        int c = resin.colour();
+        WorldFx.flash(at, 1.8f, brighter(c, 0.4f), 8);
+        WorldFx.shockwave(at.add(0, 0.05, 0), (float) Behaviour.RESIN_SPLASH + 0.4f, c, 12);
+        WorldFx.groundGlow(at.add(0, 0.05, 0), (float) Behaviour.RESIN_SPLASH, c, 50);
+        burst(level, at, c, 18, 0.3);
+        for (int i = 0; i < 8; i++) {
+            level.addParticle(i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, at.x + (RANDOM.nextDouble() - 0.5),
+                    at.y + 0.1, at.z + (RANDOM.nextDouble() - 0.5), 0, 0.04 + RANDOM.nextDouble() * 0.04, 0);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) ACTIVE.clear();
+    }
+
+    // --- drawing ----------------------------------------------------------------------------------------
+
+    /** What one frame draws with: chitin (lit by the world) and light (full bright), both relative to the camera. */
+    private static final class Pen {
+        final PoseStack pose;
+        final MultiBufferSource.BufferSource buffers;
+        final Vec3 cam;
+        final ClientLevel level;
+        final List<Runnable> lit = new ArrayList<>();
+
+        Pen(PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 cam, ClientLevel level) {
+            this.pose = pose;
+            this.buffers = buffers;
+            this.cam = cam;
+            this.level = level;
+        }
+
+        Vector3f rel(Vec3 p) {
+            return new Vector3f((float) (p.x - cam.x), (float) (p.y - cam.y), (float) (p.z - cam.z));
+        }
+
+        int light(Vec3 p) {
+            return LevelRenderer.getLightColor(level, BlockPos.containing(p));
+        }
+
+        /** A chitin bar (dark, lit by the world where it is). Drawn at once. */
+        void chitin(Vec3 a, Vec3 b, float width) {
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
+            BlightDraw.thread(pose, vc, rel(a), rel(b), width, 0.09f, 0.08f, 0.11f, light(a.lerp(b, 0.5)), OverlayTexture.NO_OVERLAY);
+        }
+
+        /** A bar of hive light. Queued, so the chitin buffer is finished first. */
+        void glow(Vec3 a, Vec3 b, float width, float[] c) {
+            Vector3f ra = rel(a), rb = rel(b);
+            lit.add(() -> BlightDraw.thread(pose, buffers.getBuffer(RenderType.eyes(RelicRenderTypes.WHITE)), ra, rb, width, c[0], c[1], c[2],
+                    0xF000F0, OverlayTexture.NO_OVERLAY));
+        }
+
+        /** A cube of hive light at {@code at}, {@code size} across, turned by {@code spin}. Queued. */
+        void gem(Vec3 at, float size, float spin, float[] c) {
+            Vector3f r = rel(at);
+            lit.add(() -> {
+                pose.pushPose();
+                pose.translate(r.x, r.y, r.z);
+                pose.mulPose(new org.joml.Quaternionf().rotationXYZ(spin * 0.7f, spin, spin * 1.3f));
+                pose.scale(size, size, size);
+                BlightDraw.cube(pose, buffers.getBuffer(RenderType.eyes(RelicRenderTypes.WHITE)), c[0], c[1], c[2], 1, 0xF000F0, OverlayTexture.NO_OVERLAY);
+                pose.popPose();
+            });
+        }
+
+        void finish() {
+            buffers.endBatch(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
+            for (Runnable r : lit) r.run();
+            buffers.endBatch(RenderType.eyes(RelicRenderTypes.WHITE));
+        }
+    }
+
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ACTIVE.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) return;
+        float pt = event.getPartialTick();
+        float now = level.getGameTime() + pt;
+        Pen pen = new Pen(event.getPoseStack(), mc.renderBuffers().bufferSource(), event.getCamera().getPosition(), level);
+        Iterator<Strike> it = ACTIVE.iterator();
+        while (it.hasNext()) {
+            Strike s = it.next();
+            float age = now - s.born;
+            Entity src = level.getEntity(s.source);
+            if (age > s.ticks + 1 || age < -5 || src == null || !src.isAlive() || (s.kind == BlightStrikePacket.TETHER && s.landed)) {
+                it.remove();
+                continue;
+            }
+            Entity tgt = s.target >= 0 ? level.getEntity(s.target) : null;
+            age = Math.max(0, age);
+            switch (s.kind) {
+                case BlightStrikePacket.SPEAR -> spear(pen, s, src, tgt, age, pt);
+                case BlightStrikePacket.CHARGE -> charge(pen, s, src, age, pt);
+                case BlightStrikePacket.BEAM -> beamRings(pen, s, src, age, pt);
+                case BlightStrikePacket.TETHER -> tether(pen, s, src, tgt, age, pt);
+                default -> {}
+            }
+        }
+        pen.finish();
+    }
+
+    /** Two directions at right angles to {@code axis} (unit). */
+    private static Vec3[] across(Vec3 axis) {
+        Vec3 ref = Math.abs(axis.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 u = axis.cross(ref).normalize();
+        return new Vec3[]{u, axis.cross(u).normalize()};
+    }
+
+    /** A hexagon of bars round {@code centre}, square to {@code axis}, turned by {@code spin}. */
+    private static void hex(Pen pen, Vec3 centre, Vec3 axis, double radius, double spin, float width, float[] c) {
+        Vec3[] uv = across(axis);
+        Vec3 prev = null, first = null;
+        for (int i = 0; i <= 6; i++) {
+            double a = spin + i * Math.PI / 3;
+            Vec3 p = centre.add(uv[0].scale(Math.cos(a) * radius)).add(uv[1].scale(Math.sin(a) * radius));
+            if (i == 0) first = p;
+            if (prev != null) pen.glow(prev, i == 6 ? first : p, width, c);
+            prev = p;
+        }
+    }
+
+    /** REACH: the limb whips out, barb first, lands, and is drawn back along its threads. */
+    private static void spear(Pen pen, Strike s, Entity src, Entity tgt, float age, float pt) {
+        Vec3 from = middle(src, pt);
+        if (s.end == null || !s.landed) {
+            if (tgt != null && tgt.isAlive()) s.end = middle(tgt, pt);
+            else if (s.end == null) s.end = s.point;
+        }
+        float out = Behaviour.REACH_OUT, back = Behaviour.REACH_BACK;
+        float f;
+        if (age < out) f = 1 - (1 - age / out) * (1 - age / out);
+        else {
+            if (!s.landed) {
+                s.landed = true;
+                WorldFx.flash(s.end, 1.1f, brighter(s.colour, 0.5f), 5);
+                burst(pen.level, s.end, s.colour, 6, 0.15);
+            }
+            float t = Mth.clamp((age - out - 1) / back, 0, 1);
+            f = 1 - t * t;
+        }
+        Vec3 d = s.end.subtract(from);
+        double len = d.length();
+        if (len < 0.3 || f <= 0.01) return;
+        Vec3 axis = d.scale(1 / len);
+        Vec3[] uv = across(axis);
+        double reach = len * f;
+        int segs = Math.max(3, (int) (reach / 0.42));
+        float[] c = rgb(s.colour);
+        // A whip: it snakes on the way out and straightens as it lands.
+        double whip = age < out ? (1 - age / out) * 0.35 : 0.04;
+        Vec3 prev = from;
+        for (int i = 1; i <= segs; i++) {
+            double k = i / (double) segs;
+            double wave = Math.sin(k * Math.PI * 2.2 - age * 1.7) * whip * Math.sin(k * Math.PI);
+            Vec3 p = from.add(axis.scale(reach * k)).add(uv[0].scale(wave)).add(uv[1].scale(wave * 0.5));
+            float w = (float) Mth.lerp(k, 0.2, 0.09);
+            pen.chitin(prev, p, w);
+            if (i % 2 == 0) pen.chitin(p.subtract(axis.scale(0.06)), p.add(axis.scale(0.06)), w * 1.7f); // a joint
+            pen.glow(prev, p, w * 0.35f, c);
+            prev = p;
+        }
+        // The barb: a long chitin spike with a lit point.
+        Vec3 tip = prev.add(axis.scale(0.55));
+        pen.chitin(prev, tip, 0.14f);
+        pen.chitin(prev.add(uv[0].scale(0.16)), prev.add(axis.scale(0.3)), 0.05f);
+        pen.chitin(prev.subtract(uv[0].scale(0.16)), prev.add(axis.scale(0.3)), 0.05f);
+        pen.gem(tip, 0.1f, age * 0.5f, new float[]{Mth.lerp(0.5f, c[0], 1), Mth.lerp(0.5f, c[1], 1), Mth.lerp(0.5f, c[2], 1)});
+    }
+
+    /** CORE, the tell: the core swells and hex rings close in on it; once the aim locks, a sight line shows where. */
+    private static void charge(Pen pen, Strike s, Entity src, float age, float pt) {
+        Vec3 at = core(src, pt);
+        float t = Mth.clamp(age / s.ticks, 0, 1);
+        float[] c = rgb(s.colour);
+        float[] hot = {Mth.lerp(t, c[0], 1), Mth.lerp(t, c[1], 1), Mth.lerp(t, c[2], 1)};
+        boolean aim = !Double.isNaN(s.point.x);
+        float flicker = 0.85f + 0.15f * Mth.sin(age * 2.5f);
+        if (!aim) {
+            pen.gem(at, (0.15f + 0.3f * t) * flicker, age * 0.4f, hot);
+            pen.gem(at, (0.1f + 0.2f * t) * flicker, -age * 0.6f, new float[]{1, 1, 1});
+            for (int i = 0; i < 3; i++) {
+                double phase = (t + i / 3.0) % 1.0;
+                double r = Mth.lerp(phase, 1.6, 0.25);
+                Vec3 axis = i == 0 ? new Vec3(0, 1, 0) : i == 1 ? new Vec3(1, 0.3, 0).normalize() : new Vec3(0, 0.3, 1).normalize();
+                hex(pen, at, axis, r * src.getBbWidth(), age * 0.15 * (i + 1), 0.035f, c);
+            }
+            // Threads of light drawn in from the creature's edges.
+            for (int i = 0; i < 6; i++) {
+                double a = i * Math.PI / 3 + age * 0.1;
+                double r = (1.4 - t) * src.getBbWidth() + 0.3;
+                Vec3 p = at.add(Math.cos(a) * r, Math.sin(a * 2) * 0.4, Math.sin(a) * r);
+                pen.glow(p, p.lerp(at, 0.4), 0.025f, c);
+            }
+        } else {
+            // Locked: the core at full size and a thin sight line to where the beam will go.
+            pen.gem(at, 0.45f * flicker, age * 0.8f, hot);
+            pen.gem(at, 0.3f * flicker, -age, new float[]{1, 1, 1});
+            float w = 0.02f + 0.03f * t;
+            if (((int) (age * 3)) % 2 == 0 || t > 0.6f) pen.glow(at, s.point, w, c);
+            Vec3 axis = s.point.subtract(at).normalize();
+            hex(pen, s.point.subtract(axis.scale(0.1)), axis, 0.5 - 0.3 * t, age * 0.3, 0.03f, c);
+        }
+    }
+
+    /** CORE, the shot: hex rings run from the core down the beam (the beam itself is {@link WorldFx#beam}). */
+    private static void beamRings(Pen pen, Strike s, Entity src, float age, float pt) {
+        Vec3 from = core(src, pt);
+        Vec3 d = s.point.subtract(from);
+        double len = d.length();
+        if (len < 0.5) return;
+        Vec3 axis = d.scale(1 / len);
+        float t = age / s.ticks;
+        float[] c = rgb(s.colour);
+        for (int i = 0; i < 4; i++) {
+            double k = (t * 1.6 + i / 4.0) % 1.0;
+            hex(pen, from.add(axis.scale(len * k)), axis, 0.45 * (1 - t * 0.7), age * 0.4 + i, 0.05f * (1 - t), c);
+        }
+    }
+
+    /** TETHER: three threads fly out, hook in, then hold taut while beads of light run back up them. */
+    private static void tether(Pen pen, Strike s, Entity src, Entity tgt, float age, float pt) {
+        if (tgt == null || !tgt.isAlive()) {
+            s.landed = true;
+            return;
+        }
+        Vec3 from = middle(src, pt), to = middle(tgt, pt);
+        Vec3 d = to.subtract(from);
+        double len = d.length();
+        if (len < 0.3) return;
+        Vec3 axis = d.scale(1 / len);
+        Vec3[] uv = across(axis);
+        float shot = Behaviour.TETHER_SHOT;
+        double f = age < shot ? age / shot : 1;
+        float[] c = rgb(s.colour);
+        double hook = Math.max(0.25, tgt.getBbWidth() * 0.55);
+        for (int k = 0; k < 3; k++) {
+            double a = k * Math.PI * 2 / 3 + 0.4;
+            Vec3 off = uv[0].scale(Math.cos(a)).add(uv[1].scale(Math.sin(a)));
+            Vec3 start = from.add(off.scale(src.getBbWidth() * 0.35));
+            Vec3 end = to.add(off.scale(hook));
+            Vec3 tip = start.lerp(end, f);
+            // Slack on the way out, taut and quivering once hooked.
+            double sag = age < shot ? 0.3 * (1 - f) : 0.03 * Math.sin(age * 3 + k);
+            int n = Math.max(4, (int) (start.distanceTo(tip) / 0.6));
+            Vec3 prev = start;
+            for (int i = 1; i <= n; i++) {
+                double q = i / (double) n;
+                Vec3 p = start.lerp(tip, q).add(0, -Math.sin(q * Math.PI) * sag * len * 0.2, 0);
+                pen.chitin(prev, p, 0.045f);
+                pen.glow(prev, p, 0.018f, c);
+                prev = p;
+            }
+            // The hook: two barbs splayed back from the tip.
+            pen.chitin(tip, tip.subtract(axis.scale(0.25)).add(off.scale(0.15)), 0.04f);
+            pen.chitin(tip, tip.subtract(axis.scale(0.22)).subtract(off.scale(0.1)), 0.04f);
+            if (age >= shot) {
+                // Beads of light running from you back to it: it is reeling you in.
+                for (int b = 0; b < 2; b++) {
+                    double q = 1 - ((age - shot) * 0.12 + b * 0.5 + k * 0.17) % 1.0;
+                    pen.gem(start.lerp(end, q), 0.07f, age * 0.5f, c);
+                }
+            }
+        }
+        if (age >= shot) hex(pen, to, new Vec3(0, 1, 0), hook + 0.1, age * 0.2, 0.03f, c);
+    }
+}

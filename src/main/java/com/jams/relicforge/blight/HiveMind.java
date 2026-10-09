@@ -40,7 +40,7 @@ public final class HiveMind {
      * Whether {@code m} carries the Blight at all, still turning or turned, of any Hive. The Blight never fights
      * itself: what it takes grows the Hive (Jams, 2026-10-09).
      */
-    static boolean kin(LivingEntity m) {
+    public static boolean kin(LivingEntity m) {
         return m != null && Blight.get(m) != null;
     }
 

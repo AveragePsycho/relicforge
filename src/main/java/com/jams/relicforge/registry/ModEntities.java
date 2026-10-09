@@ -65,6 +65,14 @@ public final class ModEntities {
                     .updateInterval(10)
                     .build(RelicForge.id("facsimile_spit").toString()));
 
+    /** A blighted creature's glob of burning resin (its RESIN mutation). */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightResin>> BLIGHT_RESIN = ENTITIES.register("blight_resin",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightResin>of(com.jams.relicforge.entity.BlightResin::new, MobCategory.MISC)
+                    .sized(0.3f, 0.3f)
+                    .clientTrackingRange(6)
+                    .updateInterval(2)
+                    .build(RelicForge.id("blight_resin").toString()));
+
     /** A thrown splash flask (alchemy, rf108). */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.ThrownFlask>> THROWN_FLASK = ENTITIES.register("thrown_flask",
             () -> EntityType.Builder.<com.jams.relicforge.entity.ThrownFlask>of(com.jams.relicforge.entity.ThrownFlask::new, MobCategory.MISC)

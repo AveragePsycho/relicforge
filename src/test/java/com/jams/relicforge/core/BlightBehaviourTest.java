@@ -59,4 +59,19 @@ class BlightBehaviourTest {
         assertTrue(Behaviour.ALERT_COOLDOWN > Behaviour.FREEZE + Behaviour.alertDelay(Behaviour.alertRadius(false), false),
                 "one alert finishes before the next can start");
     }
+
+    @Test
+    void attacksGiveYouTimeToSeeThemComing() {
+        assertTrue(Behaviour.CORE_LOCK > 0 && Behaviour.CORE_LOCK < Behaviour.CORE_CHARGE, "the aim locks before the shot, after the tell starts");
+        assertTrue(Behaviour.CORE_CHARGE + Behaviour.CORE_BEAM < Behaviour.CORE_COOLDOWN, "one charge at a time");
+        assertTrue(Behaviour.REACH_OUT + 1 + Behaviour.REACH_BACK <= Behaviour.REACH_COOLDOWN, "the limb is back before it strikes again");
+        assertTrue(Behaviour.TETHER_SHOT + Behaviour.TETHER_HOLD < Behaviour.TETHER_COOLDOWN);
+        assertTrue(Behaviour.CORE_BEAM_RANGE > Behaviour.CORE_RANGE && Behaviour.TETHER_SNAP > Behaviour.TETHER_RANGE);
+        for (int s = 0; s <= 300; s += 10) {
+            double reel = Behaviour.tetherStep(s) * Behaviour.TETHER_HOLD;
+            assertTrue(reel > Behaviour.tetherPull(s) && reel < Behaviour.tetherPull(s) * 3, "the reel adds up to about the old yank");
+        }
+        assertEquals(0, Behaviour.resinLift(0), 1e-9);
+        assertTrue(Behaviour.resinLift(16) > Behaviour.resinLift(4), "farther throws arc higher");
+    }
 }

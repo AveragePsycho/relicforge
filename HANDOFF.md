@@ -3846,3 +3846,19 @@ Numbers in `core/blight/BlightLoot` (`BlightLootTest`, 2; `ArtifactTest.theBligh
 - Not done from the design: corrupt infusions and a Blight resistance draught (alchemy outcomes), regional strain
   pushback beyond Heart kills. Next: Amalgams and the Hive Lord.
 
+
+## rf186: the Blight's mutation attacks (real effects instead of particle lines)
+
+Timings in `core/blight/Behaviour` (`BlightBehaviourTest.attacksGiveYouTimeToSeeThemComing`); server in
+`blight/BlightBehaviour` (`onTick` starts an attack, `attacks` carries it through), visuals in
+`client/blight/BlightStrikes` via `network/BlightStrikePacket` (PROTOCOL 47).
+- **RESIN**: a real projectile, `entity/BlightResin` (drawn by `client/blight/BlightResinRenderer`: a tumbling black
+  bead split by plates of hive light in a hex cage, a dust trail). Thrown with lead and an arc, so it can be dodged; bursts
+  for 1.6 blocks (slow, fire) and never hits the Blight.
+- **REACH**: a jointed chitin limb with a lit seam whips out (4 ticks), lands its blow when it arrives (if you're still in
+  reach + 1.5), and is drawn back (9 ticks).
+- **CORE**: a tell first: the core swells and hex rings close in (22 ticks, it stops and stares). 7 ticks before the shot
+  the aim locks and a flickering sight line shows where; then a beam (WorldFx beams plus hex rings running down it),
+  clipped by blocks, that hits whatever stands in it. Step aside after the lock and it misses.
+- **TETHER**: three threads fly out (3 ticks), hook in, and reel you in for 14 ticks (beads of light run up them); they
+  snap early out of sight or past 15 blocks.

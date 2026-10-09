@@ -1,0 +1,46 @@
+package com.jams.relicforge.network;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.function.Supplier;
+
+/**
+ * Server to client: a blighted creature's mutation attack, to draw. {@code kind} is one of the constants below;
+ * {@code source} and {@code target} are entity ids (-1 for none), {@code x/y/z} a point (where a beam ends), {@code colour}
+ * the Hive's, {@code ticks} how long it lasts.
+ */
+public record BlightStrikePacket(int kind, int source, int target, double x, double y, double z, int colour, int ticks) {
+    /** REACH: the limb shoots out to the target and back. */
+    public static final int SPEAR = 0;
+    /** CORE: the core swells and gathers light (the tell). */
+    public static final int CHARGE = 1;
+    /** CORE: the beam, from the core to x/y/z. */
+    public static final int BEAM = 2;
+    /** TETHER: threads fly out, latch and reel. */
+    public static final int TETHER = 3;
+    /** TETHER: the threads snap early. */
+    public static final int SNAP = 4;
+
+    public static void encode(BlightStrikePacket msg, FriendlyByteBuf buf) {
+        buf.writeByte(msg.kind);
+        buf.writeVarInt(msg.source + 1);
+        buf.writeVarInt(msg.target + 1);
+        buf.writeDouble(msg.x);
+        buf.writeDouble(msg.y);
+        buf.writeDouble(msg.z);
+        buf.writeInt(msg.colour);
+        buf.writeVarInt(msg.ticks);
+    }
+
+    public static BlightStrikePacket decode(FriendlyByteBuf buf) {
+        return new BlightStrikePacket(buf.readByte(), buf.readVarInt() - 1, buf.readVarInt() - 1,
+                buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readInt(), Math.min(buf.readVarInt(), 400));
+    }
+
+    public static void handle(BlightStrikePacket msg, Supplier<NetworkEvent.Context> ctx) {
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.blight.BlightStrikes.play(msg));
+    }
+}
