@@ -127,6 +127,25 @@ public final class RelicCommand {
                                                                 com.jams.relicforge.core.blight.hegemon.HegemonGenome.Locomotion.values()).map(l -> l.name().toLowerCase(java.util.Locale.ROOT)), b))
                                                         .executes(c -> blightHegemon(c, LongArgumentType.getLong(c, "seed"), IntegerArgumentType.getInteger(c, "strain"),
                                                                 StringArgumentType.getString(c, "class")))))))
+                        .then(Commands.literal("crucible")
+                                .executes(c -> blightCrucible(c, null, com.jams.relicforge.core.blight.hegemon.Hegemon.MIN_STRAIN, null))
+                                .then(Commands.literal("list").executes(c -> {
+                                    c.getSource().sendSuccess(() -> Component.literal(com.jams.relicforge.blight.Crucibles.describe(c.getSource().getServer())), false);
+                                    return 1;
+                                }))
+                                .then(Commands.literal("visit")
+                                        .then(Commands.argument("id", IntegerArgumentType.integer(0))
+                                                .executes(c -> com.jams.relicforge.blight.Crucibles.visit(c.getSource().getPlayerOrException(),
+                                                        IntegerArgumentType.getInteger(c, "id")) ? 1 : 0)))
+                                .then(Commands.argument("seed", LongArgumentType.longArg())
+                                        .executes(c -> blightCrucible(c, LongArgumentType.getLong(c, "seed"), com.jams.relicforge.core.blight.hegemon.Hegemon.MIN_STRAIN, null))
+                                        .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
+                                                .executes(c -> blightCrucible(c, LongArgumentType.getLong(c, "seed"), IntegerArgumentType.getInteger(c, "strain"), null))
+                                                .then(Commands.argument("class", StringArgumentType.word())
+                                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(
+                                                                com.jams.relicforge.core.blight.hegemon.HegemonGenome.Locomotion.values()).map(l -> l.name().toLowerCase(java.util.Locale.ROOT)), b))
+                                                        .executes(c -> blightCrucible(c, LongArgumentType.getLong(c, "seed"), IntegerArgumentType.getInteger(c, "strain"),
+                                                                StringArgumentType.getString(c, "class")))))))
                         .then(Commands.literal("hold")
                                 .executes(c -> blightHold(c, null, 0))
                                 .then(Commands.literal("cut").executes(c -> blightHold(c, "cut", 0)))
@@ -535,6 +554,30 @@ public final class RelicCommand {
         level.addFreshEntity(heg);
         c.getSource().sendSuccess(() -> Component.literal("A Hegemon: " + genome.name() + " (" + genome.locomotion().name().toLowerCase(java.util.Locale.ROOT)
                 + ", seed " + s + ", strain " + genome.strain() + ", " + genome.parts().size() + " parts" + (genome.fallback() ? ", template" : "") + ")"), false);
+        return 1;
+    }
+
+    /** A Crucible grown for a Hegemon (part 3, step 5), and the player taken into it once it has grown. */
+    private static int blightCrucible(CommandContext<CommandSourceStack> c, Long seed, int strain, String kind) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        com.jams.relicforge.core.blight.hegemon.HegemonGenome.Locomotion loco = null;
+        if (kind != null) {
+            try {
+                loco = com.jams.relicforge.core.blight.hegemon.HegemonGenome.Locomotion.valueOf(kind.toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                c.getSource().sendFailure(Component.literal("No such class: " + kind + " (strider, drifter, coil, roller, orrery, anchor)"));
+                return 0;
+            }
+        }
+        long s = seed != null ? seed : player.serverLevel().random.nextLong();
+        var cr = com.jams.relicforge.blight.Crucibles.create(player, s, strain, loco);
+        if (cr == null) {
+            c.getSource().sendFailure(Component.literal("No pocket dimension to grow it in"));
+            return 0;
+        }
+        var plan = cr.plan();
+        c.getSource().sendSuccess(() -> Component.literal("Growing Crucible #" + cr.id + " (radius " + plan.radius() + ", height " + plan.height() + ", "
+                + plan.conduits().size() + " conduits, seed " + s + "); you'll be taken in when it's grown. Step in to wake its Hegemon."), false);
         return 1;
     }
 

@@ -89,8 +89,6 @@ public class BlightHegemon extends Monster {
     private static final EntityDataAccessor<Integer> FOCUS = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FOCUS_TICK = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<CompoundTag> FEET = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.COMPOUND_TAG);
-    private static final EntityDataAccessor<Float> ROLL = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(BlightHegemon.class, EntityDataSerializers.FLOAT);
 
     /** Hitboxes it keeps (the most any genome needs, {@link Hegemon#hitboxes}). */
     public static final int BOXES = 32;
@@ -129,6 +127,16 @@ public class BlightHegemon extends Monster {
     private Vec3 relocateTo;
     private long nextRelocate, rollUntil, rollFrom;
     private Vec3 rollAim;
+    /** How fast it's going (server): it eases into and out of its pace rather than starting and stopping dead. */
+    private Vec3 vel = Vec3.ZERO;
+    /** A Roller there (or rolled long enough): it's coasting to a stop before it opens. */
+    private boolean braking;
+    // Each side's own reckoning of how it moves, from where it has gone (so the client's follows its smoothed
+    // position): its pace (0-1, eased), how far a Coil's spine wave has travelled and how far a Roller has rolled.
+    private double pace, paceO, wave, waveO, rolled, rolledO;
+    /** The Crucible it fights in (-1: none), and whether its plates are closed round its cores (a Lantern). */
+    private int crucible = -1;
+    private boolean warded;
 
     /** A move under way: told at {@code start}, landing at {@code fire}. */
     private static final class Active {
@@ -189,8 +197,6 @@ public class BlightHegemon extends Monster {
         entityData.define(FOCUS, -1);
         entityData.define(FOCUS_TICK, 0);
         entityData.define(FEET, new CompoundTag());
-        entityData.define(ROLL, 0f);
-        entityData.define(SPEED, 0f);
     }
 
     /** Grows it from {@code g}, for {@code hive}, its arena centred on {@code home} with {@code radius}. */
@@ -208,6 +214,68 @@ public class BlightHegemon extends Monster {
         syncHealth();
         Blight.sovereign(this, strain, aspect, hive);
         placeParts();
+    }
+
+    // --- its Crucible -------------------------------------------------------------------------------------------
+
+    public void setCrucible(int id) {
+        crucible = id;
+    }
+
+    public int crucible() {
+        return crucible;
+    }
+
+    public long hive() {
+        return hive;
+    }
+
+    /** Its plates closed round its cores (a Lantern): no blow gets in. */
+    public void ward(boolean on) {
+        warded = on;
+    }
+
+    /** Its tell flares on part {@code part} (a set piece's). */
+    public void focusOn(int part) {
+        entityData.set(FOCUS, part);
+        entityData.set(FOCUS_TICK, (int) level().getGameTime());
+    }
+
+    /** It brings its cores into reach now (a set piece's prize). */
+    public void exposeNow() {
+        if (act() == REST) expose();
+    }
+
+    /** Heals its standing cores by {@code share} of their health (buds come home). */
+    public void healCores(double share) {
+        if (health == null) return;
+        health.healCores(share);
+        syncHealth();
+    }
+
+    /** Its cores, standing or not. */
+    public List<Integer> coreParts() {
+        return health == null ? List.of() : health.coreParts();
+    }
+
+    /** A conduit's work: one broken plate or cage bar on core {@code core} regrows. The part, or -1. */
+    public int regrowPart(int core) {
+        if (health == null || rewriting()) return -1;
+        int i = health.regrow(core);
+        if (i >= 0) syncHealth();
+        return i;
+    }
+
+    /** Its hitboxes in the world now (what it breaks lattice with). */
+    public List<AABB> partBoxes() {
+        List<AABB> out = new ArrayList<>();
+        for (HegemonPartEntity p : parts) if (p.index() >= 0) out.add(p.getBoundingBox());
+        return out;
+    }
+
+    /** Who it fights: the players in its arena who can be hurt. */
+    public List<ServerPlayer> fighters(ServerLevel level) {
+        return arena(level);
     }
 
     // --- its genome ------------------------------------------------------------------------------------------
@@ -392,7 +460,8 @@ public class BlightHegemon extends Monster {
             list = HegemonGait.list(g, alive());
         }
         return new HegemonPose.Stance(feet, new V3(list[0], 0, list[1]), list[2],
-                g.locomotion() == Locomotion.ROLLER ? entityData.get(ROLL) : Double.NaN, entityData.get(SPEED));
+                g.locomotion() == Locomotion.ROLLER ? Mth.lerp(pt, rolledO, rolled) : Double.NaN, Mth.lerp(pt, paceO, pace),
+                g.locomotion() == Locomotion.COIL ? Mth.lerp(pt, waveO, wave) : Double.NaN);
     }
 
     /**
@@ -550,6 +619,11 @@ public class BlightHegemon extends Monster {
         if (rewriting() || invulnerableTime > 10 || isInvulnerableTo(source)) return false;
         Entity by = source.getEntity();
         if (by instanceof LivingEntity le && HiveMind.kin(le)) return false; // the Blight never fights itself
+        if (warded) {
+            playSound(SoundEvents.SHIELD_BLOCK, 2f, 0.5f);
+            invulnerableTime = 20;
+            return true; // its plates are closed round its cores
+        }
         float a = CombatRules.getDamageAfterAbsorb(amount, getArmorValue(), (float) getAttributeValue(Attributes.ARMOR_TOUGHNESS));
         HegemonHealth.Hit hit = health.hit(index < 0 ? 0 : index, a, exposed());
         if (hit.dealt() <= 0 && hit.severed().isEmpty()) {
@@ -646,6 +720,8 @@ public class BlightHegemon extends Monster {
     private void rewrite(int phase) {
         entityData.set(PHASE, phase);
         active.clear();
+        warded = false;
+        if (level() instanceof ServerLevel sl) com.jams.relicforge.blight.Crucibles.phaseChanged(sl, this);
         entityData.set(FOCUS, -1);
         HegemonGenome g = genome();
         SeededRandom rng = new SeededRandom(Seeds.combine(g.seed(), 0x5E3A11L + phase));
@@ -716,7 +792,35 @@ public class BlightHegemon extends Monster {
     @Override
     public void tick() {
         super.tick();
+        reckon();
         placeParts();
+    }
+
+    /** How it moved this tick, on either side: eases its pace, runs its spine's wave on, rolls its wheel. */
+    private void reckon() {
+        HegemonGenome g = genome();
+        if (g == null) return;
+        double speed = Math.max(1e-3, HegemonGait.speed(g, alive()));
+        double moved = Math.min(Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo)), speed * 2);
+        paceO = pace;
+        waveO = wave;
+        rolledO = rolled;
+        pace = Mth.lerp(0.15, pace, Mth.clamp(moved / speed, 0, 1));
+        wave += 0.06 + 0.12 * pace;
+        // Its wheel turns with the ground it covers (a teleport doesn't spin it: a tick's way is capped).
+        rolled += moved / (Hegemon.span(strain()) * 0.3 + 1);
+        if (wave > 1e4) {
+            wave -= 2000 * Math.PI;
+            waveO -= 2000 * Math.PI;
+        }
+    }
+
+    /** Its way this tick toward {@code want} (blocks/tick): at most {@code rate} more or less than last tick's. */
+    private Vec3 ease(Vec3 want, double rate) {
+        Vec3 d = want.subtract(vel);
+        double l = d.length();
+        vel = l <= rate ? want : vel.add(d.scale(rate / l));
+        return vel;
     }
 
     private void start(int act) {
@@ -768,6 +872,9 @@ public class BlightHegemon extends Monster {
         if (health == null) health = new HegemonHealth(g, full = Hegemon.health(strain, 1), full);
         if (brain == null) brain = new SeededRandom(Seeds.combine(g.seed(), getUUID().getLeastSignificantBits()));
         if (now % 100 == 0) rescale(level);
+        com.jams.relicforge.blight.Crucibles.tend(level, this, now);
+        if (isRemoved()) return;
+        boolean setPiece = com.jams.relicforge.blight.HegemonSetPieces.tick(level, this, now);
         if (rewriting()) {
             rewriteTick(level, now);
             return;
@@ -788,6 +895,13 @@ public class BlightHegemon extends Monster {
             expose();
         }
         Vec3 before = position();
+        if (setPiece) {
+            // It holds its ground while a set piece plays.
+            if (target != null) face(target.position(), 0.6f);
+            if (g.locomotion() == Locomotion.STRIDER) feet(level, g, now, Vec3.ZERO);
+            moves(level, g, now);
+            return;
+        }
         switch (g.locomotion()) {
             case DRIFTER -> {
                 if (target != null) face(target.position(), 1.2f);
@@ -812,9 +926,6 @@ public class BlightHegemon extends Monster {
                 if (target != null) face(target.position(), 0.3f);
             }
         }
-        double moved = position().subtract(before).horizontalDistance();
-        float pace = (float) Mth.clamp(moved / Math.max(1e-3, HegemonGait.speed(g, alive())), 0, 1);
-        if (Math.abs(pace - entityData.get(SPEED)) > 0.05) entityData.set(SPEED, pace);
         moves(level, g, now);
     }
 
@@ -870,8 +981,11 @@ public class BlightHegemon extends Monster {
             else if (d < keep - 4) want = to.normalize().scale(-speed * 0.5);
         }
         Vec3 c = Vec3.atBottomCenterOf(centre());
-        Vec3 next = pos.add(want);
-        if (next.multiply(1, 0, 1).distanceTo(c.multiply(1, 0, 1)) > radius) next = pos;
+        Vec3 next = pos.add(ease(want, Math.max(0.004, speed * 0.06)));
+        if (next.multiply(1, 0, 1).distanceTo(c.multiply(1, 0, 1)) > radius) {
+            next = pos;
+            vel = Vec3.ZERO;
+        }
         double ground = ground(level, next);
         double y = Double.isNaN(ground) ? next.y : Mth.lerp(settle, next.y, ground);
         setPos(next.x, y, next.z);
@@ -899,7 +1013,23 @@ public class BlightHegemon extends Monster {
      * and unfolds over its hub (its core in reach while it's open, and its moves come then), and goes again.
      */
     private void roll(ServerLevel level, HegemonGenome g, LivingEntity target, long now) {
-        if (act() != REST) return; // open: it stays put
+        if (act() != REST) {
+            vel = Vec3.ZERO; // open: it stays put
+            braking = false;
+            return;
+        }
+        double speed = HegemonGait.speed(g, alive());
+        if (braking) {
+            // Coasting to a stop, then it opens.
+            walkBy(level, ease(Vec3.ZERO, Math.max(0.004, speed * 0.05)));
+            if (vel.length() < 0.01) {
+                braking = false;
+                vel = Vec3.ZERO;
+                rollFrom = now + EXPOSE_IN * 2 + EXPOSE_HOLD + 20;
+                expose();
+            }
+            return;
+        }
         if (rollAim == null) {
             if (target == null || now < rollFrom) return;
             Vec3 off = new Vec3(brain.nextDouble() - 0.5, 0, brain.nextDouble() - 0.5).normalize().scale(Hegemon.span(strain) * 0.3);
@@ -908,10 +1038,9 @@ public class BlightHegemon extends Monster {
         }
         Vec3 to = rollAim.subtract(position()).multiply(1, 0, 1);
         if (to.length() < 1.5 || now >= rollUntil) {
-            // There (or rolled long enough): it stops and opens.
+            // There (or rolled long enough): it brakes, and opens once it's still.
             rollAim = null;
-            rollFrom = now + EXPOSE_IN * 2 + EXPOSE_HOLD + 20;
-            expose();
+            braking = true;
             return;
         }
         // Its axle across its way: its body's x runs the way it rolls.
@@ -920,19 +1049,22 @@ public class BlightHegemon extends Monster {
         setYRot(yaw);
         yBodyRot = yaw;
         yHeadRot = yaw;
-        if (Math.abs(Mth.wrapDegrees(yaw - want)) > 20) return; // turning first
-        Vec3 before = position();
-        walkTo(level, rollAim, HegemonGait.speed(g, alive()));
-        double r = Hegemon.span(strain) * 0.3 + 1;
-        entityData.set(ROLL, (float) (entityData.get(ROLL) + position().subtract(before).horizontalDistance() / r));
+        // Turning first (it slows while it does), then it picks up speed along its new way, easing off as it nears.
+        boolean turning = Math.abs(Mth.wrapDegrees(yaw - want)) > 20;
+        double d = to.length();
+        Vec3 aim = turning ? Vec3.ZERO : to.scale(Math.min(speed, d * 0.06) / d);
+        walkBy(level, ease(aim, Math.max(0.004, speed * 0.05)));
     }
 
-    private void walkTo(ServerLevel level, Vec3 at, double speed) {
+    /** Moves it {@code by} over the ground, keeping to its height over it, never out of its arena. */
+    private void walkBy(ServerLevel level, Vec3 by) {
         Vec3 pos = position();
-        Vec3 to = at.subtract(pos).multiply(1, 0, 1);
-        Vec3 next = pos.add(to.length() < 1e-3 ? Vec3.ZERO : to.normalize().scale(Math.min(speed, to.length())));
+        Vec3 next = pos.add(by.x, 0, by.z);
         Vec3 c = Vec3.atBottomCenterOf(centre());
-        if (next.multiply(1, 0, 1).distanceTo(c.multiply(1, 0, 1)) > radius) next = pos;
+        if (next.multiply(1, 0, 1).distanceTo(c.multiply(1, 0, 1)) > radius) {
+            next = pos;
+            vel = Vec3.ZERO;
+        }
         double ground = ground(level, next);
         setPos(next.x, Double.isNaN(ground) ? next.y : Mth.lerp(0.2, next.y, ground), next.z);
         setDeltaMovement(Vec3.ZERO);
@@ -984,7 +1116,7 @@ public class BlightHegemon extends Monster {
                 it.remove();
             }
         }
-        if (!HegemonMoves.onBeat(now)) return;
+        if (!HegemonMoves.onBeat(now) || com.jams.relicforge.blight.HegemonSetPieces.busy(this)) return;
         // A Drifter holds still while it dips (your window); a Roller attacks only once it has stopped and opened.
         boolean open = act() == EXPOSE;
         if (g.locomotion() == Locomotion.DRIFTER && open || g.locomotion() == Locomotion.ROLLER && !open) return;
@@ -1196,6 +1328,7 @@ public class BlightHegemon extends Monster {
         super.die(source);
         if (bar != null) BlightBossBars.done(bar);
         playSound(SoundEvents.WARDEN_DEATH, 5f, 0.4f);
+        if (level() instanceof ServerLevel sl) com.jams.relicforge.blight.Crucibles.won(sl, this);
         if (level() instanceof ServerLevel && health != null) {
             // It all comes apart.
             List<Integer> all = new ArrayList<>();
@@ -1256,6 +1389,7 @@ public class BlightHegemon extends Monster {
         tag.putInt("Phase", phase());
         tag.putInt("Act", act());
         tag.putDouble("Full", full);
+        tag.putInt("Crucible", crucible);
         if (health != null) {
             tag.putLongArray("Hp", bits(health.health()));
             tag.putLongArray("Max", bits(health.maxima()));
@@ -1275,6 +1409,7 @@ public class BlightHegemon extends Monster {
         radius = tag.contains("Radius") ? tag.getInt("Radius") : 48;
         entityData.set(PHASE, Math.max(1, tag.getInt("Phase")));
         full = tag.contains("Full") ? tag.getDouble("Full") : Hegemon.health(strain, 1);
+        crucible = tag.contains("Crucible") ? tag.getInt("Crucible") : -1;
         HegemonGenome g = genome();
         if (g != null) {
             health = tag.contains("Hp") ? new HegemonHealth(g, doubles(tag.getLongArray("Hp")), doubles(tag.getLongArray("Max")), tag.getLongArray("Cut"))

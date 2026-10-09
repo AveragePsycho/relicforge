@@ -1,6 +1,7 @@
 package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.hegemon.Hegemon;
 import com.jams.relicforge.core.blight.hegemon.HegemonBoxes;
 import com.jams.relicforge.core.blight.hegemon.HegemonGait;
 import com.jams.relicforge.core.blight.hegemon.HegemonGen;
@@ -91,6 +92,54 @@ class BlightHegemonGaitTest {
         for (long seed = 1; seed <= 30; seed++) {
             HegemonGenome g = HegemonGen.generate(seed, 220);
             assertEquals(HegemonPose.at(g, HegemonPose.Act.REST, 0, 77), HegemonPose.at(g, HegemonPose.Act.REST, 0, 77, HegemonPose.Stance.NONE));
+        }
+    }
+
+    /** The furthest any part moved between two poses. */
+    private static double jump(List<HegemonPose.Posed> a, List<HegemonPose.Posed> b) {
+        double m = 0;
+        for (int i = 0; i < a.size(); i++) m = Math.max(m, Math.max(a.get(i).at().sub(b.get(i).at()).length(), a.get(i).end().sub(b.get(i).end()).length()));
+        return m;
+    }
+
+    @Test
+    void aCoilsSpineNeverJumpsWhenItsPaceChanges() {
+        for (long seed = 1; seed <= 12; seed++) {
+            HegemonGenome g = HegemonGen.generate(seed * 31, 200, Aspect.HOLLOW, HegemonGenome.Locomotion.COIL);
+            // Late in a long-running world (a big clock), it starts, stops and starts again, its pace eased the way
+            // the entity eases it.
+            double pace = 0, wave = 0, worst = 0;
+            List<HegemonPose.Posed> was = null;
+            for (long t = 2_000_000; t < 2_000_400; t++) {
+                double want = (t / 80) % 2 == 0 ? 1 : 0;
+                pace += (want - pace) * 0.15;
+                wave += 0.06 + 0.12 * pace;
+                var posed = HegemonPose.at(g, HegemonPose.Act.REST, 0, t, new HegemonPose.Stance(java.util.Map.of(), V3.X, 0, Double.NaN, pace, wave));
+                if (was != null) worst = Math.max(worst, jump(was, posed));
+                was = posed;
+            }
+            assertTrue(worst < 1.5, g.name() + " jumped " + worst + " in a tick");
+        }
+    }
+
+    @Test
+    void aRollerRocksUprightAsItOpensWithoutAJump() {
+        for (long seed = 1; seed <= 12; seed++) {
+            HegemonGenome g = HegemonGen.generate(seed * 37, 200, Aspect.HOLLOW, HegemonGenome.Locomotion.ROLLER);
+            double roll = 2.3 + seed; // wherever it stopped
+            var shut = HegemonPose.at(g, HegemonPose.Act.REST, 0, 100, new HegemonPose.Stance(java.util.Map.of(), V3.X, 0, roll, 0));
+            var starting = HegemonPose.at(g, HegemonPose.Act.EXPOSE, 0, 100, new HegemonPose.Stance(java.util.Map.of(), V3.X, 0, roll, 0));
+            assertEquals(0, jump(shut, starting), 1e-9, "opening starts from where it stands");
+            var open = HegemonPose.at(g, HegemonPose.Act.EXPOSE, 1, 100, new HegemonPose.Stance(java.util.Map.of(), V3.X, 0, roll, 0));
+            var upright = HegemonPose.at(g, HegemonPose.Act.EXPOSE, 1, 100, new HegemonPose.Stance(java.util.Map.of(), V3.X, 0, Math.rint(roll / (2 * Math.PI)) * 2 * Math.PI, 0));
+            assertEquals(0, jump(open, upright), 1e-6, "open, it stands upright whatever its roll");
+            List<HegemonPose.Posed> was = shut;
+            for (int k = 1; k <= 30; k++) {
+                double f = k / 30.0, e = f * f * (3 - 2 * f);
+                var posed = HegemonPose.at(g, HegemonPose.Act.EXPOSE, e, 100, new HegemonPose.Stance(java.util.Map.of(), V3.X, 0, roll, 0));
+                assertTrue(jump(was, posed) < Hegemon.span(200) * 0.2, g.name() + " jumped opening at " + k);
+                was = posed;
+            }
         }
     }
 }

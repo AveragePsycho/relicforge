@@ -95,7 +95,10 @@ public final class HegemonShot {
     }
 
     static List<Quad> draw(HegemonGenome g, double time, double expose, int tier) {
-        List<HegemonPose.Posed> posed = HegemonPose.at(g, expose > 0 ? HegemonPose.Act.EXPOSE : HegemonPose.Act.REST, expose, time);
+        return draw(g, HegemonPose.at(g, expose > 0 ? HegemonPose.Act.EXPOSE : HegemonPose.Act.REST, expose, time), time, tier);
+    }
+
+    static List<Quad> draw(HegemonGenome g, List<HegemonPose.Posed> posed, double time, int tier) {
         boolean[] alive = HegemonBoxes.alive(g.parts(), null);
         float[] c = {((g.aspect().colour >> 16) & 255) / 255f, ((g.aspect().colour >> 8) & 255) / 255f, (g.aspect().colour & 255) / 255f};
         List<Quad> quads = new ArrayList<>();
@@ -279,7 +282,42 @@ public final class HegemonShot {
         ImageIO.write(img, "png", new File(out));
     }
 
+    /**
+     * A Coil or Roller in motion, reckoned the way the entity does (rf200): it eases up to speed, slows and stops (a
+     * Roller then rocks upright and opens). Two rows of frames {@code every} ticks apart, from a late world clock.
+     */
+    static void motion(String out, long seed, int strain, String cls) throws Exception {
+        HegemonGenome g = HegemonGen.generate(seed, strain, Aspect.HOLLOW, HegemonGenome.Locomotion.valueOf(cls.toUpperCase()));
+        boolean roller = g.locomotion() == HegemonGenome.Locomotion.ROLLER;
+        double speed = Math.max(1e-3, com.jams.relicforge.core.blight.hegemon.HegemonGait.speed(g, HegemonBoxes.alive(g.parts(), null)));
+        int frames = 16, cols = 8, every = 8, cell = 300;
+        BufferedImage img = canvas(cols * cell, 2 * cell);
+        double vel = 0, pace = 0, wave = 0, roll = 0, open = -1;
+        long t0 = 3_000_000, t = t0;
+        for (int fr = 0; fr < frames; fr++) {
+            for (int k = 0; k < every; k++, t++) {
+                long at = t - t0;
+                double want = at < 60 ? speed : 0; // it goes, then stops
+                vel += Math.max(-speed * 0.05, Math.min(speed * 0.05, want - vel));
+                pace += (Math.min(1, vel / speed) - pace) * 0.15;
+                wave += 0.06 + 0.12 * pace;
+                roll += vel / (com.jams.relicforge.core.blight.hegemon.Hegemon.span(strain) * 0.3 + 1);
+                if (roller && open < 0 && at >= 60 && vel < 0.01) open = t;
+            }
+            double f = open < 0 ? 0 : Math.min(1, (t - open) / 30.0), ex = f * f * (3 - 2 * f);
+            var stance = new HegemonPose.Stance(java.util.Map.of(), com.jams.relicforge.core.blight.hegemon.V3.X, 0, roller ? roll : Double.NaN, pace, roller ? Double.NaN : wave);
+            var posed = HegemonPose.at(g, ex > 0 ? HegemonPose.Act.EXPOSE : HegemonPose.Act.REST, ex, t, stance);
+            raster(draw(g, posed, t, 0), img, (fr % cols) * cell, (fr / cols) * cell, cell, fit(g));
+            label(img, (fr % cols) * cell, (fr / cols) * cell, String.format("t+%d pace %.2f%s", t - t0, pace, ex > 0 ? String.format(" open %.2f", ex) : ""));
+        }
+        ImageIO.write(img, "png", new File(out));
+    }
+
     public static void main(String[] a) throws Exception {
+        if (a[0].equals("motion")) {
+            motion(a[1], Long.parseLong(a[2]), Integer.parseInt(a[3]), a[4]);
+            return;
+        }
         if (a[0].equals("walk")) {
             walk(a[1], Long.parseLong(a[2]), Integer.parseInt(a[3]), a.length > 4 && a[4].equals("cut"));
             return;

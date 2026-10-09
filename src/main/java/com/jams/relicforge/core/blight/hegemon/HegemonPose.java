@@ -61,10 +61,21 @@ public final class HegemonPose {
      * How it stands in the world, beyond its genome, act and time (step 4's gaits): where a Strider's feet are planted
      * (by shin part index, in the body's frame; a missing one stands where it stood at rest), a lean of {@code tilt}
      * radians about {@code tiltAxis} (a Strider listing on cut legs), how far a Roller has rolled ({@code roll},
-     * radians; NaN: it turns on its own clock) and how fast it moves (0-1: a Coil's spine slithers harder).
+     * radians; NaN: it turns on its own clock), how fast it moves (0-1: a Coil's spine slithers harder) and how far
+     * its spine's wave has travelled ({@code wave}, radians; NaN: on the clock). The wave is the sum of its speed over
+     * time rather than time times its speed, so a change of pace never jumps the spine.
      */
-    public record Stance(java.util.Map<Integer, V3> feet, V3 tiltAxis, double tilt, double roll, double moving) {
+    public record Stance(java.util.Map<Integer, V3> feet, V3 tiltAxis, double tilt, double roll, double moving, double wave) {
         public static final Stance NONE = new Stance(java.util.Map.of(), V3.X, 0, Double.NaN, 0);
+
+        public Stance(java.util.Map<Integer, V3> feet, V3 tiltAxis, double tilt, double roll, double moving) {
+            this(feet, tiltAxis, tilt, roll, moving, Double.NaN);
+        }
+    }
+
+    /** How far a Coil's spine wave has travelled by {@code time} at a steady {@code moving}. */
+    public static double wave(double time, double moving) {
+        return time * (0.06 + 0.12 * moving);
     }
 
     /** Its parts posed at {@code time} (ticks), {@code amount} (0-1) of the way into {@code act}. */
@@ -84,7 +95,10 @@ public final class HegemonPose {
             body = Xf.turn(V3.UP, time * 0.004, V3.ZERO);
             body = Xf.move(new V3(0, Math.sin(time * 0.05) * 0.5 * (1 - ex), 0)).then(body);
         } else if (loco == Locomotion.ROLLER) {
-            body = Xf.turn(V3.Z, Double.isNaN(stance.roll()) ? time * 0.02 * (1 - ex) : -stance.roll(), root.at());
+            // Opening, it rocks back upright (to the nearest whole turn) as its rim fans, so the rim always opens upward.
+            double roll = Double.isNaN(stance.roll()) ? time * 0.02 : stance.roll();
+            double upright = Math.rint(roll / (2 * Math.PI)) * 2 * Math.PI;
+            body = Xf.turn(V3.Z, -(roll + (upright - roll) * ex), root.at());
         }
         if (stance.tilt() != 0) body = Xf.turn(stance.tiltAxis(), stance.tilt(), new V3(root.at().x(), 0, root.at().z())).then(body);
         if (ex > 0 && loco != Locomotion.COIL && loco != Locomotion.ANCHOR) {
@@ -96,7 +110,7 @@ public final class HegemonPose {
         for (int i = 0; i < parts.size(); i++) {
             HegemonPart p = parts.get(i);
             Xf parent = p.parent() < 0 ? body : xf[p.parent()];
-            Xf local = local(g, p, i, time, ex, stance.moving());
+            Xf local = local(g, p, i, time, ex, stance.moving(), Double.isNaN(stance.wave()) ? wave(time, stance.moving()) : stance.wave());
             xf[i] = local == null ? parent : parent.then(local);
             V3 at = xf[i].apply(p.at()), axis = xf[i].rot(p.dir());
             // A shell's plate faces out from what it orbits (its dir is the orbit's axis).
@@ -130,7 +144,7 @@ public final class HegemonPose {
     }
 
     /** A part's own motion about its pivot, or null for none. */
-    private static Xf local(HegemonGenome g, HegemonPart p, int i, double time, double ex, double moving) {
+    private static Xf local(HegemonGenome g, HegemonPart p, int i, double time, double ex, double moving, double wave) {
         HegemonPart parent = p.parent() >= 0 ? g.parts().get(p.parent()) : null;
         if (p.has(HegemonPart.ORBIT) && parent != null) {
             // Round its own shell's axis (its dir), the inner shells faster.
@@ -165,7 +179,7 @@ public final class HegemonPose {
             case FILAMENT -> p.has(HegemonPart.LEG) || p.has(HegemonPart.FOOT) ? null
                     : Xf.turn(p.dir().perpendicular(), 0.18 * Math.sin(time * 0.07 + i * 0.9), p.at());
             // A Coil's spine: a slow sway at rest, a travelling wave while it slithers.
-            case SPAR -> p.has(HegemonPart.CHAIN) ? Xf.turn(V3.UP, (0.12 + 0.22 * moving) * Math.sin(time * (0.06 + 0.12 * moving) - i * 0.5), p.at()) : null;
+            case SPAR -> p.has(HegemonPart.CHAIN) ? Xf.turn(V3.UP, (0.12 + 0.22 * moving) * Math.sin(wave - i * 0.5), p.at()) : null;
             default -> null;
         };
     }

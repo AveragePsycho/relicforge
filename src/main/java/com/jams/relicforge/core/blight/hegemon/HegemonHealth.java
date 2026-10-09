@@ -216,6 +216,37 @@ public final class HegemonHealth {
         if (alive()[i]) hp[i] = Math.min(max[i], hp[i] + amount);
     }
 
+    /**
+     * A conduit's work: regrows one broken plate or cage bar answering to core {@code core} (its parent still
+     * standing), at half its health. The part it regrew, or -1 for none.
+     */
+    public int regrow(int core) {
+        boolean[] alive = alive();
+        for (int i = 0; i < parts.size(); i++) {
+            HegemonPart p = parts.get(i);
+            if (!cut[i] || (p.kind() != Kind.PLATE && p.kind() != Kind.CAGE)) continue;
+            if (p.parent() >= 0 && !alive[p.parent()]) continue;
+            if (coreOf(i) != core) continue;
+            cut[i] = false;
+            hp[i] = max[i] * 0.5;
+            return i;
+        }
+        return -1;
+    }
+
+    /** Its cores, standing or not, in order. */
+    public List<Integer> coreParts() {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < parts.size(); i++) if (isCore(parts.get(i))) out.add(i);
+        return out;
+    }
+
+    /** Heals every standing core by {@code share} of its maximum (a bud come home). */
+    public void healCores(double share) {
+        boolean[] alive = alive();
+        for (int i = 0; i < parts.size(); i++) if (alive[i] && isCore(parts.get(i))) hp[i] = Math.min(max[i], hp[i] + max[i] * share);
+    }
+
     /** Its phase for its bar: 1 over two thirds, 2 over one third, then 3. */
     public static int phase(double bar) {
         return bar > 2 / 3.0 ? 1 : bar > 1 / 3.0 ? 2 : 3;

@@ -303,6 +303,8 @@ public final class BlightStrikes {
                 case BlightStrikePacket.SPIKE -> spikes(pen, s, age);
                 case BlightStrikePacket.WAVE -> wave(pen, s, age);
                 case BlightStrikePacket.SWEEP -> sweep(pen, s, src, age, pt);
+                case BlightStrikePacket.BLUEPRINT -> blueprint(pen, s, age);
+                case BlightStrikePacket.HELIX -> helix(pen, s, age);
                 default -> {}
             }
         }
@@ -508,6 +510,95 @@ public final class BlightStrikes {
                 Vec3 p = from.add(Math.cos(a) * rr, 0, Math.sin(a) * rr);
                 if (prev != null) pen.glow(prev, p, k == 3 ? 0.08f : 0.04f, c);
                 prev = p;
+            }
+        }
+    }
+
+    /**
+     * A Hegemon's Blueprint: the wireframe of what it's about to build, lit edge by edge with a rung every block up, flickering
+     * faster as it comes; at the end the edges thicken as it fills in.
+     */
+    private static void blueprint(Pen pen, Strike s, float age) {
+        int w = s.target & 255, h = (s.target >> 8) & 255, d = (s.target >> 16) & 255;
+        if (w == 0 || h == 0 || d == 0) return;
+        float t = Mth.clamp(age / Math.max(1, s.ticks), 0, 1);
+        if (t > 0.6f && ((int) (age * (t > 0.85f ? 5 : 2))) % 2 == 1) return;
+        float[] c = rgb(t > 0.85f ? brighter(s.colour, 0.5f) : s.colour);
+        float width = t > 0.85f ? 0.07f : 0.035f;
+        Vec3 lo = s.point.add(-0.02, 0.02, -0.02);
+        double x1 = w + 0.04, y1 = h, z1 = d + 0.04;
+        Vec3[] k = new Vec3[8];
+        for (int i = 0; i < 8; i++) k[i] = lo.add((i & 1) == 0 ? 0 : x1, (i & 2) == 0 ? 0 : y1, (i & 4) == 0 ? 0 : z1);
+        int[][] edges = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+        // The edges draw themselves in over the first third.
+        double drawn = Math.min(1, t * 3);
+        for (int[] e : edges) pen.glow(k[e[0]], k[e[0]].lerp(k[e[1]], drawn), width, c);
+        for (int y = 1; y < h; y++) {
+            if (y > h * drawn) break;
+            Vec3 a = lo.add(0, y, 0);
+            pen.glow(a, a.add(x1, 0, 0), width * 0.6f, c);
+            pen.glow(a.add(x1, 0, 0), a.add(x1, 0, z1), width * 0.6f, c);
+            pen.glow(a.add(x1, 0, z1), a.add(0, 0, z1), width * 0.6f, c);
+            pen.glow(a.add(0, 0, z1), a, width * 0.6f, c);
+        }
+    }
+
+    /**
+     * A Hegemon's Helix (a double strand of chitin and light round the hall, tightening inward on the beat, with a gap
+     * travelling round, beads running the way it goes) or an Orrery ring (a band of light at a fixed radius whose gap
+     * turns; the three rings' gaps line up on the chord).
+     */
+    private static void helix(Pen pen, Strike s, float age) {
+        int mode = (s.target >> 10) & 3;
+        double start = Math.toRadians(s.target & 511);
+        int sign = ((s.target >> 9) & 1) == 1 ? 1 : -1;
+        float[] c = rgb(s.colour);
+        Vec3 o = s.point;
+        double r, gap, width;
+        if (mode == 0) {
+            // It steps in on the beat, quickly, so the step reads.
+            int beat = com.jams.relicforge.core.blight.hegemon.HegemonMoves.BEAT;
+            double into = age % beat;
+            double from = com.jams.relicforge.core.blight.hegemon.HegemonSetPiece.helixRadius(s.size, age - into - 1);
+            double to = com.jams.relicforge.core.blight.hegemon.HegemonSetPiece.helixRadius(s.size, age);
+            r = Mth.lerp(Math.min(1, into / 3), from, to);
+            gap = com.jams.relicforge.core.blight.hegemon.HegemonSetPiece.helixGap(start, sign, age);
+            width = com.jams.relicforge.core.blight.hegemon.HegemonSetPiece.HELIX_GAP;
+        } else {
+            r = s.size;
+            gap = com.jams.relicforge.core.blight.hegemon.HegemonSetPiece.orreryGap(mode - 1, start, age);
+            width = com.jams.relicforge.core.blight.hegemon.HegemonSetPiece.ORRERY_GAP;
+        }
+        if (r < 0.5) return;
+        int n = Math.max(48, Math.min(360, (int) (r * Math.PI * 2 / 0.9)));
+        for (int strand = 0; strand < 2; strand++) {
+            Vec3 prev = null;
+            for (int i = 0; i <= n; i++) {
+                double a = i * Math.PI * 2 / n;
+                if (com.jams.relicforge.core.blight.hegemon.HegemonSetPiece.inGap(a, gap, width)) {
+                    prev = null;
+                    continue;
+                }
+                double y = mode == 0 ? 1.1 + 0.85 * Math.sin(a * 10 + age * 0.3 + strand * Math.PI) : 0.25 + strand * 0.9;
+                Vec3 p = o.add(Math.cos(a) * r, y, Math.sin(a) * r);
+                if (prev != null) {
+                    if (mode == 0) pen.chitin(prev, p, 0.16f);
+                    pen.glow(prev, p, mode == 0 ? 0.05f : 0.07f, c);
+                }
+                prev = p;
+            }
+        }
+        // The gap's edges stand up as lit posts, so it reads from across the hall.
+        for (int side = -1; side <= 1; side += 2) {
+            double a = gap + side * width / 2;
+            Vec3 b = o.add(Math.cos(a) * r, 0, Math.sin(a) * r);
+            pen.glow(b, b.add(0, 2.4, 0), 0.08f, new float[]{Mth.lerp(0.5f, c[0], 1), Mth.lerp(0.5f, c[1], 1), Mth.lerp(0.5f, c[2], 1)});
+        }
+        // Beads of light running round the way the gap travels (the strand that's about to close).
+        if (mode == 0) {
+            for (int j = 0; j < 10; j++) {
+                double a = gap + sign * (width / 2 + ((age * 0.02 + j / 10.0) % 1.0) * (Math.PI * 2 - width));
+                pen.gem(o.add(Math.cos(a) * r, 1.1, Math.sin(a) * r), 0.14f, age * 0.4f, c);
             }
         }
     }

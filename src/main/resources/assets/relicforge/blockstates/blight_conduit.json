@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "relicforge:block/blight_conduit"
+    },
+    "lit=false": {
+      "model": "relicforge:block/blight_conduit_dark"
+    }
+  }
+}

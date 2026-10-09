@@ -1,0 +1,210 @@
+import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.CruciblePlan;
+import com.jams.relicforge.core.blight.hegemon.Hegemon;
+import com.jams.relicforge.core.blight.hegemon.HegemonLattice;
+import com.jams.relicforge.core.blight.hegemon.V3;
+import com.jams.relicforge.core.random.SeededRandom;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Offline pictures of a Crucible (part 3, step 5): the hall from {@link CruciblePlan} with its conduits, and what a
+ * Hegemon would have built in it after a few rounds of {@link HegemonLattice#next} (a high core in the middle to make it
+ * build a way up). Two views: from the entry at eye height, and from above with the roof cut away. A voxel ray caster:
+ * chitin by a dim light from above, comb and conduits glowing in the Hive's colour, lattice a lighter violet.
+ *
+ * <p>Usage: java CrucibleShot out.png strain seed [rounds]
+ */
+public class CrucibleShot {
+    static final byte AIR = 0, SHELL = 1, COMB = 2, LATTICE = 3, CONDUIT = 4, BUILT = 5, HALF = 6;
+
+    static int r, h, ox, oz, sx, sy, sz;
+    static double gain = 1;
+    static byte[] grid;
+
+    static int idx(int x, int y, int z) {
+        int i = x - ox, j = y + 3, k = z - oz;
+        if (i < 0 || j < 0 || k < 0 || i >= sx || j >= sy || k >= sz) return -1;
+        return (i * sy + j) * sz + k;
+    }
+
+    static byte at(int x, int y, int z) {
+        int i = idx(x, y, z);
+        return i < 0 ? AIR : grid[i];
+    }
+
+    static void set(int x, int y, int z, byte b) {
+        int i = idx(x, y, z);
+        if (i >= 0) grid[i] = b;
+    }
+
+    public static void main(String[] a) throws Exception {
+        int strain = Integer.parseInt(a[1]);
+        long seed = Long.parseLong(a[2]);
+        int rounds = a.length > 3 ? Integer.parseInt(a[3]) : 10;
+        CruciblePlan.Plan p = CruciblePlan.plan(strain, seed);
+        r = p.radius();
+        h = p.height();
+        ox = p.cx() - r - 4;
+        oz = p.cz() - r - 4;
+        sx = 2 * r + 9;
+        sz = 2 * r + 9;
+        sy = h + 8;
+        grid = new byte[sx * sy * sz];
+        for (int x = ox; x < ox + sx; x++) {
+            for (int z = oz; z < oz + sz; z++) {
+                for (int y = -3; y < h + 5; y++) {
+                    CruciblePlan.Block b = p.block(x, y, z);
+                    set(x, y, z, switch (b) {
+                        case SHELL -> SHELL;
+                        case COMB -> COMB;
+                        case LATTICE -> LATTICE;
+                        default -> AIR;
+                    });
+                }
+            }
+        }
+        for (CruciblePlan.Conduit c : p.conduits()) for (int[] cell : c.cells()) set(cell[0], 0, cell[1], CONDUIT);
+        // A Hegemon in the middle with a core high up and one low: what it builds over a few rounds.
+        SeededRandom rng = new SeededRandom(seed ^ 0x51);
+        V3 body = new V3(p.cx() + 4, 0, 3);
+        List<V3> cores = List.of(body.add(new V3(0, Math.min(h - 8, 8 + Hegemon.span(strain) * 0.5), 0)), body.add(new V3(2, 4, 0)));
+        List<HegemonLattice.Piece> standing = new ArrayList<>();
+        for (int i = 0; i < rounds; i++) {
+            for (HegemonLattice.Piece piece : HegemonLattice.next(p, rng, cores, body, Hegemon.span(strain) * 0.45, standing)) {
+                standing.add(piece);
+                if (standing.size() > HegemonLattice.MAX_STANDING) standing.remove(0);
+            }
+        }
+        int built = 0;
+        for (HegemonLattice.Piece piece : standing) {
+            for (int[] b : piece.blocks()) {
+                if (at(b[0], b[1], b[2]) != AIR) continue;
+                set(b[0], b[1], b[2], b[3] == 1 ? HALF : BUILT);
+                built++;
+            }
+        }
+        System.out.println(standing.size() + " pieces, " + built + " lattice blocks: "
+                + standing.stream().map(s -> s.kind().name().toLowerCase()).toList());
+        int W = 960, H = 540;
+        BufferedImage img = new BufferedImage(W * 2, H, BufferedImage.TYPE_INT_RGB);
+        int col = Aspect.HOLLOW.colour;
+        // From the entry, eye height, looking in and a little up.
+        render(img, 0, W, H, new double[]{7.5, 1.7, 0.5}, new double[]{p.cx(), 10, 0.5}, 75, false, col);
+        // From above and behind the entry, the roof cut away.
+        render(img, W, W, H, new double[]{-r * 0.1, h + r * 0.75, -r * 0.75}, new double[]{p.cx(), 0, 0}, 66, true, col);
+        ImageIO.write(img, "png", new File(a[0]));
+    }
+
+    static void render(BufferedImage img, int x0, int W, int H, double[] eye, double[] look, double fov, boolean cut, int col) {
+        double[] f = norm(sub(look, eye));
+        double[] right = norm(cross(f, new double[]{0, 1, 0}));
+        double[] up = cross(right, f);
+        double t = Math.tan(Math.toRadians(fov / 2));
+        int cutY = h - h / 3 - 1;
+        gain = cut ? 1.9 : 1.2;
+        for (int py = 0; py < H; py++) {
+            for (int px = 0; px < W; px++) {
+                double u = (2 * (px + 0.5) / W - 1) * t * W / H, v = (1 - 2 * (py + 0.5) / H) * t;
+                double[] d = norm(new double[]{f[0] + right[0] * u + up[0] * v, f[1] + right[1] * u + up[1] * v, f[2] + right[2] * u + up[2] * v});
+                img.setRGB(x0 + px, py, trace(eye, d, cut, cutY, col));
+            }
+        }
+    }
+
+    static int trace(double[] o, double[] d, boolean cut, int cutY, int col) {
+        int x = (int) Math.floor(o[0]), y = (int) Math.floor(o[1]), z = (int) Math.floor(o[2]);
+        int stx = d[0] > 0 ? 1 : -1, sty = d[1] > 0 ? 1 : -1, stz = d[2] > 0 ? 1 : -1;
+        double tdx = Math.abs(1 / d[0]), tdy = Math.abs(1 / d[1]), tdz = Math.abs(1 / d[2]);
+        double tx = (d[0] > 0 ? x + 1 - o[0] : o[0] - x) * tdx, ty = (d[1] > 0 ? y + 1 - o[1] : o[1] - y) * tdy, tz = (d[2] > 0 ? z + 1 - o[2] : o[2] - z) * tdz;
+        int face = 1;
+        double dist = 0;
+        for (int i = 0; i < 900; i++) {
+            byte b = at(x, y, z);
+            if (cut && y >= cutY) b = AIR;
+            if (b == HALF) {
+                // A slab: hit only its lower half.
+                double hy = o[1] + d[1] * dist;
+                if (hy - y > 0.5 && face != 1) b = AIR;
+            }
+            if (b != AIR) return shade(b, face, d, dist, col, x, y, z);
+            if (tx < ty && tx < tz) {
+                x += stx;
+                dist = tx;
+                tx += tdx;
+                face = 0;
+            } else if (ty < tz) {
+                y += sty;
+                dist = ty;
+                ty += tdy;
+                face = 1;
+            } else {
+                z += stz;
+                dist = tz;
+                tz += tdz;
+                face = 2;
+            }
+            if (dist > 220) break;
+        }
+        return 0x05050a;
+    }
+
+    static int shade(byte b, int face, double[] d, double dist, int col, int x, int y, int z) {
+        double cr = ((col >> 16) & 255) / 255.0, cg = ((col >> 8) & 255) / 255.0, cb = (col & 255) / 255.0;
+        double light = face == 1 ? (d[1] < 0 ? 1.0 : 0.45) : face == 0 ? 0.7 : 0.58;
+        double fog = Math.exp(-dist / 140);
+        double rr, gg, bb;
+        switch (b) {
+            case COMB -> {
+                rr = cr;
+                gg = cg;
+                bb = cb;
+                light = 1;
+            }
+            case CONDUIT -> {
+                rr = cr * 1.2 + 0.2;
+                gg = cg * 1.2 + 0.2;
+                bb = cb * 1.2 + 0.2;
+                light = 1;
+            }
+            case LATTICE -> {
+                rr = 0.2;
+                gg = 0.2;
+                bb = 0.3;
+            }
+            case BUILT, HALF -> {
+                boolean seam = ((x + y + z) & 3) == 0;
+                rr = seam ? cr * 0.8 : 0.3;
+                gg = seam ? cg * 0.8 : 0.3;
+                bb = seam ? cb * 0.8 : 0.42;
+            }
+            default -> {
+                double n = (((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & 15) / 15.0 * 0.04;
+                rr = 0.085 + n;
+                gg = 0.085 + n;
+                bb = 0.13 + n;
+            }
+        }
+        // The hall's own light: the floor near the conduits and comb is lit a little more.
+        double k = light * fog * gain;
+        int R = (int) Math.min(255, rr * k * 255 + 4), G = (int) Math.min(255, gg * k * 255 + 4), B = (int) Math.min(255, bb * k * 255 + 8);
+        return R << 16 | G << 8 | B;
+    }
+
+    static double[] sub(double[] a, double[] b) {
+        return new double[]{a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+    }
+
+    static double[] cross(double[] a, double[] b) {
+        return new double[]{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+    }
+
+    static double[] norm(double[] a) {
+        double l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+        return new double[]{a[0] / l, a[1] / l, a[2] / l};
+    }
+}

@@ -541,6 +541,88 @@ def ichor():
     return im
 
 
+def lattice():
+    """Lattice (part 3): what a Hegemon extrudes in its Crucible. An open truss of chitin struts: a frame round the
+    edge (so blocks side by side read as one grid), crossed by diagonals that meet in a small hex node; the triangles
+    between are open. The overlay is faint light in the nodes (the corners and the middle), where it was spun from."""
+    base, glow = img(), img()
+    for y in range(16):
+        for x in range(16):
+            px, py = x + 0.5, y + 0.5
+            edge = min(px, py, 16 - px, 16 - py)
+            d1 = abs(px - py) / math.sqrt(2)
+            d2 = abs(px + py - 16) / math.sqrt(2)
+            node = hex_dist(px, py, 8, 8)
+            corner = min(math.hypot(px - cx, py - cy) for cx in (0, 16) for cy in (0, 16))
+            if node < 2.2:
+                base.putpixel((x, y), tone(8 if node > 1.4 else 2))
+                if node <= 1.4:
+                    glow.putpixel((x, y), lit(170))
+            elif edge < 1.6:
+                t = 6.2 if edge >= 0.6 else 3.2
+                t += 1.2 if (py < 8 and edge == py) or (px < 8 and edge == px) else -0.6
+                base.putpixel((x, y), tone(t))
+                if corner < 1.6:
+                    glow.putpixel((x, y), lit(110))
+            elif d1 < 0.9 or d2 < 0.9:
+                base.putpixel((x, y), tone(5.4 + (1.2 if (d1 < 0.9 and px < py) or (d2 < 0.9 and px + py < 16) else 0)))
+    return base, glow
+
+
+def conduit():
+    """A conduit (part 3): a low chitin channel run across the Crucible's floor, a vein of light down its middle both
+    ways (so a line of them reads as one, whichever way it runs) and a lit band round its sides. Unlit once cut."""
+    top_b, top_g, side_b, side_g = img(), img(), img(), img()
+    n = noise(23)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = abs(x - 7.5), abs(y - 7.5)
+            vein = min(dx, dy)
+            if vein < 1.0:
+                top_b.putpixel((x, y), tone(1))
+                top_g.putpixel((x, y), lit(255 if max(dx, dy) < 2 else 205 + 20 * n[y][x]))
+            elif vein < 2.0:
+                top_b.putpixel((x, y), tone(7.5 if (x < 7.5) == (y < 7.5) else 4.0))
+            else:
+                t = 3.4 + 0.8 * n[y][x] + (0.8 if (x + y) % 5 == 0 else 0)
+                top_b.putpixel((x, y), tone(t))
+            # sides: 6 px tall (rows 10 to 15 of the face), a lit band through them
+            if y >= 10:
+                if y == 12 or y == 13:
+                    side_b.putpixel((x, y), tone(1))
+                    side_g.putpixel((x, y), lit(200 if x % 4 else 255))
+                else:
+                    side_b.putpixel((x, y), tone(6.5 if y == 10 else 3.0 + 0.5 * n[y][x]))
+    return top_b, top_g, side_b, side_g
+
+
+def lattice_model(half):
+    h = 8 if half else 16
+    faces = lambda tex, tint: {f: dict({"texture": tex}, **({"tintindex": 0} if tint else {})) for f in ("down", "up", "north", "south", "west", "east")}
+    elems = [{"from": [0, 0, 0], "to": [16, h, 16], "faces": faces("#base", False)},
+             {"from": [-0.01, -0.01, -0.01], "to": [16.01, h + 0.01, 16.01], "shade": False, "faces": faces("#glow", True)}]
+    return {"parent": "block/block", "render_type": "minecraft:cutout",
+            "textures": {"particle": "relicforge:block/blight_lattice", "base": "relicforge:block/blight_lattice",
+                         "glow": "relicforge:block/blight_lattice_glow"},
+            "elements": elems}
+
+
+def conduit_model(lit_up):
+    sides = ("north", "south", "west", "east")
+    elems = [{"from": [0, 0, 0], "to": [16, 6, 16], "faces": dict(
+        {"up": {"texture": "#top"}, "down": {"texture": "#side", "uv": [0, 10, 16, 16]}},
+        **{f: {"texture": "#side", "uv": [0, 10, 16, 16]} for f in sides})}]
+    tex = {"particle": "relicforge:block/blight_conduit_side", "top": "relicforge:block/blight_conduit",
+           "side": "relicforge:block/blight_conduit_side"}
+    if lit_up:
+        tex["top_glow"] = "relicforge:block/blight_conduit_glow"
+        tex["side_glow"] = "relicforge:block/blight_conduit_side_glow"
+        elems.append({"from": [-0.01, 0, -0.01], "to": [16.01, 6.01, 16.01], "shade": False, "faces": dict(
+            {"up": {"texture": "#top_glow", "tintindex": 0}},
+            **{f: {"texture": "#side_glow", "uv": [0, 10, 16, 16], "tintindex": 0} for f in sides})})
+    return {"parent": "block/block", "render_type": "minecraft:cutout", "textures": tex, "elements": elems}
+
+
 def overlay_cube(base, glow, particle=None):
     """A full cube with its base texture and a tinted overlay just outside it."""
     faces = lambda tex, tint: {f: dict({"texture": tex}, **({"tintindex": 0} if tint else {})) for f in ("down", "up", "north", "south", "west", "east")}
@@ -641,6 +723,24 @@ def main():
     save(os.path.join(STATES, "blight_seal.json"), {"variants": {"open=false": {"model": "relicforge:block/blight_seal"},
                                                                "open=true": {"model": "relicforge:block/blight_seal_open"}}})
     save(os.path.join(ITEMS, "blight_resin.json"), {"parent": "relicforge:block/blight_resin"})
+
+    # Hegemons (part 3): the Crucible's lattice and conduits.
+    b, g = lattice()
+    b.save(os.path.join(TEX, "blight_lattice.png"))
+    g.save(os.path.join(TEX, "blight_lattice_glow.png"))
+    tb, tg, sb, sg = conduit()
+    tb.save(os.path.join(TEX, "blight_conduit.png"))
+    tg.save(os.path.join(TEX, "blight_conduit_glow.png"))
+    sb.save(os.path.join(TEX, "blight_conduit_side.png"))
+    sg.save(os.path.join(TEX, "blight_conduit_side_glow.png"))
+    save(os.path.join(MODELS, "blight_lattice.json"), lattice_model(False))
+    save(os.path.join(MODELS, "blight_lattice_half.json"), lattice_model(True))
+    save(os.path.join(MODELS, "blight_conduit.json"), conduit_model(True))
+    save(os.path.join(MODELS, "blight_conduit_dark.json"), conduit_model(False))
+    save(os.path.join(STATES, "blight_lattice.json"), {"variants": {"half=false": {"model": "relicforge:block/blight_lattice"},
+                                                                  "half=true": {"model": "relicforge:block/blight_lattice_half"}}})
+    save(os.path.join(STATES, "blight_conduit.json"), {"variants": {"lit=true": {"model": "relicforge:block/blight_conduit"},
+                                                                  "lit=false": {"model": "relicforge:block/blight_conduit_dark"}}})
 
     for name in ("blight_chitin", "blight_comb", "blight_heart", "blight_cocoon"):
         save(os.path.join(STATES, name + ".json"), {"variants": {"": {"model": "relicforge:block/" + name}}})
