@@ -926,7 +926,14 @@ most 300), slot `hand` / `armor`] (target `self`; lent where the item can take i
 lowering what it had; the item can't keep it: tossed, stored, dropped on death, at an anvil or grindstone, or on
 logging out it comes off; its tooltip shows the time left), `repair` [share, slot `hand` / `armor` / `all`, target
 `self` / `allies`] (at least a point, never past whole), `give` [item, count (at most 16)] (target `self`; real items
-into your inventory, at your feet when it's full). `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
+into your inventory, at your feet when it's full). Mob control and shapes (rf223, core.compose.MobRules, effect.Allegiance, effect.Guises; never
+bosses): `taunt` [seconds (at most 30)] (the mob hit comes for the caster and won't be drawn off; lets go past 32
+blocks; wrap it in `area` for a war cry), `pacify` [seconds (at most 120)] (the mob hit won't go after the caster or
+their allies, pets and thralls; striking it ends the peace), `tame` [chance] (a tameable animal or horse hit is the
+caster's), `shape` [entity, seconds (at most 600), ignored_by] (target `self`, players only: others see a stand-in of
+the creature walking, turning and flinching with them, Truesight sees through it; creatures of its kind, or the ids
+and `#tags` listed in ignored_by, leave them be until they strike one; the body, reach and hitbox stay theirs, so a
+payload gives a shape its gifts alongside; dying, changing dimension or logging out ends it). `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
 relic's damage; seconds shrink to 40% on channel and toggle pulses. Unknown types load but do
 nothing, so newer packs still load on older versions.
 

@@ -1,0 +1,18 @@
+{
+  "order": 155,
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "provides": ["buff", "mobility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "shape", "entity": "minecraft:wolf", "seconds": 60, "target": "self"},
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.movement_speed",
+      "amount": 0.2,
+      "operation": "multiply_total",
+      "seconds": 60,
+      "target": "self"
+    }
+  ]
+}

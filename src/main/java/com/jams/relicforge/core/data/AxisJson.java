@@ -198,6 +198,10 @@ public final class AxisJson {
                     return "teleport's \"to\" is point, target or behind";
                 }
             }
+            case "taunt", "pacify", "tame", "shape" -> {
+                String mobs = com.jams.relicforge.core.compose.MobRules.problem(fx);
+                if (mobs != null) return mobs;
+            }
             case "steal", "transmute", "enchant", "repair", "give" -> {
                 String items = com.jams.relicforge.core.compose.ItemRules.problem(fx);
                 if (items != null) return items;

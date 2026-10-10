@@ -915,6 +915,24 @@ public final class PowerExplainer {
             }
             case "teleport" -> Key.of("effect.teleport." + (Primitives.TELEPORT_TO.contains(e.str("to", "point")) ? e.str("to", "point") : "point"));
             case "recall" -> Key.of("effect.recall", secs(Primitives.seconds(e, 30, sus) * 20));
+            // rf223: mob control and shapes.
+            case "taunt" -> Key.of("effect.taunt", secs(Primitives.seconds(e, 6, sus) * 20));
+            case "pacify" -> Key.of("effect.pacify", secs(Primitives.seconds(e, 30, sus) * 20));
+            case "tame" -> {
+                double chance = Math.max(0, Math.min(1, e.num("chance", 1)));
+                yield chance < 1 ? Key.of("effect.tame.chance", pct(chance)) : Key.of("effect.tame");
+            }
+            case "shape" -> {
+                Object shape = entityName(com.jams.relicforge.core.compose.MobRules.full(e.str("entity", "minecraft:wolf")));
+                List<String> words = com.jams.relicforge.core.compose.Conditions.words(e.params().get("ignored_by"));
+                String secs = num(e.num("seconds", 60));
+                if (words.isEmpty()) yield Key.of("effect.shape", shape, secs);
+                List<String> ignored = com.jams.relicforge.core.compose.MobRules.ignoredBy(e);
+                String first = ignored.get(0);
+                Object who = first.startsWith("#") ? Key.of("word.entity_tag", new Literal(humane(first.substring(1)))) : entityName(first);
+                yield ignored.size() == 1 ? Key.of("effect.shape.ignored", shape, secs, who)
+                        : Key.of("effect.shape.ignored_many", shape, secs, who, String.valueOf(ignored.size() - 1));
+            }
             // rf220: items.
             case "steal" -> {
                 boolean pick = e.str("mode", "held").equals("pickpocket");
