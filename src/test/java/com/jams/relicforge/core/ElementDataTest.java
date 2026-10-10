@@ -109,6 +109,11 @@ class ElementDataTest {
     void windShipsAsData() {
         AxisEntry wind = DefaultAxisPool.create().require(AxisType.ELEMENT, "wind");
         assertNull(AxisJson.problem(wind));
+        assertEquals(0, wind.weight(), "off by default: a pack turns it on with a weight");
+        RelicGenerator gen = new RelicGenerator(DefaultAxisPool.create());
+        for (long seed = 0; seed < 2000; seed++) {
+            assertFalse(gen.generate(Rarity.RARE, seed, Set.of("wind")).elements().contains("wind"));
+        }
         assertFalse(ElementBook.builtIn("wind"), "wind is data: nothing in the code knows it by name");
         assertEquals("force", ElementBook.base("wind"));
         assertEquals("kinetic", ElementBook.damageType("wind"));

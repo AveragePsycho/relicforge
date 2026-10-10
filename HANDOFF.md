@@ -4395,6 +4395,8 @@ Gap 4 of relic-powers/power-gaps.md (Jams: "Continue with the next gap"). Not pl
 - **Wind** ships as the example: element JSON with words and a block (like force, pale mint, wisp/puff/twinkle,
   phantom flap and sweep sounds, "Gusting Windburn"), lang `relicforge.element.wind`. Not in Stats.ELEMENTS, the
   guide's element wheel, artifact `*` materials or the workshop essence pool (those list the built-in thirteen).
+  rf207: off by default (Jams): weight 0, so it never rolls; a pack enables it by overriding element/wind.json with a
+  weight (10 matches the others).
 - Tests: ElementDataTest (pack element via PoolLoader, leanings, naming, wind, typos, round trip). RankTest's siege
   engine check now compares the like.
 - In game to check: a wind relic's particles and sounds, a datapack element loading on a dedicated server and its

@@ -925,7 +925,8 @@ for its sparks), `look` {`body`, `debris`, `accent`, `decal`} (mod particles: dr
 frost, shard, rock, bubble, arc, glyph, rift, splatter, ripple, crack, puff, leaf, wisp, spark,
 twinkle), `cast_sound` / `impact_sound` (sound ids), `stack_prefix` / `stack_noun` (its marks: "Gusting
 Windburn"). Code that leans on an element asks `ElementBook.base(id)`; code that shows one asks the
-book. Typos are load errors. The mod ships `wind` this way (like force). Example
+book. Typos are load errors. The mod ships `wind` this way (like force), off by default: its weight is 0, so a pack turns it on by
+giving `element/wind.json` a weight. Example
 (`data/mypack/relicforge/element/light.json`):
 
     {"weight": 10, "provides": ["element:mypack:light"], "words": ["Radiant", "Dawnlit"],
