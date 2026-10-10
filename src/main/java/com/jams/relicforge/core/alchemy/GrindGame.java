@@ -21,7 +21,7 @@ public final class GrindGame {
     public static final double STEADY_LO = 0.12, STEADY_HI = 0.45, WILD = 0.7;
     /** How far past the band's top the powder scorches. */
     public static final double SCORCH = 0.1;
-    /** The band's heart, as a share of its half-width: a tip in here is perfect (rf209). */
+    /** The band's heart, as a share of its half-width: a tip in here is perfect (rf210). */
     public static final double PERFECT = 0.35;
 
     public final List<Double> targets;

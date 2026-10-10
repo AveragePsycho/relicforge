@@ -12,7 +12,7 @@ import org.lwjgl.glfw.GLFW;
  * The Mortar (rf113): circle the pestle in the bowl (hold the mouse and circle, or hold A/D) at a steady pace and
  * watch the dial; tip the reagent out (Tip, or Space) with the needle in the green band, best in its gold heart.
  * Wild circles scatter powder over the rim; past the band the powder scorches. The panel is {@link MortarScene}
- * (rf209); this screen feeds it input and plays its sounds.
+ * (rf210); this screen feeds it input and plays its sounds.
  */
 public class GrindScreen extends LabScreen {
     private final MortarScene scene;

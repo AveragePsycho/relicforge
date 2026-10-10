@@ -7,7 +7,7 @@ import com.jams.relicforge.core.guide.Icon;
 import java.util.List;
 
 /**
- * The Crucible's panel (rf113, polished rf209): an iron pot of swirling brew ringed by the colour wheel. The next
+ * The Crucible's panel (rf113, polished rf210): an iron pot of swirling brew ringed by the colour wheel. The next
  * reagent waits at its bloom on the wheel, its window bracketed in white with a gold heart; the pointer leaves a
  * trail and lights up inside the window. A drop flies into the pot and splashes in its bloom's colour; a perfect one
  * flashes gold and settles the foam. Foam creeps in from the rim, the rim reddens near a boil-over, and a boil-over

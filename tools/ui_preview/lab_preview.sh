@@ -1,5 +1,5 @@
 #!/bin/bash
-# Renders an alchemy lab stage offline, played by a ghost (rf209), to PNG frames and a GIF.
+# Renders an alchemy lab stage offline, played by a ghost (rf210), to PNG frames and a GIF.
 #   tools/ui_preview/lab_preview.sh <grind|steep|distil> <frames> <ticks per frame> [scale]
 # Output: build/lab_preview/<game>.gif. Needs the jar folder from the real-compile recipe (JARS) and Pillow.
 # Vanilla item icons: ICONS=<folder of textures/item pngs> (unzip them from build-jars/client-extra.jar).

@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The alchemy lab's polish (rf209): perfect tips and drops, the pace, the cuts, and the scenes drawn in their panels. */
+/** The alchemy lab's polish (rf210): perfect tips and drops, the pace, the cuts, and the scenes drawn in their panels. */
 class LabScenesTest {
     private static final List<String> NAMES = List.of("Sugar", "Glowstone Dust", "A reagent with a very long name indeed");
     private static final List<Icon> ICONS = List.of(Icon.of("minecraft:sugar"), Icon.of("minecraft:glowstone_dust"), Icon.shard("common", 1));

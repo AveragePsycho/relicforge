@@ -4500,7 +4500,7 @@ hive, apex, siphon, foundry, plinth = the Apex's plinth cut open round the Heart
 - **Not done yet / to watch in game:** tuning (Apex height per strain, Works distance; the design says Works sit at
   fractions of the territory radius, this uses a fixed gap), the Apex on steep ground (the apron cuts in), trees cut
   at the terrace leaving canopies, and sweep cost on a full-height Apex. Next: step 3, Tenders.
-## rf209: the alchemy minigames polished (Mortar, Crucible, Alembic up to the Sealing Bench)
+## rf210: the alchemy minigames polished (Mortar, Crucible, Alembic up to the Sealing Bench)
 
 Jams (2026-10-10): the alchemy minigames lacked polish; bring them up to the sealing station. Not playtested.
 GIFs played by a ghost on the real drawing code: project files alchemy/polish/ (grind, steep, distil).

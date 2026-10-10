@@ -11,7 +11,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * The Crucible (rf113): the brew swirls round the colour wheel; drop the next reagent in (Drop, or Space) as the
  * pointer passes its window, best in the gold heart, which settles the foam. Stir (circle the mouse in the pot, or
- * hold A/D) to keep the foam down, or the pot boils over. The panel is {@link CrucibleScene} (rf209); this screen
+ * hold A/D) to keep the foam down, or the pot boils over. The panel is {@link CrucibleScene} (rf210); this screen
  * feeds it input and plays its sounds.
  */
 public class SteepScreen extends LabScreen {
