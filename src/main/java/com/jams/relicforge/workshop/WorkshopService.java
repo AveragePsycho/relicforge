@@ -718,6 +718,7 @@ public final class WorkshopService {
         player.setItemInHand(hand, result);
         StatService.award(player, Grading.xp(o.rarity(), o.quality()));
         if (!w.skipped) WorkshopEvents.forged(player);
+        com.jams.relicforge.blight.LedgerErrands.forged(player, result); // rf234
 
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
         level.playSound(null, at, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1f, 1f);

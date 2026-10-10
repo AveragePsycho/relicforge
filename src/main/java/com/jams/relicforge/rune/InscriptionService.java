@@ -239,6 +239,7 @@ public final class InscriptionService {
                     return;
                 }
                 ItemStack back = ins.focus;
+                if (ins.wild()) com.jams.relicforge.blight.LedgerErrands.disarmed(player, level, pos); // rf234
                 ins.focus = ItemStack.EMPTY;
                 ins.changed();
                 if (!player.getInventory().add(back)) player.drop(back, false);

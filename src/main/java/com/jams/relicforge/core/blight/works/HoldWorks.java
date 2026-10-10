@@ -42,6 +42,7 @@ public final class HoldWorks {
 
     public static Layout floor(HoldPlan.Floor plan) {
         Builder b = new Builder();
+        b.index = plan.index();
         List<HoldPlan.Chamber> cs = plan.chambers();
         int knot = plan.knot();
         // Each room's ways out: its walkways, and its duct (or, for the Knot, every duct coming in).
@@ -58,6 +59,7 @@ public final class HoldWorks {
         int oss = plan.ossuary();
         for (HoldPlan.Tunnel t : plan.tunnels()) b.walkway(cs.get(t.a()), cs.get(t.b()), t.walled(), oss >= 0 ? cs.get(oss) : null);
         if (knot >= 0) for (int d : plan.ducts()) b.duct(cs.get(d), cs.get(knot));
+        b.loosePipes();
         return new Layout(b.shape, b.resin, b.doors, b.pipes(), b.plates);
     }
 
@@ -81,6 +83,8 @@ public final class HoldWorks {
         final Shape shape = new Shape();
         final Set<Long> inside = new HashSet<>(), floors = new HashSet<>(), pipe = new HashSet<>();
         final List<int[]> resin = new ArrayList<>(), doors = new ArrayList<>(), plates = new ArrayList<>();
+        /** The floor's depth: deeper floors arm more of their machinery (rf233). */
+        int index;
 
         Part at(int x, int y, int z) {
             return shape.at(x, y, z);
@@ -190,10 +194,13 @@ public final class HoldWorks {
                 case ENTRY -> {
                     put(c, 0, top, 0, Part.ROTOR);
                     put(c, 0, top - 1, 0, Part.LENS_DOWN);
+                    ring(c, 1.6, 2.4, Part.GLYPH); // rf233: a lit ring under the rotor
                 }
                 case NEST -> {
                     // The print bed in the floor, a gantry over it on two posts, a lens hung from its beam.
                     for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) floor(c, dx, dz, Part.GLYPH);
+                    // rf233: a ring of thorn cells round the bed; what it prints never minds them, you will.
+                    ring(c, 1.6, 2.4, Part.THORN);
                     int beam = Math.min(top - 1, 4), span = rx - 2;
                     boolean alongX = ways.isEmpty() || Math.abs(ways.get(0)[1]) > Math.abs(ways.get(0)[0]);
                     for (int s = -span; s <= span; s++) {
@@ -226,6 +233,16 @@ public final class HoldWorks {
                     shape.put(c.x() + 2, c.y() - 2, c.z(), Part.PLATE); // a step to climb out by
                     put(c, 0, top, 0, Part.ROTOR);
                     put(c, 0, top - 1, 0, Part.LENS_DOWN);
+                    // rf233: hooks of strut hung over the pit's rim, a lens at each, and a tether post deeper down.
+                    for (int k = 0; k < 6; k++) {
+                        double a = (k + 0.5) * Math.PI / 3;
+                        int dx = (int) Math.round(Math.cos(a) * 2.6), dz = (int) Math.round(Math.sin(a) * 2.6);
+                        int t = top(c, dx, dz);
+                        if (t < 4) continue;
+                        put(c, dx, t, dz, Part.STRUT);
+                        put(c, dx, t - 1, dz, Part.STRUT);
+                        put(c, dx, t - 2, dz, k % 2 == 0 ? Part.LENS_DOWN : Part.STRUT);
+                    }
                 }
                 case GUT -> {
                     // A membrane tank with a rotor turning in it, capped; vent stacks at three corners.
@@ -242,7 +259,10 @@ public final class HoldWorks {
                         double a = k * Math.PI / 3;
                         int dx = (int) Math.round(Math.cos(a) * (rx - 1.5)), dz = (int) Math.round(Math.sin(a) * (rx - 1.5));
                         if (aisle.test(dx, dz)) continue;
-                        for (int y = 0; y < top(c, dx, dz) - 1; y++) put(c, dx, y, dz, Part.GRILLE);
+                        int h2 = top(c, dx, dz) - 1;
+                        for (int y = 0; y < h2; y++) put(c, dx, y, dz, Part.GRILLE);
+                        // rf233: the stacks are capped with mortars that lob what the tank brews at whoever is below.
+                        if (h2 >= 4 && (k == 0 || index >= 1)) put(c, dx, h2 - 1, dz, Part.MORTAR);
                     }
                 }
                 case CHOIR -> {
@@ -251,18 +271,53 @@ public final class HoldWorks {
                     for (int k = 0; k < 6; k++) {
                         double a = (k + 0.5) * Math.PI / 3;
                         int dx = (int) Math.round(Math.cos(a) * (rx - 2)), dz = (int) Math.round(Math.sin(a) * (rx - 2));
-                        if (!aisle.test(dx, dz) && k % 2 == 0) put(c, dx, 0, dz, Part.LENS);
+                        // rf233: the lenses that stand round it are turrets that wake when the Choir screams (one on the
+                        // first floor, all of them deeper), on a pillar so they see over the floor.
+                        if (aisle.test(dx, dz)) continue;
+                        if (k % 2 == 0) {
+                            boolean armed = k == 0 || index >= 1;
+                            put(c, dx, 0, dz, armed ? Part.PILLAR : Part.LENS);
+                            if (armed) put(c, dx, 1, dz, Part.TURRET);
+                        } else {
+                            put(c, dx, 0, dz, Part.COMB);
+                        }
+                    }
+                    // Membrane baffles hung on the walls between the ribs: it listens.
+                    for (int dx = -rx; dx <= rx; dx++) {
+                        for (int dz = -rx; dz <= rx; dz++) {
+                            double hd = ThronePlan.hex(dx, dz);
+                            if (hd < rx - 1.1 || hd > rx - 0.4 || aisle.test(dx, dz) || corner(dx, dz) < 1.2) continue;
+                            for (int y = 2; y <= Math.min(4, top(c, dx, dz) - 1); y++) put(c, dx, y, dz, Part.MEMBRANE);
+                        }
                     }
                 }
-                case OSSUARY -> cells(c, aisle, Part.COMB, top - 1, rx - 0.6, rx - 1.4);
+                case OSSUARY -> {
+                    cells(c, aisle, Part.COMB, top - 1, rx - 0.6, rx - 1.4);
+                    // rf233: the cache stands in a ring of thorn cells under a lens, and deeper down a mortar keeps it.
+                    ring(c, 1.6, 2.4, Part.THORN);
+                    put(c, 0, top, 0, index >= 1 && top >= 5 ? Part.MORTAR : Part.LENS_DOWN);
+                    if (index >= 1 && top >= 5) put(c, 0, top - 1, 0, Part.LENS_DOWN);
+                }
                 case KNOT -> {
                     put(c, 0, top, 0, Part.ROTOR);
                     put(c, 0, top - 1, 0, Part.LENS_DOWN);
                     for (int k = 0; k < 6; k++) {
                         double a = k * Math.PI / 3;
                         int dx = (int) Math.round(Math.cos(a) * (rx - 1.5)), dz = (int) Math.round(Math.sin(a) * (rx - 1.5));
-                        if (!aisle.test(dx, dz)) for (int y = 0; y <= 1; y++) put(c, dx, y, dz, y == 1 ? Part.LENS : Part.PILLAR);
+                        // rf233: deeper down, every other pylon's lens is a turret.
+                        Part head = index >= 1 && k % 2 == 1 ? Part.TURRET : Part.LENS;
+                        if (!aisle.test(dx, dz)) for (int y = 0; y <= 1; y++) put(c, dx, y, dz, y == 1 ? head : Part.PILLAR);
                     }
+                }
+            }
+        }
+
+        /** A ring of a room's floor (hex distance {@code from} to {@code to}) set to {@code p}, aisles and all. */
+        void ring(HoldPlan.Chamber c, double from, double to, Part p) {
+            for (int dx = -c.rx(); dx <= c.rx(); dx++) {
+                for (int dz = -c.rx(); dz <= c.rx(); dz++) {
+                    double hd = ThronePlan.hex(dx, dz);
+                    if (hd >= from && hd <= to) floor(c, dx, dz, p);
                 }
             }
         }
@@ -294,6 +349,9 @@ public final class HoldWorks {
                 boolean rib = s % RIB == RIB / 2;
                 double k = s / (double) Math.max(1, path.size() - 1);
                 boolean resinWall = walled && Math.abs(k - 0.5) < 0.04;
+                // rf233: some ways have a band of thorn cells across the floor a third of the way along (more, deeper).
+                boolean thorns = !walled && path.size() > 16 && s == path.size() / 3
+                        && Math.floorMod(a.x() * 31 + b.z() * 17 + a.z(), index >= 2 ? 2 : 3) == 0;
                 for (int dx = -half - w; dx <= half + w; dx++) {
                     for (int dz = -half - w; dz <= half + w; dz++) {
                         for (int dy = -w; dy < h + w; dy++) {
@@ -313,8 +371,12 @@ public final class HoldWorks {
                             if (at(x, y, z) == Part.AIR) continue;
                             boolean lining = Math.abs(dx) <= half + 1 && Math.abs(dz) <= half + 1 && dy >= -1 && dy <= h;
                             if (lining) {
-                                Part part = rib ? Part.GRILLE : dy == -1 ? Part.PLATE : dy == h ? Part.PLATE : dy == 2 ? Part.GLYPH : Part.PLATE;
-                                if (!floors.contains(key)) line(x, y, z, part);
+                                Part part = rib ? Part.GRILLE : dy == -1 ? (thorns && Math.abs(dx) <= half && Math.abs(dz) <= half ? Part.THORN : Part.PLATE)
+                                        : dy == h ? Part.PLATE : dy == 2 ? Part.GLYPH : Part.PLATE;
+                                if (part == Part.THORN) {
+                                    Part was = at(x, y, z);
+                                    if (!floors.contains(key) && (was == null || was == Part.CHITIN || was == Part.PLATE)) shape.put(x, y, z, part);
+                                } else if (!floors.contains(key)) line(x, y, z, part);
                             } else {
                                 rock(x, y, z);
                             }
@@ -375,11 +437,29 @@ public final class HoldWorks {
                 }
                 if (room != null) {
                     if (ThronePlan.hex(x - room.x(), z - room.z()) <= stop(room.type()) || !floors.contains(key)) continue;
-                } else if (at(x, y, z) == Part.VENT || inside.contains(key)) {
-                    continue; // (over hollow is fine: where the way steps up, the step is the pipe)
+                } else if (at(x, y, z) == Part.VENT || at(x, y, z) == Part.THORN || inside.contains(key)) {
+                    continue; // (over hollow is fine: where the way steps up, the step is the pipe; it dives under thorns)
                 }
                 shape.put(x, y, z, Part.PIPE);
                 pipe.add(key);
+            }
+        }
+
+        /** A pipe the thorns cut off from the rest (rf233) is plating: the conduit dives under there. */
+        void loosePipes() {
+            boolean changed = true;
+            while (changed) {
+                changed = false;
+                for (Shape.Cell c : shape.cells()) {
+                    if (c.part() != Part.PIPE) continue;
+                    boolean joined = false;
+                    for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}})
+                        joined |= at(c.x() + d[0], c.y() + d[1], c.z() + d[2]) == Part.PIPE;
+                    if (!joined) {
+                        shape.put(c.x(), c.y(), c.z(), Part.PLATE);
+                        changed = true;
+                    }
+                }
             }
         }
 

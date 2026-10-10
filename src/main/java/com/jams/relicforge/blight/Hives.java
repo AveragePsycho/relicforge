@@ -114,6 +114,8 @@ public final class Hives extends SavedData {
                 new java.util.EnumMap<>(com.jams.relicforge.core.blight.works.HivePlan.Kind.class);
         /** The kinds of creature it has eaten, newest first ({@link Amalgam#EATEN_KEEP} kept): what its Amalgams wear. */
         final Deque<String> eaten = new ArrayDeque<>();
+        /** Until when a rune seal holds its Heart (rf231): it neither spreads, grows veins, catches creatures nor takes places. */
+        long sealedUntil;
         /** Its Hive Lord (null: none), when it may grow the next, and when its Lord was last seen (not saved). */
         java.util.UUID lord;
         long lordDue, lordSeen;
@@ -168,6 +170,10 @@ public final class Hives extends SavedData {
             return List.copyOf(works.values());
         }
 
+        public boolean sealed(long now) {
+            return sealedUntil > now;
+        }
+
         public boolean holds(double x, double y, double z) {
             return HiveGrowth.inside(x - heart.getX() - 0.5, y - heart.getY(), z - heart.getZ() - 0.5, radius());
         }
@@ -189,6 +195,7 @@ public final class Hives extends SavedData {
             t.put("Eaten", ate);
             if (lord != null) t.putUUID("Lord", lord);
             t.putLong("LordDue", lordDue);
+            t.putLong("SealedUntil", sealedUntil);
             ListTag ws = new ListTag();
             for (HiveWorks.Work w : works.values()) ws.add(w.save());
             t.put("Works", ws);
@@ -225,6 +232,7 @@ public final class Hives extends SavedData {
             for (Tag e : t.getList("Eaten", Tag.TAG_STRING)) h.eaten.addLast(e.getAsString());
             if (t.hasUUID("Lord")) h.lord = t.getUUID("Lord");
             h.lordDue = t.getLong("LordDue");
+            h.sealedUntil = t.getLong("SealedUntil");
             for (Tag w : t.getList("Works", Tag.TAG_COMPOUND)) {
                 HiveWorks.Work work = HiveWorks.Work.load((CompoundTag) w);
                 if (work != null) h.works.put(work.kind(), work);
@@ -312,8 +320,10 @@ public final class Hives extends SavedData {
         Aspect aspect = Aspect.of(level.dimension().location().toString(), pos.getY(), !level.getFluidState(pos).isEmpty());
         RandomSource rng = level.getRandom();
         Hive h = new Hive(rng.nextLong(), pos.immutable(), aspect, Math.max(0, start), level.getGameTime(), 0);
-        // Under the sky the Apex's plinth grows round the Heart (rf208); in a cave it gets its hall first.
-        if (level.canSeeSky(pos.above())) {
+        // Under the sky the Apex's plinth grows round the Heart (rf208); in a cave it gets its hall first; in a Backrooms
+        // level it takes a room as it is (rf234).
+        if (Outposts.is(level)) Outposts.found(level, h);
+        else if (level.canSeeSky(pos.above())) {
             level.setBlock(pos, ModBlocks.BLIGHT_HEART.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect.ordinal()), 3);
         } else chamber(level, h);
         Hives hs = of(level);
@@ -546,6 +556,7 @@ public final class Hives extends SavedData {
         Defences.collapse(level, h);
         HiveWorks.collapse(level, hs, h);
         Tenders.collapse(level, hs, h);
+        Outposts.forget(h.id);
         // The Hives round it weaken: the front gets weaker where you fight it.
         for (Hive o : hs.hives) {
             if (o.heart.distSqr(h.heart) <= (double) HiveGrowth.REGION * HiveGrowth.REGION) o.start = Math.max(0, o.start - 5);
@@ -597,6 +608,7 @@ public final class Hives extends SavedData {
         if (level.getBlockEntity(at) instanceof BlightCocoonBlockEntity be) {
             ResourceLocation type = EntityType.getKey(mob.getType());
             be.setup(type.toString(), h.id, level.getGameTime() + HiveGrowth.HATCH);
+            LedgerQuests.taken(level, at, be, mob, h); // someone's villager, horse or pet: a Rescue
         }
         h.cocoons.add(at.immutable());
         h.ate(EntityType.getKey(mob.getType()).toString());
@@ -699,8 +711,11 @@ public final class Hives extends SavedData {
             if (!BlightLoad.watched(level, h.heart)) continue;
             // Their Works go up a few blocks at a time.
             if (works) {
-                HiveWorks.build(level, hs, h, now);
-                Takeovers.step(level, h, now);
+                if (Outposts.is(level)) Outposts.grow(level, hs, h, now); // an outpost lines its room (rf234)
+                else {
+                    HiveWorks.build(level, hs, h, now);
+                    if (!h.sealed(now)) Takeovers.step(level, h, now);
+                }
             }
             if (beat) tick(level, hs, h, now);
         }
@@ -720,9 +735,14 @@ public final class Hives extends SavedData {
 
     private static void tick(ServerLevel level, Hives hs, Hive h, long now) {
         int strain = h.strain(now), r = h.radius();
-        veins(level, hs, h, r);
-        HiveWorks.jobs(level, hs, h, now, strain);
-        Tenders.tick(level, hs, h, now, strain);
+        boolean sealed = h.sealed(now);
+        if (sealed) level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, h.heart.getX() + 0.5, h.heart.getY() + 1.2,
+                h.heart.getZ() + 0.5, 12, 0.6, 0.6, 0.6, 0.4);
+        else veins(level, hs, h, r);
+        if (!Outposts.is(level)) {
+            HiveWorks.jobs(level, hs, h, now, strain);
+            Tenders.tick(level, hs, h, now, strain);
+        }
         lordTick(level, hs, h, strain, now);
         double reach = r + HiveGrowth.STRAY + 16;
         List<Mob> near = level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(reach, HiveGrowth.HEIGHT, reach));
@@ -739,7 +759,7 @@ public final class Hives extends SavedData {
             boolean inside = h.holds(m.getX(), m.getY(), m.getZ());
             if (s == null) {
                 // Lingering in the territory: it catches the Blight.
-                if (full || !inside || !Blight.canTake(m)) continue;
+                if (full || sealed || !inside || !Blight.canTake(m)) continue;
                 int t = m.getPersistentData().getInt(EXPOSURE) + 40;
                 if (t >= HiveGrowth.INDUCTION) {
                     m.getPersistentData().remove(EXPOSURE);
@@ -764,6 +784,7 @@ public final class Hives extends SavedData {
                 m.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, true, false));
             }
         }
+        if (sealed) return;
         if (level.getGameRules().getBoolean(NATURAL) && HiveGrowth.readyToSpread(h.food, now - h.born)
                 && !Convergences.feeding(level, h.id)) spread(level, hs, h); // in a Convergence it feeds its Spire instead
         // Fed long enough, it digs in: a Hold under its Heart.
@@ -863,6 +884,19 @@ public final class Hives extends SavedData {
         return null;
     }
 
+    /** Within this many blocks of the bottom of the world, the Blight takes nothing away (rf234). */
+    static final int VOID_GUARD = 4;
+
+    /** Whether {@code pos} is so near the bottom of the world that cutting it could open onto the void. */
+    static boolean nearVoid(Level level, BlockPos pos) {
+        return pos.getY() < level.getMinBuildHeight() + VOID_GUARD;
+    }
+
+    /** Whether the Blight may put stone back where it dug: only in the overworld and the Nether, whose ground is stone. */
+    static boolean stoneGround(Level level) {
+        return level.dimension() == Level.OVERWORLD || level.dimension() == Level.NETHER;
+    }
+
     /** A well-fed Hive seeds another some way off. */
     private static void spread(ServerLevel level, Hives hs, Hive h) {
         RandomSource rng = level.getRandom();
@@ -890,13 +924,15 @@ public final class Hives extends SavedData {
         RandomSource rng = level.getRandom();
         for (ServerPlayer p : level.players()) {
             if (p.isCreative() || p.isSpectator() || rng.nextDouble() >= HiveGrowth.SEED_CHANCE) continue;
+            if (Outposts.is(level) && rng.nextDouble() >= Outposts.FOUND_CHANCE) continue; // outposts found half as often
             double a = rng.nextDouble() * Math.PI * 2;
             int d = 48 + rng.nextInt(49);
             BlockPos site = site(level, hs, p.getBlockX() + (int) (Math.cos(a) * d), p.getBlockZ() + (int) (Math.sin(a) * d), p.getBlockY());
             if (site == null) continue;
             List<Integer> levels = new ArrayList<>();
             for (ServerPlayer q : level.players()) if (q.blockPosition().closerThan(site, 128)) levels.add(HiveGrowth.level(StatService.xp(q)));
-            create(level, site, HiveGrowth.startStrain(HiveGrowth.meets(levels.stream().mapToInt(Integer::intValue).toArray())));
+            create(level, site, HiveGrowth.startStrain(HiveGrowth.meets(levels.stream().mapToInt(Integer::intValue).toArray()))
+                    + (Outposts.is(level) ? Outposts.START_BONUS : 0));
         }
     }
 
@@ -906,6 +942,8 @@ public final class Hives extends SavedData {
      * nothing built near it. Null if there's nowhere.
      */
     static BlockPos site(ServerLevel level, Hives hs, int x, int z, int nearY) {
+        // rf234: never in the pocket, where fold realms, Hold floors and Crucibles stand on their own grid.
+        if (level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)) return null;
         if (!level.isLoaded(new BlockPos(x, nearY, z))) return null;
         if (level.dimension() == Level.OVERWORLD
                 && level.getSharedSpawnPos().distSqr(new BlockPos(x, level.getSharedSpawnPos().getY(), z)) < (double) HiveGrowth.SPAWN_CLEAR * HiveGrowth.SPAWN_CLEAR) return null;
@@ -918,6 +956,7 @@ public final class Hives extends SavedData {
         }
         if (near >= level.getGameRules().getInt(MAX)) return null;
         if (level.dimension() == Level.OVERWORLD) return surface(level, x, z);
+        if (Outposts.is(level)) return Outposts.site(level, x, z, nearY);
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
         top = Math.min(top, nearY + 24);
         for (int y = top - HiveGrowth.SEED_DEPTH; y > level.getMinBuildHeight() + 6; y--) {
@@ -953,7 +992,7 @@ public final class Hives extends SavedData {
     }
 
     /** Whether anything with a block entity (chests, furnaces, beds) is within 12 blocks: someone's been here. */
-    private static boolean built(ServerLevel level, BlockPos p) {
+    static boolean built(ServerLevel level, BlockPos p) {
         for (BlockPos q : BlockPos.betweenClosed(p.offset(-12, -6, -12), p.offset(12, 6, 12))) {
             if (level.getBlockState(q).hasBlockEntity()) return true;
         }

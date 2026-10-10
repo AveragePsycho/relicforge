@@ -19,7 +19,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A resin seal in a Hold (part 2): the way down to the next floor ({@link Kind#DOWN}), the way back up from a pocket
  * floor ({@link Kind#UP}), or a door on an Ossuary ({@link Kind#DOOR}). Sealed, nothing breaks it; its floor's Knot opens
- * it ({@link Holds#knotCut}). Open, a way down or up is a pit lined with light: crouch on it to go through.
+ * it ({@link Holds#knotCut}). Open, a way down or up is a pit lined with light: crouch on it to go through. It stands in a gate of pillars and
+ * glyphs under a lens (rf227), its light spiralling down into it (or up out of it).
  */
 public class BlightSealBlock extends Block {
     public enum Kind implements StringRepresentable {
@@ -61,15 +62,25 @@ public class BlightSealBlock extends Block {
     @SuppressWarnings("deprecation")
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity e) {
         // Standing in the open pit (stepOn would see the block under it, the pit being so shallow).
-        if (!level.isClientSide && e instanceof ServerPlayer p && p.isShiftKeyDown() && state.getValue(OPEN) && state.getValue(KIND) != Kind.DOOR) {
-            Holds.travel(p, pos, state.getValue(KIND) == Kind.DOWN);
+        if (!level.isClientSide && e instanceof ServerPlayer p && state.getValue(OPEN) && state.getValue(KIND) != Kind.DOOR) {
+            if (p.isShiftKeyDown()) Holds.travel(p, pos, state.getValue(KIND) == Kind.DOWN);
+            else Holds.hint(p, state);
         }
+    }
+
+    @Override
+    public void stepOn(Level level, BlockPos pos, BlockState state, Entity e) {
+        // Standing on a shut way down: what opens it (rf227).
+        if (!level.isClientSide && e instanceof ServerPlayer p && !state.getValue(OPEN) && state.getValue(KIND) == Kind.DOWN) Holds.hint(p, state);
+        super.stepOn(level, pos, state, e);
     }
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (state.getValue(OPEN)) {
-            for (int i = 0; i < 2; i++) BlightBlocks.flake(state, level, pos, random, 0.2 + random.nextDouble() * 0.4);
+            for (int i = 0; i < 4; i++) BlightBlocks.flake(state, level, pos, random, 0.2 + random.nextDouble() * 2.5);
+            if (state.getValue(KIND) != Kind.DOOR) level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                    pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 0, 0.06, 0);
         } else if (random.nextInt(8) == 0) {
             BlightBlocks.flake(state, level, pos, random, 1.05);
         }

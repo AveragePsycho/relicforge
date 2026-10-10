@@ -46,7 +46,10 @@ public class BlightConduitBlock extends Block {
     @Override
     @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
-        if (level instanceof ServerLevel server && !next.is(this) && state.getValue(LIT)) Crucibles.conduitCut(server, pos);
+        if (level instanceof ServerLevel server && !next.is(this) && state.getValue(LIT)) {
+            Crucibles.conduitCut(server, pos);
+            com.jams.relicforge.blight.Convergences.veinCut(server, pos);
+        }
         super.onRemove(state, level, pos, next, moved);
     }
 

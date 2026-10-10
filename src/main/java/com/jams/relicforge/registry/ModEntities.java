@@ -148,6 +148,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(RelicForge.id("blight_copy").toString()));
 
+    /** The Bargainer (rf232): a wanderer trading for ichor, with his book of the big contracts. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.Bargainer>> BARGAINER = ENTITIES.register("bargainer",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.Bargainer>of(com.jams.relicforge.entity.Bargainer::new, MobCategory.CREATURE)
+                    .sized(0.6f, 1.95f)
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("bargainer").toString()));
+
     /** An echo of a villager in a taken village (rf221): a lattice silhouette keeping their routine. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightEcho>> BLIGHT_ECHO = ENTITIES.register("blight_echo",
             () -> EntityType.Builder.<com.jams.relicforge.entity.BlightEcho>of(com.jams.relicforge.entity.BlightEcho::new, MobCategory.MISC)
@@ -199,6 +206,7 @@ public final class ModEntities {
             event.put(BLIGHT_TENDER.get(), com.jams.relicforge.entity.BlightTender.createAttributes().build());
             event.put(BLIGHT_COPY.get(), com.jams.relicforge.entity.BlightCopy.createAttributes().build());
             event.put(BLIGHT_ECHO.get(), com.jams.relicforge.entity.BlightEcho.createAttributes().build());
+            event.put(BARGAINER.get(), com.jams.relicforge.entity.Bargainer.createAttributes().build());
             event.put(BLIGHT_CONSTRUCT.get(), com.jams.relicforge.entity.BlightConstruct.createAttributes().build());
             event.put(BLIGHT_SENTRY.get(), com.jams.relicforge.entity.BlightSentry.createAttributes().build());
             event.put(DOPPELGANGER.get(), com.jams.relicforge.entity.Doppelganger.createAttributes().build());

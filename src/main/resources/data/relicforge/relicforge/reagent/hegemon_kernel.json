@@ -1,0 +1,15 @@
+{
+  "item": "relicforge:hegemon_kernel",
+  "aspects": {
+    "corrupt": 2.0,
+    "spite": 1.5,
+    "potency": 1.2,
+    "resolve": 1.0
+  },
+  "element": "psychic",
+  "rarity": "mythic",
+  "toxicity": 8,
+  "fineness": 0.9,
+  "bloom": 0.8,
+  "volatility": 0.5
+}

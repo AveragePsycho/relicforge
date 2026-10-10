@@ -187,6 +187,27 @@ public final class RelicCommand {
                                 .then(Commands.literal("visit")
                                         .then(Commands.argument("floor", IntegerArgumentType.integer(1, 8))
                                                 .executes(c -> blightHold(c, "visit", IntegerArgumentType.getInteger(c, "floor"))))))
+                        .then(Commands.literal("ledger")
+                                .executes(c -> {
+                                    net.minecraft.server.level.ServerPlayer p = c.getSource().getPlayerOrException();
+                                    c.getSource().sendSuccess(() -> Component.literal(com.jams.relicforge.blight.Ledger.describe(p)), false);
+                                    com.jams.relicforge.blight.Ledger.open(p, p.blockPosition(), "ledger.relicforge.source.board");
+                                    return 1;
+                                })
+                                .then(Commands.literal("renown")
+                                        .then(Commands.argument("amount", IntegerArgumentType.integer(-100000, 100000))
+                                                .executes(c -> {
+                                                    com.jams.relicforge.blight.Ledger.addRenown(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "amount"));
+                                                    return 1;
+                                                })))
+                                .then(Commands.literal("finish")
+                                        .executes(c -> com.jams.relicforge.blight.Ledger.finishAll(c.getSource().getPlayerOrException())))
+                                .then(Commands.literal("bargainer")
+                                        .executes(c -> {
+                                            net.minecraft.server.level.ServerPlayer p = c.getSource().getPlayerOrException();
+                                            return com.jams.relicforge.blight.Bargainers.place(p.serverLevel(),
+                                                    p.blockPosition().relative(p.getDirection(), 3)) != null ? 1 : 0;
+                                        })))
                         .then(Commands.literal("converge")
                                 .executes(c -> blightConverge(c, false))
                                 .then(Commands.literal("now").executes(c -> blightConverge(c, true)))

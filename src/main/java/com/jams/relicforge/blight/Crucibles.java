@@ -576,7 +576,7 @@ public final class Crucibles extends SavedData {
         return plan.hexDistance(x, z) <= plan.radius() + 1 && y > -6 && y < plan.height() + 4;
     }
 
-    private static List<ServerPlayer> inside(ServerLevel level, Crucible c) {
+    static List<ServerPlayer> inside(ServerLevel level, Crucible c) {
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.isAlive() && in(c, p)) out.add(p);
         return out;
@@ -586,6 +586,16 @@ public final class Crucibles extends SavedData {
         List<ServerPlayer> inside = inside(level, c);
         if (c.hegemon == null) {
             if (c.beaten) return;
+            // Crouched at the threshold, unseen, a player may watch what it will be (a Ledger Witness, rf228).
+            com.jams.relicforge.core.blight.hegemon.HegemonGenome seen = null;
+            for (ServerPlayer p : inside) {
+                if (p.isShiftKeyDown() && p.position().distanceTo(Vec3.atBottomCenterOf(c.origin)) <= 6) {
+                    if (seen == null) seen = HegemonGen.generate(c.seed, c.strain + c.fed, c.aspect, c.loco);
+                    Ledger.watch(level, c, p, seen);
+                } else {
+                    Ledger.unwatch(p);
+                }
+            }
             // It rises once someone has come in past the threshold.
             for (ServerPlayer p : inside) {
                 if (p.position().distanceTo(Vec3.atBottomCenterOf(c.origin)) > 6) {
@@ -664,6 +674,8 @@ public final class Crucibles extends SavedData {
     public static void won(ServerLevel level, BlightHegemon h) {
         Crucible c = of(level.getServer()).byId(h.crucible());
         if (c == null || !h.getUUID().equals(c.hegemon)) return;
+        Ledger.unmade(level, c, h);
+        HegemonRewards.paid(level, c, h);
         c.beaten = true;
         c.hegemon = null;
         c.fightStart = -1;

@@ -4,6 +4,8 @@
     "relicforge:inscription_table",
     "relicforge:quench_trough",
     "relicforge:mortar",
-    "relicforge:sealing_bench"
+    "relicforge:sealing_bench",
+    "relicforge:ledger_board",
+    "relicforge:blight_model"
   ]
 }

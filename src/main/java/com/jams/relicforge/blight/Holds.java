@@ -96,6 +96,10 @@ public final class Holds extends SavedData {
         boolean built, knotCut;
         /** Built as Works (rf224); a floor grown before then is rebuilt as Works when nobody is on it. */
         boolean works;
+        /** Its seals stand in their gates (rf227); a floor grown before then gets them when next visited. */
+        boolean framed;
+        /** Its stair is the walkable one (rf233); an older first floor's is rebuilt when someone comes near. */
+        boolean stair;
         int woken; // a bit per room
         BlockPos knot, down, up;
         final List<BlockPos> doors = new ArrayList<>();
@@ -117,6 +121,8 @@ public final class Holds extends SavedData {
             t.putBoolean("Built", built);
             t.putBoolean("KnotCut", knotCut);
             t.putBoolean("Works", works);
+            t.putBoolean("Framed", framed);
+            t.putBoolean("Stair", stair);
             t.putInt("Woken", woken);
             if (knot != null) t.putLong("Knot", knot.asLong());
             if (down != null) t.putLong("Down", down.asLong());
@@ -137,6 +143,8 @@ public final class Holds extends SavedData {
             f.built = t.getBoolean("Built");
             f.knotCut = t.getBoolean("KnotCut");
             f.works = t.getBoolean("Works");
+            f.framed = t.getBoolean("Framed");
+            f.stair = t.getBoolean("Stair");
             f.woken = t.getInt("Woken");
             if (t.contains("Knot")) f.knot = BlockPos.of(t.getLong("Knot"));
             if (t.contains("Down")) f.down = BlockPos.of(t.getLong("Down"));
@@ -165,6 +173,18 @@ public final class Holds extends SavedData {
         long dugAt = -1;
         /** Once it has ascended (step 6): its Crucible under the Throne (-1: it hasn't). */
         int crucible = -1;
+        /** An outpost's way down (rf234): the seal in its room's floor, gated, always open. */
+        BlockPos gate;
+
+        /** An outpost's Hold (rf234): its Hive stands in a Backrooms level, so every floor, the first too, is in the pocket. */
+        boolean outpost() {
+            return com.jams.relicforge.backrooms.BackroomsLevels.of(dim) != null;
+        }
+
+        /** Where someone brought up out of it stands: by the Heart, or by an outpost's gate. */
+        Vec3 surface() {
+            return gate != null ? Vec3.atBottomCenterOf(gate.offset(2, 1, 0)) : Vec3.atBottomCenterOf(heart.above(2));
+        }
 
         Hold(long hive, ResourceKey<Level> dim, BlockPos heart, long seed, int cell, Aspect aspect) {
             this.hive = hive;
@@ -193,6 +213,7 @@ public final class Holds extends SavedData {
             t.putLong("CollapseAt", collapseAt);
             t.putLong("DugAt", dugAt);
             t.putInt("Crucible", crucible);
+            if (gate != null) t.putLong("Gate", gate.asLong());
             return t;
         }
 
@@ -203,6 +224,7 @@ public final class Holds extends SavedData {
             h.collapseAt = t.contains("CollapseAt") ? t.getLong("CollapseAt") : -1;
             h.dugAt = t.contains("DugAt") ? t.getLong("DugAt") : -1;
             h.crucible = t.contains("Crucible") ? t.getInt("Crucible") : -1;
+            if (t.contains("Gate")) h.gate = BlockPos.of(t.getLong("Gate"));
             if (h.floors.stream().noneMatch(f -> f.throne)) h.addThrone(); // dug before Thrones grew
             return h;
         }
@@ -222,6 +244,10 @@ public final class Holds extends SavedData {
 
     private final List<Hold> holds = new ArrayList<>();
     private int nextCell;
+
+    List<Hold> holds() {
+        return holds;
+    }
 
     public static Holds of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(Holds::load, Holds::new, NAME);
@@ -272,6 +298,7 @@ public final class Holds extends SavedData {
         hs.holds.add(hold);
         hs.setDirty();
         build(level, hold, hold.floors.get(0), strain);
+        if (hold.outpost()) gate(level.getServer(), hold); // its way down stands at once, while the floor grows (rf234)
         level.playSound(null, h.heart, SoundEvents.WARDEN_DIG, SoundSource.HOSTILE, 2f, 0.6f);
         Component msg = Component.translatable("blight.relicforge.hold_digs");
         for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(h.heart, h.radius() + 32)) p.displayClientMessage(msg, true);
@@ -286,16 +313,20 @@ public final class Holds extends SavedData {
         hs.holds.remove(hold);
         hs.setDirty();
         JOBS.removeIf(j -> j.hold == hold);
-        if (hold.crucible >= 0) Crucibles.abandon(level.getServer(), hold.crucible, hold.dim, hold.heart.above(2));
+        if (hold.crucible >= 0) Crucibles.abandon(level.getServer(), hold.crucible, hold.dim, BlockPos.containing(hold.surface()));
+        // An outpost's gate closes over (rf234): chitin in its place until the level redraws the room.
+        ServerLevel home = level.getServer().getLevel(hold.dim);
+        if (hold.gate != null && home != null && home.getBlockState(hold.gate).is(ModBlocks.BLIGHT_SEAL.get()))
+            home.setBlock(hold.gate, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState(), 3);
         for (Floor f : hold.floors) {
             ServerLevel fl = f.dim == null ? null : level.getServer().getLevel(f.dim);
             if (fl == null || !f.built) continue;
             if (f.down != null) open(fl, f.down);
             for (BlockPos d : f.doors) if (fl.getBlockState(d).is(ModBlocks.BLIGHT_SEAL.get())) fl.removeBlock(d, false);
-            if (f.index > 0) {
+            if (f.index > 0 || hold.outpost()) {
                 for (ServerPlayer p : List.copyOf(fl.players())) {
                     if (p.blockPosition().closerThan(f.origin, CELL / 2.0)) {
-                        DimensionTravel.send(p, hold.dim, Vec3.atBottomCenterOf(hold.heart.above(2)), p.getYRot());
+                        DimensionTravel.send(p, hold.dim, hold.surface(), p.getYRot());
                     }
                 }
             }
@@ -380,7 +411,7 @@ public final class Holds extends SavedData {
         if (f.built || building(f)) return;
         MinecraftServer server = any.getServer();
         ServerLevel level;
-        if (f.index == 0) {
+        if (f.index == 0 && !hold.outpost()) {
             level = server.getLevel(hold.dim);
             f.origin = hold.heart.below(HoldPlan.FIRST_DEPTH);
             if (level != null && f.origin.getY() < level.getMinBuildHeight() + 6) {
@@ -388,7 +419,8 @@ public final class Holds extends SavedData {
             }
         } else {
             level = server.getLevel(ModDimensions.POCKET);
-            int slot = f.throne ? 7 : f.index; // the Throne keeps its own cell, whatever floors grow above it
+            // The Throne keeps its own cell, whatever floors grow above it; an outpost's first floor takes cell 0 (rf234).
+            int slot = f.throne ? 7 : f.index;
             f.origin = new BlockPos((hold.cell * 8 + slot) * CELL + CELL / 2, POCKET_Y, POCKET_Z);
         }
         if (level == null) return;
@@ -397,10 +429,11 @@ public final class Holds extends SavedData {
         if (!f.throne) f.works = true;
         HoldPlan.Floor plan = f.throne ? null : f.plan(hold);
         Long2ByteOpenHashMap marks = f.throne ? throneMarks(ThronePlan.plan(strain), f.origin) : worksMarks(plan, f.origin, f.index == 0 ? hold.hive : 0);
-        if (f.index == 0) shaft(marks, hold.heart, f.origin);
+        boolean world = f.index == 0 && !hold.outpost(); // dug under the Heart, in the Hive's own world
+        if (world) shaft(marks, hold.heart, f.origin);
         if (clear != null) {
             // Regrowing: whatever the old floor had that the new one doesn't goes first (back to stone in the world).
-            byte gone = f.index == 0 ? REFILL : CLEAR;
+            byte gone = world ? REFILL : CLEAR;
             for (var e : clear.long2ByteEntrySet()) if (!marks.containsKey(e.getLongKey())) marks.put(e.getLongKey(), gone);
         }
         long[] pos = new long[marks.size()];
@@ -415,7 +448,7 @@ public final class Holds extends SavedData {
                 kind[i++] = e.getByteValue();
             }
         }
-        Job job = new Job(level, hold, f, pos, kind, f.index == 0);
+        Job job = new Job(level, hold, f, pos, kind, world);
         job.after = () -> {
             for (BlockPos q : job.pipes) {
                 BlockState st = level.getBlockState(q);
@@ -606,11 +639,18 @@ public final class Holds extends SavedData {
                     if (j.world && was.isAir() && j.level.canSeeSky(p)) continue; // never walls up the open air
                     j.level.setBlock(p, rng.nextInt(12) == 0 ? comb : chitin, 2);
                 }
-                case CARVE, TUNNEL -> j.level.setBlock(p, Blocks.CAVE_AIR.defaultBlockState(), 2);
+                case CARVE, TUNNEL -> {
+                    if (!Hives.nearVoid(j.level, p)) j.level.setBlock(p, Blocks.CAVE_AIR.defaultBlockState(), 2);
+                }
                 case RESIN -> j.level.setBlock(p, resin, 2);
                 case COMB -> j.level.setBlock(p, comb, 2);
-                case CLEAR -> j.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
-                case REFILL -> j.level.setBlock(p, (p.getY() < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState(), 2);
+                case CLEAR -> {
+                    if (!Hives.nearVoid(j.level, p)) j.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                }
+                case REFILL -> {
+                    // Stone goes back only where the ground is stone (rf234): never into a Backrooms room or the End's air.
+                    if (Hives.stoneGround(j.level)) j.level.setBlock(p, (p.getY() < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState(), 2);
+                }
                 case SLEEPER -> {
                     Hives.Hive hv = Hives.of(j.level).byId(j.hold.hive);
                     if (hv == null) {
@@ -672,23 +712,19 @@ public final class Holds extends SavedData {
         f.knot = kc.above();
         level.setBlock(f.knot, ModBlocks.BLIGHT_KNOT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect), 3);
         if (f.index < hold.floors.size() - 1) {
-            f.down = kc.offset(3, -1, 0);
-            // Not on one of the conduits running in under the floor (rf224).
-            for (int[] d : new int[][]{{3, 0}, {-3, 0}, {0, 3}, {0, -3}, {2, 2}, {-2, -2}, {2, -2}, {-2, 2}, {4, 1}, {-4, -1}}) {
-                BlockPos q = kc.offset(d[0], -1, d[1]);
-                if (!(level.getBlockState(q).getBlock() instanceof com.jams.relicforge.blight.block.BlightPipeBlock) && level.getBlockState(q.above()).isAir()) {
-                    f.down = q;
-                    break;
-                }
-            }
+            // Not on one of the conduits running in under the floor (rf224), and with room for its gate (rf227).
+            int[] d = com.jams.relicforge.core.blight.works.SealFrame.down(kc.getX(), kc.getY(), kc.getZ(), (x, y, z, floor) -> free(level, new BlockPos(x, y, z), floor));
+            f.down = new BlockPos(d[0], d[1], d[2]);
             level.setBlock(f.down, seal.setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOWN), 3);
         }
-        // The way back up from a pocket floor: always open.
-        if (f.index > 0) {
+        // The way back up from a pocket floor: always open. An outpost's first floor is in the pocket too, its way in a
+        // gate in the Hive's room (rf234).
+        if (f.index > 0 || hold.outpost()) {
             f.up = o.below();
             level.setBlock(f.up, seal.setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.UP).setValue(BlightSealBlock.OPEN, true), 3);
+            if (f.index == 0) gate(level.getServer(), hold);
         } else {
-            stair(level, hold.heart, o, comb);
+            stair(level, hold, f, false);
         }
         for (HoldPlan.Chamber c : plan.chambers()) {
             BlockPos cc = o.offset(c.x(), c.y(), c.z());
@@ -742,6 +778,7 @@ public final class Holds extends SavedData {
             // Never stand anything over the seal down.
             for (int y = 1; y <= 2; y++) if (!level.getBlockState(f.down.above(y)).isAir()) level.setBlock(f.down.above(y), Blocks.CAVE_AIR.defaultBlockState(), 2);
         }
+        frames(level, hold, f);
         // Rune traps cut into the walls, floors and ceilings: more, and worse, the deeper.
         List<net.minecraft.world.level.levelgen.structure.BoundingBox> rooms = new ArrayList<>();
         for (HoldPlan.Chamber c : plan.chambers()) {
@@ -834,6 +871,7 @@ public final class Holds extends SavedData {
         BlockState seal = ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, hold.aspect.ordinal());
         f.up = f.origin.below();
         level.setBlock(f.up, seal.setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.UP).setValue(BlightSealBlock.OPEN, true), 3);
+        frames(level, hold, f);
     }
 
     /** How many checks in a row each Throne's Sovereign was nowhere to be found (it may just not be loaded yet). */
@@ -855,7 +893,8 @@ public final class Holds extends SavedData {
     private static void crownSovereign(ServerLevel level, Hold hold, Floor f) {
         ThronePlan.Plan t = ThronePlan.plan(f.strain);
         List<String> kinds = kinds(level, hold);
-        String host = colossus(level, kinds, new SeededRandom(hold.seed ^ f.generation));
+        // A Backrooms Hold crowns a Facsimile (question 51A, rf234).
+        String host = hold.outpost() ? "relicforge:facsimile" : colossus(level, kinds, new SeededRandom(hold.seed ^ f.generation));
         BlightSovereign sov = ModEntities.BLIGHT_SOVEREIGN.get().create(level);
         if (sov == null) return;
         BlockPos centre = f.origin.offset(t.cx(), 0, t.cz());
@@ -899,6 +938,7 @@ public final class Holds extends SavedData {
         if (t != null) t.knotCut = true;
         hold.collapseAt = level.getGameTime() + Sovereign.COLLAPSE;
         hs.setDirty();
+        Ledger.dethroned(level.getServer(), hold);
         for (Floor f : hold.floors) {
             ServerLevel fl = f.dim == null ? null : level.getServer().getLevel(f.dim);
             if (fl == null || !f.built) continue;
@@ -912,8 +952,74 @@ public final class Holds extends SavedData {
         }
     }
 
+    /** The strain of the Hold floor {@code pos} is on (rf231: what a Recover pays), or -1 off every floor. */
+    static int floorStrainAt(ServerLevel level, BlockPos pos) {
+        for (Hold hold : of(level.getServer()).holds) {
+            if (hold.collapseAt >= 0) continue;
+            for (Floor f : hold.floors) {
+                if (f.built && level.dimension().equals(f.dim) && pos.closerThan(f.origin, f.throne ? 140 : 96))
+                    return HoldPlan.floorStrain(f.strain, f.index);
+            }
+        }
+        return -1;
+    }
+
+    /** On a Hold floor (rf233): its creatures' strain and its Hive's colour, for the thorns in it; null off every floor. */
+    static int[] trapsAt(ServerLevel level, BlockPos pos) {
+        for (Hold hold : of(level.getServer()).holds) {
+            if (hold.collapseAt >= 0) continue;
+            for (Floor f : hold.floors) {
+                if (f.built && level.dimension().equals(f.dim) && pos.closerThan(f.origin, f.throne ? 140 : 96))
+                    return new int[]{HoldPlan.floorStrain(f.strain, f.index), hold.aspect.colour};
+            }
+        }
+        return null;
+    }
+
+    /** Each Works floor's turrets and mortars (rf233), found in its plan once a generation. */
+    private record Traps(int generation, BlockPos[][] at) {}
+
+    private static final Map<Floor, Traps> TRAPS = new java.util.WeakHashMap<>();
+
+    private static BlockPos[][] traps(Hold hold, Floor f) {
+        Traps t = TRAPS.get(f);
+        if (t != null && t.generation() == f.generation) return t.at();
+        BlockPos[][] at = find(hold, f);
+        TRAPS.put(f, new Traps(f.generation, at));
+        return at;
+    }
+
+    private static BlockPos[][] find(Hold hold, Floor f) {
+        List<BlockPos> turrets = new ArrayList<>(), mortars = new ArrayList<>();
+        for (com.jams.relicforge.core.blight.works.Shape.Cell c : HoldWorks.floor(f.plan(hold)).shape().cells()) {
+            if (c.part() == Part.TURRET) turrets.add(f.origin.offset(c.x(), c.y(), c.z()));
+            else if (c.part() == Part.MORTAR) mortars.add(f.origin.offset(c.x(), c.y(), c.z()));
+        }
+        return new BlockPos[][]{turrets.toArray(new BlockPos[0]), mortars.toArray(new BlockPos[0])};
+    }
+
+    /** Every tick: the machinery of each Works floor someone is on acts at them. */
+    private static void machinery(ServerLevel level) {
+        long now = level.getGameTime();
+        for (Hold hold : of(level.getServer()).holds) {
+            if (hold.collapseAt >= 0) continue;
+            for (Floor f : hold.floors) {
+                if (!f.built || f.throne || !f.works || f.origin == null || !level.dimension().equals(f.dim)) continue;
+                List<ServerPlayer> foes = new ArrayList<>();
+                for (ServerPlayer p : level.players()) {
+                    if (!p.isCreative() && !p.isSpectator() && p.isAlive() && p.blockPosition().closerThan(f.origin, 96)) foes.add(p);
+                }
+                if (foes.isEmpty()) continue;
+                BlockPos[][] t = traps(hold, f);
+                if (t[0].length == 0 && t[1].length == 0) continue;
+                Defences.hold(level, hold.hive * 31 + f.index * 7 + f.generation, hold.aspect.colour, hold.hive,
+                        HoldPlan.floorStrain(f.strain, f.index), List.of(t[0]), List.of(t[1]), foes, now);
+            }
+        }
+    }
+
     /** Players on any of a Hold's floors. */
-    private static List<ServerPlayer> below(MinecraftServer server, Hold hold) {
+    static List<ServerPlayer> below(MinecraftServer server, Hold hold) {
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.isSpectator()) continue;
@@ -1084,6 +1190,7 @@ public final class Holds extends SavedData {
                 .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOWN).setValue(BlightSealBlock.OPEN, true), 3);
         for (int y = 0; y <= 2; y++) if (!level.getBlockState(at.above(y + 1)).isAir()) level.setBlock(at.above(y + 1), Blocks.CAVE_AIR.defaultBlockState(), 2);
         f.down = at;
+        frame(level, at, hold.aspect.ordinal());
         Crucibles.retarget(level.getServer(), hold.crucible, level.dimension(), at.offset(-1, 1, 0));
         of(level.getServer()).setDirty();
     }
@@ -1147,28 +1254,51 @@ public final class Holds extends SavedData {
         }
     }
 
-    /** Steps of comb spiralling down the shaft round a chitin pillar. */
-    private static void stair(ServerLevel level, BlockPos heart, BlockPos origin, BlockState comb) {
-        int cx = heart.getX() + 3, cz = heart.getZ();
-        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
-        int top = heart.getY() - 1, bottom = origin.getY();
-        for (int y = bottom; y <= top; y++) {
-            BlockPos c = new BlockPos(cx, y, cz);
-            if (level.getBlockState(c).isAir()) level.setBlock(c, chitin, 2);
-            double a = (top - y) * Math.PI / 4;
-            for (int r = 1; r <= 2; r++) {
-                BlockPos s = new BlockPos(cx + (int) Math.round(Math.cos(a) * r), y, cz + (int) Math.round(Math.sin(a) * r));
-                if (level.getBlockState(s).isAir()) level.setBlock(s, comb, 2);
+    /**
+     * The stair down the first floor's shaft (rf233, {@link com.jams.relicforge.core.blight.works.HoldStair}): walkable
+     * wedges of chitin stairs round a lit pillar. {@code redo}: an older Hold's comb steps and pillar come out first.
+     */
+    private static void stair(ServerLevel level, Hold hold, Floor f, boolean redo) {
+        int aspect = hold.aspect.ordinal();
+        int cx = hold.heart.getX() + 3, cz = hold.heart.getZ();
+        int top = hold.heart.getY() - 1, bottom = f.origin.getY();
+        if (redo) {
+            for (int y = bottom; y <= top; y++) {
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        BlockPos q = new BlockPos(cx + dx, y, cz + dz);
+                        BlockState s = level.getBlockState(q);
+                        if (Math.hypot(dx, dz) <= com.jams.relicforge.core.blight.works.HoldStair.RADIUS
+                                && (s.is(ModBlocks.BLIGHT_COMB.get()) || s.is(ModBlocks.BLIGHT_CHITIN.get())))
+                            level.setBlock(q, Blocks.CAVE_AIR.defaultBlockState(), 2);
+                    }
+                }
             }
         }
+        BlockState stairs = ModBlocks.BLIGHT_CHITIN_STAIRS.get().defaultBlockState();
+        for (com.jams.relicforge.core.blight.works.HoldStair.Cell c : com.jams.relicforge.core.blight.works.HoldStair.cells(top, bottom)) {
+            BlockPos q = new BlockPos(cx + c.dx(), c.y(), cz + c.dz());
+            if (!level.getBlockState(q).isAir()) continue;
+            BlockState s = switch (c.kind()) {
+                case PILLAR -> HiveWorks.block(Part.PILLAR, aspect);
+                case GLYPH -> HiveWorks.block(Part.GLYPH, aspect);
+                case STEP -> stairs.setValue(net.minecraft.world.level.block.StairBlock.FACING,
+                        net.minecraft.core.Direction.fromDelta(c.fx(), 0, c.fz()));
+            };
+            level.setBlock(q, s, 2);
+        }
+        f.stair = true;
+        of(level.getServer()).setDirty();
     }
 
     // --- floors coming alive ----------------------------------------------------------------------------------
 
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.getGameTime() % 20 != 7) return;
-        if (level.players().isEmpty()) return;
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.players().isEmpty()) return;
+        if (level.getGameTime() % 2 == 0) glow(level);
+        machinery(level);
+        if (level.getGameTime() % 20 != 7) return;
         Holds hs = of(level.getServer());
         for (Hold hold : hs.holds) {
             for (Floor f : hold.floors) {
@@ -1226,6 +1356,7 @@ public final class Holds extends SavedData {
 
     private static List<String> kinds(ServerLevel any, Hold hold) {
         List<String> out = new ArrayList<>(DEPTHS);
+        if (hold.outpost()) out.addAll(List.of("relicforge:facsimile", "relicforge:facsimile", "relicforge:facsimile")); // rf234
         ServerLevel home = any.getServer().getLevel(hold.dim);
         Hives.Hive h = home == null ? null : Hives.of(home).byId(hold.hive);
         if (h != null) out.addAll(h.eaten()); // what it has eaten, alongside what lives down here
@@ -1306,6 +1437,7 @@ public final class Holds extends SavedData {
         Hold hold = h[0];
         f.knotCut = true;
         of(level.getServer()).setDirty();
+        Ledger.knotCut(level, hold.hive, pos);
         if (f.down != null) open(level, f.down);
         BlockParticleOption flake = new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState());
         for (BlockPos d : f.doors) {
@@ -1333,7 +1465,121 @@ public final class Holds extends SavedData {
         if (s.is(ModBlocks.BLIGHT_SEAL.get()) && !s.getValue(BlightSealBlock.OPEN)) {
             level.setBlock(p, s.setValue(BlightSealBlock.OPEN, true), 3);
             level.playSound(null, p, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.5f, 0.6f);
+            level.playSound(null, p, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 0.7f);
+            // A flare up through its gate, so the way down is seen opening from across the room (rf227).
+            DustParticleOptions dust = dust(s, 1.6f);
+            for (int i = 0; i < 40; i++) {
+                double a = i * 0.7, r = 0.2 + i / 40.0;
+                level.sendParticles(dust, p.getX() + 0.5 + Math.cos(a) * r, p.getY() + 1 + i * 0.1, p.getZ() + 0.5 + Math.sin(a) * r, 1, 0, 0, 0, 0);
+            }
+            level.sendParticles(ParticleTypes.END_ROD, p.getX() + 0.5, p.getY() + 1.5, p.getZ() + 0.5, 30, 0.15, 1.2, 0.15, 0.02);
         }
+    }
+
+    // --- the seals' gates and light (rf227) ---------------------------------------------------------------------
+
+    /** Whether a cell is free for a seal or its gate: solid floor carrying no conduit, or open air. */
+    private static boolean free(ServerLevel level, BlockPos q, boolean floor) {
+        BlockState s = level.getBlockState(q);
+        if (!floor) return s.isAir();
+        return !s.isAir() && !(s.getBlock() instanceof com.jams.relicforge.blight.block.BlightPipeBlock) && !HiveWorks.guarded(level, q, s)
+                && s.isCollisionShapeFullBlock(level, q);
+    }
+
+    /** A floor's seals stood in their gates. */
+    private static void frames(ServerLevel level, Hold hold, Floor f) {
+        int aspect = hold.aspect.ordinal();
+        if (f.down != null) frame(level, f.down, aspect);
+        if (f.up != null) frame(level, f.up, aspect);
+        f.framed = true;
+        of(level.getServer()).setDirty();
+    }
+
+    /**
+     * The gate round a seal ({@link com.jams.relicforge.core.blight.works.SealFrame}): glyphs set into the floor
+     * (never over a conduit, a seal or a Knot), pillars only where the whole column is open air, the crown only into air.
+     */
+    static void frame(ServerLevel level, BlockPos seal, int aspect) {
+        for (com.jams.relicforge.core.blight.works.SealFrame.Cell c : com.jams.relicforge.core.blight.works.SealFrame.cells()) {
+            BlockPos q = seal.offset(c.dx(), c.dy(), c.dz());
+            if (c.floor()) {
+                if (free(level, q, true)) level.setBlock(q, HiveWorks.block(c.part(), aspect), 2);
+            } else if (c.part() == Part.PILLAR) {
+                if (c.dy() != 1) continue;
+                boolean clear = true;
+                for (int y = 0; y < com.jams.relicforge.core.blight.works.SealFrame.PILLAR; y++) clear &= level.getBlockState(q.above(y)).isAir();
+                if (!clear) continue;
+                for (int y = 0; y < com.jams.relicforge.core.blight.works.SealFrame.PILLAR; y++) level.setBlock(q.above(y), HiveWorks.block(Part.PILLAR, aspect), 2);
+            } else if (level.getBlockState(q).isAir()) {
+                level.setBlock(q, HiveWorks.block(c.part(), aspect), 2);
+            }
+        }
+    }
+
+    private static DustParticleOptions dust(BlockState s, float size) {
+        int c = BlightBlocks.colour(s);
+        return new DustParticleOptions(new org.joml.Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), size);
+    }
+
+    /**
+     * Every few ticks, the light in each gate near a player: an open way down draws a spiral of hive light down into
+     * its pit, a way up sends one rising out of it, both under a shaft of white; a sealed one only smoulders.
+     */
+    private static void glow(ServerLevel level) {
+        long t = level.getGameTime();
+        for (Hold hold : of(level.getServer()).holds) {
+            for (Floor f : hold.floors) {
+                if (!f.built || !level.dimension().equals(f.dim)) continue;
+                if (f.index == 0 && !f.stair && !f.throne && !hold.outpost() && t % 20 == 0 && level.isLoaded(hold.heart)
+                        && level.getNearestPlayer(hold.heart.getX() + 0.5, hold.heart.getY(), hold.heart.getZ() + 0.5, 48, false) != null)
+                    stair(level, hold, f, true);
+                for (BlockPos seal : new BlockPos[]{f.down, f.up}) {
+                    if (seal == null || level.getNearestPlayer(seal.getX() + 0.5, seal.getY(), seal.getZ() + 0.5, 40, false) == null) continue;
+                    if (!f.framed) frames(level, hold, f);
+                    BlockState s = level.getBlockState(seal);
+                    if (!s.is(ModBlocks.BLIGHT_SEAL.get())) continue;
+                    double cx = seal.getX() + 0.5, cy = seal.getY() + 1, cz = seal.getZ() + 0.5;
+                    if (!s.getValue(BlightSealBlock.OPEN)) {
+                        if (t % 20 == 0) level.sendParticles(dust(s, 0.8f), cx, cy + 0.1, cz, 3, 0.8, 0.05, 0.8, 0);
+                        continue;
+                    }
+                    boolean down = s.getValue(BlightSealBlock.KIND) == BlightSealBlock.Kind.DOWN;
+                    DustParticleOptions dust = dust(s, 1.3f);
+                    for (int arm = 0; arm < 6; arm++) {
+                        double a = t * 0.3 + arm * Math.PI * 2 / 3;
+                        // Down: it starts wide at the crown and narrows into the pit. Up: it rises out of the pit and widens.
+                        double h = (t * 0.04 + arm / 6.0) % 1.0, y = down ? 1 - h : h;
+                        double r = 0.25 + 0.75 * y;
+                        level.sendParticles(dust, cx + Math.cos(a) * r, cy + y * (com.jams.relicforge.core.blight.works.SealFrame.CROWN - 1.2),
+                                cz + Math.sin(a) * r, 1, 0, 0, 0, 0);
+                    }
+                    if (t % 8 == 0) {
+                        level.sendParticles(ParticleTypes.END_ROD, cx, down ? cy + 2.6 : cy, cz, 0, 0, down ? -1 : 1, 0, 0.08);
+                    }
+                }
+            }
+        }
+    }
+
+    private static final Map<java.util.UUID, Long> LAST_HINT = new HashMap<>();
+
+    /** A player stands on a seal: what it is and how to go through (on the action bar, now and then). */
+    public static void hint(ServerPlayer p, BlockState seal) {
+        long now = p.serverLevel().getGameTime();
+        Long last = LAST_HINT.get(p.getUUID());
+        if (last != null && now - last < 60) return;
+        LAST_HINT.put(p.getUUID(), now);
+        boolean down = seal.getValue(BlightSealBlock.KIND) == BlightSealBlock.Kind.DOWN;
+        String key = !seal.getValue(BlightSealBlock.OPEN) ? "blight.relicforge.seal_shut" : down ? "blight.relicforge.seal_down" : "blight.relicforge.seal_up";
+        p.displayClientMessage(Component.translatable(key), true);
+    }
+
+    /** The flash a player leaves (and arrives) in. */
+    private static void flash(ServerLevel level, Vec3 at, BlockState seal, boolean down) {
+        level.sendParticles(dust(seal, 1.8f), at.x, at.y + 1, at.z, 50, 0.5, 1, 0.5, 0);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 60, 0.4, 0.9, 0.4, 0.15);
+        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.2, at.z, 16, 0.3, 0.1, 0.3, 0.08);
+        level.playSound(null, at.x, at.y, at.z, down ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 1.3f);
     }
 
     private static final Map<java.util.UUID, Long> LAST_TRAVEL = new HashMap<>();
@@ -1345,7 +1591,35 @@ public final class Holds extends SavedData {
         Long last = LAST_TRAVEL.get(p.getUUID());
         if (last != null && now - last < 40) return;
         Hold[] h = new Hold[1];
+        if (down) {
+            // An outpost's gate (rf234): down to its first floor, in the pocket.
+            for (Hold g : of(p.server).holds) {
+                if (g.gate == null || !g.gate.equals(seal) || !g.dim.equals(level.dimension())) continue;
+                Floor first = g.floors.get(0);
+                if (!first.built) {
+                    build(level, g, first, Math.max(1, first.strain));
+                    p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
+                    return;
+                }
+                LAST_TRAVEL.put(p.getUUID(), now);
+                go(p, level, seal, first, Vec3.atBottomCenterOf(first.origin.offset(2, 0, 0)), true);
+                p.displayClientMessage(Component.translatable("blight.relicforge.floor", 1, g.floors.size() - 1), true);
+                return;
+            }
+        }
         Floor f = floorAt(level, seal, down ? x -> x.down : x -> x.up, h);
+        if (!down && f != null && f.index == 0 && h[0].outpost() && h[0].gate != null) {
+            // Back up out of an outpost's first floor: beside its gate.
+            ServerLevel home = p.server.getLevel(h[0].dim);
+            if (home == null) return;
+            LAST_TRAVEL.put(p.getUUID(), now);
+            BlockState sealState = level.getBlockState(seal);
+            flash(level, p.position(), sealState, false);
+            Vec3 at = h[0].surface();
+            DimensionTravel.send(p, h[0].dim, at, p.getYRot());
+            flash(home, at, sealState, false);
+            return;
+        }
         if (f == null) {
             if (!down && Crucibles.leave(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // a Crucible's way out
             if (down && Convergences.descend(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // a Spire's way down
@@ -1378,10 +1652,47 @@ public final class Holds extends SavedData {
             at = Vec3.atBottomCenterOf(to.down.offset(-1, 1, 0)); // beside the seal you went down
         }
         level.playSound(null, p.blockPosition(), SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.PLAYERS, 1f, 0.6f);
+        BlockState sealState = level.getBlockState(seal);
+        flash(level, p.position(), sealState, down);
         if (to.dim.equals(level.dimension())) p.teleportTo(at.x, at.y, at.z);
         else DimensionTravel.send(p, to.dim, at, p.getYRot());
+        ServerLevel there = p.server.getLevel(to.dim);
+        if (there != null) flash(there, at, sealState, down);
+        // A moment's dark while the Hold swallows you (and the next floor's chunks come in).
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 20, 0, false, false));
         p.displayClientMessage(to.throne ? Component.translatable("blight.relicforge.throne")
                 : Component.translatable("blight.relicforge.floor", to.index + 1, hold.floors.size() - 1), true);
+    }
+
+    /** Sends {@code p} through a seal to {@code at} on floor {@code to}, in the flash and a moment's dark. */
+    private static void go(ServerPlayer p, ServerLevel level, BlockPos seal, Floor to, Vec3 at, boolean down) {
+        level.playSound(null, p.blockPosition(), SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.PLAYERS, 1f, 0.6f);
+        BlockState sealState = level.getBlockState(seal);
+        flash(level, p.position(), sealState, down);
+        if (to.dim.equals(level.dimension())) p.teleportTo(at.x, at.y, at.z);
+        else DimensionTravel.send(p, to.dim, at, p.getYRot());
+        ServerLevel there = p.server.getLevel(to.dim);
+        if (there != null) flash(there, at, sealState, down);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 20, 0, false, false));
+    }
+
+    /**
+     * An outpost's gate (rf234): a seal set into its room's floor a few blocks from the Heart, always open, its pillars
+     * and crown round it where the room has air for them. The level's own floor under it is the one block it replaces.
+     */
+    static void gate(MinecraftServer server, Hold hold) {
+        ServerLevel level = server.getLevel(hold.dim);
+        if (level == null || (hold.gate != null && level.getBlockState(hold.gate).is(ModBlocks.BLIGHT_SEAL.get()))) return;
+        com.jams.relicforge.core.blight.works.OutpostRoom.Grid g = Outposts.grid(level);
+        BlockPos h = hold.heart;
+        int[] d = com.jams.relicforge.core.blight.works.SealFrame.down(h.getX(), h.getY(), h.getZ(),
+                (x, y, z, floor) -> floor ? g.solid(x, y, z) : g.air(x, y, z));
+        hold.gate = new BlockPos(d[0], d[1], d[2]);
+        int aspect = hold.aspect.ordinal();
+        level.setBlock(hold.gate, ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
+                .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOWN).setValue(BlightSealBlock.OPEN, true), 3);
+        frame(level, hold.gate, aspect);
+        of(server).setDirty();
     }
 
     /**
@@ -1393,7 +1704,7 @@ public final class Holds extends SavedData {
         if (crucible != null) return crucible;
         for (Hold hold : of(p.server).holds) {
             for (Floor f : hold.floors) {
-                if (f.index == 0 || !f.built || !p.level().dimension().equals(f.dim)) continue;
+                if ((f.index == 0 && !hold.outpost()) || !f.built || !p.level().dimension().equals(f.dim)) continue;
                 if (Math.abs(p.getX() - f.origin.getX()) > CELL / 2.0 || Math.abs(p.getZ() - f.origin.getZ()) > CELL / 2.0) continue;
                 return p.getY() > f.origin.getY() - 24 ? p.position() : Vec3.atBottomCenterOf(f.origin.offset(2, 0, 0));
             }

@@ -412,6 +412,7 @@ public final class HiveWorks {
             if (w.stood && !c.part.built) continue;
             switch (c.part) {
                 case CUT, AIR -> {
+                    if (Hives.nearVoid(level, pos)) continue; // rf234: never cut the last blocks over the void
                     boolean clear = natural(level, pos, s) || (c.part == Part.AIR && (works(s) && !s.is(ModBlocks.BLIGHT_CHITIN.get())
                             && !s.is(ModBlocks.BLIGHT_COMB.get()) || s.is(ModBlocks.BLIGHT_VEIN.get())));
                     // Water under its terrace (inside its dam, a bore) is pumped out; above, it's left to the river (rf212).

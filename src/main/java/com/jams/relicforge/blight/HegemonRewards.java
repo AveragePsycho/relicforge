@@ -1,0 +1,88 @@
+package com.jams.relicforge.blight;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.blight.block.HegemonModelBlock;
+import com.jams.relicforge.core.blight.BlightLoot;
+import com.jams.relicforge.core.blight.hegemon.HegemonGenome;
+import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.entity.BlightHegemon;
+import com.jams.relicforge.item.RelicNbt;
+import com.jams.relicforge.registry.ModItems;
+import com.jams.relicforge.stats.StatService;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * What a Hegemon pays when it is unmade (part 3 section 11, rf230): Assimilation XP to everyone in its Crucible, three
+ * relics and three artifacts ranked its strain + 60, ten ichor, its Kernel and its Model where it fell; and the region
+ * pushes back (every Hive within 512 of where it came from loses 20 start strain).
+ */
+public final class HegemonRewards {
+    private HegemonRewards() {}
+
+    public static long xp(int strain) {
+        return 4000 + 150L * strain;
+    }
+
+    public static final int RELICS = 3, ICHOR = 10, PUSH_BACK = 20, PUSH_REACH = 512;
+
+    static void paid(ServerLevel level, Crucibles.Crucible c, BlightHegemon h) {
+        HegemonGenome g = h.genome();
+        int strain = g != null ? g.strain() : c.strain + c.fed;
+        List<ServerPlayer> in = Crucibles.inside(level, c);
+        for (ServerPlayer p : in) {
+            StatService.award(p, xp(strain));
+            p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 0.7f);
+        }
+        BlockPos at = c.centre().above();
+        SeededRandom rng = new SeededRandom(level.getRandom().nextLong());
+        int ranked = strain + 60;
+        for (int i = 0; i < RELICS; i++) {
+            RelicGenome r = RelicContent.generator().generate(BlightLoot.rarity(ranked, rng), rng.nextLong(), Set.of());
+            int lvl = BlightLoot.level(ranked);
+            drop(level, at, RelicNbt.toStack(lvl > 1 ? r.withLevel(lvl) : r));
+            BlightRewards.artifact(rng, ranked).ifPresent(s -> drop(level, at, s));
+        }
+        drop(level, at, new ItemStack(ModItems.BLIGHT_ICHOR.get(), ICHOR));
+        drop(level, at, new ItemStack(ModItems.HEGEMON_KERNEL.get()));
+        if (g != null) drop(level, at, HegemonModelBlock.of(g));
+        Component msg = Component.translatable("blight.relicforge.hegemon_paid", g != null ? g.name() : h.getDisplayName().getString());
+        for (ServerPlayer p : in) p.sendSystemMessage(msg);
+        pushBack(level, c);
+    }
+
+    /** Every Hive within reach of where it came from (a Hold's Heart, a Spire's foot) starts 20 strain lower. */
+    private static void pushBack(ServerLevel level, Crucibles.Crucible c) {
+        if (c.anchor == null || c.anchorDim == null) return;
+        ServerLevel home = level.getServer().getLevel(c.anchorDim);
+        if (home == null) return;
+        Hives hs = Hives.of(home);
+        int n = 0;
+        for (Hives.Hive hv : hs.all()) {
+            if (!hv.heart.closerThan(c.anchor, PUSH_REACH)) continue;
+            hv.start = Math.max(0, hv.start - PUSH_BACK);
+            n++;
+        }
+        if (n == 0) return;
+        hs.setDirty();
+        Component msg = Component.translatable("blight.relicforge.region_pushes_back");
+        for (ServerPlayer p : home.players()) if (p.blockPosition().closerThan(c.anchor, PUSH_REACH)) p.displayClientMessage(msg, false);
+    }
+
+    private static void drop(ServerLevel level, BlockPos at, ItemStack s) {
+        ItemEntity e = new ItemEntity(level, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, s);
+        e.setDeltaMovement((level.random.nextDouble() - 0.5) * 0.3, 0.35, (level.random.nextDouble() - 0.5) * 0.3);
+        e.setUnlimitedLifetime();
+        level.addFreshEntity(e);
+    }
+}

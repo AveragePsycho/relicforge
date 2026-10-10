@@ -48,6 +48,9 @@ import java.util.List;
 public final class Takeovers {
     private Takeovers() {}
 
+    /** How long a village it has found stands before it is taken (a day: the night its defenders get). */
+    static final int WARNING = 24000;
+
     /** What a box of a place is. */
     static final int HOUSE = 0, STREET = 1, TUNNEL = 2, TREE = 3;
 
@@ -64,6 +67,8 @@ public final class Takeovers {
         final List<Long> homes = new ArrayList<>(), works = new ArrayList<>(), doors = new ArrayList<>(), bells = new ArrayList<>(),
                 chimneys = new ArrayList<>();
         int villagers;
+        /** Held through the night by its defenders (rf231): the Hive leaves it be. */
+        boolean spared;
 
         Place(Takeover.Kind kind, long id) {
             this.kind = kind;
@@ -95,6 +100,7 @@ public final class Takeovers {
             t.putLongArray("Bells", bells.stream().mapToLong(Long::longValue).toArray());
             t.putLongArray("Chimneys", chimneys.stream().mapToLong(Long::longValue).toArray());
             t.putInt("Villagers", villagers);
+            t.putBoolean("Spared", spared);
             return t;
         }
 
@@ -121,6 +127,7 @@ public final class Takeovers {
             for (long l : t.getLongArray("Bells")) p.bells.add(l);
             for (long l : t.getLongArray("Chimneys")) p.chimneys.add(l);
             p.villagers = t.getInt("Villagers");
+            p.spared = t.getBoolean("Spared");
             return p;
         }
 
@@ -138,7 +145,9 @@ public final class Takeovers {
         if (h.works.isEmpty()) return;
         if (Math.floorMod(now + h.id, Takeover.LOOK_EVERY) < 10 && h.places.size() < Takeover.MOST) look(level, h, now);
         for (Place p : h.places) {
-            if (p.phase == Takeover.Phase.DONE) continue;
+            if (p.phase == Takeover.Phase.DONE || p.spared) continue;
+            // A village it has found gets a day's warning: its Incursion comes at nightfall (Hold the line, rf231).
+            if (p.phase == Takeover.Phase.FOUND && p.kind == Takeover.Kind.VILLAGE && now - p.since < WARNING) continue;
             if (p.phase == Takeover.Phase.FOUND) next(level, h, p, now);
             else if (p.phase == Takeover.Phase.TRANSMUTING) transmute(level, h, p, now);
             else if (p.phase == Takeover.Phase.TRANSMUTED && now - p.since >= Takeover.SETTLE) next(level, h, p, now);
@@ -188,6 +197,7 @@ public final class Takeovers {
         for (Place p : h.places) if (p.id == id) return false;
         if (h.places.size() >= Takeover.MOST) return false;
         Place place = new Place(kind, id);
+        place.since = level.getGameTime();
         for (StructurePiece piece : s.getPieces()) {
             BoundingBox b = piece.getBoundingBox();
             if (!h.holds(b.getCenter().getX() + 0.5, b.getCenter().getY(), b.getCenter().getZ() + 0.5)) continue;

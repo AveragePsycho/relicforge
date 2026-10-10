@@ -107,7 +107,7 @@ public final class Defences {
         List<ServerPlayer> foes = foes(level, h, now);
         if (now % 10 == 0) crown(level, h, st, foes, strain, now);
         for (BlockPos p : HiveWorks.parts(level, h, Part.TURRET)) {
-            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof BlightTurretBlockEntity be) turret(level, h, st, be, foes, strain, now);
+            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof BlightTurretBlockEntity be) turret(level, h.aspect.colour, st, be, foes, strain, now);
         }
         if (now % 5 == 0) {
             tethers(level, h, st, foes, strain, now);
@@ -284,7 +284,7 @@ public final class Defences {
 
     // --- lens turrets -----------------------------------------------------------------------------------------------
 
-    private static void turret(ServerLevel level, Hives.Hive h, State st, BlightTurretBlockEntity be, List<ServerPlayer> foes, int strain, long now) {
+    private static void turret(ServerLevel level, int colour, State st, BlightTurretBlockEntity be, List<ServerPlayer> foes, int strain, long now) {
         Vec3 eye = be.eye();
         if (be.target >= 0) {
             Entity e = level.getEntity(be.target);
@@ -310,7 +310,7 @@ public final class Defences {
                     level.playSound(null, be.getBlockPos(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.5f, 1.8f);
                 }
             } else if (t >= Defence.TURRET_CHARGE) {
-                fire(level, h, be, eye, be.held, strain, now);
+                fire(level, colour, be, eye, be.held, strain, now);
             }
             return;
         }
@@ -341,7 +341,7 @@ public final class Defences {
     }
 
     /** The beam: along the held aim to the first block or the first creature not of the Blight. */
-    private static void fire(ServerLevel level, Hives.Hive h, BlightTurretBlockEntity be, Vec3 eye, Vec3 aim, int strain, long now) {
+    private static void fire(ServerLevel level, int colour, BlightTurretBlockEntity be, Vec3 eye, Vec3 aim, int strain, long now) {
         Vec3 dir = aim.subtract(eye).normalize();
         Vec3 start = eye.add(dir.scale(0.5)), far = eye.add(dir.scale(Defence.TURRET_RANGE + 4));
         var block = level.clip(new ClipContext(start, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
@@ -371,7 +371,7 @@ public final class Defences {
         double len = end.distanceTo(start);
         for (double s = 0; s < len; s += 1.5) {
             Vec3 q = start.add(dir.scale(s));
-            level.sendParticles(dust(h, 1f), q.x, q.y, q.z, 1, 0.05, 0.05, 0.05, 0);
+            level.sendParticles(dust(colour, 1f), q.x, q.y, q.z, 1, 0.05, 0.05, 0.05, 0);
         }
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, end.x, end.y, end.z, 10, 0.2, 0.2, 0.2, 0.3);
     }
@@ -388,11 +388,13 @@ public final class Defences {
     public static void thornStep(ServerLevel level, BlockPos pos, BlockState state, Entity entity) {
         if (!(entity instanceof ServerPlayer p) || p.isCreative() || p.isSpectator()) return;
         Hives.Hive h = Hives.of(level).at(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
-        if (h == null || !foe(level, h, p)) return;
+        // On a Hold's floor (rf233) everyone is noticed; elsewhere the Hive must have noticed them.
+        int[] hold = Holds.trapsAt(level, pos);
+        if (hold == null && (h == null || !foe(level, h, p))) return;
         level.setBlock(pos, state.setValue(BlightThornBlock.PHASE, 1), 3);
         level.scheduleTick(pos, state.getBlock(), Defence.THORN_FLARE);
         level.playSound(null, pos, SoundEvents.SCULK_CLICKING, SoundSource.HOSTILE, 1.2f, 1.6f);
-        level.sendParticles(dust(h, 1.1f), pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 8, 0.3, 0.02, 0.3, 0);
+        level.sendParticles(dust(hold != null ? hold[1] : h.aspect.colour, 1.1f), pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 8, 0.3, 0.02, 0.3, 0);
     }
 
     /** A thorn cell's next phase: flaring to spiked (hurting whatever stands on it), spiked to resting, resting to quiet. */
@@ -403,7 +405,8 @@ public final class Defences {
                 level.setBlock(pos, state.setValue(BlightThornBlock.PHASE, 2), 3);
                 level.scheduleTick(pos, state.getBlock(), Defence.THORN_SPIKED);
                 Hives.Hive h = Hives.of(level).at(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
-                int strain = h == null ? 0 : h.strain(level.getGameTime());
+                int[] hold = Holds.trapsAt(level, pos);
+                int strain = hold != null ? hold[0] : h != null ? h.strain(level.getGameTime()) : 0;
                 level.playSound(null, pos, SoundEvents.POINTED_DRIPSTONE_LAND, SoundSource.HOSTILE, 1.4f, 0.6f);
                 level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1f, 0.5f);
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos.above()).expandTowards(0, 0.5, 0), e -> !kin(e))) {
@@ -476,36 +479,53 @@ public final class Defences {
 
     private static void mortars(ServerLevel level, Hives.Hive h, State st, List<ServerPlayer> foes, int strain, long now) {
         if (foes.isEmpty()) return;
-        for (BlockPos p : HiveWorks.parts(level, h, Part.MORTAR)) {
-            long key = p.asLong();
-            if (st.mortarAt.getOrDefault(key, 0L) > now || !level.isLoaded(p) || !level.getBlockState(p).is(ModBlocks.BLIGHT_MORTAR.get())) continue;
-            ServerPlayer best = null;
-            double bd = Defence.MORTAR_RANGE;
-            for (ServerPlayer sp : foes) {
-                double d = Math.hypot(sp.getX() - p.getX() - 0.5, sp.getZ() - p.getZ() - 0.5);
-                if (d < bd && d > 4 && sp.getY() < p.getY()) {
-                    bd = d;
-                    best = sp;
-                }
+        for (BlockPos p : HiveWorks.parts(level, h, Part.MORTAR)) mortar(level, p, st, foes, strain, h.aspect.colour, h.id, now);
+    }
+
+    private static void mortar(ServerLevel level, BlockPos p, State st, List<ServerPlayer> foes, int strain, int colour, long hive, long now) {
+        long key = p.asLong();
+        if (st.mortarAt.getOrDefault(key, 0L) > now || !level.isLoaded(p) || !level.getBlockState(p).is(ModBlocks.BLIGHT_MORTAR.get())) return;
+        ServerPlayer best = null;
+        double bd = Defence.MORTAR_RANGE;
+        for (ServerPlayer sp : foes) {
+            double d = Math.hypot(sp.getX() - p.getX() - 0.5, sp.getZ() - p.getZ() - 0.5);
+            if (d < bd && d > 4 && sp.getY() < p.getY()) {
+                bd = d;
+                best = sp;
             }
-            if (best == null) continue;
-            // Each mortar on its own count, so a gallery's don't all lob at once.
-            st.mortarAt.put(key, now + Defence.MORTAR_EVERY + Math.floorMod(key * 31, 40));
-            Vec3 at = best.position();
-            if (sharp(st, best, now)) {
-                Vec3 v = best.getDeltaMovement();
-                double[] l = Defence.lead(new double[]{at.x, at.y, at.z}, new double[]{v.x, 0, v.z}, Defence.MORTAR_FLIGHT / 2);
-                at = new Vec3(l[0], at.y, l[2]);
-            }
-            at = new Vec3(at.x, floor(level, at), at.z);
-            BlightShard shard = ModEntities.BLIGHT_SHARD.get().create(level);
-            if (shard == null) continue;
-            Vec3 muzzle = Vec3.atLowerCornerOf(p).add(0.5, 1.1, 0.5);
-            shard.setup(muzzle, at, h.aspect.colour, h.id, strain);
-            level.addFreshEntity(shard);
-            level.playSound(null, p, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.HOSTILE, 2f, 0.5f);
-            level.sendParticles(dust(h, 1.4f), muzzle.x, muzzle.y, muzzle.z, 10, 0.2, 0.2, 0.2, 0.02);
         }
+        if (best == null) return;
+        // Each mortar on its own count, so a gallery's don't all lob at once.
+        st.mortarAt.put(key, now + Defence.MORTAR_EVERY + Math.floorMod(key * 31, 40));
+        Vec3 at = best.position();
+        if (sharp(st, best, now)) {
+            Vec3 v = best.getDeltaMovement();
+            double[] l = Defence.lead(new double[]{at.x, at.y, at.z}, new double[]{v.x, 0, v.z}, Defence.MORTAR_FLIGHT / 2);
+            at = new Vec3(l[0], at.y, l[2]);
+        }
+        at = new Vec3(at.x, floor(level, at), at.z);
+        BlightShard shard = ModEntities.BLIGHT_SHARD.get().create(level);
+        if (shard == null) return;
+        Vec3 muzzle = Vec3.atLowerCornerOf(p).add(0.5, 1.1, 0.5);
+        shard.setup(muzzle, at, colour, hive, strain);
+        level.addFreshEntity(shard);
+        level.playSound(null, p, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.HOSTILE, 2f, 0.5f);
+        level.sendParticles(dust(colour, 1.4f), muzzle.x, muzzle.y, muzzle.z, 10, 0.2, 0.2, 0.2, 0.02);
+    }
+
+    // --- in a Hold (rf233) ------------------------------------------------------------------------------------------
+
+    /**
+     * A Hold floor's machinery, every tick while someone is on it: its turrets and mortars act at every player on the
+     * floor (a Hold has noticed you the moment you're in it). {@code key} names the floor's state.
+     */
+    static void hold(ServerLevel level, long key, int colour, long hive, int strain, List<BlockPos> turrets, List<BlockPos> mortars,
+                     List<ServerPlayer> foes, long now) {
+        State st = STATES.computeIfAbsent(key, k -> new State());
+        for (BlockPos p : turrets) {
+            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof BlightTurretBlockEntity be) turret(level, colour, st, be, foes, strain, now);
+        }
+        if (now % 5 == 0 && !foes.isEmpty()) for (BlockPos p : mortars) mortar(level, p, st, foes, strain, colour, hive, now);
     }
 
     /** The top of the ground under a point (within a few blocks down), where a shard bursts. */
@@ -751,7 +771,10 @@ public final class Defences {
     }
 
     private static DustParticleOptions dust(Hives.Hive h, float size) {
-        int c = h.aspect.colour;
+        return dust(h.aspect.colour, size);
+    }
+
+    private static DustParticleOptions dust(int c, float size) {
         return new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), size);
     }
 }

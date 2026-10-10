@@ -83,6 +83,7 @@ public final class Sacrifice {
         int levels = plan.get().after().level() - plan.get().before().level();
         if (levels > 0) com.jams.relicforge.stats.StatService.award(player, (long) levels * com.jams.relicforge.core.stats.Assimilation.PER_ALTAR_LEVEL);
         if (player.level() instanceof ServerLevel level) feedback(player, level, genome.get(), plan.get());
+        if (levels > 0) com.jams.relicforge.blight.LedgerErrands.tempered(player, plan.get().after().level()); // rf234
         return plan;
     }
 

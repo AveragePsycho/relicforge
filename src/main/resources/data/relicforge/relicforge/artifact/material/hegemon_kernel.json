@@ -1,0 +1,24 @@
+{
+  "weight": 1,
+  "min_rarity": "fabled",
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "sources": ["hegemon"],
+  "numbers": {
+    "durability": 3.2,
+    "knockback": 0.15,
+    "mining_speed": 12,
+    "power": 1.4,
+    "tier": 5,
+    "tool_durability": 12,
+    "toughness": 4
+  },
+  "leanings": [
+    {"stat": "might", "min": 3, "max": 6},
+    {"stat": "spirit", "min": 3, "max": 6},
+    {"stat": "health_regen", "min": 0.2, "max": 0.4}
+  ],
+  "set": "hive",
+  "repair": "relicforge:hegemon_kernel",
+  "tint": "#5FB0FF",
+  "words": ["Kernel", "Unmade"]
+}

@@ -74,6 +74,8 @@ public final class Convergences extends SavedData {
         BlockPos base;
         int layer = -SpirePlan.PLINTH;
         int crucible = -1;
+        /** Its veins cut so far, a bit each (rf228: a Ledger Sever). */
+        int severed;
         private SpirePlan.Plan plan;
 
         Convergence(int id, ResourceKey<Level> dim, long[] hives, List<BlockPos> hearts, List<Aspect> aspects, int x, int z, long seed, int strain, long start) {
@@ -120,6 +122,7 @@ public final class Convergences extends SavedData {
             if (base != null) t.putLong("Base", base.asLong());
             t.putInt("Layer", layer);
             t.putInt("Crucible", crucible);
+            t.putInt("Severed", severed);
             return t;
         }
 
@@ -134,12 +137,17 @@ public final class Convergences extends SavedData {
             if (t.contains("Base")) c.base = BlockPos.of(t.getLong("Base"));
             c.layer = t.getInt("Layer");
             c.crucible = t.getInt("Crucible");
+            c.severed = t.getInt("Severed");
             return c;
         }
     }
 
     private final List<Convergence> all = new ArrayList<>();
     private int nextId;
+
+    List<Convergence> all() {
+        return all;
+    }
 
     public static Convergences of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(Convergences::load, Convergences::new, NAME);
@@ -393,6 +401,49 @@ public final class Convergences extends SavedData {
                 .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.DOWN).setValue(BlightSealBlock.OPEN, true), 3);
         c.stage = STANDING;
         cs.setDirty();
+    }
+
+    /** How much a Spire's Hegemon is weakened for each vein cut before it rises (part 3 section 9). */
+    static final int SEVER_STRAIN = 5;
+
+    /**
+     * A lit conduit broke (rf228): if it lay on one of a standing Spire's veins, that vein is cut, the rest of it goes
+     * dark, and the Hegemon its Crucible will raise is weaker for it (until it has risen).
+     */
+    public static void veinCut(ServerLevel level, BlockPos pos) {
+        Convergences cs = of(level.getServer());
+        for (Convergence c : cs.all) {
+            if (c.stage != STANDING || c.base == null || !level.dimension().equals(c.dim)) continue;
+            List<SpirePlan.Vein> veins = c.plan().veins();
+            for (int v = 0; v < veins.size(); v++) {
+                if ((c.severed & (1 << v)) != 0) continue;
+                boolean on = false;
+                for (int[] cell : veins.get(v).cells()) {
+                    if (c.base.getX() + cell[0] == pos.getX() && c.base.getZ() + cell[1] == pos.getZ() && Math.abs(pos.getY() - c.base.getY()) <= 12) {
+                        on = true;
+                        break;
+                    }
+                }
+                if (!on) continue;
+                c.severed |= 1 << v;
+                cs.setDirty();
+                BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+                for (int[] cell : veins.get(v).cells()) {
+                    for (int dy = -12; dy <= 12; dy++) {
+                        at.set(c.base.getX() + cell[0], c.base.getY() + dy, c.base.getZ() + cell[1]);
+                        BlockState st = level.getBlockState(at);
+                        if (st.is(ModBlocks.BLIGHT_CONDUIT.get()) && st.getValue(com.jams.relicforge.blight.block.BlightConduitBlock.LIT))
+                            level.setBlock(at, st.setValue(com.jams.relicforge.blight.block.BlightConduitBlock.LIT, false), 2);
+                    }
+                }
+                Crucibles.feed(level.getServer(), c.crucible, -SEVER_STRAIN);
+                level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 4f, 0.5f);
+                Component msg = Component.translatable("blight.relicforge.vein_severed", Integer.bitCount(c.severed), veins.size());
+                for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(pos, 64)) p.displayClientMessage(msg, true);
+                Ledger.credit(level, com.jams.relicforge.core.blight.ledger.QuestKind.SEVER, c.id, pos, 48, 1);
+                return;
+            }
+        }
     }
 
     /** A player crouched on an open seal: if it's a Spire's, down they go into its Crucible. */

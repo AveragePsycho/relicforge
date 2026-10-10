@@ -4987,3 +4987,134 @@ section 6 (a Hold's floor plan is the territory's plan mirrored) and section 8 (
   `BlightHoldTest` still passes on the new plan. Pictures: blight/works/rf224/ (floor.png, rooms.png, larder.png),
   from `tools/blight_hold_preview` (`java HoldDump seed index strain order out.txt`, then `render.py`).
 - Next: step 9, the Hegemon Ledger.
+
+## rf227: Hold floor seals stand in gates (Blight Works, after step 8)
+
+Jams: going down floors wasn't obvious. Now:
+- `core/blight/works/SealFrame`: a gate round each seal: a ring and star of lit glyphs in the floor, four corner pillars
+  (open on all four sides), a crown of plating with glyph corners and a hanging lens over the pit. `SealFrame.down` picks
+  the seal down beside the Knot: off conduits, with headroom, preferring a spot where the pillars stand whole.
+- `Holds.frame/frames`: placed in `furnish`, `furnishThrone` and `sealDown`; floor cells never replace a conduit, seal or
+  Knot, pillars only where the column is air. Floors grown before rf227 get their gates when a player comes near
+  (`Floor.framed`, saved).
+- `Holds.glow` (every 2 ticks, seals within 40 of a player): an open way down draws a six-armed hive-coloured spiral into
+  its pit with end-rod motes sinking; a way up spirals out and rises; a sealed seal smoulders. `open()` flares when a Knot
+  is cut (beacon sound). Travel: a flash of dust, reverse-portal and end-rod at both ends, beacon sound, 1 s blindness.
+- Action-bar hints: standing on an open seal says "Crouch to descend/climb out"; standing on a shut one says to cut the Knot.
+- Tests: `SealFrameTest`. Picture: blight/works/rf227/gate.png (`render.py` now also writes gate.png).
+- Next: step 9, the Hegemon Ledger.
+
+## rf228: the Ledger (Blight Works step 9, with the base Ledger it needed)
+
+No Ledger existed yet, so this builds part 2 section 5's base and part 3 section 9's Hegemon chain together.
+- Core `core/blight/ledger`: `QuestKind` (Survey, Purge, Cut, Dethrone, Sever, Witness, Unmake; base pay), `Modifier`
+  (risks 14A: no healing, one life, hunted), `Pay` (Renown, XP, relics and their strain, ichor), `Renown` (7 ranks:
+  max target strain and contract slots), `Board` (offers read off world facts, following each target's arc),
+  `Contract`, `LedgerView` (the book, all fills like the guide: Board / Yours / Unmade tabs, risks, pay, accept,
+  track, abandon). Tests: `LedgerTest`. Offline pictures: `tools/ledger_preview/render.sh` (board/contracts/unmade.png),
+  blight/ledger/rf228/.
+- Runtime `blight/Ledger` (SavedData on the overworld): books per player, surveyed Holds/Spires, witnessed Crucibles,
+  the Unmade. Reads the board off Hives (not dug in), Holds, Convergences and Crucibles every 100-200 ticks; contracts
+  whose target is gone lapse. Credit is shared with players within 48 (party). Hooks: kills of blighted creatures
+  (Purge, by hive id), `Holds.knotCut` (Cut), `Holds.dethroned` (Dethrone, everyone on its floors), rooms walked on a
+  Hold's first floor or coming within 64 of a Spire (Survey), `Convergences.veinCut` (new: breaking a standing Spire's
+  surface vein cuts it, darkens it and lowers its Crucible's Hegemon by 5 strain; Sever), crouching 5 s at a Crucible's
+  threshold before it rises (Witness: its name and class shown; `Crucibles.fight`), `Crucibles.won` (Unmake + the
+  Unmade record). Pay: XP via StatService, relics via BlightLoot rarity/level, ichor; rank-up message.
+- Risks: no healing (LivingHealEvent cancelled within 160 of the target or in the pocket), one life (death tears it
+  up), hunted (every 5 s the nearest blighted creature is alerted to you).
+- Ledger Board block (`ledger_board`, recipe planks/paper/ichor/sticks; tools/gen_ledger_board.py textures), opens the
+  book sorted from the board. Village Warden: profession `ledger_warden` (POI = the board); right-clicking one opens
+  the book instead of trading. HUD: tracked contract top right (`client/blight/LedgerHud`); Track also sets the waymark.
+- Packets: LedgerOpenPacket, LedgerActionPacket, LedgerHudPacket (protocol bumped).
+- Debug: `/relicforge blight ledger` (info + opens the book), `ledger renown <n>`, `ledger finish`.
+- Not built yet: the Bargainer (13C's wandering NPC), Rescue/Recover/Hunt/Hold the line/Seal quests, the Model trophy,
+  Hegemon Kernel and section 11's kill rewards, a guide chapter.
+
+## rf229: Ledger polish (Jams: match the character sheet; the board looked cut off)
+
+- `LedgerView` redrawn in `core/ui/ForgeFrame` walnut and brass (window, title between rules, plate tabs and rows,
+  brass headings, framed bars, plate buttons), like the character sheet and the Spatial Core screen. The HUD tracker is a
+  ForgeFrame plaque with the contract's colour along its top. Stills: blight/ledger/rf229/.
+- The Ledger board is two blocks tall like a door (`HALF`; models ledger_board_lower/upper; feet, a top beam and a
+  crest; the cork face spans both halves). Drops from the lower half only; only the lower half is the Warden's POI.
+  It now has a flat item sprite.
+
+## rf230: Hegemon rewards (section 11): the Model, the Kernel, the kill
+
+- Killing a Hegemon (`Crucibles.won` -> `blight/HegemonRewards.paid`): every player inside gets 4000 + 150 x strain
+  Assimilation XP; the floor gets 3 relics and 3 artifacts ranked strain + 60, 10 ichor, a Hegemon Kernel and the
+  Model (items never despawn). Hives within 512 blocks of the Crucible's anchor are pushed back 20 strain (their
+  start moved), with a message ("the region pushes back").
+- The Model (`blight_model`, `HegemonModelBlock` + `HegemonModelBlockEntity`): a walnut and brass plinth carrying a
+  small turning copy of that exact Hegemon (its genome in BlockEntityTag.Genome; `ModelRenderer` calls the new
+  `HegemonRenderer.model`). Keeps its Hegemon when broken (loot copy_nbt). Tooltip: name, strain, class.
+- The Hegemon Kernel (`hegemon_kernel`): a Fabled artifact material (tier 5, power 1.4, best durability in the pool;
+  material json exported) and an alchemy reagent (corrupt 2.0).
+- Not built yet: Rescue/Recover/Hunt/Hold the line/Seal quests, the Bargainer, a guide chapter.
+
+## rf231: the rest of the Ledger's quests: Rescue, Recover, Hunt, Hold the line, Seal
+
+- Core: `QuestKind` RESCUE, RECOVER, HUNT, HOLD_LINE, SEAL; `Board` targets CAPTIVE, GRAVE, VILLAGE and their facts; an
+  open Hive's arc is now Purge, Hunt (strain 25+), Seal (15+, not while sealed); `Quarry.name(hive)`. Tests in LedgerTest.
+- Runtime `blight/LedgerQuests` (state kept in the Ledger's SavedData: captives, graves):
+  - Rescue: a Hive cocooning a villager, a tamed horse or pet, or anything named that isn't a monster keeps its body
+    in the cocoon (`BlightCocoonBlockEntity.hold`) for 3 days instead of the usual minute. Breaking the cocoon (or the
+    Hive dying) lets it out alive at half health (`BlightCocoonBlock.onRemove`), crediting everyone near; if it hatches
+    first it comes back blighted. A pet's owner gets the contract posted straight into their book.
+  - Recover: dying on a Hold floor (`Holds.floorStrainAt`) makes the drops never despawn and posts them for 5 days;
+    reaching within 4 blocks completes it (the owner reaching them closes it).
+  - Hunt: while a hunter is in a Hive's territory, a named quarry (strain +20, triple health, persistent) turns up away
+    from them; it's discarded when no hunter is within 128 (it "moves on"). Killing it credits the party.
+  - Hold the line: villages a Hive finds now wait a day (`Takeovers.WARNING`) before being taken. Defenders there at
+    night start three waves at the village edge; beating all three marks the place spared (`Place.spared`, saved) and
+    the Hive never takes it.
+  - Seal: right-clicking a Hive's Heart with a sealed flask (`Seals.stamp`) seals it for 3 days (`Hive.sealedUntil`):
+    no veins, catching, spreading, digging in or takeovers; strain -10.
+- Not built yet: the Bargainer, a guide chapter.
+
+## rf232: the Bargainer (answer 13C)
+
+- `entity/Bargainer` (a WanderingTrader; entity `bargainer`): trades for Blight Ichor, each customer their own stock
+  built from their Renown rank (`core/blight/ledger/BargainerStock`: golden apples and pearls for anyone, then a
+  Sealing Bench, relics rolled at strain 40/120/200, artifacts ranked 60/140, an enchanted apple, a totem, and a Hegemon
+  Kernel at Legend). What a customer buys stays bought while he stays (saved per player). Sneak-use opens his book:
+  only the big contracts (`Board.BIG`: Cut, Dethrone, Witness, Unmake, Hunt, Hold the line), each taken with the
+  `Modifier.BARGAIN` (+50% pay; not a pickable risk, `Modifier.RISKS` are). The server checks a Bargainer is within 12.
+- `blight/Bargainers`: every 5 minutes, a 20% chance for each overworld player of rank Noted or better with no
+  Bargainer within 256 that he turns up 20-36 blocks off on the surface (message), staying 1.5 days.
+- Look: the plain villager under a coat and hood (`textures/entity/bargainer.png`, `tools/gen_bargainer.py`, drawn as
+  an overlay layer in `client/blight/BargainerRenderer`). Stills: blight/ledger/rf232/.
+- Debug: `/relicforge blight ledger bargainer` (one in front of you).
+- Not built yet: a Ledger chapter in the Smith's Guide.
+
+## rf233: Hold stair rebuilt, Works rooms get traps
+
+Jams: "The staircase going down into a hold needs a bit of work as it doesn't build quite right. The underground dungeon work rooms could use a little bit more spice and polish, perhaps some more integration with traps."
+
+- **Stair** (`core/blight/works/HoldStair`, `Holds.stair`): the old stair turned 45 degrees a block with one r=1 and one r=2 cell, so its diagonal steps were one block wide and only touched corner to corner. Now each step is a radial wedge (ring cell plus the outer shaft cells nearest its angle), a block lower than the last and edge-on to it; chitin stairs face up the spiral round a pillar of the Hive's PILLAR blocks with a GLYPH every 3. Old Holds: `Floor.stair` (saved "Stair") is false, so `glow()` rebuilds floor 0's stair (clearing comb/chitin in the shaft first) once a player is within 48 of the Heart. Test: `HoldStairTest`.
+- **Rooms** (`HoldWorks`, deeper floors = more armed): Nest thorn ring round the bed; Larder hooks over the pit with lenses; Gut vent stacks capped with mortars (Gut floor pipes removed); Choir pillar turrets, lenses, comb and membrane baffles; Ossuary thorn ring and (deeper) a roof mortar; Knot odd pylons get turret heads from floor 1; Entry glyph ring; long open walkways get a thorn band; `loosePipes()` turns orphan pipes into plate.
+- **Traps act in Holds**: Hold floors had no Hive driver. `Holds.machinery` (every tick) finds TURRET/MORTAR cells of each built Works floor with survival players within 96 and calls `Defences.hold` (turrets every tick, mortars every 5). Thorns use `Holds.trapsAt` (floor strain, aspect colour; everyone is a foe there).
+- Existing floors only get the new room fittings when they regrow. Pictures: /mnt/project-files/blight/works/rf233/. Not playtested.
+
+## rf234: Ledger errands (non-Blight contracts) and Blight dimension backstops
+
+Jams: "dimensional outposts ... let's do a pass to consider dimensional integration for the blight, maybe space conforming holds or some other solution? Second, let's expand the ledger to have quests related to relics, artifacts, dimensional exploration and broadly more non blight questing." Plan and questions 49-53: /mnt/project-files/blight/blight-dimensions-and-errands.md (outposts recommended, waiting on Jams).
+
+- **Errands** (core `Errands`, runtime `blight/LedgerErrands`): 13 new `QuestKind`s with `errand=true`: Commission, Temper, Forge, Armourer, Requisition, Chart, Descend, Way Out, Cull, Disarm, Delve, Bounty, Brew. `Board.Offer` gained `spec` ("rarity=rare;element=fire"; saved as "Spec") and `anywhere()` (empty dim, sorts after local contracts). New TargetTypes ERRAND, TRAP, STRUCTURE.
+  - The day's errands: `Errands.daily(day, seed)`, the same server-wide. Strain is a difficulty (rarity/level/depth/structure), so ranks gate them. A taken errand stands `Errands.LIFE` (3 days) regardless of the board (`Ledger.standing`).
+  - Disarm: wild rune traps with a focus within 384 of a player (6 per dimension), credited from `InscriptionService` UNFOCUS. Delve: on opening the book, `findNearestMapStructure` per structure within 24 chunks, cached per 512-block cell for a day, nearest 3; credited when standing inside the structure.
+  - Hooks: `Sacrifice.perform` (Temper), `WorkshopService.finish` (Forge/Armourer), `LabService.finish` (Brew), `OfficeDoorBlock` EXIT (Way Out), `PlayerChangedDimensionEvent` (Descend), kills (Cull: Facsimiles in the Backrooms or a Mutant; Bounty: elite bearers), tick (Chart: 32-block cells per storey; Delve). Turn-ins (Commission/Requisition): use the item on a Ledger board or a Warden; it is consumed. Errands are personal (no party credit).
+  - Book: board filter row All / Blight / Errands; errands show "Difficulty N · where · 3 days" and no arc studs. Previews: tools/ledger_preview (errand_*.png), copies in /mnt/project-files/blight/ledger/rf234/.
+- **Dimension backstops**: no Hive sites in the pocket (`Hives.site`); `Hives.nearVoid` stops Works CUT and Hold carving within 4 blocks of the world's bottom; Hold REFILL puts stone back only in the overworld/Nether (`Hives.stoneGround`).
+- Not playtested. Next: outposts (question 49) if Jams agrees.
+
+## rf235: Blight outposts in the Backrooms levels (question 49B, defaults taken for 50B and 51A)
+
+Plan: /mnt/project-files/blight/blight-dimensions-and-errands.md part 1. Jams's card answer was still open when this was built; recommended options used.
+
+- **Founding** (`Outposts.site`, via `Hives.site`): in a Backrooms level a Hive needs a room with 7x7 open floor and 4 headroom (`core/blight/works/OutpostRoom.room`); half as often (`FOUND_CHANCE`), +15 start strain.
+- **Growth**: `Hives.create` calls `Outposts.found` (Heart on the floor, lit pillar to the ceiling) instead of `chamber`; the Works step calls `Outposts.grow` instead of HiveWorks/Takeovers; HiveWorks.jobs and Tenders are skipped. `OutpostRoom.lining` floods the room's air from the Heart (stops where the open run is 3 or less: doorways, corridors), and lines only air cells against the level's own blocks: ceiling plating with glyph seams, comb in corners, wall skirting/plating to head height with ribs every third block; nothing on the open floor or within 2 blocks of a doorway. Grows nearest-first, `most(strain)` blocks in all, replanned every 6000 ticks.
+- **Shuffles**: `BackroomsShuffle.pinned` also holds still any region with a living outpost Heart within 16 (`Outposts.pins`). After the Hive dies the pin lifts and shuffling clears the room.
+- **Holds**: `Hold.outpost()` (dim is a Backrooms level). Floor 0 goes to the pocket at cell slot 0 (no shaft, no stair, no REFILL); its way up is a pocket UP seal; the way in is `Hold.gate` (saved "Gate"): an always-open DOWN seal set into the room's floor next to the Heart with its SealFrame pillars/crown, placed at dig time (`Holds.gate`). `travel` handles gate→floor 0 and floor 0→gate; `Hold.surface()` is where people are brought up (collapse, Crucible abandon). On collapse the gate turns to chitin. Outpost Holds have Facsimiles among their creatures and crown a Facsimile Sovereign.
+- Tests: `OutpostRoomTest`. Renders: /mnt/project-files/blight/works/rf235/ (scratch tools build/outpost/). Not playtested. Outposts started before rf235 keep their old dug floor 0.

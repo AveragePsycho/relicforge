@@ -188,6 +188,21 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> BLIGHT_MEMBRANE = ITEMS.register("blight_membrane", () -> new BlockItem(ModBlocks.BLIGHT_MEMBRANE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_GLYPH = ITEMS.register("blight_glyph", () -> new BlockItem(ModBlocks.BLIGHT_GLYPH.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_GRILLE = ITEMS.register("blight_grille", () -> new BlockItem(ModBlocks.BLIGHT_GRILLE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> HEGEMON_KERNEL = ITEMS.register("hegemon_kernel",
+            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.Level level,
+                                            java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag flag) {
+                    tip.add(net.minecraft.network.chat.Component.translatable("item.relicforge.hegemon_kernel.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+
+                @Override
+                public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
+                    return true;
+                }
+            });
+    public static final RegistryObject<BlockItem> HEGEMON_MODEL = ITEMS.register("blight_model", () -> new BlockItem(ModBlocks.BLIGHT_MODEL.get(), new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final RegistryObject<BlockItem> LEDGER_BOARD = ITEMS.register("ledger_board", () -> new BlockItem(ModBlocks.LEDGER_BOARD.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_VENT = ITEMS.register("blight_vent", () -> new BlockItem(ModBlocks.BLIGHT_VENT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_LENS = ITEMS.register("blight_lens", () -> new BlockItem(ModBlocks.BLIGHT_LENS.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_WARD = ITEMS.register("blight_ward", () -> new BlockItem(ModBlocks.BLIGHT_WARD.get(), new Item.Properties()));

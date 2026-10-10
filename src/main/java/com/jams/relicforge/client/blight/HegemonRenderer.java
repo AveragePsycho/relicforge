@@ -132,6 +132,36 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
     }
 
     /**
+     * A Hegemon at desk size (rf230, the Model trophy): at rest, fitted into a box {@code size} blocks across with its
+     * lowest point at the pose's origin, every part whole, its light pulsing on the beat.
+     */
+    public static void model(HegemonGenome g, PoseStack pose, MultiBufferSource buffers, int light, float time, float size) {
+        List<Posed> posed = com.jams.relicforge.core.blight.hegemon.HegemonPose.at(g, com.jams.relicforge.core.blight.hegemon.HegemonPose.Act.REST, 0, time);
+        if (posed.isEmpty()) return;
+        double minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+        for (Posed p : posed) {
+            for (V3 v : new V3[]{p.at(), p.end()}) {
+                minX = Math.min(minX, v.x()); maxX = Math.max(maxX, v.x());
+                minY = Math.min(minY, v.y()); maxY = Math.max(maxY, v.y());
+                minZ = Math.min(minZ, v.z()); maxZ = Math.max(maxZ, v.z());
+            }
+        }
+        double span = Math.max(1e-3, Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)));
+        float k = (float) (size / span);
+        int c = g.aspect().colour;
+        float[] colour = {((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f};
+        pose.pushPose();
+        pose.scale(k, k, k);
+        pose.translate(-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2);
+        Draw chitin = new Draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE)), MID, light, OverlayTexture.NO_OVERLAY, time, colour);
+        for (Posed p : posed) if (!chitin.over(p.part())) chitin(chitin, p);
+        Draw lit = new Draw(pose, buffers.getBuffer(RenderType.eyes(RelicRenderTypes.WHITE)), MID, light, OverlayTexture.NO_OVERLAY, time, colour);
+        lit.boxes = chitin.boxes;
+        for (Posed p : posed) if (!lit.over(p.part())) lit(lit, p);
+        pose.popPose();
+    }
+
+    /**
      * A move's tell on its body: the vein from the part's core out to the part lights up and thickens over the tell,
      * and the part's end gathers light.
      */

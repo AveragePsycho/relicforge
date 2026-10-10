@@ -224,6 +224,10 @@ public final class DefaultArtifactPool {
         material(m, "blight_ichor", 6, Rarity.UNCOMMON, ALL, Set.of("blight"), "", "hive", "relicforge:blight_ichor", 0x1E2A26,
                 nums("power", 1.3, "durability", 2.2, "tool_durability", 7, "toughness", 2, "mining_speed", 9, "tier", 4),
                 lines(StatLine.of("might", 2, 4), StatLine.of("health_regen", 0.1, 0.25)), "Ichor", "Hivebound");
+        // A Hegemon's Kernel (rf230): the core it died on, the one tier 5 material.
+        material(m, "hegemon_kernel", 1, Rarity.FABLED, ALL, Set.of("hegemon"), "", "hive", "relicforge:hegemon_kernel", 0x5FB0FF,
+                nums("power", 1.4, "durability", 3.2, "tool_durability", 12, "toughness", 4, "knockback", 0.15, "mining_speed", 12, "tier", 5),
+                lines(StatLine.of("might", 3, 6), StatLine.of("spirit", 3, 6), StatLine.of("health_regen", 0.2, 0.4)), "Kernel", "Unmade");
     }
 
     // --- affixes ----------------------------------------------------------------------------

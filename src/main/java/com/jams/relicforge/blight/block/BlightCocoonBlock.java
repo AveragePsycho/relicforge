@@ -52,6 +52,16 @@ public class BlightCocoonBlock extends BaseEntityBlock {
         return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.BLIGHT_COCOON.get(), BlightCocoonBlockEntity::tick);
     }
 
+    /** Broken open (or its Hive died) before it hatched: someone's creature inside walks out alive (rf231). */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
+        if (!state.is(now.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel server
+                && level.getBlockEntity(pos) instanceof BlightCocoonBlockEntity be && be.body() != null)
+            com.jams.relicforge.blight.LedgerQuests.freed(server, pos, be);
+        super.onRemove(state, level, pos, now, moving);
+    }
+
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (random.nextInt(10) == 0) BlightBlocks.flake(state, level, pos, random, 0.9);
