@@ -148,6 +148,14 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(RelicForge.id("blight_copy").toString()));
 
+    /** An echo of a villager in a taken village (rf221): a lattice silhouette keeping their routine. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightEcho>> BLIGHT_ECHO = ENTITIES.register("blight_echo",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightEcho>of(com.jams.relicforge.entity.BlightEcho::new, MobCategory.MISC)
+                    .sized(0.6f, 1.95f)
+                    .noSave()
+                    .clientTrackingRange(8)
+                    .build(RelicForge.id("blight_echo").toString()));
+
     /** A creature taken apart over a Siphon's bore (rf219): drawn as an exploded diagram, its pieces filed away. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightRendering>> BLIGHT_RENDERING = ENTITIES.register("blight_rendering",
             () -> EntityType.Builder.<com.jams.relicforge.entity.BlightRendering>of(com.jams.relicforge.entity.BlightRendering::new, MobCategory.MISC)
@@ -190,6 +198,7 @@ public final class ModEntities {
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(BLIGHT_TENDER.get(), com.jams.relicforge.entity.BlightTender.createAttributes().build());
             event.put(BLIGHT_COPY.get(), com.jams.relicforge.entity.BlightCopy.createAttributes().build());
+            event.put(BLIGHT_ECHO.get(), com.jams.relicforge.entity.BlightEcho.createAttributes().build());
             event.put(BLIGHT_CONSTRUCT.get(), com.jams.relicforge.entity.BlightConstruct.createAttributes().build());
             event.put(BLIGHT_SENTRY.get(), com.jams.relicforge.entity.BlightSentry.createAttributes().build());
             event.put(DOPPELGANGER.get(), com.jams.relicforge.entity.Doppelganger.createAttributes().build());

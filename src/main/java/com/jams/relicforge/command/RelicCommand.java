@@ -109,6 +109,17 @@ public final class RelicCommand {
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
                         .then(Commands.literal("works").executes(c -> blightWorks(c, false))
                                 .then(Commands.literal("all").executes(c -> blightWorks(c, true))))
+                        .then(Commands.literal("takeover").executes(c -> {
+                            ServerPlayer player = c.getSource().getPlayerOrException();
+                            var h = com.jams.relicforge.blight.Hives.of(player.serverLevel()).nearest(player.blockPosition());
+                            if (h == null) {
+                                c.getSource().sendFailure(Component.literal("No Hive here"));
+                                return 0;
+                            }
+                            String said = com.jams.relicforge.blight.Takeovers.debug(player.serverLevel(), h);
+                            c.getSource().sendSuccess(() -> Component.literal(said), false);
+                            return 1;
+                        }))
                         .then(Commands.literal("echo")
                                 .then(Commands.argument("what", StringArgumentType.word())
                                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("render", "write", "sound", "copy", "take"), b))

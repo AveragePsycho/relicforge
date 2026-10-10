@@ -3315,6 +3315,7 @@
   "entity.relicforge.blight_shard": "Blight Shard",
   "entity.relicforge.blight_rendering": "Rendering",
   "entity.relicforge.blight_copy": "Printed Copy",
+  "entity.relicforge.blight_echo": "Echo",
   "entity.relicforge.blight_flow": "Blight Pulse",
   "entity.relicforge.blight_filament": "Blight Filament",
   "effect.relicforge.blight_static": "Static",

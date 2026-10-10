@@ -107,6 +107,8 @@ public final class Hives extends SavedData {
         /** Lines it took from signs and books, and sounds it heard (rf219), newest first: what its Works echo. */
         final Deque<String> read = new ArrayDeque<>();
         final Deque<String> heard = new ArrayDeque<>();
+        /** Places it is taking over (rf221): villages, mineshafts, lone trees. */
+        final List<Takeovers.Place> places = new ArrayList<>();
         /** Its Works so far (rf208), in the order it builds them. */
         final java.util.EnumMap<com.jams.relicforge.core.blight.works.HivePlan.Kind, HiveWorks.Work> works =
                 new java.util.EnumMap<>(com.jams.relicforge.core.blight.works.HivePlan.Kind.class);
@@ -207,6 +209,9 @@ public final class Hives extends SavedData {
             ListTag hr = new ListTag();
             for (String l : heard) hr.add(net.minecraft.nbt.StringTag.valueOf(l));
             t.put("Heard", hr);
+            ListTag pl = new ListTag();
+            for (Takeovers.Place p : places) pl.add(p.save());
+            t.put("Places", pl);
             return t;
         }
 
@@ -233,6 +238,10 @@ public final class Hives extends SavedData {
             for (long p : t.getLongArray("Placed")) h.placed.add(p);
             for (Tag e : t.getList("Read", Tag.TAG_STRING)) h.read.addLast(e.getAsString());
             for (Tag e : t.getList("Heard", Tag.TAG_STRING)) h.heard.addLast(e.getAsString());
+            for (Tag e : t.getList("Places", Tag.TAG_COMPOUND)) {
+                Takeovers.Place p = Takeovers.Place.load((CompoundTag) e);
+                if (p != null) h.places.add(p);
+            }
             return h;
         }
     }
@@ -577,6 +586,9 @@ public final class Hives extends SavedData {
             armour.add(c.save(new CompoundTag()));
         }
         e.put("Armour", armour);
+        // What they held, for the copy to fight with (rf221).
+        e.put("Hand", pl.getMainHandItem().copyWithCount(1).save(new CompoundTag()));
+        e.put("OffHand", pl.getOffhandItem().copyWithCount(1).save(new CompoundTag()));
         // Its ways: where it saw them walk, mine and stand (rf219), for the copy its Foundry prints later.
         var ways = Echoes.pattern(h, pl.getUUID());
         e.putLongArray("Route", ways.points());
@@ -653,7 +665,10 @@ public final class Hives extends SavedData {
             }
             if (!BlightLoad.watched(level, h.heart)) continue;
             // Their Works go up a few blocks at a time.
-            if (works) HiveWorks.build(level, hs, h, now);
+            if (works) {
+                HiveWorks.build(level, hs, h, now);
+                Takeovers.step(level, h, now);
+            }
             if (beat) tick(level, hs, h, now);
         }
         // Their defences (rf214), every tick while someone is near.
