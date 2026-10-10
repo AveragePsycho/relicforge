@@ -17,7 +17,9 @@ public final class ModVillagers {
     public static final DeferredRegister<VillagerProfession> PROFESSIONS = DeferredRegister.create(ForgeRegistries.VILLAGER_PROFESSIONS, RelicForge.MODID);
 
     public static final RegistryObject<PoiType> LEDGER_BOARD = POI_TYPES.register("ledger_board",
-            () -> new PoiType(ImmutableSet.copyOf(ModBlocks.LEDGER_BOARD.get().getStateDefinition().getPossibleStates()), 1, 1));
+            () -> new PoiType(ImmutableSet.copyOf(ModBlocks.LEDGER_BOARD.get().getStateDefinition().getPossibleStates().stream()
+                    .filter(st -> st.getValue(com.jams.relicforge.blight.block.LedgerBoardBlock.HALF)
+                            == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER).toList()), 1, 1));
 
     public static final RegistryObject<VillagerProfession> LEDGER_WARDEN = PROFESSIONS.register("ledger_warden",
             () -> new VillagerProfession("ledger_warden", h -> h.is(LEDGER_BOARD.getKey()), h -> h.is(LEDGER_BOARD.getKey()),

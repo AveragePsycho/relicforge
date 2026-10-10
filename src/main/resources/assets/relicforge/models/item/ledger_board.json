@@ -1,3 +1,6 @@
 {
-  "parent": "relicforge:block/ledger_board"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "relicforge:item/ledger_board"
+  }
 }

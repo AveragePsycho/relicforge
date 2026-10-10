@@ -36,15 +36,16 @@ public final class LedgerHud {
         int w = mc.font.width(line);
         int x = width - w - 6, y = 6;
         int colour = LedgerView.colour(c.offer().kind());
-        g.fill(x - 4, y - 3, x + w + 3, y + (ClientLedger.trackedName != null ? 19 : 10), 0x90000000);
-        g.fill(x - 4, y - 3, x - 2, y + (ClientLedger.trackedName != null ? 19 : 10), colour);
-        g.drawString(mc.font, line, x, y, 0xFFE4DCF2, true);
+        // A plaque like the relic stack's labels: walnut, brass, the contract's colour along its top.
+        int h = ClientLedger.trackedName != null ? 23 : 14;
+        com.jams.relicforge.core.ui.ForgeFrame.plaque(g::fill, x - 5, y - 4, w + 10, h, colour & 0xFFFFFF);
+        g.drawString(mc.font, line, x, y, com.jams.relicforge.core.ui.ForgeFrame.INK, true);
         if (ClientLedger.trackedName != null) {
             String n = ClientLedger.trackedName;
             g.pose().pushPose();
             g.pose().translate(x, y + 10, 0);
             g.pose().scale(0.75f, 0.75f, 1);
-            g.drawString(mc.font, n, 0, 0, 0xFF8E84A3, true);
+            g.drawString(mc.font, n, 0, 0, com.jams.relicforge.core.ui.ForgeFrame.MUTED, true);
             g.pose().popPose();
         }
     }

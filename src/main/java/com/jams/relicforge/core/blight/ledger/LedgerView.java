@@ -2,6 +2,7 @@ package com.jams.relicforge.core.blight.ledger;
 
 import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
+import com.jams.relicforge.core.ui.ForgeFrame;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -16,8 +17,8 @@ import java.util.Set;
  */
 public final class LedgerView {
     public static final int W = 380, H = 238;
-    private static final int PANEL = 0xF01E1A26, EDGE = 0xFF5B4A7A, PAPER = 0xFF2A2433, ROW = 18, LIST_Y = 46,
-            LIST_X = 6, LIST_W = 170, SIDE_X = 182, SIDE_W = 192;
+    private static final int ROW = 18, TAB_X = 10, TAB_Y = 24, TAB_W = 78, TAB_H = 14, TAB_STEP = 82, LIST_Y = 44, LIST_X = 10,
+            LIST_W = 164, SIDE_X = 186, SIDE_W = 184, BUTTON_Y = H - 26;
 
     public enum Tab { BOARD, CONTRACTS, UNMADE }
 
@@ -82,7 +83,7 @@ public final class LedgerView {
     }
 
     private static int visible() {
-        return (H - 8 - LIST_Y) / ROW;
+        return (H - 10 - LIST_Y) / ROW;
     }
 
     public void scroll(int by) {
@@ -139,38 +140,45 @@ public final class LedgerView {
         return data.contracts().size() >= Renown.slots(Renown.rank(data.renown()));
     }
 
-    // --- drawing ---------------------------------------------------------------------------------------------------
+    // --- drawing (rf229: the forge's walnut and brass, like the character sheet and the relic panels) ----------------
+
+    private static final int INK = ForgeFrame.INK, MUTED = ForgeFrame.MUTED, BRASS = ForgeFrame.BRASS_LIGHT, VALUE = ForgeFrame.VALUE,
+            GOOD = ForgeFrame.GOOD, ROW_TEXT = 0xFFD0C6B0, BAD = 0xFFE07A5F;
 
     public void draw(Canvas c, int ox, int oy, double mouseX, double mouseY, float partial) {
         int mx = (int) Math.floor(mouseX) - ox, my = (int) Math.floor(mouseY) - oy;
-        c.fill(ox - 1, oy - 1, ox + W + 1, oy + H + 1, EDGE);
-        c.fill(ox, oy, ox + W, oy + H, PANEL);
-        // Title: the Ledger, where it was opened, and the reader's standing.
-        drawSeal(c, ox + 14, oy + 11, ticks + partial);
-        c.text("ledger.relicforge.title", ox + 28, oy + 8, Draw.EMBER);
-        if (data.source() != null && !data.source().isEmpty())
-            c.text(data.source(), ox + 30 + c.width("ledger.relicforge.title"), oy + 8, Draw.MUTED);
+        ForgeFrame.window(c::fill, ox, oy, W, H, 228);
+        // Title between two rules, where it was opened beside it.
+        String title = "ledger.relicforge.title";
+        boolean src = data.source() != null && !data.source().isEmpty();
+        int tw = c.width(title) + (src ? 4 + c.width(data.source()) : 0);
+        int tx = ox + W / 2 - tw / 2;
+        c.text(title, tx, oy + 9, BRASS);
+        if (src) c.text(data.source(), tx + c.width(title) + 4, oy + 9, MUTED);
+        ForgeFrame.rule(c::fill, ox + 10, tx - 8, oy + 13);
+        ForgeFrame.rule(c::fill, tx + tw + 8, ox + W - 10, oy + 13);
+        // Tabs as plates.
         int rank = Renown.rank(data.renown());
-        String rk = "ledger.relicforge.rank." + Renown.RANKS[rank];
-        int rw = c.width(rk);
-        c.text(rk, ox + W - 8 - rw, oy + 5, Draw.WARN);
-        int next = Renown.toNext(data.renown());
-        double fill = next == 0 ? 1 : (data.renown() - Renown.AT[rank]) / (double) (Renown.AT[rank + 1] - Renown.AT[rank]);
-        Draw.bar(c, ox + W - 8 - 70, oy + 15, 70, 3, fill, Draw.WARN);
-        c.text("ledger.relicforge.renown", ox + W - 82 - c.width("ledger.relicforge.renown", data.renown()), oy + 12, Draw.MUTED, data.renown());
-        c.fill(ox + 4, oy + 22, ox + W - 4, oy + 23, 0xFF3A3150);
-        // Tabs.
         for (Tab t : Tab.values()) {
-            int tx = ox + 6 + t.ordinal() * 82, ty = oy + 26;
-            boolean on = t == tab, hover = !on && in(mx, my, tx - ox, 26, 80, 14);
-            c.fill(tx, ty, tx + 80, ty + 14, on ? 0xFF3A3150 : hover ? 0xFF2A2433 : 0xFF221C2B);
-            if (on) c.fill(tx, ty + 12, tx + 80, ty + 14, Draw.EMBER);
+            int x = ox + TAB_X + t.ordinal() * TAB_STEP, y = oy + TAB_Y;
+            boolean on = t == tab, hover = !on && in(mx, my, x - ox, TAB_Y, TAB_W, TAB_H);
+            plate(c, x, y, TAB_W, TAB_H, on, hover);
             String key = "ledger.relicforge.tab." + t.name().toLowerCase(java.util.Locale.ROOT);
             Object arg = t == Tab.CONTRACTS ? data.contracts().size() + "/" + Renown.slots(rank) : t == Tab.BOARD ? data.offers().size() : data.unmade().size();
-            c.text(key, tx + 40 - c.width(key, arg) / 2, ty + 3, on ? Draw.WHITE : Draw.MUTED, arg);
+            c.text(key, x + TAB_W / 2 - c.width(key, arg) / 2, y + 3, on ? BRASS : hover ? INK : MUTED, arg);
         }
-        c.fill(ox + LIST_X, oy + LIST_Y - 2, ox + LIST_X + LIST_W, oy + H - 6, PAPER);
-        c.fill(ox + SIDE_X, oy + LIST_Y - 2, ox + SIDE_X + SIDE_W, oy + H - 6, PAPER);
+        // Standing: rank, Renown and the bar to the next rank.
+        String rk = "ledger.relicforge.rank." + Renown.RANKS[rank];
+        int rx = ox + TAB_X + 3 * TAB_STEP + 4, rw = ox + W - 10 - rx;
+        c.text(rk, rx, oy + TAB_Y - 1, VALUE);
+        String rn = "ledger.relicforge.renown";
+        c.scaled(rn, ox + W - 10 - c.width(rn, data.renown()) * 0.75f, oy + TAB_Y, 0.75f, MUTED, data.renown());
+        int next = Renown.toNext(data.renown());
+        double fill = next == 0 ? 1 : (data.renown() - Renown.AT[rank]) / (double) (Renown.AT[rank + 1] - Renown.AT[rank]);
+        ForgeFrame.bar(c::fill, rx + 1, oy + TAB_Y + 10, rw - 2, 3, fill, 0xFFFFE6A0, ForgeFrame.BRASS);
+        // The line between the columns.
+        c.fill(ox + SIDE_X - 5, oy + LIST_Y - 2, ox + SIDE_X - 4, oy + H - 10, ForgeFrame.BRASS_DARK);
+        c.fill(ox + SIDE_X - 4, oy + LIST_Y - 2, ox + SIDE_X - 3, oy + H - 10, 0x14FFFFFF);
         switch (tab) {
             case BOARD -> drawBoard(c, ox, oy, mx, my);
             case CONTRACTS -> drawContracts(c, ox, oy, mx, my);
@@ -178,36 +186,65 @@ public final class LedgerView {
         }
     }
 
-    /** The Ledger's mark: a hex with a slow light going round it. */
-    private static void drawSeal(Canvas c, int cx, int cy, float t) {
-        for (int i = 0; i < 6; i++) {
-            double a0 = Math.PI / 3 * i, a1 = Math.PI / 3 * (i + 1);
-            Draw.line(c, cx + Math.cos(a0) * 7, cy + Math.sin(a0) * 7, cx + Math.cos(a1) * 7, cy + Math.sin(a1) * 7, Draw.EMBER, 1);
+    /** A brass-trimmed plate (tabs, rows' highlight, buttons), lit when chosen. */
+    private static void plate(Canvas c, int x, int y, int w, int h, boolean on, boolean hover) {
+        c.fill(x, y, x + w, y + h, on || hover ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
+        c.fill(x, y, x + w, y + 1, 0x18FFFFFF);
+        c.fill(x, y + h - 1, x + w, y + h, 0x40000000);
+        Draw.outline(c, x, y, w, h, on ? ForgeFrame.BRASS : hover ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
+    }
+
+    /** A button plate with its label centred; greyed when it can't be pressed. */
+    private static void button(Canvas c, int x, int y, int w, String key, boolean active, boolean hover, int ink, Object... args) {
+        if (active) plate(c, x, y, w, 14, false, hover);
+        else {
+            c.fill(x, y, x + w, y + 14, 0xFF241A12);
+            Draw.outline(c, x, y, w, 14, 0xFF3A2C1F);
         }
-        double a = t * 0.08;
-        Draw.disc(c, cx + Math.cos(a) * 7, cy + Math.sin(a) * 7, 1.5, Draw.WHITE);
-        Draw.disc(c, cx, cy, 2, 0xFF5FB0FF);
+        float s = c.width(key, args) > w - 6 ? 0.75f : 1f;
+        float tw = c.width(key, args) * s;
+        if (s == 1f) c.text(key, x + Math.round(w / 2f - tw / 2), y + 3, active ? (hover ? 0xFFFFE6A0 : ink) : 0xFF6A6050, args);
+        else c.scaled(key, x + w / 2f - tw / 2, y + 4, s, active ? ink : 0xFF6A6050, args);
+    }
+
+    /** A brass heading with a rule running to the column's edge. */
+    private static void heading(Canvas c, String key, int x, int y, int w, int colour) {
+        c.text(key, x, y, colour);
+        ForgeFrame.rule(c::fill, x + c.width(key) + 4, x + w, y + 4);
     }
 
     private void drawRowFrame(Canvas c, int ox, int oy, int i, int mx, int my) {
         int ry = oy + LIST_Y + (i - scroll) * ROW;
         boolean on = i == selected, hover = !on && in(mx, my, LIST_X, ry - oy, LIST_W, ROW - 1);
-        if (on) c.fill(ox + LIST_X, ry, ox + LIST_X + LIST_W, ry + ROW - 1, 0xFF3A3150);
-        else if (hover) c.fill(ox + LIST_X, ry, ox + LIST_X + LIST_W, ry + ROW - 1, 0xFF332B3E);
+        c.fill(ox + LIST_X, ry, ox + LIST_X + LIST_W, ry + ROW - 1, on || hover ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
+        c.fill(ox + LIST_X, ry, ox + LIST_X + LIST_W, ry + 1, 0x18FFFFFF);
+        c.fill(ox + LIST_X, ry + ROW - 2, ox + LIST_X + LIST_W, ry + ROW - 1, 0x40000000);
+        if (on) Draw.outline(c, ox + LIST_X, ry, LIST_W, ROW - 1, ForgeFrame.BRASS);
     }
 
     private void drawScroll(Canvas c, int ox, int oy) {
         int n = rows(), v = visible();
         if (n <= v) return;
-        int h = H - 8 - LIST_Y, bar = Math.max(8, h * v / n), top = (h - bar) * scroll / Math.max(1, n - v);
-        c.fill(ox + LIST_X + LIST_W - 2, oy + LIST_Y + top, ox + LIST_X + LIST_W, oy + LIST_Y + top + bar, EDGE);
+        int h = v * ROW, bar = Math.max(10, h * v / n), top = (h - bar) * scroll / Math.max(1, n - v);
+        int bx = ox + LIST_X + LIST_W + 2;
+        c.fill(bx, oy + LIST_Y, bx + 2, oy + LIST_Y + h, 0x40000000);
+        c.fill(bx, oy + LIST_Y + top, bx + 2, oy + LIST_Y + top + bar, ForgeFrame.BRASS);
+    }
+
+    /** A contract kind's mark: a small diamond in its colour. */
+    private static void mark(Canvas c, int x, int y, int colour) {
+        c.fill(x + 2, y, x + 3, y + 1, colour);
+        c.fill(x + 1, y + 1, x + 4, y + 2, colour);
+        c.fill(x, y + 2, x + 5, y + 3, colour);
+        c.fill(x + 1, y + 3, x + 4, y + 4, colour);
+        c.fill(x + 2, y + 4, x + 3, y + 5, colour);
     }
 
     private void drawBoard(Canvas c, int ox, int oy, int mx, int my) {
         List<Board.Offer> offers = data.offers();
         if (offers.isEmpty()) {
-            c.paragraph("ledger.relicforge.board_empty", ox + LIST_X + 4, oy + LIST_Y + 2, LIST_W - 8, Draw.MUTED);
-            c.paragraph("ledger.relicforge.board_empty_more", ox + SIDE_X + 6, oy + LIST_Y + 2, SIDE_W - 12, Draw.MUTED);
+            c.paragraph("ledger.relicforge.board_empty", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
+            c.paragraph("ledger.relicforge.board_empty_more", ox + SIDE_X + 2, oy + LIST_Y + 2, SIDE_W - 4, MUTED);
             return;
         }
         for (int i = scroll; i < Math.min(offers.size(), scroll + visible()); i++) {
@@ -215,58 +252,58 @@ public final class LedgerView {
             drawRowFrame(c, ox, oy, i, mx, my);
             int ry = oy + LIST_Y + (i - scroll) * ROW;
             boolean locked = locked(o);
-            c.fill(ox + LIST_X + 2, ry + 2, ox + LIST_X + 5, ry + ROW - 3, locked ? 0xFF5B4A7A : colour(o.kind()));
-            fit(c, kindKey(o.kind()), ox + LIST_X + 8, ry + 1, 78, locked ? Draw.MUTED : Draw.TEXT);
+            mark(c, ox + LIST_X + 4, ry + 3, locked ? 0xFF5A4630 : colour(o.kind()));
+            fit(c, kindKey(o.kind()), ox + LIST_X + 12, ry + 1, 76, locked ? MUTED : INK);
             String w = where(o, data.dim(), data.x(), data.z());
-            c.scaled(w, ox + LIST_X + LIST_W - 4 - c.width(w) * 0.75f, ry + 2, 0.75f, Draw.MUTED);
-            fit(c, name(o), ox + LIST_X + 8, ry + 9, LIST_W - 14, Draw.MUTED, 0.75f);
-            if (taken(o)) c.scaled("ledger.relicforge.taken", ox + LIST_X + 90, ry + 2, 0.75f, Draw.GOOD);
+            c.scaled(w, ox + LIST_X + LIST_W - 4 - c.width(w) * 0.75f, ry + 2, 0.75f, MUTED);
+            fit(c, name(o), ox + LIST_X + 12, ry + 9, LIST_W - 16, locked ? 0xFF6A6050 : ROW_TEXT, 0.75f);
+            if (taken(o)) c.scaled("ledger.relicforge.taken", ox + LIST_X + 92, ry + 2, 0.75f, GOOD);
         }
         drawScroll(c, ox, oy);
         Board.Offer o = offers.get(Math.min(selected, offers.size() - 1));
-        int sx = ox + SIDE_X + 6, sy = oy + LIST_Y + 2, sw = SIDE_W - 12;
-        c.text(kindKey(o.kind()), sx, sy, colour(o.kind()));
-        // The arc: a dot per step, this one lit.
+        int sx = ox + SIDE_X + 2, sy = oy + LIST_Y, sw = SIDE_W - 4;
+        mark(c, sx, sy + 2, colour(o.kind()));
+        c.text(kindKey(o.kind()), sx + 8, sy, BRASS);
+        // The arc: a stud per step, this one lit.
         for (int s = 1; s <= o.of(); s++) {
-            int dx = sx + sw - (o.of() - s + 1) * 9;
-            c.fill(dx, sy + 3, dx + 6, sy + 6, s == o.step() ? colour(o.kind()) : s < o.step() ? 0xFF6E6380 : 0xFF3A3150);
+            int dx = sx + sw - (o.of() - s + 1) * 8;
+            c.fill(dx, sy + 2, dx + 5, sy + 7, ForgeFrame.EDGE);
+            c.fill(dx + 1, sy + 3, dx + 4, sy + 6, s == o.step() ? colour(o.kind()) : s < o.step() ? ForgeFrame.BRASS_DARK : 0xFF241A12);
         }
-        fit(c, name(o), sx, sy + 11, sw, Draw.TEXT);
-        c.scaled("ledger.relicforge.facts", sx, sy + 22, 0.75f, Draw.MUTED, o.strain(), where(o, data.dim(), data.x(), data.z()).substring(1),
+        ForgeFrame.rule(c::fill, sx, sx + sw, sy + 11);
+        fit(c, name(o), sx, sy + 15, sw, INK);
+        c.scaled("ledger.relicforge.facts", sx, sy + 26, 0.75f, MUTED, o.strain(), where(o, data.dim(), data.x(), data.z()).substring(1),
                 o.step(), o.of());
-        int h = c.paragraph("ledger.relicforge.desc." + o.kind().key(), sx, sy + 32, sw, Draw.TEXT);
-        int y = sy + 34 + h;
-        c.scaled("ledger.relicforge.goal." + o.kind().key(), sx, y, 0.75f, Draw.WARN, o.goal());
+        int h = c.paragraph("ledger.relicforge.desc." + o.kind().key(), sx, sy + 36, sw, ROW_TEXT);
+        int y = sy + 38 + h;
+        c.scaled("ledger.relicforge.goal." + o.kind().key(), sx, y, 0.75f, VALUE, o.goal());
         y += 10;
         // Risks.
-        c.scaled("ledger.relicforge.risks", sx, y, 0.75f, Draw.MUTED);
-        y += 8;
+        heading(c, "ledger.relicforge.risks", sx, y, sw, BRASS);
+        y += 11;
         lastRiskTop = y - oy;
         for (Modifier m : Modifier.values()) {
             boolean on = mods.contains(m), hover = in(mx, my, sx - ox, y - oy, sw, 9);
-            c.fill(sx, y + 1, sx + 7, y + 8, hover ? 0xFF6E6380 : EDGE);
-            c.fill(sx + 1, y + 2, sx + 6, y + 7, on ? Draw.BAD : PAPER);
-            c.scaled("ledger.relicforge.mod." + m.key(), sx + 10, y + 1, 0.75f, on ? Draw.TEXT : Draw.MUTED, Math.round((m.pay - 1) * 100));
+            c.fill(sx, y, sx + 8, y + 8, ForgeFrame.EDGE);
+            c.fill(sx + 1, y + 1, sx + 7, y + 7, hover ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
+            if (on) c.fill(sx + 2, y + 2, sx + 6, y + 6, BAD);
+            c.scaled("ledger.relicforge.mod." + m.key(), sx + 11, y + 1, 0.75f, on ? INK : MUTED, Math.round((m.pay - 1) * 100));
             y += 9;
         }
         // Pay.
         Pay pay = Pay.of(o.kind(), o.strain(), o.goal(), mods);
         y += 2;
-        c.scaled("ledger.relicforge.pay", sx, y, 0.75f, Draw.MUTED);
+        heading(c, "ledger.relicforge.pay", sx, y, sw, BRASS);
+        y += 11;
+        c.scaled("ledger.relicforge.pay_line", sx, y, 0.75f, GOOD, pay.renown(), pay.xp());
         y += 8;
-        c.scaled("ledger.relicforge.pay_line", sx, y, 0.75f, Draw.GOOD, pay.renown(), pay.xp());
-        y += 8;
-        if (pay.relics() > 0 || pay.ichor() > 0) c.scaled("ledger.relicforge.pay_items", sx, y, 0.75f, Draw.GOOD, pay.relics(), pay.ichor());
+        if (pay.relics() > 0 || pay.ichor() > 0) c.scaled("ledger.relicforge.pay_items", sx, y, 0.75f, GOOD, pay.relics(), pay.ichor());
         // Accept.
         String why = locked(o) ? "ledger.relicforge.needs_rank" : taken(o) ? "ledger.relicforge.already" : full() ? "ledger.relicforge.full" : null;
-        int bx = sx, by = oy + H - 24, bw = sw;
-        boolean hover = why == null && in(mx, my, bx - ox, by - oy, bw, 14);
-        c.fill(bx, by, bx + bw, by + 14, why != null ? 0xFF241E2E : hover ? 0xFF6E5A30 : 0xFF4A3C22);
-        if (why != null) {
-            c.scaled(why, bx + 4, by + 4, 0.75f, Draw.MUTED, rankName(Renown.needed(o.strain())));
-        } else {
-            c.text("ledger.relicforge.accept", bx + bw / 2 - c.width("ledger.relicforge.accept") / 2, by + 3, Draw.EMBER);
-        }
+        int by = oy + BUTTON_Y;
+        boolean hover = why == null && in(mx, my, sx - ox, BUTTON_Y, sw, 14);
+        if (why != null) button(c, sx, by, sw, why, false, false, MUTED, rankName(Renown.needed(o.strain())));
+        else button(c, sx, by, sw, "ledger.relicforge.accept", true, hover, BRASS);
     }
 
     /** A rank's display name, for drawing inside another line (the canvas formats args as given). */
@@ -278,82 +315,95 @@ public final class LedgerView {
     private void drawContracts(Canvas c, int ox, int oy, int mx, int my) {
         List<Contract> cs = data.contracts();
         if (cs.isEmpty()) {
-            c.paragraph("ledger.relicforge.contracts_empty", ox + LIST_X + 4, oy + LIST_Y + 2, LIST_W - 8, Draw.MUTED);
-            drawRanks(c, ox + SIDE_X + 6, oy + LIST_Y + 2);
+            c.paragraph("ledger.relicforge.contracts_empty", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
+            drawRanks(c, ox + SIDE_X + 2, oy + LIST_Y);
             return;
         }
         for (int i = scroll; i < Math.min(cs.size(), scroll + visible()); i++) {
             Contract k = cs.get(i);
             drawRowFrame(c, ox, oy, i, mx, my);
             int ry = oy + LIST_Y + (i - scroll) * ROW;
-            c.fill(ox + LIST_X + 2, ry + 2, ox + LIST_X + 5, ry + ROW - 3, colour(k.offer().kind()));
-            fit(c, kindKey(k.offer().kind()), ox + LIST_X + 8, ry + 1, 100, Draw.TEXT);
-            if (k.offer().key().equals(data.tracked())) c.scaled("ledger.relicforge.tracking", ox + LIST_X + 112, ry + 2, 0.75f, Draw.WARN);
-            Draw.bar(c, ox + LIST_X + 8, ry + 12, LIST_W - 40, 3, k.progress() / (double) k.offer().goal(), colour(k.offer().kind()));
-            c.scaled("=" + k.progress() + "/" + k.offer().goal(), ox + LIST_X + LIST_W - 28, ry + 10, 0.75f, Draw.MUTED);
+            mark(c, ox + LIST_X + 4, ry + 3, colour(k.offer().kind()));
+            fit(c, kindKey(k.offer().kind()), ox + LIST_X + 12, ry + 1, 96, INK);
+            if (k.offer().key().equals(data.tracked())) c.scaled("ledger.relicforge.tracking", ox + LIST_X + 116, ry + 2, 0.75f, VALUE);
+            ForgeFrame.bar(c::fill, ox + LIST_X + 12, ry + 12, LIST_W - 46, 2, k.progress() / (double) k.offer().goal(), colour(k.offer().kind()),
+                    ForgeFrame.mix(colour(k.offer().kind()), 0xFF000000, 0.4));
+            c.scaled("=" + k.progress() + "/" + k.offer().goal(), ox + LIST_X + LIST_W - 28, ry + 10, 0.75f, MUTED);
         }
         drawScroll(c, ox, oy);
         Contract k = cs.get(Math.min(selected, cs.size() - 1));
         Board.Offer o = k.offer();
-        int sx = ox + SIDE_X + 6, sy = oy + LIST_Y + 2, sw = SIDE_W - 12;
-        c.text(kindKey(o.kind()), sx, sy, colour(o.kind()));
-        fit(c, name(o), sx, sy + 11, sw, Draw.TEXT);
-        c.scaled("ledger.relicforge.facts", sx, sy + 22, 0.75f, Draw.MUTED, o.strain(), where(o, data.dim(), data.x(), data.z()).substring(1),
+        int sx = ox + SIDE_X + 2, sy = oy + LIST_Y, sw = SIDE_W - 4;
+        mark(c, sx, sy + 2, colour(o.kind()));
+        c.text(kindKey(o.kind()), sx + 8, sy, BRASS);
+        ForgeFrame.rule(c::fill, sx, sx + sw, sy + 11);
+        fit(c, name(o), sx, sy + 15, sw, INK);
+        c.scaled("ledger.relicforge.facts", sx, sy + 26, 0.75f, MUTED, o.strain(), where(o, data.dim(), data.x(), data.z()).substring(1),
                 o.step(), o.of());
-        int y = sy + 34;
-        c.scaled("ledger.relicforge.goal." + o.kind().key(), sx, y, 0.75f, Draw.WARN, o.goal());
-        y += 9;
-        Draw.bar(c, sx, y, sw, 4, k.progress() / (double) o.goal(), colour(o.kind()));
-        y += 8;
-        for (Modifier m : k.modifiers()) {
-            c.scaled("ledger.relicforge.mod." + m.key(), sx, y, 0.75f, Draw.BAD, Math.round((m.pay - 1) * 100));
-            y += 8;
+        int y = sy + 38;
+        c.scaled("ledger.relicforge.goal." + o.kind().key(), sx, y, 0.75f, VALUE, o.goal());
+        y += 10;
+        ForgeFrame.bar(c::fill, sx + 1, y, sw - 2, 4, k.progress() / (double) o.goal(), colour(o.kind()), ForgeFrame.mix(colour(o.kind()), 0xFF000000, 0.4));
+        y += 10;
+        if (!k.modifiers().isEmpty()) {
+            heading(c, "ledger.relicforge.risks", sx, y, sw, BRASS);
+            y += 11;
+            for (Modifier m : k.modifiers()) {
+                c.scaled("ledger.relicforge.mod." + m.key(), sx, y, 0.75f, BAD, Math.round((m.pay - 1) * 100));
+                y += 8;
+            }
+            y += 2;
         }
+        heading(c, "ledger.relicforge.pay", sx, y, sw, BRASS);
+        y += 11;
         Pay pay = k.pay();
-        c.scaled("ledger.relicforge.pay_line", sx, y + 2, 0.75f, Draw.GOOD, pay.renown(), pay.xp());
-        if (pay.relics() > 0 || pay.ichor() > 0) c.scaled("ledger.relicforge.pay_items", sx, y + 10, 0.75f, Draw.GOOD, pay.relics(), pay.ichor());
-        int by = oy + H - 24, half = (sw - 4) / 2;
-        boolean th = in(mx, my, sx - ox, by - oy, half, 14), ah = in(mx, my, sx + half + 4 - ox, by - oy, half, 14);
-        c.fill(sx, by, sx + half, by + 14, th ? 0xFF6E5A30 : 0xFF4A3C22);
-        c.text("ledger.relicforge.track", sx + half / 2 - c.width("ledger.relicforge.track") / 2, by + 3, Draw.EMBER);
-        c.fill(sx + half + 4, by, sx + sw, by + 14, ah ? 0xFF6A2A2A : 0xFF3E2222);
-        c.text("ledger.relicforge.abandon", sx + half + 4 + half / 2 - c.width("ledger.relicforge.abandon") / 2, by + 3, Draw.BAD);
+        c.scaled("ledger.relicforge.pay_line", sx, y, 0.75f, GOOD, pay.renown(), pay.xp());
+        if (pay.relics() > 0 || pay.ichor() > 0) c.scaled("ledger.relicforge.pay_items", sx, y + 8, 0.75f, GOOD, pay.relics(), pay.ichor());
+        int by = oy + BUTTON_Y, half = (sw - 4) / 2;
+        boolean th = in(mx, my, sx - ox, BUTTON_Y, half, 14), ah = in(mx, my, sx + half + 4 - ox, BUTTON_Y, half, 14);
+        button(c, sx, by, half, "ledger.relicforge.track", true, th, BRASS);
+        button(c, sx + half + 4, by, half, "ledger.relicforge.abandon", true, ah, BAD);
     }
 
     /** The ranks and what each opens. */
     private void drawRanks(Canvas c, int x, int y) {
-        c.text("ledger.relicforge.ranks", x, y, Draw.EMBER);
+        heading(c, "ledger.relicforge.ranks", x, y, SIDE_W - 4, BRASS);
         int r = Renown.rank(data.renown());
         for (int i = 0; i < Renown.AT.length; i++) {
-            int yy = y + 13 + i * 11;
-            int col = i == r ? Draw.WARN : i < r ? Draw.TEXT : Draw.MUTED;
+            int yy = y + 14 + i * 11;
+            if (i == r) c.fill(x - 2, yy - 2, x + SIDE_W - 2, yy + 8, ForgeFrame.PLATE_HOVER);
+            int col = i == r ? VALUE : i < r ? INK : MUTED;
             c.scaled("ledger.relicforge.rank." + Renown.RANKS[i], x, yy, 0.75f, col);
             String max = i == Renown.AT.length - 1 ? "=∞" : "=" + Renown.maxStrain(i);
-            c.scaled("ledger.relicforge.rank_line", x + 56, yy, 0.75f, col, Renown.AT[i], max.substring(1), Renown.slots(i));
+            c.scaled("ledger.relicforge.rank_line", x + 50, yy, 0.75f, col, Renown.AT[i], max.substring(1), Renown.slots(i));
         }
     }
 
     private void drawUnmade(Canvas c, int ox, int oy, int mx, int my) {
         List<Unmade> us = data.unmade();
-        c.paragraph("ledger.relicforge.unmade_intro", ox + SIDE_X + 6, oy + LIST_Y + 2, SIDE_W - 12, Draw.MUTED);
+        int sx = ox + SIDE_X + 2, sw = SIDE_W - 4;
+        c.paragraph("ledger.relicforge.unmade_intro", sx, oy + LIST_Y, sw, MUTED);
         if (us.isEmpty()) {
-            c.paragraph("ledger.relicforge.unmade_empty", ox + LIST_X + 4, oy + LIST_Y + 2, LIST_W - 8, Draw.MUTED);
+            c.paragraph("ledger.relicforge.unmade_empty", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
             return;
         }
         for (int i = scroll; i < Math.min(us.size(), scroll + visible()); i++) {
             Unmade u = us.get(i);
             drawRowFrame(c, ox, oy, i, mx, my);
             int ry = oy + LIST_Y + (i - scroll) * ROW;
-            fit(c, "=" + u.name(), ox + LIST_X + 4, ry + 1, LIST_W - 8, 0xFF5FB0FF);
-            c.scaled("ledger.relicforge.unmade_line", ox + LIST_X + 4, ry + 10, 0.75f, Draw.MUTED, u.strain(), u.kind(), u.day());
+            mark(c, ox + LIST_X + 4, ry + 3, UNMAKE_BLUE);
+            fit(c, "=" + u.name(), ox + LIST_X + 12, ry + 1, LIST_W - 16, INK);
+            c.scaled("ledger.relicforge.unmade_line", ox + LIST_X + 12, ry + 10, 0.75f, MUTED, u.strain(), u.kind(), u.day());
         }
         drawScroll(c, ox, oy);
         Unmade u = us.get(Math.min(selected, us.size() - 1));
-        int sx = ox + SIDE_X + 6, sy = oy + LIST_Y + 50;
-        fit(c, "=" + u.name(), sx, sy, SIDE_W - 12, 0xFF5FB0FF);
-        c.scaled("ledger.relicforge.unmade_line", sx, sy + 12, 0.75f, Draw.TEXT, u.strain(), u.kind(), u.day());
-        c.scaled("ledger.relicforge.unmade_party", sx, sy + 22, 0.75f, Draw.TEXT, u.party());
+        int sy = oy + LIST_Y + 30;
+        heading(c, "=" + u.name(), sx, sy, sw, UNMAKE_BLUE);
+        c.scaled("ledger.relicforge.unmade_line", sx, sy + 14, 0.75f, INK, u.strain(), u.kind(), u.day());
+        c.scaled("ledger.relicforge.unmade_party", sx, sy + 24, 0.75f, ROW_TEXT, u.party());
     }
+
+    private static final int UNMAKE_BLUE = 0xFF5FB0FF;
 
     private static void fit(Canvas c, String key, int x, int y, int maxW, int colour) {
         fit(c, key, x, y, maxW, colour, 1f);
@@ -378,8 +428,8 @@ public final class LedgerView {
 
     /** A click at (x, y) in book coordinates: switches tab or row, toggles a risk, or returns what to ask the server. */
     public Action click(int x, int y) {
-        if (y >= 26 && y < 40) {
-            for (Tab t : Tab.values()) if (in(x, y, 6 + t.ordinal() * 82, 26, 80, 14)) tab(t);
+        if (y >= TAB_Y && y < TAB_Y + TAB_H) {
+            for (Tab t : Tab.values()) if (in(x, y, TAB_X + t.ordinal() * TAB_STEP, TAB_Y, TAB_W, TAB_H)) tab(t);
             return null;
         }
         if (in(x, y, LIST_X, LIST_Y, LIST_W, visible() * ROW)) {
@@ -387,7 +437,7 @@ public final class LedgerView {
             if (i < rows()) selected = i;
             return null;
         }
-        int sx = SIDE_X + 6, sw = SIDE_W - 12, by = H - 24;
+        int sx = SIDE_X + 2, sw = SIDE_W - 4, by = BUTTON_Y;
         if (tab == Tab.BOARD && !data.offers().isEmpty()) {
             Board.Offer o = data.offers().get(Math.min(selected, data.offers().size() - 1));
             // The risks' rows sit under the description: find them the way draw lays them out.

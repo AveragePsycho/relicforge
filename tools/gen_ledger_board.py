@@ -84,9 +84,63 @@ def warden():
     return im
 
 
+def front_tall():
+    """rf229: the board is two blocks tall; its cork face spans both (rows 2-25 of a 16x32 sheet, cut in two)."""
+    im = Image.new("RGBA", (16, 32), (0, 0, 0, 0))
+    for y in range(2, 26):
+        for x in range(2, 14):
+            v = rng.randint(-10, 10)
+            im.putpixel((x, y), (122 + v, 86 + v, 52 + v, 255))
+    def note(x0, y0, w, h, paper, lines, seal=None, hive=False):
+        for y in range(y0, y0 + h):
+            for x in range(x0, x0 + w):
+                im.putpixel((x, y), paper)
+        for k, ly in enumerate(range(y0 + 2, y0 + h - 1, 2)):
+            if k >= lines:
+                break
+            for x in range(x0 + 1, x0 + w - 1 - (k % 2)):
+                im.putpixel((x, ly), (96, 84, 76, 255))
+        im.putpixel((x0 + w // 2, y0), (200, 60, 50, 255))
+        if seal:
+            sx, sy = seal
+            for dx, dy in [(0, 0), (1, 0), (0, 1), (1, 1)]:
+                im.putpixel((sx + dx, sy + dy), (232, 154, 60, 255))
+        if hive:
+            im.putpixel((x0 + 1, y0 + 1), (70, 255, 200, 255))
+    note(3, 3, 6, 8, (226, 216, 196, 255), 3, seal=(6, 8), hive=True)
+    note(10, 4, 3, 5, (210, 200, 178, 255), 2)
+    note(3, 13, 4, 5, (200, 192, 170, 255), 2)
+    note(8, 12, 5, 7, (230, 222, 204, 255), 3, seal=(10, 16))
+    note(4, 20, 6, 4, (218, 208, 188, 255), 1)
+    return im
+
+
+def item():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    post, cork = (70, 48, 30, 255), (122, 86, 52, 255)
+    for y in range(1, 16):
+        im.putpixel((2, y), post)
+        im.putpixel((13, y), post)
+    for x in range(1, 15):
+        im.putpixel((x, 1), post)
+    for y in range(2, 12):
+        for x in range(3, 13):
+            im.putpixel((x, y), cork)
+    for x0, y0, w, h in [(4, 3, 4, 4), (9, 4, 3, 3), (5, 8, 5, 3)]:
+        for y in range(y0, y0 + h):
+            for x in range(x0, x0 + w):
+                im.putpixel((x, y), (226, 216, 196, 255))
+        im.putpixel((x0 + w // 2, y0), (200, 60, 50, 255))
+    im.putpixel((5, 5), (232, 154, 60, 255))
+    return im
+
+
 os.makedirs(os.path.join(ROOT, "entity", "villager", "profession"), exist_ok=True)
 wood(1).save(os.path.join(ROOT, "block", "ledger_board_wood.png"))
 wood(2, (104, 74, 46)).save(os.path.join(ROOT, "block", "ledger_board_back.png"))
-front().save(os.path.join(ROOT, "block", "ledger_board_front.png"))
+tall = front_tall()
+tall.crop((0, 0, 16, 16)).save(os.path.join(ROOT, "block", "ledger_board_front_upper.png"))
+tall.crop((0, 16, 16, 32)).save(os.path.join(ROOT, "block", "ledger_board_front_lower.png"))
+item().save(os.path.join(ROOT, "item", "ledger_board.png"))
 warden().save(os.path.join(ROOT, "entity", "villager", "profession", "ledger_warden.png"))
 print("ok")

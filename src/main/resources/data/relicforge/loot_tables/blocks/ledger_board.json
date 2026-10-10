@@ -8,6 +8,15 @@
           "type": "minecraft:item",
           "name": "relicforge:ledger_board"
         }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "relicforge:ledger_board",
+          "properties": {
+            "half": "lower"
+          }
+        }
       ]
     }
   ]

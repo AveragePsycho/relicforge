@@ -5008,3 +5008,12 @@ No Ledger existed yet, so this builds part 2 section 5's base and part 3 section
 - Debug: `/relicforge blight ledger` (info + opens the book), `ledger renown <n>`, `ledger finish`.
 - Not built yet: the Bargainer (13C's wandering NPC), Rescue/Recover/Hunt/Hold the line/Seal quests, the Model trophy,
   Hegemon Kernel and section 11's kill rewards, a guide chapter.
+
+## rf229: Ledger polish (Jams: match the character sheet; the board looked cut off)
+
+- `LedgerView` redrawn in `core/ui/ForgeFrame` walnut and brass (window, title between rules, plate tabs and rows,
+  brass headings, framed bars, plate buttons), like the character sheet and the Spatial Core screen. The HUD tracker is a
+  ForgeFrame plaque with the contract's colour along its top. Stills: blight/ledger/rf229/.
+- The Ledger board is two blocks tall like a door (`HALF`; models ledger_board_lower/upper; feet, a top beam and a
+  crest; the cork face spans both halves). Drops from the lower half only; only the lower half is the Warden's POI.
+  It now has a flat item sprite.
