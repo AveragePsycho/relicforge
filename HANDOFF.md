@@ -4682,3 +4682,13 @@ sentries are constructs; the Ward must fall before the Heart, and a seeing Crown
   - tender_preview writes defences_bodies.png.
   - Pictures are in project files blight/works/rf214/.
 - **Not in step 4:** the Apex's climbing helix (answer 39A) is still to come; Masts' turrets come with step 5.
+
+## rf215: struts join conduits; conduits plug into their Works
+
+- A strut under a conduit pipe now runs straight up into it (`BlightStrutBlock.end` treats a pipe as JOIN) and the pipe
+  puts an arm down to meet it (`BlightPipeBlock.joins` accepts a strut end-on). No more flange cap under the pipe.
+- `HiveLayout.conduit` runs each end of a conduit on (`onward`, up to 24 blocks) across the apron and the terrace until
+  it touches a built block of the Apex or its Work, so pipes no longer stop a block or two short. Tested in
+  `HivePlanTest.conduitsPlugIntoTheApexAndTheirWork`. Existing Hives fill the new cells in as repairs.
+- Preview (`tools/blight_works_preview/hive_render.py`) links pipes and struts the same way. Pictures: blight/works/rf215/.
+- Not playtested.

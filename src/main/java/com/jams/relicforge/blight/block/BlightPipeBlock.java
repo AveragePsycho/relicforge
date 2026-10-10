@@ -33,6 +33,8 @@ public class BlightPipeBlock extends PipeBlock {
     /** Whether a pipe joins the block {@code other} (at {@code at}) on its {@code toward} side. */
     public static boolean joins(BlockGetter level, BlockPos at, BlockState other, Direction toward) {
         if (other.getBlock() instanceof BlightPipeBlock || other.is(ModBlocks.BLIGHT_CONDUIT.get())) return true;
+        // A strut end-on (rf215): the post holding it up, or a brace.
+        if (other.getBlock() instanceof BlightStrutBlock) return other.getValue(BlightStrutBlock.AXIS) == toward.getAxis();
         if (!BuiltInRegistries.BLOCK.getKey(other.getBlock()).getPath().startsWith("blight_")) return false;
         return other.isFaceSturdy(level, at, toward.getOpposite());
     }

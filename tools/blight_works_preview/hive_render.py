@@ -56,8 +56,11 @@ def load(path):
             links = set()
             for d, (dx, dy, dz) in S.DIRS.items():
                 q = sc.get((p[0] + dx, p[1] + dy, p[2] + dz))
+                # As BlightPipeBlock.joins: pipes, struts end-on (rf215), the solid face of a Blight block.
+                axis = "y" if dy else "x" if dx else "z"
                 if q and (q[0] == "PIPE" or q[0] == "blight_pipe"
-                          or (q[0].startswith("blight_") and q[0] in S.OPAQUE and dy == 0 and False)):
+                          or (q[0] == "blight_strut" and q[1].get("axis") == axis)
+                          or (q[0].startswith("blight_") and q[0] in S.OPAQUE)):
                     links.add(d)
             sc[p] = ("blight_pipe", {d: ("true" if d in links else "false") for d in S.DIRS})
         elif name == "MEMBRANE":
@@ -71,7 +74,8 @@ def load(path):
         out = dict(props)
         for key, d in zip(("lo", "hi"), ends[a]):
             q = sc.get((p[0] + d[0], p[1] + d[1], p[2] + d[2]))
-            out[key] = "join" if q and q[0] == "blight_strut" and q[1].get("axis") == a else "foot" if q else "cap"
+            out[key] = ("join" if q and ((q[0] == "blight_strut" and q[1].get("axis") == a) or q[0] == "blight_pipe")
+                        else "foot" if q else "cap")
         sc[p] = (name, out)
     return sc
 

@@ -42,8 +42,51 @@ public final class HiveLayout {
         return a.length == 0 ? 0 : a[a.length / 2];
     }
 
-    /** The conduit from the Apex to a Work whose terrace floor is at {@code y}: on the apron, climbing to stand on the terrace. */
+    /**
+     * The conduit from the Apex to a Work whose terrace floor is at {@code y}: on the apron, climbing to stand on the
+     * terrace. Each end runs on (rf215) over the apron and across the terrace until it meets the Work itself, so the
+     * pipe plugs into a wall rather than stopping in the open a block or two short.
+     */
     public static List<int[]> conduit(HivePlan.Plan p, HivePlan.Site s, int y) {
-        return HivePlan.conduit(p, s, 0, y + 1);
+        List<int[]> run = HivePlan.conduit(p, s, 0, y + 1);
+        if (run.isEmpty()) return run;
+        double d = Math.hypot(s.x(), s.z());
+        double ux = s.x() / d, uz = s.z() / d;
+        List<int[]> head = onward(run.get(0), -ux, -uz, HivePlan.apex(p, 0), 0, 0, 0);
+        List<int[]> tail = onward(run.get(run.size() - 1), ux, uz, shape(p, s.kind(), 0), s.x(), y, s.z());
+        List<int[]> out = new ArrayList<>(head.size() + run.size() + tail.size());
+        for (int i = head.size() - 1; i >= 0; i--) out.add(head.get(i));
+        out.addAll(run);
+        out.addAll(tail);
+        return out;
+    }
+
+    /** How far a conduit's end may run on to meet its Work (blocks). */
+    static final int ONWARD = 24;
+
+    /**
+     * The cells a conduit's end at {@code from} runs on through along (ux, uz) at its height, stepping one axis at a
+     * time, until the next would be a built block of {@code w} (whose floor is at (ox, oy, oz)); none if it meets
+     * nothing within {@link #ONWARD}.
+     */
+    static List<int[]> onward(int[] from, double ux, double uz, Shape w, int ox, int oy, int oz) {
+        List<int[]> out = new ArrayList<>();
+        int y = from[1], px = from[0], pz = from[2];
+        // Carry on along the line from the end's own cell (the line runs through the Heart).
+        double s = from[0] * ux + from[2] * uz;
+        double ax = -uz, az = ux, off = from[0] * ax + from[2] * az;
+        for (double t = 0.25; t <= ONWARD; t += 0.25) {
+            int x = (int) Math.round(ux * (s + t) + ax * off), z = (int) Math.round(uz * (s + t) + az * off);
+            if (x == px && z == pz) continue;
+            int[][] steps = x != px && z != pz ? new int[][]{{x, pz}, {x, z}} : new int[][]{{x, z}};
+            for (int[] c : steps) {
+                Part at = w.at(c[0] - ox, y - oy, c[1] - oz);
+                if (at != null && at.built) return out;
+                out.add(new int[]{c[0], y, c[1]});
+            }
+            px = x;
+            pz = z;
+        }
+        return List.of();
     }
 }

@@ -101,6 +101,35 @@ class HivePlanTest {
     }
 
     @Test
+    void conduitsPlugIntoTheApexAndTheirWork() {
+        // rf215: each end runs on until it touches a built block of the Apex or its Work, unbroken all the way.
+        for (long seed = 0; seed < 40; seed++) {
+            HivePlan.Plan p = HivePlan.plan(seed);
+            Shape apex = HivePlan.apex(p, 0);
+            for (HivePlan.Kind k : List.of(HivePlan.Kind.SIPHON, HivePlan.Kind.FOUNDRY)) {
+                HivePlan.Site s = p.site(k);
+                int y = (int) (seed % 7) - 3;
+                List<int[]> c = HiveLayout.conduit(p, s, y);
+                for (int i = 1; i < c.size(); i++) {
+                    int[] a = c.get(i - 1), b = c.get(i);
+                    assertEquals(1, Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]), k + " seed " + seed + " at " + i);
+                }
+                assertTrue(touches(apex, c.get(0), 0, 0, 0), "loose at the Apex, " + k + " seed " + seed);
+                assertTrue(touches(HiveLayout.shape(p, k, 0), c.get(c.size() - 1), s.x(), y, s.z()), "loose at the " + k + ", seed " + seed);
+            }
+        }
+    }
+
+    private static boolean touches(Shape w, int[] c, int ox, int oy, int oz) {
+        int[][] ds = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (int[] d : ds) {
+            Part at = w.at(c[0] + d[0] - ox, c[1] - oy, c[2] + d[2] - oz);
+            if (at != null && at.built) return true;
+        }
+        return false;
+    }
+
+    @Test
     void siphonAndFoundryHaveTheirParts() {
         HivePlan.Plan p = HivePlan.plan(11);
         Shape si = HivePlan.siphon(p);
