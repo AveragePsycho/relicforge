@@ -1,0 +1,14 @@
+{
+  "order": 135,
+  "weight": 3,
+  "provides": ["defense", "support"],
+  "effects": [
+    {
+      "type": "resist",
+      "damage": ["lightning", "explosion"],
+      "share": 0.6,
+      "seconds": 10,
+      "target": "allies"
+    }
+  ]
+}

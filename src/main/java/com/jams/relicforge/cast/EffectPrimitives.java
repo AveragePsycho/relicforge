@@ -328,6 +328,35 @@ public final class EffectPrimitives {
             }
             case "teleport" -> com.jams.relicforge.effect.Anchors.teleport(ctx, e.str("to", "point"), target, point);
             case "recall" -> com.jams.relicforge.effect.Anchors.recall(ctx, ticks(ctx, e, 30));
+            // rf209: damage rules and links (core.compose.DamageRules, effect.DamageLinks).
+            case "resist" -> {
+                List<String> words = com.jams.relicforge.core.compose.Conditions.words(e.params().get("damage"));
+                if (words.isEmpty()) return;
+                double share = e.num("share", 1);
+                int ticks = ticks(ctx, e, 10);
+                for (LivingEntity r : recipients(ctx, e, target)) {
+                    // A weakness is a curse: only on what the caster may harm. A resistance is a blessing: never on a foe.
+                    if (share < 0 ? r == caster || !Targeting.isValidTarget(ctx, r) : r != caster && !com.jams.relicforge.support.Allies.of(caster, r)) continue;
+                    com.jams.relicforge.effect.DamageLinks.resist(r, words, share, ticks, ctx.genome().seed());
+                    if (share > 0) Visuals.heal(ctx, r);
+                    else Visuals.marks(level, ctx.genome(), r, 1);
+                }
+            }
+            case "guard" -> {
+                for (LivingEntity r : recipients(ctx, e, target)) {
+                    if (r == caster || !com.jams.relicforge.support.Allies.of(caster, r)) continue;
+                    com.jams.relicforge.effect.DamageLinks.guard(caster, r, e.num("share", 0.5), ticks(ctx, e, 10), ctx.genome());
+                    Visuals.tether(ctx, caster.position().add(0, caster.getBbHeight() * 0.6, 0), r.position().add(0, r.getBbHeight() * 0.6, 0));
+                }
+            }
+            case "link" -> {
+                boolean echo = e.str("mode", "split").equals("echo");
+                for (LivingEntity r : recipients(ctx, e, target)) {
+                    if (r == caster) continue;
+                    com.jams.relicforge.effect.DamageLinks.link(caster, r, echo, e.num("share", 0.4), ticks(ctx, e, 10), ctx.genome());
+                    Visuals.tether(ctx, caster.position().add(0, caster.getBbHeight() * 0.6, 0), r.position().add(0, r.getBbHeight() * 0.6, 0));
+                }
+            }
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }
