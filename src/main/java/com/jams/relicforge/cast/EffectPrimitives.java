@@ -338,6 +338,9 @@ public final class EffectPrimitives {
             }
             case "teleport" -> com.jams.relicforge.effect.Anchors.teleport(ctx, e.str("to", "point"), target, point);
             case "recall" -> com.jams.relicforge.effect.Anchors.recall(ctx, ticks(ctx, e, 30));
+            // rf218: the sky (core.compose.SkyRules, effect.SkyWorks). The world's own timers: never shortened for pulses.
+            case "weather" -> com.jams.relicforge.effect.SkyWorks.weather(ctx, e, (int) Math.round(e.num("seconds", 120) * 20));
+            case "time" -> com.jams.relicforge.effect.SkyWorks.time(ctx, e, (int) Math.round(Math.max(0, e.num("seconds", 0)) * 20));
             // rf209: damage rules and links (core.compose.DamageRules, effect.DamageLinks).
             case "resist" -> {
                 List<String> words = com.jams.relicforge.core.compose.Conditions.words(e.params().get("damage"));

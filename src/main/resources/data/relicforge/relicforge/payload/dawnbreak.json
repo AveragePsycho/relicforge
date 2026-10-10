@@ -1,0 +1,10 @@
+{
+  "order": 144,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["exotic", "sky"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "time", "to": "dawn", "target": "self"}
+  ]
+}

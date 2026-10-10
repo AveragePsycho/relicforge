@@ -198,6 +198,10 @@ public final class AxisJson {
                     return "teleport's \"to\" is point, target or behind";
                 }
             }
+            case "weather", "time" -> {
+                String sky = com.jams.relicforge.core.compose.SkyRules.problem(fx);
+                if (sky != null) return sky;
+            }
             default -> {}
         }
         return null;

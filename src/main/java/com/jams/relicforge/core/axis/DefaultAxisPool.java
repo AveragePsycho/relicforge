@@ -608,7 +608,22 @@ public final class DefaultAxisPool {
                 List.of(MotifRule.of("interval", Map.of("seconds", 4),
                         fx("heal", "share", 0.06, "target", "self", "scales", List.of("share")))),
                 "Regrowth", "Mending");
+
+        // --- rf218: the sky (core.compose.SkyRules, effect.SkyWorks) -----------------------------------
+        // The whole world's weather and time, so never from a pulse (toggle, channel), and the bigger ones Rare. On "self":
+        // once as it's cast, whether or not it hits anything.
+        sky(pool, "rain_call", 3, Rarity.UNCOMMON, fx("weather", "to", "rain", "seconds", 180, "target", "self"));
+        sky(pool, "clear_skies", 3, Rarity.UNCOMMON, fx("weather", "to", "clear", "seconds", 240, "target", "self"));
+        sky(pool, "stormcall", 2, Rarity.RARE, fx("weather", "to", "thunder", "seconds", 120, "target", "self"));
+        sky(pool, "eclipse", 2, Rarity.RARE, fx("time", "to", "midnight", "seconds", 30, "target", "self"));
+        sky(pool, "dawnbreak", 2, Rarity.RARE, fx("time", "to", "dawn", "target", "self"));
         return pool;
+    }
+
+    /** A payload that changes the sky (rf218). */
+    private static void sky(AxisPool p, String id, int w, Rarity min, EffectSpec effect) {
+        p.add(new AxisEntry(id, AxisType.PAYLOAD, w, min, tags("sky", "exotic"), none(), tags("toggle", "channel"), List.of(),
+                List.of(effect), List.of(), ""));
     }
 
     /** A modifier made only of number changes (rf213). */

@@ -62,6 +62,7 @@ public class RelicForge {
         ModNetwork.register();
         com.jams.relicforge.rank.SingularMythics.init(); // rf124: the singular-Mythics game rule
         com.jams.relicforge.blight.Blight.init(); // the Blight's spread game rule
+        com.jams.relicforge.effect.SkyWorks.init(); // rf218: the sky powers' game rule
         com.jams.relicforge.realm.RealmService.init(); // registers the pocket dimension's keeper with DimensionTravel
         com.jams.relicforge.backrooms.Backrooms.init(); // the Backrooms generator and keeper
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);

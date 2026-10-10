@@ -82,6 +82,15 @@ import java.util.Set;
  *   link          [mode, share, seconds, target]   "split": share of what the caster takes goes to the
  *                                               linked creature; "echo": what one of the caster's echo-linked
  *                                               creatures takes, share of it lands on the others
+ * The sky (rf218; rules in core.compose.SkyRules, runtime in effect.SkyWorks; players only, game rule
+ * relicforgeSkyPowers):
+ *   weather       [to, seconds]                 the Overworld's weather turns "clear", "rain" or "thunder" for
+ *                                               seconds (default 120, at most 600), then what was there comes back
+ *   time          [to | hours, seconds]         the sun sweeps to "dawn", "noon", "dusk" or "midnight" (or on by
+ *                                               hours); with seconds it holds there (at most 300) and then sweeps
+ *                                               back to where the day would have been; without, the day runs on
+ *                                               from there. Give both "target": "self" to call them once
+ *                                               as the power is cast, hit or miss
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -106,7 +115,8 @@ public final class Primitives {
             "time_slow", "puppet", "stun", "gravity_well", "swap", "area", "self_damage",
             "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
             "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare", "sense",
-            "summon", "set_block", "attribute", "teleport", "recall", "resist", "guard", "link");
+            "summon", "set_block", "attribute", "teleport", "recall", "resist", "guard", "link",
+            "weather", "time");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

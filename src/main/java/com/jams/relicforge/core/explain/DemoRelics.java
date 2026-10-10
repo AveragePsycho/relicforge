@@ -213,6 +213,12 @@ public final class DemoRelics {
             passive("stoneskin", Rarity.RARE, "stoneskin", e("earth")),
             passive("sanctuary", Rarity.RARE, "sanctuary", e("psychic")),
             passive("regrowth", Rarity.RARE, "regrowth", e("necrotic")),
+            // --- rf218: the sky ------------------------------------------------------------------
+            spec("rain_call", Rarity.RARE, "bolt", p("burst_damage", "rain_call"), none(), none(), e("water")),
+            spec("clear_skies", Rarity.RARE, "bolt", p("burst_damage", "clear_skies"), none(), none(), e("fire")),
+            spec("stormcall", Rarity.RARE, "bolt", p("burst_damage", "stormcall"), List.of("squall"), none(), e("lightning")),
+            spec("eclipse", Rarity.RARE, "bolt", p("burst_damage", "eclipse"), List.of("nocturne"), none(), e("void")),
+            spec("dawnbreak", Rarity.RARE, "bolt", p("burst_damage", "dawnbreak"), none(), none(), e("fire")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),
