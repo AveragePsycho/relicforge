@@ -41,4 +41,10 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightCocoonBlockEntity>> BLIGHT_COCOON =
             BLOCK_ENTITIES.register("blight_cocoon", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightCocoonBlockEntity::new,
                     ModBlocks.BLIGHT_COCOON.get()).build(null));
+
+    /** A Blight rotor (rf205): its ring is drawn turning. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightRotorBlockEntity>> BLIGHT_ROTOR =
+            BLOCK_ENTITIES.register("blight_rotor", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightRotorBlockEntity::new,
+                    ModBlocks.BLIGHT_ROTOR.get()).build(null));
 }

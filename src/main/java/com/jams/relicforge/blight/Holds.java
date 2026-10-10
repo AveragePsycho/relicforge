@@ -319,6 +319,8 @@ public final class Holds extends SavedData {
 
     private static final List<Job> JOBS = new ArrayList<>();
     private static final byte SHELL = 1, CARVE = 2, TUNNEL = 3, RESIN = 4, DOOR = 5, CLEAR = 6, COMB = 7;
+    /** A Throne's built block (rf205): FINISH plus the {@link com.jams.relicforge.core.blight.Finish}'s ordinal. */
+    private static final byte FINISH = 16;
 
     private static boolean building(Floor f) {
         for (Job j : JOBS) if (j.floor == f) return true;
@@ -515,7 +517,11 @@ public final class Holds extends SavedData {
                     j.level.setBlock(p, door, 2);
                     j.floor.doors.add(p.immutable());
                 }
-                default -> {}
+                default -> {
+                    int f = j.kind[j.at] - FINISH;
+                    if (f >= 0 && f < com.jams.relicforge.core.blight.Finish.values().length)
+                        j.level.setBlock(p, BlightBlocks.finish(com.jams.relicforge.core.blight.Finish.values()[f], aspect), 2);
+                }
             }
         }
         if (j.at >= j.pos.length) {
@@ -692,7 +698,8 @@ public final class Holds extends SavedData {
                 for (int y = -w; y < t.height() + w; y++) {
                     ThronePlan.Block k = t.block(x, y, z);
                     if (k == ThronePlan.Block.NONE) continue;
-                    m.put(BlockPos.asLong(o.getX() + x, o.getY() + y, o.getZ() + z), k == ThronePlan.Block.SHELL ? SHELL : k == ThronePlan.Block.COMB ? COMB : CARVE);
+                    byte b = k == ThronePlan.Block.SHELL ? (byte) (FINISH + t.finish(x, y, z).ordinal()) : k == ThronePlan.Block.COMB ? COMB : CARVE;
+                    m.put(BlockPos.asLong(o.getX() + x, o.getY() + y, o.getZ() + z), b);
                 }
             }
         }
@@ -827,7 +834,7 @@ public final class Holds extends SavedData {
                 for (int up = 0; up < 14; up++, at = at.above()) {
                     BlockState s = level.getBlockState(at);
                     if (s.isAir()) continue;
-                    if (s.is(chitin.getBlock()) || s.is(ModBlocks.BLIGHT_COMB.get())) {
+                    if (BlightBlocks.fabric(s)) {
                         net.minecraft.world.entity.item.FallingBlockEntity fall = net.minecraft.world.entity.item.FallingBlockEntity.fall(level, at, s);
                         fall.setHurtsEntities(2f, 40);
                         fall.dropItem = false;

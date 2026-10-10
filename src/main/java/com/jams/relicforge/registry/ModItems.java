@@ -175,6 +175,21 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> BLIGHT_CHITIN = ITEMS.register("blight_chitin", () -> new BlockItem(ModBlocks.BLIGHT_CHITIN.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_COMB = ITEMS.register("blight_comb", () -> new BlockItem(ModBlocks.BLIGHT_COMB.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_RESIN = ITEMS.register("blight_resin", () -> new BlockItem(ModBlocks.BLIGHT_RESIN.get(), new Item.Properties()));
+    // The Works' block set (rf205).
+    public static final RegistryObject<BlockItem> BLIGHT_PLATING = ITEMS.register("blight_plating", () -> new BlockItem(ModBlocks.BLIGHT_PLATING.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_CHITIN_STAIRS = ITEMS.register("blight_chitin_stairs", () -> new BlockItem(ModBlocks.BLIGHT_CHITIN_STAIRS.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_CHITIN_SLAB = ITEMS.register("blight_chitin_slab", () -> new BlockItem(ModBlocks.BLIGHT_CHITIN_SLAB.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_CHITIN_WALL = ITEMS.register("blight_chitin_wall", () -> new BlockItem(ModBlocks.BLIGHT_CHITIN_WALL.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_PILLAR = ITEMS.register("blight_pillar", () -> new BlockItem(ModBlocks.BLIGHT_PILLAR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_TRUSS = ITEMS.register("blight_truss", () -> new BlockItem(ModBlocks.BLIGHT_TRUSS.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_STRUT = ITEMS.register("blight_strut", () -> new BlockItem(ModBlocks.BLIGHT_STRUT.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_GANTRY = ITEMS.register("blight_gantry", () -> new BlockItem(ModBlocks.BLIGHT_GANTRY.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_PIPE = ITEMS.register("blight_pipe", () -> new BlockItem(ModBlocks.BLIGHT_PIPE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_MEMBRANE = ITEMS.register("blight_membrane", () -> new BlockItem(ModBlocks.BLIGHT_MEMBRANE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_GLYPH = ITEMS.register("blight_glyph", () -> new BlockItem(ModBlocks.BLIGHT_GLYPH.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_GRILLE = ITEMS.register("blight_grille", () -> new BlockItem(ModBlocks.BLIGHT_GRILLE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_LENS = ITEMS.register("blight_lens", () -> new BlockItem(ModBlocks.BLIGHT_LENS.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_ROTOR = ITEMS.register("blight_rotor", () -> new BlockItem(ModBlocks.BLIGHT_ROTOR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> MORTAR = ITEMS.register("mortar", () -> new BlockItem(ModBlocks.MORTAR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> CRUCIBLE = ITEMS.register("crucible", () -> new BlockItem(ModBlocks.CRUCIBLE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> ALEMBIC = ITEMS.register("alembic", () -> new BlockItem(ModBlocks.ALEMBIC.get(), new Item.Properties()));

@@ -1,6 +1,84 @@
 {
-  "parent": "block/cube_all",
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "all": "relicforge:block/blight_chitin"
-  }
+    "particle": "relicforge:block/blight_chitin",
+    "base": "relicforge:block/blight_chitin"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#base",
+          "uv": [
+            0,
+            0,
+            8.0,
+            8.0
+          ],
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#base",
+          "uv": [
+            0,
+            0,
+            8.0,
+            8.0
+          ],
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#base",
+          "uv": [
+            0,
+            0,
+            8.0,
+            8.0
+          ],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#base",
+          "uv": [
+            0,
+            0,
+            8.0,
+            8.0
+          ],
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#base",
+          "uv": [
+            0,
+            0,
+            8.0,
+            8.0
+          ],
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#base",
+          "uv": [
+            0,
+            0,
+            8.0,
+            8.0
+          ],
+          "cullface": "east"
+        }
+      }
+    }
+  ]
 }

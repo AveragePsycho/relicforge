@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "relicforge:block/blight_chitin_slab"
+    },
+    "type=top": {
+      "model": "relicforge:block/blight_chitin_slab_top"
+    },
+    "type=double": {
+      "model": "relicforge:block/blight_chitin_double_slab"
+    }
+  }
+}

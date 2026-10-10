@@ -1,0 +1,154 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "relicforge:block/blight_pipe_joint",
+    "j": "relicforge:block/blight_pipe_joint",
+    "jg": "relicforge:block/blight_pipe_joint_glow"
+  },
+  "elements": [
+    {
+      "from": [
+        4.5,
+        4.5,
+        4.5
+      ],
+      "to": [
+        11.5,
+        11.5,
+        11.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#j",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ]
+        },
+        "up": {
+          "texture": "#j",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ]
+        },
+        "north": {
+          "texture": "#j",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ]
+        },
+        "south": {
+          "texture": "#j",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ]
+        },
+        "west": {
+          "texture": "#j",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ]
+        },
+        "east": {
+          "texture": "#j",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.49,
+        4.49,
+        4.49
+      ],
+      "to": [
+        11.51,
+        11.51,
+        11.51
+      ],
+      "shade": false,
+      "faces": {
+        "down": {
+          "texture": "#jg",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#jg",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#jg",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#jg",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#jg",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#jg",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

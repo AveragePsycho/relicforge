@@ -344,7 +344,6 @@ public final class Convergences extends SavedData {
     private static void rise(ServerLevel level, Convergences cs, Convergence c) {
         SpirePlan.Plan plan = c.plan();
         int aspect = c.aspect().ordinal();
-        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
         BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
         BlockState lattice = ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
         BlockState conduit = ModBlocks.BLIGHT_CONDUIT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
@@ -359,7 +358,7 @@ public final class Convergences extends SavedData {
                     at.set(c.base.getX() + x, c.base.getY() + y, c.base.getZ() + z);
                     if (level.getBlockEntity(at) != null || level.getBlockState(at).is(Blocks.BEDROCK)) continue;
                     BlockState s = switch (b) {
-                        case SHELL -> chitin;
+                        case SHELL -> BlightBlocks.finish(plan.finish(x, y, z), aspect);
                         case COMB -> comb;
                         case LATTICE -> lattice;
                         case CONDUIT -> conduit;

@@ -4346,3 +4346,35 @@ triggers stay off active relics' motifs; this only widens what a rule's `"if"` c
 - In game to check: ambush "behind" angle, "large" cut-off (height 2.5 / width 1.5: golems, ravagers, endermen),
   skyfall on a jump hit, high_noon indoors under glass.
 - Next gaps: world primitives (spawn, blocks with revert, attributes, recall), elements as data.
+
+## rf205: the Blight's Works, step 1 (block set v3, Throne/Crucible/Spire restyled)
+
+Build order step 1 of project file blight/blight-works-design.md (Jams answered 26A-48A). Not playtested. Pictures
+from the real models and textures: project files blight/works/rf205/ (blocks, blocks_in_use, work, throne,
+throne_wall, crucible, spire, textures).
+- **14 new blocks** (tools/gen_blight_works_blocks.py draws textures, models, blockstates, items): plating (connected),
+  ribbed pillar (axis), chitin stairs/slab/wall (the old 16 px chitin, now `blight_chitin_small`), truss (open,
+  inner faces so the far braces show), strut (thin post, axis), gantry (grate, top/bottom like a trapdoor), conduit
+  pipe (6-way, joins pipes, floor conduits and the solid face of any `blight_` block, with a flange; pulse animated),
+  membrane (translucent pane, all tinted), glyph plate, grille (vent, light breathing, animated), lens (crystal in a
+  cradle, light 12), rotor (axle + a ring a block entity draws turning; neighbours across its axis counter-rotate).
+  Lit parts carry `BlightBlocks.ASPECT` and are in the colour handler via `ModBlocks.blightAspected()`.
+- **Nacre**: pale bone-gold straight in the base textures (glyphs, rivets, inscriptions), never tinted, so the
+  arcane reads apart from the Hive's light.
+- **Chitin v3**: big quiet 32 px plates; **comb v3**: one cell in four full of light, one sealed with nacre wax.
+- **client/blight/TiledModel** (wraps baked models in ModifyBakingResult): LARGE (32 px chitin over 2x2 blocks by
+  position), GLYPH (one of 16 glyphs per block, hashed from its position, so a wall reads as writing), CONNECTED
+  (plating: a 4x4 sheet of place-across x place-down cells; like neighbours on a face join in panels of up to 3x3 on a
+  fixed grid, core/blight/Panels, so every panel has its frame and a lit boss/seams/node pattern).
+- **Finish** (core/blight/Finish): ThronePlan/CruciblePlan/SpirePlan `.finish(x,y,z)` says what a SHELL block is made
+  of; Holds (Throne marks, FINISH byte codes), Crucibles.grow and Convergences.rise place `BlightBlocks.finish(f,
+  aspect)`. Throne/Crucible: plated floor, plated wall faces with a glyph band at y 2, ribs as ribbed pillars, ceiling
+  arms plating over truss, chitin unseen and on ceilings. Spire: plated ground ring and base hall, glyph band, corner
+  pillars, pillar core (its tower stays Hegemon lattice). `BlightBlocks.fabric` (what falls in a Hold's collapse)
+  includes the new blocks. Lattice also got inner faces.
+- **Offline renders**: tools/blight_works_preview/scene.py is a small z-buffer renderer of real block models
+  (vanilla's from client-extra.jar), knowing tints, culling, TiledModel cells and the rotor ring;
+  works_render.py (contact sheets + a stand-in Work) and plans.sh (Throne, Crucible, Spire from the core plans).
+- In game to check: plating panels on curved walls, membrane translucency sorting, rotor ring lighting, pipe flange
+  on non-full faces, how busy plated floors read at distance.
+- Next: step 2, the Hive plan with the Apex, Siphon and Foundry.

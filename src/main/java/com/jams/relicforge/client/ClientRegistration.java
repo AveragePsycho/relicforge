@@ -46,6 +46,9 @@ public final class ClientRegistration {
         // Quicksand (rf97d): drawn as the block it was, slumped and wet.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.QUICKSAND.get(),
                 com.jams.relicforge.client.vfx.Sand.Renderer::new);
+        // The Blight's rotors (rf205): the ring turns.
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_ROTOR.get(),
+                com.jams.relicforge.client.blight.RotorRenderer::new);
     }
 
     /**
@@ -60,6 +63,26 @@ public final class ClientRegistration {
             var model = event.getModels().get(key);
             if (model != null) event.getModels().put(key, new com.jams.relicforge.client.blight.VeinModel(model));
         }
+        // rf205: connected plating, chitin drawn larger than a block, and glyph plates picking their glyph from their position.
+        tile(event, ModBlocks.BLIGHT_PLATING.get(), com.jams.relicforge.client.blight.TiledModel.Mode.CONNECTED, 4);
+        tile(event, ModBlocks.BLIGHT_CHITIN.get(), com.jams.relicforge.client.blight.TiledModel.Mode.LARGE, 2);
+        tile(event, ModBlocks.BLIGHT_GLYPH.get(), com.jams.relicforge.client.blight.TiledModel.Mode.GLYPH, 4);
+    }
+
+    private static void tile(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event, net.minecraft.world.level.block.Block block,
+                             com.jams.relicforge.client.blight.TiledModel.Mode mode, int cells) {
+        var wrapped = new java.util.IdentityHashMap<net.minecraft.client.resources.model.BakedModel, net.minecraft.client.resources.model.BakedModel>();
+        for (var state : block.getStateDefinition().getPossibleStates()) {
+            var key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
+            var model = event.getModels().get(key);
+            if (model != null) event.getModels().put(key, wrapped.computeIfAbsent(model, m -> new com.jams.relicforge.client.blight.TiledModel(m, mode, cells)));
+        }
+    }
+
+    /** rf205: the rotor's turning ring is a model of its own. */
+    @SubscribeEvent
+    public static void registerAdditionalModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(com.jams.relicforge.client.blight.RotorRenderer.RING);
     }
 
     @SubscribeEvent
@@ -74,6 +97,8 @@ public final class ClientRegistration {
         event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.blight.block.BlightBlocks.colour(state),
                 ModBlocks.BLIGHT_HEART.get(), ModBlocks.BLIGHT_COMB.get(), ModBlocks.BLIGHT_VEIN.get(), ModBlocks.BLIGHT_COCOON.get(),
                 ModBlocks.BLIGHT_SEAL.get(), ModBlocks.BLIGHT_KNOT.get(), ModBlocks.BLIGHT_LATTICE.get(), ModBlocks.BLIGHT_CONDUIT.get());
+        event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.blight.block.BlightBlocks.colour(state),
+                ModBlocks.blightAspected().toArray(net.minecraft.world.level.block.Block[]::new));
     }
 
     /** rf122: a metamorph relic's grafts ride every player model. */

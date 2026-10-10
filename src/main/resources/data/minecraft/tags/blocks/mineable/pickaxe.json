@@ -12,6 +12,19 @@
     "relicforge:blight_chitin",
     "relicforge:blight_comb",
     "relicforge:blight_knot",
-    "relicforge:blight_conduit"
+    "relicforge:blight_conduit",
+    "relicforge:blight_plating",
+    "relicforge:blight_chitin_stairs",
+    "relicforge:blight_chitin_wall",
+    "relicforge:blight_pillar",
+    "relicforge:blight_truss",
+    "relicforge:blight_strut",
+    "relicforge:blight_gantry",
+    "relicforge:blight_pipe",
+    "relicforge:blight_glyph",
+    "relicforge:blight_grille",
+    "relicforge:blight_lens",
+    "relicforge:blight_rotor",
+    "relicforge:blight_chitin_slab"
   ]
 }

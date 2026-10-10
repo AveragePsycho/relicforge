@@ -1,0 +1,258 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "relicforge:block/blight_lens_cradle",
+    "cradle": "relicforge:block/blight_lens_cradle",
+    "crystal": "relicforge:block/blight_lens"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        3,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#cradle"
+        },
+        "up": {
+          "texture": "#cradle"
+        },
+        "north": {
+          "texture": "#cradle"
+        },
+        "south": {
+          "texture": "#cradle"
+        },
+        "west": {
+          "texture": "#cradle"
+        },
+        "east": {
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        3,
+        2
+      ],
+      "to": [
+        4,
+        10,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#cradle"
+        },
+        "up": {
+          "texture": "#cradle"
+        },
+        "north": {
+          "texture": "#cradle"
+        },
+        "south": {
+          "texture": "#cradle"
+        },
+        "west": {
+          "texture": "#cradle"
+        },
+        "east": {
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        3,
+        2
+      ],
+      "to": [
+        14,
+        10,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#cradle"
+        },
+        "up": {
+          "texture": "#cradle"
+        },
+        "north": {
+          "texture": "#cradle"
+        },
+        "south": {
+          "texture": "#cradle"
+        },
+        "west": {
+          "texture": "#cradle"
+        },
+        "east": {
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        3,
+        12
+      ],
+      "to": [
+        4,
+        10,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#cradle"
+        },
+        "up": {
+          "texture": "#cradle"
+        },
+        "north": {
+          "texture": "#cradle"
+        },
+        "south": {
+          "texture": "#cradle"
+        },
+        "west": {
+          "texture": "#cradle"
+        },
+        "east": {
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        3,
+        12
+      ],
+      "to": [
+        14,
+        10,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#cradle"
+        },
+        "up": {
+          "texture": "#cradle"
+        },
+        "north": {
+          "texture": "#cradle"
+        },
+        "south": {
+          "texture": "#cradle"
+        },
+        "west": {
+          "texture": "#cradle"
+        },
+        "east": {
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        4,
+        5
+      ],
+      "to": [
+        11,
+        14,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#crystal",
+          "tintindex": 0
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        6.5,
+        2.5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        15.5,
+        9.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#crystal",
+          "tintindex": 0
+        }
+      },
+      "shade": false
+    }
+  ]
+}

@@ -24,6 +24,26 @@ public final class BlightBlocks {
         return aspect(state).colour;
     }
 
+    /** The block a built {@link com.jams.relicforge.core.blight.Finish} is, in a Hive's aspect (rf205). */
+    public static BlockState finish(com.jams.relicforge.core.blight.Finish f, int aspect) {
+        return switch (f) {
+            case CHITIN -> com.jams.relicforge.registry.ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+            case PLATE -> com.jams.relicforge.registry.ModBlocks.BLIGHT_PLATING.get().defaultBlockState().setValue(ASPECT, aspect);
+            case PILLAR -> com.jams.relicforge.registry.ModBlocks.BLIGHT_PILLAR.get().defaultBlockState().setValue(ASPECT, aspect);
+            case GLYPH -> com.jams.relicforge.registry.ModBlocks.BLIGHT_GLYPH.get().defaultBlockState().setValue(ASPECT, aspect);
+            case GRILLE -> com.jams.relicforge.registry.ModBlocks.BLIGHT_GRILLE.get().defaultBlockState().setValue(ASPECT, aspect);
+            case TRUSS -> com.jams.relicforge.registry.ModBlocks.BLIGHT_TRUSS.get().defaultBlockState().setValue(ASPECT, aspect);
+        };
+    }
+
+    /** Whether a block is the stuff the Blight builds its halls of (chitin, comb, and the Works' set): what falls when a Hold collapses. */
+    public static boolean fabric(BlockState s) {
+        return s.is(com.jams.relicforge.registry.ModBlocks.BLIGHT_CHITIN.get()) || s.is(com.jams.relicforge.registry.ModBlocks.BLIGHT_COMB.get())
+                || s.is(com.jams.relicforge.registry.ModBlocks.BLIGHT_PLATING.get()) || s.is(com.jams.relicforge.registry.ModBlocks.BLIGHT_PILLAR.get())
+                || s.is(com.jams.relicforge.registry.ModBlocks.BLIGHT_GLYPH.get()) || s.is(com.jams.relicforge.registry.ModBlocks.BLIGHT_GRILLE.get())
+                || s.is(com.jams.relicforge.registry.ModBlocks.BLIGHT_TRUSS.get());
+    }
+
     /** A mote of hive light drifting up off a block (the Blight's flakes fall upward). */
     public static void flake(BlockState state, Level level, BlockPos pos, RandomSource random, double y0) {
         int c = colour(state);

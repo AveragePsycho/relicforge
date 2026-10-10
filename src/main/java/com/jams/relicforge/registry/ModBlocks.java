@@ -469,6 +469,62 @@ public final class ModBlocks {
                     .strength(12f, 1200f).sound(SoundType.SCULK_SHRIEKER).lightLevel(s -> s.getValue(com.jams.relicforge.blight.block.BlightConduitBlock.LIT) ? 9 : 0)
                     .pushReaction(PushReaction.BLOCK).noLootTable().noOcclusion()));
 
+    // --- The Blight, part 4: the Works' block set (rf205). ---
+
+    private static BlockBehaviour.Properties blightWork(SoundType sound, float strength) {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(strength, strength * 2)
+                .sound(sound).requiresCorrectToolForDrops();
+    }
+
+    /** Plating: machined panels, one to every 2x2 blocks, a lit boss at the middle (TiledModel picks the quarter). */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightLitBlock> BLIGHT_PLATING = BLOCKS.register("blight_plating",
+            () -> new com.jams.relicforge.blight.block.BlightLitBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).lightLevel(s -> 2)));
+    /** Chitin stairs, slabs and walls, in the small plates. */
+    public static final RegistryObject<net.minecraft.world.level.block.StairBlock> BLIGHT_CHITIN_STAIRS = BLOCKS.register("blight_chitin_stairs",
+            () -> new net.minecraft.world.level.block.StairBlock(() -> BLIGHT_CHITIN.get().defaultBlockState(), blightWork(SoundType.BASALT, 3f)));
+    public static final RegistryObject<net.minecraft.world.level.block.SlabBlock> BLIGHT_CHITIN_SLAB = BLOCKS.register("blight_chitin_slab",
+            () -> new net.minecraft.world.level.block.SlabBlock(blightWork(SoundType.BASALT, 3f)));
+    public static final RegistryObject<net.minecraft.world.level.block.WallBlock> BLIGHT_CHITIN_WALL = BLOCKS.register("blight_chitin_wall",
+            () -> new net.minecraft.world.level.block.WallBlock(blightWork(SoundType.BASALT, 3f).forceSolidOn()));
+    /** A ribbed pillar, on any axis. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightPillarBlock> BLIGHT_PILLAR = BLOCKS.register("blight_pillar",
+            () -> new com.jams.relicforge.blight.block.BlightPillarBlock(blightWork(SoundType.BASALT, 4f).lightLevel(s -> 2)));
+    /** Truss: an open X-braced frame. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightLitBlock> BLIGHT_TRUSS = BLOCKS.register("blight_truss",
+            () -> new com.jams.relicforge.blight.block.BlightLitBlock(blightWork(SoundType.BASALT, 2.5f).noOcclusion().lightLevel(s -> 1)));
+    /** A strut: a thin post. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightStrutBlock> BLIGHT_STRUT = BLOCKS.register("blight_strut",
+            () -> new com.jams.relicforge.blight.block.BlightStrutBlock(blightWork(SoundType.BASALT, 2.5f).noOcclusion()));
+    /** A gantry: a walkable grate. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightGantryBlock> BLIGHT_GANTRY = BLOCKS.register("blight_gantry",
+            () -> new com.jams.relicforge.blight.block.BlightGantryBlock(blightWork(SoundType.NETHERITE_BLOCK, 2.5f).noOcclusion()));
+    /** A conduit pipe, joining its neighbours, light pulsing along it. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightPipeBlock> BLIGHT_PIPE = BLOCKS.register("blight_pipe",
+            () -> new com.jams.relicforge.blight.block.BlightPipeBlock(blightWork(SoundType.NETHERITE_BLOCK, 2.5f).noOcclusion().lightLevel(s -> 3)));
+    /** A membrane: a translucent pane of the Hive's light. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightMembraneBlock> BLIGHT_MEMBRANE = BLOCKS.register("blight_membrane",
+            () -> new com.jams.relicforge.blight.block.BlightMembraneBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(1f, 2f).sound(SoundType.HONEY_BLOCK).noOcclusion().lightLevel(s -> 4)));
+    /** A glyph plate: one glyph of its Hive's writing, picked from its position (TiledModel). */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightLitBlock> BLIGHT_GLYPH = BLOCKS.register("blight_glyph",
+            () -> new com.jams.relicforge.blight.block.BlightLitBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).lightLevel(s -> 2)));
+    /** A grille: a vent breathing light. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightLitBlock> BLIGHT_GRILLE = BLOCKS.register("blight_grille",
+            () -> new com.jams.relicforge.blight.block.BlightLitBlock(blightWork(SoundType.NETHERITE_BLOCK, 3f).lightLevel(s -> 6)));
+    /** A lens: a crystal of the Hive's light in a cradle. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightLensBlock> BLIGHT_LENS = BLOCKS.register("blight_lens",
+            () -> new com.jams.relicforge.blight.block.BlightLensBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(2f, 6f).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> 12)));
+    /** A rotor: a ring that turns round its axle. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightRotorBlock> BLIGHT_ROTOR = BLOCKS.register("blight_rotor",
+            () -> new com.jams.relicforge.blight.block.BlightRotorBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).noOcclusion().lightLevel(s -> 4)));
+
+    /** Every block of the Works' set that carries the Hive's aspect (for the colour handler). */
+    public static java.util.List<Block> blightAspected() {
+        return java.util.List.of(BLIGHT_PLATING.get(), BLIGHT_PILLAR.get(), BLIGHT_TRUSS.get(), BLIGHT_PIPE.get(), BLIGHT_MEMBRANE.get(),
+                BLIGHT_GLYPH.get(), BLIGHT_GRILLE.get(), BLIGHT_LENS.get(), BLIGHT_ROTOR.get());
+    }
+
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);
     }

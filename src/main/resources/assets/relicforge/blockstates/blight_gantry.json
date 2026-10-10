@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom": {
+      "model": "relicforge:block/blight_gantry"
+    },
+    "half=top": {
+      "model": "relicforge:block/blight_gantry_top"
+    }
+  }
+}

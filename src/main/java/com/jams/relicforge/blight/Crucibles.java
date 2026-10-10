@@ -454,7 +454,6 @@ public final class Crucibles extends SavedData {
     /** Grows a slice of the hall a tick; once it's all there, its seal and conduits, and whoever waits goes in. */
     private static void grow(Job j) {
         CruciblePlan.Plan plan = j.c.plan();
-        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
         int aspect = j.c.aspect.ordinal();
         BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
         BlockState lattice = ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
@@ -469,7 +468,7 @@ public final class Crucibles extends SavedData {
                     CruciblePlan.Block b = plan.block(j.x, y, z);
                     if (b == CruciblePlan.Block.NONE) continue;
                     BlockState s = switch (b) {
-                        case SHELL -> chitin;
+                        case SHELL -> BlightBlocks.finish(plan.finish(j.x, y, z), aspect);
                         case COMB -> comb;
                         case LATTICE -> lattice;
                         default -> air;

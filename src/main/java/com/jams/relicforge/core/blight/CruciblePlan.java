@@ -132,6 +132,25 @@ public final class CruciblePlan {
             return Block.AIR;
         }
 
+        /**
+         * What a solid block of the hall ({@link Block#SHELL}) is made of (rf205), as a Throne's
+         * ({@link ThronePlan.Plan#finish}): plated floor, plated walls with a glyph band, ribbed-pillar ribs, the
+         * arms plating over truss, chitin elsewhere.
+         */
+        public Finish finish(int x, int y, int z) {
+            double d = hexDistance(x, z);
+            int c = ceiling(x, z);
+            if (d > radius) return d <= radius + 1 && y >= 0 && y < c ? (y == 2 ? Finish.GLYPH : Finish.PLATE) : Finish.CHITIN;
+            if (y < 0) return y == -1 ? Finish.PLATE : Finish.CHITIN;
+            if (y >= c) return Finish.CHITIN;
+            double theta = Math.atan2(z - cz, x - cx);
+            double rib = Math.abs(frac((theta + Math.PI) / (Math.PI * 2) * ribs()) - 0.5);
+            if (d > radius - 1 && rib > 0.38) return Finish.PILLAR;
+            if (y == c - 1) return Finish.PLATE;
+            if (y == c - 2) return Finish.TRUSS;
+            return Finish.CHITIN;
+        }
+
         /** A scaffold's block: the six posts of a hex frame and rings round it every 4, ragged at the top. */
         private Block scaffold(Scaffold s, int x, int y, int z) {
             double dx = x - s.x(), dz = z - s.z();

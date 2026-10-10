@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "relicforge:block/blight_strut"
+    },
+    "axis=x": {
+      "model": "relicforge:block/blight_strut",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "relicforge:block/blight_strut",
+      "x": 90
+    }
+  }
+}

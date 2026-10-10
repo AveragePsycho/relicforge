@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "relicforge:block/blight_chitin_small",
+    "top": "relicforge:block/blight_chitin_small",
+    "side": "relicforge:block/blight_chitin_small"
+  }
+}

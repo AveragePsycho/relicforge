@@ -87,6 +87,24 @@ public final class SpirePlan {
             return Block.NONE;
         }
 
+        /**
+         * What a solid block of the Spire ({@link Block#SHELL}) is made of (rf205): the plinth's top (the ground ring
+         * round the tower) plated; the base hall's walls plated, a band of glyphs at head height and ribbed pillars on
+         * its corners, its ceiling plated; the core a ribbed pillar; chitin elsewhere.
+         */
+        public Finish finish(int x, int y, int z) {
+            double px = x + 0.5, pz = z + 0.5;
+            if (y < 0) return y == -1 ? Finish.PLATE : Finish.CHITIN;
+            double flat = ThronePlan.hex(px, pz);
+            if (y < BASE) {
+                if (flat <= radius - 1.5) return y == BASE - 1 ? Finish.PLATE : Finish.CHITIN;
+                if (corner(px, pz, 0)) return Finish.PILLAR;
+                return y == 2 ? Finish.GLYPH : Finish.PLATE;
+            }
+            if (Math.hypot(px, pz) < 1.6) return Finish.PILLAR;
+            return Finish.CHITIN;
+        }
+
         /** Whether (x, z) (in the tower's own turn) lies on one of its six corners, within {@code slack} radians. */
         private static boolean corner(double x, double z, double slack) {
             double ang = Math.atan2(z, x);

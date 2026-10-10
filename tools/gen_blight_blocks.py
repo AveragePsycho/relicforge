@@ -124,7 +124,7 @@ def chitin():
 
 
 def comb():
-    """Comb: deep hex cells. The walls are chitin with a lit seam down the crest of each; inside, the cell steps down
+    """Comb (v3 since rf205): deep hex cells, one in four full of light and one sealed with nacre wax. The walls are chitin with a lit seam down the crest of each; inside, the cell steps down
     (one ribbed terrace) into the dark, its lower-right inner wall catching the light. The overlay is the seam lattice,
     hottest at the nodes where three cells meet, with a small lit bead deep in one cell."""
     base, glow = img(), img()
@@ -148,8 +148,15 @@ def comb():
                 if 2.4 <= e < 3.0:
                     t -= 1.0  # the terrace's groove
                 base.putpixel((x, y), tone(t))
-                if i == 2 and math.hypot(dx, dy) < 1.0:
-                    glow.putpixel((x, y), lit(140))
+                if i == 2:
+                    # A full cell (comb v3): light pooled in its depth.
+                    glow.putpixel((x, y), lit(90 + 150 * depth))
+                elif i == 1 and e >= 1.9:
+                    # A sealed cell: a cap of nacre wax, dimpled in the middle, its rim in shadow.
+                    r = math.hypot(dx, dy)
+                    v = 0.55 + 0.45 * min(1.0, r / 2.2) if r > 0.8 else 0.35
+                    v += 0.12 * (-dx - dy) / (abs(dx) + abs(dy) + 1e-6)
+                    base.putpixel((x, y), tuple(int(c * max(0.3, min(1.0, v))) for c in (214, 204, 178)) + (255,))
     return base, glow
 
 
@@ -601,6 +608,14 @@ def lattice_model(half):
     faces = lambda tex, tint: {f: dict({"texture": tex}, **({"tintindex": 0} if tint else {})) for f in ("down", "up", "north", "south", "west", "east")}
     elems = [{"from": [0, 0, 0], "to": [16, h, 16], "faces": faces("#base", False)},
              {"from": [-0.01, -0.01, -0.01], "to": [16.01, h + 0.01, 16.01], "shade": False, "faces": faces("#glow", True)}]
+    # rf205: each side again just inside, facing in, so the far braces show through the open truss.
+    top = h - 0.02
+    inward = [("south", [0, 0, 0.02], [16, h, 0.02]), ("north", [0, 0, 15.98], [16, h, 15.98]),
+              ("east", [0.02, 0, 0], [0.02, h, 16]), ("west", [15.98, 0, 0], [15.98, h, 16]),
+              ("up", [0, 0.02, 0], [16, 0.02, 16]), ("down", [0, top, 0], [16, top, 16])]
+    for face, lo, hi in inward:
+        uv = [0, 16 - h, 16, 16] if face not in ("up", "down") else [0, 0, 16, 16]
+        elems.append({"from": lo, "to": hi, "faces": {face: {"texture": "#base", "uv": uv}}})
     return {"parent": "block/block", "render_type": "minecraft:cutout",
             "textures": {"particle": "relicforge:block/blight_lattice", "base": "relicforge:block/blight_lattice",
                          "glow": "relicforge:block/blight_lattice_glow"},
@@ -681,7 +696,8 @@ def save(path, data):
 
 def main():
     os.makedirs(TEX, exist_ok=True)
-    chitin().save(os.path.join(TEX, "blight_chitin.png"))
+    # The 16 px plates are the small chitin now (stairs, slabs, walls); gen_blight_works_blocks.py draws blight_chitin.
+    chitin().save(os.path.join(TEX, "blight_chitin_small.png"))
     arm_b, arm_g = vein_arm()
     node_b, node_g = vein_node()
     arm_b.save(os.path.join(TEX, "blight_vein_arm.png"))
@@ -695,7 +711,6 @@ def main():
         b.save(os.path.join(TEX, name + ".png"))
         g.save(os.path.join(TEX, name + "_glow.png"))
 
-    save(os.path.join(MODELS, "blight_chitin.json"), {"parent": "block/cube_all", "textures": {"all": "relicforge:block/blight_chitin"}})
     save(os.path.join(MODELS, "blight_comb.json"), overlay_cube("relicforge:block/blight_comb", "relicforge:block/blight_comb_glow"))
     save(os.path.join(MODELS, "blight_heart.json"), overlay_cube("relicforge:block/blight_heart", "relicforge:block/blight_heart_glow"))
     save(os.path.join(MODELS, "blight_vein.json"), vein_model())
