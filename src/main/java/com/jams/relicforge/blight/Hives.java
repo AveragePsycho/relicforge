@@ -320,8 +320,10 @@ public final class Hives extends SavedData {
         Aspect aspect = Aspect.of(level.dimension().location().toString(), pos.getY(), !level.getFluidState(pos).isEmpty());
         RandomSource rng = level.getRandom();
         Hive h = new Hive(rng.nextLong(), pos.immutable(), aspect, Math.max(0, start), level.getGameTime(), 0);
-        // Under the sky the Apex's plinth grows round the Heart (rf208); in a cave it gets its hall first.
-        if (level.canSeeSky(pos.above())) {
+        // Under the sky the Apex's plinth grows round the Heart (rf208); in a cave it gets its hall first; in a Backrooms
+        // level it takes a room as it is (rf234).
+        if (Outposts.is(level)) Outposts.found(level, h);
+        else if (level.canSeeSky(pos.above())) {
             level.setBlock(pos, ModBlocks.BLIGHT_HEART.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect.ordinal()), 3);
         } else chamber(level, h);
         Hives hs = of(level);
@@ -554,6 +556,7 @@ public final class Hives extends SavedData {
         Defences.collapse(level, h);
         HiveWorks.collapse(level, hs, h);
         Tenders.collapse(level, hs, h);
+        Outposts.forget(h.id);
         // The Hives round it weaken: the front gets weaker where you fight it.
         for (Hive o : hs.hives) {
             if (o.heart.distSqr(h.heart) <= (double) HiveGrowth.REGION * HiveGrowth.REGION) o.start = Math.max(0, o.start - 5);
@@ -708,8 +711,11 @@ public final class Hives extends SavedData {
             if (!BlightLoad.watched(level, h.heart)) continue;
             // Their Works go up a few blocks at a time.
             if (works) {
-                HiveWorks.build(level, hs, h, now);
-                if (!h.sealed(now)) Takeovers.step(level, h, now);
+                if (Outposts.is(level)) Outposts.grow(level, hs, h, now); // an outpost lines its room (rf234)
+                else {
+                    HiveWorks.build(level, hs, h, now);
+                    if (!h.sealed(now)) Takeovers.step(level, h, now);
+                }
             }
             if (beat) tick(level, hs, h, now);
         }
@@ -733,8 +739,10 @@ public final class Hives extends SavedData {
         if (sealed) level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, h.heart.getX() + 0.5, h.heart.getY() + 1.2,
                 h.heart.getZ() + 0.5, 12, 0.6, 0.6, 0.6, 0.4);
         else veins(level, hs, h, r);
-        HiveWorks.jobs(level, hs, h, now, strain);
-        Tenders.tick(level, hs, h, now, strain);
+        if (!Outposts.is(level)) {
+            HiveWorks.jobs(level, hs, h, now, strain);
+            Tenders.tick(level, hs, h, now, strain);
+        }
         lordTick(level, hs, h, strain, now);
         double reach = r + HiveGrowth.STRAY + 16;
         List<Mob> near = level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(reach, HiveGrowth.HEIGHT, reach));
@@ -916,13 +924,15 @@ public final class Hives extends SavedData {
         RandomSource rng = level.getRandom();
         for (ServerPlayer p : level.players()) {
             if (p.isCreative() || p.isSpectator() || rng.nextDouble() >= HiveGrowth.SEED_CHANCE) continue;
+            if (Outposts.is(level) && rng.nextDouble() >= Outposts.FOUND_CHANCE) continue; // outposts found half as often
             double a = rng.nextDouble() * Math.PI * 2;
             int d = 48 + rng.nextInt(49);
             BlockPos site = site(level, hs, p.getBlockX() + (int) (Math.cos(a) * d), p.getBlockZ() + (int) (Math.sin(a) * d), p.getBlockY());
             if (site == null) continue;
             List<Integer> levels = new ArrayList<>();
             for (ServerPlayer q : level.players()) if (q.blockPosition().closerThan(site, 128)) levels.add(HiveGrowth.level(StatService.xp(q)));
-            create(level, site, HiveGrowth.startStrain(HiveGrowth.meets(levels.stream().mapToInt(Integer::intValue).toArray())));
+            create(level, site, HiveGrowth.startStrain(HiveGrowth.meets(levels.stream().mapToInt(Integer::intValue).toArray()))
+                    + (Outposts.is(level) ? Outposts.START_BONUS : 0));
         }
     }
 
@@ -946,6 +956,7 @@ public final class Hives extends SavedData {
         }
         if (near >= level.getGameRules().getInt(MAX)) return null;
         if (level.dimension() == Level.OVERWORLD) return surface(level, x, z);
+        if (Outposts.is(level)) return Outposts.site(level, x, z, nearY);
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
         top = Math.min(top, nearY + 24);
         for (int y = top - HiveGrowth.SEED_DEPTH; y > level.getMinBuildHeight() + 6; y--) {
@@ -981,7 +992,7 @@ public final class Hives extends SavedData {
     }
 
     /** Whether anything with a block entity (chests, furnaces, beds) is within 12 blocks: someone's been here. */
-    private static boolean built(ServerLevel level, BlockPos p) {
+    static boolean built(ServerLevel level, BlockPos p) {
         for (BlockPos q : BlockPos.betweenClosed(p.offset(-12, -6, -12), p.offset(12, 6, 12))) {
             if (level.getBlockState(q).hasBlockEntity()) return true;
         }

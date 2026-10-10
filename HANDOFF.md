@@ -5086,3 +5086,13 @@ Jams: "dimensional outposts ... let's do a pass to consider dimensional integrat
   - Book: board filter row All / Blight / Errands; errands show "Difficulty N · where · 3 days" and no arc studs. Previews: tools/ledger_preview (errand_*.png), copies in /mnt/project-files/blight/ledger/rf234/.
 - **Dimension backstops**: no Hive sites in the pocket (`Hives.site`); `Hives.nearVoid` stops Works CUT and Hold carving within 4 blocks of the world's bottom; Hold REFILL puts stone back only in the overworld/Nether (`Hives.stoneGround`).
 - Not playtested. Next: outposts (question 49) if Jams agrees.
+
+## rf235: Blight outposts in the Backrooms levels (question 49B, defaults taken for 50B and 51A)
+
+Plan: /mnt/project-files/blight/blight-dimensions-and-errands.md part 1. Jams's card answer was still open when this was built; recommended options used.
+
+- **Founding** (`Outposts.site`, via `Hives.site`): in a Backrooms level a Hive needs a room with 7x7 open floor and 4 headroom (`core/blight/works/OutpostRoom.room`); half as often (`FOUND_CHANCE`), +15 start strain.
+- **Growth**: `Hives.create` calls `Outposts.found` (Heart on the floor, lit pillar to the ceiling) instead of `chamber`; the Works step calls `Outposts.grow` instead of HiveWorks/Takeovers; HiveWorks.jobs and Tenders are skipped. `OutpostRoom.lining` floods the room's air from the Heart (stops where the open run is 3 or less: doorways, corridors), and lines only air cells against the level's own blocks: ceiling plating with glyph seams, comb in corners, wall skirting/plating to head height with ribs every third block; nothing on the open floor or within 2 blocks of a doorway. Grows nearest-first, `most(strain)` blocks in all, replanned every 6000 ticks.
+- **Shuffles**: `BackroomsShuffle.pinned` also holds still any region with a living outpost Heart within 16 (`Outposts.pins`). After the Hive dies the pin lifts and shuffling clears the room.
+- **Holds**: `Hold.outpost()` (dim is a Backrooms level). Floor 0 goes to the pocket at cell slot 0 (no shaft, no stair, no REFILL); its way up is a pocket UP seal; the way in is `Hold.gate` (saved "Gate"): an always-open DOWN seal set into the room's floor next to the Heart with its SealFrame pillars/crown, placed at dig time (`Holds.gate`). `travel` handles gate→floor 0 and floor 0→gate; `Hold.surface()` is where people are brought up (collapse, Crucible abandon). On collapse the gate turns to chitin. Outpost Holds have Facsimiles among their creatures and crown a Facsimile Sovereign.
+- Tests: `OutpostRoomTest`. Renders: /mnt/project-files/blight/works/rf235/ (scratch tools build/outpost/). Not playtested. Outposts started before rf235 keep their old dug floor 0.
