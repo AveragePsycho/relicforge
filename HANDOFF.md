@@ -4717,3 +4717,24 @@ Design: /mnt/project-files/blight/blight-works-design.md section 3 (answers 26A-
 - Pictures: blight/works/rf216/. Previews: PlanDump writes `# site` lines; `tools/blight_works_preview/works5_render.py`
   renders the three new Works close up; the pulse bodies are on the tender_preview defences sheet.
 - Left for step 6: specimens in the Index's cases, Works reacting to players, taking player blocks.
+
+## rf217: Blight Works step 6, part 1 (Salvaged parts, specimens, the hush)
+
+Design: /mnt/project-files/blight/blight-works-design.md section 6. Not playtested.
+
+- **Salvaged stage** (`Strain.SALVAGED`, `SALVAGED_PLATE`, `SALVAGED_SPECIMEN`; `Rot.salvage`): past Hollowed, the
+  skin drains to grey, every cell is cut free of the next, most cells harden to bevelled plate in the block set's
+  tones, seams light where plate meets skin, nacre rims at cut edges and glyph part numbers on the largest plates.
+  Amalgam parts use it (`ClientBlight.skin(id, stage)` overrides the skin stage for one entity).
+  Preview: `tools/blight_salvage_preview/render.sh`. Picture: blight/works/rf217/salvaged-parts.png.
+- **Specimens**: `blight_specimen` block (membrane case with a block entity, `SpecimenRenderer` draws a slowly turning
+  Salvaged copy of a creature inside). The Index's court cases are now GLYPH / SPECIMEN / MEMBRANE / PLATE
+  (`Part.SPECIMEN`). Every 200 ticks `HiveWorks.specimens` fills empty cases: effigies of players who died in the
+  territory first (name, skin, armour; `Hive.effigies`, last 3, saved), then creatures it ate.
+- **The hush** (core `Notice`): when Tenders newly notice a player (at most every 2 minutes per Hive),
+  `HiveMind.hush` stills the whole Hive for 4 seconds: mobs and Tenders freeze, rotors stop (`ClientHush`, packet
+  `BlightHushPacket`, protocol 53), pulses and defences pause, then a bass chord and heartbeat, everything targets the
+  player and the machinery runs 1.6x fast for 30 seconds. The Foundry also prints something the player's size
+  (`studyPrint`).
+- Left for step 6: Porters taking player blocks, rendering creatures apart, bodies in the machinery, borrowed sounds,
+  glyph writing, printed copies of players.

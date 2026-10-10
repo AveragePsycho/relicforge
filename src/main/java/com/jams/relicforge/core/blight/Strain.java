@@ -19,6 +19,12 @@ public final class Strain {
      * head repeats in a ring, and it walks on chitin stilts.
      */
     public static final int HOLLOWED = 4;
+    /**
+     * Salvaged (rf217; the Works design section 6): a skin stage past Hollowed, never a living creature's, for body parts
+     * the Blight uses: a moving part (an Amalgam's borrowed body, a rotor's figures), a structural one (mostly plate),
+     * and a specimen in the Index (cleanest). Only the skin uses these; see {@link Rot#salvage}.
+     */
+    public static final int SALVAGED = 5, SALVAGED_PLATE = 6, SALVAGED_SPECIMEN = 7;
     /** Strain from which a blighted creature looks {@link #DEEP}, and {@link #HOLLOWED}. */
     public static final int DEEP_FROM = 30, HOLLOWED_FROM = 60;
 

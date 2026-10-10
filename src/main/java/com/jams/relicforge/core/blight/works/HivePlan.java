@@ -686,8 +686,8 @@ public final class HivePlan {
             double a = p.spoke(i);
             int x = (int) Math.round(Math.cos(a) * rcase), z = (int) Math.round(Math.sin(a) * rcase);
             if (x == 0 && z == 0) continue;
-            s.put(x, 1, z, Part.PLATE);
-            s.put(x, 2, z, Part.MEMBRANE);
+            s.put(x, 1, z, Part.GLYPH); // its label
+            s.put(x, 2, z, Part.SPECIMEN); // rf217: one of what it has eaten, turning inside
             s.put(x, 3, z, Part.MEMBRANE);
             s.put(x, 4, z, Part.PLATE);
         }

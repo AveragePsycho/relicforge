@@ -38,7 +38,9 @@ public enum Part {
     MORTAR(true),
     PORT(true),
     THORN(true),
-    TETHER(true);
+    TETHER(true),
+    /** A specimen case's lower block (rf217): what the Index keeps, turning inside it. */
+    SPECIMEN(true);
 
     /** Whether it is a built block (raised as a scaffold of truss first, then made what it is). */
     public final boolean built;

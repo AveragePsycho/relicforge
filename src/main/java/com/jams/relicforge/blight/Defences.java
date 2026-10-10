@@ -91,6 +91,16 @@ public final class Defences {
 
     static void tick(ServerLevel level, Hives.Hive h, long now) {
         State st = state(h);
+        if (HiveMind.hushed(level, h)) return; // they hold their fire through the hush (rf217)
+        if (now == h.hushAt + com.jams.relicforge.core.blight.works.Notice.HUSH) {
+            // The hush ends: the chord comes back a semitone down, everything turned to you.
+            for (ServerPlayer p : level.players()) {
+                if (!p.blockPosition().closerThan(h.heart, h.radius() + 32)) continue;
+                level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(), net.minecraft.sounds.SoundSource.HOSTILE, 3f, 0.5f);
+                level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(), net.minecraft.sounds.SoundSource.HOSTILE, 3f, (float) (0.5 * Math.pow(2, 6 / 12.0)));
+                level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, net.minecraft.sounds.SoundSource.HOSTILE, 3f, 0.5f);
+            }
+        }
         if ((now + Math.floorMod(h.id, 20)) % 20 == 0) ward(level, h, st);
         int strain = h.strain(now);
         List<ServerPlayer> foes = foes(level, h, now);

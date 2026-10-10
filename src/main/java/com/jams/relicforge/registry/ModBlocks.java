@@ -552,12 +552,18 @@ public final class ModBlocks {
                     .isSuffocating((s, l, p) -> false).isValidSpawn((s, l, p, t) -> false).lightLevel(s -> 6)
                     .pushReaction(PushReaction.BLOCK).noLootTable()));
 
+    /** A specimen case (rf217): membrane round one of everything the Hive has eaten, in the Index. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightSpecimenBlock> BLIGHT_SPECIMEN = BLOCKS.register("blight_specimen",
+            () -> new com.jams.relicforge.blight.block.BlightSpecimenBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(1f, 2f).sound(SoundType.HONEY_BLOCK).noOcclusion().isViewBlocking((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false).lightLevel(s -> 5)));
+
     /** Every block of the Works' set that carries the Hive's aspect (for the colour handler). */
     public static java.util.List<Block> blightAspected() {
         return java.util.List.of(BLIGHT_PLATING.get(), BLIGHT_PILLAR.get(), BLIGHT_TRUSS.get(), BLIGHT_PIPE.get(), BLIGHT_MEMBRANE.get(),
                 BLIGHT_GLYPH.get(), BLIGHT_GRILLE.get(), BLIGHT_LENS.get(), BLIGHT_ROTOR.get(), BLIGHT_SLEEPER.get(),
                 BLIGHT_WARD.get(), BLIGHT_TURRET.get(), BLIGHT_MORTAR.get(), BLIGHT_PORT.get(), BLIGHT_THORN.get(), BLIGHT_TETHER.get(),
-                BLIGHT_SHIELD.get());
+                BLIGHT_SHIELD.get(), BLIGHT_SPECIMEN.get());
     }
 
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {

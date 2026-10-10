@@ -78,7 +78,7 @@ public class BlightLayer<T extends LivingEntity, M extends EntityModel<T>> exten
         }
 
         float[] glow = glow(look, e, partial, ageInTicks);
-        BlightTextures.Pair tex = skin == null ? null : BlightTextures.get(skin, look.stage());
+        BlightTextures.Pair tex = skin == null ? null : BlightTextures.get(skin, ClientBlight.skinStage(e.getId(), look.stage()));
         if (tex != null) {
             model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(tex.rot())), light, overlay, 1, 1, 1, 1);
             model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(tex.seams())), 0xF000F0, OverlayTexture.NO_OVERLAY, glow[0], glow[1], glow[2], 1);
@@ -303,6 +303,9 @@ public class BlightLayer<T extends LivingEntity, M extends EntityModel<T>> exten
             // Alerted: a flash runs through it, then it glares, steady and full, for the beat it stands frozen.
             double f = ClientBlight.alerted(e.getId(), e.level().getGameTime() + partial);
             if (f >= 0) k = f < 0.15 ? 1.0 + (1 - f / 0.15) * 0.6 : 1.0;
+            // Its Hive's hush (rf217): the light stops on the beat, low and still, then flares as it turns to you.
+            double hush = ClientHush.hushed(look.hive(), e.level().getGameTime() + partial);
+            if (hush >= 0) k = hush > 0.92 ? 1.6 : 0.3;
         }
         // Past full (the alert's flash) the light runs toward white rather than overflowing.
         double w = Math.max(0, k - 1), l = Math.min(1, k);

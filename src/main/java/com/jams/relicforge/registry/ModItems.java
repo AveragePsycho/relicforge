@@ -195,6 +195,7 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> BLIGHT_PORT = ITEMS.register("blight_port", () -> new BlockItem(ModBlocks.BLIGHT_PORT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_THORN = ITEMS.register("blight_thorn", () -> new BlockItem(ModBlocks.BLIGHT_THORN.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_TETHER = ITEMS.register("blight_tether", () -> new BlockItem(ModBlocks.BLIGHT_TETHER.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_SPECIMEN = ITEMS.register("blight_specimen", () -> new BlockItem(ModBlocks.BLIGHT_SPECIMEN.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_SHIELD = ITEMS.register("blight_shield", () -> new BlockItem(ModBlocks.BLIGHT_SHIELD.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_ROTOR = ITEMS.register("blight_rotor", () -> new BlockItem(ModBlocks.BLIGHT_ROTOR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_SLEEPER = ITEMS.register("blight_sleeper", () -> new BlockItem(ModBlocks.BLIGHT_SLEEPER.get(), new Item.Properties()));

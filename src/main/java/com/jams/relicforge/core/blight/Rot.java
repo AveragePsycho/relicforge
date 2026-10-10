@@ -38,6 +38,7 @@ public final class Rot {
      * @param seed the lattice's seed (per creature kind, so every cow of a Hive cracks alike)
      */
     public static Layers paint(int[] argb, int width, int height, int stage, long seed) {
+        if (stage >= Strain.SALVAGED) return salvage(argb, width, height, stage, seed);
         int st = Math.max(0, Math.min(Strain.HOLLOWED, stage));
         double cell = cellSize(width);
         int gw = (int) Math.ceil(width / cell) + 2, gh = (int) Math.ceil(height / cell) + 2;
@@ -91,6 +92,122 @@ public final class Rot {
             }
         }
         return new Layers(width, height, rot, seams);
+    }
+
+    // --- Salvaged (rf217) ----------------------------------------------------------------------------------------
+
+    /** The Works' block set's three tones (dark, mid, light) and the pale nacre of its inlay. */
+    static final int[] TONES = {0x1E1826, 0x362C44, 0x584C66};
+    static final int NACRE = 0xE6DDCB, CUT = 0x0C0910;
+
+    /**
+     * A body part the Blight uses, past Hollowed (the Works design section 6): the skin drained almost to grey, every
+     * cell cut free of the next, most cells hardened to bevelled plate in the block set's tones, lit seams round every
+     * plate, nacre glyph marks (part numbers) stamped on the largest plates and a nacre rim where the skin is cut (at
+     * the edges of its pieces). {@code stage} picks the role: {@link Strain#SALVAGED} a moving part (more of its skin
+     * left), {@link Strain#SALVAGED_PLATE} a structural one (mostly plate), {@link Strain#SALVAGED_SPECIMEN} the
+     * Index's specimen (cleanest: wider cuts, thinner seams, fewer plates).
+     */
+    public static Layers salvage(int[] argb, int width, int height, int stage, long seed) {
+        double hardShare = stage == Strain.SALVAGED_PLATE ? 0.88 : stage == Strain.SALVAGED_SPECIMEN ? 0.6 : 0.72;
+        // Bigger cells than the rot's, so its plates read as plates; cuts and seams a pixel or so wide at any size.
+        double cell = cellSize(width) * 1.6, px1 = Math.max(1, width / 64.0);
+        double cutWidth = (stage == Strain.SALVAGED_SPECIMEN ? 1.2 : 0.75) * px1, seamWidth = 1.1 * px1;
+        int gw = (int) Math.ceil(width / cell) + 2, gh = (int) Math.ceil(height / cell) + 2;
+        double[] px = new double[gw * gh], py = new double[gw * gh], hard = new double[gw * gh];
+        SeededRandom rng = new SeededRandom(seed ^ 0x5A17A6EDL);
+        for (int j = 0; j < gh; j++)
+            for (int i = 0; i < gw; i++) {
+                int k = j * gw + i;
+                px[k] = (i - 1 + rng.nextDouble(0.1, 0.9)) * cell;
+                py[k] = (j - 1 + rng.nextDouble(0.1, 0.9)) * cell;
+                hard[k] = rng.nextDouble();
+            }
+        // First pass: each pixel's cell and the gap to the next, and each cell's size.
+        int n = width * height;
+        int[] near = new int[n], second = new int[n];
+        double[] d1s = new double[n], gap = new double[n];
+        int[] area = new int[gw * gh];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++) {
+                int i = y * width + x;
+                near[i] = -1;
+                if ((argb[i] >>> 24) < 16) continue;
+                double fx = x + 0.5, fy = y + 0.5;
+                int gi = (int) (fx / cell) + 1, gj = (int) (fy / cell) + 1;
+                double d1 = Double.MAX_VALUE, d2 = Double.MAX_VALUE;
+                int a = -1, b = -1;
+                for (int dj = -1; dj <= 1; dj++)
+                    for (int di = -1; di <= 1; di++) {
+                        int ci = gi + di, cj = gj + dj;
+                        if (ci < 0 || cj < 0 || ci >= gw || cj >= gh) continue;
+                        int k = cj * gw + ci;
+                        double dx = fx - px[k], dy = fy - py[k], d = Math.sqrt(dx * dx + dy * dy);
+                        if (d < d1) { d2 = d1; b = a; d1 = d; a = k; } else if (d < d2) { d2 = d; b = k; }
+                    }
+                near[i] = a;
+                second[i] = b;
+                d1s[i] = d1;
+                gap[i] = d2 - d1;
+                area[a]++;
+            }
+        // The largest plates carry a glyph: about one in ten of them.
+        int plates = 0;
+        for (int k = 0; k < area.length; k++) if (area[k] > 0 && hard[k] < hardShare) plates++;
+        int[] sizes = new int[plates];
+        int m = 0;
+        for (int k = 0; k < area.length; k++) if (area[k] > 0 && hard[k] < hardShare) sizes[m++] = area[k];
+        java.util.Arrays.sort(sizes);
+        int glyphMin = plates == 0 ? Integer.MAX_VALUE : sizes[Math.max(0, plates - Math.max(2, plates / 10))];
+        int unit = Math.max(1, (int) Math.round(cell / 4));
+        int[] rot = new int[n], seams = new int[n];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++) {
+                int i = y * width + x, k = near[i];
+                if (k < 0) continue;
+                int src = argb[i], alpha = src >>> 24;
+                boolean hardened = hard[k] < hardShare;
+                boolean otherHard = second[i] >= 0 && hard[second[i]] < hardShare;
+                int out;
+                if (gap[i] < cutWidth) out = CUT; // every cell cut free of the next
+                else if (rim(argb, width, height, x, y)) out = NACRE; // the cut edge of a piece
+                else if (hardened) {
+                    // A plate: its tone, bevelled light up and left, dark down and right.
+                    int tone = (int) Math.floorMod(Double.doubleToLongBits(hard[k]) * 31 + k, 3);
+                    double bx = (x + 0.5 - px[k]) / cell, by = (y + 0.5 - py[k]) / cell, bevel = -(bx + by) * 0.707;
+                    int t = Math.max(0, Math.min(2, tone + (bevel > 0.3 ? 1 : bevel < -0.3 ? -1 : 0)));
+                    out = TONES[t];
+                    if (area[k] >= glyphMin && glyph(k, x - (int) Math.floor(px[k]), y - (int) Math.floor(py[k]), unit)) out = NACRE;
+                } else {
+                    int r = (src >> 16) & 255, g = (src >> 8) & 255, b = src & 255;
+                    double grey = (r + g + b) / 3.0 * 0.75;
+                    out = mix((clamp(r * 0.1 + grey * 0.9) << 16) | (clamp(g * 0.1 + grey * 0.9) << 8) | clamp(b * 0.1 + grey * 0.9), TONES[0], 0.3);
+                }
+                rot[i] = (alpha << 24) | (out & 0xFFFFFF);
+                // Light where plate meets what's left of the skin, just inside the cut.
+                if (out != CUT && hardened != otherHard && gap[i] < cutWidth + seamWidth) seams[i] = 0xFFFFFFFF;
+            }
+        return new Layers(width, height, rot, seams);
+    }
+
+    /** Whether a pixel is at the edge of a piece of skin (a clear pixel, or the image's edge, beside it). */
+    private static boolean rim(int[] argb, int w, int h, int x, int y) {
+        int[][] ds = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int[] d : ds) {
+            int nx = x + d[0], ny = y + d[1];
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            if ((argb[ny * w + nx] >>> 24) < 16) return true;
+        }
+        return false;
+    }
+
+    /** A plate's glyph: a 3 by 3 mark of its own (from its cell), {@code unit} pixels a stroke, set round the cell's middle. */
+    private static boolean glyph(int cell, int dx, int dy, int unit) {
+        int gx = Math.floorDiv(dx, unit) + 1, gy = Math.floorDiv(dy, unit) + 1;
+        if (gx < 0 || gy < 0 || gx > 2 || gy > 2) return false;
+        int bits = 0x1FF & (int) ((cell * 0x9E3779B1L) >>> 7);
+        bits |= 0x10; // the middle stroke, always
+        return ((bits >> (gy * 3 + gx)) & 1) != 0;
     }
 
     static int mix(int a, int b, double t) {

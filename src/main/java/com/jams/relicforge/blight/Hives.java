@@ -100,6 +100,8 @@ public final class Hives extends SavedData {
         boolean seersPlaced;
         long kitAt;
         final List<net.minecraft.world.item.ItemStack> hoard = new ArrayList<>();
+        /** Players who died in its territory (rf217), newest first: their effigies stand in the Index's cases. */
+        final Deque<CompoundTag> effigies = new ArrayDeque<>();
         /** Its Works so far (rf208), in the order it builds them. */
         final java.util.EnumMap<com.jams.relicforge.core.blight.works.HivePlan.Kind, HiveWorks.Work> works =
                 new java.util.EnumMap<>(com.jams.relicforge.core.blight.works.HivePlan.Kind.class);
@@ -108,6 +110,8 @@ public final class Hives extends SavedData {
         /** Its Hive Lord (null: none), when it may grow the next, and when its Lord was last seen (not saved). */
         java.util.UUID lord;
         long lordDue, lordSeen;
+        /** When it last hushed for someone it noticed (rf217; not saved). */
+        long hushAt = Long.MIN_VALUE / 2;
         /** Whether its Lord is by its Heart, warding it (not saved; looked at every few seconds). */
         boolean lordWards;
 
@@ -188,6 +192,9 @@ public final class Hives extends SavedData {
             ListTag hd = new ListTag();
             for (net.minecraft.world.item.ItemStack st : hoard) hd.add(st.save(new CompoundTag()));
             t.put("Hoard", hd);
+            ListTag ef = new ListTag();
+            ef.addAll(effigies);
+            t.put("Effigies", ef);
             return t;
         }
 
@@ -210,6 +217,7 @@ public final class Hives extends SavedData {
             h.seersPlaced = t.getBoolean("SeersPlaced");
             h.kitAt = t.getLong("KitAt");
             for (Tag st : t.getList("Hoard", Tag.TAG_COMPOUND)) h.hoard.add(net.minecraft.world.item.ItemStack.of((CompoundTag) st));
+            for (Tag e : t.getList("Effigies", Tag.TAG_COMPOUND)) h.effigies.addLast((CompoundTag) e);
             return h;
         }
     }
@@ -503,6 +511,12 @@ public final class Hives extends SavedData {
         LivingEntity victim = event.getEntity();
         if (!(victim.level() instanceof ServerLevel level)) return;
         if (victim instanceof MutantFacsimile) unlock(level);
+        if (victim instanceof ServerPlayer pl && !pl.isSpectator()) {
+            // A player who dies in a territory joins its specimens (rf217): an effigy in their armour, in its Index.
+            Hive in = of(level).at(pl.getX(), pl.getY(), pl.getZ());
+            if (in != null) effigy(level, in, pl);
+            return;
+        }
         if (!(victim instanceof Mob mob) || Blight.get(mob) != null || !Blight.canTake(mob) || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
         Entity killer = event.getSource().getEntity();
         Blight.State ks = killer instanceof Mob k ? Blight.get(k) : null;
@@ -528,6 +542,26 @@ public final class Hives extends SavedData {
         h.food += HiveGrowth.food(mob.getMaxHealth());
         hs.setDirty();
         level.playSound(null, at, SoundEvents.WOOL_PLACE, SoundSource.HOSTILE, 1, 0.5f);
+    }
+
+    /** How many effigies a Hive keeps (rf217). */
+    static final int EFFIGIES = 3;
+
+    private static void effigy(ServerLevel level, Hive h, ServerPlayer pl) {
+        CompoundTag e = new CompoundTag();
+        e.putString("Name", pl.getGameProfile().getName());
+        e.putUUID("Id", pl.getUUID());
+        ListTag armour = new ListTag();
+        for (net.minecraft.world.item.ItemStack s : pl.getInventory().armor) {
+            net.minecraft.world.item.ItemStack c = s.copy();
+            c.setCount(1);
+            armour.add(c.save(new CompoundTag()));
+        }
+        e.put("Armour", armour);
+        h.effigies.removeIf(o -> o.hasUUID("Id") && o.getUUID("Id").equals(pl.getUUID()));
+        h.effigies.addFirst(e);
+        while (h.effigies.size() > EFFIGIES) h.effigies.removeLast();
+        of(level).setDirty();
     }
 
     private static BlockPos cocoonSpot(ServerLevel level, BlockPos feet) {

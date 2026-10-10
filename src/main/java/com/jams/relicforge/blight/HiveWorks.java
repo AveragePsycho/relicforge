@@ -483,6 +483,7 @@ public final class HiveWorks {
             case PORT -> ModBlocks.BLIGHT_PORT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case THORN -> ModBlocks.BLIGHT_THORN.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case TETHER -> ModBlocks.BLIGHT_TETHER.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case SPECIMEN -> ModBlocks.BLIGHT_SPECIMEN.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case CUT, AIR -> Blocks.AIR.defaultBlockState();
         };
     }
@@ -506,7 +507,8 @@ public final class HiveWorks {
     static boolean guarded(ServerLevel level, BlockPos pos, BlockState s) {
         return s.is(ModBlocks.BLIGHT_HEART.get()) || s.is(ModBlocks.BLIGHT_SEAL.get()) || s.is(ModBlocks.BLIGHT_KNOT.get())
                 || s.is(ModBlocks.BLIGHT_COCOON.get()) || s.is(ModBlocks.BLIGHT_SHIELD.get())
-                || (level.getBlockEntity(pos) != null && !s.is(ModBlocks.BLIGHT_ROTOR.get()) && !s.is(ModBlocks.BLIGHT_WARD.get()) && !s.is(ModBlocks.BLIGHT_TURRET.get()))
+                || (level.getBlockEntity(pos) != null && !s.is(ModBlocks.BLIGHT_ROTOR.get()) && !s.is(ModBlocks.BLIGHT_WARD.get()) && !s.is(ModBlocks.BLIGHT_TURRET.get())
+                    && !s.is(ModBlocks.BLIGHT_SPECIMEN.get()))
                 || s.getDestroySpeed(level, pos) < 0;
     }
 
@@ -525,7 +527,7 @@ public final class HiveWorks {
     static boolean works(BlockState s) {
         return BlightBlocks.fabric(s) || s.is(ModBlocks.BLIGHT_STRUT.get()) || s.is(ModBlocks.BLIGHT_GANTRY.get())
                 || s.is(ModBlocks.BLIGHT_PIPE.get()) || s.is(ModBlocks.BLIGHT_MEMBRANE.get()) || s.is(ModBlocks.BLIGHT_LENS.get())
-                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get()) || defence(s);
+                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get()) || s.is(ModBlocks.BLIGHT_SPECIMEN.get()) || defence(s);
     }
 
     /** Whether a block is one of the defences (rf214). */
@@ -638,10 +640,53 @@ public final class HiveWorks {
             level.sendParticles(ParticleTypes.END_ROD, c.getX() + 0.5, c.getY() + top + 6, c.getZ() + 0.5, 2, 0.4, 0.4, 0.4, 0.02);
         }
         Work index = h.works.get(HivePlan.Kind.INDEX);
+        if (index != null && index.stood && now % 200 == 0) specimens(level, h);
         if (index != null && index.ready() && !h.hoard.isEmpty()) {
             BlockPos c = indexCourt(h);
             if (c != null) level.sendParticles(dust(h), c.getX() + 0.5, c.getY() + 3.5, c.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
         }
+    }
+
+    /**
+     * Fills the Index's cases (rf217): the players who died in its territory first, then one of each kind it has eaten,
+     * newest first; the rest stand empty. A broken Index has forgotten them all.
+     */
+    private static void specimens(ServerLevel level, Hives.Hive h) {
+        List<BlockPos> cases = parts(level, h, Part.SPECIMEN);
+        List<String> kinds = h.remembered();
+        List<CompoundTag> effigies = HiveWorks.indexDown(h) ? List.of() : new ArrayList<>(h.effigies);
+        int k = 0;
+        for (BlockPos c : cases) {
+            if (!level.isLoaded(c) || !(level.getBlockEntity(c) instanceof com.jams.relicforge.blight.block.BlightSpecimenBlockEntity be)) continue;
+            if (k < effigies.size()) {
+                CompoundTag e = effigies.get(k);
+                List<net.minecraft.world.item.ItemStack> armour = new ArrayList<>();
+                for (net.minecraft.nbt.Tag t : e.getList("Armour", net.minecraft.nbt.Tag.TAG_COMPOUND))
+                    armour.add(net.minecraft.world.item.ItemStack.of((CompoundTag) t));
+                be.holdPlayer(e.getString("Name"), e.getUUID("Id"), armour, h.aspect.colour);
+            } else {
+                int i = k - effigies.size();
+                be.hold(i < kinds.size() ? kinds.get(i) : "", h.aspect.colour);
+            }
+            k++;
+        }
+    }
+
+    /** A Hive has noticed someone (rf217): its Foundry starts printing something their size, if it is idle. */
+    static void studyPrint(ServerLevel level, Hives.Hive h) {
+        Work w = h.works.get(HivePlan.Kind.FOUNDRY);
+        if (w == null || !w.ready() || w.printing > 0) return;
+        String type = "minecraft:zombie";
+        for (String k : h.remembered()) {
+            var t = EntityType.byString(k).orElse(null);
+            if (t != null && t.getHeight() >= 1.5f && t.getHeight() <= 2.3f && t.getWidth() <= 0.9f) {
+                type = k;
+                break;
+            }
+        }
+        w.printType = type;
+        w.printing = HivePlan.PRINT_TICKS;
+        Hives.of(level).setDirty();
     }
 
     private static void print(ServerLevel level, Hives hs, Hives.Hive h, HivePlan.Plan p, Work w, long now, int strain) {

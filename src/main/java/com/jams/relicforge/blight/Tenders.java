@@ -462,6 +462,8 @@ public final class Tenders {
         boolean fresh = !st.noticed.containsKey(p.getUUID());
         st.noticed.put(p.getUUID(), now + 1200);
         if (!fresh) return;
+        // The moment it notices (rf217): everything stops for two beats, then turns on them.
+        if (now - h.hushAt > com.jams.relicforge.core.blight.works.Notice.AGAIN) HiveMind.hush(level, h, p);
         int strain = h.strain(now);
         List<BlightTender> awake = awake(level, h);
         int room = Math.max(4, Math.round(Tender.awakeCap(strain) * (1 - 0.25f * BlightLoad.tier()))) - awake.size();
@@ -533,6 +535,13 @@ public final class Tenders {
 
     public static void think(ServerLevel level, BlightTender t) {
         long now = level.getGameTime();
+        Hives.Hive mine = Hives.of(level).byId(t.hive);
+        if (mine != null && HiveMind.hushed(level, mine)) {
+            // Its Hive's hush (rf217): it stops mid-step with everything else.
+            t.getNavigation().stop();
+            t.setDeltaMovement(0, Math.min(0, t.getDeltaMovement().y), 0);
+            return;
+        }
         if (t.folding() != 0) {
             t.getNavigation().stop();
             if (!t.foldDone()) return;

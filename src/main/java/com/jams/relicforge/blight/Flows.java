@@ -32,6 +32,7 @@ public final class Flows {
 
     /** Every tick, for a watched Hive: sets the pulses off, each Work on its own beat. */
     static void tick(ServerLevel level, Hives.Hive h, long now) {
+        if (HiveMind.hushed(level, h)) return; // nothing moves in the hush (rf217)
         for (HiveWorks.Work w : h.works.values()) {
             if (w.kind() == HivePlan.Kind.APEX || !w.ready()) continue;
             long phase = now + w.kind().ordinal() * 7L;

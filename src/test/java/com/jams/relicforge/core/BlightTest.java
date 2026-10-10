@@ -87,6 +87,48 @@ class BlightTest {
     }
 
     @Test
+    void salvagedSkinsArePlatedGreyAndLit() {
+        // rf217: past Hollowed, the parts the Blight uses: almost no colour left, plates in the block set's tones,
+        // some light, and a structural part more plated than a specimen.
+        int w = 64, h = 64;
+        int[] skin = new int[w * h];
+        for (int i = 0; i < skin.length; i++) skin[i] = 0xFF8B5A2B;
+        for (int i = 0; i < w; i++) skin[i] = 0;
+        // A flat skin drains to one flat grey, so anything else is plate, cut, rim or glyph.
+        java.util.Map<Integer, Integer> counts = new java.util.HashMap<>();
+        for (int c : Rot.paint(skin, w, h, Strain.SALVAGED_SPECIMEN, 11).rot()) if (c != 0) counts.merge(c, 1, Integer::sum);
+        int skinGrey = java.util.Collections.max(counts.entrySet(), java.util.Map.Entry.comparingByValue()).getKey();
+        double[] plated = new double[3];
+        int[] stages = {Strain.SALVAGED, Strain.SALVAGED_PLATE, Strain.SALVAGED_SPECIMEN};
+        for (int k = 0; k < 3; k++) {
+            Rot.Layers l = Rot.paint(skin, w, h, stages[k], 11);
+            int seams = 0;
+            for (int i = w; i < skin.length; i++) {
+                int c = l.rot()[i];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                assertTrue(r - b < 60, "drained of colour: " + Integer.toHexString(c));
+                if (c != skinGrey) plated[k]++;
+                if (l.seams()[i] != 0) seams++;
+            }
+            assertEquals(0, l.rot()[0] >>> 24, "clear stays clear");
+            assertTrue(seams > 0 && seams < skin.length / 3, "some light: " + seams);
+        }
+        assertTrue(plated[1] > plated[2], "structural more plated than a specimen");
+    }
+
+    @Test
+    void aNoticeHushesThenQuickens() {
+        long s = 1000;
+        assertEquals(500, com.jams.relicforge.core.blight.works.Notice.clock(500, s), 1e-9);
+        assertEquals(s, com.jams.relicforge.core.blight.works.Notice.clock(s + 40, s), 1e-9);
+        double after = com.jams.relicforge.core.blight.works.Notice.clock(s + com.jams.relicforge.core.blight.works.Notice.HUSH + 10, s);
+        assertEquals(s + 10 * com.jams.relicforge.core.blight.works.Notice.FAST, after, 1e-9);
+        // Never a jump: just before and after the fast spell ends.
+        double end = s + com.jams.relicforge.core.blight.works.Notice.HUSH + com.jams.relicforge.core.blight.works.Notice.FAST_FOR;
+        assertEquals(com.jams.relicforge.core.blight.works.Notice.clock(end - 1e-6, s), com.jams.relicforge.core.blight.works.Notice.clock(end, s), 1e-3);
+    }
+
+    @Test
     void aHiveBeatsInUnison() {
         for (long t = 0; t < 200; t++) {
             double v = Rot.beat(t, 0, 99, 40);

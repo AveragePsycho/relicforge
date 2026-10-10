@@ -58,6 +58,8 @@ public final class ClientRegistration {
         // The defences (rf214): the Ward's beams, the turrets' heads.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_WARD.get(),
                 com.jams.relicforge.client.blight.WardRenderer::new);
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_SPECIMEN.get(),
+                com.jams.relicforge.client.blight.SpecimenRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_TURRET.get(),
                 com.jams.relicforge.client.blight.TurretRenderer::new);
     }
