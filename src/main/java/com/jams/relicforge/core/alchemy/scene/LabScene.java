@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What an alchemy lab stage draws inside its panel (rf207), on a {@link Canvas} so the same pictures show on screen
+ * What an alchemy lab stage draws inside its panel (rf209), on a {@link Canvas} so the same pictures show on screen
  * ({@code client.alchemy.LabScreen} through {@code GuiCanvas}) and in offline previews ({@code tools/ui_preview/
  * LabPreview}). A scene owns its game and the animation around it: the screen feeds it input, calls {@link #tick}
  * twenty times a second, plays the sounds the tick asks for ({@link #cues}), and draws it.

@@ -107,6 +107,7 @@ public final class RelicCommand {
                                 .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
                                         .executes(c -> blightHive(c, IntegerArgumentType.getInteger(c, "strain")))))
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
+                        .then(Commands.literal("works").executes(RelicCommand::blightWorks))
                         .then(Commands.literal("lord").executes(RelicCommand::blightLord))
                         .then(Commands.literal("warden").executes(RelicCommand::blightWarden))
                         .then(Commands.literal("sovereign")
@@ -451,6 +452,16 @@ public final class RelicCommand {
         return 1;
     }
 
+    private static String works(com.jams.relicforge.blight.Hives.Hive h) {
+        StringBuilder b = new StringBuilder();
+        for (var w : h.works()) {
+            b.append(b.length() == 0 ? ", Works: " : ", ").append(w.kind().name().toLowerCase(java.util.Locale.ROOT));
+            if (!w.stood()) b.append(" (building)");
+            else b.append(" ").append(Math.round(w.health() * 100)).append("%").append(w.ready() ? "" : " (stopped)");
+        }
+        return b.toString();
+    }
+
     private static int blightHives(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         var hives = com.jams.relicforge.blight.Hives.of(player.serverLevel()).all();
@@ -460,9 +471,24 @@ public final class RelicCommand {
         for (var h : hives) {
             int d = (int) Math.sqrt(h.heart.distSqr(player.blockPosition()));
             c.getSource().sendSuccess(() -> Component.literal("  " + h.heart.toShortString() + ", " + d + " blocks: " + h.aspect.id()
-                    + ", strain " + h.strain(now) + ", fed " + h.food() + ", territory " + h.radius()), false);
+                    + ", strain " + h.strain(now) + ", fed " + h.food() + ", territory " + h.radius() + works(h)), false);
         }
         return hives.size();
+    }
+
+    /** Builds the nearest Hive's Works now, as far as it may have them (rf208). */
+    private static int blightWorks(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var h = com.jams.relicforge.blight.Hives.of(player.serverLevel()).nearest(player.blockPosition());
+        if (h == null) {
+            c.getSource().sendFailure(Component.literal("No Hive here"));
+            return 0;
+        }
+        int set = com.jams.relicforge.blight.HiveWorks.finish(player.serverLevel(), h);
+        StringBuilder b = new StringBuilder();
+        for (var w : h.works()) b.append(" ").append(w.kind().name().toLowerCase(java.util.Locale.ROOT)).append(w.stood() ? "" : " (unfinished)");
+        c.getSource().sendSuccess(() -> Component.literal("Set " + set + " blocks; Works:" + (b.length() == 0 ? " none" : b)), true);
+        return set;
     }
 
     private static int blightLord(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

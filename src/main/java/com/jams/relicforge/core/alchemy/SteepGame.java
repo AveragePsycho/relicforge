@@ -19,7 +19,7 @@ public final class SteepGame {
     public static final int LIMIT = 900;
     /** Ticks for the colour to go once round the wheel (calm brew). */
     public static final double CYCLE = 150;
-    /** The window's heart, as a share of the tolerance: a drop in here is perfect and knocks the foam down (rf207). */
+    /** The window's heart, as a share of the tolerance: a drop in here is perfect and knocks the foam down (rf209). */
     public static final double PERFECT = 0.35, PERFECT_CALM = 0.2;
     /** Foam past this and the pot is about to boil over. */
     public static final double FOAM_WARN = 0.75;

@@ -1,0 +1,471 @@
+package com.jams.relicforge.blight;
+
+import com.jams.relicforge.blight.block.BlightBlocks;
+import com.jams.relicforge.core.blight.works.HiveLayout;
+import com.jams.relicforge.core.blight.works.HivePlan;
+import com.jams.relicforge.core.blight.works.Part;
+import com.jams.relicforge.core.blight.works.Shape;
+import com.jams.relicforge.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.phys.AABB;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A Hive's Works in the world (rf208; part 4, the Works, step 2; project file blight/blight-works-design.md sections 3,
+ * 4 and 7). Each Hive lays out its plan ({@link HivePlan}, seeded by its id) round its Heart: the Apex over the Heart,
+ * then the Siphon, then the Foundry, each on a terrace cut level into the land, joined to the Apex by conduits on
+ * struts. A builder sweeps each Work's blocks bottom up a few at a time, raising each as a truss scaffold first and
+ * then making it what it is; it keeps sweeping after, so what you break grows back. A Work does its job while it
+ * stands mostly whole: the Siphon feeds the Hive from the ground, the Foundry prints its creatures.
+ *
+ * <p>Nothing is logged block by block: the plan is pure, so a Work's blocks are worked out again whenever they are
+ * needed (to build, to regrow, to come down with the Hive).
+ */
+public final class HiveWorks {
+    private HiveWorks() {}
+
+    /** Blocks the builder may set each sweep step (every 10 ticks), and cells it may look at per Work. */
+    static final int PLACE = 12, LOOK = 400;
+
+    /** One Work's progress, saved with its Hive. */
+    public static final class Work {
+        final HivePlan.Kind kind;
+        /** Its terrace floor's height from the Heart (the Apex's is 0). */
+        final int y;
+        /** The Apex: the strain its shape was drawn at. */
+        int shapeStrain;
+        /** Whether it has stood whole once (the next Work waits on it), and the share of it standing at the last sweep. */
+        boolean stood;
+        float health;
+        /** When it next does its job; the Foundry: ticks left on the creature it is printing, and what it is. */
+        long jobAt;
+        int printing;
+        String printType = "";
+        /** Where the sweep is, and its tally (not saved: a fresh sweep starts after a reload). */
+        int cursor, placed, right, solid;
+
+        Work(HivePlan.Kind kind, int y) {
+            this.kind = kind;
+            this.y = y;
+        }
+
+        public HivePlan.Kind kind() {
+            return kind;
+        }
+
+        public boolean stood() {
+            return stood;
+        }
+
+        public float health() {
+            return health;
+        }
+
+        /** Whether it is doing its job: it has stood, and stands mostly whole now. */
+        public boolean ready() {
+            return stood && health >= HivePlan.READY_HEALTH;
+        }
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putString("Kind", kind.name());
+            t.putInt("Y", y);
+            t.putInt("ShapeStrain", shapeStrain);
+            t.putBoolean("Stood", stood);
+            t.putFloat("Health", health);
+            t.putLong("JobAt", jobAt);
+            t.putInt("Printing", printing);
+            t.putString("PrintType", printType);
+            return t;
+        }
+
+        static Work load(CompoundTag t) {
+            HivePlan.Kind k;
+            try {
+                k = HivePlan.Kind.valueOf(t.getString("Kind"));
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+            Work w = new Work(k, t.getInt("Y"));
+            w.shapeStrain = t.getInt("ShapeStrain");
+            w.stood = t.getBoolean("Stood");
+            w.health = t.getFloat("Health");
+            w.jobAt = t.getLong("JobAt");
+            w.printing = t.getInt("Printing");
+            w.printType = t.getString("PrintType");
+            return w;
+        }
+    }
+
+    /** A cell of a Work, from the Heart. */
+    record Cell(int x, int y, int z, Part part) {}
+
+    private static final Map<Long, HivePlan.Plan> PLANS = new HashMap<>();
+    private static final Map<String, List<Cell>> CELLS = new HashMap<>();
+
+    public static HivePlan.Plan plan(Hives.Hive h) {
+        return PLANS.computeIfAbsent(h.id, HivePlan::plan);
+    }
+
+    private static String key(Hives.Hive h, Work w) {
+        return h.id + ":" + w.kind + ":" + w.y + ":" + (w.kind == HivePlan.Kind.APEX ? HivePlan.apexStage(w.shapeStrain) : 0);
+    }
+
+    /**
+     * A Work's cells from the Heart: its shape on its terrace and, for the outer Works, its conduit from the Apex (a
+     * trench cut over it, struts under it down to the ground).
+     */
+    static List<Cell> cells(ServerLevel level, Hives.Hive h, Work w) {
+        String k = key(h, w);
+        List<Cell> got = CELLS.get(k);
+        if (got != null) return got;
+        HivePlan.Plan p = plan(h);
+        HivePlan.Site s = p.site(w.kind);
+        List<Cell> out = new ArrayList<>();
+        for (Shape.Cell c : HiveLayout.shape(p, w.kind, w.shapeStrain).cells()) out.add(new Cell(s.x() + c.x(), w.y + c.y(), s.z() + c.z(), c.part()));
+        if (w.kind != HivePlan.Kind.APEX) {
+            List<int[]> pipe = HiveLayout.conduit(p, s, w.y);
+            for (int[] c : pipe) {
+                // Struts down to the ground (through any it has already set), found in the world.
+                for (int y = c[1] - 1; y > c[1] - 24; y--) {
+                    BlockPos q = h.heart.offset(c[0], y, c[2]);
+                    if (!level.isLoaded(q)) break;
+                    BlockState b = level.getBlockState(q);
+                    if (!b.is(ModBlocks.BLIGHT_STRUT.get()) && !b.isAir() && !b.canBeReplaced()) break;
+                    out.add(new Cell(c[0], y, c[2], Part.STRUT));
+                }
+                out.add(new Cell(c[0], c[1], c[2], Part.PIPE));
+                for (int y = c[1] + 1; y <= c[1] + 3; y++) out.add(new Cell(c[0], y, c[2], Part.CUT));
+            }
+        }
+        out.sort(java.util.Comparator.comparingInt(Cell::y));
+        List<Cell> fixed = List.copyOf(out);
+        CELLS.put(k, fixed);
+        return fixed;
+    }
+
+    // --- growing ------------------------------------------------------------------------------------------------
+
+    /** Every 10 ticks: starts the next Work when it may, regrows the Apex to its strain, and sweeps a little of each. */
+    static void build(ServerLevel level, Hives hs, Hives.Hive h, long now) {
+        int strain = h.strain(now);
+        HivePlan.Plan p = plan(h);
+        for (HivePlan.Kind k : HivePlan.Kind.values()) {
+            if (h.works.containsKey(k)) continue;
+            Work apex = h.works.get(HivePlan.Kind.APEX), siphon = h.works.get(HivePlan.Kind.SIPHON);
+            if (!HivePlan.mayStart(k, apex != null && apex.stood, siphon != null && siphon.stood, h.food)) break;
+            Work w = start(level, h, p, k, strain, now);
+            if (w == null) break;
+            h.works.put(k, w);
+            hs.setDirty();
+        }
+        Work apex = h.works.get(HivePlan.Kind.APEX);
+        if (apex != null && HivePlan.apexStage(apex.shapeStrain) != HivePlan.apexStage(strain)) regrow(level, hs, h, apex, strain);
+        int[] budget = {PLACE};
+        for (Work w : h.works.values()) sweep(level, hs, h, w, budget, LOOK);
+    }
+
+    /** Lays a Work out: its terrace's height from the ground under it. Null if that ground isn't loaded yet. */
+    private static Work start(ServerLevel level, Hives.Hive h, HivePlan.Plan p, HivePlan.Kind k, int strain, long now) {
+        HivePlan.Site s = p.site(k);
+        int reach = Shape.reach(p.order(), s.radius());
+        for (int[] c : new int[][]{{-reach, -reach}, {reach, -reach}, {-reach, reach}, {reach, reach}}) {
+            if (!level.isLoaded(h.heart.offset(s.x() + c[0], 0, s.z() + c[1]))) return null;
+        }
+        Work w = new Work(k, HiveLayout.terraceY(p, s, (x, z) -> ground(level, h.heart, x, z)));
+        w.shapeStrain = strain;
+        w.jobAt = now + (k == HivePlan.Kind.SIPHON ? HivePlan.SIPHON_EVERY : HivePlan.FOUNDRY_EVERY);
+        level.playSound(null, h.heart.offset(s.x(), w.y, s.z()), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2, 0.4f);
+        return w;
+    }
+
+    /** The top of the ground at (x, z) from the Heart, as a height from it: the first standing place down from above it. */
+    static int ground(ServerLevel level, BlockPos heart, int x, int z) {
+        for (int y = 20; y >= -20; y--) {
+            BlockPos p = heart.offset(x, y, z);
+            BlockState b = level.getBlockState(p);
+            if (b.isAir() || b.canBeReplaced() || b.is(BlockTags.LEAVES) || b.is(BlockTags.LOGS)) continue;
+            return y;
+        }
+        return -1;
+    }
+
+    /** The Apex's strain has moved it to a new shape: what the old one had that the new one hasn't comes down. */
+    private static void regrow(ServerLevel level, Hives hs, Hives.Hive h, Work apex, int strain) {
+        List<Cell> old = cells(level, h, apex);
+        CELLS.remove(key(h, apex));
+        apex.shapeStrain = strain;
+        java.util.Set<Long> keep = new java.util.HashSet<>();
+        for (Cell c : cells(level, h, apex)) if (c.part.built) keep.add(Shape.key(c.x, c.y, c.z));
+        for (Cell c : old) if (c.part.built && !keep.contains(Shape.key(c.x, c.y, c.z))) hs.recede(h.heart.offset(c.x, c.y, c.z));
+        apex.cursor = 0;
+        apex.placed = apex.right = apex.solid = 0;
+        hs.setDirty();
+    }
+
+    /**
+     * Looks at up to {@code look} of a Work's cells from where its sweep is, setting what is missing (from the shared
+     * {@code budget}). At the end of a sweep: it has stood if the sweep set nothing, and its health is the share of
+     * its blocks that were right.
+     */
+    private static void sweep(ServerLevel level, Hives hs, Hives.Hive h, Work w, int[] budget, int look) {
+        List<Cell> cells = cells(level, h, w);
+        boolean hold = Holds.of(level.getServer()).of(h.id) != null;
+        int aspect = h.aspect.ordinal();
+        BlockPos last = null;
+        for (int n = 0; n < look && budget[0] > 0; n++) {
+            if (w.cursor >= cells.size()) {
+                boolean was = w.stood;
+                if (w.placed == 0) w.stood = true;
+                w.health = w.solid == 0 ? 1 : w.right / (float) w.solid;
+                w.cursor = 0;
+                w.placed = w.right = w.solid = 0;
+                if (w.stood && !was) stood(level, h, w);
+                hs.setDirty();
+                break;
+            }
+            Cell c = cells.get(w.cursor);
+            BlockPos pos = h.heart.offset(c.x, c.y, c.z);
+            if (!level.isLoaded(pos)) return;
+            w.cursor++;
+            if (hold && w.kind == HivePlan.Kind.APEX && Holds.inShaft(h.heart, pos)) continue; // the way down to its Hold
+            if (pos.equals(h.heart)) continue;
+            BlockState s = level.getBlockState(pos);
+            switch (c.part) {
+                case CUT, AIR -> {
+                    boolean clear = natural(level, pos, s) || (c.part == Part.AIR && (works(s) && !s.is(ModBlocks.BLIGHT_CHITIN.get())
+                            && !s.is(ModBlocks.BLIGHT_COMB.get()) || s.is(ModBlocks.BLIGHT_VEIN.get())));
+                    if (clear && !s.isAir() && s.getFluidState().isEmpty()) {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        budget[0]--;
+                        w.placed++;
+                    }
+                }
+                case FILL -> {
+                    if (s.isAir() || s.canBeReplaced()) {
+                        level.setBlock(pos, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState(), 3);
+                        budget[0]--;
+                        w.placed++;
+                    }
+                }
+                default -> {
+                    if (guarded(level, pos, s)) continue;
+                    w.solid++;
+                    BlockState want = block(c.part, aspect);
+                    if (same(s, want)) {
+                        w.right++;
+                        continue;
+                    }
+                    BlockState put = c.part.scaffolded() && !s.is(ModBlocks.BLIGHT_TRUSS.get())
+                            ? ModBlocks.BLIGHT_TRUSS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect) : want;
+                    level.setBlock(pos, Block.updateFromNeighbourShapes(put, level, pos), 3);
+                    budget[0]--;
+                    w.placed++;
+                    last = pos;
+                }
+            }
+        }
+        if (last != null) {
+            level.playSound(null, last, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.HOSTILE, 0.6f, 0.5f + level.getRandom().nextFloat() * 0.3f);
+            level.sendParticles(dust(h), last.getX() + 0.5, last.getY() + 0.5, last.getZ() + 0.5, 6, 0.4, 0.4, 0.4, 0);
+        }
+    }
+
+    /** A Work has stood whole for the first time. */
+    private static void stood(ServerLevel level, Hives.Hive h, Work w) {
+        HivePlan.Site s = plan(h).site(w.kind);
+        level.playSound(null, h.heart.offset(s.x(), w.y + 4, s.z()), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3, 0.4f);
+    }
+
+    /** The block a Part is, in the Hive's aspect. */
+    static BlockState block(Part p, int aspect) {
+        return switch (p) {
+            case CHITIN, FILL -> ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+            case PLATE -> ModBlocks.BLIGHT_PLATING.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case PILLAR -> pillar(Direction.Axis.Y, aspect);
+            case PILLAR_X -> pillar(Direction.Axis.X, aspect);
+            case PILLAR_Z -> pillar(Direction.Axis.Z, aspect);
+            case GLYPH -> ModBlocks.BLIGHT_GLYPH.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case GRILLE -> ModBlocks.BLIGHT_GRILLE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case TRUSS -> ModBlocks.BLIGHT_TRUSS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case COMB -> ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case PIPE -> ModBlocks.BLIGHT_PIPE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case MEMBRANE -> ModBlocks.BLIGHT_MEMBRANE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case LENS -> ModBlocks.BLIGHT_LENS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case ROTOR -> ModBlocks.BLIGHT_ROTOR.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
+                    .setValue(BlockStateProperties.AXIS, Direction.Axis.Y);
+            case STRUT -> ModBlocks.BLIGHT_STRUT.get().defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y);
+            case STRUT_X -> ModBlocks.BLIGHT_STRUT.get().defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X);
+            case STRUT_Z -> ModBlocks.BLIGHT_STRUT.get().defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z);
+            case GANTRY -> ModBlocks.BLIGHT_GANTRY.get().defaultBlockState().setValue(BlockStateProperties.HALF, Half.BOTTOM);
+            case GANTRY_TOP -> ModBlocks.BLIGHT_GANTRY.get().defaultBlockState().setValue(BlockStateProperties.HALF, Half.TOP);
+            case CUT, AIR -> Blocks.AIR.defaultBlockState();
+        };
+    }
+
+    private static BlockState pillar(Direction.Axis axis, int aspect) {
+        return ModBlocks.BLIGHT_PILLAR.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect).setValue(BlockStateProperties.AXIS, axis);
+    }
+
+    /** Whether a block already is what a cell wants (its connections and colour aside). */
+    private static boolean same(BlockState s, BlockState want) {
+        if (!s.is(want.getBlock())) return false;
+        if (want.hasProperty(BlockStateProperties.AXIS) && s.getValue(BlockStateProperties.AXIS) != want.getValue(BlockStateProperties.AXIS)) return false;
+        return !want.hasProperty(BlockStateProperties.HALF) || s.getValue(BlockStateProperties.HALF) == want.getValue(BlockStateProperties.HALF);
+    }
+
+    /** What the builder never touches: the Heart, seals, knots, cocoons, anything with a block entity, the unbreakable. */
+    private static boolean guarded(ServerLevel level, BlockPos pos, BlockState s) {
+        return s.is(ModBlocks.BLIGHT_HEART.get()) || s.is(ModBlocks.BLIGHT_SEAL.get()) || s.is(ModBlocks.BLIGHT_KNOT.get())
+                || s.is(ModBlocks.BLIGHT_COCOON.get()) || (level.getBlockEntity(pos) != null && !s.is(ModBlocks.BLIGHT_ROTOR.get()))
+                || s.getDestroySpeed(level, pos) < 0;
+    }
+
+    /** Natural ground a terrace or a trench may cut away: rock, earth, sand, plants, trees, snow. Never anything built. */
+    static boolean natural(ServerLevel level, BlockPos pos, BlockState s) {
+        if (level.getBlockEntity(pos) != null) return false;
+        return s.canBeReplaced() || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER) || s.is(BlockTags.DIRT)
+                || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.END_STONE) || s.is(Blocks.CLAY)
+                || s.is(BlockTags.COAL_ORES) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES) || s.is(Blocks.CALCITE)
+                || s.is(Blocks.TUFF) || s.is(Blocks.SMOOTH_BASALT) || s.is(Blocks.SNOW_BLOCK) || s.is(BlockTags.ICE)
+                || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.DRIPSTONE_BLOCK)
+                || s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.SANDSTONE) || s.is(Blocks.RED_SANDSTONE) || s.is(Blocks.MUD);
+    }
+
+    /** Whether a block is one the Works are built of (what comes down with the Hive). */
+    static boolean works(BlockState s) {
+        return BlightBlocks.fabric(s) || s.is(ModBlocks.BLIGHT_STRUT.get()) || s.is(ModBlocks.BLIGHT_GANTRY.get())
+                || s.is(ModBlocks.BLIGHT_PIPE.get()) || s.is(ModBlocks.BLIGHT_MEMBRANE.get()) || s.is(ModBlocks.BLIGHT_LENS.get())
+                || s.is(ModBlocks.BLIGHT_ROTOR.get());
+    }
+
+    private static DustParticleOptions dust(Hives.Hive h) {
+        int c = h.aspect.colour;
+        return new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 1.2f);
+    }
+
+    // --- their jobs -------------------------------------------------------------------------------------------
+
+    /** Every 40 ticks: the Siphon draws from the ground and feeds the Hive; the Foundry prints its creatures. */
+    static void jobs(ServerLevel level, Hives hs, Hives.Hive h, long now, int strain) {
+        HivePlan.Plan p = plan(h);
+        Work siphon = h.works.get(HivePlan.Kind.SIPHON);
+        if (siphon != null && siphon.ready()) {
+            HivePlan.Site s = p.site(HivePlan.Kind.SIPHON);
+            BlockPos bore = h.heart.offset(s.x(), siphon.y - HivePlan.BORE_DEPTH, s.z());
+            BlockState from = level.getBlockState(bore.below(2));
+            if (from.isAir()) from = Blocks.STONE.defaultBlockState();
+            // The ground it renders, rising up the bore.
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, from), bore.getX() + 0.5, bore.getY() + 3, bore.getZ() + 0.5,
+                    10, 0.7, 3, 0.7, 0.05);
+            level.sendParticles(dust(h), bore.getX() + 0.5, bore.getY() + HivePlan.BORE_DEPTH + 13, bore.getZ() + 0.5, 4, 0.3, 1.5, 0.3, 0);
+            if (now >= siphon.jobAt) {
+                siphon.jobAt = now + HivePlan.SIPHON_EVERY;
+                h.food++;
+                hs.setDirty();
+                level.playSound(null, bore.above(HivePlan.BORE_DEPTH), SoundEvents.BEACON_AMBIENT, SoundSource.HOSTILE, 2, 0.5f);
+            }
+        }
+        Work foundry = h.works.get(HivePlan.Kind.FOUNDRY);
+        if (foundry != null && foundry.ready()) print(level, hs, h, p, foundry, now, strain);
+    }
+
+    private static void print(ServerLevel level, Hives hs, Hives.Hive h, HivePlan.Plan p, Work w, long now, int strain) {
+        HivePlan.Site s = p.site(HivePlan.Kind.FOUNDRY);
+        int[] b = HivePlan.printBed();
+        BlockPos bed = h.heart.offset(s.x() + b[0], w.y + b[1], s.z() + b[2]);
+        if (w.printing > 0) {
+            // It builds the creature up layer by layer on the bed.
+            w.printing = Math.max(0, w.printing - 40);
+            double up = 2.0 * (HivePlan.PRINT_TICKS - w.printing) / HivePlan.PRINT_TICKS;
+            level.sendParticles(dust(h), bed.getX() + 0.5, bed.getY() + up, bed.getZ() + 0.5, 24, 0.45, 0.05, 0.45, 0);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, bed.getX() + 0.5, bed.getY() + 8.5, bed.getZ() + 0.5, 6, 0.2, 3, 0.2, 0.1);
+            level.playSound(null, bed, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.HOSTILE, 1, 0.6f);
+            if (w.printing == 0) {
+                Entity e = EntityType.byString(w.printType).map(t -> t.create(level)).orElse(null);
+                if (e instanceof Mob mob) {
+                    mob.moveTo(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+                    if (level.addFreshEntity(mob)) {
+                        Blight.blight(mob, strain, h.aspect, h.id);
+                        level.playSound(null, bed, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.5f, 0.6f);
+                    }
+                }
+                w.printType = "";
+            }
+            hs.setDirty();
+            return;
+        }
+        if (now < w.jobAt) return;
+        w.jobAt = now + HivePlan.FOUNDRY_EVERY;
+        hs.setDirty();
+        int mine = level.getEntitiesOfClass(Mob.class, new AABB(bed).inflate(48, 24, 48), m -> {
+            Blight.State st = Blight.get(m);
+            return st != null && st.hive() == h.id;
+        }).size();
+        if (mine >= HivePlan.printCap(strain)) return;
+        List<String> eaten = h.eaten();
+        String type = eaten.isEmpty() ? List.of("minecraft:zombie", "minecraft:spider", "minecraft:skeleton").get(level.getRandom().nextInt(3))
+                : eaten.get(level.getRandom().nextInt(eaten.size()));
+        w.printType = type;
+        w.printing = HivePlan.PRINT_TICKS;
+        level.playSound(null, bed, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2, 0.5f);
+    }
+
+    // --- coming down ------------------------------------------------------------------------------------------
+
+    /** The Hive is dead: its Works come down with its veins, top first. */
+    static void collapse(ServerLevel level, Hives hs, Hives.Hive h) {
+        for (Work w : h.works.values()) {
+            for (Cell c : cells(level, h, w)) if (c.part.built) hs.recede(h.heart.offset(c.x, c.y, c.z));
+        }
+        forget(h);
+    }
+
+    static void forget(Hives.Hive h) {
+        PLANS.remove(h.id);
+        CELLS.keySet().removeIf(k -> k.startsWith(h.id + ":"));
+    }
+
+    /** Debug: builds every Work the Hive may have now, at once. */
+    public static int finish(ServerLevel level, Hives.Hive h) {
+        Hives hs = Hives.of(level);
+        long now = level.getGameTime();
+        int set = 0;
+        for (int round = 0; round < HivePlan.Kind.values().length + 1; round++) {
+            build(level, hs, h, now);
+            for (Work w : h.works.values()) {
+                w.cursor = 0;
+                w.placed = w.right = w.solid = 0;
+                // Two passes: scaffold, then the blocks themselves; a third to see it stands.
+                for (int pass = 0; pass < 3; pass++) {
+                    int[] budget = {Integer.MAX_VALUE};
+                    sweep(level, hs, h, w, budget, Integer.MAX_VALUE);
+                    set += Integer.MAX_VALUE - budget[0];
+                }
+            }
+        }
+        return set;
+    }
+}

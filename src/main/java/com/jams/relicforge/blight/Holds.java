@@ -452,6 +452,11 @@ public final class Holds extends SavedData {
         return m;
     }
 
+    /** Whether {@code p} is in the first floor's shaft under the Heart (the Apex leaves it open, rf208). */
+    static boolean inShaft(BlockPos heart, BlockPos p) {
+        return p.getY() < heart.getY() && Math.hypot(p.getX() - heart.getX() - 3, p.getZ() - heart.getZ()) <= 2.6;
+    }
+
     /** The first floor's way in: a spiral shaft from the Heart's chamber floor down to the entry. */
     private static void shaft(Long2ByteOpenHashMap m, BlockPos heart, BlockPos origin) {
         int cx = heart.getX() + 3, cz = heart.getZ();

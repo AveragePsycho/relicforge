@@ -8,7 +8,7 @@ import java.util.regex.*;
 import javax.imageio.ImageIO;
 
 /**
- * Renders an alchemy lab stage offline, played by a ghost (rf207): the real scene ({@code core.alchemy.scene}) on the
+ * Renders an alchemy lab stage offline, played by a ghost (rf209): the real scene ({@code core.alchemy.scene}) on the
  * screen's panel, its buttons and the hint strip under it. args: grind|steep|distil outDir frames step [scale].
  * Make a GIF with tools/ui_preview/lab_preview.sh.
  */

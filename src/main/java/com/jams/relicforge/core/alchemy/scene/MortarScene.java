@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Mortar's panel (rf113, polished rf207): a stone mortar on the bench with the reagent's own powder in it, a
+ * The Mortar's panel (rf113, polished rf209): a stone mortar on the bench with the reagent's own powder in it, a
  * pace gauge over the bowl (steady circles grind best), the fineness dial with its band and the band's gold heart,
  * and a dish the ground reagents are tipped into, layer on layer. Tips are named as they land ("Perfect!").
  */

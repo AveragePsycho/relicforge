@@ -117,12 +117,12 @@ public abstract class LabScreen extends MinigameScreen {
         return out;
     }
 
-    /** Hands the scene where the mouse holds the tool (rf207). */
+    /** Hands the scene where the mouse holds the tool (rf209). */
     protected void feedTool(com.jams.relicforge.core.alchemy.scene.LabScene<?> scene) {
         scene.tool(held, mouseX - px, mouseY - py);
     }
 
-    /** Draws a scene in the panel (rf207). */
+    /** Draws a scene in the panel (rf209). */
     protected void drawScene(GuiGraphics g, com.jams.relicforge.core.alchemy.scene.LabScene<?> scene, float partialTick) {
         scene.draw(com.jams.relicforge.client.guide.GuiCanvas.fills(g), px, py, partialTick);
     }

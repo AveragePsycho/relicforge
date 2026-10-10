@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Alembic's panel (rf113, polished rf207): a glass-bellied still over a brick furnace, its arm running through a
+ * The Alembic's panel (rf113, polished rf209): a glass-bellied still over a brick furnace, its arm running through a
  * water cooler (beads of distillate creeping along it) to the spout and a sight glass, three jars on a sliding rack,
  * a thermometer marked with the steady flame, and the flame lever. A strip of the last drips' colours shows the
  * heads clearing into the heart and turning to the tails, with a tick where each swap came; the three steps tick off

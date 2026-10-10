@@ -557,9 +557,12 @@ public final class DefaultAxisPool {
 
         // --- rf206: an element written as data (core.element.ElementBook) -----------------------------
         // Wind moves like force (its leanings, rites, wings and calamities are force's) but has its own colour,
-        // particles, sounds and marks. A datapack adds an element the same way.
+        // particles, sounds and marks. A datapack adds an element the same way. Off by default (Jams, 2026-10-10):
+        // weight 0, so it never rolls until a pack gives it a weight.
         element(pool, "wind", "Gusting", "Windswept", "Squalling");
-        pool.replace(pool.require(AxisType.ELEMENT, "wind").withElement(new com.jams.relicforge.core.element.ElementSpec("force", "Wind",
+        AxisEntry wind = pool.require(AxisType.ELEMENT, "wind");
+        pool.replace(new AxisEntry(wind.id(), wind.axis(), 0, wind.minRarity(), wind.provides(), wind.requiresAny(), wind.excludes(),
+                wind.words()).withElement(new com.jams.relicforge.core.element.ElementSpec("force", "Wind",
                 0xCFEFE6, "", "minecraft:cloud", com.jams.relicforge.core.element.ElementSpec.roles("body", "wisp", "debris", "puff", "accent", "twinkle", "decal", "ripple"),
                 "minecraft:entity.phantom.flap", "minecraft:entity.player.attack.sweep", "Gusting", "Windburn", List.of())));
         return pool;

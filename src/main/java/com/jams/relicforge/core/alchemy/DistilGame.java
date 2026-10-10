@@ -17,7 +17,7 @@ public final class DistilGame {
     public static final double DRIP_MIN = 0.0002, DRIP_HEAT = 0.0022;
     /** Above this heat the still bumps. */
     public static final double BUMP = 0.85;
-    /** From this heat up to {@link #BUMP} the still runs briskly without bumping: the steady flame (rf207). */
+    /** From this heat up to {@link #BUMP} the still runs briskly without bumping: the steady flame (rf209). */
     public static final double STEADY = 0.55;
 
     /** Where the heads end and the tails start, as shares of the run. */
