@@ -188,6 +188,7 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> BLIGHT_MEMBRANE = ITEMS.register("blight_membrane", () -> new BlockItem(ModBlocks.BLIGHT_MEMBRANE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_GLYPH = ITEMS.register("blight_glyph", () -> new BlockItem(ModBlocks.BLIGHT_GLYPH.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_GRILLE = ITEMS.register("blight_grille", () -> new BlockItem(ModBlocks.BLIGHT_GRILLE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_VENT = ITEMS.register("blight_vent", () -> new BlockItem(ModBlocks.BLIGHT_VENT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_LENS = ITEMS.register("blight_lens", () -> new BlockItem(ModBlocks.BLIGHT_LENS.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_WARD = ITEMS.register("blight_ward", () -> new BlockItem(ModBlocks.BLIGHT_WARD.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_TURRET = ITEMS.register("blight_turret", () -> new BlockItem(ModBlocks.BLIGHT_TURRET.get(), new Item.Properties()));

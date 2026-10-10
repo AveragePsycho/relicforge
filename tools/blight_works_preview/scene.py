@@ -26,7 +26,7 @@ _jar = None
 _json, _tex = {}, {}
 
 # Blocks whose whole faces hide their neighbours' (and whose TiledModel shifts their UVs).
-OPAQUE = {"blight_chitin", "blight_plating", "blight_glyph", "blight_pillar", "blight_grille", "blight_comb",
+OPAQUE = {"blight_chitin", "blight_plating", "blight_glyph", "blight_pillar", "blight_grille", "blight_vent", "blight_comb",
           "blight_heart", "blight_knot", "blight_resin", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block",
           "minecraft:deepslate", "minecraft:cobblestone", "minecraft:oak_planks", "minecraft:oak_log"}
 # Blocks that hide their faces against another of themselves (BlightMembraneBlock.skipRendering).

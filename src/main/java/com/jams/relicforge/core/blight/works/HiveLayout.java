@@ -16,6 +16,10 @@ public final class HiveLayout {
 
     /** A Work's shape at the given strain (only the Apex changes with it). */
     public static Shape shape(HivePlan.Plan p, HivePlan.Kind k, int strain) {
+        return vented(bare(p, k, strain), p.order());
+    }
+
+    private static Shape bare(HivePlan.Plan p, HivePlan.Kind k, int strain) {
         return switch (k) {
             case APEX -> HivePlan.apex(p, strain);
             case SIPHON -> HivePlan.siphon(p);
@@ -30,6 +34,47 @@ public final class HiveLayout {
             }
             case MAST -> HivePlan.mast(p);
         };
+    }
+
+    /** Wall stretch between vents (blocks, roughly), and the thickest wall a vent runs through. */
+    public static final int VENT_EVERY = 7, VENT_DEEP = 2;
+
+    /**
+     * Vents (rf222): where a plated wall, one or two blocks thick, stands on a floor with open space on both sides of
+     * it, a low vent runs through it every so often at floor height, for the Tenders to go through (they're too small
+     * to need a door, and nothing else fits). Picked by place so they stay put as the Work grows.
+     */
+    static Shape vented(Shape s, int order) {
+        List<int[]> vents = new ArrayList<>();
+        for (Shape.Cell c : s.cells()) {
+            if (!wall(s.at(c.x(), c.y(), c.z())) || !floor(s.at(c.x(), c.y() - 1, c.z())) || !wall(s.at(c.x(), c.y() + 1, c.z()))) continue;
+            for (int axis = 0; axis < 2; axis++) {
+                int dx = axis == 0 ? 1 : 0, dz = 1 - dx;
+                // Only from the wall's low end, so a two-thick wall is one vent, not two.
+                if (!open(s.at(c.x() - dx, c.y(), c.z() - dz))) continue;
+                int deep = 1;
+                while (deep <= VENT_DEEP && wall(s.at(c.x() + dx * deep, c.y(), c.z() + dz * deep))
+                        && floor(s.at(c.x() + dx * deep, c.y() - 1, c.z() + dz * deep))) deep++;
+                if (deep > VENT_DEEP || !open(s.at(c.x() + dx * deep, c.y(), c.z() + dz * deep))) continue;
+                if (!open(s.at(c.x() + dx * deep, c.y() + 1, c.z() + dz * deep)) || !open(s.at(c.x() - dx, c.y() + 1, c.z() - dz))) continue;
+                if (Math.floorMod(c.x() * 7 + c.z() * 13 + c.y() * 5 + order, VENT_EVERY) != 0) continue;
+                for (int i = 0; i < deep; i++) vents.add(new int[]{c.x() + dx * i, c.y(), c.z() + dz * i});
+            }
+        }
+        for (int[] v : vents) s.put(v[0], v[1], v[2], Part.VENT);
+        return s;
+    }
+
+    private static boolean wall(Part p) {
+        return p == Part.PLATE || p == Part.GLYPH || p == Part.CHITIN;
+    }
+
+    private static boolean floor(Part p) {
+        return p != null && (p.built || p == Part.FILL);
+    }
+
+    private static boolean open(Part p) {
+        return p == null || p == Part.AIR || p == Part.CUT;
     }
 
     /**

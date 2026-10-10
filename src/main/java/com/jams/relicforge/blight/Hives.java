@@ -107,6 +107,8 @@ public final class Hives extends SavedData {
         /** Lines it took from signs and books, and sounds it heard (rf219), newest first: what its Works echo. */
         final Deque<String> read = new ArrayDeque<>();
         final Deque<String> heard = new ArrayDeque<>();
+        /** Places it is taking over (rf221): villages, mineshafts, lone trees. */
+        final List<Takeovers.Place> places = new ArrayList<>();
         /** Its Works so far (rf208), in the order it builds them. */
         final java.util.EnumMap<com.jams.relicforge.core.blight.works.HivePlan.Kind, HiveWorks.Work> works =
                 new java.util.EnumMap<>(com.jams.relicforge.core.blight.works.HivePlan.Kind.class);
@@ -207,6 +209,9 @@ public final class Hives extends SavedData {
             ListTag hr = new ListTag();
             for (String l : heard) hr.add(net.minecraft.nbt.StringTag.valueOf(l));
             t.put("Heard", hr);
+            ListTag pl = new ListTag();
+            for (Takeovers.Place p : places) pl.add(p.save());
+            t.put("Places", pl);
             return t;
         }
 
@@ -233,6 +238,10 @@ public final class Hives extends SavedData {
             for (long p : t.getLongArray("Placed")) h.placed.add(p);
             for (Tag e : t.getList("Read", Tag.TAG_STRING)) h.read.addLast(e.getAsString());
             for (Tag e : t.getList("Heard", Tag.TAG_STRING)) h.heard.addLast(e.getAsString());
+            for (Tag e : t.getList("Places", Tag.TAG_COMPOUND)) {
+                Takeovers.Place p = Takeovers.Place.load((CompoundTag) e);
+                if (p != null) h.places.add(p);
+            }
             return h;
         }
     }
@@ -412,6 +421,38 @@ public final class Hives extends SavedData {
         hs.setDirty();
     }
 
+    /**
+     * A Lord just crowned is taken into its Heart's chamber (Jams, 2026-10-10): to the nearest open spot by the Heart
+     * it fits in, with the Hive's light where it left and where it arrives.
+     */
+    static void toChamber(ServerLevel level, Hive h, Mob mob) {
+        if (mob.blockPosition().closerThan(h.heart, 4)) return;
+        BlockPos spot = null;
+        double bd = Double.MAX_VALUE;
+        int w = Math.max(0, (int) Math.ceil(mob.getBbWidth() / 2 - 0.5)), ht = Math.max(1, (int) Math.ceil(mob.getBbHeight()));
+        for (BlockPos q : BlockPos.betweenClosed(h.heart.offset(-5, -3, -5), h.heart.offset(5, 4, 5))) {
+            double d = q.distSqr(h.heart);
+            if (d >= bd || d < 2) continue;
+            if (!level.getBlockState(q.below()).isFaceSturdy(level, q.below(), net.minecraft.core.Direction.UP)) continue;
+            boolean free = true;
+            for (BlockPos c : BlockPos.betweenClosed(q.offset(-w, 0, -w), q.offset(w, ht - 1, w)))
+                if (!level.getBlockState(c).getCollisionShape(level, c).isEmpty()) {
+                    free = false;
+                    break;
+                }
+            if (free) {
+                bd = d;
+                spot = q.immutable();
+            }
+        }
+        if (spot == null) spot = h.heart.above();
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 1, mob.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        mob.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+        mob.getNavigation().stop();
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 1, mob.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        level.playSound(null, spot, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.2f, 0.5f);
+    }
+
     /** Keeps a Hive's Lord: finds it, wards the Heart while it lives, and crowns a new one when it's due. */
     private static void lordTick(ServerLevel level, Hives hs, Hive h, int strain, long now) {
         Mob lord = h.lord == null ? null : level.getEntity(h.lord) instanceof Mob m && m.isAlive() ? m : null;
@@ -454,6 +495,7 @@ public final class Hives extends SavedData {
             }
         }
         if (best == null) return;
+        toChamber(level, h, best);
         BlightForms.crown(level, best, h, strain + HiveLord.BONUS);
         h.lord = best.getUUID();
         h.lordSeen = now;
@@ -577,6 +619,9 @@ public final class Hives extends SavedData {
             armour.add(c.save(new CompoundTag()));
         }
         e.put("Armour", armour);
+        // What they held, for the copy to fight with (rf221).
+        e.put("Hand", pl.getMainHandItem().copyWithCount(1).save(new CompoundTag()));
+        e.put("OffHand", pl.getOffhandItem().copyWithCount(1).save(new CompoundTag()));
         // Its ways: where it saw them walk, mine and stand (rf219), for the copy its Foundry prints later.
         var ways = Echoes.pattern(h, pl.getUUID());
         e.putLongArray("Route", ways.points());
@@ -653,7 +698,10 @@ public final class Hives extends SavedData {
             }
             if (!BlightLoad.watched(level, h.heart)) continue;
             // Their Works go up a few blocks at a time.
-            if (works) HiveWorks.build(level, hs, h, now);
+            if (works) {
+                HiveWorks.build(level, hs, h, now);
+                Takeovers.step(level, h, now);
+            }
             if (beat) tick(level, hs, h, now);
         }
         // Their defences (rf214), every tick while someone is near.

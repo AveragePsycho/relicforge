@@ -172,6 +172,7 @@ public final class Echoes {
         if (slot % 100 == 0) listen(level, h);
         if (slot % Echo.SOUND_EVERY == 50 && !h.heard.isEmpty() && level.getRandom().nextInt(2) == 0) replay(level, h, now);
         if (slot % Echo.WRITE_EVERY == 25 && level.getRandom().nextInt(2) == 0) write(level, h, now);
+        Takeovers.echoes(level, h, now);
     }
 
     /** Footsteps of players moving through it; villagers' mutters. */
@@ -300,6 +301,7 @@ public final class Echoes {
                 ListTag armour = new ListTag();
                 for (ItemStack s : p.getInventory().armor) armour.add(s.copy().save(new CompoundTag()));
                 e.put("Armour", armour);
+                e.put("Hand", p.getMainHandItem().copyWithCount(1).save(new CompoundTag()));
                 e.putLongArray("Route", ways.size() > 0 ? ways.points() : new long[]{p.blockPosition().asLong()});
                 e.putByteArray("Flags", ways.size() > 0 ? ways.flags() : new byte[]{com.jams.relicforge.core.blight.works.Pattern.STAND});
                 var c = com.jams.relicforge.registry.ModEntities.BLIGHT_COPY.get().create(level);

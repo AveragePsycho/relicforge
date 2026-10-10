@@ -1,0 +1,94 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "relicforge:block/blight_sleeper_7_empty",
+    "base": "relicforge:block/blight_sleeper_7_empty",
+    "glow": "relicforge:block/blight_sleeper_7_empty_glow"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#base",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#base",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#base",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#base",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#base",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#base",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        -0.01,
+        -0.01
+      ],
+      "to": [
+        16.01,
+        16.01,
+        16.01
+      ],
+      "shade": false,
+      "faces": {
+        "down": {
+          "texture": "#glow",
+          "tintindex": 0,
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#glow",
+          "tintindex": 0,
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#glow",
+          "tintindex": 0,
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#glow",
+          "tintindex": 0,
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#glow",
+          "tintindex": 0,
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#glow",
+          "tintindex": 0,
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

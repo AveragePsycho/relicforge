@@ -42,7 +42,9 @@ public enum Part {
     /** A specimen case's lower block (rf217): what the Index keeps, turning inside it. */
     SPECIMEN(true),
     /** Plating with one of what it ate fused into its face, breathing on the beat (rf219). */
-    BODY(true);
+    BODY(true),
+    /** A vent through a wall at floor height (rf222): Tenders pass through it, nothing else does. */
+    VENT(true);
 
     /** Whether it is a built block (raised as a scaffold of truss first, then made what it is). */
     public final boolean built;

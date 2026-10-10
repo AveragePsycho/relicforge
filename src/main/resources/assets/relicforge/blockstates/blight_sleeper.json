@@ -1,19 +1,34 @@
 {
   "variants": {
-    "arms=3": {
+    "arms=3,empty=false": {
       "model": "relicforge:block/blight_sleeper_3"
     },
-    "arms=4": {
+    "arms=3,empty=true": {
+      "model": "relicforge:block/blight_sleeper_3_empty"
+    },
+    "arms=4,empty=false": {
       "model": "relicforge:block/blight_sleeper_4"
     },
-    "arms=5": {
+    "arms=4,empty=true": {
+      "model": "relicforge:block/blight_sleeper_4_empty"
+    },
+    "arms=5,empty=false": {
       "model": "relicforge:block/blight_sleeper_5"
     },
-    "arms=6": {
+    "arms=5,empty=true": {
+      "model": "relicforge:block/blight_sleeper_5_empty"
+    },
+    "arms=6,empty=false": {
       "model": "relicforge:block/blight_sleeper_6"
     },
-    "arms=7": {
+    "arms=6,empty=true": {
+      "model": "relicforge:block/blight_sleeper_6_empty"
+    },
+    "arms=7,empty=false": {
       "model": "relicforge:block/blight_sleeper_7"
+    },
+    "arms=7,empty=true": {
+      "model": "relicforge:block/blight_sleeper_7_empty"
     }
   }
 }

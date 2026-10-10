@@ -4831,3 +4831,56 @@ Design: /mnt/project-files/blight/blight-works-design.md sections 2 and 6. Not p
 - `/relicforge blight echo render|write|sound|copy|take` shows each on demand.
 - Pictures: blight/works/rf219/ (rendering-apart.png, bodies-in-walls.png), from `tools/blight_salvage_preview/render.sh`.
 - Step 6 left from the design: echoes of villages and replicas of player builds (both lean on step 7's takeovers).
+
+## rf221: printed copies fight; Blight Works step 7 (taking over places)
+
+Design: /mnt/project-files/blight/blight-works-design.md section 3 "Taking over places" (answer 30A) and section 6
+"Echoes". Not playtested.
+
+- **Printed copies fight** (Jams): `BlightCopy` attacks players near it or who strike it (not creative), with what the
+  player held when they fell (effigy "Hand"/"OffHand") and their armour; otherwise it walks their route.
+- **Takeovers** (`blight/Takeovers`, core `Takeover`, saved as `Hive.places`): every minute a Hive with Works looks
+  through its territory for village and mineshaft structure starts (their pieces inside the territory) and lone trees
+  (a trunk on dirt, no other trunk within 7). One place at a time, on the builder's step:
+  1. **Transmutation**, bottom up: planks to plating, logs to pillars, cobble and bricks to chitin, stairs, slabs and
+     walls to chitin ones (same shape and facing), fences to struts, glass and wool to membrane, workstations and hay
+     to comb, bells and lights to lenses, leaves to truss, beds, carpets, rails and cobwebs gone; doors, crops,
+     chests with things in them and the ground stay. A village's villagers are taken (one rendered at the Siphon).
+     It remembers beds, workstations, doors, bells and chimneys.
+  2. After 2 minutes, **reorganisation**: each house (by its transmuted walls) rebuilt as a Foundry bay (plated walls
+     with corner pillars and a glyph band, flat plated roof with a rotor and lens, a glyph print bed, a hung lens), the
+     biggest as an Index annex (comb shelves); streets get a conduit flush down the middle; mineshaft corridors become
+     Siphon tunnels (grille ribs every 4 with hung lenses, glyph seams, a floor conduit); a lone tree keeps its crown
+     only on the Hive's spokes, with a rotor round its trunk and a lens on top.
+  Finished takeovers help: each mineshaft adds 1 food per Siphon job, each village 2 to the Foundry's print cap.
+- **Echoes** of a taken village (while someone is within 80): `BlightEcho` silhouettes (Salvaged villagers, can't be
+  hurt, not saved) walk from where the beds were to the workstations at dawn, gather at the bell at noon and go home
+  at dusk; the bell (now a lens) rings at noon, doors open and close on the hour, chimneys smoke in the Hive's light.
+- `/relicforge blight takeover` looks now and skips the settling wait. Picture: blight/works/rf221/house-takeover.png
+  (`tools/blight_takeover_preview/render.py <out dir>`).
+- Not done: replicas of player builds (section 6), modded structures (answer 30B was not chosen).
+
+## rf222: Blight fixes (conduit joins, sleeper sockets, vents, turrets and tethers, Hive Lord teleport)
+
+From Jams's playtest notes (2026-10-10). Not playtested since.
+
+- **Conduits**: a pipe joins any Blight block whose face covers its cross-section (`BlightPipeBlock.joins`), not only
+  full faces, so pipes no longer stop short with no flange at rotors, lenses, tether posts and thorns. Stood Works
+  re-join their old pipes as the builder passes (`HiveWorks`, the `same` branch). The planned conduits were already
+  whole on every seed (PlanDump + loose-end probe).
+- **Sleeper sockets**: a woken Tender leaves its panel behind as an empty socket (`BlightSleeperBlock.EMPTY`, its own
+  textures `blight_sleeper_N_empty`, from tools/gen_blight_tenders.py) and remembers it (`BlightTender.home`, saved).
+  Done, it walks back and folds into that socket; if the socket is gone, filled or out of reach it takes the nearest
+  empty socket, then the nearest wall, as before. A Tender that dies seals its socket over to plating. Empty sockets
+  are not in `Hive.sleepers` (they can't be woken).
+- **Vents** (`Part.VENT`, `BlightVentBlock`, `HiveLayout.vented`): low strip-curtained vents through plated walls
+  one or two thick, at floor height with open space on both sides, about one every 7 blocks of such wall (picked by
+  place). No collision for Tenders (`EntityCollisionContext`), wall to everything else; Tenders path through them
+  (`TenderNavigation`, a `WalkNodeEvaluator` that counts vents walkable). Existing Hives get them as Menders' repairs.
+  `VentTest` checks every vent stands on a floor and goes through.
+- **Turrets and tethers did nothing**: defences only act on noticed players and nothing noticed someone just walking
+  near. `Defences.watch` (every second) now notices survival players within 24 blocks of a stood Work's site, or in
+  clear sight of a turret or tether post within its range.
+- **Hive Lords**: the mob picked as Hive Lord is teleported into the heart chamber (`Hives.toChamber`, the nearest
+  spot round the Heart with a floor that fits it) before it's crowned.
+- Replicas of player builds: skipped at Jams's request. Next: step 8, Holds rebuilt as underground Works.

@@ -208,7 +208,7 @@ public final class Tenders {
             double d = p.distSqr(near);
             if (d > bd) continue;
             if (!level.isLoaded(p)) continue;
-            if (!level.getBlockState(p).is(ModBlocks.BLIGHT_SLEEPER.get())) {
+            if (!asleep(level.getBlockState(p))) {
                 dead.add(l);
                 continue;
             }
@@ -237,9 +237,22 @@ public final class Tenders {
         if (d == null) return null;
         BlockState was = level.getBlockState(p);
         int arms = was.hasProperty(BlightSleeperBlock.ARMS) ? was.getValue(BlightSleeperBlock.ARMS) : HiveWorks.plan(h).order();
-        level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        // It leaves its panel behind as an empty socket, and comes back to it (rf222).
+        level.setBlock(p, was.setValue(BlightSleeperBlock.EMPTY, true), 3);
         h.sleepers.remove(p.asLong());
-        return spawn(level, h, Vec3.atBottomCenterOf(p.relative(d)), kind, arms, d, strain);
+        BlightTender t = spawn(level, h, Vec3.atBottomCenterOf(p.relative(d)), kind, arms, d, strain);
+        if (t != null) t.home = p.immutable();
+        return t;
+    }
+
+    /** A sleeper with its Tender in it. */
+    static boolean asleep(BlockState s) {
+        return s.is(ModBlocks.BLIGHT_SLEEPER.get()) && !s.getValue(BlightSleeperBlock.EMPTY);
+    }
+
+    /** A sleeper's socket with its Tender out (rf222). */
+    static boolean socket(BlockState s) {
+        return s.is(ModBlocks.BLIGHT_SLEEPER.get()) && s.getValue(BlightSleeperBlock.EMPTY);
     }
 
     static BlightTender spawn(ServerLevel level, Hives.Hive h, Vec3 at, Tender.Kind kind, int arms, Direction face, int strain) {
@@ -500,7 +513,7 @@ public final class Tenders {
         int i = 0;
         for (BlockPos q : near) {
             if (room-- <= 0) break;
-            if (!level.getBlockState(q).is(ModBlocks.BLIGHT_SLEEPER.get())) continue;
+            if (!asleep(level.getBlockState(q))) continue;
             Tender.Kind kind = Tender.swarmKind(i++);
             BlightTender t = wakeAt(level, h, q, kind, strain);
             if (t != null && kind == Tender.Kind.LANCET) {
@@ -948,33 +961,47 @@ public final class Tenders {
                 .setValue(BlightSleeperBlock.ARMS, Math.max(3, Math.min(7, arms)));
     }
 
-    /** Done: to the nearest Blight wall it can fold into. */
+    /**
+     * Done: back to the socket it came out of (rf222), along the vents if they're the way; failing that (its socket
+     * broken, taken or out of reach) to the nearest empty socket, or the nearest Blight wall it can fold into.
+     */
     private static void homing(ServerLevel level, Hives.Hive h, BlightTender t, Task task) {
         if (!t.carried().isEmpty()) {
             task.set(Type.DELIVER, h.heart);
             return;
         }
         if (task.pos == null) {
-            if (t.tickCount % 10 != 0) return;
-            task.pos = wallNear(level, t, 8);
+            if (t.home != null && level.isLoaded(t.home) && socket(level.getBlockState(t.home)) && openFace(level, t.home) != null) {
+                task.pos = t.home;
+            } else {
+                t.home = null;
+                if (t.tickCount % 10 != 0) return;
+                task.pos = wallNear(level, t, 8);
+            }
             if (task.pos == null) {
                 if (++task.ticks > 20) go(t, h.heart, 1.0); // none near: head for the Hive
                 return;
             }
         }
         BlockPos wall = task.pos;
-        if (!foldable(level.getBlockState(wall))) {
+        if (!fits(level.getBlockState(wall))) {
+            if (wall.equals(t.home)) t.home = null;
             task.pos = null;
             return;
         }
         Direction d = openFace(level, wall);
         if (d == null) {
+            if (wall.equals(t.home)) t.home = null;
             task.pos = null;
             return;
         }
         BlockPos stand = wall.relative(d);
         if (!reach(t, stand, 1.1, 1.0)) {
-            if (t.stuck > 120) task.pos = null;
+            if (t.stuck > 120) {
+                if (wall.equals(t.home)) t.home = null; // it can't get home: any wall will do
+                task.pos = null;
+                t.stuck = 0;
+            }
             return;
         }
         Vec3 at = Vec3.atBottomCenterOf(stand);
@@ -983,18 +1010,24 @@ public final class Tenders {
         t.fold(-1);
     }
 
-    /** Its fold into the wall is done: the wall block becomes a sleeper, and it is gone. */
+    /** Its fold into the wall is done: its socket fills again (or the wall block becomes a sleeper), and it is gone. */
     private static void folded(ServerLevel level, BlightTender t) {
         Hives.Hive h = Hives.of(level).byId(t.hive);
         BlockPos wall = t.blockPosition().relative(t.face().getOpposite());
-        if (h != null && foldable(level.getBlockState(wall))) {
-            level.setBlock(wall, sleeperState(h, t.arms()), 3);
+        BlockState was = level.getBlockState(wall);
+        if (h != null && fits(was)) {
+            level.setBlock(wall, socket(was) ? was.setValue(BlightSleeperBlock.EMPTY, false) : sleeperState(h, t.arms()), 3);
             addSleeper(h, wall);
             Hives.of(level).setDirty();
         }
         drop(level, t);
         level.playSound(null, wall, SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 0.6f, 1.3f);
         t.discard();
+    }
+
+    /** Where a Tender can fold in: an empty socket, or a Blight wall. */
+    static boolean fits(BlockState s) {
+        return socket(s) || foldable(s);
     }
 
     /** A Blight wall a Tender can fold into: plating, glyph plates, chitin. */
@@ -1014,8 +1047,9 @@ public final class Tenders {
         BlockPos o = t.blockPosition(), best = null;
         double bd = Double.MAX_VALUE;
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-r, -3, -r), o.offset(r, 3, r))) {
-            if (!foldable(level.getBlockState(p)) || openFace(level, p) == null) continue;
-            double d = p.distSqr(o);
+            BlockState s = level.getBlockState(p);
+            if (!fits(s) || openFace(level, p) == null) continue;
+            double d = p.distSqr(o) - (socket(s) ? 1000 : 0); // an empty socket before bare wall
             if (d < bd) {
                 bd = d;
                 best = p.immutable();
@@ -1067,6 +1101,12 @@ public final class Tenders {
 
     public static void died(ServerLevel level, BlightTender t) {
         drop(level, t);
+        // Its socket seals over (rf222): the panel closes to plain plating.
+        Hives.Hive h = Hives.of(level).byId(t.hive);
+        if (h != null && t.home != null && level.isLoaded(t.home) && socket(level.getBlockState(t.home))) {
+            level.setBlock(t.home, HiveWorks.block(Part.PLATE, h.aspect.ordinal()), 3);
+            level.playSound(null, t.home, SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 0.4f, 0.7f);
+        }
     }
 
     /** A construct broken: it comes apart into Tenders again, half of what went into it, Lancets on whoever broke it. */

@@ -438,6 +438,11 @@ public final class HiveWorks {
                     BlockState want = block(c.part, aspect);
                     if (same(s, want)) {
                         w.right++;
+                        // A pipe laid before rf222's joins re-joins its neighbours as the builder passes.
+                        if (s.getBlock() instanceof com.jams.relicforge.blight.block.BlightPipeBlock pb) {
+                            BlockState j = pb.joined(level, pos, s);
+                            if (j != s) level.setBlock(pos, j, 2);
+                        }
                         if (w.stood) Tenders.fixed(h, pos);
                         continue;
                     }
@@ -498,6 +503,7 @@ public final class HiveWorks {
             case PILLAR_Z -> pillar(Direction.Axis.Z, aspect);
             case GLYPH -> ModBlocks.BLIGHT_GLYPH.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case GRILLE -> ModBlocks.BLIGHT_GRILLE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case VENT -> ModBlocks.BLIGHT_VENT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case TRUSS -> ModBlocks.BLIGHT_TRUSS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case COMB -> ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case PIPE -> ModBlocks.BLIGHT_PIPE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
@@ -563,7 +569,7 @@ public final class HiveWorks {
     static boolean works(BlockState s) {
         return BlightBlocks.fabric(s) || s.is(ModBlocks.BLIGHT_STRUT.get()) || s.is(ModBlocks.BLIGHT_GANTRY.get())
                 || s.is(ModBlocks.BLIGHT_PIPE.get()) || s.is(ModBlocks.BLIGHT_MEMBRANE.get()) || s.is(ModBlocks.BLIGHT_LENS.get())
-                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get()) || s.is(ModBlocks.BLIGHT_SPECIMEN.get()) || s.is(ModBlocks.BLIGHT_BODY.get()) || defence(s);
+                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get()) || s.is(ModBlocks.BLIGHT_SPECIMEN.get()) || s.is(ModBlocks.BLIGHT_BODY.get()) || s.is(ModBlocks.BLIGHT_VENT.get()) || defence(s);
     }
 
     /** Whether a block is one of the defences (rf214). */
@@ -620,7 +626,7 @@ public final class HiveWorks {
         return null;
     }
 
-    private static DustParticleOptions dust(Hives.Hive h) {
+    static DustParticleOptions dust(Hives.Hive h) {
         int c = h.aspect.colour;
         return new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 1.2f);
     }
@@ -642,7 +648,8 @@ public final class HiveWorks {
             level.sendParticles(dust(h), bore.getX() + 0.5, bore.getY() + HivePlan.BORE_DEPTH + 13, bore.getZ() + 0.5, 4, 0.3, 1.5, 0.3, 0);
             if (now >= siphon.jobAt) {
                 siphon.jobAt = now + HivePlan.SIPHON_EVERY;
-                h.food++;
+                // A taken mineshaft is more of its tunnels (rf221): one more each.
+                h.food += 1 + Takeovers.done(h, com.jams.relicforge.core.blight.works.Takeover.Kind.MINESHAFT);
                 hs.setDirty();
                 level.playSound(null, bore.above(HivePlan.BORE_DEPTH), SoundEvents.BEACON_AMBIENT, SoundSource.HOSTILE, 2, 0.5f);
             }
@@ -791,7 +798,9 @@ public final class HiveWorks {
             Blight.State st = Blight.get(m);
             return st != null && st.hive() == h.id && !(m instanceof com.jams.relicforge.entity.BlightTender);
         }).size();
-        if (mine >= Math.max(2, Math.round(HivePlan.printCap(strain) * (1 - 0.25f * BlightLoad.tier())))) return; // fewer when strained (rf212)
+        // A taken village's bays print too (rf221): two more each.
+        int cap = HivePlan.printCap(strain) + 2 * Takeovers.done(h, com.jams.relicforge.core.blight.works.Takeover.Kind.VILLAGE);
+        if (mine >= Math.max(2, Math.round(cap * (1 - 0.25f * BlightLoad.tier())))) return; // fewer when strained (rf212)
         // Now and then, someone who died here (rf219): a copy of them, if it has none walking yet.
         CompoundTag fallen = uncopied(level, h);
         if (fallen != null && level.getRandom().nextInt(3) == 0) {

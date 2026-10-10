@@ -37,7 +37,8 @@ import java.util.UUID;
  * A printed copy of a player who died in a territory (rf219; the Works design section 6 "Printed copies"): a Salvaged
  * body in their armour that walks the routes they walked, mines where they mined (it swings at the block and breaks
  * nothing) and stands where they stood ({@link Pattern}), round and round. It isn't pretending to be them and it
- * doesn't care that you recognise it: it never attacks and never looks for you. It comes apart when its Hive dies.
+ * doesn't care that you recognise it. It fights as they did (Jams, 2026-10-10): any player who comes near or strikes it
+ * gets their weapon and their armour; then it goes back to its route. It comes apart when its Hive dies.
  */
 public class BlightCopy extends PathfinderMob {
     private static final EntityDataAccessor<CompoundTag> WHO = SynchedEntityData.defineId(BlightCopy.class, EntityDataSerializers.COMPOUND_TAG);
@@ -55,7 +56,8 @@ public class BlightCopy extends PathfinderMob {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 14).add(Attributes.MOVEMENT_SPEED, 0.24).add(Attributes.FOLLOW_RANGE, 48);
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 14).add(Attributes.MOVEMENT_SPEED, 0.24).add(Attributes.FOLLOW_RANGE, 24)
+                .add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.ARMOR, 2);
     }
 
     /** From an effigy (Name, Id, Armour, Route, Flags) and its Hive. */
@@ -71,12 +73,18 @@ public class BlightCopy extends PathfinderMob {
         for (int i = 0; i < Math.min(4, armour.size()); i++) setItemSlot(slots[i], ItemStack.of(armour.getCompound(i)));
         route = effigy.getLongArray("Route");
         flags = effigy.getByteArray("Flags");
-        for (byte f : flags) {
-            if (f == Pattern.MINE) {
-                setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_PICKAXE));
-                break;
+        // What they held when they fell (a pickaxe if they mined and held nothing), and their off hand.
+        ItemStack hand = effigy.contains("Hand") ? ItemStack.of(effigy.getCompound("Hand")) : ItemStack.EMPTY;
+        if (hand.isEmpty()) {
+            for (byte f : flags) {
+                if (f == Pattern.MINE) {
+                    hand = new ItemStack(Items.IRON_PICKAXE);
+                    break;
+                }
             }
         }
+        setItemSlot(EquipmentSlot.MAINHAND, hand);
+        if (effigy.contains("OffHand")) setItemSlot(EquipmentSlot.OFFHAND, ItemStack.of(effigy.getCompound("OffHand")));
         setCustomName(Component.literal(who.getString("Name")));
         setCustomNameVisible(false);
     }
@@ -104,8 +112,13 @@ public class BlightCopy extends PathfinderMob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new Route());
+        goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(this, 1.15, false));
+        goalSelector.addGoal(2, new Route());
         goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal(this));
+        targetSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
+                net.minecraft.world.entity.player.Player.class, 10, true, false, p -> !p.isSpectator()
+                && !(p instanceof net.minecraft.world.entity.player.Player pl && pl.isCreative())));
     }
 
     /** Walks its route point by point, staying a while where they mined or stood; then round again. */
@@ -116,7 +129,12 @@ public class BlightCopy extends PathfinderMob {
 
         @Override
         public boolean canUse() {
-            return route.length > 0;
+            return route.length > 0 && getTarget() == null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
         }
 
         @Override

@@ -43,6 +43,7 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.BLIGHT_FLOW.get(), com.jams.relicforge.client.blight.FlowRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_RENDERING.get(), com.jams.relicforge.client.blight.RenderingRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_COPY.get(), com.jams.relicforge.client.blight.CopyRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLIGHT_ECHO.get(), com.jams.relicforge.client.blight.EchoRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_FILAMENT.get(), com.jams.relicforge.client.blight.FilamentRenderer::new);
         event.registerEntityRenderer(ModEntities.THROWN_FLASK.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.DOPPELGANGER.get(), com.jams.relicforge.client.DoppelgangerRenderer::new); // rf126

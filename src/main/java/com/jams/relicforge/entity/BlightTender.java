@@ -53,6 +53,8 @@ public class BlightTender extends PathfinderMob {
     public final Tenders.Task task = new Tenders.Task();
     /** Ticks with nothing to do, ticks it has worked its task, ticks its way has been blocked. */
     public int idle, worked, stuck;
+    /** The socket it came out of and folds back into when its work is done (rf222); null for one printed or rebuilt. */
+    public BlockPos home;
     /** What it carries beyond the item (a creature's remains: its kind and the food in it). */
     public String remains = "";
     public int remainsFood;
@@ -87,7 +89,7 @@ public class BlightTender extends PathfinderMob {
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return new WallClimberNavigation(this, level);
+        return new TenderNavigation(this, level);
     }
 
     /** Sets it up as a Tender of a Hive, folded in the wall whose face points {@code face}, starting to unfold. */
@@ -266,6 +268,7 @@ public class BlightTender extends PathfinderMob {
         if (!carried().isEmpty()) tag.put("Carry", carried().save(new CompoundTag()));
         tag.putString("Remains", remains);
         tag.putInt("RemainsFood", remainsFood);
+        if (home != null) tag.putLong("Home", home.asLong());
     }
 
     @Override
@@ -279,6 +282,7 @@ public class BlightTender extends PathfinderMob {
         if (tag.contains("Carry")) carry(ItemStack.of(tag.getCompound("Carry")));
         remains = tag.getString("Remains");
         remainsFood = tag.getInt("RemainsFood");
+        home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
         entityData.set(FOLD, (byte) 0);
     }
 
