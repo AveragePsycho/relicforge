@@ -4372,6 +4372,28 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf236: more inputs (tap/hold, sneak moves, kits, aim then confirm)
+
+Gap #19 of relic-powers/power-gaps.md (Jams: "Great onto more inputs"). Not playtested. Format in DESIGN.md.
+- **core.cast.PressRules**: gates (`input`, `step`) on a payload's own effects, `fires(effect, press)`, steps / holds /
+  sneaks / aim lookups, nextStep, timed, validation (AxisJson checks top-level payload effects; nested and rule
+  effects refuse gates).
+- **CastContext** gained a `press` component (Press(input, step); PLAIN = tap, step 1), carried by echoes, pulses
+  and projectiles (cachedContext); EffectPrimitives.applyToSelf/Target/AtPoint skip effects that don't fire on it.
+- **cast.Presses**: per player+slot holds, kit steps, aim marks (memory; logout/stop clear, marks drop on dimension
+  change); `lapse` gives a lapsed kit its cooldown and telegraphs marks.
+- **CastingService**: instant casts now go through `fireInstant` (payment skipped on steps after the first; short
+  COMBO_GAP cooldown mid-kit), `releaseHold` / `tickHolds` for timed presses, aim branch before overcharge,
+  releaseCharge passes tap/hold by time held. PressBindings adds `sneak_move` (priority 0, below the secondary).
+- **EffectRunner.fireAt**: an aimed confirm lands the power at the mark (inArea of the relic radius, min 2).
+- Explanations: "Tap: / Hold the cast key: / Sneak-cast: / Move N:" prefixes, a kit line, the aim line.
+- Payloads (never on toggle/channel): cadence (3-move kit), heavy_hand (tap weakens, hold bursts), feint (tap
+  blinds, sneak teleports behind), heavens_mark (aim + lightning). Demos for each. Tests: PressRulesTest.
+- In game to check: hold timing feel (0.4 s), kit cooldown display between steps, mark ring visibility, aim with a
+  bolt relic in a crowd.
+- Remaining gaps: more resources (#20), per-entry scaling (#17), delivery parameters (#12), triggers and forms
+  as data (#13 rest).
+
 ## rf226: healing over time and revive (mend, undying, revive)
 
 Gap #11 of relic-powers/power-gaps.md (Jams: "Great, onto the healing over time and revive"). Not playtested. Format

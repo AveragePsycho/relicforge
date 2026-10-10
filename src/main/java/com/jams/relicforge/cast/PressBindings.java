@@ -75,6 +75,10 @@ public final class PressBindings {
                     com.jams.relicforge.core.martial.MartialRules.RECALL_ACTION, com.jams.relicforge.core.martial.MartialRules.RECALL_PRIORITY,
                     Input.CAST, Input.SNEAK_CAST));
         }
+        // rf236: a payload's own sneak move ("input": "sneak") sits below everything else that wants sneak-cast.
+        if (com.jams.relicforge.core.cast.PressRules.sneaks(EffectPrimitives.payloadEffects(genome))) {
+            actions.add(Action.of(com.jams.relicforge.core.cast.PressRules.SNEAK_ACTION, com.jams.relicforge.core.cast.PressRules.SNEAK_PRIORITY, Input.SNEAK_CAST));
+        }
         if (orbiting) actions.add(Action.of(com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_ACTION,
                 com.jams.relicforge.core.conjure.OrbitSpec.LOOSE_PRIORITY, Input.SNEAK_CAST));
         return CastBindings.assign(actions);

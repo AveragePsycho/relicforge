@@ -1,0 +1,12 @@
+{
+  "order": 170,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["control", "damage"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:weakness", "seconds": 4, "amplifier": 0, "input": "tap"},
+    {"type": "burst", "radius": 3, "share": 1, "input": "hold"},
+    {"type": "knockback", "strength": 2, "input": "hold"}
+  ]
+}

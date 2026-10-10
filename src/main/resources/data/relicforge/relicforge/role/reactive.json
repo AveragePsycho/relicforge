@@ -1,5 +1,5 @@
 {
-  "order": 300,
+  "order": 304,
   "weight": 15,
   "provides": ["role:reactive"]
 }

@@ -108,6 +108,10 @@ import java.util.Set;
  *   tame          [chance]                      a tameable creature hit (wolf, cat, parrot, horse) is the caster's
  *   shape         [entity, seconds, ignored_by] the caster (a player) looks like the creature named, and its kind
  *                                               (or the ids and #tags in ignored_by) leave them be until struck
+ * Inputs (rf236; rules in core.cast.PressRules, runtime in cast.Presses). Any payload effect may carry "input" (tap,
+ * hold, sneak) or "step" (1 to 3) to fire only on that press or step of a kit; and:
+ *   aim           [range, window]               the relic aims then confirms: a first press marks a spot, a second
+ *                                               brings the power down there
  * Healing over time and coming back (rf226; rules in core.compose.MendRules, runtime in effect.Mending, effect.Revival):
  *   mend          [share, seconds, interrupt]   share of the relic's damage heals back over seconds (interrupt:
  *                                               being hurt ends it); target, self or allies
@@ -147,7 +151,7 @@ public final class Primitives {
             "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare", "sense",
             "summon", "set_block", "attribute", "teleport", "recall", "resist", "guard", "link",
             "weather", "time", "steal", "transmute", "enchant", "repair", "give",
-            "taunt", "pacify", "tame", "shape", "reveal", "scry", "decoy", "images", "mend", "undying", "revive");
+            "taunt", "pacify", "tame", "shape", "reveal", "scry", "decoy", "images", "mend", "undying", "revive", "aim");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

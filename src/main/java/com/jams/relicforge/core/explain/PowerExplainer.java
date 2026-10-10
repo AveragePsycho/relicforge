@@ -643,9 +643,12 @@ public final class PowerExplainer {
             out.add(Line.of(Section.EFFECT, "custom", new Literal(entry.description())));
             return;
         }
+        int steps = com.jams.relicforge.core.cast.PressRules.steps(entry.effects());
+        if (steps > 1) out.add(Line.of(Section.EFFECT, "kit", String.valueOf(steps),
+                num(com.jams.relicforge.core.cast.PressRules.COMBO_WINDOW_TICKS / 20.0)));
         for (EffectSpec e : entry.effects()) {
             if (e.type().equals("damage") && e.target().equals("target")) continue; // in the damage line
-            Key k = effectPhrase(e, g, cp, fx);
+            Key k = gated(e, effectPhrase(e, g, cp, fx));
             out.add(new Line(Section.EFFECT, k.key(), k.args()));
         }
     }
@@ -799,6 +802,14 @@ public final class PowerExplainer {
         };
     }
 
+    /** rf236: an effect that fires only on one kind of press, or one step of a kit, says so first. */
+    private static Key gated(EffectSpec e, Key phrase) {
+        Object input = e.params().get("input");
+        Key k = input != null && com.jams.relicforge.core.cast.PressRules.INPUTS.contains(String.valueOf(input))
+                ? Key.of("gate." + input, phrase) : phrase;
+        return e.params().containsKey("step") ? Key.of("gate.step", String.valueOf(e.integer("step", 1)), k) : k;
+    }
+
     /** One effect primitive in plain words. */
     static Key effectPhrase(EffectSpec e, RelicGenome g, CastProfile cp, EffectProfile fx) {
         boolean sus = cp.sustained();
@@ -825,6 +836,8 @@ public final class PowerExplainer {
                 yield t.equals("self") ? Key.of("effect.heal.self", amount)
                         : t.equals("allies") ? Key.of("effect.heal.allies", allies, amount) : Key.of("effect.heal", amount);
             }
+            // rf236: aim then confirm.
+            case "aim" -> Key.of("effect.aim", num(e.num("range", 32)), num(e.num("window", 5)));
             // rf226: healing over time and coming back.
             case "mend" -> {
                 String amount = num(cp.damage() * e.num("share", 0.4)), secs = num(e.num("seconds", 8));

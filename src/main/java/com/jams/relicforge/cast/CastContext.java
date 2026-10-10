@@ -25,7 +25,8 @@ import javax.annotation.Nullable;
  */
 public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome genome, CastProfile profile,
                           EffectProfile effects, double intensity, boolean sustained, int depth, boolean echo,
-                          int pulseTicks, List<ElementStyle> styles, @Nullable Vec3 originFeet, @Nullable Vec3 originLook) {
+                          int pulseTicks, List<ElementStyle> styles, @Nullable Vec3 originFeet, @Nullable Vec3 originLook,
+                          com.jams.relicforge.core.cast.PressRules.Press press) {
 
     public static final int MAX_CHAIN_DEPTH = 3;
 
@@ -39,7 +40,7 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
         // rf126: under a Second Sky its caster's relics hit harder.
         intensity *= com.jams.relicforge.rank.SecondSky.boost(caster);
         return new CastContext(caster, (ServerLevel) caster.level(), genome, profile, EffectProfile.of(genome, RelicContent.pool(), book(caster)),
-                intensity, sustained, 0, false, pulseTicks, styles, null, null);
+                intensity, sustained, 0, false, pulseTicks, styles, null, null, com.jams.relicforge.core.cast.PressRules.Press.PLAIN);
     }
 
     public static CastContext of(LivingEntity caster, RelicGenome genome, double intensity) {
@@ -59,22 +60,22 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
     }
 
     public CastContext withIntensity(double newIntensity) {
-        return new CastContext(caster, level, genome, profile, effects, newIntensity, sustained, depth, echo, pulseTicks, styles, originFeet, originLook);
+        return new CastContext(caster, level, genome, profile, effects, newIntensity, sustained, depth, echo, pulseTicks, styles, originFeet, originLook, press);
     }
 
     /** A sustained-style firing (zone tick, pulse) at the given intensity and pulse length. */
     public CastContext pulse(double newIntensity, int newPulseTicks) {
-        return new CastContext(caster, level, genome, profile, effects, newIntensity, true, depth, echo, newPulseTicks, styles, originFeet, originLook);
+        return new CastContext(caster, level, genome, profile, effects, newIntensity, true, depth, echo, newPulseTicks, styles, originFeet, originLook, press);
     }
 
     public CastContext deeper(double intensityScale) {
         return new CastContext(caster, level, genome, profile, effects, intensity * intensityScale, false, depth + 1,
-                echo, 0, styles, originFeet, originLook);
+                echo, 0, styles, originFeet, originLook, press);
     }
 
     public CastContext asEcho() {
         return new CastContext(caster, level, genome, profile, effects, intensity * EffectProfile.ECHO_POWER, false,
-                depth, true, 0, styles, originFeet, originLook);
+                depth, true, 0, styles, originFeet, originLook, press);
     }
 
     /**
@@ -85,12 +86,12 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
     public CastContext withGenome(RelicGenome newGenome) {
         List<ElementStyle> newStyles = newGenome.elements().stream().map(ElementStyle::of).toList();
         return new CastContext(caster, level, newGenome, profile, effects, intensity,
-                sustained, depth, echo, pulseTicks, newStyles, originFeet, originLook);
+                sustained, depth, echo, pulseTicks, newStyles, originFeet, originLook, press);
     }
 
     /** Fires from a fixed spot instead of the caster (afterimages): feet position and aim. */
     public CastContext from(Vec3 feet, Vec3 look) {
-        return new CastContext(caster, level, genome, profile, effects, intensity, sustained, depth, echo, pulseTicks, styles, feet, look);
+        return new CastContext(caster, level, genome, profile, effects, intensity, sustained, depth, echo, pulseTicks, styles, feet, look, press);
     }
 
     /**
@@ -98,7 +99,12 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
      * target this way; a mob's body rotation lags its head and makes a poor aim).
      */
     public CastContext aimed(Vec3 look) {
-        return new CastContext(caster, level, genome, profile, effects, intensity, sustained, depth, echo, pulseTicks, styles, originFeet, look.normalize());
+        return new CastContext(caster, level, genome, profile, effects, intensity, sustained, depth, echo, pulseTicks, styles, originFeet, look.normalize(), press);
+    }
+
+    /** rf236: the same firing as {@code newPress} (a hold, a sneak-cast, a step of a kit), for the effects gated on it. */
+    public CastContext pressed(com.jams.relicforge.core.cast.PressRules.Press newPress) {
+        return new CastContext(caster, level, genome, profile, effects, intensity, sustained, depth, echo, pulseTicks, styles, originFeet, originLook, newPress);
     }
 
     /** The caster as a player, or null for a mob. */

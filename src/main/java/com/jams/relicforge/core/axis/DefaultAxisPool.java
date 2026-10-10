@@ -682,6 +682,25 @@ public final class DefaultAxisPool {
         p(pool, "guardian_angel", 1, Rarity.RARE, tags("defense", "heal"), fx("undying", "seconds", 8, "health", 0.25, "target", "allies"));
         // ...and raising the fallen.
         p(pool, "resurrection", 1, Rarity.RARE, tags("heal", "exotic"), fx("revive", "radius", 4, "window", 60, "health", 0.5, "target", "point"));
+
+        // --- rf236: more inputs (core.cast.PressRules: "input" and "step" gates, aim) ------------------------
+        // A kit of three moves cast in turn...
+        p(pool, "cadence", 3, Rarity.UNCOMMON, tags("control"),
+                fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 1, "step", 1),
+                fx("knockback", "strength", 1.5, "step", 2),
+                fx("launch", "strength", 1.2, "step", 3), fx("burst", "radius", 2, "share", 0.8, "step", 3));
+        // ...a tap and a heavier hold...
+        p(pool, "heavy_hand", 3, Rarity.UNCOMMON, tags("control", "damage"),
+                fx("mob_effect", "effect", "minecraft:weakness", "seconds", 4, "amplifier", 0, "input", "tap"),
+                fx("burst", "radius", 3, "share", 1.0, "input", "hold"), fx("knockback", "strength", 2, "input", "hold"));
+        // ...a sneak-cast that does something else...
+        p(pool, "feint", 2, Rarity.RARE, tags("mobility", "exotic"),
+                fx("mob_effect", "effect", "minecraft:blindness", "seconds", 2, "amplifier", 0, "input", "tap"),
+                fx("teleport", "to", "behind", "input", "sneak"));
+        // ...and aiming first, then bringing it down.
+        p(pool, "heavens_mark", 2, Rarity.RARE, tags("exotic"),
+                fx("aim", "range", 48, "window", 6),
+                fx("summon", "entity", "minecraft:lightning_bolt", "count", 1, "target", "point"));
         return pool;
     }
 

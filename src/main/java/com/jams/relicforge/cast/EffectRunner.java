@@ -58,6 +58,22 @@ public final class EffectRunner {
         }
     }
 
+    /**
+     * rf236: an aimed relic's confirming press (cast.Presses): the power comes down at {@code at} rather than going
+     * where its delivery would, on everything within its radius there. Motifs count it as a cast, as fire does.
+     */
+    public static void fireAt(CastContext ctx, Vec3 at) {
+        if (com.jams.relicforge.effect.NullZones.nullified(ctx.caster())) return;
+        ctx = MotifRuntime.onCast(ctx);
+        Visuals.cast(ctx, ctx.hand(), at.subtract(ctx.hand()).normalize());
+        PayloadApplier.applySelf(ctx);
+        double radius = Math.max(2, ctx.profile().radius());
+        Visuals.ring(ctx, at.add(0, 0.1, 0), radius);
+        Visuals.burst(ctx, at.add(0, 0.5, 0), 24);
+        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6f, 1.4f);
+        resolve(ctx, Targeting.inArea(ctx, at, radius), at, false);
+    }
+
     public static void resolve(CastContext ctx, List<LivingEntity> targets, @Nullable Vec3 point) {
         resolve(ctx, targets, point, false);
     }

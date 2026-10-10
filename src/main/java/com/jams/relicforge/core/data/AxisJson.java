@@ -118,6 +118,9 @@ public final class AxisJson {
     /** Why an entry can't be used (a malformed status effect id, an unknown "when"), or null if it's fine. */
     public static String problem(AxisEntry e) {
         for (EffectSpec fx : e.effects()) {
+            // rf236: input and step gates, and aim, are for a payload's own effects.
+            String gate = com.jams.relicforge.core.cast.PressRules.problem(fx, e.axis() == AxisType.PAYLOAD);
+            if (gate != null) return gate;
             String p = problem(fx);
             if (p != null) return p;
         }
@@ -161,6 +164,8 @@ public final class AxisJson {
         String damage = com.jams.relicforge.core.compose.DamageRules.problem(fx);
         if (damage != null) return damage;
         for (EffectSpec child : fx.children()) {
+            String gate = com.jams.relicforge.core.cast.PressRules.problem(child, false);
+            if (gate != null) return gate;
             String p = problem(child);
             if (p != null) return p;
         }
@@ -273,6 +278,8 @@ public final class AxisJson {
         String c = com.jams.relicforge.core.compose.Conditions.problem(r.conditions());
         if (c != null) return c;
         for (EffectSpec fx : r.actions()) {
+            String gate = com.jams.relicforge.core.cast.PressRules.problem(fx, false);
+            if (gate != null) return gate;
             String p = problem(fx);
             if (p != null) return p;
         }

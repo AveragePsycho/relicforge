@@ -249,6 +249,11 @@ public final class DemoRelics {
             spec("deathless", Rarity.RARE, "bolt", p("burst_damage", "deathless"), none(), none(), e("blood")),
             spec("guardian_angel", Rarity.RARE, "bolt", p("burst_damage", "guardian_angel"), none(), none(), e("force")),
             spec("resurrection", Rarity.RARE, "bolt", p("resurrection"), none(), none(), e("necrotic")),
+            // --- rf236: more inputs ------------------------------------------------------------------
+            spec("cadence", Rarity.RARE, "bolt", p("burst_damage", "cadence"), none(), none(), e("force")),
+            spec("heavy_hand", Rarity.RARE, "bolt", p("burst_damage", "heavy_hand"), none(), none(), e("earth")),
+            spec("feint", Rarity.RARE, "bolt", p("burst_damage", "feint"), none(), none(), e("void")),
+            spec("heavens_mark", Rarity.RARE, "bolt", p("burst_damage", "heavens_mark"), none(), none(), e("lightning")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),

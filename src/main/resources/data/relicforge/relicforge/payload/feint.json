@@ -1,0 +1,11 @@
+{
+  "order": 171,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["exotic", "mobility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:blindness", "seconds": 2, "amplifier": 0, "input": "tap"},
+    {"type": "teleport", "to": "behind", "input": "sneak"}
+  ]
+}

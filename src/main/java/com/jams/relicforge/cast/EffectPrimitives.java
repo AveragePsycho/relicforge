@@ -64,6 +64,7 @@ public final class EffectPrimitives {
             String t = e.target();
             if (!t.equals("target") && !t.equals("area")) continue;
             if (e.type().equals("damage")) continue;
+            if (!com.jams.relicforge.core.cast.PressRules.fires(e, ctx.press())) continue; // rf236: tap, hold, sneak, step
             apply(ctx, e, target, target.position());
         }
     }
@@ -72,13 +73,15 @@ public final class EffectPrimitives {
     public static void applyToSelf(CastContext ctx, List<EffectSpec> effects) {
         for (EffectSpec e : effects) {
             String t = e.target();
-            if (t.equals("self") || t.equals("allies")) apply(ctx, e, null, ctx.feet());
+            if ((t.equals("self") || t.equals("allies")) && com.jams.relicforge.core.cast.PressRules.fires(e, ctx.press())) apply(ctx, e, null, ctx.feet());
         }
     }
 
     /** Effects anchored where the power landed: once per firing. */
     public static void applyAtPoint(CastContext ctx, List<EffectSpec> effects, Vec3 point) {
-        for (EffectSpec e : effects) if (e.target().equals("point")) apply(ctx, e, null, point);
+        for (EffectSpec e : effects) {
+            if (e.target().equals("point") && com.jams.relicforge.core.cast.PressRules.fires(e, ctx.press())) apply(ctx, e, null, point);
+        }
     }
 
     /** Whoever an effect lands on: the target, the caster, or the caster and allies. */
@@ -334,6 +337,8 @@ public final class EffectPrimitives {
             case "flare" -> com.jams.relicforge.effect.Flares.light(ctx, point, ticks(ctx, e, 20));
             // rf109: a navigation sense does nothing on its own; the survey or waymark reads it (nav.Survey).
             case "sense" -> { }
+            // rf236: aim does nothing itself; cast.Presses reads it to make the relic aim then confirm.
+            case "aim" -> { }
             // rf204: the world primitives.
             case "summon" -> com.jams.relicforge.effect.Summons.summon(ctx, e, point, ticks(ctx, e, 20));
             case "set_block" -> com.jams.relicforge.effect.BlockWorks.lay(ctx, e, point, ticks(ctx, e, 10));

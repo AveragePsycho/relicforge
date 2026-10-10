@@ -933,7 +933,18 @@ their allies, pets and thralls; striking it ends the peace), `tame` [chance] (a 
 caster's), `shape` [entity, seconds (at most 600), ignored_by] (target `self`, players only: others see a stand-in of
 the creature walking, turning and flinching with them, Truesight sees through it; creatures of its kind, or the ids
 and `#tags` listed in ignored_by, leave them be until they strike one; the body, reach and hitbox stay theirs, so a
-payload gives a shape its gifts alongside; dying, changing dimension or logging out ends it). Healing over time and coming back (rf226, core.compose.MendRules,
+payload gives a shape its gifts alongside; dying, changing dimension or logging out ends it). Inputs (rf236, core.cast.PressRules, cast.Presses): any of a
+payload's own effects may carry `input` (`tap`, `hold`, `sneak`) or `step` (1 to 3) and then fires only on that
+press or that step (untagged effects fire on every press; the hit's damage can't be gated; nested and motif-rule
+effects can't carry gates). A relic with a hold effect times each instant press: let go within 0.4 s for a tap, hold
+it for a hold (it goes off on letting go, or by itself at 2 s; a click and gathering sparks say the hold took); an
+overcharged release counts as a hold past 0.4 s. A sneak move binds sneak-cast below rite actions and the secondary.
+A relic with step effects is a kit: each instant press within 2.5 s of the last is the next step (after the last, the
+first); only the first step pays, steps come 0.4 s apart, and the full cooldown starts after the last step or when
+the window lapses (less the time since the last step). `aim` [range (4 to 64), window (at most 10)] makes the relic
+aim then confirm: the first press (affordable, nothing paid) marks the block looked at, telegraphed as a ring every
+half second; a second press within window pays and brings the power down there on everything within its radius;
+sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Healing over time and coming back (rf226, core.compose.MendRules,
 effect.Mending, effect.Revival): `mend` [share (at most 3), seconds (1 to 30), interrupt] (target `target`, `self`
 or `allies`: share of the relic's damage heals back evenly once a second; with interrupt any hurt ends what's left;
 one mend per relic on each creature, a recast starts it over), `undying` [seconds (at most 60), health (share of
