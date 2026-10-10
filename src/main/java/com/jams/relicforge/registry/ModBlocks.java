@@ -500,7 +500,8 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.blight.block.BlightGantryBlock(blightWork(SoundType.NETHERITE_BLOCK, 2.5f).noOcclusion().forceSolidOn()));
     /** A conduit pipe, joining its neighbours, light pulsing along it. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightPipeBlock> BLIGHT_PIPE = BLOCKS.register("blight_pipe",
-            () -> new com.jams.relicforge.blight.block.BlightPipeBlock(blightWork(SoundType.NETHERITE_BLOCK, 2.5f).noOcclusion().forceSolidOn().lightLevel(s -> 3)));
+            () -> new com.jams.relicforge.blight.block.BlightPipeBlock(blightWork(SoundType.NETHERITE_BLOCK, 2.5f).noOcclusion().forceSolidOn()
+                    .lightLevel(s -> s.getValue(com.jams.relicforge.blight.block.BlightPipeBlock.DARK) ? 0 : 3)));
     /** A membrane: a translucent pane of the Hive's light. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightMembraneBlock> BLIGHT_MEMBRANE = BLOCKS.register("blight_membrane",
             () -> new com.jams.relicforge.blight.block.BlightMembraneBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)

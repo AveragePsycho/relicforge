@@ -36,7 +36,11 @@ public final class HoldPlan {
     /** A tunnel between chambers {@code a} and {@code b} (indexes); {@code walled}: a resin wall to cut through. */
     public record Tunnel(int a, int b, boolean walled) {}
 
-    public record Floor(int index, List<Chamber> chambers, List<Tunnel> tunnels) {
+    /**
+     * rf222: a floor's rooms and walkways, and its ducts: the rooms (indexes) whose conduit runs straight in to the Knot
+     * through a crawlway only Tenders fit (vents at both ends).
+     */
+    public record Floor(int index, List<Chamber> chambers, List<Tunnel> tunnels, List<Integer> ducts) {
         public Chamber entry() {
             return chambers.get(0);
         }
@@ -97,10 +101,171 @@ public final class HoldPlan {
         return Math.min(12, 6 + index + Math.max(0, strain) / 40);
     }
 
-    private static final int[][] HEX = {{2, 0}, {1, 2}, {-1, 2}, {-2, 0}, {-1, -2}, {1, -2}};
+    /**
+     * The Hive a floor mirrors (rf222, the Works step 8; project file blight/blight-works-design.md section 4): its
+     * symmetry order, its turn, and the angles its Works stand at (as the rooms they become below).
+     */
+    public record Spokes(int order, double turn, List<Mirror> works) {}
 
-    /** Grows floor {@code index} of the Hold with {@code seed}. */
+    /**
+     * A Work on the surface, at {@code angle} round the Heart, as the room it is underground: the Foundry a Nest (a
+     * Foundry bay), the Siphon a Larder (its rendering pit), the Refinery a Gut (a Refinery hall), the Mast a Choir
+     * (a resonator hall).
+     */
+    public record Mirror(double angle, Room room) {}
+
+    /** The Knot's chamber (the floor's regulator): out to its corners, and up. */
+    public static final int HUB_R = 6, HUB_RY = 7;
+
+    /** The spokes of a Hold with no Hive to mirror (the tests; a lone Hold): a symmetry from its seed, no Works. */
+    public static Spokes spokes(long seed) {
+        int[] orders = {3, 5, 6, 7};
+        return new Spokes(orders[(int) Math.floorMod(seed, 4L)], 0, List.of());
+    }
+
+    /** Grows floor {@code index} of the Hold with {@code seed}, mirroring no Hive. */
     public static Floor floor(long seed, int index, int strain) {
+        return floor(seed, index, strain, spokes(seed));
+    }
+
+    /**
+     * Grows floor {@code index} of the Hold with {@code seed} (rf222): the territory's plan mirrored underground. The
+     * Knot is the floor's regulator in the middle, under where the Apex stands above; a ring of rooms stands on the
+     * Hive's spokes, mirrored (each surface Work's room where its mirror image falls), each a little turned a floor
+     * down. You come in at one ring room and walk the ring the long way round, through every room, to the last, whose
+     * walkway runs in to the Knot; rooms beyond the ring bud off it as dead ends, and the Ossuary (the Index) is a dead
+     * end off the Knot's own chamber. Every other ring room's conduit runs straight in to the Knot through a duct
+     * (Tenders' crawlway), so cutting the Knot darkens the whole floor.
+     */
+    public static Floor floor(long seed, int index, int strain, Spokes sp) {
+        SeededRandom rng = new SeededRandom(seed * 0x9E3779B97F4A7C15L + index * 7919L + 1);
+        int n = Math.max(3, sp.order());
+        double turn = -sp.turn() + index * Math.PI / n; // mirrored, and a little turned each floor down
+        int flat = index == 0 ? 0 : 2; // the first floor keeps to its depth; the pocket's wander up and down
+        int r1 = (int) Math.ceil(Math.max(HUB_R + 6 + 2 * WALL + 9, (6 + WALL + 3) / Math.sin(Math.PI / n)));
+        // The ring's rooms by spoke, and what each is: a surface Work's room where its mirror falls, others between.
+        Room[] kinds = new Room[n];
+        for (Mirror m : sp.works()) {
+            double a = -m.angle() + index * Math.PI / n;
+            int at = (int) Math.floorMod(Math.round((a - turn) / (2 * Math.PI / n)), (long) n);
+            if (kinds[at] == null && m.room() != Room.OSSUARY && m.room() != Room.KNOT && m.room() != Room.ENTRY) kinds[at] = m.room();
+        }
+        int entry = rng.nextInt(n);
+        List<Chamber> rooms = new ArrayList<>();
+        List<Tunnel> tunnels = new ArrayList<>();
+        List<Integer> ducts = new ArrayList<>();
+        int[] spokeOf = new int[n];
+        for (int k = 0; k < n; k++) {
+            int i = (entry + k) % n;
+            spokeOf[k] = i;
+            double a = turn + i * 2 * Math.PI / n;
+            int rx = k == 0 ? 5 : 4 + rng.nextInt(3), ry = k == 0 ? 4 : 4 + rng.nextInt(3);
+            Room t = k == 0 ? Room.ENTRY : kinds[i] != null ? kinds[i] : Room.NEST;
+            if (k > 0 && kinds[i] == null) {
+                double r = rng.nextDouble();
+                t = r < 0.45 ? Room.NEST : r < 0.65 ? Room.LARDER : r < 0.83 ? Room.GUT : Room.CHOIR;
+            }
+            rooms.add(new Chamber(t, (int) Math.round(Math.cos(a) * r1), rng.nextInt(2 * flat + 1) - flat,
+                    (int) Math.round(Math.sin(a) * r1), rx, ry));
+            if (k > 0) tunnels.add(new Tunnel(k - 1, k, false));
+        }
+        int knot = rooms.size();
+        int low = 0;
+        for (Chamber c : rooms) low = Math.min(low, c.y);
+        // At the ring's lowest floor, so every duct comes out at or above its own floor.
+        rooms.add(new Chamber(Room.KNOT, 0, low, 0, HUB_R, HUB_RY));
+        tunnels.add(new Tunnel(n - 1, knot, false)); // the last room's walkway in
+        for (int k = 0; k < n - 1; k++) ducts.add(k);
+        // Rooms beyond the ring: between spokes, then straight out along them, each a dead end off a ring room.
+        int extra = Math.max(0, rooms(index, strain) - (n + 2));
+        int r2 = r1 + 16;
+        for (int pass = 0; pass < 2 && extra > 0; pass++) {
+            for (int k = 0; k < n && extra > 0; k++) {
+                if (pass == 0 && k == n - 1) continue; // no slot past the last room (the gap back to the entry)
+                double a = turn + (spokeOf[k] + (pass == 0 ? 0.5 : 0)) * 2 * Math.PI / n;
+                int rx = 4 + rng.nextInt(3), ry = 4 + rng.nextInt(3);
+                Chamber c = new Chamber(Room.NEST, (int) Math.round(Math.cos(a) * r2), rooms.get(k).y() + rng.nextInt(2 * flat + 1) - flat,
+                        (int) Math.round(Math.sin(a) * r2), rx, ry);
+                if (clashes(rooms, c)) continue;
+                double r = rng.nextDouble();
+                rooms.add(new Chamber(r < 0.45 ? Room.NEST : r < 0.65 ? Room.LARDER : r < 0.83 ? Room.GUT : Room.CHOIR, c.x, c.y, c.z, rx, ry));
+                tunnels.add(new Tunnel(k, rooms.size() - 1, false));
+                extra--;
+            }
+        }
+        // The Ossuary: off the Knot's chamber between two spokes (or, with no room there, out past the last room).
+        int ossuary = -1;
+        outer:
+        for (int dist = HUB_R + 10; dist <= HUB_R + 13; dist++) {
+            for (int k = 0; k < n; k++) {
+                double a = turn + (spokeOf[(n - 1 + k) % n] + 0.5) * 2 * Math.PI / n;
+                Chamber c = new Chamber(Room.OSSUARY, (int) Math.round(Math.cos(a) * dist), 0, (int) Math.round(Math.sin(a) * dist), 4, 3);
+                if (clashes(rooms, c) || nearDuct(rooms, ducts, knot, c)) continue;
+                rooms.add(c);
+                tunnels.add(new Tunnel(knot, rooms.size() - 1, false));
+                ossuary = rooms.size() - 1;
+                break outer;
+            }
+        }
+        if (ossuary < 0) {
+            Chamber last = rooms.get(n - 1);
+            double a = Math.atan2(last.z, last.x);
+            for (int dist = r1 + 13; ossuary < 0; dist += 2) {
+                Chamber c = new Chamber(Room.OSSUARY, (int) Math.round(Math.cos(a) * dist), last.y, (int) Math.round(Math.sin(a) * dist), 4, 3);
+                if (clashes(rooms, c)) continue;
+                rooms.add(c);
+                tunnels.add(new Tunnel(n - 1, rooms.size() - 1, false));
+                ossuary = rooms.size() - 1;
+            }
+        }
+        boolean nest = false;
+        for (Chamber c : rooms) if (c.type == Room.NEST) nest = true;
+        if (!nest) {
+            // A population somewhere: a ring room no Work mirrors (or, failing that, the first after the entry).
+            int at = 1;
+            for (int k = n - 1; k >= 1; k--) if (kinds[spokeOf[k]] == null) at = k;
+            Chamber c = rooms.get(at);
+            rooms.set(at, new Chamber(Room.NEST, c.x, c.y, c.z, c.rx, c.ry));
+        }
+        // A Gut on the way through is sealed by a resin wall to cut.
+        Floor plain = new Floor(index, rooms, tunnels, ducts);
+        int[] depth = plain.depths();
+        for (int t = 0; t < tunnels.size(); t++) {
+            Tunnel tu = tunnels.get(t);
+            if (rooms.get(tu.b).type == Room.GUT && depth[tu.b] > depth[tu.a]) tunnels.set(t, new Tunnel(tu.a, tu.b, true));
+        }
+        // Positions from the entry (where you come in).
+        Chamber e = rooms.get(0);
+        List<Chamber> moved = new ArrayList<>();
+        for (Chamber c : rooms) moved.add(new Chamber(c.type, c.x - e.x, c.y - e.y, c.z - e.z, c.rx, c.ry));
+        return new Floor(index, List.copyOf(moved), List.copyOf(tunnels), List.copyOf(ducts));
+    }
+
+    private static boolean clashes(List<Chamber> rooms, Chamber c) {
+        for (Chamber o : rooms) if (c.touches(o, WALL * 2)) return true;
+        return false;
+    }
+
+    /** Whether a chamber would stand on a duct's line from a ring room in to the Knot. */
+    private static boolean nearDuct(List<Chamber> rooms, List<Integer> ducts, int knot, Chamber c) {
+        Chamber k = rooms.get(knot);
+        for (int d : ducts) {
+            Chamber a = rooms.get(d);
+            double dx = a.x - k.x, dz = a.z - k.z, len = Math.hypot(dx, dz);
+            double t = ((c.x - k.x) * dx + (c.z - k.z) * dz) / (len * len);
+            if (t < 0 || t > 1) continue;
+            double off = Math.abs((c.x - k.x) * dz - (c.z - k.z) * dx) / len;
+            if (off < c.rx + WALL + 2) return true;
+        }
+        return false;
+    }
+
+    /**
+     * A floor as Holds grew them before rf222 (hex comb chambers branching off each other): kept so a Hold built that
+     * way can be cleared when it is rebuilt as Works.
+     */
+    public static Floor legacyFloor(long seed, int index, int strain) {
+        final int[][] HEX = {{2, 0}, {1, 2}, {-1, 2}, {-2, 0}, {-1, -2}, {1, -2}};
         SeededRandom rng = new SeededRandom(seed * 0x9E3779B97F4A7C15L + index * 7919L + 1);
         int want = rooms(index, strain);
         List<Chamber> rooms = new ArrayList<>();
@@ -131,7 +296,7 @@ public final class HoldPlan {
                 tunnels.add(new Tunnel(i, j, false));
             }
         }
-        Floor floor = new Floor(index, rooms, tunnels);
+        Floor floor = new Floor(index, rooms, tunnels, List.of());
         int[] depth = floor.depths();
         // The Knot: the farthest room (made big); the Ossuary: a dead end, the one nearest the Knot.
         int knot = 1;
@@ -202,7 +367,7 @@ public final class HoldPlan {
             Tunnel tu = tunnels.get(t);
             if (rooms.get(tu.b).type == Room.GUT && depth[tu.b] > depth[tu.a]) tunnels.set(t, new Tunnel(tu.a, tu.b, true));
         }
-        return new Floor(index, List.copyOf(rooms), List.copyOf(tunnels));
+        return new Floor(index, List.copyOf(rooms), List.copyOf(tunnels), List.of());
     }
 
     private static boolean linked(List<Tunnel> tunnels, int a, int b) {

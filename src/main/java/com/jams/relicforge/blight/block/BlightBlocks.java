@@ -21,6 +21,7 @@ public final class BlightBlocks {
     }
 
     public static int colour(BlockState state) {
+        if (state.hasProperty(BlightPipeBlock.DARK) && state.getValue(BlightPipeBlock.DARK)) return 0x1C1A22; // gone out (rf222)
         return aspect(state).colour;
     }
 
