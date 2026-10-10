@@ -4592,3 +4592,39 @@ Design: project file blight/blight-works-design.md section 8 (answers 44A-48A). 
   `... tenders <kind>` wakes one beside you. `/relicforge blight hives` includes the report.
 - **Offline.** `tools/tender_preview/render.sh <dir>` writes tenders.png (unfold, kinds, poses), construct.png,
   sleepers.png from the same core boxes. Pictures in project files blight/works/rf211/.
+
+## rf212: Blight fixes from Jams's first look (blocks, water, sun, wool, lag)
+
+Not playtested. Jams's screenshots didn't reach the thread, so the strut and membrane fixes are from his descriptions.
+
+- **Glyph plates:** the outer corners of each glyph were cut on the diagonal (transparent in a cutout model); now square.
+- **One beat (client/blight/BlightClock):** animated block textures count client ticks from the last resource load, so
+  the clock counts the same way. Creatures' light, steps (BlightRig), Tenders, constructs and Hegemons beat on it, with
+  no per-Hive offset any more. Pipe, grille and vein glows are now 20 frames x 2 ticks = 40 ticks, shaped like
+  `Rot.beat`'s swell (tools/gen_blight_blocks.py `swell`).
+- **Struts join up (BlightStrutBlock LO/HI = join/cap/foot):** the shaft runs on into the next strut, a collar where it
+  ends in air, a collar and flange where it meets a block. The old model's collars had no end faces. Models:
+  blight_strut_shaft/cap_lo/cap_hi/foot_lo/foot_hi; lo/hi = down/up, west/east, south/north (blockstate turns).
+- **Lens `hanging`** (turned over, x 180). Used for the Foundry print head's lens and under the Apex galleries' tips
+  (gallery tip: a lens at the walkway's end, strut x2 under it, then a hanging lens). Before, the lens floated a block
+  over a bottom-half gantry and the struts hung in the air. Part.LENS_DOWN.
+- **Membranes are whole blocks** (translucent, faces between membranes skipped). As panes they came apart wherever the
+  Works' polygon walls step diagonally. The old pane models are gone; the texture lost its edge bars so it tiles.
+- **Water:**
+  - The thin Works blocks (truss, strut, gantry, pipe, lens, rotor) are `forceSolidOn`, so water no longer washes
+    them away. That was the pipe break-and-rebuild loop.
+  - `HiveWorks.ground` counts the water's surface as ground, so a Work in a river gets a chitin dam under its terrace.
+  - CUT/AIR cells below the terrace pump water out.
+- **Blighted undead don't burn:** `Blight.onTick` clears the sun's 8 s of fire before it does damage. Fire from blocks,
+  lava or a recent attacker is kept.
+- **Blighted sheep lose their wool** (sheared, and it won't regrow). The fleece layer can't follow mangling.
+- **Lag** (project file blight/blight-performance.md has the research on Sculk Horde, Spore and SRP, plus next steps):
+  - **BlightLoad tiers** by the server's average tick time: x1, 0.5, 0.25, 0.1 of builder, vein and print work, and
+    fewer Tenders and creatures. `/relicforge blight load [0-3|auto]`.
+  - **Hive work staggered** by Hive id.
+  - **Hives idle** with no player within 160 blocks.
+  - **Stood Works sweep** at 1/8.
+  - **HELD_CAP:** 60 blighted creatures per Hive.
+  - **`Blight.get` cached** per entity until its tag is replaced.
+  - **BlightLayer level of detail:** at 24/56 blocks, with 16 full-detail creatures per frame.
+- **Pictures:** project files blight/works/rf212/ (blocks.png, foundry.png).

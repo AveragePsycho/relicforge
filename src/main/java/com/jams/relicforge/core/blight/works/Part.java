@@ -28,7 +28,9 @@ public enum Part {
     STRUT_X(true),
     STRUT_Z(true),
     GANTRY(true),
-    GANTRY_TOP(true);
+    GANTRY_TOP(true),
+    /** A lens hung under a beam, turned over (rf212). */
+    LENS_DOWN(true);
 
     /** Whether it is a built block (raised as a scaffold of truss first, then made what it is). */
     public final boolean built;

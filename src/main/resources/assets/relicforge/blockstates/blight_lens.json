@@ -1,7 +1,11 @@
 {
   "variants": {
-    "": {
+    "hanging=false": {
       "model": "relicforge:block/blight_lens"
+    },
+    "hanging=true": {
+      "model": "relicforge:block/blight_lens",
+      "x": 180
     }
   }
 }

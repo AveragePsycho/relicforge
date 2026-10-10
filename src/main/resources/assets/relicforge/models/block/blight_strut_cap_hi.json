@@ -1,0 +1,78 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "relicforge:block/blight_strut",
+    "t": "relicforge:block/blight_strut"
+  },
+  "elements": [
+    {
+      "from": [
+        4.5,
+        14.5,
+        4.5
+      ],
+      "to": [
+        11.5,
+        16,
+        11.5
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "texture": "#t"
+        },
+        "up": {
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "texture": "#t",
+          "cullface": "up"
+        },
+        "north": {
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            1.5
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            1.5
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ]
+}

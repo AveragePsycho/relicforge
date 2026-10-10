@@ -206,8 +206,17 @@ def heart():
 # Drawn in parts the vein model (client/blight/VeinModel) lays out per face: a lumpy node in the middle, and an arm
 # from the middle out to each edge where a neighbouring vein joins it (beside it, round an inner corner, or over an
 # outer edge). Every arm leaves its edge on pixels 7 and 8, so the arm of the next block meets it whichever way that
-# block's face is turned. The glow is animated (8 frames, the Heart's beat): a pulse crawls out from each node.
-VEIN_FRAMES = 8
+# block's face is turned. The glow is animated on the Heart's beat (40 ticks: 20 frames of 2 ticks, the client's Blight
+# clock, the same swell as its creatures, core.blight.Rot.beat): a pulse crawls out from each node.
+VEIN_FRAMES = 20
+FRAMETIME = 2
+
+
+def swell(f, frames):
+    """The Heart's beat at frame f of a beat: a quick swell then a long fall (core.blight.Rot.beat), 0 to 1."""
+    phase = (f + 0.5) / frames
+    s = phase / 0.18 if phase < 0.18 else 1 - (phase - 0.18) / 0.82
+    return s * s
 
 
 def _vein_arm_shape(x, y):
@@ -244,7 +253,7 @@ def vein_arm():
             core = inside > 0.7
             for f in range(VEIN_FRAMES):
                 pulse = 8.0 - (f + 0.5) * 9.0 / VEIN_FRAMES  # crawling out from the node toward the edge
-                bump = math.exp(-((y + 0.5 - pulse) / 1.3) ** 2)
+                bump = math.exp(-((y + 0.5 - pulse) / 1.3) ** 2) * (0.4 + 0.6 * swell(f, VEIN_FRAMES))
                 v = (120 + 120 * bump) if core else (40 + 90 * bump if inside > 0.35 else 0)
                 if v > 0:
                     glow.putpixel((x, y + 16 * f), lit(v))
@@ -264,7 +273,7 @@ def vein_node():
             base.putpixel((x, y), tone(2.5 + 2.5 * max(-0.4, light) + (1.5 if inside > 1.2 else 0)))
             r = math.hypot(dx, dy)
             for f in range(VEIN_FRAMES):
-                beat = 0.5 + 0.5 * math.cos(2 * math.pi * f / VEIN_FRAMES)
+                beat = swell(f, VEIN_FRAMES)
                 if r < 1.3:
                     v = 200 + 55 * beat
                 elif inside > 0.6:
@@ -288,7 +297,7 @@ def vein_whole(arm, node):
 def save_animated(im, path):
     im.save(path)
     with open(path + ".mcmeta", "w") as f:
-        json.dump({"animation": {"frametime": 3}}, f)
+        json.dump({"animation": {"frametime": FRAMETIME}}, f)
         f.write("\n")
 
 

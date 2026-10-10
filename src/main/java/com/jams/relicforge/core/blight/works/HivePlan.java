@@ -213,9 +213,12 @@ public final class HivePlan {
                     }
                 }
                 int tx = (int) Math.round(ca * (r + 4)), tz = (int) Math.round(sa * (r + 4));
-                s.put(tx, gy + 1, tz, Part.LENS);
+                // The gallery's tip: a lens standing at the walkway's end (rf212: it floated a block up, over the grate).
+                s.put(tx, gy, tz, Part.LENS);
+                // Under the tip, a strut down from the gantry to a lens hung on its end (rf212: it hung in the air).
                 s.put(tx, gy - 1, tz, Part.STRUT);
                 s.put(tx, gy - 2, tz, Part.STRUT);
+                s.put(tx, gy - 3, tz, Part.LENS_DOWN);
             }
         }
         // The top: a cap, or the Crown.
@@ -381,7 +384,7 @@ public final class HivePlan {
             }
         }
         s.put(0, 10, 0, Part.ROTOR);
-        s.put(0, 9, 0, Part.LENS);
+        s.put(0, 9, 0, Part.LENS_DOWN); // the print head's lens, hung under its rotor
         return s;
     }
 

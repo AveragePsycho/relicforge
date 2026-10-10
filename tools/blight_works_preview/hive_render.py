@@ -20,7 +20,8 @@ PARTS = {
     "CHITIN": ("blight_chitin", {}), "FILL": ("blight_chitin", {}), "PLATE": ("blight_plating", A),
     "PILLAR": ("blight_pillar", {"axis": "y"}), "PILLAR_X": ("blight_pillar", {"axis": "x"}),
     "PILLAR_Z": ("blight_pillar", {"axis": "z"}), "GLYPH": ("blight_glyph", A), "GRILLE": ("blight_grille", A),
-    "TRUSS": ("blight_truss", A), "COMB": ("blight_comb", A), "LENS": ("blight_lens", A),
+    "TRUSS": ("blight_truss", A), "COMB": ("blight_comb", A), "LENS": ("blight_lens", dict(A, hanging="false")),
+    "LENS_DOWN": ("blight_lens", dict(A, hanging="true")), "MEMBRANE": ("blight_membrane", A),
     "ROTOR": ("blight_rotor", {"axis": "y", "_spin": 20}), "STRUT": ("blight_strut", {"axis": "y"}),
     "STRUT_X": ("blight_strut", {"axis": "x"}), "STRUT_Z": ("blight_strut", {"axis": "z"}),
     "GANTRY": ("blight_gantry", {"half": "bottom"}), "GANTRY_TOP": ("blight_gantry", {"half": "top"}),
@@ -58,12 +59,17 @@ def load(path):
             sc[p] = ("blight_pipe", {d: ("true" if d in links else "false") for d in S.DIRS})
         elif name == "MEMBRANE":
             pass
-    for p, (name, _) in list(sc.items()):
-        if name == "MEMBRANE":
-            links = {d for d, (dx, dy, dz) in S.DIRS.items() if dy == 0 and
-                     (sc.get((p[0] + dx, p[1], p[2] + dz)) or ("",))[0] in ("MEMBRANE", "blight_membrane") or
-                     (dy == 0 and (sc.get((p[0] + dx, p[1], p[2] + dz)) or ("",))[0] in S.OPAQUE)}
-            sc[p] = ("blight_membrane", {d: ("true" if d in links else "false") for d in ("north", "south", "east", "west")})
+    # Struts join up (BlightStrutBlock.end): on into the next strut, a flange on a block, a collar in the air.
+    ends = {"y": ((0, -1, 0), (0, 1, 0)), "x": ((-1, 0, 0), (1, 0, 0)), "z": ((0, 0, 1), (0, 0, -1))}
+    for p, (name, props) in list(sc.items()):
+        if name != "blight_strut":
+            continue
+        a = props["axis"]
+        out = dict(props)
+        for key, d in zip(("lo", "hi"), ends[a]):
+            q = sc.get((p[0] + d[0], p[1] + d[1], p[2] + d[2]))
+            out[key] = "join" if q and q[0] == "blight_strut" and q[1].get("axis") == a else "foot" if q else "cap"
+        sc[p] = (name, out)
     return sc
 
 

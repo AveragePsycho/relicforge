@@ -47,7 +47,7 @@ public class TenderRenderer extends EntityRenderer<BlightTender> {
         float unfold = e.unfold(partial);
         float tilt = (float) Tender.tilt(unfold);
         float time = e.level().getGameTime() + partial;
-        double beat = (time % Tender.BEAT) / Tender.BEAT;
+        double beat = BlightClock.phase(partial) - 0.18; // its seams flash on the swell, with the blocks (rf212)
         double walk = e.walkAnimation.position(partial) * 1.6;
         Direction face = e.face();
         boolean ceiling = e.clinging() && face == Direction.DOWN;

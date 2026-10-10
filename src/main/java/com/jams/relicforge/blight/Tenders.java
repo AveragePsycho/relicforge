@@ -268,7 +268,7 @@ public final class Tenders {
     static void tick(ServerLevel level, Hives hs, Hives.Hive h, long now, int strain) {
         State st = state(h);
         List<BlightTender> awake = awake(level, h);
-        int cap = Tender.awakeCap(strain);
+        int cap = Math.max(4, Math.round(Tender.awakeCap(strain) * (1 - 0.25f * BlightLoad.tier()))); // fewer on a strained server
         Set<Object> taken = new HashSet<>();
         for (BlightTender t : awake) {
             Object k = t.task.key();
@@ -458,7 +458,7 @@ public final class Tenders {
         if (!fresh) return;
         int strain = h.strain(now);
         List<BlightTender> awake = awake(level, h);
-        int room = Tender.awakeCap(strain) - awake.size();
+        int room = Math.max(4, Math.round(Tender.awakeCap(strain) * (1 - 0.25f * BlightLoad.tier()))) - awake.size();
         List<BlockPos> near = new ArrayList<>();
         for (long l : h.sleepers) {
             BlockPos q = BlockPos.of(l);

@@ -1,5 +1,6 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.core.BlockPos;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.Mutation;
@@ -15,6 +16,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -95,8 +97,21 @@ public final class Blight {
 
     public static State get(LivingEntity e) {
         CompoundTag data = e.getPersistentData();
-        return data.contains(TAG) ? State.load(data.getCompound(TAG)) : null;
+        if (!data.contains(TAG)) return null;
+        CompoundTag t = data.getCompound(TAG);
+        if (e.level().isClientSide) return State.load(t);
+        // Read every tick by several handlers for every blighted creature: kept, and read again only when its tag is
+        // replaced (a state is always written as a new tag) (rf212).
+        Cached c = STATES.get(e);
+        if (c != null && c.tag == t) return c.state;
+        State s = State.load(t);
+        STATES.put(e, new Cached(t, s));
+        return s;
     }
+
+    private record Cached(CompoundTag tag, State state) {}
+
+    private static final java.util.Map<LivingEntity, Cached> STATES = new java.util.WeakHashMap<>();
 
     public static boolean canTake(LivingEntity e) {
         return e instanceof Mob && !e.getType().is(IMMUNE) && e.canChangeDimensions();
@@ -233,13 +248,27 @@ public final class Blight {
         if (e.level().isClientSide || !(e instanceof Mob mob)) return;
         CompoundTag data = e.getPersistentData();
         if (!data.contains(TAG)) return;
-        State s = State.load(data.getCompound(TAG));
+        // The Blight's undead don't burn in the sun (rf212). Their sun burn (re)sets 8 seconds of fire each tick in
+        // their aiStep, after this event; cleared here, before the fire's damage, it never hurts or shows. Fire from a
+        // fire block, lava, or a recent attacker (Fire Aspect, flame arrows) is left alone.
+        if (mob.getRemainingFireTicks() == 160 && mob.getMobType() == MobType.UNDEAD && sunBurn(mob)) mob.clearFire();
+        State s = get(e);
+        // A blighted sheep's wool goes (rf212): the fleece is drawn on vanilla's pose and can't follow the Blight's
+        // reshaping, so it was left floating where the sheep had been. Nor does it grow back.
+        if (s.stage() != Strain.INFECTED && mob instanceof net.minecraft.world.entity.animal.Sheep sheep && !sheep.isSheared()) sheep.setSheared(true);
         if (s.stage() != Strain.INFECTED) return;
         if (s.timer() > 1) {
             data.put(TAG, new State(s.stage(), s.strain(), s.seed(), s.hive(), s.colour(), s.aspect(), s.timer() - 1).save());
             return;
         }
         blight(mob, s.strain(), Aspect.byId(s.aspect()), s.hive());
+    }
+
+    private static boolean sunBurn(Mob mob) {
+        if (!mob.level().isDay() || mob.isInLava() || mob.isInWaterRainOrBubble()) return false;
+        if (mob.getLastHurtByMob() != null && mob.tickCount - mob.getLastHurtByMobTimestamp() < 200) return false;
+        if (!mob.level().canSeeSky(BlockPos.containing(mob.getX(), mob.getEyeY(), mob.getZ()))) return false;
+        return mob.level().getBlockStatesIfLoaded(mob.getBoundingBox().deflate(1.0E-6)).noneMatch(b -> b.is(net.minecraft.tags.BlockTags.FIRE));
     }
 
     @SubscribeEvent

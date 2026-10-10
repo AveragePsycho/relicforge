@@ -57,7 +57,7 @@ final class BlightRig {
         if (lastTick == Long.MIN_VALUE || now - lastTick > MAX_CATCH_UP) lastTick = now - 1;
         while (lastTick < now) {
             lastTick++;
-            rig.beat(Rot.count(lastTick, hive, Rot.BEAT, Rot.COUNTS));
+            rig.beat(Rot.count(lastTick + BlightClock.offset(), 0, Rot.BEAT, Rot.COUNTS)); // on the blocks' beat (rf212)
             boolean grounded = (e.onGround() || e.getVehicle() != null) && !e.isInWater() && e.deathTime <= 0;
             rig.tick(new BodyFrame(e.getX(), e.getY(), e.getZ(), e.yBodyRot, scale), e.getX() - e.xo, e.getZ() - e.zo,
                     grounded, false, "hive", ground);
