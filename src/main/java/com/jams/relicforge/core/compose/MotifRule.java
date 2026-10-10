@@ -14,7 +14,8 @@ import java.util.Map;
  * @param conditions any of: "chance" (0..1), "every" (every Nth cast of this relic),
  *                   "health_below" (caster's health fraction), "still_for" (ticks the caster has
  *                   stood still), "stacks" (for stacks_reached: the count it fires at; for
- *                   stacks_applied: at least this many)
+ *                   stacks_applied: at least this many), and the target, caster and world
+ *                   conditions of {@link Conditions} (rf203)
  * @param actions    effect primitives and motif actions (see {@link Primitives})
  * @param scope      which relics or attacks it applies to; a relic's own rules always apply to it
  */
@@ -42,8 +43,27 @@ public record MotifRule(String when, Map<String, Object> conditions, List<Effect
         return conditions.containsKey(key);
     }
 
-    /** What the caster's situation was when the rule was checked; {@code stacks} for stack triggers. */
-    public record Situation(double roll, int castCount, double healthFraction, int stillTicks, int stacks) {
+    /** Whether the rule asks about the target (and so never holds without one). */
+    public boolean asksTarget() {
+        return conditions.keySet().stream().anyMatch(Conditions.TARGET_KEYS::contains);
+    }
+
+    /**
+     * What the situation was when the rule was checked: the caster's numbers, {@code stacks} for stack
+     * triggers, and what {@link Conditions} can ask about the caster ({@code self}), the creature the
+     * rule is about ({@code target}, null for none) and the world.
+     */
+    public record Situation(double roll, int castCount, double healthFraction, int stillTicks, int stacks,
+                            Conditions.Subject self, Conditions.Subject target, Conditions.World world) {
+        public Situation {
+            self = self == null ? Conditions.Subject.UNKNOWN : self;
+            world = world == null ? Conditions.World.UNKNOWN : world;
+        }
+
+        public Situation(double roll, int castCount, double healthFraction, int stillTicks, int stacks) {
+            this(roll, castCount, healthFraction, stillTicks, stacks, null, null, null);
+        }
+
         public Situation(double roll, int castCount, double healthFraction, int stillTicks) {
             this(roll, castCount, healthFraction, stillTicks, 0);
         }
@@ -57,9 +77,10 @@ public record MotifRule(String when, Map<String, Object> conditions, List<Effect
             if (s.castCount() <= 0 || s.castCount() % n != 0) return false;
         }
         if (has("health_below") && s.healthFraction() >= cond("health_below", 1)) return false;
+        if (has("health_above") && s.healthFraction() <= cond("health_above", 0)) return false;
         if (has("still_for") && s.stillTicks() < cond("still_for", 0)) return false;
         if (has("stacks") && when.equals("stacks_applied") && s.stacks() < cond("stacks", 0)) return false;
-        return true;
+        return Conditions.hold(conditions, s.self(), s.target(), s.world());
     }
 
     /**

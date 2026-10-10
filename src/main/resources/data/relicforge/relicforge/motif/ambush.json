@@ -1,0 +1,18 @@
+{
+  "order": 168,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "excludes": ["area", "aura", "centered", "zone"],
+  "words": ["of Ambush", "of the Quiet Knife"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "target": ["behind", "unaware"]
+      },
+      "do": [
+        {"type": "hit_power", "multiplier": 1.75}
+      ]
+    }
+  ]
+}

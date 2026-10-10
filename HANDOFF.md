@@ -4322,3 +4322,27 @@ Section 9 of `blight/blight-hegemons-design.md`, built in Jams's order (17D). No
   converge [now]` (the Hives within 512 of the nearest converge now, however fed; `now` skips the day), `converge visit
   <id>`; `crucible list` also shows sources and Convergences.
 - Next: step 7, the Ledger (Survey rumours, Sever on the Spire's veins, Witness, Unmake), rewards, the Model trophy.
+
+## rf203: rules that ask about the target and the world
+
+Gap 2 of relic-powers/power-gaps.md (Jams: "Onto the next step"). Not playtested. Per Jams's design note, reactive
+triggers stay off active relics' motifs; this only widens what a rule's `"if"` can ask.
+- core/compose/Conditions: `target` (kinds, states, `behind`, `unaware`, entity ids and `#tags`), `self` (states),
+  `world` (day/dusk/night/dawn, clear/rain/snow/thunder, full/new moon, open_sky, underground), `biome`, `dimension`,
+  `target_health_below/_above`, `target_effect`, `self_effect`, `target_stacks`, `distance_below/_above`,
+  `light_below/_above`, `y_below/_above`, `health_above`. Word lists: any plain word, none of the `!words`.
+  Unknown keys and words are load errors (AxisJson.problem, also for artifact rules). Full list in DESIGN.md.
+- MotifRule.Situation carries the facts (Subject self/target, World); cast/RuleFacts reads them live from the game.
+  A rule asking about the target needs one: hit/crit/kill/stack rules get the creature; cast and pulse rules the
+  creature aimed at (looked up only when a rule asks; a mob caster's own target); artifact rules the victim or attacker.
+- Explanations: every condition is spoken ("Every hit, if the target is undead: ..."), exclusions as "isn't",
+  lists as "a, b or c"; vanilla entity, biome and effect names come from their own lang keys.
+- 14 new motifs (weight 3, demos in the creative tab): smiting (undead x1.75), ambush (behind or unaware x1.75),
+  giantsbane (boss or large x1.5), kindling (burning x1.4), first_blood (full health x1.6), predation (slowed, rooted,
+  stunned or terrified x1.5), long_shot (16+ blocks x1.5), point_blank (within 3.5 x1.5, shots only), skyfall (you in
+  the air or gliding x1.5), nocturne (night or dusk +35%), high_noon (day, light above 11 +30%), squall (rain, snow or
+  storm +35%), riptide (in water +30%), gloom (light below 6 +35%).
+- TenetTest's per-kind floor is 7% (vow sat at 8.01% on rf202 and any new axis entry shifts the seeds).
+- In game to check: ambush "behind" angle, "large" cut-off (height 2.5 / width 1.5: golems, ravagers, endermen),
+  skyfall on a jump hit, high_noon indoors under glass.
+- Next gaps: world primitives (spawn, blocks with revert, attributes, recall), elements as data.

@@ -1,0 +1,15 @@
+{
+  "order": 171,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "words": ["of First Blood", "of Openings"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target": "full_health"},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.6}
+      ]
+    }
+  ]
+}

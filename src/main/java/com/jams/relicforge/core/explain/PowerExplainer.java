@@ -4,6 +4,7 @@ import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.axis.AxisPool;
 import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.Conditions;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.compose.Primitives;
 import com.jams.relicforge.core.cast.CastMode;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * The translation layer: what a relic actually does, in plain language with its real numbers.
@@ -620,16 +622,104 @@ public final class PowerExplainer {
         return out;
     }
 
-    private static Key whenPhrase(MotifRule r) {
+    /** When a rule fires, in words: its trigger, then whatever else its conditions ask (rf203). */
+    static Key whenPhrase(MotifRule r) {
         String w = Primitives.WHEN.contains(r.when()) ? r.when() : "cast";
-        if (w.equals("interval")) return Key.of("when.interval.every", secs(r.cond("seconds", 5) * 20));
-        if (w.equals("stacks_reached")) return Key.of("when.stacks_reached", String.valueOf(r.threshold()));
-        if (w.equals("stacks_applied") && r.has("stacks")) return Key.of("when.stacks_applied.at_least", String.valueOf((int) Math.round(r.cond("stacks", 1))));
-        if (w.equals("cast") && r.has("every")) return Key.of("when.cast.every", String.valueOf((int) Math.round(r.cond("every", 1))));
-        if (w.equals("cast") && r.has("health_below")) return Key.of("when.cast.health_below", pct(r.cond("health_below", 1)));
-        if (w.equals("cast") && r.has("still_for")) return Key.of("when.cast.still_for", secs(r.cond("still_for", 0)));
-        if (r.has("chance")) return Key.of("when." + w + ".chance", pct(r.cond("chance", 1)));
-        return Key.of("when." + w);
+        java.util.Set<String> said = new java.util.HashSet<>(java.util.Set.of("stacks", "seconds", "cooldown"));
+        Key base;
+        if (w.equals("interval")) base = Key.of("when.interval.every", secs(r.cond("seconds", 5) * 20));
+        else if (w.equals("stacks_reached")) base = Key.of("when.stacks_reached", String.valueOf(r.threshold()));
+        else if (w.equals("stacks_applied") && r.has("stacks")) base = Key.of("when.stacks_applied.at_least", String.valueOf((int) Math.round(r.cond("stacks", 1))));
+        else if (w.equals("cast") && r.has("every")) base = said(said, "every", Key.of("when.cast.every", String.valueOf((int) Math.round(r.cond("every", 1)))));
+        else if (w.equals("cast") && r.has("health_below")) base = said(said, "health_below", Key.of("when.cast.health_below", pct(r.cond("health_below", 1))));
+        else if (w.equals("cast") && r.has("still_for")) base = said(said, "still_for", Key.of("when.cast.still_for", secs(r.cond("still_for", 0))));
+        else if (r.has("chance")) base = said(said, "chance", Key.of("when." + w + ".chance", pct(r.cond("chance", 1))));
+        else base = Key.of("when." + w);
+        if (r.has("chance") && !said.contains("chance")) base = said(said, "chance", Key.of("when.sometimes", base, pct(r.cond("chance", 1))));
+        Key clauses = null;
+        for (Map.Entry<String, Object> c : r.conditions().entrySet()) {
+            if (said.contains(c.getKey())) continue;
+            for (Key k : clauses(c.getKey(), c.getValue())) clauses = clauses == null ? k : Key.of("if.and", clauses, k);
+        }
+        return clauses == null ? base : Key.of("when.if", base, clauses);
+    }
+
+    private static Key said(java.util.Set<String> said, String key, Key phrase) {
+        said.add(key);
+        return phrase;
+    }
+
+    /** One condition in words (a word list with exclusions makes two: "is undead" and "isn't a boss"). */
+    private static List<Key> clauses(String key, Object v) {
+        List<Key> out = new ArrayList<>();
+        List<String> yes = Conditions.plain(v), no = Conditions.excluded(v);
+        switch (key) {
+            case "every" -> out.add(Key.of("if.every", String.valueOf((int) Math.round(number(v)))));
+            case "health_below", "health_above", "target_health_below", "target_health_above" -> out.add(Key.of("if." + key, pct(number(v))));
+            case "still_for" -> out.add(Key.of("if.still_for", secs(number(v))));
+            case "target_stacks" -> out.add(Key.of("if.target_stacks", String.valueOf((int) Math.round(number(v)))));
+            case "distance_below", "distance_above", "light_below", "light_above", "y_below", "y_above" -> out.add(Key.of("if." + key, num(number(v))));
+            case "target", "self" -> {
+                if (!yes.isEmpty()) out.add(Key.of("if." + key, either(yes, PowerExplainer::creatureWord)));
+                if (!no.isEmpty()) out.add(Key.of("if." + key + "_not", either(no, PowerExplainer::creatureWord)));
+            }
+            case "target_effect", "self_effect" -> {
+                if (!yes.isEmpty()) out.add(Key.of("if." + key, either(yes, PowerExplainer::effectName)));
+                if (!no.isEmpty()) out.add(Key.of("if." + key + "_not", either(no, PowerExplainer::effectName)));
+            }
+            case "world" -> {
+                if (!yes.isEmpty()) out.add((Key) either(yes, x -> Key.of("world." + x)));
+                if (!no.isEmpty()) out.add((Key) either(no, x -> Key.of("world.not." + x)));
+            }
+            case "biome", "dimension" -> {
+                if (!yes.isEmpty()) out.add(Key.of("if.in", either(yes, key.equals("biome") ? PowerExplainer::biomeName : PowerExplainer::dimensionName)));
+                if (!no.isEmpty()) out.add(Key.of("if.not_in", either(no, key.equals("biome") ? PowerExplainer::biomeName : PowerExplainer::dimensionName)));
+            }
+            default -> {} // an unknown key: the loader already refused the rule
+        }
+        return out;
+    }
+
+    private static double number(Object v) {
+        return v instanceof Number n ? n.doubleValue() : 0;
+    }
+
+    /** Words as a list ending in "or": "undead", "undead or a boss", "rain, snow or a storm". */
+    private static Object either(List<String> words, java.util.function.Function<String, Object> phrase) {
+        Object out = null;
+        for (int i = 0; i < words.size(); i++) {
+            Object w = phrase.apply(words.get(i));
+            out = out == null ? w : Key.of(i == words.size() - 1 ? "if.or" : "if.list", out, w);
+        }
+        return out;
+    }
+
+    /** A kind or state ("undead", "in the air"), an entity id ("a Zombie") or an entity tag ("one of the skeletons"). */
+    private static Object creatureWord(String w) {
+        if (w.startsWith("#")) return Key.of("word.tag", new Literal(humane(w.substring(1))));
+        if (w.contains(":")) return Key.of("word.entity", new Key("entity." + w.replace(':', '.')));
+        return Key.of("word." + w);
+    }
+
+    private static Object effectName(String id) {
+        String[] parts = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
+        return new Key("effect." + parts[0] + "." + parts[1]);
+    }
+
+    private static Object biomeName(String w) {
+        if (w.startsWith("#")) return Key.of("word.biome_tag", new Literal(humane(w.substring(1)).replaceFirst("^is ", "")));
+        return new Key("biome." + w.replace(':', '.'));
+    }
+
+    private static Object dimensionName(String w) {
+        String name = humane(w);
+        return new Literal(name.startsWith("the ") ? name : "the " + name);
+    }
+
+    /** "minecraft:the_nether" as "the nether". */
+    private static String humane(String id) {
+        String path = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+        return path.replace('/', ' ').replace('_', ' ');
     }
 
     private static Key actionPhrase(EffectSpec a, RelicGenome g, CastProfile cp, EffectProfile fx) {

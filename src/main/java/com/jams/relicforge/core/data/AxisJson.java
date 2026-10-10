@@ -121,11 +121,8 @@ public final class AxisJson {
             if (reached != 1 || e.rules().size() != 1) return "a payoff is exactly one rule, \"when\": \"stacks_reached\"";
         }
         for (MotifRule r : e.rules()) {
-            if (!com.jams.relicforge.core.compose.Primitives.WHEN.contains(r.when())) return "unknown \"when\": " + r.when();
-            for (EffectSpec fx : r.actions()) {
-                String p = problem(fx);
-                if (p != null) return p;
-            }
+            String p = problem(r);
+            if (p != null) return p;
         }
         return null;
     }
@@ -181,6 +178,8 @@ public final class AxisJson {
     /** Why a rule can't be used (unknown "when", malformed status effect), or null. */
     public static String problem(MotifRule r) {
         if (!com.jams.relicforge.core.compose.Primitives.WHEN.contains(r.when())) return "unknown \"when\": " + r.when();
+        String c = com.jams.relicforge.core.compose.Conditions.problem(r.conditions());
+        if (c != null) return c;
         for (EffectSpec fx : r.actions()) {
             String p = problem(fx);
             if (p != null) return p;

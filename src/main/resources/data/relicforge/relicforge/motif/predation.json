@@ -1,0 +1,17 @@
+{
+  "order": 172,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "words": ["of the Predator", "of Easy Prey"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "target_effect": ["minecraft:slowness", "relicforge:rooted", "relicforge:stunned", "relicforge:feared"]
+      },
+      "do": [
+        {"type": "hit_power", "multiplier": 1.5}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "order": 174,
+  "weight": 3,
+  "requires_any": ["missile", "projectile"],
+  "words": ["of Point Blank", "of the Close Call"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"distance_below": 3.5},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.5}
+      ]
+    }
+  ]
+}

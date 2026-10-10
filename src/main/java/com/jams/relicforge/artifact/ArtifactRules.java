@@ -126,8 +126,8 @@ public final class ArtifactRules {
         if (profile == null) return;
         Map<String, Long> ready = READY.computeIfAbsent(player.getUUID(), k -> new HashMap<>());
         if (ready.getOrDefault(key, Long.MIN_VALUE) > now) return;
-        MotifRule.Situation s = new MotifRule.Situation(player.getRandom().nextDouble(), 0,
-                player.getHealth() / Math.max(1f, player.getMaxHealth()), 0);
+        MotifRule.Situation s = com.jams.relicforge.cast.RuleFacts.situation(player, 0, 0, 0,
+                target != null && target != player ? target : null, relic.seed());
         if (!r.passes(s)) return;
         double cd = defaultCooldown(r);
         if (cd > 0) ready.put(key, now + Math.round(cd * 20));

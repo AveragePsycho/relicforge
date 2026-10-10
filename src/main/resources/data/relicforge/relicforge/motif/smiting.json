@@ -1,0 +1,15 @@
+{
+  "order": 167,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "words": ["of Smiting", "of the Dawn"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target": "undead"},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.75}
+      ]
+    }
+  ]
+}

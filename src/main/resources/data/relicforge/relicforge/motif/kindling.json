@@ -1,0 +1,15 @@
+{
+  "order": 170,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "words": ["of Kindling", "of Embers"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target": "burning"},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.4}
+      ]
+    }
+  ]
+}

@@ -69,8 +69,8 @@ public final class AfflictionService {
             EffectProfile fx = ctx.effects();
             boolean anyStackRules = fx.rules().stream().anyMatch(r -> r.when().startsWith("stacks_"));
             // Only roll the dice when a stack rule could use it (the caster's RNG shapes mob behaviour too).
-            MotifRule.Situation now = !anyStackRules ? null : new MotifRule.Situation(ctx.caster().getRandom().nextDouble(), 0,
-                    ctx.caster().getHealth() / Math.max(1f, ctx.caster().getMaxHealth()), 0, after);
+            MotifRule.Situation now = !anyStackRules ? null
+                    : com.jams.relicforge.cast.RuleFacts.situation(ctx.caster(), 0, 0, after, target, ctx.genome().seed());
             boolean paidOff = false;
             if (before < fx.threshold() && after >= fx.threshold()) {
                 for (MotifRule r : fx.payoffRules()) {

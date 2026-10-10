@@ -1,0 +1,15 @@
+{
+  "order": 173,
+  "weight": 3,
+  "requires_any": ["channel", "missile", "projectile"],
+  "words": ["of the Long Shot", "of Distance"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"distance_above": 16},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.5}
+      ]
+    }
+  ]
+}

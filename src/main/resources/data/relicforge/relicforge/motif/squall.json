@@ -1,0 +1,16 @@
+{
+  "order": 178,
+  "weight": 3,
+  "words": ["of the Squall", "of Storms"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {
+        "world": ["rain", "snow", "thunder"]
+      },
+      "do": [
+        {"type": "power", "multiplier": 1.35}
+      ]
+    }
+  ]
+}

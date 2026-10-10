@@ -1,0 +1,16 @@
+{
+  "order": 176,
+  "weight": 3,
+  "words": ["of Nocturnes", "of the Night"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {
+        "world": ["night", "dusk"]
+      },
+      "do": [
+        {"type": "power", "multiplier": 1.35}
+      ]
+    }
+  ]
+}

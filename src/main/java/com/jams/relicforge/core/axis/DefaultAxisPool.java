@@ -489,6 +489,39 @@ public final class DefaultAxisPool {
         shotModifier(pool, "piercing", 5, tags("pierces_all", "clings"), Tweak.adds("pierce", 1));
         shotModifier(pool, "rebounding", 5, tags("clings"), Tweak.adds("bounces", 2));
         shotModifier(pool, "splintering", 4, tags("returns"), Tweak.adds("fragments", 3));
+
+        // --- rf203: rules that ask about the target and the world (core.compose.Conditions) ---------
+        // Hits that land harder on the right prey...
+        rule(pool, "smiting", 3, tags("damage"), none(), new String[]{"of Smiting", "of the Dawn"},
+                MotifRule.of("hit", Map.of("target", "undead"), fx("hit_power", "multiplier", 1.75)));
+        rule(pool, "ambush", 3, tags("damage"), tags("area", "zone", "centered", "aura"), new String[]{"of Ambush", "of the Quiet Knife"},
+                MotifRule.of("hit", Map.of("target", List.of("behind", "unaware")), fx("hit_power", "multiplier", 1.75)));
+        rule(pool, "giantsbane", 3, tags("damage"), none(), new String[]{"of Giantsbane", "of the Small Stone"},
+                MotifRule.of("hit", Map.of("target", List.of("boss", "large")), fx("hit_power", "multiplier", 1.5)));
+        rule(pool, "kindling", 3, tags("damage"), none(), new String[]{"of Kindling", "of Embers"},
+                MotifRule.of("hit", Map.of("target", "burning"), fx("hit_power", "multiplier", 1.4)));
+        rule(pool, "first_blood", 3, tags("damage"), none(), new String[]{"of First Blood", "of Openings"},
+                MotifRule.of("hit", Map.of("target", "full_health"), fx("hit_power", "multiplier", 1.6)));
+        rule(pool, "predation", 3, tags("damage"), none(), new String[]{"of the Predator", "of Easy Prey"},
+                MotifRule.of("hit", Map.of("target_effect", List.of("minecraft:slowness", "relicforge:rooted", "relicforge:stunned",
+                        "relicforge:feared")), fx("hit_power", "multiplier", 1.5)));
+        rule(pool, "long_shot", 3, tags("projectile", "missile", "channel"), none(), new String[]{"of the Long Shot", "of Distance"},
+                MotifRule.of("hit", Map.of("distance_above", 16), fx("hit_power", "multiplier", 1.5)));
+        rule(pool, "point_blank", 3, tags("projectile", "missile"), none(), new String[]{"of Point Blank", "of the Close Call"},
+                MotifRule.of("hit", Map.of("distance_below", 3.5), fx("hit_power", "multiplier", 1.5)));
+        rule(pool, "skyfall", 3, tags("damage"), none(), new String[]{"of Skyfall", "of the Falling Star"},
+                MotifRule.of("hit", Map.of("self", List.of("airborne", "gliding")), fx("hit_power", "multiplier", 1.5)));
+        // ...and casts that swell in the right hour, weather or place.
+        rule(pool, "nocturne", 3, none(), none(), new String[]{"of Nocturnes", "of the Night"},
+                MotifRule.of("cast", Map.of("world", List.of("night", "dusk")), fx("power", "multiplier", 1.35)));
+        rule(pool, "high_noon", 3, none(), none(), new String[]{"of High Noon", "of the Sun"},
+                MotifRule.of("cast", ordered("world", "day", "light_above", 11), fx("power", "multiplier", 1.3)));
+        rule(pool, "squall", 3, none(), none(), new String[]{"of the Squall", "of Storms"},
+                MotifRule.of("cast", Map.of("world", List.of("rain", "snow", "thunder")), fx("power", "multiplier", 1.35)));
+        rule(pool, "riptide", 3, none(), none(), new String[]{"of Riptides", "of the Shallows"},
+                MotifRule.of("cast", Map.of("self", "in_water"), fx("power", "multiplier", 1.3)));
+        rule(pool, "gloom", 3, none(), none(), new String[]{"of Gloom", "of the Unlit"},
+                MotifRule.of("cast", Map.of("light_below", 6), fx("power", "multiplier", 1.35)));
         return pool;
     }
 
@@ -592,6 +625,13 @@ public final class DefaultAxisPool {
                                  EffectSpec... effects) {
         p.add(new AxisEntry(id, AxisType.PAYLOAD, w, Rarity.COMMON, provides, requiresAny, excludes, List.of(),
                 List.of(effects), List.of(), ""));
+    }
+
+    /** Conditions in the order given (Map.of has none), so explanations and exported JSON read the same every time. */
+    private static Map<String, Object> ordered(Object... kv) {
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        for (int i = 0; i + 1 < kv.length; i += 2) out.put((String) kv[i], kv[i + 1]);
+        return out;
     }
 
     /** A motif built from rules (see core.compose.MotifRule). */

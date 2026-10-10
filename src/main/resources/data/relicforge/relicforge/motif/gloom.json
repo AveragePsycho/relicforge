@@ -1,0 +1,14 @@
+{
+  "order": 180,
+  "weight": 3,
+  "words": ["of Gloom", "of the Unlit"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"light_below": 6},
+      "do": [
+        {"type": "power", "multiplier": 1.35}
+      ]
+    }
+  ]
+}

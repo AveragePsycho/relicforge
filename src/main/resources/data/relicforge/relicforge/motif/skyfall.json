@@ -1,0 +1,17 @@
+{
+  "order": 175,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "words": ["of Skyfall", "of the Falling Star"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "self": ["airborne", "gliding"]
+      },
+      "do": [
+        {"type": "hit_power", "multiplier": 1.5}
+      ]
+    }
+  ]
+}

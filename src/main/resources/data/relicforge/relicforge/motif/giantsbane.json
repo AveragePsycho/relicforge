@@ -1,0 +1,17 @@
+{
+  "order": 169,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "words": ["of Giantsbane", "of the Small Stone"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "target": ["boss", "large"]
+      },
+      "do": [
+        {"type": "hit_power", "multiplier": 1.5}
+      ]
+    }
+  ]
+}

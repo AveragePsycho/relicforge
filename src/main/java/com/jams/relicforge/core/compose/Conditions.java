@@ -1,0 +1,219 @@
+package com.jams.relicforge.core.compose;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+/**
+ * What a rule's {@code "if"} can ask about the target, the caster and the world (rf203), beside the
+ * caster-only checks {@link MotifRule} always had (chance, every, health_below, still_for, stacks).
+ *
+ * <p>Word conditions take one word or a list. A list holds if any plain word matches and no word
+ * written with a leading {@code !} does: {@code "target": ["undead", "!boss"]} is "undead, but not a
+ * boss"; {@code "target": "!player"} is "anything but a player". Different keys must all hold.
+ *
+ * <ul>
+ *   <li>{@code target}: {@link #KINDS}, {@link #STATES}, {@link #TARGET_STATES}, an entity id
+ *       ({@code minecraft:zombie}) or an entity tag ({@code #minecraft:skeletons})</li>
+ *   <li>{@code target_health_below} / {@code target_health_above}: the target's health fraction</li>
+ *   <li>{@code target_effect}: a status effect id (or list) the target carries</li>
+ *   <li>{@code target_stacks}: at least this many of the relic's own stacks on the target</li>
+ *   <li>{@code distance_below} / {@code distance_above}: blocks between caster and target</li>
+ *   <li>{@code self}: {@link #STATES} of the caster; {@code self_effect}: an effect the caster carries</li>
+ *   <li>{@code health_above}: the caster's health fraction (health_below was always there)</li>
+ *   <li>{@code world}: {@link #WORLD} words, read where the caster stands</li>
+ *   <li>{@code biome}: a biome id or {@code #tag} (or list); {@code dimension}: a dimension id (or list)</li>
+ *   <li>{@code light_below} / {@code light_above}: light level 0..15 at the caster;
+ *       {@code y_below} / {@code y_above}: the caster's height</li>
+ * </ul>
+ *
+ * A rule that asks about the target only holds when there is one: the creature hit, killed or
+ * stacked; for a cast, the creature being aimed at; for an artifact's struck rule, the attacker.
+ */
+public final class Conditions {
+    private Conditions() {}
+
+    /** What a creature is. */
+    public static final Set<String> KINDS = Set.of("undead", "arthropod", "illager", "aquatic", "boss", "player", "animal",
+            "monster", "golem", "villager", "flying", "ally", "baby", "large", "small");
+    /** What a creature is doing or suffering; the caster can be asked these too. */
+    public static final Set<String> STATES = Set.of("burning", "frozen", "wet", "in_water", "underwater", "in_lava", "airborne",
+            "sneaking", "sprinting", "mounted", "gliding", "blocking", "full_health", "invisible", "glowing");
+    /** States only a target has, measured against the caster. */
+    public static final Set<String> TARGET_STATES = Set.of("behind", "unaware");
+    /** The world where the caster stands. */
+    public static final Set<String> WORLD = Set.of("day", "dusk", "night", "dawn", "clear", "rain", "snow", "thunder",
+            "full_moon", "new_moon", "open_sky", "underground");
+
+    /** Every key an {@code "if"} may hold; anything else is a typo a datapack is told about. */
+    public static final Set<String> KEYS = Set.of("chance", "every", "health_below", "health_above", "still_for", "stacks",
+            "seconds", "cooldown", "target", "target_health_below", "target_health_above", "target_effect", "target_stacks",
+            "distance_below", "distance_above", "self", "self_effect", "world", "biome", "dimension", "light_below",
+            "light_above", "y_below", "y_above");
+
+    /** Keys that need a target to hold. */
+    public static final Set<String> TARGET_KEYS = Set.of("target", "target_health_below", "target_health_above", "target_effect",
+            "target_stacks", "distance_below", "distance_above");
+
+    private static final Pattern ID = Pattern.compile("#?[a-z0-9_.-]+:[a-z0-9_./-]+");
+
+    /** A creature a rule can ask about: the caster, or its target. */
+    public interface Subject {
+        /** Whether a word describes it: a kind, a state, its entity id, or {@code #tag} for an entity tag. */
+        boolean is(String word);
+
+        boolean hasEffect(String id);
+
+        /** Health as a fraction of max (NaN when unknown). */
+        double health();
+
+        /** Blocks from the caster (0 for the caster itself, NaN when unknown). */
+        double distance();
+
+        /** The relic's own stacks on it. */
+        int stacks();
+
+        /** Nothing known: every question about it fails. */
+        Subject UNKNOWN = new Subject() {
+            public boolean is(String word) { return false; }
+            public boolean hasEffect(String id) { return false; }
+            public double health() { return Double.NaN; }
+            public double distance() { return Double.NaN; }
+            public int stacks() { return 0; }
+        };
+    }
+
+    /** The world where the caster stands. */
+    public interface World {
+        /** One of {@link #WORLD}. */
+        boolean is(String word);
+
+        /** A biome id, or {@code #tag} for a biome tag. */
+        boolean inBiome(String idOrTag);
+
+        boolean inDimension(String id);
+
+        /** Light level 0..15 (NaN when unknown). */
+        double light();
+
+        /** The caster's height (NaN when unknown). */
+        double y();
+
+        World UNKNOWN = new World() {
+            public boolean is(String word) { return false; }
+            public boolean inBiome(String idOrTag) { return false; }
+            public boolean inDimension(String id) { return false; }
+            public double light() { return Double.NaN; }
+            public double y() { return Double.NaN; }
+        };
+    }
+
+    /** Whether every target, caster and world condition of {@code c} holds. */
+    static boolean hold(Map<String, Object> c, Subject self, Subject target, World world) {
+        if (target == null && c.keySet().stream().anyMatch(TARGET_KEYS::contains)) return false;
+        for (Map.Entry<String, Object> e : c.entrySet()) {
+            Object v = e.getValue();
+            boolean ok = switch (e.getKey()) {
+                case "target" -> matches(v, target::is);
+                case "target_health_below" -> target.health() < num(v);
+                case "target_health_above" -> target.health() > num(v);
+                case "target_effect" -> matches(v, target::hasEffect);
+                case "target_stacks" -> target.stacks() >= num(v);
+                case "distance_below" -> target.distance() < num(v);
+                case "distance_above" -> target.distance() > num(v);
+                case "self" -> matches(v, self::is);
+                case "self_effect" -> matches(v, self::hasEffect);
+                case "world" -> matches(v, world::is);
+                case "biome" -> matches(v, world::inBiome);
+                case "dimension" -> matches(v, world::inDimension);
+                case "light_below" -> world.light() < num(v);
+                case "light_above" -> world.light() > num(v);
+                case "y_below" -> world.y() < num(v);
+                case "y_above" -> world.y() > num(v);
+                default -> true; // the caster-only checks, done by MotifRule
+            };
+            if (!ok) return false;
+        }
+        return true;
+    }
+
+    /** Any plain word holds and no {@code !word} does (no plain words: only the exclusions count). */
+    public static boolean matches(Object v, Predicate<String> is) {
+        boolean anyPlain = false, hit = false;
+        for (String w : words(v)) {
+            if (w.startsWith("!")) {
+                if (is.test(w.substring(1))) return false;
+            } else {
+                anyPlain = true;
+                if (!hit && is.test(w)) hit = true;
+            }
+        }
+        return !anyPlain || hit;
+    }
+
+    /** One word or a list of words, lower case. */
+    public static List<String> words(Object v) {
+        List<String> out = new ArrayList<>();
+        if (v instanceof List<?> list) {
+            for (Object o : list) if (o != null) out.add(String.valueOf(o).trim().toLowerCase(Locale.ROOT));
+        } else if (v != null) {
+            out.add(String.valueOf(v).trim().toLowerCase(Locale.ROOT));
+        }
+        return out;
+    }
+
+    /** The plain words of a condition (exclusions left out). */
+    public static List<String> plain(Object v) {
+        return words(v).stream().filter(w -> !w.startsWith("!")).toList();
+    }
+
+    /** The excluded words of a condition, without their {@code !}. */
+    public static List<String> excluded(Object v) {
+        return words(v).stream().filter(w -> w.startsWith("!")).map(w -> w.substring(1)).toList();
+    }
+
+    private static double num(Object v) {
+        return v instanceof Number n ? n.doubleValue() : Double.NaN;
+    }
+
+    /** Why a rule's conditions can't be used (an unknown key or word, a word where a number goes), or null. */
+    public static String problem(Map<String, Object> c) {
+        for (Map.Entry<String, Object> e : c.entrySet()) {
+            String k = e.getKey();
+            Object v = e.getValue();
+            if (!KEYS.contains(k)) return "unknown condition \"" + k + "\"";
+            Set<String> allowed = switch (k) {
+                case "target" -> union(KINDS, STATES, TARGET_STATES);
+                case "self" -> STATES;
+                case "world" -> WORLD;
+                default -> null;
+            };
+            boolean idsAllowed = k.equals("target") || k.equals("biome") || k.equals("dimension") || k.endsWith("_effect");
+            if (allowed != null || idsAllowed) {
+                List<String> ws = words(v);
+                if (ws.isEmpty()) return "\"" + k + "\" needs a word or a list of words";
+                for (String w : ws) {
+                    String bare = w.startsWith("!") ? w.substring(1) : w;
+                    boolean known = allowed != null && allowed.contains(bare);
+                    boolean id = idsAllowed && ID.matcher(bare).matches() && (bare.startsWith("#") ? !k.equals("dimension") && !k.endsWith("_effect") : true);
+                    if (!known && !id) return "unknown word \"" + w + "\" for \"" + k + "\"";
+                }
+            } else if (!(v instanceof Number)) {
+                return "\"" + k + "\" needs a number";
+            }
+        }
+        return null;
+    }
+
+    private static Set<String> union(Set<String> a, Set<String> b, Set<String> c) {
+        Set<String> out = new LinkedHashSet<>(a);
+        out.addAll(b);
+        out.addAll(c);
+        return out;
+    }
+}

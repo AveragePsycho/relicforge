@@ -57,10 +57,19 @@ public final class MotifRuntime {
         return TALLIES.computeIfAbsent(new Key(p.getUUID(), g.seed()), k -> new Tally());
     }
 
-    private static MotifRule.Situation situation(LivingEntity p, int casts) {
+    /** The situation a rule is checked in, about {@code target} (null for none: rules that ask about one fail). */
+    private static MotifRule.Situation situation(CastContext ctx, int casts, @javax.annotation.Nullable LivingEntity target) {
+        LivingEntity p = ctx.caster();
         long now = p.level().getGameTime();
         int still = (int) Math.min(Integer.MAX_VALUE, now - STILL_SINCE.getOrDefault(p.getUUID(), now));
-        return new MotifRule.Situation(p.getRandom().nextDouble(), casts, p.getHealth() / Math.max(1f, p.getMaxHealth()), still);
+        return RuleFacts.situation(p, casts, still, 0, target, ctx.genome().seed());
+    }
+
+    /** What a cast is aimed at, looked up only when one of the rules asks about it. */
+    @javax.annotation.Nullable
+    private static LivingEntity aimedIfAsked(CastContext ctx, List<MotifRule> rules, java.util.function.Predicate<MotifRule> applies) {
+        for (MotifRule r : rules) if (applies.test(r) && r.asksTarget()) return RuleFacts.aimed(ctx);
+        return null;
     }
 
     // --- casting --------------------------------------------------------------------------------
@@ -76,7 +85,7 @@ public final class MotifRuntime {
         long now = ctx.level().getGameTime();
         Tally t = tally(p, ctx.genome());
         t.casts++;
-        MotifRule.Situation s = situation(p, t.casts);
+        MotifRule.Situation s = situation(ctx, t.casts, aimedIfAsked(ctx, rules, r -> r.when().equals("cast")));
         t.refundable = costToHealth(ctx.effects()) > 0 ? 0 : ctx.profile().cost();
 
         double power = 1;
@@ -121,7 +130,7 @@ public final class MotifRuntime {
     public static CastContext onPulse(CastContext ctx) {
         List<MotifRule> rules = ctx.effects().rules();
         if (rules.isEmpty()) return ctx;
-        MotifRule.Situation s = situation(ctx.caster(), 0);
+        MotifRule.Situation s = situation(ctx, 0, aimedIfAsked(ctx, rules, MotifRule::appliesToPulses));
         double power = 1;
         for (MotifRule r : rules) {
             if (!r.appliesToPulses() || !r.passes(s)) continue;
@@ -184,7 +193,7 @@ public final class MotifRuntime {
             HIT_ROLLS.clear();
             rolledFor = target;
         }
-        return HIT_ROLLS.computeIfAbsent(r, k -> k.passes(situation(ctx.caster(), 0)));
+        return HIT_ROLLS.computeIfAbsent(r, k -> k.passes(situation(ctx, 0, target)));
     }
 
     /** Multiplier for this hit from "hit" rules with hit_power (precision's criticals). */
@@ -207,7 +216,7 @@ public final class MotifRuntime {
     /** "crit" rules (rf33): whatever rides on a critical hit, a motif's or a stat crit's (rf34). */
     public static void onCrit(CastContext ctx, LivingEntity target) {
         for (MotifRule r : ctx.effects().rules()) {
-            if (!r.when().equals("crit") || !r.passes(situation(ctx.caster(), 0))) continue;
+            if (!r.when().equals("crit") || !r.passes(situation(ctx, 0, target))) continue;
             for (EffectSpec a : r.actions()) {
                 if (MOTIF_ONLY.contains(a.type())) continue;
                 EffectPrimitives.apply(ctx, a, target, target.position());
@@ -227,7 +236,7 @@ public final class MotifRuntime {
         for (MotifRule r : rules) {
             boolean passes;
             if (r.when().equals("hit")) passes = hitPasses(ctx, r, target);
-            else if (killed && r.when().equals("kill")) passes = r.passes(situation(ctx.caster(), 0));
+            else if (killed && r.when().equals("kill")) passes = r.passes(situation(ctx, 0, target));
             else continue;
             if (!passes) continue;
             for (EffectSpec a : r.actions()) {

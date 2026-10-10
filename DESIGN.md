@@ -860,7 +860,22 @@ in your pack; remove one with `{"disabled": true}`.
 overrides keep the original's), `description` (replaces the generated explanation), and:
 - payloads: `effects`, a list of primitives;
 - motifs: `rules`, a list of `{"when": "cast" | "hit" | "kill", "if": {...}, "do": [...]}`.
-  Conditions: `chance`, `every` (every Nth cast; casts only), `health_below`, `still_for` (ticks).
+  Conditions: `chance`, `every` (every Nth cast; casts only), `health_below`, `health_above`,
+  `still_for` (ticks), and since rf203 the target, caster and world (core.compose.Conditions):
+  - `target`: kinds (`undead`, `arthropod`, `illager`, `aquatic`, `boss`, `player`, `animal`,
+    `monster`, `golem`, `villager`, `flying`, `ally`, `baby`, `large`, `small`), states (below),
+    `behind` (you stand at its back), `unaware` (a mob not hunting you), an entity id or `#tag`;
+  - `self`: states, `burning`, `frozen`, `wet`, `in_water`, `underwater`, `in_lava`, `airborne`,
+    `sneaking`, `sprinting`, `mounted`, `gliding`, `blocking`, `full_health`, `invisible`, `glowing`;
+  - `world`: `day`, `dusk`, `night`, `dawn`, `clear`, `rain`, `snow`, `thunder`, `full_moon`,
+    `new_moon`, `open_sky`, `underground`; `biome` (id or `#tag`), `dimension` (id);
+  - numbers: `target_health_below` / `_above`, `target_stacks` (the relic's own, at least),
+    `distance_below` / `_above`, `light_below` / `_above`, `y_below` / `_above`;
+  - effects: `target_effect`, `self_effect` (status effect ids).
+  Word conditions take a word or a list: any plain word holds, and a word with a leading `!` must
+  not (`"target": ["undead", "!boss"]`). Keys all hold together. A rule that asks about the target
+  needs one: the creature hit, killed or stacked; for a cast, the creature aimed at (a mob caster's
+  own target). Unknown keys and words are refused at load with the reason, like any other typo.
   Cost rules (`cost_to_health`) can't have conditions.
 
 Built-in deliveries, modifiers and older payloads and motifs keep their behaviour in code (found

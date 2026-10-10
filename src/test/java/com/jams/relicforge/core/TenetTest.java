@@ -59,7 +59,8 @@ class TenetTest {
         assertTrue(stacked > 0.3 && stacked < 0.5, "stacked share " + stacked + " " + kinds);
         for (String k : Tenet.KINDS) {
             double share = kinds.getOrDefault(k, 0) / (double) n;
-            assertTrue(share > 0.08 && share < stacked, k + " share " + share + " " + kinds);
+            // Each kind sits near 8-9%; 7% leaves room for the seeds shifting when an axis gains entries (vow was at 8.01% at rf202).
+            assertTrue(share > 0.07 && share < stacked, k + " share " + share + " " + kinds);
         }
     }
 
