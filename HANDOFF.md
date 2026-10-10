@@ -4981,3 +4981,30 @@ Jams: going down floors wasn't obvious. Now:
 - Action-bar hints: standing on an open seal says "Crouch to descend/climb out"; standing on a shut one says to cut the Knot.
 - Tests: `SealFrameTest`. Picture: blight/works/rf227/gate.png (`render.py` now also writes gate.png).
 - Next: step 9, the Hegemon Ledger.
+
+## rf228: the Ledger (Blight Works step 9, with the base Ledger it needed)
+
+No Ledger existed yet, so this builds part 2 section 5's base and part 3 section 9's Hegemon chain together.
+- Core `core/blight/ledger`: `QuestKind` (Survey, Purge, Cut, Dethrone, Sever, Witness, Unmake; base pay), `Modifier`
+  (risks 14A: no healing, one life, hunted), `Pay` (Renown, XP, relics and their strain, ichor), `Renown` (7 ranks:
+  max target strain and contract slots), `Board` (offers read off world facts, following each target's arc),
+  `Contract`, `LedgerView` (the book, all fills like the guide: Board / Yours / Unmade tabs, risks, pay, accept,
+  track, abandon). Tests: `LedgerTest`. Offline pictures: `tools/ledger_preview/render.sh` (board/contracts/unmade.png),
+  blight/ledger/rf228/.
+- Runtime `blight/Ledger` (SavedData on the overworld): books per player, surveyed Holds/Spires, witnessed Crucibles,
+  the Unmade. Reads the board off Hives (not dug in), Holds, Convergences and Crucibles every 100-200 ticks; contracts
+  whose target is gone lapse. Credit is shared with players within 48 (party). Hooks: kills of blighted creatures
+  (Purge, by hive id), `Holds.knotCut` (Cut), `Holds.dethroned` (Dethrone, everyone on its floors), rooms walked on a
+  Hold's first floor or coming within 64 of a Spire (Survey), `Convergences.veinCut` (new: breaking a standing Spire's
+  surface vein cuts it, darkens it and lowers its Crucible's Hegemon by 5 strain; Sever), crouching 5 s at a Crucible's
+  threshold before it rises (Witness: its name and class shown; `Crucibles.fight`), `Crucibles.won` (Unmake + the
+  Unmade record). Pay: XP via StatService, relics via BlightLoot rarity/level, ichor; rank-up message.
+- Risks: no healing (LivingHealEvent cancelled within 160 of the target or in the pocket), one life (death tears it
+  up), hunted (every 5 s the nearest blighted creature is alerted to you).
+- Ledger Board block (`ledger_board`, recipe planks/paper/ichor/sticks; tools/gen_ledger_board.py textures), opens the
+  book sorted from the board. Village Warden: profession `ledger_warden` (POI = the board); right-clicking one opens
+  the book instead of trading. HUD: tracked contract top right (`client/blight/LedgerHud`); Track also sets the waymark.
+- Packets: LedgerOpenPacket, LedgerActionPacket, LedgerHudPacket (protocol bumped).
+- Debug: `/relicforge blight ledger` (info + opens the book), `ledger renown <n>`, `ledger finish`.
+- Not built yet: the Bargainer (13C's wandering NPC), Rescue/Recover/Hunt/Hold the line/Seal quests, the Model trophy,
+  Hegemon Kernel and section 11's kill rewards, a guide chapter.

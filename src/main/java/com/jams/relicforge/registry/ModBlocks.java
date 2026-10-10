@@ -456,6 +456,11 @@ public final class ModBlocks {
                     .strength(18f, 1200f).sound(SoundType.SCULK_SHRIEKER).lightLevel(s -> 11).pushReaction(PushReaction.BLOCK)
                     .noLootTable()));
 
+    /** A Ledger board (rf228): Blight contracts, and a village Warden's job site. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.LedgerBoardBlock> LEDGER_BOARD = BLOCKS.register("ledger_board",
+            () -> new com.jams.relicforge.blight.block.LedgerBoardBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2f, 3f).sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
+
     // --- The Blight, part 3: Hegemons. ---
 
     /** Lattice: what a Hegemon builds in its Crucible (and the hall's scaffolds). Unbreakable; it takes its own down. */

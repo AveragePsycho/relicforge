@@ -227,6 +227,10 @@ public final class Holds extends SavedData {
     private final List<Hold> holds = new ArrayList<>();
     private int nextCell;
 
+    List<Hold> holds() {
+        return holds;
+    }
+
     public static Holds of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(Holds::load, Holds::new, NAME);
     }
@@ -899,6 +903,7 @@ public final class Holds extends SavedData {
         if (t != null) t.knotCut = true;
         hold.collapseAt = level.getGameTime() + Sovereign.COLLAPSE;
         hs.setDirty();
+        Ledger.dethroned(level.getServer(), hold);
         for (Floor f : hold.floors) {
             ServerLevel fl = f.dim == null ? null : level.getServer().getLevel(f.dim);
             if (fl == null || !f.built) continue;
@@ -913,7 +918,7 @@ public final class Holds extends SavedData {
     }
 
     /** Players on any of a Hold's floors. */
-    private static List<ServerPlayer> below(MinecraftServer server, Hold hold) {
+    static List<ServerPlayer> below(MinecraftServer server, Hold hold) {
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.isSpectator()) continue;
@@ -1308,6 +1313,7 @@ public final class Holds extends SavedData {
         Hold hold = h[0];
         f.knotCut = true;
         of(level.getServer()).setDirty();
+        Ledger.knotCut(level, hold.hive, pos);
         if (f.down != null) open(level, f.down);
         BlockParticleOption flake = new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState());
         for (BlockPos d : f.doors) {

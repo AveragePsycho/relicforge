@@ -1,0 +1,84 @@
+package com.jams.relicforge.client.blight;
+
+import com.jams.relicforge.client.guide.GuiCanvas;
+import com.jams.relicforge.core.blight.ledger.LedgerView;
+import com.jams.relicforge.network.LedgerActionPacket;
+import com.jams.relicforge.network.ModNetwork;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+
+/** The Ledger on screen (rf228): {@link LedgerView} drawn through the guide's canvas, shrunk to fit small windows. */
+public class LedgerScreen extends Screen {
+    private final LedgerView view;
+    private float uiScale = 1;
+    private int px, py;
+
+    public LedgerScreen(LedgerView.Data data) {
+        super(Component.translatable("ledger.relicforge.title"));
+        view = new LedgerView(data);
+    }
+
+    void update(LedgerView.Data data) {
+        view.update(data);
+    }
+
+    @Override
+    protected void init() {
+        uiScale = Math.min(1f, Math.min((width - 8) / (float) LedgerView.W, (height - 8) / (float) LedgerView.H));
+        int w = (int) Math.ceil(width / uiScale), h = (int) Math.ceil(height / uiScale);
+        px = (w - LedgerView.W) / 2;
+        py = (h - LedgerView.H) / 2;
+    }
+
+    @Override
+    public void tick() {
+        view.tick();
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
+        if (button == 0) {
+            int bx = (int) Math.floor(x / uiScale - px), by = (int) Math.floor(y / uiScale - py);
+            if (bx >= 0 && by >= 0 && bx < LedgerView.W && by < LedgerView.H) {
+                LedgerView.Action a = view.click(bx, by);
+                Minecraft mc = Minecraft.getInstance();
+                mc.getSoundManager().play(SimpleSoundInstance.forUI(a != null ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.UI_BUTTON_CLICK.value(), a != null ? 1f : 1.6f, 0.4f));
+                if (a != null && mc.player != null) {
+                    LedgerView.Data d = view.data();
+                    BlockPos at = BlockPos.containing(d.x(), mc.player.getY(), d.z());
+                    ModNetwork.CHANNEL.sendToServer(new LedgerActionPacket(a.kind().ordinal(), a.key(), a.mods(), at, d.source() == null ? "" : d.source()));
+                }
+                return true;
+            }
+        }
+        return super.mouseClicked(x, y, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double delta) {
+        view.scroll(delta < 0 ? 1 : -1);
+        return true;
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void render(GuiGraphics g, int rawX, int rawY, float partialTick) {
+        renderBackground(g);
+        g.pose().pushPose();
+        g.pose().scale(uiScale, uiScale, 1);
+        double mx = rawX / uiScale, my = rawY / uiScale;
+        GuiCanvas canvas = new GuiCanvas(g, mx, my, uiScale);
+        view.draw(canvas, px, py, mx, my, partialTick);
+        canvas.drawTooltip((int) Math.ceil(width / uiScale));
+        g.pose().popPose();
+    }
+}

@@ -16,7 +16,7 @@ import java.util.List;
 public final class ModNetwork {
     private ModNetwork() {}
 
-    private static final String PROTOCOL = "57"; // rf226: RevivePacket; rf225: RevealPacket, ScryPacket, ImagesPacket; rf223: GuisePacket; rf219: BlightWritingPacket; rf217: BlightHushPacket; blight part 3 step 5: BLUEPRINT and HELIX strike kinds; blight part 3 step 2: the Hegemon entity; blight part 2 step 2: BlightStrikePacket size, BlightFormPacket warden; rf191: inscription runes, practice runs; blight step 5: BlightFormPacket (amalgams, Hive Lords); blight attacks: BlightStrikePacket; blight step 3: BlightAlertPacket; blight step 1: BlightPacket; rf149: armour and flesh awling (BodyRunePacket); rf135: RideJumpPacket says when jump comes up; rf128: twin VFX; rf127: undoing, behemoth, possession, siege, slip VFX and RideJumpPacket; rf126: blight, second sky, doppelganger, familiar VFX and the doppelganger entity; rf125: unbound, pantheon, singularity, fault line, tide, perfect parry VFX; rf124: unleash, calamity and set-piece VFX, usurp; rf123: martial arts (ArtPacket, ART_* VFX kinds); rf122: metamorph shapes; rf119: brand and vow rows on the stack display; rf113: alchemy lab stages; rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays; rf105: grapple chain length from the client; rf107: waymark thread; rf109: survey pin colours; rf112: world shaper
+    private static final String PROTOCOL = "58"; // rf228: LedgerOpenPacket, LedgerActionPacket, LedgerHudPacket; rf226: RevivePacket; rf225: RevealPacket, ScryPacket, ImagesPacket; rf223: GuisePacket; rf219: BlightWritingPacket; rf217: BlightHushPacket; blight part 3 step 5: BLUEPRINT and HELIX strike kinds; blight part 3 step 2: the Hegemon entity; blight part 2 step 2: BlightStrikePacket size, BlightFormPacket warden; rf191: inscription runes, practice runs; blight step 5: BlightFormPacket (amalgams, Hive Lords); blight attacks: BlightStrikePacket; blight step 3: BlightAlertPacket; blight step 1: BlightPacket; rf149: armour and flesh awling (BodyRunePacket); rf135: RideJumpPacket says when jump comes up; rf128: twin VFX; rf127: undoing, behemoth, possession, siege, slip VFX and RideJumpPacket; rf126: blight, second sky, doppelganger, familiar VFX and the doppelganger entity; rf125: unbound, pantheon, singularity, fault line, tide, perfect parry VFX; rf124: unleash, calamity and set-piece VFX, usurp; rf123: martial arts (ArtPacket, ART_* VFX kinds); rf122: metamorph shapes; rf119: brand and vow rows on the stack display; rf113: alchemy lab stages; rf90: carved faces; rf91: domain VFX kinds; rf92: arrays firing (ArrayFxPacket); rf94: turrets; rf96: verdant VFX kinds; rf97: chains, telekinesis, null zones, duels; rf98: flight; rf99: kinesis VFX kinds; rf100: flares, vanish; rf101: survey; rf102: machine arrays; rf105: grapple chain length from the client; rf107: waymark thread; rf109: survey pin colours; rf112: world shaper
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             RelicForge.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -222,6 +222,15 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(RevivePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(RevivePacket::encode).decoder(RevivePacket::decode)
                 .consumerMainThread(RevivePacket::handle).add();
+        CHANNEL.messageBuilder(LedgerOpenPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LedgerOpenPacket::encode).decoder(LedgerOpenPacket::decode)
+                .consumerMainThread(LedgerOpenPacket::handle).add();
+        CHANNEL.messageBuilder(LedgerHudPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LedgerHudPacket::encode).decoder(LedgerHudPacket::decode)
+                .consumerMainThread(LedgerHudPacket::handle).add();
+        CHANNEL.messageBuilder(LedgerActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(LedgerActionPacket::encode).decoder(LedgerActionPacket::decode)
+                .consumerMainThread(LedgerActionPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

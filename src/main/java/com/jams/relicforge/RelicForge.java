@@ -51,6 +51,8 @@ public class RelicForge {
         ModItems.ITEMS.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
+        com.jams.relicforge.registry.ModVillagers.POI_TYPES.register(modBus); // rf228: the Ledger board's Warden
+        com.jams.relicforge.registry.ModVillagers.PROFESSIONS.register(modBus);
         ModMenus.MENUS.register(modBus);
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);
         ModLootModifiers.LOOT_FUNCTIONS.register(modBus);
