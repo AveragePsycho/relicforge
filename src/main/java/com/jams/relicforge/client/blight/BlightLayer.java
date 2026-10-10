@@ -83,7 +83,7 @@ public class BlightLayer<T extends LivingEntity, M extends EntityModel<T>> exten
             model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(tex.rot())), light, overlay, 1, 1, 1, 1);
             model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(tex.seams())), 0xF000F0, OverlayTexture.NO_OVERLAY, glow[0], glow[1], glow[2], 1);
         }
-        if (active != null) growths(active, pose, buffers, light, overlay, skin, tex, glow, ageInTicks);
+        if (active != null) growths(active, pose, buffers, light, overlay, skin, tex, glow, ageInTicks, detail(e));
         if (model instanceof com.jams.relicforge.client.facsimile.FacsimileModel fm) facsimile(fm, e, pose, buffers, light, overlay, glow, ageInTicks);
     }
 
@@ -299,7 +299,7 @@ public class BlightLayer<T extends LivingEntity, M extends EntityModel<T>> exten
             double t = ageInTicks * 0.9 + (look.seed() & 63);
             k = 0.25 + 0.5 * Math.max(0, Math.sin(t) * Math.sin(t * 0.37));
         } else {
-            k = 0.5 + 0.5 * Rot.beat(e.level().getGameTime(), partial, look.hive(), BEAT);
+            k = 0.5 + 0.5 * BlightClock.beat(partial); // every Hive on the one beat, with its blocks (rf212)
             // Alerted: a flash runs through it, then it glares, steady and full, for the beat it stands frozen.
             double f = ClientBlight.alerted(e.getId(), e.level().getGameTime() + partial);
             if (f >= 0) k = f < 0.15 ? 1.0 + (1 - f / 0.15) * 0.6 : 1.0;
@@ -314,18 +314,43 @@ public class BlightLayer<T extends LivingEntity, M extends EntityModel<T>> exten
         return (float) (c + (1 - c) * w);
     }
 
+    /** Creatures drawn with every growth per frame; past these, the rest are drawn plainer (rf212). */
+    static final int FULL_PER_FRAME = 16;
+    /** Within this (blocks) every growth; to {@link #MID} the small ones go; past it only its body's shape. */
+    static final double NEAR = 24, MID = 56;
+    private static int fullThisFrame;
+
+    /** How much of a creature's growths to draw: 0 all, 1 no small ones (buds, rings, threads), 2 only its shape. */
+    private static int detail(LivingEntity e) {
+        var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double d2 = e.distanceToSqr(cam);
+        int detail = d2 < NEAR * NEAR ? 0 : d2 < MID * MID ? 1 : 2;
+        if (detail == 0 && fullThisFrame++ >= FULL_PER_FRAME) detail = 1;
+        return detail;
+    }
+
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = RelicForge.MODID, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
+    public static final class Frames_ {
+        private Frames_() {}
+
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onFrame(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+            if (event.getStage() == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) fullThisFrame = 0;
+        }
+    }
+
     private void growths(BlightMangler.Active a, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
-                         ResourceLocation skin, BlightTextures.Pair tex, float[] glow, float time) {
+                         ResourceLocation skin, BlightTextures.Pair tex, float[] glow, float time, int detail) {
         ModelAnatomy ma = a.model;
         Mangle plan = a.plan;
         Frames frames = (ps, i) -> {
             BlightDraw.frame(ps, ma, i);
             ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
         };
-        pieces(plan.pieces, frames, pose, buffers, light, overlay, glow);
+        if (detail < 2) pieces(plan.pieces, frames, pose, buffers, light, overlay, glow);
 
         // Buds: small copies of its own head (skin, rot and seams).
-        if (skin != null) {
+        if (skin != null && detail == 0) {
             for (Mangle.Bud b : plan.buds) {
                 ModelPart part = ma.parts.get(b.part());
                 pose.pushPose();
@@ -343,7 +368,7 @@ public class BlightLayer<T extends LivingEntity, M extends EntityModel<T>> exten
 
         // Hollowed: the bulk a husk in its cage round a core; copies of the head turning over it.
         for (Mangle.Hollow h : plan.hollows) hollow(ma, h, pose, buffers, light, overlay, skin, tex, glow);
-        if (skin != null) {
+        if (skin != null && detail == 0) {
             for (Mangle.Ring r : plan.rings) {
                 ModelPart part = ma.parts.get(r.part());
                 RenderType[] passes = tex == null ? new RenderType[]{RenderType.entityCutoutNoCull(skin)}
@@ -368,6 +393,7 @@ public class BlightLayer<T extends LivingEntity, M extends EntityModel<T>> exten
         }
 
         if (a.stiltFeet != null) stilts(a, pose, buffers, light, overlay, glow);
+        if (detail > 0) return;
 
         VertexConsumer lit = buffers.getBuffer(RenderType.eyes(RelicRenderTypes.WHITE));
         for (float[] g : a.gaps) {

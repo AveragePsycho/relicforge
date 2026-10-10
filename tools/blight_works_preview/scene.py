@@ -29,6 +29,8 @@ _json, _tex = {}, {}
 OPAQUE = {"blight_chitin", "blight_plating", "blight_glyph", "blight_pillar", "blight_grille", "blight_comb",
           "blight_heart", "blight_knot", "blight_resin", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block",
           "minecraft:deepslate", "minecraft:cobblestone", "minecraft:oak_planks", "minecraft:oak_log"}
+# Blocks that hide their faces against another of themselves (BlightMembraneBlock.skipRendering).
+SELF_CULL = {"blight_membrane"}
 TILED = {"blight_plating": ("connected", 4), "blight_chitin": ("large", 2), "blight_glyph": ("glyph", 4)}
 DIRS = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}
 SHADE = {"up": 1.0, "down": 0.5, "north": 0.8, "south": 0.8, "west": 0.6, "east": 0.6}
@@ -245,7 +247,7 @@ def faces_of(scene, pos, name, props, hive):
                 if cull:
                     cd = DIRS[turn_dir(cull, bx, by)]
                     n = scene.get((x + cd[0], y + cd[1], z + cd[2]))
-                    if n and n[0] in OPAQUE:
+                    if n and (n[0] in OPAQUE or (n[0] == name and name in SELF_CULL)):
                         continue
                 uv = list(spec.get("uv") or default_uv(face, f, t))
                 if name in TILED and cull:

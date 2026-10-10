@@ -1,16 +1,151 @@
 {
-  "variants": {
-    "axis=y": {
-      "model": "relicforge:block/blight_strut"
+  "multipart": [
+    {
+      "when": {
+        "axis": "y"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_shaft"
+      }
     },
-    "axis=x": {
-      "model": "relicforge:block/blight_strut",
-      "x": 90,
-      "y": 90
+    {
+      "when": {
+        "axis": "y",
+        "lo": "cap"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_cap_lo"
+      }
     },
-    "axis=z": {
-      "model": "relicforge:block/blight_strut",
-      "x": 90
+    {
+      "when": {
+        "axis": "y",
+        "lo": "foot"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_foot_lo"
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "hi": "cap"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_cap_hi"
+      }
+    },
+    {
+      "when": {
+        "axis": "y",
+        "hi": "foot"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_foot_hi"
+      }
+    },
+    {
+      "when": {
+        "axis": "x"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_shaft",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "lo": "cap"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_cap_lo",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "lo": "foot"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_foot_lo",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "hi": "cap"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_cap_hi",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "hi": "foot"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_foot_hi",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "z"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_shaft",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "lo": "cap"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_cap_lo",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "lo": "foot"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_foot_lo",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "hi": "cap"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_cap_hi",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "hi": "foot"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_strut_foot_hi",
+        "x": 90
+      }
     }
-  }
+  ]
 }

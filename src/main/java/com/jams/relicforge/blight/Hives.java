@@ -553,6 +553,7 @@ public final class Hives extends SavedData {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
         Hives hs = of(level);
         long now = level.getGameTime();
+        if (level.dimension() == Level.OVERWORLD && now % 20 == 0) BlightLoad.watch(level.getServer());
         // Dead Hives' veins recede, a few a tick.
         for (int i = 0; i < 12 && !hs.receding.isEmpty(); i++) {
             BlockPos p = hs.receding.pollFirst();
@@ -562,24 +563,27 @@ public final class Hives extends SavedData {
             }
             hs.setDirty();
         }
-        if (now % 10 == 5) {
+        // Each Hive on its own tick of the cycle (by its id), so they don't all land on one tick (rf212); one far from
+        // every player waits (its strain still grows with time) (rf212).
+        for (Hive h : List.copyOf(hs.hives)) {
+            long slot = now + Math.floorMod(h.id, 40);
+            boolean works = slot % 10 == 5, beat = slot % 40 == 0;
+            if (!works && !beat) continue;
+            if (!level.isLoaded(h.heart)) continue;
+            if (!level.getBlockState(h.heart).is(ModBlocks.BLIGHT_HEART.get())) {
+                if (beat) collapse(level, h, null);
+                continue;
+            }
+            if (!BlightLoad.watched(level, h.heart)) continue;
             // Their Works go up a few blocks at a time.
-            for (Hive h : List.copyOf(hs.hives)) {
-                if (level.isLoaded(h.heart) && level.getBlockState(h.heart).is(ModBlocks.BLIGHT_HEART.get())) HiveWorks.build(level, hs, h, now);
-            }
-        }
-        if (now % 40 == 0) {
-            for (Hive h : List.copyOf(hs.hives)) {
-                if (!level.isLoaded(h.heart)) continue;
-                if (!level.getBlockState(h.heart).is(ModBlocks.BLIGHT_HEART.get())) {
-                    collapse(level, h, null);
-                    continue;
-                }
-                tick(level, hs, h, now);
-            }
+            if (works) HiveWorks.build(level, hs, h, now);
+            if (beat) tick(level, hs, h, now);
         }
         if (now % HiveGrowth.SEED_EVERY == 0) seed(level, hs);
     }
+
+    /** The most creatures (blighted or printed; its Tenders aside) a Hive holds at once before nothing more catches it. */
+    static final int HELD_CAP = 60;
 
     private static void tick(ServerLevel level, Hives hs, Hive h, long now) {
         int strain = h.strain(now), r = h.radius();
@@ -588,13 +592,21 @@ public final class Hives extends SavedData {
         Tenders.tick(level, hs, h, now, strain);
         lordTick(level, hs, h, strain, now);
         double reach = r + HiveGrowth.STRAY + 16;
-        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(reach, HiveGrowth.HEIGHT, reach))) {
+        List<Mob> near = level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(reach, HiveGrowth.HEIGHT, reach));
+        // Spore's lesson: a cap on how many creatures a Hive holds at once (rf212); past it, nothing more catches it.
+        int held = 0;
+        for (Mob m : near) {
+            Blight.State s = Blight.get(m);
+            if (s != null && s.hive() == h.id && !(m instanceof com.jams.relicforge.entity.BlightTender)) held++;
+        }
+        boolean full = held >= Math.round(HELD_CAP * (1 - 0.25f * BlightLoad.tier()));
+        for (Mob m : near) {
             if (m instanceof com.jams.relicforge.entity.BlightTender || m instanceof com.jams.relicforge.entity.BlightConstruct) continue;
             Blight.State s = Blight.get(m);
             boolean inside = h.holds(m.getX(), m.getY(), m.getZ());
             if (s == null) {
                 // Lingering in the territory: it catches the Blight.
-                if (!inside || !Blight.canTake(m)) continue;
+                if (full || !inside || !Blight.canTake(m)) continue;
                 int t = m.getPersistentData().getInt(EXPOSURE) + 40;
                 if (t >= HiveGrowth.INDUCTION) {
                     m.getPersistentData().remove(EXPOSURE);
@@ -622,7 +634,7 @@ public final class Hives extends SavedData {
         if (level.getGameRules().getBoolean(NATURAL) && HiveGrowth.readyToSpread(h.food, now - h.born)
                 && !Convergences.feeding(level, h.id)) spread(level, hs, h); // in a Convergence it feeds its Spire instead
         // Fed long enough, it digs in: a Hold under its Heart.
-        if (level.getGameRules().getBoolean(NATURAL) && now % 200 == 0 && Holds.ready(h, now)
+        if (level.getGameRules().getBoolean(NATURAL) && (now + Math.floorMod(h.id, 40)) % 200 == 0 && Holds.ready(h, now)
                 && Holds.of(level.getServer()).of(h.id) == null) Holds.dig(level, h);
     }
 
@@ -636,7 +648,7 @@ public final class Hives extends SavedData {
         if (h.veins.size() >= HiveGrowth.veins(r)) return;
         RandomSource rng = level.getRandom();
         double front = Math.min(r, 5 + Math.sqrt(h.veins.size()) * 1.6);
-        for (int i = 0; i < HiveGrowth.VEINS_PER_TICK; i++) {
+        for (int i = 0; i < BlightLoad.scaled(HiveGrowth.VEINS_PER_TICK); i++) {
             BlockPos grown = h.veins.isEmpty() || rng.nextInt(12) == 0 ? null : crawl(level, h, rng, front);
             if (grown == null) grown = sprout(level, h, rng, front);
             if (grown == null) continue;

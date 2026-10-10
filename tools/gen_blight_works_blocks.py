@@ -20,7 +20,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gen_blight_blocks import (CLEAR, ITEMS, MODELS, STATES, TEX, cells, hex_dist, lit, overlay_cube, save,  # noqa: E402
-                               save_animated, tone)
+                               save_animated, swell, tone)
 
 NACRE = (214, 204, 178, 255)
 NACRE_M = (176, 166, 140, 255)
@@ -350,7 +350,7 @@ def gantry():
 
 # --- pipes, membranes, glyph plates, grilles, lenses, rotors ---------------------------------------------------------
 
-PIPE_FRAMES = 8
+PIPE_FRAMES = 20  # one beat of the Heart (40 ticks at 2 a frame), as every Blight glow
 
 
 def pipe():
@@ -368,9 +368,10 @@ def pipe():
             elif 7 <= y <= 8 and x % 8 in (3, 4, 5, 6):
                 t = 0.4                                     # the slot
                 for f in range(PIPE_FRAMES):
+                    # One pulse runs the pipe each beat, brightest on the swell.
                     head = (f * 16 / PIPE_FRAMES)
                     dist = (x - head) % 16
-                    v = 110 + 145 * math.exp(-(min(dist, 16 - dist) / 1.8) ** 2)
+                    v = 90 + 165 * math.exp(-(min(dist, 16 - dist) / 1.8) ** 2) * (0.35 + 0.65 * swell(f, PIPE_FRAMES))
                     glow.putpixel((x, y + 16 * f), lit(v))
             base.putpixel((x, y), tone(t))
     joint, joint_g = canvas(), canvas()
@@ -393,9 +394,7 @@ def membrane():
     for y in range(16):
         for x in range(16):
             _, dx, dy, e = cells([(0.5, 0.5), (8.5, 0.5), (4.5, 8.5), (12.5, 8.5)], x, y)
-            if x in (0, 15):
-                pane.putpixel((x, y), (70, 70, 80, 255))
-            elif e < 0.9:
+            if e < 0.9:
                 pane.putpixel((x, y), (52, 52, 60, 255))
             else:
                 r = math.hypot(dx, dy) / 4.5
@@ -468,7 +467,7 @@ def glyphs():
     for k in range(16):
         ox, oy = (k % 4) * 16, (k // 4) * 16
         sub = canvas()
-        plate(sub, 0, 0, 15, 15, 4.4, n, chamfer=1)
+        plate(sub, 0, 0, 15, 15, 4.4, n, chamfer=0)  # square outer corners: a cut corner showed through the block
         plate(sub, 2, 2, 13, 13, 1.8, n, chamfer=1, recess=True)
         for (x, y) in _glyph_strokes(k):
             for xx in (7 - x, 8 + x):
@@ -487,7 +486,7 @@ def glyphs():
     return base, glow
 
 
-GRILLE_FRAMES = 16
+GRILLE_FRAMES = 20
 
 
 def grille():
@@ -504,7 +503,7 @@ def grille():
                 t = (7.4, 4.8, 3.2, 0.4)[r]
                 if r == 3:
                     for f in range(GRILLE_FRAMES):
-                        breath = 0.5 - 0.5 * math.cos(2 * math.pi * f / GRILLE_FRAMES)
+                        breath = swell(f, GRILLE_FRAMES)
                         mid = 1 - abs(x - 7.5) / 7
                         glow.putpixel((x, y + 16 * f), lit(50 + 200 * breath * (0.6 + 0.4 * mid)))
             base.putpixel((x, y), tone(t))
@@ -619,20 +618,51 @@ def pillar_model():
                  "faces": dict(side("#side_glow", True), **ends("#end_glow", True))}]}
 
 
-def strut_model():
+def strut_models():
+    """A strut (rf212) joins up: one shaft along its axis, and at each end (lo, hi) nothing where the next strut carries
+    on, a collar where it ends in the air, or a collar and a flange plate where it meets a block (a gantry, a lens, a
+    wall). Every part has all its faces, so nothing shows through. Along y; the blockstate turns them."""
     flank = {"uv": [5, 0, 11, 16], "texture": "#t"}
     end = {"uv": [5, 5, 11, 11], "texture": "#t"}
-    return {"parent": "block/block", "textures": {"particle": tex("blight_strut"), "t": tex("blight_strut")},
-            "elements": [
-                {"from": [5, 0, 5], "to": [11, 16, 11], "faces": {
-                    "north": flank, "south": flank, "east": flank, "west": flank,
-                    "up": dict(end, cullface="up"), "down": dict(end, cullface="down")}},
-                # collars: a little wider at both ends
-                {"from": [4.5, 0, 4.5], "to": [11.5, 1.5, 11.5], "faces": {
-                    f: {"uv": [4.5, 0, 11.5, 1.5], "texture": "#t"} for f in ("north", "south", "east", "west")}},
-                {"from": [4.5, 14.5, 4.5], "to": [11.5, 16, 11.5], "faces": {
-                    f: {"uv": [4.5, 14.5, 11.5, 16], "texture": "#t"} for f in ("north", "south", "east", "west")}},
-            ]}
+    tx = {"particle": tex("blight_strut"), "t": tex("blight_strut")}
+
+    def box(lo, hi):
+        faces = {}
+        for f in SIDES:
+            if f in ("up", "down"):
+                faces[f] = {"uv": [lo[0], lo[2], hi[0], hi[2]], "texture": "#t"}
+            else:
+                faces[f] = {"uv": [lo[0] if f in ("north", "south") else lo[2], 16 - hi[1],
+                                   hi[0] if f in ("north", "south") else hi[2], 16 - lo[1]], "texture": "#t"}
+            if (f == "down" and lo[1] == 0) or (f == "up" and hi[1] == 16):
+                faces[f]["cullface"] = f
+        return {"from": lo, "to": hi, "faces": faces}
+
+    def m(elements):
+        return {"parent": "block/block", "textures": tx, "elements": elements}
+
+    def ends(lo):
+        y0, y1 = (0, 1.5) if lo else (14.5, 16)
+        f0, f1 = (0, 1) if lo else (15, 16)
+        return {"cap": m([box([4.5, y0, 4.5], [11.5, y1, 11.5])]),
+                "foot": m([box([4.5, 1 if lo else 13.5, 4.5], [11.5, 2.5 if lo else 15, 11.5]),
+                           box([3, f0, 3], [13, f1, 13])])}
+    out = {"shaft": m([{"from": [5, 0, 5], "to": [11, 16, 11], "faces": {
+        "north": flank, "south": flank, "east": flank, "west": flank}}])}
+    for lo in (True, False):
+        for k, v in ends(lo).items():
+            out[k + ("_lo" if lo else "_hi")] = v
+    return out
+
+
+def strut_state():
+    parts = []
+    for a, r in AXES.items():
+        parts.append({"when": {"axis": a}, "apply": dict({"model": tex("blight_strut_shaft")}, **r)})
+        for end in ("lo", "hi"):
+            for kind in ("cap", "foot"):
+                parts.append({"when": {"axis": a, end: kind}, "apply": dict({"model": tex("blight_strut_" + kind + "_" + end)}, **r)})
+    return {"multipart": parts}
 
 
 def gantry_model(top_half):
@@ -685,46 +715,14 @@ def pipe_arm_model():
             "elements": [arm, arm_g, flange]}
 
 
-def membrane_models():
-    """Pane models (the vanilla glass pane's shapes) with every pane face tinted (tint 0) and drawn translucent."""
-    def m(elements):
-        return {"ambientocclusion": False, "render_type": "minecraft:translucent",
-                "textures": {"particle": tex("blight_membrane_edge"), "pane": tex("blight_membrane"),
-                             "edge": tex("blight_membrane_edge")}, "elements": elements}
-    t = {"tintindex": 0}
-    return {
-        "post": m([{"from": [7, 0, 7], "to": [9, 16, 9], "faces": {
-            "down": {"uv": [7, 7, 9, 9], "texture": "#edge"}, "up": {"uv": [7, 7, 9, 9], "texture": "#edge"}}}]),
-        "side": m([{"from": [7, 0, 0], "to": [9, 16, 7], "faces": {
-            "down": {"uv": [7, 0, 9, 7], "texture": "#edge"}, "up": {"uv": [7, 0, 9, 7], "texture": "#edge"},
-            "north": {"uv": [7, 0, 9, 16], "texture": "#edge", "cullface": "north"},
-            "west": dict({"uv": [16, 0, 9, 16], "texture": "#pane"}, **t),
-            "east": dict({"uv": [9, 0, 16, 16], "texture": "#pane"}, **t)}}]),
-        "side_alt": m([{"from": [7, 0, 9], "to": [9, 16, 16], "faces": {
-            "down": {"uv": [7, 0, 9, 7], "texture": "#edge"}, "up": {"uv": [7, 0, 9, 7], "texture": "#edge"},
-            "south": {"uv": [7, 0, 9, 16], "texture": "#edge", "cullface": "south"},
-            "west": dict({"uv": [7, 0, 0, 16], "texture": "#pane"}, **t),
-            "east": dict({"uv": [0, 0, 7, 16], "texture": "#pane"}, **t)}}]),
-        "noside": m([{"from": [7, 0, 7], "to": [9, 16, 9], "faces": {
-            "north": dict({"uv": [9, 0, 7, 16], "texture": "#pane"}, **t)}}]),
-        "noside_alt": m([{"from": [7, 0, 7], "to": [9, 16, 9], "faces": {
-            "east": dict({"uv": [7, 0, 9, 16], "texture": "#pane"}, **t)}}]),
-    }
-
-
-def membrane_state():
-    m = lambda name: "relicforge:block/blight_membrane_" + name
-    return {"multipart": [
-        {"apply": {"model": m("post")}},
-        {"when": {"north": "true"}, "apply": {"model": m("side")}},
-        {"when": {"east": "true"}, "apply": {"model": m("side"), "y": 90}},
-        {"when": {"south": "true"}, "apply": {"model": m("side_alt")}},
-        {"when": {"west": "true"}, "apply": {"model": m("side_alt"), "y": 90}},
-        {"when": {"north": "false"}, "apply": {"model": m("noside")}},
-        {"when": {"east": "false"}, "apply": {"model": m("noside_alt")}},
-        {"when": {"south": "false"}, "apply": {"model": m("noside_alt"), "y": 90}},
-        {"when": {"west": "false"}, "apply": {"model": m("noside"), "y": 270}},
-    ]}
+def membrane_model():
+    """A membrane (rf212): a whole block of translucent hex cells, glass-like, tinted the Hive's light. Faces between two
+    membranes aren't drawn (BlightMembraneBlock), so a wall of them reads as one skin, round the Works' polygon corners
+    too (as panes it broke apart on every diagonal)."""
+    t = lambda f: {"texture": "#pane", "uv": [0, 0, 16, 16], "tintindex": 0, "cullface": f}
+    return {"parent": "block/block", "ambientocclusion": False, "render_type": "minecraft:translucent",
+            "textures": {"particle": tex("blight_membrane_edge"), "pane": tex("blight_membrane")},
+            "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {f: t(f) for f in SIDES}}]}
 
 
 def lens_model():
@@ -812,9 +810,13 @@ def main():
         "axis=" + a: dict({"model": tex("blight_pillar")}, **r) for a, r in AXES.items()}})
 
     strut().save(out("blight_strut"))
-    save(os.path.join(MODELS, "blight_strut.json"), strut_model())
-    save(os.path.join(STATES, "blight_strut.json"), {"variants": {
-        "axis=" + a: dict({"model": tex("blight_strut")}, **r) for a, r in AXES.items()}})
+    sm = strut_models()
+    for name, model in sm.items():
+        save(os.path.join(MODELS, "blight_strut_" + name + ".json"), model)
+    # The whole strut, capped at both ends (its item, and its particle model).
+    save(os.path.join(MODELS, "blight_strut.json"), dict(sm["shaft"], elements=sm["shaft"]["elements"] + sm["cap_lo"]["elements"]
+                                                        + sm["cap_hi"]["elements"]))
+    save(os.path.join(STATES, "blight_strut.json"), strut_state())
 
     b, g = truss()
     b.save(out("blight_truss"))
@@ -843,9 +845,8 @@ def main():
     pane, edge = membrane()
     pane.save(out("blight_membrane"))
     edge.save(out("blight_membrane_edge"))
-    for name, model in membrane_models().items():
-        save(os.path.join(MODELS, "blight_membrane_" + name + ".json"), model)
-    save(os.path.join(STATES, "blight_membrane.json"), membrane_state())
+    save(os.path.join(MODELS, "blight_membrane.json"), membrane_model())
+    save(os.path.join(STATES, "blight_membrane.json"), {"variants": {"": {"model": tex("blight_membrane")}}})
 
     b, g = grille()
     b.save(out("blight_grille"))
@@ -856,6 +857,9 @@ def main():
     c.save(out("blight_lens"))
     cr.save(out("blight_lens_cradle"))
     save(os.path.join(MODELS, "blight_lens.json"), lens_model())
+    # Hung under a beam (rf212): the same lens turned over, its cradle up against what holds it.
+    save(os.path.join(STATES, "blight_lens.json"), {"variants": {"hanging=false": {"model": tex("blight_lens")},
+                                                                 "hanging=true": {"model": tex("blight_lens"), "x": 180}}})
 
     rb, rg, ra = rotor()
     rb.save(out("blight_rotor"))
@@ -884,7 +888,7 @@ def main():
         "type=double": {"model": tex("blight_chitin_double_slab")}}})
     save(os.path.join(STATES, "blight_chitin_wall.json"), wall_state("relicforge:block/blight_chitin_wall"))
 
-    for name in ("blight_plating", "blight_glyph", "blight_truss", "blight_grille", "blight_lens"):
+    for name in ("blight_plating", "blight_glyph", "blight_truss", "blight_grille"):
         save(os.path.join(STATES, name + ".json"), {"variants": {"": {"model": tex(name)}}})
 
     # Items.
@@ -893,7 +897,7 @@ def main():
         save(os.path.join(ITEMS, name + ".json"), {"parent": tex(name)})
     save(os.path.join(ITEMS, "blight_chitin_wall.json"), {"parent": tex("blight_chitin_wall_inventory")})
     save(os.path.join(ITEMS, "blight_pipe.json"), {"parent": "item/generated", "textures": {"layer0": tex("blight_pipe")}})
-    save(os.path.join(ITEMS, "blight_membrane.json"), {"parent": "item/generated", "textures": {"layer0": tex("blight_membrane")}})
+    save(os.path.join(ITEMS, "blight_membrane.json"), {"parent": tex("blight_membrane")})
 
 
 def stairs_state(base):

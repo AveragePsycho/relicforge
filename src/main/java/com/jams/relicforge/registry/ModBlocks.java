@@ -491,20 +491,21 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.blight.block.BlightPillarBlock(blightWork(SoundType.BASALT, 4f).lightLevel(s -> 2)));
     /** Truss: an open X-braced frame. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightLitBlock> BLIGHT_TRUSS = BLOCKS.register("blight_truss",
-            () -> new com.jams.relicforge.blight.block.BlightLitBlock(blightWork(SoundType.BASALT, 2.5f).noOcclusion().lightLevel(s -> 1)));
+            () -> new com.jams.relicforge.blight.block.BlightLitBlock(blightWork(SoundType.BASALT, 2.5f).noOcclusion().forceSolidOn().lightLevel(s -> 1)));
     /** A strut: a thin post. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightStrutBlock> BLIGHT_STRUT = BLOCKS.register("blight_strut",
-            () -> new com.jams.relicforge.blight.block.BlightStrutBlock(blightWork(SoundType.BASALT, 2.5f).noOcclusion()));
+            () -> new com.jams.relicforge.blight.block.BlightStrutBlock(blightWork(SoundType.BASALT, 2.5f).noOcclusion().forceSolidOn()));
     /** A gantry: a walkable grate. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightGantryBlock> BLIGHT_GANTRY = BLOCKS.register("blight_gantry",
-            () -> new com.jams.relicforge.blight.block.BlightGantryBlock(blightWork(SoundType.NETHERITE_BLOCK, 2.5f).noOcclusion()));
+            () -> new com.jams.relicforge.blight.block.BlightGantryBlock(blightWork(SoundType.NETHERITE_BLOCK, 2.5f).noOcclusion().forceSolidOn()));
     /** A conduit pipe, joining its neighbours, light pulsing along it. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightPipeBlock> BLIGHT_PIPE = BLOCKS.register("blight_pipe",
-            () -> new com.jams.relicforge.blight.block.BlightPipeBlock(blightWork(SoundType.NETHERITE_BLOCK, 2.5f).noOcclusion().lightLevel(s -> 3)));
+            () -> new com.jams.relicforge.blight.block.BlightPipeBlock(blightWork(SoundType.NETHERITE_BLOCK, 2.5f).noOcclusion().forceSolidOn().lightLevel(s -> 3)));
     /** A membrane: a translucent pane of the Hive's light. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightMembraneBlock> BLIGHT_MEMBRANE = BLOCKS.register("blight_membrane",
             () -> new com.jams.relicforge.blight.block.BlightMembraneBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
-                    .strength(1f, 2f).sound(SoundType.HONEY_BLOCK).noOcclusion().lightLevel(s -> 4)));
+                    .strength(1f, 2f).sound(SoundType.HONEY_BLOCK).noOcclusion().isViewBlocking((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false).lightLevel(s -> 4)));
     /** A glyph plate: one glyph of its Hive's writing, picked from its position (TiledModel). */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightLitBlock> BLIGHT_GLYPH = BLOCKS.register("blight_glyph",
             () -> new com.jams.relicforge.blight.block.BlightLitBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).lightLevel(s -> 2)));
@@ -514,10 +515,10 @@ public final class ModBlocks {
     /** A lens: a crystal of the Hive's light in a cradle. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightLensBlock> BLIGHT_LENS = BLOCKS.register("blight_lens",
             () -> new com.jams.relicforge.blight.block.BlightLensBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
-                    .strength(2f, 6f).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> 12)));
+                    .strength(2f, 6f).sound(SoundType.AMETHYST).noOcclusion().forceSolidOn().lightLevel(s -> 12)));
     /** A rotor: a ring that turns round its axle. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightRotorBlock> BLIGHT_ROTOR = BLOCKS.register("blight_rotor",
-            () -> new com.jams.relicforge.blight.block.BlightRotorBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).noOcclusion().lightLevel(s -> 4)));
+            () -> new com.jams.relicforge.blight.block.BlightRotorBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).noOcclusion().forceSolidOn().lightLevel(s -> 4)));
     /** A sleeping Tender (rf211): a plating panel with its seams lit as a star; broken out of the wall it dies, and drops nothing. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightSleeperBlock> BLIGHT_SLEEPER = BLOCKS.register("blight_sleeper",
             () -> new com.jams.relicforge.blight.block.BlightSleeperBlock(blightWork(SoundType.NETHERITE_BLOCK, 3f).lightLevel(s -> 2)));

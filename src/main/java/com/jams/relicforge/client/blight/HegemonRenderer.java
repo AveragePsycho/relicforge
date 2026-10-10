@@ -74,7 +74,7 @@ public class HegemonRenderer extends EntityRenderer<BlightHegemon> {
             this.time = time;
             this.c = c;
             // Everything of it beats as one, on the Hive's slow count.
-            this.beat = 0.8f + 0.2f * Mth.sin(time * 0.157f);
+            this.beat = 0.6f + 0.4f * (float) BlightClock.beat(time - (float) Math.floor(time)); // with its blocks (rf212)
         }
 
         boolean over(HegemonPart p) {

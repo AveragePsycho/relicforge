@@ -108,6 +108,11 @@ public final class RelicCommand {
                                         .executes(c -> blightHive(c, IntegerArgumentType.getInteger(c, "strain")))))
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
                         .then(Commands.literal("works").executes(RelicCommand::blightWorks))
+                        .then(Commands.literal("load")
+                                .executes(c -> blightLoad(c, null))
+                                .then(Commands.argument("tier", StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("auto", "0", "1", "2", "3"), b))
+                                        .executes(c -> blightLoad(c, StringArgumentType.getString(c, "tier")))))
                         .then(Commands.literal("tenders")
                                 .executes(c -> blightTenders(c, null))
                                 .then(Commands.argument("what", StringArgumentType.word())
@@ -523,6 +528,21 @@ public final class RelicCommand {
             }
         }
         String r = com.jams.relicforge.blight.Tenders.report(level, h);
+        c.getSource().sendSuccess(() -> Component.literal(r), false);
+        return 1;
+    }
+
+    /** How hard the Blight may work now (rf212); a tier pins it (to test), "auto" lets it follow the server's load. */
+    private static int blightLoad(CommandContext<CommandSourceStack> c, String tier) {
+        if (tier != null) {
+            try {
+                com.jams.relicforge.blight.BlightLoad.force("auto".equals(tier) ? -1 : Integer.parseInt(tier));
+            } catch (NumberFormatException e) {
+                c.getSource().sendFailure(Component.literal("A tier is 0 to 3, or auto"));
+                return 0;
+            }
+        }
+        String r = com.jams.relicforge.blight.BlightLoad.describe(c.getSource().getServer());
         c.getSource().sendSuccess(() -> Component.literal(r), false);
         return 1;
     }

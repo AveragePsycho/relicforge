@@ -183,8 +183,11 @@ public final class HiveWorks {
         }
         Work apex = h.works.get(HivePlan.Kind.APEX);
         if (apex != null && HivePlan.apexStage(apex.shapeStrain) != HivePlan.apexStage(strain)) regrow(level, hs, h, apex, strain);
-        int[] budget = {PLACE};
-        for (Work w : h.works.values()) sweep(level, hs, h, w, budget, LOOK);
+        // Slower when the server is strained (BlightLoad); a Work that has stood only looks for damage, an eighth as
+        // fast (its Tenders do the mending) (rf212).
+        int[] budget = {BlightLoad.scaled(PLACE)};
+        int look = BlightLoad.scaled(LOOK);
+        for (Work w : h.works.values()) sweep(level, hs, h, w, budget, w.stood ? Math.max(16, look / 8) : look);
     }
 
     /** Lays a Work out: its terrace's height from the ground under it. Null if that ground isn't loaded yet. */
@@ -206,6 +209,7 @@ public final class HiveWorks {
         for (int y = 20; y >= -20; y--) {
             BlockPos p = heart.offset(x, y, z);
             BlockState b = level.getBlockState(p);
+            if (!b.getFluidState().isEmpty()) return y; // water's surface (rf212): a Work in a river stands on a dam, not under the water
             if (b.isAir() || b.canBeReplaced() || b.is(BlockTags.LEAVES) || b.is(BlockTags.LOGS)) continue;
             return y;
         }
@@ -260,7 +264,12 @@ public final class HiveWorks {
                 case CUT, AIR -> {
                     boolean clear = natural(level, pos, s) || (c.part == Part.AIR && (works(s) && !s.is(ModBlocks.BLIGHT_CHITIN.get())
                             && !s.is(ModBlocks.BLIGHT_COMB.get()) || s.is(ModBlocks.BLIGHT_VEIN.get())));
-                    if (clear && !s.isAir() && s.getFluidState().isEmpty()) {
+                    // Water under its terrace (inside its dam, a bore) is pumped out; above, it's left to the river (rf212).
+                    if (!s.getFluidState().isEmpty() && c.y < w.y && s.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        budget[0]--;
+                        w.placed++;
+                    } else if (clear && !s.isAir() && s.getFluidState().isEmpty()) {
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                         budget[0]--;
                         w.placed++;
@@ -336,6 +345,8 @@ public final class HiveWorks {
             case PIPE -> ModBlocks.BLIGHT_PIPE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case MEMBRANE -> ModBlocks.BLIGHT_MEMBRANE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case LENS -> ModBlocks.BLIGHT_LENS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case LENS_DOWN -> ModBlocks.BLIGHT_LENS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
+                    .setValue(com.jams.relicforge.blight.block.BlightLensBlock.HANGING, true);
             case ROTOR -> ModBlocks.BLIGHT_ROTOR.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
                     .setValue(BlockStateProperties.AXIS, Direction.Axis.Y);
             case STRUT -> ModBlocks.BLIGHT_STRUT.get().defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y);
@@ -357,6 +368,8 @@ public final class HiveWorks {
                 || want.is(ModBlocks.BLIGHT_CHITIN.get()))) return true; // a Tender folded into the wall
         if (!s.is(want.getBlock())) return false;
         if (want.hasProperty(BlockStateProperties.AXIS) && s.getValue(BlockStateProperties.AXIS) != want.getValue(BlockStateProperties.AXIS)) return false;
+        if (want.hasProperty(com.jams.relicforge.blight.block.BlightLensBlock.HANGING)
+                && s.getValue(com.jams.relicforge.blight.block.BlightLensBlock.HANGING) != want.getValue(com.jams.relicforge.blight.block.BlightLensBlock.HANGING)) return false;
         return !want.hasProperty(BlockStateProperties.HALF) || s.getValue(BlockStateProperties.HALF) == want.getValue(BlockStateProperties.HALF);
     }
 
@@ -496,7 +509,7 @@ public final class HiveWorks {
             Blight.State st = Blight.get(m);
             return st != null && st.hive() == h.id && !(m instanceof com.jams.relicforge.entity.BlightTender);
         }).size();
-        if (mine >= HivePlan.printCap(strain)) return;
+        if (mine >= Math.max(2, Math.round(HivePlan.printCap(strain) * (1 - 0.25f * BlightLoad.tier())))) return; // fewer when strained (rf212)
         List<String> eaten = h.eaten();
         String type = eaten.isEmpty() ? List.of("minecraft:zombie", "minecraft:spider", "minecraft:skeleton").get(level.getRandom().nextInt(3))
                 : eaten.get(level.getRandom().nextInt(eaten.size()));
