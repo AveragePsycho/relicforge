@@ -47,8 +47,10 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -86,8 +88,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  *       whatever was built inside; what can't go back (something was built over its spot) drops.</li>
  *   <li><b>Regrow</b> (rf64, on by default): a moved space grows back in the world, bottom up, a moment
  *       after it's taken; blocks players placed don't grow back (rf67, {@link PlacedBlocks}). The
- *       pocket keeps what it took; unfolding then just closes the pocket, and
- *       whatever was stored in its containers drops at the threshold.</li>
+ *       pocket keeps what it took. Unfolding puts the room back over the regrown ground (rf237; before,
+ *       it just closed the pocket and the room was lost).</li>
  *   <li><b>Fresh ground</b> (rf153): what grows back isn't a copy of what was there but new ground from far off
  *       in the same world, fitted to the hole's rim ({@link DonorGround}); rarely, mostly at Fabled and
  *       Mythic, a scrap of the Backrooms seeps in instead, for three days ({@link Seeps}).</li>
@@ -650,9 +652,10 @@ public final class RealmService {
 
     /**
      * Folds a realm back into the world: everything inside its box (what was taken and whatever was
-     * built since) goes back where it came from, bottom up. A spot something was built on in the
-     * meantime keeps what's there; the pocket's block drops there instead. Anyone inside comes out
-     * beside the caster.
+     * built since) goes back where it came from, bottom up. Ground that grew back (or seeped) since gives
+     * way to it (rf237; until then a regrown room was just closed, and everything in it lost). A spot
+     * a player built on in the meantime keeps what's there; the pocket's block drops there instead.
+     * Anyone inside comes out beside the caster. A copy just closes its pocket.
      */
     private static void unfold(@Nullable ServerLevel world, RealmSavedData data, RealmSavedData.Realm realm, ServerPlayer caster) {
         ServerLevel pocket = caster.server.getLevel(ModDimensions.POCKET);
@@ -675,20 +678,45 @@ public final class RealmService {
         }
         List<int[]> box = box(spec);
         List<BlockPos> placed = new ArrayList<>();
+        PlacedBlocks built = PlacedBlocks.get(world);
+        if (spec.goesBack()) {
+            // The room is coming back (rf237): stop the ground still growing there, and anything seeped there.
+            Set<BlockPos> volume = new HashSet<>();
+            for (int[] o : CaptureVolume.placementOrder(spec)) volume.add(realm.anchor().offset(vec(CaptureVolume.rotate(o, realm.quarter()))));
+            REGROWING.removeIf(g -> g.level == world && g.sprouts.stream().anyMatch(sp -> volume.contains(sp.pos())));
+            Seeps.get(caster.server).forget(world.dimension(), volume);
+            if (spec.regrows()) {
+                // Where the room has air, what grew back there gives way, top down; what players built stays.
+                List<int[]> down = new ArrayList<>(CaptureVolume.placementOrder(spec));
+                Collections.reverse(down);
+                for (int[] o : down) {
+                    BlockState mine = pocket.getBlockState(home.offset(vec(o)));
+                    if (!mine.isAir() && !mine.is(ModBlocks.FOLD_MEMBRANE.get())) continue;
+                    BlockPos to = realm.anchor().offset(vec(CaptureVolume.rotate(o, realm.quarter())));
+                    BlockState there = world.getBlockState(to);
+                    if (there.isAir() || !regrown(caster, world, built, to, there)) continue;
+                    if (world.getBlockEntity(to) instanceof Container c) Containers.dropContents(world, to, c);
+                    clear(world, to);
+                    placed.add(to);
+                }
+            }
+        }
         for (int[] o : box) {
             BlockPos from = home.offset(vec(o));
             BlockState state = pocket.getBlockState(from);
             if (state.isAir() || state.is(ModBlocks.FOLD_MEMBRANE.get())) continue;
             BlockEntity be = pocket.getBlockEntity(from);
-            if (!spec.returns()) {
-                // The world has its own blocks there (a copy, or regrown): the pocket just closes, and what
-                // was stored in it comes out at the threshold rather than vanishing with it.
+            if (!spec.goesBack()) {
+                // A copy: the world kept its own blocks, so the pocket just closes, and what was stored in it
+                // comes out at the threshold rather than vanishing with it.
                 if (be instanceof Container c) Containers.dropContents(dropLevel, entrance.pos(), c);
                 continue;
             }
             BlockPos to = realm.anchor().offset(vec(CaptureVolume.rotate(o, realm.quarter())));
             BlockState there = world.getBlockState(to);
-            if (CaptureRules.canReturnOver(id(there), there.canBeReplaced()) && mayTake(caster, world, to, there)) {
+            boolean overGrowth = spec.regrows() && !there.isAir() && regrown(caster, world, built, to, there);
+            if (overGrowth && world.getBlockEntity(to) instanceof Container c) Containers.dropContents(world, to.above(), c);
+            if (overGrowth || CaptureRules.canReturnOver(id(there), there.canBeReplaced()) && mayTake(caster, world, to, there)) {
                 place(world, to, state.rotate(pocket, from, toWorld), be);
                 placed.add(to);
             } else {
@@ -980,6 +1008,17 @@ public final class RealmService {
         if (now >= ready) return true;
         bar(player, Component.translatable("message.relicforge.fold.cooldown", (ready - now + 19) / 20));
         return false;
+    }
+
+    /**
+     * Whether a block where a room is going back is the world's own regrowth (rf237): ground that grew back
+     * or seeped after the fold, which the room may take its place over. Not what players built since, and
+     * nothing a fold couldn't have taken (bedrock, portals) or the caster may not touch.
+     */
+    private static boolean regrown(ServerPlayer caster, ServerLevel world, PlacedBlocks built, BlockPos at, BlockState there) {
+        if (built.placed(at)) return false;
+        if (CaptureRules.judge(id(there), there.getDestroySpeed(world, at), world.getBlockEntity(at) != null) != CaptureRules.Verdict.TAKE) return false;
+        return mayTake(caster, world, at, there);
     }
 
     /** May this player take (or put back over) this block? Spawn protection, adventure mode and claim mods say. */

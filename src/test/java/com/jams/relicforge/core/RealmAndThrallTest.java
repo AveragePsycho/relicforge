@@ -308,9 +308,11 @@ class RealmAndThrallTest {
         RealmSpec fresh = RealmSpec.of(r);
         assertTrue(fresh.regrows());
         assertFalse(fresh.returns());
+        assertTrue(fresh.goesBack(), "a regrown room still goes back where it came from on unfold (rf237)");
         assertFalse(fresh.joined());
         RealmSpec copy = RealmSpec.of(com.jams.relicforge.core.rite.Rite.of("pocket_realm", "cast", "capture", "copy"));
         assertFalse(copy.regrows(), "a copy took nothing, so nothing regrows");
+        assertFalse(copy.goesBack(), "a copy just closes its pocket");
         assertFalse(RealmSpec.of(com.jams.relicforge.core.rite.Rite.of("pocket_realm", "cast", "regrow", 0)).regrows());
     }
 

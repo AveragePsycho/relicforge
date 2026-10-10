@@ -20,7 +20,8 @@ import java.util.List;
  * @param joined    (rf64, the Mythic quilted motif) each new fold joins the relic's earlier ones, side by
  *                  side in one pocket with the walls between them gone, instead of a pocket of its own
  * @param regrow    (rf64, on by default) a moved space grows back in the world after it's taken: the world
- *                  heals, the pocket keeps what it took, and folding it back just closes the pocket
+ *                  heals and the pocket keeps what it took; folding it back (rf237) puts the room back over
+ *                  the regrown ground
  */
 public record RealmSpec(int width, int height, int depth, String shape, int rooms, int guests, String entry,
                         double sanctuary, int cooldownSeconds, String capture, boolean joined, boolean regrow) {
@@ -85,10 +86,18 @@ public record RealmSpec(int width, int height, int depth, String shape, int room
     }
 
     /**
-     * Whether folding it back returns the pocket's blocks to the world: only a moved space that didn't
-     * regrow (a copy, or a regrown spot, has the world's own blocks there again).
+     * Whether the taken space left a hole in the world that stays open until it's folded back (a copy,
+     * or a regrown spot, has the world's own blocks there again).
      */
     public boolean returns() {
         return moves() && !regrow;
+    }
+
+    /**
+     * Whether folding it back puts the pocket's blocks back in the world (rf237): any moved space, regrown
+     * or not. A regrown spot gives way to the room again; only a copy just closes its pocket.
+     */
+    public boolean goesBack() {
+        return moves();
     }
 }
