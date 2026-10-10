@@ -44,6 +44,15 @@ public final class ModBlockEntities {
 
     /** A Blight rotor (rf205): its ring is drawn turning. */
     @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightWardBlockEntity>> BLIGHT_WARD =
+            BLOCK_ENTITIES.register("blight_ward", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightWardBlockEntity::new,
+                    ModBlocks.BLIGHT_WARD.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightSpecimenBlockEntity>> BLIGHT_SPECIMEN =
+            BLOCK_ENTITIES.register("blight_specimen", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightSpecimenBlockEntity::new,
+                    ModBlocks.BLIGHT_SPECIMEN.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightTurretBlockEntity>> BLIGHT_TURRET =
+            BLOCK_ENTITIES.register("blight_turret", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightTurretBlockEntity::new,
+                    ModBlocks.BLIGHT_TURRET.get()).build(null));
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightRotorBlockEntity>> BLIGHT_ROTOR =
             BLOCK_ENTITIES.register("blight_rotor", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightRotorBlockEntity::new,
                     ModBlocks.BLIGHT_ROTOR.get()).build(null));

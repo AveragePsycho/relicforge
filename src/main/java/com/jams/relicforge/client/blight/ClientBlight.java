@@ -62,6 +62,20 @@ public final class ClientBlight {
 
     public static void forget(int entityId) {
         LOOKS.remove(entityId);
+        SKINS.remove(entityId);
+    }
+
+    /** Skins painted at a stage other than their look's (rf217): the Salvaged parts the Blight uses. */
+    private static final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap SKINS = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+
+    /** Paints a creature's skin at {@code stage} (one of core.blight.Strain's SALVAGED stages) whatever its look. */
+    static void skin(int entityId, int stage) {
+        SKINS.put(entityId, stage);
+    }
+
+    /** The stage its skin is painted at: its own, or the one {@link #skin} set. */
+    static int skinStage(int entityId, int stage) {
+        return SKINS.isEmpty() ? stage : SKINS.getOrDefault(entityId, stage);
     }
 
     /** A look for a creature the server doesn't know (an Amalgam's worn body, drawn by {@link BlightAmalgam}). */
@@ -104,6 +118,7 @@ public final class ClientBlight {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         LOOKS.clear();
         ALERTS.clear();
+        ClientHush.clear();
         FORMS.clear();
         BlightAmalgam.clear();
         BlightTextures.clear();

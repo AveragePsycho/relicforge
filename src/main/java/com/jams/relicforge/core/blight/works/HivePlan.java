@@ -14,8 +14,12 @@ import java.util.List;
 public final class HivePlan {
     private HivePlan() {}
 
-    /** The Works, in the order a Hive builds them (each needs the one before). Refinery, Mast, Index and Ward come later. */
-    public enum Kind { APEX, SIPHON, FOUNDRY }
+    /**
+     * The Works, in the order a Hive builds them (each needs the one before, and the food for it): the Apex, the Siphon
+     * that feeds it, the Foundry that prints its creatures, then (rf216, step 5) the Refinery that speeds its building,
+     * the Index that keeps what it took, and the Mast that reaches out. The Ward is part of the Apex.
+     */
+    public enum Kind { APEX, SIPHON, FOUNDRY, REFINERY, INDEX, MAST }
 
     public static final int[] ORDERS = {3, 5, 6, 7};
 
@@ -52,7 +56,42 @@ public final class HivePlan {
             double a = turn + spokes[i] * 2 * Math.PI / order;
             sites.add(new Site(kinds[i], (int) Math.round(Math.cos(a) * d), (int) Math.round(Math.sin(a) * d), spokes[i], tr));
         }
+        // rf216: the later Works on the spokes left, then between spokes, as far out as they must be to stand clear.
+        List<double[]> slots = new ArrayList<>();
+        for (int i = 1; i < order; i++) if (i != order / 2) slots.add(new double[]{i, turn + i * 2 * Math.PI / order});
+        for (int i = 0; i < order; i++) slots.add(new double[]{-1, turn + (i + 0.5) * 2 * Math.PI / order});
+        for (Kind k : new Kind[]{Kind.REFINERY, Kind.INDEX, Kind.MAST}) {
+            int r = siteRadius(k, order, proportion);
+            Site got = null;
+            for (int dist = d; got == null; dist += 2) {
+                for (double[] slot : slots) {
+                    if (slot[0] == -2) continue;
+                    int x = (int) Math.round(Math.cos(slot[1]) * dist), z = (int) Math.round(Math.sin(slot[1]) * dist);
+                    boolean clear = true;
+                    for (Site o : sites) {
+                        int gap = o.kind() == Kind.APEX ? THORN_FIELD + (int) Math.round(WORK_GAP * proportion) : 4;
+                        if (Math.hypot(x - o.x(), z - o.z()) < Shape.reach(order, o.radius()) + Shape.reach(order, r) + gap) clear = false;
+                    }
+                    if (!clear) continue;
+                    got = new Site(k, x, z, (int) slot[0], r);
+                    slot[0] = -2; // taken
+                    break;
+                }
+            }
+            sites.add(got);
+        }
         return new Plan(seed, order, proportion, turn, List.copyOf(sites));
+    }
+
+    /** A Work's terrace inradius by its kind: the Refinery's a little smaller, the Index's larger, the Mast's a narrow footing. */
+    public static int siteRadius(Kind k, int order, double proportion) {
+        return switch (k) {
+            case APEX -> apexApron(order, proportion);
+            case REFINERY -> (int) Math.round(Shape.fit(order, 7 * proportion));
+            case MAST -> (int) Math.round(Shape.fit(order, 4.6 * proportion));
+            case INDEX -> (int) Math.round(Shape.fit(order, 9.5 * proportion));
+            default -> terrace(order, proportion);
+        };
     }
 
     /** A Work's terrace inradius. */
@@ -86,14 +125,43 @@ public final class HivePlan {
         return Math.min(20, 6 + Math.max(0, strain) / 8);
     }
 
-    /** Whether a Work may start: the Apex at once, the Siphon once the Apex has stood, the Foundry once the Siphon has and the Hive has the food. */
-    public static boolean mayStart(Kind k, boolean apexStood, boolean siphonStood, int food) {
+    /** The food a Hive must have for the later Works (rf216): the Refinery, the Index, the Mast. */
+    public static final int REFINERY_FOOD = 12, INDEX_FOOD = 16, MAST_FOOD = 20;
+
+    /**
+     * Whether a Work may start: the Apex at once; every other once the Work before it has stood ({@code stood}) and the
+     * Hive has the food for it.
+     */
+    public static boolean mayStart(Kind k, java.util.function.Predicate<Kind> stood, int food) {
         return switch (k) {
             case APEX -> true;
-            case SIPHON -> apexStood;
-            case FOUNDRY -> siphonStood && food >= FOUNDRY_FOOD;
+            case SIPHON -> stood.test(Kind.APEX);
+            case FOUNDRY -> stood.test(Kind.SIPHON) && food >= FOUNDRY_FOOD;
+            case REFINERY -> stood.test(Kind.FOUNDRY) && food >= REFINERY_FOOD;
+            case INDEX -> stood.test(Kind.REFINERY) && food >= INDEX_FOOD;
+            case MAST -> stood.test(Kind.INDEX) && food >= MAST_FOOD;
         };
     }
+
+    /**
+     * How fast the Hive builds, by its Refinery (rf216): as it always has before it has one; twice as fast while it
+     * stands; to a crawl once it has stood and been broken (or its conduit cut).
+     */
+    public static double buildPace(boolean refineryStood, boolean refineryReady) {
+        return !refineryStood ? 1 : refineryReady ? 2 : 0.25;
+    }
+
+    /** How much further the territory reaches while the Mast stands (rf216). */
+    public static final int MAST_REACH = 24;
+
+    /** Which way a Work's conduit carries (rf216): toward the Heart from what feeds it, out from the Heart to the rest. */
+    public static boolean inward(Kind k) {
+        return k == Kind.SIPHON || k == Kind.REFINERY;
+    }
+
+    /** A pulse sets off along a Work's conduit this often (ticks), and runs this fast (blocks a tick). */
+    public static final int FLOW_EVERY = 36;
+    public static final double FLOW_SPEED = 0.4;
 
     /** What decides the Apex's shape at a strain (its height, galleries and Crown): when this changes it regrows. */
     public static int apexStage(int strain) {
@@ -174,6 +242,8 @@ public final class HivePlan {
                 if (!wall && Math.abs(d - (r0 - 2.5)) < 0.5) s.put(x, -1, z, Part.COMB);
             }
         }
+        // The Ward (rf214): its pylons on the apron's corners, a field of thorn cells round them.
+        ward(s, p);
         // The spine.
         for (int y = PLINTH_TOP + 1; y <= top; y++) {
             double r = spineRadius(p, y, top), rot = spineTurn(p, y);
@@ -213,8 +283,8 @@ public final class HivePlan {
                     }
                 }
                 int tx = (int) Math.round(ca * (r + 4)), tz = (int) Math.round(sa * (r + 4));
-                // The gallery's tip: a lens standing at the walkway's end (rf212: it floated a block up, over the grate).
-                s.put(tx, gy, tz, Part.LENS);
+                // The gallery's tip (rf214): a mortar or a sentry port in turn round the spine, at the walkway's end.
+                s.put(tx, gy, tz, i % 2 == 0 ? Part.MORTAR : Part.PORT);
                 // Under the tip, a strut down from the gantry to a lens hung on its end (rf212: it hung in the air).
                 s.put(tx, gy - 1, tz, Part.STRUT);
                 s.put(tx, gy - 2, tz, Part.STRUT);
@@ -249,7 +319,7 @@ public final class HivePlan {
                     px = x;
                     pz = z;
                 }
-                s.put(px, top + 7, pz, Part.LENS);
+                s.put(px, top + 7, pz, Part.TURRET); // the Crown's turrets (rf214), which lead their shots
             }
             if (top >= 96) {
                 int rh = Shape.reach(n, 5.5);
@@ -261,6 +331,94 @@ public final class HivePlan {
             }
         }
         return s;
+    }
+
+    /** The Crown's lens (what sees for the Static, and makes the defences sharper), its height from the Heart. */
+    public static int crownLens(int strain) {
+        return apexHeight(strain) + 4;
+    }
+
+    // --- the Ward (rf214) ----------------------------------------------------------------------------------
+
+    /** A Ward pylon: pillars, its lit core at {@link #WARD_CORE}, a pillar, its turret on top at {@link #WARD_TURRET}. */
+    public static final int WARD_CORE = 3, WARD_TURRET = 5;
+    /** The shield membrane between two pylons stands from the apron up to this. */
+    public static final int SHIELD_TOP = 4;
+
+    /** The thorn field's width beyond the apron (it is levelled with it; the Works stand well clear). */
+    public static final int THORN_FIELD = 3;
+
+    /** How far out the Ward stands (its line's inradius): a block and a half off the plinth's walls. */
+    public static double wardRadius(int order, double proportion) {
+        return plinth(order, proportion) + 1.5;
+    }
+
+    /** The Ward's pylons, (x, z) from the Heart: one on each corner of the Hive's polygon, round the plinth. */
+    public static List<int[]> wardPylons(Plan p) {
+        List<int[]> out = new ArrayList<>();
+        double rc = wardRadius(p.order(), p.proportion()) / Math.cos(Math.PI / p.order());
+        for (int i = 0; i < p.order(); i++) {
+            double a = p.spoke(i);
+            out.add(new int[]{(int) Math.round(Math.cos(a) * rc), (int) Math.round(Math.sin(a) * rc)});
+        }
+        return out;
+    }
+
+    /** The cells (x, z) of the shield between pylon {@code i} and the next: the line between them, every cell touching the last. */
+    public static List<int[]> wardWall(Plan p, int i) {
+        List<int[]> pylons = wardPylons(p);
+        int[] a = pylons.get(i), b = pylons.get((i + 1) % pylons.size());
+        List<int[]> out = new ArrayList<>();
+        int len = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+        int px = a[0], pz = a[1];
+        for (int k = 1; k < len; k++) {
+            int x = (int) Math.round(a[0] + (b[0] - a[0]) * k / (double) len), z = (int) Math.round(a[1] + (b[1] - a[1]) * k / (double) len);
+            if (x != px && z != pz) out.add(new int[]{x, pz}); // a diagonal step: fill the corner, so nothing slips through
+            out.add(new int[]{x, z});
+            px = x;
+            pz = z;
+        }
+        if (b[0] != px && b[1] != pz) out.add(new int[]{b[0], pz});
+        return out;
+    }
+
+    /** Whether a cell of a thorn field is a thorn (lit) or left dark: every other cell, a checker you can walk. */
+    public static boolean thornCell(int x, int z) {
+        return Math.floorMod(x + z, 2) == 0;
+    }
+
+    /** The pylons, and outside them on the apron a ring of thorn cells (in the apron's plating, a block down). */
+    static void ward(Shape s, Plan p) {
+        int n = p.order(), apron = apexApron(n, p.proportion());
+        double t = p.turn(), rw = wardRadius(n, p.proportion());
+        java.util.Set<Long> wall = new java.util.HashSet<>();
+        for (int i = 0; i < n; i++) for (int[] c : wardWall(p, i)) wall.add(Shape.key(c[0], 0, c[1]));
+        int ra = Shape.reach(n, apron + THORN_FIELD);
+        for (int x = -ra; x <= ra; x++)
+            for (int z = -ra; z <= ra; z++) {
+                double d = Shape.poly(x, z, n, t);
+                if (d > apron + THORN_FIELD || d <= rw + 1.1 || wall.contains(Shape.key(x, 0, z))) continue;
+                if (d > apron) {
+                    // The field beyond the apron: levelled like it, a little less cut above.
+                    s.put(x, -1, z, Part.PLATE);
+                    for (int y = -4; y <= -2; y++) s.put(x, y, z, Part.FILL);
+                    for (int y = 0; y <= 5; y++) s.put(x, y, z, Part.CUT);
+                }
+                if (thornCell(x, z)) s.put(x, -1, z, Part.THORN);
+            }
+        for (int[] c : wardPylons(p)) {
+            for (int y = -1; y <= WARD_TURRET; y++) {
+                Part w = y == -1 ? Part.PLATE : y == WARD_CORE ? Part.WARD : y == WARD_TURRET ? Part.TURRET : Part.PILLAR;
+                s.put(c[0], y, c[1], w);
+            }
+        }
+    }
+
+    /** Which cells of a conduit carry a tether post (on top): every ninth, on a level run (not where it climbs). */
+    public static boolean tether(List<int[]> pipe, int i) {
+        if (Math.floorMod(i, 9) != 4) return false;
+        int y = pipe.get(i)[1];
+        return (i == 0 || pipe.get(i - 1)[1] == y) && (i + 1 >= pipe.size() || pipe.get(i + 1)[1] == y);
     }
 
     // --- a Work's terrace ----------------------------------------------------------------------------------
@@ -279,6 +437,8 @@ public final class HivePlan {
                 if (d > r) continue;
                 boolean rim = d > r - 1;
                 Part top = rim ? (Shape.onSpoke(x, z, n, t, 0.7) ? Part.COMB : Part.GLYPH) : Part.PLATE;
+                // A band of thorn cells inside the rim (rf214), every other cell, so there is a dark way across.
+                if (!rim && d > r - 3.2 && thornCell(x, z)) top = Part.THORN;
                 s.put(x, 0, z, top);
                 for (int y = -5; y <= -1; y++) s.put(x, y, z, Part.FILL);
                 for (int y = 1; y <= 8; y++) s.ground(x, y, z, Part.CUT);
@@ -391,6 +551,234 @@ public final class HivePlan {
     /** The bed's middle, where printed creatures stand (relative to the Foundry's terrace). */
     public static int[] printBed() {
         return new int[]{0, 1, 0};
+    }
+
+    // --- the Refinery (rf216) ---------------------------------------------------------------------------------
+
+    /** The Refinery's tank: its walls from y 1 to this, its cap a block over. */
+    public static final int TANK_TOP = 9;
+
+    /**
+     * The Refinery (section 3): turns matter into lattice and ichor. A tank of membrane on a plated plinth, ribbed with
+     * pillars on its corners and banded with plating, an agitator of turning rings up its middle; a cap of plating
+     * with vents (grilles) and a lens; round it on the terrace a ring of vent stacks between the spokes, breathing on
+     * the beat, each tied to the tank by a truss arm.
+     */
+    public static Shape refinery(Plan p) {
+        Shape s = new Shape();
+        int n = p.order(), r = siteRadius(Kind.REFINERY, n, p.proportion());
+        double t = p.turn(), sector = 2 * Math.PI / n;
+        terraceOf(s, p, r);
+        double rt = Shape.fit(n, 3.3 * p.proportion());
+        int ri = Shape.reach(n, rt + 1.3);
+        for (int x = -ri; x <= ri; x++) {
+            for (int z = -ri; z <= ri; z++) {
+                double d = Shape.poly(x, z, n, t);
+                if (d > rt + 1.3) continue;
+                if (d > rt + 0.3) {
+                    // The plinth's step round the tank.
+                    s.put(x, 1, z, Shape.onSpoke(x, z, n, t, 0.7) ? Part.COMB : Part.PLATE);
+                    continue;
+                }
+                boolean wall = d > rt - 1 || Shape.rim(x, z, n, t, rt + 0.3);
+                for (int y = 1; y <= TANK_TOP + 1; y++) {
+                    Part w;
+                    if (y == 1) w = wall ? Part.PLATE : Part.GLYPH;
+                    else if (y == TANK_TOP + 1) w = x == 0 && z == 0 ? Part.LENS : (wall ? Part.PLATE : Part.GRILLE);
+                    else if (!wall) w = x == 0 && z == 0 && y >= 3 && y <= TANK_TOP - 1 ? Part.ROTOR : Part.AIR;
+                    else if (Shape.onSpoke(x, z, n, t, 0.7)) w = Part.PILLAR;
+                    else if (y == 2 || y == TANK_TOP || y == (TANK_TOP + 2) / 2 + 1) w = Part.PLATE;
+                    else w = Part.MEMBRANE;
+                    if (y == TANK_TOP + 1 && x == 0 && z == 0) {
+                        s.put(x, y, z, Part.PLATE);
+                        s.put(x, y + 1, z, Part.LENS);
+                        continue;
+                    }
+                    s.put(x, y, z, w);
+                }
+            }
+        }
+        // The vent stacks, between the spokes, and their arms to the tank.
+        double rv = rt + 3.4;
+        for (int i = 0; i < n; i++) {
+            double a = t + (i + 0.5) * sector;
+            int x = (int) Math.round(Math.cos(a) * rv), z = (int) Math.round(Math.sin(a) * rv);
+            for (int y = 1; y <= 5; y++) s.put(x, y, z, y == 5 ? Part.GRILLE : y == 1 ? Part.PLATE : Part.PILLAR);
+            s.put(x, 6, z, Part.GRILLE);
+            for (double k = rt + 0.8; k < rv - 0.4; k += 0.5) {
+                int ax = (int) Math.round(Math.cos(a) * k), az = (int) Math.round(Math.sin(a) * k);
+                if (s.at(ax, 5, az) == null) s.put(ax, 5, az, Part.TRUSS);
+            }
+        }
+        return s;
+    }
+
+    // --- the Index (rf216) ------------------------------------------------------------------------------------
+
+    /** The Index's cloister: its walls' height (the roof a block over). */
+    public static final int CLOISTER_TOP = 5;
+
+    /**
+     * The Index (section 3): keeps what it has taken. A cloister in the Hive's polygon: an outer wall of glyph plating
+     * lined inside with sealed comb shelves (what it took is shelved there: break a shelf and some spills), a plated
+     * roof on ribbed pillars, an arcade open onto a court; in the court a ring of membrane cases on plinths (its
+     * specimens, later) round a lens on a pillar. One gate in the outer wall, on the face beside the one toward the Apex ({@code facing}).
+     */
+    public static Shape index(Plan p, double facing) {
+        Shape s = new Shape();
+        int n = p.order(), r = siteRadius(Kind.INDEX, n, p.proportion());
+        double t = p.turn(), sector = 2 * Math.PI / n;
+        terraceOf(s, p, r);
+        double ro = Shape.fit(n, 7.4 * p.proportion()), rc = Shape.fit(n, 3.9 * p.proportion());
+        int ri = Shape.reach(n, ro + 0.3);
+        for (int x = -ri; x <= ri; x++) {
+            for (int z = -ri; z <= ri; z++) {
+                double d = Shape.poly(x, z, n, t);
+                if (d > ro + 0.3) continue;
+                double a = Math.atan2(z, x);
+                // The gate: on the face beside the one the conduit comes in on, so the pipe doesn't run through it.
+                boolean gate = Math.abs(Math.IEEEremainder(a - facing - sector / 2, 2 * Math.PI)) * Math.max(1, d) < 1.6;
+                boolean outer = d > ro - 1 || Shape.rim(x, z, n, t, ro + 0.3);
+                boolean shelf = !outer && d > ro - 2;
+                boolean arcade = !outer && !shelf && (d > rc - 0.5 && d <= rc + 0.5);
+                boolean walk = !outer && d > rc + 0.5;
+                if (d > rc - 0.5) s.put(x, CLOISTER_TOP + 1, z, Part.PLATE);
+                if (outer) {
+                    for (int y = 1; y <= CLOISTER_TOP; y++) {
+                        if (gate && y <= 3) {
+                            s.put(x, y, z, Part.AIR);
+                            continue;
+                        }
+                        s.put(x, y, z, Shape.onSpoke(x, z, n, t, 0.7) ? Part.PILLAR : y == CLOISTER_TOP ? Part.PLATE : Part.GLYPH);
+                    }
+                } else if (shelf) {
+                    for (int y = 1; y <= CLOISTER_TOP; y++) {
+                        if (gate && y <= 3) {
+                            s.put(x, y, z, Part.AIR);
+                            continue;
+                        }
+                        // Shelves of sealed comb between plated ledges, a pillar on each corner.
+                        s.put(x, y, z, Shape.onSpoke(x, z, n, t, 0.7) ? Part.PILLAR : y == 1 || y == CLOISTER_TOP ? Part.PLATE : Part.COMB);
+                    }
+                } else if (arcade) {
+                    // Pillars on the corners; open between, under a gantry lintel.
+                    boolean post = Shape.onSpoke(x, z, n, t, 0.6);
+                    for (int y = 1; y <= CLOISTER_TOP; y++) s.put(x, y, z, post ? Part.PILLAR : y == CLOISTER_TOP ? Part.GANTRY_TOP : Part.AIR);
+                } else if (walk) {
+                    for (int y = 1; y <= CLOISTER_TOP; y++) s.put(x, y, z, Part.AIR);
+                }
+            }
+        }
+        // A pillar and a lens over each outer corner.
+        for (int i = 0; i < n; i++) {
+            double a = p.spoke(i), rcn = ro / Math.cos(Math.PI / n) - 0.6;
+            int x = (int) Math.round(Math.cos(a) * rcn), z = (int) Math.round(Math.sin(a) * rcn);
+            s.put(x, CLOISTER_TOP + 1, z, Part.PILLAR);
+            s.put(x, CLOISTER_TOP + 2, z, Part.PILLAR);
+            s.put(x, CLOISTER_TOP + 3, z, Part.LENS);
+        }
+        // The court: a lens on a pillar in its middle, membrane cases round it on the spokes.
+        s.put(0, 0, 0, Part.COMB);
+        for (int y = 1; y <= 3; y++) s.put(0, y, 0, Part.PILLAR);
+        s.put(0, 4, 0, Part.LENS);
+        double rcase = Math.max(1.6, rc - 1.6);
+        for (int i = 0; i < n; i++) {
+            double a = p.spoke(i);
+            int x = (int) Math.round(Math.cos(a) * rcase), z = (int) Math.round(Math.sin(a) * rcase);
+            if (x == 0 && z == 0) continue;
+            s.put(x, 1, z, Part.GLYPH); // its label
+            s.put(x, 2, z, Part.SPECIMEN); // rf217: one of what it has eaten, turning inside
+            s.put(x, 3, z, Part.MEMBRANE);
+            s.put(x, 4, z, Part.PLATE);
+        }
+        return s;
+    }
+
+    /** Whether a cell of the Index's shape is a shelf (where what it took is kept). */
+    public static boolean shelf(Shape index, int x, int y, int z) {
+        return index.at(x, y, z) == Part.COMB && y >= 1;
+    }
+
+    // --- the Mast (rf216) -------------------------------------------------------------------------------------
+
+    /** The Mast's height over its footing, at the proportion 1. */
+    public static final int MAST_HEIGHT = 34;
+
+    public static int mastHeight(Plan p) {
+        return (int) Math.round(MAST_HEIGHT * p.proportion());
+    }
+
+    /**
+     * The Mast (section 3): reaches out. On a narrow footing, legs from its corners lean in to an open truss column with
+     * pillars on its corners and a conduit up its core, lenses on its faces every few blocks (the light climbs it);
+     * at the top a ring of truss, a stack of turning rings and a lens, and its lens turrets on prongs (on every other
+     * corner) that fire at those it has noticed.
+     */
+    public static Shape mast(Plan p) {
+        Shape s = new Shape();
+        int n = p.order(), r = siteRadius(Kind.MAST, n, p.proportion());
+        double t = p.turn(), sector = 2 * Math.PI / n;
+        terraceOf(s, p, r);
+        int top = mastHeight(p);
+        double rc = 1.6;
+        // The column, from the footing up, turning a little as it climbs.
+        for (int y = 1; y <= top; y++) {
+            double rot = t + y * 0.02;
+            java.util.Set<Long> corners = new java.util.HashSet<>();
+            for (int i = 0; i < n; i++) {
+                double a = rot + i * sector;
+                corners.add(Shape.key((int) Math.round(Math.cos(a) * 2), 0, (int) Math.round(Math.sin(a) * 2)));
+            }
+            for (int x = -2; x <= 2; x++)
+                for (int z = -2; z <= 2; z++) {
+                    double d = Shape.poly(x, z, n, rot);
+                    if (d > rc + 0.5) continue;
+                    // Open between its corner pillars but for a band of truss every fifth block and a lens on each
+                    // face between bands; the conduit up its core.
+                    Part w;
+                    if (x == 0 && z == 0) w = y == 1 ? Part.PLATE : Part.PIPE;
+                    else if (y == 1) w = Part.PLATE;
+                    else if (corners.contains(Shape.key(x, 0, z))) w = Part.PILLAR;
+                    else if (y % 5 == 0) w = Part.TRUSS;
+                    else if (y % 10 == 7 && Math.abs(x) + Math.abs(z) == 2 && (x == 0 || z == 0)) w = Part.LENS;
+                    else w = Part.AIR;
+                    s.put(x, y, z, w);
+                }
+        }
+        // The legs, leaning in from the footing's corners to the column a third of the way up.
+        int knee = Math.max(6, top / 3);
+        for (int i = 0; i < n; i++) {
+            double a = p.spoke(i);
+            int px = Integer.MIN_VALUE, pz = 0;
+            for (int j = 0; j <= knee; j++) {
+                double k = j / (double) knee;
+                double rr = (r - 1.2) + (rc + 0.8 - (r - 1.2)) * k;
+                int x = (int) Math.round(Math.cos(a) * rr), z = (int) Math.round(Math.sin(a) * rr), y = 1 + j;
+                if (px != Integer.MIN_VALUE && (x != px || z != pz) && s.at(x, y - 1, z) == null) s.put(x, y - 1, z, Part.PILLAR);
+                if (s.at(x, y, z) == null || s.at(x, y, z) == Part.TRUSS) s.put(x, y, z, Part.PILLAR);
+                px = x;
+                pz = z;
+            }
+        }
+        // The top: a truss ring, the rings and lens, the prongs with their turrets.
+        int rr = 3;
+        for (int x = -rr - 1; x <= rr + 1; x++)
+            for (int z = -rr - 1; z <= rr + 1; z++) {
+                double d = Shape.poly(x, z, n, t);
+                if (d <= rr + 0.5 && d > rr - 0.6) s.put(x, top + 1, z, Part.TRUSS);
+                else if (d <= rc + 0.5) s.put(x, top + 1, z, x == 0 && z == 0 ? Part.GRILLE : Part.PLATE);
+            }
+        for (int y = top + 2; y <= top + 4; y++) s.put(0, y, 0, Part.ROTOR);
+        s.put(0, top + 5, 0, Part.LENS);
+        for (int i = 0; i < n; i += 2) {
+            if (i == n - 1 && n % 2 == 1 && n > 3) continue; // odd orders: not two side by side
+            double a = p.spoke(i);
+            int x = (int) Math.round(Math.cos(a) * (rr + 0.4)), z = (int) Math.round(Math.sin(a) * (rr + 0.4));
+            s.put(x, top + 1, z, Part.PILLAR);
+            s.put(x, top + 2, z, Part.PILLAR);
+            s.put(x, top + 3, z, Part.TURRET);
+        }
+        return s;
     }
 
     // --- conduits ------------------------------------------------------------------------------------------

@@ -80,6 +80,13 @@ public final class ModEffects {
     public static final RegistryObject<MobEffect> GROWN = EFFECTS.register("grown",
             () -> new RelicEffect(MobEffectCategory.NEUTRAL, 0xD88A3A));
 
+    /**
+     * The Static (rf214): a Hive's Crown sees you, and your relics' cooldowns run at half speed (cast.CastingService).
+     * A faint grain on screen while it holds (client.blight.StaticOverlay). Blind the Crown to be rid of it.
+     */
+    public static final RegistryObject<MobEffect> BLIGHT_STATIC = EFFECTS.register("blight_static",
+            () -> new RelicEffect(MobEffectCategory.HARMFUL, 0x8C8C9A));
+
     static {
         AlchemyEffects.init(); // alchemy's effects (rf108) register on the same list
     }

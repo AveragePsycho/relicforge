@@ -1,0 +1,375 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "relicforge:block/blight_tether",
+    "shaft": "relicforge:block/blight_tether",
+    "shaft_glow": "relicforge:block/blight_tether_glow",
+    "plate": "relicforge:block/blight_lens_cradle",
+    "crystal": "relicforge:block/blight_lens"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        10,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#shaft",
+          "uv": [
+            6,
+            6,
+            10,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#shaft",
+          "uv": [
+            6,
+            6,
+            10,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#shaft",
+          "uv": [
+            6,
+            6,
+            10,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#shaft",
+          "uv": [
+            6,
+            6,
+            10,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#shaft",
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        5.99,
+        -0.01,
+        5.99
+      ],
+      "to": [
+        10.01,
+        10.01,
+        10.01
+      ],
+      "faces": {
+        "north": {
+          "texture": "#shaft_glow",
+          "tintindex": 0,
+          "uv": [
+            6,
+            6,
+            10,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#shaft_glow",
+          "tintindex": 0,
+          "uv": [
+            6,
+            6,
+            10,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#shaft_glow",
+          "tintindex": 0,
+          "uv": [
+            6,
+            6,
+            10,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#shaft_glow",
+          "tintindex": 0,
+          "uv": [
+            6,
+            6,
+            10,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#shaft_glow",
+          "tintindex": 0,
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "cullface": "down"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        4.5,
+        0,
+        4.5
+      ],
+      "to": [
+        11.5,
+        2,
+        11.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#plate",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#plate"
+        },
+        "north": {
+          "texture": "#plate"
+        },
+        "south": {
+          "texture": "#plate"
+        },
+        "west": {
+          "texture": "#plate"
+        },
+        "east": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        8,
+        5
+      ],
+      "to": [
+        11,
+        10,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#plate"
+        },
+        "up": {
+          "texture": "#plate"
+        },
+        "north": {
+          "texture": "#plate"
+        },
+        "south": {
+          "texture": "#plate"
+        },
+        "west": {
+          "texture": "#plate"
+        },
+        "east": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        10,
+        6
+      ],
+      "to": [
+        10,
+        15,
+        10
+      ],
+      "faces": {
+        "down": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#crystal",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#crystal",
+          "tintindex": 0
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          12.5,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        7.5,
+        9.5,
+        2.5
+      ],
+      "to": [
+        8.5,
+        13.5,
+        4.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#plate"
+        },
+        "up": {
+          "texture": "#plate"
+        },
+        "north": {
+          "texture": "#plate"
+        },
+        "south": {
+          "texture": "#plate"
+        },
+        "west": {
+          "texture": "#plate"
+        },
+        "east": {
+          "texture": "#plate"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          11,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
+      }
+    },
+    {
+      "from": [
+        7.5,
+        9.5,
+        2.5
+      ],
+      "to": [
+        8.5,
+        13.5,
+        4.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#plate"
+        },
+        "up": {
+          "texture": "#plate"
+        },
+        "north": {
+          "texture": "#plate"
+        },
+        "south": {
+          "texture": "#plate"
+        },
+        "west": {
+          "texture": "#plate"
+        },
+        "east": {
+          "texture": "#plate"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          11,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        7.5,
+        9.5,
+        2.5
+      ],
+      "to": [
+        8.5,
+        13.5,
+        4.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#plate"
+        },
+        "up": {
+          "texture": "#plate"
+        },
+        "north": {
+          "texture": "#plate"
+        },
+        "south": {
+          "texture": "#plate"
+        },
+        "west": {
+          "texture": "#plate"
+        },
+        "east": {
+          "texture": "#plate"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          11,
+          8
+        ],
+        "axis": "y",
+        "angle": -45
+      }
+    }
+  ]
+}

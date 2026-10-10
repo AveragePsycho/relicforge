@@ -25,6 +25,15 @@ public class TenderDump {
             boxes(out, "C:walking", Tender.construct(6, 1.2, 0.5, 0));
             boxes(out, "C:striking", Tender.construct(6, 0, 0, 1));
             boxes(out, "C:five arms", Tender.construct(5, 2.4, 0, 0.3));
+            // rf214: the defences' moving bodies.
+            boxes(out, "D:sentry, circling", com.jams.relicforge.core.blight.works.Defence.sentry(0.4, 0, 0.5));
+            boxes(out, "D:sentry, locked on", com.jams.relicforge.core.blight.works.Defence.sentry(1.1, 1, 0));
+            boxes(out, "D:turret head, idle", com.jams.relicforge.core.blight.works.Defence.turretHead(-0.15, 0));
+            boxes(out, "D:turret head, charging", com.jams.relicforge.core.blight.works.Defence.turretHead(0.35, 0.8));
+            boxes(out, "D:mortar shard", com.jams.relicforge.core.blight.works.Defence.shard(0.6));
+            // rf216: a conduit pulse, heading along x and climbing.
+            boxes(out, "D:conduit pulse", com.jams.relicforge.core.blight.works.Flow.body(new double[]{1, 0, 0}, 0.5));
+            boxes(out, "D:pulse climbing", com.jams.relicforge.core.blight.works.Flow.body(new double[]{0, 1, 0}, 0));
         }
     }
 

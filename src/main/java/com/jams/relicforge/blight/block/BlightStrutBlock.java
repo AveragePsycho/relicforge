@@ -19,7 +19,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A strut (rf205; rf212 joins up): a thin chitin post on any axis for the Works' frames and braces. Each end
  * ({@link #LO}, {@link #HI}, the low and high ends along its axis) runs straight on into the next strut, ends in a
  * collar in the air, or meets a block (a gantry, a lens, a wall, the ground) with a flange plate, so a run of struts
- * reads as one post standing on what it holds up.
+ * reads as one post standing on what it holds up. A pipe at an end joins it (rf215): the pipe reaches an arm to it.
  */
 public class BlightStrutBlock extends RotatedPillarBlock {
     public enum End implements StringRepresentable {
@@ -62,6 +62,8 @@ public class BlightStrutBlock extends RotatedPillarBlock {
         BlockPos at = pos.relative(d);
         BlockState o = level.getBlockState(at);
         if (o.getBlock() instanceof BlightStrutBlock && o.getValue(AXIS) == axis) return End.JOIN;
+        // A pipe it holds up (rf215): the pipe puts an arm down to meet it, so the post runs on into the arm.
+        if (o.getBlock() instanceof BlightPipeBlock) return End.JOIN;
         if (o.isAir() || o.canBeReplaced() || o.getCollisionShape(level, at).isEmpty()) return End.CAP;
         return End.FOOT;
     }

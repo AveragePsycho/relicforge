@@ -100,6 +100,7 @@ public class PlanDump {
         java.util.function.IntBinaryOperator ground = (x, z) -> land(x, z) - h0;
         for (HivePlan.Site s : p.sites()) {
             int oy = HiveLayout.terraceY(p, s, ground);
+            out.println("# site " + s.kind() + " " + s.x() + " " + oy + " " + s.z()); // rf216: where each Work stands
             for (Shape.Cell c : HiveLayout.shape(p, s.kind(), strain).cells()) {
                 int x = s.x() + c.x(), y = oy + c.y(), z = s.z() + c.z();
                 long k = Shape.key(x, y, z);
@@ -114,8 +115,14 @@ public class PlanDump {
             }
             if (s.kind() != HivePlan.Kind.APEX) {
                 List<int[]> pipe = HiveLayout.conduit(p, s, oy);
-                for (int[] c : pipe) {
-                    for (int y = c[1] + 1; y <= c[1] + 3; y++) {
+                for (int i = 0; i < pipe.size(); i++) {
+                    int[] c = pipe.get(i);
+                    if (HivePlan.tether(pipe, i)) {
+                        long kt = Shape.key(c[0], c[1] + 1, c[2]);
+                        what.put(kt, "TETHER");
+                        at.put(kt, new int[]{c[0], c[1] + 1, c[2]});
+                    }
+                    for (int y = c[1] + (HivePlan.tether(pipe, i) ? 2 : 1); y <= c[1] + 3; y++) {
                         String cur = what.get(Shape.key(c[0], y, c[2]));
                         if (cur != null && cur.startsWith("minecraft:")) what.remove(Shape.key(c[0], y, c[2]));
                     }
@@ -134,6 +141,14 @@ public class PlanDump {
                 }
             }
         }
+        // rf214: the Ward's shield between its pylons, as the game raises it once they stand.
+        for (int i = 0; i < p.order(); i++)
+            for (int[] c : HivePlan.wardWall(p, i))
+                for (int y = 0; y <= HivePlan.SHIELD_TOP; y++) {
+                    long k = Shape.key(c[0], y, c[1]);
+                    what.put(k, "SHIELD");
+                    at.put(k, new int[]{c[0], y, c[1]});
+                }
         out.println("# heart 0 0 0 order " + p.order());
         for (Map.Entry<Long, String> e : what.entrySet()) {
             int[] c = at.get(e.getKey());

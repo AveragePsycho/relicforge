@@ -4648,3 +4648,113 @@ Not playtested. Jams's screenshots didn't reach the thread, so the strut and mem
   - **`Blight.get` cached** per entity until its tag is replaced.
   - **BlightLayer level of detail:** at 24/56 blocks, with 16 full-detail creatures per frame.
 - **Pictures:** project files blight/works/rf212/ (blocks.png, foundry.png).
+
+## rf214: Blight Works step 4, the defences
+
+Not playtested. Design section 7, Jams's answers 40A-43A (all eight defences; fire only once the Hive has noticed you;
+sentries are constructs; the Ward must fall before the Heart, and a seeing Crown makes the defences sharper).
+
+- **Where they stand (core HivePlan, pure; Part WARD/TURRET/MORTAR/PORT/THORN/TETHER):**
+  - **Ward pylons** on the corners of the Hive's polygon, 1.5 blocks out from the plinth (`wardPylons`): pillars, the
+    lit core at y3 (`WARD_CORE`), a pillar, a lens turret on top at y5.
+  - **Shield wall** between neighbouring pylons (`wardWall`, every cell touching the last), y0-4. Raised at runtime,
+    not part of the Work.
+  - **Thorn field:** a checker of thorn cells (`thornCell`) round the Ward, in the apron and in a new 3-block levelled
+    ring beyond it (`THORN_FIELD`; the Works' sites don't move). Also a band inside every Siphon and Foundry terrace rim.
+  - **Galleries' tips:** a mortar or a sentry port in turn round the spine (was a lens).
+  - **Crown prongs:** turrets (was lenses). The Crown's own lens (`crownLens`) is what sees.
+  - **Tether posts** on every 9th conduit cell on a level run (`tether`), in its trench.
+  - `HiveWorks.SHAPES = 2`: Works laid out before this are raised again by the builder, so old Hives get them.
+- **Numbers (core Defence):** tells are fixed floors; strain adds damage and health only.
+  - Turret: 40 range, 24-tick charge, aim held for the last 8.
+  - Mortar: every 110 ticks, 44 reach, 44-tick flight, 2.6 ring.
+  - Thorn: flares 14 ticks, spiked 16, rests 30.
+  - Tether: 12 reach, 30-tick spin-up, holds 3-5 s.
+  - Sentry: reprinted every 400 ticks.
+  - Pulse: every 8th beat, counting up on the 3 before, hits only grounded players not behind cover.
+  - Static: Crown reach 48, holds 50 ticks.
+  - Bodies (sentry, turret head, shard) are boxes like the Tenders'.
+- **blight/Defences (runtime, every tick for a Hive near a player):**
+  - **Ward:** pylons up count; shields grow 10 blocks a second between standing pairs, and fall where a core is down.
+    Ward cores' block entities link beams to the next core (WardRenderer). `Hives.refreshWard`: the Heart is WARDED
+    while its Lord is by it (`lordWards`) or any pylon stands; the struck message says how many.
+  - **Turrets** (BlightTurretBlockEntity, synced): lock on with line of sight, track (break line of sight and they let
+    go), hold aim, then hitscan beam. They lead the shot (aim where you'll be) when the Crown sees you or you carry
+    Tenders.MARKED.
+  - **Thorns:** `stepOn` while noticed → flare → spiked (stalagmite damage, a hop) → rest, via scheduled ticks.
+  - **Tethers:** spin (blockstate `spin`, a hum), then a BlightFilament roots you (ROOTED). Hit its knot to cut it;
+    it snaps when the post breaks or you get away.
+  - **Mortars:** BlightShard on a fixed arc (`Defence.arc`); its renderer draws the landing ring and a closing ring;
+    bursts in a ring.
+  - **Ports print BlightSentry** (FlyingMob): it circles its port, chases the noticed it can see, marks them, zaps them,
+    notices players itself, and docks after a minute idle. Its Hive dying kills it.
+  - **Pulse:** heartbeat and spine light on the counts, then a particle ring running out over the field and land.
+  - **Static:** ModEffects.BLIGHT_STATIC from a Crown that sees you. CastingService ticks cooldowns every other tick
+    while it holds; the client draws grain (StaticOverlay).
+  - `Tenders.noticed(h)` is the target list. Players count if within max(territory, 48) of the Heart, up to 128 above.
+  - None of the defence blocks drop anything. The shield is unbreakable, and the Hive's own creatures pass through it.
+- **Debug:** `/relicforge blight defences` reports; `... defences notice` (survival) has the Hive notice you;
+  `... defences pulse` brings the Pulse on the next beat.
+- **Offline:**
+  - `python3 tools/gen_blight_defence_blocks.py` generates the textures and models.
+  - `tools/blight_works_preview/defences_render.py <dir>` renders defences.png and ward.png.
+  - plans.sh's hive pictures now show pylons, shields, thorns and tethers.
+  - tender_preview writes defences_bodies.png.
+  - Pictures are in project files blight/works/rf214/.
+- **Not in step 4:** the Apex's climbing helix (answer 39A) is still to come; Masts' turrets come with step 5.
+
+## rf215: struts join conduits; conduits plug into their Works
+
+- A strut under a conduit pipe now runs straight up into it (`BlightStrutBlock.end` treats a pipe as JOIN) and the pipe
+  puts an arm down to meet it (`BlightPipeBlock.joins` accepts a strut end-on). No more flange cap under the pipe.
+- `HiveLayout.conduit` runs each end of a conduit on (`onward`, up to 24 blocks) across the apron and the terrace until
+  it touches a built block of the Apex or its Work, so pipes no longer stop a block or two short. Tested in
+  `HivePlanTest.conduitsPlugIntoTheApexAndTheirWork`. Existing Hives fill the new cells in as repairs.
+- Preview (`tools/blight_works_preview/hive_render.py`) links pipes and struts the same way. Pictures: blight/works/rf215/.
+- Not playtested.
+
+## rf216: Blight Works step 5 (Refinery, Index, Mast, conduit pulses)
+
+Design: /mnt/project-files/blight/blight-works-design.md section 3 (answers 26A-48A). Not playtested.
+
+- **Plan** (`HivePlan`): `Kind` gains REFINERY, INDEX, MAST, built in that order after the Foundry
+  (`mayStart(kind, stood, food)`: food 12, 16, 20). New sites go on the spokes left, then between spokes, as far out
+  as needed to stand clear (`siteRadius` per kind). Siphon and Foundry keep their old places.
+- **Shapes**: `refinery` (membrane tank, rotor agitator, vent stacks), `index` (glyph cloister, comb shelves, arcade,
+  court with membrane cases; gate beside the conduit's face), `mast` (open truss column with a conduit core, legs,
+  lens crown, turrets on prongs).
+- **Jobs** (`HiveWorks`): the Refinery doubles the builder's pace while it stands, a quarter once broken
+  (`buildPace`); the Mast adds `MAST_REACH` (24) to the territory (`Hive.radius`), starts Convergence filaments from
+  its lens, and a broken Mast keeps its Hive out of Convergences; the Index is where Porters take what they carry
+  (`indexCourt`), breaking a shelf spills 3 stacks of the hoard (`Tenders.onBreak`), and while it is broken the Hive
+  forgets what it ate (`Hive.remembered`, used for Amalgam parts).
+- **Conduits**: a cut pipe (seen by the sweep once a Work has stood) sets `Work.cut`: no job, its defences dark
+  (`parts` skips it), shown as "(conduit cut)" in `/relicforge blight hives`. Menders mend it as usual.
+- **Pulses**: `blight/Flows` sends `BlightFlow` entities along each standing Work's conduit (core `Flow`: path maths
+  and the collar body) in the way it flows (in from Siphon and Refinery, out to the rest); some carry a block. They
+  fizzle at a cut. Only near players, not saved. `client/blight/FlowRenderer`.
+- `/relicforge blight works all` feeds the Hive enough for every Work, then builds them.
+- Pictures: blight/works/rf216/. Previews: PlanDump writes `# site` lines; `tools/blight_works_preview/works5_render.py`
+  renders the three new Works close up; the pulse bodies are on the tender_preview defences sheet.
+- Left for step 6: specimens in the Index's cases, Works reacting to players, taking player blocks.
+
+## rf217: Blight Works step 6, part 1 (Salvaged parts, specimens, the hush)
+
+Design: /mnt/project-files/blight/blight-works-design.md section 6. Not playtested.
+
+- **Salvaged stage** (`Strain.SALVAGED`, `SALVAGED_PLATE`, `SALVAGED_SPECIMEN`; `Rot.salvage`): past Hollowed, the
+  skin drains to grey, every cell is cut free of the next, most cells harden to bevelled plate in the block set's
+  tones, seams light where plate meets skin, nacre rims at cut edges and glyph part numbers on the largest plates.
+  Amalgam parts use it (`ClientBlight.skin(id, stage)` overrides the skin stage for one entity).
+  Preview: `tools/blight_salvage_preview/render.sh`. Picture: blight/works/rf217/salvaged-parts.png.
+- **Specimens**: `blight_specimen` block (membrane case with a block entity, `SpecimenRenderer` draws a slowly turning
+  Salvaged copy of a creature inside). The Index's court cases are now GLYPH / SPECIMEN / MEMBRANE / PLATE
+  (`Part.SPECIMEN`). Every 200 ticks `HiveWorks.specimens` fills empty cases: effigies of players who died in the
+  territory first (name, skin, armour; `Hive.effigies`, last 3, saved), then creatures it ate.
+- **The hush** (core `Notice`): when Tenders newly notice a player (at most every 2 minutes per Hive),
+  `HiveMind.hush` stills the whole Hive for 4 seconds: mobs and Tenders freeze, rotors stop (`ClientHush`, packet
+  `BlightHushPacket`, protocol 53), pulses and defences pause, then a bass chord and heartbeat, everything targets the
+  player and the machinery runs 1.6x fast for 30 seconds. The Foundry also prints something the player's size
+  (`studyPrint`).
+- Left for step 6: Porters taking player blocks, rendering creatures apart, bodies in the machinery, borrowed sounds,
+  glyph writing, printed copies of players.

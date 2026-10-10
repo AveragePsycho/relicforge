@@ -26,6 +26,12 @@
     "relicforge:blight_grille",
     "relicforge:blight_lens",
     "relicforge:blight_rotor",
-    "relicforge:blight_chitin_slab"
+    "relicforge:blight_chitin_slab",
+    "relicforge:blight_ward",
+    "relicforge:blight_turret",
+    "relicforge:blight_mortar",
+    "relicforge:blight_port",
+    "relicforge:blight_thorn",
+    "relicforge:blight_tether"
   ]
 }

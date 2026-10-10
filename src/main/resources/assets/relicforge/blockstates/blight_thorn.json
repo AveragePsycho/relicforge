@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "phase=0": {
+      "model": "relicforge:block/blight_thorn"
+    },
+    "phase=1": {
+      "model": "relicforge:block/blight_thorn_flare"
+    },
+    "phase=2": {
+      "model": "relicforge:block/blight_thorn_spiked"
+    },
+    "phase=3": {
+      "model": "relicforge:block/blight_thorn_rest"
+    }
+  }
+}

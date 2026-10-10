@@ -107,7 +107,8 @@ public final class RelicCommand {
                                 .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
                                         .executes(c -> blightHive(c, IntegerArgumentType.getInteger(c, "strain")))))
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
-                        .then(Commands.literal("works").executes(RelicCommand::blightWorks))
+                        .then(Commands.literal("works").executes(c -> blightWorks(c, false))
+                                .then(Commands.literal("all").executes(c -> blightWorks(c, true))))
                         .then(Commands.literal("load")
                                 .executes(c -> blightLoad(c, null))
                                 .then(Commands.argument("tier", StringArgumentType.word())
@@ -119,6 +120,11 @@ public final class RelicCommand {
                                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
                                                 java.util.List.of("swarm", "mender", "lancet", "porter", "seer", "sealer"), b))
                                         .executes(c -> blightTenders(c, StringArgumentType.getString(c, "what")))))
+                        .then(Commands.literal("defences")
+                                .executes(c -> blightDefences(c, null))
+                                .then(Commands.argument("what", StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("notice", "pulse"), b))
+                                        .executes(c -> blightDefences(c, StringArgumentType.getString(c, "what")))))
                         .then(Commands.literal("lord").executes(RelicCommand::blightLord))
                         .then(Commands.literal("warden").executes(RelicCommand::blightWarden))
                         .then(Commands.literal("sovereign")
@@ -468,7 +474,7 @@ public final class RelicCommand {
         for (var w : h.works()) {
             b.append(b.length() == 0 ? ", Works: " : ", ").append(w.kind().name().toLowerCase(java.util.Locale.ROOT));
             if (!w.stood()) b.append(" (building)");
-            else b.append(" ").append(Math.round(w.health() * 100)).append("%").append(w.ready() ? "" : " (stopped)");
+            else b.append(" ").append(Math.round(w.health() * 100)).append("%").append(w.cut() ? " (conduit cut)" : w.ready() ? "" : " (stopped)");
         }
         return b.toString();
     }
@@ -488,14 +494,15 @@ public final class RelicCommand {
         return hives.size();
     }
 
-    /** Builds the nearest Hive's Works now, as far as it may have them (rf208). */
-    private static int blightWorks(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+    /** Builds the nearest Hive's Works now, as far as it may have them (rf208); "all" feeds it enough for every Work first (rf216). */
+    private static int blightWorks(CommandContext<CommandSourceStack> c, boolean all) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         var h = com.jams.relicforge.blight.Hives.of(player.serverLevel()).nearest(player.blockPosition());
         if (h == null) {
             c.getSource().sendFailure(Component.literal("No Hive here"));
             return 0;
         }
+        if (all) com.jams.relicforge.blight.HiveWorks.feedForAll(player.serverLevel(), h);
         int set = com.jams.relicforge.blight.HiveWorks.finish(player.serverLevel(), h);
         StringBuilder b = new StringBuilder();
         for (var w : h.works()) b.append(" ").append(w.kind().name().toLowerCase(java.util.Locale.ROOT)).append(w.stood() ? "" : " (unfinished)");
@@ -533,6 +540,29 @@ public final class RelicCommand {
     }
 
     /** How hard the Blight may work now (rf212); a tier pins it (to test), "auto" lets it follow the server's load. */
+    /** rf214: the nearest Hive's defences; "notice" has it notice you (in survival), "pulse" brings the Pulse on the next beat. */
+    private static int blightDefences(CommandContext<CommandSourceStack> c, String what) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var level = player.serverLevel();
+        var h = com.jams.relicforge.blight.Hives.of(level).nearest(player.blockPosition());
+        if (h == null) {
+            c.getSource().sendFailure(Component.literal("No Hive here"));
+            return 0;
+        }
+        if ("notice".equals(what)) {
+            if (player.isCreative() || player.isSpectator()) {
+                c.getSource().sendFailure(Component.literal("The defences ignore creative and spectator players: switch to survival first"));
+                return 0;
+            }
+            com.jams.relicforge.blight.Tenders.notice(level, h, player);
+        } else if ("pulse".equals(what)) {
+            com.jams.relicforge.blight.Defences.pulseNow(h);
+        }
+        String r = com.jams.relicforge.blight.Defences.report(level, h);
+        c.getSource().sendSuccess(() -> Component.literal(r), false);
+        return 1;
+    }
+
     private static int blightLoad(CommandContext<CommandSourceStack> c, String tier) {
         if (tier != null) {
             try {

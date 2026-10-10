@@ -189,6 +189,14 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> BLIGHT_GLYPH = ITEMS.register("blight_glyph", () -> new BlockItem(ModBlocks.BLIGHT_GLYPH.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_GRILLE = ITEMS.register("blight_grille", () -> new BlockItem(ModBlocks.BLIGHT_GRILLE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_LENS = ITEMS.register("blight_lens", () -> new BlockItem(ModBlocks.BLIGHT_LENS.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_WARD = ITEMS.register("blight_ward", () -> new BlockItem(ModBlocks.BLIGHT_WARD.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_TURRET = ITEMS.register("blight_turret", () -> new BlockItem(ModBlocks.BLIGHT_TURRET.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_MORTAR = ITEMS.register("blight_mortar", () -> new BlockItem(ModBlocks.BLIGHT_MORTAR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_PORT = ITEMS.register("blight_port", () -> new BlockItem(ModBlocks.BLIGHT_PORT.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_THORN = ITEMS.register("blight_thorn", () -> new BlockItem(ModBlocks.BLIGHT_THORN.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_TETHER = ITEMS.register("blight_tether", () -> new BlockItem(ModBlocks.BLIGHT_TETHER.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_SPECIMEN = ITEMS.register("blight_specimen", () -> new BlockItem(ModBlocks.BLIGHT_SPECIMEN.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BLIGHT_SHIELD = ITEMS.register("blight_shield", () -> new BlockItem(ModBlocks.BLIGHT_SHIELD.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_ROTOR = ITEMS.register("blight_rotor", () -> new BlockItem(ModBlocks.BLIGHT_ROTOR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_SLEEPER = ITEMS.register("blight_sleeper", () -> new BlockItem(ModBlocks.BLIGHT_SLEEPER.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> MORTAR = ITEMS.register("mortar", () -> new BlockItem(ModBlocks.MORTAR.get(), new Item.Properties()));

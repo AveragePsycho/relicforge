@@ -170,6 +170,12 @@ public final class Tenders {
         if (st.repairs.size() < MAX_REPAIRS || st.repairs.containsKey(pos.asLong())) st.repairs.put(pos.asLong(), part);
     }
 
+    /** Who the Hive has noticed, and until when (rf214: what its defences fire at). */
+    static Map<UUID, Long> noticed(Hives.Hive h) {
+        State st = STATES.get(h.id);
+        return st == null ? Map.of() : java.util.Collections.unmodifiableMap(st.noticed);
+    }
+
     static void fixed(Hives.Hive h, BlockPos pos) {
         State st = STATES.get(h.id);
         if (st != null) st.repairs.remove(pos.asLong());
@@ -456,6 +462,8 @@ public final class Tenders {
         boolean fresh = !st.noticed.containsKey(p.getUUID());
         st.noticed.put(p.getUUID(), now + 1200);
         if (!fresh) return;
+        // The moment it notices (rf217): everything stops for two beats, then turns on them.
+        if (now - h.hushAt > com.jams.relicforge.core.blight.works.Notice.AGAIN) HiveMind.hush(level, h, p);
         int strain = h.strain(now);
         List<BlightTender> awake = awake(level, h);
         int room = Math.max(4, Math.round(Tender.awakeCap(strain) * (1 - 0.25f * BlightLoad.tier()))) - awake.size();
@@ -496,7 +504,21 @@ public final class Tenders {
         BlockPos p = event.getPos();
         Hives.Hive h = Hives.of(level).at(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
         if (h != null && !h.works.isEmpty()) notice(level, h, event.getPlayer());
+        // A shelf of the Index broken open (rf216): some of what it took spills out. (The Index can stand past the
+        // territory's edge, so its nearest Hive.)
+        if (h == null) h = Hives.of(level).nearest(p);
+        if (h != null && !h.hoard.isEmpty() && HiveWorks.shelf(h, p)) {
+            for (int i = 0; i < SHELF_SPILL && !h.hoard.isEmpty(); i++) {
+                ItemStack st = h.hoard.remove(level.getRandom().nextInt(h.hoard.size()));
+                level.addFreshEntity(new ItemEntity(level, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, st));
+            }
+            Hives.of(level).setDirty();
+            level.playSound(null, p, SoundEvents.SCULK_CATALYST_BREAK, SoundSource.HOSTILE, 1, 0.7f);
+        }
     }
+
+    /** Stacks a broken Index shelf spills (rf216). */
+    static final int SHELF_SPILL = 3;
 
     // --- salvage ------------------------------------------------------------------------------------------------
 
@@ -513,6 +535,13 @@ public final class Tenders {
 
     public static void think(ServerLevel level, BlightTender t) {
         long now = level.getGameTime();
+        Hives.Hive mine = Hives.of(level).byId(t.hive);
+        if (mine != null && HiveMind.hushed(level, mine)) {
+            // Its Hive's hush (rf217): it stops mid-step with everything else.
+            t.getNavigation().stop();
+            t.setDeltaMovement(0, Math.min(0, t.getDeltaMovement().y), 0);
+            return;
+        }
         if (t.folding() != 0) {
             t.getNavigation().stop();
             if (!t.foldDone()) return;
@@ -774,9 +803,16 @@ public final class Tenders {
 
     private static void delivering(ServerLevel level, Hives.Hive h, BlightTender t, Task task) {
         double near = HivePlan.apexApron(HiveWorks.plan(h).order(), HiveWorks.plan(h).proportion()) + 1.5;
-        Vec3 c = Vec3.atBottomCenterOf(h.heart);
+        BlockPos to = h.heart;
+        // Things taken go to the Index while it stands (rf216), to its court; remains still go to the Heart.
+        BlockPos court = t.remains.isEmpty() ? HiveWorks.indexCourt(h) : null;
+        if (court != null) {
+            to = court;
+            near = 4.5;
+        }
+        Vec3 c = Vec3.atBottomCenterOf(to);
         if (t.position().subtract(c).horizontalDistanceSqr() > near * near || Math.abs(t.getY() - c.y) > 10) {
-            go(t, h.heart, 1.0);
+            go(t, to, 1.0);
             if (t.stuck > 400) {
                 drop(level, t);
                 done(t);

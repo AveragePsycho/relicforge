@@ -100,6 +100,8 @@ public final class Hives extends SavedData {
         boolean seersPlaced;
         long kitAt;
         final List<net.minecraft.world.item.ItemStack> hoard = new ArrayList<>();
+        /** Players who died in its territory (rf217), newest first: their effigies stand in the Index's cases. */
+        final Deque<CompoundTag> effigies = new ArrayDeque<>();
         /** Its Works so far (rf208), in the order it builds them. */
         final java.util.EnumMap<com.jams.relicforge.core.blight.works.HivePlan.Kind, HiveWorks.Work> works =
                 new java.util.EnumMap<>(com.jams.relicforge.core.blight.works.HivePlan.Kind.class);
@@ -108,6 +110,10 @@ public final class Hives extends SavedData {
         /** Its Hive Lord (null: none), when it may grow the next, and when its Lord was last seen (not saved). */
         java.util.UUID lord;
         long lordDue, lordSeen;
+        /** When it last hushed for someone it noticed (rf217; not saved). */
+        long hushAt = Long.MIN_VALUE / 2;
+        /** Whether its Lord is by its Heart, warding it (not saved; looked at every few seconds). */
+        boolean lordWards;
 
         Hive(long id, BlockPos heart, Aspect aspect, int start, long born, int food) {
             this.id = id;
@@ -122,8 +128,10 @@ public final class Hives extends SavedData {
             return HiveGrowth.strain(start, now - born, food);
         }
 
+        /** Its territory's radius: by what it has eaten, and further while its Mast stands (rf216). */
         public int radius() {
-            return HiveGrowth.radius(food);
+            return HiveGrowth.radius(food) + (HiveWorks.ready(this, com.jams.relicforge.core.blight.works.HivePlan.Kind.MAST)
+                    ? com.jams.relicforge.core.blight.works.HivePlan.MAST_REACH : 0);
         }
 
         public int food() {
@@ -132,6 +140,11 @@ public final class Hives extends SavedData {
 
         public List<String> eaten() {
             return List.copyOf(eaten);
+        }
+
+        /** What it remembers having eaten (what its Amalgams wear): nothing while its Index is broken (rf216). */
+        public List<String> remembered() {
+            return HiveWorks.indexDown(this) ? List.of() : eaten();
         }
 
         void ate(String type) {
@@ -179,6 +192,9 @@ public final class Hives extends SavedData {
             ListTag hd = new ListTag();
             for (net.minecraft.world.item.ItemStack st : hoard) hd.add(st.save(new CompoundTag()));
             t.put("Hoard", hd);
+            ListTag ef = new ListTag();
+            ef.addAll(effigies);
+            t.put("Effigies", ef);
             return t;
         }
 
@@ -201,6 +217,7 @@ public final class Hives extends SavedData {
             h.seersPlaced = t.getBoolean("SeersPlaced");
             h.kitAt = t.getLong("KitAt");
             for (Tag st : t.getList("Hoard", Tag.TAG_COMPOUND)) h.hoard.add(net.minecraft.world.item.ItemStack.of((CompoundTag) st));
+            for (Tag e : t.getList("Effigies", Tag.TAG_COMPOUND)) h.effigies.addLast((CompoundTag) e);
             return h;
         }
     }
@@ -330,7 +347,9 @@ public final class Hives extends SavedData {
         if (source != null) HiveMind.alert(source, Blight.get(source), player);
         Tenders.notice(level, h, player);
         if (level.getBlockState(pos).getOptionalValue(com.jams.relicforge.blight.block.BlightHeartBlock.WARDED).orElse(false)) {
-            player.displayClientMessage(Component.translatable("blight.relicforge.heart_warded"), true);
+            int pylons = Defences.pylonsUp(h);
+            player.displayClientMessage(h.lordWards || pylons == 0 ? Component.translatable("blight.relicforge.heart_warded")
+                    : Component.translatable("blight.relicforge.heart_ward_pylons", pylons), true);
         }
     }
 
@@ -344,7 +363,8 @@ public final class Hives extends SavedData {
         h.lord = null;
         h.lordDue = level.getGameTime() + HiveLord.REGROW;
         hs.setDirty();
-        ward(level, h, false);
+        h.lordWards = false;
+        refreshWard(level, h);
     }
 
     /** Every cocoon of a Hive hatches now (its Lord calls them). */
@@ -354,6 +374,11 @@ public final class Hives extends SavedData {
         for (BlockPos p : List.copyOf(h.cocoons)) {
             if (level.isLoaded(p) && level.getBlockEntity(p) instanceof BlightCocoonBlockEntity be) be.hatchNow();
         }
+    }
+
+    /** The Heart is warded while its Lord is by it, or while any of its Ward's pylons stands (rf214). */
+    static void refreshWard(ServerLevel level, Hive h) {
+        ward(level, h, h.lordWards || Defences.pylonsUp(h) > 0);
     }
 
     private static void ward(ServerLevel level, Hive h, boolean on) {
@@ -380,10 +405,12 @@ public final class Hives extends SavedData {
             int want = strain + HiveLord.BONUS;
             Blight.State s = Blight.get(lord);
             if (s != null && want - s.strain() >= 5) Blight.restrain(lord, want);
-            ward(level, h, BlightForms.near(lord, h.heart));
+            h.lordWards = BlightForms.near(lord, h.heart);
+            refreshWard(level, h);
             return;
         }
-        ward(level, h, false);
+        h.lordWards = false;
+        refreshWard(level, h);
         if (h.lord != null) {
             // Not found: in an unloaded chunk for a while is fine; gone for long, it is lost.
             if (h.lordSeen == 0) h.lordSeen = now;
@@ -459,6 +486,7 @@ public final class Hives extends SavedData {
         // Newest veins first.
         for (BlockPos p : h.veins) hs.receding.addFirst(p);
         for (BlockPos p : h.raisedBlocks) hs.receding.addFirst(p);
+        Defences.collapse(level, h);
         HiveWorks.collapse(level, hs, h);
         Tenders.collapse(level, hs, h);
         // The Hives round it weaken: the front gets weaker where you fight it.
@@ -483,6 +511,12 @@ public final class Hives extends SavedData {
         LivingEntity victim = event.getEntity();
         if (!(victim.level() instanceof ServerLevel level)) return;
         if (victim instanceof MutantFacsimile) unlock(level);
+        if (victim instanceof ServerPlayer pl && !pl.isSpectator()) {
+            // A player who dies in a territory joins its specimens (rf217): an effigy in their armour, in its Index.
+            Hive in = of(level).at(pl.getX(), pl.getY(), pl.getZ());
+            if (in != null) effigy(level, in, pl);
+            return;
+        }
         if (!(victim instanceof Mob mob) || Blight.get(mob) != null || !Blight.canTake(mob) || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
         Entity killer = event.getSource().getEntity();
         Blight.State ks = killer instanceof Mob k ? Blight.get(k) : null;
@@ -508,6 +542,26 @@ public final class Hives extends SavedData {
         h.food += HiveGrowth.food(mob.getMaxHealth());
         hs.setDirty();
         level.playSound(null, at, SoundEvents.WOOL_PLACE, SoundSource.HOSTILE, 1, 0.5f);
+    }
+
+    /** How many effigies a Hive keeps (rf217). */
+    static final int EFFIGIES = 3;
+
+    private static void effigy(ServerLevel level, Hive h, ServerPlayer pl) {
+        CompoundTag e = new CompoundTag();
+        e.putString("Name", pl.getGameProfile().getName());
+        e.putUUID("Id", pl.getUUID());
+        ListTag armour = new ListTag();
+        for (net.minecraft.world.item.ItemStack s : pl.getInventory().armor) {
+            net.minecraft.world.item.ItemStack c = s.copy();
+            c.setCount(1);
+            armour.add(c.save(new CompoundTag()));
+        }
+        e.put("Armour", armour);
+        h.effigies.removeIf(o -> o.hasUUID("Id") && o.getUUID("Id").equals(pl.getUUID()));
+        h.effigies.addFirst(e);
+        while (h.effigies.size() > EFFIGIES) h.effigies.removeLast();
+        of(level).setDirty();
     }
 
     private static BlockPos cocoonSpot(ServerLevel level, BlockPos feet) {
@@ -578,6 +632,13 @@ public final class Hives extends SavedData {
             // Their Works go up a few blocks at a time.
             if (works) HiveWorks.build(level, hs, h, now);
             if (beat) tick(level, hs, h, now);
+        }
+        // Their defences (rf214), every tick while someone is near.
+        for (Hive h : List.copyOf(hs.hives)) {
+            if (level.isLoaded(h.heart) && BlightLoad.watched(level, h.heart)) {
+                Defences.tick(level, h, now);
+                Flows.tick(level, h, now);
+            }
         }
         if (now % HiveGrowth.SEED_EVERY == 0) seed(level, hs);
     }

@@ -523,10 +523,47 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightSleeperBlock> BLIGHT_SLEEPER = BLOCKS.register("blight_sleeper",
             () -> new com.jams.relicforge.blight.block.BlightSleeperBlock(blightWork(SoundType.NETHERITE_BLOCK, 3f).lightLevel(s -> 2)));
 
+    // --- The Blight, part 4 step 4: the defences (rf214). None drops anything: they are the Hive's, and grow back. ---
+
+    /** A Ward pylon's core: while it and its neighbour stand, a beam and a shield membrane run between them. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightWardBlock> BLIGHT_WARD = BLOCKS.register("blight_ward",
+            () -> new com.jams.relicforge.blight.block.BlightWardBlock(blightWork(SoundType.NETHERITE_BLOCK, 6f).lightLevel(s -> 10)));
+    /** A lens turret: locks on, an aiming line brightening, then a beam. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightTurretBlock> BLIGHT_TURRET = BLOCKS.register("blight_turret",
+            () -> new com.jams.relicforge.blight.block.BlightTurretBlock(blightWork(SoundType.AMETHYST, 3f).noOcclusion().forceSolidOn().lightLevel(s -> 9)));
+    /** A gallery mortar: lobs shards that burst in a ring. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightMortarBlock> BLIGHT_MORTAR = BLOCKS.register("blight_mortar",
+            () -> new com.jams.relicforge.blight.block.BlightMortarBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).noOcclusion().forceSolidOn().lightLevel(s -> 6)));
+    /** A sentry port: the gallery's cradle for its sentries. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightPortBlock> BLIGHT_PORT = BLOCKS.register("blight_port",
+            () -> new com.jams.relicforge.blight.block.BlightPortBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).noOcclusion().forceSolidOn().lightLevel(s -> 6)));
+    /** A thorn cell: lit comb that flares and spikes under a noticed intruder. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightThornBlock> BLIGHT_THORN = BLOCKS.register("blight_thorn",
+            () -> new com.jams.relicforge.blight.block.BlightThornBlock(blightWork(SoundType.SCULK, 3f).noOcclusion()
+                    .lightLevel(s -> switch (s.getValue(com.jams.relicforge.blight.block.BlightThornBlock.PHASE)) { case 1 -> 12; case 2 -> 9; case 3 -> 1; default -> 5; })));
+    /** A tether post: spins up and roots you with a filament. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightTetherBlock> BLIGHT_TETHER = BLOCKS.register("blight_tether",
+            () -> new com.jams.relicforge.blight.block.BlightTetherBlock(blightWork(SoundType.NETHERITE_BLOCK, 3f).noOcclusion().forceSolidOn()
+                    .lightLevel(s -> s.getValue(com.jams.relicforge.blight.block.BlightTetherBlock.SPIN) ? 11 : 4)));
+    /** A shield membrane: the Ward's wall, unbreakable while its pylons stand. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightShieldBlock> BLIGHT_SHIELD = BLOCKS.register("blight_shield",
+            () -> new com.jams.relicforge.blight.block.BlightShieldBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1f, 3_600_000f).sound(SoundType.HONEY_BLOCK).noOcclusion().isViewBlocking((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false).isValidSpawn((s, l, p, t) -> false).lightLevel(s -> 6)
+                    .pushReaction(PushReaction.BLOCK).noLootTable()));
+
+    /** A specimen case (rf217): membrane round one of everything the Hive has eaten, in the Index. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightSpecimenBlock> BLIGHT_SPECIMEN = BLOCKS.register("blight_specimen",
+            () -> new com.jams.relicforge.blight.block.BlightSpecimenBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(1f, 2f).sound(SoundType.HONEY_BLOCK).noOcclusion().isViewBlocking((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false).lightLevel(s -> 5)));
+
     /** Every block of the Works' set that carries the Hive's aspect (for the colour handler). */
     public static java.util.List<Block> blightAspected() {
         return java.util.List.of(BLIGHT_PLATING.get(), BLIGHT_PILLAR.get(), BLIGHT_TRUSS.get(), BLIGHT_PIPE.get(), BLIGHT_MEMBRANE.get(),
-                BLIGHT_GLYPH.get(), BLIGHT_GRILLE.get(), BLIGHT_LENS.get(), BLIGHT_ROTOR.get(), BLIGHT_SLEEPER.get());
+                BLIGHT_GLYPH.get(), BLIGHT_GRILLE.get(), BLIGHT_LENS.get(), BLIGHT_ROTOR.get(), BLIGHT_SLEEPER.get(),
+                BLIGHT_WARD.get(), BLIGHT_TURRET.get(), BLIGHT_MORTAR.get(), BLIGHT_PORT.get(), BLIGHT_THORN.get(), BLIGHT_TETHER.get(),
+                BLIGHT_SHIELD.get(), BLIGHT_SPECIMEN.get());
     }
 
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {

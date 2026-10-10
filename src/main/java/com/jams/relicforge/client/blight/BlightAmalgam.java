@@ -98,6 +98,7 @@ public final class BlightAmalgam {
             // Its own Blight look: lightly blighted (its host's colour and beat), so it reads as part of the same thing.
             ClientBlight.lend(dummy.getId(), new ClientBlight.Look(Strain.BLIGHTED, Math.min(25, look.strain() / 2),
                     look.seed() * 31 + index, look.hive(), look.colour()));
+            ClientBlight.skin(dummy.getId(), Strain.SALVAGED); // a part it uses, never in its raw skin (rf217)
             return w[index];
         } catch (Throwable t) {
             RelicForge.LOGGER.debug("Blight: can't draw a worn {}: {}", type, t.toString());

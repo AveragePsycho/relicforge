@@ -46,6 +46,13 @@ import java.util.Map;
 public final class HiveWorks {
     private HiveWorks() {}
 
+    /**
+     * The Works' shapes' version: 1 the first (rf208), 2 with the defences (rf214: Ward pylons, thorn fields on the
+     * apron and terraces, mortars and ports, tether posts). A Work laid out with an older one is raised again by the
+     * builder (its ground too), not left to its Menders.
+     */
+    static final int SHAPES = 2;
+
     /** Blocks the builder may set each sweep step (every 10 ticks), and cells it may look at per Work. */
     static final int PLACE = 12, LOOK = 400;
 
@@ -63,6 +70,12 @@ public final class HiveWorks {
         long jobAt;
         int printing;
         String printType = "";
+        /** The shapes' version it was laid out with ({@link #SHAPES}); an older one is raised again by the builder. */
+        int version = SHAPES;
+        /** Whether its conduit was found cut at its last sweep (rf216): it starves (no job, its defences dark) until mended. */
+        boolean cut;
+        /** A cut seen in the sweep under way (not saved). */
+        boolean cutSeen;
         /** Where the sweep is, and its tally (not saved: a fresh sweep starts after a reload). */
         int cursor, placed, right, solid;
 
@@ -83,9 +96,13 @@ public final class HiveWorks {
             return health;
         }
 
-        /** Whether it is doing its job: it has stood, and stands mostly whole now. */
+        /** Whether it is doing its job: it has stood, stands mostly whole now, and its conduit isn't cut (rf216). */
         public boolean ready() {
-            return stood && health >= HivePlan.READY_HEALTH;
+            return stood && health >= HivePlan.READY_HEALTH && !cut;
+        }
+
+        public boolean cut() {
+            return cut;
         }
 
         CompoundTag save() {
@@ -98,6 +115,8 @@ public final class HiveWorks {
             t.putLong("JobAt", jobAt);
             t.putInt("Printing", printing);
             t.putString("PrintType", printType);
+            t.putInt("Version", version);
+            t.putBoolean("Cut", cut);
             return t;
         }
 
@@ -115,6 +134,8 @@ public final class HiveWorks {
             w.jobAt = t.getLong("JobAt");
             w.printing = t.getInt("Printing");
             w.printType = t.getString("PrintType");
+            w.version = t.getInt("Version");
+            w.cut = t.getBoolean("Cut");
             return w;
         }
     }
@@ -147,7 +168,8 @@ public final class HiveWorks {
         for (Shape.Cell c : HiveLayout.shape(p, w.kind, w.shapeStrain).cells()) out.add(new Cell(s.x() + c.x(), w.y + c.y(), s.z() + c.z(), c.part()));
         if (w.kind != HivePlan.Kind.APEX) {
             List<int[]> pipe = HiveLayout.conduit(p, s, w.y);
-            for (int[] c : pipe) {
+            for (int i = 0; i < pipe.size(); i++) {
+                int[] c = pipe.get(i);
                 // Struts down to the ground (through any it has already set), found in the world.
                 for (int y = c[1] - 1; y > c[1] - 24; y--) {
                     BlockPos q = h.heart.offset(c[0], y, c[2]);
@@ -157,13 +179,93 @@ public final class HiveWorks {
                     out.add(new Cell(c[0], y, c[2], Part.STRUT));
                 }
                 out.add(new Cell(c[0], c[1], c[2], Part.PIPE));
-                for (int y = c[1] + 1; y <= c[1] + 3; y++) out.add(new Cell(c[0], y, c[2], Part.CUT));
+                // A tether post on it now and then (rf214), standing in its trench.
+                boolean post = HivePlan.tether(pipe, i);
+                if (post) out.add(new Cell(c[0], c[1] + 1, c[2], Part.TETHER));
+                for (int y = c[1] + (post ? 2 : 1); y <= c[1] + 3; y++) out.add(new Cell(c[0], y, c[2], Part.CUT));
             }
         }
         out.sort(java.util.Comparator.comparingInt(Cell::y));
         List<Cell> fixed = List.copyOf(out);
         CELLS.put(k, fixed);
         return fixed;
+    }
+
+    private static final Map<String, List<BlockPos>> PARTS = new HashMap<>();
+    private static final Map<String, List<BlockPos>> CONDUITS = new HashMap<>();
+    private static final Map<Long, java.util.Set<Long>> SHELVES = new HashMap<>();
+
+    /** A Work's conduit in the world, from the Apex out to it (rf216); none for the Apex. */
+    static List<BlockPos> conduit(Hives.Hive h, Work w) {
+        if (w.kind == HivePlan.Kind.APEX) return List.of();
+        return CONDUITS.computeIfAbsent(key(h, w), k -> {
+            HivePlan.Plan p = plan(h);
+            List<BlockPos> out = new ArrayList<>();
+            for (int[] c : HiveLayout.conduit(p, p.site(w.kind), w.y)) out.add(h.heart.offset(c[0], c[1], c[2]));
+            return List.copyOf(out);
+        });
+    }
+
+    /** Whether {@code pos} is one of the Index's shelves (rf216), where what the Hive took is kept. */
+    static boolean shelf(Hives.Hive h, BlockPos pos) {
+        Work w = h.works.get(HivePlan.Kind.INDEX);
+        if (w == null) return false;
+        java.util.Set<Long> got = SHELVES.computeIfAbsent(h.id, id -> {
+            HivePlan.Plan p = plan(h);
+            HivePlan.Site s = p.site(HivePlan.Kind.INDEX);
+            Shape shape = HiveLayout.shape(p, HivePlan.Kind.INDEX, 0);
+            java.util.Set<Long> out = new java.util.HashSet<>();
+            for (Shape.Cell c : shape.cells())
+                if (HivePlan.shelf(shape, c.x(), c.y(), c.z())) out.add(h.heart.offset(s.x() + c.x(), w.y + c.y(), s.z() + c.z()).asLong());
+            return out;
+        });
+        return got.contains(pos.asLong());
+    }
+
+    /** Where Porters take what they carry while the Index stands (rf216): the middle of its court. Null without one. */
+    static BlockPos indexCourt(Hives.Hive h) {
+        Work w = h.works.get(HivePlan.Kind.INDEX);
+        if (w == null || !w.ready()) return null;
+        HivePlan.Site s = plan(h).site(HivePlan.Kind.INDEX);
+        return h.heart.offset(s.x(), w.y + 1, s.z());
+    }
+
+    /** The top of the Mast's lens (rf216), where the Hive reaches out from (its Convergence filaments); null while it isn't standing. */
+    static BlockPos mastTop(Hives.Hive h) {
+        Work w = h.works.get(HivePlan.Kind.MAST);
+        if (w == null || !w.ready()) return null;
+        HivePlan.Plan p = plan(h);
+        HivePlan.Site s = p.site(HivePlan.Kind.MAST);
+        return h.heart.offset(s.x(), w.y + HivePlan.mastHeight(p) + 5, s.z());
+    }
+
+    /** Whether the Hive's Mast has stood and is broken now (or starved): it can't reach out (rf216). */
+    static boolean mastDown(Hives.Hive h) {
+        Work w = h.works.get(HivePlan.Kind.MAST);
+        return w != null && w.stood && !w.ready();
+    }
+
+    /** Whether the Hive's Index has stood and is broken now (or starved): it forgets what it has eaten (rf216). */
+    static boolean indexDown(Hives.Hive h) {
+        Work w = h.works.get(HivePlan.Kind.INDEX);
+        return w != null && w.stood && !w.ready();
+    }
+
+    /**
+     * Where a Hive's Works have a part (in the world, whether it stands or not): its turrets, mortars, ports, posts.
+     * Not the parts of a Work whose conduit is cut (rf216): they are starved.
+     */
+    static List<BlockPos> parts(ServerLevel level, Hives.Hive h, Part part) {
+        List<BlockPos> out = new ArrayList<>();
+        for (Work w : h.works.values()) {
+            if (w.cut) continue; // a cut conduit starves the defences on it (rf216)
+            out.addAll(PARTS.computeIfAbsent(key(h, w) + ":" + part, k -> {
+                List<BlockPos> ps = new ArrayList<>();
+                for (Cell c : cells(level, h, w)) if (c.part == part) ps.add(h.heart.offset(c.x, c.y, c.z));
+                return List.copyOf(ps);
+            }));
+        }
+        return out;
     }
 
     // --- growing ------------------------------------------------------------------------------------------------
@@ -174,8 +276,7 @@ public final class HiveWorks {
         HivePlan.Plan p = plan(h);
         for (HivePlan.Kind k : HivePlan.Kind.values()) {
             if (h.works.containsKey(k)) continue;
-            Work apex = h.works.get(HivePlan.Kind.APEX), siphon = h.works.get(HivePlan.Kind.SIPHON);
-            if (!HivePlan.mayStart(k, apex != null && apex.stood, siphon != null && siphon.stood, h.food)) break;
+            if (!HivePlan.mayStart(k, kind -> h.works.containsKey(kind) && h.works.get(kind).stood, h.food)) break;
             Work w = start(level, h, p, k, strain, now);
             if (w == null) break;
             h.works.put(k, w);
@@ -183,9 +284,20 @@ public final class HiveWorks {
         }
         Work apex = h.works.get(HivePlan.Kind.APEX);
         if (apex != null && HivePlan.apexStage(apex.shapeStrain) != HivePlan.apexStage(strain)) regrow(level, hs, h, apex, strain);
+        for (Work w : h.works.values()) {
+            if (w.version == SHAPES) continue;
+            w.version = SHAPES;
+            w.stood = false; // the new parts (and their ground) are the builder's
+            w.cursor = 0;
+            w.placed = w.right = w.solid = 0;
+            hs.setDirty();
+        }
         // Slower when the server is strained (BlightLoad); a Work that has stood only looks for damage, an eighth as
         // fast (its Tenders do the mending) (rf212).
-        int[] budget = {BlightLoad.scaled(PLACE)};
+        // The Refinery (rf216): twice as fast while it stands, a crawl once it has been broken.
+        Work refinery = h.works.get(HivePlan.Kind.REFINERY);
+        double pace = HivePlan.buildPace(refinery != null && refinery.stood, refinery != null && refinery.ready());
+        int[] budget = {Math.max(1, (int) Math.round(BlightLoad.scaled(PLACE) * pace))};
         int look = BlightLoad.scaled(LOOK);
         for (Work w : h.works.values()) sweep(level, hs, h, w, budget, w.stood ? Math.max(16, look / 8) : look);
     }
@@ -199,7 +311,7 @@ public final class HiveWorks {
         }
         Work w = new Work(k, HiveLayout.terraceY(p, s, (x, z) -> ground(level, h.heart, x, z)));
         w.shapeStrain = strain;
-        w.jobAt = now + (k == HivePlan.Kind.SIPHON ? HivePlan.SIPHON_EVERY : HivePlan.FOUNDRY_EVERY);
+        w.jobAt = now + (k == HivePlan.Kind.SIPHON ? HivePlan.SIPHON_EVERY : k == HivePlan.Kind.FOUNDRY ? HivePlan.FOUNDRY_EVERY : 0);
         level.playSound(null, h.heart.offset(s.x(), w.y, s.z()), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2, 0.4f);
         return w;
     }
@@ -245,6 +357,9 @@ public final class HiveWorks {
                 boolean was = w.stood;
                 if (w.placed == 0) w.stood = true;
                 w.health = w.solid == 0 ? 1 : w.right / (float) w.solid;
+                if (w.cut != w.cutSeen) starved(level, h, w, w.cutSeen);
+                w.cut = w.cutSeen;
+                w.cutSeen = false;
                 w.cursor = 0;
                 w.placed = w.right = w.solid = 0;
                 if (w.stood && !was) stood(level, h, w);
@@ -292,6 +407,7 @@ public final class HiveWorks {
                         continue;
                     }
                     if (w.stood) {
+                        if (c.part == Part.PIPE) w.cutSeen = true; // its conduit is cut: it starves until it's mended (rf216)
                         Tenders.repair(h, pos, c.part);
                         continue;
                     }
@@ -324,6 +440,13 @@ public final class HiveWorks {
         }
     }
 
+    /** A Work's conduit has been cut, or mended (rf216): it goes dark, or lights again. */
+    private static void starved(ServerLevel level, Hives.Hive h, Work w, boolean cut) {
+        HivePlan.Site s = plan(h).site(w.kind);
+        BlockPos at = h.heart.offset(s.x(), w.y + 3, s.z());
+        level.playSound(null, at, cut ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2.5f, 0.5f);
+    }
+
     /** A Work has stood whole for the first time. */
     private static void stood(ServerLevel level, Hives.Hive h, Work w) {
         HivePlan.Site s = plan(h).site(w.kind);
@@ -354,6 +477,13 @@ public final class HiveWorks {
             case STRUT_Z -> ModBlocks.BLIGHT_STRUT.get().defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z);
             case GANTRY -> ModBlocks.BLIGHT_GANTRY.get().defaultBlockState().setValue(BlockStateProperties.HALF, Half.BOTTOM);
             case GANTRY_TOP -> ModBlocks.BLIGHT_GANTRY.get().defaultBlockState().setValue(BlockStateProperties.HALF, Half.TOP);
+            case WARD -> ModBlocks.BLIGHT_WARD.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case TURRET -> ModBlocks.BLIGHT_TURRET.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case MORTAR -> ModBlocks.BLIGHT_MORTAR.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case PORT -> ModBlocks.BLIGHT_PORT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case THORN -> ModBlocks.BLIGHT_THORN.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case TETHER -> ModBlocks.BLIGHT_TETHER.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case SPECIMEN -> ModBlocks.BLIGHT_SPECIMEN.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case CUT, AIR -> Blocks.AIR.defaultBlockState();
         };
     }
@@ -376,7 +506,9 @@ public final class HiveWorks {
     /** What the builder never touches: the Heart, seals, knots, cocoons, anything with a block entity, the unbreakable. */
     static boolean guarded(ServerLevel level, BlockPos pos, BlockState s) {
         return s.is(ModBlocks.BLIGHT_HEART.get()) || s.is(ModBlocks.BLIGHT_SEAL.get()) || s.is(ModBlocks.BLIGHT_KNOT.get())
-                || s.is(ModBlocks.BLIGHT_COCOON.get()) || (level.getBlockEntity(pos) != null && !s.is(ModBlocks.BLIGHT_ROTOR.get()))
+                || s.is(ModBlocks.BLIGHT_COCOON.get()) || s.is(ModBlocks.BLIGHT_SHIELD.get())
+                || (level.getBlockEntity(pos) != null && !s.is(ModBlocks.BLIGHT_ROTOR.get()) && !s.is(ModBlocks.BLIGHT_WARD.get()) && !s.is(ModBlocks.BLIGHT_TURRET.get())
+                    && !s.is(ModBlocks.BLIGHT_SPECIMEN.get()))
                 || s.getDestroySpeed(level, pos) < 0;
     }
 
@@ -395,7 +527,13 @@ public final class HiveWorks {
     static boolean works(BlockState s) {
         return BlightBlocks.fabric(s) || s.is(ModBlocks.BLIGHT_STRUT.get()) || s.is(ModBlocks.BLIGHT_GANTRY.get())
                 || s.is(ModBlocks.BLIGHT_PIPE.get()) || s.is(ModBlocks.BLIGHT_MEMBRANE.get()) || s.is(ModBlocks.BLIGHT_LENS.get())
-                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get());
+                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get()) || s.is(ModBlocks.BLIGHT_SPECIMEN.get()) || defence(s);
+    }
+
+    /** Whether a block is one of the defences (rf214). */
+    static boolean defence(BlockState s) {
+        return s.is(ModBlocks.BLIGHT_WARD.get()) || s.is(ModBlocks.BLIGHT_TURRET.get()) || s.is(ModBlocks.BLIGHT_MORTAR.get())
+                || s.is(ModBlocks.BLIGHT_PORT.get()) || s.is(ModBlocks.BLIGHT_THORN.get()) || s.is(ModBlocks.BLIGHT_TETHER.get());
     }
 
     /** Whether the block at {@code pos} is already what {@code part} wants there. */
@@ -475,6 +613,80 @@ public final class HiveWorks {
         }
         Work foundry = h.works.get(HivePlan.Kind.FOUNDRY);
         if (foundry != null && foundry.ready()) print(level, hs, h, p, foundry, now, strain);
+        // rf216: the later Works' jobs are standing (the builder's pace, the territory, the Index's memory); here
+        // they show they are at work.
+        Work refinery = h.works.get(HivePlan.Kind.REFINERY);
+        if (refinery != null && refinery.ready()) {
+            HivePlan.Site s = p.site(HivePlan.Kind.REFINERY);
+            BlockPos c = h.heart.offset(s.x(), refinery.y, s.z());
+            // Matter turning in the tank, flakes rising off its cap.
+            BlockState matter = (now / 40) % 3 == 0 ? ModBlocks.BLIGHT_CHITIN.get().defaultBlockState() : Blocks.STONE.defaultBlockState();
+            for (int i = 0; i < 6; i++) {
+                double a = now * 0.08 + i * Math.PI / 3, rr = 1.6;
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, matter), c.getX() + 0.5 + Math.cos(a) * rr,
+                        c.getY() + 3 + i, c.getZ() + 0.5 + Math.sin(a) * rr, 2, 0.1, 0.2, 0.1, 0);
+            }
+            level.sendParticles(ParticleTypes.WHITE_ASH, c.getX() + 0.5, c.getY() + HivePlan.TANK_TOP + 2.5, c.getZ() + 0.5, 12, 1.5, 0.5, 1.5, 0.02);
+            level.sendParticles(dust(h), c.getX() + 0.5, c.getY() + HivePlan.TANK_TOP + 3, c.getZ() + 0.5, 3, 1.2, 1.2, 1.2, 0);
+        }
+        Work mast = h.works.get(HivePlan.Kind.MAST);
+        if (mast != null && mast.ready()) {
+            HivePlan.Site s = p.site(HivePlan.Kind.MAST);
+            int top = HivePlan.mastHeight(p);
+            BlockPos c = h.heart.offset(s.x(), mast.y, s.z());
+            // The light climbing it, the beat carried up and out.
+            double up = (now % 80) / 80.0 * top;
+            level.sendParticles(dust(h), c.getX() + 0.5, c.getY() + 2 + up, c.getZ() + 0.5, 8, 0.9, 0.4, 0.9, 0);
+            level.sendParticles(ParticleTypes.END_ROD, c.getX() + 0.5, c.getY() + top + 6, c.getZ() + 0.5, 2, 0.4, 0.4, 0.4, 0.02);
+        }
+        Work index = h.works.get(HivePlan.Kind.INDEX);
+        if (index != null && index.stood && now % 200 == 0) specimens(level, h);
+        if (index != null && index.ready() && !h.hoard.isEmpty()) {
+            BlockPos c = indexCourt(h);
+            if (c != null) level.sendParticles(dust(h), c.getX() + 0.5, c.getY() + 3.5, c.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
+        }
+    }
+
+    /**
+     * Fills the Index's cases (rf217): the players who died in its territory first, then one of each kind it has eaten,
+     * newest first; the rest stand empty. A broken Index has forgotten them all.
+     */
+    private static void specimens(ServerLevel level, Hives.Hive h) {
+        List<BlockPos> cases = parts(level, h, Part.SPECIMEN);
+        List<String> kinds = h.remembered();
+        List<CompoundTag> effigies = HiveWorks.indexDown(h) ? List.of() : new ArrayList<>(h.effigies);
+        int k = 0;
+        for (BlockPos c : cases) {
+            if (!level.isLoaded(c) || !(level.getBlockEntity(c) instanceof com.jams.relicforge.blight.block.BlightSpecimenBlockEntity be)) continue;
+            if (k < effigies.size()) {
+                CompoundTag e = effigies.get(k);
+                List<net.minecraft.world.item.ItemStack> armour = new ArrayList<>();
+                for (net.minecraft.nbt.Tag t : e.getList("Armour", net.minecraft.nbt.Tag.TAG_COMPOUND))
+                    armour.add(net.minecraft.world.item.ItemStack.of((CompoundTag) t));
+                be.holdPlayer(e.getString("Name"), e.getUUID("Id"), armour, h.aspect.colour);
+            } else {
+                int i = k - effigies.size();
+                be.hold(i < kinds.size() ? kinds.get(i) : "", h.aspect.colour);
+            }
+            k++;
+        }
+    }
+
+    /** A Hive has noticed someone (rf217): its Foundry starts printing something their size, if it is idle. */
+    static void studyPrint(ServerLevel level, Hives.Hive h) {
+        Work w = h.works.get(HivePlan.Kind.FOUNDRY);
+        if (w == null || !w.ready() || w.printing > 0) return;
+        String type = "minecraft:zombie";
+        for (String k : h.remembered()) {
+            var t = EntityType.byString(k).orElse(null);
+            if (t != null && t.getHeight() >= 1.5f && t.getHeight() <= 2.3f && t.getWidth() <= 0.9f) {
+                type = k;
+                break;
+            }
+        }
+        w.printType = type;
+        w.printing = HivePlan.PRINT_TICKS;
+        Hives.of(level).setDirty();
     }
 
     private static void print(ServerLevel level, Hives hs, Hives.Hive h, HivePlan.Plan p, Work w, long now, int strain) {
@@ -531,6 +743,15 @@ public final class HiveWorks {
     static void forget(Hives.Hive h) {
         PLANS.remove(h.id);
         CELLS.keySet().removeIf(k -> k.startsWith(h.id + ":"));
+        PARTS.keySet().removeIf(k -> k.startsWith(h.id + ":"));
+        CONDUITS.keySet().removeIf(k -> k.startsWith(h.id + ":"));
+        SHELVES.remove(h.id);
+    }
+
+    /** Debug (rf216): feeds the Hive enough for every Work. */
+    public static void feedForAll(ServerLevel level, Hives.Hive h) {
+        h.food = Math.max(h.food, HivePlan.MAST_FOOD);
+        Hives.of(level).setDirty();
     }
 
     /** Debug: builds every Work the Hive may have now, at once. */

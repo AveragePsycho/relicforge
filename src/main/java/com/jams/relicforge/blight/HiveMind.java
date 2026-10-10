@@ -72,6 +72,32 @@ public final class HiveMind {
         }
     }
 
+    /**
+     * A Hive notices {@code prey} (rf217; the Works design section 6): every creature of it in its territory stops at
+     * once and stands through the hush ({@link com.jams.relicforge.core.blight.works.Notice#HUSH}), then turns on them
+     * together; its clients hold its Works still and quicken them after.
+     */
+    public static void hush(ServerLevel level, Hives.Hive h, LivingEntity prey) {
+        long now = level.getGameTime();
+        int hush = com.jams.relicforge.core.blight.works.Notice.HUSH, r = h.radius();
+        for (Mob m : level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(h.heart).inflate(r, 32, r),
+                m -> m.isAlive() && inHive(m, h.id) && !(m instanceof com.jams.relicforge.entity.BlightTender))) {
+            HOLDS.put(m, new Hold(now, now + hush, prey));
+        }
+        h.hushAt = now;
+        HiveWorks.studyPrint(level, h); // and a Foundry starts printing something their size
+        var msg = new com.jams.relicforge.network.BlightHushPacket(h.id, h.heart, r + 16, now);
+        for (net.minecraft.server.level.ServerPlayer p : level.players())
+            if (p.blockPosition().closerThan(h.heart, r + 96)) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), msg);
+        // The cut to silence, and (at the end of the hush) the chord coming back a step down.
+        level.playSound(null, prey.blockPosition(), net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, net.minecraft.sounds.SoundSource.HOSTILE, 3f, 0.5f);
+    }
+
+    /** Whether a Hive is in its hush now (rf217). */
+    public static boolean hushed(ServerLevel level, Hives.Hive h) {
+        return com.jams.relicforge.core.blight.works.Notice.hushed(level.getGameTime(), h.hushAt);
+    }
+
     /** Whether {@code m} is standing frozen for the alert now. */
     public static boolean frozen(Mob m) {
         Hold h = HOLDS.get(m);

@@ -28,7 +28,9 @@ public class RotorRenderer implements BlockEntityRenderer<BlightRotorBlockEntity
         if (rotor.getLevel() == null) return;
         BlockState state = rotor.getBlockState();
         var axis = state.hasProperty(RotatedPillarBlock.AXIS) ? state.getValue(RotatedPillarBlock.AXIS) : net.minecraft.core.Direction.Axis.Y;
-        float angle = ((rotor.getLevel().getGameTime() % 14400) + partial) * SPEED * BlightRotorBlockEntity.sense(rotor.getBlockPos(), axis);
+        // The Works' clock: held through a hush when its Hive notices someone, faster after (rf217).
+        double time = ClientHush.clock(rotor.getBlockPos(), rotor.getLevel().getGameTime() + partial);
+        float angle = (float) ((time % 14400) * SPEED) * BlightRotorBlockEntity.sense(rotor.getBlockPos(), axis);
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         switch (axis) {
