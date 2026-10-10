@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.role;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.axis.AxisPool;
 import com.jams.relicforge.core.cast.ResourceKind;
 import com.jams.relicforge.core.relic.RelicGenome;
@@ -69,7 +70,7 @@ public record RoleLoadout(Map<String, Boon> boons, Map<ResourceKind, Double> res
                 Boon b = new Boon(i, rp, g.elements());
                 Boon held = boons.get(g.boon());
                 if (held == null || stronger(b, held)) boons.put(g.boon(), b);
-                riders.addAll(g.elements());
+                riders.addAll(ElementBook.bases(g.elements())); // a datapack element rides as its like (rf206)
             }
             if (g.isReactive() && !g.trigger().isEmpty() && g.hasDelivery()) {
                 reactives.add(new Reactive(i, g.trigger(), RoleProfile.of(g, pool, book)));

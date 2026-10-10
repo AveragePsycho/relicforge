@@ -26,6 +26,8 @@ import java.util.Set;
  * @param description optional plain-language line a datapack can give its entry, shown in the explanation
  * @param projectile  how it shapes the relic's shot (rf201, core.cast.ProjectileSpec): a delivery or form sets its
  *                    flight, a motif or modifier adjusts it; {@code Tweak.NONE} for everything else
+ * @param element     for elements: their colour, damage, look and what they borrow (rf206,
+ *                    core.element.ElementSpec); {@code ElementSpec.NONE} for everything else
  */
 public record AxisEntry(
         String id,
@@ -39,7 +41,8 @@ public record AxisEntry(
         List<EffectSpec> effects,
         List<MotifRule> rules,
         String description,
-        com.jams.relicforge.core.cast.ProjectileSpec.Tweak projectile
+        com.jams.relicforge.core.cast.ProjectileSpec.Tweak projectile,
+        com.jams.relicforge.core.element.ElementSpec element
 ) {
     public AxisEntry {
         provides = Set.copyOf(provides);
@@ -50,6 +53,15 @@ public record AxisEntry(
         rules = List.copyOf(rules);
         description = description == null ? "" : description;
         if (projectile == null) projectile = com.jams.relicforge.core.cast.ProjectileSpec.Tweak.NONE;
+        if (element == null) element = com.jams.relicforge.core.element.ElementSpec.NONE;
+    }
+
+    /** An entry that isn't an element written as data (every entry before rf206). */
+    public AxisEntry(String id, AxisType axis, int weight, Rarity minRarity, Set<String> provides, Set<String> requiresAny,
+                     Set<String> excludes, List<String> words, List<EffectSpec> effects, List<MotifRule> rules, String description,
+                     com.jams.relicforge.core.cast.ProjectileSpec.Tweak projectile) {
+        this(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
+                com.jams.relicforge.core.element.ElementSpec.NONE);
     }
 
     /** An entry that leaves the relic's shot alone (every entry before rf201). */
@@ -67,7 +79,12 @@ public record AxisEntry(
 
     /** The same entry shaping the relic's shot with {@code tweak}. */
     public AxisEntry withProjectile(com.jams.relicforge.core.cast.ProjectileSpec.Tweak tweak) {
-        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, tweak);
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, tweak, element);
+    }
+
+    /** The same element with {@code spec} as its element block. */
+    public AxisEntry withElement(com.jams.relicforge.core.element.ElementSpec spec) {
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile, spec);
     }
 
     /** True for entries defined by data (effects or rules) rather than built-in behaviour. */

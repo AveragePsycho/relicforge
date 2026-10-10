@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.stats;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.compose.ProfileModifier;
 import com.jams.relicforge.core.compose.RuleBook;
 import com.jams.relicforge.core.compose.Scope;
@@ -25,7 +26,7 @@ public final class StatBook {
         if (power != 0) mods.add(ProfileModifier.multiply("damage", 1 + power, Scope.ALL));
         for (String e : Stats.ELEMENTS) {
             double own = values.getOrDefault(Stats.power(e), 0.0);
-            if (own != 0) mods.add(ProfileModifier.multiply("damage", 1 + own, Scope.anyOf("element:" + e)));
+            if (own != 0) mods.add(ProfileModifier.multiply("damage", 1 + own, Scope.anyOf(ElementBook.kin(e).stream().map(k -> "element:" + k).toArray(String[]::new))));
         }
         double physical = values.getOrDefault(Stats.PHYSICAL_POWER, 0.0);
         if (physical != 0) {

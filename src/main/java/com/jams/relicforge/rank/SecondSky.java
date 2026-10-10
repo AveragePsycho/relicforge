@@ -1,5 +1,6 @@
 package com.jams.relicforge.rank;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.PayloadApplier;
@@ -109,7 +110,7 @@ public final class SecondSky {
             PayloadApplier.applyTo(s.ctx.withIntensity(s.bite), e);
             under.add(e);
         }
-        if (!under.isEmpty() && s.ctx.genome().elements().contains("lightning")) {
+        if (!under.isEmpty() && ElementBook.any(s.ctx.genome().elements(), "lightning")) {
             LivingEntity e = under.get(s.level.random.nextInt(under.size()));
             LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(s.level);
             if (bolt != null) {

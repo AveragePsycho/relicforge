@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.artifact;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.random.SeededRandom;
 
 import java.util.Map;
@@ -15,7 +16,7 @@ public final class ArtifactNames {
             Map.entry("verdant", "Thorn"));
 
     public static String elementWord(String element) {
-        return ELEMENT_WORDS.getOrDefault(element, element.isEmpty() ? "" : Character.toUpperCase(element.charAt(0)) + element.substring(1));
+        return ELEMENT_WORDS.getOrDefault(element, ElementBook.name(element)); // a datapack element by its own name (rf206)
     }
 
     /** Fills "{Element}" and "{element}". */

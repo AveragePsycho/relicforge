@@ -1,5 +1,5 @@
 {
-  "order": 235,
+  "order": 236,
   "weight": 10,
   "provides": ["lingering", "missile"],
   "requires_any": ["lobbed"],

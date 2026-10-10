@@ -4372,6 +4372,37 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf206: elements as data (a datapack can add an element)
+
+Gap 4 of relic-powers/power-gaps.md (Jams: "Continue with the next gap"). Not playtested. Format in DESIGN.md
+("Elements as data").
+- **core.element.ElementSpec**: the optional `element` block of an element's JSON (like, name, color, damage_type,
+  particle, look roles, cast/impact sounds, stack prefix/noun), a new AxisEntry component (`withElement`), read and
+  written by AxisJson; validation in `ElementBook.problem` (like must be built in, known damage kind and particle
+  names, #RRGGBB, unknown fields refused, a built-in can't be like another).
+- **core.element.ElementBook**: the live table, installed with the pool in `RelicContent.install` (server and client,
+  defaults to the mod's own pool until then). `base(id)` = the built-in element whose behaviour applies; `color`,
+  `damageType`, `name`, `stackPrefix`, `stackNoun` = what shows. The colour/damage/marks tables moved here from
+  VisualProfile, PowerExplainer and EffectProfile (which now delegate).
+- **Switch sites routed through base()**: ElementStyle (of/index; walls and spikes use the like's stone), ElementLook
+  (like's recipe with the block's particles and sounds swapped in), VisualProfile motion/sparkle, RiteContext
+  (hasElement/leadElement, so every rite), Calamities.lean + Starfall nouns + Blight spread, SignatureGenerator +
+  SignatureParts (tenets, names), payoff `suits:`, FlightStyle, WingRig, BodyScale, VeilForm, GasCloud, ShellShape,
+  LiquidShape, GroundMotion, KinesisRules, DuelRules, MartialRules, Volatility, alchemy Elements, boon riders
+  (RoleLoadout, BoonService, explainer rider lines), ReactiveService, Blight pools, StarfallFx/TideFx, Verdant,
+  Starfall/SecondSky element checks. StatBook: an element power stat feeds every element like it (`ElementBook.kin`).
+  Names: RelicComposer and RelicItem.entry fall back to the element's name, ArtifactNames too.
+- **Wind** ships as the example: element JSON with words and a block (like force, pale mint, wisp/puff/twinkle,
+  phantom flap and sweep sounds, "Gusting Windburn"), lang `relicforge.element.wind`. Not in Stats.ELEMENTS, the
+  guide's element wheel, artifact `*` materials or the workshop essence pool (those list the built-in thirteen).
+  rf207: off by default (Jams): weight 0, so it never rolls; a pack enables it by overriding element/wind.json with a
+  weight (10 matches the others).
+- Tests: ElementDataTest (pack element via PoolLoader, leanings, naming, wind, typos, round trip). RankTest's siege
+  engine check now compares the like.
+- In game to check: a wind relic's particles and sounds, a datapack element loading on a dedicated server and its
+  client (colours arrive with the synced files), force_power raising wind damage.
+- Next gap: damage rules and links (#5: resist or immune by damage type, redirect, shared health).
+
 ## rf205: the Blight's Works, step 1 (block set v3, Throne/Crucible/Spire restyled)
 
 Build order step 1 of project file blight/blight-works-design.md (Jams answered 26A-48A). Not playtested. Pictures

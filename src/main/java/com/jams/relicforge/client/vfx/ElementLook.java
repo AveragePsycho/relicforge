@@ -1,6 +1,10 @@
 package com.jams.relicforge.client.vfx;
 
+import com.jams.relicforge.core.element.ElementBook;
+import com.jams.relicforge.core.element.ElementSpec;
 import com.jams.relicforge.registry.ModParticles;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraftforge.registries.RegistryObject;
@@ -38,7 +42,60 @@ public record ElementLook(String id,
             true, true, 0.3f, 0.01f, false, false,
             () -> SoundEvents.EVOKER_CAST_SPELL, () -> SoundEvents.AMETHYST_BLOCK_HIT, 1.2f, 1.0f);
 
+    /**
+     * An element's look. A datapack element (rf206) is drawn as its like (so recipes that ask "is this
+     * ice?" treat it as its like) with the particles and sounds its block names swapped in.
+     */
     public static ElementLook of(String element) {
+        if (element == null || element.isEmpty() || ElementBook.builtIn(element)) return builtIn(element == null ? "" : element);
+        ElementLook like = builtIn(ElementBook.base(element));
+        ElementSpec s = ElementBook.spec(element);
+        var body = particle(s.look("body"), like.body);
+        boolean glows = s.look("body").isEmpty() ? like.glows : !SOLID.contains(s.look("body"));
+        boolean debrisGlows = s.look("debris").isEmpty() ? like.debrisGlows : !SOLID.contains(s.look("debris"));
+        boolean animated = s.look("body").isEmpty() ? like.animated : body == ModParticles.FLAME;
+        return new ElementLook(like.id, body, particle(s.look("debris"), like.debris), particle(s.look("accent"), like.accent),
+                particle(s.look("decal"), like.decal), glows, debrisGlows, like.debrisGravity, like.bodyRise, animated, like.pull,
+                sound(s.castSound(), like.castSound), sound(s.impactSound(), like.impactSound), like.castPitch, like.impactPitch);
+    }
+
+    /** Particles that are stuff rather than light (drawn without the additive glow). */
+    private static final java.util.Set<String> SOLID = java.util.Set.of("rock", "splatter", "puff", "leaf", "crack", "droplet");
+
+    private static RegistryObject<LodestoneWorldParticleType> particle(String name, RegistryObject<LodestoneWorldParticleType> fallback) {
+        return switch (name) {
+            case "droplet" -> ModParticles.DROPLET;
+            case "flame" -> ModParticles.FLAME;
+            case "ember" -> ModParticles.EMBER;
+            case "frost" -> ModParticles.FROST;
+            case "shard" -> ModParticles.SHARD;
+            case "rock" -> ModParticles.ROCK;
+            case "bubble" -> ModParticles.BUBBLE;
+            case "arc" -> ModParticles.ARC;
+            case "glyph" -> ModParticles.GLYPH;
+            case "rift" -> ModParticles.RIFT;
+            case "splatter" -> ModParticles.SPLATTER;
+            case "ripple" -> ModParticles.RIPPLE;
+            case "crack" -> ModParticles.CRACK;
+            case "puff" -> ModParticles.PUFF;
+            case "leaf" -> ModParticles.LEAF;
+            case "wisp" -> LodestoneParticleRegistry.WISP_PARTICLE;
+            case "spark" -> LodestoneParticleRegistry.SPARK_PARTICLE;
+            case "twinkle" -> LodestoneParticleRegistry.TWINKLE_PARTICLE;
+            default -> fallback;
+        };
+    }
+
+    private static Supplier<SoundEvent> sound(String id, Supplier<SoundEvent> fallback) {
+        ResourceLocation rl = id.isEmpty() ? null : ResourceLocation.tryParse(id);
+        if (rl == null) return fallback;
+        return () -> {
+            SoundEvent e = ForgeRegistries.SOUND_EVENTS.getValue(rl);
+            return e != null ? e : fallback.get();
+        };
+    }
+
+    private static ElementLook builtIn(String element) {
         return switch (element) {
             case "water" -> new ElementLook("water", ModParticles.DROPLET, ModParticles.DROPLET, ModParticles.BUBBLE, ModParticles.RIPPLE,
                     true, true, 0.9f, 0f, false, false,

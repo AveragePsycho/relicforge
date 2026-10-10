@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.rank;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.rite.Rite;
 import com.jams.relicforge.core.signature.SignatureText;
@@ -58,6 +59,6 @@ public final class StarfallCalamity implements CalamityKind {
     @Override
     public String name(SeededRandom rng, List<String> elements) {
         String lead = elements.isEmpty() ? "" : elements.get(0);
-        return rng.pick(List.of("Starfall of ", "the Falling Star of ", "the Sky's Fist of ")) + NOUN.getOrDefault(lead, "Ruin");
+        return rng.pick(List.of("Starfall of ", "the Falling Star of ", "the Sky's Fist of ")) + NOUN.getOrDefault(ElementBook.base(lead), "Ruin");
     }
 }

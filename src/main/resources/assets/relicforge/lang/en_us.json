@@ -2425,6 +2425,7 @@
   "message.relicforge.rune.not_here": "You can't carve here",
   "message.relicforge.rune.too_many_live": "You already keep %s arrays; scrape one bare first",
   "relicforge.element.verdant": "Verdant",
+  "relicforge.element.wind": "Wind",
   "death.attack.relicforge.verdant": "%1$s was strangled by vines",
   "death.attack.relicforge.verdant.player": "%1$s was strangled by %2$s's vines",
   "explain.relicforge.damage_type.verdant": "verdant",

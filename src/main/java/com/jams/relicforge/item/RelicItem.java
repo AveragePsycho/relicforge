@@ -1,5 +1,6 @@
 package com.jams.relicforge.item;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.client.ClientHooks;
@@ -390,7 +391,9 @@ public class RelicItem extends Item {
 
     /** Translation key per entry, falling back to a prettified id so new entries never show raw keys. */
     public static MutableComponent entry(AxisType axis, String id) {
-        return Component.translatableWithFallback("relicforge." + axis.id() + "." + id, pretty(id));
+        // A datapack element without a lang line goes by the name in its element block (rf206).
+        String fallback = axis == AxisType.ELEMENT ? ElementBook.name(id) : pretty(id);
+        return Component.translatableWithFallback("relicforge." + axis.id() + "." + id, fallback);
     }
 
     public static String pretty(String id) {

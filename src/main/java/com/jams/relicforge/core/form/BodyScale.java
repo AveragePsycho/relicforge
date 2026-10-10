@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.form;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.Set;
 
 /**
@@ -19,7 +20,7 @@ public final class BodyScale {
     public static final Set<String> GROWING = Set.of("earth", "force", "blood", "fire", "lightning", "necrotic", "verdant");
 
     public static boolean grows(java.util.List<String> elements) {
-        return elements.isEmpty() || GROWING.contains(elements.get(0));
+        return elements.isEmpty() || GROWING.contains(ElementBook.base(elements.get(0)));
     }
 
     public static double grown(int tier) {

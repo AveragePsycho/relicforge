@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.explain;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.axis.AxisPool;
 import com.jams.relicforge.core.axis.AxisType;
@@ -127,7 +128,7 @@ public final class PowerExplainer {
             default -> out.add(Line.of(Section.ROLE, "boon." + b));
         }
         for (String e : g.elements()) {
-            if (RIDERS.contains(e)) out.add(Line.of(Section.ROLE, "rider." + e));
+            if (RIDERS.contains(ElementBook.base(e))) out.add(Line.of(Section.ROLE, "rider." + ElementBook.base(e)));
         }
     }
 
@@ -500,7 +501,7 @@ public final class PowerExplainer {
         } else {
             out.add(Line.of(Section.DAMAGE, g.delivery().equals("touch") ? "damage.per_strike" : "damage.per_hit", num(perHit), type));
         }
-        if (g.elements().contains("verdant")) {
+        if (ElementBook.any(g.elements(), "verdant")) {
             // rf96: vines root what it hits; things grow where it strikes the ground.
             out.add(Line.of(Section.EFFECT, "element.verdant", secs(com.jams.relicforge.core.effect.VerdantRules.rootTicks(1, false)),
                     secs(com.jams.relicforge.core.effect.VerdantRules.IMMUNE_TICKS),
@@ -509,23 +510,9 @@ public final class PowerExplainer {
         }
     }
 
-    /** The damage type each element deals (see ElementStyle in the runtime). */
+    /** The damage type each element deals (see ElementStyle in the runtime; a datapack element may choose, rf206). */
     public static String damageType(String element) {
-        return switch (element) {
-            case "water" -> "slashing";
-            case "fire" -> "scalding";
-            case "ice" -> "cold";
-            case "earth" -> "piercing";
-            case "corrosive" -> "corrosive";
-            case "psychic" -> "psychic";
-            case "lightning" -> "shock";
-            case "blood" -> "hemorrhage";
-            case "void" -> "void";
-            case "spatial" -> "spatial";
-            case "necrotic" -> "necrotic";
-            case "verdant" -> "verdant";
-            default -> "kinetic";
-        };
+        return com.jams.relicforge.core.element.ElementBook.damageType(element);
     }
 
     // --- payloads ----------------------------------------------------------------------------

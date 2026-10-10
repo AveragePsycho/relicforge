@@ -1,5 +1,6 @@
 package com.jams.relicforge.rank;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.PayloadApplier;
 import com.jams.relicforge.cast.Targeting;
@@ -92,7 +93,7 @@ final class Starfall {
     /** Takes out a bowl of ground and schedules it to grow back (Earthworks). */
     private static void dig(CastContext ctx, Vec3 at, int crater) {
         ServerLevel level = ctx.level();
-        boolean fire = ctx.genome().elements().contains("fire");
+        boolean fire = ElementBook.any(ctx.genome().elements(), "fire");
         // The bowl is a sphere sunk a little below the strike, so its lip sits at ground level.
         Vec3 centre = at.add(0, crater * 0.45, 0);
         BlockPos c = BlockPos.containing(centre);

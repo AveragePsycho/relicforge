@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.visual;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,7 +37,7 @@ public final class LiquidShape {
     /** The relic's liquid, if it has one: the first liquid element wins. */
     public static Liquid of(List<String> elements) {
         for (String e : elements) {
-            switch (e) {
+            switch (ElementBook.base(e)) {
                 case "water" -> { return WATER; }
                 case "blood" -> { return BLOOD; }
                 case "corrosive" -> { return CORROSIVE; }

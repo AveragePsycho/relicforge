@@ -27,6 +27,7 @@ public final class RelicContent {
     public static synchronized void install(AxisPool newPool, SynergyTable newSynergies) {
         pool = newPool;
         synergies = newSynergies;
+        com.jams.relicforge.core.element.ElementBook.install(newPool); // datapack elements (rf206)
         generator = new RelicGenerator(newPool);
         fusion = new Fusion(newPool);
         evaluator = new ForgeEvaluator(newSynergies);

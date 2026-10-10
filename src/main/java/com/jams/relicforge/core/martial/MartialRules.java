@@ -1,5 +1,7 @@
 package com.jams.relicforge.core.martial;
 
+import com.jams.relicforge.core.element.ElementBook;
+
 /**
  * The fixed numbers behind the martial arts, in one place so the runtime and the explanation never disagree.
  * A whole cast's weapon multiplier and relic share live on {@link MartialArt}; here is how they split and what else
@@ -118,7 +120,7 @@ public final class MartialRules {
     public static final int WARCRY_TAUNT_TICKS = 120, WARCRY_EDGE_TICKS = 160;
     /** Elements that frighten instead of taunting. */
     public static boolean frightens(String element) {
-        return switch (element) {
+        return switch (ElementBook.base(element)) {
             case "psychic", "void", "necrotic", "blood" -> true;
             default -> false;
         };

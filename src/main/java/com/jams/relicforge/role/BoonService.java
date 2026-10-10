@@ -1,5 +1,6 @@
 package com.jams.relicforge.role;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.cast.ResourceKind;
 import com.jams.relicforge.core.role.BoonCue;
@@ -207,7 +208,7 @@ public final class BoonService {
 
     /** The working boon whose relic carries this element (its relic gives a rider its colours). */
     static RoleLoadout.Boon riderBoon(RoleLoadout l, String element) {
-        for (RoleLoadout.Boon b : l.boons().values()) if (b.elements().contains(element)) return b;
+        for (RoleLoadout.Boon b : l.boons().values()) if (ElementBook.any(b.elements(), element)) return b;
         return null;
     }
 

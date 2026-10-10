@@ -554,6 +554,17 @@ public final class DefaultAxisPool {
                 tags("area", "zone", "centered", "self_only", "multi", "toggle", "channel"), fx("teleport", "to", "behind"));
         composed(pool, "homeward", 3, tags("mobility"), none(), tags("toggle", "channel", "realm"),
                 fx("recall", "seconds", 30, "target", "self"));
+
+        // --- rf206: an element written as data (core.element.ElementBook) -----------------------------
+        // Wind moves like force (its leanings, rites, wings and calamities are force's) but has its own colour,
+        // particles, sounds and marks. A datapack adds an element the same way. Off by default (Jams, 2026-10-10):
+        // weight 0, so it never rolls until a pack gives it a weight.
+        element(pool, "wind", "Gusting", "Windswept", "Squalling");
+        AxisEntry wind = pool.require(AxisType.ELEMENT, "wind");
+        pool.replace(new AxisEntry(wind.id(), wind.axis(), 0, wind.minRarity(), wind.provides(), wind.requiresAny(), wind.excludes(),
+                wind.words()).withElement(new com.jams.relicforge.core.element.ElementSpec("force", "Wind",
+                0xCFEFE6, "", "minecraft:cloud", com.jams.relicforge.core.element.ElementSpec.roles("body", "wisp", "debris", "puff", "accent", "twinkle", "decal", "ripple"),
+                "minecraft:entity.phantom.flap", "minecraft:entity.player.attack.sweep", "Gusting", "Windburn", List.of())));
         return pool;
     }
 
@@ -571,7 +582,7 @@ public final class DefaultAxisPool {
         Set<String> provides = new java.util.HashSet<>(e.provides());
         provides.add(tag);
         p.replace(new AxisEntry(e.id(), e.axis(), e.weight(), e.minRarity(), provides, e.requiresAny(), e.excludes(), e.words(),
-                e.effects(), e.rules(), e.description(), e.projectile()));
+                e.effects(), e.rules(), e.description(), e.projectile(), e.element()));
     }
 
     /** A delivery that is nothing but a shot: fired from the hand like a bolt, flying as its tweak says. */

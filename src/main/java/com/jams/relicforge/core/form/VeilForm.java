@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.form;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.relic.Rarity;
 
 import java.util.List;
@@ -54,7 +55,7 @@ public enum VeilForm {
     /** The form a relic of these elements takes: its first element's, or shade when it has none that fits. */
     public static VeilForm of(List<String> elements) {
         for (String e : elements) {
-            for (VeilForm f : ALL) if (f.elements.contains(e)) return f;
+            for (VeilForm f : ALL) if (f.elements.contains(ElementBook.base(e))) return f;
         }
         return SHADE;
     }
@@ -65,7 +66,7 @@ public enum VeilForm {
 
     /** Whether damage of {@code element} ("" for plain physical damage) gets through this form. */
     public boolean hurtBy(String element) {
-        return element != null && bane.contains(element);
+        return element != null && bane.contains(ElementBook.base(element));
     }
 
     public String id() {

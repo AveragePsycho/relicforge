@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.vfx;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.ClientConfig;
 import com.jams.relicforge.core.visual.ColorMath;
@@ -61,7 +62,7 @@ public final class StarfallFx {
 
     /** The block a relic's meteor is made of: its barrier material, or a solid stand-in for the glassy ones. */
     static BlockState material(List<String> elements) {
-        String e = elements.isEmpty() ? "" : elements.get(0);
+        String e = elements.isEmpty() ? "" : ElementBook.base(elements.get(0));
         String id = switch (e) {
             case "ice" -> "minecraft:packed_ice";
             case "water" -> "minecraft:dark_prismarine";

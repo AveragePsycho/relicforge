@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.rank;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.rite.Rite;
 import com.jams.relicforge.core.signature.SignatureText;
@@ -35,7 +36,7 @@ public final class BlightCalamity implements CalamityKind {
 
     /** The blight of a relic's lead element. Every element has one; anything else spreads as plain stone. */
     public static Spread spread(String element) {
-        return switch (element) {
+        return switch (ElementBook.base(element)) {
             case "corrosive" -> new Spread("minecraft:air", Kind.EAT);
             case "ice" -> new Spread("minecraft:packed_ice", Kind.FREEZE);
             case "verdant" -> new Spread("minecraft:moss_block", Kind.COVER);

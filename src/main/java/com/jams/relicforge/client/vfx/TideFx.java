@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.vfx;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.client.ClientConfig;
 import com.jams.relicforge.core.visual.ColorMath;
 import net.minecraft.core.BlockPos;
@@ -28,7 +29,7 @@ final class TideFx {
 
     /** The wall's material: glassy for water and ice, the meteor's stuff otherwise. */
     static BlockState material(List<String> elements) {
-        String e = elements.isEmpty() ? "" : elements.get(0);
+        String e = elements.isEmpty() ? "" : ElementBook.base(elements.get(0));
         String id = switch (e) {
             case "water" -> "minecraft:light_blue_stained_glass";
             case "ice" -> "minecraft:ice";
