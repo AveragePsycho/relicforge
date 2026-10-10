@@ -141,6 +141,23 @@ public final class ModEntities {
                     .updateInterval(40)
                     .build(RelicForge.id("blight_flow").toString()));
 
+    /** A printed copy of a player who died in a territory (rf219): walks their routes, mines where they mined. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightCopy>> BLIGHT_COPY = ENTITIES.register("blight_copy",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightCopy>of(com.jams.relicforge.entity.BlightCopy::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f)
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("blight_copy").toString()));
+
+    /** A creature taken apart over a Siphon's bore (rf219): drawn as an exploded diagram, its pieces filed away. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightRendering>> BLIGHT_RENDERING = ENTITIES.register("blight_rendering",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightRendering>of(com.jams.relicforge.entity.BlightRendering::new, MobCategory.MISC)
+                    .sized(1f, 2f)
+                    .noSave()
+                    .fireImmune()
+                    .clientTrackingRange(6)
+                    .updateInterval(100)
+                    .build(RelicForge.id("blight_rendering").toString()));
+
     /** A tether post's filament (rf214): roots whoever it holds until its knot is struck. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightFilament>> BLIGHT_FILAMENT = ENTITIES.register("blight_filament",
             () -> EntityType.Builder.<com.jams.relicforge.entity.BlightFilament>of(com.jams.relicforge.entity.BlightFilament::new, MobCategory.MISC)
@@ -172,6 +189,7 @@ public final class ModEntities {
             event.put(BLIGHT_HEGEMON.get(), com.jams.relicforge.entity.BlightHegemon.createAttributes().build());
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(BLIGHT_TENDER.get(), com.jams.relicforge.entity.BlightTender.createAttributes().build());
+            event.put(BLIGHT_COPY.get(), com.jams.relicforge.entity.BlightCopy.createAttributes().build());
             event.put(BLIGHT_CONSTRUCT.get(), com.jams.relicforge.entity.BlightConstruct.createAttributes().build());
             event.put(BLIGHT_SENTRY.get(), com.jams.relicforge.entity.BlightSentry.createAttributes().build());
             event.put(DOPPELGANGER.get(), com.jams.relicforge.entity.Doppelganger.createAttributes().build());

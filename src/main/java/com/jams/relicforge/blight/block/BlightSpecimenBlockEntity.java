@@ -29,6 +29,9 @@ public class BlightSpecimenBlockEntity extends BlockEntity {
     private @Nullable UUID player;
     private final List<ItemStack> armour = new ArrayList<>();
     private int colour = 0x46F0C8;
+    /** A body in a wall (rf219): the way it faces out of the wall, and its Hive (for the beat it breathes on). */
+    private @Nullable net.minecraft.core.Direction facing;
+    private long hive;
 
     public BlightSpecimenBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.BLIGHT_SPECIMEN.get(), pos, state);
@@ -52,6 +55,23 @@ public class BlightSpecimenBlockEntity extends BlockEntity {
 
     public int colour() {
         return colour;
+    }
+
+    public @Nullable net.minecraft.core.Direction facing() {
+        return facing;
+    }
+
+    public long hive() {
+        return hive;
+    }
+
+    /** A body in a wall (rf219): a kind of creature fused into the wall's face toward {@code facing}. */
+    public void body(String kind, int colour, net.minecraft.core.Direction facing, long hive) {
+        if (facing == this.facing && hive == this.hive && kind.equals(this.kind) && colour == this.colour) return;
+        this.facing = facing;
+        this.hive = hive;
+        this.kind = "";
+        set(kind, "", null, List.of(), colour);
     }
 
     /** Holds a kind of creature. */
@@ -86,6 +106,8 @@ public class BlightSpecimenBlockEntity extends BlockEntity {
         for (ItemStack s : armour) a.add(s.save(new CompoundTag()));
         tag.put("Armour", a);
         tag.putInt("Colour", colour);
+        if (facing != null) tag.putString("Facing", facing.getName());
+        tag.putLong("Hive", hive);
     }
 
     @Override
@@ -97,6 +119,8 @@ public class BlightSpecimenBlockEntity extends BlockEntity {
         armour.clear();
         for (Tag t : tag.getList("Armour", Tag.TAG_COMPOUND)) armour.add(ItemStack.of((CompoundTag) t));
         colour = tag.contains("Colour") ? tag.getInt("Colour") : 0x46F0C8;
+        facing = tag.contains("Facing") ? net.minecraft.core.Direction.byName(tag.getString("Facing")) : null;
+        hive = tag.getLong("Hive");
     }
 
     @Override
@@ -111,6 +135,6 @@ public class BlightSpecimenBlockEntity extends BlockEntity {
 
     @Override
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).expandTowards(0, 1, 0).inflate(0.5);
+        return new AABB(worldPosition).expandTowards(0, 1, 0).inflate(1);
     }
 }

@@ -40,7 +40,9 @@ public enum Part {
     THORN(true),
     TETHER(true),
     /** A specimen case's lower block (rf217): what the Index keeps, turning inside it. */
-    SPECIMEN(true);
+    SPECIMEN(true),
+    /** Plating with one of what it ate fused into its face, breathing on the beat (rf219). */
+    BODY(true);
 
     /** Whether it is a built block (raised as a scaffold of truss first, then made what it is). */
     public final boolean built;

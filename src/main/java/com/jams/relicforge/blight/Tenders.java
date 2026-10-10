@@ -74,7 +74,7 @@ public final class Tenders {
     private Tenders() {}
 
     /** What a Tender is doing. */
-    public enum Type { NONE, REPAIR, SEAL, ATTACK, FETCH, STEAL, RENDER, SALVAGE, DELIVER, KIT, HOME, ASSEMBLE, WATCH }
+    public enum Type { NONE, REPAIR, SEAL, ATTACK, FETCH, STEAL, RENDER, SALVAGE, DELIVER, KIT, HOME, ASSEMBLE, WATCH, TAKE }
 
     /** A Tender's task (not saved: after a reload it starts idle and goes home). */
     public static final class Task {
@@ -98,7 +98,7 @@ public final class Tenders {
         /** What it is working on, so two aren't sent to the same thing. */
         Object key() {
             return switch (type) {
-                case REPAIR, SEAL, STEAL, KIT -> pos == null ? null : pos.asLong();
+                case REPAIR, SEAL, STEAL, KIT, TAKE -> pos == null ? null : pos.asLong();
                 case FETCH -> target;
                 case RENDER, SALVAGE -> salvage;
                 default -> null;
@@ -152,7 +152,7 @@ public final class Tenders {
         final List<Assembly> assemblies = new ArrayList<>();
         final List<Bridge> bridges = new ArrayList<>();
         final Set<Long> bridgeAsks = new HashSet<>();
-        long chestAt;
+        long chestAt, takeAt;
     }
 
     private static final Map<Long, State> STATES = new HashMap<>();
@@ -347,6 +347,30 @@ public final class Tenders {
                 BlightTender t = hire(level, h, awake, Tender.Kind.PORTER, chest, cap, wakes, strain);
                 if (t != null) t.task.set(Type.STEAL, chest);
             }
+        }
+        // What players built here, taken apart a block at a time and carried to the Index (rf219).
+        if (now >= st.takeAt && !h.placed.isEmpty()) {
+            st.takeAt = now + TAKE_EVERY;
+            int tries = 0, sent = 0;
+            var it = h.placed.iterator();
+            List<Long> gone = new ArrayList<>();
+            while (it.hasNext() && tries++ < 16 && sent < TAKE_AT_ONCE) {
+                long l = it.nextLong();
+                BlockPos p = BlockPos.of(l);
+                if (!level.isLoaded(p)) continue;
+                if (!takeable(level, p)) {
+                    gone.add(l);
+                    continue;
+                }
+                if (taken.contains(l) || level.getNearestPlayer(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 12, false) != null) continue;
+                BlightTender t = hire(level, h, awake, Tender.Kind.PORTER, p, cap, wakes, strain);
+                if (t == null) break;
+                t.task.set(Type.TAKE, p);
+                taken.add(l);
+                sent++;
+            }
+            for (long l : gone) h.placed.remove(l);
+            if (!gone.isEmpty()) hs.setDirty();
         }
         // Salvage crews: a Mender takes the dead apart, a Porter carries it off.
         st.salvage.removeIf(s -> now - s.at > 3600);
@@ -579,6 +603,7 @@ public final class Tenders {
             case ATTACK -> attacking(level, h, t, task);
             case FETCH -> fetching(level, h, t, task);
             case STEAL -> stealing(level, h, t, task);
+            case TAKE -> taking(level, h, t, task);
             case RENDER -> rendering(level, h, t, task);
             case SALVAGE -> salvaging(level, h, t, task);
             case DELIVER -> delivering(level, h, t, task);
@@ -762,6 +787,50 @@ public final class Tenders {
         t.task.set(Type.DELIVER, h.heart);
     }
 
+    /** How often a Hive sends Porters for player blocks, and how many at once (rf219). */
+    static final int TAKE_EVERY = 160, TAKE_AT_ONCE = 2;
+
+    /** Whether a logged player block is still there to take: not air or liquid, not its own, breakable, no full chest. */
+    static boolean takeable(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        if (s.isAir() || !s.getFluidState().isEmpty() && s.getCollisionShape(level, p).isEmpty() || HiveWorks.works(s)) return false;
+        if (s.getDestroySpeed(level, p) < 0) return false;
+        return !(level.getBlockEntity(p) instanceof Container con) || con.isEmpty();
+    }
+
+    private static void taking(ServerLevel level, Hives.Hive h, BlightTender t, Task task) {
+        if (!reach(t, task.pos, 2.2, 1.0)) {
+            if (t.stuck > 200) done(t);
+            return;
+        }
+        if (level.getNearestPlayer(t, 8) != null || !takeable(level, task.pos)) {
+            done(t);
+            return;
+        }
+        // It works the block loose for a moment first, then lifts it out whole.
+        t.worked++;
+        t.act(0.5f + 0.5f * (float) Math.sin(t.worked * 0.9));
+        if (t.worked % 5 == 0) level.destroyBlockProgress(t.getId(), task.pos, Math.min(9, t.worked / 3));
+        if (t.worked < 30) return;
+        level.destroyBlockProgress(t.getId(), task.pos, -1);
+        BlockState s = level.getBlockState(task.pos);
+        net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(task.pos);
+        if (be instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign) Echoes.readSign(level, h, sign);
+        List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(s, level, task.pos, be);
+        ItemStack carry = drops.isEmpty() ? new ItemStack(s.getBlock().asItem()) : drops.get(0);
+        for (int i = 1; i < drops.size(); i++) hoard(h, drops.get(i));
+        level.levelEvent(2001, task.pos, net.minecraft.world.level.block.Block.getId(s));
+        level.removeBlock(task.pos, false);
+        h.placed.remove(task.pos.asLong());
+        Hives.of(level).setDirty();
+        if (carry.isEmpty()) {
+            done(t);
+            return;
+        }
+        t.carry(carry);
+        t.task.set(Type.DELIVER, h.heart);
+    }
+
     private static void rendering(ServerLevel level, Hives.Hive h, BlightTender t, Task task) {
         Salvage s = task.salvage;
         if (s == null || !state(h).salvage.contains(s)) {
@@ -806,9 +875,14 @@ public final class Tenders {
         BlockPos to = h.heart;
         // Things taken go to the Index while it stands (rf216), to its court; remains still go to the Heart.
         BlockPos court = t.remains.isEmpty() ? HiveWorks.indexCourt(h) : null;
+        // Remains go to the Siphon (rf219), to be taken apart over its bore.
+        BlockPos pit = t.remains.isEmpty() ? null : HiveWorks.renderSpot(h);
         if (court != null) {
             to = court;
             near = 4.5;
+        } else if (pit != null) {
+            to = pit;
+            near = 6;
         }
         Vec3 c = Vec3.atBottomCenterOf(to);
         if (t.position().subtract(c).horizontalDistanceSqr() > near * near || Math.abs(t.getY() - c.y) > 10) {
@@ -823,9 +897,11 @@ public final class Tenders {
         if (!t.remains.isEmpty()) {
             h.food += t.remainsFood;
             h.ate(t.remains);
+            if (pit != null) HiveWorks.render(level, h, t.remains, new net.minecraft.nbt.CompoundTag());
             t.remains = "";
             t.remainsFood = 0;
         } else if (!s.isEmpty()) {
+            Echoes.readBook(level, h, s);
             hoard(h, s);
         }
         t.carry(ItemStack.EMPTY);

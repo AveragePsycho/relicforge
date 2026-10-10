@@ -48,10 +48,10 @@ public final class HiveWorks {
 
     /**
      * The Works' shapes' version: 1 the first (rf208), 2 with the defences (rf214: Ward pylons, thorn fields on the
-     * apron and terraces, mortars and ports, tether posts). A Work laid out with an older one is raised again by the
-     * builder (its ground too), not left to its Menders.
+     * apron and terraces, mortars and ports, tether posts), 3 with bodies in the Siphon's bore and the Foundry's frame
+     * (rf219). A Work laid out with an older one is raised again by the builder (its ground too), not left to its Menders.
      */
-    static final int SHAPES = 2;
+    static final int SHAPES = 3;
 
     /** Blocks the builder may set each sweep step (every 10 ticks), and cells it may look at per Work. */
     static final int PLACE = 12, LOOK = 400;
@@ -230,6 +230,36 @@ public final class HiveWorks {
         return h.heart.offset(s.x(), w.y + 1, s.z());
     }
 
+    /**
+     * Where the Hive takes creatures apart (rf219): over its Siphon's bore, or over its Refinery's tank when the Siphon
+     * isn't standing; null when neither is.
+     */
+    static BlockPos renderSpot(Hives.Hive h) {
+        HivePlan.Plan p = plan(h);
+        Work w = h.works.get(HivePlan.Kind.SIPHON);
+        if (w != null && w.ready()) {
+            HivePlan.Site s = p.site(HivePlan.Kind.SIPHON);
+            return h.heart.offset(s.x(), w.y + 4, s.z());
+        }
+        w = h.works.get(HivePlan.Kind.REFINERY);
+        if (w != null && w.ready()) {
+            HivePlan.Site s = p.site(HivePlan.Kind.REFINERY);
+            return h.heart.offset(s.x(), w.y + HivePlan.TANK_TOP + 2, s.z());
+        }
+        return null;
+    }
+
+    /** Takes a creature apart over the Siphon's bore (rf219), seen by whoever is near: {@code who} is a player's effigy or empty. */
+    static void render(ServerLevel level, Hives.Hive h, String kind, CompoundTag who) {
+        BlockPos at = renderSpot(h);
+        if (at == null || level.getNearestPlayer(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 96, false) == null) return;
+        com.jams.relicforge.entity.BlightRendering r = com.jams.relicforge.registry.ModEntities.BLIGHT_RENDERING.get().create(level);
+        if (r == null) return;
+        r.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        r.setup(kind, who, h.aspect.colour);
+        level.addFreshEntity(r);
+    }
+
     /** The top of the Mast's lens (rf216), where the Hive reaches out from (its Convergence filaments); null while it isn't standing. */
     static BlockPos mastTop(Hives.Hive h) {
         Work w = h.works.get(HivePlan.Kind.MAST);
@@ -259,13 +289,18 @@ public final class HiveWorks {
         List<BlockPos> out = new ArrayList<>();
         for (Work w : h.works.values()) {
             if (w.cut) continue; // a cut conduit starves the defences on it (rf216)
-            out.addAll(PARTS.computeIfAbsent(key(h, w) + ":" + part, k -> {
-                List<BlockPos> ps = new ArrayList<>();
-                for (Cell c : cells(level, h, w)) if (c.part == part) ps.add(h.heart.offset(c.x, c.y, c.z));
-                return List.copyOf(ps);
-            }));
+            out.addAll(parts(level, h, w, part));
         }
         return out;
+    }
+
+    /** One Work's blocks of a part. */
+    static List<BlockPos> parts(ServerLevel level, Hives.Hive h, Work w, Part part) {
+        return PARTS.computeIfAbsent(key(h, w) + ":" + part, k -> {
+            List<BlockPos> ps = new ArrayList<>();
+            for (Cell c : cells(level, h, w)) if (c.part == part) ps.add(h.heart.offset(c.x, c.y, c.z));
+            return List.copyOf(ps);
+        });
     }
 
     // --- growing ------------------------------------------------------------------------------------------------
@@ -484,6 +519,7 @@ public final class HiveWorks {
             case THORN -> ModBlocks.BLIGHT_THORN.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case TETHER -> ModBlocks.BLIGHT_TETHER.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case SPECIMEN -> ModBlocks.BLIGHT_SPECIMEN.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case BODY -> ModBlocks.BLIGHT_BODY.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case CUT, AIR -> Blocks.AIR.defaultBlockState();
         };
     }
@@ -508,7 +544,7 @@ public final class HiveWorks {
         return s.is(ModBlocks.BLIGHT_HEART.get()) || s.is(ModBlocks.BLIGHT_SEAL.get()) || s.is(ModBlocks.BLIGHT_KNOT.get())
                 || s.is(ModBlocks.BLIGHT_COCOON.get()) || s.is(ModBlocks.BLIGHT_SHIELD.get())
                 || (level.getBlockEntity(pos) != null && !s.is(ModBlocks.BLIGHT_ROTOR.get()) && !s.is(ModBlocks.BLIGHT_WARD.get()) && !s.is(ModBlocks.BLIGHT_TURRET.get())
-                    && !s.is(ModBlocks.BLIGHT_SPECIMEN.get()))
+                    && !s.is(ModBlocks.BLIGHT_SPECIMEN.get()) && !s.is(ModBlocks.BLIGHT_BODY.get()))
                 || s.getDestroySpeed(level, pos) < 0;
     }
 
@@ -527,7 +563,7 @@ public final class HiveWorks {
     static boolean works(BlockState s) {
         return BlightBlocks.fabric(s) || s.is(ModBlocks.BLIGHT_STRUT.get()) || s.is(ModBlocks.BLIGHT_GANTRY.get())
                 || s.is(ModBlocks.BLIGHT_PIPE.get()) || s.is(ModBlocks.BLIGHT_MEMBRANE.get()) || s.is(ModBlocks.BLIGHT_LENS.get())
-                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get()) || s.is(ModBlocks.BLIGHT_SPECIMEN.get()) || defence(s);
+                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get()) || s.is(ModBlocks.BLIGHT_SPECIMEN.get()) || s.is(ModBlocks.BLIGHT_BODY.get()) || defence(s);
     }
 
     /** Whether a block is one of the defences (rf214). */
@@ -641,6 +677,7 @@ public final class HiveWorks {
         }
         Work index = h.works.get(HivePlan.Kind.INDEX);
         if (index != null && index.stood && now % 200 == 0) specimens(level, h);
+        if (now % 200 == 100) bodies(level, h);
         if (index != null && index.ready() && !h.hoard.isEmpty()) {
             BlockPos c = indexCourt(h);
             if (c != null) level.sendParticles(dust(h), c.getX() + 0.5, c.getY() + 3.5, c.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
@@ -672,6 +709,36 @@ public final class HiveWorks {
         }
     }
 
+    /**
+     * Fills the bodies in its walls (rf219): each one of what it has eaten (by its place, so they differ along a wall;
+     * zombies, villagers and horses while it remembers nothing), facing out of the wall into the open.
+     */
+    private static void bodies(ServerLevel level, Hives.Hive h) {
+        List<String> kinds = h.remembered();
+        if (kinds.isEmpty()) kinds = List.of("minecraft:zombie", "minecraft:villager", "minecraft:horse");
+        for (Work w : h.works.values()) {
+            if (!w.stood) continue;
+            HivePlan.Site s = plan(h).site(w.kind);
+            BlockPos mid = h.heart.offset(s.x(), w.y, s.z());
+            for (BlockPos c : parts(level, h, w, Part.BODY)) {
+                if (!level.isLoaded(c) || !(level.getBlockEntity(c) instanceof com.jams.relicforge.blight.block.BlightSpecimenBlockEntity be)) continue;
+                Direction face = null;
+                double best = -1e9;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    if (!level.getBlockState(c.relative(d)).isAir()) continue;
+                    double toward = (mid.getX() - c.getX()) * d.getStepX() + (mid.getZ() - c.getZ()) * d.getStepZ();
+                    if (toward > best) {
+                        best = toward;
+                        face = d;
+                    }
+                }
+                if (face == null) continue;
+                String kind = kinds.get(Math.floorMod((int) (c.asLong() ^ (c.asLong() >>> 21)), kinds.size()));
+                be.body(kind, h.aspect.colour, face, h.id);
+            }
+        }
+    }
+
     /** A Hive has noticed someone (rf217): its Foundry starts printing something their size, if it is idle. */
     static void studyPrint(ServerLevel level, Hives.Hive h) {
         Work w = h.works.get(HivePlan.Kind.FOUNDRY);
@@ -700,7 +767,10 @@ public final class HiveWorks {
             level.sendParticles(dust(h), bed.getX() + 0.5, bed.getY() + up, bed.getZ() + 0.5, 24, 0.45, 0.05, 0.45, 0);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, bed.getX() + 0.5, bed.getY() + 8.5, bed.getZ() + 0.5, 6, 0.2, 3, 0.2, 0.1);
             level.playSound(null, bed, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.HOSTILE, 1, 0.6f);
-            if (w.printing == 0) {
+            if (w.printing == 0 && w.printType.startsWith(COPY)) {
+                printCopy(level, h, bed, w.printType.substring(COPY.length()));
+                w.printType = "";
+            } else if (w.printing == 0) {
                 Entity e = EntityType.byString(w.printType).map(t -> t.create(level)).orElse(null);
                 if (e instanceof Mob mob) {
                     mob.moveTo(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
@@ -722,12 +792,48 @@ public final class HiveWorks {
             return st != null && st.hive() == h.id && !(m instanceof com.jams.relicforge.entity.BlightTender);
         }).size();
         if (mine >= Math.max(2, Math.round(HivePlan.printCap(strain) * (1 - 0.25f * BlightLoad.tier())))) return; // fewer when strained (rf212)
+        // Now and then, someone who died here (rf219): a copy of them, if it has none walking yet.
+        CompoundTag fallen = uncopied(level, h);
+        if (fallen != null && level.getRandom().nextInt(3) == 0) {
+            w.printType = COPY + fallen.getUUID("Id");
+            w.printing = HivePlan.PRINT_TICKS;
+            level.playSound(null, bed, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2, 0.4f);
+            return;
+        }
         List<String> eaten = h.eaten();
         String type = eaten.isEmpty() ? List.of("minecraft:zombie", "minecraft:spider", "minecraft:skeleton").get(level.getRandom().nextInt(3))
                 : eaten.get(level.getRandom().nextInt(eaten.size()));
         w.printType = type;
         w.printing = HivePlan.PRINT_TICKS;
         level.playSound(null, bed, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2, 0.5f);
+    }
+
+    /** A Foundry print that is a copy of a fallen player (rf219): "copy:" and their id. */
+    static final String COPY = "copy:";
+
+    /** A fallen player with a route and no copy of them walking in the territory, or null. */
+    private static CompoundTag uncopied(ServerLevel level, Hives.Hive h) {
+        int r = h.radius() + 32;
+        List<com.jams.relicforge.entity.BlightCopy> walking = level.getEntitiesOfClass(com.jams.relicforge.entity.BlightCopy.class,
+                new AABB(h.heart).inflate(r, 64, r));
+        for (CompoundTag e : h.effigies) {
+            if (!e.hasUUID("Id") || e.getLongArray("Route").length == 0) continue;
+            java.util.UUID id = e.getUUID("Id");
+            if (walking.stream().noneMatch(c -> c.who().equals(id))) return e;
+        }
+        return null;
+    }
+
+    private static void printCopy(ServerLevel level, Hives.Hive h, BlockPos bed, String id) {
+        for (CompoundTag e : h.effigies) {
+            if (!e.hasUUID("Id") || !e.getUUID("Id").toString().equals(id)) continue;
+            com.jams.relicforge.entity.BlightCopy c = com.jams.relicforge.registry.ModEntities.BLIGHT_COPY.get().create(level);
+            if (c == null) return;
+            c.moveTo(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+            c.setup(e, h.id, h.aspect.colour);
+            if (level.addFreshEntity(c)) level.playSound(null, bed, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.5f, 0.5f);
+            return;
+        }
     }
 
     // --- coming down ------------------------------------------------------------------------------------------

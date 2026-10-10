@@ -4780,3 +4780,33 @@ Design: /mnt/project-files/blight/blight-works-design.md section 6. Not playtest
   (`studyPrint`).
 - Left for step 6: Porters taking player blocks, rendering creatures apart, bodies in the machinery, borrowed sounds,
   glyph writing, printed copies of players.
+
+## rf219: Blight Works step 6, part 2 (taking, echoes, rendering, bodies, copies)
+
+Design: /mnt/project-files/blight/blight-works-design.md sections 2 and 6. Not playtested.
+
+- **It hates what you build** (`blight/Echoes`): every block a player places in a territory with Works is logged
+  (`Hive.placed`, saved). Every 8 seconds up to 2 Porters go for logged blocks no player is within 12 of
+  (Tenders' TAKE task): they work it loose, lift it out and carry it to the Index's court (into the hoard). Chests
+  with things in them are left to the stealing task.
+- **It reads and listens**: signs it takes and books it hoards give it lines (`Hive.read`); footsteps, chest lids,
+  doors, gates and villagers give it sounds (`Hive.heard`). Core `Echo`.
+- **Borrowed sounds**: now and then a Work block by a player replays one, slowed and doubled a fifth up.
+- **Writing**: now and then, for one beat, a glyph wall by a player resolves into text cut up from what it read, or
+  a player's name (`BlightWritingPacket`, protocol 54; `client/blight/ClientWriting` draws it in nacre, letters
+  turning from the enchanting alphabet into real ones and back).
+- **Rendering**: remains go to the Siphon (or the Refinery) instead of the Heart; there a `BlightRendering` entity
+  takes the creature apart over the bore: lifted on threads, opened into an exploded diagram, pieces filed away
+  (limbs, head, body), a chime per piece fading out (core `Rendering`, `client/blight/RenderingRenderer`, any model
+  via `ModelAnatomy`). Players who die in a territory are rendered there too.
+- **Bodies in the machinery**: `blight_body` (plating with a body BE, reusing the specimen BE) lines the Siphon's bore
+  and the Foundry's frame (`Part.BODY`; `HiveWorks.SHAPES` 3 rebuilds old Works). Each holds one of what the Hive
+  ate, sunk half into the wall face, Salvaged structural, breathing on the beat.
+- **Printed copies**: the Hive learns where players walk, mine and stand (core `Pattern`); a player who dies there
+  takes their pattern into their effigy, and later the Foundry prints a `BlightCopy` of them: their armour, a
+  Salvaged default-skin body, walking their route, swinging at where they mined, standing where they stood. Never
+  attacks. It comes apart when its Hive dies.
+- Fix: player effigies in specimen cases now get the Salvaged look (player renderers carry the Blight layer).
+- `/relicforge blight echo render|write|sound|copy|take` shows each on demand.
+- Pictures: blight/works/rf219/ (rendering-apart.png, bodies-in-walls.png), from `tools/blight_salvage_preview/render.sh`.
+- Step 6 left from the design: echoes of villages and replicas of player builds (both lean on step 7's takeovers).

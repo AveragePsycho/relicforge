@@ -109,6 +109,10 @@ public final class RelicCommand {
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
                         .then(Commands.literal("works").executes(c -> blightWorks(c, false))
                                 .then(Commands.literal("all").executes(c -> blightWorks(c, true))))
+                        .then(Commands.literal("echo")
+                                .then(Commands.argument("what", StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("render", "write", "sound", "copy", "take"), b))
+                                        .executes(c -> blightEcho(c, StringArgumentType.getString(c, "what")))))
                         .then(Commands.literal("load")
                                 .executes(c -> blightLoad(c, null))
                                 .then(Commands.argument("tier", StringArgumentType.word())
@@ -508,6 +512,24 @@ public final class RelicCommand {
         for (var w : h.works()) b.append(" ").append(w.kind().name().toLowerCase(java.util.Locale.ROOT)).append(w.stood() ? "" : " (unfinished)");
         c.getSource().sendSuccess(() -> Component.literal("Set " + set + " blocks; Works:" + (b.length() == 0 ? " none" : b)), true);
         return set;
+    }
+
+    /**
+     * Step 6's echoes on demand (rf219): "render" takes a cow (or the mob you look at's kind) apart in front of you,
+     * "write" resolves the block you look at into writing for a beat, "sound" replays a heard sound by you, "take"
+     * sends Porters for logged player blocks now.
+     */
+    private static int blightEcho(CommandContext<CommandSourceStack> c, String what) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var level = player.serverLevel();
+        var h = com.jams.relicforge.blight.Hives.of(level).nearest(player.blockPosition());
+        if (h == null) {
+            c.getSource().sendFailure(Component.literal("No Hive here"));
+            return 0;
+        }
+        String said = com.jams.relicforge.blight.Echoes.debug(level, h, player, what);
+        c.getSource().sendSuccess(() -> Component.literal(said), false);
+        return 1;
     }
 
     /** The nearest Hive's Tenders (rf211): what they're doing; "swarm" has the Hive notice you; a kind wakes one by you. */
