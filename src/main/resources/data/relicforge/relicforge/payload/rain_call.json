@@ -1,0 +1,10 @@
+{
+  "order": 140,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["exotic", "sky"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "weather", "to": "rain", "seconds": 180, "target": "self"}
+  ]
+}

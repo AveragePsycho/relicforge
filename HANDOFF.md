@@ -4372,6 +4372,26 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf218: weather and time of day (sky primitives)
+
+Gap 7 of relic-powers/power-gaps.md (#6 in its table; Jams: "Onto the next"). Not playtested. Format in DESIGN.md
+(primitive list) and core.compose.Primitives.
+- **core.compose.SkyRules**: weather words, times of day (dawn 23000, noon 6000, dusk 12500, midnight 18000),
+  `nearest` / `next` moments, the eased `sweep`, `target`, validation (via AxisJson).
+- **effect.SkyWorks**: game rule `relicforgeSkyPowers` (registered from RelicForge via `init()`); players only;
+  weather in the Overworld only (setWeatherParameters with a timer a second past ours, then the old flags and what
+  was left of the old timers); time in any dimension without fixed time, set on every level like /time (3 s eased
+  sweep, hold by re-setting each tick, then back to `natural + elapsed` so the day count and moon come out right).
+  Lets go when the weather flags or day time drift from what it set (commands, sleeping). One call per game tick.
+  Actionbar messages when it can't (rule off, no weather, no sun). Cue: a spark column, ring and sound on a change.
+- Payloads (tag sky, never on toggle/channel, `target: self` so they fire on cast): rain_call, clear_skies
+  (Uncommon), stormcall, eclipse (midnight held 30 s), dawnbreak (lasting shift to dawn) (Rare). Demos pair
+  stormcall with Squall and eclipse with Nocturne.
+- Tests: SkyRulesTest.
+- In game to check: eclipse sweep smoothness and the return, sleeping during a hold (should let go), weather
+  restore after rain_call when it was already raining, multiplayer with the rule off.
+- Next gap: items (#7).
+
 ## rf213: modifiers and boons as rules (tweaks, data boons)
 
 Gap 6 of relic-powers/power-gaps.md (Jams: "Continue with the next step"). Not playtested. Format in DESIGN.md

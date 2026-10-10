@@ -908,7 +908,15 @@ only lands on you and allies, a weakness only on what you may harm), `guard` [sh
 share of your allies' blows within 24 blocks; never enough to kill you), `link` [mode, share, seconds, target]
 (`split`: share of your blows lands on the linked creature, at most 90% in all, an ally never dies of it;
 `echo`: a blow on one of your echo-linked creatures lands, by share, on each of the others within 32 blocks;
-moved blows are never moved again). None of these are saved. `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
+moved blows are never moved again). None of these are saved. The sky (rf218, core.compose.SkyRules,
+effect.SkyWorks): `weather` [to, seconds] (`clear`, `rain` or `thunder` over the Overworld for seconds, default 120,
+at most 600; then the weather from before comes back with what was left of its timer), `time` [to | hours, seconds]
+(the sun sweeps over 3 s to `dawn`, `noon`, `dusk` or `midnight`, or on by hours; with seconds (at most 300) it holds
+there and sweeps back to exactly where the day would be, without them the day runs on from there, always forward).
+Players only (a relic-bearing mob never touches the sky), one weather and one time call at a time (a newer one takes
+over), and anything else that changes the sky meanwhile (a command, a night slept through) wins. Game rule
+`relicforgeSkyPowers` (default true) turns both off. Give them `"target": "self"` to call the sky as the power is
+cast, hit or miss. `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
 relic's damage; seconds shrink to 40% on channel and toggle pulses. Unknown types load but do
 nothing, so newer packs still load on older versions.
 

@@ -912,6 +912,16 @@ public final class PowerExplainer {
             }
             case "teleport" -> Key.of("effect.teleport." + (Primitives.TELEPORT_TO.contains(e.str("to", "point")) ? e.str("to", "point") : "point"));
             case "recall" -> Key.of("effect.recall", secs(Primitives.seconds(e, 30, sus) * 20));
+            case "weather" -> Key.of("effect.weather." + (com.jams.relicforge.core.compose.SkyRules.WEATHER.contains(e.str("to", ""))
+                    ? e.str("to", "") : "clear"), num(e.num("seconds", 120)));
+            case "time" -> {
+                String to = e.str("to", "");
+                boolean word = com.jams.relicforge.core.compose.SkyRules.TIMES.containsKey(to);
+                Object when = word ? Key.of("time." + to) : Key.of(e.num("hours", 0) >= 0 ? "time.later" : "time.earlier",
+                        num(Math.abs(e.num("hours", 0))));
+                double hold = e.num("seconds", 0);
+                yield hold > 0 ? Key.of("effect.time.hold", when, num(hold)) : Key.of("effect.time.shift", when);
+            }
             case "resist" -> {
                 double share = Math.max(-1, Math.min(1, e.num("share", 1)));
                 Object what = either(com.jams.relicforge.core.compose.Conditions.words(e.params().get("damage")), PowerExplainer::damageWord);

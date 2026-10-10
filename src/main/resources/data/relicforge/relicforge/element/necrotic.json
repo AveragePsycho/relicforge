@@ -1,5 +1,5 @@
 {
-  "order": 232,
+  "order": 237,
   "weight": 10,
   "provides": ["element:necrotic"],
   "words": ["Gravebound", "Necrotic", "Deathly"]

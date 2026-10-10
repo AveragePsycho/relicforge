@@ -1,0 +1,213 @@
+package com.jams.relicforge.effect;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.SkyRules;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import javax.annotation.Nullable;
+
+/**
+ * The sky primitives of rf218 (rules in core.compose.SkyRules): {@code weather} sets the Overworld's weather for a
+ * while, then gives back what was there (with what was left of its timer); {@code time} sweeps the sun to a time of
+ * day or on by some hours over three seconds, and when it has {@code seconds} holds it there and then sweeps back
+ * to where the day would have been. One weather call and one time call at once: a newer one takes over, and still
+ * gives back the sky from before the first. If anything else changes the sky meanwhile (a command, a night slept
+ * through) the relic lets go and leaves it be. Players only; off with the game rule relicforgeSkyPowers. In memory
+ * only: a server that stops mid-call keeps the sky as it was set, and its timers end it as usual.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class SkyWorks {
+    private SkyWorks() {}
+
+    public static final GameRules.Key<GameRules.BooleanValue> RULE = GameRules.register("relicforgeSkyPowers",
+            GameRules.Category.UPDATES, GameRules.BooleanValue.create(true));
+
+    /** Loads the class, so the game rule is registered before worlds load. */
+    public static void init() {}
+
+    /** The Overworld's weather before the first call, and what the latest call set. */
+    private record Weather(boolean raining, boolean thundering, int clearTime, int rainTime, int thunderTime, long since,
+                           boolean setRain, boolean setThunder, long until) {}
+
+    /** A time call: where the day would be ({@code natural} + elapsed), where the sun is going, and when it lets go. */
+    private static final class Time {
+        long natural;      // the day time when the first call came, so natural + (now - since) is where it would be
+        long since;
+        long from, to;     // the sweep under way
+        int tick;
+        long holdUntil;    // game time the hold ends, or -1 for a lasting shift
+        boolean returning;
+        long last;         // the day time we set last tick
+    }
+
+    @Nullable private static Weather weather;
+    @Nullable private static Time time;
+    /** The game tick of the last weather and time call: a power that hits five creatures calls the sky once. */
+    private static long weatherCalled = Long.MIN_VALUE, timeCalled = Long.MIN_VALUE;
+
+    // --- casting -----------------------------------------------------------------------------------
+
+    /** Whether {@code ctx}'s caster may change the sky here; tells a player why not. */
+    private static boolean allowed(CastContext ctx, boolean weatherCall) {
+        ServerPlayer p = ctx.player();
+        if (p == null || ctx.caster() != p) return false; // a bearer's relic never touches the world's sky
+        ServerLevel level = ctx.level();
+        String why = null;
+        if (!level.getGameRules().getBoolean(RULE)) why = "off";
+        else if (weatherCall && level != level.getServer().overworld()) why = "weather";
+        else if (!weatherCall && level.dimensionType().hasFixedTime()) why = "time";
+        if (why == null) return true;
+        p.displayClientMessage(Component.translatable("message.relicforge.sky." + why), true);
+        return false;
+    }
+
+    public static void weather(CastContext ctx, EffectSpec e, int ticks) {
+        if (ctx.level().getGameTime() == weatherCalled || !allowed(ctx, true)) return;
+        ServerLevel level = ctx.level();
+        weatherCalled = level.getGameTime();
+        ServerLevelData data = (ServerLevelData) level.getLevelData();
+        String to = e.str("to", "clear");
+        boolean rain = !to.equals("clear"), thunder = to.equals("thunder");
+        long now = level.getGameTime();
+        int length = Math.max(20, Math.min(ticks, (int) (SkyRules.MAX_WEATHER_SECONDS * 20)));
+        boolean fresh = weather == null;
+        Weather w = fresh
+                ? new Weather(data.isRaining(), data.isThundering(), data.getClearWeatherTime(), data.getRainTime(), data.getThunderTime(),
+                        now, rain, thunder, now + length)
+                : new Weather(weather.raining, weather.thundering, weather.clearTime, weather.rainTime, weather.thunderTime, weather.since,
+                        rain, thunder, Math.max(weather.until, now + length));
+        boolean change = fresh ? rain != data.isRaining() || thunder != data.isThundering() : rain != weather.setRain || thunder != weather.setThunder;
+        weather = w;
+        int left = (int) (w.until - now) + 20; // a little past ours, so vanilla's own timer never turns it first
+        level.setWeatherParameters(rain ? 0 : left, rain ? left : 0, rain, thunder);
+        LivingCue.call(ctx, change ? (thunder ? Cue.THUNDER : rain ? Cue.RAIN : Cue.CLEAR) : null);
+    }
+
+    public static void time(CastContext ctx, EffectSpec e, int holdTicks) {
+        if (ctx.level().getGameTime() == timeCalled || !allowed(ctx, false)) return;
+        ServerLevel level = ctx.level();
+        timeCalled = level.getGameTime();
+        long now = level.getDayTime();
+        Time t = time != null ? time : new Time();
+        if (time == null) {
+            t.natural = now;
+            t.since = level.getGameTime();
+        }
+        t.from = now;
+        t.to = SkyRules.target(now, e, holdTicks <= 0);
+        t.tick = 0;
+        t.returning = false;
+        long game = level.getGameTime();
+        t.holdUntil = holdTicks > 0 ? game + SkyRules.SWEEP_TICKS + Math.min(holdTicks, (int) (SkyRules.MAX_HOLD_SECONDS * 20)) : -1;
+        t.last = now;
+        time = t;
+        LivingCue.call(ctx, Math.abs(t.to - now) > 200 ? Cue.SUN : null);
+    }
+
+    // --- running -----------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void tick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        MinecraftServer server = event.getServer();
+        if (server == null) return;
+        ServerLevel overworld = server.overworld();
+        if (weather != null) tickWeather(overworld);
+        if (time != null) tickTime(server, overworld);
+    }
+
+    private static void tickWeather(ServerLevel level) {
+        Weather w = weather;
+        ServerLevelData data = (ServerLevelData) level.getLevelData();
+        if (data.isRaining() != w.setRain || data.isThundering() != w.setThunder) {
+            weather = null; // someone else turned the weather: theirs it is
+            return;
+        }
+        long now = level.getGameTime();
+        if (now < w.until && level.getGameRules().getBoolean(RULE)) return;
+        int elapsed = (int) Math.min(Integer.MAX_VALUE, now - w.since);
+        data.setRaining(w.raining);
+        data.setThundering(w.thundering);
+        data.setClearWeatherTime(left(w.clearTime, elapsed));
+        data.setRainTime(left(w.rainTime, elapsed));
+        data.setThunderTime(left(w.thunderTime, elapsed));
+        weather = null;
+    }
+
+    /** What's left of a vanilla weather timer after {@code elapsed}: 0 (vanilla rolls a new one) once it's run out. */
+    private static int left(int timer, int elapsed) {
+        return timer <= 0 ? 0 : Math.max(1, timer - elapsed);
+    }
+
+    private static void tickTime(MinecraftServer server, ServerLevel overworld) {
+        Time t = time;
+        long day = overworld.getDayTime();
+        boolean cycling = overworld.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
+        if (day < t.last || day > t.last + (cycling ? 1 : 0) + SkyRules.DRIFT) {
+            time = null; // a command or a night slept through moved the sun: the relic lets go
+            return;
+        }
+        long game = overworld.getGameTime();
+        long set;
+        if (t.tick < SkyRules.SWEEP_TICKS) {
+            set = SkyRules.sweep(t.from, t.to, ++t.tick, SkyRules.SWEEP_TICKS);
+        } else if (t.returning || t.holdUntil < 0) {
+            time = null; // swept back (or a lasting shift): the day runs on from here
+            return;
+        } else if (game < t.holdUntil && overworld.getGameRules().getBoolean(RULE)) {
+            set = t.to; // held
+        } else {
+            // Back to exactly where the day would be by now, so the day count (and the moon) comes out right.
+            t.from = t.to;
+            t.to = t.natural + (cycling ? game - t.since : 0);
+            t.tick = 0;
+            t.returning = true;
+            set = t.from;
+        }
+        for (ServerLevel l : server.getAllLevels()) l.setDayTime(set);
+        t.last = set;
+    }
+
+    // --- cues --------------------------------------------------------------------------------------
+
+    private enum Cue { CLEAR, RAIN, THUNDER, SUN }
+
+    /** A column of the relic's sparks into the sky and a sound for the change; nothing when the sky already was so. */
+    private static final class LivingCue {
+        static void call(CastContext ctx, @Nullable Cue cue) {
+            if (cue == null) return;
+            Vec3 feet = ctx.caster().position();
+            Visuals.line(ctx, feet.add(0, 1, 0), feet.add(0, 28, 0), 3);
+            Visuals.ring(ctx, feet.add(0, 0.1, 0), 2.5);
+            ServerLevel level = ctx.level();
+            switch (cue) {
+                case CLEAR -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0f, 1.2f);
+                case RAIN -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.WEATHER, 1.0f, 0.8f);
+                case THUNDER -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 1.2f, 0.7f);
+                case SUN -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0f, 0.6f);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) {
+        weather = null;
+        time = null;
+        weatherCalled = timeCalled = Long.MIN_VALUE;
+    }
+}

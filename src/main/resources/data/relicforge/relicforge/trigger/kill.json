@@ -1,5 +1,5 @@
 {
-  "order": 301,
+  "order": 306,
   "weight": 7,
   "provides": ["trigger:kill"],
   "words": ["Reaping", "Gloating", "Victor's"]
