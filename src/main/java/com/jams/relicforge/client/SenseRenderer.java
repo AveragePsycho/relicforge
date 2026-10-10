@@ -34,7 +34,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Ore sense and life sense: outlines drawn through walls, seen only by the wearer. Ores are tinted
+ * Ore sense and life sense, and reveals (rf225, client.form.ClientReveal): outlines drawn through walls, seen only by the wearer. Ores are tinted
  * by what they hold; creatures red if hostile, green if not, white for players. Ores are scanned
  * every half second; creatures are drawn where they are each frame.
  */
@@ -61,13 +61,17 @@ public final class SenseRenderer {
             return;
         }
         RoleLoadout l = ClientCoreState.loadout();
-        if (!l.has("ore_sense")) {
+        // rf225: a reveal of ores or blocks (client.form.ClientReveal) scans beside ore sense.
+        var reveal = com.jams.relicforge.client.form.ClientReveal.scan();
+        boolean oreSense = l.has("ore_sense");
+        if (!oreSense && reveal == null) {
             ores = List.of();
             return;
         }
-        if (player.tickCount % SCAN_EVERY != 0) return;
-        int r = (int) Math.ceil(l.magnitude("ore_sense"));
-        double r2 = l.magnitude("ore_sense") * l.magnitude("ore_sense");
+        if (player.tickCount % SCAN_EVERY != 0 && !com.jams.relicforge.client.form.ClientReveal.takeRescan()) return;
+        double oreR = oreSense ? l.magnitude("ore_sense") : 0, revealR = reveal != null ? reveal.radius() : 0;
+        int r = (int) Math.ceil(Math.max(oreR, revealR));
+        double r2 = Math.max(oreR, revealR) * Math.max(oreR, revealR);
         BlockPos center = player.blockPosition();
         Level level = player.level();
         List<Ore> found = new ArrayList<>();
@@ -75,11 +79,16 @@ public final class SenseRenderer {
         for (int dx = -r; dx <= r; dx++) {
             for (int dy = -r; dy <= r; dy++) {
                 for (int dz = -r; dz <= r; dz++) {
-                    if (dx * dx + dy * dy + dz * dz > r2) continue;
+                    int d2 = dx * dx + dy * dy + dz * dz;
+                    if (d2 > r2) continue;
                     p.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
                     BlockState s = level.getBlockState(p);
-                    if (!s.is(Tags.Blocks.ORES)) continue;
-                    found.add(new Ore(p.immutable(), oreColor(s)));
+                    if (s.isAir()) continue;
+                    if (oreSense && d2 <= oreR * oreR && s.is(Tags.Blocks.ORES)) {
+                        found.add(new Ore(p.immutable(), oreColor(s)));
+                    } else if (reveal != null && d2 <= revealR * revealR && reveal.matches(s)) {
+                        found.add(new Ore(p.immutable(), reveal.ores() ? oreColor(s) : reveal.color() & 0xFFFFFF));
+                    }
                 }
             }
         }
@@ -116,7 +125,9 @@ public final class SenseRenderer {
         // rf122: a metamorph's many eyes see the living too.
         boolean eyes = com.jams.relicforge.client.shape.ClientShapes.seesLife();
         boolean life = l.has("life_sense") || eyes;
-        if (ores.isEmpty() && !life) return;
+        // rf225: a reveal of creatures (client.form.ClientReveal) sees some or all of them, as far as it reaches.
+        var reveal = com.jams.relicforge.client.form.ClientReveal.sight();
+        if (ores.isEmpty() && !life && reveal == null) return;
 
         Vec3 cam = event.getCamera().getPosition();
         // The view is built from the camera here rather than taken from the event: at AFTER_LEVEL the
@@ -128,23 +139,28 @@ public final class SenseRenderer {
         MultiBufferSource.BufferSource buffers = BUFFERS;
         VertexConsumer lines = buffers.getBuffer(RelicRenderTypes.SEE_THROUGH_LINES);
 
-        double oreRange = Math.max(1, l.magnitude("ore_sense"));
+        var scan = com.jams.relicforge.client.form.ClientReveal.scan();
+        double oreRange = Math.max(1, Math.max(l.magnitude("ore_sense"), scan != null ? scan.radius() : 0));
         for (Ore o : ores) {
             double d = Math.sqrt(o.pos().distToCenterSqr(cam));
             float a = (float) Math.max(0.25, 0.9 - 0.6 * d / oreRange);
             box(pose, lines, new AABB(o.pos()).deflate(0.06).move(cam.reverse()), o.color(), a);
         }
 
-        if (life) {
-            double range = Math.max(l.has("life_sense") ? l.magnitude("life_sense") : 0,
+        if (life || reveal != null) {
+            double lifeRange = Math.max(l.has("life_sense") ? l.magnitude("life_sense") : 0,
                     eyes ? com.jams.relicforge.core.shape.ShapeRules.SIGHT_RANGE : 0);
+            double revealRange = reveal != null ? reveal.radius() : 0;
+            double range = Math.max(lifeRange, revealRange);
             float pt = event.getPartialTick();
             for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range),
-                    e -> e != player && e.isAlive() && !e.isSpectator() && e.distanceToSqr(player) <= range * range)) {
+                    e -> e != player && e.isAlive() && !e.isSpectator())) {
+                double d2 = e.distanceToSqr(player);
+                if (d2 > lifeRange * lifeRange && (reveal == null || d2 > revealRange * revealRange || !reveal.sees(e))) continue;
                 Vec3 at = e.getPosition(pt);
                 AABB box = e.getBoundingBox().move(at.subtract(e.position()));
                 int color = e instanceof Player ? 0xFFFFFF : e instanceof Enemy ? 0xFF3B3B : 0x52E07A;
-                double d = Math.sqrt(e.distanceToSqr(player));
+                double d = Math.sqrt(d2);
                 box(pose, lines, box.move(cam.reverse()), color, (float) Math.max(0.3, 0.95 - 0.6 * d / range));
             }
         }

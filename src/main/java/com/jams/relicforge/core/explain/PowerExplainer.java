@@ -915,6 +915,32 @@ public final class PowerExplainer {
             }
             case "teleport" -> Key.of("effect.teleport." + (Primitives.TELEPORT_TO.contains(e.str("to", "point")) ? e.str("to", "point") : "point"));
             case "recall" -> Key.of("effect.recall", secs(Primitives.seconds(e, 30, sus) * 20));
+            // rf225: senses and illusions.
+            case "reveal" -> {
+                String what = com.jams.relicforge.core.compose.IllusionRules.what(e);
+                String secs = num(e.num("seconds", 10)), r = num(com.jams.relicforge.core.compose.IllusionRules.radius(e));
+                if (!what.equals("blocks")) {
+                    yield Key.of("effect.reveal." + (com.jams.relicforge.core.compose.IllusionRules.REVEAL.contains(what) ? what : "creatures"), secs, r);
+                }
+                List<String> blocks = com.jams.relicforge.core.compose.IllusionRules.blocks(e);
+                if (blocks.isEmpty()) yield Key.of("effect.reveal.creatures", secs, r);
+                String first = blocks.get(0);
+                Object name = first.startsWith("#") ? Key.of("word.reveal_tag", new Literal(humane(first.substring(1))))
+                        : Key.of("word.reveal_block", blockName(first));
+                yield blocks.size() == 1 ? Key.of("effect.reveal.blocks", secs, name, r)
+                        : Key.of("effect.reveal.blocks_many", secs, name, String.valueOf(blocks.size() - 1), r);
+            }
+            case "scry" -> Key.of("effect.scry", num(e.num("seconds", 6)));
+            case "decoy" -> {
+                String where = e.target().equals("self") ? "self" : "point";
+                int hits = Math.max(1, e.integer("hits", 1));
+                String secs = num(e.num("seconds", 8)), r = num(e.num("radius", 10));
+                yield hits == 1 ? Key.of("effect.decoy." + where, secs, r) : Key.of("effect.decoy." + where + ".hits", secs, r, String.valueOf(hits));
+            }
+            case "images" -> {
+                int count = Math.max(1, e.integer("count", 3));
+                yield Key.of(count == 1 ? "effect.images.one" : "effect.images", String.valueOf(count), num(e.num("seconds", 20)));
+            }
             // rf223: mob control and shapes.
             case "taunt" -> Key.of("effect.taunt", secs(Primitives.seconds(e, 6, sus) * 20));
             case "pacify" -> Key.of("effect.pacify", secs(Primitives.seconds(e, 30, sus) * 20));

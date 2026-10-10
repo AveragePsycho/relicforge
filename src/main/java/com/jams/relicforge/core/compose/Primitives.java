@@ -108,6 +108,13 @@ import java.util.Set;
  *   tame          [chance]                      a tameable creature hit (wolf, cat, parrot, horse) is the caster's
  *   shape         [entity, seconds, ignored_by] the caster (a player) looks like the creature named, and its kind
  *                                               (or the ids and #tags in ignored_by) leave them be until struck
+ * Senses and illusions (rf225; rules in core.compose.IllusionRules, runtime in effect.Illusions; players only):
+ *   reveal        [what, radius, seconds, blocks] the caster sees creatures, monsters, players, ores or the blocks
+ *                                               listed through walls (target self)
+ *   scry          [seconds]                     the caster sees through the eyes of the creature hit
+ *   decoy         [seconds, radius, hits]       a double of the caster draws the creatures hunting them (self or
+ *                                               point)
+ *   images        [count, seconds]              mirror images circle the caster; blows may strike one instead
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -134,7 +141,7 @@ public final class Primitives {
             "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare", "sense",
             "summon", "set_block", "attribute", "teleport", "recall", "resist", "guard", "link",
             "weather", "time", "steal", "transmute", "enchant", "repair", "give",
-            "taunt", "pacify", "tame", "shape");
+            "taunt", "pacify", "tame", "shape", "reveal", "scry", "decoy", "images");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

@@ -1,0 +1,10 @@
+{
+  "order": 163,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["defense"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "images", "count": 3, "seconds": 20, "target": "self"}
+  ]
+}

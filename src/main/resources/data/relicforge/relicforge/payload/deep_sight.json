@@ -1,0 +1,10 @@
+{
+  "order": 158,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["sense", "utility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "reveal", "what": "ores", "radius": 12, "seconds": 20, "target": "self"}
+  ]
+}

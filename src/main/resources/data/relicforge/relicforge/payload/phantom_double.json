@@ -1,0 +1,10 @@
+{
+  "order": 162,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["control"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "decoy", "seconds": 10, "radius": 12, "hits": 2, "target": "point"}
+  ]
+}

@@ -338,6 +338,12 @@ public final class EffectPrimitives {
             }
             case "teleport" -> com.jams.relicforge.effect.Anchors.teleport(ctx, e.str("to", "point"), target, point);
             case "recall" -> com.jams.relicforge.effect.Anchors.recall(ctx, ticks(ctx, e, 30));
+            // rf225: senses and illusions (core.compose.IllusionRules, effect.Illusions), players only.
+            case "reveal" -> com.jams.relicforge.effect.Illusions.reveal(ctx, e, (int) Math.round(e.num("seconds", 10) * 20));
+            case "scry" -> com.jams.relicforge.effect.Illusions.scry(ctx, target, (int) Math.round(e.num("seconds", 6) * 20));
+            case "decoy" -> com.jams.relicforge.effect.Illusions.decoy(ctx, e, e.target().equals("self") ? ctx.feet() : point,
+                    (int) Math.round(e.num("seconds", 8) * 20));
+            case "images" -> com.jams.relicforge.effect.Illusions.images(ctx, e, (int) Math.round(e.num("seconds", 20) * 20));
             // rf223: mob control and shapes (core.compose.MobRules, effect.Allegiance, effect.Guises).
             case "taunt" -> com.jams.relicforge.effect.Allegiance.taunt(ctx, e, target, ticks(ctx, e, 6));
             case "pacify" -> com.jams.relicforge.effect.Allegiance.pacify(ctx, e, target, ticks(ctx, e, 30));

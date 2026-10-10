@@ -933,7 +933,19 @@ their allies, pets and thralls; striking it ends the peace), `tame` [chance] (a 
 caster's), `shape` [entity, seconds (at most 600), ignored_by] (target `self`, players only: others see a stand-in of
 the creature walking, turning and flinching with them, Truesight sees through it; creatures of its kind, or the ids
 and `#tags` listed in ignored_by, leave them be until they strike one; the body, reach and hitbox stay theirs, so a
-payload gives a shape its gifts alongside; dying, changing dimension or logging out ends it). `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
+payload gives a shape its gifts alongside; dying, changing dimension or logging out ends it). Senses and illusions
+(rf225, core.compose.IllusionRules, effect.Illusions; players only): `reveal` [what `creatures` / `monsters` /
+`players` / `ores` / `blocks`, radius (at most 48, or 16 for ores and blocks), seconds (at most 60), blocks (ids and
+`#tags`, with `blocks` only)] (target `self`; outlines through walls only the caster sees, beside ore and life sense:
+creatures red, green or white, ores in their own colours, listed blocks in the relic's), `scry` [seconds (at most
+15)] (the caster's view goes into the creature hit, spider and enderman eyes included; they stand still and can't
+strike or use meanwhile; sneaking, being hurt, its death or 96 blocks between them ends it), `decoy` [seconds (at
+most 30), radius (at most 16), hits (1 to 5)] (target `self` or `point`: a double of the caster, in their skin, name
+and gear, stands there; mobs within radius hunting the caster, and monsters hunting no one, are held on it as a
+taunt holds them; hits blows from a creature or a shot break it, nothing else harms it; three at a time; Truesight
+doesn't see it), `images` [count (1 to 5), seconds (at most 60)] (target `self`: copies of the caster circle them,
+drawn to everyone; each blow from a creature or a shot has count in count + 1 odds of breaking the nearest image
+instead). `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
 relic's damage; seconds shrink to 40% on channel and toggle pulses. Unknown types load but do
 nothing, so newer packs still load on older versions.
 

@@ -654,6 +654,24 @@ public final class DefaultAxisPool {
         p(pool, "horde_mask", 2, Rarity.RARE, tags("exotic"),
                 fx("shape", "entity", "minecraft:zombie", "seconds", 90, "target", "self", "ignored_by",
                         List.of("minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager")));
+
+        // --- rf225: senses and illusions (core.compose.IllusionRules, effect.Illusions) --------------------
+        // Seeing through walls: what hunts you, what's in the stone, what's hoarded...
+        p(pool, "hunters_sight", 3, Rarity.UNCOMMON, tags("utility", "sense"),
+                fx("reveal", "what", "monsters", "radius", 32, "seconds", 15, "target", "self"));
+        p(pool, "deep_sight", 3, Rarity.UNCOMMON, tags("utility", "sense"),
+                fx("reveal", "what", "ores", "radius", 12, "seconds", 20, "target", "self"));
+        p(pool, "hoard_sense", 2, Rarity.RARE, tags("utility", "sense"),
+                fx("reveal", "what", "blocks", "radius", 16, "seconds", 20, "target", "self", "blocks",
+                        List.of("minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel", "#minecraft:shulker_boxes")));
+        // ...seeing through another's eyes...
+        p(pool, "clairvoyance", 2, Rarity.RARE, tags("utility", "exotic"), tags("self_only"), fx("scry", "seconds", 8));
+        // ...and being where you aren't.
+        p(pool, "sleight", 3, Rarity.UNCOMMON, tags("defense"),
+                fx("decoy", "seconds", 8, "radius", 10, "target", "self"),
+                fx("mob_effect", "effect", "minecraft:invisibility", "seconds", 6, "amplifier", 0, "target", "self"));
+        p(pool, "phantom_double", 2, Rarity.RARE, tags("control"), fx("decoy", "seconds", 10, "radius", 12, "hits", 2, "target", "point"));
+        p(pool, "mirror_image", 2, Rarity.RARE, tags("defense"), fx("images", "count", 3, "seconds", 20, "target", "self"));
         return pool;
     }
 

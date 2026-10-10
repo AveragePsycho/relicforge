@@ -4372,6 +4372,33 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf225: senses and illusions (reveal, scry, decoy, images)
+
+Gap #10 of relic-powers/power-gaps.md (Jams: "Onto the illusions and senses"). Not playtested. Format in DESIGN.md
+(primitive list) and core.compose.Primitives. The nav `sense` primitive stays as it was: survey and waymark read it.
+- **core.compose.IllusionRules**: caps, deflectChance (n / (n + 1)), imageOffset (shared by server and client so the
+  image that breaks is the one drawn nearest the blow), validation.
+- **reveal**: network.RevealPacket to the caster; **client.form.ClientReveal** keeps a creature sight and a block
+  scan apart (tags resolved to a block set once); client.SenseRenderer scans and draws them with ore/life sense.
+- **scry**: network.ScryPacket; **client.form.ClientScry** sets the camera entity, zeroes movement input, cancels
+  attack/use and the hand, ends on sneak (pressed after it starts), hurt, time, death, range or someone else moving
+  the camera. The server holds nothing.
+- **decoy**: entity.Doppelganger gains a synced DECOY flag and `makeDecoy(hits)` (goals cleared: float, look at
+  mobs, look around; only creature or projectile damage counts; saved as DecoyHits). effect.Illusions spawns it on
+  the ground, copies gear, name and health, and lures mobs with the new effect.Allegiance.lure (a taunt hold).
+  Max 3 per player. DoppelgangerRenderer skips decoys for Truesight.
+- **images**: effect.Illusions keeps counts in memory, LivingAttackEvent (HIGH) cancels a blow at n / (n + 1);
+  network.ImagesPacket (TRACKING_ENTITY_AND_SELF, StartTracking resend); **client.form.ClientImages** draws the
+  player again per image in RenderLevelStageEvent AFTER_ENTITIES through the entity dispatcher (so shapes and
+  forms show on images too). Protocol 56.
+- Payloads (never on toggle/channel): hunters_sight (monsters 32, 15 s), deep_sight (ores 12, 20 s), hoard_sense
+  (chests, barrels, shulker boxes 16, 20 s), clairvoyance (scry 8 s), sleight (decoy at your feet + 6 s
+  invisibility), phantom_double (decoy where it lands, 2 hits), mirror_image (3 images, 20 s). Demos for each.
+- Tests: IllusionRulesTest.
+- In game to check: images in first person (AFTER_ENTITIES pose and lighting), scrying a spider/enderman, a skeleton
+  shooting a decoy, decoys saved and reloaded, hoard_sense with a modded chest.
+- Next gap: healing over time and revive (#11).
+
 ## rf223: mob control and shapes (taunt, pacify, tame, shape)
 
 Gap #9 of relic-powers/power-gaps.md (Jams: "Great onto the next step"). Not playtested. Format in DESIGN.md

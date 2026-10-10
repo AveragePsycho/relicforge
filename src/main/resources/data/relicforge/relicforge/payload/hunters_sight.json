@@ -1,0 +1,10 @@
+{
+  "order": 157,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["sense", "utility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "reveal", "what": "monsters", "radius": 32, "seconds": 15, "target": "self"}
+  ]
+}
