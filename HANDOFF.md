@@ -4403,3 +4403,48 @@ throne_wall, crucible, spire, textures).
 - In game to check: plating panels on curved walls, membrane translucency sorting, rotor ring lighting, pipe flange
   on non-full faces, how busy plated floors read at distance.
 - Next: step 2, the Hive plan with the Apex, Siphon and Foundry.
+
+## rf208: the Blight's Works, step 2 (the Hive plan: Apex, Siphon, Foundry)
+
+Build order step 2 of project file blight/blight-works-design.md. Not playtested. Pictures of whole Hives on made-up
+rolling land, from the real models and textures: project files blight/works/rf208/ (s10_, s60_, s200_ = strain;
+hive, apex, siphon, foundry, plinth = the Apex's plinth cut open round the Heart).
+
+- **The plan (core/blight/works, pure, tested in HivePlanTest).** `HivePlan.plan(seed)` (seed = the Hive's id): a
+  symmetry order (3, 5, 6 or 7), a proportion and a turn. Every polygon is drawn with `Shape.fit` so a triangle and a
+  heptagon cover about the same ground, and `Shape.rim` so walls are closed. Works are `Shape`s of `Part`s (CUT and
+  AIR clear ground, FILL fills under a terrace, the rest are blocks), relative to their terrace floor.
+  - **Apex** over the Heart: an apron, a sealed polygonal plinth (pillars on the corners, glyph band, grilles low,
+    comb ring in the floor; the Heart's own cell is left alone), then a spine narrowing and turning as it climbs,
+    banded plating / truss / membrane with grilles every 7 and a pipe up its core. Height `24 + strain` (steps of 4,
+    up to 96); a gallery tier every 20 strain (up to 4); the Crown at 50 (rotors, lens, leaning prongs), a halo at 96.
+  - **Siphon** on spoke 0: a terrace with a lined bore 10 deep to a comb pool, leaning pylons to a collar, rotors, lens.
+  - **Foundry** on the spoke opposite: a ring frame of pillars with lenses, walls with membrane windows open toward
+    the Apex, a glyph print bed, a gantry ring, a rotor print head over the bed.
+  - **Conduits** (`HivePlan.conduit`): pipe cells from the apron's edge to the terrace's edge, every cell touching the
+    last, climbing in vertical steps. `HiveLayout` sets the plan on land: terrace height = median ground under it.
+- **The builder (blight/HiveWorks).** Every 10 ticks per loaded Hive: starts the next Work when `HivePlan.mayStart`
+  allows (Apex at once; Siphon once the Apex has stood; Foundry once the Siphon has and food >= 8), then sweeps each
+  Work's cells bottom up (12 blocks set, 400 cells looked at, per step). A missing block goes up as truss first, then
+  becomes what it is; CUT/AIR clear only natural ground (AIR also the Works' own leftovers), FILL only empty space.
+  Never touched: the Heart, seals, knots, cocoons, block entities, the unbreakable, and the Hold's shaft under the
+  Heart (`Holds.inShaft`). A sweep that sets nothing means the Work has stood; health = share of its blocks right at
+  the last sweep. It keeps sweeping, so broken blocks grow back. Conduits: struts down to the ground under them, a
+  trench over them. When the strain changes the Apex's shape (`HivePlan.apexStage`), what the old shape had and the
+  new hasn't recedes. Nothing is logged per block: cells are recomputed from the plan (cached per Hive).
+- **Jobs (every 40 ticks)** while a Work has stood and health >= 0.85 (`HivePlan.READY_HEALTH`): the Siphon gives the
+  Hive 1 food every 4800 ticks (ground particles rising up the bore); the Foundry, every 2400 ticks, if fewer than
+  `printCap(strain)` (6 + strain/8, up to 20) of the Hive's creatures are within 48, prints one over 200 ticks (light
+  building up the bed) of a kind it has eaten (else zombie/spider/skeleton) and blights it.
+- **Hives.java.** Hive saves its Works under "Works". New Overworld Hives grow on the surface (dry, firm, not too
+  steep, nothing built near; `surface()`), the Heart on the ground with no cave hall; other dimensions keep cave
+  pockets, and existing cave Hives get their Apex rising out of the rock. `raise()` is gone (old Hives' raised blocks
+  still come down with them). On collapse the Works recede top first with the veins; the receding loop now removes
+  any Works block (`HiveWorks.works`).
+- **Debug.** `/relicforge blight works` builds the nearest Hive's Works now as far as it may have them;
+  `/relicforge blight hives` lists each Hive's Works and their health.
+- **Offline.** `HIVE_ONLY=1 tools/blight_works_preview/plans.sh <out dir> 20 <seed>` dumps whole Hives
+  (PlanDump "hive" mode lays them on rolling land as the builder would) and draws them (hive_render.py).
+- **Not done yet / to watch in game:** tuning (Apex height per strain, Works distance; the design says Works sit at
+  fractions of the territory radius, this uses a fixed gap), the Apex on steep ground (the apron cuts in), trees cut
+  at the terrace leaving canopies, and sweep cost on a full-height Apex. Next: step 3, Tenders.

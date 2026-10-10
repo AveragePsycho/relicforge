@@ -1,0 +1,44 @@
+package com.jams.relicforge.core.blight.works;
+
+/**
+ * What one block of a Work is (part 4, the Works, step 2). The game turns each into a block of the Works' set; the
+ * first three are not blocks but what to do with the ground.
+ */
+public enum Part {
+    /** Clear natural ground to air (a terrace cut into a hill, a trench). Never touches anything built. */
+    CUT(false),
+    /** Open air inside a Work: clears natural ground and the Work's own blocks left over from an older shape. */
+    AIR(false),
+    /** Chitin, only where there is nothing solid already (a terrace filled out over a dip). */
+    FILL(false),
+    CHITIN(true),
+    PLATE(true),
+    PILLAR(true),
+    PILLAR_X(true),
+    PILLAR_Z(true),
+    GLYPH(true),
+    GRILLE(true),
+    TRUSS(true),
+    COMB(true),
+    PIPE(true),
+    MEMBRANE(true),
+    LENS(true),
+    ROTOR(true),
+    STRUT(true),
+    STRUT_X(true),
+    STRUT_Z(true),
+    GANTRY(true),
+    GANTRY_TOP(true);
+
+    /** Whether it is a built block (raised as a scaffold of truss first, then made what it is). */
+    public final boolean built;
+
+    Part(boolean built) {
+        this.built = built;
+    }
+
+    /** Whether the builder raises it through a truss scaffold first (built, and not the scaffold itself or plain chitin). */
+    public boolean scaffolded() {
+        return built && this != TRUSS && this != CHITIN;
+    }
+}

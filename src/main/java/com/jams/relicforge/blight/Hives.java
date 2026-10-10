@@ -90,9 +90,12 @@ public final class Hives extends SavedData {
         /** Veins it has grown, oldest first (they recede newest first). */
         final Deque<BlockPos> veins = new ArrayDeque<>();
         final List<BlockPos> cocoons = new ArrayList<>();
-        /** Shapes it has raised in its territory, and their blocks (they come down with it). */
+        /** Shapes it raised in its territory before it had a plan (rf193; Hives grown since build their Works instead), and their blocks. */
         int raised;
         final Deque<BlockPos> raisedBlocks = new ArrayDeque<>();
+        /** Its Works so far (rf208), in the order it builds them. */
+        final java.util.EnumMap<com.jams.relicforge.core.blight.works.HivePlan.Kind, HiveWorks.Work> works =
+                new java.util.EnumMap<>(com.jams.relicforge.core.blight.works.HivePlan.Kind.class);
         /** The kinds of creature it has eaten, newest first ({@link Amalgam#EATEN_KEEP} kept): what its Amalgams wear. */
         final Deque<String> eaten = new ArrayDeque<>();
         /** Its Hive Lord (null: none), when it may grow the next, and when its Lord was last seen (not saved). */
@@ -134,6 +137,10 @@ public final class Hives extends SavedData {
             return lord;
         }
 
+        public List<HiveWorks.Work> works() {
+            return List.copyOf(works.values());
+        }
+
         public boolean holds(double x, double y, double z) {
             return HiveGrowth.inside(x - heart.getX() - 0.5, y - heart.getY(), z - heart.getZ() - 0.5, radius());
         }
@@ -155,6 +162,9 @@ public final class Hives extends SavedData {
             t.put("Eaten", ate);
             if (lord != null) t.putUUID("Lord", lord);
             t.putLong("LordDue", lordDue);
+            ListTag ws = new ListTag();
+            for (HiveWorks.Work w : works.values()) ws.add(w.save());
+            t.put("Works", ws);
             return t;
         }
 
@@ -168,6 +178,10 @@ public final class Hives extends SavedData {
             for (Tag e : t.getList("Eaten", Tag.TAG_STRING)) h.eaten.addLast(e.getAsString());
             if (t.hasUUID("Lord")) h.lord = t.getUUID("Lord");
             h.lordDue = t.getLong("LordDue");
+            for (Tag w : t.getList("Works", Tag.TAG_COMPOUND)) {
+                HiveWorks.Work work = HiveWorks.Work.load((CompoundTag) w);
+                if (work != null) h.works.put(work.kind(), work);
+            }
             return h;
         }
     }
@@ -238,7 +252,10 @@ public final class Hives extends SavedData {
         Aspect aspect = Aspect.of(level.dimension().location().toString(), pos.getY(), !level.getFluidState(pos).isEmpty());
         RandomSource rng = level.getRandom();
         Hive h = new Hive(rng.nextLong(), pos.immutable(), aspect, Math.max(0, start), level.getGameTime(), 0);
-        chamber(level, h);
+        // Under the sky the Apex's plinth grows round the Heart (rf208); in a cave it gets its hall first.
+        if (level.canSeeSky(pos.above())) {
+            level.setBlock(pos, ModBlocks.BLIGHT_HEART.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect.ordinal()), 3);
+        } else chamber(level, h);
         Hives hs = of(level);
         hs.hives.add(h);
         hs.setDirty();
@@ -277,85 +294,6 @@ public final class Hives extends SavedData {
             }
         }
         level.setBlock(c, ModBlocks.BLIGHT_HEART.get().defaultBlockState().setValue(BlightBlocks.ASPECT, a), 3);
-    }
-
-    // --- its territory's structures ---------------------------------------------------------------------------
-
-    /**
-     * Now and then a Hive raises one of the Blight's shapes in its territory (rf193): spires, fractal rings, helices,
-     * arches and sponges on open ground, shards hanging from cave roofs. Only into open air, never near anything
-     * built; they come down with the Hive.
-     */
-    private static void raise(ServerLevel level, Hives hs, Hive h, int r) {
-        if (h.raised >= com.jams.relicforge.core.blight.Geometry.structures(r)) return;
-        RandomSource rng = level.getRandom();
-        double ang = rng.nextDouble() * Math.PI * 2, d = 6 + rng.nextDouble() * Math.max(1, r - 6);
-        int x = h.heart.getX() + (int) Math.round(Math.cos(ang) * d), z = h.heart.getZ() + (int) Math.round(Math.sin(ang) * d);
-        // The first standing place down from a little over the Heart, and the roof over it if there is one.
-        BlockPos ground = null;
-        for (int y = h.heart.getY() + 16; y >= h.heart.getY() - 16; y--) {
-            BlockPos p = new BlockPos(x, y, z);
-            if (!level.isLoaded(p)) return;
-            if (level.getBlockState(p).isAir() && level.getFluidState(p).isEmpty() && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) {
-                ground = p;
-                break;
-            }
-        }
-        if (ground == null || built(level, ground)) return;
-        BlockPos roof = null;
-        for (int y = 1; y <= 14; y++) {
-            BlockPos p = ground.above(y);
-            if (!level.getBlockState(p).isAir()) {
-                roof = p;
-                break;
-            }
-        }
-        com.jams.relicforge.core.random.SeededRandom geo = new com.jams.relicforge.core.random.SeededRandom(rng.nextLong());
-        int strain = h.strain(level.getGameTime());
-        List<com.jams.relicforge.core.blight.Geometry.Voxel> shape;
-        BlockPos at;
-        if (roof != null && roof.getY() - ground.getY() >= 6 && geo.chance(0.6)) {
-            shape = com.jams.relicforge.core.blight.Geometry.roll(com.jams.relicforge.core.blight.Geometry.Shape.SHARD, strain, geo);
-            at = roof.below();
-        } else {
-            shape = com.jams.relicforge.core.blight.Geometry.roll(com.jams.relicforge.core.blight.Geometry.pick(geo), strain, geo);
-            at = ground;
-        }
-        int turn = geo.nextInt(4);
-        List<BlockPos> place = new ArrayList<>();
-        int blocked = 0;
-        for (var v : shape) {
-            int vx = v.x(), vz = v.z();
-            for (int t = 0; t < turn; t++) {
-                int ox = vx;
-                vx = -vz;
-                vz = ox;
-            }
-            BlockPos p = at.offset(vx, v.y(), vz);
-            if (!level.isLoaded(p)) return;
-            BlockState s = level.getBlockState(p);
-            if (s.isAir() || (s.canBeReplaced() && s.getFluidState().isEmpty())) place.add(p);
-            else blocked++;
-        }
-        // Mostly in the clear, or not at all (a shape half sunk in a hill reads as noise).
-        if (place.isEmpty() || blocked > shape.size() / 5) return;
-        BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, h.aspect.ordinal());
-        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
-        for (var v : shape) {
-            int vx = v.x(), vz = v.z();
-            for (int t = 0; t < turn; t++) {
-                int ox = vx;
-                vx = -vz;
-                vz = ox;
-            }
-            BlockPos p = at.offset(vx, v.y(), vz);
-            if (!place.contains(p)) continue;
-            level.setBlock(p, v.lit() ? comb : chitin, 2);
-            h.raisedBlocks.addLast(p.immutable());
-        }
-        h.raised++;
-        hs.setDirty();
-        level.playSound(null, at, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2, 0.4f);
     }
 
     // --- the Heart -------------------------------------------------------------------------------------------
@@ -501,6 +439,7 @@ public final class Hives extends SavedData {
         // Newest veins first.
         for (BlockPos p : h.veins) hs.receding.addFirst(p);
         for (BlockPos p : h.raisedBlocks) hs.receding.addFirst(p);
+        HiveWorks.collapse(level, hs, h);
         // The Hives round it weaken: the front gets weaker where you fight it.
         for (Hive o : hs.hives) {
             if (o.heart.distSqr(h.heart) <= (double) HiveGrowth.REGION * HiveGrowth.REGION) o.start = Math.max(0, o.start - 5);
@@ -594,9 +533,15 @@ public final class Hives extends SavedData {
             BlockPos p = hs.receding.pollFirst();
             if (level.isLoaded(p)) {
                 BlockState b = level.getBlockState(p);
-                if (b.is(ModBlocks.BLIGHT_VEIN.get()) || b.is(ModBlocks.BLIGHT_CHITIN.get()) || b.is(ModBlocks.BLIGHT_COMB.get())) level.removeBlock(p, false);
+                if (b.is(ModBlocks.BLIGHT_VEIN.get()) || HiveWorks.works(b)) level.removeBlock(p, false);
             }
             hs.setDirty();
+        }
+        if (now % 10 == 5) {
+            // Their Works go up a few blocks at a time.
+            for (Hive h : List.copyOf(hs.hives)) {
+                if (level.isLoaded(h.heart) && level.getBlockState(h.heart).is(ModBlocks.BLIGHT_HEART.get())) HiveWorks.build(level, hs, h, now);
+            }
         }
         if (now % 40 == 0) {
             for (Hive h : List.copyOf(hs.hives)) {
@@ -614,7 +559,7 @@ public final class Hives extends SavedData {
     private static void tick(ServerLevel level, Hives hs, Hive h, long now) {
         int strain = h.strain(now), r = h.radius();
         veins(level, hs, h, r);
-        if (now % 400 == 0) raise(level, hs, h, r);
+        HiveWorks.jobs(level, hs, h, now, strain);
         lordTick(level, hs, h, strain, now);
         double reach = r + HiveGrowth.STRAY + 16;
         for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(reach, HiveGrowth.HEIGHT, reach))) {
@@ -800,8 +745,9 @@ public final class Hives extends SavedData {
             if (dd < (double) HiveGrowth.REGION * HiveGrowth.REGION) near++;
         }
         if (near >= level.getGameRules().getInt(MAX)) return null;
+        if (level.dimension() == Level.OVERWORLD) return surface(level, x, z);
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-        if (level.dimension() != Level.OVERWORLD) top = Math.min(top, nearY + 24);
+        top = Math.min(top, nearY + 24);
         for (int y = top - HiveGrowth.SEED_DEPTH; y > level.getMinBuildHeight() + 6; y--) {
             BlockPos p = new BlockPos(x, y, z);
             if (!level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir()) continue;
@@ -810,6 +756,28 @@ public final class Hives extends SavedData {
             return p;
         }
         return null;
+    }
+
+    /**
+     * In the Overworld a Hive grows on the surface, where its Works can stand (rf208): dry, firm ground, not too steep
+     * round it, nothing built near. The Heart sits on the ground; the Apex's plinth grows round it.
+     */
+    private static BlockPos surface(ServerLevel level, int x, int z) {
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos p = new BlockPos(x, top, z);
+        if (!level.getFluidState(p.below()).isEmpty() || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) return null;
+        int lo = top, hi = top;
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4;
+            int qx = x + (int) Math.round(Math.cos(a) * 12), qz = z + (int) Math.round(Math.sin(a) * 12);
+            if (!level.isLoaded(new BlockPos(qx, top, qz))) return null;
+            int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, qx, qz);
+            if (!level.getFluidState(new BlockPos(qx, h - 1, qz)).isEmpty()) return null;
+            lo = Math.min(lo, h);
+            hi = Math.max(hi, h);
+        }
+        if (hi - lo > 8 || built(level, p)) return null;
+        return p;
     }
 
     /** Whether anything with a block entity (chests, furnaces, beds) is within 12 blocks: someone's been here. */
@@ -838,6 +806,12 @@ public final class Hives extends SavedData {
         for (long p : tag.getLongArray("Receding")) hs.receding.add(BlockPos.of(p));
         hs.unlocked = tag.getBoolean("Unlocked");
         return hs;
+    }
+
+    /** Queues a block to come down (a dead Hive's, or what a regrown Work no longer has). */
+    void recede(BlockPos p) {
+        receding.addFirst(p.immutable());
+        setDirty();
     }
 
     /** Debug: feeds the Hive. */
