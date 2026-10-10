@@ -438,6 +438,11 @@ public final class HiveWorks {
                     BlockState want = block(c.part, aspect);
                     if (same(s, want)) {
                         w.right++;
+                        // A pipe laid before rf222's joins re-joins its neighbours as the builder passes.
+                        if (s.getBlock() instanceof com.jams.relicforge.blight.block.BlightPipeBlock pb) {
+                            BlockState j = pb.joined(level, pos, s);
+                            if (j != s) level.setBlock(pos, j, 2);
+                        }
                         if (w.stood) Tenders.fixed(h, pos);
                         continue;
                     }
@@ -498,6 +503,7 @@ public final class HiveWorks {
             case PILLAR_Z -> pillar(Direction.Axis.Z, aspect);
             case GLYPH -> ModBlocks.BLIGHT_GLYPH.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case GRILLE -> ModBlocks.BLIGHT_GRILLE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case VENT -> ModBlocks.BLIGHT_VENT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case TRUSS -> ModBlocks.BLIGHT_TRUSS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case COMB -> ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case PIPE -> ModBlocks.BLIGHT_PIPE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
@@ -563,7 +569,7 @@ public final class HiveWorks {
     static boolean works(BlockState s) {
         return BlightBlocks.fabric(s) || s.is(ModBlocks.BLIGHT_STRUT.get()) || s.is(ModBlocks.BLIGHT_GANTRY.get())
                 || s.is(ModBlocks.BLIGHT_PIPE.get()) || s.is(ModBlocks.BLIGHT_MEMBRANE.get()) || s.is(ModBlocks.BLIGHT_LENS.get())
-                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get()) || s.is(ModBlocks.BLIGHT_SPECIMEN.get()) || s.is(ModBlocks.BLIGHT_BODY.get()) || defence(s);
+                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get()) || s.is(ModBlocks.BLIGHT_SPECIMEN.get()) || s.is(ModBlocks.BLIGHT_BODY.get()) || s.is(ModBlocks.BLIGHT_VENT.get()) || defence(s);
     }
 
     /** Whether a block is one of the defences (rf214). */

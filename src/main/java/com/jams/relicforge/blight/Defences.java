@@ -102,6 +102,7 @@ public final class Defences {
             }
         }
         if ((now + Math.floorMod(h.id, 20)) % 20 == 0) ward(level, h, st);
+        if ((now + Math.floorMod(h.id, 20)) % 20 == 5) watch(level, h);
         int strain = h.strain(now);
         List<ServerPlayer> foes = foes(level, h, now);
         if (now % 10 == 0) crown(level, h, st, foes, strain, now);
@@ -114,6 +115,43 @@ public final class Defences {
         }
         if ((now + Math.floorMod(h.id, 20)) % 20 == 10) ports(level, h, st, foes, strain, now);
         pulse(level, h, st, foes, strain, now);
+    }
+
+    /** How near a standing Work a player may come before the Works notice them (the design's section 2: 24 blocks). */
+    static final int NOTICE = 24;
+
+    /**
+     * The Works notice whoever comes within {@link #NOTICE} of one that stands, or into a turret's or a tether post's
+     * sight (rf221: they used to wait for a Tender or a broken block, so walking up to a turret did nothing).
+     */
+    static void watch(ServerLevel level, Hives.Hive h) {
+        Map<UUID, Long> noticed = Tenders.noticed(h);
+        long now = level.getGameTime();
+        for (ServerPlayer p : level.players()) {
+            if (p.isCreative() || p.isSpectator() || !near(h, p) || noticed.getOrDefault(p.getUUID(), 0L) > now) continue;
+            if (seen(level, h, p)) Tenders.notice(level, h, p);
+        }
+    }
+
+    private static boolean seen(ServerLevel level, Hives.Hive h, ServerPlayer p) {
+        var plan = HiveWorks.plan(h);
+        for (HiveWorks.Work w : h.works.values()) {
+            if (!w.stood()) continue;
+            var site = plan.site(w.kind());
+            double dx = p.getX() - (h.heart.getX() + site.x() + 0.5), dz = p.getZ() - (h.heart.getZ() + site.z() + 0.5);
+            double reach = NOTICE + com.jams.relicforge.core.blight.works.HivePlan.siteRadius(w.kind(), plan.order(), plan.proportion());
+            if (dx * dx + dz * dz <= reach * reach && Math.abs(p.getY() - (h.heart.getY() + w.y)) <= NOTICE) return true;
+        }
+        Vec3 eye = p.getEyePosition();
+        for (BlockPos t : HiveWorks.parts(level, h, Part.TURRET)) {
+            Vec3 at = Vec3.atCenterOf(t);
+            if (at.distanceTo(eye) <= Defence.TURRET_RANGE && clear(level, at.add(eye.subtract(at).normalize().scale(0.8)), eye)) return true;
+        }
+        for (BlockPos t : HiveWorks.parts(level, h, Part.TETHER)) {
+            Vec3 at = Vec3.atCenterOf(t).add(0, 0.4, 0);
+            if (at.distanceTo(eye) <= Defence.TETHER_RANGE && clear(level, at.add(eye.subtract(at).normalize().scale(0.8)), eye)) return true;
+        }
+        return false;
     }
 
     /** The players the Hive has noticed that are still in its territory, alive and playing. */

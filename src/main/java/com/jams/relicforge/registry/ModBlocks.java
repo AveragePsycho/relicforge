@@ -562,12 +562,17 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightBodyBlock> BLIGHT_BODY = BLOCKS.register("blight_body",
             () -> new com.jams.relicforge.blight.block.BlightBodyBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).lightLevel(s -> 2)));
 
+    /** A vent through a Work's wall (rf222): Tenders pass through it, nothing else does. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightVentBlock> BLIGHT_VENT = BLOCKS.register("blight_vent",
+            () -> new com.jams.relicforge.blight.block.BlightVentBlock(blightWork(SoundType.NETHERITE_BLOCK, 3f).lightLevel(s -> 2)
+                    .isSuffocating((s, l, p) -> false)));
+
     /** Every block of the Works' set that carries the Hive's aspect (for the colour handler). */
     public static java.util.List<Block> blightAspected() {
         return java.util.List.of(BLIGHT_PLATING.get(), BLIGHT_PILLAR.get(), BLIGHT_TRUSS.get(), BLIGHT_PIPE.get(), BLIGHT_MEMBRANE.get(),
                 BLIGHT_GLYPH.get(), BLIGHT_GRILLE.get(), BLIGHT_LENS.get(), BLIGHT_ROTOR.get(), BLIGHT_SLEEPER.get(),
                 BLIGHT_WARD.get(), BLIGHT_TURRET.get(), BLIGHT_MORTAR.get(), BLIGHT_PORT.get(), BLIGHT_THORN.get(), BLIGHT_TETHER.get(),
-                BLIGHT_SHIELD.get(), BLIGHT_SPECIMEN.get(), BLIGHT_BODY.get());
+                BLIGHT_SHIELD.get(), BLIGHT_SPECIMEN.get(), BLIGHT_BODY.get(), BLIGHT_VENT.get());
     }
 
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {

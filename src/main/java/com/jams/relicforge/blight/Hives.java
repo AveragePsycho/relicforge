@@ -421,6 +421,38 @@ public final class Hives extends SavedData {
         hs.setDirty();
     }
 
+    /**
+     * A Lord just crowned is taken into its Heart's chamber (Jams, 2026-10-10): to the nearest open spot by the Heart
+     * it fits in, with the Hive's light where it left and where it arrives.
+     */
+    static void toChamber(ServerLevel level, Hive h, Mob mob) {
+        if (mob.blockPosition().closerThan(h.heart, 4)) return;
+        BlockPos spot = null;
+        double bd = Double.MAX_VALUE;
+        int w = Math.max(0, (int) Math.ceil(mob.getBbWidth() / 2 - 0.5)), ht = Math.max(1, (int) Math.ceil(mob.getBbHeight()));
+        for (BlockPos q : BlockPos.betweenClosed(h.heart.offset(-5, -3, -5), h.heart.offset(5, 4, 5))) {
+            double d = q.distSqr(h.heart);
+            if (d >= bd || d < 2) continue;
+            if (!level.getBlockState(q.below()).isFaceSturdy(level, q.below(), net.minecraft.core.Direction.UP)) continue;
+            boolean free = true;
+            for (BlockPos c : BlockPos.betweenClosed(q.offset(-w, 0, -w), q.offset(w, ht - 1, w)))
+                if (!level.getBlockState(c).getCollisionShape(level, c).isEmpty()) {
+                    free = false;
+                    break;
+                }
+            if (free) {
+                bd = d;
+                spot = q.immutable();
+            }
+        }
+        if (spot == null) spot = h.heart.above();
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 1, mob.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        mob.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+        mob.getNavigation().stop();
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 1, mob.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        level.playSound(null, spot, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.2f, 0.5f);
+    }
+
     /** Keeps a Hive's Lord: finds it, wards the Heart while it lives, and crowns a new one when it's due. */
     private static void lordTick(ServerLevel level, Hives hs, Hive h, int strain, long now) {
         Mob lord = h.lord == null ? null : level.getEntity(h.lord) instanceof Mob m && m.isAlive() ? m : null;
@@ -463,6 +495,7 @@ public final class Hives extends SavedData {
             }
         }
         if (best == null) return;
+        toChamber(level, h, best);
         BlightForms.crown(level, best, h, strain + HiveLord.BONUS);
         h.lord = best.getUUID();
         h.lordSeen = now;

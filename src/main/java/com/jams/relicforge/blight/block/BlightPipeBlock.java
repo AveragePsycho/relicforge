@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
  * light pulses along it (an animated texture on the shared clock).
  */
 public class BlightPipeBlock extends PipeBlock {
+    /** The pipe's cross-section: a face it joins must cover it. */
+    private static final net.minecraft.world.phys.shapes.VoxelShape CENTRE = Block.box(4.5, 4.5, 4.5, 11.5, 11.5, 11.5);
     public BlightPipeBlock(Properties properties) {
         super(0.21875f, properties);
         BlockState s = stateDefinition.any().setValue(BlightBlocks.ASPECT, 0);
@@ -36,7 +38,11 @@ public class BlightPipeBlock extends PipeBlock {
         // A strut end-on (rf215): the post holding it up, or a brace.
         if (other.getBlock() instanceof BlightStrutBlock) return other.getValue(BlightStrutBlock.AXIS) == toward.getAxis();
         if (!BuiltInRegistries.BLOCK.getKey(other.getBlock()).getPath().startsWith("blight_")) return false;
-        return other.isFaceSturdy(level, at, toward.getOpposite());
+        // Any face that covers the pipe's middle (rf222): rotors, lenses, tether posts and thorns aren't full faces, and a
+        // pipe running into one used to stop a block short of it with no flange.
+        Direction face = toward.getOpposite();
+        return other.isFaceSturdy(level, at, face) || !net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+                other.getBlockSupportShape(level, at).getFaceShape(face), CENTRE, net.minecraft.world.phys.shapes.BooleanOp.ONLY_SECOND);
     }
 
     /** Every side's join, for a pipe at {@code pos}. */

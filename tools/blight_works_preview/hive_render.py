@@ -19,7 +19,7 @@ SKY = ((34, 38, 56), (16, 14, 22))
 PARTS = {
     "CHITIN": ("blight_chitin", {}), "FILL": ("blight_chitin", {}), "PLATE": ("blight_plating", A),
     "PILLAR": ("blight_pillar", {"axis": "y"}), "PILLAR_X": ("blight_pillar", {"axis": "x"}),
-    "PILLAR_Z": ("blight_pillar", {"axis": "z"}), "GLYPH": ("blight_glyph", A), "GRILLE": ("blight_grille", A),
+    "PILLAR_Z": ("blight_pillar", {"axis": "z"}), "GLYPH": ("blight_glyph", A), "GRILLE": ("blight_grille", A), "VENT": ("blight_vent", A),
     "TRUSS": ("blight_truss", A), "COMB": ("blight_comb", A), "LENS": ("blight_lens", dict(A, hanging="false")),
     "LENS_DOWN": ("blight_lens", dict(A, hanging="true")), "MEMBRANE": ("blight_membrane", A),
     "ROTOR": ("blight_rotor", {"axis": "y", "_spin": 20}), "STRUT": ("blight_strut", {"axis": "y"}),

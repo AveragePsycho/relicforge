@@ -4838,3 +4838,28 @@ Design: /mnt/project-files/blight/blight-works-design.md section 3 "Taking over 
 - `/relicforge blight takeover` looks now and skips the settling wait. Picture: blight/works/rf221/house-takeover.png
   (`tools/blight_takeover_preview/render.py <out dir>`).
 - Not done: replicas of player builds (section 6), modded structures (answer 30B was not chosen).
+
+## rf222: Blight fixes (conduit joins, sleeper sockets, vents, turrets and tethers, Hive Lord teleport)
+
+From Jams's playtest notes (2026-10-10). Not playtested since.
+
+- **Conduits**: a pipe joins any Blight block whose face covers its cross-section (`BlightPipeBlock.joins`), not only
+  full faces, so pipes no longer stop short with no flange at rotors, lenses, tether posts and thorns. Stood Works
+  re-join their old pipes as the builder passes (`HiveWorks`, the `same` branch). The planned conduits were already
+  whole on every seed (PlanDump + loose-end probe).
+- **Sleeper sockets**: a woken Tender leaves its panel behind as an empty socket (`BlightSleeperBlock.EMPTY`, its own
+  textures `blight_sleeper_N_empty`, from tools/gen_blight_tenders.py) and remembers it (`BlightTender.home`, saved).
+  Done, it walks back and folds into that socket; if the socket is gone, filled or out of reach it takes the nearest
+  empty socket, then the nearest wall, as before. A Tender that dies seals its socket over to plating. Empty sockets
+  are not in `Hive.sleepers` (they can't be woken).
+- **Vents** (`Part.VENT`, `BlightVentBlock`, `HiveLayout.vented`): low strip-curtained vents through plated walls
+  one or two thick, at floor height with open space on both sides, about one every 7 blocks of such wall (picked by
+  place). No collision for Tenders (`EntityCollisionContext`), wall to everything else; Tenders path through them
+  (`TenderNavigation`, a `WalkNodeEvaluator` that counts vents walkable). Existing Hives get them as Menders' repairs.
+  `VentTest` checks every vent stands on a floor and goes through.
+- **Turrets and tethers did nothing**: defences only act on noticed players and nothing noticed someone just walking
+  near. `Defences.watch` (every second) now notices survival players within 24 blocks of a stood Work's site, or in
+  clear sight of a turret or tether post within its range.
+- **Hive Lords**: the mob picked as Hive Lord is teleported into the heart chamber (`Hives.toChamber`, the nearest
+  spot round the Heart with a floor that fits it) before it's crowned.
+- Replicas of player builds: skipped at Jams's request. Next: step 8, Holds rebuilt as underground Works.
