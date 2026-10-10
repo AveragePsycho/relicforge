@@ -3,13 +3,24 @@ import com.jams.relicforge.core.blight.Finish;
 import com.jams.relicforge.core.blight.SpirePlan;
 import com.jams.relicforge.core.blight.ThronePlan;
 
+import com.jams.relicforge.core.blight.works.HiveLayout;
+import com.jams.relicforge.core.blight.works.HivePlan;
+import com.jams.relicforge.core.blight.works.Part;
+import com.jams.relicforge.core.blight.works.Shape;
+
 import java.io.PrintWriter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * rf205: writes a Throne, Crucible or Spire plan's solid blocks, each as the block its finish makes it, one per line
  * ("x y z block"), for works_render.py to draw with the real textures.
  *
- * <p>Usage: java PlanDump throne|crucible|spire strain seed out.txt
+ * <p>Usage: java PlanDump throne|crucible|spire|hive strain seed out.txt
+ *
+ * <p>rf208: "hive" lays a whole Hive (Apex, Siphon, Foundry, conduits) on made-up rolling land the way the game's
+ * builder does, and writes the land too ("x y z part"; land as grass, dirt, stone).
  */
 public class PlanDump {
     public static void main(String[] a) throws Exception {
@@ -18,6 +29,7 @@ public class PlanDump {
         long seed = Long.parseLong(a[2]);
         try (PrintWriter out = new PrintWriter(a[3])) {
             switch (kind) {
+                case "hive" -> hive(strain, seed, out);
                 case "throne" -> {
                     ThronePlan.Plan p = ThronePlan.plan(strain);
                     int r = p.radius() + ThronePlan.WALL + 1;
@@ -62,6 +74,72 @@ public class PlanDump {
                 }
             }
         }
+    }
+
+    static int land(int x, int z) {
+        return (int) Math.round(3.5 * Math.sin(x / 11.0 + 1) + 2.5 * Math.cos(z / 8.0) + 1.5 * Math.sin((x + z) / 17.0));
+    }
+
+    /** Lays a Hive on rolling land, the Heart standing on the land at (0, 0, 0). */
+    static void hive(int strain, long seed, PrintWriter out) {
+        HivePlan.Plan p = HivePlan.plan(seed);
+        int h0 = land(0, 0) + 1;
+        Map<Long, int[]> at = new HashMap<>();
+        Map<Long, String> what = new HashMap<>();
+        int R = 0;
+        for (HivePlan.Site s : p.sites()) R = Math.max(R, (int) Math.hypot(s.x(), s.z()) + Shape.reach(p.order(), s.radius()) + 4);
+        for (int x = -R; x <= R; x++)
+            for (int z = -R; z <= R; z++) {
+                int g = land(x, z) - h0;
+                for (int y = g - 14; y <= g; y++) {
+                    long k = Shape.key(x, y, z);
+                    at.put(k, new int[]{x, y, z});
+                    what.put(k, y == g ? "minecraft:grass_block" : y > g - 3 ? "minecraft:dirt" : "minecraft:stone");
+                }
+            }
+        java.util.function.IntBinaryOperator ground = (x, z) -> land(x, z) - h0;
+        for (HivePlan.Site s : p.sites()) {
+            int oy = HiveLayout.terraceY(p, s, ground);
+            for (Shape.Cell c : HiveLayout.shape(p, s.kind(), strain).cells()) {
+                int x = s.x() + c.x(), y = oy + c.y(), z = s.z() + c.z();
+                long k = Shape.key(x, y, z);
+                String cur = what.get(k);
+                boolean natural = cur != null && cur.startsWith("minecraft:");
+                switch (c.part()) {
+                    case CUT -> { if (natural) what.remove(k); }
+                    case AIR -> what.remove(k);
+                    case FILL -> { if (cur == null) { what.put(k, "FILL"); at.put(k, new int[]{x, y, z}); } }
+                    default -> { what.put(k, c.part().name()); at.put(k, new int[]{x, y, z}); }
+                }
+            }
+            if (s.kind() != HivePlan.Kind.APEX) {
+                List<int[]> pipe = HiveLayout.conduit(p, s, oy);
+                for (int[] c : pipe) {
+                    for (int y = c[1] + 1; y <= c[1] + 3; y++) {
+                        String cur = what.get(Shape.key(c[0], y, c[2]));
+                        if (cur != null && cur.startsWith("minecraft:")) what.remove(Shape.key(c[0], y, c[2]));
+                    }
+                    long k = Shape.key(c[0], c[1], c[2]);
+                    what.put(k, "PIPE");
+                    at.put(k, c);
+                }
+                for (int[] c : pipe) {
+                    for (int y = c[1] - 1; y > c[1] - 24; y--) {
+                        long k = Shape.key(c[0], y, c[2]);
+                        String cur = what.get(k);
+                        if (cur != null) break;
+                        what.put(k, "STRUT");
+                        at.put(k, new int[]{c[0], y, c[2]});
+                    }
+                }
+            }
+        }
+        out.println("# heart 0 0 0 order " + p.order());
+        for (Map.Entry<Long, String> e : what.entrySet()) {
+            int[] c = at.get(e.getKey());
+            out.println(c[0] + " " + c[1] + " " + c[2] + " " + e.getValue());
+        }
+        out.println("0 0 0 HEART");
     }
 
     static String name(Finish f) {
