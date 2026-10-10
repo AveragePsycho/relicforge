@@ -114,6 +114,8 @@ public final class Hives extends SavedData {
                 new java.util.EnumMap<>(com.jams.relicforge.core.blight.works.HivePlan.Kind.class);
         /** The kinds of creature it has eaten, newest first ({@link Amalgam#EATEN_KEEP} kept): what its Amalgams wear. */
         final Deque<String> eaten = new ArrayDeque<>();
+        /** Until when a rune seal holds its Heart (rf231): it neither spreads, grows veins, catches creatures nor takes places. */
+        long sealedUntil;
         /** Its Hive Lord (null: none), when it may grow the next, and when its Lord was last seen (not saved). */
         java.util.UUID lord;
         long lordDue, lordSeen;
@@ -168,6 +170,10 @@ public final class Hives extends SavedData {
             return List.copyOf(works.values());
         }
 
+        public boolean sealed(long now) {
+            return sealedUntil > now;
+        }
+
         public boolean holds(double x, double y, double z) {
             return HiveGrowth.inside(x - heart.getX() - 0.5, y - heart.getY(), z - heart.getZ() - 0.5, radius());
         }
@@ -189,6 +195,7 @@ public final class Hives extends SavedData {
             t.put("Eaten", ate);
             if (lord != null) t.putUUID("Lord", lord);
             t.putLong("LordDue", lordDue);
+            t.putLong("SealedUntil", sealedUntil);
             ListTag ws = new ListTag();
             for (HiveWorks.Work w : works.values()) ws.add(w.save());
             t.put("Works", ws);
@@ -225,6 +232,7 @@ public final class Hives extends SavedData {
             for (Tag e : t.getList("Eaten", Tag.TAG_STRING)) h.eaten.addLast(e.getAsString());
             if (t.hasUUID("Lord")) h.lord = t.getUUID("Lord");
             h.lordDue = t.getLong("LordDue");
+            h.sealedUntil = t.getLong("SealedUntil");
             for (Tag w : t.getList("Works", Tag.TAG_COMPOUND)) {
                 HiveWorks.Work work = HiveWorks.Work.load((CompoundTag) w);
                 if (work != null) h.works.put(work.kind(), work);
@@ -597,6 +605,7 @@ public final class Hives extends SavedData {
         if (level.getBlockEntity(at) instanceof BlightCocoonBlockEntity be) {
             ResourceLocation type = EntityType.getKey(mob.getType());
             be.setup(type.toString(), h.id, level.getGameTime() + HiveGrowth.HATCH);
+            LedgerQuests.taken(level, at, be, mob, h); // someone's villager, horse or pet: a Rescue
         }
         h.cocoons.add(at.immutable());
         h.ate(EntityType.getKey(mob.getType()).toString());
@@ -700,7 +709,7 @@ public final class Hives extends SavedData {
             // Their Works go up a few blocks at a time.
             if (works) {
                 HiveWorks.build(level, hs, h, now);
-                Takeovers.step(level, h, now);
+                if (!h.sealed(now)) Takeovers.step(level, h, now);
             }
             if (beat) tick(level, hs, h, now);
         }
@@ -720,7 +729,10 @@ public final class Hives extends SavedData {
 
     private static void tick(ServerLevel level, Hives hs, Hive h, long now) {
         int strain = h.strain(now), r = h.radius();
-        veins(level, hs, h, r);
+        boolean sealed = h.sealed(now);
+        if (sealed) level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, h.heart.getX() + 0.5, h.heart.getY() + 1.2,
+                h.heart.getZ() + 0.5, 12, 0.6, 0.6, 0.6, 0.4);
+        else veins(level, hs, h, r);
         HiveWorks.jobs(level, hs, h, now, strain);
         Tenders.tick(level, hs, h, now, strain);
         lordTick(level, hs, h, strain, now);
@@ -739,7 +751,7 @@ public final class Hives extends SavedData {
             boolean inside = h.holds(m.getX(), m.getY(), m.getZ());
             if (s == null) {
                 // Lingering in the territory: it catches the Blight.
-                if (full || !inside || !Blight.canTake(m)) continue;
+                if (full || sealed || !inside || !Blight.canTake(m)) continue;
                 int t = m.getPersistentData().getInt(EXPOSURE) + 40;
                 if (t >= HiveGrowth.INDUCTION) {
                     m.getPersistentData().remove(EXPOSURE);
@@ -764,6 +776,7 @@ public final class Hives extends SavedData {
                 m.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, true, false));
             }
         }
+        if (sealed) return;
         if (level.getGameRules().getBoolean(NATURAL) && HiveGrowth.readyToSpread(h.food, now - h.born)
                 && !Convergences.feeding(level, h.id)) spread(level, hs, h); // in a Convergence it feeds its Spire instead
         // Fed long enough, it digs in: a Hold under its Heart.

@@ -105,6 +105,11 @@ public final class LedgerView {
             case SEVER -> 0xFFB78BFF;
             case WITNESS -> 0xFFE8D25A;
             case UNMAKE -> 0xFF5FB0FF;
+            case RESCUE -> 0xFF8FE07A;
+            case RECOVER -> 0xFFC9B08A;
+            case HUNT -> 0xFFE07AB8;
+            case HOLD_LINE -> 0xFFE0C070;
+            case SEAL -> 0xFF7AD0E0;
         };
     }
 

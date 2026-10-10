@@ -5030,3 +5030,23 @@ No Ledger existed yet, so this builds part 2 section 5's base and part 3 section
 - The Hegemon Kernel (`hegemon_kernel`): a Fabled artifact material (tier 5, power 1.4, best durability in the pool;
   material json exported) and an alchemy reagent (corrupt 2.0).
 - Not built yet: Rescue/Recover/Hunt/Hold the line/Seal quests, the Bargainer, a guide chapter.
+
+## rf231: the rest of the Ledger's quests: Rescue, Recover, Hunt, Hold the line, Seal
+
+- Core: `QuestKind` RESCUE, RECOVER, HUNT, HOLD_LINE, SEAL; `Board` targets CAPTIVE, GRAVE, VILLAGE and their facts; an
+  open Hive's arc is now Purge, Hunt (strain 25+), Seal (15+, not while sealed); `Quarry.name(hive)`. Tests in LedgerTest.
+- Runtime `blight/LedgerQuests` (state kept in the Ledger's SavedData: captives, graves):
+  - Rescue: a Hive cocooning a villager, a tamed horse or pet, or anything named that isn't a monster keeps its body
+    in the cocoon (`BlightCocoonBlockEntity.hold`) for 3 days instead of the usual minute. Breaking the cocoon (or the
+    Hive dying) lets it out alive at half health (`BlightCocoonBlock.onRemove`), crediting everyone near; if it hatches
+    first it comes back blighted. A pet's owner gets the contract posted straight into their book.
+  - Recover: dying on a Hold floor (`Holds.floorStrainAt`) makes the drops never despawn and posts them for 5 days;
+    reaching within 4 blocks completes it (the owner reaching them closes it).
+  - Hunt: while a hunter is in a Hive's territory, a named quarry (strain +20, triple health, persistent) turns up away
+    from them; it's discarded when no hunter is within 128 (it "moves on"). Killing it credits the party.
+  - Hold the line: villages a Hive finds now wait a day (`Takeovers.WARNING`) before being taken. Defenders there at
+    night start three waves at the village edge; beating all three marks the place spared (`Place.spared`, saved) and
+    the Hive never takes it.
+  - Seal: right-clicking a Hive's Heart with a sealed flask (`Seals.stamp`) seals it for 3 days (`Hive.sealedUntil`):
+    no veins, catching, spreading, digging in or takeovers; strain -10.
+- Not built yet: the Bargainer, a guide chapter.

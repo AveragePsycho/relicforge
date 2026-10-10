@@ -13,6 +13,9 @@ import net.minecraft.world.level.block.state.BlockState;
 public class BlightCocoonBlockEntity extends BlockEntity {
     private String type = "";
     private long hive, hatch;
+    /** Someone's villager, horse or pet (rf231): what it was, to let it out alive, and its Rescue's id. */
+    private CompoundTag body;
+    private long captive;
 
     public BlightCocoonBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.BLIGHT_COCOON.get(), pos, state);
@@ -37,8 +40,35 @@ public class BlightCocoonBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** Holds someone's creature for a Rescue: it hatches at {@code hatch} unless it's got out first. */
+    public void hold(CompoundTag body, long captive, long hatch) {
+        this.body = body;
+        this.captive = captive;
+        this.hatch = hatch;
+        setChanged();
+    }
+
+    public CompoundTag body() {
+        return body;
+    }
+
+    public long captive() {
+        return captive;
+    }
+
+    public String victim() {
+        return type;
+    }
+
+    /** It's out (freed or lost): nothing more to let out. */
+    public void release() {
+        body = null;
+        setChanged();
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, BlightCocoonBlockEntity be) {
         if (!(level instanceof ServerLevel server) || server.getGameTime() < be.hatch || (server.getGameTime() + pos.asLong()) % 20 != 0) return;
+        if (be.body != null) com.jams.relicforge.blight.LedgerQuests.lost(server, be);
         Hives.hatch(server, pos, be.type, be.hive);
     }
 
@@ -48,6 +78,10 @@ public class BlightCocoonBlockEntity extends BlockEntity {
         tag.putString("Victim", type);
         tag.putLong("Hive", hive);
         tag.putLong("Hatch", hatch);
+        if (body != null) {
+            tag.put("Body", body);
+            tag.putLong("Captive", captive);
+        }
     }
 
     @Override
@@ -56,5 +90,7 @@ public class BlightCocoonBlockEntity extends BlockEntity {
         type = tag.getString("Victim");
         hive = tag.getLong("Hive");
         hatch = tag.getLong("Hatch");
+        body = tag.contains("Body") ? tag.getCompound("Body") : null;
+        captive = tag.getLong("Captive");
     }
 }

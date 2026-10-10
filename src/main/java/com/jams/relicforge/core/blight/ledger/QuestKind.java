@@ -18,7 +18,17 @@ public enum QuestKind {
     /** Watch a Crucible's Hegemon take shape from its threshold, unseen: its class and plan go in the Ledger. */
     WITNESS(10, 3, 0, 1),
     /** Kill a Hegemon: the end of the deepest arcs. */
-    UNMAKE(90, 30, 3, 10);
+    UNMAKE(90, 30, 3, 10),
+    /** Get someone's villager, horse or pet out of the cocoon the Hive wrapped it in, alive (rf231). */
+    RESCUE(8, 2, 0, 1),
+    /** Reach the things a player dropped when they died in a Hold (rf231). */
+    RECOVER(6, 2, 0, 1),
+    /** Kill the named quarry that roams a Hive's territory; it moves on between visits (rf231). */
+    HUNT(14, 5, 1, 2),
+    /** Hold a village the Hive is coming for through the night: three waves at nightfall (rf231). */
+    HOLD_LINE(16, 5, 1, 2),
+    /** Close a Hive's Heart with a rune seal (a sealed flask): it stops spreading for days (rf231). */
+    SEAL(10, 3, 0, 2);
 
     /** Base Renown, Assimilation XP in hundreds, relics, ichor. */
     public final int renown, xp, relics, ichor;

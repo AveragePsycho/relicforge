@@ -13,10 +13,23 @@ import java.util.List;
 public final class Board {
     private Board() {}
 
-    public enum TargetType { HIVE, HOLD, SPIRE, CRUCIBLE }
+    public enum TargetType { HIVE, HOLD, SPIRE, CRUCIBLE, CAPTIVE, GRAVE, VILLAGE }
 
     /** A Hive in the open (not yet dug in). */
-    public record HiveFact(long id, String dim, int x, int y, int z, int strain) {}
+    public record HiveFact(long id, String dim, int x, int y, int z, int strain, boolean sealed) {
+        public HiveFact(long id, String dim, int x, int y, int z, int strain) {
+            this(id, dim, x, y, z, strain, false);
+        }
+    }
+
+    /** Someone's villager, horse or pet cocooned by a Hive (rf231). */
+    public record CaptiveFact(long id, String dim, int x, int y, int z, int strain) {}
+
+    /** What a player dropped when they died in a Hold (rf231). */
+    public record GraveFact(long id, String dim, int x, int y, int z, int strain) {}
+
+    /** A village a Hive has found and will take at its next chance (rf231). */
+    public record VillageFact(long id, String dim, int x, int y, int z, int strain) {}
 
     /** A Hold: its floors above the Throne, how many Knots are cut, the rooms of its first floor (what a Survey walks). */
     public record HoldFact(long hive, String dim, int x, int y, int z, int strain, int floors, int cut, int rooms,
@@ -30,7 +43,12 @@ public final class Board {
     public record CrucibleFact(int id, String dim, int x, int y, int z, int strain, boolean built, boolean risen, boolean beaten,
                                boolean witnessed, boolean spire) {}
 
-    public record Facts(List<HiveFact> hives, List<HoldFact> holds, List<SpireFact> spires, List<CrucibleFact> crucibles) {}
+    public record Facts(List<HiveFact> hives, List<HoldFact> holds, List<SpireFact> spires, List<CrucibleFact> crucibles,
+                        List<CaptiveFact> captives, List<GraveFact> graves, List<VillageFact> villages) {
+        public Facts(List<HiveFact> hives, List<HoldFact> holds, List<SpireFact> spires, List<CrucibleFact> crucibles) {
+            this(hives, holds, spires, crucibles, List.of(), List.of(), List.of());
+        }
+    }
 
     /** One contract on the board. {@code key} names it uniquely (kind and target); step/of place it in its arc. */
     public record Offer(String key, QuestKind kind, TargetType type, long target, String dim, int x, int y, int z, int strain,
@@ -45,15 +63,24 @@ public final class Board {
         return kind.key() + ":" + type.name().toLowerCase(java.util.Locale.ROOT) + ":" + target;
     }
 
-    /** Hives weaker than this aren't worth a contract. */
-    public static final int PURGE_FROM = 10;
+    /** Hives weaker than this aren't worth a contract; ones this strong are sealed, and from this strong they field a quarry. */
+    public static final int PURGE_FROM = 10, SEAL_FROM = 15, HUNT_FROM = 25;
+
+    /** Waves a village must hold through. */
+    public static final int WAVES = 3;
 
     public static List<Offer> offers(Facts f) {
         List<Offer> out = new ArrayList<>();
         for (HiveFact h : f.hives()) {
             if (h.strain() < PURGE_FROM) continue;
-            out.add(offer(QuestKind.PURGE, TargetType.HIVE, h.id(), h.dim(), h.x(), h.y(), h.z(), h.strain(), Pay.purgeGoal(h.strain()), 1, 2));
+            out.add(offer(QuestKind.PURGE, TargetType.HIVE, h.id(), h.dim(), h.x(), h.y(), h.z(), h.strain(), Pay.purgeGoal(h.strain()), 1, 3));
+            if (h.strain() >= HUNT_FROM) out.add(offer(QuestKind.HUNT, TargetType.HIVE, h.id(), h.dim(), h.x(), h.y(), h.z(), h.strain(), 1, 2, 3));
+            if (h.strain() >= SEAL_FROM && !h.sealed()) out.add(offer(QuestKind.SEAL, TargetType.HIVE, h.id(), h.dim(), h.x(), h.y(), h.z(), h.strain(), 1, 3, 3));
         }
+        for (CaptiveFact c : f.captives()) out.add(offer(QuestKind.RESCUE, TargetType.CAPTIVE, c.id(), c.dim(), c.x(), c.y(), c.z(), c.strain(), 1, 1, 1));
+        for (GraveFact g : f.graves()) out.add(offer(QuestKind.RECOVER, TargetType.GRAVE, g.id(), g.dim(), g.x(), g.y(), g.z(), g.strain(), 1, 1, 1));
+        for (VillageFact v : f.villages())
+            out.add(offer(QuestKind.HOLD_LINE, TargetType.VILLAGE, v.id(), v.dim(), v.x(), v.y(), v.z(), v.strain(), WAVES, 1, 1));
         for (HoldFact h : f.holds()) {
             if (h.dethroned() && h.crucible() < 0) continue;
             boolean ascended = h.crucible() >= 0;

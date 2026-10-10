@@ -110,10 +110,14 @@ public final class Ledger extends SavedData {
         }
     }
 
-    private final Map<UUID, Book> books = new HashMap<>();
+    final Map<UUID, Book> books = new HashMap<>();
     private final Set<String> surveyed = new HashSet<>();
     private final Set<Integer> witnessed = new HashSet<>();
     private final List<LedgerView.Unmade> unmade = new ArrayList<>();
+    /** Someone's creatures in cocoons, and fallen players' things in Holds (rf231), by id; the last id given. */
+    final Map<Long, LedgerQuests.Captive> captives = new HashMap<>();
+    final Map<Long, LedgerQuests.Grave> graves = new HashMap<>();
+    long nextId;
     // The board as last read off the world (not saved).
     private List<Board.Offer> offers = List.of();
     private Map<String, String> names = Map.of();
@@ -135,6 +139,15 @@ public final class Ledger extends SavedData {
         for (Tag x : t.getList("Surveyed", Tag.TAG_STRING)) l.surveyed.add(x.getAsString());
         for (int id : t.getIntArray("Witnessed")) l.witnessed.add(id);
         for (Tag x : t.getList("Unmade", Tag.TAG_COMPOUND)) l.unmade.add(LedgerData.unmade((CompoundTag) x));
+        for (Tag x : t.getList("Captives", Tag.TAG_COMPOUND)) {
+            LedgerQuests.Captive c = LedgerQuests.Captive.load((CompoundTag) x);
+            l.captives.put(c.id, c);
+        }
+        for (Tag x : t.getList("Graves", Tag.TAG_COMPOUND)) {
+            LedgerQuests.Grave g = LedgerQuests.Grave.load((CompoundTag) x);
+            l.graves.put(g.id, g);
+        }
+        l.nextId = t.getLong("NextId");
         return l;
     }
 
@@ -150,6 +163,13 @@ public final class Ledger extends SavedData {
         ListTag u = new ListTag();
         for (LedgerView.Unmade x : unmade) u.add(LedgerData.unmade(x));
         t.put("Unmade", u);
+        ListTag cs = new ListTag();
+        for (LedgerQuests.Captive c : captives.values()) cs.add(c.save());
+        t.put("Captives", cs);
+        ListTag gs = new ListTag();
+        for (LedgerQuests.Grave g : graves.values()) gs.add(g.save());
+        t.put("Graves", gs);
+        t.putLong("NextId", nextId);
         return t;
     }
 
@@ -215,8 +235,10 @@ public final class Ledger extends SavedData {
         for (ServerLevel level : server.getAllLevels()) {
             for (Hives.Hive h : Hives.of(level).all()) {
                 if (dug.contains(h.id)) continue;
-                hives.add(new Board.HiveFact(h.id, dim(level.dimension()), h.heart.getX(), h.heart.getY(), h.heart.getZ(), h.strain(level.getGameTime())));
-                n.put(Board.key(QuestKind.PURGE, Board.TargetType.HIVE, h.id), "The " + aspectName(h.aspect) + " Hive");
+                hives.add(new Board.HiveFact(h.id, dim(level.dimension()), h.heart.getX(), h.heart.getY(), h.heart.getZ(), h.strain(level.getGameTime()),
+                        h.sealed(level.getGameTime())));
+                for (QuestKind k : new QuestKind[]{QuestKind.PURGE, QuestKind.HUNT, QuestKind.SEAL})
+                    n.put(Board.key(k, Board.TargetType.HIVE, h.id), "The " + aspectName(h.aspect) + " Hive");
             }
         }
         List<Board.SpireFact> spires = new ArrayList<>();
@@ -245,9 +267,18 @@ public final class Ledger extends SavedData {
             String name = c.source == Crucibles.Source.CONVERGENCE ? "The Crucible under the Spire" : "The Crucible under the " + aspectName(c.aspect) + " Throne";
             for (QuestKind k : QuestKind.values()) n.put(Board.key(k, Board.TargetType.CRUCIBLE, c.id), name);
         }
-        offers = Board.offers(new Board.Facts(hives, holds, spires, crucibles));
+        List<Board.CaptiveFact> captiveFacts = new ArrayList<>();
+        List<Board.GraveFact> graveFacts = new ArrayList<>();
+        List<Board.VillageFact> villages = new ArrayList<>();
+        LedgerQuests.facts(server, this, captiveFacts, graveFacts, villages, n);
+        offers = Board.offers(new Board.Facts(hives, holds, spires, crucibles, captiveFacts, graveFacts, villages));
         names = n;
         offersAt = now;
+    }
+
+    /** Something on the board changed: read it off the world again at the next chance. */
+    void stale() {
+        offersAt = Long.MIN_VALUE;
     }
 
     private void fresh(MinecraftServer server) {
@@ -493,6 +524,7 @@ public final class Ledger extends SavedData {
         Ledger l = of(server);
         boolean read = now - l.offersAt >= REFRESH * 2;
         if (read) l.read(server);
+        LedgerQuests.tick(server, l, now);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Book b = l.books.get(p.getUUID());
             if (b == null || b.contracts.isEmpty()) continue;
@@ -605,7 +637,7 @@ public final class Ledger extends SavedData {
         l.read(p.server);
         Book b = l.book(p.getUUID());
         return "Ledger: " + l.offers.size() + " offers, renown " + b.renown + " (" + Renown.RANKS[Renown.rank(b.renown)] + "), "
-                + b.contracts.size() + " contracts, " + l.unmade.size() + " unmade";
+                + b.contracts.size() + " contracts, " + l.unmade.size() + " unmade; " + LedgerQuests.describe(p.server);
     }
 
     public static void addRenown(ServerPlayer p, int n) {

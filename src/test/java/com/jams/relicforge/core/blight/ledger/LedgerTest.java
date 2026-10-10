@@ -64,7 +64,36 @@ class LedgerTest {
         Board.HiveFact near = new Board.HiveFact(3, OW, 50, 64, 0, 40);
         Board.HiveFact nether = new Board.HiveFact(4, "minecraft:the_nether", 0, 64, 0, 40);
         List<Board.Offer> os = Board.near(offers(new Board.Facts(List.of(young, far, near, nether), List.of(), List.of(), List.of())), OW, 0, 0, 10);
-        assertEquals(List.of(3L, 2L, 4L), os.stream().map(Board.Offer::target).toList());
+        assertEquals(List.of(3L, 2L, 4L), os.stream().map(Board.Offer::target).distinct().toList());
+    }
+
+    @Test
+    void openHivesAreHuntedAndSealedAndTheRestPointAtWhatTheWorldHolds() {
+        Board.HiveFact weak = new Board.HiveFact(1, OW, 0, 64, 0, Board.SEAL_FROM);
+        Board.HiveFact strong = new Board.HiveFact(2, OW, 0, 64, 0, Board.HUNT_FROM);
+        Board.HiveFact sealed = new Board.HiveFact(3, OW, 0, 64, 0, 60, true);
+        List<Board.Offer> os = offers(new Board.Facts(List.of(weak, strong, sealed), List.of(), List.of(), List.of()));
+        assertEquals(EnumSet.of(QuestKind.PURGE, QuestKind.SEAL), kinds(os, 1));
+        assertEquals(EnumSet.of(QuestKind.PURGE, QuestKind.HUNT, QuestKind.SEAL), kinds(os, 2));
+        assertEquals(EnumSet.of(QuestKind.PURGE, QuestKind.HUNT), kinds(os, 3), "a sealed Heart can't be sealed again");
+        os = offers(new Board.Facts(List.of(), List.of(), List.of(), List.of(), List.of(new Board.CaptiveFact(4, OW, 0, 60, 0, 30)),
+                List.of(new Board.GraveFact(5, OW, 0, 40, 0, 50)), List.of(new Board.VillageFact(6, OW, 0, 70, 0, 40))));
+        assertEquals(EnumSet.of(QuestKind.RESCUE), kinds(os, 4));
+        assertEquals(EnumSet.of(QuestKind.RECOVER), kinds(os, 5));
+        assertEquals(EnumSet.of(QuestKind.HOLD_LINE), kinds(os, 6));
+        for (Board.Offer o : os) if (o.kind() == QuestKind.HOLD_LINE) assertEquals(Board.WAVES, o.goal());
+        // Every kind has its own colour on the page.
+        Set<Integer> colours = new java.util.HashSet<>();
+        for (QuestKind k : QuestKind.values()) colours.add(LedgerView.colour(k));
+        assertEquals(QuestKind.values().length, colours.size());
+    }
+
+    @Test
+    void aHivesQuarryKeepsItsName() {
+        assertEquals(Quarry.name(42), Quarry.name(42));
+        Set<String> names = new java.util.HashSet<>();
+        for (long h = 0; h < 40; h++) names.add(Quarry.name(h));
+        assertTrue(names.size() > 20, "quarries aren't all alike: " + names.size());
     }
 
     @Test

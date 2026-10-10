@@ -917,6 +917,18 @@ public final class Holds extends SavedData {
         }
     }
 
+    /** The strain of the Hold floor {@code pos} is on (rf231: what a Recover pays), or -1 off every floor. */
+    static int floorStrainAt(ServerLevel level, BlockPos pos) {
+        for (Hold hold : of(level.getServer()).holds) {
+            if (hold.collapseAt >= 0) continue;
+            for (Floor f : hold.floors) {
+                if (f.built && level.dimension().equals(f.dim) && pos.closerThan(f.origin, f.throne ? 140 : 96))
+                    return HoldPlan.floorStrain(f.strain, f.index);
+            }
+        }
+        return -1;
+    }
+
     /** Players on any of a Hold's floors. */
     static List<ServerPlayer> below(MinecraftServer server, Hold hold) {
         List<ServerPlayer> out = new ArrayList<>();
