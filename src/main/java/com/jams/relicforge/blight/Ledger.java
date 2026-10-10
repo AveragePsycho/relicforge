@@ -301,7 +301,7 @@ public final class Ledger extends SavedData {
 
     private LedgerView.Data data(ServerPlayer p, BlockPos at, String source) {
         Book b = book(p.getUUID());
-        List<Board.Offer> near = Board.near(offers, dim(p.level().dimension()), at.getX(), at.getZ(), 40);
+        List<Board.Offer> near = Board.near(LedgerView.BARGAINER.equals(source) ? Board.big(offers) : offers, dim(p.level().dimension()), at.getX(), at.getZ(), 40);
         List<LedgerView.Unmade> u = new ArrayList<>(unmade);
         java.util.Collections.reverse(u);
         Map<String, String> nm = new HashMap<>();
@@ -322,7 +322,12 @@ public final class Ledger extends SavedData {
                 for (Board.Offer x : l.offers) if (x.key().equals(key)) o = x;
                 int rank = Renown.rank(b.renown);
                 if (o == null || b.find(key) != null || o.strain() > Renown.maxStrain(rank) || b.contracts.size() >= Renown.slots(rank)) break;
-                b.contracts.add(new Contract(o, mods & 7, 0, p.level().getGameTime()));
+                // The Bargainer deals only in the big contracts, and pays half again for them.
+                boolean bargain = LedgerView.BARGAINER.equals(source);
+                if (bargain && (!Board.BIG.contains(o.kind())
+                        || p.level().getEntitiesOfClass(com.jams.relicforge.entity.Bargainer.class, p.getBoundingBox().inflate(12)).isEmpty())) break;
+                int risks = Modifier.bits(Modifier.of(mods)) & Modifier.bits(java.util.EnumSet.copyOf(Modifier.RISKS));
+                b.contracts.add(new Contract(o, risks | (bargain ? Modifier.bits(java.util.EnumSet.of(Modifier.BARGAIN)) : 0), 0, p.level().getGameTime()));
                 if (b.tracked == null) b.tracked = key;
                 p.displayClientMessage(Component.translatable("ledger.relicforge.taken_msg", Component.translatable(LedgerView.kindKey(o.kind()))), true);
                 p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.8f);

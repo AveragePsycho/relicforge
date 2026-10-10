@@ -9,12 +9,23 @@ public enum Modifier {
     /** One death and the contract is torn up. */
     ONE_LIFE(1.6),
     /** The Hive always knows where you are near the target: its creatures come for you first. */
-    HUNTED(1.3);
+    HUNTED(1.3),
+    /** Taken from the Bargainer (rf232): his contracts pay half again. Not a risk you pick; it comes with where you took it. */
+    BARGAIN(1.5, false);
+
+    /** The risks a player may pick on the board. */
+    public static final java.util.List<Modifier> RISKS = java.util.List.of(NO_HEALING, ONE_LIFE, HUNTED);
 
     public final double pay;
+    public final boolean risk;
 
     Modifier(double pay) {
+        this(pay, true);
+    }
+
+    Modifier(double pay, boolean risk) {
         this.pay = pay;
+        this.risk = risk;
     }
 
     public String key() {

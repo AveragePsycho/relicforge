@@ -89,6 +89,21 @@ class LedgerTest {
     }
 
     @Test
+    void theBargainerDealsInBigContractsAndSellsMoreToTheRenowned() {
+        Board.HiveFact h = new Board.HiveFact(1, OW, 0, 64, 0, 60);
+        Board.HoldFact hold = new Board.HoldFact(2, OW, 0, 60, 0, 50, 3, 0, 7, false, false, false, -1);
+        List<Board.Offer> big = Board.big(offers(new Board.Facts(List.of(h), List.of(hold), List.of(), List.of())));
+        assertEquals(EnumSet.of(QuestKind.HUNT), kinds(big, 1));
+        assertEquals(EnumSet.of(QuestKind.CUT), kinds(big, 2));
+        // His price is no risk to pick on the board, and it pays half again.
+        assertFalse(Modifier.RISKS.contains(Modifier.BARGAIN));
+        assertTrue(Pay.of(QuestKind.HUNT, 60, 1, EnumSet.of(Modifier.BARGAIN)).renown() >= Pay.of(QuestKind.HUNT, 60, 1, Set.of()).renown() * 1.4);
+        assertTrue(BargainerStock.forRank(0).size() < BargainerStock.forRank(3).size());
+        assertEquals(BargainerStock.ALL.size(), BargainerStock.forRank(Renown.RANKS.length - 1).size());
+        for (BargainerStock.Ware w : BargainerStock.ALL) assertTrue(w.price() > 0 && w.price() <= 64, w.id());
+    }
+
+    @Test
     void aHivesQuarryKeepsItsName() {
         assertEquals(Quarry.name(42), Quarry.name(42));
         Set<String> names = new java.util.HashSet<>();

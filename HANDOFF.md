@@ -5050,3 +5050,18 @@ No Ledger existed yet, so this builds part 2 section 5's base and part 3 section
   - Seal: right-clicking a Hive's Heart with a sealed flask (`Seals.stamp`) seals it for 3 days (`Hive.sealedUntil`):
     no veins, catching, spreading, digging in or takeovers; strain -10.
 - Not built yet: the Bargainer, a guide chapter.
+
+## rf232: the Bargainer (answer 13C)
+
+- `entity/Bargainer` (a WanderingTrader; entity `bargainer`): trades for Blight Ichor, each customer their own stock
+  built from their Renown rank (`core/blight/ledger/BargainerStock`: golden apples and pearls for anyone, then a
+  Sealing Bench, relics rolled at strain 40/120/200, artifacts ranked 60/140, an enchanted apple, a totem, and a Hegemon
+  Kernel at Legend). What a customer buys stays bought while he stays (saved per player). Sneak-use opens his book:
+  only the big contracts (`Board.BIG`: Cut, Dethrone, Witness, Unmake, Hunt, Hold the line), each taken with the
+  `Modifier.BARGAIN` (+50% pay; not a pickable risk, `Modifier.RISKS` are). The server checks a Bargainer is within 12.
+- `blight/Bargainers`: every 5 minutes, a 20% chance for each overworld player of rank Noted or better with no
+  Bargainer within 256 that he turns up 20-36 blocks off on the surface (message), staying 1.5 days.
+- Look: the plain villager under a coat and hood (`textures/entity/bargainer.png`, `tools/gen_bargainer.py`, drawn as
+  an overlay layer in `client/blight/BargainerRenderer`). Stills: blight/ledger/rf232/.
+- Debug: `/relicforge blight ledger bargainer` (one in front of you).
+- Not built yet: a Ledger chapter in the Smith's Guide.

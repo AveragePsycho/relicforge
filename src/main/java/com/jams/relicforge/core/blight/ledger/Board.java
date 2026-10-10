@@ -66,6 +66,16 @@ public final class Board {
     /** Hives weaker than this aren't worth a contract; ones this strong are sealed, and from this strong they field a quarry. */
     public static final int PURGE_FROM = 10, SEAL_FROM = 15, HUNT_FROM = 25;
 
+    /** What the Bargainer deals in (rf232): the big contracts, the ends of arcs. */
+    public static final java.util.Set<QuestKind> BIG = java.util.EnumSet.of(QuestKind.CUT, QuestKind.DETHRONE, QuestKind.WITNESS,
+            QuestKind.UNMAKE, QuestKind.HUNT, QuestKind.HOLD_LINE);
+
+    public static List<Offer> big(List<Offer> all) {
+        List<Offer> out = new ArrayList<>();
+        for (Offer o : all) if (BIG.contains(o.kind())) out.add(o);
+        return out;
+    }
+
     /** Waves a village must hold through. */
     public static final int WAVES = 3;
 

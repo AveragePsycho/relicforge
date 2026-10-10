@@ -201,7 +201,13 @@ public final class RelicCommand {
                                                     return 1;
                                                 })))
                                 .then(Commands.literal("finish")
-                                        .executes(c -> com.jams.relicforge.blight.Ledger.finishAll(c.getSource().getPlayerOrException()))))
+                                        .executes(c -> com.jams.relicforge.blight.Ledger.finishAll(c.getSource().getPlayerOrException())))
+                                .then(Commands.literal("bargainer")
+                                        .executes(c -> {
+                                            net.minecraft.server.level.ServerPlayer p = c.getSource().getPlayerOrException();
+                                            return com.jams.relicforge.blight.Bargainers.place(p.serverLevel(),
+                                                    p.blockPosition().relative(p.getDirection(), 3)) != null ? 1 : 0;
+                                        })))
                         .then(Commands.literal("converge")
                                 .executes(c -> blightConverge(c, false))
                                 .then(Commands.literal("now").executes(c -> blightConverge(c, true)))

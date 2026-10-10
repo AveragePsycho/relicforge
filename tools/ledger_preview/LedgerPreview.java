@@ -23,7 +23,9 @@ public class LedgerPreview {
                 List.of(new Board.HoldFact(21, ow, 420, 60, 210, 88, 3, 1, 7, false, false, false, -1),
                         new Board.HoldFact(22, ow, -900, 55, -1200, 160, 4, 4, 9, true, true, false, -1)),
                 List.of(new Board.SpireFact(31, ow, 1500, 80, 900, 190, 4, 1, false, false, false)),
-                List.of(new Board.CrucibleFact(41, ow, -2300, 40, 600, 140, true, false, false, false, false)));
+                List.of(new Board.CrucibleFact(41, ow, -2300, 40, 600, 140, true, false, false, false, false)),
+                List.of(new Board.CaptiveFact(51, ow, 90, 40, 30, 34)), List.of(new Board.GraveFact(61, ow, 430, 30, 200, 96)),
+                List.of(new Board.VillageFact(71, ow, 160, 68, -40, 34)));
         List<Board.Offer> offers = Board.near(Board.offers(facts), ow, 0, 0, 40);
         Map<String, String> names = new HashMap<>();
         for (Board.Offer o : offers) {
@@ -32,6 +34,9 @@ public class LedgerPreview {
                 case HOLD -> o.target() == 21 ? "Hold of the Ashen Hive" : "Hold of the Choir Hive";
                 case SPIRE -> "The Spire of Three";
                 case CRUCIBLE -> "Crucible under the Ashen Throne";
+                case CAPTIVE -> "Jams's wolf";
+                case GRAVE -> "Mira's things";
+                case VILLAGE -> "A village the Hive has found";
             });
         }
         List<Contract> contracts = new ArrayList<>();
@@ -54,6 +59,28 @@ public class LedgerPreview {
             v.draw(c, 1, 1, -100, -100, 0);
             // A pretend click on the first risk, to show it ticked on the board.
             ImageIO.write(c.img, "png", new File(out, s[0] + ".png"));
+        }
+        // rf232: the Bargainer's book: only the big contracts, at his price.
+        LedgerView b = new LedgerView(new LedgerView.Data(180, Board.big(offers), contracts, null, names, unmade, ow, 0, 0, LedgerView.BARGAINER));
+        b.tab(LedgerView.Tab.BOARD);
+        b.select(0);
+        GuidePreview.Img c = new GuidePreview.Img(LedgerView.W + 2, LedgerView.H + 2, S);
+        c.fill(0, 0, LedgerView.W + 2, LedgerView.H + 2, 0xFF101014);
+        b.draw(c, 1, 1, -100, -100, 0);
+        ImageIO.write(c.img, "png", new File(out, "bargainer.png"));
+        // rf231: the new contracts on the board.
+        String[] picks = {"rescue", "hold_line", "hunt"};
+        for (String k : picks) {
+            for (int i = 0; i < offers.size(); i++) {
+                if (!offers.get(i).kind().key().equals(k)) continue;
+                v.tab(LedgerView.Tab.BOARD);
+                v.select(i);
+                GuidePreview.Img q = new GuidePreview.Img(LedgerView.W + 2, LedgerView.H + 2, S);
+                q.fill(0, 0, LedgerView.W + 2, LedgerView.H + 2, 0xFF101014);
+                v.draw(q, 1, 1, -100, -100, 0);
+                ImageIO.write(q.img, "png", new File(out, k + ".png"));
+                break;
+            }
         }
     }
 }

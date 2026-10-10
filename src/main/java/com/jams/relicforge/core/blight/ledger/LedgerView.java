@@ -92,6 +92,13 @@ public final class LedgerView {
 
     // --- what things are called --------------------------------------------------------------------------------
 
+    /** Where the book was opened when the Bargainer opened it (rf232): his big contracts, at half again the pay. */
+    public static final String BARGAINER = "ledger.relicforge.source.bargainer";
+
+    public boolean bargainer() {
+        return BARGAINER.equals(data.source());
+    }
+
     public static String kindKey(QuestKind k) {
         return "ledger.relicforge.kind." + k.key();
     }
@@ -287,7 +294,7 @@ public final class LedgerView {
         heading(c, "ledger.relicforge.risks", sx, y, sw, BRASS);
         y += 11;
         lastRiskTop = y - oy;
-        for (Modifier m : Modifier.values()) {
+        for (Modifier m : Modifier.RISKS) {
             boolean on = mods.contains(m), hover = in(mx, my, sx - ox, y - oy, sw, 9);
             c.fill(sx, y, sx + 8, y + 8, ForgeFrame.EDGE);
             c.fill(sx + 1, y + 1, sx + 7, y + 7, hover ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
@@ -296,9 +303,12 @@ public final class LedgerView {
             y += 9;
         }
         // Pay.
-        Pay pay = Pay.of(o.kind(), o.strain(), o.goal(), mods);
+        Set<Modifier> paid = EnumSet.noneOf(Modifier.class);
+        paid.addAll(mods);
+        if (bargainer()) paid.add(Modifier.BARGAIN);
+        Pay pay = Pay.of(o.kind(), o.strain(), o.goal(), paid);
         y += 2;
-        heading(c, "ledger.relicforge.pay", sx, y, sw, BRASS);
+        heading(c, bargainer() ? "ledger.relicforge.pay_bargain" : "ledger.relicforge.pay", sx, y, sw, BRASS);
         y += 11;
         c.scaled("ledger.relicforge.pay_line", sx, y, 0.75f, GOOD, pay.renown(), pay.xp());
         y += 8;
@@ -354,7 +364,7 @@ public final class LedgerView {
             heading(c, "ledger.relicforge.risks", sx, y, sw, BRASS);
             y += 11;
             for (Modifier m : k.modifiers()) {
-                c.scaled("ledger.relicforge.mod." + m.key(), sx, y, 0.75f, BAD, Math.round((m.pay - 1) * 100));
+                c.scaled("ledger.relicforge.mod." + m.key(), sx, y, 0.75f, m.risk ? BAD : GOOD, Math.round((m.pay - 1) * 100));
                 y += 8;
             }
             y += 2;
@@ -447,7 +457,7 @@ public final class LedgerView {
             Board.Offer o = data.offers().get(Math.min(selected, data.offers().size() - 1));
             // The risks' rows sit under the description: find them the way draw lays them out.
             int ry = lastRiskTop;
-            for (Modifier m : Modifier.values()) {
+            for (Modifier m : Modifier.RISKS) {
                 if (in(x, y, sx, ry, sw, 9)) {
                     if (!mods.remove(m)) mods.add(m);
                     return null;
