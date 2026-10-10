@@ -89,6 +89,7 @@ public final class BoonService {
             effect(player, l.has("fireproof") || l.rider("fire"), MobEffects.FIRE_RESISTANCE);
             if (l.rider("psychic")) markHunters(player);
         }
+        DataBoonService.tick(player, core, l); // boons written as data (rf213)
         if (l.isEmpty() && l.riders().isEmpty()) {
             Lantern.clear(player);
             return;

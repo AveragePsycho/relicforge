@@ -1,0 +1,9 @@
+{
+  "order": 220,
+  "weight": 4,
+  "requires_any": ["area", "zone"],
+  "tweaks": [
+    {"stat": "radius", "multiply": 1.4},
+    {"stat": "damage", "multiply": 0.8}
+  ]
+}

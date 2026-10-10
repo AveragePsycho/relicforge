@@ -83,11 +83,113 @@ public final class Boons {
     }
 
     public static Optional<Spec> get(String id) {
-        return Optional.ofNullable(SPECS.get(id));
+        Spec built = SPECS.get(id);
+        return built != null ? Optional.of(built) : Optional.ofNullable(data().get(id));
     }
 
+    // --- boons written as data (rf213) ---------------------------------------------------------
+
+    /** Data boons by id; null until first asked, then the mod's own pool's (as RelicContent starts). */
+    private static volatile Map<String, Spec> data;
+
+    /** Takes the data boons (boon entries with effects or rules) from {@code pool}. */
+    public static void install(com.jams.relicforge.core.axis.AxisPool pool) {
+        Map<String, Spec> out = new LinkedHashMap<>();
+        for (com.jams.relicforge.core.axis.AxisEntry e : pool.entries(com.jams.relicforge.core.axis.AxisType.BOON)) {
+            if (SPECS.containsKey(e.id()) || !e.composed()) continue;
+            out.put(e.id(), e.boon() != null ? withId(e.boon(), e.id()) : dataSpec(e.id(), e.provides()));
+        }
+        data = out;
+    }
+
+    /** Back to the mod's own data boons (tests). */
+    public static void reset() {
+        data = null;
+    }
+
+    private static Map<String, Spec> data() {
+        Map<String, Spec> d = data;
+        if (d == null) {
+            synchronized (Boons.class) {
+                if (data == null) install(com.jams.relicforge.core.axis.DefaultAxisPool.create());
+                d = data;
+            }
+        }
+        return d;
+    }
+
+    /** Whether {@code id} is a boon written as data (its effects and rules are what it does). */
+    public static boolean isData(String id) {
+        return !SPECS.containsKey(id) && data().containsKey(id);
+    }
+
+    /**
+     * A data boon that leaves its numbers out: always on, reserving a tenth of Mana (Stamina if it provides
+     * "physical_boon"), magnitude 1 at Common growing a quarter per rank to 2 at Mythic.
+     */
+    public static Spec dataSpec(String id, java.util.Set<String> provides) {
+        Group g = Group.STANCE;
+        for (Group each : Group.values()) if (provides.contains("boon:" + each.name().toLowerCase(java.util.Locale.ROOT))) g = each;
+        return new Spec(id, g, Usage.ALWAYS, provides.contains("physical_boon"), DATA_COST, 1, 0.25, 2, "magnitude", false);
+    }
+
+    /** What a data boon reserves when it doesn't say. */
+    public static final double DATA_COST = 0.1;
+    /** The most a data boon may reserve. */
+    public static final double DATA_MAX_COST = 0.4;
+
+    private static Spec withId(Spec s, String id) {
+        return new Spec(id, s.group(), s.usage(), s.physical(), s.cost(), s.base(), s.perTier(), s.cap(), s.unit(), s.radial());
+    }
+
+    /** A data boon's {@code "boon"} block: {"group", "physical", "cost", "base", "per_tier", "cap"} (always on). */
+    public static Spec readData(Object v) {
+        if (!(v instanceof Map<?, ?> m)) return null;
+        Group g = Group.STANCE;
+        Object group = m.get("group");
+        if (group != null) {
+            try {
+                g = Group.valueOf(String.valueOf(group).toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                g = null; // reported by dataProblem
+            }
+        }
+        return new Spec("", g, Usage.ALWAYS, Boolean.TRUE.equals(m.get("physical")), number(m.get("cost"), DATA_COST),
+                number(m.get("base"), 1), number(m.get("per_tier"), 0.25), number(m.get("cap"), 2), "magnitude", false);
+    }
+
+    public static Map<String, Object> writeData(Spec s) {
+        Map<String, Object> j = new LinkedHashMap<>();
+        j.put("group", s.group().name().toLowerCase(java.util.Locale.ROOT));
+        if (s.physical()) j.put("physical", true);
+        j.put("cost", s.cost());
+        j.put("base", s.base());
+        j.put("per_tier", s.perTier());
+        j.put("cap", s.cap());
+        return j;
+    }
+
+    /** Why a data boon's block can't be used, or null. */
+    public static String dataProblem(Spec s) {
+        if (s == null) return null;
+        if (s.group() == null) return "a boon's \"group\" is movement, senses, work or stance";
+        if (s.cost() < 0 || s.cost() > DATA_MAX_COST) return "a data boon reserves between 0 and " + DATA_MAX_COST + " of its pool";
+        if (s.base() < 0 || s.perTier() < 0 || s.cap() < s.base()) return "a boon's base and per_tier are 0 or more, and its cap at least its base";
+        return null;
+    }
+
+    private static double number(Object v, double fallback) {
+        return v instanceof Number n ? n.doubleValue() : fallback;
+    }
+
+    /** The built-in boons (each with its own runtime). */
     public static List<String> ids() {
         return List.copyOf(SPECS.keySet());
+    }
+
+    /** The boons written as data. */
+    public static List<String> dataIds() {
+        return List.copyOf(data().keySet());
     }
 
     /** A boon a pack invented: it reserves a little and does what the pack's runtime says (nothing, built in). */

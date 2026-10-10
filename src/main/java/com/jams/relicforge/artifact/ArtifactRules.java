@@ -121,6 +121,11 @@ public final class ArtifactRules {
     private static final Set<String> MOTIF_ONLY = Set.of("hit_power", "power", "crescendo", "cycle_element", "afterimage", "rewind",
             "cost_to_health", "refund");
 
+    /** A rule from somewhere else that runs like a gear rule (a data boon's interval rules, rf213): its own cooldown under {@code key}. */
+    public static void runRule(ServerPlayer player, MotifRule r, String key, RelicGenome relic, CastProfile profile) {
+        run(player, r, key, relic, profile, null, null, player.level().getGameTime());
+    }
+
     private static void run(ServerPlayer player, MotifRule r, String key, RelicGenome relic, @Nullable CastProfile profile,
                             @Nullable LivingEntity target, @Nullable Vec3 at, long now) {
         if (profile == null) return;

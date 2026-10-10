@@ -59,6 +59,7 @@ public record CastProfile(
      * and targets.
      */
     public static CastProfile of(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book) {
+        book = com.jams.relicforge.core.compose.RelicTweaks.with(book, g, pool); // its own entries' tweaks (rf213)
         CastProfile base = base(g, pool);
         if (book.modifiers().isEmpty()) return base;
         Set<String> t = com.jams.relicforge.core.compose.RelicTags.of(g, pool);

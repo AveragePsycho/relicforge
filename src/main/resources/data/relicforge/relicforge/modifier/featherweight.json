@@ -1,0 +1,10 @@
+{
+  "order": 219,
+  "weight": 4,
+  "provides": ["cost_down"],
+  "excludes": ["cost_up"],
+  "tweaks": [
+    {"stat": "cost", "multiply": 0.6},
+    {"stat": "damage", "multiply": 0.8}
+  ]
+}

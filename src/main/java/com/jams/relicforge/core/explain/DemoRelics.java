@@ -206,6 +206,13 @@ public final class DemoRelics {
             spec("bodyguard", Rarity.RARE, "bolt", p("burst_damage", "bodyguard"), none(), none(), e("earth")),
             spec("pain_split", Rarity.RARE, "bolt", p("burst_damage", "pain_split"), none(), none(), e("blood")),
             spec("soul_chain", Rarity.RARE, "bolt", p("burst_damage", "soul_chain"), none(), none(), e("necrotic")),
+            // --- rf213: modifiers and boons written as rules ---------------------------------------
+            spec("overcharged", Rarity.RARE, "bolt", p("burst_damage"), none(), List.of("overcharged"), e("lightning")),
+            spec("featherweight", Rarity.RARE, "bolt", p("burst_damage"), none(), List.of("featherweight"), e("force")),
+            spec("broadened", Rarity.RARE, "ground_eruption", p("burst_damage"), none(), List.of("broadened"), e("earth")),
+            passive("stoneskin", Rarity.RARE, "stoneskin", e("earth")),
+            passive("sanctuary", Rarity.RARE, "sanctuary", e("psychic")),
+            passive("regrowth", Rarity.RARE, "regrowth", e("necrotic")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),

@@ -1,0 +1,17 @@
+{
+  "order": 297,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["boon", "boon:stance"],
+  "words": ["Sanctuary", "Haven"],
+  "effects": [
+    {
+      "type": "resist",
+      "damage": ["any"],
+      "share": 0.1,
+      "target": "allies",
+      "scales": ["share"]
+    }
+  ],
+  "boon": {"group": "stance", "cost": 0.2, "base": 1, "per_tier": 0.25, "cap": 2}
+}

@@ -102,6 +102,11 @@ public final class EffectPrimitives {
         };
     }
 
+    /** An effect a data boon keeps up (rf213, core.role.DataBoons#held): renewed every second, so it shows nothing. */
+    private static boolean held(EffectSpec e) {
+        return Boolean.TRUE.equals(e.params().get(com.jams.relicforge.core.role.DataBoons.HELD_FLAG));
+    }
+
     private static int ticks(CastContext ctx, EffectSpec e, double fallbackSeconds) {
         return (int) Math.round(Primitives.seconds(e, fallbackSeconds, ctx.sustained()) * 20);
     }
@@ -129,6 +134,11 @@ public final class EffectPrimitives {
                 int ticks = ticks(ctx, e, 5);
                 boolean support = !e.target().equals("target") && !e.target().equals("area");
                 for (LivingEntity r : recipients(ctx, e, target)) {
+                    // A boon's held effect (rf213) is quiet, like a beacon's: no swirl, no buff tablet.
+                    if (held(e)) {
+                        r.addEffect(new MobEffectInstance(effect, ticks, e.integer("amplifier", 0), true, false), caster);
+                        continue;
+                    }
                     r.addEffect(new MobEffectInstance(effect, ticks, e.integer("amplifier", 0), false, true), caster);
                     if (support) com.jams.relicforge.support.SupportService.buff(ctx, r, effect, ticks);
                 }
@@ -320,7 +330,7 @@ public final class EffectPrimitives {
                     any |= com.jams.relicforge.effect.AttributeBuffs.apply(r, e.str("attribute", ""), e.num("amount", 0),
                             e.str("operation", "add"), ticks, ctx.genome().seed());
                 }
-                if (any && (!ctx.sustained() || caster.tickCount % 20 == 0)) {
+                if (any && !held(e) && (!ctx.sustained() || caster.tickCount % 20 == 0)) {
                     for (LivingEntity r : recipients(ctx, e, target)) Visuals.burst(ctx, r.getBoundingBox().getCenter(), 6);
                     com.jams.relicforge.effect.RelicSounds.play(level, caster.getX(), caster.getY(), caster.getZ(),
                             e.num("amount", 0) >= 0 ? SoundEvents.ARMOR_EQUIP_NETHERITE : SoundEvents.ARMOR_EQUIP_CHAIN, SoundSource.PLAYERS, 0.7f, 1.1f);
@@ -338,6 +348,7 @@ public final class EffectPrimitives {
                     // A weakness is a curse: only on what the caster may harm. A resistance is a blessing: never on a foe.
                     if (share < 0 ? r == caster || !Targeting.isValidTarget(ctx, r) : r != caster && !com.jams.relicforge.support.Allies.of(caster, r)) continue;
                     com.jams.relicforge.effect.DamageLinks.resist(r, words, share, ticks, ctx.genome().seed());
+                    if (held(e)) continue;
                     if (share > 0) Visuals.heal(ctx, r);
                     else Visuals.marks(level, ctx.genome(), r, 1);
                 }

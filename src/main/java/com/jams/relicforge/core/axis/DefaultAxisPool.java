@@ -2,8 +2,10 @@ package com.jams.relicforge.core.axis;
 
 import com.jams.relicforge.core.cast.ProjectileSpec.Tweak;
 import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.ProfileModifier;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.role.Boons;
 import com.jams.relicforge.core.shape.ShapeRoll;
 
 import java.util.List;
@@ -582,7 +584,47 @@ public final class DefaultAxisPool {
                 fx("link", "mode", "split", "share", 0.4, "seconds", 10));
         composed(pool, "soul_chain", 3, tags("debuff", "exotic"), none(), tags("self_only", "centered"),
                 fx("area", "radius", 4, "effects", List.of(fx("link", "mode", "echo", "share", 0.5, "seconds", 8))));
+
+        // --- rf213: modifiers and boons written as rules (core.compose.RelicTweaks, core.role.DataBoons) ----
+        // A modifier that is nothing but number changes: a datapack adds one the same way, no Java.
+        tweaked(pool, "overcharged", 4, none(), tags("damage"), none(),
+                ProfileModifier.multiply("damage", 1.3, null), ProfileModifier.multiply("cooldown", 1.5, null));
+        tweaked(pool, "featherweight", 4, tags("cost_down"), none(), tags("cost_up"),
+                ProfileModifier.multiply("cost", 0.6, null), ProfileModifier.multiply("damage", 0.8, null));
+        tweaked(pool, "broadened", 4, none(), tags("area", "zone"), none(),
+                ProfileModifier.multiply("radius", 1.4, null), ProfileModifier.multiply("damage", 0.8, null));
+        // A boon that keeps effects up on you or your allies, or runs interval rules; "scales" names the numbers
+        // that grow with the boon's magnitude (1 at Common to 2 at Mythic unless its block says otherwise).
+        dataBoon(pool, "stoneskin", 4, Rarity.UNCOMMON, Boons.Group.STANCE, true, null,
+                List.of(fx("attribute", "attribute", "minecraft:generic.armor", "amount", 2, "target", "self", "scales", List.of("amount")),
+                        fx("attribute", "attribute", "minecraft:generic.armor_toughness", "amount", 1, "target", "self",
+                                "scales", List.of("amount"))),
+                List.of(), "Stoneskin", "Hide");
+        dataBoon(pool, "sanctuary", 3, Rarity.RARE, Boons.Group.STANCE, false,
+                new Boons.Spec("", Boons.Group.STANCE, Boons.Usage.ALWAYS, false, 0.2, 1, 0.25, 2, "magnitude", false),
+                List.of(fx("resist", "damage", List.of("any"), "share", 0.1, "target", "allies", "scales", List.of("share"))),
+                List.of(), "Sanctuary", "Haven");
+        dataBoon(pool, "regrowth", 4, Rarity.COMMON, Boons.Group.STANCE, false, null, List.of(),
+                List.of(MotifRule.of("interval", Map.of("seconds", 4),
+                        fx("heal", "share", 0.06, "target", "self", "scales", List.of("share")))),
+                "Regrowth", "Mending");
         return pool;
+    }
+
+    /** A modifier made only of number changes (rf213). */
+    private static void tweaked(AxisPool p, String id, int w, Set<String> provides, Set<String> requiresAny, Set<String> excludes,
+                                ProfileModifier... tweaks) {
+        p.add(new AxisEntry(id, AxisType.MODIFIER, w, Rarity.COMMON, provides, requiresAny, excludes, List.of())
+                .withTweaks(List.of(tweaks)));
+    }
+
+    /** A boon written as rules (rf213): held effects and interval rules; {@code spec} null for the data defaults. */
+    private static void dataBoon(AxisPool p, String id, int w, Rarity min, Boons.Group group, boolean physical, Boons.Spec spec,
+                                 List<EffectSpec> held, List<MotifRule> rules, String... nouns) {
+        String g = group.name().toLowerCase(java.util.Locale.ROOT);
+        Set<String> provides = physical ? tags("boon", "boon:" + g, "physical_boon") : tags("boon", "boon:" + g);
+        AxisEntry e = new AxisEntry(id, AxisType.BOON, w, min, provides, none(), none(), List.of(nouns), held, rules, "");
+        p.add(spec != null ? e.withBoon(spec) : e);
     }
 
     private static final Tweak FLASK = Tweak.sets("look", "flask", "speed", 1.1, "gravity", 0.05, "splash", 3.0);
@@ -599,7 +641,7 @@ public final class DefaultAxisPool {
         Set<String> provides = new java.util.HashSet<>(e.provides());
         provides.add(tag);
         p.replace(new AxisEntry(e.id(), e.axis(), e.weight(), e.minRarity(), provides, e.requiresAny(), e.excludes(), e.words(),
-                e.effects(), e.rules(), e.description(), e.projectile(), e.element()));
+                e.effects(), e.rules(), e.description(), e.projectile(), e.element(), e.tweaks(), e.boon()));
     }
 
     /** A delivery that is nothing but a shot: fired from the hand like a bolt, flying as its tweak says. */

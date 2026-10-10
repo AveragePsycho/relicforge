@@ -139,6 +139,7 @@ public record EffectProfile(
      * stacks_per_hit apply.
      */
     public static EffectProfile of(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book) {
+        book = com.jams.relicforge.core.compose.RelicTweaks.with(book, g, pool); // its own entries' tweaks (rf213)
         List<String> motifs = g.activeMotifs();
         // Grenades burst instead of leaving a puddle.
         boolean lingers = pool.get(AxisType.DELIVERY, g.delivery()).map(e -> e.provides().contains("lingers")).orElse(false)
