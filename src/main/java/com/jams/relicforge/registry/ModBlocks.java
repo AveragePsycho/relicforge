@@ -463,6 +463,11 @@ public final class ModBlocks {
 
     // --- The Blight, part 3: Hegemons. ---
 
+    /** The Model (rf230): a Hegemon's trophy, drawn from its genome over a plinth. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.HegemonModelBlock> BLIGHT_MODEL = BLOCKS.register("blight_model",
+            () -> new com.jams.relicforge.blight.block.HegemonModelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(1.5f, 6f).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 6)));
+
     /** Lattice: what a Hegemon builds in its Crucible (and the hall's scaffolds). Unbreakable; it takes its own down. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightLatticeBlock> BLIGHT_LATTICE = BLOCKS.register("blight_lattice",
             () -> new com.jams.relicforge.blight.block.BlightLatticeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)

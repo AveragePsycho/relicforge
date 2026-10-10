@@ -675,6 +675,7 @@ public final class Crucibles extends SavedData {
         Crucible c = of(level.getServer()).byId(h.crucible());
         if (c == null || !h.getUUID().equals(c.hegemon)) return;
         Ledger.unmade(level, c, h);
+        HegemonRewards.paid(level, c, h);
         c.beaten = true;
         c.hegemon = null;
         c.fightStart = -1;

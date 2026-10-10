@@ -134,7 +134,7 @@ public final class BlightRewards {
     }
 
     /** An artifact made of ichor (falling back to what bearers carry, and then a rank lower, if nothing fits). */
-    private static Optional<ItemStack> artifact(SeededRandom rng, int strain) {
+    static Optional<ItemStack> artifact(SeededRandom rng, int strain) {
         Rarity rarity = BlightLoot.rarity(strain, rng);
         var gen = RelicContent.artifactGenerator();
         for (int down = 0; down < Rarity.values().length; down++) {

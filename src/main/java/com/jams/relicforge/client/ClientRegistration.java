@@ -56,6 +56,8 @@ public final class ClientRegistration {
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.QUICKSAND.get(),
                 com.jams.relicforge.client.vfx.Sand.Renderer::new);
         // The Blight's rotors (rf205): the ring turns.
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.HEGEMON_MODEL.get(),
+                com.jams.relicforge.client.blight.ModelRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_ROTOR.get(),
                 com.jams.relicforge.client.blight.RotorRenderer::new);
         // The defences (rf214): the Ward's beams, the turrets' heads.

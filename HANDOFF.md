@@ -5017,3 +5017,16 @@ No Ledger existed yet, so this builds part 2 section 5's base and part 3 section
 - The Ledger board is two blocks tall like a door (`HALF`; models ledger_board_lower/upper; feet, a top beam and a
   crest; the cork face spans both halves). Drops from the lower half only; only the lower half is the Warden's POI.
   It now has a flat item sprite.
+
+## rf230: Hegemon rewards (section 11): the Model, the Kernel, the kill
+
+- Killing a Hegemon (`Crucibles.won` -> `blight/HegemonRewards.paid`): every player inside gets 4000 + 150 x strain
+  Assimilation XP; the floor gets 3 relics and 3 artifacts ranked strain + 60, 10 ichor, a Hegemon Kernel and the
+  Model (items never despawn). Hives within 512 blocks of the Crucible's anchor are pushed back 20 strain (their
+  start moved), with a message ("the region pushes back").
+- The Model (`blight_model`, `HegemonModelBlock` + `HegemonModelBlockEntity`): a walnut and brass plinth carrying a
+  small turning copy of that exact Hegemon (its genome in BlockEntityTag.Genome; `ModelRenderer` calls the new
+  `HegemonRenderer.model`). Keeps its Hegemon when broken (loot copy_nbt). Tooltip: name, strain, class.
+- The Hegemon Kernel (`hegemon_kernel`): a Fabled artifact material (tier 5, power 1.4, best durability in the pool;
+  material json exported) and an alchemy reagent (corrupt 2.0).
+- Not built yet: Rescue/Recover/Hunt/Hold the line/Seal quests, the Bargainer, a guide chapter.
