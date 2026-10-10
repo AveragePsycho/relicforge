@@ -1,0 +1,8 @@
+{
+  "order": 137,
+  "weight": 3,
+  "provides": ["defense", "support"],
+  "effects": [
+    {"type": "guard", "share": 0.5, "seconds": 12, "target": "allies"}
+  ]
+}

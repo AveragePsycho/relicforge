@@ -4372,6 +4372,27 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf209: damage rules and links (resist, guard, link)
+
+Gap 5 of relic-powers/power-gaps.md (Jams: "Disable wind by default and move to the next gap."). Not playtested.
+Vocabulary in core.compose.Primitives and DESIGN.md; typos are load errors (DamageRules.problem via AxisJson).
+- **core.compose.DamageRules**: damage words (families, the mod's damage types, ids, #tags), `multiplier` (immunity
+  wins, resistances multiply, weaknesses add, cap 2x), `carry` (a share moved to a carrier, never killing it when
+  it mustn't die), `splitShares` (90% cap), ranges.
+- **effect.DamageLinks** (in memory, cleared on death/logout/stop): resist (LivingAttackEvent cancels immune blows
+  with a soft chime; LivingHurtEvent scales the rest), guard and link on LivingDamageEvent LOW (guard first, then
+  the caster's split links, then echo), a `moving` flag so moved blows aren't moved again, TETHER visual along each
+  moved blow. Bypasses-invulnerability damage is never touched. Enemies take moved damage as indirect magic from
+  the caster (kill credit); allies as plain magic.
+- EffectPrimitives: resistances only on you/allies, weaknesses only on valid targets, guard only on allies.
+- Payloads (weight 3, demos): emberskin (immune to fire, self), stormproof (60% less lightning and explosions,
+  allies), brittle (35% more melee and projectile damage on the target), bodyguard (take half your allies' blows),
+  pain_split (40% of your blows land on what you hit), soul_chain (area: echo-link, 50%).
+- Tests: DamageRulesTest.
+- In game to check: emberskin in lava (no flinch), bodyguard with a friend at low health (never dies),
+  soul_chain kill credit and drops, pain_split on a skeleton while taking arrows.
+- Next gap: modifiers and boons as rules (#13, #18).
+
 ## rf206: elements as data (a datapack can add an element)
 
 Gap 4 of relic-powers/power-gaps.md (Jams: "Continue with the next gap"). Not playtested. Format in DESIGN.md

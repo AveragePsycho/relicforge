@@ -137,6 +137,8 @@ public final class AxisJson {
         }
         String world = worldProblem(fx);
         if (world != null) return world;
+        String damage = com.jams.relicforge.core.compose.DamageRules.problem(fx);
+        if (damage != null) return damage;
         for (EffectSpec child : fx.children()) {
             String p = problem(child);
             if (p != null) return p;

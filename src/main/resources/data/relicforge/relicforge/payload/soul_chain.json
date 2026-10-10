@@ -1,0 +1,15 @@
+{
+  "order": 139,
+  "weight": 3,
+  "provides": ["debuff", "exotic"],
+  "excludes": ["centered", "self_only"],
+  "effects": [
+    {
+      "type": "area",
+      "radius": 4,
+      "effects": [
+        {"type": "link", "mode": "echo", "share": 0.5, "seconds": 8}
+      ]
+    }
+  ]
+}

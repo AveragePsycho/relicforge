@@ -199,6 +199,13 @@ public final class DemoRelics {
             spec("lightfoot", Rarity.RARE, "bolt", p("burst_damage", "lightfoot"), none(), none(), e("force")),
             spec("shadow_step", Rarity.RARE, "bolt", p("burst_damage", "shadow_step"), none(), none(), e("void")),
             spec("homeward", Rarity.RARE, "bolt", p("burst_damage", "homeward"), none(), none(), e("spatial")),
+            // --- rf209: damage rules and links ----------------------------------------------------
+            spec("emberskin", Rarity.RARE, "bolt", p("burst_damage", "emberskin"), none(), none(), e("fire")),
+            spec("stormproof", Rarity.RARE, "bolt", p("burst_damage", "stormproof"), none(), none(), e("lightning")),
+            spec("brittle", Rarity.RARE, "bolt", p("burst_damage", "brittle"), none(), none(), e("ice")),
+            spec("bodyguard", Rarity.RARE, "bolt", p("burst_damage", "bodyguard"), none(), none(), e("earth")),
+            spec("pain_split", Rarity.RARE, "bolt", p("burst_damage", "pain_split"), none(), none(), e("blood")),
+            spec("soul_chain", Rarity.RARE, "bolt", p("burst_damage", "soul_chain"), none(), none(), e("necrotic")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),

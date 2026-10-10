@@ -1,0 +1,14 @@
+{
+  "order": 136,
+  "weight": 3,
+  "provides": ["debuff"],
+  "excludes": ["self_only"],
+  "effects": [
+    {
+      "type": "resist",
+      "damage": ["melee", "projectile"],
+      "share": -0.35,
+      "seconds": 8
+    }
+  ]
+}

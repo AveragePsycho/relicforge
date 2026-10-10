@@ -73,6 +73,15 @@ import java.util.Set;
  *                                               default), "target" (beside the creature hit) or "behind" it
  *   recall        [seconds]                     the first firing leaves an anchor where the caster stands
  *                                               (for seconds); the next one brings the caster back to it
+ * Damage rules and links (rf209; maths in core.compose.DamageRules, runtime in effect.DamageLinks):
+ *   resist        [damage, share, seconds, target]   the named damage (families like "fire" or "projectile",
+ *                                               the mod's damage types, ids or #tags) is cut by share for
+ *                                               seconds: 1 is immunity, a negative share a weakness
+ *   guard         [share, seconds, target]      the caster takes share of what the guarded allies take
+ *                                               (never enough to kill the caster)
+ *   link          [mode, share, seconds, target]   "split": share of what the caster takes goes to the
+ *                                               linked creature; "echo": what one of the caster's echo-linked
+ *                                               creatures takes, share of it lands on the others
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -97,7 +106,7 @@ public final class Primitives {
             "time_slow", "puppet", "stun", "gravity_well", "swap", "area", "self_damage",
             "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
             "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare", "sense",
-            "summon", "set_block", "attribute", "teleport", "recall");
+            "summon", "set_block", "attribute", "teleport", "recall", "resist", "guard", "link");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

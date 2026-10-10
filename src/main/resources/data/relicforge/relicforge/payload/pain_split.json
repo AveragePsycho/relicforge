@@ -1,0 +1,9 @@
+{
+  "order": 138,
+  "weight": 3,
+  "provides": ["debuff", "exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "link", "mode": "split", "share": 0.4, "seconds": 10}
+  ]
+}
