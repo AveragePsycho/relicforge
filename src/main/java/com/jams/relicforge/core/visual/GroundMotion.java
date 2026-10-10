@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.visual;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.List;
 
 /**
@@ -80,7 +81,7 @@ public final class GroundMotion {
         float chunks = 0.3f, heave = 0;
         boolean bone = false;
         for (String e : elements) {
-            switch (e) {
+            switch (ElementBook.base(e)) {
                 case "earth" -> { chunks = Math.max(chunks, 1f); heave = Math.max(heave, 1f); }
                 case "force" -> { chunks = Math.max(chunks, 0.7f); heave = Math.max(heave, 0.8f); }
                 case "necrotic" -> { chunks = Math.max(chunks, 0.6f); bone = true; }

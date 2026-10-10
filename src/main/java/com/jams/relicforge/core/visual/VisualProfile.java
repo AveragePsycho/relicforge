@@ -67,8 +67,9 @@ public record VisualProfile(int primary, int secondary, int highlight, Motion mo
      */
     public static final float[] DENSITY_BY_RARITY = {1.8f, 2.3f, 2.9f, 3.6f, 4.5f};
 
+    /** An element's colour: its datapack block's, else the built-in element it's like (rf206). */
     public static int elementColor(String element) {
-        return ELEMENT_COLORS.getOrDefault(element, 0xD8D0FF);
+        return com.jams.relicforge.core.element.ElementBook.color(element);
     }
 
     public static VisualProfile of(long seed, List<String> elements, String delivery, int rarityTier) {
@@ -87,12 +88,13 @@ public record VisualProfile(int primary, int secondary, int highlight, Motion mo
         }
         int highlight = ColorMath.mix(primary, 0xFFFFFF, (float) rng.nextDouble(0.45, 0.7));
 
-        Motion motion = rng.pickWeighted(List.of(Motion.values()), m -> weight(m, first, delivery));
+        String like = com.jams.relicforge.core.element.ElementBook.base(first);
+        Motion motion = rng.pickWeighted(List.of(Motion.values()), m -> weight(m, like, delivery));
         float scale = (float) (0.16 + 0.03 * rarityTier + rng.nextDouble(-0.03, 0.04));
         int lifetime = 12 + rng.nextInt(0, 10) + rarityTier * 2;
         float spin = (float) (rng.nextDouble(0.05, 0.35) * (rng.chance(0.5) ? 1 : -1));
         float density = (float) (DENSITY_BY_RARITY[Math.max(0, Math.min(4, rarityTier))] * rng.nextDouble(0.9, 1.15));
-        float sparkle = (float) Math.min(1.0, baseSparkle(first) + rng.nextDouble(0, 0.3) + 0.08 * rarityTier);
+        float sparkle = (float) Math.min(1.0, baseSparkle(like) + rng.nextDouble(0, 0.3) + 0.08 * rarityTier);
         float glow = (float) Math.min(1.0, 0.6 + 0.08 * rarityTier + rng.nextDouble(0, 0.15));
         return new VisualProfile(primary, secondary, highlight, motion, scale, lifetime, spin, density, sparkle, glow);
     }

@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.workshop;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.Collection;
 import java.util.Map;
 
@@ -17,7 +18,7 @@ public final class Volatility {
 
     /** 0 (steady) to 1 (wild); elements this doesn't know sit at 0.3. */
     public static double of(String element) {
-        return OF.getOrDefault(element, 0.3);
+        return OF.getOrDefault(ElementBook.base(element), 0.3);
     }
 
     public static double of(Collection<String> elements) {

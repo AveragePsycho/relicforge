@@ -1,5 +1,6 @@
 package com.jams.relicforge.role;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectRunner;
@@ -138,7 +139,7 @@ public final class ReactiveService {
         if (genome == null) return false;
         for (String e : genome.elements()) {
             if (source.is(ElementStyle.of(e).damage()) && !e.isEmpty() && ElementStyle.of(e) != ElementStyle.NEUTRAL) return true;
-            boolean vanilla = switch (e) {
+            boolean vanilla = switch (ElementBook.base(e)) {
                 case "fire" -> source.is(DamageTypeTags.IS_FIRE);
                 case "ice" -> source.is(DamageTypeTags.IS_FREEZING);
                 case "lightning" -> source.is(DamageTypeTags.IS_LIGHTNING);

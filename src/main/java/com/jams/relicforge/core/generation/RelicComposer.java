@@ -205,7 +205,7 @@ public final class RelicComposer {
         if (roles.equals(com.jams.relicforge.core.role.Roles.DEFAULT)) return name(delivery, form, elements, motifs, rng);
         String base;
         if (roles.contains(com.jams.relicforge.core.role.Roles.PASSIVE)) {
-            String adjective = elements.isEmpty() ? "Strange" : wordFrom(AxisType.ELEMENT, elements.get(0), rng, "Strange");
+            String adjective = elements.isEmpty() ? "Strange" : wordFrom(AxisType.ELEMENT, elements.get(0), rng, elementWord(elements.get(0)));
             base = adjective + " " + wordFrom(AxisType.BOON, boon, rng, "Boon");
         } else {
             base = name(delivery, form, elements, motifs, rng);
@@ -226,13 +226,18 @@ public final class RelicComposer {
     public String name(String delivery, String form, List<String> elements, List<String> motifs, SeededRandom rng) {
         String noun = form.isEmpty() ? wordFrom(AxisType.DELIVERY, delivery, rng, "Relic")
                 : wordFrom(AxisType.FORM, form, rng, "Relic");
-        String adjective = elements.isEmpty() ? "Strange" : wordFrom(AxisType.ELEMENT, elements.get(0), rng, "Strange");
+        String adjective = elements.isEmpty() ? "Strange" : wordFrom(AxisType.ELEMENT, elements.get(0), rng, elementWord(elements.get(0)));
         StringBuilder sb = new StringBuilder(adjective).append(' ').append(noun);
         if (!motifs.isEmpty() && rng.chance(0.6)) {
             String phrase = wordFrom(AxisType.MOTIF, motifs.get(0), rng, "");
             if (!phrase.isEmpty()) sb.append(' ').append(phrase);
         }
         return sb.toString();
+    }
+
+    /** A word for an element with none of its own: a datapack element's name ("Wind"), else "Strange". */
+    private static String elementWord(String element) {
+        return com.jams.relicforge.core.element.ElementBook.known(element) ? com.jams.relicforge.core.element.ElementBook.name(element) : "Strange";
     }
 
     private String wordFrom(AxisType axis, String id, SeededRandom rng, String fallback) {

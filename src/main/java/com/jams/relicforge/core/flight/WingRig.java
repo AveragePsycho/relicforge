@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.flight;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.form.FormWorld;
 import com.jams.relicforge.core.form.MeshSink;
 
@@ -58,7 +59,7 @@ public final class WingRig {
 
     /** Wings for a relic whose first element is {@code element}, in its colours. */
     public static WingRig of(String element, long seed, int primary, int secondary, int highlight) {
-        Look l = switch (element) {
+        Look l = switch (ElementBook.base(element)) {
             case "fire" -> new Look(Clad.FEATHER, Shed.EMBER, mix(primary, 0x1A1410, 0.75), 0x2A2018, mix(highlight, 0xFF8A20, 0.5), 1f, true, 0, 1.0);
             // Verdant: wings of overlapping leaves, which come loose and see-saw down as leaves do.
             case "verdant" -> new Look(Clad.FEATHER, Shed.FEATHER, mix(primary, 0x3E8A2E, 0.6), 0x2A4A1C, mix(highlight, 0x9AD060, 0.5), 1f, false, 0, 1.05);

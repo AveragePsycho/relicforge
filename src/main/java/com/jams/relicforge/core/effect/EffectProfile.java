@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.effect;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.axis.AxisPool;
 import com.jams.relicforge.core.axis.AxisType;
@@ -228,7 +229,7 @@ public record EffectProfile(
         List<AxisEntry> options = pool.entries(AxisType.PAYOFF);
         if (options.isEmpty()) return null;
         SeededRandom rng = new SeededRandom(Seeds.combine(seed, Seeds.ofString("payoff")));
-        return rng.pickWeighted(options, e -> Math.max(0, e.weight()) * (e.provides().contains("suits:" + element) ? 4 : 1));
+        return rng.pickWeighted(options, e -> Math.max(0, e.weight()) * (e.provides().contains("suits:" + ElementBook.base(element)) ? 4 : 1));
     }
 
     /** A payoff's display noun: its first word, or its id made readable. */
@@ -239,39 +240,10 @@ public record EffectProfile(
     }
 
     static String stackPrefix(String element) {
-        return switch (element) {
-            case "water" -> "Water";
-            case "fire" -> "Scorching";
-            case "ice" -> "Frostbite";
-            case "earth" -> "Faultline";
-            case "corrosive" -> "Caustic";
-            case "force" -> "Concussive";
-            case "psychic" -> "Psychic";
-            case "lightning" -> "Static";
-            case "blood" -> "Sanguine";
-            case "void" -> "Hollow";
-            case "spatial" -> "Folded";
-            case "necrotic" -> "Grave";
-            case "verdant" -> "Thorned";
-            default -> "Strange";
-        };
+        return com.jams.relicforge.core.element.ElementBook.stackPrefix(element);
     }
 
     static String stackNoun(String element) {
-        return switch (element) {
-            case "water", "corrosive" -> "Erosion";
-            case "fire" -> "Burns";
-            case "ice" -> "Rime";
-            case "earth" -> "Fractures";
-            case "force" -> "Bruising";
-            case "psychic" -> "Migraine";
-            case "lightning" -> "Charge";
-            case "blood" -> "Bleed";
-            case "void" -> "Hollowing";
-            case "spatial" -> "Creases";
-            case "necrotic" -> "Rot";
-            case "verdant" -> "Overgrowth";
-            default -> "Marks";
-        };
+        return com.jams.relicforge.core.element.ElementBook.stackNoun(element);
     }
 }

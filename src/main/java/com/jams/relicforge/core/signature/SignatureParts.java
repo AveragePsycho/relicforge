@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.signature;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -222,7 +223,7 @@ public final class SignatureParts {
     public static final int FAVOUR_MULTIPLIER = 3;
 
     public static boolean favours(String element, String part) {
-        Set<String> s = FAVOURS.get(element);
+        Set<String> s = FAVOURS.get(ElementBook.base(element));
         return s != null && s.contains(part);
     }
 }

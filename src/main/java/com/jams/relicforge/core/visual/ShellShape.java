@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.visual;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -182,7 +183,7 @@ public final class ShellShape {
     }
 
     public static Material material(String element) {
-        return switch (element) {
+        return switch (ElementBook.base(element)) {
             case "earth" -> new Material("minecraft:polished_granite", 0xA07A4A, "stone");
             case "fire" -> new Material("minecraft:magma_block", 0xFF6A2B, "stone");
             case "ice" -> new Material("", 0xBDEBFF, "glass");

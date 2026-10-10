@@ -913,6 +913,25 @@ Example motif (`data/mypack/relicforge/motif/harvest.json`):
     {"weight": 5, "words": ["of the Harvest"],
      "rules": [{"when": "kill", "if": {"chance": 0.5}, "do": [{"type": "refund", "share": 1}]}]}
 
+**Elements as data** (rf206, core.element.ElementBook / ElementSpec). An element file may carry an
+`element` block; a datapack element names one of the thirteen built-in elements as its `like` (default
+`force`) and borrows from it everything it doesn't set: motion, leanings (rites, calamities, tenets,
+signature parts, flight style and wings, veil form, duel arena, kinesis material, blight spread, boon
+rider), its walls' stone, its stat (a `psychic_power` stat strengthens every element like psychic), and
+any look or sound it leaves out. It shows as itself: `name`, `color` (#RRGGBB), `damage_type` (one of
+the mod's: slashing, scalding, cold, piercing, corrosive, psychic, shock, hemorrhage, void, kinetic,
+spatial, necrotic, verdant; resistance follows the damage type), `particle` (a vanilla plain particle
+for its sparks), `look` {`body`, `debris`, `accent`, `decal`} (mod particles: droplet, flame, ember,
+frost, shard, rock, bubble, arc, glyph, rift, splatter, ripple, crack, puff, leaf, wisp, spark,
+twinkle), `cast_sound` / `impact_sound` (sound ids), `stack_prefix` / `stack_noun` (its marks: "Gusting
+Windburn"). Code that leans on an element asks `ElementBook.base(id)`; code that shows one asks the
+book. Typos are load errors. The mod ships `wind` this way (like force). Example
+(`data/mypack/relicforge/element/light.json`):
+
+    {"weight": 10, "provides": ["element:mypack:light"], "words": ["Radiant", "Dawnlit"],
+     "element": {"like": "psychic", "name": "Light", "color": "#FFF6C8", "damage_type": "scalding",
+                 "look": {"body": "twinkle", "decal": "ripple"}, "stack_prefix": "Blinding", "stack_noun": "Glare"}}
+
 ## Relic bearers (built)
 
 Any mob can carry relics and use them the way a player does.

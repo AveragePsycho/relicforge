@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.control;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -80,7 +81,7 @@ public final class DuelRules {
 
     /** The theme for a relic: its first element decides, its seed picks between the fits. */
     public static Theme theme(List<String> elements, long seed) {
-        String e = elements.isEmpty() ? "" : elements.get(0);
+        String e = elements.isEmpty() ? "" : ElementBook.base(elements.get(0));
         Theme[] fits = switch (e) {
             case "fire" -> new Theme[]{Theme.SCORCHED};
             case "ice" -> new Theme[]{Theme.RINK};

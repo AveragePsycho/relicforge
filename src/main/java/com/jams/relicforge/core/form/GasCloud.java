@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.form;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -25,12 +26,12 @@ public final class GasCloud extends FormBody {
 
     GasCloud(long seed, int primary, int secondary, int highlight, String element) {
         super(seed, primary, secondary, highlight);
-        this.rise = switch (element) {
+        this.rise = switch (ElementBook.base(element)) {
             case "corrosive", "water", "earth" -> -0.004;
             case "fire" -> 0.012;
             default -> 0.004;
         };
-        this.smoke = element.equals("fire");
+        this.smoke = ElementBook.is(element, "fire");
         // Smoke is grey whatever the relic's colour; the rest take theirs, a little washed out.
         this.light = smoke ? 0x8A8580 : mix(primary, 0xFFFFFF, 0.35);
         this.dark = smoke ? 0x2E2B29 : mix(secondary, 0x202020, 0.35);

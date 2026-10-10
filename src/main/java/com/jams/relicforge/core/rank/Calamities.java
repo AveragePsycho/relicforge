@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.rank;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.rite.Rite;
@@ -79,7 +80,7 @@ public final class Calamities {
     /** How strongly a relic's elements lean to a kind: the leading element counts double. */
     static int lean(List<String> elements, Map<String, Integer> weights) {
         int w = 0;
-        for (int i = 0; i < elements.size(); i++) w += weights.getOrDefault(elements.get(i), 0) * (i == 0 ? 2 : 1);
+        for (int i = 0; i < elements.size(); i++) w += weights.getOrDefault(ElementBook.base(elements.get(i)), 0) * (i == 0 ? 2 : 1);
         return w;
     }
 }

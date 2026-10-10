@@ -1,10 +1,16 @@
 package com.jams.relicforge.cast;
 
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.element.ElementBook;
+import com.jams.relicforge.core.element.ElementSpec;
 import com.jams.relicforge.registry.ModDamageTypes;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.level.block.Blocks;
@@ -24,7 +30,45 @@ public record ElementStyle(int color, ParticleOptions accent, ResourceKey<Damage
 
     public static final ElementStyle NEUTRAL = new ElementStyle(0xFFFFFF, ParticleTypes.ENCHANT, ModDamageTypes.KINETIC);
 
+    /**
+     * An element's style: built-in elements from the table below; a datapack element (rf206) takes its
+     * like's, then its own colour, sparks and damage where its block sets them.
+     */
     public static ElementStyle of(String element) {
+        if (element == null || element.isEmpty() || ElementBook.builtIn(element)) return builtIn(element == null ? "" : element);
+        ElementStyle like = builtIn(ElementBook.base(element));
+        ElementSpec spec = ElementBook.spec(element);
+        ParticleOptions accent = like.accent;
+        if (!spec.particle().isEmpty()) {
+            ResourceLocation id = ResourceLocation.tryParse(spec.particle());
+            if (id != null && ForgeRegistries.PARTICLE_TYPES.getValue(id) instanceof SimpleParticleType simple) accent = simple;
+            else if (WARNED.add(spec.particle())) RelicForge.LOGGER.warn("Element {}: {} isn't a plain particle; using its like's", element, spec.particle());
+        }
+        return new ElementStyle(ElementBook.color(element), accent, damage(ElementBook.damageType(element)));
+    }
+
+    private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The damage type behind each damage kind an element may deal. */
+    public static ResourceKey<DamageType> damage(String kind) {
+        return switch (kind) {
+            case "slashing" -> ModDamageTypes.SLASHING;
+            case "scalding" -> ModDamageTypes.SCALDING;
+            case "cold" -> ModDamageTypes.COLD;
+            case "piercing" -> ModDamageTypes.PIERCING;
+            case "corrosive" -> ModDamageTypes.CORROSIVE;
+            case "psychic" -> ModDamageTypes.PSYCHIC;
+            case "shock" -> ModDamageTypes.SHOCK;
+            case "hemorrhage" -> ModDamageTypes.HEMORRHAGE;
+            case "void" -> ModDamageTypes.VOID;
+            case "spatial" -> ModDamageTypes.SPATIAL;
+            case "necrotic" -> ModDamageTypes.NECROTIC;
+            case "verdant" -> ModDamageTypes.VERDANT;
+            default -> ModDamageTypes.KINETIC;
+        };
+    }
+
+    private static ElementStyle builtIn(String element) {
         return switch (element) {
             case "water" -> new ElementStyle(0x3FA9F5, ParticleTypes.SPLASH, ModDamageTypes.SLASHING);
             case "fire" -> new ElementStyle(0xFF6A2B, ParticleTypes.FLAME, ModDamageTypes.SCALDING);
@@ -49,8 +93,9 @@ public record ElementStyle(int color, ParticleOptions accent, ResourceKey<Damage
             List.of("", "water", "fire", "ice", "earth", "corrosive", "force", "psychic", "lightning", "blood", "void",
                     "spatial", "necrotic", "verdant"); // append only: spikes keep their element by index
 
+    /** A datapack element takes its like's place (its walls and spikes are its like's stone). */
     public static int index(String element) {
-        int i = INDEXED.indexOf(element);
+        int i = INDEXED.indexOf(ElementBook.base(element));
         return Math.max(0, i);
     }
 

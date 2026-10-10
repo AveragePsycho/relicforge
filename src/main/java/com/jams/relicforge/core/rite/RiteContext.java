@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.rite;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.signature.Signature;
 
@@ -56,12 +57,14 @@ public record RiteContext(long seed, Rarity rarity, List<String> roles, List<Str
         return components.contains(component);
     }
 
+    /** Whether it has {@code element}, or a datapack element like it (rf206). */
     public boolean hasElement(String element) {
-        return elements.contains(element);
+        return ElementBook.any(elements, element);
     }
 
+    /** Its leading element as rites lean on it: a datapack element reads as the built-in one it's like. */
     public String leadElement() {
-        return elements.isEmpty() ? "" : elements.get(0);
+        return elements.isEmpty() ? "" : ElementBook.base(elements.get(0));
     }
 
     public boolean affliction() {

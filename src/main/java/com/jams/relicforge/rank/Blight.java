@@ -1,5 +1,6 @@
 package com.jams.relicforge.rank;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.PayloadApplier;
@@ -231,7 +232,7 @@ public final class Blight {
             BlockPos cell = r.cells.get(key(under.getX(), under.getZ()));
             if (cell == null || Math.abs(cell.getY() + 1 - e.getY()) > 2.5 || !Targeting.isValidTarget(r.ctx, e)) continue;
             PayloadApplier.applyTo(r.ctx.withIntensity(r.bite), e);
-            switch (lead) {
+            switch (ElementBook.base(lead)) {
                 case "ice" -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 2, false, true));
                 case "verdant" -> e.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), 15, 0, false, true));
                 case "necrotic" -> e.addEffect(new MobEffectInstance(MobEffects.WITHER, 30, 0, false, true));

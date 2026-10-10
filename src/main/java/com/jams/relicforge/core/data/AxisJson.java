@@ -55,7 +55,9 @@ public final class AxisJson {
                 strings(j, "provides"), strings(j, "requires_any"), strings(j, "excludes"),
                 new ArrayList<>(strings(j, "words")),
                 effects(j.get("effects")), rules(j.get("rules")), str(j, "description", ""),
-                com.jams.relicforge.core.cast.ProjectileSpec.Tweak.read(j.get("projectile")));
+                com.jams.relicforge.core.cast.ProjectileSpec.Tweak.read(j.get("projectile")),
+                axis == AxisType.ELEMENT ? com.jams.relicforge.core.element.ElementSpec.read(j.get("element"))
+                        : com.jams.relicforge.core.element.ElementSpec.NONE);
     }
 
     public static boolean disabled(Map<String, Object> j) {
@@ -116,6 +118,8 @@ public final class AxisJson {
         if (look != null && com.jams.relicforge.core.cast.ProjectileSpec.Look.byId(String.valueOf(look), null) == null) {
             return "unknown projectile look \"" + look + "\"";
         }
+        String element = com.jams.relicforge.core.element.ElementBook.problem(e.id(), e.element());
+        if (element != null) return element;
         if (e.axis() == com.jams.relicforge.core.axis.AxisType.PAYOFF) {
             long reached = e.rules().stream().filter(r -> r.when().equals("stacks_reached")).count();
             if (reached != 1 || e.rules().size() != 1) return "a payoff is exactly one rule, \"when\": \"stacks_reached\"";
@@ -191,6 +195,7 @@ public final class AxisJson {
         if (!e.rules().isEmpty()) j.put("rules", writeRules(e.rules()));
         if (!e.description().isEmpty()) j.put("description", e.description());
         if (!e.projectile().isEmpty()) j.put("projectile", e.projectile().write());
+        if (!e.element().isEmpty()) j.put("element", e.element().write());
         return j;
     }
 

@@ -1,5 +1,6 @@
 package com.jams.relicforge.cast;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.effect.VerdantRules;
 import com.jams.relicforge.registry.ModEffects;
 import net.minecraft.core.BlockPos;
@@ -32,7 +33,7 @@ public final class Verdant {
     private static final Map<UUID, Long> FREE_UNTIL = new ConcurrentHashMap<>();
 
     public static boolean is(CastContext ctx) {
-        return ctx.genome().elements().contains("verdant");
+        return ElementBook.any(ctx.genome().elements(), "verdant");
     }
 
     /** A verdant hit landed on {@code target}: vines hold it a moment, unless it only just broke free. */

@@ -132,7 +132,7 @@ class RankTest {
             if (!g.delivery().equals("siege_engine")) continue;
             var rite = g.signature().rite();
             assertEquals("siege_engine", rite.kind());
-            boolean treb = !g.elements().isEmpty() && com.jams.relicforge.core.rite.SiegeEngineRite.TREBUCHET.contains(g.elements().get(0));
+            boolean treb = !g.elements().isEmpty() && com.jams.relicforge.core.rite.SiegeEngineRite.TREBUCHET.contains(com.jams.relicforge.core.element.ElementBook.base(g.elements().get(0)));
             assertEquals(treb ? 1 : 0, rite.integer("kind", -1), g.elements().toString());
             assertTrue(CastProfile.of(g, pool).cooldownTicks() >= CastProfile.SET_PIECE_COOLDOWN);
         }

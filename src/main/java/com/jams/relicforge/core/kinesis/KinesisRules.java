@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.kinesis;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.List;
 
 /**
@@ -51,7 +52,7 @@ public final class KinesisRules {
      */
     public static Material material(List<String> elements) {
         for (String e : elements) {
-            switch (e) {
+            switch (ElementBook.base(e)) {
                 case "water", "corrosive" -> { return Material.WATER; }
                 case "ice" -> { return Material.ICE; }
                 case "blood", "necrotic" -> { return Material.BLOOD; }

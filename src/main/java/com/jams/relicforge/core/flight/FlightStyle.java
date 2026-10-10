@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.flight;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.List;
 import java.util.Set;
 
@@ -33,7 +34,7 @@ public enum FlightStyle {
     }
 
     public static FlightStyle of(String element) {
-        for (FlightStyle s : values()) if (s.elements.contains(element)) return s;
+        for (FlightStyle s : values()) if (s.elements.contains(ElementBook.base(element))) return s;
         return WINGS;
     }
 

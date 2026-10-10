@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.alchemy;
 
+import com.jams.relicforge.core.element.ElementBook;
 import java.util.Map;
 
 /**
@@ -22,10 +23,10 @@ public final class Elements {
             Map.entry("verdant", 0.05));
 
     public static double hue(String element) {
-        return HUE.getOrDefault(element, 0.5);
+        return HUE.getOrDefault(ElementBook.base(element), 0.5);
     }
 
     public static double volatility(String element) {
-        return VOLATILITY.getOrDefault(element, 0.0);
+        return VOLATILITY.getOrDefault(ElementBook.base(element), 0.0);
     }
 }

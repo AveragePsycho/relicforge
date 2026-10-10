@@ -1,0 +1,17 @@
+{
+  "order": 225,
+  "weight": 10,
+  "provides": ["element:wind"],
+  "words": ["Gusting", "Windswept", "Squalling"],
+  "element": {
+    "like": "force",
+    "name": "Wind",
+    "color": "#CFEFE6",
+    "particle": "minecraft:cloud",
+    "look": {"body": "wisp", "debris": "puff", "accent": "twinkle", "decal": "ripple"},
+    "cast_sound": "minecraft:entity.phantom.flap",
+    "impact_sound": "minecraft:entity.player.attack.sweep",
+    "stack_prefix": "Gusting",
+    "stack_noun": "Windburn"
+  }
+}

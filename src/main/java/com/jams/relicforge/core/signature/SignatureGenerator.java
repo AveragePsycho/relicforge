@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.signature;
 
+import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.relic.Rarity;
@@ -50,7 +51,8 @@ public final class SignatureGenerator {
                                      Collection<String> components) {
         boolean hasDelivery = !delivery.isEmpty();
         SeededRandom root = new SeededRandom(Seeds.combine(seed, Seeds.ofString("signature")));
-        String element = elements.isEmpty() ? "" : elements.get(0);
+        // A datapack element signs like the built-in element it is like (rf206).
+        String element = elements.isEmpty() ? "" : ElementBook.base(elements.get(0));
         ToIntFunction<String> weight = part -> SignatureParts.favours(element, part) ? SignatureParts.FAVOUR_MULTIPLIER : 1;
         int tier = rarity.ordinal();
 
