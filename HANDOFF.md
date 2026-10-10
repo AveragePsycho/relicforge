@@ -4432,3 +4432,30 @@ throne_wall, crucible, spire, textures).
 - In game to check: plating panels on curved walls, membrane translucency sorting, rotor ring lighting, pipe flange
   on non-full faces, how busy plated floors read at distance.
 - Next: step 2, the Hive plan with the Apex, Siphon and Foundry.
+
+## rf207: the alchemy minigames polished (Mortar, Crucible, Alembic up to the Sealing Bench)
+
+Jams (2026-10-10): the alchemy minigames lacked polish; bring them up to the sealing station. Not playtested.
+GIFs played by a ghost on the real drawing code: project files alchemy/polish/ (grind, steep, distil).
+- **Scenes** (core/alchemy/scene): `MortarScene`, `CrucibleScene`, `AlembicScene` on a shared `LabScene` own their
+  game and its animation and draw on a guide `Canvas`, so the screens (client/alchemy Grind/Steep/DistilScreen, now
+  thin: input, sounds from the scene's `cues()`, `LabScreen.drawScene` through `GuiCanvas.fills`) and the offline
+  preview draw the same thing. `tools/ui_preview/lab_preview.sh <grind|steep|distil> <frames> <step>` renders one to
+  a GIF (ICONS=<folder of vanilla item pngs from client-extra.jar>). The Sealing Bench is unchanged.
+- **Mortar**: the reagent's own item sits in the bowl and breaks up; powder tinted per reagent, darkening as it
+  scorches, smoke past the band; a pace gauge up the bowl's side (slow/steady/brisk/wild); the dial has a gold heart
+  (`GrindGame.PERFECT` 0.35 of the band: a tip there is perfect, score 1), chimes entering the band and the heart, a
+  word under it (Still coarse / Ready / Perfect! / Too fine / Scorching!); tips pour into a dish on the bench, a layer
+  per reagent, named as they land. Report: perfect tips, steady pace (`steadiness()`).
+- **Crucible**: the next reagent waits at its bloom on the wheel; window brackets with a gold heart, the pointer
+  trails and lights inside it, chimes entering; drops fly in and splash in the bloom's colour. A perfect drop
+  (`SteepGame.PERFECT`) flashes gold and knocks the foam down by `PERFECT_CALM` 0.2 (other drops still add 0.06).
+  Riveted pot reddens and rattles past `FOAM_WARN` 0.75; a boil-over spills over the rim with steam. Next reagent
+  shown at the top right. Report: perfect drops.
+- **Alembic**: brick furnace, copper-collared glass belly, a water cooler the arm coils through with beads running
+  along it, a sight glass at the spout, a strip of the last 37 drips with a tick at each swap, three steps ticked off
+  (heads to waste, heart to flask, cut the tails), thermometer and lever marked with the steady flame
+  (`DistilGame.STEADY` 0.55 up to BUMP), the flask glints while catching clean heart; once the run passes the heads
+  and tails, the Run meter marks where they were. Report: each cut on time / early / late by how much
+  (`cutIn()`, `cutOut()`). Panel 230 tall.
+- Tests: `LabScenesTest` (perfects, pace, cuts, and each scene played through inside its panel with every key in lang).

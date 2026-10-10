@@ -17,12 +17,14 @@ public final class DistilGame {
     public static final double DRIP_MIN = 0.0002, DRIP_HEAT = 0.0022;
     /** Above this heat the still bumps. */
     public static final double BUMP = 0.85;
+    /** From this heat up to {@link #BUMP} the still runs briskly without bumping: the steady flame (rf207). */
+    public static final double STEADY = 0.55;
 
     /** Where the heads end and the tails start, as shares of the run. */
     public final double heads, tails;
     /** Either side of a cut, drops count half bad. */
     public final double tolerance;
-    private double flame = 0.5, heat, volume, good, bad;
+    private double flame = 0.5, heat, volume, good, bad, cutIn = Double.NaN, cutOut = Double.NaN;
     private int receiver, t;
 
     public DistilGame(double volatility, double window, long seed) {
@@ -43,7 +45,20 @@ public final class DistilGame {
 
     /** Next receiver: waste, then the flask, then the tails jar (which ends the run). */
     public void swap() {
-        if (!done()) receiver++;
+        if (done()) return;
+        if (receiver == 0) cutIn = volume;
+        else cutOut = volume;
+        receiver++;
+    }
+
+    /** How far through the run the swap to the flask came (NaN until it does). */
+    public double cutIn() {
+        return cutIn;
+    }
+
+    /** How far through the run the swap off the flask came (NaN until it does, or if the run ran dry first). */
+    public double cutOut() {
+        return cutOut;
     }
 
     public void tick() {
@@ -123,7 +138,21 @@ public final class DistilGame {
         var b = com.jams.relicforge.core.workshop.StageReport.of(score());
         b.line("distil.heart", com.jams.relicforge.core.workshop.StageReport.pct(Math.min(1, good / heart)), com.jams.relicforge.core.workshop.StageReport.tone(good / heart, 0.9, 0.7));
         b.line("distil.clean", com.jams.relicforge.core.workshop.StageReport.pct(purity), com.jams.relicforge.core.workshop.StageReport.tone(purity, 0.95, 0.85));
+        cut(b, "distil.cut_in", cutIn, heads);
+        if (!Double.isNaN(cutIn)) cut(b, "distil.cut_out", cutOut, tails);
         return b.build();
+    }
+
+    /** A cut's line: on time (within the tolerance), or early or late by how much of the run. */
+    private void cut(com.jams.relicforge.core.workshop.StageReport.Builder b, String key, double at, double should) {
+        if (Double.isNaN(at)) {
+            b.line(key + ".never", "", com.jams.relicforge.core.workshop.StageReport.Tone.POOR);
+            return;
+        }
+        double d = at - should;
+        var tone = Math.abs(d) <= tolerance ? com.jams.relicforge.core.workshop.StageReport.Tone.GOOD
+                : Math.abs(d) <= tolerance * 3 ? com.jams.relicforge.core.workshop.StageReport.Tone.FAIR : com.jams.relicforge.core.workshop.StageReport.Tone.POOR;
+        b.line(key + (Math.abs(d) <= tolerance ? ".on" : d < 0 ? ".early" : ".late"), com.jams.relicforge.core.workshop.StageReport.pct(Math.abs(d)), tone);
     }
 
     /** Fewest ticks a run can honestly take: the heads drawn off at full heat. */

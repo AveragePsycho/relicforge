@@ -12,7 +12,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -101,14 +100,36 @@ public abstract class LabScreen extends MinigameScreen {
         return Component.literal(RelicItem.pretty(id));
     }
 
+    /** Every reagent's name, plain, for a scene. */
+    protected List<String> reagentNames() {
+        List<String> out = new java.util.ArrayList<>();
+        for (int i = 0; i < open.reagents().size(); i++) out.add(reagentName(i).getString());
+        return out;
+    }
+
+    /** Every reagent as an item to draw: its own item, or a shard for an essence. */
+    protected List<com.jams.relicforge.core.guide.Icon> reagentIcons() {
+        List<com.jams.relicforge.core.guide.Icon> out = new java.util.ArrayList<>();
+        for (String id : open.reagents()) {
+            Reagent r = id.startsWith("essence/") ? null : RelicContent.reagents().get(id);
+            out.add(r != null ? com.jams.relicforge.core.guide.Icon.of(r.item()) : com.jams.relicforge.core.guide.Icon.shard("common", 1));
+        }
+        return out;
+    }
+
+    /** Hands the scene where the mouse holds the tool (rf207). */
+    protected void feedTool(com.jams.relicforge.core.alchemy.scene.LabScene<?> scene) {
+        scene.tool(held, mouseX - px, mouseY - py);
+    }
+
+    /** Draws a scene in the panel (rf207). */
+    protected void drawScene(GuiGraphics g, com.jams.relicforge.core.alchemy.scene.LabScene<?> scene, float partialTick) {
+        scene.draw(com.jams.relicforge.client.guide.GuiCanvas.fills(g), px, py, partialTick);
+    }
+
     /** The brew's colour so far, opaque. */
     protected int brewColour() {
         return 0xFF000000 | open.colour();
-    }
-
-    /** A colour of the wheel (hue 0..1), opaque. */
-    protected static int hueColour(double hue, float saturation, float value) {
-        return 0xFF000000 | Mth.hsvToRgb((float) (((hue % 1) + 1) % 1), saturation, value);
     }
 
     // --- circling the mouse ------------------------------------------------------------------------
@@ -142,17 +163,6 @@ public abstract class LabScreen extends MinigameScreen {
         return speed;
     }
 
-    /** The tool's head: under the mouse while held, else circling on its own. */
-    protected double[] toolAt(float partialTick, double autoAngle) {
-        double r = bowlR() * 0.55;
-        if (held) {
-            double dx = mouseX - bowlX(), dy = mouseY - bowlY(), d = Math.hypot(dx, dy);
-            double k = d > r ? r / d : 1;
-            return new double[]{bowlX() + dx * k, bowlY() + dy * k};
-        }
-        return new double[]{bowlX() + Math.cos(autoAngle) * r, bowlY() + Math.sin(autoAngle) * r * 0.6};
-    }
-
     protected boolean inBowl(double x, double y) {
         return Math.hypot(x - bowlX(), y - bowlY()) <= bowlR() + 6;
     }
@@ -184,10 +194,6 @@ public abstract class LabScreen extends MinigameScreen {
     protected boolean released(double x, double y, int button) {
         held = false;
         return super.released(x, y, button);
-    }
-
-    protected boolean toolHeld() {
-        return held;
     }
 
     @Override
@@ -229,24 +235,6 @@ public abstract class LabScreen extends MinigameScreen {
             if (t <= 0) continue;
             int w = (int) Math.floor(rx * Math.sqrt(t));
             g.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, colour);
-        }
-    }
-
-    /** The reagents down the side: done ones with their score's colour, the current one bright. */
-    protected void reagentList(GuiGraphics g, int x, int y, int w, int current, java.util.function.IntToDoubleFunction scoreOf, int rows) {
-        int n = open.reagents().size();
-        int first = Math.max(0, Math.min(n - rows, current - rows / 2));
-        for (int k = 0; k < Math.min(rows, n); k++) {
-            int i = first + k;
-            int yy = y + k * 11;
-            int colour = i == current ? 0xFFFFFFFF : i < current ? MUTED : TEXT;
-            if (i < current) {
-                double s = scoreOf.applyAsDouble(i);
-                g.fill(x, yy + 1, x + 5, yy + 7, s >= 0.85 ? GOOD : s >= 0.5 ? WARN : BAD);
-            } else if (i == current) {
-                g.drawString(font, "›", x, yy, EMBER, false);
-            }
-            text(g, reagentName(i), x + 8, yy, w - 8, colour);
         }
     }
 }
