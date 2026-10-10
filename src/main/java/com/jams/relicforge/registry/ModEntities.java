@@ -98,6 +98,21 @@ public final class ModEntities {
                     .updateInterval(1) // every tick: its posed parts follow its body closely, and its hitboxes with them
                     .build(RelicForge.id("blight_hegemon").toString()));
 
+    /** A Tender (rf211, the Works step 3): half a block across, folded flat in the Hive's walls until there's work. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightTender>> BLIGHT_TENDER = ENTITIES.register("blight_tender",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightTender>of(com.jams.relicforge.entity.BlightTender::new, MobCategory.MONSTER)
+                    .sized(0.5f, 0.4f)
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("blight_tender").toString()));
+
+    /** A construct (rf211): six or more Lancets folded into one Warden-sized body. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightConstruct>> BLIGHT_CONSTRUCT = ENTITIES.register("blight_construct",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightConstruct>of(com.jams.relicforge.entity.BlightConstruct::new, MobCategory.MONSTER)
+                    .sized(0.9f, 2.9f)
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .build(RelicForge.id("blight_construct").toString()));
+
     /** A double of a player, fighting beside them for a while (rf126, the Doppelganger set piece). */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.Doppelganger>> DOPPELGANGER = ENTITIES.register("doppelganger",
             () -> EntityType.Builder.<com.jams.relicforge.entity.Doppelganger>of(com.jams.relicforge.entity.Doppelganger::new, MobCategory.MISC)
@@ -118,6 +133,8 @@ public final class ModEntities {
             event.put(BLIGHT_SOVEREIGN.get(), com.jams.relicforge.entity.BlightSovereign.createAttributes().build());
             event.put(BLIGHT_HEGEMON.get(), com.jams.relicforge.entity.BlightHegemon.createAttributes().build());
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
+            event.put(BLIGHT_TENDER.get(), com.jams.relicforge.entity.BlightTender.createAttributes().build());
+            event.put(BLIGHT_CONSTRUCT.get(), com.jams.relicforge.entity.BlightConstruct.createAttributes().build());
             event.put(DOPPELGANGER.get(), com.jams.relicforge.entity.Doppelganger.createAttributes().build());
         }
 

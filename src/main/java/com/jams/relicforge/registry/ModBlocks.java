@@ -518,11 +518,14 @@ public final class ModBlocks {
     /** A rotor: a ring that turns round its axle. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightRotorBlock> BLIGHT_ROTOR = BLOCKS.register("blight_rotor",
             () -> new com.jams.relicforge.blight.block.BlightRotorBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).noOcclusion().lightLevel(s -> 4)));
+    /** A sleeping Tender (rf211): a plating panel with its seams lit as a star; broken out of the wall it dies, and drops nothing. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightSleeperBlock> BLIGHT_SLEEPER = BLOCKS.register("blight_sleeper",
+            () -> new com.jams.relicforge.blight.block.BlightSleeperBlock(blightWork(SoundType.NETHERITE_BLOCK, 3f).lightLevel(s -> 2)));
 
     /** Every block of the Works' set that carries the Hive's aspect (for the colour handler). */
     public static java.util.List<Block> blightAspected() {
         return java.util.List.of(BLIGHT_PLATING.get(), BLIGHT_PILLAR.get(), BLIGHT_TRUSS.get(), BLIGHT_PIPE.get(), BLIGHT_MEMBRANE.get(),
-                BLIGHT_GLYPH.get(), BLIGHT_GRILLE.get(), BLIGHT_LENS.get(), BLIGHT_ROTOR.get());
+                BLIGHT_GLYPH.get(), BLIGHT_GRILLE.get(), BLIGHT_LENS.get(), BLIGHT_ROTOR.get(), BLIGHT_SLEEPER.get());
     }
 
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {

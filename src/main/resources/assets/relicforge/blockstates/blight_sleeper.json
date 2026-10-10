@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "arms=3": {
+      "model": "relicforge:block/blight_sleeper_3"
+    },
+    "arms=4": {
+      "model": "relicforge:block/blight_sleeper_4"
+    },
+    "arms=5": {
+      "model": "relicforge:block/blight_sleeper_5"
+    },
+    "arms=6": {
+      "model": "relicforge:block/blight_sleeper_6"
+    },
+    "arms=7": {
+      "model": "relicforge:block/blight_sleeper_7"
+    }
+  }
+}

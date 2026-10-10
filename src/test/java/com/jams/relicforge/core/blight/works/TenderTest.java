@@ -1,0 +1,59 @@
+package com.jams.relicforge.core.blight.works;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TenderTest {
+    @Test
+    void capsRiseWithStrain() {
+        assertEquals(24, Tender.awakeCap(0));
+        assertEquals(48, Tender.awakeCap(1000));
+        assertTrue(Tender.awakeCap(60) > Tender.awakeCap(10));
+        assertTrue(Tender.seers(0) >= 2 && Tender.seers(10000) <= 6);
+    }
+
+    @Test
+    void aboutOneInThirteenPlatesSleeps() {
+        int n = 0, total = 0;
+        for (int x = 0; x < 60; x++) for (int y = 0; y < 20; y++) for (int z = 0; z < 60; z++, total++) if (Tender.sleeper(42, x, y, z)) n++;
+        double rate = n / (double) total;
+        assertTrue(rate > 1 / 18.0 && rate < 1 / 9.0, "rate " + rate);
+    }
+
+    @Test
+    void swarmsAreMostlyLancets() {
+        int lancets = 0;
+        for (int i = 0; i < 100; i++) if (Tender.swarmKind(i) == Tender.Kind.LANCET) lancets++;
+        assertTrue(lancets >= 60, "lancets " + lancets);
+        assertEquals(Tender.Kind.LANCET, Tender.swarmKind(0));
+    }
+
+    @Test
+    void everyKindHasABodyAndFoldsFlat() {
+        for (Tender.Kind k : Tender.Kind.values()) {
+            for (int arms = 3; arms <= 7; arms++) {
+                assertFalse(Tender.body(k, Tender.Pose.standing(arms)).isEmpty());
+                List<Tender.Box> flat = Tender.body(k, new Tender.Pose(arms, 0, 0, 0, 0));
+                for (Tender.Box b : flat) {
+                    // Folded, it lies in the wall's face: nothing stands more than a few pixels out of it.
+                    double top = Math.abs(b.c()[1]) + Math.abs(b.ay()[1]) * b.hy() + Math.abs(b.ax()[1]) * b.hx() + Math.abs(b.az()[1]) * b.hz();
+                    assertTrue(top < 0.12, k + " " + arms + " stands " + top);
+                    // ...and within its panel.
+                    assertTrue(Math.hypot(b.c()[0], b.c()[2]) < 0.5, k + " " + arms);
+                }
+            }
+        }
+    }
+
+    @Test
+    void constructIsWardenSized() {
+        double top = 0;
+        for (Tender.Box b : Tender.construct(6, 0, 0, 0)) top = Math.max(top, b.c()[1] + b.hy());
+        assertTrue(top > 2.5 && top < 3.1, "top " + top);
+    }
+}

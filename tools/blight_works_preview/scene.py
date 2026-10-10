@@ -275,12 +275,13 @@ def faces_of(scene, pos, name, props, hive):
     return out
 
 
-def render(scene, out, cam=None, hive=HIVE, bg=(18, 16, 26), ss=2, margin=24, sky=None):
-    """Draws scene {(x, y, z): (name, props)} to out (PNG); returns the image."""
+def render(scene, out, cam=None, hive=HIVE, bg=(18, 16, 26), ss=2, margin=24, sky=None, extra=()):
+    """Draws scene {(x, y, z): (name, props)} to out (PNG), plus any extra quads (as faces_of makes them); returns the
+    image."""
     cam = cam or Camera()
     k = cam.k
     cam.k = k * ss
-    quads = []
+    quads = list(extra)
     for pos, (name, props) in scene.items():
         for q in faces_of(scene, pos, name, props, hive):
             quads.append(q)

@@ -36,6 +36,8 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.BLIGHT_RESIN.get(), com.jams.relicforge.client.blight.BlightResinRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_SOVEREIGN.get(), com.jams.relicforge.client.blight.SovereignRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_HEGEMON.get(), com.jams.relicforge.client.blight.HegemonRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLIGHT_TENDER.get(), com.jams.relicforge.client.blight.TenderRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLIGHT_CONSTRUCT.get(), com.jams.relicforge.client.blight.ConstructRenderer::new);
         event.registerEntityRenderer(ModEntities.THROWN_FLASK.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.DOPPELGANGER.get(), com.jams.relicforge.client.DoppelgangerRenderer::new); // rf126
         // Upgraded Hearth and Resonance Altar: the tier's item floating over them.

@@ -222,6 +222,7 @@ public final class HiveWorks {
         for (Cell c : old) if (c.part.built && !keep.contains(Shape.key(c.x, c.y, c.z))) hs.recede(h.heart.offset(c.x, c.y, c.z));
         apex.cursor = 0;
         apex.placed = apex.right = apex.solid = 0;
+        apex.stood = false; // the builder raises the new shape; its Tenders mend it once it stands again
         hs.setDirty();
     }
 
@@ -253,6 +254,8 @@ public final class HiveWorks {
             if (hold && w.kind == HivePlan.Kind.APEX && Holds.inShaft(h.heart, pos)) continue; // the way down to its Hold
             if (pos.equals(h.heart)) continue;
             BlockState s = level.getBlockState(pos);
+            // Once a Work has stood, its ground stays as it is and its Tenders mend its blocks (rf211).
+            if (w.stood && !c.part.built) continue;
             switch (c.part) {
                 case CUT, AIR -> {
                     boolean clear = natural(level, pos, s) || (c.part == Part.AIR && (works(s) && !s.is(ModBlocks.BLIGHT_CHITIN.get())
@@ -276,7 +279,26 @@ public final class HiveWorks {
                     BlockState want = block(c.part, aspect);
                     if (same(s, want)) {
                         w.right++;
+                        if (w.stood) Tenders.fixed(h, pos);
                         continue;
+                    }
+                    if (w.stood) {
+                        Tenders.repair(h, pos, c.part);
+                        continue;
+                    }
+                    // Some of its plating is laid as sleepers: Tenders folded in its walls from the start.
+                    if (c.part == Part.PLATE && com.jams.relicforge.core.blight.works.Tender.sleeper(h.id, c.x, c.y, c.z)) {
+                        want = ModBlocks.BLIGHT_SLEEPER.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect)
+                                .setValue(com.jams.relicforge.blight.block.BlightSleeperBlock.ARMS, plan(h).order());
+                        if (s.is(ModBlocks.BLIGHT_TRUSS.get())) {
+                            level.setBlock(pos, want, 3);
+                            Tenders.addSleeper(h, pos);
+                            h.sleeperTarget++;
+                            budget[0]--;
+                            w.placed++;
+                            last = pos;
+                            continue;
+                        }
                     }
                     BlockState put = c.part.scaffolded() && !s.is(ModBlocks.BLIGHT_TRUSS.get())
                             ? ModBlocks.BLIGHT_TRUSS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect) : want;
@@ -330,14 +352,16 @@ public final class HiveWorks {
     }
 
     /** Whether a block already is what a cell wants (its connections and colour aside). */
-    private static boolean same(BlockState s, BlockState want) {
+    static boolean same(BlockState s, BlockState want) {
+        if (s.is(ModBlocks.BLIGHT_SLEEPER.get()) && (want.is(ModBlocks.BLIGHT_PLATING.get()) || want.is(ModBlocks.BLIGHT_GLYPH.get())
+                || want.is(ModBlocks.BLIGHT_CHITIN.get()))) return true; // a Tender folded into the wall
         if (!s.is(want.getBlock())) return false;
         if (want.hasProperty(BlockStateProperties.AXIS) && s.getValue(BlockStateProperties.AXIS) != want.getValue(BlockStateProperties.AXIS)) return false;
         return !want.hasProperty(BlockStateProperties.HALF) || s.getValue(BlockStateProperties.HALF) == want.getValue(BlockStateProperties.HALF);
     }
 
     /** What the builder never touches: the Heart, seals, knots, cocoons, anything with a block entity, the unbreakable. */
-    private static boolean guarded(ServerLevel level, BlockPos pos, BlockState s) {
+    static boolean guarded(ServerLevel level, BlockPos pos, BlockState s) {
         return s.is(ModBlocks.BLIGHT_HEART.get()) || s.is(ModBlocks.BLIGHT_SEAL.get()) || s.is(ModBlocks.BLIGHT_KNOT.get())
                 || s.is(ModBlocks.BLIGHT_COCOON.get()) || (level.getBlockEntity(pos) != null && !s.is(ModBlocks.BLIGHT_ROTOR.get()))
                 || s.getDestroySpeed(level, pos) < 0;
@@ -358,7 +382,55 @@ public final class HiveWorks {
     static boolean works(BlockState s) {
         return BlightBlocks.fabric(s) || s.is(ModBlocks.BLIGHT_STRUT.get()) || s.is(ModBlocks.BLIGHT_GANTRY.get())
                 || s.is(ModBlocks.BLIGHT_PIPE.get()) || s.is(ModBlocks.BLIGHT_MEMBRANE.get()) || s.is(ModBlocks.BLIGHT_LENS.get())
-                || s.is(ModBlocks.BLIGHT_ROTOR.get());
+                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get());
+    }
+
+    /** Whether the block at {@code pos} is already what {@code part} wants there. */
+    static boolean right(ServerLevel level, BlockPos pos, Part part, int aspect) {
+        return same(level.getBlockState(pos), block(part, aspect));
+    }
+
+    /** A Mender sets a block of a Work: the truss scaffold first ({@code scaffold}), then the block itself. */
+    static void set(ServerLevel level, BlockPos pos, Part part, int aspect, boolean scaffold) {
+        BlockState put = scaffold ? ModBlocks.BLIGHT_TRUSS.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect) : block(part, aspect);
+        level.setBlock(pos, Block.updateFromNeighbourShapes(put, level, pos), 3);
+    }
+
+    /** Whether a Work of the Hive has stood and stands mostly whole (its job runs). */
+    static boolean ready(Hives.Hive h, HivePlan.Kind k) {
+        Work w = h.works.get(k);
+        return w != null && w.ready();
+    }
+
+    /** Places under a Work's overhangs where a Seer can cling and watch (gantries, upper plating), a few per Work. */
+    static List<BlockPos> posts(ServerLevel level, Hives.Hive h) {
+        List<BlockPos> out = new ArrayList<>();
+        for (Work w : h.works.values()) {
+            List<BlockPos> mine = new ArrayList<>();
+            for (Cell c : cells(level, h, w)) {
+                if (!(c.part == Part.GANTRY || c.part == Part.GANTRY_TOP || (c.part == Part.PLATE && c.y - w.y >= 6))) continue;
+                BlockPos below = h.heart.offset(c.x, c.y - 1, c.z);
+                if (!level.isLoaded(below) || !level.getBlockState(below).isAir() || !level.getBlockState(below.below()).isAir()) continue;
+                mine.add(below.immutable());
+            }
+            mine.sort(java.util.Comparator.comparingLong(p -> Long.rotateLeft(p.asLong() * 0x9E3779B97F4A7C15L, 17)));
+            out.addAll(mine.subList(0, Math.min(4, mine.size())));
+        }
+        return out;
+    }
+
+    /** A random wall of the Hive's Works that is plain plating now (where a new sleeper can go), or null. */
+    static BlockPos wall(ServerLevel level, Hives.Hive h, net.minecraft.util.RandomSource rng) {
+        List<Work> ws = new ArrayList<>(h.works.values());
+        if (ws.isEmpty()) return null;
+        for (int tries = 0; tries < 24; tries++) {
+            List<Cell> cs = cells(level, h, ws.get(rng.nextInt(ws.size())));
+            Cell c = cs.get(rng.nextInt(cs.size()));
+            if (c.part != Part.PLATE) continue;
+            BlockPos p = h.heart.offset(c.x, c.y, c.z);
+            if (level.isLoaded(p) && level.getBlockState(p).is(ModBlocks.BLIGHT_PLATING.get())) return p;
+        }
+        return null;
     }
 
     private static DustParticleOptions dust(Hives.Hive h) {
@@ -422,7 +494,7 @@ public final class HiveWorks {
         hs.setDirty();
         int mine = level.getEntitiesOfClass(Mob.class, new AABB(bed).inflate(48, 24, 48), m -> {
             Blight.State st = Blight.get(m);
-            return st != null && st.hive() == h.id;
+            return st != null && st.hive() == h.id && !(m instanceof com.jams.relicforge.entity.BlightTender);
         }).size();
         if (mine >= HivePlan.printCap(strain)) return;
         List<String> eaten = h.eaten();

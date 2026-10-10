@@ -93,6 +93,13 @@ public final class Hives extends SavedData {
         /** Shapes it raised in its territory before it had a plan (rf193; Hives grown since build their Works instead), and their blocks. */
         int raised;
         final Deque<BlockPos> raisedBlocks = new ArrayDeque<>();
+        /** Its sleeping Tenders (rf211): where they are folded in walls, how many its Works were laid with, and the
+         *  things its Porters have carried off (they drop at the Heart when it dies). */
+        final it.unimi.dsi.fastutil.longs.LongOpenHashSet sleepers = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        int sleeperTarget;
+        boolean seersPlaced;
+        long kitAt;
+        final List<net.minecraft.world.item.ItemStack> hoard = new ArrayList<>();
         /** Its Works so far (rf208), in the order it builds them. */
         final java.util.EnumMap<com.jams.relicforge.core.blight.works.HivePlan.Kind, HiveWorks.Work> works =
                 new java.util.EnumMap<>(com.jams.relicforge.core.blight.works.HivePlan.Kind.class);
@@ -165,6 +172,13 @@ public final class Hives extends SavedData {
             ListTag ws = new ListTag();
             for (HiveWorks.Work w : works.values()) ws.add(w.save());
             t.put("Works", ws);
+            t.putLongArray("Sleepers", sleepers.toLongArray());
+            t.putInt("SleeperTarget", sleeperTarget);
+            t.putBoolean("SeersPlaced", seersPlaced);
+            t.putLong("KitAt", kitAt);
+            ListTag hd = new ListTag();
+            for (net.minecraft.world.item.ItemStack st : hoard) hd.add(st.save(new CompoundTag()));
+            t.put("Hoard", hd);
             return t;
         }
 
@@ -182,6 +196,11 @@ public final class Hives extends SavedData {
                 HiveWorks.Work work = HiveWorks.Work.load((CompoundTag) w);
                 if (work != null) h.works.put(work.kind(), work);
             }
+            for (long p : t.getLongArray("Sleepers")) h.sleepers.add(p);
+            h.sleeperTarget = t.getInt("SleeperTarget");
+            h.seersPlaced = t.getBoolean("SeersPlaced");
+            h.kitAt = t.getLong("KitAt");
+            for (Tag st : t.getList("Hoard", Tag.TAG_COMPOUND)) h.hoard.add(net.minecraft.world.item.ItemStack.of((CompoundTag) st));
             return h;
         }
     }
@@ -309,6 +328,7 @@ public final class Hives extends SavedData {
                         .ignoreLineOfSight().ignoreInvisibilityTesting().selector(e -> HiveMind.inHive(e, h.id)),
                 null, pos.getX(), pos.getY(), pos.getZ(), new AABB(pos).inflate(r, HiveGrowth.HEIGHT, r));
         if (source != null) HiveMind.alert(source, Blight.get(source), player);
+        Tenders.notice(level, h, player);
         if (level.getBlockState(pos).getOptionalValue(com.jams.relicforge.blight.block.BlightHeartBlock.WARDED).orElse(false)) {
             player.displayClientMessage(Component.translatable("blight.relicforge.heart_warded"), true);
         }
@@ -440,6 +460,7 @@ public final class Hives extends SavedData {
         for (BlockPos p : h.veins) hs.receding.addFirst(p);
         for (BlockPos p : h.raisedBlocks) hs.receding.addFirst(p);
         HiveWorks.collapse(level, hs, h);
+        Tenders.collapse(level, hs, h);
         // The Hives round it weaken: the front gets weaker where you fight it.
         for (Hive o : hs.hives) {
             if (o.heart.distSqr(h.heart) <= (double) HiveGrowth.REGION * HiveGrowth.REGION) o.start = Math.max(0, o.start - 5);
@@ -464,9 +485,13 @@ public final class Hives extends SavedData {
         if (victim instanceof MutantFacsimile) unlock(level);
         if (!(victim instanceof Mob mob) || Blight.get(mob) != null || !Blight.canTake(mob) || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
         Entity killer = event.getSource().getEntity();
-        if (!(killer instanceof Mob k)) return;
-        Blight.State ks = Blight.get(k);
-        if (ks == null || ks.stage() < Strain.BLIGHTED) return;
+        Blight.State ks = killer instanceof Mob k ? Blight.get(k) : null;
+        if (ks == null || ks.stage() < Strain.BLIGHTED) {
+            // Not the Hive's kill: if it fell in a territory, the Hive's salvage crews come for it (rf211).
+            Hive in = of(level).at(mob.getX(), mob.getY(), mob.getZ());
+            if (in != null) Tenders.salvage(level, in, mob);
+            return;
+        }
         Hives hs = of(level);
         Hive h = hs.byId(ks.hive());
         if (h == null || !h.holds(mob.getX(), mob.getY(), mob.getZ())) return;
@@ -560,9 +585,11 @@ public final class Hives extends SavedData {
         int strain = h.strain(now), r = h.radius();
         veins(level, hs, h, r);
         HiveWorks.jobs(level, hs, h, now, strain);
+        Tenders.tick(level, hs, h, now, strain);
         lordTick(level, hs, h, strain, now);
         double reach = r + HiveGrowth.STRAY + 16;
         for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(reach, HiveGrowth.HEIGHT, reach))) {
+            if (m instanceof com.jams.relicforge.entity.BlightTender || m instanceof com.jams.relicforge.entity.BlightConstruct) continue;
             Blight.State s = Blight.get(m);
             boolean inside = h.holds(m.getX(), m.getY(), m.getZ());
             if (s == null) {
