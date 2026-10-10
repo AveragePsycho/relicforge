@@ -4918,3 +4918,19 @@ section 6 (a Hold's floor plan is the territory's plan mirrored) and section 8 (
   `BlightHoldTest` still passes on the new plan. Pictures: blight/works/rf224/ (floor.png, rooms.png, larder.png),
   from `tools/blight_hold_preview` (`java HoldDump seed index strain order out.txt`, then `render.py`).
 - Next: step 9, the Hegemon Ledger.
+
+## rf227: Hold floor seals stand in gates (Blight Works, after step 8)
+
+Jams: going down floors wasn't obvious. Now:
+- `core/blight/works/SealFrame`: a gate round each seal: a ring and star of lit glyphs in the floor, four corner pillars
+  (open on all four sides), a crown of plating with glyph corners and a hanging lens over the pit. `SealFrame.down` picks
+  the seal down beside the Knot: off conduits, with headroom, preferring a spot where the pillars stand whole.
+- `Holds.frame/frames`: placed in `furnish`, `furnishThrone` and `sealDown`; floor cells never replace a conduit, seal or
+  Knot, pillars only where the column is air. Floors grown before rf227 get their gates when a player comes near
+  (`Floor.framed`, saved).
+- `Holds.glow` (every 2 ticks, seals within 40 of a player): an open way down draws a six-armed hive-coloured spiral into
+  its pit with end-rod motes sinking; a way up spirals out and rises; a sealed seal smoulders. `open()` flares when a Knot
+  is cut (beacon sound). Travel: a flash of dust, reverse-portal and end-rod at both ends, beacon sound, 1 s blindness.
+- Action-bar hints: standing on an open seal says "Crouch to descend/climb out"; standing on a shut one says to cut the Knot.
+- Tests: `SealFrameTest`. Picture: blight/works/rf227/gate.png (`render.py` now also writes gate.png).
+- Next: step 9, the Hegemon Ledger.

@@ -1,6 +1,7 @@
 import com.jams.relicforge.core.blight.HoldPlan;
 import com.jams.relicforge.core.blight.works.HoldWorks;
 import com.jams.relicforge.core.blight.works.Part;
+import com.jams.relicforge.core.blight.works.SealFrame;
 import com.jams.relicforge.core.blight.works.Shape;
 
 import java.io.PrintWriter;
@@ -31,6 +32,23 @@ public class HoldDump {
             for (int[] r : l.resin()) {
                 resin.add(Shape.key(r[0], r[1], r[2]));
                 out.println(r[0] + " " + r[1] + " " + r[2] + " RESIN");
+            }
+            // rf227: the Knot on its pedestal and the seal down in its gate, where furnish puts them.
+            Shape sh = l.shape();
+            HoldPlan.Chamber k = f.chambers().get(f.knot());
+            sh.put(k.x(), k.y(), k.z(), Part.COMB);
+            out.println(k.x() + " " + (k.y() + 1) + " " + k.z() + " KNOT");
+            int[] seal = SealFrame.down(k.x(), k.y(), k.z(), (x, y, z, floor) -> {
+                Part p = sh.at(x, y, z);
+                return floor ? p != null && p.built && p != Part.PIPE : p == null || p == Part.AIR || p == Part.CUT;
+            });
+            sh.put(seal[0], seal[1], seal[2], Part.AIR);
+            out.println("# seal " + seal[0] + " " + seal[1] + " " + seal[2]);
+            out.println(seal[0] + " " + seal[1] + " " + seal[2] + " SEAL");
+            for (SealFrame.Cell c : SealFrame.cells()) {
+                int x = seal[0] + c.dx(), y = seal[1] + c.dy(), z = seal[2] + c.dz();
+                Part p = sh.at(x, y, z);
+                if (c.floor() ? p != null && p.built && p != Part.PIPE : p == null || p == Part.AIR || p == Part.CUT) sh.put(x, y, z, c.part());
             }
             for (Shape.Cell c : l.shape().cells()) {
                 if (c.part() == Part.AIR || c.part() == Part.CUT || resin.contains(Shape.key(c.x(), c.y(), c.z()))) continue;
