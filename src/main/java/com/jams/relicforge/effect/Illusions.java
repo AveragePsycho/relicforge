@@ -1,0 +1,249 @@
+package com.jams.relicforge.effect;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.IllusionRules;
+import com.jams.relicforge.core.visual.VisualProfile;
+import com.jams.relicforge.entity.Doppelganger;
+import com.jams.relicforge.network.ImagesPacket;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.network.RevealPacket;
+import com.jams.relicforge.network.ScryPacket;
+import com.jams.relicforge.network.VfxPacket;
+import com.jams.relicforge.registry.ModEntities;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
+
+import javax.annotation.Nullable;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Senses and illusions in play (rf225, core.compose.IllusionRules). Players only.
+ * <ul>
+ *   <li>reveal: the client is told what to outline and for how long (client.SenseRenderer draws it beside ore and
+ *   life sense);</li>
+ *   <li>scry: the client's view moves into the creature hit (client.form.ClientScry), which also ends it;</li>
+ *   <li>decoy: a Doppelganger made a decoy, which the creatures hunting you are lured onto (effect.Allegiance);</li>
+ *   <li>images: kept here in memory, drawn by client.form.ClientImages; a blow at you may strike one instead.</li>
+ * </ul>
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Illusions {
+    private Illusions() {}
+
+    @Nullable
+    private static ServerPlayer player(CastContext ctx) {
+        return ctx.caster() instanceof ServerPlayer p && ctx.player() == p ? p : null;
+    }
+
+    private static int color(CastContext ctx) {
+        var g = ctx.genome();
+        return VisualProfile.of(g.seed(), g.elements(), g.delivery(), g.rarity().ordinal()).primary();
+    }
+
+    // --- reveal ------------------------------------------------------------------------------------
+
+    public static void reveal(CastContext ctx, EffectSpec e, int ticks) {
+        ServerPlayer p = player(ctx);
+        if (p == null) return;
+        String what = IllusionRules.what(e);
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new RevealPacket(what, (float) IllusionRules.radius(e),
+                Math.max(20, ticks), what.equals("blocks") ? IllusionRules.blocks(e) : List.of(), color(ctx)));
+        RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9f, 0.8f);
+    }
+
+    // --- scry --------------------------------------------------------------------------------------
+
+    public static void scry(CastContext ctx, @Nullable LivingEntity target, int ticks) {
+        ServerPlayer p = player(ctx);
+        if (p == null || target == null || target == p || !target.isAlive()) return;
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new ScryPacket(target.getId(), Math.max(20, ticks)));
+        ctx.level().sendParticles(ParticleTypes.REVERSE_PORTAL, target.getX(), target.getEyeY(), target.getZ(), 12, 0.2, 0.2, 0.2, 0.02);
+        RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS, 0.8f, 0.7f);
+    }
+
+    // --- decoy -------------------------------------------------------------------------------------
+
+    public static void decoy(CastContext ctx, EffectSpec e, Vec3 at, int ticks) {
+        ServerPlayer p = player(ctx);
+        if (p == null) return;
+        ServerLevel level = ctx.level();
+        // A few at a time: the oldest goes for a new one.
+        List<Doppelganger> mine = level.getEntitiesOfClass(Doppelganger.class, p.getBoundingBox().inflate(96),
+                d -> d.decoy() && d.ownerId().map(p.getUUID()::equals).orElse(false));
+        mine.sort(Comparator.comparingInt(d -> -d.tickCount));
+        for (int i = 0; i <= mine.size() - IllusionRules.MAX_DECOYS; i++) shatter(mine.get(i));
+
+        Doppelganger d = ModEntities.DOPPELGANGER.get().create(level);
+        if (d == null) return;
+        Vec3 spot = standing(level, d, at);
+        d.moveTo(spot.x, spot.y, spot.z, p.getYRot(), 0);
+        d.setYHeadRot(p.getYHeadRot());
+        d.setYBodyRot(p.yBodyRot);
+        d.bind(p, Math.max(20, ticks), 0);
+        d.makeDecoy(e.integer("hits", 1));
+        // It wears what you wear, for the look of it: it drops none of it (Doppelganger drop chances are 0).
+        for (EquipmentSlot s : EquipmentSlot.values()) d.setItemSlot(s, p.getItemBySlot(s).copy());
+        var hp = d.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (hp != null) hp.setBaseValue(p.getMaxHealth());
+        d.setHealth(p.getHealth());
+        d.setCustomName(p.getDisplayName());
+        level.addFreshEntity(d);
+
+        double r = e.num("radius", 10);
+        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(spot, spot).inflate(r),
+                m -> m.distanceToSqr(spot) <= r * r && (m.getTarget() == p || m instanceof Enemy && m.getTarget() == null)
+                        && !Summons.serves(m, p) && !com.jams.relicforge.support.Allies.of(p, m))) {
+            Allegiance.lure(m, d, Math.max(20, ticks));
+        }
+        Visuals.send(level, VfxPacket.Kind.DOPPELGANGER, ctx.genome(), spot, p.position(), d.getBbHeight(), 1);
+        RelicSounds.play(level, spot.x, spot.y, spot.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.1f, 1.0f);
+    }
+
+    /** Where a double can stand near {@code at}: on the ground under it, else {@code at}. */
+    private static Vec3 standing(ServerLevel level, LivingEntity e, Vec3 at) {
+        var ground = TerrainSpikes.groundAt(level, net.minecraft.core.BlockPos.containing(at));
+        Vec3 spot = ground == null ? at : new Vec3(at.x, ground.getY(), at.z);
+        return level.noCollision(e.getType().getDimensions().makeBoundingBox(spot)) ? spot : at;
+    }
+
+    /** A blow lands on a decoy that still stands: it wavers. */
+    public static void flicker(Doppelganger d) {
+        if (!(d.level() instanceof ServerLevel level)) return;
+        level.sendParticles(ParticleTypes.ENCHANTED_HIT, d.getX(), d.getY() + d.getBbHeight() * 0.6, d.getZ(), 8, 0.3, 0.4, 0.3, 0.1);
+        RelicSounds.play(level, d.getX(), d.getY(), d.getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 1f, 0.8f);
+    }
+
+    /** A decoy breaks (struck through, its time up or its caster gone): it comes apart like glass, and is gone. */
+    public static void shatter(Doppelganger d) {
+        if (d.isRemoved()) return;
+        if (d.level() instanceof ServerLevel level) {
+            double y = d.getY() + d.getBbHeight() / 2;
+            level.sendParticles(ParticleTypes.POOF, d.getX(), y, d.getZ(), 18, 0.3, 0.6, 0.3, 0.03);
+            level.sendParticles(ParticleTypes.END_ROD, d.getX(), y, d.getZ(), 10, 0.3, 0.6, 0.3, 0.06);
+            RelicSounds.play(level, d.getX(), d.getY(), d.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1f, 1.3f);
+            RelicSounds.play(level, d.getX(), d.getY(), d.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.6f, 1.5f);
+        }
+        d.discard();
+    }
+
+    // --- images ------------------------------------------------------------------------------------
+
+    private static final class Images {
+        int count;
+        final long until;
+
+        Images(int count, long until) {
+            this.count = count;
+            this.until = until;
+        }
+    }
+
+    private static final Map<UUID, Images> IMAGES = new HashMap<>();
+
+    public static void images(CastContext ctx, EffectSpec e, int ticks) {
+        ServerPlayer p = player(ctx);
+        if (p == null) return;
+        int count = Math.max(1, Math.min(IllusionRules.MAX_IMAGES, e.integer("count", 3)));
+        IMAGES.put(p.getUUID(), new Images(count, ctx.level().getGameTime() + Math.max(20, ticks)));
+        send(p, count);
+        ServerLevel level = ctx.level();
+        level.sendParticles(ParticleTypes.POOF, p.getX(), p.getY() + 1, p.getZ(), 20, 1.2, 0.5, 1.2, 0.02);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.2f, 1.0f);
+    }
+
+    private static void send(ServerPlayer p, int count) {
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new ImagesPacket(p.getId(), count));
+    }
+
+    private static void end(ServerPlayer p) {
+        if (IMAGES.remove(p.getUUID()) != null) send(p, 0);
+    }
+
+    /** A blow from a creature or a shot may strike an image instead: it breaks, and the blow is spent. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void attacked(LivingAttackEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        Images im = IMAGES.get(p.getUUID());
+        var source = event.getSource();
+        if (im == null || im.count <= 0 || source.getEntity() == null && source.getDirectEntity() == null
+                || source.getEntity() == p || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (p.getRandom().nextDouble() >= IllusionRules.deflectChance(im.count)) return;
+        event.setCanceled(true);
+        ServerLevel level = p.serverLevel();
+        // The image that breaks is the one nearest the blow, where the client draws it.
+        Vec3 from = source.getDirectEntity() != null ? source.getDirectEntity().position() : source.getEntity().position();
+        double[] best = null;
+        for (int i = 0; i < im.count; i++) {
+            double[] o = IllusionRules.imageOffset(i, im.count, level.getGameTime());
+            if (best == null || from.distanceToSqr(p.getX() + o[0], p.getY(), p.getZ() + o[1])
+                    < from.distanceToSqr(p.getX() + best[0], p.getY(), p.getZ() + best[1])) best = o;
+        }
+        double x = p.getX() + best[0], y = p.getY() + p.getBbHeight() / 2, z = p.getZ() + best[1];
+        level.sendParticles(ParticleTypes.POOF, x, y, z, 12, 0.25, 0.6, 0.25, 0.02);
+        level.sendParticles(ParticleTypes.END_ROD, x, y, z, 6, 0.25, 0.6, 0.25, 0.05);
+        RelicSounds.play(level, x, p.getY(), z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.9f, 1.4f);
+        if (--im.count <= 0) end(p);
+        else send(p, im.count);
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p.tickCount % 10 != 0) return;
+        Images im = IMAGES.get(p.getUUID());
+        if (im != null && (im.until <= p.level().getGameTime() || !p.isAlive() || p.isSpectator())) end(p);
+    }
+
+    @SubscribeEvent
+    public static void startTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer p && event.getEntity() instanceof ServerPlayer watcher) {
+            Images im = IMAGES.get(p.getUUID());
+            if (im != null) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new ImagesPacket(p.getId(), im.count));
+        }
+    }
+
+    @SubscribeEvent
+    public static void died(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) end(p);
+    }
+
+    @SubscribeEvent
+    public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) end(p);
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        IMAGES.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) {
+        IMAGES.clear();
+    }
+}

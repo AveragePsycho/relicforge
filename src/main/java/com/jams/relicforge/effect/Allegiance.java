@@ -81,6 +81,18 @@ public final class Allegiance {
         RelicSounds.play(ctx.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.35f, 1.6f);
     }
 
+    /**
+     * rf225: draws {@code mob} onto a decoy as a taunt would (effect.Illusions): it comes for {@code bait} and won't be
+     * drawn off until {@code ticks} pass or the bait is gone. Bosses aren't fooled.
+     */
+    public static boolean lure(Mob mob, LivingEntity bait, int ticks) {
+        if (!mob.isAlive() || EffectPrimitives.boss(mob) || mob == bait) return false;
+        mob.getPersistentData().remove(PACIFY);
+        hold(mob, TAUNT, bait, mob.level().getGameTime() + ticks);
+        mob.setTarget(bait);
+        return true;
+    }
+
     // --- pacify ------------------------------------------------------------------------------------
 
     public static void pacify(CastContext ctx, EffectSpec e, @Nullable LivingEntity target, int ticks) {

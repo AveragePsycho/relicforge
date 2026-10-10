@@ -235,6 +235,20 @@ public final class DemoRelics {
             spec("beast_bond", Rarity.RARE, "touch", p("beast_bond"), none(), none(), e("blood")),
             spec("wolfskin", Rarity.RARE, "bolt", p("burst_damage", "wolfskin"), none(), none(), e("blood")),
             spec("horde_mask", Rarity.RARE, "bolt", p("burst_damage", "horde_mask"), none(), none(), e("necrotic")),
+            // --- rf225: senses and illusions --------------------------------------------------------
+            spec("hunters_sight", Rarity.RARE, "bolt", p("burst_damage", "hunters_sight"), none(), none(), e("psychic")),
+            spec("deep_sight", Rarity.RARE, "bolt", p("burst_damage", "deep_sight"), none(), none(), e("earth")),
+            spec("hoard_sense", Rarity.RARE, "bolt", p("burst_damage", "hoard_sense"), none(), none(), e("spatial")),
+            spec("clairvoyance", Rarity.RARE, "bolt", p("clairvoyance"), none(), none(), e("psychic")),
+            spec("sleight", Rarity.RARE, "bolt", p("burst_damage", "sleight"), none(), none(), e("void")),
+            spec("phantom_double", Rarity.RARE, "bolt", p("burst_damage", "phantom_double"), none(), none(), e("psychic")),
+            spec("mirror_image", Rarity.RARE, "bolt", p("burst_damage", "mirror_image"), none(), none(), e("water")),
+            // --- rf226: healing over time and coming back ----------------------------------------------
+            spec("renewal", Rarity.RARE, "bolt", p("burst_damage", "renewal"), none(), none(), e("verdant")),
+            spec("respite", Rarity.RARE, "bolt", p("burst_damage", "respite"), none(), none(), e("water")),
+            spec("deathless", Rarity.RARE, "bolt", p("burst_damage", "deathless"), none(), none(), e("blood")),
+            spec("guardian_angel", Rarity.RARE, "bolt", p("burst_damage", "guardian_angel"), none(), none(), e("force")),
+            spec("resurrection", Rarity.RARE, "bolt", p("resurrection"), none(), none(), e("necrotic")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),

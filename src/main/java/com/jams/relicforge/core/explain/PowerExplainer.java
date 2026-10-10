@@ -825,6 +825,20 @@ public final class PowerExplainer {
                 yield t.equals("self") ? Key.of("effect.heal.self", amount)
                         : t.equals("allies") ? Key.of("effect.heal.allies", allies, amount) : Key.of("effect.heal", amount);
             }
+            // rf226: healing over time and coming back.
+            case "mend" -> {
+                String amount = num(cp.damage() * e.num("share", 0.4)), secs = num(e.num("seconds", 8));
+                String who = t.equals("self") ? "self" : t.equals("allies") ? "allies" : "target";
+                String key = "effect.mend." + who + (Boolean.TRUE.equals(e.params().get("interrupt")) ? ".interrupt" : "");
+                yield who.equals("allies") ? Key.of(key, allies, amount, secs) : Key.of(key, amount, secs);
+            }
+            case "undying" -> {
+                String secs = num(e.num("seconds", 10)), hp = pct(Math.max(0, Math.min(1, e.num("health", 0.3))));
+                yield t.equals("self") ? Key.of("effect.undying.self", secs, hp)
+                        : t.equals("allies") ? Key.of("effect.undying.allies", secs, allies, hp) : Key.of("effect.undying", secs, hp);
+            }
+            case "revive" -> Key.of(t.equals("self") ? "effect.revive.self" : "effect.revive", num(e.num("radius", 4)),
+                    num(e.num("window", 60)), pct(Math.max(0, Math.min(1, e.num("health", 0.5)))));
             case "ward" -> t.equals("allies")
                     ? Key.of("effect.ward.allies", allies, num(cp.damage() * e.num("share", 0.3)), secs(Primitives.seconds(e, 10, sus) * 20))
                     : Key.of("effect.ward.self", num(cp.damage() * e.num("share", 0.3)), secs(Primitives.seconds(e, 10, sus) * 20));
@@ -915,6 +929,32 @@ public final class PowerExplainer {
             }
             case "teleport" -> Key.of("effect.teleport." + (Primitives.TELEPORT_TO.contains(e.str("to", "point")) ? e.str("to", "point") : "point"));
             case "recall" -> Key.of("effect.recall", secs(Primitives.seconds(e, 30, sus) * 20));
+            // rf225: senses and illusions.
+            case "reveal" -> {
+                String what = com.jams.relicforge.core.compose.IllusionRules.what(e);
+                String secs = num(e.num("seconds", 10)), r = num(com.jams.relicforge.core.compose.IllusionRules.radius(e));
+                if (!what.equals("blocks")) {
+                    yield Key.of("effect.reveal." + (com.jams.relicforge.core.compose.IllusionRules.REVEAL.contains(what) ? what : "creatures"), secs, r);
+                }
+                List<String> blocks = com.jams.relicforge.core.compose.IllusionRules.blocks(e);
+                if (blocks.isEmpty()) yield Key.of("effect.reveal.creatures", secs, r);
+                String first = blocks.get(0);
+                Object name = first.startsWith("#") ? Key.of("word.reveal_tag", new Literal(humane(first.substring(1))))
+                        : Key.of("word.reveal_block", blockName(first));
+                yield blocks.size() == 1 ? Key.of("effect.reveal.blocks", secs, name, r)
+                        : Key.of("effect.reveal.blocks_many", secs, name, String.valueOf(blocks.size() - 1), r);
+            }
+            case "scry" -> Key.of("effect.scry", num(e.num("seconds", 6)));
+            case "decoy" -> {
+                String where = e.target().equals("self") ? "self" : "point";
+                int hits = Math.max(1, e.integer("hits", 1));
+                String secs = num(e.num("seconds", 8)), r = num(e.num("radius", 10));
+                yield hits == 1 ? Key.of("effect.decoy." + where, secs, r) : Key.of("effect.decoy." + where + ".hits", secs, r, String.valueOf(hits));
+            }
+            case "images" -> {
+                int count = Math.max(1, e.integer("count", 3));
+                yield Key.of(count == 1 ? "effect.images.one" : "effect.images", String.valueOf(count), num(e.num("seconds", 20)));
+            }
             // rf223: mob control and shapes.
             case "taunt" -> Key.of("effect.taunt", secs(Primitives.seconds(e, 6, sus) * 20));
             case "pacify" -> Key.of("effect.pacify", secs(Primitives.seconds(e, 30, sus) * 20));

@@ -11,6 +11,12 @@ public final class ClientHooks {
         return net.minecraft.client.Minecraft.getInstance().player;
     }
 
+    /** rf226: brought back by a revive (effect.Revival): the death screen is left behind. */
+    public static void revived() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen) mc.setScreen(null);
+    }
+
     public static boolean shiftDown() {
         return Screen.hasShiftDown();
     }

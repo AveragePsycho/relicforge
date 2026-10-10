@@ -1,0 +1,17 @@
+{
+  "order": 159,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["sense", "utility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "reveal",
+      "what": "blocks",
+      "radius": 16,
+      "seconds": 20,
+      "target": "self",
+      "blocks": ["minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel", "#minecraft:shulker_boxes"]
+    }
+  ]
+}

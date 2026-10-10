@@ -19,7 +19,7 @@ import java.util.UUID;
 
 /**
  * Draws a Doppelganger as its owner (rf126): their skin on the player model (slim arms if theirs are), with the
- * armour and held items it was given. Before its owner is known it borrows Steve.
+ * armour and held items it was given. Before its owner is known it borrows Steve. Truesight doesn't see decoys (rf225).
  */
 public class DoppelgangerRenderer extends HumanoidMobRenderer<Doppelganger, PlayerModel<Doppelganger>> {
     private final PlayerModel<Doppelganger> wide, slim;
@@ -34,6 +34,8 @@ public class DoppelgangerRenderer extends HumanoidMobRenderer<Doppelganger, Play
 
     @Override
     public void render(Doppelganger d, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        // rf225: a decoy is an illusion, and Truesight sees nothing standing there.
+        if (d.decoy() && com.jams.relicforge.client.form.ClientTruesight.sees(d)) return;
         model = slim(d) ? slim : wide;
         super.render(d, yaw, partialTick, pose, buffers, light);
     }

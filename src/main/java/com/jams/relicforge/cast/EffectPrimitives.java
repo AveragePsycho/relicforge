@@ -173,6 +173,20 @@ public final class EffectPrimitives {
                     if (!ctx.sustained() || caster.tickCount % 20 == 0) Visuals.heal(ctx, r);
                 }
             }
+            // rf226: healing over time and coming back (core.compose.MendRules, effect.Mending, effect.Revival).
+            case "mend" -> {
+                double total = ctx.profile().damage() * e.num("share", 0.4) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
+                for (LivingEntity r : recipients(ctx, e, target)) {
+                    com.jams.relicforge.effect.Mending.mend(ctx, r, total, e.num("seconds", 8), Boolean.TRUE.equals(e.params().get("interrupt")));
+                }
+            }
+            case "undying" -> {
+                for (LivingEntity r : recipients(ctx, e, target)) {
+                    com.jams.relicforge.effect.Mending.undying(ctx, r, (int) Math.round(e.num("seconds", 10) * 20), e.num("health", 0.3));
+                }
+            }
+            case "revive" -> com.jams.relicforge.effect.Revival.revive(ctx, e.target().equals("self") ? ctx.feet() : point,
+                    e.num("radius", 4), e.num("window", 60), e.num("health", 0.5));
             case "ward" -> {
                 // A barrier shell worth share of the relic's damage, never less than 4 points (two hearts) of the bearer's health.
                 double amount = ctx.profile().damage() * e.num("share", 0.3) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
@@ -338,6 +352,12 @@ public final class EffectPrimitives {
             }
             case "teleport" -> com.jams.relicforge.effect.Anchors.teleport(ctx, e.str("to", "point"), target, point);
             case "recall" -> com.jams.relicforge.effect.Anchors.recall(ctx, ticks(ctx, e, 30));
+            // rf225: senses and illusions (core.compose.IllusionRules, effect.Illusions), players only.
+            case "reveal" -> com.jams.relicforge.effect.Illusions.reveal(ctx, e, (int) Math.round(e.num("seconds", 10) * 20));
+            case "scry" -> com.jams.relicforge.effect.Illusions.scry(ctx, target, (int) Math.round(e.num("seconds", 6) * 20));
+            case "decoy" -> com.jams.relicforge.effect.Illusions.decoy(ctx, e, e.target().equals("self") ? ctx.feet() : point,
+                    (int) Math.round(e.num("seconds", 8) * 20));
+            case "images" -> com.jams.relicforge.effect.Illusions.images(ctx, e, (int) Math.round(e.num("seconds", 20) * 20));
             // rf223: mob control and shapes (core.compose.MobRules, effect.Allegiance, effect.Guises).
             case "taunt" -> com.jams.relicforge.effect.Allegiance.taunt(ctx, e, target, ticks(ctx, e, 6));
             case "pacify" -> com.jams.relicforge.effect.Allegiance.pacify(ctx, e, target, ticks(ctx, e, 30));

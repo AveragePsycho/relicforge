@@ -33,16 +33,21 @@ import java.util.UUID;
  * (client.DoppelgangerRenderer) and copies of their armour and weapons. It fights what fights its owner (or what
  * its owner fights, or the nearest monster), stays near them, and casts the relics it was lent through the
  * ordinary bearer goal (at the rite's power, {@link #castPower}). It drops nothing and fades when its time is up
- * or its owner is gone.
+ * or its owner is gone. rf225: it can also be a decoy, a double with no fight in it that only draws the hunt.
  */
 public class Doppelganger extends PathfinderMob {
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(Doppelganger.class,
             EntityDataSerializers.OPTIONAL_UUID);
+    /** rf225: an illusion (effect.Illusions decoy): it only stands there to be hunted, and Truesight sees through it. */
+    private static final EntityDataAccessor<Boolean> DECOY = SynchedEntityData.defineId(Doppelganger.class,
+            EntityDataSerializers.BOOLEAN);
 
     private int left = 400;
     private double castPower = 0.5;
     /** rf127: the body a possessor left behind (rank.Possession): lying still, no AI, its hurts are theirs. */
     private boolean husk;
+    /** Blows a decoy takes before it breaks. */
+    private int hits;
 
     public Doppelganger(EntityType<? extends Doppelganger> type, Level level) {
         super(type, level);
@@ -59,6 +64,7 @@ public class Doppelganger extends PathfinderMob {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(OWNER, Optional.empty());
+        entityData.define(DECOY, false);
     }
 
     @Override
@@ -82,6 +88,35 @@ public class Doppelganger extends PathfinderMob {
         setNoAi(true);
         setPose(net.minecraft.world.entity.Pose.SLEEPING);
         refreshDimensions();
+    }
+
+    /**
+     * It becomes a decoy (rf225, effect.Illusions): it fights nothing and follows no one, only looks about and watches
+     * what hunts it, and {@code hits} blows break it.
+     */
+    public void makeDecoy(int hits) {
+        this.hits = Math.max(1, hits);
+        entityData.set(DECOY, true);
+        goalSelector.removeAllGoals(g -> true);
+        targetSelector.removeAllGoals(g -> true);
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, Mob.class, 10, 0.6f));
+        goalSelector.addGoal(2, new RandomLookAroundGoal(this));
+    }
+
+    public boolean decoy() {
+        return entityData.get(DECOY);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!decoy() || level().isClientSide()) return super.hurt(source, amount);
+        if (isInvulnerableTo(source)) return false;
+        // Only a blow or a shot finds it out; it doesn't burn, drown or fall.
+        if (source.getEntity() == null && source.getDirectEntity() == null) return false;
+        if (--hits <= 0) com.jams.relicforge.effect.Illusions.shatter(this);
+        else com.jams.relicforge.effect.Illusions.flicker(this);
+        return true;
     }
 
     public boolean husk() {
@@ -118,7 +153,8 @@ public class Doppelganger extends PathfinderMob {
         if (level().isClientSide()) return;
         LivingEntity o = owner();
         if (--left <= 0 || o == null || !o.isAlive() || o.level() != level()) {
-            com.jams.relicforge.rank.Doppelgangers.fade(this);
+            if (decoy()) com.jams.relicforge.effect.Illusions.shatter(this);
+            else com.jams.relicforge.rank.Doppelgangers.fade(this);
         }
     }
 
@@ -157,6 +193,7 @@ public class Doppelganger extends PathfinderMob {
         tag.putInt("Left", left);
         tag.putDouble("CastPower", castPower);
         if (husk) tag.putBoolean("Husk", true);
+        if (decoy()) tag.putInt("DecoyHits", hits);
         ownerId().ifPresent(id -> tag.putUUID("Owner", id));
     }
 
@@ -166,6 +203,7 @@ public class Doppelganger extends PathfinderMob {
         left = tag.getInt("Left");
         castPower = tag.contains("CastPower") ? tag.getDouble("CastPower") : 0.5;
         if (tag.getBoolean("Husk")) makeHusk();
+        if (tag.contains("DecoyHits")) makeDecoy(tag.getInt("DecoyHits"));
         if (tag.hasUUID("Owner")) entityData.set(OWNER, Optional.of(tag.getUUID("Owner")));
     }
 

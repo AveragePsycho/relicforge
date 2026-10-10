@@ -1,0 +1,10 @@
+{
+  "order": 167,
+  "weight": 1,
+  "min_rarity": "rare",
+  "provides": ["defense", "heal"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "undying", "seconds": 8, "health": 0.25, "target": "allies"}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "order": 165,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["heal"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "mend", "share": 1.2, "seconds": 12, "interrupt": true, "target": "self"}
+  ]
+}

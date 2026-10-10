@@ -1,0 +1,11 @@
+{
+  "order": 161,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["defense"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "decoy", "seconds": 8, "radius": 10, "target": "self"},
+    {"type": "mob_effect", "effect": "minecraft:invisibility", "seconds": 6, "amplifier": 0, "target": "self"}
+  ]
+}
