@@ -825,6 +825,20 @@ public final class PowerExplainer {
                 yield t.equals("self") ? Key.of("effect.heal.self", amount)
                         : t.equals("allies") ? Key.of("effect.heal.allies", allies, amount) : Key.of("effect.heal", amount);
             }
+            // rf226: healing over time and coming back.
+            case "mend" -> {
+                String amount = num(cp.damage() * e.num("share", 0.4)), secs = num(e.num("seconds", 8));
+                String who = t.equals("self") ? "self" : t.equals("allies") ? "allies" : "target";
+                String key = "effect.mend." + who + (Boolean.TRUE.equals(e.params().get("interrupt")) ? ".interrupt" : "");
+                yield who.equals("allies") ? Key.of(key, allies, amount, secs) : Key.of(key, amount, secs);
+            }
+            case "undying" -> {
+                String secs = num(e.num("seconds", 10)), hp = pct(Math.max(0, Math.min(1, e.num("health", 0.3))));
+                yield t.equals("self") ? Key.of("effect.undying.self", secs, hp)
+                        : t.equals("allies") ? Key.of("effect.undying.allies", secs, allies, hp) : Key.of("effect.undying", secs, hp);
+            }
+            case "revive" -> Key.of(t.equals("self") ? "effect.revive.self" : "effect.revive", num(e.num("radius", 4)),
+                    num(e.num("window", 60)), pct(Math.max(0, Math.min(1, e.num("health", 0.5)))));
             case "ward" -> t.equals("allies")
                     ? Key.of("effect.ward.allies", allies, num(cp.damage() * e.num("share", 0.3)), secs(Primitives.seconds(e, 10, sus) * 20))
                     : Key.of("effect.ward.self", num(cp.damage() * e.num("share", 0.3)), secs(Primitives.seconds(e, 10, sus) * 20));

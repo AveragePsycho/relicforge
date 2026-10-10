@@ -933,7 +933,15 @@ their allies, pets and thralls; striking it ends the peace), `tame` [chance] (a 
 caster's), `shape` [entity, seconds (at most 600), ignored_by] (target `self`, players only: others see a stand-in of
 the creature walking, turning and flinching with them, Truesight sees through it; creatures of its kind, or the ids
 and `#tags` listed in ignored_by, leave them be until they strike one; the body, reach and hitbox stay theirs, so a
-payload gives a shape its gifts alongside; dying, changing dimension or logging out ends it). Senses and illusions
+payload gives a shape its gifts alongside; dying, changing dimension or logging out ends it). Healing over time and coming back (rf226, core.compose.MendRules,
+effect.Mending, effect.Revival): `mend` [share (at most 3), seconds (1 to 30), interrupt] (target `target`, `self`
+or `allies`: share of the relic's damage heals back evenly once a second; with interrupt any hurt ends what's left;
+one mend per relic on each creature, a recast starts it over), `undying` [seconds (at most 60), health (share of
+their most)] (target `target`, `self` or `allies`: the next killing blow within seconds leaves them on health
+instead, once, with a second's grace; not in a duel, nor against the void or /kill), `revive` [radius (at most 8),
+window (at most 300), health] (target `point` or `self`, players only: a player who fell within radius and window
+seconds and is still on the death screen respawns at the spot, or beside the reviver if the spot is lava, void or
+solid; their drops stay where they fell; souls rise over each spot while it waits; never in hardcore). Senses and illusions
 (rf225, core.compose.IllusionRules, effect.Illusions; players only): `reveal` [what `creatures` / `monsters` /
 `players` / `ores` / `blocks`, radius (at most 48, or 16 for ores and blocks), seconds (at most 60), blocks (ids and
 `#tags`, with `blocks` only)] (target `self`; outlines through walls only the caster sees, beside ore and life sense:

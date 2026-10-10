@@ -1,5 +1,5 @@
 {
-  "order": 174,
+  "order": 179,
   "weight": 4,
   "excludes": ["conjured", "martial", "rite_cast"],
   "words": ["of Echoes", "of Encores"]

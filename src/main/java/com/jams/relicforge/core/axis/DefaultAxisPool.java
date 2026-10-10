@@ -672,6 +672,16 @@ public final class DefaultAxisPool {
                 fx("mob_effect", "effect", "minecraft:invisibility", "seconds", 6, "amplifier", 0, "target", "self"));
         p(pool, "phantom_double", 2, Rarity.RARE, tags("control"), fx("decoy", "seconds", 10, "radius", 12, "hits", 2, "target", "point"));
         p(pool, "mirror_image", 2, Rarity.RARE, tags("defense"), fx("images", "count", 3, "seconds", 20, "target", "self"));
+
+        // --- rf226: healing over time and coming back (core.compose.MendRules, effect.Mending, effect.Revival) ---
+        // Healing that takes its time: shared about, or a long rest that a blow breaks...
+        p(pool, "renewal", 3, Rarity.UNCOMMON, tags("heal"), fx("mend", "share", 0.6, "seconds", 10, "target", "allies"));
+        p(pool, "respite", 3, Rarity.UNCOMMON, tags("heal"), fx("mend", "share", 1.2, "seconds", 12, "interrupt", true, "target", "self"));
+        // ...refusing to fall...
+        p(pool, "deathless", 2, Rarity.RARE, tags("defense"), fx("undying", "seconds", 10, "health", 0.3, "target", "self"));
+        p(pool, "guardian_angel", 1, Rarity.RARE, tags("defense", "heal"), fx("undying", "seconds", 8, "health", 0.25, "target", "allies"));
+        // ...and raising the fallen.
+        p(pool, "resurrection", 1, Rarity.RARE, tags("heal", "exotic"), fx("revive", "radius", 4, "window", 60, "health", 0.5, "target", "point"));
         return pool;
     }
 

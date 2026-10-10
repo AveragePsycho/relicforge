@@ -198,6 +198,10 @@ public final class AxisJson {
                     return "teleport's \"to\" is point, target or behind";
                 }
             }
+            case "mend", "undying", "revive" -> {
+                String mend = com.jams.relicforge.core.compose.MendRules.problem(fx);
+                if (mend != null) return mend;
+            }
             case "reveal", "scry", "decoy", "images" -> {
                 String senses = com.jams.relicforge.core.compose.IllusionRules.problem(fx);
                 if (senses != null) return senses;

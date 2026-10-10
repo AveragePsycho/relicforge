@@ -243,6 +243,12 @@ public final class DemoRelics {
             spec("sleight", Rarity.RARE, "bolt", p("burst_damage", "sleight"), none(), none(), e("void")),
             spec("phantom_double", Rarity.RARE, "bolt", p("burst_damage", "phantom_double"), none(), none(), e("psychic")),
             spec("mirror_image", Rarity.RARE, "bolt", p("burst_damage", "mirror_image"), none(), none(), e("water")),
+            // --- rf226: healing over time and coming back ----------------------------------------------
+            spec("renewal", Rarity.RARE, "bolt", p("burst_damage", "renewal"), none(), none(), e("verdant")),
+            spec("respite", Rarity.RARE, "bolt", p("burst_damage", "respite"), none(), none(), e("water")),
+            spec("deathless", Rarity.RARE, "bolt", p("burst_damage", "deathless"), none(), none(), e("blood")),
+            spec("guardian_angel", Rarity.RARE, "bolt", p("burst_damage", "guardian_angel"), none(), none(), e("force")),
+            spec("resurrection", Rarity.RARE, "bolt", p("resurrection"), none(), none(), e("necrotic")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),

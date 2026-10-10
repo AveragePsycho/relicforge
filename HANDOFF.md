@@ -4372,6 +4372,26 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf226: healing over time and revive (mend, undying, revive)
+
+Gap #11 of relic-powers/power-gaps.md (Jams: "Great, onto the healing over time and revive"). Not playtested. Format
+in DESIGN.md (primitive list) and core.compose.Primitives.
+- **core.compose.MendRules**: caps, perSecond / pulses, leftOn (health share, at least 1), withinWindow, validation.
+- **effect.Mending**: mends in memory (entity UUID -> relic seed -> Mend), pulsed from ServerTickEvent once a second
+  each, interrupt via LivingHurtEvent (LOWEST); undying in persistent data `RelicforgeUndying` (until, health),
+  spent in LivingDeathEvent (HIGH, cancels; skipped in duels and for BYPASSES_INVULNERABILITY), 20 ticks grace.
+- **effect.Revival**: LivingDeathEvent (LOWEST) records where and when players fell (not hardcore); souls every
+  second; revive = PlayerList.respawn(p, false) then teleport to the spot (reviver's side if unsafe), health set,
+  network.RevivePacket (protocol 57) closes the DeathScreen via ClientHooks.revived. Records drop on respawn,
+  logout, server stop or after 300 s.
+- Payloads (never on toggle/channel): renewal (allies, 0.6 over 10 s), respite (self, 1.2 over 12 s, interrupt),
+  deathless (self, 10 s, 30%), guardian_angel (allies, 8 s, 25%), resurrection (point, 4 blocks, 60 s, 50%).
+  Demos for each.
+- Tests: MendRulesTest.
+- In game to check: revive closing the death screen and the risen player's relics/inventory (keepInventory on and
+  off), undying against a creeper blast and against arrows in a volley, renewal pulses with a friend.
+- Next gap: more inputs (#19).
+
 ## rf225: senses and illusions (reveal, scry, decoy, images)
 
 Gap #10 of relic-powers/power-gaps.md (Jams: "Onto the illusions and senses"). Not playtested. Format in DESIGN.md
