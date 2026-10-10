@@ -4372,6 +4372,27 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf209: damage rules and links (resist, guard, link)
+
+Gap 5 of relic-powers/power-gaps.md (Jams: "Disable wind by default and move to the next gap."). Not playtested.
+Vocabulary in core.compose.Primitives and DESIGN.md; typos are load errors (DamageRules.problem via AxisJson).
+- **core.compose.DamageRules**: damage words (families, the mod's damage types, ids, #tags), `multiplier` (immunity
+  wins, resistances multiply, weaknesses add, cap 2x), `carry` (a share moved to a carrier, never killing it when
+  it mustn't die), `splitShares` (90% cap), ranges.
+- **effect.DamageLinks** (in memory, cleared on death/logout/stop): resist (LivingAttackEvent cancels immune blows
+  with a soft chime; LivingHurtEvent scales the rest), guard and link on LivingDamageEvent LOW (guard first, then
+  the caster's split links, then echo), a `moving` flag so moved blows aren't moved again, TETHER visual along each
+  moved blow. Bypasses-invulnerability damage is never touched. Enemies take moved damage as indirect magic from
+  the caster (kill credit); allies as plain magic.
+- EffectPrimitives: resistances only on you/allies, weaknesses only on valid targets, guard only on allies.
+- Payloads (weight 3, demos): emberskin (immune to fire, self), stormproof (60% less lightning and explosions,
+  allies), brittle (35% more melee and projectile damage on the target), bodyguard (take half your allies' blows),
+  pain_split (40% of your blows land on what you hit), soul_chain (area: echo-link, 50%).
+- Tests: DamageRulesTest.
+- In game to check: emberskin in lava (no flinch), bodyguard with a friend at low health (never dies),
+  soul_chain kill credit and drops, pain_split on a skeleton while taking arrows.
+- Next gap: modifiers and boons as rules (#13, #18).
+
 ## rf206: elements as data (a datapack can add an element)
 
 Gap 4 of relic-powers/power-gaps.md (Jams: "Continue with the next gap"). Not playtested. Format in DESIGN.md
@@ -4479,3 +4500,29 @@ hive, apex, siphon, foundry, plinth = the Apex's plinth cut open round the Heart
 - **Not done yet / to watch in game:** tuning (Apex height per strain, Works distance; the design says Works sit at
   fractions of the territory radius, this uses a fixed gap), the Apex on steep ground (the apron cuts in), trees cut
   at the terrace leaving canopies, and sweep cost on a full-height Apex. Next: step 3, Tenders.
+## rf210: the alchemy minigames polished (Mortar, Crucible, Alembic up to the Sealing Bench)
+
+Jams (2026-10-10): the alchemy minigames lacked polish; bring them up to the sealing station. Not playtested.
+GIFs played by a ghost on the real drawing code: project files alchemy/polish/ (grind, steep, distil).
+- **Scenes** (core/alchemy/scene): `MortarScene`, `CrucibleScene`, `AlembicScene` on a shared `LabScene` own their
+  game and its animation and draw on a guide `Canvas`, so the screens (client/alchemy Grind/Steep/DistilScreen, now
+  thin: input, sounds from the scene's `cues()`, `LabScreen.drawScene` through `GuiCanvas.fills`) and the offline
+  preview draw the same thing. `tools/ui_preview/lab_preview.sh <grind|steep|distil> <frames> <step>` renders one to
+  a GIF (ICONS=<folder of vanilla item pngs from client-extra.jar>). The Sealing Bench is unchanged.
+- **Mortar**: the reagent's own item sits in the bowl and breaks up; powder tinted per reagent, darkening as it
+  scorches, smoke past the band; a pace gauge up the bowl's side (slow/steady/brisk/wild); the dial has a gold heart
+  (`GrindGame.PERFECT` 0.35 of the band: a tip there is perfect, score 1), chimes entering the band and the heart, a
+  word under it (Still coarse / Ready / Perfect! / Too fine / Scorching!); tips pour into a dish on the bench, a layer
+  per reagent, named as they land. Report: perfect tips, steady pace (`steadiness()`).
+- **Crucible**: the next reagent waits at its bloom on the wheel; window brackets with a gold heart, the pointer
+  trails and lights inside it, chimes entering; drops fly in and splash in the bloom's colour. A perfect drop
+  (`SteepGame.PERFECT`) flashes gold and knocks the foam down by `PERFECT_CALM` 0.2 (other drops still add 0.06).
+  Riveted pot reddens and rattles past `FOAM_WARN` 0.75; a boil-over spills over the rim with steam. Next reagent
+  shown at the top right. Report: perfect drops.
+- **Alembic**: brick furnace, copper-collared glass belly, a water cooler the arm coils through with beads running
+  along it, a sight glass at the spout, a strip of the last 37 drips with a tick at each swap, three steps ticked off
+  (heads to waste, heart to flask, cut the tails), thermometer and lever marked with the steady flame
+  (`DistilGame.STEADY` 0.55 up to BUMP), the flask glints while catching clean heart; once the run passes the heads
+  and tails, the Run meter marks where they were. Report: each cut on time / early / late by how much
+  (`cutIn()`, `cutOut()`). Panel 230 tall.
+- Tests: `LabScenesTest` (perfects, pace, cuts, and each scene played through inside its panel with every key in lang).

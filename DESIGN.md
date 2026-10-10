@@ -899,7 +899,16 @@ blasting or popping one drops nothing and gives the old block back, pistons won'
 real ground needs build rights (mobs: mobGriefing)), `attribute` [attribute, amount, operation
 (`add` / `multiply` / `multiply_total`), seconds, target] (transient, one modifier per relic and
 attribute, so recasting refreshes), `teleport` [to: `point` / `target` / `behind`], `recall`
-[seconds] (first firing anchors, next returns). `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
+[seconds] (first firing anchors, next returns). Damage rules and links (rf209, core.compose.DamageRules,
+effect.DamageLinks): `resist` [damage, share, seconds, target] (damage words: `any`, `fire`, `freezing`,
+`lightning`, `explosion`, `fall`, `projectile`, `magic`, `wither`, `drowning`, `melee`, `relic`, the mod's damage
+types, damage type ids or `#tags`; share 1 is immunity (the blow is cancelled), a negative share a weakness, down
+to -1; resistances multiply, weaknesses add, at most double; never touches void or /kill damage; a resistance
+only lands on you and allies, a weakness only on what you may harm), `guard` [share, seconds, target] (you take
+share of your allies' blows within 24 blocks; never enough to kill you), `link` [mode, share, seconds, target]
+(`split`: share of your blows lands on the linked creature, at most 90% in all, an ally never dies of it;
+`echo`: a blow on one of your echo-linked creatures lands, by share, on each of the others within 32 blocks;
+moved blows are never moved again). None of these are saved. `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
 relic's damage; seconds shrink to 40% on channel and toggle pulses. Unknown types load but do
 nothing, so newer packs still load on older versions.
 

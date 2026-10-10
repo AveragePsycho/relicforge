@@ -1,0 +1,14 @@
+{
+  "order": 134,
+  "weight": 3,
+  "provides": ["buff", "defense"],
+  "effects": [
+    {
+      "type": "resist",
+      "damage": ["fire"],
+      "share": 1,
+      "seconds": 12,
+      "target": "self"
+    }
+  ]
+}

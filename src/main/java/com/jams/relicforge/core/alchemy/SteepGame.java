@@ -19,6 +19,10 @@ public final class SteepGame {
     public static final int LIMIT = 900;
     /** Ticks for the colour to go once round the wheel (calm brew). */
     public static final double CYCLE = 150;
+    /** The window's heart, as a share of the tolerance: a drop in here is perfect and knocks the foam down (rf210). */
+    public static final double PERFECT = 0.35, PERFECT_CALM = 0.2;
+    /** Foam past this and the pot is about to boil over. */
+    public static final double FOAM_WARN = 0.75;
 
     public final List<Double> blooms;
     public final double volatility;
@@ -27,6 +31,7 @@ public final class SteepGame {
     public final double tolerance;
     private final double speed, wobble, foamRate;
     private final double[] accuracy;
+    private final boolean[] perfect;
     private double hue, foam;
     private int index, t, boilovers;
 
@@ -41,6 +46,7 @@ public final class SteepGame {
         this.speed = (1 + 0.5 * volatility) / CYCLE;
         this.foamRate = 0.0012 + 0.004 * volatility + 0.0025 * clashes;
         this.accuracy = new double[blooms.size()];
+        this.perfect = new boolean[blooms.size()];
     }
 
     /** Opposed aspect pairs in a brew's weights (both sides at least {@link Brewing#MIN_WEIGHT}). */
@@ -74,9 +80,23 @@ public final class SteepGame {
     public void drop() {
         if (done()) return;
         double d = distance(hue, blooms.get(index));
-        accuracy[index] = d <= tolerance ? 1 - 0.2 * d / tolerance : Math.max(0, 0.75 - (d - tolerance) / (tolerance * 3));
+        perfect[index] = d <= tolerance * PERFECT;
+        accuracy[index] = perfect[index] ? 1 : d <= tolerance ? 1 - 0.2 * d / tolerance : Math.max(0, 0.75 - (d - tolerance) / (tolerance * 3));
+        // A perfect drop calms the brew; any other stirs it up.
+        foam = perfect[index] ? Math.max(0, foam - PERFECT_CALM) : Math.min(0.95, foam + 0.06);
         index++;
-        foam = Math.min(0.95, foam + 0.06);
+    }
+
+    /** Where the pointer is against the next bloom: -1 outside its window, 0 in it, 1 in its heart. */
+    public int zone() {
+        if (done()) return -1;
+        double d = distance(hue, blooms.get(index));
+        return d <= tolerance * PERFECT ? 1 : d <= tolerance ? 0 : -1;
+    }
+
+    /** Whether drop {@code i} was in its bloom's heart. */
+    public boolean perfect(int i) {
+        return perfect[i];
     }
 
     /** Distance round the colour wheel, 0..0.5. */
@@ -127,6 +147,9 @@ public final class SteepGame {
         int good = 0;
         for (double a : accuracy) if (a >= 0.85) good++;
         b.line("steep.drops", good + "/" + accuracy.length, com.jams.relicforge.core.workshop.StageReport.tone(good / (double) Math.max(1, accuracy.length), 0.99, 0.6));
+        int perfects = 0;
+        for (boolean p : perfect) if (p) perfects++;
+        if (perfects > 0) b.line("steep.perfect", perfects + "/" + accuracy.length, com.jams.relicforge.core.workshop.StageReport.Tone.GOOD);
         if (boilovers > 0) b.line("steep.boilovers", boilovers, com.jams.relicforge.core.workshop.StageReport.Tone.POOR);
         return b.build();
     }

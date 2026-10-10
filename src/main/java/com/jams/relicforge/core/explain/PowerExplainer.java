@@ -841,8 +841,36 @@ public final class PowerExplainer {
             }
             case "teleport" -> Key.of("effect.teleport." + (Primitives.TELEPORT_TO.contains(e.str("to", "point")) ? e.str("to", "point") : "point"));
             case "recall" -> Key.of("effect.recall", secs(Primitives.seconds(e, 30, sus) * 20));
+            case "resist" -> {
+                double share = Math.max(-1, Math.min(1, e.num("share", 1)));
+                Object what = either(com.jams.relicforge.core.compose.Conditions.words(e.params().get("damage")), PowerExplainer::damageWord);
+                if (what == null) what = Key.of("damage.any");
+                String dur = secs(Primitives.seconds(e, 10, sus) * 20);
+                String kind = share >= 1 ? "immune" : share >= 0 ? "less" : "more";
+                String size = pct(Math.abs(share));
+                yield switch (t) {
+                    case "self" -> kind.equals("immune") ? Key.of("effect.resist.immune.self", what, dur)
+                            : Key.of("effect.resist." + kind + ".self", size, what, dur);
+                    case "allies" -> kind.equals("immune") ? Key.of("effect.resist.immune.allies", allies, what, dur)
+                            : Key.of("effect.resist." + kind + ".allies", allies, size, what, dur);
+                    default -> kind.equals("immune") ? Key.of("effect.resist.immune", what, dur)
+                            : Key.of("effect.resist." + kind, size, what, dur);
+                };
+            }
+            case "guard" -> t.equals("allies")
+                    ? Key.of("effect.guard.allies", allies, pct(e.num("share", 0.5)), secs(Primitives.seconds(e, 10, sus) * 20))
+                    : Key.of("effect.guard", pct(e.num("share", 0.5)), secs(Primitives.seconds(e, 10, sus) * 20));
+            case "link" -> Key.of(e.str("mode", "split").equals("echo") ? "effect.link.echo" : "effect.link.split",
+                    pct(e.num("share", 0.4)), secs(Primitives.seconds(e, 10, sus) * 20));
             default -> Key.of("effect.unknown", new Literal(e.type()));
         };
+    }
+
+    /** A kind of damage a resist names: "fire damage", "slashing damage", "cactus damage", "one of the is fire damage". */
+    private static Object damageWord(String w) {
+        if (w.startsWith("#")) return Key.of("damage.tag", new Literal(humane(w.substring(1))));
+        if (w.contains(":")) return Key.of("damage.id", new Literal(humane(w)));
+        return Key.of("damage." + w);
     }
 
     /** A creature type by its own name ("Wolf"), from the game's lang. */

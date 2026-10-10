@@ -21,12 +21,15 @@ public final class GrindGame {
     public static final double STEADY_LO = 0.12, STEADY_HI = 0.45, WILD = 0.7;
     /** How far past the band's top the powder scorches. */
     public static final double SCORCH = 0.1;
+    /** The band's heart, as a share of its half-width: a tip in here is perfect (rf210). */
+    public static final double PERFECT = 0.35;
 
     public final List<Double> targets;
     /** Half the band's width. */
     public final double half;
     private final double[] scores;
-    private int index, t, onThis;
+    private final boolean[] perfect, burnt;
+    private int index, t, onThis, moving, steady;
     private double fineness, scatter;
     private boolean scorched;
 
@@ -38,6 +41,8 @@ public final class GrindGame {
         this.targets = List.copyOf(targets);
         this.half = half(window);
         this.scores = new double[targets.size()];
+        this.perfect = new boolean[targets.size()];
+        this.burnt = new boolean[targets.size()];
     }
 
     static double half(double window) {
@@ -53,6 +58,10 @@ public final class GrindGame {
     public void grind(double speed) {
         if (done()) return;
         speed = Math.abs(speed);
+        if (speed >= STEADY_LO * 0.5) {
+            moving++;
+            if (pace(speed) == 1) steady++;
+        }
         double gain;
         if (speed < STEADY_LO) gain = GAIN * 0.4 * speed / STEADY_LO;
         else if (speed <= STEADY_HI) gain = GAIN;
@@ -61,8 +70,15 @@ public final class GrindGame {
         fineness = Math.min(1, fineness + gain);
         if (fineness > target(index) + half + SCORCH) {
             scorched = true;
+            burnt[index] = true;
             score(0.35);
         }
+    }
+
+    /** A pestle speed's pace: 0 slow, 1 steady (grinds best), 2 brisk, 3 wild (scatters powder). */
+    public static int pace(double speed) {
+        speed = Math.abs(speed);
+        return speed < STEADY_LO ? 0 : speed <= STEADY_HI ? 1 : speed <= WILD ? 2 : 3;
     }
 
     public void tick() {
@@ -71,12 +87,25 @@ public final class GrindGame {
         if (++onThis >= PER_REAGENT) tip();
     }
 
+    /** Where the needle is against the current band: -1 short of it, 0 in it, 1 in its heart, 2 past it, 3 scorching. */
+    public int zone() {
+        if (done()) return -1;
+        double c = target(index), f = fineness;
+        if (f > c + half + SCORCH) return 3;
+        if (f > c + half) return 2;
+        if (Math.abs(f - c) <= half * PERFECT) return 1;
+        if (f >= c - half) return 0;
+        return -1;
+    }
+
     /** Tips the current reagent out, scored by where the needle is. */
     public void tip() {
         if (done()) return;
         double c = target(index), lo = c - half, hi = c + half, f = fineness;
         double s;
-        if (f >= lo && f <= hi) s = 1 - 0.15 * Math.abs(f - c) / half;
+        perfect[index] = Math.abs(f - c) <= half * PERFECT;
+        if (perfect[index]) s = 1;
+        else if (f >= lo && f <= hi) s = 1 - 0.15 * Math.abs(f - c) / half;
         else if (f < lo) s = Math.max(0, 0.8 - (lo - f) * 3);
         else s = 0.6;
         score(s);
@@ -126,6 +155,21 @@ public final class GrindGame {
         return scores[i];
     }
 
+    /** Whether reagent {@code i} was tipped out in its band's heart. */
+    public boolean perfect(int i) {
+        return perfect[i];
+    }
+
+    /** Whether reagent {@code i} was ground past saving and scorched. */
+    public boolean burnt(int i) {
+        return burnt[i];
+    }
+
+    /** The share of the grinding done at a steady pace. */
+    public double steadiness() {
+        return moving == 0 ? 0 : steady / (double) moving;
+    }
+
     /** The yield: the mean grind, less what was scattered (at most half). */
     public double score() {
         if (targets.isEmpty()) return 1;
@@ -140,6 +184,11 @@ public final class GrindGame {
         int good = 0;
         for (double s : scores) if (s >= 0.85) good++;
         b.line("grind.ground", good + "/" + scores.length, com.jams.relicforge.core.workshop.StageReport.tone(good / (double) Math.max(1, scores.length), 0.99, 0.6));
+        int perfects = 0;
+        for (boolean p : perfect) if (p) perfects++;
+        if (perfects > 0) b.line("grind.perfect", perfects + "/" + scores.length, com.jams.relicforge.core.workshop.StageReport.Tone.GOOD);
+        if (moving > 0) b.line("grind.steady", com.jams.relicforge.core.workshop.StageReport.pct(steadiness()),
+                com.jams.relicforge.core.workshop.StageReport.tone(steadiness(), 0.85, 0.6));
         if (scatter > 0.01) b.line("grind.scatter", com.jams.relicforge.core.workshop.StageReport.pct(Math.min(0.5, scatter)), com.jams.relicforge.core.workshop.StageReport.Tone.POOR);
         if (scorched) b.line("grind.scorched", "", com.jams.relicforge.core.workshop.StageReport.Tone.POOR);
         return b.build();

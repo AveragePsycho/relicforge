@@ -1,5 +1,5 @@
 {
-  "order": 217,
+  "order": 223,
   "weight": 10,
   "provides": ["element:force"],
   "words": ["Concussive", "Kinetic", "Shoving"]

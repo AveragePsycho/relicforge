@@ -565,6 +565,23 @@ public final class DefaultAxisPool {
                 wind.words()).withElement(new com.jams.relicforge.core.element.ElementSpec("force", "Wind",
                 0xCFEFE6, "", "minecraft:cloud", com.jams.relicforge.core.element.ElementSpec.roles("body", "wisp", "debris", "puff", "accent", "twinkle", "decal", "ripple"),
                 "minecraft:entity.phantom.flap", "minecraft:entity.player.attack.sweep", "Gusting", "Windburn", List.of())));
+
+        // --- rf209: damage rules and links (core.compose.DamageRules) ------------------------------
+        // Resistances, immunities and weaknesses by kind of damage...
+        composed(pool, "emberskin", 3, tags("buff", "defense"), none(), none(),
+                fx("resist", "damage", List.of("fire"), "share", 1.0, "seconds", 12, "target", "self"));
+        composed(pool, "stormproof", 3, tags("support", "defense"), none(), none(),
+                fx("resist", "damage", List.of("lightning", "explosion"), "share", 0.6, "seconds", 10, "target", "allies"));
+        composed(pool, "brittle", 3, tags("debuff"), none(), tags("self_only"),
+                fx("resist", "damage", List.of("melee", "projectile"), "share", -0.35, "seconds", 8));
+        // ...a bodyguard...
+        composed(pool, "bodyguard", 3, tags("support", "defense"), none(), none(),
+                fx("guard", "share", 0.5, "seconds", 12, "target", "allies"));
+        // ...and links: your pain on what you hit, or a chain where one creature's wounds are everyone's.
+        composed(pool, "pain_split", 3, tags("debuff", "exotic"), none(), tags("self_only"),
+                fx("link", "mode", "split", "share", 0.4, "seconds", 10));
+        composed(pool, "soul_chain", 3, tags("debuff", "exotic"), none(), tags("self_only", "centered"),
+                fx("area", "radius", 4, "effects", List.of(fx("link", "mode", "echo", "share", 0.5, "seconds", 8))));
         return pool;
     }
 
