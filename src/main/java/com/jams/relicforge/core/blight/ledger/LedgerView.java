@@ -22,6 +22,11 @@ public final class LedgerView {
 
     public enum Tab { BOARD, CONTRACTS, UNMADE }
 
+    /** Which of the board's contracts show (rf234): all, the Blight's, or errands. */
+    public enum Filter { ALL, BLIGHT, ERRANDS }
+
+    private static final int FILTER_Y = LIST_Y - 2, FILTER_H = 10, FILTER_W = 52;
+
     /** A Hegemon killed: its name, strain, class, who killed it, and the day. */
     public record Unmade(String name, int strain, String kind, String party, long day) {}
 
@@ -40,6 +45,7 @@ public final class LedgerView {
     private Data data;
     private Tab tab = Tab.BOARD;
     private int selected, scroll;
+    private Filter filter = Filter.ALL;
     private final Set<Modifier> mods = EnumSet.noneOf(Modifier.class);
     private int ticks;
 
@@ -49,7 +55,36 @@ public final class LedgerView {
 
     public void update(Data d) {
         data = d;
+        shown = null;
         selected = Math.min(selected, Math.max(0, rows() - 1));
+    }
+
+    private List<Board.Offer> shown;
+
+    /** The board's offers under the filter. */
+    public List<Board.Offer> offers() {
+        if (shown == null) {
+            shown = new ArrayList<>();
+            for (Board.Offer o : data.offers())
+                if (filter == Filter.ALL || (filter == Filter.ERRANDS) == o.kind().errand) shown.add(o);
+        }
+        return shown;
+    }
+
+    public void filter(Filter f) {
+        filter = f;
+        shown = null;
+        selected = 0;
+        scroll = 0;
+    }
+
+    public Filter filter() {
+        return filter;
+    }
+
+    /** Where the list starts: lower on the board, under its filter row. */
+    private int listY() {
+        return tab == Tab.BOARD ? LIST_Y + FILTER_H + 2 : LIST_Y;
     }
 
     public Data data() {
@@ -76,14 +111,14 @@ public final class LedgerView {
 
     private int rows() {
         return switch (tab) {
-            case BOARD -> data.offers().size();
+            case BOARD -> offers().size();
             case CONTRACTS -> data.contracts().size();
             case UNMADE -> data.unmade().size();
         };
     }
 
-    private static int visible() {
-        return (H - 10 - LIST_Y) / ROW;
+    private int visible() {
+        return (H - 10 - listY()) / ROW;
     }
 
     public void scroll(int by) {
@@ -117,6 +152,19 @@ public final class LedgerView {
             case HUNT -> 0xFFE07AB8;
             case HOLD_LINE -> 0xFFE0C070;
             case SEAL -> 0xFF7AD0E0;
+            case COMMISSION -> 0xFFF0C27A;
+            case TEMPER -> 0xFFE89A5A;
+            case FORGE -> 0xFFD8783C;
+            case ARMOURER -> 0xFFB8C4CC;
+            case REQUISITION -> 0xFF9AA8B0;
+            case CHART -> 0xFFE6D58C;
+            case DESCEND -> 0xFFCDB86A;
+            case WAY_OUT -> 0xFF7FD28A;
+            case CULL -> 0xFFB0806A;
+            case DISARM -> 0xFF8C9CFF;
+            case DELVE -> 0xFFA0C878;
+            case BOUNTY -> 0xFFD06A6A;
+            case BREW -> 0xFFB48CE6;
         };
     }
 
@@ -127,6 +175,8 @@ public final class LedgerView {
 
     /** "312 blocks NE", or "elsewhere" in another dimension. */
     public static String where(Board.Offer o, String dim, double x, double z) {
+        if (o.anywhere()) return "=" + (o.kind() == QuestKind.CHART || o.kind() == QuestKind.DESCEND || o.kind() == QuestKind.CULL
+                || o.kind() == QuestKind.WAY_OUT ? "Backrooms" : "anywhere");
         if (!o.dim().equals(dim)) return "=" + "…";
         return "=" + (int) Math.round(o.distance(dim, x, z)) + " " + compass(o.x() - x, o.z() - z);
     }
@@ -226,7 +276,7 @@ public final class LedgerView {
     }
 
     private void drawRowFrame(Canvas c, int ox, int oy, int i, int mx, int my) {
-        int ry = oy + LIST_Y + (i - scroll) * ROW;
+        int ry = oy + listY() + (i - scroll) * ROW;
         boolean on = i == selected, hover = !on && in(mx, my, LIST_X, ry - oy, LIST_W, ROW - 1);
         c.fill(ox + LIST_X, ry, ox + LIST_X + LIST_W, ry + ROW - 1, on || hover ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
         c.fill(ox + LIST_X, ry, ox + LIST_X + LIST_W, ry + 1, 0x18FFFFFF);
@@ -238,9 +288,9 @@ public final class LedgerView {
         int n = rows(), v = visible();
         if (n <= v) return;
         int h = v * ROW, bar = Math.max(10, h * v / n), top = (h - bar) * scroll / Math.max(1, n - v);
-        int bx = ox + LIST_X + LIST_W + 2;
-        c.fill(bx, oy + LIST_Y, bx + 2, oy + LIST_Y + h, 0x40000000);
-        c.fill(bx, oy + LIST_Y + top, bx + 2, oy + LIST_Y + top + bar, ForgeFrame.BRASS);
+        int bx = ox + LIST_X + LIST_W + 2, ly = oy + listY();
+        c.fill(bx, ly, bx + 2, ly + h, 0x40000000);
+        c.fill(bx, ly + top, bx + 2, ly + top + bar, ForgeFrame.BRASS);
     }
 
     /** A contract kind's mark: a small diamond in its colour. */
@@ -253,16 +303,27 @@ public final class LedgerView {
     }
 
     private void drawBoard(Canvas c, int ox, int oy, int mx, int my) {
-        List<Board.Offer> offers = data.offers();
+        for (Filter f : Filter.values()) {
+            int fx = LIST_X + f.ordinal() * (FILTER_W + 4);
+            boolean on = f == filter, hover = !on && in(mx, my, fx, FILTER_Y, FILTER_W, FILTER_H);
+            plate(c, ox + fx, oy + FILTER_Y, FILTER_W, FILTER_H, on, hover);
+            String key = "ledger.relicforge.filter." + f.name().toLowerCase(java.util.Locale.ROOT);
+            c.scaled(key, ox + fx + FILTER_W / 2f - c.width(key) * 0.375f, oy + FILTER_Y + 2, 0.75f, on ? BRASS : hover ? INK : MUTED);
+        }
+        List<Board.Offer> offers = offers();
         if (offers.isEmpty()) {
-            c.paragraph("ledger.relicforge.board_empty", ox + LIST_X + 2, oy + LIST_Y + 2, LIST_W - 4, MUTED);
+            if (filter == Filter.ERRANDS) {
+                c.paragraph("ledger.relicforge.errands_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
+                return;
+            }
+            c.paragraph("ledger.relicforge.board_empty", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
             c.paragraph("ledger.relicforge.board_empty_more", ox + SIDE_X + 2, oy + LIST_Y + 2, SIDE_W - 4, MUTED);
             return;
         }
         for (int i = scroll; i < Math.min(offers.size(), scroll + visible()); i++) {
             Board.Offer o = offers.get(i);
             drawRowFrame(c, ox, oy, i, mx, my);
-            int ry = oy + LIST_Y + (i - scroll) * ROW;
+            int ry = oy + listY() + (i - scroll) * ROW;
             boolean locked = locked(o);
             mark(c, ox + LIST_X + 4, ry + 3, locked ? 0xFF5A4630 : colour(o.kind()));
             fit(c, kindKey(o.kind()), ox + LIST_X + 12, ry + 1, 76, locked ? MUTED : INK);
@@ -277,15 +338,14 @@ public final class LedgerView {
         mark(c, sx, sy + 2, colour(o.kind()));
         c.text(kindKey(o.kind()), sx + 8, sy, BRASS);
         // The arc: a stud per step, this one lit.
-        for (int s = 1; s <= o.of(); s++) {
+        for (int s = 1; s <= (o.kind().errand ? 0 : o.of()); s++) {
             int dx = sx + sw - (o.of() - s + 1) * 8;
             c.fill(dx, sy + 2, dx + 5, sy + 7, ForgeFrame.EDGE);
             c.fill(dx + 1, sy + 3, dx + 4, sy + 6, s == o.step() ? colour(o.kind()) : s < o.step() ? ForgeFrame.BRASS_DARK : 0xFF241A12);
         }
         ForgeFrame.rule(c::fill, sx, sx + sw, sy + 11);
         fit(c, name(o), sx, sy + 15, sw, INK);
-        c.scaled("ledger.relicforge.facts", sx, sy + 26, 0.75f, MUTED, o.strain(), where(o, data.dim(), data.x(), data.z()).substring(1),
-                o.step(), o.of());
+        facts(c, o, sx, sy + 26);
         int h = c.paragraph("ledger.relicforge.desc." + o.kind().key(), sx, sy + 36, sw, ROW_TEXT);
         int y = sy + 38 + h;
         c.scaled("ledger.relicforge.goal." + o.kind().key(), sx, y, 0.75f, VALUE, o.goal());
@@ -321,6 +381,13 @@ public final class LedgerView {
         else button(c, sx, by, sw, "ledger.relicforge.accept", true, hover, BRASS);
     }
 
+    /** The offer's strain (an errand's difficulty), where it is, and its place in its arc. */
+    private void facts(Canvas c, Board.Offer o, int x, int y) {
+        String w = where(o, data.dim(), data.x(), data.z()).substring(1);
+        if (o.kind().errand) c.scaled("ledger.relicforge.facts_errand", x, y, 0.75f, MUTED, o.strain(), w);
+        else c.scaled("ledger.relicforge.facts", x, y, 0.75f, MUTED, o.strain(), w, o.step(), o.of());
+    }
+
     /** A rank's display name, for drawing inside another line (the canvas formats args as given). */
     private static String rankName(int r) {
         String n = Renown.RANKS[r];
@@ -337,7 +404,7 @@ public final class LedgerView {
         for (int i = scroll; i < Math.min(cs.size(), scroll + visible()); i++) {
             Contract k = cs.get(i);
             drawRowFrame(c, ox, oy, i, mx, my);
-            int ry = oy + LIST_Y + (i - scroll) * ROW;
+            int ry = oy + listY() + (i - scroll) * ROW;
             mark(c, ox + LIST_X + 4, ry + 3, colour(k.offer().kind()));
             fit(c, kindKey(k.offer().kind()), ox + LIST_X + 12, ry + 1, 96, INK);
             if (k.offer().key().equals(data.tracked())) c.scaled("ledger.relicforge.tracking", ox + LIST_X + 116, ry + 2, 0.75f, VALUE);
@@ -353,8 +420,7 @@ public final class LedgerView {
         c.text(kindKey(o.kind()), sx + 8, sy, BRASS);
         ForgeFrame.rule(c::fill, sx, sx + sw, sy + 11);
         fit(c, name(o), sx, sy + 15, sw, INK);
-        c.scaled("ledger.relicforge.facts", sx, sy + 26, 0.75f, MUTED, o.strain(), where(o, data.dim(), data.x(), data.z()).substring(1),
-                o.step(), o.of());
+        facts(c, o, sx, sy + 26);
         int y = sy + 38;
         c.scaled("ledger.relicforge.goal." + o.kind().key(), sx, y, 0.75f, VALUE, o.goal());
         y += 10;
@@ -405,7 +471,7 @@ public final class LedgerView {
         for (int i = scroll; i < Math.min(us.size(), scroll + visible()); i++) {
             Unmade u = us.get(i);
             drawRowFrame(c, ox, oy, i, mx, my);
-            int ry = oy + LIST_Y + (i - scroll) * ROW;
+            int ry = oy + listY() + (i - scroll) * ROW;
             mark(c, ox + LIST_X + 4, ry + 3, UNMAKE_BLUE);
             fit(c, "=" + u.name(), ox + LIST_X + 12, ry + 1, LIST_W - 16, INK);
             c.scaled("ledger.relicforge.unmade_line", ox + LIST_X + 12, ry + 10, 0.75f, MUTED, u.strain(), u.kind(), u.day());
@@ -447,14 +513,18 @@ public final class LedgerView {
             for (Tab t : Tab.values()) if (in(x, y, TAB_X + t.ordinal() * TAB_STEP, TAB_Y, TAB_W, TAB_H)) tab(t);
             return null;
         }
-        if (in(x, y, LIST_X, LIST_Y, LIST_W, visible() * ROW)) {
-            int i = scroll + (y - LIST_Y) / ROW;
+        if (tab == Tab.BOARD && y >= FILTER_Y && y < FILTER_Y + FILTER_H) {
+            for (Filter f : Filter.values()) if (in(x, y, LIST_X + f.ordinal() * (FILTER_W + 4), FILTER_Y, FILTER_W, FILTER_H)) filter(f);
+            return null;
+        }
+        if (in(x, y, LIST_X, listY(), LIST_W, visible() * ROW)) {
+            int i = scroll + (y - listY()) / ROW;
             if (i < rows()) selected = i;
             return null;
         }
         int sx = SIDE_X + 2, sw = SIDE_W - 4, by = BUTTON_Y;
-        if (tab == Tab.BOARD && !data.offers().isEmpty()) {
-            Board.Offer o = data.offers().get(Math.min(selected, data.offers().size() - 1));
+        if (tab == Tab.BOARD && !offers().isEmpty()) {
+            Board.Offer o = offers().get(Math.min(selected, offers().size() - 1));
             // The risks' rows sit under the description: find them the way draw lays them out.
             int ry = lastRiskTop;
             for (Modifier m : Modifier.RISKS) {

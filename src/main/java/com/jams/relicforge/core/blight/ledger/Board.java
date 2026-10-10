@@ -13,7 +13,7 @@ import java.util.List;
 public final class Board {
     private Board() {}
 
-    public enum TargetType { HIVE, HOLD, SPIRE, CRUCIBLE, CAPTIVE, GRAVE, VILLAGE }
+    public enum TargetType { HIVE, HOLD, SPIRE, CRUCIBLE, CAPTIVE, GRAVE, VILLAGE, ERRAND, TRAP, STRUCTURE }
 
     /** A Hive in the open (not yet dug in). */
     public record HiveFact(long id, String dim, int x, int y, int z, int strain, boolean sealed) {
@@ -50,10 +50,29 @@ public final class Board {
         }
     }
 
-    /** One contract on the board. {@code key} names it uniquely (kind and target); step/of place it in its arc. */
+    /**
+     * One contract on the board. {@code key} names it uniquely (kind and target); step/of place it in its arc. An
+     * errand's {@code spec} says what it asks ({@link Errands.Spec}); one with no place has an empty {@code dim}.
+     */
     public record Offer(String key, QuestKind kind, TargetType type, long target, String dim, int x, int y, int z, int strain,
-                        int goal, int step, int of) {
+                        int goal, int step, int of, String spec) {
+        public Offer {
+            spec = spec == null ? "" : spec;
+        }
+
+        public Offer(String key, QuestKind kind, TargetType type, long target, String dim, int x, int y, int z, int strain, int goal, int step, int of) {
+            this(key, kind, type, target, dim, x, y, z, strain, goal, step, of, "");
+        }
+
+        /** Placeless errands can be done anywhere: they sort after everything in this dimension, before other dimensions. */
+        public boolean anywhere() {
+            return dim.isEmpty();
+        }
+
+        public static final double ANYWHERE = 1e7;
+
         public double distance(String fromDim, double fx, double fz) {
+            if (anywhere()) return ANYWHERE;
             if (!dim.equals(fromDim)) return Double.MAX_VALUE;
             return Math.hypot(x - fx, z - fz);
         }

@@ -26,7 +26,12 @@ public class LedgerPreview {
                 List.of(new Board.CrucibleFact(41, ow, -2300, 40, 600, 140, true, false, false, false, false)),
                 List.of(new Board.CaptiveFact(51, ow, 90, 40, 30, 34)), List.of(new Board.GraveFact(61, ow, 430, 30, 200, 96)),
                 List.of(new Board.VillageFact(71, ow, 160, 68, -40, 34)));
-        List<Board.Offer> offers = Board.near(Board.offers(facts), ow, 0, 0, 40);
+        // rf234: the day's errands, a wild rune trap and a structure beside the Blight's contracts.
+        List<Board.Offer> all = new ArrayList<>(Board.offers(facts));
+        all.addAll(Errands.daily(5, 42));
+        all.add(Errands.trap(ow, 60, 30, -110, 25));
+        all.add(Errands.delve("minecraft:stronghold", ow, -780, 30, 1020));
+        List<Board.Offer> offers = Board.near(all, ow, 0, 0, 60);
         Map<String, String> names = new HashMap<>();
         for (Board.Offer o : offers) {
             names.put(o.key(), switch (o.type()) {
@@ -37,12 +42,14 @@ public class LedgerPreview {
                 case CAPTIVE -> "Jams's wolf";
                 case GRAVE -> "Mira's things";
                 case VILLAGE -> "A village the Hive has found";
+                case ERRAND, TRAP, STRUCTURE -> Errands.name(o);
             });
         }
         List<Contract> contracts = new ArrayList<>();
         for (Board.Offer o : offers) {
             if (o.kind() == QuestKind.CUT) contracts.add(new Contract(o, 0, 1, 0));
             if (o.kind() == QuestKind.SEVER) contracts.add(new Contract(o, Modifier.bits(EnumSet.of(Modifier.ONE_LIFE)), 2, 0));
+            if (o.kind() == QuestKind.CHART) contracts.add(new Contract(o, 0, 3, 0));
         }
         List<LedgerView.Unmade> unmade = List.of(new LedgerView.Unmade("Hegemon of Eleven Lances", 214, "Strider", "Jams, Mira", 41),
                 new LedgerView.Unmade("The Ninefold Orrery", 160, "Orrery", "Jams", 33));
@@ -79,6 +86,22 @@ public class LedgerPreview {
                 q.fill(0, 0, LedgerView.W + 2, LedgerView.H + 2, 0xFF101014);
                 v.draw(q, 1, 1, -100, -100, 0);
                 ImageIO.write(q.img, "png", new File(out, k + ".png"));
+                break;
+            }
+        }
+    
+        // rf234: errands on the board, filtered.
+        v.filter(LedgerView.Filter.ERRANDS);
+        for (String k : new String[]{"commission", "requisition", "chart", "disarm", "delve", "brew"}) {
+            List<Board.Offer> shown = v.offers();
+            for (int i = 0; i < shown.size(); i++) {
+                if (!shown.get(i).kind().key().equals(k)) continue;
+                v.tab(LedgerView.Tab.BOARD);
+                v.select(i);
+                GuidePreview.Img q = new GuidePreview.Img(LedgerView.W + 2, LedgerView.H + 2, S);
+                q.fill(0, 0, LedgerView.W + 2, LedgerView.H + 2, 0xFF101014);
+                v.draw(q, 1, 1, -100, -100, 0);
+                ImageIO.write(q.img, "png", new File(out, "errand_" + k + ".png"));
                 break;
             }
         }

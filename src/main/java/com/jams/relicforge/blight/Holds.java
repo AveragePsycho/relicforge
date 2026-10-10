@@ -618,11 +618,18 @@ public final class Holds extends SavedData {
                     if (j.world && was.isAir() && j.level.canSeeSky(p)) continue; // never walls up the open air
                     j.level.setBlock(p, rng.nextInt(12) == 0 ? comb : chitin, 2);
                 }
-                case CARVE, TUNNEL -> j.level.setBlock(p, Blocks.CAVE_AIR.defaultBlockState(), 2);
+                case CARVE, TUNNEL -> {
+                    if (!Hives.nearVoid(j.level, p)) j.level.setBlock(p, Blocks.CAVE_AIR.defaultBlockState(), 2);
+                }
                 case RESIN -> j.level.setBlock(p, resin, 2);
                 case COMB -> j.level.setBlock(p, comb, 2);
-                case CLEAR -> j.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
-                case REFILL -> j.level.setBlock(p, (p.getY() < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState(), 2);
+                case CLEAR -> {
+                    if (!Hives.nearVoid(j.level, p)) j.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                }
+                case REFILL -> {
+                    // Stone goes back only where the ground is stone (rf234): never into a Backrooms room or the End's air.
+                    if (Hives.stoneGround(j.level)) j.level.setBlock(p, (p.getY() < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState(), 2);
+                }
                 case SLEEPER -> {
                     Hives.Hive hv = Hives.of(j.level).byId(j.hold.hive);
                     if (hv == null) {

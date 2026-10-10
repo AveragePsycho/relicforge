@@ -876,6 +876,19 @@ public final class Hives extends SavedData {
         return null;
     }
 
+    /** Within this many blocks of the bottom of the world, the Blight takes nothing away (rf234). */
+    static final int VOID_GUARD = 4;
+
+    /** Whether {@code pos} is so near the bottom of the world that cutting it could open onto the void. */
+    static boolean nearVoid(Level level, BlockPos pos) {
+        return pos.getY() < level.getMinBuildHeight() + VOID_GUARD;
+    }
+
+    /** Whether the Blight may put stone back where it dug: only in the overworld and the Nether, whose ground is stone. */
+    static boolean stoneGround(Level level) {
+        return level.dimension() == Level.OVERWORLD || level.dimension() == Level.NETHER;
+    }
+
     /** A well-fed Hive seeds another some way off. */
     private static void spread(ServerLevel level, Hives hs, Hive h) {
         RandomSource rng = level.getRandom();
@@ -919,6 +932,8 @@ public final class Hives extends SavedData {
      * nothing built near it. Null if there's nowhere.
      */
     static BlockPos site(ServerLevel level, Hives hs, int x, int z, int nearY) {
+        // rf234: never in the pocket, where fold realms, Hold floors and Crucibles stand on their own grid.
+        if (level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)) return null;
         if (!level.isLoaded(new BlockPos(x, nearY, z))) return null;
         if (level.dimension() == Level.OVERWORLD
                 && level.getSharedSpawnPos().distSqr(new BlockPos(x, level.getSharedSpawnPos().getY(), z)) < (double) HiveGrowth.SPAWN_CLEAR * HiveGrowth.SPAWN_CLEAR) return null;

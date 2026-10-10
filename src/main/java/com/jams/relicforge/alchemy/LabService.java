@@ -382,6 +382,7 @@ public final class LabService {
         player.setItemInHand(hand, flasks);
         StatService.award(player, Math.max(1, Grading.xp(o.rarity(), o.quality()) / 2));
         if (!s.skipped) AlchemyEvents.brewed(player);
+        com.jams.relicforge.blight.LedgerErrands.brewed(player, brew); // rf234
 
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.7, 0);
         level.playSound(null, at, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1f, 1f);

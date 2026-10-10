@@ -271,7 +271,9 @@ public final class Ledger extends SavedData {
         List<Board.GraveFact> graveFacts = new ArrayList<>();
         List<Board.VillageFact> villages = new ArrayList<>();
         LedgerQuests.facts(server, this, captiveFacts, graveFacts, villages, n);
-        offers = Board.offers(new Board.Facts(hives, holds, spires, crucibles, captiveFacts, graveFacts, villages));
+        List<Board.Offer> all = new ArrayList<>(Board.offers(new Board.Facts(hives, holds, spires, crucibles, captiveFacts, graveFacts, villages)));
+        LedgerErrands.offers(server, all, n);
+        offers = all;
         names = n;
         offersAt = now;
     }
@@ -285,7 +287,9 @@ public final class Ledger extends SavedData {
         if (server.overworld().getGameTime() - offersAt >= REFRESH) read(server);
     }
 
-    private boolean standing(Contract c) {
+    private boolean standing(Contract c, long now) {
+        // An errand stands its three days whatever the board shows now (rf234).
+        if (c.offer().kind().errand) return now - c.taken() < com.jams.relicforge.core.blight.ledger.Errands.LIFE;
         for (Board.Offer o : offers) if (o.kind() == c.offer().kind() && o.target() == c.offer().target()) return true;
         return false;
     }
@@ -295,13 +299,14 @@ public final class Ledger extends SavedData {
     /** Opens the Ledger for {@code p}, as seen from {@code at} (a board, a Warden); {@code source} is a lang key. */
     public static void open(ServerPlayer p, BlockPos at, String source) {
         Ledger l = of(p.server);
+        LedgerErrands.looked(p, at);
         l.read(p.server);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new LedgerOpenPacket(LedgerData.book(l.data(p, at, source)), true));
     }
 
     private LedgerView.Data data(ServerPlayer p, BlockPos at, String source) {
         Book b = book(p.getUUID());
-        List<Board.Offer> near = Board.near(LedgerView.BARGAINER.equals(source) ? Board.big(offers) : offers, dim(p.level().dimension()), at.getX(), at.getZ(), 40);
+        List<Board.Offer> near = Board.near(LedgerView.BARGAINER.equals(source) ? Board.big(offers) : offers, dim(p.level().dimension()), at.getX(), at.getZ(), 60);
         List<LedgerView.Unmade> u = new ArrayList<>(unmade);
         java.util.Collections.reverse(u);
         Map<String, String> nm = new HashMap<>();
@@ -536,7 +541,7 @@ public final class Ledger extends SavedData {
             // Contracts whose target is gone lapse (the Hive died, the Spire faded, someone else got there first).
             if (read) {
                 for (Contract c : List.copyOf(b.contracts)) {
-                    if (c.done() || l.standing(c)) continue;
+                    if (c.done() || l.standing(c, now)) continue;
                     b.contracts.remove(c);
                     b.masks.remove(c.offer().key());
                     if (c.offer().key().equals(b.tracked)) b.tracked = null;
@@ -545,6 +550,7 @@ public final class Ledger extends SavedData {
                 }
             }
             survey(p, l, b);
+            LedgerErrands.tick(p, l, b);
             if (now % 100 == 3 && risk(p, b, Modifier.HUNTED)) hunt(p);
             hud(p, l);
         }
@@ -631,6 +637,7 @@ public final class Ledger extends SavedData {
         event.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(event.getLevel().isClientSide));
         if (event.getEntity() instanceof ServerPlayer p && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
             v.playSound(SoundEvents.VILLAGER_TRADE, 1f, v.getVoicePitch());
+            if (LedgerErrands.turnIn(p, event.getHand())) return;
             open(p, v.blockPosition(), "ledger.relicforge.source.warden");
         }
     }
@@ -642,7 +649,8 @@ public final class Ledger extends SavedData {
         l.read(p.server);
         Book b = l.book(p.getUUID());
         return "Ledger: " + l.offers.size() + " offers, renown " + b.renown + " (" + Renown.RANKS[Renown.rank(b.renown)] + "), "
-                + b.contracts.size() + " contracts, " + l.unmade.size() + " unmade; " + LedgerQuests.describe(p.server);
+                + b.contracts.size() + " contracts, " + l.unmade.size() + " unmade; " + LedgerQuests.describe(p.server) + "; "
+                + LedgerErrands.describe(p.server);
     }
 
     public static void addRenown(ServerPlayer p, int n) {

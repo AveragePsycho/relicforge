@@ -1,0 +1,305 @@
+package com.jams.relicforge.blight;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.artifact.ArtifactNbt;
+import com.jams.relicforge.backrooms.Backrooms;
+import com.jams.relicforge.backrooms.BackroomsLevels;
+import com.jams.relicforge.bearer.RelicBearer;
+import com.jams.relicforge.core.alchemy.Aspects;
+import com.jams.relicforge.core.alchemy.Brew;
+import com.jams.relicforge.core.alchemy.BrewEffect;
+import com.jams.relicforge.core.artifact.ArtifactGenome;
+import com.jams.relicforge.core.blight.ledger.Board;
+import com.jams.relicforge.core.blight.ledger.Contract;
+import com.jams.relicforge.core.blight.ledger.Errands;
+import com.jams.relicforge.core.blight.ledger.QuestKind;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.entity.Facsimile;
+import com.jams.relicforge.entity.MutantFacsimile;
+import com.jams.relicforge.item.RelicNbt;
+import com.jams.relicforge.rune.InscriptionData;
+import com.mojang.datafixers.util.Pair;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/**
+ * The Ledger's errands in the world (rf234; the offers themselves are core {@link Errands}): the day's asks, wild rune
+ * traps near players, and structures near where the book was opened; and the hooks that move them on (the forge, the
+ * altar, the lab, the Backrooms' doors and levels, kills, rune traps unfocused, items handed in at a board or Warden).
+ * Errands are a player's own: no party credit.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class LedgerErrands {
+    private LedgerErrands() {}
+
+    /** Wild traps further than this from every player aren't posted; at most this many per dimension. */
+    static final int TRAP_NEAR = 384, TRAPS_PER_DIM = 6;
+    /** How far a Delve looks from where the book is opened (chunks), and how long what it found stands. */
+    static final int DELVE_CHUNKS = 24;
+    static final long DELVE_STANDS = 24000;
+    static final int DELVE_CELL = 512, DELVE_MAX = 30;
+
+    private record Sites(long at, List<Board.Offer> offers) {}
+
+    /** Structures found near where books were opened, by dimension and cell (not saved: found again on demand). */
+    private static final Map<String, Sites> SITES = new LinkedHashMap<>();
+
+    // --- the board -------------------------------------------------------------------------------------------------
+
+    /** Adds the errands to the board and their names. */
+    static void offers(MinecraftServer server, List<Board.Offer> out, Map<String, String> names) {
+        ServerLevel over = server.overworld();
+        long day = over.getDayTime() / 24000;
+        List<Board.Offer> add = new ArrayList<>(Errands.daily(day, over.getSeed()));
+        for (ServerLevel level : server.getAllLevels()) traps(level, add);
+        long now = over.getGameTime();
+        SITES.values().removeIf(s -> now - s.at() > DELVE_STANDS);
+        Set<String> seen = new HashSet<>();
+        for (Sites s : SITES.values()) for (Board.Offer o : s.offers()) if (seen.add(o.key())) add.add(o);
+        for (Board.Offer o : add) names.put(o.key(), Errands.name(o));
+        out.addAll(add);
+    }
+
+    private static String dim(ResourceKey<Level> k) {
+        return k.location().toString();
+    }
+
+    private static void traps(ServerLevel level, List<Board.Offer> out) {
+        if (level.players().isEmpty()) return;
+        InscriptionData data = InscriptionData.get(level);
+        if (data.isEmpty()) return;
+        List<InscriptionData.Face> near = new ArrayList<>();
+        for (InscriptionData.Face f : data.all()) {
+            if (!f.inscription().wild() || f.inscription().focus.isEmpty()) continue;
+            for (ServerPlayer p : level.players()) {
+                if (p.blockPosition().closerThan(f.pos(), TRAP_NEAR)) {
+                    near.add(f);
+                    break;
+                }
+            }
+        }
+        near.sort(Comparator.comparingDouble(f -> nearest(level, f.pos())));
+        String d = dim(level.dimension());
+        int difficulty = BackroomsLevels.is(level) ? 50 : 25;
+        Set<Long> ids = new HashSet<>();
+        for (InscriptionData.Face f : near) {
+            if (ids.size() >= TRAPS_PER_DIM) break;
+            Board.Offer o = Errands.trap(d, f.pos().getX(), f.pos().getY(), f.pos().getZ(), difficulty);
+            if (ids.add(o.target())) out.add(o);
+        }
+    }
+
+    private static double nearest(ServerLevel level, BlockPos at) {
+        double best = Double.MAX_VALUE;
+        for (ServerPlayer p : level.players()) best = Math.min(best, p.blockPosition().distSqr(at));
+        return best;
+    }
+
+    /** The book opened at {@code at}: find the structures a Delve could ask for near it, once a day per stretch of land. */
+    static void looked(ServerPlayer p, BlockPos at) {
+        ServerLevel level = p.serverLevel();
+        if (BackroomsLevels.is(level) || level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)) return;
+        String d = dim(level.dimension());
+        String cell = d + "@" + Math.floorDiv(at.getX(), DELVE_CELL) + "," + Math.floorDiv(at.getZ(), DELVE_CELL);
+        long now = p.server.overworld().getGameTime();
+        Sites had = SITES.get(cell);
+        if (had != null && now - had.at() <= DELVE_STANDS) return;
+        var reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        List<Board.Offer> found = new ArrayList<>();
+        for (String id : Errands.STRUCTURES.keySet()) {
+            Optional<Holder.Reference<Structure>> h = reg.getHolder(ResourceKey.create(Registries.STRUCTURE, new ResourceLocation(id)));
+            if (h.isEmpty()) continue;
+            Pair<BlockPos, Holder<Structure>> hit;
+            try {
+                hit = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(h.get()), at, DELVE_CHUNKS, false);
+            } catch (RuntimeException e) {
+                continue;
+            }
+            if (hit == null) continue;
+            BlockPos s = hit.getFirst();
+            found.add(Errands.delve(id, d, s.getX(), s.getY(), s.getZ()));
+        }
+        // The nearest three.
+        found.sort(Comparator.comparingDouble(o -> o.distance(d, at.getX(), at.getZ())));
+        SITES.put(cell, new Sites(now, found.size() > 3 ? List.copyOf(found.subList(0, 3)) : List.copyOf(found)));
+        while (SITES.size() > DELVE_MAX) SITES.remove(SITES.keySet().iterator().next());
+        Ledger.of(p.server).stale();
+    }
+
+    // --- credit ----------------------------------------------------------------------------------------------------
+
+    /** Moves on each of {@code p}'s errands of {@code kind} whose ask {@code ok} accepts; true if any moved. */
+    private static boolean credit(ServerPlayer p, QuestKind kind, Predicate<Contract> ok, int by) {
+        Ledger.Book b = Ledger.of(p.server).books.get(p.getUUID());
+        if (b == null) return false;
+        boolean any = false;
+        for (Contract c : List.copyOf(b.contracts)) {
+            if (c.offer().kind() != kind || c.done() || !ok.test(c)) continue;
+            Ledger.credit(List.of(p), kind, c.offer().target(), by);
+            any = true;
+        }
+        return any;
+    }
+
+    private static Errands.Spec spec(Contract c) {
+        return Errands.Spec.parse(c.offer().spec());
+    }
+
+    /** A relic reached {@code level} at the altar. */
+    public static void tempered(ServerPlayer p, int level) {
+        credit(p, QuestKind.TEMPER, c -> level >= spec(c).num("level"), 1);
+    }
+
+    /** Something came off the forge. */
+    public static void forged(ServerPlayer p, ItemStack result) {
+        Optional<RelicGenome> r = RelicNbt.fromStack(result);
+        if (r.isPresent()) {
+            RelicGenome g = r.get();
+            credit(p, QuestKind.FORGE, c -> Errands.relic(spec(c), g.rarity(), g.elements(), g.roles()), 1);
+            return;
+        }
+        ArtifactNbt.fromStack(result).ifPresent(a -> credit(p, QuestKind.ARMOURER, c -> artifact(spec(c), a), 1));
+    }
+
+    private static boolean artifact(Errands.Spec s, ArtifactGenome a) {
+        return Errands.artifact(s, a.kind().category.id(), a.kind().name(), a.quality(), a.material());
+    }
+
+    /** A brew sealed at the lab. */
+    public static void brewed(ServerPlayer p, Brew brew) {
+        Set<String> kinds = new HashSet<>();
+        for (BrewEffect e : brew.effects()) {
+            Aspects.Kind k = Aspects.kind(e.aspect());
+            if (k != null) kinds.add(k.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        credit(p, QuestKind.BREW, c -> Errands.brew(spec(c), brew.rarity(), kinds), 1);
+    }
+
+    /** Out through an EXIT door. */
+    public static void escaped(ServerPlayer p) {
+        credit(p, QuestKind.WAY_OUT, c -> true, 1);
+    }
+
+    /** A wild rune trap's focus taken out. */
+    public static void disarmed(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        long id = Errands.trapId(dim(level.dimension()), pos.getX(), pos.getY(), pos.getZ());
+        credit(p, QuestKind.DISARM, c -> c.offer().target() == id, 1);
+        Ledger.of(p.server).stale();
+    }
+
+    /**
+     * What {@code p} holds, handed in for a Commission or a Requisition; true if it was taken (the board or Warden then
+     * doesn't open).
+     */
+    public static boolean turnIn(ServerPlayer p, InteractionHand hand) {
+        ItemStack held = p.getItemInHand(hand);
+        if (held.isEmpty()) return false;
+        Optional<RelicGenome> r = RelicNbt.fromStack(held);
+        boolean took = false;
+        if (r.isPresent()) {
+            RelicGenome g = r.get();
+            took = first(p, QuestKind.COMMISSION, c -> Errands.relic(spec(c), g.rarity(), g.elements(), g.roles()));
+        } else {
+            Optional<ArtifactGenome> a = ArtifactNbt.fromStack(held);
+            if (a.isPresent()) took = first(p, QuestKind.REQUISITION, c -> artifact(spec(c), a.get()));
+        }
+        if (!took) return false;
+        held.shrink(1);
+        p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
+        p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 0.9f);
+        return true;
+    }
+
+    /** Credits only the first matching contract (one item answers one errand). */
+    private static boolean first(ServerPlayer p, QuestKind kind, Predicate<Contract> ok) {
+        Ledger.Book b = Ledger.of(p.server).books.get(p.getUUID());
+        if (b == null) return false;
+        for (Contract c : List.copyOf(b.contracts)) {
+            if (c.offer().kind() != kind || c.done() || !ok.test(c)) continue;
+            Ledger.credit(List.of(p), kind, c.offer().target(), 1);
+            return true;
+        }
+        return false;
+    }
+
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        BackroomsLevels.Def d = BackroomsLevels.of(event.getTo());
+        if (d != null) credit(p, QuestKind.DESCEND, c -> spec(c).get("level").equals(d.id()), 1);
+    }
+
+    @SubscribeEvent
+    public static void onKill(LivingDeathEvent event) {
+        LivingEntity dead = event.getEntity();
+        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || dead instanceof ServerPlayer) return;
+        if (dead instanceof Facsimile f && !f.isThrall()) {
+            boolean mutant = dead instanceof MutantFacsimile;
+            boolean inside = Backrooms.inside(dead.level());
+            credit(p, QuestKind.CULL, c -> spec(c).get("where").equals("mutant") ? mutant : inside, 1);
+        }
+        if (RelicBearer.get(dead).map(RelicBearer::elite).orElse(false)) credit(p, QuestKind.BOUNTY, c -> true, 1);
+    }
+
+    /** Each second for each player with errands: regions of a level charted, structures reached. */
+    static void tick(ServerPlayer p, Ledger l, Ledger.Book b) {
+        ServerLevel level = p.serverLevel();
+        BackroomsLevels.Def d = BackroomsLevels.of(level);
+        String here = dim(level.dimension());
+        for (Contract c : List.copyOf(b.contracts)) {
+            Board.Offer o = c.offer();
+            if (o.kind() == QuestKind.CHART && d != null && spec(c).get("level").equals(d.id())) {
+                // A region: a 32-block stretch of one storey, one bit of 64 each.
+                long cell = ((long) (p.getBlockX() >> 5) * 73856093L) ^ ((long) (p.getBlockZ() >> 5) * 19349663L) ^ ((long) (p.getBlockY() >> 3) * 83492791L);
+                long bit = 1L << Math.floorMod(cell, 64);
+                long mask = b.masks.getOrDefault(o.key(), 0L);
+                if ((mask & bit) != 0) continue;
+                b.masks.put(o.key(), mask | bit);
+                l.setDirty();
+                Ledger.credit(List.of(p), QuestKind.CHART, o.target(), 1);
+            } else if (o.kind() == QuestKind.DELVE && o.dim().equals(here) && Math.hypot(p.getX() - o.x(), p.getZ() - o.z()) <= 192) {
+                String id = spec(c).get("structure");
+                var reg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+                Structure s = reg.get(new ResourceLocation(id));
+                if (s != null && level.structureManager().getStructureWithPieceAt(p.blockPosition(), s).isValid())
+                    Ledger.credit(List.of(p), QuestKind.DELVE, o.target(), 1);
+            }
+        }
+    }
+
+    /** For the debug command: the day's errands, and what's posted from the world. */
+    public static String describe(MinecraftServer server) {
+        List<Board.Offer> all = new ArrayList<>();
+        offers(server, all, new java.util.HashMap<>());
+        long traps = all.stream().filter(o -> o.kind() == QuestKind.DISARM).count(), delves = all.stream().filter(o -> o.kind() == QuestKind.DELVE).count();
+        return "errands " + all.size() + " (" + traps + " traps, " + delves + " structures)";
+    }
+}

@@ -31,6 +31,7 @@ public final class LedgerData {
         t.putInt("Goal", o.goal());
         t.putInt("Step", o.step());
         t.putInt("Of", o.of());
+        if (!o.spec().isEmpty()) t.putString("Spec", o.spec());
         return t;
     }
 
@@ -44,7 +45,7 @@ public final class LedgerData {
             return null;
         }
         return new Board.Offer(t.getString("Key"), k, type, t.getLong("Target"), t.getString("Dim"), t.getInt("X"), t.getInt("Y"), t.getInt("Z"),
-                t.getInt("Strain"), Math.max(1, t.getInt("Goal")), t.getInt("Step"), t.getInt("Of"));
+                t.getInt("Strain"), Math.max(1, t.getInt("Goal")), t.getInt("Step"), t.getInt("Of"), t.getString("Spec"));
     }
 
     public static CompoundTag contract(Contract c) {

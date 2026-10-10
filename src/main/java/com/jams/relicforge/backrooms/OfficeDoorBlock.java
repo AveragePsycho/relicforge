@@ -55,6 +55,7 @@ public class OfficeDoorBlock extends Block {
         if (state.getValue(EXIT)) {
             level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.8f);
             sp.displayClientMessage(Component.translatable("message.relicforge.backrooms.exit"), true);
+            com.jams.relicforge.blight.LedgerErrands.escaped(sp); // rf234
             // Next tick: leaving mid-click would send this door's block updates to the dimension you arrive in.
             sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount() + 1, () -> DimensionTravel.returnHome(sp)));
         } else if (state.getValue(PASSAGE) && level instanceof net.minecraft.server.level.ServerLevel sl) {
