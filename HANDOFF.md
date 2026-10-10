@@ -4526,3 +4526,46 @@ GIFs played by a ghost on the real drawing code: project files alchemy/polish/ (
   and tails, the Run meter marks where they were. Report: each cut on time / early / late by how much
   (`cutIn()`, `cutOut()`). Panel 230 tall.
 - Tests: `LabScenesTest` (perfects, pace, cuts, and each scene played through inside its panel with every key in lang).
+
+## rf211: the Blight's Works, step 3 (Tenders)
+
+Design: project file blight/blight-works-design.md section 8 (answers 44A-48A). Not playtested.
+
+- **Core (core/blight/works/Tender).** Five kinds (Mender, Lancet, Porter, Seer, Sealer) with health/speed/damage;
+  rules: `awakeCap(strain)` 24 rising to 48, `seers(strain)` 2 to 6, Lancet `strike(strain)`, swarm reach 16,
+  assembly 6, unfold 20 ticks, beat 40 ticks; `sleeper(seed,x,y,z)` lays about 1 in 13 plating cells as sleepers;
+  `swarmKind(i)` is 7/10 Lancets. Bodies as oriented boxes: `body(kind, pose)` (core, wedge carapace, n petal legs with
+  lit seams that lie as a flat star of radius 0.44 when folded, one tool per kind) and `construct(arms, walk, beat,
+  attack)` (the Warden-sized construct). TenderTest covers caps, the sleeper rate, swarm mix, the folded body lying
+  flat, the construct's height.
+- **Sleeper block (blight_sleeper, BlightSleeperBlock).** A plating panel with an ARMS 3..7 property, its seams lit as
+  a star (tools/gen_blight_tenders.py draws textures, models, blockstate). Drops nothing; breaking one kills the
+  Tender in it. HiveWorks lays sleepers where `Tender.sleeper` picks a PLATE cell; `HiveWorks.same` counts a sleeper
+  as plating/glyph/chitin. Hives log sleeper positions (`Hive.sleepers`, saved) and how many their Works were laid
+  with (`sleeperTarget`).
+- **Entity (BlightTender).** Half a block, climbs walls (WallClimberNavigation), synced kind/arms/colour/fold/face/
+  carried item/act/cling. Unfolds out of its wall face (fold 1) and folds into the nearest plating/glyph/chitin wall
+  with an open face (fold -1), which becomes a sleeper. Seers cling under ceilings. Tasks are not saved: after a
+  reload a Tender goes idle, then home.
+- **Behaviour (blight/Tenders, from Hives.tick every 40 ticks; `think` every tick).** Once a Work has stood the builder
+  no longer places its missing blocks: it reports them (`Tenders.repair`) and a Mender walks over, sets truss, then
+  the block. A hole with a player within 24 gets a Sealer (resin) first; six or more holes together with someone near
+  get a plug of six folded Tenders. Noticed players (a Seer sees them for a second, they break a Works block, hit a
+  Tender or the Heart) get every sleeper within 16 opened at once, Lancets first, then 4+strain/20 Lancets (up to 12)
+  kept on them; Lancets dart, strike, dart away, and mark the player (Glowing plus persistent data
+  `relicforge_blight_marked` until a time, for step 4's turrets). Six Lancets on one player at strain 20+ fold into a
+  construct (BlightConstruct, 8 health per part; broken, half its parts come back as Lancets). Porters fetch items
+  left lying in the territory (a dead player's too) and, every 1200 ticks, one stack from a chest no player is within
+  16 of; salvage crews: a Mender takes apart a creature that died in the territory (not the Hive's kill), a Porter
+  carries the remains to the Apex (food for the Hive). The Foundry prints a sleeper or a missing Seer every
+  FOUNDRY_EVERY/2 and a Porter carries it out. Tenders stuck on a gap ask for a bridge of gantry over the air, which
+  comes apart into Menders after 1200 ticks. On collapse Tenders fall apart, sleepers recede, the hoard drops.
+- **Simplified for now:** the Index does not exist yet (step 5), so delivered items go to the Apex's hoard
+  (`Hive.hoard`, saved, dropped at the Heart when it dies). Bridges are straight gantry runs. Holds and the Crucible
+  get no Tenders yet.
+- **Client.** TenderRenderer/ConstructRenderer draw the core boxes (cutout chitin, eyes for the light, translucent
+  membrane), the fold swinging from the wall face to standing, a Porter's load in its cradle.
+- **Debug.** `/relicforge blight tenders` reports the nearest Hive's Tenders; `... tenders swarm` has it notice you;
+  `... tenders <kind>` wakes one beside you. `/relicforge blight hives` includes the report.
+- **Offline.** `tools/tender_preview/render.sh <dir>` writes tenders.png (unfold, kinds, poses), construct.png,
+  sleepers.png from the same core boxes. Pictures in project files blight/works/rf211/.
