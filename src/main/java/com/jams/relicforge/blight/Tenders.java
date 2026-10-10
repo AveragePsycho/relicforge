@@ -630,7 +630,7 @@ public final class Tenders {
         }
     }
 
-    /** Back into the walls, now (rf222: a Hold floor whose Knot was cut). */
+    /** Back into the walls, now (rf224: a Hold floor whose Knot was cut). */
     static void sendHome(BlightTender t) {
         if (t.kind() == Tender.Kind.SEER || t.folding() < 0) return;
         t.task.set(Type.HOME, null);
@@ -639,7 +639,7 @@ public final class Tenders {
     }
 
     /**
-     * A Porter hauling along a Hold floor (rf222; the design section 8 "Hauling the Hold"): out of a wall by one room,
+     * A Porter hauling along a Hold floor (rf224; the design section 8 "Hauling the Hold"): out of a wall by one room,
      * along the walkways to another with a block of comb, then home. So a floor looks busy before you meet its
      * creatures.
      */

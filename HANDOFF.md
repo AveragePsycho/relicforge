@@ -4885,7 +4885,7 @@ From Jams's playtest notes (2026-10-10). Not playtested since.
   spot round the Heart with a floor that fits it) before it's crowned.
 - Replicas of player builds: skipped at Jams's request. Next: step 8, Holds rebuilt as underground Works.
 
-## rf223: Blight Works step 8, Holds rebuilt as underground Works
+## rf224: Blight Works step 8, Holds rebuilt as underground Works
 
 Design: /mnt/project-files/blight/blight-works-design.md section 4 ("Holds use the same vocabulary underground"),
 section 6 (a Hold's floor plan is the territory's plan mirrored) and section 8 ("Hauling the Hold"). Not playtested.
@@ -4915,6 +4915,6 @@ section 6 (a Hold's floor plan is the territory's plan mirrored) and section 8 (
   go back to stone in the world (cleared in the pocket); a floor whose Knot was cut stays cut.
 - **Fixed**: the Throne's walls never went up (its finish blocks were never collected by the builder since rf205).
 - Tests: `HoldWorksTest` (every room walkable from the entry, ducts vented, pipes joined, the mirror, room contents),
-  `BlightHoldTest` still passes on the new plan. Pictures: blight/works/rf223/ (floor.png, rooms.png, larder.png),
+  `BlightHoldTest` still passes on the new plan. Pictures: blight/works/rf224/ (floor.png, rooms.png, larder.png),
   from `tools/blight_hold_preview` (`java HoldDump seed index strain order out.txt`, then `render.py`).
 - Next: step 9, the Hegemon Ledger.

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A Hold's floor built as Works underground (rf222, the Works step 8; project file blight/blight-works-design.md
+ * A Hold's floor built as Works underground (rf224, the Works step 8; project file blight/blight-works-design.md
  * section 4): the same block set and the same kinds of machine as on the surface, indoors. Each room is plated, with
  * pillars at its corners, a glyph band and a faceted plated roof ribbed with truss, set in chitin; what it is shows in
  * what stands in it:

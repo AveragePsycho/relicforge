@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
  * light pulses along it (an animated texture on the shared clock).
  */
 public class BlightPipeBlock extends PipeBlock {
-    /** Its light gone out (rf222): a Hold floor whose Knot was cut. */
+    /** Its light gone out (rf224): a Hold floor whose Knot was cut. */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty DARK =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("dark");
     /** The pipe's cross-section: a face it joins must cover it. */

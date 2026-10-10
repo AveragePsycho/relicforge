@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rf222: pictures of a Hold floor built as Works (HoldDump's output), with the real textures.
+"""rf224: pictures of a Hold floor built as Works (HoldDump's output), with the real textures.
 
   java HoldDump seed index strain order hold.txt; python3 render.py hold.txt <out dir>
     -> floor.png       the whole floor from above, cut open at head height

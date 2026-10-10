@@ -94,7 +94,7 @@ public final class Holds extends SavedData {
         BlockPos origin;
         int strain;
         boolean built, knotCut;
-        /** Built as Works (rf222); a floor grown before then is rebuilt as Works when nobody is on it. */
+        /** Built as Works (rf224); a floor grown before then is rebuilt as Works when nobody is on it. */
         boolean works;
         int woken; // a bit per room
         BlockPos knot, down, up;
@@ -304,7 +304,7 @@ public final class Holds extends SavedData {
 
     // --- building a floor ---------------------------------------------------------------------------------------
 
-    /** The Hive a Hold's floors mirror (rf222): its symmetry, its turn, and the rooms its Works become below. */
+    /** The Hive a Hold's floors mirror (rf224): its symmetry, its turn, and the rooms its Works become below. */
     static HoldPlan.Spokes spokes(long hive) {
         com.jams.relicforge.core.blight.works.HivePlan.Plan p = com.jams.relicforge.core.blight.works.HivePlan.plan(hive);
         List<HoldPlan.Mirror> ms = new ArrayList<>();
@@ -347,7 +347,7 @@ public final class Holds extends SavedData {
     private static final byte SHELL = 1, CARVE = 2, TUNNEL = 3, RESIN = 4, DOOR = 5, CLEAR = 6, COMB = 7, SLEEPER = 8, REFILL = 9;
     /** A Throne's built block (rf205): FINISH plus the {@link com.jams.relicforge.core.blight.Finish}'s ordinal. */
     private static final byte FINISH = 16;
-    /** A Works block of a floor (rf222): PART plus the {@link Part}'s ordinal. */
+    /** A Works block of a floor (rf224): PART plus the {@link Part}'s ordinal. */
     private static final byte PART = 32;
 
     /** The order a floor's blocks go in: what's cleared first, walls, then the hollows, then resin, doors and sleepers. */
@@ -406,7 +406,7 @@ public final class Holds extends SavedData {
         long[] pos = new long[marks.size()];
         byte[] kind = new byte[marks.size()];
         int i = 0;
-        // Cleared first, then walls and machinery, then the hollows, then resin and doors (every kind: rf222 found the
+        // Cleared first, then walls and machinery, then the hollows, then resin and doors (every kind: rf224 found the
         // Throne's finishes were never collected, so its walls never went up).
         for (int pass = 0; pass <= 5; pass++) {
             for (var e : marks.long2ByteEntrySet()) {
@@ -430,7 +430,7 @@ public final class Holds extends SavedData {
     }
 
     /**
-     * Every block of a floor built as Works (rf222, {@link HoldWorks}): its blocks, hollows, resin and the Ossuary's
+     * Every block of a floor built as Works (rf224, {@link HoldWorks}): its blocks, hollows, resin and the Ossuary's
      * doors; on the first floor (in the Hive's world, {@code hive} not 0) some of its wall plating is sleepers.
      */
     private static Long2ByteOpenHashMap worksMarks(HoldPlan.Floor plan, BlockPos o, long hive) {
@@ -462,14 +462,14 @@ public final class Holds extends SavedData {
         return m;
     }
 
-    /** The cells of a floor's conduit pipes (rf222), in the world. */
+    /** The cells of a floor's conduit pipes (rf224), in the world. */
     private static List<BlockPos> pipes(HoldPlan.Floor plan, BlockPos o) {
         List<BlockPos> out = new ArrayList<>();
         for (int[] p : HoldWorks.floor(plan).pipes()) out.add(o.offset(p[0], p[1], p[2]));
         return out;
     }
 
-    /** Every block of a floor as grown before rf222: walls ({@link #SHELL}), room hollows, tunnels, resin and Ossuary doors. */
+    /** Every block of a floor as grown before rf224: walls ({@link #SHELL}), room hollows, tunnels, resin and Ossuary doors. */
     private static Long2ByteOpenHashMap legacyMarks(HoldPlan.Floor plan, BlockPos o) {
         Long2ByteOpenHashMap m = new Long2ByteOpenHashMap();
         int w = HoldPlan.WALL;
@@ -673,7 +673,7 @@ public final class Holds extends SavedData {
         level.setBlock(f.knot, ModBlocks.BLIGHT_KNOT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect), 3);
         if (f.index < hold.floors.size() - 1) {
             f.down = kc.offset(3, -1, 0);
-            // Not on one of the conduits running in under the floor (rf222).
+            // Not on one of the conduits running in under the floor (rf224).
             for (int[] d : new int[][]{{3, 0}, {-3, 0}, {0, 3}, {0, -3}, {2, 2}, {-2, -2}, {2, -2}, {-2, 2}, {4, 1}, {-4, -1}}) {
                 BlockPos q = kc.offset(d[0], -1, d[1]);
                 if (!(level.getBlockState(q).getBlock() instanceof com.jams.relicforge.blight.block.BlightPipeBlock) && level.getBlockState(q.above()).isAir()) {
@@ -1107,7 +1107,7 @@ public final class Holds extends SavedData {
     }
 
     /**
-     * A floor grown before rf222 is rebuilt as Works (step 8), while nobody is on it: the old rooms go (back to stone
+     * A floor grown before rf224 is rebuilt as Works (step 8), while nobody is on it: the old rooms go (back to stone
      * in the world), the new floor goes up on the same spot. A floor whose Knot was cut stays cut.
      */
     private static void rework(ServerLevel level, Hold hold, Floor f) {
@@ -1133,7 +1133,7 @@ public final class Holds extends SavedData {
         } : null);
     }
 
-    /** A cut Knot's floor goes dark (rf222): its conduits' light goes out, and its Tenders go back into the walls. */
+    /** A cut Knot's floor goes dark (rf224): its conduits' light goes out, and its Tenders go back into the walls. */
     private static void darken(ServerLevel level, Hold hold, Floor f) {
         if (!f.works || f.throne) return;
         for (BlockPos q : pipes(f.plan(hold), f.origin)) {
@@ -1205,7 +1205,7 @@ public final class Holds extends SavedData {
                         wake(level, hold, f, c, cc);
                     }
                 }
-                // Its Porters haul between the rooms while someone is near (rf222), out of one room's walls and along
+                // Its Porters haul between the rooms while someone is near (rf224), out of one room's walls and along
                 // the walkways to another; not once its Knot is cut.
                 if (f.index == 0 && f.works && !f.throne && !f.knotCut && level.getGameTime() % 200 == 7) {
                     boolean near = false;

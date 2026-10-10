@@ -37,7 +37,7 @@ public final class HoldPlan {
     public record Tunnel(int a, int b, boolean walled) {}
 
     /**
-     * rf222: a floor's rooms and walkways, and its ducts: the rooms (indexes) whose conduit runs straight in to the Knot
+     * rf224: a floor's rooms and walkways, and its ducts: the rooms (indexes) whose conduit runs straight in to the Knot
      * through a crawlway only Tenders fit (vents at both ends).
      */
     public record Floor(int index, List<Chamber> chambers, List<Tunnel> tunnels, List<Integer> ducts) {
@@ -102,7 +102,7 @@ public final class HoldPlan {
     }
 
     /**
-     * The Hive a floor mirrors (rf222, the Works step 8; project file blight/blight-works-design.md section 4): its
+     * The Hive a floor mirrors (rf224, the Works step 8; project file blight/blight-works-design.md section 4): its
      * symmetry order, its turn, and the angles its Works stand at (as the rooms they become below).
      */
     public record Spokes(int order, double turn, List<Mirror> works) {}
@@ -129,7 +129,7 @@ public final class HoldPlan {
     }
 
     /**
-     * Grows floor {@code index} of the Hold with {@code seed} (rf222): the territory's plan mirrored underground. The
+     * Grows floor {@code index} of the Hold with {@code seed} (rf224): the territory's plan mirrored underground. The
      * Knot is the floor's regulator in the middle, under where the Apex stands above; a ring of rooms stands on the
      * Hive's spokes, mirrored (each surface Work's room where its mirror image falls), each a little turned a floor
      * down. You come in at one ring room and walk the ring the long way round, through every room, to the last, whose
@@ -261,7 +261,7 @@ public final class HoldPlan {
     }
 
     /**
-     * A floor as Holds grew them before rf222 (hex comb chambers branching off each other): kept so a Hold built that
+     * A floor as Holds grew them before rf224 (hex comb chambers branching off each other): kept so a Hold built that
      * way can be cleared when it is rebuilt as Works.
      */
     public static Floor legacyFloor(long seed, int index, int strain) {

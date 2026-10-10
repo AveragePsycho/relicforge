@@ -10,7 +10,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf222: a Hold floor built as Works: every room reachable on foot, the ducts closed to all but Tenders, pipes joined. */
+/** rf224: a Hold floor built as Works: every room reachable on foot, the ducts closed to all but Tenders, pipes joined. */
 class HoldWorksTest {
     private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
