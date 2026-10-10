@@ -1,0 +1,20 @@
+{
+  "order": 209,
+  "weight": 2,
+  "requires_any": ["damage"],
+  "excludes": ["channel", "toggle"],
+  "words": ["of Midas", "of the Gilded Hand"],
+  "rules": [
+    {
+      "when": "kill",
+      "if": {"chance": 0.3},
+      "do": [
+        {
+          "type": "transmute",
+          "radius": 2,
+          "into": {"minecraft:rotten_flesh": "minecraft:gold_nugget", "minecraft:bone": "minecraft:gold_nugget", "minecraft:iron_nugget": "minecraft:gold_nugget", "minecraft:iron_ingot": "minecraft:gold_ingot"}
+        }
+      ]
+    }
+  ]
+}

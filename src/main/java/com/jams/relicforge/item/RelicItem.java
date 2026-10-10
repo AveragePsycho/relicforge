@@ -212,6 +212,11 @@ public class RelicItem extends Item {
     public static Object argument(Object arg) {
         if (arg instanceof PowerExplainer.Key k) return Component.translatable(k.key(), k.args().stream().map(RelicItem::argument).toArray());
         if (arg instanceof PowerExplainer.Literal l) return Component.literal(l.text());
+        if (arg instanceof PowerExplainer.ItemName n) {
+            net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                    net.minecraft.resources.ResourceLocation.tryParse(n.id()));
+            return item == null || item == net.minecraft.world.item.Items.AIR ? Component.literal(n.id()) : item.getDescription();
+        }
         return String.valueOf(arg);
     }
 

@@ -338,6 +338,12 @@ public final class EffectPrimitives {
             }
             case "teleport" -> com.jams.relicforge.effect.Anchors.teleport(ctx, e.str("to", "point"), target, point);
             case "recall" -> com.jams.relicforge.effect.Anchors.recall(ctx, ticks(ctx, e, 30));
+            // rf220: items (core.compose.ItemRules, effect.ItemWorks), players only.
+            case "steal" -> com.jams.relicforge.effect.ItemWorks.steal(ctx, e, target);
+            case "transmute" -> com.jams.relicforge.effect.ItemWorks.transmute(ctx, e, target != null ? target.position() : point);
+            case "enchant" -> com.jams.relicforge.effect.ItemWorks.enchant(ctx, e, ticks(ctx, e, 20));
+            case "repair" -> com.jams.relicforge.effect.ItemWorks.repair(ctx, e, recipients(ctx, e, target));
+            case "give" -> com.jams.relicforge.effect.ItemWorks.give(ctx, e);
             // rf218: the sky (core.compose.SkyRules, effect.SkyWorks). The world's own timers: never shortened for pulses.
             case "weather" -> com.jams.relicforge.effect.SkyWorks.weather(ctx, e, (int) Math.round(e.num("seconds", 120) * 20));
             case "time" -> com.jams.relicforge.effect.SkyWorks.time(ctx, e, (int) Math.round(Math.max(0, e.num("seconds", 0)) * 20));

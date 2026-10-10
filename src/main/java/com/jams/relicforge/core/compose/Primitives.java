@@ -91,6 +91,16 @@ import java.util.Set;
  *                                               back to where the day would have been; without, the day runs on
  *                                               from there. Give both "target": "self" to call them once
  *                                               as the power is cast, hit or miss
+ * Items (rf220; rules in core.compose.ItemRules, runtime in effect.ItemWorks; players only):
+ *   steal         [mode, chance]                "held": what the creature hit holds; "pickpocket": its loot as
+ *                                               if it had died, once per creature. Never bosses
+ *   transmute     [into | smelt, radius, hand]  items lying near where it landed (and your offhand with hand)
+ *                                               turn: "into" maps ids or #tags to ids, "smelt" as a furnace would
+ *   enchant       [enchantment, level, seconds, slot]   your held item ("hand") or armour ("armor") holds the
+ *                                               enchantment for seconds; it can't be kept (target self)
+ *   repair        [share, slot, target]         share of durability back on held items, armour or "all"
+ *                                               (self or allies)
+ *   give          [item, count]                 up to 16 of an item in your inventory (target self)
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -116,7 +126,7 @@ public final class Primitives {
             "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
             "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare", "sense",
             "summon", "set_block", "attribute", "teleport", "recall", "resist", "guard", "link",
-            "weather", "time");
+            "weather", "time", "steal", "transmute", "enchant", "repair", "give");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

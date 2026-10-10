@@ -1,0 +1,10 @@
+{
+  "order": 147,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["buff"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "enchant", "enchantment": "minecraft:fire_aspect", "level": 2, "seconds": 20, "target": "self"}
+  ]
+}

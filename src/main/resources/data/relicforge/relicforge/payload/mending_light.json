@@ -1,0 +1,10 @@
+{
+  "order": 149,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["support"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "repair", "share": 0.1, "slot": "all", "target": "allies"}
+  ]
+}

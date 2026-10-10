@@ -4372,6 +4372,28 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf220: items and inventory (steal, transmute, enchant, repair, give)
+
+Gap #7 of relic-powers/power-gaps.md (Jams: "go"). Not playtested. Format in DESIGN.md (primitive list) and
+core.compose.Primitives.
+- **core.compose.ItemRules**: modes, slots, caps (give 16, enchant level 5 / 300 s, transmute radius 8), `into`
+  tables (ids and #tags), `repaired`, validation including where each may aim (steal target; enchant and give self;
+  repair self or allies).
+- **effect.ItemWorks**: players only. steal (held: main hand then offhand, mob drop chance zeroed; pickpocket: the
+  entity loot table with the player as killer, flag `relicforge_picked` in persistent data). transmute (scheduled a
+  tick later; smelting recipes or the table; ItemEntity.setItem). enchant (NBT `RelicforgeLent` list: id, level, was,
+  until; restored only if the level is still ours; stripped on toss, death drops, container close, logout; anvil
+  and grindstone refuse lent items; inventory checked every second; tooltip line). repair, give.
+- PowerExplainer: new `ItemName` argument (RelicItem.argument shows the item's own name); enchantment names from
+  vanilla lang (ExplainAndDemoTest allows `enchantment.minecraft.`).
+- Payloads (never on toggle/channel): pickpocket, snatch (35%), flame_imbue (Fire Aspect II 20 s), warding_weave
+  (armour Protection II 30 s), mending_light (allies, 10%), quiver (8 arrows). Motifs on kill: crucible (smelts the
+  drops), midas (30%: flesh, bones and iron to gold). Demos for each.
+- Tests: ItemRulesTest.
+- In game to check: pickpocket on villagers and wither skeletons, a lent Fire Aspect sword put in a chest / ender
+  chest / dropped, crucible on a cow, snatch on a player with PvP off.
+- Next gap: mob control and shapes (#9).
+
 ## rf218: weather and time of day (sky primitives)
 
 Gap 7 of relic-powers/power-gaps.md (#6 in its table; Jams: "Onto the next"). Not playtested. Format in DESIGN.md

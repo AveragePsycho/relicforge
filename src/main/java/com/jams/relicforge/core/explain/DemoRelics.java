@@ -219,6 +219,15 @@ public final class DemoRelics {
             spec("stormcall", Rarity.RARE, "bolt", p("burst_damage", "stormcall"), List.of("squall"), none(), e("lightning")),
             spec("eclipse", Rarity.RARE, "bolt", p("burst_damage", "eclipse"), List.of("nocturne"), none(), e("void")),
             spec("dawnbreak", Rarity.RARE, "bolt", p("burst_damage", "dawnbreak"), none(), none(), e("fire")),
+            // --- rf220: items ---------------------------------------------------------------------
+            spec("pickpocket", Rarity.RARE, "bolt", p("burst_damage", "pickpocket"), none(), none(), e("void")),
+            spec("snatch", Rarity.RARE, "touch", p("burst_damage", "snatch"), none(), none(), e("force")),
+            spec("flame_imbue", Rarity.RARE, "bolt", p("burst_damage", "flame_imbue"), none(), none(), e("fire")),
+            spec("warding_weave", Rarity.RARE, "bolt", p("burst_damage", "warding_weave"), none(), none(), e("earth")),
+            spec("mending_light", Rarity.RARE, "bolt", p("burst_damage", "mending_light"), none(), none(), e("psychic")),
+            spec("quiver", Rarity.RARE, "bolt", p("burst_damage", "quiver"), none(), none(), e("force")),
+            spec("crucible", Rarity.RARE, "bolt", p("burst_damage"), List.of("crucible"), none(), e("fire")),
+            spec("midas", Rarity.RARE, "bolt", p("burst_damage"), List.of("midas"), none(), e("earth")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),

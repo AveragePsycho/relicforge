@@ -617,7 +617,33 @@ public final class DefaultAxisPool {
         sky(pool, "stormcall", 2, Rarity.RARE, fx("weather", "to", "thunder", "seconds", 120, "target", "self"));
         sky(pool, "eclipse", 2, Rarity.RARE, fx("time", "to", "midnight", "seconds", 30, "target", "self"));
         sky(pool, "dawnbreak", 2, Rarity.RARE, fx("time", "to", "dawn", "target", "self"));
+
+        // --- rf220: items (core.compose.ItemRules, effect.ItemWorks) ------------------------------------
+        // Thieves...
+        items(pool, "pickpocket", 3, Rarity.UNCOMMON, tags("exotic"), fx("steal", "mode", "pickpocket"));
+        items(pool, "snatch", 2, Rarity.RARE, tags("control"), fx("steal", "mode", "held", "chance", 0.35));
+        // ...enchanters and smiths...
+        items(pool, "flame_imbue", 3, Rarity.UNCOMMON, tags("buff"),
+                fx("enchant", "enchantment", "minecraft:fire_aspect", "level", 2, "seconds", 20, "target", "self"));
+        items(pool, "warding_weave", 3, Rarity.UNCOMMON, tags("buff", "defense"),
+                fx("enchant", "enchantment", "minecraft:protection", "level", 2, "seconds", 30, "slot", "armor", "target", "self"));
+        items(pool, "mending_light", 3, Rarity.UNCOMMON, tags("support"),
+                fx("repair", "share", 0.1, "slot", "all", "target", "allies"));
+        items(pool, "quiver", 3, Rarity.UNCOMMON, tags("exotic"), fx("give", "item", "minecraft:arrow", "count", 8, "target", "self"));
+        // ...and alchemists: what you kill comes out smelted, or turned to gold.
+        rule(pool, "crucible", 3, tags("damage"), tags("toggle", "channel"), new String[]{"of the Crucible", "of the Kiln"},
+                MotifRule.of("kill", Map.of(), fx("transmute", "smelt", true, "radius", 2)));
+        rule(pool, "midas", 2, tags("damage"), tags("toggle", "channel"), new String[]{"of Midas", "of the Gilded Hand"},
+                MotifRule.of("kill", Map.of("chance", 0.3), fx("transmute", "radius", 2, "into", ordered(
+                        "minecraft:rotten_flesh", "minecraft:gold_nugget", "minecraft:bone", "minecraft:gold_nugget",
+                        "minecraft:iron_nugget", "minecraft:gold_nugget", "minecraft:iron_ingot", "minecraft:gold_ingot"))));
         return pool;
+    }
+
+    /** A payload that works items (rf220): never from a pulse (toggle, channel). */
+    private static void items(AxisPool p, String id, int w, Rarity min, Set<String> provides, EffectSpec effect) {
+        p.add(new AxisEntry(id, AxisType.PAYLOAD, w, min, provides, none(), tags("toggle", "channel"), List.of(),
+                List.of(effect), List.of(), ""));
     }
 
     /** A payload that changes the sky (rf218). */
