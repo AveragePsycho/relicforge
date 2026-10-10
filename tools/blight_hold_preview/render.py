@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""rf224: pictures of a Hold floor built as Works (HoldDump's output), with the real textures.
+
+  java HoldDump seed index strain order hold.txt; python3 render.py hold.txt <out dir>
+    -> floor.png       the whole floor from above, cut open at head height
+    -> <room>.png      each kind of room up close, cut open on the near side
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blight_works_preview"))
+import hive_render as H  # noqa: E402
+import scene as S  # noqa: E402
+
+PARTS = dict(H.PARTS, RESIN=("blight_resin", {}))
+
+
+def load(path):
+    rooms, raw = [], {}
+    for line in open(path):
+        if line.startswith("# room"):
+            _, _, t, x, y, z, rx, ry = line.split()
+            rooms.append((t, int(x), int(y), int(z), int(rx), int(ry)))
+            continue
+        x, y, z, name = line.split()
+        raw[(int(x), int(y), int(z))] = name
+    sc = {}
+    for p, name in raw.items():
+        sc[p] = PARTS.get(name, (name, {}))
+    for p, (name, _) in list(sc.items()):
+        if name == "PIPE":
+            links = set()
+            for d, (dx, dy, dz) in S.DIRS.items():
+                q = sc.get((p[0] + dx, p[1] + dy, p[2] + dz))
+                if q and (q[0] in ("PIPE", "blight_pipe") or (q[0].startswith("blight_") and q[0] in S.OPAQUE)):
+                    links.add(d)
+            sc[p] = ("blight_pipe", {d: ("true" if d in links else "false") for d in S.DIRS})
+    return rooms, sc
+
+
+def main(src, dst):
+    os.makedirs(dst, exist_ok=True)
+    rooms, sc = load(src)
+    floor_y = min(r[2] for r in rooms)
+    # Plan view: everything up to head height over each room's own floor (walls cut off there, roofs gone).
+    cut = {p: b for p, b in sc.items() if p[1] <= floor_y + 2}
+    S.render(cut, os.path.join(dst, "floor.png"), S.Camera(yaw=200, pitch=70, scale=9), sky=H.SKY)
+    seen = set()
+    for t, x, y, z, rx, ry in rooms:
+        if t in seen:
+            continue
+        seen.add(t)
+        r = rx + 3
+        # Cut open on the camera's side, and its roof off.
+        part = {p: b for p, b in sc.items() if abs(p[0] - x) <= r and abs(p[2] - z) <= r and y - 4 <= p[1] <= y + ry - 1
+                and (p[0] - x) + (p[2] - z) <= 1}
+        S.render(part, os.path.join(dst, t.lower() + ".png"), S.Camera(yaw=225, pitch=42, scale=26), sky=H.SKY)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

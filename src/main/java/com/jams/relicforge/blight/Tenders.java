@@ -74,7 +74,7 @@ public final class Tenders {
     private Tenders() {}
 
     /** What a Tender is doing. */
-    public enum Type { NONE, REPAIR, SEAL, ATTACK, FETCH, STEAL, RENDER, SALVAGE, DELIVER, KIT, HOME, ASSEMBLE, WATCH, TAKE }
+    public enum Type { NONE, REPAIR, SEAL, ATTACK, FETCH, STEAL, RENDER, SALVAGE, DELIVER, KIT, HOME, ASSEMBLE, WATCH, TAKE, HAUL }
 
     /** A Tender's task (not saved: after a reload it starts idle and goes home). */
     public static final class Task {
@@ -622,10 +622,38 @@ public final class Tenders {
             case DELIVER -> delivering(level, h, t, task);
             case KIT -> placingKit(level, h, t, task);
             case HOME -> homing(level, h, t, task);
+            case HAUL -> hauling(t, task);
             case WATCH -> watching(level, h, t, task);
             case ASSEMBLE -> {
                 if (task.pos != null) go(t, task.pos, 1.3);
             }
+        }
+    }
+
+    /** Back into the walls, now (rf224: a Hold floor whose Knot was cut). */
+    static void sendHome(BlightTender t) {
+        if (t.kind() == Tender.Kind.SEER || t.folding() < 0) return;
+        t.task.set(Type.HOME, null);
+        t.setTarget(null);
+        t.getNavigation().stop();
+    }
+
+    /**
+     * A Porter hauling along a Hold floor (rf224; the design section 8 "Hauling the Hold"): out of a wall by one room,
+     * along the walkways to another with a block of comb, then home. So a floor looks busy before you meet its
+     * creatures.
+     */
+    static void haul(ServerLevel level, Hives.Hive h, BlockPos from, BlockPos to) {
+        BlightTender t = wake(level, h, Tender.Kind.PORTER, from, 14, h.strain(level.getGameTime()));
+        if (t == null) return;
+        t.carry(new ItemStack(ModBlocks.BLIGHT_COMB.get()));
+        t.task.set(Type.HAUL, to);
+    }
+
+    private static void hauling(BlightTender t, Task task) {
+        if (task.pos == null || reach(t, task.pos, 2.5, 0.9) || t.stuck > 160 || ++task.ticks > 2400) {
+            t.carry(ItemStack.EMPTY);
+            done(t);
         }
     }
 

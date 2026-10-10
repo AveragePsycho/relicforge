@@ -18,18 +18,21 @@ import net.minecraft.world.level.block.state.StateDefinition;
  * light pulses along it (an animated texture on the shared clock).
  */
 public class BlightPipeBlock extends PipeBlock {
+    /** Its light gone out (rf224): a Hold floor whose Knot was cut. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty DARK =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("dark");
     /** The pipe's cross-section: a face it joins must cover it. */
     private static final net.minecraft.world.phys.shapes.VoxelShape CENTRE = Block.box(4.5, 4.5, 4.5, 11.5, 11.5, 11.5);
     public BlightPipeBlock(Properties properties) {
         super(0.21875f, properties);
-        BlockState s = stateDefinition.any().setValue(BlightBlocks.ASPECT, 0);
+        BlockState s = stateDefinition.any().setValue(BlightBlocks.ASPECT, 0).setValue(DARK, false);
         for (Direction d : Direction.values()) s = s.setValue(PROPERTY_BY_DIRECTION.get(d), false);
         registerDefaultState(s);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(NORTH, EAST, SOUTH, WEST, UP, DOWN, BlightBlocks.ASPECT);
+        builder.add(NORTH, EAST, SOUTH, WEST, UP, DOWN, BlightBlocks.ASPECT, DARK);
     }
 
     /** Whether a pipe joins the block {@code other} (at {@code at}) on its {@code toward} side. */

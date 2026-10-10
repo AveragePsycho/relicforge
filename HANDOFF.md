@@ -4911,3 +4911,37 @@ From Jams's playtest notes (2026-10-10). Not playtested since.
 - **Hive Lords**: the mob picked as Hive Lord is teleported into the heart chamber (`Hives.toChamber`, the nearest
   spot round the Heart with a floor that fits it) before it's crowned.
 - Replicas of player builds: skipped at Jams's request. Next: step 8, Holds rebuilt as underground Works.
+
+## rf224: Blight Works step 8, Holds rebuilt as underground Works
+
+Design: /mnt/project-files/blight/blight-works-design.md section 4 ("Holds use the same vocabulary underground"),
+section 6 (a Hold's floor plan is the territory's plan mirrored) and section 8 ("Hauling the Hold"). Not playtested.
+
+- **Plan** (`HoldPlan.floor(seed, index, strain, Spokes)`): the Knot is the floor's regulator in the middle (under where
+  the Apex stands above, at the ring's lowest floor); a ring of rooms stands on the Hive's spokes, mirrored, each
+  surface Work's room where its mirror image falls (Foundry → Nest, Siphon → Larder, Refinery → Gut, Mast → Choir),
+  turned a little each floor down. You come in at one ring room (still under the Heart's shaft) and walk the ring the
+  long way round to the last room, whose walkway runs in to the Knot. More rooms bud off the ring as dead ends; the
+  Ossuary is a dead end off the Knot's own chamber (sealed until the Knot is cut). Every other ring room's conduit
+  runs straight in to the Knot through a **duct**, a crawlway only Tenders fit, with a vent at each end. `Holds.spokes`
+  reads the Hive's plan. The old generator is kept as `HoldPlan.legacyFloor` (to clear old floors).
+- **Rooms as Works** (`core/blight/works/HoldWorks`): plated hex rooms (pillars at the corners, a glyph band, a faceted
+  plated roof ribbed with truss, a grille ring and glyph rings in the floor) set in chitin. A Nest is a Foundry bay
+  (glyph print bed, truss gantry, hung lens, comb print cells round the walls); a Larder a rendering pit (two deep,
+  grille bottom, a step out, a rotor and lens over it); a Gut a Refinery hall (membrane tank with a rotor in it, grille
+  vent stacks; its floor still burning resin); a Choir a resonator (truss column ringed with rotors, standing lenses);
+  the Ossuary an Index (comb shelves); the Knot the regulator (every conduit runs in under its floor to the middle,
+  a rotor and lens over it, lens posts round it). Walkways are plated corridors with grille ribs and hung lenses, a
+  conduit flush down the floor.
+- **Runtime** (`blight/Holds`): floors are laid from the layout (`worksMarks`, Works blocks as `PART + ordinal`),
+  pipes joined once laid. On the first floor some wall plating is sleepers (registered to the Hive): swarms come out
+  of the Hold's walls and Tenders fold back into their sockets. While someone is within 72 blocks of the first floor,
+  a Porter comes out of a room's wall every 10 s and hauls a block of comb along the walkways to another room.
+  Cutting a Knot **darkens the floor** (`BlightPipeBlock.DARK`: its conduits' light goes out) and sends its Tenders
+  back into the walls. Old Holds (`Floor.works` false) are rebuilt as Works while nobody is down there: the old rooms
+  go back to stone in the world (cleared in the pocket); a floor whose Knot was cut stays cut.
+- **Fixed**: the Throne's walls never went up (its finish blocks were never collected by the builder since rf205).
+- Tests: `HoldWorksTest` (every room walkable from the entry, ducts vented, pipes joined, the mirror, room contents),
+  `BlightHoldTest` still passes on the new plan. Pictures: blight/works/rf224/ (floor.png, rooms.png, larder.png),
+  from `tools/blight_hold_preview` (`java HoldDump seed index strain order out.txt`, then `render.py`).
+- Next: step 9, the Hegemon Ledger.
