@@ -62,6 +62,9 @@ public final class PowerExplainer {
     /** An argument that is shown as-is (generated names). */
     public record Literal(String text) {}
 
+    /** An argument that is an item, shown by the game's own name for it (rf220). */
+    public record ItemName(String id) {}
+
     /** The pool of the explanation in progress, for the helpers below (explanations run one at a time per thread). */
     private static final ThreadLocal<AxisPool> POOL = new ThreadLocal<>();
 
@@ -912,6 +915,42 @@ public final class PowerExplainer {
             }
             case "teleport" -> Key.of("effect.teleport." + (Primitives.TELEPORT_TO.contains(e.str("to", "point")) ? e.str("to", "point") : "point"));
             case "recall" -> Key.of("effect.recall", secs(Primitives.seconds(e, 30, sus) * 20));
+            // rf220: items.
+            case "steal" -> {
+                boolean pick = e.str("mode", "held").equals("pickpocket");
+                double chance = Math.max(0, Math.min(1, e.num("chance", 1)));
+                String k = pick ? "effect.steal.pickpocket" : "effect.steal.held";
+                yield chance < 1 ? Key.of(k + ".chance", pct(chance)) : Key.of(k);
+            }
+            case "transmute" -> {
+                String r = num(e.num("radius", 3));
+                boolean hand = Boolean.TRUE.equals(e.params().get("hand"));
+                String where = e.num("radius", 3) <= 0 ? ".hand" : hand ? ".and_hand" : "";
+                if (Boolean.TRUE.equals(e.params().get("smelt"))) yield Key.of("effect.transmute.smelt" + where, r);
+                java.util.Map<String, String> into = com.jams.relicforge.core.compose.ItemRules.into(e);
+                if (into.isEmpty()) yield Key.of("effect.transmute.smelt" + where, r);
+                java.util.Map.Entry<String, String> first = into.entrySet().iterator().next();
+                Object from = first.getKey().startsWith("#") ? Key.of("word.item_tag", new Literal(humane(first.getKey().substring(1))))
+                        : new ItemName(com.jams.relicforge.core.compose.ItemRules.full(first.getKey()));
+                Object to = new ItemName(com.jams.relicforge.core.compose.ItemRules.full(first.getValue()));
+                yield into.size() == 1 ? Key.of("effect.transmute.into" + where, r, from, to)
+                        : Key.of("effect.transmute.many" + where, r, from, to, String.valueOf(into.size() - 1));
+            }
+            case "enchant" -> {
+                String id = com.jams.relicforge.core.compose.ItemRules.full(e.str("enchantment", "minecraft:sharpness"));
+                String[] parts = id.split(":", 2);
+                Key name = new Key("enchantment." + parts[0] + "." + parts[1]);
+                Literal level = new Literal(roman(Math.max(1, e.integer("level", 1))));
+                String secs = secs(Primitives.seconds(e, 20, sus) * 20);
+                yield Key.of(e.str("slot", "hand").equals("armor") ? "effect.enchant.armor" : "effect.enchant.hand", name, level, secs);
+            }
+            case "repair" -> {
+                String slot = com.jams.relicforge.core.compose.ItemRules.SLOTS.contains(e.str("slot", "hand")) ? e.str("slot", "hand") : "hand";
+                String share = pct(Math.max(0, Math.min(1, e.num("share", 0.1))));
+                yield t.equals("allies") ? Key.of("effect.repair." + slot + ".allies", share, allies) : Key.of("effect.repair." + slot, share);
+            }
+            case "give" -> Key.of("effect.give", String.valueOf(Math.max(1, Math.min(com.jams.relicforge.core.compose.ItemRules.MAX_GIVE,
+                    e.integer("count", 1)))), new ItemName(com.jams.relicforge.core.compose.ItemRules.full(e.str("item", "minecraft:stick"))));
             case "weather" -> Key.of("effect.weather." + (com.jams.relicforge.core.compose.SkyRules.WEATHER.contains(e.str("to", ""))
                     ? e.str("to", "") : "clear"), num(e.num("seconds", 120)));
             case "time" -> {

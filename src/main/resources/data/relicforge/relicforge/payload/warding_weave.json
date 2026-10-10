@@ -1,0 +1,17 @@
+{
+  "order": 148,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["buff", "defense"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "enchant",
+      "enchantment": "minecraft:protection",
+      "level": 2,
+      "seconds": 30,
+      "slot": "armor",
+      "target": "self"
+    }
+  ]
+}

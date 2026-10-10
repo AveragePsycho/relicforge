@@ -1,0 +1,10 @@
+{
+  "order": 150,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["exotic"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "give", "item": "minecraft:arrow", "count": 8, "target": "self"}
+  ]
+}

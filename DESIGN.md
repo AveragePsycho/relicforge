@@ -916,7 +916,17 @@ there and sweeps back to exactly where the day would be, without them the day ru
 Players only (a relic-bearing mob never touches the sky), one weather and one time call at a time (a newer one takes
 over), and anything else that changes the sky meanwhile (a command, a night slept through) wins. Game rule
 `relicforgeSkyPowers` (default true) turns both off. Give them `"target": "self"` to call the sky as the power is
-cast, hit or miss. `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
+cast, hit or miss. Items (rf220, core.compose.ItemRules, effect.ItemWorks; players only, never a relic-bearing
+mob): `steal` [mode, chance] (`held`: what the creature hit holds, a player's only where you may fight them;
+`pickpocket`: its loot as if it had died, once per creature ever; never bosses; target `target`), `transmute`
+[into | smelt, radius, hand] (items lying within radius (at most 8) of where it strikes, a tick later so a kill's
+drops count, and your offhand with `hand`; `into` maps item ids or `#tags` to item ids, `smelt: true` gives what a
+furnace would; counts stay; lent and conjured things never turn), `enchant` [enchantment, level (1-5), seconds (at
+most 300), slot `hand` / `armor`] (target `self`; lent where the item can take it and nothing it has clashes, never
+lowering what it had; the item can't keep it: tossed, stored, dropped on death, at an anvil or grindstone, or on
+logging out it comes off; its tooltip shows the time left), `repair` [share, slot `hand` / `armor` / `all`, target
+`self` / `allies`] (at least a point, never past whole), `give` [item, count (at most 16)] (target `self`; real items
+into your inventory, at your feet when it's full). `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
 relic's damage; seconds shrink to 40% on channel and toggle pulses. Unknown types load but do
 nothing, so newer packs still load on older versions.
 

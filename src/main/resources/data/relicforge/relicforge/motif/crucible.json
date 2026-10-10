@@ -1,0 +1,15 @@
+{
+  "order": 208,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Crucible", "of the Kiln"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "transmute", "smelt": true, "radius": 2}
+      ]
+    }
+  ]
+}
