@@ -29,6 +29,7 @@ PARTS = {
     "WARD": ("blight_ward", A), "TURRET": ("blight_turret", dict(A, _model="relicforge:block/blight_turret_item")),
     "MORTAR": ("blight_mortar", A), "PORT": ("blight_port", A), "THORN": ("blight_thorn", dict(A, phase=0)),
     "TETHER": ("blight_tether", dict(A, spin="false")), "SHIELD": ("blight_shield", A),
+    "SPECIMEN": ("blight_membrane", A), "BODY": ("blight_plating", A),
 }
 
 

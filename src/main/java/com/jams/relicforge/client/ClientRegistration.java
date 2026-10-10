@@ -41,6 +41,8 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.BLIGHT_SENTRY.get(), com.jams.relicforge.client.blight.SentryRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_SHARD.get(), com.jams.relicforge.client.blight.ShardRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_FLOW.get(), com.jams.relicforge.client.blight.FlowRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLIGHT_RENDERING.get(), com.jams.relicforge.client.blight.RenderingRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLIGHT_COPY.get(), com.jams.relicforge.client.blight.CopyRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_FILAMENT.get(), com.jams.relicforge.client.blight.FilamentRenderer::new);
         event.registerEntityRenderer(ModEntities.THROWN_FLASK.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.DOPPELGANGER.get(), com.jams.relicforge.client.DoppelgangerRenderer::new); // rf126
@@ -122,6 +124,8 @@ public final class ClientRegistration {
             if (event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r) {
                 r.addLayer(new com.jams.relicforge.client.shape.GraftLayer(r));
                 r.addLayer(new com.jams.relicforge.client.rune.BodyRuneLayer<>(r));
+                // The Blight's look on players too: what draws a fallen player's effigy Salvaged (rf219).
+                com.jams.relicforge.client.blight.BlightLayer.insertFirst(r);
             }
         }
         // Armour and flesh awling: runes cut into any creature, and engraved on armour it wears.

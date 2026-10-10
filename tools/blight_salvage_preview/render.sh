@@ -9,3 +9,5 @@ javac --release 17 -nowarn -proc:none -d $O -cp /mnt/project-files/build-jars/ja
 (cd $O/skins && unzip -o -j -q /mnt/project-files/build-jars/client-extra.jar assets/minecraft/textures/entity/cow/cow.png assets/minecraft/textures/entity/zombie/zombie.png)
 java -cp $O SalvageDump $O/layers $O/skins/cow.png $O/skins/zombie.png
 python3 tools/blight_salvage_preview/render.py $O/layers "${1:-$O/salvage.png}" /mnt/project-files/blight
+python3 tools/blight_salvage_preview/rendering.py $O/layers "$O/rendering.png" /mnt/project-files/blight
+python3 tools/blight_salvage_preview/bodies.py $O/layers "$O/bodies.png" /mnt/project-files/blight

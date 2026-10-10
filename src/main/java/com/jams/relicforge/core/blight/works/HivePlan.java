@@ -471,6 +471,11 @@ public final class HivePlan {
                     s.put(x, -BORE_DEPTH - 1, z, Part.COMB);
                 } else if (d <= rb + 1.1) {
                     for (int y = -BORE_DEPTH; y <= 0; y++) s.put(x, y, z, Math.floorMod(y, 3) == 0 ? Part.GRILLE : Part.PLATE);
+                    // Bodies of what it ate lining the bore, every other block, two rows (rf219).
+                    if (Math.floorMod(x + z, 2) == 0) {
+                        s.put(x, -2, z, Part.BODY);
+                        s.put(x, -7, z, Part.BODY);
+                    }
                     s.put(x, -BORE_DEPTH - 1, z, Part.CHITIN);
                     s.put(x, 1, z, Part.PILLAR);
                 }
@@ -528,6 +533,8 @@ public final class HivePlan {
                     double off = Math.abs(Math.IEEEremainder(a - facing, 2 * Math.PI));
                     if (off > sector * 0.75) {
                         for (int y = 1; y <= 6; y++) s.put(x, y, z, y == 1 ? Part.GRILLE : y == 4 || y == 5 ? Part.MEMBRANE : Part.PLATE);
+                        // Bodies fused into the frame's wall, every third block (rf219).
+                        if (Math.floorMod(x + 2 * z, 3) == 0) s.put(x, 2, z, Part.BODY);
                     }
                 } else if (d > rf - 2.2) s.put(x, 7, z, Part.GANTRY);
             }

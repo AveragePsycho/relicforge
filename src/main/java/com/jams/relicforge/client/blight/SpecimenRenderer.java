@@ -39,6 +39,10 @@ public class SpecimenRenderer implements BlockEntityRenderer<BlightSpecimenBlock
     public void render(BlightSpecimenBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         LivingEntity d = dummy(be);
         if (d == null) return;
+        if (body(be)) {
+            renderBody(be, d, partial, pose, buffers, light);
+            return;
+        }
         float time = (be.getLevel() == null ? 0 : be.getLevel().getGameTime()) + partial;
         float h = Math.max(0.3f, d.getBbHeight()), w = Math.max(0.3f, d.getBbWidth());
         float k = Math.min(1f, Math.min(1.7f / h, 0.8f / w));
@@ -66,10 +70,42 @@ public class SpecimenRenderer implements BlockEntityRenderer<BlightSpecimenBlock
         }
     }
 
+    private static boolean body(BlightSpecimenBlockEntity be) {
+        return be.getBlockState().is(com.jams.relicforge.registry.ModBlocks.BLIGHT_BODY.get());
+    }
+
+    /**
+     * A body in a wall (rf219): standing in the wall's face toward its facing, its back half sunk in the plating, its
+     * skin Salvaged as a structural part, swelling out of the wall on its Hive's beat as if it breathed.
+     */
+    private static void renderBody(BlightSpecimenBlockEntity be, LivingEntity d, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        net.minecraft.core.Direction f = be.facing();
+        if (f == null || be.getLevel() == null) return;
+        double beat = com.jams.relicforge.core.blight.Rot.beat(be.getLevel().getGameTime(), partial, be.hive(), com.jams.relicforge.core.blight.Rot.BEAT);
+        float h = Math.max(0.3f, d.getBbHeight()), w = Math.max(0.3f, d.getBbWidth());
+        float k = Math.min(1f, Math.min(1.8f / h, 1.3f / w));
+        pose.pushPose();
+        pose.translate(0.5, 0.02, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(-f.toYRot()));
+        pose.translate(0, 0, 0.5 - w * k * 0.1);
+        float breath = (float) (0.06 * beat);
+        pose.scale(k, k * (1 + breath * 0.25f), k * (1 + breath));
+        // The light from the open face, not from inside the wall.
+        int lit = be.getLevel() == null ? light
+                : net.minecraft.client.renderer.LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().relative(f));
+        try {
+            Minecraft.getInstance().getEntityRenderDispatcher().render(d, 0, 0, 0, 0, partial, pose, buffers, lit);
+        } catch (Throwable t) {
+            RelicForge.LOGGER.debug("Blight: can't draw body {}: {}", be.kind(), t.toString());
+            BROKEN.add(be.kind());
+        }
+        pose.popPose();
+    }
+
     private static LivingEntity dummy(BlightSpecimenBlockEntity be) {
         String kind = be.kind();
         if (kind.isEmpty() || BROKEN.contains(kind) || be.getLevel() == null) return null;
-        String key = kind + "|" + be.name() + "|" + be.colour() + "|" + be.armour().size();
+        String key = kind + "|" + be.name() + "|" + be.colour() + "|" + be.armour().size() + "|" + be.facing();
         long at = be.getBlockPos().asLong();
         Held held = DUMMIES.get(at);
         if (held != null && held.key.equals(key)) return held.dummy;
@@ -81,8 +117,8 @@ public class SpecimenRenderer implements BlockEntityRenderer<BlightSpecimenBlock
             return null;
         }
         // The Blight's look on it (its Hive's colour), its skin Salvaged as a specimen.
-        ClientBlight.lend(d.getId(), new ClientBlight.Look(Strain.BLIGHTED, 10, at, Long.MIN_VALUE, be.colour()));
-        ClientBlight.skin(d.getId(), Strain.SALVAGED_SPECIMEN);
+        ClientBlight.lend(d.getId(), new ClientBlight.Look(Strain.BLIGHTED, 10, at, body(be) ? be.hive() : Long.MIN_VALUE, be.colour()));
+        ClientBlight.skin(d.getId(), body(be) ? Strain.SALVAGED_PLATE : Strain.SALVAGED_SPECIMEN);
         if (DUMMIES.size() > 256) DUMMIES.clear();
         DUMMIES.put(at, new Held(key, d));
         return d;

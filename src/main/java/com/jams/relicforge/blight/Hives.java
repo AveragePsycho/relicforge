@@ -102,6 +102,11 @@ public final class Hives extends SavedData {
         final List<net.minecraft.world.item.ItemStack> hoard = new ArrayList<>();
         /** Players who died in its territory (rf217), newest first: their effigies stand in the Index's cases. */
         final Deque<CompoundTag> effigies = new ArrayDeque<>();
+        /** What players built in its territory (rf219), oldest first: its Porters take it apart for the Index. */
+        final it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet placed = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+        /** Lines it took from signs and books, and sounds it heard (rf219), newest first: what its Works echo. */
+        final Deque<String> read = new ArrayDeque<>();
+        final Deque<String> heard = new ArrayDeque<>();
         /** Its Works so far (rf208), in the order it builds them. */
         final java.util.EnumMap<com.jams.relicforge.core.blight.works.HivePlan.Kind, HiveWorks.Work> works =
                 new java.util.EnumMap<>(com.jams.relicforge.core.blight.works.HivePlan.Kind.class);
@@ -195,6 +200,13 @@ public final class Hives extends SavedData {
             ListTag ef = new ListTag();
             ef.addAll(effigies);
             t.put("Effigies", ef);
+            t.putLongArray("Placed", placed.toLongArray());
+            ListTag rd = new ListTag();
+            for (String l : read) rd.add(net.minecraft.nbt.StringTag.valueOf(l));
+            t.put("Read", rd);
+            ListTag hr = new ListTag();
+            for (String l : heard) hr.add(net.minecraft.nbt.StringTag.valueOf(l));
+            t.put("Heard", hr);
             return t;
         }
 
@@ -218,6 +230,9 @@ public final class Hives extends SavedData {
             h.kitAt = t.getLong("KitAt");
             for (Tag st : t.getList("Hoard", Tag.TAG_COMPOUND)) h.hoard.add(net.minecraft.world.item.ItemStack.of((CompoundTag) st));
             for (Tag e : t.getList("Effigies", Tag.TAG_COMPOUND)) h.effigies.addLast((CompoundTag) e);
+            for (long p : t.getLongArray("Placed")) h.placed.add(p);
+            for (Tag e : t.getList("Read", Tag.TAG_STRING)) h.read.addLast(e.getAsString());
+            for (Tag e : t.getList("Heard", Tag.TAG_STRING)) h.heard.addLast(e.getAsString());
             return h;
         }
     }
@@ -514,7 +529,11 @@ public final class Hives extends SavedData {
         if (victim instanceof ServerPlayer pl && !pl.isSpectator()) {
             // A player who dies in a territory joins its specimens (rf217): an effigy in their armour, in its Index.
             Hive in = of(level).at(pl.getX(), pl.getY(), pl.getZ());
-            if (in != null) effigy(level, in, pl);
+            if (in != null) {
+                effigy(level, in, pl);
+                // And it takes them apart over its Siphon, as it would anything else (rf219).
+                HiveWorks.render(level, in, "player", in.effigies.peekFirst());
+            }
             return;
         }
         if (!(victim instanceof Mob mob) || Blight.get(mob) != null || !Blight.canTake(mob) || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
@@ -558,6 +577,10 @@ public final class Hives extends SavedData {
             armour.add(c.save(new CompoundTag()));
         }
         e.put("Armour", armour);
+        // Its ways: where it saw them walk, mine and stand (rf219), for the copy its Foundry prints later.
+        var ways = Echoes.pattern(h, pl.getUUID());
+        e.putLongArray("Route", ways.points());
+        e.putByteArray("Flags", ways.flags());
         h.effigies.removeIf(o -> o.hasUUID("Id") && o.getUUID("Id").equals(pl.getUUID()));
         h.effigies.addFirst(e);
         while (h.effigies.size() > EFFIGIES) h.effigies.removeLast();
@@ -638,6 +661,7 @@ public final class Hives extends SavedData {
             if (level.isLoaded(h.heart) && BlightLoad.watched(level, h.heart)) {
                 Defences.tick(level, h, now);
                 Flows.tick(level, h, now);
+                Echoes.tick(level, h, now);
             }
         }
         if (now % HiveGrowth.SEED_EVERY == 0) seed(level, hs);
