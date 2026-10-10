@@ -67,6 +67,12 @@ def main(src, dst):
         part = {p: b for p, b in sc.items() if abs(p[0] - x) <= r and abs(p[2] - z) <= r and y - 4 <= p[1] <= y + ry - 1
                 and (p[0] - x) + (p[2] - z) <= 1}
         S.render(part, os.path.join(dst, t.lower() + ".png"), S.Camera(yaw=225, pitch=42, scale=26), sky=H.SKY)
+        # rf233: the room from inside: only its near walls and its roof taken off, everything standing in it kept.
+        hexd = lambda dx, dz: max(abs(dx), abs(dx * 0.5 + dz * 0.866), abs(dx * 0.5 - dz * 0.866))
+        inner = {p: b for p, b in sc.items() if abs(p[0] - x) <= r and abs(p[2] - z) <= r and y - 4 <= p[1] <= y + ry - 1
+                 and not ((p[0] - x) + (p[2] - z) > 1 and hexd(p[0] - x, p[2] - z) > rx - 0.6)
+                 and not (p[1] >= y + ry - 2 and hexd(p[0] - x, p[2] - z) > rx - 1.5 and (p[0] - x) + (p[2] - z) > -3)}
+        S.render(inner, os.path.join(dst, t.lower() + "_in.png"), S.Camera(yaw=225, pitch=48, scale=26), sky=H.SKY)
 
 
 if __name__ == "__main__":

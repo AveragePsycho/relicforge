@@ -5065,3 +5065,12 @@ No Ledger existed yet, so this builds part 2 section 5's base and part 3 section
   an overlay layer in `client/blight/BargainerRenderer`). Stills: blight/ledger/rf232/.
 - Debug: `/relicforge blight ledger bargainer` (one in front of you).
 - Not built yet: a Ledger chapter in the Smith's Guide.
+
+## rf233: Hold stair rebuilt, Works rooms get traps
+
+Jams: "The staircase going down into a hold needs a bit of work as it doesn't build quite right. The underground dungeon work rooms could use a little bit more spice and polish, perhaps some more integration with traps."
+
+- **Stair** (`core/blight/works/HoldStair`, `Holds.stair`): the old stair turned 45 degrees a block with one r=1 and one r=2 cell, so its diagonal steps were one block wide and only touched corner to corner. Now each step is a radial wedge (ring cell plus the outer shaft cells nearest its angle), a block lower than the last and edge-on to it; chitin stairs face up the spiral round a pillar of the Hive's PILLAR blocks with a GLYPH every 3. Old Holds: `Floor.stair` (saved "Stair") is false, so `glow()` rebuilds floor 0's stair (clearing comb/chitin in the shaft first) once a player is within 48 of the Heart. Test: `HoldStairTest`.
+- **Rooms** (`HoldWorks`, deeper floors = more armed): Nest thorn ring round the bed; Larder hooks over the pit with lenses; Gut vent stacks capped with mortars (Gut floor pipes removed); Choir pillar turrets, lenses, comb and membrane baffles; Ossuary thorn ring and (deeper) a roof mortar; Knot odd pylons get turret heads from floor 1; Entry glyph ring; long open walkways get a thorn band; `loosePipes()` turns orphan pipes into plate.
+- **Traps act in Holds**: Hold floors had no Hive driver. `Holds.machinery` (every tick) finds TURRET/MORTAR cells of each built Works floor with survival players within 96 and calls `Defences.hold` (turrets every tick, mortars every 5). Thorns use `Holds.trapsAt` (floor strain, aspect colour; everyone is a foe there).
+- Existing floors only get the new room fittings when they regrow. Pictures: /mnt/project-files/blight/works/rf233/. Not playtested.
