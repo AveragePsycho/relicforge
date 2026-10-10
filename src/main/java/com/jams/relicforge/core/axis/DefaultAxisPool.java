@@ -637,7 +637,40 @@ public final class DefaultAxisPool {
                 MotifRule.of("kill", Map.of("chance", 0.3), fx("transmute", "radius", 2, "into", ordered(
                         "minecraft:rotten_flesh", "minecraft:gold_nugget", "minecraft:bone", "minecraft:gold_nugget",
                         "minecraft:iron_nugget", "minecraft:gold_nugget", "minecraft:iron_ingot", "minecraft:gold_ingot"))));
+
+        // --- rf223: mob control and shapes (core.compose.MobRules, effect.Allegiance, effect.Guises) -------
+        // Drawing a fight onto yourself, one creature or all around it...
+        mobs(pool, "challenge", 3, Rarity.COMMON, tags("control"), none(), fx("taunt", "seconds", 6));
+        mobs(pool, "war_cry", 2, Rarity.UNCOMMON, tags("control"), tags("self_only"),
+                fx("area", "radius", 6, "effects", List.of(fx("taunt", "seconds", 5))));
+        // ...calming, taming...
+        mobs(pool, "lull", 3, Rarity.UNCOMMON, tags("control"), none(), fx("pacify", "seconds", 30));
+        mobs(pool, "beast_bond", 2, Rarity.RARE, tags("exotic"), none(), fx("tame", "chance", 0.5));
+        // ...and wearing a creature's shape, with what the shape gives alongside it.
+        p(pool, "wolfskin", 2, Rarity.UNCOMMON, tags("buff", "mobility"),
+                fx("shape", "entity", "minecraft:wolf", "seconds", 60, "target", "self"),
+                fx("attribute", "attribute", "minecraft:generic.movement_speed", "amount", 0.2, "operation", "multiply_total",
+                        "seconds", 60, "target", "self"));
+        p(pool, "horde_mask", 2, Rarity.RARE, tags("exotic"),
+                fx("shape", "entity", "minecraft:zombie", "seconds", 90, "target", "self", "ignored_by",
+                        List.of("minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager")));
         return pool;
+    }
+
+    /** A payload that works on creatures (rf223): never from a pulse (toggle, channel). */
+    private static void mobs(AxisPool p, String id, int w, Rarity min, Set<String> provides, Set<String> moreExcludes, EffectSpec effect) {
+        p(p, id, w, min, provides, moreExcludes, effect);
+    }
+
+    private static void p(AxisPool p, String id, int w, Rarity min, Set<String> provides, EffectSpec... effects) {
+        p(p, id, w, min, provides, none(), effects);
+    }
+
+    private static void p(AxisPool p, String id, int w, Rarity min, Set<String> provides, Set<String> moreExcludes, EffectSpec... effects) {
+        Set<String> excludes = new java.util.HashSet<>(moreExcludes);
+        excludes.add("toggle");
+        excludes.add("channel");
+        p.add(new AxisEntry(id, AxisType.PAYLOAD, w, min, provides, none(), excludes, List.of(), List.of(effects), List.of(), ""));
     }
 
     /** A payload that works items (rf220): never from a pulse (toggle, channel). */

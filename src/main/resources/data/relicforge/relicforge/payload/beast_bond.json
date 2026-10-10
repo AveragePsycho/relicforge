@@ -1,0 +1,10 @@
+{
+  "order": 154,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["exotic"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "tame", "chance": 0.5}
+  ]
+}

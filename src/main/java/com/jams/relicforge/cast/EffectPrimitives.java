@@ -338,6 +338,11 @@ public final class EffectPrimitives {
             }
             case "teleport" -> com.jams.relicforge.effect.Anchors.teleport(ctx, e.str("to", "point"), target, point);
             case "recall" -> com.jams.relicforge.effect.Anchors.recall(ctx, ticks(ctx, e, 30));
+            // rf223: mob control and shapes (core.compose.MobRules, effect.Allegiance, effect.Guises).
+            case "taunt" -> com.jams.relicforge.effect.Allegiance.taunt(ctx, e, target, ticks(ctx, e, 6));
+            case "pacify" -> com.jams.relicforge.effect.Allegiance.pacify(ctx, e, target, ticks(ctx, e, 30));
+            case "tame" -> com.jams.relicforge.effect.Allegiance.tame(ctx, e, target);
+            case "shape" -> com.jams.relicforge.effect.Guises.take(ctx, e, (int) Math.round(e.num("seconds", 60) * 20));
             // rf220: items (core.compose.ItemRules, effect.ItemWorks), players only.
             case "steal" -> com.jams.relicforge.effect.ItemWorks.steal(ctx, e, target);
             case "transmute" -> com.jams.relicforge.effect.ItemWorks.transmute(ctx, e, target != null ? target.position() : point);

@@ -81,12 +81,12 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 5. **The user's own build:** the user compiles and plays. Nothing since the IK work has been tested
    in-game yet.
 
-## Commit workflow (rfN)
+## Commit workflow (rf223)
 
 Since rf39 the GitHub repo `Reaper4032/magicmod2026` (branch `master`) is the source of truth.
 1. `git pull` master first (the user and other threads commit too).
 2. Make the change, run the core tests and the javac scan, update this file and DESIGN.md.
-3. Commit as `rfN: summary` and push straight to `master`; the user pulls in IntelliJ.
+3. Commit as `rf223: summary` and push straight to `master`; the user pulls in IntelliJ.
 
 Keep `DESIGN.md` updated with every feature: it's the user's reference.
 
@@ -4371,6 +4371,27 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
 - In game to check: wolves' following and fade, summons reloading after a chunk unload, rimewalk on a river,
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
+
+## rf223: mob control and shapes (taunt, pacify, tame, shape)
+
+Gap #9 of relic-powers/power-gaps.md (Jams: "Great onto the next step"). Not playtested. Format in DESIGN.md
+(primitive list) and core.compose.Primitives. Fear, confusion and puppets (charm) already existed.
+- **core.compose.MobRules**: caps, NO_SHAPE (ender dragon, player, giant), `ignoredBy` / `ignores`, validation.
+- **effect.Allegiance**: taunt and pacify as persistent-data holds (`RelicforgeTaunt` / `RelicforgePacify`: by, until);
+  LivingTickEvent every 5 ticks re-aims taunted mobs, LivingChangeTargetEvent (LOW) refuses other targets / spared
+  ones (support.Allies.of); striking a pacified mob ends it. tame: TamableAnimal.tame or AbstractHorse.tameWithName,
+  hearts or smoke.
+- **effect.Guises** (server, in memory) + **network.GuisePacket** (protocol 55) + **client.form.ClientGuises**: a
+  stand-in LivingEntity per disguised player (never added to the level), fed position, rotations, crouch, swing,
+  hurt and walk animation each frame, drawn in RenderPlayerEvent.Pre (LOW, skipped if a form or vanish already
+  cancelled it). StartTracking resends. Cover blown per guise when you strike a creature that ignored you.
+- Payloads (never on toggle/channel): challenge (taunt 6 s), war_cry (area 6, taunt 5 s), lull (pacify 30 s),
+  beast_bond (tame 50%), wolfskin (wolf shape + 20% speed, 60 s), horde_mask (zombie shape, zombies/husks/drowned/
+  zombie villagers ignore you, 90 s). Demos for each.
+- Tests: MobRulesTest.
+- In game to check: stand-in animation for small and large shapes (bat, spider, horse), a shape seen by a second
+  player joining late, war_cry on a skeleton crowd, horde_mask at night.
+- Next gap: illusions and senses (#10).
 
 ## rf220: items and inventory (steal, transmute, enchant, repair, give)
 

@@ -1,5 +1,5 @@
 {
-  "order": 217,
+  "order": 223,
   "weight": 7,
   "requires_any": ["conjured", "construct", "control", "lingering", "touch", "zone"]
 }

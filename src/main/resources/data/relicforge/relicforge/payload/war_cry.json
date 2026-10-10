@@ -1,0 +1,16 @@
+{
+  "order": 152,
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {
+      "type": "area",
+      "radius": 6,
+      "effects": [
+        {"type": "taunt", "seconds": 5}
+      ]
+    }
+  ]
+}

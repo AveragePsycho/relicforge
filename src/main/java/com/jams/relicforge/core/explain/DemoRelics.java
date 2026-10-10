@@ -228,6 +228,13 @@ public final class DemoRelics {
             spec("quiver", Rarity.RARE, "bolt", p("burst_damage", "quiver"), none(), none(), e("force")),
             spec("crucible", Rarity.RARE, "bolt", p("burst_damage"), List.of("crucible"), none(), e("fire")),
             spec("midas", Rarity.RARE, "bolt", p("burst_damage"), List.of("midas"), none(), e("earth")),
+            // --- rf223: mob control and shapes -------------------------------------------------------
+            spec("challenge", Rarity.RARE, "bolt", p("burst_damage", "challenge"), none(), none(), e("fire")),
+            spec("war_cry", Rarity.RARE, "ground_eruption", p("burst_damage", "war_cry"), none(), none(), e("force")),
+            spec("lull", Rarity.RARE, "bolt", p("burst_damage", "lull"), none(), none(), e("psychic")),
+            spec("beast_bond", Rarity.RARE, "touch", p("beast_bond"), none(), none(), e("blood")),
+            spec("wolfskin", Rarity.RARE, "bolt", p("burst_damage", "wolfskin"), none(), none(), e("blood")),
+            spec("horde_mask", Rarity.RARE, "bolt", p("burst_damage", "horde_mask"), none(), none(), e("necrotic")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),

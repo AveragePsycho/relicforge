@@ -1,0 +1,175 @@
+package com.jams.relicforge.effect;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.EffectPrimitives;
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.MobRules;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import javax.annotation.Nullable;
+import java.util.UUID;
+
+/**
+ * Taunt, pacify and tame in play (rules in core.compose.MobRules). Who taunted or pacified a creature, and until
+ * when, rides in its persistent data, so it outlasts a chunk unloading; the game time it ends by is checked
+ * where it's read. Taunted creatures come for their taunter and won't be drawn off; pacified ones won't go after
+ * their pacifier or the pacifier's allies. Bosses shrug off all three.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Allegiance {
+    private Allegiance() {}
+
+    private static final String TAUNT = "RelicforgeTaunt", PACIFY = "RelicforgePacify";
+
+    private static void hold(Mob mob, String key, LivingEntity by, long until) {
+        CompoundTag tag = new CompoundTag();
+        tag.putUUID("by", by.getUUID());
+        tag.putLong("until", until);
+        mob.getPersistentData().put(key, tag);
+    }
+
+    /** Who holds the creature under {@code key} still, or null once it's over. */
+    @Nullable
+    private static UUID holder(LivingEntity e, String key) {
+        CompoundTag data = e.getPersistentData();
+        if (!data.contains(key)) return null;
+        CompoundTag tag = data.getCompound(key);
+        if (!tag.hasUUID("by") || tag.getLong("until") <= e.level().getGameTime()) {
+            data.remove(key);
+            return null;
+        }
+        return tag.getUUID("by");
+    }
+
+    @Nullable
+    private static LivingEntity entity(LivingEntity near, @Nullable UUID id) {
+        if (id == null || !(near.level() instanceof ServerLevel level)) return null;
+        return level.getEntity(id) instanceof LivingEntity l && l.isAlive() && !l.isSpectator() ? l : null;
+    }
+
+    private static boolean takes(@Nullable LivingEntity target, LivingEntity caster) {
+        return target instanceof Mob && target != caster && target.isAlive() && !EffectPrimitives.boss(target);
+    }
+
+    // --- taunt -------------------------------------------------------------------------------------
+
+    public static void taunt(CastContext ctx, EffectSpec e, @Nullable LivingEntity target, int ticks) {
+        LivingEntity caster = ctx.caster();
+        if (!takes(target, caster)) return;
+        Mob mob = (Mob) target;
+        mob.getPersistentData().remove(PACIFY);
+        hold(mob, TAUNT, caster, ctx.level().getGameTime() + ticks);
+        mob.setTarget(caster);
+        ctx.level().sendParticles(ParticleTypes.ANGRY_VILLAGER, mob.getX(), mob.getEyeY() + 0.4, mob.getZ(), 3, 0.3, 0.2, 0.3, 0);
+        RelicSounds.play(ctx.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.35f, 1.6f);
+    }
+
+    // --- pacify ------------------------------------------------------------------------------------
+
+    public static void pacify(CastContext ctx, EffectSpec e, @Nullable LivingEntity target, int ticks) {
+        LivingEntity caster = ctx.caster();
+        if (!takes(target, caster)) return;
+        Mob mob = (Mob) target;
+        mob.getPersistentData().remove(TAUNT);
+        hold(mob, PACIFY, caster, ctx.level().getGameTime() + ticks);
+        if (mob.getTarget() != null && spared(caster, mob.getTarget())) forget(mob);
+        ctx.level().sendParticles(ParticleTypes.HEART, mob.getX(), mob.getEyeY() + 0.4, mob.getZ(), 3, 0.3, 0.2, 0.3, 0);
+        RelicSounds.play(ctx.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 0.7f);
+    }
+
+    /** Whether a pacifier's peace covers {@code who}: the pacifier, their allies, their pets. */
+    private static boolean spared(LivingEntity pacifier, LivingEntity who) {
+        return com.jams.relicforge.support.Allies.of(pacifier, who);
+    }
+
+    private static void forget(Mob mob) {
+        mob.setTarget(null);
+        mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+        mob.setLastHurtByMob(null);
+    }
+
+    // --- tame --------------------------------------------------------------------------------------
+
+    public static void tame(CastContext ctx, EffectSpec e, @Nullable LivingEntity target) {
+        if (!(ctx.caster() instanceof ServerPlayer p) || target == null || !target.isAlive() || EffectPrimitives.boss(target)) return;
+        boolean tameable = target instanceof TamableAnimal t && !t.isTame() || target instanceof AbstractHorse h && !h.isTamed();
+        if (!tameable) return;
+        ServerLevel level = ctx.level();
+        if (level.random.nextDouble() >= e.num("chance", 1)) {
+            level.broadcastEntityEvent(target, (byte) 6); // smoke: not this time
+            return;
+        }
+        if (target instanceof TamableAnimal t) {
+            t.tame(p);
+            t.setOrderedToSit(false);
+            t.setTarget(null);
+            t.getNavigation().stop();
+        } else if (target instanceof AbstractHorse h) {
+            h.tameWithName(p);
+        }
+        forget((Mob) target);
+        level.broadcastEntityEvent(target, (byte) 7); // hearts
+        RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.6f);
+        p.displayClientMessage(Component.translatable("message.relicforge.mobs.tamed", target.getDisplayName()), true);
+    }
+
+    // --- behaviour ---------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void tick(LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide() || mob.tickCount % 5 != 0) return;
+        if (!mob.getPersistentData().contains(TAUNT) && !mob.getPersistentData().contains(PACIFY)) return;
+        LivingEntity taunter = entity(mob, holder(mob, TAUNT));
+        if (taunter != null) {
+            if (taunter.level() == mob.level() && taunter.distanceTo(mob) <= MobRules.TAUNT_RANGE) {
+                if (mob.getTarget() != taunter) mob.setTarget(taunter);
+            } else {
+                mob.getPersistentData().remove(TAUNT);
+            }
+        }
+        LivingEntity pacifier = entity(mob, holder(mob, PACIFY));
+        if (pacifier != null && mob.getTarget() != null && spared(pacifier, mob.getTarget())) forget(mob);
+    }
+
+    /** Striking a pacified creature (you or an ally) ends the peace. */
+    @SubscribeEvent
+    public static void struck(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        LivingEntity e = event.getEntity();
+        if (!(e instanceof Mob) || !e.getPersistentData().contains(PACIFY) || !(event.getSource().getEntity() instanceof LivingEntity by)) return;
+        LivingEntity pacifier = entity(e, holder(e, PACIFY));
+        if (pacifier != null && spared(pacifier, by)) e.getPersistentData().remove(PACIFY);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void target(LivingChangeTargetEvent event) {
+        LivingEntity e = event.getEntity();
+        LivingEntity next = event.getNewTarget();
+        if (next == null || e.level().isClientSide() || !(e instanceof Mob)) return;
+        if (e.getPersistentData().contains(TAUNT)) {
+            LivingEntity taunter = entity(e, holder(e, TAUNT));
+            if (taunter != null && next != taunter) event.setCanceled(true);
+            return;
+        }
+        if (e.getPersistentData().contains(PACIFY)) {
+            LivingEntity pacifier = entity(e, holder(e, PACIFY));
+            if (pacifier != null && spared(pacifier, next)) event.setCanceled(true);
+        }
+    }
+}

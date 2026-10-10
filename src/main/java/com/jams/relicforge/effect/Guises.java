@@ -1,0 +1,170 @@
+package com.jams.relicforge.effect;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.compose.MobRules;
+import com.jams.relicforge.network.GuisePacket;
+import com.jams.relicforge.network.ModNetwork;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Shapes (rf223, core.compose.MobRules): a player looks like a creature for a while (client.form.ClientGuises draws
+ * it in their place, Truesight sees through it) and creatures of its kind, or those it names, leave them be. Strike
+ * one of those and the cover is blown: the shape stays, but they come for you again. Their own body, reach and
+ * hitbox stay their own; a payload gives a shape its gifts (speed, a status effect) alongside. In memory only:
+ * dying, changing dimension or logging out ends it.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Guises {
+    private Guises() {}
+
+    private static final class Guise {
+        final String entity;
+        final List<String> ignoredBy;
+        final long until;
+        boolean blown;
+
+        Guise(String entity, List<String> ignoredBy, long until) {
+            this.entity = entity;
+            this.ignoredBy = ignoredBy;
+            this.until = until;
+        }
+    }
+
+    private static final Map<UUID, Guise> GUISES = new HashMap<>();
+
+    /** The shape {@code e} wears, or null. */
+    @Nullable
+    public static String shape(Entity e) {
+        Guise g = GUISES.get(e.getUUID());
+        return g == null ? null : g.entity;
+    }
+
+    public static void take(CastContext ctx, EffectSpec e, int ticks) {
+        if (!(ctx.caster() instanceof ServerPlayer p) || ctx.player() != p) return; // players only
+        String id = MobRules.full(e.str("entity", "minecraft:wolf"));
+        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryParse(id));
+        if (type == null || MobRules.NO_SHAPE.contains(id) || !(type.create(p.level()) instanceof LivingEntity)) return;
+        Guise old = GUISES.get(p.getUUID());
+        long until = p.level().getGameTime() + Math.max(20, ticks);
+        Guise g = new Guise(id, MobRules.ignoredBy(e), until);
+        g.blown = old != null && old.entity.equals(id) && old.blown;
+        GUISES.put(p.getUUID(), g);
+        if (!g.blown) shake(p, g);
+        if (old == null || !old.entity.equals(id)) {
+            send(p, id);
+            puff(p.serverLevel(), p);
+        }
+    }
+
+    private static void send(ServerPlayer p, String id) {
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new GuisePacket(p.getId(), id));
+    }
+
+    private static void puff(ServerLevel level, ServerPlayer p) {
+        level.sendParticles(ParticleTypes.POOF, p.getX(), p.getY() + p.getBbHeight() / 2, p.getZ(), 24, 0.4, 0.6, 0.4, 0.05);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.8f, 0.9f);
+    }
+
+    private static void end(ServerPlayer p) {
+        if (GUISES.remove(p.getUUID()) == null) return;
+        send(p, "");
+        if (p.isAlive()) puff(p.serverLevel(), p);
+    }
+
+    /** Whether a creature of {@code mob}'s kind leaves {@code g} be. */
+    private static boolean ignores(Guise g, LivingEntity mob) {
+        String type = String.valueOf(ForgeRegistries.ENTITY_TYPES.getKey(mob.getType()));
+        List<String> tags = mob.getType().builtInRegistryHolder().tags().map(t -> t.location().toString()).toList();
+        return MobRules.ignores(g.ignoredBy, type, tags);
+    }
+
+    /** Creatures that leave the shape be stop coming for it. */
+    private static void shake(ServerPlayer p, Guise g) {
+        for (Mob m : p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(32), m -> m.getTarget() == p)) {
+            if (!ignores(g, m)) continue;
+            m.setTarget(null);
+            m.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+        }
+    }
+
+    @SubscribeEvent
+    public static void tick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p.tickCount % 10 != 0) return;
+        Guise g = GUISES.get(p.getUUID());
+        if (g != null && (g.until <= p.level().getGameTime() || !p.isAlive() || p.isSpectator())) end(p);
+    }
+
+    @SubscribeEvent
+    public static void target(LivingChangeTargetEvent event) {
+        if (!(event.getNewTarget() instanceof ServerPlayer p)) return;
+        Guise g = GUISES.get(p.getUUID());
+        if (g != null && !g.blown && ignores(g, event.getEntity())) event.setCanceled(true);
+    }
+
+    /** Striking one of those that leave you be blows your cover with them. */
+    @SubscribeEvent
+    public static void struck(LivingHurtEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer p)) return;
+        Guise g = GUISES.get(p.getUUID());
+        if (g != null && !g.blown && ignores(g, event.getEntity())) {
+            g.blown = true;
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.relicforge.mobs.cover_blown"), true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void startTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer p && event.getEntity() instanceof ServerPlayer watcher) {
+            Guise g = GUISES.get(p.getUUID());
+            if (g != null) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new GuisePacket(p.getId(), g.entity));
+        }
+    }
+
+    @SubscribeEvent
+    public static void died(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) end(p);
+    }
+
+    @SubscribeEvent
+    public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) end(p);
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        GUISES.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) {
+        GUISES.clear();
+    }
+}

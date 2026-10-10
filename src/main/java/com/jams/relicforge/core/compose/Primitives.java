@@ -101,6 +101,13 @@ import java.util.Set;
  *   repair        [share, slot, target]         share of durability back on held items, armour or "all"
  *                                               (self or allies)
  *   give          [item, count]                 up to 16 of an item in your inventory (target self)
+ * Mob control and shapes (rf223; rules in core.compose.MobRules, runtime in effect.Allegiance and effect.Guises;
+ * never bosses):
+ *   taunt         [seconds]                     the creature hit comes for the caster and won't be drawn off
+ *   pacify        [seconds]                     the creature hit won't go after the caster or their allies
+ *   tame          [chance]                      a tameable creature hit (wolf, cat, parrot, horse) is the caster's
+ *   shape         [entity, seconds, ignored_by] the caster (a player) looks like the creature named, and its kind
+ *                                               (or the ids and #tags in ignored_by) leave them be until struck
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -126,7 +133,8 @@ public final class Primitives {
             "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
             "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare", "sense",
             "summon", "set_block", "attribute", "teleport", "recall", "resist", "guard", "link",
-            "weather", "time", "steal", "transmute", "enchant", "repair", "give");
+            "weather", "time", "steal", "transmute", "enchant", "repair", "give",
+            "taunt", "pacify", "tame", "shape");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

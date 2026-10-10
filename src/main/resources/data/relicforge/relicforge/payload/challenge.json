@@ -1,0 +1,9 @@
+{
+  "order": 151,
+  "weight": 3,
+  "provides": ["control"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "taunt", "seconds": 6}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "order": 156,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["exotic"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "shape",
+      "entity": "minecraft:zombie",
+      "seconds": 90,
+      "target": "self",
+      "ignored_by": ["minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:zombie_villager"]
+    }
+  ]
+}
