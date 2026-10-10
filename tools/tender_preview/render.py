@@ -107,6 +107,15 @@ def construct_image(boxes, scale=170):
     return S.render({}, None, S.Camera(yaw=200, pitch=14, scale=scale), sky=SKY, margin=8, extra=quads)
 
 
+def defence_image(boxes, scale=520):
+    """rf214: a defence's body floating, seen a little from above and in front (+z is its front)."""
+    ident = lambda p: np.array(p) + np.array([0.5, 0.6, 0.5])  # noqa: E731
+    quads = []
+    for c, ax, ay, az, h, mat in boxes:
+        quads += box_quads(c, ax, ay, az, h, mat, ident)
+    return S.render({}, None, S.Camera(yaw=160, pitch=22, scale=scale), sky=SKY, margin=8, extra=quads)
+
+
 def sleepers_image():
     """The sleeper panels as they sit in a wall: 3 to 7 arms, base under the glow in the Hive's colour, 8x."""
     tex = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src/main/resources/assets/relicforge/textures/block")
@@ -147,7 +156,10 @@ def main(src, dst):
     if cons:
         sheet_of(cons, 360, 4).save(os.path.join(dst, "construct.png"))
     sleepers_image().save(os.path.join(dst, "sleepers.png"))
-    tiles = [(frame_image(n, t, b), n) for n, t, b in frames if not n.startswith("C:")]
+    defs = [(defence_image(b), n[2:]) for n, t, b in frames if n.startswith("D:")]
+    if defs:
+        sheet_of(defs, 300, 5).save(os.path.join(dst, "defences_bodies.png"))
+    tiles = [(frame_image(n, t, b), n) for n, t, b in frames if not n[:2] in ("C:", "D:")]
     cw = 360
     ch = max(int(im.height * cw / im.width) for im, _ in tiles)
     cols = 5

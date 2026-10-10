@@ -113,6 +113,34 @@ public final class ModEntities {
                     .clientTrackingRange(12)
                     .build(RelicForge.id("blight_construct").toString()));
 
+    /** A sentry (rf214, the Works step 4): a lit core in two rings, printed at the Apex's gallery ports. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightSentry>> BLIGHT_SENTRY = ENTITIES.register("blight_sentry",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightSentry>of(com.jams.relicforge.entity.BlightSentry::new, MobCategory.MONSTER)
+                    .sized(0.7f, 0.7f)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("blight_sentry").toString()));
+
+    /** A mortar's shard (rf214): lobbed in a fixed arc, a ring of light where it lands. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightShard>> BLIGHT_SHARD = ENTITIES.register("blight_shard",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightShard>of(com.jams.relicforge.entity.BlightShard::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f)
+                    .noSave()
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(20)
+                    .build(RelicForge.id("blight_shard").toString()));
+
+    /** A tether post's filament (rf214): roots whoever it holds until its knot is struck. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightFilament>> BLIGHT_FILAMENT = ENTITIES.register("blight_filament",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightFilament>of(com.jams.relicforge.entity.BlightFilament::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .noSave()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(2)
+                    .build(RelicForge.id("blight_filament").toString()));
+
     /** A double of a player, fighting beside them for a while (rf126, the Doppelganger set piece). */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.Doppelganger>> DOPPELGANGER = ENTITIES.register("doppelganger",
             () -> EntityType.Builder.<com.jams.relicforge.entity.Doppelganger>of(com.jams.relicforge.entity.Doppelganger::new, MobCategory.MISC)
@@ -135,6 +163,7 @@ public final class ModEntities {
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(BLIGHT_TENDER.get(), com.jams.relicforge.entity.BlightTender.createAttributes().build());
             event.put(BLIGHT_CONSTRUCT.get(), com.jams.relicforge.entity.BlightConstruct.createAttributes().build());
+            event.put(BLIGHT_SENTRY.get(), com.jams.relicforge.entity.BlightSentry.createAttributes().build());
             event.put(DOPPELGANGER.get(), com.jams.relicforge.entity.Doppelganger.createAttributes().build());
         }
 

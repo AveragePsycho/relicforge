@@ -30,7 +30,7 @@ OPAQUE = {"blight_chitin", "blight_plating", "blight_glyph", "blight_pillar", "b
           "blight_heart", "blight_knot", "blight_resin", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block",
           "minecraft:deepslate", "minecraft:cobblestone", "minecraft:oak_planks", "minecraft:oak_log"}
 # Blocks that hide their faces against another of themselves (BlightMembraneBlock.skipRendering).
-SELF_CULL = {"blight_membrane"}
+SELF_CULL = {"blight_membrane", "blight_shield"}
 TILED = {"blight_plating": ("connected", 4), "blight_chitin": ("large", 2), "blight_glyph": ("glyph", 4)}
 DIRS = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}
 SHADE = {"up": 1.0, "down": 0.5, "north": 0.8, "south": 0.8, "west": 0.6, "east": 0.6}
@@ -233,6 +233,8 @@ def faces_of(scene, pos, name, props, hive):
     x, y, z = pos
     out = []
     parts = state_models(name, props)
+    if "_model" in props:
+        parts = [(props["_model"], 0, 0)]  # a stand-in model (rf214: a turret's head is its renderer's in the game)
     if name == "blight_rotor":
         parts = parts + [("relicforge:block/blight_rotor_ring", props.get("_ringx", 0), props.get("_ringy", 0))]
     for ref, bx, by in parts:

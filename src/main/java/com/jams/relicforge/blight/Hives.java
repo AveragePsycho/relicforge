@@ -108,6 +108,8 @@ public final class Hives extends SavedData {
         /** Its Hive Lord (null: none), when it may grow the next, and when its Lord was last seen (not saved). */
         java.util.UUID lord;
         long lordDue, lordSeen;
+        /** Whether its Lord is by its Heart, warding it (not saved; looked at every few seconds). */
+        boolean lordWards;
 
         Hive(long id, BlockPos heart, Aspect aspect, int start, long born, int food) {
             this.id = id;
@@ -330,7 +332,9 @@ public final class Hives extends SavedData {
         if (source != null) HiveMind.alert(source, Blight.get(source), player);
         Tenders.notice(level, h, player);
         if (level.getBlockState(pos).getOptionalValue(com.jams.relicforge.blight.block.BlightHeartBlock.WARDED).orElse(false)) {
-            player.displayClientMessage(Component.translatable("blight.relicforge.heart_warded"), true);
+            int pylons = Defences.pylonsUp(h);
+            player.displayClientMessage(h.lordWards || pylons == 0 ? Component.translatable("blight.relicforge.heart_warded")
+                    : Component.translatable("blight.relicforge.heart_ward_pylons", pylons), true);
         }
     }
 
@@ -344,7 +348,8 @@ public final class Hives extends SavedData {
         h.lord = null;
         h.lordDue = level.getGameTime() + HiveLord.REGROW;
         hs.setDirty();
-        ward(level, h, false);
+        h.lordWards = false;
+        refreshWard(level, h);
     }
 
     /** Every cocoon of a Hive hatches now (its Lord calls them). */
@@ -354,6 +359,11 @@ public final class Hives extends SavedData {
         for (BlockPos p : List.copyOf(h.cocoons)) {
             if (level.isLoaded(p) && level.getBlockEntity(p) instanceof BlightCocoonBlockEntity be) be.hatchNow();
         }
+    }
+
+    /** The Heart is warded while its Lord is by it, or while any of its Ward's pylons stands (rf214). */
+    static void refreshWard(ServerLevel level, Hive h) {
+        ward(level, h, h.lordWards || Defences.pylonsUp(h) > 0);
     }
 
     private static void ward(ServerLevel level, Hive h, boolean on) {
@@ -380,10 +390,12 @@ public final class Hives extends SavedData {
             int want = strain + HiveLord.BONUS;
             Blight.State s = Blight.get(lord);
             if (s != null && want - s.strain() >= 5) Blight.restrain(lord, want);
-            ward(level, h, BlightForms.near(lord, h.heart));
+            h.lordWards = BlightForms.near(lord, h.heart);
+            refreshWard(level, h);
             return;
         }
-        ward(level, h, false);
+        h.lordWards = false;
+        refreshWard(level, h);
         if (h.lord != null) {
             // Not found: in an unloaded chunk for a while is fine; gone for long, it is lost.
             if (h.lordSeen == 0) h.lordSeen = now;
@@ -459,6 +471,7 @@ public final class Hives extends SavedData {
         // Newest veins first.
         for (BlockPos p : h.veins) hs.receding.addFirst(p);
         for (BlockPos p : h.raisedBlocks) hs.receding.addFirst(p);
+        Defences.collapse(level, h);
         HiveWorks.collapse(level, hs, h);
         Tenders.collapse(level, hs, h);
         // The Hives round it weaken: the front gets weaker where you fight it.
@@ -578,6 +591,10 @@ public final class Hives extends SavedData {
             // Their Works go up a few blocks at a time.
             if (works) HiveWorks.build(level, hs, h, now);
             if (beat) tick(level, hs, h, now);
+        }
+        // Their defences (rf214), every tick while someone is near.
+        for (Hive h : List.copyOf(hs.hives)) {
+            if (level.isLoaded(h.heart) && BlightLoad.watched(level, h.heart)) Defences.tick(level, h, now);
         }
         if (now % HiveGrowth.SEED_EVERY == 0) seed(level, hs);
     }

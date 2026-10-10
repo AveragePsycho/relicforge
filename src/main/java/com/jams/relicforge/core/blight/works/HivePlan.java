@@ -174,6 +174,8 @@ public final class HivePlan {
                 if (!wall && Math.abs(d - (r0 - 2.5)) < 0.5) s.put(x, -1, z, Part.COMB);
             }
         }
+        // The Ward (rf214): its pylons on the apron's corners, a field of thorn cells round them.
+        ward(s, p);
         // The spine.
         for (int y = PLINTH_TOP + 1; y <= top; y++) {
             double r = spineRadius(p, y, top), rot = spineTurn(p, y);
@@ -213,8 +215,8 @@ public final class HivePlan {
                     }
                 }
                 int tx = (int) Math.round(ca * (r + 4)), tz = (int) Math.round(sa * (r + 4));
-                // The gallery's tip: a lens standing at the walkway's end (rf212: it floated a block up, over the grate).
-                s.put(tx, gy, tz, Part.LENS);
+                // The gallery's tip (rf214): a mortar or a sentry port in turn round the spine, at the walkway's end.
+                s.put(tx, gy, tz, i % 2 == 0 ? Part.MORTAR : Part.PORT);
                 // Under the tip, a strut down from the gantry to a lens hung on its end (rf212: it hung in the air).
                 s.put(tx, gy - 1, tz, Part.STRUT);
                 s.put(tx, gy - 2, tz, Part.STRUT);
@@ -249,7 +251,7 @@ public final class HivePlan {
                     px = x;
                     pz = z;
                 }
-                s.put(px, top + 7, pz, Part.LENS);
+                s.put(px, top + 7, pz, Part.TURRET); // the Crown's turrets (rf214), which lead their shots
             }
             if (top >= 96) {
                 int rh = Shape.reach(n, 5.5);
@@ -261,6 +263,94 @@ public final class HivePlan {
             }
         }
         return s;
+    }
+
+    /** The Crown's lens (what sees for the Static, and makes the defences sharper), its height from the Heart. */
+    public static int crownLens(int strain) {
+        return apexHeight(strain) + 4;
+    }
+
+    // --- the Ward (rf214) ----------------------------------------------------------------------------------
+
+    /** A Ward pylon: pillars, its lit core at {@link #WARD_CORE}, a pillar, its turret on top at {@link #WARD_TURRET}. */
+    public static final int WARD_CORE = 3, WARD_TURRET = 5;
+    /** The shield membrane between two pylons stands from the apron up to this. */
+    public static final int SHIELD_TOP = 4;
+
+    /** The thorn field's width beyond the apron (it is levelled with it; the Works stand well clear). */
+    public static final int THORN_FIELD = 3;
+
+    /** How far out the Ward stands (its line's inradius): a block and a half off the plinth's walls. */
+    public static double wardRadius(int order, double proportion) {
+        return plinth(order, proportion) + 1.5;
+    }
+
+    /** The Ward's pylons, (x, z) from the Heart: one on each corner of the Hive's polygon, round the plinth. */
+    public static List<int[]> wardPylons(Plan p) {
+        List<int[]> out = new ArrayList<>();
+        double rc = wardRadius(p.order(), p.proportion()) / Math.cos(Math.PI / p.order());
+        for (int i = 0; i < p.order(); i++) {
+            double a = p.spoke(i);
+            out.add(new int[]{(int) Math.round(Math.cos(a) * rc), (int) Math.round(Math.sin(a) * rc)});
+        }
+        return out;
+    }
+
+    /** The cells (x, z) of the shield between pylon {@code i} and the next: the line between them, every cell touching the last. */
+    public static List<int[]> wardWall(Plan p, int i) {
+        List<int[]> pylons = wardPylons(p);
+        int[] a = pylons.get(i), b = pylons.get((i + 1) % pylons.size());
+        List<int[]> out = new ArrayList<>();
+        int len = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+        int px = a[0], pz = a[1];
+        for (int k = 1; k < len; k++) {
+            int x = (int) Math.round(a[0] + (b[0] - a[0]) * k / (double) len), z = (int) Math.round(a[1] + (b[1] - a[1]) * k / (double) len);
+            if (x != px && z != pz) out.add(new int[]{x, pz}); // a diagonal step: fill the corner, so nothing slips through
+            out.add(new int[]{x, z});
+            px = x;
+            pz = z;
+        }
+        if (b[0] != px && b[1] != pz) out.add(new int[]{b[0], pz});
+        return out;
+    }
+
+    /** Whether a cell of a thorn field is a thorn (lit) or left dark: every other cell, a checker you can walk. */
+    public static boolean thornCell(int x, int z) {
+        return Math.floorMod(x + z, 2) == 0;
+    }
+
+    /** The pylons, and outside them on the apron a ring of thorn cells (in the apron's plating, a block down). */
+    static void ward(Shape s, Plan p) {
+        int n = p.order(), apron = apexApron(n, p.proportion());
+        double t = p.turn(), rw = wardRadius(n, p.proportion());
+        java.util.Set<Long> wall = new java.util.HashSet<>();
+        for (int i = 0; i < n; i++) for (int[] c : wardWall(p, i)) wall.add(Shape.key(c[0], 0, c[1]));
+        int ra = Shape.reach(n, apron + THORN_FIELD);
+        for (int x = -ra; x <= ra; x++)
+            for (int z = -ra; z <= ra; z++) {
+                double d = Shape.poly(x, z, n, t);
+                if (d > apron + THORN_FIELD || d <= rw + 1.1 || wall.contains(Shape.key(x, 0, z))) continue;
+                if (d > apron) {
+                    // The field beyond the apron: levelled like it, a little less cut above.
+                    s.put(x, -1, z, Part.PLATE);
+                    for (int y = -4; y <= -2; y++) s.put(x, y, z, Part.FILL);
+                    for (int y = 0; y <= 5; y++) s.put(x, y, z, Part.CUT);
+                }
+                if (thornCell(x, z)) s.put(x, -1, z, Part.THORN);
+            }
+        for (int[] c : wardPylons(p)) {
+            for (int y = -1; y <= WARD_TURRET; y++) {
+                Part w = y == -1 ? Part.PLATE : y == WARD_CORE ? Part.WARD : y == WARD_TURRET ? Part.TURRET : Part.PILLAR;
+                s.put(c[0], y, c[1], w);
+            }
+        }
+    }
+
+    /** Which cells of a conduit carry a tether post (on top): every ninth, on a level run (not where it climbs). */
+    public static boolean tether(List<int[]> pipe, int i) {
+        if (Math.floorMod(i, 9) != 4) return false;
+        int y = pipe.get(i)[1];
+        return (i == 0 || pipe.get(i - 1)[1] == y) && (i + 1 >= pipe.size() || pipe.get(i + 1)[1] == y);
     }
 
     // --- a Work's terrace ----------------------------------------------------------------------------------
@@ -279,6 +369,8 @@ public final class HivePlan {
                 if (d > r) continue;
                 boolean rim = d > r - 1;
                 Part top = rim ? (Shape.onSpoke(x, z, n, t, 0.7) ? Part.COMB : Part.GLYPH) : Part.PLATE;
+                // A band of thorn cells inside the rim (rf214), every other cell, so there is a dark way across.
+                if (!rim && d > r - 3.2 && thornCell(x, z)) top = Part.THORN;
                 s.put(x, 0, z, top);
                 for (int y = -5; y <= -1; y++) s.put(x, y, z, Part.FILL);
                 for (int y = 1; y <= 8; y++) s.ground(x, y, z, Part.CUT);

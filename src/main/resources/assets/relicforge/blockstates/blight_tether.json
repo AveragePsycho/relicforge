@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "spin=false": {
+      "model": "relicforge:block/blight_tether"
+    },
+    "spin=true": {
+      "model": "relicforge:block/blight_tether_spin"
+    }
+  }
+}

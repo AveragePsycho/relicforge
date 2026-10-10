@@ -143,6 +143,111 @@ class HivePlanTest {
         assertEquals(5, c.get(c.size() - 1)[1]);
     }
 
+    @Test
+    void theWardRingsThePlinthWithPylonsAndAWall() {
+        for (long seed = 0; seed < 30; seed++) {
+            HivePlan.Plan p = HivePlan.plan(seed);
+            Shape s = HivePlan.apex(p, 10);
+            int n = p.order(), r0 = HivePlan.plinth(n, p.proportion()), apron = HivePlan.apexApron(n, p.proportion());
+            List<int[]> pylons = HivePlan.wardPylons(p);
+            assertEquals(n, pylons.size());
+            java.util.Set<Long> wall = new java.util.HashSet<>();
+            for (int[] c : pylons) {
+                double d = Shape.poly(c[0], c[1], n, p.turn());
+                assertTrue(d > r0 && d <= apron, "pylon off the apron, seed " + seed);
+                assertEquals(Part.WARD, s.at(c[0], HivePlan.WARD_CORE, c[1]));
+                assertEquals(Part.TURRET, s.at(c[0], HivePlan.WARD_TURRET, c[1]));
+                assertEquals(Part.PILLAR, s.at(c[0], 0, c[1]));
+            }
+            for (int i = 0; i < n; i++) {
+                int[] prev = pylons.get(i);
+                List<int[]> cells = HivePlan.wardWall(p, i);
+                assertFalse(cells.isEmpty());
+                for (int[] c : cells) {
+                    // Every cell touches the last along a face, so the wall has no gaps to slip through.
+                    assertEquals(1, Math.abs(c[0] - prev[0]) + Math.abs(c[1] - prev[1]), "gap in the wall, seed " + seed);
+                    double d = Shape.poly(c[0], c[1], n, p.turn());
+                    assertTrue(d > r0 && d <= apron, "wall off the apron, seed " + seed);
+                    // Open ground for the shield to stand in.
+                    for (int y = 0; y <= HivePlan.SHIELD_TOP; y++) assertEquals(Part.CUT, s.at(c[0], y, c[1]), "seed " + seed);
+                    wall.add(Shape.key(c[0], 0, c[1]));
+                    prev = c;
+                }
+                int[] next = pylons.get((i + 1) % n);
+                assertEquals(1, Math.abs(next[0] - prev[0]) + Math.abs(next[1] - prev[1]), "wall misses its pylon, seed " + seed);
+            }
+            // Outside it, thorn cells in a checker in the apron's floor.
+            int thorns = 0;
+            for (Shape.Cell c : s.cells()) {
+                if (c.part() != Part.THORN) continue;
+                thorns++;
+                assertEquals(-1, c.y());
+                assertTrue(HivePlan.thornCell(c.x(), c.z()));
+                assertTrue(Shape.poly(c.x(), c.z(), n, p.turn()) > HivePlan.wardRadius(n, p.proportion()));
+                assertFalse(wall.contains(Shape.key(c.x(), 0, c.z())));
+            }
+            assertTrue(thorns >= n * 3, "seed " + seed + ": " + thorns);
+        }
+    }
+
+    @Test
+    void galleriesMountMortarsAndPortsAndTheCrownTurrets() {
+        HivePlan.Plan p = HivePlan.plan(3);
+        Shape young = HivePlan.apex(p, 10);
+        assertEquals(0, count(young, Part.MORTAR) + count(young, Part.PORT));
+        assertEquals(p.order(), count(young, Part.TURRET)); // the pylons' only
+        Shape strong = HivePlan.apex(p, 60);
+        int tiers = HivePlan.galleries(60), n = p.order();
+        assertEquals(tiers * ((n + 1) / 2), count(strong, Part.MORTAR));
+        assertEquals(tiers * (n / 2), count(strong, Part.PORT));
+        assertEquals(2 * n, count(strong, Part.TURRET)); // the pylons' and the Crown's
+        assertEquals(Part.LENS, strong.at(0, HivePlan.crownLens(60), 0));
+        // Siphon and Foundry terraces carry a thorn band.
+        assertTrue(count(HivePlan.siphon(p), Part.THORN) > 10);
+    }
+
+    @Test
+    void tethersStandOnLevelRunsOfConduit() {
+        List<int[]> pipe = new java.util.ArrayList<>();
+        for (int i = 0; i < 30; i++) pipe.add(new int[]{i, i < 12 ? 0 : i == 12 ? 1 : 2, 0});
+        int k = 0;
+        for (int i = 0; i < pipe.size(); i++) {
+            if (!HivePlan.tether(pipe, i)) continue;
+            k++;
+            assertEquals(pipe.get(i)[1], pipe.get(i - 1)[1]);
+            assertEquals(pipe.get(i)[1], pipe.get(i + 1)[1]);
+        }
+        assertEquals(2, k); // the ninth cells, 4 and 22; 13 sits on the climb
+        assertFalse(HivePlan.tether(pipe, 13));
+    }
+
+    @Test
+    void defencesKeepTheirTellsAndLeadAlongTheGround() {
+        // Strain adds damage, never a shorter tell.
+        assertTrue(Defence.turretDamage(500) > Defence.turretDamage(0));
+        assertTrue(Defence.TURRET_CHARGE >= 20 && Defence.TURRET_HOLD < Defence.TURRET_CHARGE);
+        assertTrue(Defence.tetherHold(1000) <= 100);
+        double[] at = Defence.lead(new double[]{0, 64, 0}, new double[]{0.2, -0.5, 0}, 10);
+        assertEquals(2, at[0], 1e-9);
+        assertEquals(64, at[1], 1e-9);
+        // A shard lobs: over both ends at the middle, on them at the ends.
+        double[] a = {0, 80, 0}, b = {20, 64, 0};
+        assertEquals(80, Defence.arc(a, b, 0)[1], 1e-9);
+        assertEquals(64, Defence.arc(a, b, 1)[1], 1e-9);
+        assertTrue(Defence.arc(a, b, 0.5)[1] > 80);
+        // The Pulse on the eighth beat; the three before it count up.
+        assertEquals(0, Defence.pulseCount(16));
+        assertTrue(Defence.counting(15) && Defence.counting(13) && !Defence.counting(12) && !Defence.counting(16));
+        assertFalse(Defence.sentry(0, 1, 0).isEmpty());
+        assertFalse(Defence.turretHead(0.3, 0.5).isEmpty());
+    }
+
+    private static int count(Shape s, Part part) {
+        int k = 0;
+        for (Shape.Cell c : s.cells()) if (c.part() == part) k++;
+        return k;
+    }
+
     private static int maxY(Shape s) {
         int m = Integer.MIN_VALUE;
         for (Shape.Cell c : s.cells()) if (c.part().built) m = Math.max(m, c.y());

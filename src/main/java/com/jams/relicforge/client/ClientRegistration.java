@@ -38,6 +38,9 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.BLIGHT_HEGEMON.get(), com.jams.relicforge.client.blight.HegemonRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_TENDER.get(), com.jams.relicforge.client.blight.TenderRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_CONSTRUCT.get(), com.jams.relicforge.client.blight.ConstructRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLIGHT_SENTRY.get(), com.jams.relicforge.client.blight.SentryRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLIGHT_SHARD.get(), com.jams.relicforge.client.blight.ShardRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLIGHT_FILAMENT.get(), com.jams.relicforge.client.blight.FilamentRenderer::new);
         event.registerEntityRenderer(ModEntities.THROWN_FLASK.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.DOPPELGANGER.get(), com.jams.relicforge.client.DoppelgangerRenderer::new); // rf126
         // Upgraded Hearth and Resonance Altar: the tier's item floating over them.
@@ -51,6 +54,11 @@ public final class ClientRegistration {
         // The Blight's rotors (rf205): the ring turns.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_ROTOR.get(),
                 com.jams.relicforge.client.blight.RotorRenderer::new);
+        // The defences (rf214): the Ward's beams, the turrets' heads.
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_WARD.get(),
+                com.jams.relicforge.client.blight.WardRenderer::new);
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_TURRET.get(),
+                com.jams.relicforge.client.blight.TurretRenderer::new);
     }
 
     /**

@@ -46,6 +46,13 @@ import java.util.Map;
 public final class HiveWorks {
     private HiveWorks() {}
 
+    /**
+     * The Works' shapes' version: 1 the first (rf208), 2 with the defences (rf214: Ward pylons, thorn fields on the
+     * apron and terraces, mortars and ports, tether posts). A Work laid out with an older one is raised again by the
+     * builder (its ground too), not left to its Menders.
+     */
+    static final int SHAPES = 2;
+
     /** Blocks the builder may set each sweep step (every 10 ticks), and cells it may look at per Work. */
     static final int PLACE = 12, LOOK = 400;
 
@@ -63,6 +70,8 @@ public final class HiveWorks {
         long jobAt;
         int printing;
         String printType = "";
+        /** The shapes' version it was laid out with ({@link #SHAPES}); an older one is raised again by the builder. */
+        int version = SHAPES;
         /** Where the sweep is, and its tally (not saved: a fresh sweep starts after a reload). */
         int cursor, placed, right, solid;
 
@@ -98,6 +107,7 @@ public final class HiveWorks {
             t.putLong("JobAt", jobAt);
             t.putInt("Printing", printing);
             t.putString("PrintType", printType);
+            t.putInt("Version", version);
             return t;
         }
 
@@ -115,6 +125,7 @@ public final class HiveWorks {
             w.jobAt = t.getLong("JobAt");
             w.printing = t.getInt("Printing");
             w.printType = t.getString("PrintType");
+            w.version = t.getInt("Version");
             return w;
         }
     }
@@ -147,7 +158,8 @@ public final class HiveWorks {
         for (Shape.Cell c : HiveLayout.shape(p, w.kind, w.shapeStrain).cells()) out.add(new Cell(s.x() + c.x(), w.y + c.y(), s.z() + c.z(), c.part()));
         if (w.kind != HivePlan.Kind.APEX) {
             List<int[]> pipe = HiveLayout.conduit(p, s, w.y);
-            for (int[] c : pipe) {
+            for (int i = 0; i < pipe.size(); i++) {
+                int[] c = pipe.get(i);
                 // Struts down to the ground (through any it has already set), found in the world.
                 for (int y = c[1] - 1; y > c[1] - 24; y--) {
                     BlockPos q = h.heart.offset(c[0], y, c[2]);
@@ -157,13 +169,31 @@ public final class HiveWorks {
                     out.add(new Cell(c[0], y, c[2], Part.STRUT));
                 }
                 out.add(new Cell(c[0], c[1], c[2], Part.PIPE));
-                for (int y = c[1] + 1; y <= c[1] + 3; y++) out.add(new Cell(c[0], y, c[2], Part.CUT));
+                // A tether post on it now and then (rf214), standing in its trench.
+                boolean post = HivePlan.tether(pipe, i);
+                if (post) out.add(new Cell(c[0], c[1] + 1, c[2], Part.TETHER));
+                for (int y = c[1] + (post ? 2 : 1); y <= c[1] + 3; y++) out.add(new Cell(c[0], y, c[2], Part.CUT));
             }
         }
         out.sort(java.util.Comparator.comparingInt(Cell::y));
         List<Cell> fixed = List.copyOf(out);
         CELLS.put(k, fixed);
         return fixed;
+    }
+
+    private static final Map<String, List<BlockPos>> PARTS = new HashMap<>();
+
+    /** Where a Hive's Works have a part (in the world, whether it stands or not): its turrets, mortars, ports, posts. */
+    static List<BlockPos> parts(ServerLevel level, Hives.Hive h, Part part) {
+        List<BlockPos> out = new ArrayList<>();
+        for (Work w : h.works.values()) {
+            out.addAll(PARTS.computeIfAbsent(key(h, w) + ":" + part, k -> {
+                List<BlockPos> ps = new ArrayList<>();
+                for (Cell c : cells(level, h, w)) if (c.part == part) ps.add(h.heart.offset(c.x, c.y, c.z));
+                return List.copyOf(ps);
+            }));
+        }
+        return out;
     }
 
     // --- growing ------------------------------------------------------------------------------------------------
@@ -183,6 +213,14 @@ public final class HiveWorks {
         }
         Work apex = h.works.get(HivePlan.Kind.APEX);
         if (apex != null && HivePlan.apexStage(apex.shapeStrain) != HivePlan.apexStage(strain)) regrow(level, hs, h, apex, strain);
+        for (Work w : h.works.values()) {
+            if (w.version == SHAPES) continue;
+            w.version = SHAPES;
+            w.stood = false; // the new parts (and their ground) are the builder's
+            w.cursor = 0;
+            w.placed = w.right = w.solid = 0;
+            hs.setDirty();
+        }
         // Slower when the server is strained (BlightLoad); a Work that has stood only looks for damage, an eighth as
         // fast (its Tenders do the mending) (rf212).
         int[] budget = {BlightLoad.scaled(PLACE)};
@@ -354,6 +392,12 @@ public final class HiveWorks {
             case STRUT_Z -> ModBlocks.BLIGHT_STRUT.get().defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z);
             case GANTRY -> ModBlocks.BLIGHT_GANTRY.get().defaultBlockState().setValue(BlockStateProperties.HALF, Half.BOTTOM);
             case GANTRY_TOP -> ModBlocks.BLIGHT_GANTRY.get().defaultBlockState().setValue(BlockStateProperties.HALF, Half.TOP);
+            case WARD -> ModBlocks.BLIGHT_WARD.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case TURRET -> ModBlocks.BLIGHT_TURRET.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case MORTAR -> ModBlocks.BLIGHT_MORTAR.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case PORT -> ModBlocks.BLIGHT_PORT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case THORN -> ModBlocks.BLIGHT_THORN.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+            case TETHER -> ModBlocks.BLIGHT_TETHER.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
             case CUT, AIR -> Blocks.AIR.defaultBlockState();
         };
     }
@@ -376,7 +420,8 @@ public final class HiveWorks {
     /** What the builder never touches: the Heart, seals, knots, cocoons, anything with a block entity, the unbreakable. */
     static boolean guarded(ServerLevel level, BlockPos pos, BlockState s) {
         return s.is(ModBlocks.BLIGHT_HEART.get()) || s.is(ModBlocks.BLIGHT_SEAL.get()) || s.is(ModBlocks.BLIGHT_KNOT.get())
-                || s.is(ModBlocks.BLIGHT_COCOON.get()) || (level.getBlockEntity(pos) != null && !s.is(ModBlocks.BLIGHT_ROTOR.get()))
+                || s.is(ModBlocks.BLIGHT_COCOON.get()) || s.is(ModBlocks.BLIGHT_SHIELD.get())
+                || (level.getBlockEntity(pos) != null && !s.is(ModBlocks.BLIGHT_ROTOR.get()) && !s.is(ModBlocks.BLIGHT_WARD.get()) && !s.is(ModBlocks.BLIGHT_TURRET.get()))
                 || s.getDestroySpeed(level, pos) < 0;
     }
 
@@ -395,7 +440,13 @@ public final class HiveWorks {
     static boolean works(BlockState s) {
         return BlightBlocks.fabric(s) || s.is(ModBlocks.BLIGHT_STRUT.get()) || s.is(ModBlocks.BLIGHT_GANTRY.get())
                 || s.is(ModBlocks.BLIGHT_PIPE.get()) || s.is(ModBlocks.BLIGHT_MEMBRANE.get()) || s.is(ModBlocks.BLIGHT_LENS.get())
-                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get());
+                || s.is(ModBlocks.BLIGHT_ROTOR.get()) || s.is(ModBlocks.BLIGHT_SLEEPER.get()) || defence(s);
+    }
+
+    /** Whether a block is one of the defences (rf214). */
+    static boolean defence(BlockState s) {
+        return s.is(ModBlocks.BLIGHT_WARD.get()) || s.is(ModBlocks.BLIGHT_TURRET.get()) || s.is(ModBlocks.BLIGHT_MORTAR.get())
+                || s.is(ModBlocks.BLIGHT_PORT.get()) || s.is(ModBlocks.BLIGHT_THORN.get()) || s.is(ModBlocks.BLIGHT_TETHER.get());
     }
 
     /** Whether the block at {@code pos} is already what {@code part} wants there. */
@@ -531,6 +582,7 @@ public final class HiveWorks {
     static void forget(Hives.Hive h) {
         PLANS.remove(h.id);
         CELLS.keySet().removeIf(k -> k.startsWith(h.id + ":"));
+        PARTS.keySet().removeIf(k -> k.startsWith(h.id + ":"));
     }
 
     /** Debug: builds every Work the Hive may have now, at once. */

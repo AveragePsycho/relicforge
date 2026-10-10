@@ -1,0 +1,414 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "relicforge:block/blight_mortar",
+    "plate": "relicforge:block/blight_lens_cradle",
+    "band": "relicforge:block/blight_rotor",
+    "band_glow": "relicforge:block/blight_rotor_glow",
+    "barrel": "relicforge:block/blight_mortar",
+    "muzzle": "relicforge:block/blight_mortar_muzzle",
+    "muzzle_glow": "relicforge:block/blight_mortar_muzzle_glow"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        2.5,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#plate",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#plate"
+        },
+        "north": {
+          "texture": "#plate"
+        },
+        "south": {
+          "texture": "#plate"
+        },
+        "west": {
+          "texture": "#plate"
+        },
+        "east": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        2.5,
+        2.5
+      ],
+      "to": [
+        13.5,
+        5.5,
+        13.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#band",
+          "uv": [
+            2.5,
+            2.5,
+            13.5,
+            13.5
+          ]
+        },
+        "up": {
+          "texture": "#band",
+          "uv": [
+            2.5,
+            2.5,
+            13.5,
+            13.5
+          ]
+        },
+        "north": {
+          "texture": "#band",
+          "uv": [
+            0,
+            4,
+            16,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#band",
+          "uv": [
+            0,
+            4,
+            16,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#band",
+          "uv": [
+            0,
+            4,
+            16,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#band",
+          "uv": [
+            0,
+            4,
+            16,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2.49,
+        3.6,
+        2.49
+      ],
+      "to": [
+        13.51,
+        4.4,
+        13.51
+      ],
+      "faces": {
+        "north": {
+          "texture": "#band_glow",
+          "uv": [
+            0,
+            7,
+            16,
+            9
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#band_glow",
+          "uv": [
+            0,
+            7,
+            16,
+            9
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#band_glow",
+          "uv": [
+            0,
+            7,
+            16,
+            9
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#band_glow",
+          "uv": [
+            0,
+            7,
+            16,
+            9
+          ],
+          "tintindex": 0
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        3.5,
+        5.5,
+        7
+      ],
+      "to": [
+        5,
+        9,
+        9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#plate"
+        },
+        "up": {
+          "texture": "#plate"
+        },
+        "north": {
+          "texture": "#plate"
+        },
+        "south": {
+          "texture": "#plate"
+        },
+        "west": {
+          "texture": "#plate"
+        },
+        "east": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        5.5,
+        7
+      ],
+      "to": [
+        12.5,
+        9,
+        9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#plate"
+        },
+        "up": {
+          "texture": "#plate"
+        },
+        "north": {
+          "texture": "#plate"
+        },
+        "south": {
+          "texture": "#plate"
+        },
+        "west": {
+          "texture": "#plate"
+        },
+        "east": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        4,
+        5
+      ],
+      "to": [
+        11,
+        15,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#barrel",
+          "uv": [
+            5,
+            1,
+            11,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#barrel",
+          "uv": [
+            5,
+            1,
+            11,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#barrel",
+          "uv": [
+            5,
+            1,
+            11,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#barrel",
+          "uv": [
+            5,
+            1,
+            11,
+            12
+          ]
+        },
+        "down": {
+          "texture": "#barrel",
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          4,
+          8
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        4.5,
+        14,
+        4.5
+      ],
+      "to": [
+        11.5,
+        15.5,
+        11.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#muzzle",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ]
+        },
+        "up": {
+          "texture": "#muzzle",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ]
+        },
+        "north": {
+          "texture": "#muzzle",
+          "uv": [
+            0,
+            6,
+            16,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#muzzle",
+          "uv": [
+            0,
+            6,
+            16,
+            8
+          ]
+        },
+        "west": {
+          "texture": "#muzzle",
+          "uv": [
+            0,
+            6,
+            16,
+            8
+          ]
+        },
+        "east": {
+          "texture": "#muzzle",
+          "uv": [
+            0,
+            6,
+            16,
+            8
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          4,
+          8
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        4.49,
+        15.51,
+        4.49
+      ],
+      "to": [
+        11.51,
+        15.52,
+        11.51
+      ],
+      "faces": {
+        "up": {
+          "texture": "#muzzle_glow",
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "tintindex": 0
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          4,
+          8
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    }
+  ]
+}

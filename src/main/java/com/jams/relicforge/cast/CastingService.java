@@ -300,7 +300,8 @@ public final class CastingService {
             if (kind == ResourceKind.STAMINA && core.flying()) continue;
             core.pool(kind).regen(SpatialCore.regen(player, kind), SpatialCore.max(player, kind));
         }
-        core.tickCooldowns();
+        // A Hive's Crown that sees you (rf214, the Static): cooldowns run at half speed.
+        if (!player.hasEffect(com.jams.relicforge.registry.ModEffects.BLIGHT_STATIC.get()) || (player.tickCount & 1) == 0) core.tickCooldowns();
         tickCharging(player, core);
 
         for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {

@@ -30,7 +30,15 @@ public enum Part {
     GANTRY(true),
     GANTRY_TOP(true),
     /** A lens hung under a beam, turned over (rf212). */
-    LENS_DOWN(true);
+    LENS_DOWN(true),
+    /** The defences (rf214, step 4): a Ward pylon's core, a lens turret, a gallery mortar, a sentry port, a thorn cell
+     *  (lit comb that spikes), a tether post on a conduit. */
+    WARD(true),
+    TURRET(true),
+    MORTAR(true),
+    PORT(true),
+    THORN(true),
+    TETHER(true);
 
     /** Whether it is a built block (raised as a scaffold of truss first, then made what it is). */
     public final boolean built;

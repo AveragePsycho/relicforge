@@ -119,6 +119,11 @@ public final class RelicCommand {
                                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
                                                 java.util.List.of("swarm", "mender", "lancet", "porter", "seer", "sealer"), b))
                                         .executes(c -> blightTenders(c, StringArgumentType.getString(c, "what")))))
+                        .then(Commands.literal("defences")
+                                .executes(c -> blightDefences(c, null))
+                                .then(Commands.argument("what", StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("notice", "pulse"), b))
+                                        .executes(c -> blightDefences(c, StringArgumentType.getString(c, "what")))))
                         .then(Commands.literal("lord").executes(RelicCommand::blightLord))
                         .then(Commands.literal("warden").executes(RelicCommand::blightWarden))
                         .then(Commands.literal("sovereign")
@@ -533,6 +538,29 @@ public final class RelicCommand {
     }
 
     /** How hard the Blight may work now (rf212); a tier pins it (to test), "auto" lets it follow the server's load. */
+    /** rf214: the nearest Hive's defences; "notice" has it notice you (in survival), "pulse" brings the Pulse on the next beat. */
+    private static int blightDefences(CommandContext<CommandSourceStack> c, String what) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var level = player.serverLevel();
+        var h = com.jams.relicforge.blight.Hives.of(level).nearest(player.blockPosition());
+        if (h == null) {
+            c.getSource().sendFailure(Component.literal("No Hive here"));
+            return 0;
+        }
+        if ("notice".equals(what)) {
+            if (player.isCreative() || player.isSpectator()) {
+                c.getSource().sendFailure(Component.literal("The defences ignore creative and spectator players: switch to survival first"));
+                return 0;
+            }
+            com.jams.relicforge.blight.Tenders.notice(level, h, player);
+        } else if ("pulse".equals(what)) {
+            com.jams.relicforge.blight.Defences.pulseNow(h);
+        }
+        String r = com.jams.relicforge.blight.Defences.report(level, h);
+        c.getSource().sendSuccess(() -> Component.literal(r), false);
+        return 1;
+    }
+
     private static int blightLoad(CommandContext<CommandSourceStack> c, String tier) {
         if (tier != null) {
             try {

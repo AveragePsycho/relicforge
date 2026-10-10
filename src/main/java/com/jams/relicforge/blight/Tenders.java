@@ -170,6 +170,12 @@ public final class Tenders {
         if (st.repairs.size() < MAX_REPAIRS || st.repairs.containsKey(pos.asLong())) st.repairs.put(pos.asLong(), part);
     }
 
+    /** Who the Hive has noticed, and until when (rf214: what its defences fire at). */
+    static Map<UUID, Long> noticed(Hives.Hive h) {
+        State st = STATES.get(h.id);
+        return st == null ? Map.of() : java.util.Collections.unmodifiableMap(st.noticed);
+    }
+
     static void fixed(Hives.Hive h, BlockPos pos) {
         State st = STATES.get(h.id);
         if (st != null) st.repairs.remove(pos.asLong());

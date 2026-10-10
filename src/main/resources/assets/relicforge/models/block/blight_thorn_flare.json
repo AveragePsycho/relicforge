@@ -1,0 +1,135 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "relicforge:block/blight_thorn",
+    "top": "relicforge:block/blight_thorn",
+    "side": "relicforge:block/blight_thorn_side",
+    "bottom": "relicforge:block/blight_chitin_small",
+    "top_glow": "relicforge:block/blight_thorn_flare",
+    "side_glow": "relicforge:block/blight_thorn_side_flare"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top",
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#side",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#side",
+          "cullface": "west"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        -0.01,
+        -0.01
+      ],
+      "to": [
+        16.01,
+        16.01,
+        16.01
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top_glow",
+          "tintindex": 0,
+          "cullface": "up"
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        -0.01,
+        -0.01,
+        -0.01
+      ],
+      "to": [
+        16.01,
+        16.01,
+        16.01
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side_glow",
+          "tintindex": 0,
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side_glow",
+          "tintindex": 0,
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#side_glow",
+          "tintindex": 0,
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#side_glow",
+          "tintindex": 0,
+          "cullface": "west"
+        }
+      },
+      "shade": false
+    }
+  ]
+}
