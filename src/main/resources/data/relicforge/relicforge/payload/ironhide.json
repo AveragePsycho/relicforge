@@ -1,0 +1,9 @@
+{
+  "order": 128,
+  "weight": 3,
+  "provides": ["buff"],
+  "effects": [
+    {"type": "attribute", "attribute": "minecraft:generic.armor", "amount": 6, "seconds": 10, "target": "self"},
+    {"type": "attribute", "attribute": "minecraft:generic.armor_toughness", "amount": 2, "seconds": 10, "target": "self"}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "order": 131,
+  "weight": 3,
+  "provides": ["buff", "mobility"],
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "forge:entity_gravity",
+      "amount": -0.5,
+      "operation": "multiply_total",
+      "seconds": 8,
+      "target": "self"
+    },
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.movement_speed",
+      "amount": 0.2,
+      "operation": "multiply_total",
+      "seconds": 8,
+      "target": "self"
+    }
+  ]
+}

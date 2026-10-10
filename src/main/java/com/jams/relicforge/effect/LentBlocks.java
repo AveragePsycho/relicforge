@@ -1,0 +1,181 @@
+package com.jams.relicforge.effect;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.cast.Visuals;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.piston.PistonStructureResolver;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.event.level.PistonEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Blocks a power put into the world for a while ({@code set_block}, rf204), per dimension: what is there
+ * now, what was there before, and when it goes back. A lent block is never a way to get blocks: broken,
+ * blown up or knocked loose it drops nothing and what was there before comes straight back, and pistons
+ * won't move it. When its time is up it cracks, crumbles and gives the spot back, unless something else
+ * has been put there since. Saved with each dimension, so a restart never strands one.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class LentBlocks extends SavedData {
+    private static final String NAME = "relicforge_lent";
+    private static final int CHECK_EVERY = 5;
+
+    private record Entry(BlockState was, BlockState lent, long due) {}
+
+    private final Map<Long, Entry> entries = new HashMap<>();
+
+    public static LentBlocks get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(LentBlocks::load, LentBlocks::new, NAME);
+    }
+
+    public boolean lent(BlockPos pos) {
+        return entries.containsKey(pos.asLong());
+    }
+
+    /**
+     * Puts {@code state} at {@code pos} until {@code due}. A spot already lent keeps what was there first,
+     * so overlapping powers still give back the real ground.
+     */
+    public void lend(ServerLevel level, BlockPos pos, BlockState state, long due) {
+        Entry old = entries.get(pos.asLong());
+        BlockState was = old != null ? old.was : level.getBlockState(pos);
+        entries.put(pos.asLong(), new Entry(was, state, due));
+        level.setBlock(pos, state, Block.UPDATE_ALL);
+        int left = (int) Math.min(Integer.MAX_VALUE, due - level.getGameTime());
+        TerrainSpikes.crack(level, pos, state, left);
+        setDirty();
+    }
+
+    /** Gives a lent spot back now (with its crumble), whatever stands there. */
+    private void giveBack(ServerLevel level, BlockPos pos, Entry e, boolean crumble) {
+        entries.remove(pos.asLong());
+        setDirty();
+        level.destroyBlockProgress(TerrainSpikes.breakerId(pos), pos, -1);
+        // A conjured block crumbles by itself as it goes (RelicSpikeBlock.onRemove).
+        if (crumble && !(e.lent.getBlock() instanceof com.jams.relicforge.block.RelicSpikeBlock)) Visuals.crumble(level, pos, e.lent);
+        level.setBlock(pos, e.was, Block.UPDATE_ALL);
+    }
+
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        long now = level.getGameTime();
+        if (now % CHECK_EVERY != 0) return;
+        LentBlocks data = get(level);
+        if (data.entries.isEmpty()) return;
+        List<Long> due = new ArrayList<>();
+        for (Map.Entry<Long, Entry> e : data.entries.entrySet()) if (e.getValue().due <= now) due.add(e.getKey());
+        for (long p : due) {
+            BlockPos pos = BlockPos.of(p);
+            if (!level.isLoaded(pos)) continue; // it goes back when its chunk is next loaded
+            Entry e = data.entries.get(p);
+            if (level.getBlockState(pos) == e.lent) data.giveBack(level, pos, e, true);
+            else {
+                data.entries.remove(p); // something else is there now: the lent block is already gone
+                data.setDirty();
+            }
+        }
+    }
+
+    /** Broken by anyone: no drops, and the spot is given back. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        LentBlocks data = get(level);
+        Entry e = data.entries.get(event.getPos().asLong());
+        if (e == null) return;
+        event.setCanceled(true);
+        data.giveBack(level, event.getPos(), e, true);
+    }
+
+    /** Blown up: taken out of the blast and given back, so nothing drops. */
+    @SubscribeEvent
+    public static void onExplosion(ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        LentBlocks data = get(level);
+        if (data.entries.isEmpty()) return;
+        event.getAffectedBlocks().removeIf(pos -> {
+            Entry e = data.entries.get(pos.asLong());
+            if (e == null) return false;
+            data.giveBack(level, pos, e, true);
+            return true;
+        });
+    }
+
+    /** Pistons won't move a lent block (moved, it would never go back). */
+    @SubscribeEvent
+    public static void onPiston(PistonEvent.Pre event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        LentBlocks data = get(level);
+        if (data.entries.isEmpty()) return;
+        PistonStructureResolver r = event.getStructureHelper();
+        if (r == null || !r.resolve()) return;
+        for (BlockPos p : r.getToPush()) if (data.lent(p)) event.setCanceled(true);
+        for (BlockPos p : r.getToDestroy()) if (data.lent(p)) event.setCanceled(true);
+    }
+
+    /**
+     * A lent block knocked loose another way (a torch losing its wall, water washing it out) would pop
+     * as an item: the item never arrives, and the spot is given back.
+     */
+    @SubscribeEvent
+    public static void onItem(EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof ItemEntity item) || !(event.getLevel() instanceof ServerLevel level) || event.loadedFromDisk()) return;
+        LentBlocks data = get(level);
+        if (data.entries.isEmpty()) return;
+        BlockPos pos = item.blockPosition();
+        Entry e = data.entries.get(pos.asLong());
+        if (e == null || level.getBlockState(pos) == e.lent) return;
+        if (!item.getItem().is(e.lent.getBlock().asItem())) return;
+        event.setCanceled(true);
+        data.giveBack(level, pos, e, false);
+    }
+
+    // --- saving ----------------------------------------------------------------------------------
+
+    @Override
+    public CompoundTag save(CompoundTag tag) {
+        ListTag list = new ListTag();
+        for (Map.Entry<Long, Entry> e : entries.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putLong("Pos", e.getKey());
+            t.put("Was", NbtUtils.writeBlockState(e.getValue().was));
+            t.put("Lent", NbtUtils.writeBlockState(e.getValue().lent));
+            t.putLong("Due", e.getValue().due);
+            list.add(t);
+        }
+        tag.put("Lent", list);
+        return tag;
+    }
+
+    public static LentBlocks load(CompoundTag tag) {
+        LentBlocks d = new LentBlocks();
+        ListTag list = tag.getList("Lent", Tag.TAG_COMPOUND);
+        var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup();
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag t = list.getCompound(i);
+            d.entries.put(t.getLong("Pos"), new Entry(NbtUtils.readBlockState(blocks, t.getCompound("Was")),
+                    NbtUtils.readBlockState(blocks, t.getCompound("Lent")), t.getLong("Due")));
+        }
+        return d;
+    }
+}

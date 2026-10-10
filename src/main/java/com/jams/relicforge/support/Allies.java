@@ -40,6 +40,7 @@ public final class Allies {
         if (other instanceof TamableAnimal pet && pet.isOwnedBy(caster)) return true;
         if (other instanceof Facsimile f && caster.getUUID().equals(f.thrallOwner())) return true;
         if (DominionService.serves(other, caster)) return true;
+        if (com.jams.relicforge.effect.Summons.serves(other, caster)) return true;
         return caster.isAlliedTo(other);
     }
 

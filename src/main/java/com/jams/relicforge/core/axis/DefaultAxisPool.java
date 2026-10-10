@@ -522,6 +522,38 @@ public final class DefaultAxisPool {
                 MotifRule.of("cast", Map.of("self", "in_water"), fx("power", "multiplier", 1.3)));
         rule(pool, "gloom", 3, none(), none(), new String[]{"of Gloom", "of the Unlit"},
                 MotifRule.of("cast", Map.of("light_below", 6), fx("power", "multiplier", 1.35)));
+
+        // --- rf204: the world primitives (summon, set_block, attribute, teleport, recall) -------------
+        Set<String> landing = tags("area", "zone", "projectile", "missile", "ground");
+        // Calling things up where it lands...
+        composed(pool, "call_the_pack", 3, tags("summon", "exotic"), landing, tags("self_only", "centered", "toggle", "channel"),
+                fx("summon", "entity", "minecraft:wolf", "count", 2, "seconds", 20, "target", "point"));
+        composed(pool, "thunderhead", 3, tags("damage", "exotic"), landing, tags("self_only", "centered", "toggle"),
+                fx("summon", "entity", "minecraft:lightning_bolt", "count", 1, "target", "point"));
+        // ...raising and changing the ground...
+        composed(pool, "stone_cage", 3, tags("control", "earthwork"), landing, tags("self_only", "centered"),
+                fx("set_block", "block", "element", "shape", "ring", "radius", 2, "height", 3, "seconds", 6, "target", "point"));
+        composed(pool, "rimewalk", 3, tags("control", "earthwork"), landing, tags("self_only", "centered"),
+                fx("set_block", "block", "minecraft:packed_ice", "shape", "floor", "radius", 3, "replace", List.of("water"),
+                        "seconds", 15, "target", "point"));
+        // ...changing what bodies can do...
+        composed(pool, "ironhide", 3, tags("buff"), none(), none(),
+                fx("attribute", "attribute", "minecraft:generic.armor", "amount", 6, "seconds", 10, "target", "self"),
+                fx("attribute", "attribute", "minecraft:generic.armor_toughness", "amount", 2, "seconds", 10, "target", "self"));
+        composed(pool, "enfeeble", 3, tags("control", "debuff"), none(), tags("self_only"),
+                fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", -0.3, "operation", "multiply_total", "seconds", 8));
+        composed(pool, "far_grasp", 3, tags("buff"), none(), none(),
+                fx("attribute", "attribute", "forge:entity_reach", "amount", 2, "seconds", 15, "target", "self"),
+                fx("attribute", "attribute", "forge:block_reach", "amount", 2, "seconds", 15, "target", "self"));
+        composed(pool, "lightfoot", 3, tags("buff", "mobility"), none(), none(),
+                fx("attribute", "attribute", "forge:entity_gravity", "amount", -0.5, "operation", "multiply_total", "seconds", 8, "target", "self"),
+                fx("attribute", "attribute", "minecraft:generic.movement_speed", "amount", 0.2, "operation", "multiply_total", "seconds", 8,
+                        "target", "self"));
+        // ...and moving the caster.
+        composed(pool, "shadow_step", 3, tags("mobility", "exotic"), tags("projectile", "missile", "chain", "touch"),
+                tags("area", "zone", "centered", "self_only", "multi", "toggle", "channel"), fx("teleport", "to", "behind"));
+        composed(pool, "homeward", 3, tags("mobility"), none(), tags("toggle", "channel", "realm"),
+                fx("recall", "seconds", 30, "target", "self"));
         return pool;
     }
 

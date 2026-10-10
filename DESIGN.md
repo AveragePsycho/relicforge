@@ -889,7 +889,17 @@ by id); a pack can still reweight, retag, rename or disable them.
 `gravity_well` [radius, seconds, strength], `swap`, `area` [radius, effects], `self_damage`
 [share]. Motif actions: `power` [multiplier], `hit_power` [multiplier], `crescendo` [per, max,
 window], `cost_to_health` [share], `refund` [share], `cycle_element`, `afterimage` [delay, power],
-`rewind` [delay]. `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
+`rewind` [delay]. World primitives (rf204): `summon` [entity, count, seconds, target, taunt] (any
+entity type; creatures are the caster's for seconds: they follow, fight its foes, never it or its
+allies, drop nothing, fade after; at most 8 per caster; no players or bosses), `set_block` [block,
+shape, radius, width, height, replace, seconds, target] (block `element` / `crystal` / any id; shape
+`spot`, `pillar`, `wall`, `floor`, `ring`, `dome` (core.compose.BlockShapes); replace `air` (default),
+`water`, `lava`, `fluid` or block ids / `#tags`; lent to the world through effect.LentBlocks: breaking,
+blasting or popping one drops nothing and gives the old block back, pistons won't move one; changing
+real ground needs build rights (mobs: mobGriefing)), `attribute` [attribute, amount, operation
+(`add` / `multiply` / `multiply_total`), seconds, target] (transient, one modifier per relic and
+attribute, so recasting refreshes), `teleport` [to: `point` / `target` / `behind`], `recall`
+[seconds] (first firing anchors, next returns). `target` is `target` (default), `self`, `allies` or `point`. Shares are of the
 relic's damage; seconds shrink to 40% on channel and toggle pulses. Unknown types load but do
 nothing, so newer packs still load on older versions.
 

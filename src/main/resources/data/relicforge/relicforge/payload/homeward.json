@@ -1,0 +1,9 @@
+{
+  "order": 133,
+  "weight": 3,
+  "provides": ["mobility"],
+  "excludes": ["channel", "realm", "toggle"],
+  "effects": [
+    {"type": "recall", "seconds": 30, "target": "self"}
+  ]
+}

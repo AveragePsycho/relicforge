@@ -194,7 +194,7 @@ public final class TerrainSpikes {
      * Shows the vanilla crack overlay on a temporary conjured block over its last
      * {@link ConjureMotion#CRACK_TICKS}, deepening to the moment it melts at {@code melt} ticks from now.
      */
-    private static void crack(ServerLevel level, BlockPos pos, BlockState state, int melt) {
+    static void crack(ServerLevel level, BlockPos pos, BlockState state, int melt) {
         if (melt <= ConjureMotion.CRACK_TICKS) return; // too short-lived to bother
         int start = melt - ConjureMotion.CRACK_TICKS;
         int every = 6;

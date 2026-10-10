@@ -818,7 +818,85 @@ public final class PowerExplainer {
             case "nullify" -> Key.of("effect.nullify", num(e.num("radius", 4)), secs(e.num("seconds", 5) * 20));
             case "chain" -> Key.of("effect.chain", String.valueOf(com.jams.relicforge.core.control.ChainRules.chains(e.integer("count", 2),
                     g.rarity().ordinal())), secs(e.num("seconds", 6) * 20));
+            // rf204: the world primitives.
+            case "summon" -> {
+                int count = Math.max(1, Math.min(6, e.integer("count", 1)));
+                String id = e.str("entity", "minecraft:wolf");
+                if (id.equals("minecraft:lightning_bolt")) yield Key.of(t.equals("self") ? "effect.summon.lightning.self" : "effect.summon.lightning",
+                        String.valueOf(count));
+                if (Primitives.NOT_CREATURES.contains(id)) yield Key.of(t.equals("self") ? "effect.summon.thing.self" : "effect.summon.thing",
+                        entityName(id), String.valueOf(count));
+                Key base = Key.of(t.equals("self") ? "effect.summon.self" : "effect.summon", entityName(e.str("entity", "minecraft:wolf")),
+                        String.valueOf(count), secs(Primitives.seconds(e, 20, sus) * 20));
+                yield Boolean.TRUE.equals(e.params().get("taunt")) || e.num("taunt", 0) > 0 ? Key.of("effect.summon.taunt", base) : base;
+            }
+            case "set_block" -> {
+                List<String> replace = Conditions.words(e.params().get("replace"));
+                Key where = Key.of(t.equals("self") ? "where.self" : "where.point");
+                Object block = blockName(e.str("block", "element"));
+                Key shape = shapePhrase(e);
+                String dur = secs(Primitives.seconds(e, 10, sus) * 20);
+                yield replace.isEmpty() || replace.equals(List.of("air"))
+                        ? Key.of("effect.set_block", shape, block, where, dur)
+                        : Key.of("effect.set_block.over", either(replace, PowerExplainer::replaceName), block, shape, where, dur);
+            }
+            case "attribute" -> {
+                double amount = e.num("amount", 0);
+                String op = e.str("operation", "add");
+                String size = op.equals("add") ? (amount >= 0 ? "+" : "") + num(amount) : (amount >= 0 ? "+" : "-") + pct(Math.abs(amount)) + "%";
+                Object name = attributeName(e.str("attribute", "minecraft:generic.armor"));
+                String dur = secs(Primitives.seconds(e, 10, sus) * 20);
+                yield switch (t) {
+                    case "self" -> Key.of("effect.attribute.self", size, name, dur);
+                    case "allies" -> Key.of("effect.attribute.allies", allies, size, name, dur);
+                    default -> Key.of("effect.attribute", size, name, dur);
+                };
+            }
+            case "teleport" -> Key.of("effect.teleport." + (Primitives.TELEPORT_TO.contains(e.str("to", "point")) ? e.str("to", "point") : "point"));
+            case "recall" -> Key.of("effect.recall", secs(Primitives.seconds(e, 30, sus) * 20));
             default -> Key.of("effect.unknown", new Literal(e.type()));
+        };
+    }
+
+    /** A creature type by its own name ("Wolf"), from the game's lang. */
+    private static Object entityName(String id) {
+        String[] p = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
+        return new Key("entity." + p[0] + "." + p[1].replace('/', '.'));
+    }
+
+    /** What set_block lays: the relic's own masonry or crystal, or a block by its own name. */
+    private static Object blockName(String id) {
+        if (id.equals("element") || id.equals("crystal")) return Key.of("block_kind." + id);
+        String[] p = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
+        return new Key("block." + p[0] + "." + p[1].replace('/', '.'));
+    }
+
+    private static Object replaceName(String w) {
+        if (Primitives.REPLACE_WORDS.contains(w)) return Key.of("replace." + w);
+        if (w.startsWith("#")) return Key.of("word.block_tag", new Literal(humane(w.substring(1))));
+        return blockName(w);
+    }
+
+    /** Vanilla attributes by the game's own name ("Armor"); modded ones by their id, in words. */
+    private static Object attributeName(String id) {
+        String[] p = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
+        if (p[0].equals("minecraft")) return new Key("attribute.name." + p[1]);
+        return new Literal(humane(p[1]).replace('.', ' '));
+    }
+
+    private static Key shapePhrase(EffectSpec e) {
+        String shape = e.str("shape", "spot");
+        double r = Math.min(com.jams.relicforge.core.compose.BlockShapes.MAX_RADIUS, Math.max(0.5, e.num("radius", 2)));
+        int w = Math.max(1, Math.min(com.jams.relicforge.core.compose.BlockShapes.MAX_WIDTH, e.integer("width", 5)));
+        int h = Math.max(1, Math.min(com.jams.relicforge.core.compose.BlockShapes.MAX_HEIGHT, e.integer("height", 3)));
+        String across = String.valueOf((int) Math.round(r * 2 + 1));
+        return switch (shape) {
+            case "pillar" -> Key.of("shape.pillar", String.valueOf(h));
+            case "wall" -> Key.of("shape.wall", String.valueOf(w), String.valueOf(h));
+            case "floor" -> Key.of("shape.floor", across);
+            case "ring" -> Key.of("shape.ring", across, String.valueOf(h));
+            case "dome" -> Key.of("shape.dome", across);
+            default -> Key.of("shape.spot");
         };
     }
 

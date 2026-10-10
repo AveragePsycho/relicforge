@@ -51,7 +51,10 @@ class ExplainAndDemoTest {
     /** Key arguments must exist with the right argument count, all the way down (vanilla effect names excepted). */
     private static void checkArg(Object arg, Map<String, String> lang) {
         if (!(arg instanceof PowerExplainer.Key k)) return;
-        if (k.key().startsWith("effect.minecraft.")) return;
+        // Vanilla's own names (status effects, and since rf204 creatures, blocks and attributes) come from the game's lang.
+        for (String vanilla : List.of("effect.minecraft.", "entity.minecraft.", "block.minecraft.", "attribute.name.")) {
+            if (k.key().startsWith(vanilla)) return;
+        }
         String template = lang.get(k.key());
         assertTrue(template != null, "missing lang " + k.key());
         assertEquals(k.args().size(), placeholders(template), k.key() + " argument count");

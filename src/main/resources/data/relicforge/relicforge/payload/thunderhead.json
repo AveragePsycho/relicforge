@@ -1,0 +1,10 @@
+{
+  "order": 125,
+  "weight": 3,
+  "provides": ["damage", "exotic"],
+  "requires_any": ["area", "ground", "missile", "projectile", "zone"],
+  "excludes": ["centered", "self_only", "toggle"],
+  "effects": [
+    {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 1, "target": "point"}
+  ]
+}

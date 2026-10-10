@@ -1,0 +1,10 @@
+{
+  "order": 132,
+  "weight": 3,
+  "provides": ["exotic", "mobility"],
+  "requires_any": ["chain", "missile", "projectile", "touch"],
+  "excludes": ["area", "centered", "channel", "multi", "self_only", "toggle", "zone"],
+  "effects": [
+    {"type": "teleport", "to": "behind"}
+  ]
+}

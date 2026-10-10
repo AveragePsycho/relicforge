@@ -131,9 +131,47 @@ public final class AxisJson {
         if (fx.type().equals("mob_effect") && !ID.matcher(fx.str("effect", "")).matches()) {
             return "bad status effect id \"" + fx.str("effect", "") + "\" (ids are lower case, like minecraft:slowness)";
         }
+        String world = worldProblem(fx);
+        if (world != null) return world;
         for (EffectSpec child : fx.children()) {
             String p = problem(child);
             if (p != null) return p;
+        }
+        return null;
+    }
+
+    /** The rf204 world primitives: ids that look like ids, shapes and words that exist. */
+    private static String worldProblem(EffectSpec fx) {
+        switch (fx.type()) {
+            case "summon" -> {
+                if (!ID.matcher(fx.str("entity", "")).matches()) return "summon needs an \"entity\" id, like minecraft:wolf";
+            }
+            case "set_block" -> {
+                String block = fx.str("block", "element");
+                if (!block.equals("element") && !block.equals("crystal") && !ID.matcher(block).matches()) {
+                    return "set_block's \"block\" is \"element\", \"crystal\" or a block id, not \"" + block + "\"";
+                }
+                String shape = fx.str("shape", "spot");
+                if (!com.jams.relicforge.core.compose.BlockShapes.SHAPES.contains(shape)) return "unknown set_block shape \"" + shape + "\"";
+                for (String w : com.jams.relicforge.core.compose.Conditions.words(fx.params().get("replace"))) {
+                    String bare = w.startsWith("#") ? w.substring(1) : w;
+                    if (!com.jams.relicforge.core.compose.Primitives.REPLACE_WORDS.contains(w) && !ID.matcher(bare).matches()) {
+                        return "set_block can't replace \"" + w + "\" (air, water, lava, fluid, or block ids and #tags)";
+                    }
+                }
+            }
+            case "attribute" -> {
+                if (!ID.matcher(fx.str("attribute", "")).matches()) return "attribute needs an \"attribute\" id, like minecraft:generic.armor";
+                if (!com.jams.relicforge.core.compose.Primitives.ATTRIBUTE_OPERATIONS.contains(fx.str("operation", "add"))) {
+                    return "attribute's \"operation\" is add, multiply or multiply_total";
+                }
+            }
+            case "teleport" -> {
+                if (!com.jams.relicforge.core.compose.Primitives.TELEPORT_TO.contains(fx.str("to", "point"))) {
+                    return "teleport's \"to\" is point, target or behind";
+                }
+            }
+            default -> {}
         }
         return null;
     }
