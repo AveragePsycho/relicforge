@@ -502,7 +502,21 @@ public final class Tenders {
         BlockPos p = event.getPos();
         Hives.Hive h = Hives.of(level).at(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
         if (h != null && !h.works.isEmpty()) notice(level, h, event.getPlayer());
+        // A shelf of the Index broken open (rf216): some of what it took spills out. (The Index can stand past the
+        // territory's edge, so its nearest Hive.)
+        if (h == null) h = Hives.of(level).nearest(p);
+        if (h != null && !h.hoard.isEmpty() && HiveWorks.shelf(h, p)) {
+            for (int i = 0; i < SHELF_SPILL && !h.hoard.isEmpty(); i++) {
+                ItemStack st = h.hoard.remove(level.getRandom().nextInt(h.hoard.size()));
+                level.addFreshEntity(new ItemEntity(level, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, st));
+            }
+            Hives.of(level).setDirty();
+            level.playSound(null, p, SoundEvents.SCULK_CATALYST_BREAK, SoundSource.HOSTILE, 1, 0.7f);
+        }
     }
+
+    /** Stacks a broken Index shelf spills (rf216). */
+    static final int SHELF_SPILL = 3;
 
     // --- salvage ------------------------------------------------------------------------------------------------
 
@@ -780,9 +794,16 @@ public final class Tenders {
 
     private static void delivering(ServerLevel level, Hives.Hive h, BlightTender t, Task task) {
         double near = HivePlan.apexApron(HiveWorks.plan(h).order(), HiveWorks.plan(h).proportion()) + 1.5;
-        Vec3 c = Vec3.atBottomCenterOf(h.heart);
+        BlockPos to = h.heart;
+        // Things taken go to the Index while it stands (rf216), to its court; remains still go to the Heart.
+        BlockPos court = t.remains.isEmpty() ? HiveWorks.indexCourt(h) : null;
+        if (court != null) {
+            to = court;
+            near = 4.5;
+        }
+        Vec3 c = Vec3.atBottomCenterOf(to);
         if (t.position().subtract(c).horizontalDistanceSqr() > near * near || Math.abs(t.getY() - c.y) > 10) {
-            go(t, h.heart, 1.0);
+            go(t, to, 1.0);
             if (t.stuck > 400) {
                 drop(level, t);
                 done(t);

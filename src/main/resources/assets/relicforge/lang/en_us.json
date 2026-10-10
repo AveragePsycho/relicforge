@@ -3311,6 +3311,7 @@
   "block.relicforge.blight_shield": "Blight Shield Membrane",
   "entity.relicforge.blight_sentry": "Blight Sentry",
   "entity.relicforge.blight_shard": "Blight Shard",
+  "entity.relicforge.blight_flow": "Blight Pulse",
   "entity.relicforge.blight_filament": "Blight Filament",
   "effect.relicforge.blight_static": "Static",
   "blight.relicforge.heart_ward_pylons": "The Heart is warded: %s of its Ward's pylons still stand",

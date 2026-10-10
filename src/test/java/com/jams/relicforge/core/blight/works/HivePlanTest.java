@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -106,7 +107,8 @@ class HivePlanTest {
         for (long seed = 0; seed < 40; seed++) {
             HivePlan.Plan p = HivePlan.plan(seed);
             Shape apex = HivePlan.apex(p, 0);
-            for (HivePlan.Kind k : List.of(HivePlan.Kind.SIPHON, HivePlan.Kind.FOUNDRY)) {
+            for (HivePlan.Kind k : HivePlan.Kind.values()) {
+                if (k == HivePlan.Kind.APEX) continue;
                 HivePlan.Site s = p.site(k);
                 int y = (int) (seed % 7) - 3;
                 List<int[]> c = HiveLayout.conduit(p, s, y);
@@ -145,12 +147,92 @@ class HivePlanTest {
     }
 
     @Test
+    void everyWorkStandsClearOfTheOthers() {
+        // rf216: six Works, none on another's ground, for every symmetry.
+        for (long seed = 0; seed < 60; seed++) {
+            HivePlan.Plan p = HivePlan.plan(seed);
+            assertEquals(HivePlan.Kind.values().length, p.sites().size());
+            for (HivePlan.Site a : p.sites())
+                for (HivePlan.Site b : p.sites()) {
+                    if (a == b) continue;
+                    double d = Math.hypot(a.x() - b.x(), a.z() - b.z());
+                    assertTrue(d >= Shape.reach(p.order(), a.radius()) + Shape.reach(p.order(), b.radius()) + 3,
+                            a.kind() + " on " + b.kind() + ", seed " + seed);
+                }
+        }
+    }
+
+    @Test
+    void theRefineryIndexAndMastHaveTheirParts() {
+        for (long seed = 0; seed < 12; seed++) {
+            HivePlan.Plan p = HivePlan.plan(seed);
+            Shape re = HivePlan.refinery(p);
+            assertEquals(Part.ROTOR, re.at(0, 4, 0), "agitator, seed " + seed);
+            assertTrue(re.cells().stream().anyMatch(c -> c.part() == Part.MEMBRANE));
+            assertEquals(Part.LENS, re.at(0, HivePlan.TANK_TOP + 2, 0));
+            Shape ix = HivePlan.index(p, 0);
+            long shelves = ix.cells().stream().filter(c -> HivePlan.shelf(ix, c.x(), c.y(), c.z())).count();
+            assertTrue(shelves >= 20, "shelves " + shelves + ", seed " + seed);
+            assertEquals(Part.LENS, ix.at(0, 4, 0));
+            Shape ma = HivePlan.mast(p);
+            int top = HivePlan.mastHeight(p);
+            assertEquals(Part.PIPE, ma.at(0, top / 2, 0));
+            assertEquals(Part.LENS, ma.at(0, top + 5, 0));
+            assertTrue(ma.cells().stream().filter(c -> c.part() == Part.TURRET).count() >= 2, "turrets, seed " + seed);
+        }
+    }
+
+    @Test
+    void theIndexHasAWayIn() {
+        // A walk from outside its walls reaches the court at its floor (y 1 and 2 clear), through its gate.
+        for (long seed = 0; seed < 20; seed++) {
+            HivePlan.Plan p = HivePlan.plan(seed);
+            Shape ix = HivePlan.index(p, 0.3);
+            int lim = HivePlan.siteRadius(HivePlan.Kind.INDEX, p.order(), p.proportion()) + 2;
+            java.util.Set<Long> seen = new java.util.HashSet<>();
+            java.util.ArrayDeque<int[]> todo = new java.util.ArrayDeque<>();
+            todo.add(new int[]{lim * 2, 0});
+            boolean court = false;
+            while (!todo.isEmpty() && !court) {
+                int[] c = todo.poll();
+                if (Math.abs(c[0]) > lim * 2 || Math.abs(c[1]) > lim * 2 || !seen.add(Shape.key(c[0], 0, c[1]))) continue;
+                Part a = ix.at(c[0], 1, c[1]), b = ix.at(c[0], 2, c[1]);
+                if ((a != null && a.built) || (b != null && b.built)) continue;
+                if (Shape.poly(c[0], c[1], p.order(), p.turn()) < 2) court = true;
+                todo.add(new int[]{c[0] + 1, c[1]});
+                todo.add(new int[]{c[0] - 1, c[1]});
+                todo.add(new int[]{c[0], c[1] + 1});
+                todo.add(new int[]{c[0], c[1] - 1});
+            }
+            assertTrue(court, "no way in, seed " + seed);
+        }
+    }
+
+    @Test
+    void pulsesRunAlongTheirPath() {
+        int[] xs = {0, 1, 1}, ys = {0, 0, 1}, zs = {0, 0, 0};
+        assertArrayEquals(new double[]{0.5, 0.5, 0.5}, Flow.at(xs, ys, zs, 0), 1e-9);
+        assertArrayEquals(new double[]{1.0, 0.5, 0.5}, Flow.at(xs, ys, zs, 0.5), 1e-9);
+        assertArrayEquals(new double[]{1.5, 1.5, 0.5}, Flow.at(xs, ys, zs, 9), 1e-9);
+        assertArrayEquals(new double[]{0, 1, 0}, Flow.heading(xs, ys, zs, 1.2), 1e-9);
+        assertFalse(Flow.body(new double[]{0, 1, 0}, 0).isEmpty());
+        assertTrue(HivePlan.inward(HivePlan.Kind.SIPHON) && !HivePlan.inward(HivePlan.Kind.MAST));
+    }
+
+    @Test
     void worksStartInOrderAndPrintingIsCapped() {
-        assertTrue(HivePlan.mayStart(HivePlan.Kind.APEX, false, false, 0));
-        assertFalse(HivePlan.mayStart(HivePlan.Kind.SIPHON, false, false, 100));
-        assertTrue(HivePlan.mayStart(HivePlan.Kind.SIPHON, true, false, 0));
-        assertFalse(HivePlan.mayStart(HivePlan.Kind.FOUNDRY, true, true, HivePlan.FOUNDRY_FOOD - 1));
-        assertTrue(HivePlan.mayStart(HivePlan.Kind.FOUNDRY, true, true, HivePlan.FOUNDRY_FOOD));
+        java.util.function.Predicate<HivePlan.Kind> none = k -> false, apex = k -> k == HivePlan.Kind.APEX, all = k -> true;
+        assertTrue(HivePlan.mayStart(HivePlan.Kind.APEX, none, 0));
+        assertFalse(HivePlan.mayStart(HivePlan.Kind.SIPHON, none, 100));
+        assertTrue(HivePlan.mayStart(HivePlan.Kind.SIPHON, apex, 0));
+        assertFalse(HivePlan.mayStart(HivePlan.Kind.FOUNDRY, all, HivePlan.FOUNDRY_FOOD - 1));
+        assertTrue(HivePlan.mayStart(HivePlan.Kind.FOUNDRY, all, HivePlan.FOUNDRY_FOOD));
+        // rf216: each later Work waits on the one before it and its food.
+        assertFalse(HivePlan.mayStart(HivePlan.Kind.REFINERY, k -> k != HivePlan.Kind.FOUNDRY, 100));
+        assertFalse(HivePlan.mayStart(HivePlan.Kind.INDEX, all, HivePlan.INDEX_FOOD - 1));
+        assertTrue(HivePlan.mayStart(HivePlan.Kind.MAST, all, HivePlan.MAST_FOOD));
+        assertEquals(1, HivePlan.buildPace(false, false));
+        assertTrue(HivePlan.buildPace(true, true) > 1 && HivePlan.buildPace(true, false) < 1);
         assertEquals(6, HivePlan.printCap(0));
         assertEquals(20, HivePlan.printCap(1000));
         // The Apex regrows only when its shape would change.

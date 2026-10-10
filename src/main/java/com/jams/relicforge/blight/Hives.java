@@ -124,8 +124,10 @@ public final class Hives extends SavedData {
             return HiveGrowth.strain(start, now - born, food);
         }
 
+        /** Its territory's radius: by what it has eaten, and further while its Mast stands (rf216). */
         public int radius() {
-            return HiveGrowth.radius(food);
+            return HiveGrowth.radius(food) + (HiveWorks.ready(this, com.jams.relicforge.core.blight.works.HivePlan.Kind.MAST)
+                    ? com.jams.relicforge.core.blight.works.HivePlan.MAST_REACH : 0);
         }
 
         public int food() {
@@ -134,6 +136,11 @@ public final class Hives extends SavedData {
 
         public List<String> eaten() {
             return List.copyOf(eaten);
+        }
+
+        /** What it remembers having eaten (what its Amalgams wear): nothing while its Index is broken (rf216). */
+        public List<String> remembered() {
+            return HiveWorks.indexDown(this) ? List.of() : eaten();
         }
 
         void ate(String type) {
@@ -594,7 +601,10 @@ public final class Hives extends SavedData {
         }
         // Their defences (rf214), every tick while someone is near.
         for (Hive h : List.copyOf(hs.hives)) {
-            if (level.isLoaded(h.heart) && BlightLoad.watched(level, h.heart)) Defences.tick(level, h, now);
+            if (level.isLoaded(h.heart) && BlightLoad.watched(level, h.heart)) {
+                Defences.tick(level, h, now);
+                Flows.tick(level, h, now);
+            }
         }
         if (now % HiveGrowth.SEED_EVERY == 0) seed(level, hs);
     }

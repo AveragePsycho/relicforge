@@ -100,6 +100,7 @@ public class PlanDump {
         java.util.function.IntBinaryOperator ground = (x, z) -> land(x, z) - h0;
         for (HivePlan.Site s : p.sites()) {
             int oy = HiveLayout.terraceY(p, s, ground);
+            out.println("# site " + s.kind() + " " + s.x() + " " + oy + " " + s.z()); // rf216: where each Work stands
             for (Shape.Cell c : HiveLayout.shape(p, s.kind(), strain).cells()) {
                 int x = s.x() + c.x(), y = oy + c.y(), z = s.z() + c.z();
                 long k = Shape.key(x, y, z);

@@ -178,6 +178,7 @@ public final class Convergences extends SavedData {
         List<HegemonSpawn.HiveAt> out = new ArrayList<>();
         for (Hives.Hive h : Hives.of(level).all()) {
             if (feeding(level, h.id)) continue;
+            if (HiveWorks.mastDown(h)) continue; // its Mast broken, it can't reach out (rf216)
             out.add(new HegemonSpawn.HiveAt(h.id, h.heart.getX(), h.heart.getZ(), h.food(), h.strain(now)));
         }
         return out;
@@ -305,7 +306,8 @@ public final class Convergences extends SavedData {
         for (int i = 0; i < n; i++) {
             if (hs.byId(c.hives[i]) == null) continue;
             BlockPos h = c.hearts.get(i);
-            V3 a = new V3(h.getX() + 0.5, h.getY() + 1.5, h.getZ() + 0.5);
+            BlockPos mast = HiveWorks.mastTop(hs.byId(c.hives[i])); // from its Mast's lens while it stands (rf216)
+            V3 a = mast != null ? new V3(mast.getX() + 0.5, mast.getY() + 0.5, mast.getZ() + 0.5) : new V3(h.getX() + 0.5, h.getY() + 1.5, h.getZ() + 0.5);
             V3 b;
             if (toSpire && crown != null) b = crown;
             else {

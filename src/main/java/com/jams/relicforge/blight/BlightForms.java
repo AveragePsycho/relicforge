@@ -164,7 +164,7 @@ public final class BlightForms {
      */
     static List<String> eaten(ServerLevel level, Mob mob, long hive) {
         Hives.Hive h = Hives.of(level).byId(hive);
-        if (h != null && !h.eaten().isEmpty()) return h.eaten();
+        if (h != null && !h.remembered().isEmpty()) return h.remembered(); // forgotten while its Index is broken (rf216)
         LinkedHashSet<String> near = new LinkedHashSet<>();
         for (Mob m : level.getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(24), m -> m != mob && Blight.canTake(m) && !(m instanceof Facsimile))) {
             near.add(EntityType.getKey(m.getType()).toString());

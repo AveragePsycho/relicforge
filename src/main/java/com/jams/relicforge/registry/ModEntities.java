@@ -131,6 +131,16 @@ public final class ModEntities {
                     .updateInterval(20)
                     .build(RelicForge.id("blight_shard").toString()));
 
+    /** A pulse along a conduit (rf216): a collar of light sliding along the pipe, now and then with a block in it. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightFlow>> BLIGHT_FLOW = ENTITIES.register("blight_flow",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BlightFlow>of(com.jams.relicforge.entity.BlightFlow::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .noSave()
+                    .fireImmune()
+                    .clientTrackingRange(6)
+                    .updateInterval(40)
+                    .build(RelicForge.id("blight_flow").toString()));
+
     /** A tether post's filament (rf214): roots whoever it holds until its knot is struck. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightFilament>> BLIGHT_FILAMENT = ENTITIES.register("blight_filament",
             () -> EntityType.Builder.<com.jams.relicforge.entity.BlightFilament>of(com.jams.relicforge.entity.BlightFilament::new, MobCategory.MISC)

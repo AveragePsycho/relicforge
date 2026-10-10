@@ -31,6 +31,9 @@ public class TenderDump {
             boxes(out, "D:turret head, idle", com.jams.relicforge.core.blight.works.Defence.turretHead(-0.15, 0));
             boxes(out, "D:turret head, charging", com.jams.relicforge.core.blight.works.Defence.turretHead(0.35, 0.8));
             boxes(out, "D:mortar shard", com.jams.relicforge.core.blight.works.Defence.shard(0.6));
+            // rf216: a conduit pulse, heading along x and climbing.
+            boxes(out, "D:conduit pulse", com.jams.relicforge.core.blight.works.Flow.body(new double[]{1, 0, 0}, 0.5));
+            boxes(out, "D:pulse climbing", com.jams.relicforge.core.blight.works.Flow.body(new double[]{0, 1, 0}, 0));
         }
     }
 

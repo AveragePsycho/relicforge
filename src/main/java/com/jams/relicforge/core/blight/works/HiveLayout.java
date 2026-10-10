@@ -23,6 +23,12 @@ public final class HiveLayout {
                 HivePlan.Site s = p.site(k);
                 yield HivePlan.foundry(p, Math.atan2(-s.z(), -s.x()));
             }
+            case REFINERY -> HivePlan.refinery(p);
+            case INDEX -> {
+                HivePlan.Site s = p.site(k);
+                yield HivePlan.index(p, Math.atan2(-s.z(), -s.x()));
+            }
+            case MAST -> HivePlan.mast(p);
         };
     }
 

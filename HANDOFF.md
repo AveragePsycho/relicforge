@@ -4692,3 +4692,28 @@ sentries are constructs; the Ward must fall before the Heart, and a seeing Crown
   `HivePlanTest.conduitsPlugIntoTheApexAndTheirWork`. Existing Hives fill the new cells in as repairs.
 - Preview (`tools/blight_works_preview/hive_render.py`) links pipes and struts the same way. Pictures: blight/works/rf215/.
 - Not playtested.
+
+## rf216: Blight Works step 5 (Refinery, Index, Mast, conduit pulses)
+
+Design: /mnt/project-files/blight/blight-works-design.md section 3 (answers 26A-48A). Not playtested.
+
+- **Plan** (`HivePlan`): `Kind` gains REFINERY, INDEX, MAST, built in that order after the Foundry
+  (`mayStart(kind, stood, food)`: food 12, 16, 20). New sites go on the spokes left, then between spokes, as far out
+  as needed to stand clear (`siteRadius` per kind). Siphon and Foundry keep their old places.
+- **Shapes**: `refinery` (membrane tank, rotor agitator, vent stacks), `index` (glyph cloister, comb shelves, arcade,
+  court with membrane cases; gate beside the conduit's face), `mast` (open truss column with a conduit core, legs,
+  lens crown, turrets on prongs).
+- **Jobs** (`HiveWorks`): the Refinery doubles the builder's pace while it stands, a quarter once broken
+  (`buildPace`); the Mast adds `MAST_REACH` (24) to the territory (`Hive.radius`), starts Convergence filaments from
+  its lens, and a broken Mast keeps its Hive out of Convergences; the Index is where Porters take what they carry
+  (`indexCourt`), breaking a shelf spills 3 stacks of the hoard (`Tenders.onBreak`), and while it is broken the Hive
+  forgets what it ate (`Hive.remembered`, used for Amalgam parts).
+- **Conduits**: a cut pipe (seen by the sweep once a Work has stood) sets `Work.cut`: no job, its defences dark
+  (`parts` skips it), shown as "(conduit cut)" in `/relicforge blight hives`. Menders mend it as usual.
+- **Pulses**: `blight/Flows` sends `BlightFlow` entities along each standing Work's conduit (core `Flow`: path maths
+  and the collar body) in the way it flows (in from Siphon and Refinery, out to the rest); some carry a block. They
+  fizzle at a cut. Only near players, not saved. `client/blight/FlowRenderer`.
+- `/relicforge blight works all` feeds the Hive enough for every Work, then builds them.
+- Pictures: blight/works/rf216/. Previews: PlanDump writes `# site` lines; `tools/blight_works_preview/works5_render.py`
+  renders the three new Works close up; the pulse bodies are on the tender_preview defences sheet.
+- Left for step 6: specimens in the Index's cases, Works reacting to players, taking player blocks.
