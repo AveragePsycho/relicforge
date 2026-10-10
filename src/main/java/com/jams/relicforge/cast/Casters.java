@@ -79,6 +79,8 @@ public final class Casters {
         if (caster instanceof Player) return false;
         if (caster.isAlliedTo(other)) return true;
         if (caster instanceof OwnableEntity owned && owned.getOwner() == other) return true;
+        // A mob's summons (rf204) and the mob that summoned them leave each other alone.
+        if (com.jams.relicforge.effect.Summons.serves(other, caster) || com.jams.relicforge.effect.Summons.serves(caster, other)) return true;
         if (caster instanceof Enemy && other instanceof Enemy) {
             boolean feuding = (other instanceof Mob m && m.getTarget() == caster)
                     || (caster instanceof Mob c && c.getTarget() == other);

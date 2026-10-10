@@ -1,5 +1,5 @@
 {
-  "order": 195,
+  "order": 205,
   "weight": 6,
   "requires_any": ["placeable", "placed", "throwable"]
 }

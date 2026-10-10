@@ -1,0 +1,9 @@
+{
+  "order": 130,
+  "weight": 3,
+  "provides": ["buff"],
+  "effects": [
+    {"type": "attribute", "attribute": "forge:entity_reach", "amount": 2, "seconds": 15, "target": "self"},
+    {"type": "attribute", "attribute": "forge:block_reach", "amount": 2, "seconds": 15, "target": "self"}
+  ]
+}

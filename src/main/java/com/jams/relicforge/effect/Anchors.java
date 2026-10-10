@@ -1,0 +1,151 @@
+package com.jams.relicforge.effect;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.Movement;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.relic.RelicGenome;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The movement primitives of rf204: {@code teleport} (to where a power landed, beside the creature it
+ * hit, or behind it) and {@code recall} (the first firing leaves an anchor, the next brings the caster
+ * back to it). Each moves the caster once per firing, however many creatures the power hits, and only
+ * to a spot their body fits.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class Anchors {
+    private Anchors() {}
+
+    /** How far behind (or before) a creature a teleport lands. */
+    static final double BESIDE = 1.4;
+    /** How often an anchor shimmers while it waits. */
+    static final int SHIMMER_EVERY = 10;
+
+    private record Key(UUID caster, long relic) {}
+
+    private record Anchor(ResourceKey<Level> dimension, Vec3 at, float yRot, float xRot, long until) {}
+
+    private static final Map<Key, Anchor> ANCHORS = new HashMap<>();
+    private static final Map<UUID, Long> MOVED = new HashMap<>();
+
+    /** Whether the caster already moved on this firing (a power that hits five creatures moves you once). */
+    private static boolean movedThisTick(LivingEntity caster) {
+        long now = caster.level().getGameTime();
+        if (MOVED.size() > 256) MOVED.values().removeIf(t -> t < now); // only this tick matters
+        Long last = MOVED.put(caster.getUUID(), now);
+        return last != null && last == now;
+    }
+
+    // --- teleport ---------------------------------------------------------------------------------
+
+    public static void teleport(CastContext ctx, String to, @Nullable LivingEntity target, Vec3 point) {
+        LivingEntity caster = ctx.caster();
+        if (ctx.fromAfar()) return;
+        Vec3 dest;
+        float yRot = caster.getYRot(), xRot = caster.getXRot();
+        switch (to) {
+            case "target", "behind" -> {
+                if (target == null || target == caster || target.level() != caster.level()) return;
+                Vec3 back = Vec3.directionFromRotation(0, target.yBodyRot).scale(-1);
+                Vec3 toward = caster.position().subtract(target.position()).multiply(1, 0, 1);
+                Vec3 side = to.equals("behind") ? back : toward.lengthSqr() < 1e-4 ? back : toward.normalize();
+                dest = target.position().add(side.scale(BESIDE + target.getBbWidth() / 2));
+                Vec3 face = target.position().subtract(dest);
+                yRot = (float) Math.toDegrees(Math.atan2(-face.x, face.z));
+            }
+            default -> dest = point;
+        }
+        Vec3 fit = fit(ctx.level(), caster, dest);
+        if (fit == null || movedThisTick(caster)) return;
+        Vec3 from = caster.position();
+        caster.stopRiding();
+        Movement.place(caster, ctx.level(), fit, yRot, xRot);
+        Visuals.blink(ctx, from, fit, 0.6);
+        RelicSounds.play(ctx.level(), from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.3f);
+        RelicSounds.play(ctx.level(), fit.x, fit.y, fit.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 0.9f);
+    }
+
+    /** A spot near {@code at} the caster's body fits, trying a little higher and lower; null for none. */
+    @Nullable
+    static Vec3 fit(ServerLevel level, LivingEntity e, Vec3 at) {
+        for (double dy : new double[]{0, 0.5, 1.0, -0.5, 1.5, -1.0}) {
+            for (double[] d : new double[][]{{0, 0}, {0.6, 0}, {-0.6, 0}, {0, 0.6}, {0, -0.6}}) {
+                Vec3 feet = at.add(d[0], dy, d[1]);
+                if (level.noCollision(e, e.getBoundingBox().move(feet.subtract(e.position())))) return feet;
+            }
+        }
+        return null;
+    }
+
+    // --- recall -----------------------------------------------------------------------------------
+
+    public static void recall(CastContext ctx, int ticks) {
+        LivingEntity caster = ctx.caster();
+        if (ctx.fromAfar() || movedThisTick(caster)) return;
+        ServerLevel level = ctx.level();
+        Key key = new Key(caster.getUUID(), ctx.genome().seed());
+        Anchor a = ANCHORS.get(key);
+        long now = level.getGameTime();
+        if (a != null && now < a.until && a.dimension == level.dimension()) {
+            ANCHORS.remove(key);
+            Vec3 fit = fit(level, caster, a.at);
+            if (fit == null) return;
+            Vec3 from = caster.position();
+            caster.stopRiding();
+            Movement.place(caster, level, fit, a.yRot, a.xRot);
+            Visuals.blink(ctx, from, fit, 1.0);
+            Visuals.summon(level, ctx.genome(), fit.add(0, 1, 0), true);
+            RelicSounds.play(level, from.x, from.y, from.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.8f);
+            RelicSounds.play(level, fit.x, fit.y, fit.z, SoundEvents.RESPAWN_ANCHOR_DEPLETE.get(), SoundSource.PLAYERS, 0.7f, 1.4f);
+            return;
+        }
+        Anchor set = new Anchor(level.dimension(), caster.position(), caster.getYRot(), caster.getXRot(), now + Math.max(20, ticks));
+        ANCHORS.put(key, set);
+        Visuals.summon(level, ctx.genome(), set.at.add(0, 0.2, 0), true);
+        RelicSounds.play(level, set.at.x, set.at.y, set.at.z, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.PLAYERS, 0.6f, 1.5f);
+        shimmer(level, ctx.genome(), key, set);
+    }
+
+    /** An anchor glimmers where it waits until it's used or runs out. */
+    private static void shimmer(ServerLevel level, RelicGenome genome, Key key, Anchor anchor) {
+        int times = (int) Math.max(1, (anchor.until - level.getGameTime()) / SHIMMER_EVERY);
+        RelicScheduler.repeat(SHIMMER_EVERY, times, SHIMMER_EVERY, i -> {
+            if (ANCHORS.get(key) != anchor) return;
+            if (level.getGameTime() >= anchor.until) {
+                ANCHORS.remove(key);
+                Visuals.summon(level, genome, anchor.at.add(0, 0.2, 0), true);
+                return;
+            }
+            Visuals.summon(level, genome, anchor.at.add(0, 0.2, 0), false);
+        });
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID id = event.getEntity().getUUID();
+        ANCHORS.keySet().removeIf(k -> k.caster.equals(id));
+        MOVED.remove(id);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        ANCHORS.clear();
+        MOVED.clear();
+    }
+}

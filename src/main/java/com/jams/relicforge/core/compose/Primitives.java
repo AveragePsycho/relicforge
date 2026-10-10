@@ -52,6 +52,27 @@ import java.util.Set;
  *   duel          [seconds]                     caster and target are taken into an arena of the relic's own (rolled from
  *                                               its seed and element, core.control.DuelRules) to fight to the death;
  *                                               both come back when seconds run out. Player casters only; bosses refuse
+ * World (rf204; runtime in effect.Summons, effect.LentBlocks, effect.AttributeBuffs, effect.Anchors):
+ *   summon        [entity, count, seconds, target, taunt]   creatures of any type (vanilla or modded) appear where
+ *                                               the power landed ("self": around the caster); living ones are
+ *                                               the caster's for seconds: they follow, fight what the caster
+ *                                               fights, drop nothing and fade when time is up (at most
+ *                                               {@link #MAX_SUMMONS} at once). Others (lightning) just arrive.
+ *                                               taunt: monsters after the caster turn on them
+ *   set_block     [block, shape, radius, width, height, replace, seconds, target]   blocks laid out in a
+ *                                               shape (core.compose.BlockShapes) where the power landed: the
+ *                                               relic's own conjured masonry ("element", the default), its
+ *                                               crystal ("crystal") or any block id; into air (the default)
+ *                                               or over "water", "lava", "fluid" or listed block ids/#tags.
+ *                                               Everything goes back after seconds; real blocks drop nothing
+ *                                               and give back what was there when broken
+ *   attribute     [attribute, amount, operation, seconds, target]   any attribute (vanilla or modded) changed
+ *                                               for seconds: operation "add" (default), "multiply" (of the
+ *                                               base) or "multiply_total"; casting again refreshes it
+ *   teleport      [to]                          the caster moves: "point" (where the power landed, the
+ *                                               default), "target" (beside the creature hit) or "behind" it
+ *   recall        [seconds]                     the first firing leaves an anchor where the caster stands
+ *                                               (for seconds); the next one brings the caster back to it
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -75,7 +96,20 @@ public final class Primitives {
             "heal", "ward", "cleanse", "drain", "restore", "root", "fear", "confuse", "disarm", "vulnerable", "mark", "shred",
             "time_slow", "puppet", "stun", "gravity_well", "swap", "area", "self_damage",
             "add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify", "cast_relic",
-            "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare", "sense");
+            "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare", "sense",
+            "summon", "set_block", "attribute", "teleport", "recall");
+
+    /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
+    public static final int MAX_SUMMONS = 8;
+    /** Where set_block may lay blocks without a list of ids: into air, or over these fluids. */
+    public static final Set<String> REPLACE_WORDS = Set.of("air", "water", "lava", "fluid");
+    /** Vanilla things a summon can bring that aren't creatures: they arrive, but don't follow or fight (explanations say so). */
+    public static final Set<String> NOT_CREATURES = Set.of("minecraft:lightning_bolt", "minecraft:tnt", "minecraft:evoker_fangs",
+            "minecraft:falling_block", "minecraft:fireball", "minecraft:small_fireball", "minecraft:wither_skull", "minecraft:arrow",
+            "minecraft:snowball", "minecraft:firework_rocket", "minecraft:area_effect_cloud", "minecraft:end_crystal",
+            "minecraft:experience_orb", "minecraft:item", "minecraft:boat", "minecraft:minecart", "minecraft:armor_stand");
+    public static final Set<String> TELEPORT_TO = Set.of("point", "target", "behind");
+    public static final Set<String> ATTRIBUTE_OPERATIONS = Set.of("add", "multiply", "multiply_total");
 
     /** Actions about this relic's stacks on the target: they need a target that carries them. */
     public static final Set<String> STACK_ACTIONS = Set.of("add_stacks", "consume_stacks", "cascade", "freeze", "burst", "amplify");

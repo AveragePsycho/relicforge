@@ -1,5 +1,5 @@
 {
-  "order": 205,
+  "order": 215,
   "weight": 10,
   "provides": ["element:earth"],
   "words": ["Faultline", "Quarried", "Bedrock"]

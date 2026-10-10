@@ -1,5 +1,5 @@
 {
-  "order": 160,
+  "order": 170,
   "weight": 12,
   "min_rarity": "mythic",
   "requires_any": ["realm"],

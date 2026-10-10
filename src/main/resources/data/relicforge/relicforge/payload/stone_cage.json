@@ -1,0 +1,18 @@
+{
+  "order": 126,
+  "weight": 3,
+  "provides": ["control", "earthwork"],
+  "requires_any": ["area", "ground", "missile", "projectile", "zone"],
+  "excludes": ["centered", "self_only"],
+  "effects": [
+    {
+      "type": "set_block",
+      "block": "element",
+      "shape": "ring",
+      "radius": 2,
+      "height": 3,
+      "seconds": 6,
+      "target": "point"
+    }
+  ]
+}

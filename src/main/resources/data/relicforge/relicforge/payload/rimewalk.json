@@ -1,0 +1,18 @@
+{
+  "order": 127,
+  "weight": 3,
+  "provides": ["control", "earthwork"],
+  "requires_any": ["area", "ground", "missile", "projectile", "zone"],
+  "excludes": ["centered", "self_only"],
+  "effects": [
+    {
+      "type": "set_block",
+      "block": "minecraft:packed_ice",
+      "shape": "floor",
+      "radius": 3,
+      "replace": ["water"],
+      "seconds": 15,
+      "target": "point"
+    }
+  ]
+}

@@ -4346,3 +4346,28 @@ triggers stay off active relics' motifs; this only widens what a rule's `"if"` c
 - In game to check: ambush "behind" angle, "large" cut-off (height 2.5 / width 1.5: golems, ravagers, endermen),
   skyfall on a jump hit, high_noon indoors under glass.
 - Next gaps: world primitives (spawn, blocks with revert, attributes, recall), elements as data.
+
+## rf204: world primitives (summon, set_block, attribute, teleport, recall)
+
+Gap 3 of relic-powers/power-gaps.md (Jams: "Onto the next gap."). Not playtested. Vocabulary in core.compose.Primitives
+and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
+- `summon` (effect/Summons): any entity type at the landing point or around the caster. Creatures are bound for
+  `seconds` (target goals replaced by OwnersFoe + KeepClose; never hurt owner or allies, LivingAttackEvent guard; no
+  drops or XP; capped at 8 per caster, oldest fades; fade on owner death/logout). Remembered in memory plus a
+  persistent-data marker, so after a restart a summon is cancelled on load. Lightning gets the player as its cause.
+  Players and #forge:bosses refused. Allies/Casters/Targeting treat summons like thralls.
+- `set_block` (effect/BlockWorks + effect/LentBlocks SavedData): shapes from core.compose.BlockShapes, blocks rise in
+  like conjured walls, crack, then crumble back. "element"/"crystal" use DomainService's rampart/crown blocks. Lent
+  blocks: break = no drops + original back; explosions skip them; pistons refuse; popped items cancelled. Refuses
+  block entities, falling blocks, creatures in the way; leaves forced persistent. Real ground needs mayBuild +
+  BreakEvent (mobs: mobGriefing); conjured blocks into air are always allowed.
+- `attribute` (effect/AttributeBuffs): transient modifiers (never saved), UUID per relic+attribute+operation so a
+  recast refreshes; expiry on server tick; health clamped to a lowered max.
+- `teleport` / `recall` (effect/Anchors): once per firing, only to a spot the body fits; recall anchors shimmer.
+- Payloads (weight 3, demos): call_the_pack (2 wolves), thunderhead (lightning), stone_cage (conjured ring round the
+  target), rimewalk (water to packed ice), ironhide (+6 armour, +2 toughness), enfeeble (-30% attack damage),
+  far_grasp (+2 entity and block reach), lightfoot (half gravity, +20% speed), shadow_step (behind the target),
+  homeward (recall). Explanations use vanilla names (entity./block./attribute.name. keys).
+- In game to check: wolves' following and fade, summons reloading after a chunk unload, rimewalk on a river,
+  stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
+- Next gap: elements as data.

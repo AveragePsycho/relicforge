@@ -188,6 +188,17 @@ public final class DemoRelics {
             spec("squall", Rarity.RARE, "chain", p("burst_damage"), mo("squall"), none(), e("lightning")),
             spec("riptide", Rarity.RARE, "bolt", p("burst_damage"), mo("riptide"), none(), e("water")),
             spec("gloom", Rarity.RARE, "bolt", p("burst_damage"), mo("gloom"), none(), e("void")),
+            // --- rf204: the world primitives -------------------------------------------------------
+            spec("call_the_pack", Rarity.RARE, "lobbed_flask", p("burst_damage", "call_the_pack"), none(), none(), e("verdant")),
+            spec("thunderhead", Rarity.RARE, "bolt", p("burst_damage", "thunderhead"), none(), none(), e("lightning")),
+            spec("stone_cage", Rarity.RARE, "bolt", p("burst_damage", "stone_cage"), none(), none(), e("earth")),
+            spec("rimewalk", Rarity.RARE, "lobbed_flask", p("burst_damage", "rimewalk"), none(), none(), e("ice")),
+            spec("ironhide", Rarity.RARE, "bolt", p("burst_damage", "ironhide"), none(), none(), e("earth")),
+            spec("enfeeble", Rarity.RARE, "bolt", p("burst_damage", "enfeeble"), none(), none(), e("necrotic")),
+            spec("far_grasp", Rarity.RARE, "touch", p("burst_damage", "far_grasp"), none(), none(), e("spatial")),
+            spec("lightfoot", Rarity.RARE, "bolt", p("burst_damage", "lightfoot"), none(), none(), e("force")),
+            spec("shadow_step", Rarity.RARE, "bolt", p("burst_damage", "shadow_step"), none(), none(), e("void")),
+            spec("homeward", Rarity.RARE, "bolt", p("burst_damage", "homeward"), none(), none(), e("spatial")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),

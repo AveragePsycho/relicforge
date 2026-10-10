@@ -310,6 +310,24 @@ public final class EffectPrimitives {
             case "flare" -> com.jams.relicforge.effect.Flares.light(ctx, point, ticks(ctx, e, 20));
             // rf109: a navigation sense does nothing on its own; the survey or waymark reads it (nav.Survey).
             case "sense" -> { }
+            // rf204: the world primitives.
+            case "summon" -> com.jams.relicforge.effect.Summons.summon(ctx, e, point, ticks(ctx, e, 20));
+            case "set_block" -> com.jams.relicforge.effect.BlockWorks.lay(ctx, e, point, ticks(ctx, e, 10));
+            case "attribute" -> {
+                int ticks = ticks(ctx, e, 10);
+                boolean any = false;
+                for (LivingEntity r : recipients(ctx, e, target)) {
+                    any |= com.jams.relicforge.effect.AttributeBuffs.apply(r, e.str("attribute", ""), e.num("amount", 0),
+                            e.str("operation", "add"), ticks, ctx.genome().seed());
+                }
+                if (any && (!ctx.sustained() || caster.tickCount % 20 == 0)) {
+                    for (LivingEntity r : recipients(ctx, e, target)) Visuals.burst(ctx, r.getBoundingBox().getCenter(), 6);
+                    com.jams.relicforge.effect.RelicSounds.play(level, caster.getX(), caster.getY(), caster.getZ(),
+                            e.num("amount", 0) >= 0 ? SoundEvents.ARMOR_EQUIP_NETHERITE : SoundEvents.ARMOR_EQUIP_CHAIN, SoundSource.PLAYERS, 0.7f, 1.1f);
+                }
+            }
+            case "teleport" -> com.jams.relicforge.effect.Anchors.teleport(ctx, e.str("to", "point"), target, point);
+            case "recall" -> com.jams.relicforge.effect.Anchors.recall(ctx, ticks(ctx, e, 30));
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }

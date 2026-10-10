@@ -1,0 +1,9 @@
+{
+  "order": 129,
+  "weight": 3,
+  "provides": ["control", "debuff"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "attribute", "attribute": "minecraft:generic.attack_damage", "amount": -0.3, "operation": "multiply_total", "seconds": 8}
+  ]
+}
