@@ -942,6 +942,34 @@ giving `element/wind.json` a weight. Example
      "element": {"like": "psychic", "name": "Light", "color": "#FFF6C8", "damage_type": "scalding",
                  "look": {"body": "twinkle", "decal": "ripple"}, "stack_prefix": "Blinding", "stack_noun": "Glare"}}
 
+**Tweaks** (rf213, core.compose.RelicTweaks). Any entry may carry `tweaks`, a list of number changes to the
+relic it's on: `{"stat": "cooldown", "multiply": 1.5}` or `{"stat": "targets", "add": 1}` (stats: cost,
+cooldown, damage, range, radius, targets, stack_duration, stacks_per_hit, threshold, trigger_cooldown,
+trigger_cost, boon_magnitude, reserve; adds before multiplies; multiply never negative). Every profile
+applies them and the explanation lists them ("Its cooldown is 50% higher."), so a modifier can be nothing but
+tweaks. Built-in modifiers keep their own code. The mod ships `overcharged`, `featherweight` and `broadened`
+this way. Example (`data/mypack/relicforge/modifier/scatter.json`):
+
+    {"weight": 3, "requires_any": ["projectile"],
+     "tweaks": [{"stat": "targets", "add": 1}, {"stat": "damage", "multiply": 0.75}]}
+
+**Boons as data** (rf213, core.role.DataBoons, role.DataBoonService). A boon file (axis `boon`, provides
+`boon` and `boon:<group>`, plus `physical_boon` to be paid in Stamina) with `effects` or `rules` is a whole
+boon, always on while its passive relic is in the Spatial Core:
+- `effects` it keeps up on `self` or `allies`: `attribute`, `resist` and `mob_effect` only, renewed every
+  second without particles or sounds, gone two seconds after the relic comes off;
+- `rules` on `"interval"` only (`"if": {"seconds": N}`), with any primitive; struck, block, landing and the
+  other reactive triggers stay with reactive relics;
+- `"scales": ["amount"]` on an effect or rule action names the numbers that grow with the boon's magnitude;
+- an optional `boon` block: `group` (movement, senses, work, stance), `physical`, `cost` (share of the pool held
+  back at Common, 0 to 0.4, default 0.1; rarer relics hold back less), `base`, `per_tier`, `cap` (magnitude,
+  default 1 growing 0.25 a rank to 2).
+The mod ships `stoneskin`, `sanctuary` and `regrowth` this way. Example (`data/mypack/relicforge/boon/owl_eyes.json`):
+
+    {"weight": 3, "provides": ["boon", "boon:senses"], "words": ["Owl"],
+     "effects": [{"type": "mob_effect", "effect": "minecraft:night_vision", "target": "self"}],
+     "rules": [{"when": "interval", "if": {"seconds": 8}, "do": [{"type": "cleanse", "target": "self"}]}]}
+
 ## Relic bearers (built)
 
 Any mob can carry relics and use them the way a player does.

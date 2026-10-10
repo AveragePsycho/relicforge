@@ -4372,6 +4372,29 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf213: modifiers and boons as rules (tweaks, data boons)
+
+Gap 6 of relic-powers/power-gaps.md (Jams: "Continue with the next step"). Not playtested. Format in DESIGN.md
+("Tweaks", "Boons as data").
+- **AxisEntry** gained `tweaks` (List<ProfileModifier>) and `boon` (Boons.Spec, data boons' numbers); AxisJson
+  reads, writes and validates both (unknown stats, negative multiplies, DataBoons.problem for boon entries).
+- **core.compose.RelicTweaks**: a relic's entries' tweaks as a rule book, merged first in CastProfile.of,
+  EffectProfile.of and RoleProfile.of; PowerExplainer.tweakLines lists them under modifiers.
+- **core.role.Boons**: `get` falls back to data boons (installed with the pool in RelicContent.install, defaulting
+  to the mod's own); `isData`, `dataIds`; `ids()` stays the built-in boons.
+- **core.role.DataBoons**: held kinds (attribute, resist, mob_effect on self/allies), interval-only rules (Jams:
+  reactive triggers stay with reactive relics), `scales`, `held()` (2 s renewals, 13 s for status effects, the
+  `held` flag that EffectPrimitives reads to stay quiet and skip the support buff).
+- **role.DataBoonService** (from BoonService.tick, every second): keeps each data boon's effects up and runs its
+  interval rules through ArtifactRules.runRule (own cooldown per rule key).
+- Content (weight 3-4, demos): modifiers overcharged (+30% damage, +50% cooldown), featherweight (-40% cost, -20%
+  damage), broadened (+40% radius, -20% damage; areas); boons stoneskin (armour and toughness, Stamina),
+  sanctuary (you and allies take 10-20% less damage), regrowth (heals every 4 s).
+- Tests: RulesAsDataTest.
+- In game to check: stoneskin's armour bar coming and going with the relic, sanctuary on a friend, no particle
+  spam from held effects.
+- Next gap: weather and time (#6), then items (#7).
+
 ## rf209: damage rules and links (resist, guard, link)
 
 Gap 5 of relic-powers/power-gaps.md (Jams: "Disable wind by default and move to the next gap."). Not playtested.

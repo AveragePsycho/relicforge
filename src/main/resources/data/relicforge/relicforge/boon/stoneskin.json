@@ -1,0 +1,23 @@
+{
+  "order": 296,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["boon", "boon:stance", "physical_boon"],
+  "words": ["Stoneskin", "Hide"],
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.armor",
+      "amount": 2,
+      "target": "self",
+      "scales": ["amount"]
+    },
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.armor_toughness",
+      "amount": 1,
+      "target": "self",
+      "scales": ["amount"]
+    }
+  ]
+}

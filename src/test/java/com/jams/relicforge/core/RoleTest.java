@@ -65,7 +65,9 @@ class RoleTest {
         assertTrue(pairs.contains("active+reactive") || pairs.contains("reactive+active"));
         assertTrue(pairs.contains("passive+reactive") || pairs.contains("reactive+passive"));
         assertFalse(pairs.contains("active+passive") || pairs.contains("passive+active"), "never cast and always on at once");
-        assertEquals(new HashSet<>(Boons.ids()), boons, "every boon rolls");
+        Set<String> all = new HashSet<>(Boons.ids());
+        all.addAll(Boons.dataIds());
+        assertEquals(all, boons, "every boon rolls");
         assertEquals(new HashSet<>(Triggers.ids()), triggers, "every trigger rolls");
     }
 

@@ -57,7 +57,18 @@ public final class AxisJson {
                 effects(j.get("effects")), rules(j.get("rules")), str(j, "description", ""),
                 com.jams.relicforge.core.cast.ProjectileSpec.Tweak.read(j.get("projectile")),
                 axis == AxisType.ELEMENT ? com.jams.relicforge.core.element.ElementSpec.read(j.get("element"))
-                        : com.jams.relicforge.core.element.ElementSpec.NONE);
+                        : com.jams.relicforge.core.element.ElementSpec.NONE,
+                tweaks(j.get("tweaks")),
+                axis == AxisType.BOON ? com.jams.relicforge.core.role.Boons.readData(j.get("boon")) : null);
+    }
+
+    /** An entry's "tweaks": profile modifiers on its own relic (rf213). */
+    @SuppressWarnings("unchecked")
+    static List<com.jams.relicforge.core.compose.ProfileModifier> tweaks(Object v) {
+        List<com.jams.relicforge.core.compose.ProfileModifier> out = new ArrayList<>();
+        if (!(v instanceof List<?> list)) return out;
+        for (Object o : list) if (o instanceof Map<?, ?> m) out.add(com.jams.relicforge.core.compose.ProfileModifier.read((Map<String, Object>) m));
+        return out;
     }
 
     public static boolean disabled(Map<String, Object> j) {
@@ -120,6 +131,16 @@ public final class AxisJson {
         }
         String element = com.jams.relicforge.core.element.ElementBook.problem(e.id(), e.element());
         if (element != null) return element;
+        for (com.jams.relicforge.core.compose.ProfileModifier t : e.tweaks()) {
+            if (!com.jams.relicforge.core.compose.ProfileModifier.STATS.contains(t.stat())) {
+                return "unknown tweak stat \"" + t.stat() + "\" (one of " + com.jams.relicforge.core.compose.ProfileModifier.STATS + ")";
+            }
+            if (t.multiply() < 0) return "a tweak's \"multiply\" can't be negative";
+        }
+        if (e.axis() == AxisType.BOON) {
+            String boon = com.jams.relicforge.core.role.DataBoons.problem(e);
+            if (boon != null) return boon;
+        }
         if (e.axis() == com.jams.relicforge.core.axis.AxisType.PAYOFF) {
             long reached = e.rules().stream().filter(r -> r.when().equals("stacks_reached")).count();
             if (reached != 1 || e.rules().size() != 1) return "a payoff is exactly one rule, \"when\": \"stacks_reached\"";
@@ -198,6 +219,12 @@ public final class AxisJson {
         if (!e.description().isEmpty()) j.put("description", e.description());
         if (!e.projectile().isEmpty()) j.put("projectile", e.projectile().write());
         if (!e.element().isEmpty()) j.put("element", e.element().write());
+        if (!e.tweaks().isEmpty()) {
+            List<Object> tw = new ArrayList<>();
+            for (com.jams.relicforge.core.compose.ProfileModifier t : e.tweaks()) tw.add(t.write());
+            j.put("tweaks", tw);
+        }
+        if (e.boon() != null) j.put("boon", com.jams.relicforge.core.role.Boons.writeData(e.boon()));
         return j;
     }
 

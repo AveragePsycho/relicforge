@@ -81,6 +81,7 @@ public final class PowerExplainer {
         if (!g.hasDelivery()) {
             // A pure passive: its boon, its price, and the modifiers that change it.
             passiveModifierLines(g, out);
+            tweakLines(g, out);
             return out;
         }
         CastProfile cp = CastProfile.of(g, pool);
@@ -94,6 +95,7 @@ public final class PowerExplainer {
         afflictionLines(g, cp, fx, out);
         motifLines(g, cp, fx, out);
         modifierLines(g, out);
+        tweakLines(g, out);
         return out;
     }
 
@@ -110,7 +112,9 @@ public final class PowerExplainer {
         }
         String b = rp.boon();
         double m = rp.magnitude();
-        if (!Boons.ids().contains(b)) {
+        if (Boons.isData(b)) {
+            dataBoonLines(g, b, m, out);
+        } else if (!Boons.ids().contains(b)) {
             out.add(Line.of(Section.ROLE, "boon.generic"));
         } else switch (b) {
             case "double_jump", "lantern" -> out.add(Line.of(Section.ROLE, "boon." + b, String.valueOf((int) m)));
@@ -129,6 +133,73 @@ public final class PowerExplainer {
         }
         for (String e : g.elements()) {
             if (RIDERS.contains(ElementBook.base(e))) out.add(Line.of(Section.ROLE, "rider." + ElementBook.base(e)));
+        }
+    }
+
+    /** A boon written as data (rf213): what it keeps up, at its magnitude, and what it does every so often. */
+    private static void dataBoonLines(RelicGenome g, String boon, double magnitude, List<Line> out) {
+        AxisPool pool = POOL.get();
+        AxisEntry entry = pool == null ? null : pool.get(AxisType.BOON, boon).orElse(null);
+        if (entry == null) return;
+        if (!entry.description().isEmpty()) {
+            out.add(Line.of(Section.ROLE, "custom", new Literal(entry.description())));
+            return;
+        }
+        String allies = num(Primitives.ALLY_RADIUS);
+        for (EffectSpec raw : entry.effects()) {
+            EffectSpec e = com.jams.relicforge.core.role.DataBoons.scaled(raw, magnitude);
+            boolean all = e.target().equals("allies");
+            String who = all ? ".allies" : ".self";
+            Key k = switch (e.type()) {
+                case "attribute" -> {
+                    double amount = e.num("amount", 0);
+                    String size = e.str("operation", "add").equals("add") ? (amount >= 0 ? "+" : "") + num(amount)
+                            : (amount >= 0 ? "+" : "-") + pct(Math.abs(amount)) + "%";
+                    Object name = attributeName(e.str("attribute", "minecraft:generic.armor"));
+                    yield all ? Key.of("boon.held.attribute.allies", allies, size, name) : Key.of("boon.held.attribute.self", size, name);
+                }
+                case "resist" -> {
+                    double share = Math.max(-1, Math.min(1, e.num("share", 1)));
+                    Object what = either(com.jams.relicforge.core.compose.Conditions.words(e.params().get("damage")), PowerExplainer::damageWord);
+                    if (what == null) what = Key.of("damage.any");
+                    if (share >= 1) yield all ? Key.of("boon.held.resist.immune.allies", allies, what) : Key.of("boon.held.resist.immune.self", what);
+                    String kind = share >= 0 ? "less" : "more";
+                    yield all ? Key.of("boon.held.resist." + kind + ".allies", allies, pct(Math.abs(share)), what)
+                            : Key.of("boon.held.resist." + kind + ".self", pct(Math.abs(share)), what);
+                }
+                default -> {
+                    String id = e.str("effect", "minecraft:speed");
+                    String[] parts = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
+                    Key name = new Key("effect." + parts[0] + "." + parts[1]);
+                    Literal level = new Literal(roman(e.integer("amplifier", 0) + 1));
+                    yield all ? Key.of("boon.held.mob_effect.allies", allies, name, level) : Key.of("boon.held.mob_effect.self", name, level);
+                }
+            };
+            out.add(new Line(Section.ROLE, k.key(), k.args()));
+        }
+        if (entry.rules().isEmpty()) return;
+        CastProfile cp = CastProfile.of(g, pool);
+        EffectProfile fx = EffectProfile.of(g, pool);
+        for (MotifRule r : entry.rules()) {
+            Key when = whenPhrase(r);
+            for (EffectSpec a : r.actions()) {
+                out.add(Line.of(Section.ROLE, "rule", when, actionPhrase(com.jams.relicforge.core.role.DataBoons.scaled(a, magnitude), g, cp, fx)));
+            }
+        }
+    }
+
+    /** Lines for the number changes a relic's own entries carry (rf213): "Its cooldown is 50% longer." */
+    private static void tweakLines(RelicGenome g, List<Line> out) {
+        AxisPool pool = POOL.get();
+        if (pool == null) return;
+        for (AxisEntry e : com.jams.relicforge.core.compose.RelicTweaks.entries(g, pool)) {
+            for (com.jams.relicforge.core.compose.ProfileModifier t : e.tweaks()) {
+                Key stat = Key.of("tweak.stat." + t.stat());
+                if (t.add() != 0) out.add(Line.of(Section.MODIFIER, t.add() > 0 ? "tweak.add.up" : "tweak.add.down", stat, num(Math.abs(t.add()))));
+                if (t.multiply() != 1) {
+                    out.add(Line.of(Section.MODIFIER, t.multiply() > 1 ? "tweak.up" : "tweak.down", stat, pct(Math.abs(t.multiply() - 1))));
+                }
+            }
         }
     }
 

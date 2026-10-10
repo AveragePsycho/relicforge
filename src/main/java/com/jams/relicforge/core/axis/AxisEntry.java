@@ -28,6 +28,10 @@ import java.util.Set;
  *                    flight, a motif or modifier adjusts it; {@code Tweak.NONE} for everything else
  * @param element     for elements: their colour, damage, look and what they borrow (rf206,
  *                    core.element.ElementSpec); {@code ElementSpec.NONE} for everything else
+ * @param tweaks      number changes to its own relic (rf213, core.compose.ProfileModifier): "costs 40% less",
+ *                    "hits 30% harder but waits half again as long"; any entry may carry them
+ * @param boon        for boons written as data (rf213): its price and strength curve, or null for a built-in boon
+ *                    (or one that leaves them at the defaults, core.role.Boons#dataSpec)
  */
 public record AxisEntry(
         String id,
@@ -42,7 +46,9 @@ public record AxisEntry(
         List<MotifRule> rules,
         String description,
         com.jams.relicforge.core.cast.ProjectileSpec.Tweak projectile,
-        com.jams.relicforge.core.element.ElementSpec element
+        com.jams.relicforge.core.element.ElementSpec element,
+        List<com.jams.relicforge.core.compose.ProfileModifier> tweaks,
+        com.jams.relicforge.core.role.Boons.Spec boon
 ) {
     public AxisEntry {
         provides = Set.copyOf(provides);
@@ -54,6 +60,15 @@ public record AxisEntry(
         description = description == null ? "" : description;
         if (projectile == null) projectile = com.jams.relicforge.core.cast.ProjectileSpec.Tweak.NONE;
         if (element == null) element = com.jams.relicforge.core.element.ElementSpec.NONE;
+        tweaks = tweaks == null ? List.of() : List.copyOf(tweaks);
+    }
+
+    /** An entry without tweaks or a boon block (every entry before rf213). */
+    public AxisEntry(String id, AxisType axis, int weight, Rarity minRarity, Set<String> provides, Set<String> requiresAny,
+                     Set<String> excludes, List<String> words, List<EffectSpec> effects, List<MotifRule> rules, String description,
+                     com.jams.relicforge.core.cast.ProjectileSpec.Tweak projectile, com.jams.relicforge.core.element.ElementSpec element) {
+        this(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile, element,
+                List.of(), null);
     }
 
     /** An entry that isn't an element written as data (every entry before rf206). */
@@ -79,12 +94,24 @@ public record AxisEntry(
 
     /** The same entry shaping the relic's shot with {@code tweak}. */
     public AxisEntry withProjectile(com.jams.relicforge.core.cast.ProjectileSpec.Tweak tweak) {
-        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, tweak, element);
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, tweak, element, tweaks, boon);
     }
 
     /** The same element with {@code spec} as its element block. */
     public AxisEntry withElement(com.jams.relicforge.core.element.ElementSpec spec) {
-        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile, spec);
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile, spec, tweaks, boon);
+    }
+
+    /** The same entry changing its relic's numbers by {@code changes}. */
+    public AxisEntry withTweaks(List<com.jams.relicforge.core.compose.ProfileModifier> changes) {
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
+                element, changes, boon);
+    }
+
+    /** The same boon with {@code spec} as its price and strength. */
+    public AxisEntry withBoon(com.jams.relicforge.core.role.Boons.Spec spec) {
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
+                element, tweaks, spec);
     }
 
     /** True for entries defined by data (effects or rules) rather than built-in behaviour. */

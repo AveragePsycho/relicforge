@@ -1,0 +1,20 @@
+{
+  "order": 298,
+  "weight": 4,
+  "provides": ["boon", "boon:stance"],
+  "words": ["Regrowth", "Mending"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 4},
+      "do": [
+        {
+          "type": "heal",
+          "share": 0.06,
+          "target": "self",
+          "scales": ["share"]
+        }
+      ]
+    }
+  ]
+}
