@@ -151,6 +151,7 @@ public final class RelicVfx {
             case TWIN -> TwinFx.play(f, a, b, r, (int) s);
             case SHOT -> shot(f, a, b, r, Math.round(s));
             case WORKS -> WorksFx.play(f, a, b, r, Math.round(s));
+            case ELEMENT_HIT -> ElementHitFx.play(f, a, b.x, b.y, (int) Math.round(b.z), Math.round(s));
         }
     }
 

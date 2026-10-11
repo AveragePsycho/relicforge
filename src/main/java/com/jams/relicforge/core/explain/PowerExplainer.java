@@ -229,7 +229,14 @@ public final class PowerExplainer {
             default -> out.add(Line.of(Section.ROLE, "boon." + b));
         }
         for (String e : g.elements()) {
-            if (RIDERS.contains(ElementBook.base(e))) out.add(Line.of(Section.ROLE, "rider." + ElementBook.base(e)));
+            if (ElementBook.ownRider(e)) {
+                // rf255: a data element's own rider, in the words a data boon's held effects use
+                for (EffectSpec fx : ElementBook.spec(e).rider()) {
+                    out.add(Line.of(Section.ROLE, "rider.own", elementName(e), heldPhrase(com.jams.relicforge.core.compose.Scaling.resolve(fx, scale(g)))));
+                }
+            } else if (RIDERS.contains(ElementBook.base(e))) {
+                out.add(Line.of(Section.ROLE, "rider." + ElementBook.base(e)));
+            }
         }
     }
 
@@ -242,39 +249,9 @@ public final class PowerExplainer {
             out.add(Line.of(Section.ROLE, "custom", new Literal(entry.description())));
             return;
         }
-        String allies = num(Primitives.ALLY_RADIUS);
         for (EffectSpec raw : entry.effects()) {
             EffectSpec e = com.jams.relicforge.core.compose.Scaling.resolve(com.jams.relicforge.core.role.DataBoons.scaled(raw, magnitude), scale(g));
-            boolean all = e.target().equals("allies");
-            String who = all ? ".allies" : ".self";
-            Key k = switch (e.type()) {
-                case "attribute" -> {
-                    double amount = e.num("amount", 0);
-                    String size = e.str("operation", "add").equals("add") ? (amount >= 0 ? "+" : "") + num(amount)
-                            : (amount >= 0 ? "+" : "-") + pct(Math.abs(amount)) + "%";
-                    Object name = attributeName(e.str("attribute", "minecraft:generic.armor"));
-                    yield all ? Key.of("boon.held.attribute.allies", allies, size, name) : Key.of("boon.held.attribute.self", size, name);
-                }
-                case "resist" -> {
-                    double share = Math.max(-1, Math.min(1, e.num("share", 1)));
-                    Object what = either(com.jams.relicforge.core.compose.Conditions.words(e.params().get("damage")), PowerExplainer::damageWord);
-                    if (what == null) what = Key.of("damage.any");
-                    if (share >= 1) yield all ? Key.of("boon.held.resist.immune.allies", allies, what) : Key.of("boon.held.resist.immune.self", what);
-                    String kind = share >= 0 ? "less" : "more";
-                    yield all ? Key.of("boon.held.resist." + kind + ".allies", allies, pct(Math.abs(share)), what)
-                            : Key.of("boon.held.resist." + kind + ".self", pct(Math.abs(share)), what);
-                }
-                default -> {
-                    String id = e.str("effect", "minecraft:speed");
-                    String[] parts = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
-                    Key name = new Key("effect." + parts[0] + "." + parts[1]);
-                    Literal level = new Literal(roman(e.integer("amplifier", 0) + 1));
-                    // A status effect is renewed long (DataBoons.HELD_STATUS_SECONDS), so it outlasts the relic coming off.
-                    String linger = String.valueOf(com.jams.relicforge.core.role.DataBoons.HELD_STATUS_SECONDS);
-                    yield all ? Key.of("boon.held.mob_effect.allies", allies, name, level, linger)
-                            : Key.of("boon.held.mob_effect.self", name, level, linger);
-                }
-            };
+            Key k = heldPhrase(e);
             out.add(new Line(Section.ROLE, k.key(), k.args()));
         }
         if (entry.rules().isEmpty()) return;
@@ -286,6 +263,40 @@ public final class PowerExplainer {
                 out.add(Line.of(Section.ROLE, "rule", when, actionPhrase(com.jams.relicforge.core.role.DataBoons.scaled(a, magnitude), g, cp, fx)));
             }
         }
+    }
+
+    /** What a held effect (a data boon's, or a data element's rider, rf255) keeps up, in words. */
+    private static Key heldPhrase(EffectSpec e) {
+        boolean all = e.target().equals("allies");
+        String allies = num(Primitives.ALLY_RADIUS);
+        return switch (e.type()) {
+            case "attribute" -> {
+                double amount = e.num("amount", 0);
+                String size = e.str("operation", "add").equals("add") ? (amount >= 0 ? "+" : "") + num(amount)
+                        : (amount >= 0 ? "+" : "-") + pct(Math.abs(amount)) + "%";
+                Object name = attributeName(e.str("attribute", "minecraft:generic.armor"));
+                yield all ? Key.of("boon.held.attribute.allies", allies, size, name) : Key.of("boon.held.attribute.self", size, name);
+            }
+            case "resist" -> {
+                double share = Math.max(-1, Math.min(1, e.num("share", 1)));
+                Object what = either(com.jams.relicforge.core.compose.Conditions.words(e.params().get("damage")), PowerExplainer::damageWord);
+                if (what == null) what = Key.of("damage.any");
+                if (share >= 1) yield all ? Key.of("boon.held.resist.immune.allies", allies, what) : Key.of("boon.held.resist.immune.self", what);
+                String kind = share >= 0 ? "less" : "more";
+                yield all ? Key.of("boon.held.resist." + kind + ".allies", allies, pct(Math.abs(share)), what)
+                        : Key.of("boon.held.resist." + kind + ".self", pct(Math.abs(share)), what);
+            }
+            default -> {
+                String id = e.str("effect", "minecraft:speed");
+                String[] parts = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
+                Key name = new Key("effect." + parts[0] + "." + parts[1]);
+                Literal level = new Literal(roman(e.integer("amplifier", 0) + 1));
+                // A status effect is renewed long (DataBoons.HELD_STATUS_SECONDS), so it outlasts the relic coming off.
+                String linger = String.valueOf(com.jams.relicforge.core.role.DataBoons.HELD_STATUS_SECONDS);
+                yield all ? Key.of("boon.held.mob_effect.allies", allies, name, level, linger)
+                        : Key.of("boon.held.mob_effect.self", name, level, linger);
+            }
+        };
     }
 
     /** Lines for the number changes a relic's own entries carry (rf213): "Its cooldown is 50% longer." */
@@ -809,7 +820,10 @@ public final class PowerExplainer {
         Key type = new Key("explain.relicforge.damage_type." + damageType(g.elements().isEmpty() ? "" : g.elements().get(0)));
         double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get(), scale(g));
         if (share <= 0) {
-            if (!g.delivery().equals("self_transform") && !g.delivery().equals("veil")) out.add(Line.of(Section.DAMAGE, "damage.none"));
+            if (!g.delivery().equals("self_transform") && !g.delivery().equals("veil")) {
+                out.add(Line.of(Section.DAMAGE, "damage.none"));
+                hitLines(g, cp, out); // what it strikes still takes its element's hit
+            }
             return;
         }
         double perHit = cp.damage() * share;
@@ -826,6 +840,7 @@ public final class PowerExplainer {
                 case PLACEABLE -> spec.form().equals("pillar") || spec.form().equals("barricade") ? "damage.per_rise" : null;
             };
             if (key != null) out.add(Line.of(Section.DAMAGE, key, num(perHit * spec.hitIntensity()), type));
+            hitLines(g, cp, out);
             return;
         }
         if (g.delivery().equals("touch")) perHit *= DeliveryRules.STRIKE_INTENSITY;
@@ -842,6 +857,31 @@ public final class PowerExplainer {
                     String.valueOf(com.jams.relicforge.core.effect.VerdantRules.GROW_LIMIT),
                     num(com.jams.relicforge.core.effect.VerdantRules.GROW_RADIUS)));
         }
+        hitLines(g, cp, out);
+    }
+
+    /** rf255: what a data element's hits do besides their damage, and how long a creature is spared after. */
+    private static void hitLines(RelicGenome g, CastProfile cp, List<Line> out) {
+        EffectProfile fx = null;
+        for (String e : g.elements()) {
+            com.jams.relicforge.core.element.ElementSpec.Hit hit = ElementBook.hit(e);
+            if (hit.isEmpty()) continue;
+            if (fx == null) fx = EffectProfile.of(g, POOL.get() != null ? POOL.get() : com.jams.relicforge.core.axis.DefaultAxisPool.create());
+            List<Key> phrases = new ArrayList<>();
+            for (EffectSpec a : hit.effects()) phrases.add(effectPhrase(a, g, cp, fx));
+            String spared = secs(hit.spared() * 20);
+            if (phrases.size() == 1) out.add(Line.of(Section.EFFECT, "element.hit", elementName(e), phrases.get(0), spared));
+            else {
+                out.add(Line.of(Section.EFFECT, "element.hit.two", elementName(e), phrases.get(0), phrases.get(1), spared));
+                for (Key more : phrases.subList(2, phrases.size())) out.add(Line.of(Section.EFFECT, "element.hit.more", elementName(e), more));
+            }
+        }
+    }
+
+    /** An element's name: a lang key for the mod's own data elements (bare ids), else its name as written. */
+    private static Object elementName(String element) {
+        if (element.indexOf(':') < 0 && !ElementBook.builtIn(element)) return new Key("relicforge.element." + element);
+        return new Literal(ElementBook.name(element));
     }
 
     /** The damage type each element deals (see ElementStyle in the runtime; a datapack element may choose, rf206). */

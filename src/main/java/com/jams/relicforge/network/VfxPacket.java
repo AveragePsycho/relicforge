@@ -201,7 +201,12 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         SHOT,
         /** The world primitives' own cues (rf254): strength says which (the WORKS_* codes in cast.Visuals, with their fields). */
-        WORKS
+        WORKS,
+        /**
+         * A data element's hit (rf255, cast.ElementHits): a the creature's feet, b (its width, its height, the cue's index in
+         * ElementBook.HIT_CUES or -1), strength its entity id; the packet's one element is the element hitting.
+         */
+        ELEMENT_HIT
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

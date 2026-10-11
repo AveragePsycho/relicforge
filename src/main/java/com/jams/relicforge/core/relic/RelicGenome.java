@@ -122,6 +122,12 @@ public record RelicGenome(
                 elements, dormant, lineage, name, roles, trigger, boon, signature, rank);
     }
 
+    /** The same relic under another seed (rf255: an element rider's held effects key apart from its boon's). */
+    public RelicGenome withSeed(long newSeed) {
+        return new RelicGenome(newSeed, rarity, level, potency, delivery, form, payloads, motifs, modifiers,
+                elements, dormant, lineage, name, roles, trigger, boon, signature, rank);
+    }
+
     /** The same relic with another potency (the forge workshop's quality and quench set it). */
     public RelicGenome withPotency(double newPotency) {
         return new RelicGenome(seed, rarity, level, newPotency, delivery, form, payloads, motifs, modifiers,

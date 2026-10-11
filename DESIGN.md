@@ -1023,9 +1023,38 @@ for its sparks), `look` {`body`, `debris`, `accent`, `decal`} (mod particles: dr
 frost, shard, rock, bubble, arc, glyph, rift, splatter, ripple, crack, puff, leaf, wisp, spark,
 twinkle), `cast_sound` / `impact_sound` (sound ids), `stack_prefix` / `stack_noun` (its marks: "Gusting
 Windburn"). Code that leans on an element asks `ElementBook.base(id)`; code that shows one asks the
-book. Typos are load errors. The mod ships `wind` this way (like force), off by default: its weight is 0, so a pack turns it on by
-giving `element/wind.json` a weight. Example
-(`data/mypack/relicforge/element/light.json`):
+book. Typos are load errors.
+
+rf255 gave a data element an identity of its own beyond looks:
+- `hit`: `{"effects": [...], "every": seconds, "cue": name}`. Its effects land on every creature a power of
+  it strikes (depth 0, not when the target shrugged the hit off), then that creature is spared them for
+  `every` seconds (default 4, at most 60), so beams and auras don't hold it forever (cast.ElementHits).
+  Effects are target primitives only: mob_effect, knockback, pull, launch, ignite, root, fear, confuse,
+  disarm, stun, vulnerable, mark, shred, time_slow. `cue` is how it shows (client.vfx.ElementHitFx):
+  gust, peal, shrapnel, flare or shroud; none is a burst of its own particles. The explanation says what
+  it does and for how long a creature is spared.
+- `rider`: held effects (attribute, resist, mob_effect, `"target": "self"`) a passive relic of it keeps up
+  on its wearer, renewed each second like a data boon's (role.ElementRiders). It replaces its like's
+  rider; an element without one rides as its like.
+- Five more damage types, any element may name: gale, sonic, rending, radiant, umbral. Each has death
+  messages and is resisted by its like's resistance (gale as force, sonic psychic, rending earth, radiant
+  fire, umbral void).
+
+The mod ships five elements this way, at weight 6 (wind) or 5, a little rarer than the thirteen. Each has
+synergy pairs, a demo relic, a demo passive with its rider (shadow has none), and lang names. They roll on
+artifacts and essences and sit on the guide's element wheel. A second guide page, "elements that do more",
+shows each hit.
+
+| Element | Like | Damage | Hit (spared) | Rider |
+|---|---|---|---|---|
+| wind | force | gale | launch 0.6 (4 s), gust | Jump Boost I |
+| sound | psychic | sonic | stun 0.75 s (6 s), peal | 25% less explosion and sonic damage |
+| metal | earth | rending | shred 25% armour 4 s (5 s), shrapnel | +2 armour |
+| radiance | fire | radiant | glowing 6 s, vulnerable 25% 2 s (6 s), flare | Night Vision |
+| shadow | void | umbral | weakness 4 s, darkness 3 s (6 s), shroud | none (rides as void) |
+
+Bearers and drops: the phantom leans wind, the warden sound and the piglin brute metal. Facsimile wings lean
+wind, and the shove rune takes wind. Example (`data/mypack/relicforge/element/light.json`):
 
     {"weight": 10, "provides": ["element:mypack:light"], "words": ["Radiant", "Dawnlit"],
      "element": {"like": "psychic", "name": "Light", "color": "#FFF6C8", "damage_type": "scalding",

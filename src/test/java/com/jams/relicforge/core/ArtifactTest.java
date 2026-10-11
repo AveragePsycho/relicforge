@@ -206,12 +206,14 @@ class ArtifactTest {
                     .kind(ArtifactKind.HELMET).material("relic_shard")).orElseThrow();
             ArtifactProfile p = ArtifactProfile.of(g, POOL);
             assertEquals("attuned/" + g.element(), p.setKey());
-            assertTrue(p.stats().containsKey(g.element() + "_power"));
+            // rf255: a data element (wind...) rolls here too, and its power stat is its like's (force_power feeds wind)
+            String power = com.jams.relicforge.core.element.ElementBook.base(g.element()) + "_power";
+            assertTrue(p.stats().containsKey(power), g.element());
             List<ArtifactProfile.SetBonus> two = ArtifactProfile.setBonuses(POOL, p.setKey(), 2);
             assertEquals(2, two.size());
             assertTrue(two.get(0).active());
             assertFalse(two.get(1).active());
-            assertEquals(g.element() + "_power", two.get(0).stats().get(0).stat());
+            assertEquals(power, two.get(0).stats().get(0).stat());
             String name = ArtifactProfile.setName(POOL, p.setKey());
             assertFalse(name.contains("{"), name);
             assertTrue(ArtifactProfile.setBonuses(POOL, p.setKey(), 4).get(1).book().modifiers().get(0).scope().any()
