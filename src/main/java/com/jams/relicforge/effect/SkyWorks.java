@@ -160,7 +160,8 @@ public final class SkyWorks {
         t.holdUntil = holdTicks > 0 ? game + SkyRules.SWEEP_TICKS + Math.min(holdTicks, (int) (SkyRules.MAX_HOLD_SECONDS * 20)) : -1;
         t.last = now;
         time = t;
-        LivingCue.call(ctx, Math.abs(t.to - now) > 200 ? Cue.SUN : null);
+        long phase = Math.floorMod(t.to, (long) SkyRules.DAY);
+        LivingCue.call(ctx, Math.abs(t.to - now) > 200 ? (phase >= 12000 && phase < 23000 ? Cue.MOON : Cue.SUN) : null);
     }
 
     // --- running -----------------------------------------------------------------------------------
@@ -240,21 +241,25 @@ public final class SkyWorks {
 
     // --- cues --------------------------------------------------------------------------------------
 
-    private enum Cue { CLEAR, RAIN, THUNDER, SUN }
+    /** What the sky turns to; its ordinal is the variant {@link Visuals#works} draws (rfNNN). */
+    private enum Cue { CLEAR, RAIN, THUNDER, SUN, MOON }
 
-    /** A column of the relic's sparks into the sky and a sound for the change; nothing when the sky already was so. */
+    /**
+     * rfNNN: the relic's light climbing into the sky and spreading into what it calls (a sun's flare, clouds closing,
+     * a storm's fork, the moon's pale ring), and a sound for the change; nothing when the sky already was so.
+     */
     private static final class LivingCue {
         static void call(CastContext ctx, @Nullable Cue cue) {
             if (cue == null) return;
             Vec3 feet = ctx.caster().position();
-            Visuals.line(ctx, feet.add(0, 1, 0), feet.add(0, 28, 0), 3);
-            Visuals.ring(ctx, feet.add(0, 0.1, 0), 2.5);
+            Visuals.works(ctx, Visuals.WORKS_SKY, feet, Vec3.ZERO, cue.ordinal());
             ServerLevel level = ctx.level();
             switch (cue) {
                 case CLEAR -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0f, 1.2f);
                 case RAIN -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.WEATHER, 1.0f, 0.8f);
                 case THUNDER -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 1.2f, 0.7f);
                 case SUN -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0f, 0.6f);
+                case MOON -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0f, 0.5f);
             }
         }
     }

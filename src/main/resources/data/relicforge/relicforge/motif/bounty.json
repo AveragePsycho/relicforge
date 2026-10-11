@@ -1,0 +1,19 @@
+{
+  "order": 272,
+  "weight": 2,
+  "requires_any": ["damage"],
+  "excludes": ["channel", "toggle"],
+  "words": ["of Bounties", "of the Reward"],
+  "rules": [
+    {
+      "when": "kill",
+      "if": {
+        "target": ["monster", "illager"],
+        "chance": 0.15
+      },
+      "do": [
+        {"type": "give", "item": "minecraft:emerald", "count": 1, "target": "self"}
+      ]
+    }
+  ]
+}

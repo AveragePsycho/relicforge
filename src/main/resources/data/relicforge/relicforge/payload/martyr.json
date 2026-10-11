@@ -1,0 +1,17 @@
+{
+  "order": 195,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["defense", "support"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "guard", "share": 0.8, "seconds": 12, "target": "allies"},
+    {
+      "type": "resist",
+      "damage": ["any"],
+      "share": 0.25,
+      "seconds": 12,
+      "target": "self"
+    }
+  ]
+}

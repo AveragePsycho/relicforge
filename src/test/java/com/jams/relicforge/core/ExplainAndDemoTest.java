@@ -52,7 +52,7 @@ class ExplainAndDemoTest {
     private static void checkArg(Object arg, Map<String, String> lang) {
         if (!(arg instanceof PowerExplainer.Key k)) return;
         // Vanilla's own names (status effects, and since rf204 creatures, blocks and attributes) come from the game's lang.
-        for (String vanilla : List.of("effect.minecraft.", "entity.minecraft.", "block.minecraft.", "attribute.name.", "enchantment.minecraft.")) {
+        for (String vanilla : List.of("effect.minecraft.", "entity.minecraft.", "block.minecraft.", "attribute.name.", "enchantment.minecraft.", "biome.minecraft.")) {
             if (k.key().startsWith(vanilla)) return;
         }
         String template = lang.get(k.key());
