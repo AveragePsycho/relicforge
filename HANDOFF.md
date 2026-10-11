@@ -4372,6 +4372,26 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf245: PvP and griefing safety (implementation review package 1)
+
+Fixes package 1 of relic-powers/implementation-review.md. Not playtested.
+- **support.Allies.pvp(caster, target)**: player against player only when `canHarmPlayer` allows it (server PvP and
+  team friendly fire); everything else passes. **Allies.foe** adds "not an ally". Use these for any power that works on
+  a player without dealing attributed damage (vanilla only refuses damage with a player attacker).
+- steal (ItemWorks) needs Allies.foe: never from teamless players, allies' pets or anyone PvP protects.
+- Pain links (EffectPrimitives "link", DamageLinks split/echo) skip players unless Allies.pvp; echo with the caster
+  offline never lands on a player.
+- set_block (BlockWorks): every placement by a player posts EntityPlaceEvent first (claims, spawn protection), besides
+  the BreakEvent for real ground. Blocks that leave the world changed are refused at load (BlockWorks.spreads):
+  liquids, fire, ice, grass/mycelium, vines, sponge, TNT, anything with a fluid.
+- Sky (SkyWorks): a dedicated server turns relicforgeSkyPowers off once per world on first start (SavedData
+  relicforge_sky_rule, so an operator turning it back on sticks). Server-wide cooldowns after an accepted call:
+  weather 300 s, time 1200 s (one day, so dawnbreak can't skip night after night); operators aren't held.
+  Message sky.cooldown.
+- teleport target/behind (Anchors) refuses when a collider lies between the target and the landing spot (walls, glass).
+- taunt (Allegiance) refuses Allies.of(caster, target): your own pets, thralls and summons.
+- revive (Revival) never records duel deaths.
+
 ## rf243: modifiers carry rules (the last shell)
 
 The rest of gap #13 (Jams: "On to the last missing gap"): a datapack modifier could only change numbers (rf213 tweaks);

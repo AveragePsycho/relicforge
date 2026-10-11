@@ -27,6 +27,12 @@ public final class SkyRules {
     public static final double MAX_WEATHER_SECONDS = 600, MAX_HOLD_SECONDS = 300;
     /** The furthest a shift moves the sun, in hours (a day either way). */
     public static final double MAX_HOURS = 24;
+    /**
+     * rf245: how long after one relic called the weather, or moved the sun, before any relic may again (operators
+     * aren't held): one call can't be chained into endless rain, and a day passes before the sun can be moved again,
+     * so nights can't be skipped one after another.
+     */
+    public static final double WEATHER_COOLDOWN_SECONDS = 300, TIME_COOLDOWN_SECONDS = 1200;
     /** Ticks the day may drift from what a relic set before it counts as someone else's change (a command, sleep). */
     public static final long DRIFT = 2;
 
