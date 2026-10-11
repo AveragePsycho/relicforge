@@ -4,6 +4,7 @@ import com.jams.relicforge.core.cast.DeliverySpec;
 import com.jams.relicforge.core.cast.ProjectileSpec.Tweak;
 import com.jams.relicforge.core.conjure.FormSpec;
 import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.element.ElementSpec;
 import com.jams.relicforge.core.compose.ProfileModifier;
 import com.jams.relicforge.core.resource.ResourceSpec;
 import com.jams.relicforge.core.compose.MotifRule;
@@ -527,9 +528,9 @@ public final class DefaultAxisPool {
                 "cooldown", 2.5), "Fan", "Wave", "Breath");
         shaped(pool, "forking_chain", 4, Rarity.RARE, tags("projectile", "multi"), DeliverySpec.of("chain", "", "hop", 10,
                 "targets", grow("base", 2, "per_tier", 1), "cost", 1.4), "Cascade", "Fork", "Tempest");
-        shaped(pool, "cataclysm", 4, Rarity.RARE, tags("ground", "area"), DeliverySpec.of("area", "eruption", "range", 24,
+        shaped(pool, "cataclysm", 4, Rarity.RARE, tags("ground", "area"), DeliverySpec.of("area", "cataclysm", "range", 24,
                 "radius", grow("base", 4, "per_tier", 0.75), "cooldown", 8, "cost", 1.5), "Cataclysm", "Quake", "Rupture");
-        shaped(pool, "cleave", 5, Rarity.UNCOMMON, tags("area"), DeliverySpec.of("arc", "", "angle", 220, "radius", 4.5),
+        shaped(pool, "cleave", 5, Rarity.UNCOMMON, tags("area"), DeliverySpec.of("arc", "swing", "angle", 220, "radius", 4.5),
                 "Cleave", "Reap", "Swath");
 
         // --- rf203: rules that ask about the target and the world (core.compose.Conditions) ---------
@@ -597,16 +598,19 @@ public final class DefaultAxisPool {
         composed(pool, "homeward", 3, tags("mobility"), none(), tags("toggle", "channel", "realm"),
                 fx("recall", "seconds", 30, "target", "self"));
 
-        // --- rf206: an element written as data (core.element.ElementBook) -----------------------------
-        // Wind moves like force (its leanings, rites, wings and calamities are force's) but has its own colour,
-        // particles, sounds and marks. A datapack adds an element the same way. Off by default (Jams, 2026-10-10):
-        // weight 0, so it never rolls until a pack gives it a weight.
-        element(pool, "wind", "Gusting", "Windswept", "Squalling");
-        AxisEntry wind = pool.require(AxisType.ELEMENT, "wind");
-        pool.replace(new AxisEntry(wind.id(), wind.axis(), 0, wind.minRarity(), wind.provides(), wind.requiresAny(), wind.excludes(),
-                wind.words()).withElement(new com.jams.relicforge.core.element.ElementSpec("force", "Wind",
-                0xCFEFE6, "", "minecraft:cloud", com.jams.relicforge.core.element.ElementSpec.roles("body", "wisp", "debris", "puff", "accent", "twinkle", "decal", "ripple"),
-                "minecraft:entity.phantom.flap", "minecraft:entity.player.attack.sweep", "Gusting", "Windburn", List.of())));
+        // --- rf206: elements written as data (core.element.ElementBook) ------------------------------
+        // A data element moves like its like (its leanings, rites, wings and calamities are its like's) but has its own
+        // colour, particles, sounds and marks. A datapack adds an element the same way.
+        // rf255: wind for real (Jams turned it off in rf207 while it was force in a new coat), and four more. Each has its
+        // own damage type, a hit (what its strikes do besides hurt, then the creature is spared a few seconds) with its own
+        // cue, and most a rider (what a passive relic of it keeps up on you). They roll a little rarer than the thirteen.
+        // Sound, metal, radiance and shadow are at the end of the pool (rf255).
+        dataElement(pool, "wind", 6, new ElementSpec("force", "Wind", 0xCFEFE6, "gale", "minecraft:cloud",
+                        ElementSpec.roles("body", "wisp", "debris", "puff", "accent", "twinkle", "decal", "ripple"),
+                        "minecraft:entity.phantom.flap", "minecraft:entity.player.attack.sweep", "Gusting", "Windburn", List.of())
+                        .with(new ElementSpec.Hit(List.of(fx("launch", "strength", 0.6)), 4, "gust"),
+                                List.of(fx("mob_effect", "effect", "minecraft:jump_boost", "amplifier", 0, "target", "self"))),
+                "Gusting", "Windswept", "Squalling");
 
         // --- rf209: damage rules and links (core.compose.DamageRules) ------------------------------
         // Resistances, immunities and weaknesses by kind of damage...
@@ -717,7 +721,7 @@ public final class DefaultAxisPool {
         // renewal, deathless, soulfire) or with the caster's level ("per_level", respite, wrathful).
         // --- rf226: healing over time and coming back (core.compose.MendRules, effect.Mending, effect.Revival) ---
         // Healing that takes its time: shared about, or a long rest that a blow breaks...
-        // RFN: a toggle renews it every second (rf249), so it rolls on toggles too, a slow steady mend while it's on;
+        // rf258: a toggle renews it every second (rf249), so it rolls on toggles too, a slow steady mend while it's on;
         // a channel's quarter-power pulses would make it a trickle, so not on those.
         pool.add(new AxisEntry("renewal", AxisType.PAYLOAD, 3, Rarity.UNCOMMON, tags("heal"), none(), tags("channel"), List.of(),
                 List.of(fx("mend", "share", grow("base", 0.5, "per_tier", 0.1), "seconds", 10, "target", "allies")), List.of(), ""));
@@ -776,7 +780,7 @@ public final class DefaultAxisPool {
         rule(pool, "wrathful", 3, tags("damage"), none(), new String[]{"of Wrath", "of the Red Mist"},
                 MotifRule.of("hit", Map.of("resource_above", Map.of("rage", 50)), fx("hit_power", "multiplier", grow("base", 1.3, "per_level", 0.004, "max", 1.55))));
 
-        // --- RFN: package 9, putting mob control, senses, healing, inputs and resources to use ------------------
+        // --- rf258: package 9, putting mob control, senses, healing, inputs and resources to use ------------------
         // More shapes to wear: a bat's (light as one, sees in the dark, phantoms let it be), a creeper's (its kind won't
         // stalk you and blasts barely touch you) and an enderman's (endermen don't take your stare as a challenge).
         p(pool, "batform", 2, Rarity.RARE, tags("mobility", "exotic"),
@@ -1029,6 +1033,37 @@ public final class DefaultAxisPool {
         dataForm(pool, "minefield", 3, Rarity.UNCOMMON, tags("placed"), tags("volatile"), FormSpec.of("mine", "", "charges",
                 grow("base", 5, "per_tier", 0.75), "share", 0.5, "lifetime", 60).looking("", "relicforge:form.minefield", ""),
                 "Minefield", "Mines", "Charges");
+
+        // --- rf255: four more elements written as data, beside wind (above) ---------------------------
+        // Sound: a blast you feel in your teeth. Its hits daze for a moment.
+        dataElement(pool, "sound", 5, new ElementSpec("psychic", "Sound", 0xF0DC9A, "sonic", "minecraft:note",
+                        ElementSpec.roles("body", "ripple", "debris", "spark", "accent", "twinkle", "decal", "ripple"),
+                        "minecraft:entity.warden.sonic_charge", "minecraft:block.bell.use", "Resounding", "Ringing", List.of())
+                        .with(new ElementSpec.Hit(List.of(fx("stun", "seconds", 0.75)), 6, "peal"),
+                                List.of(fx("resist", "damage", List.of("explosion", "sonic"), "share", 0.25, "target", "self"))),
+                "Resounding", "Thunderous", "Keening");
+        // Metal: shrapnel and edges. Its hits strip armour.
+        dataElement(pool, "metal", 5, new ElementSpec("earth", "Metal", 0xA9B3BD, "rending", "minecraft:crit",
+                        ElementSpec.roles("body", "shard", "debris", "shard", "accent", "spark", "decal", "crack"),
+                        "minecraft:item.armor.equip_iron", "minecraft:block.anvil.place", "Riven", "Shrapnel", List.of())
+                        .with(new ElementSpec.Hit(List.of(fx("shred", "seconds", 4, "amplifier", 0)), 5, "shrapnel"),
+                                List.of(fx("attribute", "attribute", "minecraft:generic.armor", "amount", 2, "target", "self"))),
+                "Ironclad", "Riveted", "Bladed");
+        // Radiance: holy light. Its hits leave what they strike shining (seen through walls) and open to the next blow.
+        dataElement(pool, "radiance", 5, new ElementSpec("fire", "Radiance", 0xFFF3B0, "radiant", "minecraft:end_rod",
+                        ElementSpec.roles("body", "twinkle", "debris", "spark", "accent", "twinkle", "decal", "ripple"),
+                        "minecraft:block.beacon.activate", "minecraft:block.respawn_anchor.charge", "Dazzling", "Glare", List.of())
+                        .with(new ElementSpec.Hit(List.of(fx("mob_effect", "effect", "minecraft:glowing", "seconds", 6),
+                                        fx("vulnerable", "seconds", 2, "amplifier", 0)), 6, "flare"),
+                                List.of(fx("mob_effect", "effect", "minecraft:night_vision", "amplifier", 0, "target", "self"))),
+                "Radiant", "Gilded", "Dawnlit");
+        // Shadow: darkness that clings. Its hits sap strength and (on a player) put out the lights. No rider: it rides as void.
+        dataElement(pool, "shadow", 5, new ElementSpec("void", "Shadow", 0x4B4266, "umbral", "minecraft:squid_ink",
+                        ElementSpec.roles("body", "puff", "debris", "puff", "accent", "rift", "decal", "ripple"),
+                        "minecraft:entity.phantom.swoop", "minecraft:block.sculk_catalyst.bloom", "Umbral", "Gloom", List.of())
+                        .with(new ElementSpec.Hit(List.of(fx("mob_effect", "effect", "minecraft:weakness", "seconds", 4),
+                                        fx("mob_effect", "effect", "minecraft:darkness", "seconds", 3)), 6, "shroud"), List.of()),
+                "Shadowed", "Duskbound", "Lightless");
         return pool;
     }
 
@@ -1162,7 +1197,37 @@ public final class DefaultAxisPool {
                 .set("verdant", "fire", -3)
                 .set("verdant", "necrotic", -2)
                 .set("verdant", "corrosive", -2)
-                .set("verdant", "ice", -1);
+                .set("verdant", "ice", -1)
+                // rf255: the data elements
+                .set("wind", "lightning", 2)      // a storm
+                .set("wind", "force", 1)
+                .set("wind", "fire", 1)           // fanned flames
+                .set("wind", "ice", 1)            // a blizzard
+                .set("wind", "water", 1)
+                .set("wind", "earth", -2)
+                .set("wind", "void", -2)          // nothing to blow
+                .set("sound", "force", 2)
+                .set("sound", "lightning", 1)     // thunder
+                .set("sound", "psychic", 1)
+                .set("sound", "void", -3)         // no sound in a vacuum
+                .set("sound", "earth", -1)
+                .set("metal", "earth", 2)
+                .set("metal", "lightning", 2)     // it conducts
+                .set("metal", "fire", 1)          // the forge
+                .set("metal", "corrosive", -3)    // rust
+                .set("metal", "water", -1)
+                .set("radiance", "fire", 2)
+                .set("radiance", "lightning", 1)
+                .set("radiance", "psychic", 1)
+                .set("radiance", "void", -3)
+                .set("radiance", "necrotic", -3)
+                .set("radiance", "shadow", -3)
+                .set("shadow", "void", 2)
+                .set("shadow", "psychic", 1)
+                .set("shadow", "necrotic", 1)
+                .set("shadow", "blood", 1)
+                .set("shadow", "fire", -1)
+                .set("shadow", "lightning", -1);
     }
 
     // --- helpers ----------------------------------------------------------------------------
@@ -1291,5 +1356,11 @@ public final class DefaultAxisPool {
 
     private static void element(AxisPool p, String id, String... adjectives) {
         p.add(new AxisEntry(id, AxisType.ELEMENT, 10, Rarity.COMMON, tags("element:" + id), none(), none(), List.of(adjectives)));
+    }
+
+    /** An element written as data (rf206, rf255), at its own weight. */
+    private static void dataElement(AxisPool p, String id, int weight, ElementSpec spec, String... adjectives) {
+        p.add(new AxisEntry(id, AxisType.ELEMENT, weight, Rarity.COMMON, tags("element:" + id), none(), none(), List.of(adjectives))
+                .withElement(spec));
     }
 }

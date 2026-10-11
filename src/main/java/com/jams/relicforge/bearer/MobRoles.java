@@ -121,7 +121,7 @@ public final class MobRoles {
             case AHEAD -> ctx = ctx.aimed(flat);
             case VICTIM -> { if (at != null) ctx = ctx.from(at, flat); }
         }
-        Visuals.boon(ctx.level(), g, BoonCue.TRIGGER, mob.position(), Vec3.ZERO, Triggers.ids().indexOf(t.event()), null);
+        Visuals.boon(ctx.level(), g, BoonCue.TRIGGER, mob.position(), Visuals.triggerTheme(t), Triggers.ids().indexOf(t.event()), null);
         final CastContext firing = ctx;
         RelicScheduler.later(1, () -> {
             if (mob.isAlive() && !mob.isRemoved() && mob.level() == firing.level()) EffectRunner.fire(firing);

@@ -2,7 +2,10 @@ package com.jams.relicforge.effect;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.RelicLook;
 import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.visual.PowerCue;
+import com.jams.relicforge.core.visual.ProcTheme;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.IllusionRules;
 import com.jams.relicforge.core.visual.VisualProfile;
@@ -13,7 +16,6 @@ import com.jams.relicforge.network.RevealPacket;
 import com.jams.relicforge.network.ScryPacket;
 import com.jams.relicforge.network.VfxPacket;
 import com.jams.relicforge.registry.ModEntities;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -74,7 +76,7 @@ public final class Illusions {
         String what = IllusionRules.what(e);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new RevealPacket(what, (float) IllusionRules.radius(e),
                 Math.max(20, ticks), what.equals("blocks") ? IllusionRules.blocks(e) : List.of(), color(ctx)));
-        RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9f, 0.8f);
+        Visuals.cue(ctx, PowerCue.REVEAL, p.getEyePosition(), p.getEyePosition(), (float) IllusionRules.radius(e), 0);
     }
 
     // --- scry --------------------------------------------------------------------------------------
@@ -83,7 +85,7 @@ public final class Illusions {
         ServerPlayer p = player(ctx);
         if (p == null || target == null || target == p || !target.isAlive()) return;
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new ScryPacket(target.getId(), Math.max(20, ticks)));
-        ctx.level().sendParticles(ParticleTypes.REVERSE_PORTAL, target.getX(), target.getEyeY(), target.getZ(), 12, 0.2, 0.2, 0.2, 0.02);
+        Visuals.cue(ctx, PowerCue.SCRY, p.getEyePosition(), target.getEyePosition(), 0, 0);
         RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS, 0.8f, 0.7f);
     }
 
@@ -100,7 +102,7 @@ public final class Illusions {
         mine.sort(Comparator.comparingInt(d -> -d.tickCount));
         for (int i = 0; i < mine.size() + count - IllusionRules.decoyCap(count); i++) shatter(mine.get(i));
 
-        // RFN: with a count they stand in a ring round where it lands (hall_of_mirrors), the first facing you.
+        // rf258: with a count they stand in a ring round where it lands (hall_of_mirrors), the first facing you.
         List<Doppelganger> raised = new java.util.ArrayList<>();
         double yaw = Math.toRadians(p.getYRot());
         for (int i = 0; i < count; i++) {
@@ -133,6 +135,7 @@ public final class Illusions {
         d.setYBodyRot(p.yBodyRot);
         d.bind(p, Math.max(20, ticks), 0);
         d.makeDecoy(e.integer("hits", 1));
+        d.getPersistentData().put(LOOK, RelicLook.of(ctx.genome()).save()); // rf256: it breaks in the relic's colours
         // It wears what you wear, for the look of it: it drops none of it (Doppelganger drop chances are 0).
         for (EquipmentSlot s : EquipmentSlot.values()) d.setItemSlot(s, p.getItemBySlot(s).copy());
         var hp = d.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
@@ -151,10 +154,19 @@ public final class Illusions {
         return level.noCollision(e.getType().getDimensions().makeBoundingBox(spot)) ? spot : at;
     }
 
-    /** A blow lands on a decoy that still stands: it wavers. */
+    /** Where a decoy keeps the look of the relic that made it (rf256). */
+    private static final String LOOK = "RelicforgeLook";
+
+    private static RelicLook look(Doppelganger d) {
+        return d.getPersistentData().contains(LOOK) ? RelicLook.load(d.getPersistentData().getCompound(LOOK))
+                : new RelicLook(0, 0, "", List.of());
+    }
+
+    /** A blow lands on a decoy that still stands: it wavers like ink. */
     public static void flicker(Doppelganger d) {
         if (!(d.level() instanceof ServerLevel level)) return;
-        level.sendParticles(ParticleTypes.ENCHANTED_HIT, d.getX(), d.getY() + d.getBbHeight() * 0.6, d.getZ(), 8, 0.3, 0.4, 0.3, 0.1);
+        Vec3 mid = d.getBoundingBox().getCenter();
+        Visuals.cue(level, look(d), PowerCue.PROC, mid, mid, d.getBbWidth(), ProcTheme.SHADOW.ordinal());
         RelicSounds.play(level, d.getX(), d.getY(), d.getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 1f, 0.8f);
     }
 
@@ -162,10 +174,10 @@ public final class Illusions {
     public static void shatter(Doppelganger d) {
         if (d.isRemoved()) return;
         if (d.level() instanceof ServerLevel level) {
-            double y = d.getY() + d.getBbHeight() / 2;
-            level.sendParticles(ParticleTypes.POOF, d.getX(), y, d.getZ(), 18, 0.3, 0.6, 0.3, 0.03);
-            level.sendParticles(ParticleTypes.END_ROD, d.getX(), y, d.getZ(), 10, 0.3, 0.6, 0.3, 0.06);
-            RelicSounds.play(level, d.getX(), d.getY(), d.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1f, 1.3f);
+            // rf256: the doppelganger's own dissolve (rank.Doppelgangers), in the colours of the relic that made it.
+            RelicLook look = look(d);
+            Visuals.send(level, VfxPacket.Kind.DOPPELGANGER, look.seed(), look.rarity(), look.delivery(), look.elements(),
+                    d.position(), d.position(), d.getBbHeight(), 0);
             RelicSounds.play(level, d.getX(), d.getY(), d.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.6f, 1.5f);
         }
         d.discard();
@@ -176,10 +188,12 @@ public final class Illusions {
     private static final class Images {
         int count;
         final long until;
+        final RelicLook look;
 
-        Images(int count, long until) {
+        Images(int count, long until, RelicLook look) {
             this.count = count;
             this.until = until;
+            this.look = look;
         }
     }
 
@@ -189,19 +203,24 @@ public final class Illusions {
         ServerPlayer p = player(ctx);
         if (p == null) return;
         int count = Math.max(1, Math.min(IllusionRules.MAX_IMAGES, e.integer("count", 3)));
-        IMAGES.put(p.getUUID(), new Images(count, ctx.level().getGameTime() + Math.max(20, ticks)));
-        send(p, count);
-        ServerLevel level = ctx.level();
-        level.sendParticles(ParticleTypes.POOF, p.getX(), p.getY() + 1, p.getZ(), 20, 1.2, 0.5, 1.2, 0.02);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.2f, 1.0f);
+        Images im = new Images(count, ctx.level().getGameTime() + Math.max(20, ticks), RelicLook.of(ctx.genome()));
+        IMAGES.put(p.getUUID(), im);
+        send(p, im);
+        Visuals.cue(ctx, PowerCue.IMAGES, p.position(), p.position(), count, 0);
     }
 
-    private static void send(ServerPlayer p, int count) {
-        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new ImagesPacket(p.getId(), count));
+    private static ImagesPacket packet(ServerPlayer p, @Nullable Images im) {
+        if (im == null || im.count <= 0) return new ImagesPacket(p.getId(), 0, 0, 0);
+        VisualProfile v = VisualProfile.of(im.look.seed(), im.look.elements(), im.look.delivery(), im.look.rarity());
+        return new ImagesPacket(p.getId(), im.count, v.primary(), v.highlight());
+    }
+
+    private static void send(ServerPlayer p, Images im) {
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), packet(p, im));
     }
 
     private static void end(ServerPlayer p) {
-        if (IMAGES.remove(p.getUUID()) != null) send(p, 0);
+        if (IMAGES.remove(p.getUUID()) != null) send(p, null);
     }
 
     /** A blow from a creature or a shot may strike an image instead: it breaks, and the blow is spent. */
@@ -225,12 +244,12 @@ public final class Illusions {
             if (best == null || from.distanceToSqr(p.getX() + o[0], p.getY(), p.getZ() + o[1])
                     < from.distanceToSqr(p.getX() + best[0], p.getY(), p.getZ() + best[1])) best = o;
         }
-        double x = p.getX() + best[0], y = p.getY() + p.getBbHeight() / 2, z = p.getZ() + best[1];
-        level.sendParticles(ParticleTypes.POOF, x, y, z, 12, 0.25, 0.6, 0.25, 0.02);
-        level.sendParticles(ParticleTypes.END_ROD, x, y, z, 6, 0.25, 0.6, 0.25, 0.05);
-        RelicSounds.play(level, x, p.getY(), z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.9f, 1.4f);
+        double x = p.getX() + best[0], z = p.getZ() + best[1];
+        // rf256: the image comes apart as a doppelganger does, in the relic's colours.
+        Visuals.send(level, VfxPacket.Kind.DOPPELGANGER, im.look.seed(), im.look.rarity(), im.look.delivery(), im.look.elements(),
+                new Vec3(x, p.getY(), z), p.position(), p.getBbHeight(), 0);
         if (--im.count <= 0) end(p);
-        else send(p, im.count);
+        else send(p, im);
     }
 
     @SubscribeEvent
@@ -245,7 +264,7 @@ public final class Illusions {
         if (event.getTarget() instanceof ServerPlayer p && event.getEntity() instanceof ServerPlayer watcher) {
             // Always: a watcher who left range while the images broke still has them drawn until told.
             Images im = IMAGES.get(p.getUUID());
-            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new ImagesPacket(p.getId(), im == null ? 0 : im.count));
+            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), packet(p, im));
         }
     }
 

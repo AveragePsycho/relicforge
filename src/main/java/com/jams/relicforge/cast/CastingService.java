@@ -307,9 +307,16 @@ public final class CastingService {
             core.setCooldown(slot, Math.min(cooldown, com.jams.relicforge.core.cast.PressRules.COMBO_GAP_TICKS));
             actionBar(player, Component.translatable("message.relicforge.kit_step", genome.name(), step, steps)
                     .withStyle(ChatFormatting.AQUA));
+            // rf256: pips round the hand, those done lit, and a chime that climbs with each step.
+            Vec3 hand = Casters.hand(player);
+            Visuals.cue(player.serverLevel(), genome, com.jams.relicforge.core.visual.PowerCue.KIT_STEP, hand, hand, step, steps);
         } else {
             Presses.endCombo(player, slot);
             core.setCooldown(slot, cooldown);
+            if (steps > 1) {
+                Vec3 hand = Casters.hand(player);
+                Visuals.cue(player.serverLevel(), genome, com.jams.relicforge.core.visual.PowerCue.KIT_FINISH, hand, hand, steps, 0);
+            }
         }
     }
 
@@ -348,7 +355,11 @@ public final class CastingService {
                 releaseHold(player, core, slot);
                 continue;
             }
-            if (held == com.jams.relicforge.core.cast.PressRules.HOLD_TICKS) sound(player, SoundEvents.UI_BUTTON_CLICK.value(), 1.6f);
+            if (held == com.jams.relicforge.core.cast.PressRules.HOLD_TICKS) {
+                // rf256: the hold has gathered: light snaps into the hand with a chime of its own.
+                CastContext ctx = CastContext.of(player, genome, 1.0);
+                Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.HOLD_READY, ctx.hand(), ctx.hand(), 0, 0);
+            }
             if (held >= com.jams.relicforge.core.cast.PressRules.HOLD_TICKS && held % 3 == 0) {
                 CastContext ctx = CastContext.of(player, genome, 1.0);
                 Visuals.charge(ctx, ctx.hand(), (float) Math.min(1.0, held / (double) com.jams.relicforge.core.cast.PressRules.HOLD_MAX_TICKS));

@@ -61,12 +61,12 @@ public final class RelicBearer {
     long conjuredUntil = Long.MIN_VALUE;
     /** Game time of the last cast, so a bearer doesn't chain casts back to back. */
     long lastCast = Long.MIN_VALUE / 2;
-    /** RFN: a kit stepping on: its slot, the step just cast, its input, and the game time the next step comes. */
+    /** rf258: a kit stepping on: its slot, the step just cast, its input, and the game time the next step comes. */
     int kitSlot = -1, kitStep;
     String kitInput = "tap";
     long kitNext;
     double kitPower;
-    /** RFN: an aimed strike waiting to fall: its slot, where, the game time it falls, and its power. */
+    /** rf258: an aimed strike waiting to fall: its slot, where, the game time it falls, and its power. */
     int markSlot = -1;
     net.minecraft.world.phys.Vec3 markAt = net.minecraft.world.phys.Vec3.ZERO;
     long markFalls;
@@ -195,7 +195,7 @@ public final class RelicBearer {
         return windingUp() || channeling >= 0 || kitSlot >= 0 || markSlot >= 0;
     }
 
-    /** RFN: a kit stepping on or a marked strike waiting: a stun or a hard hit breaks it off, as it does a wind-up. */
+    /** rf258: a kit stepping on or a marked strike waiting: a stun or a hard hit breaks it off, as it does a wind-up. */
     public boolean pressing() {
         return kitSlot >= 0 || markSlot >= 0;
     }

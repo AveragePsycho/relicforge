@@ -37,12 +37,18 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> NECROTIC = key("necrotic");
     /** rf96: thorns and strangling vines. */
     public static final ResourceKey<DamageType> VERDANT = key("verdant");
+    /** rf255: the data elements' own: wind's gale, sound's sonic blast, metal's rending shrapnel, radiance's light, shadow's dark. */
+    public static final ResourceKey<DamageType> GALE = key("gale");
+    public static final ResourceKey<DamageType> SONIC = key("sonic");
+    public static final ResourceKey<DamageType> RENDING = key("rending");
+    public static final ResourceKey<DamageType> RADIANT = key("radiant");
+    public static final ResourceKey<DamageType> UMBRAL = key("umbral");
     /** rf161: the Boiler Rooms' machine shops (not a relic's damage: not in {@link #ALL}). */
     public static final ResourceKey<DamageType> MACHINERY = key("machinery");
 
     public static final List<ResourceKey<DamageType>> ALL =
             List.of(SLASHING, PIERCING, SCALDING, COLD, CORROSIVE, CHEMICAL_BURN, PSYCHIC, KINETIC, SHOCK, VOID, HEMORRHAGE,
-                    SPATIAL, NECROTIC, VERDANT);
+                    SPATIAL, NECROTIC, VERDANT, GALE, SONIC, RENDING, RADIANT, UMBRAL);
 
     /** Marks damage dealt by the relic system. Used for resistances, popups and death messages. */
     public static final TagKey<DamageType> VARIANT = TagKey.create(Registries.DAMAGE_TYPE, RelicForge.id("variant"));

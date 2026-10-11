@@ -10,6 +10,6 @@
     "radius": {"base": 4, "per_tier": 0.75},
     "cooldown": 8,
     "cost": 1.5,
-    "look": "eruption"
+    "look": "cataclysm"
   }
 }

@@ -1,0 +1,33 @@
+{
+  "order": 345,
+  "weight": 5,
+  "provides": ["element:sound"],
+  "words": ["Resounding", "Thunderous", "Keening"],
+  "element": {
+    "like": "psychic",
+    "name": "Sound",
+    "color": "#F0DC9A",
+    "damage_type": "sonic",
+    "particle": "minecraft:note",
+    "look": {"body": "ripple", "debris": "spark", "accent": "twinkle", "decal": "ripple"},
+    "cast_sound": "minecraft:entity.warden.sonic_charge",
+    "impact_sound": "minecraft:block.bell.use",
+    "stack_prefix": "Resounding",
+    "stack_noun": "Ringing",
+    "hit": {
+      "effects": [
+        {"type": "stun", "seconds": 0.75}
+      ],
+      "every": 6,
+      "cue": "peal"
+    },
+    "rider": [
+      {
+        "type": "resist",
+        "damage": ["explosion", "sonic"],
+        "share": 0.25,
+        "target": "self"
+      }
+    ]
+  }
+}

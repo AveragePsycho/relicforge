@@ -76,11 +76,11 @@ public final class Revival {
         }
         for (UUID id : near) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (p != null && p != reviver && p.isDeadOrDying()) rise(p, FALLEN.remove(id), reviver, health);
+            if (p != null && p != reviver && p.isDeadOrDying()) rise(p, FALLEN.remove(id), reviver, health, ctx.genome());
         }
     }
 
-    private static void rise(ServerPlayer fallen, Fallen f, ServerPlayer reviver, double health) {
+    private static void rise(ServerPlayer fallen, Fallen f, ServerPlayer reviver, double health, com.jams.relicforge.core.relic.RelicGenome genome) {
         MinecraftServer server = reviver.server;
         ServerLevel level = server.getLevel(f.dim());
         if (level == null) return;
@@ -101,8 +101,7 @@ public final class Revival {
         risen.teleportTo(level, spot.x, spot.y, spot.z, f.yRot(), 0);
         risen.setHealth(MendRules.leftOn(risen.getMaxHealth(), health));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> risen), new RevivePacket());
-        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, spot.x, spot.y + 1, spot.z, 50, 0.4, 0.8, 0.4, 0.35);
-        level.sendParticles(ParticleTypes.SOUL, spot.x, spot.y + 0.2, spot.z, 20, 0.5, 0.1, 0.5, 0.04);
+        com.jams.relicforge.cast.Visuals.cue(level, genome, com.jams.relicforge.core.visual.PowerCue.REVIVE, spot, spot, 0, 0); // rf256
         RelicSounds.play(level, spot.x, spot.y, spot.z, SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.9f, 0.9f);
         risen.displayClientMessage(Component.translatable("message.relicforge.revived", reviver.getDisplayName()), true);
         reviver.displayClientMessage(Component.translatable("message.relicforge.revived_other", risen.getDisplayName()), true);

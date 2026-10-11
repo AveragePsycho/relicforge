@@ -1,0 +1,26 @@
+{
+  "order": 348,
+  "weight": 5,
+  "provides": ["element:shadow"],
+  "words": ["Shadowed", "Duskbound", "Lightless"],
+  "element": {
+    "like": "void",
+    "name": "Shadow",
+    "color": "#4B4266",
+    "damage_type": "umbral",
+    "particle": "minecraft:squid_ink",
+    "look": {"body": "puff", "debris": "puff", "accent": "rift", "decal": "ripple"},
+    "cast_sound": "minecraft:entity.phantom.swoop",
+    "impact_sound": "minecraft:block.sculk_catalyst.bloom",
+    "stack_prefix": "Umbral",
+    "stack_noun": "Gloom",
+    "hit": {
+      "effects": [
+        {"type": "mob_effect", "effect": "minecraft:weakness", "seconds": 4},
+        {"type": "mob_effect", "effect": "minecraft:darkness", "seconds": 3}
+      ],
+      "every": 6,
+      "cue": "shroud"
+    }
+  }
+}

@@ -72,6 +72,8 @@ public final class StatEffects {
         return control == null ? t : com.jams.relicforge.effect.ControlResistance.ticks(target, control, t);
     }
 
+    private static final java.util.List<String> RF252_TYPES = java.util.List.of("gale", "sonic", "rending", "radiant", "umbral");
+
     /**
      * The element this damage belongs to, for resistance: a relic damage type's element, or the
      * vanilla kind that matches; "" for physical damage (which resistance doesn't touch).
@@ -81,6 +83,10 @@ public final class StatEffects {
             // Force shares its damage type with element-less relics: that's physical, so only explosions count as force.
             if (e.isEmpty() || e.equals("force")) continue;
             if (source.is(ElementStyle.of(e).damage())) return e;
+        }
+        // rf255: the data elements' damage types, resisted as their likes (gale as force, radiant as fire...).
+        for (String type : RF252_TYPES) {
+            if (source.is(ElementStyle.damage(type))) return com.jams.relicforge.core.element.ElementBook.resistedAs(type);
         }
         if (source.is(DamageTypeTags.IS_FIRE)) return "fire";
         if (source.is(DamageTypeTags.IS_FREEZING)) return "ice";

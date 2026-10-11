@@ -152,6 +152,15 @@ public final class AxisJson {
         }
         String element = com.jams.relicforge.core.element.ElementBook.problem(e.id(), e.element());
         if (element != null) return element;
+        // rf255: an element's hit and rider are effects like any other.
+        List<EffectSpec> own = new ArrayList<>(e.element().hit().effects());
+        own.addAll(e.element().rider());
+        for (EffectSpec fx : own) {
+            String scaling = com.jams.relicforge.core.compose.Scaling.problem(fx);
+            if (scaling != null) return scaling;
+            String p = problem(fx);
+            if (p != null) return "in the element's " + (e.element().rider().contains(fx) ? "rider" : "hit") + ": " + p;
+        }
         for (com.jams.relicforge.core.compose.ProfileModifier t : e.tweaks()) {
             if (!com.jams.relicforge.core.compose.ProfileModifier.STATS.contains(t.stat())) {
                 return "unknown tweak stat \"" + t.stat() + "\" (one of " + com.jams.relicforge.core.compose.ProfileModifier.STATS + ")";

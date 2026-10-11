@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  *   standing still meanwhile. Sneaking, being hurt, or it dying or going far brings you back.</li>
  *   <li>{@code decoy} [seconds, radius, hits, count]: a double of you stands where the power lands ("point") or where
  *   you are ("self"); creatures within radius hunting you (and monsters hunting nobody) go after it instead, and won't
- *   be drawn off it while it stands. hits blows break it. Truesight isn't fooled. With count (RFN), that many stand
+ *   be drawn off it while it stands. hits blows break it. Truesight isn't fooled. With count (rf258), that many stand
  *   in a ring there, and each creature goes for the double nearest it.</li>
  *   <li>{@code images} [count, seconds]: count mirror images of you circle you for seconds; each blow aimed at you
  *   by a creature or a shot has count in count + 1 odds of striking one instead, which breaks.</li>
@@ -40,7 +40,7 @@ public final class IllusionRules {
     public static int decoyCap(int count) {
         return count > 1 ? MAX_DECOYS : MAX_SINGLE_DECOYS;
     }
-    /** Most doubles one decoy effect raises at once (RFN), and how far from where it lands they stand. */
+    /** Most doubles one decoy effect raises at once (rf258), and how far from where it lands they stand. */
     public static final int MAX_DECOY_COUNT = 4;
     public static final double DECOY_RING = 2.5;
     /** How far a scried creature may be before the sight snaps back. */

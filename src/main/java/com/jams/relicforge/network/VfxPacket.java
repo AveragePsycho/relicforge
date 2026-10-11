@@ -200,8 +200,18 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * the burst, b the normal it splits round, radius how many fragments. Fizzle: a where it gave out.
          */
         SHOT,
+        /**
+         * A newer power's small moment (rf256, core.visual.PowerCue): strength is the cue plus 256 times its theme; a,
+         * b and radius as each cue says. A resource cue's seed is the resource's colour.
+         */
+        CUE,
         /** The world primitives' own cues (rf254): strength says which (the WORKS_* codes in cast.Visuals, with their fields). */
-        WORKS
+        WORKS,
+        /**
+         * A data element's hit (rf255, cast.ElementHits): a the creature's feet, b (its width, its height, the cue's index in
+         * ElementBook.HIT_CUES or -1), strength its entity id; the packet's one element is the element hitting.
+         */
+        ELEMENT_HIT
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

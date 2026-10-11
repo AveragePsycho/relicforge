@@ -4372,6 +4372,27 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf256: cues and VFX at the bar (player-side package 3)
+
+Package 3 of relic-powers/player-side-plan.md. Not playtested; cues not previewed offline.
+- One cue system for the powers the gaps added: `core.visual.PowerCue` (35 cues), sent with
+  `Visuals.cue(level|ctx|look, cue, theme, a, b, radius)` as `VfxPacket.Kind.CUE` (strength packs cue + 256*theme)
+  and drawn by `client.vfx.PowerCueVfx` in the relic's colours. Idle cues (bound summons, venting, held aim,
+  boons, resource gain) go out to 32 blocks, the rest to 72. Content packages: use these, not vanilla particles.
+- Replaced vanilla fallbacks: taunt (war cry area roars), pacify (+ break when struck), tame, reveal, scry,
+  mirror images (relic-coloured shimmer over every figure, real one too; break uses DOPPELGANGER), decoys,
+  guises (take/shed), mend pulses (HEAL) and interruption, undying arm/save (totem event + beacon), revive,
+  bound summons (tether pulse with time left, fade), transmute/repair/steal (victim gets a message). Sky calls
+  and enchant use package 8's WORKS cues (rf254, client.vfx.WorksFx) instead; their PowerCue twins were dropped.
+- Resources: `Visuals.resource` in the resource's colour for gain (throttled), spend, full, overheat, venting.
+- Presses: HOLD_READY on a gathered hold, KIT_STEP/KIT_FINISH, AIM_MARK and AIM_HELD.
+- Rule procs: `ProcTheme` reads a rule's look from its conditions then actions (undead HOLY, behind SHADOW,
+  night MOON, rain STORM, nether INFERNO, y_below DEEP, ignite FIRE, refund MANA...), so datapack rules get
+  one with no Java. `MotifRuntime` uses it for hit multipliers, crit/after-hit actions, empower and refunds;
+  data boons pulse a BOON cue every 3 s (on allies too); data triggers flash in their theme (cratering CRATER).
+- `RelicLook` (seed, rarity, delivery, elements; saves to NBT) keeps a lasting effect in its relic's look.
+- Deliveries: chains draw ARC_HOP between targets; new looks "swing" (cleave) and "cataclysm".
+- Left: immune-blow chime (package 2), fallen-soul marker in Revival. Tests: ProcThemeTest (6).
 ## rf253: names and the Smith's Guide (player-side package 4)
 
 Package 4 of relic-powers/player-side-plan.md. Not playtested.
@@ -4411,6 +4432,7 @@ Plan: /mnt/project-files/relic-powers/player-side-plan.md package 5. Not playtes
   cestus (gauntlet + crush), throwing_knives (javelin, 3 knives a throw), shuriken (Uncommon; 5 +0.75/tier charges, disc, 2 bounces, flat spin),
   bear_trap (snare + jaws, 2 charges, 120%), minefield (Uncommon; mine, 5 +0.75/tier charges, 50%), each with lang name,
   use line, explainer, demo and subtitle. Tests: FormSpecTest. Model sheet: /mnt/project-files/relic-powers/player-side/forms-rf252.png.
+
 
 ## rf251: inputs and kits (implementation review package 3)
 
@@ -5414,9 +5436,9 @@ Plan: /mnt/project-files/blight/blight-dimensions-and-errands.md part 1. Jams's 
 - Every entry has a name, a demo note and a demo relic; `WorldWorksContentTest` checks names, sky gating and roll validity.
 - Not playtested.
 
-## RFN: mobs, senses, healing, inputs and resources put to use (player-side package 9)
+## rf258: mobs, senses, healing, inputs and resources put to use (player-side package 9)
 
-- 23 payloads in `DefaultAxisPool` (RFN block): batform, creeper_cloak, endermask (shapes), peacebringer (area pacify),
+- 23 payloads in `DefaultAxisPool` (rf258 block): batform, creeper_cloak, endermask (shapes), peacebringer (area pacify),
   soul_sight / debris_sense / spawner_sense (reveal players, ancient debris, spawners), hall_of_mirrors (decoy ring),
   soothing_aura (toggled mend, requires `toggle`), final_stand, grim_bargain, blade_flurry (3-step kit), assassinate
   (sneak behind, hold burst), meteor_strike and sanctum (aim), mending_hand (tap heal, hold mend), stomp (hold: burst,
@@ -5436,3 +5458,26 @@ Plan: /mnt/project-files/blight/blight-dimensions-and-errands.md part 1. Jams's 
 - Explainer: decoy ring lines, `effect.area.self`, `effect.spend.all.power_each` (per point when power_per >= 0.05).
 - Every entry has a name, a demo relic and a demo note; `PutToUseContentTest` checks names, demos, rolls, finisher
   gating, resource use counts, decoy ring geometry and bearer input picks. Not playtested.
+
+## rf255: elements, wind for real and four more (player-side package 6)
+
+Package 6 of relic-powers/player-side-plan.md. Not playtested. Details are in DESIGN.md under "Elements as data".
+- ElementSpec gains `hit` (effects, every, cue) and `rider` (held effects). Runtime: cast.ElementHits, called from
+  PayloadApplier beside Verdant.entangle, and role.ElementRiders, ticked by BoonService. RoleLoadout rides a data
+  element as itself when it has a rider (ElementBook.ridesAs), else as its like. BoonService.riderBoon finds such an
+  element by id.
+- Cues: VfxPacket.Kind.ELEMENT_HIT (appended) drawn by client.vfx.ElementHitFx, in the hitting element's own look.
+- Damage types gale/sonic/rending/radiant/umbral: data/relicforge/damage_type, the variant tag, ModDamageTypes,
+  ElementStyle.damage, StatEffects.elementOf (resisted as the like via ElementBook.resistedAs), lang.
+- Wind weight 6 with launch hit and Jump Boost rider; sound, metal, radiance and shadow added at the end of
+  DefaultAxisPool (weight 5) with synergy pairs. Demos wind_bolt, sound_cone, metal_scattershot, radiance_beam,
+  shadow_dash and boon_<wind|sound|metal|radiance>_rider.
+- ElementBook.all() now loads the default pool first. ElementWheel takes its elements from ElementBook.all() and the
+  live synergy table (ElementBook.install(pool, synergies)); its foes list moves down under a long friends list.
+  New guide page relics/element_hits (guide.visual.ElementHits).
+- Data: phantom → wind and knockback, warden → sound, piglin brute → metal (bearers and loot). Facsimile wings
+  lean wind (tools/gen_facsimile.py), and the shove rune also takes wind (tools/gen_runes.py).
+- Stats stay as 13 attributes: data elements feed and resist through their like's (kin), as in rf206.
+- In game to check: wind launch height and fall damage on bearers' victims; the sound stun on beams; the five cues;
+  rider icons (Jump Boost, Night Vision) lingering up to 13 s after unequip, like data boons.
+
