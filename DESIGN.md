@@ -944,7 +944,19 @@ first); only the first step pays, steps come 0.4 s apart, and the full cooldown 
 the window lapses (less the time since the last step). `aim` [range (4 to 64), window (at most 10)] makes the relic
 aim then confirm: the first press (affordable, nothing paid) marks the block looked at, telegraphed as a ring every
 half second; a second press within window pays and brings the power down there on everything within its radius;
-sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Healing over time and coming back (rf226, core.compose.MendRules,
+sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Resources beside Mana and Stamina (rf238,
+core.resource, cast.Resources): an entry in the `resource` folder carries a `resource` block [name, color, max (1 to
+1000), start, regen (per second; below 0 it fades), delay (seconds still before regen or fading), gain {hit, kill,
+struck, cast}, overheat (seconds), keep (through death), per_relic (each relic its own)]; it is never rolled, and
+counts for a player only while a relic in their core names it (then it regens, gains, and shows as a strip over the
+bars, pips for ten or fewer whole points; a relic's own only while it's picked). `spend` [resource, amount, all,
+power_per] (a payload's own effect, so it takes gates) is checked before the relic's cost and taken after it; without
+enough the relic doesn't go off; with all it takes everything held (at least amount) and each point makes the cast
+power_per stronger, at most 3 times. `gain` [resource, amount] always goes to the caster (once on `self`, each
+creature hit on `target`, or in a motif rule). The conditions `resource_above` / `resource_below` take
+{"rage": 50}. A resource that reaches its most with overheat locks every relic that uses it while it vents evenly to
+nothing. Mobs cast free and gain nothing. Shipped: rage (fades, fills on blows), heat (overheats), souls (one a kill),
+charges (per relic, 3, one back every 5 s, kept). A set piece's cooldown floor now holds after tweaks too. Healing over time and coming back (rf226, core.compose.MendRules,
 effect.Mending, effect.Revival): `mend` [share (at most 3), seconds (1 to 30), interrupt] (target `target`, `self`
 or `allies`: share of the relic's damage heals back evenly once a second; with interrupt any hurt ends what's left;
 one mend per relic on each creature, a recast starts it over), `undying` [seconds (at most 60), health (share of

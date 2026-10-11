@@ -1,0 +1,12 @@
+{
+  "order": 350,
+  "weight": 1,
+  "resource": {
+    "name": "Rage",
+    "color": "#E0362C",
+    "max": 100,
+    "regen": -4,
+    "delay": 4,
+    "gain": {"hit": 4, "struck": 6}
+  }
+}

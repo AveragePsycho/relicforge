@@ -1,0 +1,12 @@
+{
+  "order": 351,
+  "weight": 1,
+  "resource": {
+    "name": "Heat",
+    "color": "#FF8A2B",
+    "max": 100,
+    "regen": -12,
+    "delay": 1.5,
+    "overheat": 4
+  }
+}

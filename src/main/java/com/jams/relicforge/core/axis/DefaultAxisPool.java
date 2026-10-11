@@ -3,6 +3,7 @@ package com.jams.relicforge.core.axis;
 import com.jams.relicforge.core.cast.ProjectileSpec.Tweak;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.ProfileModifier;
+import com.jams.relicforge.core.resource.ResourceSpec;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.role.Boons;
@@ -701,7 +702,41 @@ public final class DefaultAxisPool {
         p(pool, "heavens_mark", 2, Rarity.RARE, tags("exotic"),
                 fx("aim", "range", 48, "window", 6),
                 fx("summon", "entity", "minecraft:lightning_bolt", "count", 1, "target", "point"));
+
+        // --- rf238: resources beside Mana and Stamina (core.resource: the resource folder, spend and gain) ----------
+        // Rage builds as you trade blows and drains away when you stop...
+        resource(pool, "rage", new ResourceSpec("Rage", 0xE0362C, 100, 0, -4, 4, Map.of("hit", 4.0, "struck", 6.0), 0, false, false, List.of()));
+        // ...heat rises with every cast and bleeds off quickly, but at the top it overheats...
+        resource(pool, "heat", new ResourceSpec("Heat", 0xFF8A2B, 100, 0, -12, 1.5, Map.of(), 4, false, false, List.of()));
+        // ...souls are reaped one a kill and kept until spent...
+        resource(pool, "souls", new ResourceSpec("Souls", 0x5FE3E8, 10, 0, 0, 0, Map.of("kill", 1.0), 0, false, false, List.of()));
+        // ...and charges are each relic's own, coming back one at a time.
+        resource(pool, "charges", new ResourceSpec("Charges", 0xF2E6B8, 3, 3, 0.2, 0, Map.of(), 0, true, true, List.of()));
+        // Payloads that spend them: everything at once for power...
+        p(pool, "fury_unleashed", 2, Rarity.RARE, tags("damage"),
+                fx("spend", "resource", "rage", "amount", 40, "all", true, "power_per", 0.012),
+                fx("burst", "radius", 3, "share", 0.5));
+        // ...a few for a big moment...
+        p(pool, "soulfire", 2, Rarity.RARE, tags("damage", "area"),
+                fx("spend", "resource", "souls", "amount", 3),
+                fx("burst", "radius", 4, "share", 1.2), fx("area", "radius", 4, "effects", List.of(fx("ignite", "seconds", 4))));
+        // ...or one charge a shot, with almost no wait between.
+        pool.add(new AxisEntry("quickdraw", AxisType.PAYLOAD, 3, Rarity.UNCOMMON, tags("utility"), none(), tags("toggle", "channel"),
+                List.of(), List.of(fx("spend", "resource", "charges", "amount", 1)), List.of(), "")
+                .withTweaks(List.of(ProfileModifier.multiply("cooldown", 0.15, null))));
+        // One that builds heat instead of waiting: cheap and fast, until it overheats.
+        pool.add(new AxisEntry("overdrive", AxisType.PAYLOAD, 3, Rarity.UNCOMMON, tags("utility"), none(), tags("toggle", "channel"),
+                List.of(), List.of(fx("gain", "resource", "heat", "amount", 25, "target", "self")), List.of(), "")
+                .withTweaks(List.of(ProfileModifier.multiply("cooldown", 0.35, null), ProfileModifier.multiply("cost", 0.25, null))));
+        // And a motif that reads one: past half rage, every blow lands harder.
+        rule(pool, "wrathful", 3, tags("damage"), none(), new String[]{"of Wrath", "of the Red Mist"},
+                MotifRule.of("hit", Map.of("resource_above", Map.of("rage", 50)), fx("hit_power", "multiplier", 1.4)));
         return pool;
+    }
+
+    /** A resource beside Mana and Stamina (rf238): not rolled, used by the relics that spend or gain it. */
+    private static void resource(AxisPool p, String id, ResourceSpec spec) {
+        p.add(new AxisEntry(id, AxisType.RESOURCE, 1, Rarity.COMMON, none(), none(), none(), List.of()).withResource(spec));
     }
 
     /** A payload that works on creatures (rf223): never from a pulse (toggle, channel). */

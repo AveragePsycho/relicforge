@@ -1,0 +1,18 @@
+{
+  "order": 174,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["area", "damage"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "spend", "resource": "souls", "amount": 3},
+    {"type": "burst", "radius": 4, "share": 1.2},
+    {
+      "type": "area",
+      "radius": 4,
+      "effects": [
+        {"type": "ignite", "seconds": 4}
+      ]
+    }
+  ]
+}

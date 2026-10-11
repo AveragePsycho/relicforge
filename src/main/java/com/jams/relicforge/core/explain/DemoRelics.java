@@ -254,6 +254,12 @@ public final class DemoRelics {
             spec("heavy_hand", Rarity.RARE, "bolt", p("burst_damage", "heavy_hand"), none(), none(), e("earth")),
             spec("feint", Rarity.RARE, "bolt", p("burst_damage", "feint"), none(), none(), e("void")),
             spec("heavens_mark", Rarity.RARE, "bolt", p("burst_damage", "heavens_mark"), none(), none(), e("lightning")),
+            // --- rf238: resources beside Mana and Stamina ----------------------------------------------
+            spec("fury_unleashed", Rarity.RARE, "bolt", p("burst_damage", "fury_unleashed"), none(), none(), e("blood")),
+            spec("soulfire", Rarity.RARE, "bolt", p("burst_damage", "soulfire"), none(), none(), e("necrotic")),
+            spec("quickdraw", Rarity.RARE, "bolt", p("burst_damage", "quickdraw"), none(), none(), e("force")),
+            spec("overdrive", Rarity.RARE, "bolt", p("burst_damage", "overdrive"), none(), none(), e("fire")),
+            spec("wrathful", Rarity.RARE, "bolt", p("burst_damage"), mo("wrathful"), none(), e("blood")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),

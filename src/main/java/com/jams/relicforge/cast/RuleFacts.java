@@ -91,6 +91,11 @@ public final class RuleFacts {
             public int stacks() {
                 return AfflictionService.stacksFrom(e, seed);
             }
+
+            public double resource(String id) {
+                // rf238: only the caster's own resources are asked about (resource_above / resource_below).
+                return e == caster && e instanceof Player p ? Resources.held(p, id, seed) : Double.NaN;
+            }
         };
     }
 

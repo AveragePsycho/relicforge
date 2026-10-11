@@ -34,7 +34,12 @@ public enum AxisType {
      * when it has the stack_threshold_payoff motif. Each entry is rules on "stacks_reached";
      * {@code suits:<element>} tags make it four times likelier for that element.
      */
-    PAYOFF;
+    PAYOFF,
+    /**
+     * A resource beside Mana and Stamina (rf238: rage, heat, souls, charges; core.resource.ResourceSpec): not rolled
+     * onto relics, but used by the relics whose effects spend or gain it.
+     */
+    RESOURCE;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

@@ -1,0 +1,11 @@
+{
+  "order": 173,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["damage"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "spend", "resource": "rage", "amount": 40, "all": true, "power_per": 0.012},
+    {"type": "burst", "radius": 3, "share": 0.5}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "order": 176,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["utility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "gain", "resource": "heat", "amount": 25, "target": "self"}
+  ],
+  "tweaks": [
+    {"stat": "cooldown", "multiply": 0.35},
+    {"stat": "cost", "multiply": 0.25}
+  ]
+}

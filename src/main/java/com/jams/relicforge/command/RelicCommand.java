@@ -287,6 +287,22 @@ public final class RelicCommand {
                     c.getSource().sendSuccess(() -> Component.literal("Mana, Stamina and cooldowns reset (calamity rests and Behemoth slam and leap too)"), false);
                     return 1;
                 }))
+                // rf238: set what you hold of a data resource (rage, heat, souls, charges) to try the relics that use it.
+                .then(Commands.literal("resource")
+                        .then(Commands.argument("id", StringArgumentType.string())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(RelicContent.pool()
+                                        .entries(com.jams.relicforge.core.axis.AxisType.RESOURCE).stream().map(e -> e.id()), b))
+                                .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0))
+                                        .executes(c -> {
+                                            String id = StringArgumentType.getString(c, "id");
+                                            double amount = DoubleArgumentType.getDouble(c, "amount");
+                                            if (!com.jams.relicforge.cast.Resources.set(c.getSource().getPlayerOrException(), id, amount)) {
+                                                c.getSource().sendFailure(Component.literal("No resource \"" + id + "\""));
+                                                return 0;
+                                            }
+                                            c.getSource().sendSuccess(() -> Component.literal(id + " set to " + amount + " (capped at its most)"), false);
+                                            return 1;
+                                        }))))
                 .then(Commands.literal("setlevel")
                         .then(Commands.argument("level", IntegerArgumentType.integer(1, 100))
                                 .executes(RelicCommand::setLevel)))

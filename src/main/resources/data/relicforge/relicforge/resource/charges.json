@@ -1,0 +1,13 @@
+{
+  "order": 353,
+  "weight": 1,
+  "resource": {
+    "name": "Charges",
+    "color": "#F2E6B8",
+    "max": 3,
+    "start": 3,
+    "regen": 0.2,
+    "keep": true,
+    "per_relic": true
+  }
+}

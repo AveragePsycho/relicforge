@@ -39,6 +39,21 @@ public final class ClientCoreState {
         Arrays.fill(STACKS, ItemStack.EMPTY);
     }
 
+    // --- data resources (rf238) -----------------------------------------------------------------
+
+    /** What the player holds of each data resource in use, by pool key: {amount, ticks locked}. */
+    private static final java.util.Map<String, float[]> RESOURCES = new java.util.LinkedHashMap<>();
+
+    public static void applyResources(List<com.jams.relicforge.network.ResourcesPacket.Entry> entries) {
+        RESOURCES.clear();
+        for (var e : entries) RESOURCES.put(e.key(), new float[] {e.value(), e.locked()});
+    }
+
+    /** Every data resource in use, by pool key (core.resource.ResourceRules#key). */
+    public static java.util.Map<String, float[]> resources() {
+        return java.util.Collections.unmodifiableMap(RESOURCES);
+    }
+
     public static void applyContents(List<ItemStack> stacks) {
         for (int i = 0; i < SpatialCore.SLOTS; i++) {
             STACKS[i] = stacks.get(i);

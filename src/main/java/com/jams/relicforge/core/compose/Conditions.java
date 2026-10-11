@@ -30,6 +30,8 @@ import java.util.regex.Pattern;
  *   <li>{@code biome}: a biome id or {@code #tag} (or list); {@code dimension}: a dimension id (or list)</li>
  *   <li>{@code light_below} / {@code light_above}: light level 0..15 at the caster;
  *       {@code y_below} / {@code y_above}: the caster's height</li>
+ *   <li>{@code resource_above} / {@code resource_below} (rf238): what the caster holds of data resources,
+ *       {@code {"rage": 50}} (core.resource.ResourceRules); every one named must hold</li>
  * </ul>
  *
  * A rule that asks about the target only holds when there is one: the creature hit, killed or
@@ -54,7 +56,7 @@ public final class Conditions {
     public static final Set<String> KEYS = Set.of("chance", "every", "health_below", "health_above", "still_for", "stacks",
             "seconds", "cooldown", "target", "target_health_below", "target_health_above", "target_effect", "target_stacks",
             "distance_below", "distance_above", "self", "self_effect", "world", "biome", "dimension", "light_below",
-            "light_above", "y_below", "y_above");
+            "light_above", "y_below", "y_above", "resource_above", "resource_below");
 
     /** Keys that need a target to hold. */
     public static final Set<String> TARGET_KEYS = Set.of("target", "target_health_below", "target_health_above", "target_effect",
@@ -77,6 +79,11 @@ public final class Conditions {
 
         /** The relic's own stacks on it. */
         int stacks();
+
+        /** What it holds of the data resource {@code id} for the relic asking (rf238; NaN when it has none). */
+        default double resource(String id) {
+            return Double.NaN;
+        }
 
         /** Nothing known: every question about it fails. */
         Subject UNKNOWN = new Subject() {
@@ -135,9 +142,21 @@ public final class Conditions {
                 case "light_above" -> world.light() > num(v);
                 case "y_below" -> world.y() < num(v);
                 case "y_above" -> world.y() > num(v);
+                case "resource_above" -> resources(v, self, true);
+                case "resource_below" -> resources(v, self, false);
                 default -> true; // the caster-only checks, done by MotifRule
             };
             if (!ok) return false;
+        }
+        return true;
+    }
+
+    /** Whether {@code self} holds more (or less) than each amount of {@code v}, a map of resource to amount. */
+    private static boolean resources(Object v, Subject self, boolean above) {
+        if (!(v instanceof Map<?, ?> m)) return false;
+        for (Map.Entry<?, ?> e : m.entrySet()) {
+            double held = self.resource(String.valueOf(e.getKey())), at = num(e.getValue());
+            if (Double.isNaN(held) || (above ? held <= at : held >= at)) return false;
         }
         return true;
     }
@@ -187,6 +206,11 @@ public final class Conditions {
             String k = e.getKey();
             Object v = e.getValue();
             if (!KEYS.contains(k)) return "unknown condition \"" + k + "\"";
+            if (k.equals("resource_above") || k.equals("resource_below")) {
+                String r = com.jams.relicforge.core.resource.ResourceRules.conditionProblem(k, v);
+                if (r != null) return r;
+                continue;
+            }
             Set<String> allowed = switch (k) {
                 case "target" -> union(KINDS, STATES, TARGET_STATES);
                 case "self" -> STATES;

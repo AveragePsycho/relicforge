@@ -112,6 +112,12 @@ import java.util.Set;
  * hold, sneak) or "step" (1 to 3) to fire only on that press or step of a kit; and:
  *   aim           [range, window]               the relic aims then confirms: a first press marks a spot, a second
  *                                               brings the power down there
+ * Resources written as data (rf238; entries in the resource folder, rules in core.resource.ResourceRules, runtime in
+ * cast.Resources; players only):
+ *   spend         [resource, amount, all, power_per] the cast costs amount of the resource besides its own cost, and
+ *                                               doesn't go off without it; all takes everything (at least amount),
+ *                                               each point power_per stronger (a payload's own effect)
+ *   gain          [resource, amount]            the caster gains amount (once on self, each creature hit on target)
  * Healing over time and coming back (rf226; rules in core.compose.MendRules, runtime in effect.Mending, effect.Revival):
  *   mend          [share, seconds, interrupt]   share of the relic's damage heals back over seconds (interrupt:
  *                                               being hurt ends it); target, self or allies
@@ -151,7 +157,8 @@ public final class Primitives {
             "raise_thrall", "grave_mark", "command_thralls", "banish", "chain", "quicksand", "nullify", "duel", "flare", "sense",
             "summon", "set_block", "attribute", "teleport", "recall", "resist", "guard", "link",
             "weather", "time", "steal", "transmute", "enchant", "repair", "give",
-            "taunt", "pacify", "tame", "shape", "reveal", "scry", "decoy", "images", "mend", "undying", "revive", "aim");
+            "taunt", "pacify", "tame", "shape", "reveal", "scry", "decoy", "images", "mend", "undying", "revive", "aim",
+            "spend", "gain");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

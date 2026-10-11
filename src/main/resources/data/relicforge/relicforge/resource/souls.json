@@ -1,0 +1,10 @@
+{
+  "order": 352,
+  "weight": 1,
+  "resource": {
+    "name": "Souls",
+    "color": "#5FE3E8",
+    "max": 10,
+    "gain": {"kill": 1}
+  }
+}

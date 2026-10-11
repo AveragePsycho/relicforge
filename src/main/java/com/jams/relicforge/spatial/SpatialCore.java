@@ -41,6 +41,11 @@ public final class SpatialCore {
 
     private final ResourcePool mana = new ResourcePool(100);
     private final ResourcePool stamina = new ResourcePool(100);
+    /** Resources written as data (rf238, core.resource): rage, heat, souls, charges. Saved; kept through death only if they keep. */
+    private final com.jams.relicforge.core.resource.ResourceStore resources = new com.jams.relicforge.core.resource.ResourceStore();
+    /** The pool keys of the data resources the relics in the core use, worked out with the loadout. Not saved. */
+    private java.util.List<String> resourceKeys = java.util.List.of();
+    private boolean resourcesDirty = true;
     private int selected;
     private final int[] cooldowns = new int[SLOTS];
     private final boolean[] toggled = new boolean[SLOTS];
@@ -112,6 +117,7 @@ public final class SpatialCore {
         reactiveCooldowns[i] = 0;
         mutedMask &= ~(1 << i); // a new relic in the slot starts on
         loadout = RoleLoadout.of(genomes, RelicContent.pool(), mutedMask, book());
+        refreshResources();
         rolesDirty = true;
         contentsDirty = true;
         stateDirty = true;
@@ -136,6 +142,41 @@ public final class SpatialCore {
 
     public ResourcePool pool(ResourceKind kind) {
         return kind == ResourceKind.MANA ? mana : stamina;
+    }
+
+    public com.jams.relicforge.core.resource.ResourceStore resources() {
+        return resources;
+    }
+
+    /** The pool keys of the data resources this core's relics use (one per relic for a per-relic resource). */
+    public java.util.List<String> resourceKeys() {
+        return resourceKeys;
+    }
+
+    /** Works out which data resources the relics in the core use; per-relic pools of relics long gone are let go. */
+    private void refreshResources() {
+        var pool = RelicContent.pool();
+        java.util.LinkedHashSet<String> keys = new java.util.LinkedHashSet<>();
+        for (RelicGenome g : genomes) {
+            if (g == null) continue;
+            for (String id : com.jams.relicforge.core.resource.ResourceRules.uses(g, pool)) {
+                var spec = pool.get(com.jams.relicforge.core.axis.AxisType.RESOURCE, id).map(com.jams.relicforge.core.axis.AxisEntry::resource).orElse(null);
+                if (spec != null && !spec.isEmpty()) keys.add(com.jams.relicforge.core.resource.ResourceRules.key(id, spec, g.seed()));
+            }
+        }
+        resourceKeys = java.util.List.copyOf(keys);
+        resources.trim(k -> k.indexOf('#') >= 0 && !keys.contains(k), com.jams.relicforge.core.resource.ResourceRules.MAX_LOOSE_POOLS);
+        resourcesDirty = true;
+    }
+
+    public boolean consumeResourcesDirty() {
+        boolean d = resourcesDirty;
+        resourcesDirty = false;
+        return d;
+    }
+
+    public void markResourcesDirty() {
+        resourcesDirty = true;
     }
 
     public static double max(Player player, ResourceKind kind) {
@@ -211,6 +252,7 @@ public final class SpatialCore {
     public void refreshLoadout() {
         for (int i = 0; i < SLOTS; i++) profiles[i] = genomes[i] == null ? null : CastProfile.of(genomes[i], RelicContent.pool(), book());
         loadout = RoleLoadout.of(genomes, RelicContent.pool(), mutedMask, book());
+        refreshResources();
         rolesDirty = true;
     }
 
@@ -433,6 +475,7 @@ public final class SpatialCore {
 
     public void markAllDirty() {
         contentsDirty = true;
+        resourcesDirty = true;
         artifactsDirty = true;
         stateDirty = true;
     }
@@ -457,6 +500,13 @@ public final class SpatialCore {
         tag.put("Slots", list);
         tag.putDouble("Mana", mana.current());
         tag.putDouble("Stamina", stamina.current());
+        CompoundTag res = new CompoundTag();
+        resources.snapshot().forEach((k, v) -> {
+            ListTag l = new ListTag();
+            for (double d : v) l.add(net.minecraft.nbt.DoubleTag.valueOf(d));
+            res.put(k, l);
+        });
+        tag.put("Resources", res);
         tag.putInt("Selected", selected);
         tag.putIntArray("Cooldowns", cooldowns.clone());
         tag.putLong("ShardRolls", shardRolls);
@@ -485,6 +535,15 @@ public final class SpatialCore {
         // Clamped against real maxima on the first tick.
         mana.set(tag.getDouble("Mana"), Double.MAX_VALUE);
         stamina.set(tag.getDouble("Stamina"), Double.MAX_VALUE);
+        java.util.Map<String, double[]> saved = new java.util.LinkedHashMap<>();
+        CompoundTag res = tag.getCompound("Resources");
+        for (String k : res.getAllKeys()) {
+            ListTag l = res.getList(k, Tag.TAG_DOUBLE);
+            double[] v = new double[l.size()];
+            for (int j = 0; j < v.length; j++) v[j] = l.getDouble(j);
+            saved.put(k, v);
+        }
+        resources.restore(saved);
         selected = Math.max(0, Math.min(SLOTS - 1, tag.getInt("Selected")));
         int[] cd = tag.getIntArray("Cooldowns");
         for (int i = 0; i < SLOTS && i < cd.length; i++) cooldowns[i] = cd[i];
@@ -502,13 +561,19 @@ public final class SpatialCore {
         markAllDirty();
     }
 
-    /** Called when the player respawns or returns from the End: relics and selection carry over. */
-    public void copyFrom(SpatialCore other) {
+    /**
+     * Called when the player respawns or returns from the End: relics and selection carry over. Data resources come
+     * back from the End as they were; after a {@code death} only those that keep do, the rest start over.
+     */
+    public void copyFrom(SpatialCore other, boolean death) {
         for (int i = 0; i < SLOTS; i++) setSlot(i, other.slots[i].copy());
         selected = other.selected;
         System.arraycopy(other.cooldowns, 0, cooldowns, 0, SLOTS);
         mana.set(other.mana.current(), Double.MAX_VALUE);
         stamina.set(other.stamina.current(), Double.MAX_VALUE);
+        var pool = RelicContent.pool();
+        resources.copyFrom(other.resources, k -> !death || pool.get(com.jams.relicforge.core.axis.AxisType.RESOURCE,
+                com.jams.relicforge.core.resource.ResourceRules.idOf(k)).map(e -> e.resource().keep()).orElse(false));
         shardRolls = other.shardRolls;
         mutedMask = other.mutedMask;
         stats.copyFrom(other.stats);

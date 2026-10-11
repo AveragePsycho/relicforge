@@ -26,6 +26,10 @@ import net.minecraftforge.fml.common.Mod;
  * When the window is too narrow to fit beside the hotbar, the panel moves to the top-left corner,
  * so it never covers the hotbar, hearts, hunger, armour, air or the mod's other overlays (the heat
  * timer sits centred above the hotbar, the variant health number left of the hearts).
+ *
+ * <p>Data resources (rf238, core.resource) in use stack as slim strips over the bars (under them in the corner), each
+ * in its own colour with its initial on the cap: a bar with its amount, or pips for a few whole charges. Shared
+ * resources always show; a relic's own only while it's picked. An overheated one flashes as it vents.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class CoreHudOverlay {
@@ -96,7 +100,102 @@ public final class CoreHudOverlay {
         bar(g, mc.font, bx, y, l.barWidth, 0, ClientCoreState.mana, maxMana, MANA_TOP, MANA_BOTTOM, MANA_TRAIL, MANA_EDGE, pulse);
         bar(g, mc.font, bx, y + BAR_H, l.barWidth, 1, ClientCoreState.stamina, maxStamina, STAM_TOP, STAM_BOTTOM, STAM_TRAIL, STAM_EDGE, pulse);
         if (tox != null) toxicity(g, bx + GLYPH, y - 4, l.barWidth, com.jams.relicforge.core.alchemy.Toxicity.fromTicks(tox.getDuration()), pulse);
-        if (com.jams.relicforge.client.shape.ClientShapes.ownWorn() != null) biomass(g, bx + GLYPH, y + 2 * BAR_H + 1, l.barWidth);
+        boolean worn = com.jams.relicforge.client.shape.ClientShapes.ownWorn() != null;
+        if (worn) biomass(g, bx + GLYPH, y + 2 * BAR_H + 1, l.barWidth);
+        resources(g, mc.font, bx, y, l, tox != null, worn, pulse, dt);
+    }
+
+    // --- data resources (rf238) -----------------------------------------------------------------------
+
+    static final int STRIP_H = 9;
+    private static final java.util.Map<String, Float> shownResource = new java.util.HashMap<>();
+
+    /** The data resources in use, one strip each: over the bars (and toxicity), or under them (and Biomass) in the corner. */
+    private static void resources(GuiGraphics g, Font font, int bx, int y, Layout l, boolean tox, boolean worn, long pulse, float dt) {
+        var held = ClientCoreState.resources();
+        if (held.isEmpty()) {
+            shownResource.clear();
+            return;
+        }
+        var genome = ClientCoreState.genome(ClientCoreState.selected);
+        var pool = com.jams.relicforge.RelicContent.pool();
+        int k = 0;
+        int above = y - (tox ? 5 : 0) - 1;
+        boolean below = above - held.size() * (STRIP_H + 1) < 0;
+        int under = y + 2 * BAR_H + (worn ? 5 : 0) + 1;
+        for (var e : held.entrySet()) {
+            String key = e.getKey();
+            if (!com.jams.relicforge.core.resource.ResourceRules.shown(key, genome == null ? 0 : genome.seed(), genome != null)) continue;
+            String id = com.jams.relicforge.core.resource.ResourceRules.idOf(key);
+            var spec = pool.get(com.jams.relicforge.core.axis.AxisType.RESOURCE, id).map(com.jams.relicforge.core.axis.AxisEntry::resource).orElse(null);
+            if (spec == null || spec.isEmpty()) continue;
+            float target = fraction(e.getValue()[0], spec.max());
+            float shown = shownResource.getOrDefault(key, target);
+            shown += (target - shown) * (1 - (float) Math.exp(-12f * dt));
+            if (Math.abs(target - shown) < 0.002f) shown = target;
+            shownResource.put(key, shown);
+            int sy = below ? under + k * (STRIP_H + 1) : above - (k + 1) * (STRIP_H + 1) + 1;
+            strip(g, font, bx, sy, l.barWidth, id, spec, e.getValue()[0], shown, e.getValue()[1] > 0, pulse);
+            k++;
+        }
+    }
+
+    private static void strip(GuiGraphics g, Font font, int x, int y, int w, String id, com.jams.relicforge.core.resource.ResourceSpec spec,
+                              float value, float shown, boolean venting, long pulse) {
+        int rgb = spec.color() >= 0 ? spec.color() : 0xB0B0B0;
+        int top = 0xFF000000 | lighten(rgb, 0.35f), bottom = 0xFF000000 | darken(rgb, 0.25f);
+        // The cap, with the resource's initial in its colour.
+        g.fill(x, y, x + GLYPH + 1, y + STRIP_H, 0xFF0B0B10);
+        g.fill(x + 1, y + 1, x + GLYPH, y + STRIP_H - 1, 0xE0181820);
+        String initial = spec.displayName(id).substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        g.pose().pushPose();
+        g.pose().translate(x + 1 + (GLYPH - 1 - font.width(initial) * 0.75f) / 2f, y + 2, 0);
+        g.pose().scale(0.75f, 0.75f, 1);
+        g.drawString(font, initial, 0, 0, 0xFF000000 | rgb, false);
+        g.pose().popPose();
+
+        int bx = x + GLYPH;
+        boolean flash = venting && (pulse & 1) == 0;
+        g.fill(bx, y, bx + w, y + STRIP_H, flash ? 0xFFE06020 : 0xFF0B0B10);
+        int ix = bx + 1, iy = y + 1, iw = w - 2, ih = STRIP_H - 2;
+        g.fill(ix, iy, ix + iw, iy + ih, 0xE0181820);
+        if (spec.pips()) {
+            int n = (int) spec.max();
+            int whole = (int) Math.floor(value + 0.01);
+            float part = value - whole;
+            for (int i = 0; i < n; i++) {
+                int px0 = ix + iw * i / n, px1 = ix + iw * (i + 1) / n - (i < n - 1 ? 1 : 0);
+                if (i < whole) {
+                    g.fillGradient(px0, iy, px1, iy + ih, top, bottom);
+                    g.fill(px0, iy, px1, iy + 1, 0x60FFFFFF);
+                } else if (i == whole && part > 0.01f) { // the next charge coming back
+                    g.fill(px0, iy + ih - Math.max(1, Math.round(ih * part)), px1, iy + ih, (bottom & 0x00FFFFFF) | 0x90000000);
+                }
+            }
+            return;
+        }
+        int fillW = Math.round(iw * shown);
+        if (fillW > 0) {
+            g.fillGradient(ix, iy, ix + fillW, iy + ih, top, bottom);
+            g.fill(ix, iy, ix + fillW, iy + 1, 0x60FFFFFF);
+            if (fillW < iw) g.fill(ix + fillW - 1, iy, ix + fillW, iy + ih, 0xFFFFFFFF);
+        }
+        String text = String.valueOf((int) Math.floor(Math.max(0, value) + 0.01));
+        g.pose().pushPose();
+        g.pose().translate(ix + iw - font.width(text) * 0.75f - 1, iy + 1, 0);
+        g.pose().scale(0.75f, 0.75f, 1);
+        g.drawString(font, text, 0, 0, 0xFFFFFFFF, true);
+        g.pose().popPose();
+    }
+
+    private static int lighten(int rgb, float t) {
+        int r = (rgb >> 16) & 255, gr = (rgb >> 8) & 255, b = rgb & 255;
+        return ((int) (r + (255 - r) * t) << 16) | ((int) (gr + (255 - gr) * t) << 8) | (int) (b + (255 - b) * t);
+    }
+
+    private static int darken(int rgb, float t) {
+        int r = (rgb >> 16) & 255, gr = (rgb >> 8) & 255, b = rgb & 255;
+        return ((int) (r * (1 - t)) << 16) | ((int) (gr * (1 - t)) << 8) | (int) (b * (1 - t));
     }
 
     /** A metamorph's Biomass (rf122): a thin dark red strip under the bars while the relic is on. */

@@ -65,7 +65,8 @@ public record CastProfile(
         Set<String> t = com.jams.relicforge.core.compose.RelicTags.of(g, pool);
         double costScale = Math.max(0, book.apply("cost", 1, t));
         return new CastProfile(base.mode, base.resource, base.cost * costScale, base.costPerSecond * costScale,
-                (int) Math.max(0, Math.round(book.apply("cooldown", base.cooldownTicks, t))),
+                // A set piece's floor holds against everything that shortens waits (rf238: quickdraw, overdrive).
+                (int) Math.max(t.contains("set_piece") ? SET_PIECE_COOLDOWN : 0, Math.round(book.apply("cooldown", base.cooldownTicks, t))),
                 Math.max(0, book.apply("damage", base.damage, t)),
                 Math.max(0, book.apply("range", base.range, t)),
                 Math.max(0, book.apply("radius", base.radius, t)),

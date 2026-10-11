@@ -339,6 +339,9 @@ public final class EffectPrimitives {
             case "sense" -> { }
             // rf236: aim does nothing itself; cast.Presses reads it to make the relic aim then confirm.
             case "aim" -> { }
+            // rf238: data resources. Spend is paid as the cast goes off (Resources.pay); gain always goes to the caster.
+            case "spend" -> { }
+            case "gain" -> Resources.gain(ctx, e);
             // rf204: the world primitives.
             case "summon" -> com.jams.relicforge.effect.Summons.summon(ctx, e, point, ticks(ctx, e, 20));
             case "set_block" -> com.jams.relicforge.effect.BlockWorks.lay(ctx, e, point, ticks(ctx, e, 10));

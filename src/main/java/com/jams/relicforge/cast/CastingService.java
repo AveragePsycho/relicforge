@@ -168,6 +168,7 @@ public final class CastingService {
                         actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
                         return;
                     }
+                    if (Resources.pay(player, core, genome, null, true) < 0) return; // rf238: overheated, or short of its resource
                     Presses.aim(player, slot, genome, profile, aim);
                     return;
                 }
@@ -183,6 +184,7 @@ public final class CastingService {
                 actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
                 return;
             }
+            if (Resources.pay(player, core, genome, null, true) < 0) return;
             core.startCharging(slot, player.level().getGameTime());
             if (drawn) com.jams.relicforge.cast.martial.Martial.draw(player, genome);
             sound(player, drawn ? SoundEvents.ARMOR_EQUIP_CHAIN : SoundEvents.EVOKER_PREPARE_ATTACK, drawn ? 0.7f : 1.2f);
@@ -195,6 +197,7 @@ public final class CastingService {
                 actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
                 return;
             }
+            if (Resources.pay(player, core, genome, null, true) < 0) return;
             Presses.startHold(player, slot, genome.seed());
             return;
         }
@@ -203,10 +206,13 @@ public final class CastingService {
                     : com.jams.relicforge.core.cast.PressRules.TAP, mark);
             return;
         }
+        // rf238: a sustained relic pays its data resources once, as it starts.
+        if (Resources.pay(player, core, genome, com.jams.relicforge.core.cast.PressRules.Press.PLAIN, true) < 0) return;
         if (!pool.trySpend(profile.cost())) {
             actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
             return;
         }
+        Resources.pay(player, core, genome, com.jams.relicforge.core.cast.PressRules.Press.PLAIN, false);
         castSideEffects(player, core, slot);
 
         switch (profile.mode()) {
@@ -236,6 +242,7 @@ public final class CastingService {
         com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
         com.jams.relicforge.rune.BodyArrays.cast(player); // worn and flesh arrays hear it
+        Resources.event(player, "cast"); // rf238: resources that fill as you cast
     }
 
     /**
@@ -246,6 +253,9 @@ public final class CastingService {
                                     String input, @javax.annotation.Nullable Presses.Mark mark) {
         int steps = com.jams.relicforge.core.cast.PressRules.steps(EffectPrimitives.payloadEffects(genome));
         int step = Presses.nextStep(player, slot, genome.seed(), steps);
+        var press = new com.jams.relicforge.core.cast.PressRules.Press(input, step);
+        // rf238: data resources are checked before the relic's own cost, and taken after it.
+        if (Resources.pay(player, core, genome, press, true) < 0) return;
         if (step <= 1) {
             ResourcePool pool = core.pool(profile.resource());
             double bloodShare = MotifRuntime.costToHealth(EffectProfile.of(genome, RelicContent.pool(), core.book()));
@@ -259,17 +269,18 @@ public final class CastingService {
                 return;
             }
         }
+        double power = Resources.pay(player, core, genome, press, false);
+        if (power < 0) return;
         castSideEffects(player, core, slot);
         if (mark != null) Presses.unmark(player, slot);
-        var press = new com.jams.relicforge.core.cast.PressRules.Press(input, step);
         // rf124: a usurping relic casts the relic it borrowed, and waits that relic's cooldown too.
         var borrowed = com.jams.relicforge.rank.Usurp.borrowed(player, genome);
         int cooldown = profile.cooldownTicks();
         if (borrowed != null) {
-            EffectRunner.fire(CastContext.of(player, borrowed.genome(), borrowed.profile(), 1.0, false, 0));
+            EffectRunner.fire(CastContext.of(player, borrowed.genome(), borrowed.profile(), power, false, 0));
             cooldown = Math.max(cooldown, borrowed.profile().cooldownTicks());
         } else {
-            CastContext ctx = CastContext.of(player, genome, profile, 1.0, false, 0).pressed(press);
+            CastContext ctx = CastContext.of(player, genome, profile, power, false, 0).pressed(press);
             if (mark != null) EffectRunner.fireAt(ctx, mark.at());
             else EffectRunner.fire(ctx); // the cast visual carries its sound
         }
@@ -341,6 +352,8 @@ public final class CastingService {
         if (genome == null || profile == null) return;
         long held = player.level().getGameTime() - core.chargeStart();
         double factor = 1 + Math.min(1.0, held / (double) EffectProfile.OVERCHARGE_MAX_TICKS);
+        var press = new com.jams.relicforge.core.cast.PressRules.Press(com.jams.relicforge.core.cast.PressRules.timed(held), 1);
+        if (Resources.pay(player, core, genome, press, true) < 0) return; // rf238
         ResourcePool pool = core.pool(profile.resource());
         double bloodShare = MotifRuntime.costToHealth(EffectProfile.of(genome, RelicContent.pool(), core.book()));
         if (bloodShare > 0) {
@@ -358,17 +371,10 @@ public final class CastingService {
                 return;
             }
         }
-        core.markStateDirty();
-        // An intangible form breaks when anything but the form's own relic goes off (rf87).
-        com.jams.relicforge.form.FormService.breakForm(player, slot, true);
-        com.jams.relicforge.stealth.Vanish.reveal(player, slot);
-        com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
-        com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy
-        com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
-        com.jams.relicforge.rune.BodyArrays.cast(player); // worn and flesh arrays hear it
+        double power = Resources.pay(player, core, genome, press, false);
+        castSideEffects(player, core, slot);
         // rf236: a charged release long enough counts as a hold, for the effects gated on it.
-        EffectRunner.fire(CastContext.of(player, genome, profile, factor, false, 0)
-                .pressed(new com.jams.relicforge.core.cast.PressRules.Press(com.jams.relicforge.core.cast.PressRules.timed(held), 1)));
+        EffectRunner.fire(CastContext.of(player, genome, profile, factor * Math.max(1, power), false, 0).pressed(press));
         core.setCooldown(slot, profile.cooldownTicks());
         // Overcharged release: a deep crack (a martial art makes its own sound as it lands).
         if (!com.jams.relicforge.cast.martial.Martial.is(genome)) sound(player, SoundEvents.WARDEN_SONIC_BOOM, (float) (2.0 - 0.4 * factor));
@@ -419,6 +425,7 @@ public final class CastingService {
         if (!player.hasEffect(com.jams.relicforge.registry.ModEffects.BLIGHT_STATIC.get()) || (player.tickCount & 1) == 0) core.tickCooldowns();
         tickCharging(player, core);
         tickHolds(player, core);
+        Resources.tick(player, core); // rf238: rage, heat, souls, charges
 
         for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
             boolean active = core.isToggled(slot) || core.channeling() == slot;

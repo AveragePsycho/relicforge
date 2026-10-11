@@ -4372,6 +4372,34 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf238: more resources (rage, heat, souls, charges; spend and gain)
+
+Gap #20 of relic-powers/power-gaps.md (Jams: "Onto more resources"). Not playtested. Format in DESIGN.md. Mana and
+Stamina stay as they were (ResourceKind, attributes, every relic's cost); data resources sit beside them.
+- **AxisType.RESOURCE** (last in the enum, never rolled) and an AxisEntry `resource` component
+  (core.resource.ResourceSpec), read and written like `element`; AxisJson validates the block and spend/gain.
+- **core.resource.ResourceRules**: keys (id, or id#seedhex per relic), uses(genome) (effects, rules and conditions of
+  every entry), cost / power for spend, HUD visibility, validation. **ResourceStore**: amounts, idle ticks, overheat
+  lock and even vent, snapshot/restore, death filter, trim of loose per-relic pools (32).
+- **SpatialCore**: a ResourceStore saved under `Resources`; resourceKeys worked out with the loadout; copyFrom now
+  takes `death` (SpatialCoreEvents passes isWasDeath) and keeps only `keep` resources through a death.
+- **cast.Resources**: spec lookup (unknown ids logged once, then free), `pay` (dry check before the relic's cost,
+  then taken; locked resources refuse the cast), gain effect, events hit/struck (LivingHurtEvent LOWEST), kill
+  (LivingDeathEvent LOWEST) and cast (castSideEffects), tick, sync (network.ResourcesPacket, protocol 59).
+  CastingService pays in fireInstant, releaseCharge (now via castSideEffects), sustained starts, and dry-checks
+  before an aim mark, a charge or a timed hold. Spend all scales the cast's intensity.
+- **Conditions**: `resource_above` / `resource_below` via Subject.resource (RuleFacts answers for the caster only).
+- **HUD**: CoreHudOverlay strips (9 px, initial on the cap, amount or pips, flash while venting) over the bars, under
+  them in the corner layout. ClientCoreState.resources().
+- `/relicforge resource <id> <amount>` sets what you hold.
+- Shipped: rage, heat, souls, charges; payloads fury_unleashed (spend all rage, at least 40), soulfire (3 souls),
+  quickdraw (1 charge, cooldown x0.15), overdrive (gain 25 heat, cooldown x0.35, cost x0.25); motif wrathful (hits
+  x1.4 above 50 rage). Demos for each. Tests: ResourceRulesTest.
+- CastProfile: a set piece's 20 s floor now applies after book tweaks (quickdraw could have undercut it).
+- In game to check: strip placement with toxicity and Biomass up, overdrive's overheat feel, rage fill rate in a
+  real fight, charges pips on a narrow window.
+- Remaining gaps: per-entry scaling (#17), delivery parameters (#12), triggers and forms as data (#13 rest).
+
 ## rf236: more inputs (tap/hold, sneak moves, kits, aim then confirm)
 
 Gap #19 of relic-powers/power-gaps.md (Jams: "Great onto more inputs"). Not playtested. Format in DESIGN.md.

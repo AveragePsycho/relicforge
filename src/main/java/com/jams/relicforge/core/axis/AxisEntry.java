@@ -32,6 +32,8 @@ import java.util.Set;
  *                    "hits 30% harder but waits half again as long"; any entry may carry them
  * @param boon        for boons written as data (rf213): its price and strength curve, or null for a built-in boon
  *                    (or one that leaves them at the defaults, core.role.Boons#dataSpec)
+ * @param resource    for resources (rf238, core.resource.ResourceSpec): what it holds, how it fills and empties;
+ *                    {@code ResourceSpec.NONE} for everything else
  */
 public record AxisEntry(
         String id,
@@ -48,7 +50,8 @@ public record AxisEntry(
         com.jams.relicforge.core.cast.ProjectileSpec.Tweak projectile,
         com.jams.relicforge.core.element.ElementSpec element,
         List<com.jams.relicforge.core.compose.ProfileModifier> tweaks,
-        com.jams.relicforge.core.role.Boons.Spec boon
+        com.jams.relicforge.core.role.Boons.Spec boon,
+        com.jams.relicforge.core.resource.ResourceSpec resource
 ) {
     public AxisEntry {
         provides = Set.copyOf(provides);
@@ -61,6 +64,16 @@ public record AxisEntry(
         if (projectile == null) projectile = com.jams.relicforge.core.cast.ProjectileSpec.Tweak.NONE;
         if (element == null) element = com.jams.relicforge.core.element.ElementSpec.NONE;
         tweaks = tweaks == null ? List.of() : List.copyOf(tweaks);
+        if (resource == null) resource = com.jams.relicforge.core.resource.ResourceSpec.NONE;
+    }
+
+    /** An entry that isn't a resource (every entry before rf238). */
+    public AxisEntry(String id, AxisType axis, int weight, Rarity minRarity, Set<String> provides, Set<String> requiresAny,
+                     Set<String> excludes, List<String> words, List<EffectSpec> effects, List<MotifRule> rules, String description,
+                     com.jams.relicforge.core.cast.ProjectileSpec.Tweak projectile, com.jams.relicforge.core.element.ElementSpec element,
+                     List<com.jams.relicforge.core.compose.ProfileModifier> tweaks, com.jams.relicforge.core.role.Boons.Spec boon) {
+        this(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile, element,
+                tweaks, boon, com.jams.relicforge.core.resource.ResourceSpec.NONE);
     }
 
     /** An entry without tweaks or a boon block (every entry before rf213). */
@@ -94,24 +107,30 @@ public record AxisEntry(
 
     /** The same entry shaping the relic's shot with {@code tweak}. */
     public AxisEntry withProjectile(com.jams.relicforge.core.cast.ProjectileSpec.Tweak tweak) {
-        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, tweak, element, tweaks, boon);
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, tweak, element, tweaks, boon, resource);
     }
 
     /** The same element with {@code spec} as its element block. */
     public AxisEntry withElement(com.jams.relicforge.core.element.ElementSpec spec) {
-        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile, spec, tweaks, boon);
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile, spec, tweaks, boon, resource);
     }
 
     /** The same entry changing its relic's numbers by {@code changes}. */
     public AxisEntry withTweaks(List<com.jams.relicforge.core.compose.ProfileModifier> changes) {
         return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
-                element, changes, boon);
+                element, changes, boon, resource);
     }
 
     /** The same boon with {@code spec} as its price and strength. */
     public AxisEntry withBoon(com.jams.relicforge.core.role.Boons.Spec spec) {
         return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
-                element, tweaks, spec);
+                element, tweaks, spec, resource);
+    }
+
+    /** The same resource with {@code spec} as its resource block. */
+    public AxisEntry withResource(com.jams.relicforge.core.resource.ResourceSpec spec) {
+        return new AxisEntry(id, axis, weight, minRarity, provides, requiresAny, excludes, words, effects, rules, description, projectile,
+                element, tweaks, boon, spec);
     }
 
     /** True for entries defined by data (effects or rules) rather than built-in behaviour. */

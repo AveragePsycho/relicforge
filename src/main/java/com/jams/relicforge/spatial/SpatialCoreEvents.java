@@ -47,7 +47,7 @@ public final class SpatialCoreEvents {
         original.reviveCaps();
         SpatialCore old = SpatialCore.get(original).orElse(null);
         SpatialCore fresh = SpatialCore.get(event.getEntity()).orElse(null);
-        if (old != null && fresh != null) fresh.copyFrom(old);
+        if (old != null && fresh != null) fresh.copyFrom(old, event.isWasDeath());
         else RelicForge.LOGGER.error("Spatial Core of {} could not be carried over ({} -> {})",
                 original.getName().getString(), old != null, fresh != null);
         original.invalidateCaps();

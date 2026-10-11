@@ -97,9 +97,52 @@ public final class PowerExplainer {
         payloadLines(g, cp, fx, out);
         afflictionLines(g, cp, fx, out);
         motifLines(g, cp, fx, out);
+        resourceLines(g, out);
         modifierLines(g, out);
         tweakLines(g, out);
         return out;
+    }
+
+    // --- data resources (rf238) -----------------------------------------------------------------
+
+    /** The data resource {@code id}, or null. */
+    private static com.jams.relicforge.core.resource.ResourceSpec resource(String id) {
+        AxisPool pool = POOL.get();
+        if (pool == null) return null;
+        return pool.get(AxisType.RESOURCE, id).map(AxisEntry::resource).filter(r -> !r.isEmpty()).orElse(null);
+    }
+
+    /** A data resource's name in a sentence: its own name, or its id made readable. */
+    static Literal resourceName(String id) {
+        var spec = resource(id);
+        return new Literal((spec == null ? com.jams.relicforge.core.resource.ResourceSpec.NONE : spec).displayName(id));
+    }
+
+    /** What each data resource the relic uses is: how much it holds, how it fills and empties. */
+    private static void resourceLines(RelicGenome g, List<Line> out) {
+        AxisPool pool = POOL.get();
+        if (pool == null) return;
+        for (String id : com.jams.relicforge.core.resource.ResourceRules.uses(g, pool)) {
+            var spec = resource(id);
+            if (spec == null) continue;
+            List<Key> parts = new ArrayList<>();
+            if (spec.perRelic()) parts.add(Key.of("resource.per_relic"));
+            if (spec.start() > 0) parts.add(Key.of("resource.start", num(spec.start())));
+            for (String ev : List.of("hit", "kill", "struck", "cast")) {
+                if (spec.gain(ev) > 0) parts.add(Key.of("resource.gain." + ev, num(spec.gain(ev))));
+            }
+            if (spec.regen() != 0) {
+                String dir = spec.regen() > 0 ? "regen" : "fade";
+                if (spec.pips() && spec.regen() > 0 && spec.regen() < 1) parts.add(Key.of("resource.regen.one", num(1 / spec.regen())));
+                else parts.add(spec.delay() > 0 ? Key.of("resource." + dir + ".delay", num(Math.abs(spec.regen())), num(spec.delay()))
+                        : Key.of("resource." + dir, num(Math.abs(spec.regen()))));
+            }
+            if (spec.overheat() > 0) parts.add(Key.of("resource.overheat", num(spec.overheat())));
+            parts.add(Key.of(spec.keep() ? "resource.keep" : "resource.lost"));
+            Object joined = null;
+            for (Key k : parts) joined = joined == null ? k : Key.of("resource.and", joined, k);
+            out.add(Line.of(Section.CAST, "resource.line", resourceName(id), num(spec.max()), joined));
+        }
     }
 
     // --- roles ---------------------------------------------------------------------------------
@@ -735,6 +778,11 @@ public final class PowerExplainer {
                 if (!yes.isEmpty()) out.add((Key) either(yes, x -> Key.of("world." + x)));
                 if (!no.isEmpty()) out.add((Key) either(no, x -> Key.of("world.not." + x)));
             }
+            case "resource_above", "resource_below" -> {
+                if (v instanceof Map<?, ?> m) for (Map.Entry<?, ?> r : m.entrySet()) {
+                    out.add(Key.of("if." + key, num(number(r.getValue())), resourceName(String.valueOf(r.getKey()))));
+                }
+            }
             case "biome", "dimension" -> {
                 if (!yes.isEmpty()) out.add(Key.of("if.in", either(yes, key.equals("biome") ? PowerExplainer::biomeName : PowerExplainer::dimensionName)));
                 if (!no.isEmpty()) out.add(Key.of("if.not_in", either(no, key.equals("biome") ? PowerExplainer::biomeName : PowerExplainer::dimensionName)));
@@ -838,6 +886,16 @@ public final class PowerExplainer {
             }
             // rf236: aim then confirm.
             case "aim" -> Key.of("effect.aim", num(e.num("range", 32)), num(e.num("window", 5)));
+            // rf238: data resources.
+            case "spend" -> {
+                Literal name = resourceName(e.str("resource", ""));
+                String amount = num(e.num("amount", 1));
+                if (!com.jams.relicforge.core.resource.ResourceRules.all(e)) yield Key.of("effect.spend", amount, name);
+                double per = e.num("power_per", 0);
+                yield per > 0 ? Key.of("effect.spend.all.power", name, amount, pct(per * 10), num(com.jams.relicforge.core.resource.ResourceRules.MAX_POWER))
+                        : Key.of("effect.spend.all", name, amount);
+            }
+            case "gain" -> Key.of(t.equals("target") ? "effect.gain" : "effect.gain.self", num(e.num("amount", 1)), resourceName(e.str("resource", "")));
             // rf226: healing over time and coming back.
             case "mend" -> {
                 String amount = num(cp.damage() * e.num("share", 0.4)), secs = num(e.num("seconds", 8));

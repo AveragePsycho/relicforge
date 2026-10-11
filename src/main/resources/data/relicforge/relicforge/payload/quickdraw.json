@@ -1,0 +1,13 @@
+{
+  "order": 175,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["utility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "spend", "resource": "charges", "amount": 1}
+  ],
+  "tweaks": [
+    {"stat": "cooldown", "multiply": 0.15}
+  ]
+}

@@ -59,7 +59,9 @@ public final class AxisJson {
                 axis == AxisType.ELEMENT ? com.jams.relicforge.core.element.ElementSpec.read(j.get("element"))
                         : com.jams.relicforge.core.element.ElementSpec.NONE,
                 tweaks(j.get("tweaks")),
-                axis == AxisType.BOON ? com.jams.relicforge.core.role.Boons.readData(j.get("boon")) : null);
+                axis == AxisType.BOON ? com.jams.relicforge.core.role.Boons.readData(j.get("boon")) : null,
+                axis == AxisType.RESOURCE ? com.jams.relicforge.core.resource.ResourceSpec.read(j.get("resource"))
+                        : com.jams.relicforge.core.resource.ResourceSpec.NONE);
     }
 
     /** An entry's "tweaks": profile modifiers on its own relic (rf213). */
@@ -121,6 +123,9 @@ public final class AxisJson {
             // rf236: input and step gates, and aim, are for a payload's own effects.
             String gate = com.jams.relicforge.core.cast.PressRules.problem(fx, e.axis() == AxisType.PAYLOAD);
             if (gate != null) return gate;
+            // rf238: spend is paid at the cast, so it's a payload's own effect too.
+            String resource = com.jams.relicforge.core.resource.ResourceRules.problem(fx, e.axis() == AxisType.PAYLOAD);
+            if (resource != null) return resource;
             String p = problem(fx);
             if (p != null) return p;
         }
@@ -144,6 +149,10 @@ public final class AxisJson {
             String boon = com.jams.relicforge.core.role.DataBoons.problem(e);
             if (boon != null) return boon;
         }
+        if (e.axis() == AxisType.RESOURCE) {
+            String resource = com.jams.relicforge.core.resource.ResourceRules.problem(e.resource());
+            if (resource != null) return resource;
+        }
         if (e.axis() == com.jams.relicforge.core.axis.AxisType.PAYOFF) {
             long reached = e.rules().stream().filter(r -> r.when().equals("stacks_reached")).count();
             if (reached != 1 || e.rules().size() != 1) return "a payoff is exactly one rule, \"when\": \"stacks_reached\"";
@@ -166,6 +175,8 @@ public final class AxisJson {
         for (EffectSpec child : fx.children()) {
             String gate = com.jams.relicforge.core.cast.PressRules.problem(child, false);
             if (gate != null) return gate;
+            String resource = com.jams.relicforge.core.resource.ResourceRules.problem(child, false);
+            if (resource != null) return resource;
             String p = problem(child);
             if (p != null) return p;
         }
@@ -250,6 +261,7 @@ public final class AxisJson {
             j.put("tweaks", tw);
         }
         if (e.boon() != null) j.put("boon", com.jams.relicforge.core.role.Boons.writeData(e.boon()));
+        if (!e.resource().isEmpty()) j.put("resource", e.resource().write());
         return j;
     }
 
@@ -280,6 +292,8 @@ public final class AxisJson {
         for (EffectSpec fx : r.actions()) {
             String gate = com.jams.relicforge.core.cast.PressRules.problem(fx, false);
             if (gate != null) return gate;
+            String resource = com.jams.relicforge.core.resource.ResourceRules.problem(fx, false);
+            if (resource != null) return resource;
             String p = problem(fx);
             if (p != null) return p;
         }
