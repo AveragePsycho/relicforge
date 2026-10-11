@@ -102,7 +102,7 @@ public final class ResourceRules {
     }
 
     /**
-     * rf255: a payload that spends or gains a resource stays off reactive relics, which fire by themselves without paying
+     * rf256: a payload that spends or gains a resource stays off reactive relics, which fire by themselves without paying
      * one (role.ReactiveService), so a spend would be free there. (Bearers keep none either: core.bearer.BearerRules.forPlayers.)
      */
     public static Set<String> excludes(List<EffectSpec> effects, Set<String> excludes) {

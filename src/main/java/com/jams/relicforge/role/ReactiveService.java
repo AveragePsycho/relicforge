@@ -63,7 +63,7 @@ public final class ReactiveService {
                 case "sprint_start" -> { if (sprintStarted) fire(player, core, r, null, null); }
                 case "landing" -> { if (fell >= t.fall()) fire(player, core, r, null, null); }
                 // rf241: a pulse, every so often while it's worn.
-                // rf255: only with a foe near, so it doesn't spend Mana and flash every few seconds at nothing.
+                // rf256: only with a foe near, so it doesn't spend Mana and flash every few seconds at nothing.
                 case "interval" -> {
                     if (pulseDue(player, r.slot(), t.every(), core.reactiveCooldown(r.slot()) <= 0 && foeNear(player))) fire(player, core, r, null, null);
                 }
@@ -186,7 +186,7 @@ public final class ReactiveService {
         }
     }
 
-    /** How near a foe must be for a pulse to go off (rf255). */
+    /** How near a foe must be for a pulse to go off (rf256). */
     public static final double PULSE_FOE_RANGE = 16;
     /** Whether each player had a foe near at the last look, and when that was (looked again once a second). */
     private static final java.util.Map<java.util.UUID, long[]> FOE_SEEN = new java.util.HashMap<>();

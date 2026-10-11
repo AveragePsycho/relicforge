@@ -4372,7 +4372,7 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
-## rf255: rolls that do nothing, and balance (player-side package 1)
+## rf256: rolls that do nothing, and balance (player-side package 1)
 
 Package 1 of relic-powers/player-side-plan.md. Not playtested. Content packages: use these filters, don't hand-roll new ones.
 - Bearers: `BearerRules.forPlayers(g, pool)` (checked in BearerService.usable, so arming re-rolls) keeps off mobs any relic

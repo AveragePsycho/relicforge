@@ -102,7 +102,7 @@ import java.util.Set;
  *   repair        [share, slot, target]         share of durability back on held items, armour or "all"
  *                                               (self or allies)
  *   give          [item, count, top_up]         up to 16 of an item in your inventory (target self); tops up to count
- *                                               unless top_up is false, once per 20 s per item (rf255)
+ *                                               unless top_up is false, once per 20 s per item (rf256)
  * Mob control and shapes (rf223; rules in core.compose.MobRules, runtime in effect.Allegiance and effect.Guises;
  * never bosses):
  *   taunt         [seconds]                     the creature hit comes for the caster and won't be drawn off

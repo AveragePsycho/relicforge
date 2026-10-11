@@ -66,7 +66,7 @@ public final class BearerService {
         // Reactive and passive relics (phase 3): only the boons a creature can use, and nothing
         // that needs hands it doesn't have.
         if (!BearerRules.rolesSuitMob(g, com.jams.relicforge.RelicContent.pool())) return false;
-        // rf255: nothing a mob can't work (the sky, items, shapes, illusions, revive), press (kits, holds, sneak moves,
+        // rf256: nothing a mob can't work (the sky, items, shapes, illusions, revive), press (kits, holds, sneak moves,
         // aim) or pay for (rage, heat, souls, charges).
         if (BearerRules.forPlayers(g, com.jams.relicforge.RelicContent.pool())) return false;
         // A Sunken Facsimile (or anything else that lives in the water) never rolls water walking.
