@@ -43,11 +43,14 @@ public class Doppelganger extends PathfinderMob {
             EntityDataSerializers.BOOLEAN);
 
     private int left = 400;
+    private static final int OWNER_GRACE = 200;
     private double castPower = 0.5;
     /** rf127: the body a possessor left behind (rank.Possession): lying still, no AI, its hurts are theirs. */
     private boolean husk;
     /** Blows a decoy takes before it breaks. */
     private int hits;
+    /** Ticks its owner has been nowhere to be found (rf249): after a restart they log in some ticks after it loads. */
+    private int ownerless;
 
     public Doppelganger(EntityType<? extends Doppelganger> type, Level level) {
         super(type, level);
@@ -152,7 +155,11 @@ public class Doppelganger extends PathfinderMob {
         super.tick();
         if (level().isClientSide()) return;
         LivingEntity o = owner();
-        if (--left <= 0 || o == null || !o.isAlive() || o.level() != level()) {
+        // An owner who isn't on the server at all may just not have logged back in yet after a restart; one who is
+        // on but elsewhere (another dimension) has left it behind.
+        boolean away = o == null && ownerId().map(id -> getServer() != null && getServer().getPlayerList().getPlayer(id) == null).orElse(false);
+        ownerless = away ? ownerless + 1 : 0;
+        if (--left <= 0 || (o == null ? !away || ownerless > OWNER_GRACE : !o.isAlive() || o.level() != level())) {
             if (decoy()) com.jams.relicforge.effect.Illusions.shatter(this);
             else com.jams.relicforge.rank.Doppelgangers.fade(this);
         }

@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -75,7 +76,8 @@ public final class Guises {
         Guise old = GUISES.get(p.getUUID());
         long until = p.level().getGameTime() + Math.max(20, ticks);
         Guise g = new Guise(id, MobRules.ignoredBy(e), until);
-        g.blown = old != null && old.entity.equals(id) && old.blown;
+        // A fresh cast is a fresh cover; only a channel or toggle renewing the same shape keeps it blown.
+        g.blown = ctx.sustained() && old != null && old.entity.equals(id) && old.blown;
         GUISES.put(p.getUUID(), g);
         if (!g.blown) shake(p, g);
         if (old == null || !old.entity.equals(id)) {
@@ -108,10 +110,11 @@ public final class Guises {
 
     /** Creatures that leave the shape be stop coming for it. */
     private static void shake(ServerPlayer p, Guise g) {
-        for (Mob m : p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(32), m -> m.getTarget() == p)) {
+        for (Mob m : p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(32), m -> Allegiance.target(m) == p)) {
             if (!ignores(g, m)) continue;
             m.setTarget(null);
             m.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+            if (m instanceof Warden w) w.clearAnger(p);
         }
     }
 
@@ -143,8 +146,9 @@ public final class Guises {
     @SubscribeEvent
     public static void startTracking(PlayerEvent.StartTracking event) {
         if (event.getTarget() instanceof ServerPlayer p && event.getEntity() instanceof ServerPlayer watcher) {
+            // Always: a watcher who left range while the shape ended still has it drawn until told.
             Guise g = GUISES.get(p.getUUID());
-            if (g != null) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new GuisePacket(p.getId(), g.entity));
+            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new GuisePacket(p.getId(), g == null ? "" : g.entity));
         }
     }
 

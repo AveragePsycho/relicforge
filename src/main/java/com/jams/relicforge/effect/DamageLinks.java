@@ -195,9 +195,10 @@ public final class DamageLinks {
         if (best == null) return amount;
         double[] carry = DamageRules.carry(amount, best.share, protector.getHealth(), false);
         if (carry[1] <= 0) return amount;
-        protector.hurt(protector.damageSources().magic(), (float) carry[1]);
+        float taken = taken(protector, protector.damageSources().magic(), (float) carry[1]);
+        if (taken <= 0) return amount; // it couldn't take the blow (invulnerable, just struck): the ward does
         thread(level, best.look, ward, protector);
-        return (float) carry[0];
+        return amount - taken;
     }
 
     /** A caster's split links each take their share of the blow; returns what's left for the caster. */
@@ -220,11 +221,23 @@ public final class DamageLinks {
             double[] carry = DamageRules.carry(amount, shares.get(i), linked.getHealth(), !ally);
             if (carry[1] <= 0) continue;
             DamageSource src = ally ? linked.damageSources().magic() : linked.damageSources().indirectMagic(caster, caster);
-            linked.hurt(src, (float) carry[1]);
-            kept -= carry[1];
+            float taken = taken(linked, src, (float) carry[1]);
+            if (taken <= 0) continue;
+            kept -= taken;
             thread(level, mine.get(i).look, caster, linked);
         }
         return (float) Math.max(0, kept);
+    }
+
+    /**
+     * Hurts {@code who} by {@code amount} and returns what it really lost (health and absorption, no more than
+     * {@code amount}): nothing when it was invulnerable or still in the frames after a blow, less when a ward
+     * softened it. A carrier only takes off the blow what it actually took.
+     */
+    private static float taken(LivingEntity who, DamageSource src, float amount) {
+        float before = who.getHealth() + who.getAbsorptionAmount();
+        if (!who.hurt(src, amount)) return 0;
+        return Math.max(0, Math.min(amount, before - (who.getHealth() + who.getAbsorptionAmount())));
     }
 
     /** A blow on one echo-linked creature lands, by its share, on the caster's other echo-linked creatures. */

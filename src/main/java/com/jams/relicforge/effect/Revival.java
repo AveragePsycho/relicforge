@@ -14,8 +14,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -78,7 +85,19 @@ public final class Revival {
         ServerLevel level = server.getLevel(f.dim());
         if (level == null) return;
         Vec3 spot = safe(level, f.at()) ? f.at() : reviver.position();
+        // The respawn spends a charge of their respawn anchor as the death screen's would; they rose here, so
+        // it's given back.
+        BlockPos home = fallen.getRespawnPosition();
+        ServerLevel homeLevel = home == null ? null : server.getLevel(fallen.getRespawnDimension());
+        int charge = homeLevel != null && homeLevel.getBlockState(home).is(Blocks.RESPAWN_ANCHOR)
+                ? homeLevel.getBlockState(home).getValue(RespawnAnchorBlock.CHARGE) : -1;
         ServerPlayer risen = server.getPlayerList().respawn(fallen, false);
+        if (charge > 0) {
+            BlockState anchor = homeLevel.getBlockState(home);
+            if (anchor.is(Blocks.RESPAWN_ANCHOR) && anchor.getValue(RespawnAnchorBlock.CHARGE) < charge) {
+                homeLevel.setBlock(home, anchor.setValue(RespawnAnchorBlock.CHARGE, charge), Block.UPDATE_ALL);
+            }
+        }
         risen.teleportTo(level, spot.x, spot.y, spot.z, f.yRot(), 0);
         risen.setHealth(MendRules.leftOn(risen.getMaxHealth(), health));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> risen), new RevivePacket());
@@ -89,12 +108,22 @@ public final class Revival {
         reviver.displayClientMessage(Component.translatable("message.relicforge.revived_other", risen.getDisplayName()), true);
     }
 
-    /** Whether someone can get up at {@code at} without falling straight back down: in the world, out of lava, room to stand. */
+    /**
+     * Whether someone can get up at {@code at} without falling straight back down: in the world, head out of water,
+     * nothing burning where they'd stand or on what they'd stand on, room to stand.
+     */
     private static boolean safe(ServerLevel level, Vec3 at) {
         if (at.y < level.getMinBuildHeight() || at.y > level.getMaxBuildHeight()) return false;
         BlockPos feet = BlockPos.containing(at);
-        if (level.getFluidState(feet).is(FluidTags.LAVA) || level.getFluidState(feet.above()).is(FluidTags.LAVA)) return false;
-        return level.noCollision(net.minecraft.world.entity.EntityType.PLAYER.getDimensions().makeBoundingBox(at));
+        if (!level.getFluidState(feet.above()).isEmpty() || level.getFluidState(feet).is(FluidTags.LAVA)) return false;
+        AABB body = net.minecraft.world.entity.EntityType.PLAYER.getDimensions().makeBoundingBox(at);
+        if (level.getBlockStates(body.expandTowards(0, -0.5, 0)).anyMatch(Revival::burns)) return false;
+        return level.noCollision(body);
+    }
+
+    private static boolean burns(BlockState s) {
+        return s.is(BlockTags.FIRE) || s.is(Blocks.MAGMA_BLOCK) || s.is(BlockTags.CAMPFIRES) && s.getValue(CampfireBlock.LIT)
+                || s.getFluidState().is(FluidTags.LAVA);
     }
 
     /** Souls over each spot where someone lies waiting, once a second. */

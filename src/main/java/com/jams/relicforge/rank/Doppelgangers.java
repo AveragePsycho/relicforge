@@ -45,7 +45,7 @@ public final class Doppelgangers {
         ServerLevel level = ctx.level();
         // One double at a time: an old one fades.
         for (Doppelganger old : level.getEntitiesOfClass(Doppelganger.class, p.getBoundingBox().inflate(64),
-                d -> d.ownerId().map(p.getUUID()::equals).orElse(false))) {
+                d -> !d.decoy() && d.ownerId().map(p.getUUID()::equals).orElse(false))) { // decoys (rf225) aren't doubles
             fade(old);
         }
         Doppelganger d = ModEntities.DOPPELGANGER.get().create(level);

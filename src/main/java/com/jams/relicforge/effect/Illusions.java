@@ -117,7 +117,7 @@ public final class Illusions {
 
         double r = e.num("radius", 10);
         for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(spot, spot).inflate(r),
-                m -> m.distanceToSqr(spot) <= r * r && (m.getTarget() == p || m instanceof Enemy && m.getTarget() == null)
+                m -> m.distanceToSqr(spot) <= r * r && (Allegiance.target(m) == p || m instanceof Enemy && Allegiance.target(m) == null)
                         && !Summons.serves(m, p) && !com.jams.relicforge.support.Allies.of(p, m))) {
             Allegiance.lure(m, d, Math.max(20, ticks));
         }
@@ -193,6 +193,8 @@ public final class Illusions {
         var source = event.getSource();
         if (im == null || im.count <= 0 || source.getEntity() == null && source.getDirectEntity() == null
                 || source.getEntity() == p || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        // A blow that would come to nothing anyway (creative, the frames after a hit) costs no image.
+        if (p.isInvulnerableTo(source) || p.getAbilities().invulnerable || p.invulnerableTime > 10) return;
         if (p.getRandom().nextDouble() >= IllusionRules.deflectChance(im.count)) return;
         event.setCanceled(true);
         ServerLevel level = p.serverLevel();
@@ -222,8 +224,9 @@ public final class Illusions {
     @SubscribeEvent
     public static void startTracking(PlayerEvent.StartTracking event) {
         if (event.getTarget() instanceof ServerPlayer p && event.getEntity() instanceof ServerPlayer watcher) {
+            // Always: a watcher who left range while the images broke still has them drawn until told.
             Images im = IMAGES.get(p.getUUID());
-            if (im != null) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new ImagesPacket(p.getId(), im.count));
+            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new ImagesPacket(p.getId(), im == null ? 0 : im.count));
         }
     }
 
