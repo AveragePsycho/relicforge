@@ -229,12 +229,18 @@ public final class DamageLinks {
 
     /** A blow on one echo-linked creature lands, by its share, on the caster's other echo-linked creatures. */
     private static void echo(ServerLevel level, LivingEntity victim, float amount, long now) {
-        if (amount <= 0) return;
-        for (Link from : List.copyOf(LINKS)) {
-            if (!from.echo || from.until <= now || !from.linked.equals(victim.getUUID())) continue;
+        if (amount <= 0 || LINKS.isEmpty()) return;
+        UUID id = victim.getUUID();
+        boolean linked = false;
+        for (Link l : LINKS) if (l.echo && l.until > now && l.linked.equals(id)) { linked = true; break; }
+        if (!linked) return;
+        // one copy, only for a blow that echoes: the hurts below can end links (a death drops them)
+        List<Link> links = List.copyOf(LINKS);
+        for (Link from : links) {
+            if (!from.echo || from.until <= now || !from.linked.equals(id)) continue;
             LivingEntity caster = living(level, from.caster);
-            for (Link to : List.copyOf(LINKS)) {
-                if (!to.echo || to.until <= now || !to.caster.equals(from.caster) || to.linked.equals(victim.getUUID())) continue;
+            for (Link to : links) {
+                if (!to.echo || to.until <= now || !to.caster.equals(from.caster) || to.linked.equals(id)) continue;
                 LivingEntity other = living(level, to.linked);
                 if (other == null || other.distanceTo(victim) > DamageRules.LINK_RANGE) continue;
                 if (other instanceof net.minecraft.world.entity.player.Player && (caster == null || !Allies.pvp(caster, other))) continue;
