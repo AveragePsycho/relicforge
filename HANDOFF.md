@@ -4372,6 +4372,30 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf258: lasting status on the stack display, and press states on the core HUD (player-side package 2)
+
+Package 2 of relic-powers/player-side-plan.md. Not playtested.
+- Lasting status is a cell of the stack display (rf71), not a MobEffect, so it shows on creatures too (over their
+  heads, in the list for the one you look at) with its timer shade. Kinds: core.ui.LastingStatus (an enum: glyph,
+  gold STATUS or crimson HEX frame, `status.relicforge.<id>` line). Runtime: effect.Statuses, kept in Afflictions.
+  - `Statuses.show(ctx, on, kind, ticks, holds, args...)` for a relic's effect (keyed by kind and relic seed);
+    `show(on, key, kind, colour, ticks, name, holds)` for anything else; `hold(...)` for a held one with no timer
+    (data boons, lapses 50 ticks after its last renewal); `change` and `end`. The `holds` check is asked each sync,
+    so a status ends with what it shows however that ends.
+  - Names travel as `lang.key|arg|arg` (LastingStatus.text); an arg `#key` is translated (attribute, entity, entry).
+  - Wired: resist (resisting/immune/weak to the named damage), guard (guarding, guarded), link (soul-linked or
+    echo-linked on the linked, sharing wounds on a splitting caster), attribute (X raised / lowered), mend, undying
+    armed (re-shown on login), shape (and cover blown), taunted/lured/pacified on mobs, reveal, recall anchor, data
+    boons (on the wearer, and on allies their held effects reach, as the boon; stoneskin, sanctuary and regrowth
+    have their own glyphs).
+- Guards and links draw a faint thread every 5 ticks while they last (TETHER with strength 0: no sound or flash).
+- Core HUD (client.ClientPresses, network.PressStatePacket from cast.Presses): a timed press fills the relic box's
+  frame (lit once it counts as a hold, gold to going off by itself), a kit shows its steps as pips with its window
+  draining, an aim mark shows a corner badge and a reticle with seconds left where the mark lies.
+- Content packages: a new lasting power adds a LastingStatus kind (glyph in StackGlyphs, lang line;
+  LastingStatusTest checks both) and calls Statuses.show where it applies.
+- Preview: `python3 tools/preview_status_hud.py <dir>`; sheets in project files relic-powers/player-side/status-hud/.
+- In game to check: the reticle's place on slopes, the faint thread's look, a boon row on allies under sanctuary.
 ## rf257: shots and deliveries put to use (player-side package 7)
 
 Package 7 of relic-powers/player-side-plan.md (Jams: use every closed gap, at the mod's bar). Not playtested.

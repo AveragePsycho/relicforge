@@ -40,7 +40,11 @@ public record StackEntry(Kind kind, long key, String icon, String name, int colo
         /** A signature brand on it (rf119): one mark, no count. */
         BRAND(true),
         /** A signature vow it keeps, while it holds (rf119). */
-        VOW(false);
+        VOW(false),
+        /** A power's lasting status it bears for a while (rf258, {@link LastingStatus}): a resist, a guard, a mend... */
+        STATUS(false),
+        /** A power's lasting status that works against it (rf258): taunted, a weakness, linked... */
+        HEX(true);
 
         private final boolean harmful;
 
@@ -77,12 +81,12 @@ public record StackEntry(Kind kind, long key, String icon, String name, int colo
     }
 
     /**
-     * A barrier, then blessings and vows, then afflictions and brands, payoff stacks, damage over time and
-     * states; fullest first within a kind.
+     * A barrier, then blessings, vows and lasting boons, then afflictions and brands, payoff stacks, damage over
+     * time, states and hexes; fullest first within a kind.
      */
     public static final Comparator<StackEntry> ORDER = Comparator.<StackEntry>comparingInt(e -> switch (e.kind()) {
                 case BARRIER -> -2;
-                case BLESSING, VOW -> -1;
+                case BLESSING, VOW, STATUS -> -1;
                 case BRAND -> 0;
                 default -> e.kind().ordinal();
             })

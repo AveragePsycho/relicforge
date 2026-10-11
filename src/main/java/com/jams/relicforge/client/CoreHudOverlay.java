@@ -30,6 +30,9 @@ import net.minecraftforge.fml.common.Mod;
  * <p>Data resources (rf238, core.resource) in use stack as slim strips over the bars (under them in the corner), each
  * in its own colour with its initial on the cap: a bar with its amount, or pips for a few whole charges. Shared
  * resources always show; a relic's own only while it's picked. An overheated one flashes as it vents.
+ *
+ * <p>rf258: the picked relic's box shows where its presses stand (client.ClientPresses): a hold filling its frame, a
+ * kit's steps and window, a waiting aim mark (with a reticle where the mark lies).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class CoreHudOverlay {
@@ -91,6 +94,10 @@ public final class CoreHudOverlay {
                 g.fill(x + 2, y + SLOT - 2 - h, x + SLOT - 2, y + SLOT - 2, 0xA0000000);
             }
         }
+
+        // rf258: a timed press, a kit's steps and an aim mark on the picked relic; each mark also where it lies.
+        ClientPresses.drawSlot(g, x, y, SLOT, slot, partialTick, now);
+        ClientPresses.drawMarks(g, slot, partialTick, now);
 
         int active = Integer.bitCount(ClientCoreState.toggledMask) + (ClientCoreState.channeling >= 0 ? 1 : 0);
         for (int i = 0; i < active; i++) g.fill(x + 2 + i * 4, y - 4, x + 5 + i * 4, y - 1, 0xFF55FF77);

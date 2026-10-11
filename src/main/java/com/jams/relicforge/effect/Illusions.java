@@ -77,6 +77,9 @@ public final class Illusions {
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new RevealPacket(what, (float) IllusionRules.radius(e),
                 Math.max(20, ticks), what.equals("blocks") ? IllusionRules.blocks(e) : List.of(), color(ctx)));
         Visuals.cue(ctx, PowerCue.REVEAL, p.getEyePosition(), p.getEyePosition(), (float) IllusionRules.radius(e), 0);
+        // rf258: what you're seeing through walls, and for how long, on your stack row.
+        Statuses.show(ctx, p, com.jams.relicforge.core.ui.LastingStatus.REVEAL, Math.max(20, ticks), null,
+                com.jams.relicforge.core.ui.LastingStatus.revealArg(what));
     }
 
     // --- scry --------------------------------------------------------------------------------------

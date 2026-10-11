@@ -34,6 +34,8 @@ public final class DataBoons {
     public static final int HELD_STATUS_SECONDS = 13;
     /** Marks an effect as a boon's renewal, so the runtime draws and plays nothing for it. */
     public static final String HELD_FLAG = "held";
+    /** Names the boon a held effect comes from (rf258), so whoever it's kept up on shows the boon on the stack display. */
+    public static final String BOON_KEY = "held_boon";
 
     /** Why a boon entry can't be used, or null. */
     public static String problem(AxisEntry e) {
@@ -81,9 +83,15 @@ public final class DataBoons {
 
     /** {@code fx} as it's kept up by a boon of {@code magnitude}: its scaled numbers grown, its time a short renewal. */
     public static EffectSpec held(EffectSpec fx, double magnitude) {
+        return held(fx, magnitude, null);
+    }
+
+    /** As {@link #held(EffectSpec, double)}, marked as boon {@code boon}'s. */
+    public static EffectSpec held(EffectSpec fx, double magnitude, String boon) {
         Map<String, Object> p = new LinkedHashMap<>(scaled(fx, magnitude).params());
         p.put("seconds", fx.type().equals("mob_effect") ? HELD_STATUS_SECONDS : HELD_SECONDS);
         p.put(HELD_FLAG, true);
+        if (boon != null) p.put(BOON_KEY, boon);
         return new EffectSpec(fx.type(), p);
     }
 

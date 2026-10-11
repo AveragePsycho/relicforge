@@ -7,6 +7,7 @@ import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MobRules;
+import com.jams.relicforge.core.ui.LastingStatus;
 import com.jams.relicforge.network.GuisePacket;
 import com.jams.relicforge.network.ModNetwork;
 import net.minecraft.resources.ResourceLocation;
@@ -81,6 +82,11 @@ public final class Guises {
         // A fresh cast is a fresh cover; only a channel or toggle renewing the same shape keeps it blown.
         g.blown = ctx.sustained() && old != null && old.entity.equals(id) && old.blown;
         GUISES.put(p.getUUID(), g);
+        // rf258: the shape and its time left on your own stack row (and over your head for those near).
+        String kind = "#" + type.getDescriptionId();
+        Statuses.show(p, SHAPE_KEY, g.blown ? LastingStatus.COVER_BLOWN : LastingStatus.SHAPE, Statuses.colour(ctx.genome()),
+                (int) (until - p.level().getGameTime()), (g.blown ? LastingStatus.COVER_BLOWN : LastingStatus.SHAPE).text(kind),
+                w -> GUISES.containsKey(w.getUUID()));
         if (!g.blown) shake(p, g);
         if (old == null || !old.entity.equals(id)) {
             send(p, id);
@@ -97,9 +103,12 @@ public final class Guises {
         Visuals.cue(level, look, PowerCue.SHAPE, p.getBoundingBox().getCenter(), p.position(), p.getBbHeight(), takes ? 1 : 0);
     }
 
+    private static final String SHAPE_KEY = "shape";
+
     private static void end(ServerPlayer p) {
         Guise g = GUISES.remove(p.getUUID());
         if (g == null) return;
+        Statuses.end(p, SHAPE_KEY);
         send(p, "");
         if (p.isAlive()) puff(p.serverLevel(), p, g.look, false);
     }
@@ -152,6 +161,8 @@ public final class Guises {
         Guise g = GUISES.get(p.getUUID());
         if (g != null && !g.blown && ignores(g, event.getEntity())) {
             g.blown = true;
+            EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryParse(g.entity));
+            if (type != null) Statuses.change(p, SHAPE_KEY, LastingStatus.COVER_BLOWN, LastingStatus.COVER_BLOWN.text("#" + type.getDescriptionId()));
             p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.relicforge.mobs.cover_blown"), true);
         }
     }
