@@ -50,7 +50,7 @@ public final class PressRules {
 
     /**
      * Whether a spend that goes off on {@code press} is paid on it: a kit's later steps are free, so after the first
-     * step only the spends written for that step are taken (rf244).
+     * step only the spends written for that step are taken (rf248).
      */
     public static boolean paysOn(EffectSpec spend, Press press) {
         return press.step() <= 1 || spend.params().containsKey("step");
@@ -80,7 +80,7 @@ public final class PressRules {
     }
 
     /**
-     * rf244: tags that keep a payload's moves from rolling where they could never be pressed. A payload with a sneak
+     * rf248: tags that keep a payload's moves from rolling where they could never be pressed. A payload with a sneak
      * move (or an aim, which sneak-cast lets go) provides {@link #SNEAK_MOVE_TAG}, which the sneak-cast secondary
      * excludes; it won't join a delivery that always takes sneak-cast itself ({@link #SNEAK_BOUND_TAG}); and any
      * gated or aimed payload stays off toggles and channels, whose pulses are plain taps.
@@ -105,7 +105,7 @@ public final class PressRules {
         return out;
     }
 
-    /** How often something above a relic's sneak move takes sneak-cast from it (rf244). */
+    /** How often something above a relic's sneak move takes sneak-cast from it (rf248). */
     public enum SneakClash { NONE, SOMETIMES, ALWAYS }
 
     /**

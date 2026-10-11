@@ -200,7 +200,7 @@ public final class Resources {
                 player.serverLevel().sendParticles(ParticleTypes.SMOKE, player.getX(), player.getY() + 1.1, player.getZ(), 2, 0.25, 0.3, 0.25, 0.01);
             }
         }
-        // rf244: an overheated relic taken out of the core still cools down, rather than staying locked until it's back.
+        // rf248: an overheated relic taken out of the core still cools down, rather than staying locked until it's back.
         for (String key : List.copyOf(store.keys())) {
             if (store.locked(key) <= 0 || core.resourceKeys().contains(key)) continue;
             ResourceSpec spec = spec(ResourceRules.idOf(key));

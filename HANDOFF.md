@@ -4372,6 +4372,24 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf248: inputs and kits (implementation review package 3)
+
+Fixes from relic-powers/implementation-review.md section 3. Not playtested.
+- Sneak: shift+cast is a sneak press only when the relic has a sneak move (PressBindings bound SNEAK_ACTION); on any
+  other relic it's a plain press, so tap/hold relics (heavy_hand) work while crouching. Aim's let-go still takes an
+  unbound sneak-cast.
+- Kits: after step 1 only spends written for that step are paid (PressRules.paysOn); later steps skip the cost checks
+  too. Charged relics step through kits (releaseCharge uses Presses.nextStep; a later step pays only the overcharge
+  beyond a plain cast). Seals, echoes, blessings, Conduit and TwinBond fire on step 1 only (form break and Vanish
+  reveal still every step). Logging out mid-kit applies the full remaining cooldown.
+- Blood pact cost and the press's EffectProfile use the holder's level; aim range/window go through Scaling;
+  releaseCharge stops on a failed resource pay; an overheated resource keeps venting while its relic is out of the core.
+- Clashes: AxisEntry derives tags for payloads from their effects (PressRules.provides/excludes): sneak moves and aim
+  provide sneak_move and exclude sneak_bound (waymark, world_shaper); gated/aimed payloads exclude toggle/channel,
+  data packs included. secondary_activation excludes sneak_move. PowerExplainer drops lines that can't fire
+  (sustained relics' gated/aim/kit lines; sneak moves under a converting secondary or waymark), says "when its other
+  sneak-cast has nothing to do" under detonate/world_shaper (PressRules.sneakClash), and aim_kept drops the let-go.
+- Left: the HUD counting hidden keys (unclear what it meant). Tests: PressRulesTest (4 new).
 ## rf246: load-time validation (packs that load but do nothing)
 
 Package 4 of relic-powers/implementation-review.md. Entries that used to load and then quietly do nothing (or make a

@@ -151,15 +151,15 @@ public final class CastingService {
         double bloodShare = profile.mode() == CastMode.INSTANT ? MotifRuntime.costToHealth(fx) : 0;
         // rf236: more inputs (core.cast.PressRules): a plain sneak-cast nothing else took, aim then confirm, tap or hold.
         java.util.List<com.jams.relicforge.core.compose.EffectSpec> moves = EffectPrimitives.payloadEffects(genome);
-        // rf244: only a relic with a sneak move has a sneak press; on any other, shift+cast is a plain cast (a tap, or a hold).
+        // rf248: only a relic with a sneak move has a sneak press; on any other, shift+cast is a plain cast (a tap, or a hold).
         boolean sneakPress = com.jams.relicforge.core.cast.PressRules.SNEAK_ACTION.equals(action);
-        // A kit's later steps are free (rf244: so they don't ask for the cost either).
+        // A kit's later steps are free (rf248: so they don't ask for the cost either).
         boolean paid = profile.mode() != CastMode.INSTANT || kitStep(player, slot, genome) <= 1;
         Presses.Mark mark = null;
         if (profile.mode() == CastMode.INSTANT) {
             var aim = com.jams.relicforge.core.cast.PressRules.aim(moves);
             if (aim != null) {
-                aim = com.jams.relicforge.core.compose.Scaling.resolve(aim, scale(player, genome)); // rf244: range and window grow too
+                aim = com.jams.relicforge.core.compose.Scaling.resolve(aim, scale(player, genome)); // rf248: range and window grow too
                 mark = Presses.mark(player, slot, genome.seed());
                 // Sneak-cast lets the mark go: the relic's sneak move, or a sneak-cast nothing else took.
                 if (mark != null && (sneakPress || player.isShiftKeyDown() && action == null)) {
@@ -238,7 +238,7 @@ public final class CastingService {
 
     /**
      * What every cast sets off besides itself. A kit's later steps ({@code first} false) still break a form and give
-     * you away, but are one cast with the first step: seals, echoes and blessings come once (rf244).
+     * you away, but are one cast with the first step: seals, echoes and blessings come once (rf248).
      */
     private static void castSideEffects(ServerPlayer player, SpatialCore core, int slot, boolean first) {
         core.markStateDirty();
@@ -377,7 +377,7 @@ public final class CastingService {
         if (genome == null || profile == null) return;
         long held = player.level().getGameTime() - core.chargeStart();
         double factor = 1 + Math.min(1.0, held / (double) EffectProfile.OVERCHARGE_MAX_TICKS);
-        // rf244: a charged relic can be a kit too: each release is its next step.
+        // rf248: a charged relic can be a kit too: each release is its next step.
         int steps = com.jams.relicforge.core.cast.PressRules.steps(EffectPrimitives.payloadEffects(genome));
         int step = Presses.nextStep(player, slot, genome.seed(), steps);
         var press = new com.jams.relicforge.core.cast.PressRules.Press(com.jams.relicforge.core.cast.PressRules.timed(held), step);

@@ -158,7 +158,7 @@ public final class Presses {
 
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        // rf244: a kit left mid-way waits out its full cooldown, as if its window had lapsed, so relogging doesn't skip it.
+        // rf248: a kit left mid-way waits out its full cooldown, as if its window had lapsed, so relogging doesn't skip it.
         if (event.getEntity() instanceof ServerPlayer p) SpatialCore.get(p).ifPresent(core -> {
             for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
                 Combo c = COMBOS.get(key(p, slot));

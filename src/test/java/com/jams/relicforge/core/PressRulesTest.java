@@ -121,7 +121,7 @@ class PressRulesTest {
         assertTrue(rolled.containsAll(wanted), "never rolled: " + wanted.stream().filter(w -> !rolled.contains(w)).toList());
     }
 
-    // --- rf244 ------------------------------------------------------------------------------
+    // --- rf248 ------------------------------------------------------------------------------
 
     @Test
     void aKitsLaterStepsPayOnlyTheSpendsWrittenForThem() {
