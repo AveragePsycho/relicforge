@@ -157,7 +157,9 @@ public final class DefaultAxisPool {
 
         // --- Motifs -----------------------------------------------------------------------
         motif(pool, "stack_threshold_payoff", 10, tags("stacks"), none(), "of Erosion", "of Accumulation");
-        motif(pool, "secondary_activation", 7, none(), tags("zone", "channel", "construct", "terrain"), "of Two Minds", "of Afterthought");
+        // rf244: the secondary takes sneak-cast, so it never joins a payload with a sneak move of its own (core.cast.PressRules).
+        pool.add(new AxisEntry("secondary_activation", AxisType.MOTIF, 7, Rarity.COMMON, none(), tags("zone", "channel", "construct", "terrain"),
+                tags(com.jams.relicforge.core.cast.PressRules.SNEAK_MOVE_TAG), List.of("of Two Minds", "of Afterthought")));
         motif(pool, "on_shatter_trigger", 6, none(), tags("construct", "terrain"), "of Shattering", "of Splinters");
         motif(pool, "split_cast", 6, none(), tags("projectile", "channel"), "of Forking", "of Division");
         motif(pool, "damage_to_healing", 5, none(), tags("damage"), "of Balance", "of Tithes");
@@ -424,9 +426,9 @@ public final class DefaultAxisPool {
         // rf101: navigation, a cast relic (Jams): a sand map, a thread to your waymark, dust on what's near (nav.Survey).
         delivery(pool, "survey", 3, Rarity.UNCOMMON, tags("self_only", "utility", "navigation"), "Survey", "Wayfinder", "Compass");
         // rf107: the waymark, split from the survey (Jams): a stake you drive and a thread that leads back to it.
-        delivery(pool, "waymark", 3, Rarity.UNCOMMON, tags("self_only", "utility", "navigation"), "Waymark", "Thread", "Homing");
+        delivery(pool, "waymark", 3, Rarity.UNCOMMON, tags("self_only", "utility", "navigation", com.jams.relicforge.core.cast.PressRules.SNEAK_BOUND_TAG), "Waymark", "Thread", "Homing");
         // rf112: World Shaper, a very, very rare Mythic survey that terraforms through its model (nav.Shaper).
-        delivery(pool, "world_shaper", 1, Rarity.MYTHIC, tags("self_only", "utility", "navigation"), "Shaper", "Worldwright", "Demiurge");
+        delivery(pool, "world_shaper", 1, Rarity.MYTHIC, tags("self_only", "utility", "navigation", com.jams.relicforge.core.cast.PressRules.SNEAK_BOUND_TAG), "Shaper", "Worldwright", "Demiurge");
         // rf109: navigation senses, payloads only a survey or waymark takes (core.nav.Sense; nav.Survey reads them).
         for (com.jams.relicforge.core.nav.Sense s : com.jams.relicforge.core.nav.Sense.values()) {
             composed(pool, s.id, 4, tags("utility", "navigation", "sense"), tags("navigation"), none(), fx("sense", "kind", s.id));

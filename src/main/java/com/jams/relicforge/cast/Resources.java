@@ -93,7 +93,7 @@ public final class Resources {
         List<EffectSpec> spends = new ArrayList<>();
         var scale = new com.jams.relicforge.core.compose.Scaling.Scale(genome.rarity().ordinal(), CastContext.level(player));
         for (EffectSpec e : ResourceRules.spends(com.jams.relicforge.core.compose.Scaling.resolve(EffectPrimitives.payloadEffects(genome), scale))) {
-            if (press == null ? !PressRules.gated(e) : PressRules.fires(e, press)) spends.add(e);
+            if (press == null ? !PressRules.gated(e) : PressRules.fires(e, press) && PressRules.paysOn(e, press)) spends.add(e);
         }
         // Everything is checked before anything is taken, so a cast that can't pay its second spend keeps its first.
         java.util.Map<String, Double> wanted = new java.util.LinkedHashMap<>();
@@ -187,6 +187,12 @@ public final class Resources {
             if (store.locked(key) > 0 && player.tickCount % 5 == 0) {
                 player.serverLevel().sendParticles(ParticleTypes.SMOKE, player.getX(), player.getY() + 1.1, player.getZ(), 2, 0.25, 0.3, 0.25, 0.01);
             }
+        }
+        // rf244: an overheated relic taken out of the core still cools down, rather than staying locked until it's back.
+        for (String key : List.copyOf(store.keys())) {
+            if (store.locked(key) <= 0 || core.resourceKeys().contains(key)) continue;
+            ResourceSpec spec = spec(ResourceRules.idOf(key));
+            if (spec != null) moved |= store.tick(key, spec);
         }
         if (moved) core.markResourcesDirty();
         if (player.tickCount % SYNC_INTERVAL == 0 && core.consumeResourcesDirty()) send(player, core);

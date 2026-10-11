@@ -48,6 +48,14 @@ public final class PressRules {
         return !e.params().containsKey("step") || e.integer("step", 1) == press.step();
     }
 
+    /**
+     * Whether a spend that goes off on {@code press} is paid on it: a kit's later steps are free, so after the first
+     * step only the spends written for that step are taken (rf244).
+     */
+    public static boolean paysOn(EffectSpec spend, Press press) {
+        return press.step() <= 1 || spend.params().containsKey("step");
+    }
+
     public static boolean gated(EffectSpec e) {
         return e.params().containsKey("input") || e.params().containsKey("step");
     }
@@ -69,6 +77,46 @@ public final class PressRules {
     public static boolean sneaks(List<EffectSpec> effects) {
         for (EffectSpec e : effects) if (SNEAK.equals(e.params().get("input"))) return true;
         return false;
+    }
+
+    /**
+     * rf244: tags that keep a payload's moves from rolling where they could never be pressed. A payload with a sneak
+     * move (or an aim, which sneak-cast lets go) provides {@link #SNEAK_MOVE_TAG}, which the sneak-cast secondary
+     * excludes; it won't join a delivery that always takes sneak-cast itself ({@link #SNEAK_BOUND_TAG}); and any
+     * gated or aimed payload stays off toggles and channels, whose pulses are plain taps.
+     */
+    public static final String SNEAK_MOVE_TAG = "sneak_move", SNEAK_BOUND_TAG = "sneak_bound";
+
+    public static Set<String> provides(List<EffectSpec> effects, Set<String> provides) {
+        if (!sneaks(effects) && aim(effects) == null) return provides;
+        Set<String> out = new java.util.LinkedHashSet<>(provides);
+        out.add(SNEAK_MOVE_TAG);
+        return out;
+    }
+
+    public static Set<String> excludes(List<EffectSpec> effects, Set<String> excludes) {
+        boolean pressed = aim(effects) != null;
+        for (EffectSpec e : effects) pressed |= gated(e) && !TAP.equals(e.params().get("input")) || e.params().containsKey("step");
+        if (!pressed) return excludes;
+        Set<String> out = new java.util.LinkedHashSet<>(excludes);
+        out.add("toggle");
+        out.add("channel");
+        if (sneaks(effects) || aim(effects) != null) out.add(SNEAK_BOUND_TAG);
+        return out;
+    }
+
+    /** How often something above a relic's sneak move takes sneak-cast from it (rf244). */
+    public enum SneakClash { NONE, SOMETIMES, ALWAYS }
+
+    /**
+     * Whether a relic's sneak move (and an aim's let-go) can be pressed, by what else on it wants sneak-cast first
+     * (cast.PressBindings): a converting secondary or a waymark always does; a detonation (with something marked) or
+     * World Shaper (looking at its model) only at times.
+     */
+    public static SneakClash sneakClash(String delivery, @javax.annotation.Nullable com.jams.relicforge.core.effect.SecondaryKind secondary) {
+        if (secondary == com.jams.relicforge.core.effect.SecondaryKind.CONVERT || "waymark".equals(delivery)) return SneakClash.ALWAYS;
+        if (secondary != null || "world_shaper".equals(delivery)) return SneakClash.SOMETIMES;
+        return SneakClash.NONE;
     }
 
     /** The binding a payload's sneak move takes ({@link CastBindings}): below a rite's actions and the secondary. */

@@ -157,6 +157,17 @@ public final class Presses {
 
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        // rf244: a kit left mid-way waits out its full cooldown, as if its window had lapsed, so relogging doesn't skip it.
+        if (event.getEntity() instanceof ServerPlayer p) SpatialCore.get(p).ifPresent(core -> {
+            for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
+                Combo c = COMBOS.get(key(p, slot));
+                CastProfile profile = core.profile(slot);
+                RelicGenome genome = core.genome(slot);
+                if (c != null && profile != null && genome != null && genome.seed() == c.seed()) {
+                    core.setCooldown(slot, (int) Math.max(core.cooldown(slot), profile.cooldownTicks() - (now(p) - c.at())));
+                }
+            }
+        });
         forget(event.getEntity().getUUID());
     }
 

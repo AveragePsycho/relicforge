@@ -2,5 +2,6 @@
   "order": 182,
   "weight": 7,
   "requires_any": ["channel", "construct", "terrain", "zone"],
+  "excludes": ["sneak_move"],
   "words": ["of Two Minds", "of Afterthought"]
 }

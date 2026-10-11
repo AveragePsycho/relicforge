@@ -63,6 +63,11 @@ public record AxisEntry(
         com.jams.relicforge.core.conjure.FormSpec conjure
 ) {
     public AxisEntry {
+        if (axis == AxisType.PAYLOAD && effects != null) {
+            // rf244: a payload's press gates say what it can't join (core.cast.PressRules), written as data or not.
+            provides = com.jams.relicforge.core.cast.PressRules.provides(effects, provides);
+            excludes = com.jams.relicforge.core.cast.PressRules.excludes(effects, excludes);
+        }
         provides = Set.copyOf(provides);
         requiresAny = Set.copyOf(requiresAny);
         excludes = Set.copyOf(excludes);

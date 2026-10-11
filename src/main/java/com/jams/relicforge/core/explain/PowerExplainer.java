@@ -840,12 +840,19 @@ public final class PowerExplainer {
             out.add(Line.of(Section.EFFECT, "custom", new Literal(entry.description())));
             return;
         }
+        // rf244: only the moves that can be pressed. A toggle's or channel's pulses are plain taps, so its kit, holds,
+        // sneak moves and aim never go off; a sneak move something else always takes sneak-cast from never does.
+        boolean pulses = cp.sustained();
+        var clash = com.jams.relicforge.core.cast.PressRules.sneakClash(g.delivery(), fx.secondary());
         int steps = com.jams.relicforge.core.cast.PressRules.steps(entry.effects());
-        if (steps > 1) out.add(Line.of(Section.EFFECT, "kit", String.valueOf(steps),
+        if (steps > 1 && !pulses) out.add(Line.of(Section.EFFECT, "kit", String.valueOf(steps),
                 num(com.jams.relicforge.core.cast.PressRules.COMBO_WINDOW_TICKS / 20.0)));
         for (EffectSpec e : entry.effects()) {
             if (e.type().equals("damage") && e.target().equals("target")) continue; // in the damage line
-            Key k = gated(e, effectPhrase(e, g, cp, fx));
+            if (pulses && (e.type().equals("aim") || !com.jams.relicforge.core.cast.PressRules.fires(e, com.jams.relicforge.core.cast.PressRules.Press.PLAIN))) continue;
+            boolean sneak = com.jams.relicforge.core.cast.PressRules.SNEAK.equals(e.params().get("input"));
+            if (sneak && clash == com.jams.relicforge.core.cast.PressRules.SneakClash.ALWAYS) continue;
+            Key k = gated(e, effectPhrase(e, g, cp, fx), clash == com.jams.relicforge.core.cast.PressRules.SneakClash.SOMETIMES);
             out.add(new Line(Section.EFFECT, k.key(), k.args()));
             grows(e, Section.EFFECT, out);
         }
@@ -1016,10 +1023,11 @@ public final class PowerExplainer {
     }
 
     /** rf236: an effect that fires only on one kind of press, or one step of a kit, says so first. */
-    private static Key gated(EffectSpec e, Key phrase) {
+    private static Key gated(EffectSpec e, Key phrase, boolean sneakShared) {
         Object input = e.params().get("input");
+        String gate = sneakShared && com.jams.relicforge.core.cast.PressRules.SNEAK.equals(input) ? "sneak_shared" : String.valueOf(input);
         Key k = input != null && com.jams.relicforge.core.cast.PressRules.INPUTS.contains(String.valueOf(input))
-                ? Key.of("gate." + input, phrase) : phrase;
+                ? Key.of("gate." + gate, phrase) : phrase;
         return e.params().containsKey("step") ? Key.of("gate.step", String.valueOf(e.integer("step", 1)), k) : k;
     }
 
@@ -1051,7 +1059,9 @@ public final class PowerExplainer {
                         : t.equals("allies") ? Key.of("effect.heal.allies", allies, amount) : Key.of("effect.heal", amount);
             }
             // rf236: aim then confirm.
-            case "aim" -> Key.of("effect.aim", num(e.num("range", 32)), num(e.num("window", 5)));
+            case "aim" -> Key.of(com.jams.relicforge.core.cast.PressRules.sneakClash(g.delivery(), fx.secondary())
+                    == com.jams.relicforge.core.cast.PressRules.SneakClash.ALWAYS ? "effect.aim_kept" : "effect.aim",
+                    num(e.num("range", 32)), num(e.num("window", 5)));
             // rf238: data resources.
             case "spend" -> {
                 Literal name = resourceName(e.str("resource", ""));

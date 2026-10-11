@@ -66,7 +66,7 @@ public final class CastingService {
             actionBar(player, Component.translatable("message.relicforge.stunned").withStyle(ChatFormatting.GRAY));
             return;
         }
-        EffectProfile fx = EffectProfile.of(genome, RelicContent.pool(), core.book());
+        EffectProfile fx = EffectProfile.of(genome, RelicContent.pool(), core.book(), CastContext.level(player));
         // What this press means (rf72): the rite's actions and the sneak-cast secondary get their inputs
         // in one place (PressBindings), so neither shadows the other.
         // A detonation with nothing to detonate would waste the press, so it doesn't take sneak-cast then:
@@ -151,20 +151,24 @@ public final class CastingService {
         double bloodShare = profile.mode() == CastMode.INSTANT ? MotifRuntime.costToHealth(fx) : 0;
         // rf236: more inputs (core.cast.PressRules): a plain sneak-cast nothing else took, aim then confirm, tap or hold.
         java.util.List<com.jams.relicforge.core.compose.EffectSpec> moves = EffectPrimitives.payloadEffects(genome);
-        boolean sneakPress = com.jams.relicforge.core.cast.PressRules.SNEAK_ACTION.equals(action)
-                || player.isShiftKeyDown() && action == null;
+        // rf244: only a relic with a sneak move has a sneak press; on any other, shift+cast is a plain cast (a tap, or a hold).
+        boolean sneakPress = com.jams.relicforge.core.cast.PressRules.SNEAK_ACTION.equals(action);
+        // A kit's later steps are free (rf244: so they don't ask for the cost either).
+        boolean paid = profile.mode() != CastMode.INSTANT || kitStep(player, slot, genome) <= 1;
         Presses.Mark mark = null;
         if (profile.mode() == CastMode.INSTANT) {
             var aim = com.jams.relicforge.core.cast.PressRules.aim(moves);
             if (aim != null) {
+                aim = com.jams.relicforge.core.compose.Scaling.resolve(aim, scale(player, genome)); // rf244: range and window grow too
                 mark = Presses.mark(player, slot, genome.seed());
-                if (mark != null && sneakPress) {
+                // Sneak-cast lets the mark go: the relic's sneak move, or a sneak-cast nothing else took.
+                if (mark != null && (sneakPress || player.isShiftKeyDown() && action == null)) {
                     Presses.unmark(player, slot);
                     actionBar(player, Component.translatable("message.relicforge.aim.released", genome.name()).withStyle(ChatFormatting.GRAY));
                     return;
                 }
                 if (mark == null) {
-                    if (bloodShare <= 0 && !pool.canAfford(profile.cost())) {
+                    if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
                         actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
                         return;
                     }
@@ -180,7 +184,7 @@ public final class CastingService {
         boolean timed = profile.mode() == CastMode.INSTANT && mark == null && !sneakPress
                 && com.jams.relicforge.core.cast.PressRules.holds(moves);
         if (profile.mode() == CastMode.INSTANT && mark == null && (fx.overcharge() || drawn)) {
-            if (bloodShare <= 0 && !pool.canAfford(profile.cost())) {
+            if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
                 actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
                 return;
             }
@@ -193,7 +197,7 @@ public final class CastingService {
         }
         // rf236: a relic with a held move waits to see how long the key stays down (released in release or tickHolds).
         if (timed) {
-            if (bloodShare <= 0 && !pool.canAfford(profile.cost())) {
+            if (paid && bloodShare <= 0 && !pool.canAfford(profile.cost())) {
                 actionBar(player, Component.translatable("message.relicforge.not_enough", resourceName(profile.resource())));
                 return;
             }
@@ -213,7 +217,7 @@ public final class CastingService {
             return;
         }
         Resources.pay(player, core, genome, com.jams.relicforge.core.cast.PressRules.Press.PLAIN, false);
-        castSideEffects(player, core, slot);
+        castSideEffects(player, core, slot, true);
 
         switch (profile.mode()) {
             case CHANNEL -> {
@@ -232,12 +236,16 @@ public final class CastingService {
         }
     }
 
-    /** What every cast that's paid for sets off besides itself. */
-    private static void castSideEffects(ServerPlayer player, SpatialCore core, int slot) {
+    /**
+     * What every cast sets off besides itself. A kit's later steps ({@code first} false) still break a form and give
+     * you away, but are one cast with the first step: seals, echoes and blessings come once (rf244).
+     */
+    private static void castSideEffects(ServerPlayer player, SpatialCore core, int slot, boolean first) {
         core.markStateDirty();
         // An intangible form breaks when anything but the form's own relic goes off (rf87).
         com.jams.relicforge.form.FormService.breakForm(player, slot, true);
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
+        if (!first) return;
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
@@ -258,7 +266,7 @@ public final class CastingService {
         if (Resources.pay(player, core, genome, press, true) < 0) return;
         if (step <= 1) {
             ResourcePool pool = core.pool(profile.resource());
-            double bloodShare = MotifRuntime.costToHealth(EffectProfile.of(genome, RelicContent.pool(), core.book()));
+            double bloodShare = MotifRuntime.costToHealth(EffectProfile.of(genome, RelicContent.pool(), core.book(), CastContext.level(player)));
             if (bloodShare > 0) {
                 if (!MotifRuntime.payHealth(player, bloodShare)) {
                     actionBar(player, Component.translatable("message.relicforge.not_enough_health"));
@@ -271,7 +279,7 @@ public final class CastingService {
         }
         double power = Resources.pay(player, core, genome, press, false);
         if (power < 0) return;
-        castSideEffects(player, core, slot);
+        castSideEffects(player, core, slot, step <= 1);
         if (mark != null) Presses.unmark(player, slot);
         // rf124: a usurping relic casts the relic it borrowed, and waits that relic's cooldown too.
         var borrowed = com.jams.relicforge.rank.Usurp.borrowed(player, genome);
@@ -284,18 +292,35 @@ public final class CastingService {
             if (mark != null) EffectRunner.fireAt(ctx, mark.at());
             else EffectRunner.fire(ctx); // the cast visual carries its sound
         }
+        stepped(player, core, slot, genome, step, steps, cooldown);
+        if (step <= 1) {
+            com.jams.relicforge.rank.Conduit.fired(player, core, slot, genome); // rf124: the neighbours fire too
+            com.jams.relicforge.rank.TwinBond.resonate(player, core, slot); // rf127: and its twin in this core echoes it
+        }
+    }
+
+    /** After step {@code step} of a {@code steps}-step kit (1 of 1 for a relic that isn't one): its cooldown. */
+    private static void stepped(ServerPlayer player, SpatialCore core, int slot, RelicGenome genome, int step, int steps, int cooldown) {
         if (step < steps) {
             // A kit mid-way: the next step comes soon; the full wait comes after the last (or when it lapses).
             Presses.stepped(player, slot, genome.seed(), step);
             core.setCooldown(slot, Math.min(cooldown, com.jams.relicforge.core.cast.PressRules.COMBO_GAP_TICKS));
-            if (steps > 1) actionBar(player, Component.translatable("message.relicforge.kit_step", genome.name(), step, steps)
+            actionBar(player, Component.translatable("message.relicforge.kit_step", genome.name(), step, steps)
                     .withStyle(ChatFormatting.AQUA));
         } else {
             Presses.endCombo(player, slot);
             core.setCooldown(slot, cooldown);
         }
-        com.jams.relicforge.rank.Conduit.fired(player, core, slot, genome); // rf124: the neighbours fire too
-        com.jams.relicforge.rank.TwinBond.resonate(player, core, slot); // rf127: and its twin in this core echoes it
+    }
+
+    /** The step of its kit the next press of {@code genome} would be (1 when it isn't one). */
+    private static int kitStep(ServerPlayer player, int slot, RelicGenome genome) {
+        int steps = com.jams.relicforge.core.cast.PressRules.steps(EffectPrimitives.payloadEffects(genome));
+        return steps <= 1 ? 1 : Presses.nextStep(player, slot, genome.seed(), steps);
+    }
+
+    private static com.jams.relicforge.core.compose.Scaling.Scale scale(ServerPlayer player, RelicGenome genome) {
+        return new com.jams.relicforge.core.compose.Scaling.Scale(genome.rarity().ordinal(), CastContext.level(player));
     }
 
     /** rf236: the key came up on a timed press: a tap or a hold, by how long it was down. */
@@ -352,11 +377,25 @@ public final class CastingService {
         if (genome == null || profile == null) return;
         long held = player.level().getGameTime() - core.chargeStart();
         double factor = 1 + Math.min(1.0, held / (double) EffectProfile.OVERCHARGE_MAX_TICKS);
-        var press = new com.jams.relicforge.core.cast.PressRules.Press(com.jams.relicforge.core.cast.PressRules.timed(held), 1);
+        // rf244: a charged relic can be a kit too: each release is its next step.
+        int steps = com.jams.relicforge.core.cast.PressRules.steps(EffectPrimitives.payloadEffects(genome));
+        int step = Presses.nextStep(player, slot, genome.seed(), steps);
+        var press = new com.jams.relicforge.core.cast.PressRules.Press(com.jams.relicforge.core.cast.PressRules.timed(held), step);
         if (Resources.pay(player, core, genome, press, true) < 0) return; // rf238
         ResourcePool pool = core.pool(profile.resource());
-        double bloodShare = MotifRuntime.costToHealth(EffectProfile.of(genome, RelicContent.pool(), core.book()));
-        if (bloodShare > 0) {
+        double bloodShare = MotifRuntime.costToHealth(EffectProfile.of(genome, RelicContent.pool(), core.book(), CastContext.level(player)));
+        if (step > 1) {
+            // A later step is free; only the charge beyond a plain cast is paid (as far as you can).
+            double extra = (factor - 1) * profile.cost();
+            if (bloodShare > 0) {
+                double affordable = (player.getHealth() - 1.01) / Math.max(1e-6, player.getMaxHealth() * bloodShare);
+                factor = 1 + Math.max(0, Math.min(factor - 1, affordable));
+                if (factor > 1) MotifRuntime.payHealth(player, bloodShare * (factor - 1));
+            } else {
+                factor = 1 + Math.max(0, Math.min(extra, pool.current()) / Math.max(1e-6, profile.cost()));
+                if (factor > 1) pool.trySpend((factor - 1) * profile.cost());
+            }
+        } else if (bloodShare > 0) {
             // Paid in health, scaled by the charge, but never more than you can survive.
             double affordable = (player.getHealth() - 1.01) / Math.max(1e-6, player.getMaxHealth() * bloodShare);
             factor = Math.min(factor, affordable);
@@ -372,10 +411,11 @@ public final class CastingService {
             }
         }
         double power = Resources.pay(player, core, genome, press, false);
-        castSideEffects(player, core, slot);
+        if (power < 0) return;
+        castSideEffects(player, core, slot, step <= 1);
         // rf236: a charged release long enough counts as a hold, for the effects gated on it.
         EffectRunner.fire(CastContext.of(player, genome, profile, factor * Math.max(1, power), false, 0).pressed(press));
-        core.setCooldown(slot, profile.cooldownTicks());
+        stepped(player, core, slot, genome, step, steps, profile.cooldownTicks());
         // Overcharged release: a deep crack (a martial art makes its own sound as it lands).
         if (!com.jams.relicforge.cast.martial.Martial.is(genome)) sound(player, SoundEvents.WARDEN_SONIC_BOOM, (float) (2.0 - 0.4 * factor));
     }

@@ -120,4 +120,60 @@ class PressRulesTest {
         }
         assertTrue(rolled.containsAll(wanted), "never rolled: " + wanted.stream().filter(w -> !rolled.contains(w)).toList());
     }
+
+    // --- rf244 ------------------------------------------------------------------------------
+
+    @Test
+    void aKitsLaterStepsPayOnlyTheSpendsWrittenForThem() {
+        EffectSpec every = EffectSpec.of("spend", "resource", "rage", "amount", 10);
+        EffectSpec third = EffectSpec.of("spend", "resource", "rage", "amount", 10, "step", 3);
+        assertTrue(PressRules.paysOn(every, new Press(PressRules.TAP, 1)));
+        assertFalse(PressRules.paysOn(every, new Press(PressRules.TAP, 2)));
+        assertTrue(PressRules.paysOn(third, new Press(PressRules.TAP, 3)));
+    }
+
+    @Test
+    void whatTakesSneakCastFirstIsKnownFromTheRelic() {
+        assertEquals(PressRules.SneakClash.NONE, PressRules.sneakClash("bolt", null));
+        assertEquals(PressRules.SneakClash.ALWAYS, PressRules.sneakClash("bolt", com.jams.relicforge.core.effect.SecondaryKind.CONVERT));
+        assertEquals(PressRules.SneakClash.ALWAYS, PressRules.sneakClash("waymark", null));
+        assertEquals(PressRules.SneakClash.SOMETIMES, PressRules.sneakClash("bolt", com.jams.relicforge.core.effect.SecondaryKind.DETONATE));
+    }
+
+    @Test
+    void pressedPayloadsSayWhatTheyCantJoin() {
+        AxisEntry feint = pool.require(AxisType.PAYLOAD, "feint");
+        assertTrue(feint.provides().contains(PressRules.SNEAK_MOVE_TAG));
+        assertTrue(feint.excludes().containsAll(Set.of(PressRules.SNEAK_BOUND_TAG, "toggle", "channel")));
+        assertTrue(pool.require(AxisType.PAYLOAD, "heavens_mark").provides().contains(PressRules.SNEAK_MOVE_TAG));
+        assertFalse(pool.require(AxisType.PAYLOAD, "cadence").provides().contains(PressRules.SNEAK_MOVE_TAG));
+        // Written as data, without saying so.
+        AxisEntry kit = AxisJson.read(AxisType.PAYLOAD, "pack_kit", Json.parseObject(
+                "{\"effects\": [{\"type\": \"knockback\", \"step\": 2}, {\"type\": \"root\", \"input\": \"sneak\"}]}"));
+        assertTrue(kit.excludes().containsAll(Set.of("toggle", "channel", PressRules.SNEAK_BOUND_TAG)));
+        assertTrue(kit.provides().contains(PressRules.SNEAK_MOVE_TAG));
+        // A tap-only move still goes off on a pulse.
+        AxisEntry tap = AxisJson.read(AxisType.PAYLOAD, "pack_tap", Json.parseObject(
+                "{\"effects\": [{\"type\": \"root\", \"input\": \"tap\"}]}"));
+        assertFalse(tap.excludes().contains("toggle"));
+    }
+
+    @Test
+    void sneakMovesNeverRollBesideWhatAlwaysTakesSneakCast() {
+        RelicGenerator gen = new RelicGenerator(pool);
+        Set<String> sneaky = Set.of("feint", "heavens_mark");
+        int seen = 0;
+        for (long seed = 0; seed < 20000; seed++) {
+            for (Rarity r : List.of(Rarity.UNCOMMON, Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
+                RelicGenome g = gen.generate(r, seed, Set.of());
+                if (g.payloads().stream().noneMatch(sneaky::contains)) continue;
+                seen++;
+                List<String> motifs = new java.util.ArrayList<>(g.motifs());
+                for (var m : g.dormant()) if (m.entryId() != null) motifs.add(m.entryId());
+                assertFalse(motifs.contains("secondary_activation"), "secondary beside a sneak move: " + g);
+                assertFalse(Set.of("waymark", "world_shaper").contains(g.delivery()), "sneak-bound delivery: " + g);
+            }
+        }
+        assertTrue(seen > 0);
+    }
 }
