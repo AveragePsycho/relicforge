@@ -226,6 +226,9 @@ public final class AxisJson {
         switch (fx.type()) {
             case "summon" -> {
                 if (!ID.matcher(fx.str("entity", "")).matches()) return "summon needs an \"entity\" id, like minecraft:wolf";
+                if (com.jams.relicforge.core.compose.Primitives.LEAVES_ITEMS.contains(fx.str("entity", ""))) {
+                    return "summon can't bring " + fx.str("entity", "") + " (it would leave real items behind)";
+                }
             }
             case "set_block" -> {
                 String block = fx.str("block", "element");

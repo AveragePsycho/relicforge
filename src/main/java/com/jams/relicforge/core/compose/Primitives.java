@@ -57,7 +57,8 @@ import java.util.Set;
  *                                               the power landed ("self": around the caster); living ones are
  *                                               the caster's for seconds: they follow, fight what the caster
  *                                               fights, drop nothing and fade when time is up (at most
- *                                               {@link #MAX_SUMMONS} at once). Others (lightning) just arrive.
+ *                                               {@link #MAX_SUMMONS} at once). Others (lightning) just arrive;
+ *                                               never things that leave items ({@link #LEAVES_ITEMS}).
  *                                               taunt: monsters after the caster turn on them
  *   set_block     [block, shape, radius, width, height, replace, seconds, target]   blocks laid out in a
  *                                               shape (core.compose.BlockShapes) where the power landed: the
@@ -167,8 +168,15 @@ public final class Primitives {
     /** Vanilla things a summon can bring that aren't creatures: they arrive, but don't follow or fight (explanations say so). */
     public static final Set<String> NOT_CREATURES = Set.of("minecraft:lightning_bolt", "minecraft:tnt", "minecraft:evoker_fangs",
             "minecraft:falling_block", "minecraft:fireball", "minecraft:small_fireball", "minecraft:wither_skull", "minecraft:arrow",
-            "minecraft:snowball", "minecraft:firework_rocket", "minecraft:area_effect_cloud", "minecraft:end_crystal",
-            "minecraft:experience_orb", "minecraft:item", "minecraft:boat", "minecraft:minecart", "minecraft:armor_stand");
+            "minecraft:snowball", "minecraft:firework_rocket", "minecraft:area_effect_cloud", "minecraft:end_crystal");
+    /**
+     * Vanilla things a summon never brings, because they'd leave real items (or experience) behind: broken,
+     * landed or picked up. The game refuses any entity of these kinds, modded ones too (effect.Summons).
+     */
+    public static final Set<String> LEAVES_ITEMS = Set.of("minecraft:falling_block", "minecraft:experience_orb", "minecraft:item",
+            "minecraft:boat", "minecraft:chest_boat", "minecraft:minecart", "minecraft:chest_minecart", "minecraft:furnace_minecart",
+            "minecraft:hopper_minecart", "minecraft:tnt_minecart", "minecraft:spawner_minecart", "minecraft:command_block_minecart",
+            "minecraft:armor_stand", "minecraft:item_frame", "minecraft:glow_item_frame", "minecraft:painting", "minecraft:leash_knot");
     public static final Set<String> TELEPORT_TO = Set.of("point", "target", "behind");
     public static final Set<String> ATTRIBUTE_OPERATIONS = Set.of("add", "multiply", "multiply_total");
 

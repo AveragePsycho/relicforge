@@ -26,21 +26,41 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
  * Taunt, pacify and tame in play (rules in core.compose.MobRules). Who taunted or pacified a creature, and until
  * when, rides in its persistent data, so it outlasts a chunk unloading; the game time it ends by is checked
- * where it's read. Taunted creatures come for their taunter and won't be drawn off; pacified ones won't go after
- * their pacifier or the pacifier's allies. Bosses shrug off all three.
+ * where it's read. A creature is only looked at when it's in HELD (its id and the last game time any hold on it
+ * runs to), so the thousands of creatures nobody holds never get persistent data made for them; HELD is kept by
+ * id, so it too outlasts a chunk unloading, and a server restart drops holds (two minutes at most). Taunted
+ * creatures come for their taunter and won't be drawn off; pacified ones won't go after their pacifier or the pacifier's allies. Bosses shrug off all three.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Allegiance {
     private Allegiance() {}
 
     private static final String TAUNT = "RelicforgeTaunt", PACIFY = "RelicforgePacify";
+    private static final Map<UUID, Long> HELD = new HashMap<>();
+
+    /** Whether anyone may still hold this creature; clears its holds once the last one has run out. */
+    private static boolean held(LivingEntity e) {
+        if (HELD.isEmpty() || e.level().isClientSide()) return false;
+        Long until = HELD.get(e.getUUID());
+        if (until == null) return false;
+        if (until > e.level().getGameTime()) return true;
+        HELD.remove(e.getUUID());
+        e.getPersistentData().remove(TAUNT);
+        e.getPersistentData().remove(PACIFY);
+        return false;
+    }
 
     private static void hold(Mob mob, String key, LivingEntity by, long until) {
+        long now = mob.level().getGameTime();
+        if (HELD.size() > 64) HELD.values().removeIf(t -> t <= now); // creatures that unloaded while held
+        HELD.merge(mob.getUUID(), until, Math::max);
         CompoundTag tag = new CompoundTag();
         tag.putUUID("by", by.getUUID());
         tag.putLong("until", until);
@@ -169,7 +189,7 @@ public final class Allegiance {
 
     @SubscribeEvent
     public static void tick(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide() || mob.tickCount % 5 != 0) return;
+        if (!(event.getEntity() instanceof Mob mob) || mob.tickCount % 5 != 0 || !held(mob)) return;
         if (!mob.getPersistentData().contains(TAUNT) && !mob.getPersistentData().contains(PACIFY)) return;
         LivingEntity taunter = entity(mob, holder(mob, TAUNT));
         if (taunter != null) {
@@ -188,7 +208,7 @@ public final class Allegiance {
     @SubscribeEvent
     public static void struck(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
         LivingEntity e = event.getEntity();
-        if (!(e instanceof Mob) || !e.getPersistentData().contains(PACIFY) || !(event.getSource().getEntity() instanceof LivingEntity by)) return;
+        if (!(e instanceof Mob) || !held(e) || !e.getPersistentData().contains(PACIFY) || !(event.getSource().getEntity() instanceof LivingEntity by)) return;
         LivingEntity pacifier = entity(e, holder(e, PACIFY));
         if (pacifier != null && spared(pacifier, by)) e.getPersistentData().remove(PACIFY);
     }
@@ -197,7 +217,7 @@ public final class Allegiance {
     public static void target(LivingChangeTargetEvent event) {
         LivingEntity e = event.getEntity();
         LivingEntity next = event.getNewTarget();
-        if (next == null || e.level().isClientSide() || !(e instanceof Mob)) return;
+        if (next == null || !(e instanceof Mob) || !held(e)) return;
         if (e.getPersistentData().contains(TAUNT)) {
             LivingEntity taunter = entity(e, holder(e, TAUNT));
             if (taunter != null && next != taunter) event.setCanceled(true);
@@ -207,5 +227,10 @@ public final class Allegiance {
             LivingEntity pacifier = entity(e, holder(e, PACIFY));
             if (pacifier != null && spared(pacifier, next)) event.setCanceled(true);
         }
+    }
+
+    @SubscribeEvent
+    public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        HELD.clear();
     }
 }
