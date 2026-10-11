@@ -1,9 +1,9 @@
 {
-  "order": 365,
+  "order": 373,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["boon", "boon:stance", "physical_boon"],
-  "words": ["Giant's Blood", "Titan's Frame"],
+  "words": ["Colossus", "Titan"],
   "effects": [
     {
       "type": "attribute",

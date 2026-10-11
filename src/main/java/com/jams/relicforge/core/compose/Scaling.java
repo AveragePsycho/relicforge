@@ -109,6 +109,17 @@ public final class Scaling {
         return out;
     }
 
+    /** The numbers of {@code e} (not its children) that grow or shrink with rank, and by how much a rank (rf253). */
+    public static Map<String, Double> byTier(EffectSpec e) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> kv : e.params().entrySet()) {
+            if (scaled(kv.getValue()) && num((Map<?, ?>) kv.getValue(), "per_tier", 0) != 0) {
+                out.put(kv.getKey(), num((Map<?, ?>) kv.getValue(), "per_tier", 0));
+            }
+        }
+        return out;
+    }
+
     /** Why a scaled number in {@code e} (or nested in it) is malformed, or null. Its values are checked by resolving it. */
     public static String problem(EffectSpec e) {
         for (Map.Entry<String, Object> kv : e.params().entrySet()) {

@@ -1,9 +1,9 @@
 {
-  "order": 367,
+  "order": 375,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["boon", "boon:stance"],
-  "words": ["Battle Hymn", "War Chant"],
+  "words": ["Hymn", "Warsong"],
   "effects": [
     {
       "type": "attribute",

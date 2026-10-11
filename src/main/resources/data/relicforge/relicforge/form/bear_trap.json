@@ -1,0 +1,15 @@
+{
+  "order": 340,
+  "weight": 3,
+  "provides": ["control"],
+  "requires_any": ["placed"],
+  "words": ["Beartrap", "Jaws", "Mantrap"],
+  "settings": {
+    "like": "snare",
+    "trick": "jaws",
+    "share": 1.2,
+    "lifetime": 90,
+    "charges": 2,
+    "sound": "relicforge:form.bear_trap"
+  }
+}

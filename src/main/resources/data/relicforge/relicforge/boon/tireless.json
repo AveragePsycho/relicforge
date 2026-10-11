@@ -1,8 +1,8 @@
 {
-  "order": 368,
+  "order": 376,
   "weight": 4,
   "provides": ["boon", "boon:movement", "physical_boon"],
-  "words": ["Second Breath", "Stamina"],
+  "words": ["Wind", "Breath"],
   "effects": [
     {
       "type": "attribute",

@@ -1,0 +1,15 @@
+{
+  "order": 338,
+  "weight": 4,
+  "provides": ["missile"],
+  "requires_any": ["hurled"],
+  "words": ["Knives", "Kunai", "Darts"],
+  "projectile": {"look": "spear", "speed": 2.6, "gravity": 0.015, "count": 3, "spread": 6},
+  "settings": {
+    "like": "javelin",
+    "share": 0.3,
+    "charges": {"base": 4, "per_tier": 1},
+    "sound": "relicforge:form.throwing_knives",
+    "spin": "tumble"
+  }
+}

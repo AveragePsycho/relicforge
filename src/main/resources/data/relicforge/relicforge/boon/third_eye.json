@@ -1,9 +1,9 @@
 {
-  "order": 374,
+  "order": 382,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["boon", "boon:senses"],
-  "words": ["Third Eye", "Inner Sight"],
+  "words": ["Eye", "Sight"],
   "rules": [
     {
       "when": "interval",

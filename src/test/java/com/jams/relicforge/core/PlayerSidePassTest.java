@@ -117,7 +117,7 @@ class PlayerSidePassTest {
                 "duellist", "substitution", "last_breath")) {
             AxisEntry e = pool.require(AxisType.TRIGGER, id);
             AxisEntry back = AxisJson.read(AxisType.TRIGGER, id, Json.parseObject(Json.write(AxisJson.write(e, 0))));
-            assertEquals(e.trigger(), back.trigger(), id);
+            assertEquals(Triggers.of(id, pool), Triggers.of(id, poolWith(back)), id);
             assertNull(AxisJson.problem(back), id);
         }
         assertNotNull(TriggerSpec.problem("x", TriggerSpec.read(Map.of("on", "struck", "if", Map.of("foes_within", "near")))));
@@ -138,6 +138,12 @@ class PlayerSidePassTest {
         assertTrue(com.jams.relicforge.core.generation.RelicComposer.relevantToBoon("frugal_boon", stoneskin));
         var dash = com.jams.relicforge.core.role.Boons.get("dash").orElseThrow();
         assertFalse(com.jams.relicforge.core.generation.RelicComposer.relevantToBoon("frugal_boon", dash), "paid per use");
+    }
+
+    private AxisPool poolWith(AxisEntry e) {
+        AxisPool p = DefaultAxisPool.create();
+        p.replace(e);
+        return p;
     }
 
     private boolean says(RelicGenome g, String key) {
