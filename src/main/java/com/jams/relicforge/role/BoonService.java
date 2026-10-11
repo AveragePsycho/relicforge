@@ -90,6 +90,7 @@ public final class BoonService {
             if (l.rider("psychic")) markHunters(player);
         }
         DataBoonService.tick(player, core, l); // boons written as data (rf213)
+        ElementRiders.tick(player, core, l); // data elements' own riders (rf255)
         if (l.isEmpty() && l.riders().isEmpty()) {
             Lantern.clear(player);
             return;
@@ -209,7 +210,10 @@ public final class BoonService {
 
     /** The working boon whose relic carries this element (its relic gives a rider its colours). */
     static RoleLoadout.Boon riderBoon(RoleLoadout l, String element) {
-        for (RoleLoadout.Boon b : l.boons().values()) if (ElementBook.any(b.elements(), element)) return b;
+        for (RoleLoadout.Boon b : l.boons().values()) {
+            // the relic that rides as this element: itself, or a data element like it without a rider of its own (rf255)
+            for (String e : b.elements()) if (ElementBook.ridesAs(e).equals(element)) return b;
+        }
         return null;
     }
 

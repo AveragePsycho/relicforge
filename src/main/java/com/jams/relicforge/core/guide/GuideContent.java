@@ -198,6 +198,7 @@ final class GuideContent {
                 .page(RoleDemo::new, cap("relics", "roles"))
                 .page(CastWays::new, cap("relics", "ways"))
                 .page(ElementWheel::new, cap("relics", "elements"))
+                .page(com.jams.relicforge.core.guide.visual.ElementHits::new, cap("relics", "element_hits"))
                 .page(CoreHudDemo::new, cap("relics", "hud"))
                 .page(ResourceStrips::new, cap("relics", "resources"))
                 .page(SkyDemo::new, cap("relics", "sky"))

@@ -148,7 +148,7 @@
         "minecraft:warden"
       ],
       "affinity": [
-        "element:force",
+        "element:sound",
         "cone",
         "blind"
       ]
@@ -164,12 +164,20 @@
     },
     {
       "entities": [
-        "minecraft:vex",
-        "minecraft:phantom"
+        "minecraft:vex"
       ],
       "affinity": [
         "element:psychic",
         "phase"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:phantom"
+      ],
+      "affinity": [
+        "element:wind",
+        "knockback"
       ]
     },
     {
@@ -183,11 +191,19 @@
     },
     {
       "entities": [
-        "minecraft:vindicator",
-        "minecraft:piglin_brute"
+        "minecraft:vindicator"
       ],
       "affinity": [
         "element:blood",
+        "touch"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:piglin_brute"
+      ],
+      "affinity": [
+        "element:metal",
         "touch"
       ]
     },

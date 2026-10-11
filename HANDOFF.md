@@ -5413,3 +5413,26 @@ Plan: /mnt/project-files/blight/blight-dimensions-and-errands.md part 1. Jams's 
   (`Summons.BOLT`) spares players the caster may not harm and their allies; summons don't pick such players.
 - Every entry has a name, a demo note and a demo relic; `WorldWorksContentTest` checks names, sky gating and roll validity.
 - Not playtested.
+
+## rf255: elements, wind for real and four more (player-side package 6)
+
+Package 6 of relic-powers/player-side-plan.md. Not playtested. Details are in DESIGN.md under "Elements as data".
+- ElementSpec gains `hit` (effects, every, cue) and `rider` (held effects). Runtime: cast.ElementHits, called from
+  PayloadApplier beside Verdant.entangle, and role.ElementRiders, ticked by BoonService. RoleLoadout rides a data
+  element as itself when it has a rider (ElementBook.ridesAs), else as its like. BoonService.riderBoon finds such an
+  element by id.
+- Cues: VfxPacket.Kind.ELEMENT_HIT (appended) drawn by client.vfx.ElementHitFx, in the hitting element's own look.
+- Damage types gale/sonic/rending/radiant/umbral: data/relicforge/damage_type, the variant tag, ModDamageTypes,
+  ElementStyle.damage, StatEffects.elementOf (resisted as the like via ElementBook.resistedAs), lang.
+- Wind weight 6 with launch hit and Jump Boost rider; sound, metal, radiance and shadow added at the end of
+  DefaultAxisPool (weight 5) with synergy pairs. Demos wind_bolt, sound_cone, metal_scattershot, radiance_beam,
+  shadow_dash and boon_<wind|sound|metal|radiance>_rider.
+- ElementBook.all() now loads the default pool first. ElementWheel takes its elements from ElementBook.all() and the
+  live synergy table (ElementBook.install(pool, synergies)); its foes list moves down under a long friends list.
+  New guide page relics/element_hits (guide.visual.ElementHits).
+- Data: phantom → wind and knockback, warden → sound, piglin brute → metal (bearers and loot). Facsimile wings
+  lean wind (tools/gen_facsimile.py), and the shove rune also takes wind (tools/gen_runes.py).
+- Stats stay as 13 attributes: data elements feed and resist through their like's (kin), as in rf206.
+- In game to check: wind launch height and fall damage on bearers' victims; the sound stun on beams; the five cues;
+  rider icons (Jump Boost, Night Vision) lingering up to 13 s after unequip, like data boons.
+

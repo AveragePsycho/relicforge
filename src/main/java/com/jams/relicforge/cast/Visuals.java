@@ -169,6 +169,21 @@ public final class Visuals {
         send(ctx, Kind.VINES, target.position(), new Vec3(target.getBbWidth(), target.getBbHeight(), ticks), 0, target.getId());
     }
 
+    /**
+     * A data element's hit landing on a creature (rf255, client.vfx.ElementHitFx): a its feet, b (its width, its height, the
+     * cue's index in ElementBook.HIT_CUES, -1 for a plain burst), strength its entity id. Drawn in {@code element}'s look, so
+     * a two-element relic shows each element's own.
+     */
+    public static void elementHit(CastContext ctx, LivingEntity target, String element, String cue) {
+        RelicGenome g = ctx.genome();
+        VfxPacket packet = new VfxPacket(Kind.ELEMENT_HIT, g.seed(), g.rarity().ordinal(), g.delivery(), java.util.List.of(element),
+                target.position(), new Vec3(target.getBbWidth(), target.getBbHeight(),
+                com.jams.relicforge.core.element.ElementBook.HIT_CUES.indexOf(cue)), 0, target.getId());
+        Vec3 a = target.position();
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(a.x, a.y, a.z, VIEW_RANGE,
+                ctx.level().dimension())), packet);
+    }
+
     /** Tendrils bursting out of the ground round a verdant strike (rf96). */
     public static void sprout(CastContext ctx, Vec3 at, double radius) {
         send(ctx, Kind.SPROUT, at, at, (float) radius, 0);

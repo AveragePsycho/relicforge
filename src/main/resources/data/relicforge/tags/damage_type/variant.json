@@ -14,6 +14,11 @@
     "relicforge:hemorrhage",
     "relicforge:spatial",
     "relicforge:necrotic",
-    "relicforge:verdant"
+    "relicforge:verdant",
+    "relicforge:gale",
+    "relicforge:sonic",
+    "relicforge:rending",
+    "relicforge:radiant",
+    "relicforge:umbral"
   ]
 }
