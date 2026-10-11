@@ -1,0 +1,20 @@
+{
+  "order": 193,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["damage", "finisher", "mobility", "sneak_move"],
+  "excludes": ["channel", "sneak_bound", "toggle"],
+  "effects": [
+    {"type": "teleport", "to": "behind", "input": "sneak"},
+    {
+      "type": "mob_effect",
+      "effect": "minecraft:invisibility",
+      "seconds": 3,
+      "amplifier": 0,
+      "target": "self",
+      "input": "sneak"
+    },
+    {"type": "burst", "radius": 1.2, "share": 1.4, "input": "hold"},
+    {"type": "shred", "seconds": 6, "amplifier": 1, "input": "hold"}
+  ]
+}

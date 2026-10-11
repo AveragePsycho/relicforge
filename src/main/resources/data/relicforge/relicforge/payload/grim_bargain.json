@@ -1,0 +1,11 @@
+{
+  "order": 191,
+  "weight": 1,
+  "min_rarity": "rare",
+  "provides": ["exotic", "support"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "self_damage", "share": 0.2},
+    {"type": "undying", "seconds": 15, "health": 0.5, "target": "allies"}
+  ]
+}

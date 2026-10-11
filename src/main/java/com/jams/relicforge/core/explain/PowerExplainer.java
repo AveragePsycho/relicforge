@@ -1096,6 +1096,9 @@ public final class PowerExplainer {
                 String amount = num(e.num("amount", 1));
                 if (!com.jams.relicforge.core.resource.ResourceRules.all(e)) yield Key.of("effect.spend", amount, name);
                 double per = e.num("power_per", 0);
+                if (per >= 0.05) { // RFN: a few points at a time (combo points, souls, charges): each one counts
+                    yield Key.of("effect.spend.all.power_each", name, amount, pct(per), num(com.jams.relicforge.core.resource.ResourceRules.MAX_POWER));
+                }
                 yield per > 0 ? Key.of("effect.spend.all.power", name, amount, pct(per * 10), num(com.jams.relicforge.core.resource.ResourceRules.MAX_POWER))
                         : Key.of("effect.spend.all", name, amount);
             }
@@ -1135,7 +1138,7 @@ public final class PowerExplainer {
             case "area" -> {
                 List<EffectSpec> kids = e.children();
                 Key first = kids.isEmpty() ? Key.of("effect.nothing") : effectPhrase(kids.get(0), g, cp, fx);
-                yield Key.of("effect.area", num(e.num("radius", 3)), first);
+                yield Key.of(t.equals("self") ? "effect.area.self" : "effect.area", num(e.num("radius", 3)), first);
             }
             case "self_damage" -> Key.of("effect.self_damage", pct(e.num("share", 0.05)));
             case "add_stacks" -> Key.of("effect.add_stacks", String.valueOf(e.integer("amount", 1)), new Literal(fx.stackName()));
@@ -1224,6 +1227,11 @@ public final class PowerExplainer {
                 String where = e.target().equals("self") ? "self" : "point";
                 int hits = Math.max(1, e.integer("hits", 1));
                 String secs = num(e.num("seconds", 8)), r = num(e.num("radius", 10));
+                int count = Math.max(1, Math.min(com.jams.relicforge.core.compose.IllusionRules.MAX_DECOY_COUNT, e.integer("count", 1)));
+                if (count > 1) { // RFN: a ring of doubles (hall_of_mirrors)
+                    String n = String.valueOf(count);
+                    yield hits == 1 ? Key.of("effect.decoy.ring." + where, n, secs, r) : Key.of("effect.decoy.ring." + where + ".hits", n, secs, r, String.valueOf(hits));
+                }
                 yield hits == 1 ? Key.of("effect.decoy." + where, secs, r) : Key.of("effect.decoy." + where + ".hits", secs, r, String.valueOf(hits));
             }
             case "images" -> {

@@ -1,0 +1,25 @@
+{
+  "order": 190,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["buff", "defense"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "undying", "seconds": 6, "health": 0.2, "target": "self"},
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.attack_damage",
+      "amount": 0.3,
+      "operation": "multiply_total",
+      "seconds": 6,
+      "target": "self"
+    },
+    {
+      "type": "resist",
+      "damage": ["any"],
+      "share": 0.25,
+      "seconds": 6,
+      "target": "self"
+    }
+  ]
+}

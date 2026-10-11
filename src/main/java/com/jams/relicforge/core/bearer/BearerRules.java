@@ -32,6 +32,21 @@ public final class BearerRules {
     public static final double INTERRUPTED_COOLDOWN = 0.5;
     /** A channelled beam lasts at most this long for a mob before it lets go. */
     public static final int CHANNEL_TICKS = 60;
+    /**
+     * RFN: how a bearer presses a relic with more inputs (core.cast.PressRules). A kit's steps come this many ticks
+     * apart; an aimed relic marks where its target stands and the strike falls there after {@link #AIM_FALL_TICKS},
+     * telegraphed all the while, so a player can step out of it. A relic with a sneak move uses it
+     * {@link #SNEAK_CHANCE} of the time, one with a hold holds {@link #HOLD_CHANCE} of the rest (the wind-up is the hold).
+     */
+    public static final int KIT_GAP_TICKS = 12, AIM_FALL_TICKS = 30;
+    public static final double SNEAK_CHANCE = 0.35, HOLD_CHANCE = 0.65;
+
+    /** The input a bearer casts with, by a roll in [0, 1): a sneak move, a hold, or a tap. */
+    public static String input(double roll, boolean holds, boolean sneaks) {
+        if (sneaks && roll < SNEAK_CHANCE) return com.jams.relicforge.core.cast.PressRules.SNEAK;
+        double rest = sneaks ? (roll - SNEAK_CHANCE) / (1 - SNEAK_CHANCE) : roll;
+        return holds && rest < HOLD_CHANCE ? com.jams.relicforge.core.cast.PressRules.HOLD : com.jams.relicforge.core.cast.PressRules.TAP;
+    }
     /** A toggle switches off after this long without anything to fight. */
     public static final int TOGGLE_IDLE_TICKS = 100;
     /** Below this share of health a bearer prefers healing and protective powers. */

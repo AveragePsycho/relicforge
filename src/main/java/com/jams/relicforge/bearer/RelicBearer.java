@@ -61,6 +61,16 @@ public final class RelicBearer {
     long conjuredUntil = Long.MIN_VALUE;
     /** Game time of the last cast, so a bearer doesn't chain casts back to back. */
     long lastCast = Long.MIN_VALUE / 2;
+    /** RFN: a kit stepping on: its slot, the step just cast, its input, and the game time the next step comes. */
+    int kitSlot = -1, kitStep;
+    String kitInput = "tap";
+    long kitNext;
+    double kitPower;
+    /** RFN: an aimed strike waiting to fall: its slot, where, the game time it falls, and its power. */
+    int markSlot = -1;
+    net.minecraft.world.phys.Vec3 markAt = net.minecraft.world.phys.Vec3.ZERO;
+    long markFalls;
+    double markPower;
 
     public static Optional<RelicBearer> get(Entity entity) {
         return entity.getCapability(CAPABILITY).resolve();
@@ -141,7 +151,7 @@ public final class RelicBearer {
         cooldowns = new int[0];
         reactiveCooldowns = new int[0];
         loadoutFor = null;
-        windupSlot = toggled = channeling = -1;
+        windupSlot = toggled = channeling = kitSlot = markSlot = -1;
     }
 
     public ResourcePool pool(ResourceKind kind) {
@@ -182,7 +192,7 @@ public final class RelicBearer {
 
     /** Winding up a relic or holding a channel: its hands are full. */
     public boolean busy() {
-        return windingUp() || channeling >= 0;
+        return windingUp() || channeling >= 0 || kitSlot >= 0 || markSlot >= 0;
     }
 
     public boolean windingUp() {

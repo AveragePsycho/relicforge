@@ -129,8 +129,8 @@ import java.util.Set;
  *   reveal        [what, radius, seconds, blocks] the caster sees creatures, monsters, players, ores or the blocks
  *                                               listed through walls (target self)
  *   scry          [seconds]                     the caster sees through the eyes of the creature hit
- *   decoy         [seconds, radius, hits]       a double of the caster draws the creatures hunting them (self or
- *                                               point)
+ *   decoy         [seconds, radius, hits, count] a double of the caster draws the creatures hunting them (self or
+ *                                               point); with count, a ring of them, each drawing those nearest it
  *   images        [count, seconds]              mirror images circle the caster; blows may strike one instead
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
@@ -187,15 +187,16 @@ public final class Primitives {
             "cycle_element", "afterimage", "rewind", "sacrifice_thrall");
 
     /**
-     * Every trigger a rule can name. Relic motifs run on cast, hit, crit, kill, stacks_applied and
-     * stacks_reached; the rest (the same triggers reactive relics use) run for rules from outside a
+     * Every trigger a rule can name. Relic motifs run on cast, hit, crit, kill, stacks_applied,
+     * stacks_reached and finisher (a kit's last step or a hold let go, core.cast.PressRules); the rest
+     * (the same triggers reactive relics use) run for rules from outside a
      * relic (artifacts, sets) as those systems arrive.
      */
     public static final Set<String> WHEN = Set.of("cast", "hit", "crit", "kill", "stacks_applied", "stacks_reached",
-            "struck", "block", "dodge", "low_health", "landing", "sprint_start", "interval", "boon_used");
+            "struck", "block", "dodge", "low_health", "landing", "sprint_start", "interval", "boon_used", "finisher");
 
     /** Triggers the relic runtime fires today. */
-    public static final Set<String> LIVE_WHEN = Set.of("cast", "hit", "crit", "kill", "stacks_applied", "stacks_reached");
+    public static final Set<String> LIVE_WHEN = Set.of("cast", "hit", "crit", "kill", "stacks_applied", "stacks_reached", "finisher");
 
     /** Radius for "allies". */
     public static final double ALLY_RADIUS = 8;

@@ -1,0 +1,16 @@
+{
+  "order": 183,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["exotic"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "shape",
+      "entity": "minecraft:enderman",
+      "seconds": 90,
+      "target": "self",
+      "ignored_by": ["minecraft:enderman", "minecraft:endermite"]
+    }
+  ]
+}

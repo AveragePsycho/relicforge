@@ -3,7 +3,7 @@
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["heal"],
-  "excludes": ["channel", "toggle"],
+  "excludes": ["channel"],
   "effects": [
     {
       "type": "mend",

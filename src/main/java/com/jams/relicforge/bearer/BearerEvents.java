@@ -204,7 +204,7 @@ public final class BearerEvents {
         if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide()) return;
         BearerService.bearer(mob).ifPresent(b -> {
             BearerArms.restore(mob, b);
-            b.windupSlot = b.toggled = b.channeling = -1;
+            b.windupSlot = b.toggled = b.channeling = b.kitSlot = b.markSlot = -1;
             Infusions.forget(mob);
         });
     }

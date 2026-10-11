@@ -716,7 +716,10 @@ public final class DefaultAxisPool {
         // renewal, deathless, soulfire) or with the caster's level ("per_level", respite, wrathful).
         // --- rf226: healing over time and coming back (core.compose.MendRules, effect.Mending, effect.Revival) ---
         // Healing that takes its time: shared about, or a long rest that a blow breaks...
-        p(pool, "renewal", 3, Rarity.UNCOMMON, tags("heal"), fx("mend", "share", grow("base", 0.5, "per_tier", 0.1), "seconds", 10, "target", "allies"));
+        // RFN: a toggle renews it every second (rf249), so it rolls on toggles too, a slow steady mend while it's on;
+        // a channel's quarter-power pulses would make it a trickle, so not on those.
+        pool.add(new AxisEntry("renewal", AxisType.PAYLOAD, 3, Rarity.UNCOMMON, tags("heal"), none(), tags("channel"), List.of(),
+                List.of(fx("mend", "share", grow("base", 0.5, "per_tier", 0.1), "seconds", 10, "target", "allies")), List.of(), ""));
         p(pool, "respite", 3, Rarity.UNCOMMON, tags("heal"), fx("mend", "share", grow("base", 1.2, "per_level", 0.01, "max", 1.8), "seconds", 12, "interrupt", true, "target", "self"));
         // ...refusing to fall...
         p(pool, "deathless", 2, Rarity.RARE, tags("defense"), fx("undying", "seconds", grow("base", 6, "per_tier", 2), "health", 0.3, "target", "self"));
@@ -771,6 +774,124 @@ public final class DefaultAxisPool {
         // And a motif that reads one: past half rage, every blow lands harder.
         rule(pool, "wrathful", 3, tags("damage"), none(), new String[]{"of Wrath", "of the Red Mist"},
                 MotifRule.of("hit", Map.of("resource_above", Map.of("rage", 50)), fx("hit_power", "multiplier", grow("base", 1.3, "per_level", 0.004, "max", 1.55))));
+
+        // --- RFN: package 9, putting mob control, senses, healing, inputs and resources to use ------------------
+        // More shapes to wear: a bat's (light as one, sees in the dark, phantoms let it be), a creeper's (its kind won't
+        // stalk you and blasts barely touch you) and an enderman's (endermen don't take your stare as a challenge).
+        p(pool, "batform", 2, Rarity.RARE, tags("mobility", "exotic"),
+                fx("shape", "entity", "minecraft:bat", "seconds", 30, "target", "self", "ignored_by", List.of("minecraft:phantom")),
+                fx("attribute", "attribute", "forge:entity_gravity", "amount", -0.6, "operation", "multiply_total", "seconds", 30, "target", "self"),
+                fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 30, "amplifier", 0, "target", "self"));
+        p(pool, "creeper_cloak", 2, Rarity.RARE, tags("defense", "exotic"),
+                fx("shape", "entity", "minecraft:creeper", "seconds", 60, "target", "self"),
+                fx("resist", "damage", List.of("explosion"), "share", 0.75, "seconds", 60, "target", "self"));
+        p(pool, "endermask", 2, Rarity.RARE, tags("exotic"),
+                fx("shape", "entity", "minecraft:enderman", "seconds", 90, "target", "self",
+                        "ignored_by", List.of("minecraft:enderman", "minecraft:endermite")));
+        // Calming a whole crowd at once.
+        mobs(pool, "peacebringer", 2, Rarity.RARE, tags("control"), tags("self_only"),
+                fx("area", "radius", 7, "effects", List.of(fx("pacify", "seconds", 20))));
+        // Senses for what the older ones miss: other people, ancient debris, spawners.
+        p(pool, "soul_sight", 2, Rarity.UNCOMMON, tags("utility", "sense"),
+                fx("reveal", "what", "players", "radius", grow("base", 32, "per_tier", 4, "max", 48), "seconds", 12, "target", "self"));
+        p(pool, "debris_sense", 1, Rarity.RARE, tags("utility", "sense"),
+                fx("reveal", "what", "blocks", "radius", 16, "seconds", 20, "target", "self", "blocks", List.of("minecraft:ancient_debris")));
+        p(pool, "spawner_sense", 2, Rarity.UNCOMMON, tags("utility", "sense"),
+                fx("reveal", "what", "blocks", "radius", 16, "seconds", 20, "target", "self", "blocks", List.of("minecraft:spawner")));
+        // A ring of doubles where it lands, each drawing off what hunts you.
+        p(pool, "hall_of_mirrors", 2, Rarity.RARE, tags("control", "defense"),
+                fx("decoy", "count", grow("base", 2.5, "per_tier", 0.25, "max", 4), "seconds", 12, "radius", 12, "hits", 1, "target", "point"));
+        // Healing: an aura kept on to mend whoever stands with you...
+        pool.add(new AxisEntry("soothing_aura", AxisType.PAYLOAD, 3, Rarity.UNCOMMON, tags("heal", "support"), tags("toggle"), tags("channel"),
+                List.of(), List.of(fx("mend", "share", grow("base", 0.6, "per_tier", 0.1), "seconds", 4, "target", "allies")), List.of(), ""));
+        // ...a last stand: you won't fall for a few seconds, and you hit back hard meanwhile...
+        p(pool, "final_stand", 2, Rarity.RARE, tags("defense", "buff"),
+                fx("undying", "seconds", 6, "health", 0.2, "target", "self"),
+                fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", 0.3, "operation", "multiply_total", "seconds", 6,
+                        "target", "self"),
+                fx("resist", "damage", List.of("any"), "share", 0.25, "seconds", 6, "target", "self"));
+        // ...and a bargain: your blood buys your allies a long, sure reprieve.
+        p(pool, "grim_bargain", 1, Rarity.RARE, tags("support", "exotic"),
+                fx("self_damage", "share", 0.2),
+                fx("undying", "seconds", 15, "health", 0.5, "target", "allies"));
+        // Kits and presses: a flurry of three blows...
+        p(pool, "blade_flurry", 3, Rarity.UNCOMMON, tags("damage"),
+                fx("burst", "radius", 1.5, "share", 0.35, "step", 1),
+                fx("burst", "radius", 1.5, "share", 0.45, "step", 2),
+                fx("burst", "radius", 2, "share", 0.8, "step", 3), fx("knockback", "strength", 1.4, "step", 3));
+        // ...a killer's sneak behind, and a held blow from the shadows...
+        p(pool, "assassinate", 2, Rarity.RARE, tags("damage", "mobility"),
+                fx("teleport", "to", "behind", "input", "sneak"),
+                fx("mob_effect", "effect", "minecraft:invisibility", "seconds", 3, "amplifier", 0, "target", "self", "input", "sneak"),
+                fx("burst", "radius", 1.2, "share", 1.4, "input", "hold"), fx("shred", "seconds", 6, "amplifier", 1, "input", "hold"));
+        // ...a meteor called onto a mark...
+        p(pool, "meteor_strike", 2, Rarity.RARE, tags("damage", "area"),
+                fx("aim", "range", 40, "window", 6),
+                fx("area", "radius", 4, "target", "point", "effects", List.of(fx("damage", "share", 1.1), fx("ignite", "seconds", 4),
+                        fx("launch", "strength", 0.6))));
+        // ...a sanctum marked out, where creatures calm and you and yours mend...
+        p(pool, "sanctum", 2, Rarity.RARE, tags("heal", "support"),
+                fx("aim", "range", 32, "window", 8),
+                fx("area", "radius", 5, "target", "point", "effects", List.of(fx("pacify", "seconds", 12))),
+                fx("mend", "share", 0.8, "seconds", 8, "target", "allies"));
+        // ...a healing hand: a tap for you, held for everyone near...
+        p(pool, "mending_hand", 3, Rarity.UNCOMMON, tags("heal"),
+                fx("heal", "share", 0.5, "target", "self", "input", "tap"),
+                fx("mend", "share", 1.0, "seconds", 6, "target", "allies", "input", "hold"));
+        // ...and a stomp: a shove, or held, the ground heaves up round where it lands.
+        p(pool, "stomp", 3, Rarity.UNCOMMON, tags("control", "earthwork"),
+                fx("knockback", "strength", 1.2, "input", "tap"),
+                fx("burst", "radius", 3, "share", 0.9, "input", "hold"), fx("launch", "strength", 0.9, "input", "hold"),
+                fx("set_block", "block", "element", "shape", "ring", "radius", 3, "height", 1, "seconds", 5, "target", "point", "input", "hold"));
+        // Two more resources: combo points built blow by blow, and arcane charge built cast by cast...
+        resource(pool, "combo", new ResourceSpec("Combo Points", 0xF5C542, 5, 0, -1, 6, Map.of("hit", 1.0), 0, false, false, List.of()));
+        resource(pool, "arcane", new ResourceSpec("Arcane Charge", 0xB06CFF, 4, 0, -1, 8, Map.of("cast", 1.0), 0, false, false, List.of()));
+        // ...and what spends them: a finisher on every combo point...
+        p(pool, "eviscerate", 3, Rarity.UNCOMMON, tags("damage"),
+                fx("spend", "resource", "combo", "amount", 2, "all", true, "power_per", 0.3),
+                fx("shred", "seconds", 6, "amplifier", 1));
+        // ...a nova from all the charge built up...
+        p(pool, "arcane_nova", 2, Rarity.RARE, tags("damage", "area"),
+                fx("spend", "resource", "arcane", "amount", 2, "all", true, "power_per", 0.25),
+                fx("area", "radius", 5, "target", "self", "effects", List.of(fx("damage", "share", 0.9), fx("knockback", "strength", 1.2))));
+        // ...the rest of rage at once...
+        p(pool, "berserk", 2, Rarity.RARE, tags("buff", "damage"),
+                fx("spend", "resource", "rage", "amount", 30, "all", true, "power_per", 0.01),
+                fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", 0.35, "operation", "multiply_total", "seconds", 10,
+                        "target", "self"),
+                fx("attribute", "attribute", "minecraft:generic.movement_speed", "amount", 0.15, "operation", "multiply_total", "seconds", 10,
+                        "target", "self"),
+                fx("resist", "damage", List.of("any"), "share", -0.2, "seconds", 10, "target", "self"));
+        // ...souls burnt to heal...
+        p(pool, "reapers_toll", 3, Rarity.UNCOMMON, tags("heal"),
+                fx("spend", "resource", "souls", "amount", 2, "all", true, "power_per", 0.15),
+                fx("heal", "share", 0.8, "target", "self"));
+        // ...heat vented as a blast...
+        p(pool, "flashpoint", 2, Rarity.RARE, tags("damage", "area"),
+                fx("spend", "resource", "heat", "amount", 40, "all", true, "power_per", 0.008),
+                fx("burst", "radius", 3, "share", 1.0), fx("area", "radius", 3, "effects", List.of(fx("ignite", "seconds", 4))));
+        // ...and every charge in one shot.
+        p(pool, "unload", 2, Rarity.UNCOMMON, tags("damage"),
+                fx("spend", "resource", "charges", "amount", 1, "all", true, "power_per", 0.35),
+                fx("knockback", "strength", 1.0));
+        // Motifs that read them: running hot, keeping cool, feeding on souls, and charge and combo pressed home.
+        rule(pool, "overclocked", 3, none(), tags("toggle", "channel"), new String[]{"of Overclock", "of the Redline"},
+                MotifRule.of("cast", Map.of(), fx("gain", "resource", "heat", "amount", 15, "target", "self")),
+                MotifRule.of("cast", Map.of("resource_above", Map.of("heat", 70)), fx("power", "multiplier", 1.4)));
+        rule(pool, "patient", 3, none(), none(), new String[]{"of Patience", "of the Still Mind"},
+                MotifRule.of("hit", Map.of("resource_below", Map.of("rage", 15)), fx("hit_power", "multiplier", 1.3)));
+        rule(pool, "soul_eater", 3, none(), tags("toggle", "channel"), new String[]{"of the Soul Eater", "of Hunger"},
+                MotifRule.of("kill", Map.of(), fx("gain", "resource", "souls", "amount", 1, "target", "self"), fx("heal", "share", 0.2, "target", "self")));
+        rule(pool, "spellweaving", 3, none(), tags("toggle", "channel"), new String[]{"of Spellweaving", "of the Weave"},
+                MotifRule.of("cast", Map.of("resource_above", Map.of("arcane", 2)), fx("power", "multiplier", 1.3)));
+        rule(pool, "unrelenting", 3, none(), none(), new String[]{"of the Unrelenting", "of Pressing On"},
+                MotifRule.of("hit", Map.of("resource_above", Map.of("combo", 2)), fx("hit_power", "multiplier", 1.25)));
+        // Finishers: the last step of a kit, or a held press let go (a cast, not a reaction, so on actives too).
+        rule(pool, "finale", 3, tags(com.jams.relicforge.core.cast.PressRules.FINISHER_TAG), none(), new String[]{"of the Finale", "of the Last Word"},
+                MotifRule.of("finisher", Map.of(), fx("power", "multiplier", 1.4)));
+        rule(pool, "thunderclap", 2, tags(com.jams.relicforge.core.cast.PressRules.FINISHER_TAG), none(), new String[]{"of the Thunderclap", "of Ringing Blows"},
+                MotifRule.of("finisher", Map.of(), fx("area", "radius", 3, "target", "self", "effects", List.of(fx("damage", "share", 0.5),
+                        fx("knockback", "strength", 1.5)))));
         return pool;
     }
 

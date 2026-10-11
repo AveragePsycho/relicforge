@@ -132,6 +132,16 @@ public final class Guises {
         if (g != null && !g.blown && ignores(g, event.getEntity())) event.setCanceled(true);
     }
 
+    /**
+     * RFN: an enderman doesn't take the stare of one wearing a shape it lets be (endermask) as a challenge, so it
+     * neither screams nor comes for them; the target hook alone would still let it start the stare.
+     */
+    @SubscribeEvent
+    public static void stared(net.minecraftforge.event.entity.living.EnderManAngerEvent event) {
+        Guise g = GUISES.get(event.getPlayer().getUUID());
+        if (g != null && !g.blown && ignores(g, event.getEntity())) event.setCanceled(true);
+    }
+
     /** Striking one of those that leave you be blows your cover with them. */
     @SubscribeEvent
     public static void struck(LivingHurtEvent event) {

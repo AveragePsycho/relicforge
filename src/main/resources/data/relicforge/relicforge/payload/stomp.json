@@ -1,0 +1,22 @@
+{
+  "order": 197,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["control", "earthwork", "finisher"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "knockback", "strength": 1.2, "input": "tap"},
+    {"type": "burst", "radius": 3, "share": 0.9, "input": "hold"},
+    {"type": "launch", "strength": 0.9, "input": "hold"},
+    {
+      "type": "set_block",
+      "block": "element",
+      "shape": "ring",
+      "radius": 3,
+      "height": 1,
+      "seconds": 5,
+      "target": "point",
+      "input": "hold"
+    }
+  ]
+}

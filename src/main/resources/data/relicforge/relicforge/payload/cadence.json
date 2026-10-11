@@ -2,7 +2,7 @@
   "order": 173,
   "weight": 3,
   "min_rarity": "uncommon",
-  "provides": ["control"],
+  "provides": ["control", "finisher"],
   "excludes": ["channel", "toggle"],
   "effects": [
     {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 3, "amplifier": 1, "step": 1},

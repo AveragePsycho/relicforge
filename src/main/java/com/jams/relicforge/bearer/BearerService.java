@@ -10,6 +10,7 @@ import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.bearer.BearerRules;
 import com.jams.relicforge.core.cast.CastMode;
 import com.jams.relicforge.core.cast.CastProfile;
+import com.jams.relicforge.core.cast.PressRules;
 import com.jams.relicforge.core.cast.ResourcePool;
 import com.jams.relicforge.core.conjure.ConjuredSpec;
 import com.jams.relicforge.core.effect.EffectProfile;
@@ -261,13 +262,107 @@ public final class BearerService {
             }
         }
         if (com.jams.relicforge.effect.NullZones.nullified(mob)) {
+            b.kitSlot = b.markSlot = -1; // RFN: a kit or a marked strike breaks off inside a nullification zone
             if (b.windupSlot >= 0) interrupt(mob, b);
             if (b.channeling >= 0) endSustained(mob, b, b.channeling);
             if (b.toggled >= 0) endSustained(mob, b, b.toggled);
             return;
         }
+        tickKit(mob, b, target, fighting);
+        tickMark(mob, b);
         tickChannel(mob, b, target, fighting);
         tickToggle(mob, b, fighting);
+    }
+
+    // --- more presses (RFN) -----------------------------------------------------------------------
+
+    /**
+     * An instant cast with the presses players have (core.cast.PressRules): an aimed relic marks where its target
+     * stands and strikes there a moment later; a kit fires its first step now and the rest in turn; a relic with a
+     * hold or a sneak move picks one by BearerRules.input, the wind-up having been the hold.
+     */
+    private static void pressInstant(Mob mob, RelicBearer b, int slot, RelicGenome g, CastProfile p, double power, LivingEntity target) {
+        List<com.jams.relicforge.core.compose.EffectSpec> moves = com.jams.relicforge.cast.EffectPrimitives.payloadEffects(g);
+        b.setCooldown(slot, cooldown(mob, p));
+        if (PressRules.aim(moves) != null) {
+            mark(mob, b, slot, g, p, power, target);
+            return;
+        }
+        String input = BearerRules.input(mob.getRandom().nextDouble(), PressRules.holds(moves), PressRules.sneaks(moves));
+        CastContext ctx = CastContext.of(mob, g, p, power, false, 0).aimed(aim(mob, target, g, p));
+        EffectRunner.fire(ctx.pressed(new PressRules.Press(input, 1)));
+        if (PressRules.steps(moves) > 1) {
+            b.kitSlot = slot;
+            b.kitStep = 1;
+            b.kitNext = mob.level().getGameTime() + BearerRules.KIT_GAP_TICKS;
+            b.kitPower = power;
+        }
+    }
+
+    /** A kit's next step comes when its gap is up, at whatever the mob is fighting; out of the fight, the kit ends. */
+    private static void tickKit(Mob mob, RelicBearer b, LivingEntity target, boolean fighting) {
+        int slot = b.kitSlot;
+        if (slot < 0) return;
+        if (!fighting || slot >= b.count()) {
+            b.kitSlot = -1;
+            return;
+        }
+        mob.getLookControl().setLookAt(target, 30f, 30f);
+        if (mob.level().getGameTime() < b.kitNext) return;
+        RelicGenome g = b.genome(slot);
+        CastProfile p = b.profile(slot);
+        int steps = PressRules.steps(com.jams.relicforge.cast.EffectPrimitives.payloadEffects(g));
+        int step = b.kitStep + 1;
+        CastContext ctx = CastContext.of(mob, g, p, b.kitPower, false, 0).aimed(aim(mob, target, g, p));
+        EffectRunner.fire(ctx.pressed(new PressRules.Press(PressRules.TAP, step)));
+        if (step >= steps) {
+            b.kitSlot = -1;
+        } else {
+            b.kitStep = step;
+            b.kitNext = mob.level().getGameTime() + BearerRules.KIT_GAP_TICKS;
+        }
+    }
+
+    /**
+     * An aimed relic in a mob's hands is a boss strike: the spot its target stands on is marked for all to see, and
+     * the power comes down there {@link BearerRules#AIM_FALL_TICKS} later, on whoever is still in it.
+     */
+    private static void mark(Mob mob, RelicBearer b, int slot, RelicGenome g, CastProfile p, double power, LivingEntity target) {
+        b.markSlot = slot;
+        b.markAt = target.position();
+        b.markFalls = mob.level().getGameTime() + BearerRules.AIM_FALL_TICKS;
+        b.markPower = power;
+        CastContext ctx = CastContext.of(mob, g, p, power, false, 0);
+        double radius = Math.max(2, p.radius());
+        Visuals.ring(ctx, b.markAt.add(0, 0.1, 0), radius);
+        Visuals.line(ctx, Casters.hand(mob), b.markAt.add(0, 0.2, 0), 10);
+        com.jams.relicforge.effect.RelicSounds.play(mob.level(), b.markAt.x, b.markAt.y, b.markAt.z, SoundEvents.EVOKER_PREPARE_SUMMON,
+                SoundSource.HOSTILE, 1f, 0.7f);
+    }
+
+    private static void tickMark(Mob mob, RelicBearer b) {
+        int slot = b.markSlot;
+        if (slot < 0) return;
+        if (slot >= b.count()) {
+            b.markSlot = -1;
+            return;
+        }
+        RelicGenome g = b.genome(slot);
+        CastProfile p = b.profile(slot);
+        long left = b.markFalls - mob.level().getGameTime();
+        mob.getLookControl().setLookAt(b.markAt.x, b.markAt.y, b.markAt.z, 30f, 30f);
+        mob.getNavigation().stop();
+        if (left > 0) {
+            // The telegraph quickens as the strike nears: a ring every 6 ticks, every 3 in the last half second.
+            if (left % (left <= 10 ? 3 : 6) == 0) {
+                CastContext ctx = CastContext.of(mob, g, p, b.markPower, false, 0);
+                Visuals.ring(ctx, b.markAt.add(0, 0.1, 0), Math.max(2, p.radius()));
+                if (left <= 10) Visuals.charge(ctx, Casters.hand(mob), 1f - left / 10f);
+            }
+            return;
+        }
+        b.markSlot = -1;
+        EffectRunner.fireAt(CastContext.of(mob, g, p, b.markPower, false, 0), b.markAt);
     }
 
     private static void tickChannel(Mob mob, RelicBearer b, LivingEntity target, boolean fighting) {
@@ -352,10 +447,7 @@ public final class BearerService {
         }
         CastContext ctx = CastContext.of(mob, g, p, power, false, 0).aimed(aim(mob, target, g, p));
         switch (p.mode()) {
-            case INSTANT -> {
-                EffectRunner.fire(ctx);
-                b.setCooldown(slot, cooldown(mob, p));
-            }
+            case INSTANT -> pressInstant(mob, b, slot, g, p, power, target);
             case CHANNEL -> {
                 if (com.jams.relicforge.cast.Kinesis.is(g) && !com.jams.relicforge.cast.Kinesis.available(mob, g, p)) {
                     b.setCooldown(slot, 40); // nothing near to draw on: try again later

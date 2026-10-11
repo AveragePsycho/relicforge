@@ -1,0 +1,12 @@
+{
+  "order": 399,
+  "weight": 1,
+  "resource": {
+    "name": "Combo Points",
+    "color": "#F5C542",
+    "max": 5,
+    "regen": -1,
+    "delay": 6,
+    "gain": {"hit": 1}
+  }
+}

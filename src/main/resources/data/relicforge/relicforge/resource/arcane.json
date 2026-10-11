@@ -1,0 +1,12 @@
+{
+  "order": 400,
+  "weight": 1,
+  "resource": {
+    "name": "Arcane Charge",
+    "color": "#B06CFF",
+    "max": 4,
+    "regen": -1,
+    "delay": 8,
+    "gain": {"cast": 1}
+  }
+}

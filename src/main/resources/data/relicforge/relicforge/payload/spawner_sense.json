@@ -1,0 +1,17 @@
+{
+  "order": 187,
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "provides": ["sense", "utility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "reveal",
+      "what": "blocks",
+      "radius": 16,
+      "seconds": 20,
+      "target": "self",
+      "blocks": ["minecraft:spawner"]
+    }
+  ]
+}

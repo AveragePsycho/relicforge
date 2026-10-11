@@ -1,0 +1,16 @@
+{
+  "order": 268,
+  "weight": 3,
+  "words": ["of the Unrelenting", "of Pressing On"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "resource_above": {"combo": 2}
+      },
+      "do": [
+        {"type": "hit_power", "multiplier": 1.25}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "order": 201,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["heal"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "spend", "resource": "souls", "amount": 2, "all": true, "power_per": 0.15},
+    {"type": "heal", "share": 0.8, "target": "self"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "order": 198,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["damage"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {"type": "spend", "resource": "combo", "amount": 2, "all": true, "power_per": 0.3},
+    {"type": "shred", "seconds": 6, "amplifier": 1}
+  ]
+}
