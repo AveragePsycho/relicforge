@@ -82,6 +82,8 @@ public class RelicProjectile extends Projectile {
     /** Creatures passed through so far: each costs the spec's falloff. */
     private int passed;
     private int bouncesLeft;
+    /** rf257: surfaces and creatures glanced off so far (a carom shot gains force with each, saved). */
+    private int glanced;
     /** How far it has flown out (a returning shot turns at the relic's range). */
     private double travelled;
     /** Creatures struck on this leg of its flight (out, or home again); a piercing shot never strikes one twice. */
@@ -108,23 +110,55 @@ public class RelicProjectile extends Projectile {
         return ProjectileSpec.of(genome, RelicContent.pool());
     }
 
+    /** rf257: the shot as its caster fires it: with their artifacts' and sets' shot stats (a bow of Ricochets). */
+    public static ProjectileSpec specFor(CastContext ctx) {
+        return ProjectileSpec.of(ctx.genome(), RelicContent.pool(), CastContext.book(ctx.caster()));
+    }
+
     /**
      * The relic's whole cast of shots from the caster's hand along {@code look}: its spec's count plus any extra
      * targets, fanned {@code spread} apart and scattered, each landing its spec's share of {@code intensity}.
      */
     public static List<RelicProjectile> volley(CastContext ctx, Vec3 look, double intensity, boolean split) {
-        ProjectileSpec spec = specFor(ctx.genome());
+        ProjectileSpec spec = specFor(ctx);
         // A split cast fires twice its own count at half the share, fanned twice as wide (a bolt: two at +-7 degrees,
         // as before rf201); extra targets don't add to a split.
         int shots = split ? spec.count() * 2 : spec.count() + ctx.profile().extraTargets();
         double share = split ? spec.share() * 0.5 : spec.share();
         double widen = split ? 2 : 1;
+        if (spec.drops()) return rain(ctx, spec, look, intensity * share, shots);
         List<RelicProjectile> out = new ArrayList<>();
         for (double degrees : spec.fan(shots)) {
             Vec3 dir = look.yRot((float) Math.toRadians(degrees * widen));
             if (spec.scatter() > 0) dir = scatter(ctx.level().getRandom(), dir, spec.scatter());
             out.add(launch(ctx, dir, intensity * share));
         }
+        return out;
+    }
+
+    /**
+     * rf257: a falling volley (a spec with a drop): loosed high, the shots come down point first over a patch round
+     * where the caster aims (the first creature in the aim, else the first block), each from up to the spec's drop
+     * above it, or from just under a roof. A few start higher, so they patter in rather than land as one.
+     */
+    private static List<RelicProjectile> rain(CastContext ctx, ProjectileSpec spec, Vec3 look, double each, int shots) {
+        Vec3 eye = ctx.eye();
+        Vec3 end = Targeting.blockEnd(ctx, eye, look, ctx.profile().range());
+        List<LivingEntity> aimed = Targeting.alongRay(ctx, eye, end);
+        Vec3 point = aimed.isEmpty() ? end : aimed.get(0).position();
+        net.minecraft.util.RandomSource random = ctx.level().getRandom();
+        List<RelicProjectile> out = new ArrayList<>();
+        for (int i = 0; i < shots; i++) {
+            double[] off = ProjectileSpec.dropOffset(i, shots);
+            Vec3 ground = point.add(off[0], 0.3, off[1]);
+            Vec3 top = ground.add(0, spec.drop() + (i % 3) * 0.8, 0);
+            BlockHitResult roof = ctx.level().clip(new ClipContext(ground, top, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster()));
+            if (roof.getType() != HitResult.Type.MISS) top = new Vec3(top.x, Math.max(ground.y + 1.2, roof.getLocation().y - 0.6), top.z);
+            Vec3 dir = new Vec3(0, -1, 0);
+            if (spec.scatter() > 0) dir = scatter(random, dir, spec.scatter());
+            out.add(launchSpec(ctx, spec, top, dir, each, ctx.echo(), ctx.withIntensity(each), spec.speed()));
+        }
+        Visuals.shot(ctx, ctx.hand(), point, (float) ProjectileSpec.dropPatch(shots), Visuals.SHOT_LOOSE);
         return out;
     }
 
@@ -155,11 +189,17 @@ public class RelicProjectile extends Projectile {
 
     /** Launches from anywhere: sentinels fire from where they float. */
     public static RelicProjectile launchFrom(CastContext ctx, Vec3 start, Vec3 direction, double intensity) {
-        return launchSpec(ctx, specFor(ctx.genome()), start, direction, intensity, ctx.echo(), ctx.withIntensity(intensity));
+        return launchSpec(ctx, specFor(ctx), start, direction, intensity, ctx.echo(), ctx.withIntensity(intensity));
     }
 
     private static RelicProjectile launchSpec(CastContext ctx, ProjectileSpec spec, Vec3 start, Vec3 direction, double intensity,
                                               boolean echo, CastContext flightContext) {
+        return launchSpec(ctx, spec, start, direction, intensity, echo, flightContext, spec.speed() * (ctx.profile().range() / 24.0));
+    }
+
+    /** {@code speed} in blocks a tick: a shot from the hand flies faster with longer reach; a falling one doesn't. */
+    private static RelicProjectile launchSpec(CastContext ctx, ProjectileSpec spec, Vec3 start, Vec3 direction, double intensity,
+                                              boolean echo, CastContext flightContext, double speed) {
         RelicProjectile p = new RelicProjectile(ModEntities.RELIC_PROJECTILE.get(), ctx.level());
         p.setOwner(ctx.caster());
         p.genome = ctx.genome();
@@ -169,7 +209,6 @@ public class RelicProjectile extends Projectile {
         p.setSpec(spec);
         p.entityData.set(GENOME, RelicNbt.write(ctx.genome()));
         p.setPos(start.x, start.y, start.z);
-        double speed = spec.speed() * (ctx.profile().range() / 24.0);
         p.shoot(direction.x, direction.y, direction.z, (float) speed, 0f);
         ctx.level().addFreshEntity(p);
         return p;
@@ -223,6 +262,12 @@ public class RelicProjectile extends Projectile {
     public State state() {
         int i = entityData.get(STATE);
         return State.values()[Math.max(0, Math.min(State.values().length - 1, i))];
+    }
+
+    /** rf257: a mine stuck fast that has sat long enough to be set off by a creature coming near (synced). */
+    public boolean armed() {
+        ProjectileSpec s = spec();
+        return state() == State.CLINGING && s.trips() && s.fuseTicks() - entityData.get(FUSE) >= ProjectileSpec.ARMING_TICKS;
     }
 
     /** While clinging: how much of its fuse is left, 1 down to 0. */
@@ -308,6 +353,11 @@ public class RelicProjectile extends Projectile {
             }
             LivingEntity e = (LivingEntity) hit.getEntity();
             Vec3 at = hit.getLocation();
+            if (spec.trips()) {
+                // rf257: a mine that meets a creature head on goes off then and there.
+                burst(ctx, at, e, motion.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : motion.normalize().scale(-1));
+                return;
+            }
             if (spec.clings()) {
                 clingTo(ctx, e, at);
                 return;
@@ -401,6 +451,23 @@ public class RelicProjectile extends Projectile {
         entityData.set(FUSE, left);
         Entity on = clingTo >= 0 ? level().getEntity(clingTo) : null;
         if (on != null && on.isAlive()) setPos(on.position().add(clingOffset));
+        if (spec.trips() && on == null) {
+            // rf257: a mine arms a moment after it sticks, then bursts on the first creature that comes near.
+            int sat = spec.fuseTicks() - left;
+            if (sat == ProjectileSpec.ARMING_TICKS) Visuals.shot(ctx, position(), clingNormal, (float) spec.trip(), Visuals.SHOT_ARM);
+            if (sat >= ProjectileSpec.ARMING_TICKS && left > 0) {
+                Vec3 at = position();
+                double r = spec.trip();
+                LivingEntity near = level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r),
+                                e -> canHitEntity(e) && e.getBoundingBox().getCenter().distanceTo(at) <= r + e.getBbWidth() * 0.5)
+                        .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(at))).orElse(null);
+                if (near != null) {
+                    Visuals.shot(ctx, at, near.getBoundingBox().getCenter(), (float) r, Visuals.SHOT_TRIP);
+                    burst(ctx, at, null, clingNormal);
+                    return;
+                }
+            }
+        }
         if (left <= 0) burst(ctx, position(), on instanceof LivingEntity l && l.isAlive() ? l : null, clingNormal);
     }
 
@@ -427,7 +494,7 @@ public class RelicProjectile extends Projectile {
         struck.add(e.getId());
         lastStruck = e.getId();
         lastStruckAt = tickCount;
-        CastContext hit = ctx.withIntensity(intensity * spec.forceAfter(passed));
+        CastContext hit = ctx.withIntensity(intensity * spec.forceAfter(passed) * spec.caromAfter(glanced));
         passed++;
         Visuals.burst(hit, at, 8);
         EffectRunner.resolve(hit, List.of(e), null);
@@ -436,7 +503,7 @@ public class RelicProjectile extends Projectile {
     /** The end of its flight: the relic lands here (splash, ground effects, its form's own hit), then any fragments fly. */
     private void burst(CastContext ctx, Vec3 at, @Nullable LivingEntity direct, Vec3 normal) {
         if (isRemoved()) return;
-        CastContext hit = ctx.withIntensity(intensity * spec.forceAfter(passed));
+        CastContext hit = ctx.withIntensity(intensity * spec.forceAfter(passed) * spec.caromAfter(glanced));
         double splash = spec.splash();
         List<LivingEntity> targets = new ArrayList<>();
         if (splash > 0) {
@@ -477,7 +544,7 @@ public class RelicProjectile extends Projectile {
             double[] d = ProjectileSpec.fragmentDirection(i, n, normal.x, normal.y, normal.z, 0.55 + 0.2 * random.nextDouble());
             Vec3 dir = new Vec3(d[0], d[1], d[2]);
             dir = rotateAbout(dir, normal, turn).add(random.nextGaussian() * 0.08, random.nextGaussian() * 0.08, random.nextGaussian() * 0.08);
-            RelicProjectile f = launchSpec(hit, shard, start, dir.normalize(), intensity * spec.forceAfter(passed) * shard.share(), true,
+            RelicProjectile f = launchSpec(hit, shard, start, dir.normalize(), intensity * spec.forceAfter(passed) * spec.caromAfter(glanced) * shard.share(), true,
                     hit.deeper(shard.share()));
             f.fragment = true;
             f.struck.addAll(spared); // the burst already hit these: shards fly out past them
@@ -496,6 +563,7 @@ public class RelicProjectile extends Projectile {
         double[] r = spec.reflect(motion.x, motion.y, motion.z, n.x, n.y, n.z);
         Vec3 out = new Vec3(r[0], r[1], r[2]);
         bouncesLeft--;
+        glanced++;
         if (out.length() < SPENT_SPEED) {
             burst(ctx, at, null, n);
             return;
@@ -522,6 +590,7 @@ public class RelicProjectile extends Projectile {
             double[] r = spec.reflect(motion.x, motion.y, motion.z, n.x, n.y, n.z);
             out = new Vec3(r[0], r[1], r[2]);
         }
+        glanced++;
         setPos(at);
         setDeltaMovement(out);
         Visuals.shot(ctx, at, out, (float) motion.length(), Visuals.SHOT_GLANCE);
@@ -666,6 +735,7 @@ public class RelicProjectile extends Projectile {
         tag.putInt("Life", life);
         tag.putInt("Passed", passed);
         tag.putInt("Bounces", bouncesLeft);
+        tag.putInt("Glanced", glanced);
         tag.putDouble("Travelled", travelled);
         tag.putString("Arms", arms());
     }
@@ -684,6 +754,7 @@ public class RelicProjectile extends Projectile {
         entityData.set(FUSE, tag.getInt("Fuse"));
         life = tag.getInt("Life");
         passed = tag.getInt("Passed");
+        glanced = tag.getInt("Glanced");
         travelled = tag.getDouble("Travelled");
         entityData.set(ARMS, tag.getString("Arms"));
         if (genome != null) entityData.set(GENOME, RelicNbt.write(genome));

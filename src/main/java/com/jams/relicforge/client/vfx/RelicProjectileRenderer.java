@@ -61,8 +61,10 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
             VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
             float w = (0.32f + 0.05f * rarity) * switch (look) {
                 case PELLET -> 0.35f;
-                case LANCE -> 0.55f;
+                case LANCE, DART, ARROW -> 0.55f;
                 case ORB -> 1.3f;
+                case GLOBE -> 1.6f + (float) spec.size() * 0.8f;
+                case MINE -> 0.5f;
                 default -> 1f;
             };
             d.ribbon(beam, pts, 0f, w * 1.8f, v.primary(), 0f, 0.6f, -time * 0.2f, 0.6f);
@@ -82,6 +84,33 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
             d.ribbon(beam, shaft, lance ? 0.05f : 0.12f, lance ? 0.2f : 0.3f, ColorMath.mix(v.highlight(), 0xFFFFFF, lance ? 0.6f : 0.3f),
                     0.5f, 1f, 0, 1.5f);
             if (lance) d.ribbon(beam, shaft, 0.1f, 0.42f, v.primary(), 0.2f, 0.6f, -time * 0.5f, 1.5f);
+        }
+
+        // rf257: the falling arrows, seeking darts, death orbs and mines have shapes of their own.
+        if (!ownModel) {
+            switch (look) {
+                case DART -> {
+                    dart(d, pos, heading, v, time, rarity);
+                    super.render(entity, yaw, partialTick, poseStack, buffers, light);
+                    return;
+                }
+                case ARROW -> {
+                    arrow(d, pos, heading, v, rarity);
+                    super.render(entity, yaw, partialTick, poseStack, buffers, light);
+                    return;
+                }
+                case GLOBE -> {
+                    globe(d, pos, spec, v, time, rarity);
+                    super.render(entity, yaw, partialTick, poseStack, buffers, light);
+                    return;
+                }
+                case MINE -> {
+                    mine(d, pos, v, time, rarity, clinging, clinging ? entity.fuseLeft() : 1f, entity.armed());
+                    super.render(entity, yaw, partialTick, poseStack, buffers, light);
+                    return;
+                }
+                default -> { }
+            }
         }
 
         // rf124: an Armoury of Ages weapon flies as the weapon itself, with only the faint ribbon behind it.
@@ -229,6 +258,95 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         }
         VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
         d.billboard(glow, pos, size * 0.9f, v.highlight(), 0.45f);
+    }
+
+    /** rf257: a magic missile: a short faceted arrowhead of light that flickers, its point white-hot. */
+    private static void dart(WorldFx.Draw d, Vec3 pos, Vec3 heading, VisualProfile v, float time, int rarity) {
+        Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(0, 0, 1);
+        float flicker = 0.8f + 0.2f * Mth.sin(time * 2.3f);
+        VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
+        List<Vec3> body = List.of(pos.subtract(dir.scale(0.55)), pos.add(dir.scale(0.25)));
+        d.ribbon(beam, body, 0.16f + 0.02f * rarity, 0.02f, v.primary(), 0.7f, 1f, 0, 1.5f);
+        d.ribbon(beam, body, 0.07f, 0.01f, ColorMath.mix(v.highlight(), 0xFFFFFF, 0.6f), 0.9f, 1f, 0, 1.5f);
+        VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+        d.billboard(glow, pos, (0.34f + 0.03f * rarity) * flicker, v.primary(), 0.5f);
+        d.billboard(glow, pos.add(dir.scale(0.2)), 0.12f, 0xFFFFFF, 1f);
+    }
+
+    /** rf257: a falling arrow of light: a long thin shaft, its head bright, and two fletching vanes at the tail. */
+    private static void arrow(WorldFx.Draw d, Vec3 pos, Vec3 heading, VisualProfile v, int rarity) {
+        Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(0, -1, 0);
+        VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
+        Vec3 tail = pos.subtract(dir.scale(1.1));
+        d.ribbon(beam, List.of(tail, pos.add(dir.scale(0.3))), 0.06f, 0.06f, ColorMath.mix(v.highlight(), 0xFFFFFF, 0.3f), 0.8f, 1f, 0, 1.5f);
+        Vec3 side = dir.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1e-6) side = new Vec3(1, 0, 0);
+        side = side.normalize();
+        Vec3 other = dir.cross(side).normalize();
+        for (Vec3 s : new Vec3[] {side, other}) {
+            d.ribbon(beam, List.of(tail.add(s.scale(0.12)), tail.add(dir.scale(0.3))), 0.08f, 0.02f, v.primary(), 0.8f, 0.4f, 0, 1f);
+            d.ribbon(beam, List.of(tail.subtract(s.scale(0.12)), tail.add(dir.scale(0.3))), 0.08f, 0.02f, v.primary(), 0.8f, 0.4f, 0, 1f);
+        }
+        VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+        d.billboard(glow, pos.add(dir.scale(0.3)), 0.2f + 0.02f * rarity, v.highlight(), 0.9f);
+        d.billboard(glow, pos, 0.4f, v.primary(), 0.35f);
+    }
+
+    /**
+     * rf257: a death orb: a vast slow sphere with a dim heart and a bright rim, three rings of light turning round it
+     * on different axes like a gyroscope, and a wide faint halo.
+     */
+    private static void globe(WorldFx.Draw d, Vec3 pos, ProjectileSpec spec, VisualProfile v, float time, int rarity) {
+        float radius = 0.7f + (float) spec.size() * 0.6f + 0.05f * rarity;
+        VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+        float breathe = 0.92f + 0.08f * Mth.sin(time * 0.25f);
+        d.billboard(glow, pos, radius * 3.2f * breathe, v.primary(), 0.22f);
+        d.billboard(glow, pos, radius * 2.0f, v.secondary(), 0.45f);
+        d.billboard(glow, pos, radius * 0.9f, v.highlight(), 0.35f);
+        VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
+        for (int k = 0; k < 3; k++) {
+            float spin = time * (0.05f + 0.03f * k);
+            Vec3 axisA = switch (k) { case 0 -> new Vec3(1, 0, 0); case 1 -> new Vec3(0, 1, 0); default -> new Vec3(0, 0, 1); };
+            Vec3 axisB = switch (k) { case 0 -> new Vec3(0, 1, 0); case 1 -> new Vec3(0, 0, 1); default -> new Vec3(1, 0, 0); };
+            // Each ring tips slowly about its own axis so the three never line up.
+            double tip = spin * 0.7;
+            Vec3 a = axisA.scale(Math.cos(tip)).add(axisB.scale(Math.sin(tip)));
+            Vec3 b = axisA.cross(axisB).normalize();
+            List<Vec3> rim = new ArrayList<>();
+            for (int i = 0; i <= 28; i++) {
+                double q = spin + i * Math.PI * 2 / 28;
+                rim.add(pos.add(a.scale(Math.cos(q) * radius * 1.15)).add(b.scale(Math.sin(q) * radius * 1.15)));
+            }
+            d.ribbon(beam, rim, 0.07f, 0.07f, k == 0 ? v.highlight() : v.primary(), 0.75f, 0.75f, -time * 0.2f, 1f);
+        }
+    }
+
+    /**
+     * rf257: a limpet mine: a flat ring with four short spikes and an eye in the middle. In flight it spins; stuck fast it
+     * lies still and its eye blinks, faster and whiter as its fuse runs down, and brighter once it's armed.
+     */
+    private static void mine(WorldFx.Draw d, Vec3 pos, VisualProfile v, float time, int rarity, boolean stuck, float fuseLeft, boolean armed) {
+        float size = 0.32f + 0.03f * rarity;
+        float turn = stuck ? 0 : -time * 0.7f;
+        VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
+        List<Vec3> rim = new ArrayList<>();
+        for (int i = 0; i <= 20; i++) {
+            double a = turn + i * Math.PI * 2 / 20;
+            rim.add(pos.add(Math.cos(a) * size, 0, Math.sin(a) * size));
+        }
+        d.ribbon(beam, rim, 0.09f, 0.09f, v.primary(), 0.8f, 0.8f, 0, 1f);
+        for (int k = 0; k < 4; k++) {
+            double a = turn + k * Math.PI / 2;
+            Vec3 base = pos.add(Math.cos(a) * size, 0, Math.sin(a) * size);
+            d.ribbon(beam, List.of(base, base.add(Math.cos(a) * 0.18, 0.08, Math.sin(a) * 0.18)), 0.06f, 0.01f,
+                    ColorMath.mix(v.highlight(), 0xFFFFFF, 0.3f), 0.9f, 0.9f, 0, 1f);
+        }
+        VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+        float rate = stuck ? 0.25f + 1.6f * (1 - fuseLeft) : 0.4f;
+        float blink = Mth.sin(time * rate) > 0.6f ? 1f : 0.25f;
+        int eye = armed ? ColorMath.mix(v.highlight(), 0xFFFFFF, 0.5f + 0.5f * (1 - fuseLeft)) : v.primary();
+        d.billboard(glow, pos.add(0, 0.05, 0), size * (armed ? 1.1f : 0.8f) * (0.6f + 0.4f * blink), eye, 0.5f + 0.5f * blink);
+        d.billboard(glow, pos, size * 1.9f, v.primary(), 0.2f);
     }
 
     /** A thin ring of light round a charge, turning at {@code turn}. */

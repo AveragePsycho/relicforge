@@ -1,5 +1,5 @@
 {
-  "order": 345,
+  "order": 363,
   "weight": 5,
   "provides": ["element:sound"],
   "words": ["Resounding", "Thunderous", "Keening"],

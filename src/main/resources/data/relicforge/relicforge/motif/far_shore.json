@@ -1,5 +1,5 @@
 {
-  "order": 265,
+  "order": 277,
   "weight": 12,
   "min_rarity": "fabled",
   "requires_any": ["rite:waygate"],

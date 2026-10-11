@@ -1,0 +1,17 @@
+{
+  "order": 75,
+  "weight": 6,
+  "provides": ["missile", "projectile"],
+  "words": ["Missile", "Dart", "Seeker"],
+  "projectile": {
+    "look": "dart",
+    "speed": 1.1,
+    "life": 3,
+    "size": 0.1,
+    "count": 3,
+    "spread": 14,
+    "share": 0.4,
+    "homing": 0.35,
+    "per_tier": {"count": 1}
+  }
+}

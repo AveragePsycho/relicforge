@@ -1,0 +1,17 @@
+{
+  "kind": "relic",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["trinket", "weapon"],
+  "suffix": "of Skewering",
+  "modifiers": [
+    {
+      "stat": "pierce",
+      "add": 1,
+      "for": {
+        "any": ["missile"],
+        "none": ["clings", "pierces_all"]
+      }
+    }
+  ]
+}

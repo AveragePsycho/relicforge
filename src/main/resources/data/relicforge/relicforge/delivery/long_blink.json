@@ -1,0 +1,8 @@
+{
+  "order": 83,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["area", "blink", "mobility"],
+  "words": ["Rift", "Leap", "Stride"],
+  "settings": {"shape": "blink", "range": 32, "cooldown": 8, "look": "rift"}
+}

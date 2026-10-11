@@ -1,5 +1,5 @@
 {
-  "order": 415,
+  "order": 433,
   "weight": 7,
   "provides": ["boon", "boon:stance"],
   "words": ["Thorns", "Barbs", "Briar"]

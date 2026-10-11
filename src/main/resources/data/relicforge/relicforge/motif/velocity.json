@@ -1,0 +1,9 @@
+{
+  "order": 316,
+  "weight": 4,
+  "requires_any": ["missile"],
+  "words": ["of Velocity", "of the Swift Wind"],
+  "projectile": {
+    "times": {"speed": 1.5, "gravity": 0.5}
+  }
+}

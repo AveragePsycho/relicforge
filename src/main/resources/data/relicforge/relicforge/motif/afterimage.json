@@ -1,5 +1,5 @@
 {
-  "order": 247,
+  "order": 259,
   "weight": 4,
   "excludes": ["blink", "channel", "conjured", "dash", "rite_cast", "self_only", "toggle", "touch"],
   "words": ["of Afterimages", "of Shadows"],

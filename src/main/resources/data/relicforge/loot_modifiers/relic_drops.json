@@ -35,7 +35,8 @@
       "affinity": [
         "element:fire",
         "lobbed_flask",
-        "burst_damage"
+        "burst_damage",
+        "cluster_shot"
       ]
     },
     {
@@ -59,11 +60,21 @@
     },
     {
       "entities": [
-        "#minecraft:skeletons",
+        "#minecraft:skeletons"
+      ],
+      "affinity": [
+        "bolt",
+        "piercing_lance"
+      ]
+    },
+    {
+      "entities": [
         "minecraft:pillager"
       ],
       "affinity": [
-        "bolt"
+        "bolt",
+        "scattershot",
+        "arrow_storm"
       ]
     },
     {
@@ -72,7 +83,8 @@
       ],
       "affinity": [
         "element:water",
-        "thrown_spear"
+        "thrown_spear",
+        "boomerang"
       ]
     },
     {
@@ -102,7 +114,8 @@
       ],
       "affinity": [
         "element:void",
-        "homing"
+        "homing",
+        "magic_missile"
       ]
     },
     {
@@ -159,7 +172,8 @@
       ],
       "affinity": [
         "element:psychic",
-        "terrain_spikes"
+        "terrain_spikes",
+        "thornring"
       ]
     },
     {

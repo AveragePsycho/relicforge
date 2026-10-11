@@ -1,0 +1,15 @@
+{
+  "order": 86,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["area", "ground"],
+  "words": ["Meteor", "Falling Star", "Skyfall"],
+  "settings": {
+    "shape": "area",
+    "range": 32,
+    "radius": {"base": 3.5, "per_tier": 0.5},
+    "cooldown": 20,
+    "cost": 1.5,
+    "look": "meteor"
+  }
+}
