@@ -305,6 +305,10 @@ public final class DemoRelics {
             reactive("on_landing", Rarity.UNCOMMON, "landing", "ground_eruption", p("burst_damage"), e("earth")),
             reactive("on_sprint", Rarity.UNCOMMON, "sprint_start", "cone", p("burst_damage"), e("lightning")),
             reactive("element_hit", Rarity.UNCOMMON, "element_hit", "cone", p("burst_damage"), e("fire")),
+            // rf243: modifiers written as data, carrying rules.
+            spec("smouldering", Rarity.UNCOMMON, "bolt", p("burst_damage"), none(), m("smouldering"), e("fire")),
+            spec("thrifty", Rarity.UNCOMMON, "bolt", p("burst_damage"), none(), m("thrifty"), e("void")),
+            spec("staggering", Rarity.UNCOMMON, "bolt", p("burst_damage"), none(), m("staggering"), e("force")),
             // rf241: triggers written as data.
             reactive("pulsing", Rarity.UNCOMMON, "pulsing", "ground_eruption", p("burst_damage"), e("lightning")),
             reactive("opportune", Rarity.UNCOMMON, "opportune", "bolt", p("burst_damage"), e("ice")),

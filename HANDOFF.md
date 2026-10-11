@@ -4372,6 +4372,19 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf243: modifiers carry rules (the last shell)
+
+The rest of gap #13 (Jams: "On to the last missing gap"): a datapack modifier could only change numbers (rf213 tweaks);
+its "rules" loaded and were ignored. Not playtested.
+- EffectProfile.rulesOf adds active modifiers' rules beside motifs', so MotifRuntime, AfflictionService and the rest
+  run them; PowerExplainer.ruleLines lists them under the modifier section (entryRuleLines shared with motifs).
+- AxisJson refuses a modifier rule on anything but Primitives.LIVE_WHEN (cast, hit, crit, kill, stacks), per Jams's
+  rule that being struck and the like belong to reactive relics. Motifs are left as they were (artifact rule books
+  reuse struck there).
+- Shipped: smouldering (hit, 25%: ignite 3 s), thrifty (kill: refund 30%), staggering (crit: stun 1 s), with demos.
+  Tests: ModifierRulesTest.
+- Gap #16 (reactive triggers on active motifs) stays dropped by Jams's call; everything else in power-gaps.md is built.
+
 ## rf242: forms as data (a conjured form made like a built-in one)
 
 Gap #13, the form half (the last gap in relic-powers/power-gaps.md). Not playtested. Format in DESIGN.md.

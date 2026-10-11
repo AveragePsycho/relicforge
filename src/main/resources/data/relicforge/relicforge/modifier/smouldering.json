@@ -1,0 +1,14 @@
+{
+  "order": 259,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.25},
+      "do": [
+        {"type": "ignite", "seconds": 3}
+      ]
+    }
+  ]
+}

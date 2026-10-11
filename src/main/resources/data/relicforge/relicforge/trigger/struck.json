@@ -1,5 +1,5 @@
 {
-  "order": 347,
+  "order": 350,
   "weight": 10,
   "provides": ["trigger:struck"],
   "words": ["Vengeful", "Spiteful", "Retaliating"]

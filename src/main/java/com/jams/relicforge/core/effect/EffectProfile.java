@@ -107,10 +107,11 @@ public record EffectProfile(
         return share;
     }
 
-    /** The rules of the relic's composed motifs (active ones only). */
+    /** The rules of the relic's composed motifs and (rf243) modifiers (active ones only). */
     static List<MotifRule> rulesOf(RelicGenome g, AxisPool pool) {
         List<MotifRule> out = new ArrayList<>();
         for (String m : g.activeMotifs()) pool.get(AxisType.MOTIF, m).ifPresent(e -> out.addAll(e.rules()));
+        for (String m : g.activeModifiers()) pool.get(AxisType.MODIFIER, m).ifPresent(e -> out.addAll(e.rules()));
         return out;
     }
 

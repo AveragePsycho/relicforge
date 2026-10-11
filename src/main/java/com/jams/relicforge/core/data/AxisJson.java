@@ -187,6 +187,12 @@ public final class AxisJson {
         for (MotifRule r : e.rules()) {
             String p = problem(r);
             if (p != null) return p;
+            // rf243: a modifier's rules hear only what happens to its relic's casts (Jams: being struck, blocking and the rest
+            // belong to reactive relics, whose trigger is what answers them).
+            if (e.axis() == AxisType.MODIFIER && !com.jams.relicforge.core.compose.Primitives.LIVE_WHEN.contains(r.when())) {
+                return "a " + e.axis().id() + "'s rules run on " + new java.util.TreeSet<>(com.jams.relicforge.core.compose.Primitives.LIVE_WHEN)
+                        + ", not \"" + r.when() + "\" (a reactive relic's trigger answers that)";
+            }
         }
         return null;
     }

@@ -854,19 +854,25 @@ public final class PowerExplainer {
     private static void ruleLines(RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
         AxisPool pool = POOL.get();
         if (pool == null) return;
-        for (String m : g.activeMotifs()) {
-            AxisEntry entry = pool.get(AxisType.MOTIF, m).orElse(null);
-            if (entry == null || !entry.composed()) continue;
-            if (!entry.description().isEmpty()) {
-                out.add(Line.of(Section.MOTIF, "custom", new Literal(entry.description())));
-                continue;
-            }
-            for (MotifRule r : entry.rules()) {
-                Key when = whenPhrase(r);
-                for (EffectSpec a : r.actions()) {
-                    out.add(Line.of(Section.MOTIF, "rule", when, actionPhrase(a, g, cp, fx)));
-                    grows(a, Section.MOTIF, out);
-                }
+        for (String m : g.activeMotifs()) entryRuleLines(pool.get(AxisType.MOTIF, m).orElse(null), Section.MOTIF, g, cp, fx, out);
+        // rf243: a modifier written as data may carry rules too.
+        for (String m : g.activeModifiers()) {
+            AxisEntry entry = pool.get(AxisType.MODIFIER, m).orElse(null);
+            if (entry != null && !entry.rules().isEmpty()) entryRuleLines(entry, Section.MODIFIER, g, cp, fx, out);
+        }
+    }
+
+    private static void entryRuleLines(AxisEntry entry, Section section, RelicGenome g, CastProfile cp, EffectProfile fx, List<Line> out) {
+        if (entry == null || !entry.composed()) return;
+        if (!entry.description().isEmpty()) {
+            out.add(Line.of(section, "custom", new Literal(entry.description())));
+            return;
+        }
+        for (MotifRule r : entry.rules()) {
+            Key when = whenPhrase(r);
+            for (EffectSpec a : r.actions()) {
+                out.add(Line.of(section, "rule", when, actionPhrase(a, g, cp, fx)));
+                grows(a, section, out);
             }
         }
     }

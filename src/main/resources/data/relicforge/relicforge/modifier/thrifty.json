@@ -1,0 +1,12 @@
+{
+  "order": 260,
+  "weight": 4,
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "refund", "share": 0.3}
+      ]
+    }
+  ]
+}

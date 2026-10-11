@@ -241,6 +241,10 @@ public final class DefaultAxisPool {
         // Rites (rf58): read when the signature's rite is composed.
         modifier(pool, "spacious", 6, none(), tags("realm"));
         modifier(pool, "mass_grave", 6, none(), tags("summon"));
+        // rf243: modifiers written as data carry rules like a motif's (on cast, hit, crit, kill and stacks).
+        ruleModifier(pool, "smouldering", 4, tags("damage"), MotifRule.of("hit", Map.of("chance", 0.25), fx("ignite", "seconds", 3)));
+        ruleModifier(pool, "thrifty", 4, none(), MotifRule.of("kill", Map.of(), fx("refund", "share", 0.3)));
+        ruleModifier(pool, "staggering", 3, tags("damage"), MotifRule.of("crit", Map.of(), fx("stun", "seconds", 1)));
 
         // --- Elements ---------------------------------------------------------------------
         element(pool, "water", "Pressurised", "Tidal", "Drenching");
@@ -935,6 +939,11 @@ public final class DefaultAxisPool {
 
     private static void modifier(AxisPool p, String id, int w, Set<String> provides, Set<String> requiresAny, Set<String> excludes) {
         p.add(new AxisEntry(id, AxisType.MODIFIER, w, Rarity.COMMON, provides, requiresAny, excludes, List.of()));
+    }
+
+    /** A modifier written as data (rf243): what it adds is its rules. */
+    private static void ruleModifier(AxisPool p, String id, int w, Set<String> requiresAny, MotifRule... rules) {
+        p.add(new AxisEntry(id, AxisType.MODIFIER, w, Rarity.COMMON, none(), requiresAny, none(), List.of(), List.of(), List.of(rules), ""));
     }
 
     /** A payload built from effect primitives (see core.compose.Primitives). */
