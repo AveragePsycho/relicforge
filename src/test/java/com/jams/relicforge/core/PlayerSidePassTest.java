@@ -26,7 +26,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf259: the player-side pass (package 10): cues, growing chances and tweaks, mob boons, caster level, new triggers. */
+/** rf260: the player-side pass (package 10): cues, growing chances and tweaks, mob boons, caster level, new triggers. */
 class PlayerSidePassTest {
     private final AxisPool pool = DefaultAxisPool.create();
 
@@ -125,9 +125,9 @@ class PlayerSidePassTest {
     void frugalOnlyRollsOnABoonHeldUp() {
         var stoneskin = com.jams.relicforge.core.role.Boons.get("stoneskin")
                 .orElse(com.jams.relicforge.core.role.Boons.fallback("stoneskin"));
-        assertTrue(com.jams.relicforge.core.generation.RelicComposer.relevantToBoon("frugal_boon", stoneskin));
+        assertTrue(com.jams.relicforge.core.generation.RelicComposer.relevantToBoon(pool.require(AxisType.MODIFIER, "frugal_boon"), stoneskin));
         var dash = com.jams.relicforge.core.role.Boons.get("dash").orElseThrow();
-        assertFalse(com.jams.relicforge.core.generation.RelicComposer.relevantToBoon("frugal_boon", dash), "paid per use");
+        assertFalse(com.jams.relicforge.core.generation.RelicComposer.relevantToBoon(pool.require(AxisType.MODIFIER, "frugal_boon"), dash), "paid per use");
     }
 
     private AxisPool poolWith(AxisEntry e) {

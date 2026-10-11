@@ -74,10 +74,10 @@ public final class BearerArms {
         switch (spec.kind()) {
             case WIELDED, THROWABLE -> {
                 boolean bow = spec.form().equals("bow");
-                double share = bow ? ConjuredSpec.BOW_SHARE : ConjuredSpec.THROW_SHARE;
                 Visuals.conjure(level, g, hand, ctx.look());
-                // As a player throws or looses it (the shot's count and share, extra targets, a split).
-                com.jams.relicforge.cast.ConjuredForms.throwShots(ctx, ctx.look(), ctx.intensity() * spec.hitIntensity() * share, 1.0);
+                // As a player throws or looses it (the shot's count and share, extra targets, a split). The bow's or
+                // throw's share is already in hitIntensity (rf259: it was counted twice).
+                com.jams.relicforge.cast.ConjuredForms.throwShots(ctx, ctx.look(), ctx.intensity() * spec.hitIntensity(), 1.0);
                 boolean lobbed = spec.form().equals("flask") || spec.form().equals("grenade");
                 com.jams.relicforge.effect.RelicSounds.play(level, mob.getX(), mob.getY(), mob.getZ(),
                         bow ? SoundEvents.ARROW_SHOOT : lobbed ? SoundEvents.SPLASH_POTION_THROW : SoundEvents.TRIDENT_THROW,

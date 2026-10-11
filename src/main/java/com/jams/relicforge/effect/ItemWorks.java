@@ -192,8 +192,16 @@ public final class ItemWorks {
             if (r > 0) {
                 for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(point, point).inflate(r))) {
                     if (item.getAge() > FRESH_TICKS || item.getPersistentData().getBoolean(KEPT)) continue;
-                    List<ItemStack> turned = turn(level, e, item.getItem());
-                    if (turned == null) continue;
+                    ItemStack from = item.getItem();
+                    int n = allowance(p, e, from);
+                    if (n <= 0) continue;
+                    ItemStack rest = from.copyWithCount(from.getCount() - n);
+                    List<ItemStack> turned = turn(level, e, from.copyWithCount(n));
+                    if (turned == null) {
+                        refund(p, e, n);
+                        continue;
+                    }
+                    if (!rest.isEmpty()) turned.add(rest); // what the allowance didn't cover stays as it was
                     item.setItem(turned.get(0));
                     for (int i = 1; i < turned.size(); i++) {
                         ItemEntity more = new ItemEntity(level, item.getX(), item.getY(), item.getZ(), turned.get(i));
@@ -204,16 +212,44 @@ public final class ItemWorks {
                 }
             }
             if (Boolean.TRUE.equals(e.params().get("hand"))) {
-                List<ItemStack> turned = turn(level, e, p.getOffhandItem());
+                ItemStack from = p.getOffhandItem();
+                int n = allowance(p, e, from);
+                List<ItemStack> turned = n > 0 ? turn(level, e, from.copyWithCount(n)) : null;
                 if (turned != null) {
-                    p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, turned.get(0));
-                    for (int i = 1; i < turned.size(); i++) hand(p, turned.get(i));
+                    // What the allowance didn't cover stays in the hand; what turned goes to the inventory.
+                    ItemStack rest = from.copyWithCount(from.getCount() - n);
+                    if (rest.isEmpty()) {
+                        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, turned.get(0));
+                        for (int i = 1; i < turned.size(); i++) hand(p, turned.get(i));
+                    } else {
+                        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, rest);
+                        for (ItemStack t : turned) hand(p, t);
+                    }
                     Visuals.cue(ctx, PowerCue.TRANSMUTE, p.position(), p.position(), 0.8f, 0);
+                } else if (n > 0) {
+                    refund(p, e, n);
                 }
             }
             // rf256: a ring of glyphs where they turned, light drawn in and a gilded flash, with its sound.
             if (any) Visuals.cue(ctx, PowerCue.TRANSMUTE, point, point, (float) r, 0);
         });
+    }
+
+    /**
+     * How much of {@code stack} a transmute may turn (rf259): all of it when smelting, else what's left of the player's
+     * {@link ItemRules#TRANSMUTE_BUDGET}, so a kill farm with a Midas relic isn't a gold mine.
+     */
+    private static int allowance(ServerPlayer p, EffectSpec e, ItemStack stack) {
+        if (stack.isEmpty() || stack.hasTag()) return 0;
+        if (Boolean.TRUE.equals(e.params().get("smelt"))) return stack.getCount();
+        return TURNED.computeIfAbsent(p.getUUID(), k -> new ItemRules.Budget()).take(p.level().getGameTime(), stack.getCount());
+    }
+
+    /** Gives back allowance taken for a stack that turned out not to change. */
+    private static void refund(ServerPlayer p, EffectSpec e, int n) {
+        if (Boolean.TRUE.equals(e.params().get("smelt"))) return;
+        ItemRules.Budget b = TURNED.get(p.getUUID());
+        if (b != null) b.give(n);
     }
 
     /**
@@ -371,12 +407,24 @@ public final class ItemWorks {
         }
     }
 
+    /** When each player was last handed each item by a give (rf259, ItemRules.GIVE_GAP_SECONDS). */
+    private static final Map<java.util.UUID, Map<Item, Long>> GIVEN = new java.util.HashMap<>();
+    /** Each player's allowance for transmuting into other items (rf259, ItemRules.TRANSMUTE_BUDGET). */
+    private static final Map<java.util.UUID, ItemRules.Budget> TURNED = new java.util.HashMap<>();
+
     public static void give(CastContext ctx, EffectSpec e) {
         ServerPlayer p = player(ctx);
         if (p == null) return;
         Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(ItemRules.full(e.str("item", ""))));
         if (item == null || item == net.minecraft.world.item.Items.AIR) return;
-        int count = Math.max(1, Math.min(ItemRules.MAX_GIVE, e.integer("count", 1)));
+        // rf259: a give refills what you carry, and not again for a while, so it's never a farm.
+        long now = ctx.level().getGameTime();
+        Map<Item, Long> given = GIVEN.computeIfAbsent(p.getUUID(), k -> new java.util.HashMap<>());
+        Long last = given.get(item);
+        if (last != null && ItemRules.giveCooling(now - last)) return;
+        int count = ItemRules.toGive(e, p.getInventory().countItem(item));
+        if (count <= 0) return;
+        given.put(item, now);
         while (count > 0) {
             int n = Math.min(count, item.getMaxStackSize());
             hand(p, new ItemStack(item, n));
@@ -398,6 +446,13 @@ public final class ItemWorks {
                 RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.4f, 0.6f);
             }
         }
+    }
+
+    /** A new world starts every give gap and transmute allowance afresh (rf259). */
+    @SubscribeEvent
+    public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        GIVEN.clear();
+        TURNED.clear();
     }
 
     @SubscribeEvent

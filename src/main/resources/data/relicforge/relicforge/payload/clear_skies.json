@@ -1,10 +1,10 @@
 {
   "order": 157,
-  "weight": 3,
-  "min_rarity": "uncommon",
-  "provides": ["exotic", "sky"],
-  "excludes": ["channel", "toggle"],
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["exotic", "sky", "sneak_move"],
+  "excludes": ["channel", "role:reactive", "sneak_bound", "toggle"],
   "effects": [
-    {"type": "weather", "to": "clear", "seconds": 240, "target": "self"}
+    {"type": "weather", "to": "clear", "seconds": 240, "target": "self", "input": "sneak"}
   ]
 }

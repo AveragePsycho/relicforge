@@ -133,7 +133,7 @@ public final class PowerExplainer {
         boonLines(g, rp, out);
         if (!g.hasDelivery()) {
             // A pure passive: its boon, its price, and the modifiers that change it.
-            passiveModifierLines(g, out);
+            passiveModifierLines(g, pool, out);
             tweakLines(g, out);
             return out;
         }
@@ -306,7 +306,7 @@ public final class PowerExplainer {
         java.util.Set<String> tags = com.jams.relicforge.core.compose.RelicTags.of(g, pool);
         for (AxisEntry e : com.jams.relicforge.core.compose.RelicTweaks.entries(g, pool)) {
             for (com.jams.relicforge.core.compose.ProfileModifier raw : e.tweaks()) {
-                com.jams.relicforge.core.compose.ProfileModifier t = raw.at(g.rarity().ordinal()); // rf259: grown by rarity
+                com.jams.relicforge.core.compose.ProfileModifier t = raw.at(g.rarity().ordinal()); // rf260: grown by rarity
                 // The profiles only apply a tweak whose "for" matches the relic, so only those get a line.
                 if (!t.scope().matches(tags)) continue;
                 Key stat = Key.of("tweak.stat." + t.stat());
@@ -365,10 +365,13 @@ public final class PowerExplainer {
         return ifs == null ? base : Key.of("when.if", base, ifs);
     }
 
-    private static void passiveModifierLines(RelicGenome g, List<Line> out) {
+    /** A line for each modifier tagged as changing a boon (rf259, Roles.BOON_MODIFIER_TAGS); tweak modifiers explain themselves. */
+    private static void passiveModifierLines(RelicGenome g, AxisPool pool, List<Line> out) {
         List<String> seen = new ArrayList<>();
         for (String m : g.activeModifiers()) {
-            if (seen.contains(m) || !com.jams.relicforge.core.role.Roles.PASSIVE_MODIFIERS.contains(m)) continue;
+            boolean tagged = pool.get(com.jams.relicforge.core.axis.AxisType.MODIFIER, m)
+                    .map(e -> e.provides().stream().anyMatch(com.jams.relicforge.core.role.Roles.BOON_MODIFIER_TAGS::contains)).orElse(false);
+            if (seen.contains(m) || !tagged) continue;
             seen.add(m);
             out.add(Line.of(Section.MODIFIER, "modifier.passive." + m));
         }
@@ -1019,7 +1022,7 @@ public final class PowerExplainer {
             return;
         }
         for (MotifRule raw : entry.rules()) {
-            // rf259: a chance (or any condition) that grows with rarity reads as this relic has it
+            // rf260: a chance (or any condition) that grows with rarity reads as this relic has it
             MotifRule r = new MotifRule(raw.when(), com.jams.relicforge.core.compose.Scaling.resolveConditions(raw.conditions(), scale(g)),
                     raw.actions(), raw.scope());
             Key when = whenPhrase(r);
@@ -1386,8 +1389,11 @@ public final class PowerExplainer {
                 Object from = first.getKey().startsWith("#") ? Key.of("word.item_tag", new Literal(humane(first.getKey().substring(1))))
                         : new ItemName(com.jams.relicforge.core.compose.ItemRules.full(first.getKey()));
                 Object to = new ItemName(com.jams.relicforge.core.compose.ItemRules.full(first.getValue()));
-                yield into.size() == 1 ? Key.of("effect.transmute.into" + where, r, from, to)
+                Key turns = into.size() == 1 ? Key.of("effect.transmute.into" + where, r, from, to)
                         : Key.of("effect.transmute.many" + where, r, from, to, String.valueOf(into.size() - 1));
+                // rf259: turning things into other things has an allowance (smelting doesn't).
+                yield Key.of("effect.transmute.budget", turns, String.valueOf(com.jams.relicforge.core.compose.ItemRules.TRANSMUTE_BUDGET),
+                        secs(com.jams.relicforge.core.compose.ItemRules.TRANSMUTE_WINDOW_SECONDS * 20));
             }
             case "enchant" -> {
                 String id = com.jams.relicforge.core.compose.ItemRules.full(e.str("enchantment", "minecraft:sharpness"));
@@ -1402,8 +1408,11 @@ public final class PowerExplainer {
                 String share = pct(Math.max(0, Math.min(1, e.num("share", 0.1))));
                 yield t.equals("allies") ? Key.of("effect.repair." + slot + ".allies", share, allies) : Key.of("effect.repair." + slot, share);
             }
-            case "give" -> Key.of("effect.give", String.valueOf(Math.max(1, Math.min(com.jams.relicforge.core.compose.ItemRules.MAX_GIVE,
-                    e.integer("count", 1)))), new ItemName(com.jams.relicforge.core.compose.ItemRules.full(e.str("item", "minecraft:stick"))));
+            // rf259: a give tops you up (unless "top_up" is false), once in a while.
+            case "give" -> Key.of(Boolean.FALSE.equals(e.params().get("top_up")) ? "effect.give" : "effect.give.top_up",
+                    String.valueOf(Math.max(1, Math.min(com.jams.relicforge.core.compose.ItemRules.MAX_GIVE, e.integer("count", 1)))),
+                    new ItemName(com.jams.relicforge.core.compose.ItemRules.full(e.str("item", "minecraft:stick"))),
+                    secs(com.jams.relicforge.core.compose.ItemRules.GIVE_GAP_SECONDS * 20));
             case "weather" -> Key.of("effect.weather." + (com.jams.relicforge.core.compose.SkyRules.WEATHER.contains(e.str("to", ""))
                     ? e.str("to", "") : "clear"), num(e.num("seconds", 120)));
             case "time" -> {
@@ -1469,7 +1478,7 @@ public final class PowerExplainer {
     private static Object attributeName(String id) {
         String[] p = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
         if (p[0].equals("minecraft")) return new Key("attribute.name." + p[1]);
-        // rf259: the mod's own attributes and Forge's step height have names of their own.
+        // rf260: the mod's own attributes and Forge's step height have names of their own.
         if (p[0].equals("relicforge") || id.equals("forge:step_height_addition")) return new Key("attribute.name." + p[0] + "." + p[1]);
         return new Literal(humane(p[1]).replace('.', ' '));
     }
@@ -1607,7 +1616,7 @@ public final class PowerExplainer {
             "homing", "widened", "quick_cast", "lifesteal", "shared_conjuring", "stockpiled", "honed",
             // rf253: the shot, tweak and rule modifiers get a flavour line too; their numbers follow in the shot, tweak and rule lines.
             "piercing", "rebounding", "splintering", "overcharged", "featherweight", "broadened", "smouldering", "thrifty", "staggering",
-            // rf259: the player-side pass's modifiers.
+            // rf260: the player-side pass's modifiers.
             "barrage", "far_reaching", "lingering_hex", "hair_trigger", "frugal_boon", "chain_reacting", "frostbitten", "vampiric_echo",
             "stacking_hex", "overflow", "soul_harvest", "rattling", "bloodletting", "rallying_howl", "second_wind");
 

@@ -56,7 +56,7 @@ public final class MobRoles {
             if (l.has("fireproof")) mob.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 260, 0, true, false, false));
         }
         if (l.isEmpty()) return;
-        com.jams.relicforge.role.DataBoonService.tickMob(mob, b); // rf259: boons written as data, on creatures too
+        com.jams.relicforge.role.DataBoonService.tickMob(mob, b); // rf260: boons written as data, on creatures too
         // Flyers aren't gliding or landing: they fly.
         boolean flies = mob.isNoGravity() || mob instanceof net.minecraft.world.entity.FlyingMob
                 || mob instanceof net.minecraft.world.entity.animal.FlyingAnimal;
@@ -105,7 +105,7 @@ public final class MobRoles {
         Triggers.Spec t = com.jams.relicforge.role.ReactiveService.spec(r);
         if (!com.jams.relicforge.role.ReactiveService.holds(t, mob, source, g.seed())) return;
         LivingEntity nearest = t.aim() == Triggers.Aim.NEAREST ? com.jams.relicforge.support.Allies.nearestFoe(mob, Triggers.NEAREST_RANGE) : null;
-        if (t.aim() == Triggers.Aim.NEAREST && nearest == null) return; // rf259: nothing to aim at, nothing spent
+        if (t.aim() == Triggers.Aim.NEAREST && nearest == null) return; // rf260: nothing to aim at, nothing spent
         CastProfile p = b.profile(slot);
         ResourcePool pool = b.pool(r.profile().triggerResource());
         if (!pool.trySpend(r.profile().triggerCost() * BearerRules.COST_SCALE)) return;

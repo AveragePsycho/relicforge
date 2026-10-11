@@ -471,7 +471,7 @@ public final class DemoRelics {
             spec("blade_dance", Rarity.RARE, "blade_dance", p("burst_damage"), none(), none(), e("void")),
             spec("severance", Rarity.MYTHIC, "severance", p("burst_damage"), none(), none(), e("void")),
             spec("thousand_cuts", Rarity.MYTHIC, "thousand_cuts", p("burst_damage"), none(), none(), e("psychic")),
-            // --- rf259: the player-side pass (modifiers, data boons, data triggers) ------------------------
+            // --- rf260: the player-side pass (modifiers, data boons, data triggers) ------------------------
             spec("barrage", Rarity.RARE, "bolt", p("burst_damage"), none(), m("barrage"), e("ice")),
             spec("far_reaching", Rarity.RARE, "bolt", p("burst_damage"), none(), m("far_reaching"), e("lightning")),
             spec("lingering_hex", Rarity.RARE, "bolt", p("stacking_affliction"), mo("stack_threshold_payoff"), m("lingering_hex"), e("corrosive")),

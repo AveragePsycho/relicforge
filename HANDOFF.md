@@ -4372,7 +4372,7 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
-## rf259: boons, triggers, modifiers and scaling at the bar (player-side plan package 10)
+## rf260: boons, triggers, modifiers and scaling at the bar (player-side plan package 10)
 
 Package 10 of relic-powers/player-side-plan.md (audit: relic-powers/player-side/boons-triggers-modifiers-scaling.md).
 Not playtested.
@@ -4402,10 +4402,42 @@ Not playtested.
   drowned tidebound, stray frostbitten, wither skeleton executioners, vindicator duellist/bloodletting, ravager
   giants_blood, spider stacking_hex, pillager barrage, evoker battle_hymn; drops only: illusioner mirror_image,
   enderman clairvoyance, zombie/husk horde_mask, zombie soul_harvest.
+- RelicComposer: a boon_magnitude tweak only counts toward a passive roll when it grows the boon.
 - RoleProfile: modifiers never hurry a trigger below its own least wait or the relic's cast cooldown.
 - Left: resource max as a set/affix stat (needs client sync). Tests: PlayerSidePassTest.
 - In game to check: named looks on the new modifiers and triggers, overwatch picking the nearest monster, substitution on a dash,
   aura_of_thorns only with a foe in 3 blocks, a bearer zombie with giants_blood, Adamant's minute save.
+
+## rf259: rolls that do nothing, and balance (player-side package 1)
+
+Package 1 of relic-powers/player-side-plan.md. Not playtested. Content packages: use these filters, don't hand-roll new ones.
+- Bearers: `BearerRules.forPlayers(g, pool)` (checked in BearerService.usable, so arming re-rolls) keeps off mobs any relic
+  with a player-only effect (`PLAYER_ONLY_EFFECTS`: weather, time, steal, transmute, enchant, repair, give, shape, tame,
+  reveal, scry, decoy, images, revive, aim; also inside motif/modifier rules), a pressed payload (`PressRules.pressed`:
+  holds, sneak moves, kit steps, aim) or any data resource (`ResourceRules.uses`). New player-only primitives go in that set.
+  `BearerRules.supportive` replaces BearerService's SUPPORT ids: the old ids, or payloads providing heal/support/buff/
+  defense and none of damage/control/debuff/drain (renewal, deathless, bodyguard, emberskin...).
+- Reactive: AxisEntry adds `role:reactive` to a payload's excludes when it is pressed (PressRules.excludes) or spends or
+  gains a resource (ResourceRules.excludes), datapacks included. Undo when ReactiveService pays data resources.
+- self_only excludes: challenge, lull, beast_bond, phantom_double, pickpocket, snatch, cadence, heavy_hand, feint
+  (DeadRollsTest fails for any payload whose effects only touch the hit and lacks it; "sense" is exempt).
+- homing requires `missile`, `turret` (sentinel) or `steerable` (siege_engine, the chakram form). Twin tags (`twin:cheaper`, `twin:amplified`,
+  `twin:wider`) keep featherweight/reduced_cost, overcharged/costly_amplify, broadened/widened apart.
+- Pure passives: modifiers roll on them by tag (`Roles.BOON_MODIFIER`, `:radial`, `:timed`) or by tweaking a stat in
+  `Roles.BOON_STATS` (boon_magnitude, reserve); `Roles.PASSIVE_MODIFIERS` is gone. Tagged ones need an
+  explain...modifier.passive.<id> line. RoleProfile applies them by tag too (boon_modifier 30% cheaper, :radial +50% reach,
+  :timed a quarter cheaper in use). Allegiance.target no longer throws for goal-run mobs (getMemory on an unregistered memory).
+- Sky: all five Rare, and sky() makes each a sneak move (so never reactive, never on mobs). SkyWorks tells a player why the
+  sky won't answer at most once every 3 s.
+- Items: a give tops up to its count ("top_up": false gives the whole count) and answers once per 20 s per player and item
+  (ItemRules.GIVE_GAP_SECONDS); a transmute "into" table turns at most 12 items a minute per player (ItemRules.Budget;
+  smelting is free). The explainer says both.
+- Pulsing (interval) triggers fire only with a monster it may harm, or anything targeting the player, within 16 blocks
+  (ReactiveService.foeNear, checked once a second).
+- Balance: smiting x1.3 (+0.05/tier, max 1.5), ambush x1.35 (+0.05/tier, max 1.55), thunderhead Rare weight 2 and never
+  from a channel, bearer throws no longer apply the bow/throw share twice (it's already in hitIntensity).
+- Tests: DeadRollsTest (10). Shipped data re-exported.
+
 
 ## rf258: lasting status on the stack display, and press states on the core HUD (player-side package 2)
 

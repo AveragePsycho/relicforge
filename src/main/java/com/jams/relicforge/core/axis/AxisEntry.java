@@ -67,6 +67,7 @@ public record AxisEntry(
             // rf251: a payload's press gates say what it can't join (core.cast.PressRules), written as data or not.
             provides = com.jams.relicforge.core.cast.PressRules.provides(effects, provides);
             excludes = com.jams.relicforge.core.cast.PressRules.excludes(effects, excludes);
+            excludes = com.jams.relicforge.core.resource.ResourceRules.excludes(effects, excludes); // rf259
         }
         provides = Set.copyOf(provides);
         requiresAny = Set.copyOf(requiresAny);

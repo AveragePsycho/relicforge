@@ -154,7 +154,10 @@ public final class Allegiance {
      */
     @Nullable
     public static LivingEntity target(Mob mob) {
-        LivingEntity t = mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
+        // rf259: getMemory throws for a memory the brain never registered (every goal-run mob), so ask first.
+        net.minecraft.world.entity.ai.Brain<?> brain = mob.getBrain();
+        LivingEntity t = brain.checkMemory(MemoryModuleType.ATTACK_TARGET, net.minecraft.world.entity.ai.memory.MemoryStatus.REGISTERED)
+                ? brain.getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null) : null;
         return t != null ? t : mob.getTarget();
     }
 

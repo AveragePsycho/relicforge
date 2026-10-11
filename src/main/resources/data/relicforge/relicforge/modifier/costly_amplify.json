@@ -1,6 +1,6 @@
 {
   "order": 293,
   "weight": 6,
-  "provides": ["cost_up"],
-  "excludes": ["cost_down"]
+  "provides": ["cost_up", "twin:amplified"],
+  "excludes": ["cost_down", "twin:amplified"]
 }

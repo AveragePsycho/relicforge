@@ -1,7 +1,7 @@
 {
   "order": 357,
   "weight": 6,
-  "provides": ["projectile", "returning"],
+  "provides": ["projectile", "returning", "steerable"],
   "requires_any": ["wielded"],
   "words": ["Chakram", "Disc", "Wheel"],
   "projectile": {"look": "bolt", "speed": 1.6}

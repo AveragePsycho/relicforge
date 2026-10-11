@@ -63,7 +63,10 @@ public final class ReactiveService {
                 case "sprint_start" -> { if (sprintStarted) fire(player, core, r, null, null); }
                 case "landing" -> { if (fell >= t.fall()) fire(player, core, r, null, null); }
                 // rf241: a pulse, every so often while it's worn.
-                case "interval" -> { if (pulseDue(player, r.slot(), t.every(), core.reactiveCooldown(r.slot()) <= 0)) fire(player, core, r, null, null); }
+                // rf259: only with a foe near, so it doesn't spend Mana and flash every few seconds at nothing.
+                case "interval" -> {
+                    if (pulseDue(player, r.slot(), t.every(), core.reactiveCooldown(r.slot()) <= 0 && foeNear(player))) fire(player, core, r, null, null);
+                }
                 default -> { }
             }
         }
@@ -100,7 +103,7 @@ public final class ReactiveService {
     }
 
     /**
-     * rf259: the wearer slipped a blow (the evasion boon's dodge, or a dash): their dodge triggers answer, aimed at
+     * rf260: the wearer slipped a blow (the evasion boon's dodge, or a dash): their dodge triggers answer, aimed at
      * whoever swung ({@code attacker}, null after a dash).
      */
     public static void dodged(ServerPlayer player, @Nullable LivingEntity attacker) {
@@ -195,6 +198,27 @@ public final class ReactiveService {
         }
     }
 
+    /** How near a foe must be for a pulse to go off (rf259). */
+    public static final double PULSE_FOE_RANGE = 16;
+    /** Whether each player had a foe near at the last look, and when that was (looked again once a second). */
+    private static final java.util.Map<java.util.UUID, long[]> FOE_SEEN = new java.util.HashMap<>();
+
+    /**
+     * Whether something is after the player within {@link #PULSE_FOE_RANGE}: a monster it may harm, or any creature with
+     * the player as its target. Looked for once a second and remembered between.
+     */
+    public static boolean foeNear(ServerPlayer player) {
+        long now = player.level().getGameTime();
+        long[] seen = FOE_SEEN.computeIfAbsent(player.getUUID(), k -> new long[] {Long.MIN_VALUE, 0});
+        if (seen[0] == Long.MIN_VALUE || now < seen[0] || now - seen[0] >= 20) {
+            seen[0] = now;
+            seen[1] = player.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, player.getBoundingBox().inflate(PULSE_FOE_RANGE),
+                    m -> m.isAlive() && (m instanceof net.minecraft.world.entity.monster.Enemy && com.jams.relicforge.support.Allies.foe(player, m)
+                            || com.jams.relicforge.effect.Allegiance.target(m) == player)).isEmpty() ? 0 : 1;
+        }
+        return seen[1] == 1;
+    }
+
     /**
      * An interval trigger's pulse is due (rf241): {@code every} ticks since its last one and the slot ready to fire,
      * timed from the last pulse rather than the clock, so a cooldown longer than the pulse doesn't round it up to a
@@ -265,7 +289,7 @@ public final class ReactiveService {
         if (genome == null || profile == null || core.reactiveCooldown(slot) > 0) return;
         Triggers.Spec t = spec(r);
         if (!holds(t, player, source, genome.seed())) return;
-        // rf259: aimed at the nearest foe, it doesn't go off (or cost anything) with none about.
+        // rf260: aimed at the nearest foe, it doesn't go off (or cost anything) with none about.
         LivingEntity nearest = t.aim() == Triggers.Aim.NEAREST ? com.jams.relicforge.support.Allies.nearestFoe(player, Triggers.NEAREST_RANGE) : null;
         if (t.aim() == Triggers.Aim.NEAREST && nearest == null) return;
         ResourcePool pool = core.pool(rp.triggerResource());

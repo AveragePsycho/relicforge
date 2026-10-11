@@ -3,7 +3,7 @@
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["exotic", "sky", "sneak_move", "utility"],
-  "excludes": ["channel", "sneak_bound", "toggle"],
+  "excludes": ["channel", "role:reactive", "sneak_bound", "toggle"],
   "effects": [
     {
       "type": "mob_effect",

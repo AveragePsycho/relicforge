@@ -61,7 +61,7 @@ public final class Allies {
     }
 
     /**
-     * rf259: the nearest creature within {@code radius} of the caster that is fighting them, or null: a monster, anything
+     * rf260: the nearest creature within {@code radius} of the caster that is fighting them, or null: a monster, anything
      * hunting the caster, or (for a creature caster) a player. A foe in {@link #foe}'s sense, so never an ally, a pet or
      * a player PvP spares; peaceful animals going about their business don't count.
      */
