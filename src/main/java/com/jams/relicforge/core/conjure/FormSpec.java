@@ -28,6 +28,13 @@ import java.util.Map;
  * A built-in form may carry settings too, to change its own numbers or trick. Numbers may grow with rarity
  * ({@code per_tier}, core.compose.Scaling), not level: a conjured weapon is the same in every hand.
  *
+ * <p>rf252: a new form also has its own look and sound. {@code "model"} is the item model it's drawn with, in the hand, in
+ * flight and set on the ground (default {@code relicforge:item/conjured_form/<id>}, used when that model exists; a
+ * resource pack ships its own under {@code models/item/conjured_form/}). {@code "sound"} is a sound event played at the
+ * form's own moment: a weapon's trick going off, a throw leaving the hand, a trap springing. {@code "spin"} is how a
+ * thrown one turns in the air: {@code tumble} (end over end), {@code flat} (a spinning disc) or {@code none} (point
+ * first, the default). A placed form may have a trick of its own too ({@link #TRAP_TRICKS}).
+ *
  * @param like    the built-in form it is made like ({@link #BUILT_IN}; "" for its own id, a built-in one)
  * @param trick   what a weapon's hits do beside landing the relic, one of {@link #TRICKS} ("" for its look's own)
  * @param numbers damage (attack damage at Common; each rarity adds 1 as for every weapon), speed (swings a second), reach (blocks more than an arm), share (of a full
@@ -35,9 +42,14 @@ import java.util.Map;
  *                structures a cast)
  * @param unknown fields this block has that aren't settings (a typo), for the load log
  */
-public record FormSpec(String like, String trick, Map<String, Object> numbers, List<String> unknown) {
+public record FormSpec(String like, String trick, Map<String, Object> numbers, String model, String sound, String spin, List<String> unknown) {
 
-    public static final FormSpec NONE = new FormSpec("", "", Map.of(), List.of());
+    public static final FormSpec NONE = new FormSpec("", "", Map.of(), "", "", "", List.of());
+
+    /** Where a form's own model lives (rf252): {@code <namespace>:item/conjured_form/<id>}. */
+    public static final String MODEL_DIR = "item/conjured_form/";
+    /** How a thrown form turns in flight (rf252). */
+    public static final List<String> SPINS = List.of("none", "tumble", "flat");
 
     /** The built-in forms, by the delivery tag each needs (wielded, hurled, lobbed, placed, placeable, orbiting). */
     public static final Map<String, List<String>> BUILT_IN = builtIn();
@@ -70,20 +82,33 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, L
         m.put("reap", "scythe");
         m.put("crush", "mace");
         m.put("brace", "halberd");
+        // rf252: tricks no built-in weapon has, for the forms written as data (each maps to itself).
+        m.put("hook", "hook");
+        m.put("pin", "pin");
         m.put("none", "");
         return java.util.Collections.unmodifiableMap(m);
     }
 
+    /**
+     * rf252: what a placed form does to whatever sets it off, beside landing the relic: hobble (caltrops: slowed and
+     * unable to sprint for a while) or jaws (a bear trap: only the nearest one is caught, held fast for longer).
+     */
+    public static final List<String> TRAP_TRICKS = List.of("hobble", "jaws");
+
     /** Weapons whose right-click is their own (a bow's draw, a shield's guard...): they take no trick. */
     public static final List<String> NO_TRICK = List.of("bow", "chakram");
     public static final List<String> NUMBERS = List.of("damage", "speed", "reach", "share", "lifetime", "charges");
-    public static final List<String> FIELDS = List.of("like", "trick", "damage", "speed", "reach", "share", "lifetime", "charges");
+    public static final List<String> FIELDS = List.of("like", "trick", "damage", "speed", "reach", "share", "lifetime", "charges",
+            "model", "sound", "spin");
     public static final List<String> WEAPON_NUMBERS = List.of("damage", "speed", "reach");
 
     public FormSpec {
         like = like == null ? "" : like;
         trick = trick == null ? "" : trick;
         numbers = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(numbers == null ? Map.of() : numbers));
+        model = model == null ? "" : model;
+        sound = sound == null ? "" : sound;
+        spin = spin == null ? "" : spin;
         unknown = List.copyOf(unknown == null ? List.of() : unknown);
     }
 
@@ -91,7 +116,12 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, L
     public static FormSpec of(String like, String trick, Object... numbers) {
         Map<String, Object> m = new LinkedHashMap<>();
         for (int i = 0; i + 1 < numbers.length; i += 2) m.put((String) numbers[i], numbers[i + 1]);
-        return new FormSpec(like, trick, m, List.of());
+        return new FormSpec(like, trick, m, "", "", "", List.of());
+    }
+
+    /** This form with its own look (rf252): a model ("" for the default place), a sound and a spin in flight. */
+    public FormSpec looking(String model, String sound, String spin) {
+        return new FormSpec(like, trick, numbers, model, sound, spin, unknown);
     }
 
     public boolean isEmpty() {
@@ -116,6 +146,32 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, L
     public static FormSpec of(AxisPool pool, String form) {
         if (pool == null || form.isEmpty()) return NONE;
         return pool.get(AxisType.FORM, form).map(AxisEntry::conjure).orElse(NONE);
+    }
+
+    /** Whether {@code form} is a built-in form (its own item and model), not one written as data. */
+    public static boolean builtIn(String form) {
+        return !kindOf(form).isEmpty();
+    }
+
+    /**
+     * The item model a form written as data is drawn with (rf252): its {@code "model"}, else the default place for its id.
+     * "" for a built-in form, which keeps its item's model. The client falls back to the look's model when it's missing.
+     */
+    public static String modelOf(AxisPool pool, String form) {
+        if (form == null || form.isEmpty() || builtIn(form)) return "";
+        String m = of(pool, form).model();
+        return m.isEmpty() ? "relicforge:" + MODEL_DIR + form : m;
+    }
+
+    /** The sound a form plays at its own moment (rf252), or "". */
+    public static String soundOf(AxisPool pool, String form) {
+        return form == null || form.isEmpty() ? "" : of(pool, form).sound();
+    }
+
+    /** How a thrown form turns in flight (rf252): "none", "tumble" or "flat". */
+    public static String spinOf(AxisPool pool, String form) {
+        String s = form == null || form.isEmpty() ? "" : of(pool, form).spin();
+        return s.isEmpty() ? "none" : s;
     }
 
     /** The built-in form {@code form} looks and works like: what its settings are made like, else itself. */
@@ -159,7 +215,16 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, L
             else if (NUMBERS.contains(k)) numbers.put(k, e.getValue());
         }
         return new FormSpec(m.get("like") instanceof String s ? s.toLowerCase(Locale.ROOT) : "",
-                m.get("trick") instanceof String t ? t.toLowerCase(Locale.ROOT) : "", numbers, unknown);
+                m.get("trick") instanceof String t ? t.toLowerCase(Locale.ROOT) : "", numbers,
+                text(m.get("model"), "model", unknown), text(m.get("sound"), "sound", unknown), text(m.get("spin"), "spin", unknown), unknown);
+    }
+
+    /** A text field, lower-cased; one of another kind is noted as malformed. */
+    private static String text(Object v, String field, List<String> unknown) {
+        if (v == null) return "";
+        if (v instanceof String s) return s.toLowerCase(Locale.ROOT);
+        unknown.add(field + " (not text)");
+        return "";
     }
 
     public Map<String, Object> write() {
@@ -167,6 +232,9 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, L
         if (!like.isEmpty()) j.put("like", like);
         if (!trick.isEmpty()) j.put("trick", trick);
         for (String k : NUMBERS) if (numbers.containsKey(k)) j.put(k, numbers.get(k));
+        if (!model.isEmpty()) j.put("model", model);
+        if (!sound.isEmpty()) j.put("sound", sound);
+        if (!spin.isEmpty()) j.put("spin", spin);
         return j;
     }
 
@@ -191,10 +259,26 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, L
         }
         if (!e.requiresAny().contains(kind)) return "a form made like a " + look + " needs a " + kind + " delivery: \"requires_any\": [\"" + kind + "\"]";
         if (!s.trick().isEmpty()) {
-            if (!TRICKS.containsKey(s.trick())) return "unknown \"trick\" \"" + s.trick() + "\" (one of " + TRICKS.keySet() + ")";
-            if (!kind.equals("wielded") || NO_TRICK.contains(look)) return "only a melee weapon has a \"trick\" (a " + look + " doesn't)";
+            if (kind.equals("placed")) {
+                if (!TRAP_TRICKS.contains(s.trick())) return "a trap's \"trick\" is one of " + TRAP_TRICKS;
+            } else {
+                if (!TRICKS.containsKey(s.trick())) return "unknown \"trick\" \"" + s.trick() + "\" (one of " + TRICKS.keySet() + ")";
+                if (!kind.equals("wielded") || NO_TRICK.contains(look)) return "only a melee weapon or a trap has a \"trick\" (a " + look + " doesn't)";
+            }
         }
-        if (kind.equals("orbiting") && !s.numbers().isEmpty()) return "a form made like an orbit takes \"like\" alone";
+        // rf252: its own look.
+        if (!s.model().isEmpty()) {
+            if (builtIn) return "a built-in form keeps its own model; leave out \"model\"";
+            if (!validId(s.model()) || !s.model().contains(":" + MODEL_DIR)) {
+                return "\"model\" is an item model under " + MODEL_DIR + " (like \"mypack:" + MODEL_DIR + e.id() + "\")";
+            }
+        }
+        if (!s.sound().isEmpty() && !validId(s.sound())) return "\"sound\" is a sound event's id (like \"relicforge:form.hatchet\")";
+        if (!s.spin().isEmpty()) {
+            if (!SPINS.contains(s.spin())) return "\"spin\" is one of " + SPINS;
+            if (!kind.equals("hurled") && !kind.equals("lobbed")) return "only a thrown form has a \"spin\"";
+        }
+        if (kind.equals("orbiting") && (!s.numbers().isEmpty() || !s.trick().isEmpty())) return "a form made like an orbit takes \"like\" alone";
         for (Map.Entry<String, Object> n : s.numbers().entrySet()) {
             String k = n.getKey();
             if (WEAPON_NUMBERS.contains(k) && !kind.equals("wielded")) return "\"" + k + "\" is for weapons (a " + look + " isn't one)";
@@ -216,6 +300,19 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, L
             }
         }
         return null;
+    }
+
+    /** A namespaced id: {@code namespace:path}, lower case, the characters a resource location allows. */
+    static boolean validId(String id) {
+        int c = id.indexOf(':');
+        if (c <= 0 || c == id.length() - 1 || id.indexOf(':', c + 1) >= 0) return false;
+        for (int i = 0; i < id.length(); i++) {
+            char ch = id.charAt(i);
+            boolean ok = (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_' || ch == '-' || ch == '.' || ch == ':'
+                    || (ch == '/' && i > c);
+            if (!ok) return false;
+        }
+        return true;
     }
 
     private static String range(String k, double v) {

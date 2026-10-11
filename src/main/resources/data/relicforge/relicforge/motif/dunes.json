@@ -1,0 +1,16 @@
+{
+  "order": 266,
+  "weight": 3,
+  "words": ["of the Dunes", "of the Sands"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {
+        "biome": ["minecraft:desert", "#minecraft:is_badlands"]
+      },
+      "do": [
+        {"type": "power", "multiplier": 1.35}
+      ]
+    }
+  ]
+}

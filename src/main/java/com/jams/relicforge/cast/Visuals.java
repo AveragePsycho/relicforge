@@ -52,6 +52,24 @@ public final class Visuals {
     public static final int SHOT_BOUNCE = 0, SHOT_GLANCE = 1, SHOT_STICK = 2, SHOT_TURN = 3, SHOT_CATCH = 4, SHOT_SPLIT = 5,
             SHOT_FIZZLE = 6;
 
+    /**
+     * What a {@link Kind#WORKS} cue shows (rf254): the sky called (radius the sky it turns to: 0 clear, 1 rain, 2 thunder,
+     * 3 sun, 4 moon; a the caster's feet); an enchantment lent (a the caster's feet, b their look, radius 0 the held item,
+     * 1 the armour); a body made stronger or weaker (a its feet, b (width, height, 0), radius 1 up or -1 down); a
+     * damage resisted or a weakness laid (a its feet, b (width, height, 0), radius the share, negative a weakness).
+     */
+    public static final int WORKS_SKY = 0, WORKS_ENCHANT = 1, WORKS_BODY = 2, WORKS_WARD = 3;
+
+    /** One of the {@link #WORKS_SKY world-works cues}: see there for each one's fields. */
+    public static void works(CastContext ctx, int what, Vec3 a, Vec3 b, double radius) {
+        send(ctx.level(), Kind.WORKS, ctx.genome(), a, b, (float) radius, what);
+    }
+
+    /** A {@link #WORKS_BODY} or {@link #WORKS_WARD} cue on a creature. */
+    public static void worksOn(CastContext ctx, int what, LivingEntity on, double radius) {
+        works(ctx, what, on.position(), new Vec3(on.getBbWidth(), on.getBbHeight(), 0), radius);
+    }
+
     /** A shot bouncing, glancing, clinging, turning for home, caught, splitting or giving out (rf201). */
     public static void shot(CastContext ctx, Vec3 a, Vec3 b, float radius, int what) {
         send(ctx, Kind.SHOT, a, b, radius, what);

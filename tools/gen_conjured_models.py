@@ -778,6 +778,265 @@ def dome():
     m.box([6.5, 10.75, 6.5], [9.5, 11.5, 9.5], 'core')
     return m.json(device_display())
 
+# --- rf252: the forms written as data (core.conjure.FormSpec), each drawn as itself ----------------
+# Written to models/item/conjured_form/<id>.json, where client.form.FormModels finds them. Placed ones
+# (caltrops, bear trap, minefield) are also drawn on the ground where they're set, at the model's own
+# size (16 units a block), floor at y 0.
+
+def nodachi():
+    """A field sword far longer than a katana: a long two-hand grip, a square guard, a wide blade with a
+    gentle curve and a long point."""
+    m = Model()
+    m.box([7.1, -11, 7.1], [8.9, -10, 8.9], 'gold')             # kashira
+    grip(m, -10, 1, 1.7)
+    for y in (-9, -7, -5, -3, -1):                             # the wrap's diamonds, the length of two hands
+        m.box([7.05, y, 7.05], [8.95, y + 0.6, 8.95], 'dark')
+    m.box([5.5, 1, 5.5], [10.5, 1.75, 10.5], 'iron')         # square tsuba
+    m.box([5.25, 1.1, 7.6], [10.75, 1.65, 8.4], 'gold')
+    m.box([7.1, 1.75, 7.1], [8.9, 3, 8.9], 'gold')           # habaki
+    runs = [(3, 8, 0), (8, 13, 0.2), (13, 18, 0.5), (18, 22.5, 0.9), (22.5, 26.5, 1.4), (26.5, 29.5, 2.0)]
+    for (y0, y1, dx) in runs:
+        m.box([6.8 + dx, y0, 7.55], [8.9 + dx, y1, 8.45], 'glow')   # edge side, wider than a katana's
+        m.box([8.7 + dx, y0, 7.4], [9.4 + dx, y1, 8.6], 'iron')     # spine
+        m.box([7.6 + dx, y0, 7.45], [8.2 + dx, y1, 8.55], 'core')   # hamon line
+    m.box([8.0 + 2.4, 29.5, 7.6], [9.3 + 2.4, 31, 8.4], 'glow')      # long kissaki
+    m.box([8.4 + 2.6, 31, 7.7], [9.1 + 2.6, 32, 8.3], 'core')
+    return m.json(weapon_display(0.42, gui_shift=(-0.5, -1.5)))
+
+def war_fan():
+    """A tessen opened: iron ribs fanning from a riveted pivot over the grip, a glowing leaf between them,
+    its outer edge bound in iron; held like a dagger, the fan above the fist."""
+    m = Model()
+    m.box([7.2, -1.5, 7.2], [8.8, -0.5, 8.8], 'gold')        # end cap and tassel ring
+    m.box([7.6, -2.75, 7.75], [8.4, -1.5, 8.25], 'leather')
+    grip(m, -0.5, 4, 1.5)                                    # the closed guard sticks, wrapped
+    m.box([7, 4, 7], [9, 5.5, 9], 'iron')                    # pivot
+    m.box([7.5, 4.25, 6.75], [8.5, 5.25, 9.25], 'gold')      # rivet
+    for ang in (-45, -22.5, 0, 22.5, 45):
+        rot = ('z', ang, [8, 4.75, 8])
+        m.box([7.65, 5.5, 7.6], [8.35, 15.5, 8.4], 'iron', rot)            # rib
+        m.box([7.4, 15.5, 7.55], [8.6, 16.5, 8.45], 'iron', rot)           # bound edge
+        if ang < 45: m.box([8.35, 6.5, 7.75], [11.25, 15.75, 8.25], 'glow', rot)   # the leaf, to the next rib
+    m.box([7.75, 15.25, 7.45], [8.25, 16.75, 8.55], 'core', ('z', 0, [8, 4.75, 8]))
+    return m.json(weapon_display(0.8))
+
+def hatchet():
+    """A throwing hatchet: a short haft and a small bearded head with a glowing bit, a spike behind."""
+    m = Model()
+    m.box([7.3, -2, 7.3], [8.7, -1, 8.7], 'iron')            # butt
+    haft(m, -1, 13, w=1.3)
+    grip(m, 0, 4, 1.7)
+    m.box([7.75, 4, 6.9], [8.25, 4.75, 9.1], 'leather')      # thong
+    m.box([6.75, 9.5, 6.9], [9.25, 13.5, 9.1], 'iron')       # eye
+    m.box([4.5, 10, 7.35], [6.75, 13.25, 8.65], 'iron')      # cheek
+    m.box([3, 8.5, 7.45], [4.5, 14, 8.55], 'glow')           # bit, bearded below
+    m.box([1.75, 7.5, 7.55], [3, 14.5, 8.45], 'glow')
+    m.box([1.25, 8, 7.7], [1.75, 14.25, 8.3], 'core')        # honed edge
+    m.box([9.25, 11, 7.6], [11, 12.5, 8.4], 'iron')          # back spike
+    m.box([11, 11.4, 7.75], [12, 12.1, 8.25], 'glow')
+    return m.json(weapon_display(0.85))
+
+def caltrop(m, cx, cz, turn):
+    """One caltrop lying on the ground: four iron points, one always up, the tips aglow."""
+    rot = ('y', turn, [cx, 1, cz])
+    m.box([cx - 0.5, 0, cz - 0.5], [cx + 0.5, 1.5, cz + 0.5], 'iron', rot)                  # hub
+    m.box([cx - 0.3, 1.5, cz - 0.3], [cx + 0.3, 3, cz + 0.3], 'iron', rot)                  # the point up
+    m.box([cx - 0.2, 3, cz - 0.2], [cx + 0.2, 3.6, cz + 0.2], 'glow', rot)
+    m.box([cx - 2.2, 0.1, cz - 0.3], [cx + 2.2, 0.7, cz + 0.3], 'iron', rot)                # two lying flat
+    m.box([cx - 0.3, 0.1, cz - 2.2], [cx + 0.3, 0.7, cz], 'iron', rot)
+    m.box([cx - 2.6, 0.1, cz - 0.2], [cx - 2.2, 0.6, cz + 0.2], 'glow', rot)
+    m.box([cx + 2.2, 0.1, cz - 0.2], [cx + 2.6, 0.6, cz + 0.2], 'glow', rot)
+    m.box([cx - 0.2, 0.1, cz - 2.6], [cx + 0.2, 0.6, cz - 2.2], 'glow', rot)
+
+def caltrops():
+    """A scatter of caltrops on the ground."""
+    m = Model()
+    for (cx, cz, turn) in [(4, 4.5, 0), (11.5, 3.5, 22.5), (8, 9, 45), (3.5, 12, -22.5), (12, 12.5, 0)]:
+        caltrop(m, cx, cz, turn)
+    return m.json(device_display(1.6))
+
+def earthsplitter():
+    """A splitting maul as long as a man: a heavy haft and a great stone wedge banded in iron, its splitting
+    edge a seam of glow cracked through the rock, a flat striking face behind."""
+    m = Model()
+    m.box([6.6, -6, 6.6], [9.4, -4.5, 9.4], 'iron')           # pommel ring
+    haft(m, -4.5, 20, w=2)
+    grip(m, -3.5, 2, 2.4)
+    grip(m, 8, 10, 2.3)
+    m.box([6.75, 15.5, 6.75], [9.25, 17, 9.25], 'iron')       # collar
+    m.box([4, 17, 5], [12.5, 24, 11], 'stone')                # the block of the head
+    m.box([12.5, 17.5, 4.5], [14, 23.5, 11.5], 'iron')        # striking face
+    m.box([1.5, 17.5, 5.75], [4, 23.5, 10.25], 'stone')       # tapering to the wedge
+    m.box([-0.5, 18.25, 6.75], [1.5, 22.75, 9.25], 'glow')
+    m.box([-1.5, 18.75, 7.5], [-0.5, 22.25, 8.5], 'core')     # the edge
+    m.box([3.9, 18.5, 4.9], [12.6, 19.25, 11.1], 'iron')      # bands
+    m.box([3.9, 21.75, 4.9], [12.6, 22.5, 11.1], 'iron')
+    for (x, y) in [(5, 23.6), (7.5, 23.8), (10, 23.6)]:       # cracks of light running through the rock
+        m.box([x, y, 4.9], [x + 0.6, y + 0.5, 11.1], 'glow')
+    m.box([6, 19.25, 4.85], [6.6, 21.75, 11.15], 'glow')
+    m.box([9.25, 19.25, 4.85], [9.85, 21.75, 11.15], 'glow')
+    m.box([2.5, 19, 5.65], [3.1, 22, 10.35], 'glow')
+    return m.json(weapon_display(0.5, gui_shift=(-0.5, -1.5)))
+
+def kusarigama():
+    """A sickle on a wooden handle, its blade at right angles to it, and from the butt a chain running down
+    to an iron weight."""
+    m = Model()
+    haft(m, -1, 11, w=1.4)
+    grip(m, 1, 6, 1.8)
+    m.box([7.1, 10, 7.1], [8.9, 12, 8.9], 'iron')            # collar
+    m.box([7.4, -1.6, 7.4], [8.6, -1, 8.6], 'iron')          # the ring the chain hangs from
+    # The blade: straight out to the left from the top, then hooking down at the tip.
+    m.box([1.5, 10.75, 7.55], [7.1, 12, 8.45], 'glow')
+    m.box([1.5, 12, 7.45], [7.1, 12.6, 8.55], 'iron')        # its back
+    m.box([1.5, 10.2, 7.7], [7.1, 10.75, 8.3], 'core')       # its edge, underneath
+    m.box([0, 9, 7.6], [1.5, 12.4, 8.4], 'glow')
+    m.box([-0.5, 7.5, 7.7], [0.6, 9, 8.3], 'glow')
+    m.box([-0.6, 6.5, 7.8], [0.1, 7.5, 8.2], 'core')
+    # The chain: links turned alternately, dropping and swinging out a little.
+    for i in range(6):
+        y = -2.4 - i * 1.25
+        x = 8 + i * 0.35
+        if i % 2 == 0: m.box([x - 0.6, y - 0.7, 7.8], [x + 0.6, y + 0.7, 8.2], 'iron')
+        else: m.box([x - 0.2, y - 0.7, 7.4], [x + 0.2, y + 0.7, 8.6], 'iron')
+    m.box([8.6, -12.8, 7], [11, -10.4, 9], 'iron')           # the weight
+    m.box([9.3, -12.1, 6.8], [10.3, -11.1, 9.2], 'glow')
+    return m.json(weapon_display(0.62, gui_shift=(0, 1)))
+
+def sai():
+    """A sai: a long round prong over a wrapped grip, two side tines curving up from the guard."""
+    m = Model()
+    m.box([7.1, -2.5, 7.1], [8.9, -1.25, 8.9], 'iron')        # pommel knob
+    grip(m, -1.25, 3.5, 1.5)
+    for y in (-0.5, 1, 2.5):
+        m.box([7.2, y, 7.2], [8.8, y + 0.5, 8.8], 'dark')
+    m.box([6.5, 3.5, 7.3], [9.5, 4.5, 8.7], 'iron')           # guard
+    for side in (-1, 1):                                      # yoku: out, then up
+        x0 = 8 + side * 1.5
+        m.box([min(x0, x0 + side * 2.5), 3.6, 7.55], [max(x0, x0 + side * 2.5), 4.4, 8.45], 'iron')
+        xt = 8 + side * 3.6
+        m.box([xt - 0.45, 4.4, 7.55], [xt + 0.45, 7.25, 8.45], 'glow')
+        m.box([xt - 0.3, 7.25, 7.65], [xt + 0.3, 8, 8.35], 'core')
+    m.box([7.45, 4.5, 7.45], [8.55, 16, 8.55], 'glow')        # monouchi
+    m.box([7.3, 4.5, 7.8], [8.7, 15, 8.2], 'core')
+    m.box([7.65, 16, 7.65], [8.35, 17.5, 8.35], 'glow')       # saki
+    return m.json(weapon_display(0.8))
+
+def cestus():
+    """A boxer's cestus: a fist bound in leather straps, an iron plate across the knuckles set with glowing
+    studs, the straps wound up the forearm."""
+    m = Model()
+    m.box([4.75, 0, 4.25], [11.25, 4.5, 11.75], 'leather')    # wrapped wrist
+    for y in (0.75, 2.25, 3.75):
+        m.box([4.5, y, 4], [11.5, y + 0.5, 12], 'dark')       # the turns of the strap
+    m.box([4.5, 4.5, 4.5], [11.5, 12.5, 10.25], 'leather')    # back of the hand
+    m.box([4.4, 7.5, 10], [11.6, 12.4, 12.2], 'dark')
+    for i in range(4):                                        # curled fingers in leather
+        x = 4.4 + i * 1.8
+        m.box([x, 7.75, 10], [x + 1.6, 12.25, 12.5], 'leather')
+    m.box([4.1, 11.75, 9.9], [11.9, 13.5, 12.9], 'iron')      # knuckle plate
+    for i in range(4):
+        x = 5.0 + i * 1.8
+        m.box([x, 12.1, 12.9], [x + 0.8, 13.1, 13.9], 'glow')  # studs
+        m.box([x + 0.2, 12.3, 13.9], [x + 0.6, 12.9, 14.3], 'core')
+    m.box([6, 6.25, 11.75], [11.75, 7.75, 13.25], 'leather')  # thumb across
+    m.box([4.4, 5.5, 4.25], [11.6, 6.25, 10.5], 'glow')       # a band of light round the hand
+    d = json.loads(json.dumps(HELD))
+    d['gui'] = {'rotation': [20, -30, 0], 'translation': [0, 0, 0], 'scale': [0.8, 0.8, 0.8]}
+    d['thirdperson_righthand'] = {'rotation': [0, -90, 90], 'translation': [-1, -2, 0], 'scale': [0.6, 0.6, 0.6]}
+    d['thirdperson_lefthand'] = {'rotation': [0, 90, -90], 'translation': [-1, -2, 0], 'scale': [0.6, 0.6, 0.6]}
+    return m.json(d)
+
+def throwing_knives():
+    """A kunai: a ring pommel, a wrapped grip and a leaf blade. Thrown, three fly at once."""
+    m = Model()
+    m.box([7, -3.5, 7.6], [9, -3, 8.4], 'iron')               # ring
+    m.box([7, -1.5, 7.6], [9, -1, 8.4], 'iron')
+    m.box([6.5, -3, 7.6], [7, -1.5, 8.4], 'iron'); m.box([9, -3, 7.6], [9.5, -1.5, 8.4], 'iron')
+    m.box([7.75, -1, 7.75], [8.25, 0, 8.25], 'iron')
+    grip(m, 0, 3.5, 1.2)
+    for y in (0.5, 1.75, 3):
+        m.box([7.3, y, 7.3], [8.7, y + 0.4, 8.7], 'dark')
+    tiers = [(3.5, 4.5, 1.1), (4.5, 7, 1.5), (7, 9, 1.2), (9, 10.5, 0.8), (10.5, 11.5, 0.4)]
+    for (y0, y1, hw) in tiers:
+        m.box([8 - hw, y0, 7.65], [8 + hw, y1, 8.35], 'glow')
+    m.box([7.7, 3.5, 7.5], [8.3, 10.5, 8.5], 'core')          # ridge
+    return m.json(weapon_display(0.85))
+
+def shuriken():
+    """A four-pointed throwing star, flat in its own plane, an iron hub with a hole through it."""
+    m = Model()
+    m.box([6, 6, 7.6], [10, 10, 8.4], 'iron')                 # hub
+    m.box([7.25, 7.25, 7.5], [8.75, 8.75, 8.5], 'dark')       # the hole
+    # Each point: tapering steps out from the hub, glowing.
+    for (a0, a1, hw) in [(2, 3.5, 1.6), (3.5, 5, 1.1), (5, 6.25, 0.6), (6.25, 7, 0.25)]:
+        m.box([8 - hw, 8 + a0, 7.7], [8 + hw, 8 + a1, 8.3], 'glow')
+        m.box([8 - hw, 8 - a1, 7.7], [8 + hw, 8 - a0, 8.3], 'glow')
+        m.box([8 + a0, 8 - hw, 7.7], [8 + a1, 8 + hw, 8.3], 'glow')
+        m.box([8 - a1, 8 - hw, 7.7], [8 - a0, 8 + hw, 8.3], 'glow')
+    m.box([7.75, 3, 7.55], [8.25, 13, 8.45], 'core'); m.box([3, 7.75, 7.55], [13, 8.25, 8.45], 'core')
+    d = json.loads(json.dumps(HANDHELD))
+    d['gui'] = {'rotation': [25, -25, 0], 'translation': [0, 0, 0], 'scale': [0.9, 0.9, 0.9]}
+    return m.json(d)
+
+def bear_trap(sprung=False):
+    """A bear trap: a round iron frame, two toothed jaws lying open on the ground round the pan (or, sprung,
+    standing shut with their teeth locked), springs to each side and a chain to its stake."""
+    m = Model()
+    m.box([7, 0, 7], [9, 0.75, 9], 'iron')                     # the pan's post
+    if not sprung:
+        m.box([5.75, 0.75, 5.75], [10.25, 1.25, 10.25], 'glow') # the pan
+        m.box([6.75, 1.25, 6.75], [9.25, 1.5, 9.25], 'core')
+    for side in (-1, 1):
+        if not sprung:
+            # Jaw lying open: a three-sided frame flat on the ground, teeth up along its inner edge.
+            xo = 8 + side * 6.5
+            m.box([min(xo, xo - side * 1), 0, 2], [max(xo, xo - side * 1), 1, 14], 'iron')       # outer bar
+            m.box([min(8 + side * 1, xo), 0, 2], [max(8 + side * 1, xo), 1, 3], 'iron')          # ends
+            m.box([min(8 + side * 1, xo), 0, 13], [max(8 + side * 1, xo), 1, 14], 'iron')
+            for k in range(5):
+                z = 3.4 + k * 2
+                tx = xo - side * 1.6
+                m.box([tx - 0.35, 1, z], [tx + 0.35, 2.25, z + 0.9], 'glow')
+        else:
+            # Shut: each jaw stands up from the hinge to meet the other over the pan.
+            xi = 8 + side * 0.6
+            m.box([min(xi, xi + side * 1), 0, 2], [max(xi, xi + side * 1), 7, 3], 'iron')
+            m.box([min(xi, xi + side * 1), 0, 13], [max(xi, xi + side * 1), 7, 14], 'iron')
+            m.box([min(xi, xi + side * 1), 6, 2], [max(xi, xi + side * 1), 7, 14], 'iron')
+            for k in range(5):
+                z = 3.4 + k * 2 + (0.9 if side > 0 else 0)
+                m.box([7.6, 3.5, z], [8.4, 6, z + 0.9], 'glow')
+    m.box([1, 0, 7.25], [15, 0.8, 8.75], 'dark')               # the spring bar under it all
+    m.box([0, 0, 6.75], [1.5, 1.5, 9.25], 'iron'); m.box([14.5, 0, 6.75], [16, 1.5, 9.25], 'iron')   # springs
+    for i in range(3):                                         # chain to the stake
+        z = 14.5 + i * 0.9
+        if i % 2 == 0: m.box([7.5, 0, z], [8.5, 0.5, z + 0.9], 'iron')
+        else: m.box([7.8, 0, z], [8.2, 0.9, z + 0.9], 'iron')
+    m.box([7.25, 0, 16.4], [8.75, 2.5, 17.4], 'iron')
+    return m.json(device_display(0.9))
+
+def minefield():
+    """One mine of a minefield: a small pressure plate disc, a glowing cross on its lid, three short prongs."""
+    m = Model()
+    m.box([4.5, 0, 4.5], [11.5, 1.75, 11.5], 'iron')
+    m.box([5.25, 0, 4], [10.75, 1.5, 12], 'iron'); m.box([4, 0, 5.25], [12, 1.5, 10.75], 'iron')
+    m.box([5.5, 1.75, 5.5], [10.5, 2.5, 10.5], 'dark')         # the plate
+    m.box([7.5, 2.5, 6], [8.5, 2.75, 10], 'glow'); m.box([6, 2.5, 7.5], [10, 2.75, 8.5], 'glow')
+    m.box([7.6, 2.5, 7.6], [8.4, 3, 8.4], 'core')
+    for (x, z) in [(6.25, 6.25), (9.75, 6.25), (8, 10)]:
+        m.box([x - 0.3, 2.5, z - 0.3], [x + 0.3, 4, z + 0.3], 'iron')
+        m.box([x - 0.2, 4, z - 0.2], [x + 0.2, 4.4, z + 0.2], 'glow')
+    return m.json(device_display(1.4))
+
+FORM_MODELS = {
+    'nodachi': nodachi, 'war_fan': war_fan, 'hatchet': hatchet, 'caltrops': caltrops,
+    'earthsplitter': earthsplitter, 'kusarigama': kusarigama, 'sai': sai, 'cestus': cestus,
+    'throwing_knives': throwing_knives, 'shuriken': shuriken, 'bear_trap': lambda: bear_trap(False),
+    'bear_trap_sprung': lambda: bear_trap(True), 'minefield': minefield,
+}
+FORM_SHADED = {'nodachi', 'war_fan', 'hatchet', 'earthsplitter', 'kusarigama', 'sai', 'throwing_knives'}
+
 # --- write ------------------------------------------------------------------------------------
 
 MODELS = {
@@ -820,4 +1079,15 @@ bow['overrides'] = [
 write('conjured_bow', bow)
 for i in range(3):
     write(f'conjured_bow_pulling_{i}', bow_model(i + 1))
+
+os.makedirs(f'{MOD}/conjured_form', exist_ok=True)
+for form, fn in FORM_MODELS.items():
+    model = fn()
+    if form in FORM_SHADED:
+        for el in model['elements']:
+            if any(f['texture'] == '#glow' for f in el['faces'].values()): el.pop('shade', None)
+    resolve(model['elements'])
+    with open(f'{MOD}/conjured_form/{form}.json', 'w') as f:
+        json.dump(model, f, indent=1)
+        f.write('\n')
 print('ok')

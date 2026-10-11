@@ -147,7 +147,9 @@ public final class CoreHudOverlay {
         // The cap, with the resource's initial in its colour.
         g.fill(x, y, x + GLYPH + 1, y + STRIP_H, 0xFF0B0B10);
         g.fill(x + 1, y + 1, x + GLYPH, y + STRIP_H - 1, 0xE0181820);
-        String initial = spec.displayName(id).substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        String name = net.minecraft.network.chat.Component.translatableWithFallback(
+                com.jams.relicforge.core.resource.ResourceSpec.langKey(id), spec.displayName(id)).getString();
+        String initial = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
         g.pose().pushPose();
         g.pose().translate(x + 1 + (GLYPH - 1 - font.width(initial) * 0.75f) / 2f, y + 2, 0);
         g.pose().scale(0.75f, 0.75f, 1);

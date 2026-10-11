@@ -62,7 +62,7 @@ public final class ItemRules {
         return null;
     }
 
-    // --- rf253: no farms --------------------------------------------------------------------------
+    // --- rf255: no farms --------------------------------------------------------------------------
 
     /** How long a player waits before the same give works again (a quiver refills, it doesn't spill arrows). */
     public static final double GIVE_GAP_SECONDS = 20;

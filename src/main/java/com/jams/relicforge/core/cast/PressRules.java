@@ -83,7 +83,7 @@ public final class PressRules {
      * rf251: tags that keep a payload's moves from rolling where they could never be pressed. A payload with a sneak
      * move (or an aim, which sneak-cast lets go) provides {@link #SNEAK_MOVE_TAG}, which the sneak-cast secondary
      * excludes; it won't join a delivery that always takes sneak-cast itself ({@link #SNEAK_BOUND_TAG}); and any
-     * gated or aimed payload stays off toggles and channels, whose pulses are plain taps, and (rf253) off reactive
+     * gated or aimed payload stays off toggles and channels, whose pulses are plain taps, and (rf255) off reactive
      * relics, which fire by themselves as a plain tap on the first step.
      */
     public static final String SNEAK_MOVE_TAG = "sneak_move", SNEAK_BOUND_TAG = "sneak_bound";

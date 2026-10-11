@@ -52,13 +52,27 @@ class ExplainAndDemoTest {
     private static void checkArg(Object arg, Map<String, String> lang) {
         if (!(arg instanceof PowerExplainer.Key k)) return;
         // Vanilla's own names (status effects, and since rf204 creatures, blocks and attributes) come from the game's lang.
-        for (String vanilla : List.of("effect.minecraft.", "entity.minecraft.", "block.minecraft.", "attribute.name.", "enchantment.minecraft.")) {
+        for (String vanilla : List.of("effect.minecraft.", "entity.minecraft.", "block.minecraft.", "attribute.name.", "enchantment.minecraft.", "biome.minecraft.")) {
             if (k.key().startsWith(vanilla)) return;
         }
         String template = lang.get(k.key());
         assertTrue(template != null, "missing lang " + k.key());
         assertEquals(k.args().size(), placeholders(template), k.key() + " argument count");
         for (Object a : k.args()) checkArg(a, lang);
+    }
+
+    /** rf253: every shipped entry has a lang name, so no tooltip falls back to a prettified id ("Hunters Sight"). */
+    @Test
+    void everyShippedEntryHasALangName() throws IOException {
+        Map<String, String> lang = lang();
+        List<String> missing = new java.util.ArrayList<>();
+        for (AxisType axis : AxisType.values()) {
+            for (var e : pool.entries(axis)) {
+                String key = "relicforge." + axis.id() + "." + e.id();
+                if (!lang.containsKey(key)) missing.add(key);
+            }
+        }
+        assertTrue(missing.isEmpty(), "entries without a lang name: " + missing);
     }
 
     @Test

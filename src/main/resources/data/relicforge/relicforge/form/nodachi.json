@@ -1,8 +1,15 @@
 {
-  "order": 311,
+  "order": 344,
   "weight": 4,
   "provides": ["heavy", "melee"],
   "requires_any": ["wielded"],
   "words": ["Nodachi", "Longblade", "Zanbato"],
-  "settings": {"like": "katana", "trick": "cleave", "damage": 7, "speed": 1.1, "reach": 0.75}
+  "settings": {
+    "like": "katana",
+    "trick": "cleave",
+    "damage": 7,
+    "speed": 1.1,
+    "reach": 0.75,
+    "sound": "relicforge:form.nodachi"
+  }
 }

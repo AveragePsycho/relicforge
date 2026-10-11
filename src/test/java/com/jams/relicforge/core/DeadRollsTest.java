@@ -22,7 +22,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf253: rolls that would do nothing never happen, and the balance fixes from the player-side audit. */
+/** rf255: rolls that would do nothing never happen, and the balance fixes from the player-side audit. */
 class DeadRollsTest {
     private final AxisPool pool = DefaultAxisPool.create();
     private final RelicGenerator gen = new RelicGenerator(pool);
@@ -136,7 +136,12 @@ class DeadRollsTest {
         // A pack modifier that tweaks what a boon reads changes every boon without a tag.
         AxisEntry frugal = new AxisEntry("frugal", AxisType.MODIFIER, 3, Rarity.COMMON, Set.of(), Set.of(), Set.of(), List.of())
                 .withTweaks(List.of(com.jams.relicforge.core.compose.ProfileModifier.multiply("reserve", 0.8, null)));
-        assertTrue(RelicComposer.relevantToBoon(frugal, glide));
+        Boons.Spec always = pool.entries(AxisType.BOON).stream().map(e -> Boons.get(e.id()).orElse(null))
+                .filter(b -> b != null && b.usage() == Boons.Usage.ALWAYS).findFirst().orElseThrow();
+        assertTrue(RelicComposer.relevantToBoon(frugal, always), "a reserve tweak changes an always-on boon");
+        Boons.Spec used = pool.entries(AxisType.BOON).stream().map(e -> Boons.get(e.id()).orElse(null))
+                .filter(b -> b != null && b.usage() != Boons.Usage.ALWAYS).findFirst().orElseThrow();
+        assertFalse(RelicComposer.relevantToBoon(frugal, used), "a boon paid as it's used holds no reserve");
         for (String m : List.of("reduced_cost", "widened", "extended_range", "extended_duration")) {
             assertTrue(pool.require(AxisType.MODIFIER, m).provides().stream().anyMatch(Roles.BOON_MODIFIER_TAGS::contains), m);
         }

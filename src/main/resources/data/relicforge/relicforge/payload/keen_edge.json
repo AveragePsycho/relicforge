@@ -1,0 +1,16 @@
+{
+  "order": 200,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["buff", "damage"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "enchant",
+      "enchantment": "minecraft:sharpness",
+      "level": {"base": 2, "per_tier": 0.5, "max": 4},
+      "seconds": 20,
+      "target": "self"
+    }
+  ]
+}
