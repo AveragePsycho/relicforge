@@ -27,8 +27,8 @@ import java.util.Map;
  * @param shape    how it reaches the world, one of {@link #SHAPES} ("" for its tags' shape)
  * @param numbers  range, radius (blocks), cooldown (seconds), cost (times the usual), targets (more creatures), angle
  *                 (degrees of a cone or arc), hop (blocks a chain jumps); plain or growing
- * @param look     how it is drawn: an area or a ring around you as "ring", "rain", "eruption" or "cataclysm" (rf252: the
- *                 ground splitting far and wide), an arc as "swing" (rf252: a heavy weapon's swing); "" for the usual
+ * @param look     how it is drawn: an area or a ring around you as "ring", "rain", "eruption" or "cataclysm" (rf253: the
+ *                 ground splitting far and wide), an arc as "swing" (rf253: a heavy weapon's swing); "" for the usual
  * @param unknown  fields this block has that aren't settings (a typo), for the load log
  */
 public record DeliverySpec(String shape, Map<String, Object> numbers, String look, List<String> unknown) {

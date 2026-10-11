@@ -90,7 +90,7 @@ public final class ItemWorks {
         if (ctx.level().random.nextDouble() >= e.num("chance", 1)) return;
         List<ItemStack> got = e.str("mode", "held").equals("pickpocket") ? pickpocket(ctx.level(), p, target) : held(target);
         if (got.isEmpty()) return;
-        // rf252: whoever it was taken from is told what went (a creature can't be, a player can).
+        // rf253: whoever it was taken from is told what went (a creature can't be, a player can).
         if (target instanceof ServerPlayer victim) {
             for (ItemStack s : got) {
                 victim.displayClientMessage(Component.translatable("message.relicforge.items.stolen", p.getDisplayName(), s.getHoverName())
@@ -211,7 +211,7 @@ public final class ItemWorks {
                     Visuals.cue(ctx, PowerCue.TRANSMUTE, p.position(), p.position(), 0.8f, 0);
                 }
             }
-            // rf252: a ring of glyphs where they turned, light drawn in and a gilded flash, with its sound.
+            // rf253: a ring of glyphs where they turned, light drawn in and a gilded flash, with its sound.
             if (any) Visuals.cue(ctx, PowerCue.TRANSMUTE, point, point, (float) r, 0);
         });
     }
@@ -260,7 +260,7 @@ public final class ItemWorks {
                 : List.of(p.getMainHandItem());
         for (ItemStack s : on) any |= lend(s, ench, level, until);
         if (any) {
-            Visuals.cue(ctx, PowerCue.ENCHANT, p.getBoundingBox().getCenter(), p.position(), 0, 0); // rf252, with its sound
+            Visuals.cue(ctx, PowerCue.ENCHANT, p.getBoundingBox().getCenter(), p.position(), 0, 0); // rf253, with its sound
         } else {
             p.displayClientMessage(Component.translatable("message.relicforge.items.cant_enchant", ench.getFullname(level)), true);
         }
@@ -366,7 +366,7 @@ public final class ItemWorks {
                 st.setDamageValue(st.getDamageValue() - ItemRules.repaired(st.getMaxDamage(), st.getDamageValue(), share));
                 any = true;
             }
-            if (any) Visuals.cue(ctx, PowerCue.REPAIR, l.getBoundingBox().getCenter(), l.position(), 0, 0); // rf252, with its sound
+            if (any) Visuals.cue(ctx, PowerCue.REPAIR, l.getBoundingBox().getCenter(), l.position(), 0, 0); // rf253, with its sound
         }
     }
 

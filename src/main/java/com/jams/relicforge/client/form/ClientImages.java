@@ -34,7 +34,7 @@ import java.util.Map;
 public final class ClientImages {
     private ClientImages() {}
 
-    /** How many images a player has, and the relic's colours for their shimmer (rf252). */
+    /** How many images a player has, and the relic's colours for their shimmer (rf253). */
     private record Images(int count, int color, int highlight) {}
 
     private static final Map<Integer, Images> COUNTS = new HashMap<>();
@@ -45,7 +45,7 @@ public final class ClientImages {
     }
 
     /**
-     * rf252: a faint shimmer of the relic's light plays over every figure, the real one too, so the shimmer gives
+     * rf253: a faint shimmer of the relic's light plays over every figure, the real one too, so the shimmer gives
      * nothing away: motes drifting up off the body and now and then a glint.
      */
     @SubscribeEvent

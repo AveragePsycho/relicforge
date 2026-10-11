@@ -241,7 +241,7 @@ public final class SkyWorks {
     private enum Cue { CLEAR, RAIN, THUNDER, SUN }
 
     /**
-     * A column of the relic's light into the sky and, at its top, what was called (rf252, PowerCueVfx.sky: the sun
+     * A column of the relic's light into the sky and, at its top, what was called (rf253, PowerCueVfx.sky: the sun
      * breaking through, a cloud gathering, forked light, a disc of light arcing over), with a sound for the change;
      * nothing when the sky already was so.
      */

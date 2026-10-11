@@ -155,6 +155,8 @@ public final class Conjuring {
         final long seed;
         final Vec3 point;
         Runnable fire;
+        /** rf252: it went off (its model shows sprung), and its model has been taken away. */
+        boolean sprung, gone;
 
         Armed(long seed, Vec3 point) {
             this.seed = seed;
@@ -177,8 +179,20 @@ public final class Conjuring {
      */
     private static Armed armTrap(CastContext ctx, Vec3 point, double radius, int ticks, int max, Map<UUID, Deque<Armed>> registry,
                                  java.util.function.Consumer<List<LivingEntity>> onTrigger, String form) {
+        return armTrap(ctx, point, radius, ticks, max, registry, onTrigger, form, false, 0);
+    }
+
+    /**
+     * As above; {@code drawn} (rf252) shows a placed form written as data as its own model on the ground while it waits
+     * (com.jams.relicforge.network.FormDevicePacket), turned to {@code yaw}, and plays its own sound when it springs.
+     */
+    private static Armed armTrap(CastContext ctx, Vec3 point, double radius, int ticks, int max, Map<UUID, Deque<Armed>> registry,
+                                 java.util.function.Consumer<List<LivingEntity>> onTrigger, String form, boolean drawn, float yaw) {
         ServerLevel level = ctx.level();
         Armed trap = new Armed(ctx.genome().seed(), point);
+        int device = drawn ? com.jams.relicforge.network.FormDevicePacket.nextId() : 0;
+        if (drawn) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), point, yaw, ticks + 20,
+                com.jams.relicforge.network.FormDevicePacket.SET);
         Deque<Armed> mine = registry.computeIfAbsent(ctx.caster().getUUID(), k -> new ArrayDeque<>());
         mine.addLast(trap);
         while (mine.size() > max) mine.removeFirst().done = true; // the oldest fizzles
@@ -188,28 +202,50 @@ public final class Conjuring {
         trap.fire = () -> {
             if (trap.done) return;
             trap.done = true;
+            trap.sprung = true;
             mine.remove(trap);
             Visuals.trap(level, ctx.genome(), point, radius, true);
             com.jams.relicforge.effect.RelicSounds.play(level, point.x, point.y, point.z,
-                    form.equals("mine") ? SoundEvents.GENERIC_EXPLODE : SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 1f, 0.9f);
+                    form.equals("mine") ? SoundEvents.GENERIC_EXPLODE : SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, drawn ? 0.6f : 1f, 0.9f);
+            if (drawn) {
+                ConjuredForms.ownSound(level, ctx.genome(), point, 1f);
+                com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), point, yaw, 0,
+                        com.jams.relicforge.network.FormDevicePacket.SPRUNG);
+            }
             onTrigger.accept(Targeting.inArea(ctx, point, radius));
             if (ctx.genome().activeMotifs().contains("tripwire")) tripwire(ctx, trap);
         };
         int checks = ticks / 5;
         RelicScheduler.repeat(20, checks, 5, i -> {
-            if (trap.done) return;
+            if (trap.done) {
+                // Fizzled (the oldest of too many) or sprung: take its model away once.
+                if (drawn && !trap.gone) {
+                    trap.gone = true;
+                    if (!trap.sprung) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), point, yaw, 0,
+                            com.jams.relicforge.network.FormDevicePacket.GONE);
+                }
+                return;
+            }
             if (ctx.caster().isRemoved()) {
                 trap.done = true;
+                trap.gone = true;
+                if (drawn) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), point, yaw, 0,
+                        com.jams.relicforge.network.FormDevicePacket.GONE);
                 return;
             }
             if (!Targeting.inArea(ctx, point, radius).isEmpty()) {
                 trap.fire.run();
             } else if (i % 4 == 0) {
                 Visuals.trap(level, ctx.genome(), point, radius, false);
+                // Re-sent every second, so someone who comes along later sees it too.
+                if (drawn) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), point, yaw, (checks - i) * 5 + 5,
+                        com.jams.relicforge.network.FormDevicePacket.SET);
             }
             if (i == checks - 1) {
                 trap.done = true;
                 mine.remove(trap);
+                if (drawn) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), point, yaw, 0,
+                        com.jams.relicforge.network.FormDevicePacket.GONE);
             }
         });
         return trap;
@@ -248,6 +284,10 @@ public final class Conjuring {
         double widen = ctx.profile().radius() / 2.5; // 1, or 1.5 with widened
         boolean tether = g.activeMotifs().contains("tether");
         boolean aftershock = g.activeMotifs().contains("aftershock");
+        // rf252: a trap written as data stands on the ground as its own model, turned the way you faced, and may have a trick.
+        boolean drawn = !com.jams.relicforge.core.conjure.FormSpec.builtIn(g.form());
+        float yaw = p.getYRot();
+        boolean jaws = spec.trick().equals("jaws");
         switch (spec.form()) {
             case "totem" -> totem(ctx, point, spec);
             case "mine" -> {
@@ -260,13 +300,18 @@ public final class Conjuring {
                         e.hurtMarked = true;
                     }
                     Visuals.shockwave(ctx, point, radius * 1.6);
-                    EffectRunner.resolve(ctx, inside, point);
+                    EffectRunner.resolve(ctx, trapTrick(ctx, spec, inside, point), point);
                     if (aftershock) ConjuredForms.aftershock(ctx, point);
-                }, "mine");
+                }, "mine", drawn, yaw);
             }
             case "snare" -> {
                 double radius = 1.5 * widen;
                 armTrap(ctx, point, radius, spec.deviceTicks(), spec.maxDevices(), DEVICES, inside -> {
+                    if (jaws) {
+                        // Jaws hold only the one they close on (and hold it longer: trapTrick).
+                        EffectRunner.resolve(ctx, trapTrick(ctx, spec, inside, point), point);
+                        return;
+                    }
                     List<LivingEntity> caught = new java.util.ArrayList<>(inside);
                     if (tether) {
                         // tether: the snare's lines lash out and drag in everything a little further away too.
@@ -284,16 +329,48 @@ public final class Conjuring {
                         e.hurtMarked = true;
                         Visuals.tether(ctx, point.add(0, 0.05, 0), e.getBoundingBox().getCenter());
                     }
-                    EffectRunner.resolve(ctx, caught, point);
-                }, "snare");
+                    EffectRunner.resolve(ctx, trapTrick(ctx, spec, caught, point), point);
+                }, "snare", drawn, yaw);
             }
             default -> { // glyph
                 double radius = ctx.profile().radius();
                 armTrap(ctx, point, radius, spec.deviceTicks(), spec.maxDevices(), DEVICES,
-                        inside -> EffectRunner.resolve(ctx, inside, point), "glyph");
+                        inside -> EffectRunner.resolve(ctx, trapTrick(ctx, spec, inside, point), point), "glyph", drawn, yaw);
             }
         }
         return true;
+    }
+
+    /**
+     * rf252: a placed form's trick on what set it off, returning who the relic lands on. hobble (caltrops): each is
+     * slowed and stops sprinting. jaws (a bear trap): only the nearest is caught, held fast where it stands.
+     */
+    private static List<LivingEntity> trapTrick(CastContext ctx, ConjuredSpec spec, List<LivingEntity> inside, Vec3 point) {
+        switch (spec.trick()) {
+            case "hobble" -> {
+                for (LivingEntity e : inside) {
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ConjuredSpec.HOBBLE_TICKS, 1, false, true), ctx.caster());
+                    e.setSprinting(false);
+                    Visuals.burst(ctx, e.position().add(0, 0.2, 0), 5);
+                }
+                return inside;
+            }
+            case "jaws" -> {
+                LivingEntity caught = inside.stream().min(java.util.Comparator.comparingDouble(e -> e.position().distanceToSqr(point))).orElse(null);
+                if (caught == null) return inside;
+                if (!EffectPrimitives.boss(caught)) {
+                    caught.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ConjuredSpec.JAWS_TICKS, 6, false, true), ctx.caster());
+                    caught.setDeltaMovement(0, Math.min(0, caught.getDeltaMovement().y), 0);
+                    caught.hurtMarked = true;
+                }
+                Visuals.tether(ctx, point.add(0, 0.05, 0), caught.getBoundingBox().getCenter());
+                Visuals.burst(ctx, caught.position().add(0, 0.3, 0), 10);
+                return List.of(caught);
+            }
+            default -> {
+                return inside;
+            }
+        }
     }
 
     /** Totems stand and pulse the relic at everything within reach (resonance: twice as often). */

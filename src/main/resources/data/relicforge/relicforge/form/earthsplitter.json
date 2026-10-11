@@ -1,0 +1,15 @@
+{
+  "order": 319,
+  "weight": 3,
+  "provides": ["heavy", "melee"],
+  "requires_any": ["wielded"],
+  "words": ["Earthsplitter", "Splitting Maul", "Faultbreaker"],
+  "settings": {
+    "like": "hammer",
+    "trick": "rift",
+    "damage": 8,
+    "speed": 0.8,
+    "reach": 0.5,
+    "sound": "relicforge:form.earthsplitter"
+  }
+}

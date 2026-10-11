@@ -24,7 +24,7 @@ import static com.jams.relicforge.client.vfx.Fx.jitter;
 import static com.jams.relicforge.client.vfx.Fx.randomDir;
 
 /**
- * The newer powers' small moments (rf252, core.visual.PowerCue), each with its own recipe in the relic's colours:
+ * The newer powers' small moments (rf253, core.visual.PowerCue), each with its own recipe in the relic's colours:
  * taunts and calms, senses and shapes, mends broken and deaths refused, summons bound and fading, items turned, the
  * sky called, resources filling and venting, holds, kits and aim marks, and rules going off in a look of their own
  * (core.visual.ProcTheme). Built from the same layers as every other relic visual: element sprites, solid shapes

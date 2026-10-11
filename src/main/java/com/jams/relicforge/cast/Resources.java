@@ -129,7 +129,7 @@ public final class Resources {
             double cost = ResourceRules.cost(e, store.get(key, spec));
             if (cost < 0 || !store.spend(key, spec, cost)) return -1; // checked above: can't happen
             if (ResourceRules.all(e)) power *= ResourceRules.power(cost, e.num("power_per", 0));
-            // rf252: it bursts out of the chest in its colour (all of it at once throws a ring).
+            // rf253: it bursts out of the chest in its colour (all of it at once throws a ring).
             if (cost > 0) Visuals.resource(player.serverLevel(), color(spec), PowerCue.RESOURCE_SPEND, chest(player), ResourceRules.all(e) ? 1 : 0);
         }
         if (!spends.isEmpty()) core.markResourcesDirty();
@@ -148,7 +148,7 @@ public final class Resources {
         add(p, core, id, spec, ResourceRules.key(id, spec, ctx.genome().seed()), e.num("amount", 1));
     }
 
-    /** rf252: when each player last showed a gain, so a flurry of hits doesn't send a cue each. */
+    /** rf253: when each player last showed a gain, so a flurry of hits doesn't send a cue each. */
     private static final java.util.Map<ServerPlayer, Integer> LAST_GAIN = new java.util.WeakHashMap<>();
 
     private static int color(ResourceSpec spec) {
@@ -167,10 +167,10 @@ public final class Resources {
         if (overheated) {
             p.displayClientMessage(Component.translatable("message.relicforge.resource.overheat", name(id, spec),
                     String.format(Locale.ROOT, "%.0f", spec.overheat())).withStyle(ChatFormatting.GOLD), true);
-            Visuals.resource(p.serverLevel(), color(spec), PowerCue.OVERHEAT, chest(p), 0); // rf252: steam, embers, a hiss
+            Visuals.resource(p.serverLevel(), color(spec), PowerCue.OVERHEAT, chest(p), 0); // rf253: steam, embers, a hiss
             return;
         }
-        // rf252: filling up shows. The top flares once; otherwise a few motes, at most every few ticks.
+        // rf253: filling up shows. The top flares once; otherwise a few motes, at most every few ticks.
         if (after >= spec.max() - 1e-9 && before < spec.max() - 1e-9) {
             Visuals.resource(p.serverLevel(), color(spec), PowerCue.RESOURCE_FULL, chest(p), 0);
         } else if (after > before && (spec.pips() ? Math.floor(after) > Math.floor(before) : after - before >= 1)) {
@@ -220,9 +220,9 @@ public final class Resources {
             double before = store.get(key, spec);
             moved |= store.tick(key, spec);
             if (store.locked(key) > 0 && player.tickCount % 5 == 0) {
-                Visuals.resource(player.serverLevel(), color(spec), PowerCue.VENTING, chest(player), 0); // rf252
+                Visuals.resource(player.serverLevel(), color(spec), PowerCue.VENTING, chest(player), 0); // rf253
             } else if (spec.pips() && Math.floor(store.get(key, spec)) > Math.floor(before)) {
-                // rf252: a charge coming back (pips that refill on their own) shows as it does.
+                // rf253: a charge coming back (pips that refill on their own) shows as it does.
                 Visuals.resource(player.serverLevel(), color(spec), store.get(key, spec) >= spec.max() - 1e-9
                         ? PowerCue.RESOURCE_FULL : PowerCue.RESOURCE_GAIN, chest(player), 0);
             }

@@ -201,7 +201,7 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         SHOT,
         /**
-         * A newer power's small moment (rf252, core.visual.PowerCue): strength is the cue plus 256 times its theme; a,
+         * A newer power's small moment (rf253, core.visual.PowerCue): strength is the cue plus 256 times its theme; a,
          * b and radius as each cue says. A resource cue's seed is the resource's colour.
          */
         CUE

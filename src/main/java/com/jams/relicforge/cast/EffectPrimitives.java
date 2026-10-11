@@ -269,7 +269,7 @@ public final class EffectPrimitives {
             case "area" -> {
                 double radius = e.num("radius", 3);
                 if (e.children().stream().anyMatch(c -> c.type().equals("taunt"))) {
-                    // rf252: a war cry (an area of taunts) roars like the martial warcry does.
+                    // rf253: a war cry (an area of taunts) roars like the martial warcry does.
                     Visuals.art(ctx, com.jams.relicforge.network.VfxPacket.Kind.ART_ROAR, point.add(0, caster.getEyeHeight(), 0), ctx.look(), radius, 0);
                     com.jams.relicforge.effect.RelicSounds.play(level, point.x, point.y, point.z, SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 0.9f, 1.25f);
                 } else {

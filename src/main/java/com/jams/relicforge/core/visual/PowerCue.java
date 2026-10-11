@@ -1,7 +1,7 @@
 package com.jams.relicforge.core.visual;
 
 /**
- * Small moments of the newer powers (rf252), each drawn by its own recipe in the colours of the relic it comes
+ * Small moments of the newer powers (rf253), each drawn by its own recipe in the colours of the relic it comes
  * from (client.vfx.PowerCueVfx), sent through cast.Visuals#cue as one VfxPacket of kind CUE whose strength is the
  * cue. What a and b, radius and the theme mean depends on the cue; each says below. Content that adds a power
  * adds its moment here rather than raw vanilla particles.

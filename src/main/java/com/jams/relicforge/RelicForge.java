@@ -57,6 +57,7 @@ public class RelicForge {
         ModLootModifiers.LOOT_MODIFIERS.register(modBus);
         ModLootModifiers.LOOT_FUNCTIONS.register(modBus);
         ModParticles.PARTICLES.register(modBus);
+        com.jams.relicforge.registry.ModSounds.SOUNDS.register(modBus); // rf252: the forms' sounds
         ModAttributes.ATTRIBUTES.register(modBus);
         com.jams.relicforge.registry.ModEffects.EFFECTS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);

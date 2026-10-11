@@ -243,7 +243,7 @@ Every effect is built from three layers, all derived on the client from the reli
   the vanilla Particles option. New client setting `screenEffects` (0 to 2) scales shake and flashes.
 - Relic item icons are tinted with the relic's own procedural primary colour.
 - Not yet: distortion shaders (would need Veil), procedurally generated item textures.
-- Power cues (rf252): every power that used to fall back on a vanilla particle or sound has its own cue
+- Power cues (rf253): every power that used to fall back on a vanilla particle or sound has its own cue
   (`PowerCue`, one `VfxPacket.Kind.CUE`, drawn by `PowerCueVfx` in the relic's colours): taunt, pacify, tame,
   reveal, scry, images, shapes, mends, undying, revive, bound summons, item works, sky calls, resources
   (gain, spend, full, overheat, venting), held casts, kit steps, aim marks, rule procs, refunds and data boons.
@@ -956,7 +956,7 @@ crits, kills and stacks (not on being struck, blocking and the rest, which are r
 form it is made like (its item, model, handling and the delivery it needs), `"trick"` gives a melee weapon another
 weapon's trick (flurry, cleave, shockwave, combo, backstab, rift, draw_cut, thrust, reap, crush, brace or none), and
 damage, speed, reach, share, lifetime and charges set its own numbers (growing with rarity at most). A form the mod
-doesn't know by id must have one. Triggers as data (rf241, core.role.TriggerSpec): a trigger entry may carry a `"settings"` block saying what sets its
+doesn't know by id must have one. rf252: it may also name its own `"model"` (an item model under `item/conjured_form/`; by default `relicforge:item/conjured_form/<id>`), `"sound"` (played when its trick goes off, it is thrown or it springs) and, thrown, `"spin"` (none, tumble or flat); a trap may take a trick of its own (hobble or jaws), and kusarigama and sai bring two new weapon tricks (hook, pin). Triggers as data (rf241, core.role.TriggerSpec): a trigger entry may carry a `"settings"` block saying what sets its
 reactive relic off: `"on"` a happening (struck, low_health, kill, block, landing, sprint_start, element_hit, hit for
 your own melee blows, interval for a pulse), `"aim"` (source, self, ahead or victim), `"cooldown"` in seconds,
 `"health"`, `"fall"` or `"every"` for the happenings that take a number, and an `"if"` of rule conditions (chance,
