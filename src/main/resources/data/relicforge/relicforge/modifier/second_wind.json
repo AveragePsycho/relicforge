@@ -1,5 +1,5 @@
 {
-  "order": 282,
+  "order": 315,
   "weight": 3,
   "min_rarity": "uncommon",
   "requires_any": ["damage"],
@@ -12,7 +12,7 @@
           "type": "heal",
           "share": {"base": 0.35, "per_tier": 0.05},
           "target": "self",
-          "cue": "bloom"
+          "cue": "life"
         }
       ]
     }

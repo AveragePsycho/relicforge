@@ -237,7 +237,7 @@
         "minecraft:warden"
       ],
       "affinity": [
-        "element:force",
+        "element:sound",
         "cone",
         "blind"
       ]
@@ -266,8 +266,8 @@
         "minecraft:phantom"
       ],
       "affinity": [
-        "element:psychic",
-        "phase",
+        "element:wind",
+        "knockback",
         "nocturne"
       ]
     },
@@ -282,15 +282,6 @@
     },
     {
       "entities": [
-        "minecraft:piglin_brute"
-      ],
-      "affinity": [
-        "element:blood",
-        "touch"
-      ]
-    },
-    {
-      "entities": [
         "minecraft:vindicator"
       ],
       "affinity": [
@@ -298,6 +289,15 @@
         "touch",
         "duellist",
         "bloodletting"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:piglin_brute"
+      ],
+      "affinity": [
+        "element:metal",
+        "touch"
       ]
     },
     {

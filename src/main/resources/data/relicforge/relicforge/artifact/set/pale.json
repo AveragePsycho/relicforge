@@ -16,7 +16,7 @@
           "when": "hit",
           "if": {"world": "night"},
           "do": [
-            {"type": "damage", "share": 0.4, "cue": "night"}
+            {"type": "damage", "share": 0.4, "cue": "moon"}
           ]
         }
       ]

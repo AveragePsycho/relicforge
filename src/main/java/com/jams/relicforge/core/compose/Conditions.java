@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
  *       {@code y_below} / {@code y_above}: the caster's height</li>
  *   <li>{@code resource_above} / {@code resource_below} (rf238): what the caster holds of data resources,
  *       {@code {"rage": 50}} (core.resource.ResourceRules); every one named must hold</li>
- *   <li>{@code foes_within} (rf254): a foe of the caster's (a monster, or anything hunting them) within this many
+ *   <li>{@code foes_within} (rf257): a foe of the caster's (a monster, or anything hunting them) within this many
  *       blocks; allies, pets and peaceful animals don't count</li>
  * </ul>
  *
@@ -113,7 +113,7 @@ public final class Conditions {
         /** The caster's height (NaN when unknown). */
         double y();
 
-        /** Whether a foe of the caster's is within {@code radius} blocks (rf254). */
+        /** Whether a foe of the caster's is within {@code radius} blocks (rf257). */
         default boolean foesWithin(double radius) {
             return false;
         }
@@ -237,7 +237,7 @@ public final class Conditions {
                     if (!known && !id) return "unknown word \"" + w + "\" for \"" + k + "\"";
                 }
             } else if (Scaling.scaled(v)) {
-                // rf254: a number that grows ({"base": 0.2, "per_tier": 0.05}), worked out where the rule is.
+                // rf257: a number that grows ({"base": 0.2, "per_tier": 0.05}), worked out where the rule is.
                 String p = Scaling.problem(EffectSpec.of("if", k, v));
                 if (p != null) return p;
             } else if (!(v instanceof Number)) {

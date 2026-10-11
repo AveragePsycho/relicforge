@@ -3,7 +3,9 @@ package com.jams.relicforge.effect;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.Casters;
+import com.jams.relicforge.cast.RelicLook;
 import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.Primitives;
 import com.jams.relicforge.support.Allies;
@@ -68,6 +70,8 @@ public final class Summons {
 
     /** Marks a summon on the entity itself, so one met after a restart is known and sent away. */
     static final String TAG = "RelicforgeSummon";
+    /** Marks lightning a relic called down (rf254): it strikes no player the caster may not harm, and none of their allies. */
+    static final String BOLT = "RelicforgeBolt";
     /** Marks a summoned thing that isn't a creature (it fades on its own clock, kept in memory only). */
     static final String THING = "RelicforgeSummonedThing";
     static final int MAX_COUNT = 6, MAX_SECONDS = 300;
@@ -76,7 +80,7 @@ public final class Summons {
     /** Monsters this close that are after the caster turn on a taunting summon. */
     static final double TAUNT_RANGE = 16;
 
-    private record Summon(UUID owner, long until) {}
+    private record Summon(UUID owner, long until, RelicLook look) {}
 
     private static final Map<UUID, Summon> SUMMONS = new HashMap<>();
     private static final Map<UUID, Deque<UUID>> BY_OWNER = new HashMap<>();
@@ -128,6 +132,7 @@ public final class Summons {
             made.moveTo(stand.x, stand.y, stand.z, caster.getYRot() + (float) Math.toDegrees(a), 0);
             if (made instanceof LightningBolt bolt) {
                 if (ctx.player() != null) bolt.setCause(ctx.player());
+                bolt.getPersistentData().putBoolean(BOLT, true); // rf254: it spares whoever the caster may not harm
             } else if (made instanceof Mob mob) {
                 mob.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(stand)), MobSpawnType.MOB_SUMMONED, null, null);
             }
@@ -166,7 +171,7 @@ public final class Summons {
     private static void bind(CastContext ctx, LivingEntity summon, int life, boolean taunt) {
         LivingEntity owner = ctx.caster();
         long until = ctx.level().getGameTime() + life;
-        SUMMONS.put(summon.getUUID(), new Summon(owner.getUUID(), until));
+        SUMMONS.put(summon.getUUID(), new Summon(owner.getUUID(), until, RelicLook.of(ctx.genome())));
         CompoundTag tag = new CompoundTag();
         tag.putUUID("Owner", owner.getUUID());
         tag.putLong("Until", until);
@@ -199,13 +204,26 @@ public final class Summons {
         if (mob.getTarget() != null && (mob.getTarget() == owner || Allies.of(owner, mob.getTarget()))) mob.setTarget(null);
     }
 
-    /** Fades a summon out: a puff of the relic's colour, no body left behind. */
+    /**
+     * rf254: a relic's lightning (thunderhead, lightning rod, the tempest, a day of reckoning) never strikes a player the
+     * caster may not harm (PvP off, the same team) or one of the caster's allies; the caster themselves it may.
+     */
+    @SubscribeEvent
+    public static void struck(net.minecraftforge.event.entity.EntityStruckByLightningEvent event) {
+        LightningBolt bolt = event.getLightning();
+        if (!bolt.getPersistentData().getBoolean(BOLT) || !(event.getEntity() instanceof LivingEntity victim)) return;
+        net.minecraft.server.level.ServerPlayer by = bolt.getCause();
+        if (by == null || victim == by) return;
+        if (!Allies.foe(by, victim) || serves(victim, by)) event.setCanceled(true);
+    }
+
+    /** Fades a summon out (rf256): it comes apart into soul-light in the relic's colours, no body left behind. */
     static void fade(LivingEntity e) {
         if (e.isRemoved()) return;
         if (e.level() instanceof ServerLevel level) {
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(),
-                    12, e.getBbWidth() / 2, e.getBbHeight() / 3, e.getBbWidth() / 2, 0.02);
-            RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.NEUTRAL, 0.6f, 1.3f);
+            Summon s = SUMMONS.get(e.getUUID());
+            RelicLook look = s != null ? s.look : new RelicLook(0, 0, "", List.of());
+            Visuals.cue(level, look, PowerCue.SUMMON_FADE, e.position(), e.position(), e.getBbHeight(), 0);
         }
         e.discard();
     }
@@ -242,7 +260,7 @@ public final class Summons {
 
         private LivingEntity pick(LivingEntity o) {
             for (LivingEntity c : new LivingEntity[]{o.getLastHurtByMob(), o.getLastHurtMob(), o instanceof Mob m ? m.getTarget() : null}) {
-                if (c != null && c != mob && c.isAlive() && !Allies.of(o, c) && !serves(c, o) && c.distanceToSqr(mob) < FAR * FAR) return c;
+                if (c != null && c != mob && c.isAlive() && !Allies.of(o, c) && Allies.pvp(o, c) && !serves(c, o) && c.distanceToSqr(mob) < FAR * FAR) return c;
             }
             // Otherwise, monsters close by that are after the owner (or after this summon).
             List<Mob> near = mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(10),
@@ -327,9 +345,14 @@ public final class Summons {
             long now = level.getGameTime();
             for (Map.Entry<UUID, Summon> s : SUMMONS.entrySet()) {
                 if (!(level.getEntity(s.getKey()) instanceof LivingEntity e)) continue;
-                if (now >= s.getValue().until || owner(level, s.getValue().owner) == null) {
+                LivingEntity owner = owner(level, s.getValue().owner);
+                if (now >= s.getValue().until || owner == null) {
                     fade(e);
                     gone.add(s.getKey());
+                } else {
+                    // rf256: its binding shows (soul-fire at its feet, a thread to its owner) and it flickers as its time runs out.
+                    Visuals.cue(level, s.getValue().look, PowerCue.SUMMON_BOUND, e.position(), owner.getBoundingBox().getCenter(),
+                            e.getBbHeight(), (int) Math.min(100, s.getValue().until - now));
                 }
             }
         }

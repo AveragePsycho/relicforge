@@ -4,6 +4,7 @@ import com.jams.relicforge.core.cast.DeliverySpec;
 import com.jams.relicforge.core.cast.ProjectileSpec.Tweak;
 import com.jams.relicforge.core.conjure.FormSpec;
 import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.element.ElementSpec;
 import com.jams.relicforge.core.compose.ProfileModifier;
 import com.jams.relicforge.core.resource.ResourceSpec;
 import com.jams.relicforge.core.compose.MotifRule;
@@ -244,12 +245,12 @@ public final class DefaultAxisPool {
         modifier(pool, "spacious", 6, none(), tags("realm"));
         modifier(pool, "mass_grave", 6, none(), tags("summon"));
         // rf243: modifiers written as data carry rules like a motif's (on cast, hit, crit, kill and stacks).
-        // rf254: their numbers grow with rarity, and each shows its own cue (core.compose.ProcCues).
+        // rf257: their numbers grow with rarity, and some name the look of their flash ("cue", core.visual.ProcTheme).
         ruleModifier(pool, "smouldering", 4, tags("damage"), MotifRule.of("hit", Map.of("chance", grow("base", 0.25, "per_tier", 0.03)),
-                fx("ignite", "seconds", grow("base", 3, "per_tier", 0.5), "cue", "ember")));
+                fx("ignite", "seconds", grow("base", 3, "per_tier", 0.5), "cue", "fire")));
         ruleModifier(pool, "thrifty", 4, none(), MotifRule.of("kill", Map.of(), fx("refund", "share", grow("base", 0.3, "per_tier", 0.05))));
         ruleModifier(pool, "staggering", 3, tags("damage"), MotifRule.of("crit", Map.of(),
-                fx("stun", "seconds", grow("base", 1, "per_tier", 0.25), "cue", "spark")));
+                fx("stun", "seconds", grow("base", 1, "per_tier", 0.25), "cue", "stagger")));
 
         // --- Elements ---------------------------------------------------------------------
         element(pool, "water", "Pressurised", "Tidal", "Drenching");
@@ -530,9 +531,9 @@ public final class DefaultAxisPool {
                 "cooldown", 2.5), "Fan", "Wave", "Breath");
         shaped(pool, "forking_chain", 4, Rarity.RARE, tags("projectile", "multi"), DeliverySpec.of("chain", "", "hop", 10,
                 "targets", grow("base", 2, "per_tier", 1), "cost", 1.4), "Cascade", "Fork", "Tempest");
-        shaped(pool, "cataclysm", 4, Rarity.RARE, tags("ground", "area"), DeliverySpec.of("area", "eruption", "range", 24,
+        shaped(pool, "cataclysm", 4, Rarity.RARE, tags("ground", "area"), DeliverySpec.of("area", "cataclysm", "range", 24,
                 "radius", grow("base", 4, "per_tier", 0.75), "cooldown", 8, "cost", 1.5), "Cataclysm", "Quake", "Rupture");
-        shaped(pool, "cleave", 5, Rarity.UNCOMMON, tags("area"), DeliverySpec.of("arc", "", "angle", 220, "radius", 4.5),
+        shaped(pool, "cleave", 5, Rarity.UNCOMMON, tags("area"), DeliverySpec.of("arc", "swing", "angle", 220, "radius", 4.5),
                 "Cleave", "Reap", "Swath");
 
         // --- rf203: rules that ask about the target and the world (core.compose.Conditions) ---------
@@ -600,16 +601,19 @@ public final class DefaultAxisPool {
         composed(pool, "homeward", 3, tags("mobility"), none(), tags("toggle", "channel", "realm"),
                 fx("recall", "seconds", 30, "target", "self"));
 
-        // --- rf206: an element written as data (core.element.ElementBook) -----------------------------
-        // Wind moves like force (its leanings, rites, wings and calamities are force's) but has its own colour,
-        // particles, sounds and marks. A datapack adds an element the same way. Off by default (Jams, 2026-10-10):
-        // weight 0, so it never rolls until a pack gives it a weight.
-        element(pool, "wind", "Gusting", "Windswept", "Squalling");
-        AxisEntry wind = pool.require(AxisType.ELEMENT, "wind");
-        pool.replace(new AxisEntry(wind.id(), wind.axis(), 0, wind.minRarity(), wind.provides(), wind.requiresAny(), wind.excludes(),
-                wind.words()).withElement(new com.jams.relicforge.core.element.ElementSpec("force", "Wind",
-                0xCFEFE6, "", "minecraft:cloud", com.jams.relicforge.core.element.ElementSpec.roles("body", "wisp", "debris", "puff", "accent", "twinkle", "decal", "ripple"),
-                "minecraft:entity.phantom.flap", "minecraft:entity.player.attack.sweep", "Gusting", "Windburn", List.of())));
+        // --- rf206: elements written as data (core.element.ElementBook) ------------------------------
+        // A data element moves like its like (its leanings, rites, wings and calamities are its like's) but has its own
+        // colour, particles, sounds and marks. A datapack adds an element the same way.
+        // rf255: wind for real (Jams turned it off in rf207 while it was force in a new coat), and four more. Each has its
+        // own damage type, a hit (what its strikes do besides hurt, then the creature is spared a few seconds) with its own
+        // cue, and most a rider (what a passive relic of it keeps up on you). They roll a little rarer than the thirteen.
+        // Sound, metal, radiance and shadow are at the end of the pool (rf255).
+        dataElement(pool, "wind", 6, new ElementSpec("force", "Wind", 0xCFEFE6, "gale", "minecraft:cloud",
+                        ElementSpec.roles("body", "wisp", "debris", "puff", "accent", "twinkle", "decal", "ripple"),
+                        "minecraft:entity.phantom.flap", "minecraft:entity.player.attack.sweep", "Gusting", "Windburn", List.of())
+                        .with(new ElementSpec.Hit(List.of(fx("launch", "strength", 0.6)), 4, "gust"),
+                                List.of(fx("mob_effect", "effect", "minecraft:jump_boost", "amplifier", 0, "target", "self"))),
+                "Gusting", "Windswept", "Squalling");
 
         // --- rf209: damage rules and links (core.compose.DamageRules) ------------------------------
         // Resistances, immunities and weaknesses by kind of damage...
@@ -776,6 +780,108 @@ public final class DefaultAxisPool {
         rule(pool, "wrathful", 3, tags("damage"), none(), new String[]{"of Wrath", "of the Red Mist"},
                 MotifRule.of("hit", Map.of("resource_above", Map.of("rage", 50)), fx("hit_power", "multiplier", grow("base", 1.3, "per_level", 0.004, "max", 1.55))));
 
+        // --- rf254: more powers from the world, damage, sky and item primitives, and the conditions nothing asked yet ---
+        // Calling up help: a swarm round you, or a golem that draws the fight where it lands...
+        p(pool, "vex_swarm", 2, Rarity.RARE, tags("summon", "exotic"),
+                fx("summon", "entity", "minecraft:vex", "count", grow("base", 2, "per_tier", 0.5, "max", 4), "seconds", 15, "target", "self"));
+        landed(pool, "iron_sentinel", 1, Rarity.RARE, tags("summon", "defense"),
+                fx("summon", "entity", "minecraft:iron_golem", "count", 1, "seconds", 25, "target", "point", "taunt", true));
+        // ...the ground itself: a pillar that throws, a wall across the way, a dome over your head...
+        landed(pool, "earthen_pillar", 3, Rarity.UNCOMMON, tags("control", "earthwork"),
+                fx("launch", "strength", 1.3),
+                fx("set_block", "block", "element", "shape", "pillar", "height", 3, "seconds", 6, "target", "point"));
+        landed(pool, "bulwark_wall", 3, Rarity.UNCOMMON, tags("defense", "earthwork"),
+                fx("set_block", "block", "element", "shape", "wall", "width", grow("base", 5, "per_tier", 1, "max", 9), "height", 3,
+                        "seconds", 8, "target", "point"));
+        p(pool, "dome_of_stone", 2, Rarity.RARE, tags("defense", "earthwork"),
+                fx("set_block", "block", "element", "shape", "dome", "radius", 3, "seconds", 6, "target", "self"));
+        // ...going where the shot went...
+        pool.add(new AxisEntry("blink_bolt", AxisType.PAYLOAD, 3, Rarity.UNCOMMON, tags("mobility"), tags("projectile", "missile"),
+                tags("area", "zone", "centered", "self_only", "multi", "toggle", "channel", "chain"), List.of(),
+                List.of(fx("teleport", "to", "point")), List.of(), ""));
+        // ...bodies made stronger, quicker or heavier...
+        p(pool, "titans_grip", 3, Rarity.UNCOMMON, tags("buff", "damage"),
+                fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", grow("base", 0.2, "per_tier", 0.05), "operation",
+                        "multiply_total", "seconds", 12, "target", "self"),
+                fx("attribute", "attribute", "minecraft:generic.attack_knockback", "amount", 1, "seconds", 12, "target", "self"));
+        p(pool, "swift_hands", 3, Rarity.COMMON, tags("buff"),
+                fx("attribute", "attribute", "minecraft:generic.attack_speed", "amount", grow("base", 0.3, "per_tier", 0.05), "operation",
+                        "multiply_total", "seconds", 12, "target", "self"));
+        p(pool, "leaden", 3, Rarity.COMMON, tags("control", "debuff"), tags("self_only"),
+                fx("attribute", "attribute", "minecraft:generic.movement_speed", "amount", -0.35, "operation", "multiply_total", "seconds", 6),
+                fx("attribute", "attribute", "forge:entity_gravity", "amount", 1.0, "operation", "multiply_total", "seconds", 6));
+        // ...and a stone you can always find your way back to: sneak-cast to set it, sneak-cast again to go home.
+        p(pool, "waystone", 3, Rarity.UNCOMMON, tags("mobility", "utility"), none(),
+                fx("recall", "seconds", 120, "target", "self", "input", "sneak"));
+
+        // Damage turned aside: falls, lightning drawn to the foe, witchcraft, everything at once...
+        p(pool, "featherfall", 3, Rarity.COMMON, tags("buff", "defense", "mobility"),
+                fx("resist", "damage", List.of("fall"), "share", 1.0, "seconds", grow("base", 20, "per_tier", 5), "target", "self"));
+        p(pool, "lightning_rod", 2, Rarity.RARE, tags("damage", "exotic"), tags("self_only"),
+                fx("resist", "damage", List.of("lightning"), "share", 1.0, "seconds", 6, "target", "self"),
+                fx("summon", "entity", "minecraft:lightning_bolt", "count", 1));
+        p(pool, "witchward", 3, Rarity.UNCOMMON, tags("support", "defense"),
+                fx("resist", "damage", List.of("magic", "wither"), "share", grow("base", 0.5, "per_tier", 0.1, "max", 0.8), "seconds", 12,
+                        "target", "allies"));
+        p(pool, "hex_of_ruin", 2, Rarity.RARE, tags("debuff", "exotic"), tags("self_only"),
+                fx("resist", "damage", List.of("any"), "share", grow("base", -0.2, "per_tier", -0.05, "min", -0.4), "seconds", 8));
+        // ...and taking it on yourself: a martyr's guard, or a blood oath that sends your wounds on.
+        p(pool, "martyr", 2, Rarity.RARE, tags("support", "defense"),
+                fx("guard", "share", 0.8, "seconds", 12, "target", "allies"),
+                fx("resist", "damage", List.of("any"), "share", 0.25, "seconds", 12, "target", "self"));
+        p(pool, "blood_oath", 2, Rarity.RARE, tags("debuff", "exotic"), tags("self_only"),
+                fx("self_damage", "share", 0.08),
+                fx("link", "mode", "split", "share", 0.6, "seconds", 12));
+
+        // The sky, as a sneak move or an aimed strike, so every other cast is still a cast: the moon called up...
+        skyMove(pool, "moonrise", 2, tags("utility"),
+                fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 30, "amplifier", 0, "target", "self", "input", "tap"),
+                fx("time", "to", "dusk", "target", "self", "input", "sneak"));
+        // ...or a storm brought down on the spot you marked.
+        skyMove(pool, "day_of_reckoning", 1, tags("damage"),
+                fx("aim", "range", 48, "window", 6),
+                fx("weather", "to", "thunder", "seconds", 90, "target", "self"),
+                fx("summon", "entity", "minecraft:lightning_bolt", "count", 3, "target", "point"));
+
+        // Items: luck, an edge, frost underfoot, and lead to gold.
+        items(pool, "fortunes_favour", 2, Rarity.RARE, tags("buff", "utility"),
+                fx("enchant", "enchantment", "minecraft:looting", "level", 2, "seconds", 30, "target", "self"));
+        items(pool, "keen_edge", 3, Rarity.UNCOMMON, tags("buff", "damage"),
+                fx("enchant", "enchantment", "minecraft:sharpness", "level", grow("base", 2, "per_tier", 0.5, "max", 4), "seconds", 20,
+                        "target", "self"));
+        items(pool, "frost_stride", 3, Rarity.UNCOMMON, tags("buff", "mobility"),
+                fx("enchant", "enchantment", "minecraft:frost_walker", "level", 2, "seconds", 30, "slot", "armor", "target", "self"));
+        items(pool, "philosophers_stone", 1, Rarity.RARE, tags("exotic", "utility"),
+                fx("transmute", "radius", 3, "hand", true, "target", "self", "into", ordered(
+                        "minecraft:iron_nugget", "minecraft:gold_nugget", "minecraft:raw_iron", "minecraft:raw_gold",
+                        "minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:cobblestone", "minecraft:stone",
+                        "minecraft:rotten_flesh", "minecraft:leather")));
+
+        // Motifs that ask what nothing asked yet: depth, dimension, biome, the moon, stacks, your own state, a bounty, a storm.
+        rule(pool, "underdark", 3, none(), none(), new String[]{"of the Underdark", "of the Depths"},
+                MotifRule.of("cast", Map.of("y_below", 0), fx("power", "multiplier", 1.35)));
+        rule(pool, "inferno", 2, none(), none(), new String[]{"of the Inferno", "of Brimstone"},
+                MotifRule.of("cast", Map.of("dimension", "minecraft:the_nether"), fx("power", "multiplier", 1.3)));
+        rule(pool, "outer_dark", 2, none(), none(), new String[]{"of the Void", "of the Outer Dark"},
+                MotifRule.of("cast", Map.of("dimension", "minecraft:the_end"), fx("power", "multiplier", 1.4)));
+        rule(pool, "dunes", 3, none(), none(), new String[]{"of the Dunes", "of the Sands"},
+                MotifRule.of("cast", Map.of("biome", List.of("minecraft:desert", "#minecraft:is_badlands")), fx("power", "multiplier", 1.35)));
+        rule(pool, "tundra", 3, none(), none(), new String[]{"of the Tundra", "of the Frost"},
+                MotifRule.of("cast", Map.of("biome", "#forge:is_snowy"), fx("power", "multiplier", 1.35)));
+        rule(pool, "hunters_moon", 3, tags("damage"), none(), new String[]{"of the Hunter's Moon", "of the Harvest Moon"},
+                MotifRule.of("hit", ordered("world", "full_moon", "target", "monster"), fx("hit_power", "multiplier", 1.6)));
+        rule(pool, "unravelling", 3, tags("stacks"), none(), new String[]{"of Unravelling", "of the Fraying"},
+                MotifRule.of("hit", Map.of("target_stacks", 3), fx("hit_power", "multiplier", 1.5)));
+        rule(pool, "adrenal", 3, none(), none(), new String[]{"of Adrenaline", "of the Racing Heart"},
+                MotifRule.of("cast", Map.of("self_effect", List.of("minecraft:poison", "minecraft:wither", "minecraft:weakness",
+                        "minecraft:slowness", "minecraft:hunger")), fx("power", "multiplier", 1.4)));
+        rule(pool, "vigour", 3, none(), none(), new String[]{"of Vigour", "of the Hale"},
+                MotifRule.of("cast", Map.of("health_above", 0.9), fx("power", "multiplier", 1.25)));
+        rule(pool, "bounty", 2, tags("damage"), tags("toggle", "channel"), new String[]{"of Bounties", "of the Reward"},
+                MotifRule.of("kill", ordered("target", List.of("monster", "illager"), "chance", 0.15),
+                        fx("give", "item", "minecraft:emerald", "count", 1, "target", "self")));
+        rule(pool, "tempest", 2, tags("damage"), tags("toggle", "channel", "area", "zone", "aura"), new String[]{"of the Tempest", "of Thunderheads"},
+                MotifRule.of("hit", ordered("world", "thunder", "chance", 0.25), fx("summon", "entity", "minecraft:lightning_bolt", "count", 1)));
         // --- rf252: new forms written as data, each with its own model, sound and (some) trick ---------------------
         // The hatchet flies end over end and glances off what it hits to the next one.
         shot(pool, AxisType.FORM, "hatchet", Tweak.sets("look", "spear", "speed", 1.9, "gravity", 0.03, "bounces", 1, "bounciness", 0.6));
@@ -808,7 +914,38 @@ public final class DefaultAxisPool {
                 grow("base", 5, "per_tier", 0.75), "share", 0.5, "lifetime", 60).looking("", "relicforge:form.minefield", ""),
                 "Minefield", "Mines", "Charges");
 
-        // --- rf254: the player-side pass (relic-powers/player-side-plan.md, package 10) -------------------------
+        // --- rf255: four more elements written as data, beside wind (above) ---------------------------
+        // Sound: a blast you feel in your teeth. Its hits daze for a moment.
+        dataElement(pool, "sound", 5, new ElementSpec("psychic", "Sound", 0xF0DC9A, "sonic", "minecraft:note",
+                        ElementSpec.roles("body", "ripple", "debris", "spark", "accent", "twinkle", "decal", "ripple"),
+                        "minecraft:entity.warden.sonic_charge", "minecraft:block.bell.use", "Resounding", "Ringing", List.of())
+                        .with(new ElementSpec.Hit(List.of(fx("stun", "seconds", 0.75)), 6, "peal"),
+                                List.of(fx("resist", "damage", List.of("explosion", "sonic"), "share", 0.25, "target", "self"))),
+                "Resounding", "Thunderous", "Keening");
+        // Metal: shrapnel and edges. Its hits strip armour.
+        dataElement(pool, "metal", 5, new ElementSpec("earth", "Metal", 0xA9B3BD, "rending", "minecraft:crit",
+                        ElementSpec.roles("body", "shard", "debris", "shard", "accent", "spark", "decal", "crack"),
+                        "minecraft:item.armor.equip_iron", "minecraft:block.anvil.place", "Riven", "Shrapnel", List.of())
+                        .with(new ElementSpec.Hit(List.of(fx("shred", "seconds", 4, "amplifier", 0)), 5, "shrapnel"),
+                                List.of(fx("attribute", "attribute", "minecraft:generic.armor", "amount", 2, "target", "self"))),
+                "Ironclad", "Riveted", "Bladed");
+        // Radiance: holy light. Its hits leave what they strike shining (seen through walls) and open to the next blow.
+        dataElement(pool, "radiance", 5, new ElementSpec("fire", "Radiance", 0xFFF3B0, "radiant", "minecraft:end_rod",
+                        ElementSpec.roles("body", "twinkle", "debris", "spark", "accent", "twinkle", "decal", "ripple"),
+                        "minecraft:block.beacon.activate", "minecraft:block.respawn_anchor.charge", "Dazzling", "Glare", List.of())
+                        .with(new ElementSpec.Hit(List.of(fx("mob_effect", "effect", "minecraft:glowing", "seconds", 6),
+                                        fx("vulnerable", "seconds", 2, "amplifier", 0)), 6, "flare"),
+                                List.of(fx("mob_effect", "effect", "minecraft:night_vision", "amplifier", 0, "target", "self"))),
+                "Radiant", "Gilded", "Dawnlit");
+        // Shadow: darkness that clings. Its hits sap strength and (on a player) put out the lights. No rider: it rides as void.
+        dataElement(pool, "shadow", 5, new ElementSpec("void", "Shadow", 0x4B4266, "umbral", "minecraft:squid_ink",
+                        ElementSpec.roles("body", "puff", "debris", "puff", "accent", "rift", "decal", "ripple"),
+                        "minecraft:entity.phantom.swoop", "minecraft:block.sculk_catalyst.bloom", "Umbral", "Gloom", List.of())
+                        .with(new ElementSpec.Hit(List.of(fx("mob_effect", "effect", "minecraft:weakness", "seconds", 4),
+                                        fx("mob_effect", "effect", "minecraft:darkness", "seconds", 3)), 6, "shroud"), List.of()),
+                "Shadowed", "Duskbound", "Lightless");
+
+        // --- rf257: the player-side pass (relic-powers/player-side-plan.md, package 10) -------------------------
         // Number-change modifiers, some growing with rarity ("per_tier"): more shots for less each...
         tweaked(pool, "barrage", 3, none(), tags("projectile"), none(),
                 ProfileModifier.add("targets", 1, null), new ProfileModifier("damage", 0, 0.75, null, 0.025));
@@ -824,9 +961,9 @@ public final class DefaultAxisPool {
         // ...and a boon that holds back less of your pool, a touch weaker.
         tweaked(pool, "frugal_boon", 4, none(), tags("role:passive"), none(),
                 new ProfileModifier("reserve", 0, 0.65, null, -0.03), ProfileModifier.multiply("boon_magnitude", 0.9, null));
-        // Rule modifiers (on cast, hit, crit, kill and stacks), each with its own cue: kills that blow up...
+        // Rule modifiers (on cast, hit, crit, kill and stacks), some naming the look of their flash: kills that blow up...
         ruleModifier(pool, "chain_reacting", 3, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("kill", Map.of(),
-                fx("area", "radius", 3, "effects", List.of(fx("damage", "share", grow("base", 0.4, "per_tier", 0.1))), "cue", "surge")));
+                fx("area", "radius", 3, "effects", List.of(fx("damage", "share", grow("base", 0.4, "per_tier", 0.1))), "cue", "storm")));
         // ...blows that slow...
         ruleModifier(pool, "frostbitten", 4, Rarity.COMMON, tags("damage"), none(), MotifRule.of("hit",
                 Map.of("chance", grow("base", 0.2, "per_tier", 0.03)), fx("time_slow", "seconds", 2, "cue", "frost")));
@@ -835,26 +972,26 @@ public final class DefaultAxisPool {
                 fx("heal", "share", grow("base", 0.3, "per_tier", 0.05), "target", "self", "cue", "blood")));
         // ...afflictions that pile on...
         ruleModifier(pool, "stacking_hex", 3, Rarity.COMMON, tags("stacks"), none(), MotifRule.of("hit",
-                Map.of("chance", grow("base", 0.3, "per_tier", 0.04)), fx("add_stacks", "amount", 1, "cue", "hex")));
+                Map.of("chance", grow("base", 0.3, "per_tier", 0.04)), fx("add_stacks", "amount", 1, "cue", "rune")));
         // ...kills that pour back into your pool...
         ruleModifier(pool, "overflow", 3, Rarity.UNCOMMON, tags("damage"), tags("physical"), MotifRule.of("kill", Map.of(),
-                fx("restore", "resource", "mana", "share", grow("base", 0.6, "per_tier", 0.1), "cue", "surge")));
+                fx("restore", "resource", "mana", "share", grow("base", 0.6, "per_tier", 0.1), "cue", "mana")));
         // ...and reap souls...
         ruleModifier(pool, "soul_harvest", 3, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("kill", Map.of(),
-                fx("gain", "resource", "souls", "amount", 1, "target", "self", "cue", "soul"),
+                fx("gain", "resource", "souls", "amount", 1, "target", "self", "cue", "void"),
                 fx("heal", "share", 0.1, "target", "self")));
         // ...criticals that terrify, blows that open wounds...
         ruleModifier(pool, "rattling", 3, Rarity.COMMON, tags("damage"), none(), MotifRule.of("crit", Map.of(),
-                fx("fear", "seconds", grow("base", 2, "per_tier", 0.5), "cue", "rattle")));
+                fx("fear", "seconds", grow("base", 2, "per_tier", 0.5), "cue", "stagger")));
         ruleModifier(pool, "bloodletting", 3, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("hit",
                 Map.of("chance", grow("base", 0.25, "per_tier", 0.03)), fx("vulnerable", "seconds", 4, "cue", "blood")));
         // ...a kill that rallies your side, and one that brings you back from the brink.
         ruleModifier(pool, "rallying_howl", 2, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("kill", Map.of(),
                 fx("attribute", "attribute", "minecraft:generic.movement_speed", "amount", 0.15, "operation", "multiply_total",
-                        "seconds", 6, "target", "allies", "cue", "howl"),
+                        "seconds", 6, "target", "allies", "cue", "wilds"),
                 fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", 1, "seconds", 6, "target", "allies")));
         ruleModifier(pool, "second_wind", 3, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("kill", Map.of("health_below", 0.4),
-                fx("heal", "share", grow("base", 0.35, "per_tier", 0.05), "target", "self", "cue", "bloom")));
+                fx("heal", "share", grow("base", 0.35, "per_tier", 0.05), "target", "self", "cue", "life")));
 
         // Data boons: effects kept up, and interval rules. The blood of giants...
         dataBoon(pool, "giants_blood", 3, Rarity.UNCOMMON, Boons.Group.STANCE, true, null,
@@ -878,7 +1015,7 @@ public final class DefaultAxisPool {
         // ...thorns around you while a foe is close...
         dataBoon(pool, "aura_of_thorns", 2, Rarity.RARE, Boons.Group.STANCE, false, null, List.of(),
                 List.of(MotifRule.of("interval", ordered("seconds", 2.0, "foes_within", 3.0),
-                        fx("area", "radius", 3, "effects", List.of(fx("damage", "share", 0.25)), "cue", "thorn"))),
+                        fx("area", "radius", 3, "effects", List.of(fx("damage", "share", 0.25)), "cue", "wilds"))),
                 "Thorns", "Bramble");
         // ...light feet that step up blocks...
         dataBoon(pool, "fleetfoot", 4, Rarity.COMMON, Boons.Group.MOVEMENT, true, null,
@@ -890,69 +1027,60 @@ public final class DefaultAxisPool {
         dataBoon(pool, "fireborn", 3, Rarity.UNCOMMON, Boons.Group.STANCE, false, null,
                 List.of(fx("resist", "damage", List.of("fire"), "share", 0.3, "target", "self", "scales", List.of("share"))),
                 List.of(MotifRule.of("interval", ordered("seconds", 3, "self", "burning"),
-                        fx("heal", "share", 0.08, "target", "self", "scales", List.of("share"), "cue", "ember"))),
+                        fx("heal", "share", 0.08, "target", "self", "scales", List.of("share"), "cue", "fire"))),
                 "Fireborn", "Salamander");
         // ...gear that mends itself...
         dataBoon(pool, "mender", 3, Rarity.UNCOMMON, Boons.Group.WORK, false, null, List.of(),
                 List.of(MotifRule.of("interval", Map.of("seconds", 10),
-                        fx("repair", "share", 0.02, "slot", "all", "target", "self", "scales", List.of("share"), "cue", "gold"))),
+                        fx("repair", "share", 0.02, "slot", "all", "target", "self", "scales", List.of("share"), "cue", "sun"))),
                 "Mending", "Tinker");
         // ...a wolf at your side when a fight starts...
         dataBoon(pool, "beastfriend", 2, Rarity.RARE, Boons.Group.STANCE, false, null, List.of(),
                 List.of(MotifRule.of("interval", ordered("seconds", 30.0, "foes_within", 12.0),
-                        fx("summon", "entity", "minecraft:wolf", "count", 1, "seconds", 30, "target", "self", "cue", "howl"))),
+                        fx("summon", "entity", "minecraft:wolf", "count", 1, "seconds", 30, "target", "self", "cue", "wilds"))),
                 "Beastfriend", "Packleader");
         // ...an eye that sees monsters through walls...
         dataBoon(pool, "third_eye", 2, Rarity.RARE, Boons.Group.SENSES, false, null, List.of(),
                 List.of(MotifRule.of("interval", Map.of("seconds", 20),
-                        fx("reveal", "what", "monsters", "radius", 20, "seconds", 8, "target", "self", "scales", List.of("radius"), "cue", "watch"))),
+                        fx("reveal", "what", "monsters", "radius", 20, "seconds", 8, "target", "self", "scales", List.of("radius"), "cue", "farsight"))),
                 "Eye", "Sight");
         // ...and a bloom that heals everyone near.
         dataBoon(pool, "lifebloom", 2, Rarity.RARE, Boons.Group.STANCE, false, null, List.of(),
                 List.of(MotifRule.of("interval", Map.of("seconds", 6),
-                        fx("heal", "share", 0.05, "target", "allies", "scales", List.of("share"), "cue", "bloom"))),
+                        fx("heal", "share", 0.05, "target", "allies", "scales", List.of("share"), "cue", "life"))),
                 "Lifebloom", "Verdance");
 
-        // Triggers written as data, each with its own cue: finishing the weak...
-        dataTrigger(pool, "executioners", 4, Rarity.UNCOMMON, TriggerSpec.of("hit", "", Map.of("target_health_below", 0.3)).withCue("execute"),
+        // Triggers written as data, some naming the look of their flash: finishing the weak...
+        dataTrigger(pool, "executioners", 4, Rarity.UNCOMMON, TriggerSpec.of("hit", "", Map.of("target_health_below", 0.3)).withCue("blood"),
                 "Executioner's", "Headsman's", "Merciless");
         // ...answering when badly hurt...
         dataTrigger(pool, "desperate", 4, Rarity.UNCOMMON, TriggerSpec.of("struck", "", Map.of("health_below", 0.35)).withCue("blood"),
                 "Frantic", "Embattled", "Wounded");
         // ...a watch that fires at whatever comes close...
-        dataTrigger(pool, "overwatch", 2, Rarity.RARE, TriggerSpec.of("interval", "nearest", Map.of("foes_within", 12.0), "every", 3).withCue("watch"),
+        dataTrigger(pool, "overwatch", 2, Rarity.RARE, TriggerSpec.of("interval", "nearest", Map.of("foes_within", 12.0), "every", 3).withCue("farsight"),
                 "Watchful", "Sentinel's", "Vigilant");
         // ...in water, in the Nether, at dawn...
         dataTrigger(pool, "tidebound", 3, Rarity.COMMON, TriggerSpec.of("struck", "", Map.of("self", "in_water")).withCue("tide"),
                 "Undertow", "Tidebound", "Tidecaller's");
         dataTrigger(pool, "infernal", 3, Rarity.UNCOMMON, TriggerSpec.of("struck", "", Map.of("dimension", "minecraft:the_nether")).withCue("inferno"),
                 "Infernal", "Hellborn", "Brimstone");
-        dataTrigger(pool, "dawnbound", 3, Rarity.COMMON, TriggerSpec.of("struck", "", Map.of("world", List.of("dawn", "day"))).withCue("dawn"),
+        dataTrigger(pool, "dawnbound", 3, Rarity.COMMON, TriggerSpec.of("struck", "", Map.of("world", List.of("dawn", "day"))).withCue("sun"),
                 "Dawnbound", "Sunlit", "Daybreak");
         // ...close kills and close duels...
-        dataTrigger(pool, "reapers", 4, Rarity.COMMON, TriggerSpec.of("kill", "", Map.of("distance_below", 4.0), "cooldown", 1.5).withCue("reap"),
+        dataTrigger(pool, "reapers", 4, Rarity.COMMON, TriggerSpec.of("kill", "", Map.of("distance_below", 4.0), "cooldown", 1.5).withCue("void"),
                 "Reaper's", "Harvesting", "Scything");
-        dataTrigger(pool, "duellist", 4, Rarity.COMMON, TriggerSpec.of("hit", "", ordered("distance_below", 3.0, "target_health_above", 0.5)).withCue("duel"),
+        dataTrigger(pool, "duellist", 4, Rarity.COMMON, TriggerSpec.of("hit", "", ordered("distance_below", 3.0, "target_health_above", 0.5)).withCue("point_blank"),
                 "Duellist's", "Swordsman's", "Fencing");
         // ...a dodge that leaves something behind...
-        dataTrigger(pool, "substitution", 3, Rarity.UNCOMMON, TriggerSpec.of("dodge", "self", Map.of()).withCue("vanish"),
+        dataTrigger(pool, "substitution", 3, Rarity.UNCOMMON, TriggerSpec.of("dodge", "self", Map.of()).withCue("shadow"),
                 "Evasive", "Slipping", "Shadowstep");
         // ...and a last breath, once in a long while.
-        dataTrigger(pool, "last_breath", 1, Rarity.RARE, TriggerSpec.of("low_health", "self", Map.of(), "health", 0.15, "cooldown", 120).withCue("last_breath"),
+        dataTrigger(pool, "last_breath", 1, Rarity.RARE, TriggerSpec.of("low_health", "self", Map.of(), "health", 0.15, "cooldown", 120).withCue("life"),
                 "Undying", "Last-Breath", "Defiant");
-        // Earlier data triggers get cues of their own too.
-        cued(pool, "nocturnal", "night");
-        cued(pool, "cratering", "crater");
         return pool;
     }
 
-    /** rf254: a data trigger already in the pool, with a themed cue over its flash. */
-    private static void cued(AxisPool p, String id, String cue) {
-        AxisEntry e = p.require(AxisType.TRIGGER, id);
-        p.replace(e.withTrigger(e.trigger().withCue(cue)));
-    }
-
-    /** rf254: a rule modifier that can be gated by rarity and excludes. */
+    /** rf257: a rule modifier that can be gated by rarity and excludes. */
     private static void ruleModifier(AxisPool p, String id, int w, Rarity min, Set<String> requiresAny, Set<String> excludes, MotifRule... rules) {
         p.add(new AxisEntry(id, AxisType.MODIFIER, w, min, none(), requiresAny, excludes, List.of(), List.of(), List.of(rules), ""));
     }
@@ -982,6 +1110,24 @@ public final class DefaultAxisPool {
     private static void items(AxisPool p, String id, int w, Rarity min, Set<String> provides, EffectSpec effect) {
         p.add(new AxisEntry(id, AxisType.PAYLOAD, w, min, provides, none(), tags("toggle", "channel"), List.of(),
                 List.of(effect), List.of(), ""));
+    }
+
+    /**
+     * A payload that lands where the power did (rf254): only from deliveries that land somewhere, never from the
+     * caster outward, a pulse or a toggle.
+     */
+    private static void landed(AxisPool p, String id, int w, Rarity min, Set<String> provides, EffectSpec... effects) {
+        p.add(new AxisEntry(id, AxisType.PAYLOAD, w, min, provides, tags("area", "zone", "projectile", "missile", "ground"),
+                tags("self_only", "centered", "toggle", "channel"), List.of(), List.of(effects), List.of(), ""));
+    }
+
+    /** A sky payload whose sky only comes on a sneak move or an aimed press (rf254): Rare, never from a pulse. */
+    private static void skyMove(AxisPool p, String id, int w, Set<String> more, EffectSpec... effects) {
+        Set<String> provides = new java.util.HashSet<>(more);
+        provides.add("sky");
+        provides.add("exotic");
+        p.add(new AxisEntry(id, AxisType.PAYLOAD, w, Rarity.RARE, provides, none(), tags("toggle", "channel"), List.of(),
+                List.of(effects), List.of(), ""));
     }
 
     /** A payload that changes the sky (rf218). */
@@ -1069,7 +1215,37 @@ public final class DefaultAxisPool {
                 .set("verdant", "fire", -3)
                 .set("verdant", "necrotic", -2)
                 .set("verdant", "corrosive", -2)
-                .set("verdant", "ice", -1);
+                .set("verdant", "ice", -1)
+                // rf255: the data elements
+                .set("wind", "lightning", 2)      // a storm
+                .set("wind", "force", 1)
+                .set("wind", "fire", 1)           // fanned flames
+                .set("wind", "ice", 1)            // a blizzard
+                .set("wind", "water", 1)
+                .set("wind", "earth", -2)
+                .set("wind", "void", -2)          // nothing to blow
+                .set("sound", "force", 2)
+                .set("sound", "lightning", 1)     // thunder
+                .set("sound", "psychic", 1)
+                .set("sound", "void", -3)         // no sound in a vacuum
+                .set("sound", "earth", -1)
+                .set("metal", "earth", 2)
+                .set("metal", "lightning", 2)     // it conducts
+                .set("metal", "fire", 1)          // the forge
+                .set("metal", "corrosive", -3)    // rust
+                .set("metal", "water", -1)
+                .set("radiance", "fire", 2)
+                .set("radiance", "lightning", 1)
+                .set("radiance", "psychic", 1)
+                .set("radiance", "void", -3)
+                .set("radiance", "necrotic", -3)
+                .set("radiance", "shadow", -3)
+                .set("shadow", "void", 2)
+                .set("shadow", "psychic", 1)
+                .set("shadow", "necrotic", 1)
+                .set("shadow", "blood", 1)
+                .set("shadow", "fire", -1)
+                .set("shadow", "lightning", -1);
     }
 
     // --- helpers ----------------------------------------------------------------------------
@@ -1198,5 +1374,11 @@ public final class DefaultAxisPool {
 
     private static void element(AxisPool p, String id, String... adjectives) {
         p.add(new AxisEntry(id, AxisType.ELEMENT, 10, Rarity.COMMON, tags("element:" + id), none(), none(), List.of(adjectives)));
+    }
+
+    /** An element written as data (rf206, rf255), at its own weight. */
+    private static void dataElement(AxisPool p, String id, int weight, ElementSpec spec, String... adjectives) {
+        p.add(new AxisEntry(id, AxisType.ELEMENT, weight, Rarity.COMMON, tags("element:" + id), none(), none(), List.of(adjectives))
+                .withElement(spec));
     }
 }

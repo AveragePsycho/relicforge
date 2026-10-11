@@ -36,7 +36,7 @@ public final class BoonVfx {
     /**
      * @param a  where (feet, or the struck spot)
      * @param b  a direction (dash, kick, glide) or a second point (thorns: the attacker; magnet: the pulled item)
-     * @param r  the boon's magnitude, or for TRIGGER the trigger's index (and its cue, core.compose.ProcCues#pack)
+     * @param r  the boon's magnitude, or for TRIGGER the trigger's index
      */
     static void play(Fx f, BoonCue cue, Vec3 a, Vec3 b, float r) {
         switch (cue) {
@@ -52,12 +52,7 @@ public final class BoonVfx {
             case EMBERS -> embers(f, a);
             case FROST -> frost(f, a);
             case LANTERN -> lantern(f, a);
-            case TRIGGER -> {
-                // rf254: the happening's index, with the trigger's own themed cue packed beside it (core.compose.ProcCues#pack).
-                trigger(f, a, com.jams.relicforge.core.compose.ProcCues.event(r));
-                int own = com.jams.relicforge.core.compose.ProcCues.cue(r);
-                if (own >= 0) ProcFx.play(f, a.add(0, 0.9, 0), a, 1.8f, own);
-            }
+            case TRIGGER -> trigger(f, a, (int) r, com.jams.relicforge.core.visual.ProcTheme.of((int) Math.round(b.x)));
         }
     }
 
@@ -191,8 +186,10 @@ public final class BoonVfx {
      * A reactive relic answering: a flash and ring on its bearer in the relic's colours, and a chime
      * whose layer tells you which trigger it was.
      */
-    private static void trigger(Fx f, Vec3 feet, int triggerIndex) {
+    private static void trigger(Fx f, Vec3 feet, int triggerIndex, com.jams.relicforge.core.visual.ProcTheme theme) {
         Vec3 chest = feet.add(0, 1.1, 0);
+        // rf256: a trigger with conditions of its own (nocturnal, a big landing...) adds their look over the flash.
+        if (theme != com.jams.relicforge.core.visual.ProcTheme.NONE) PowerCueVfx.proc(f, theme, chest, chest.add(0, 0, -1), 0.9f, true);
         WorldFx.flash(chest, 0.9f + 0.2f * f.grandeur(), f.highlight(), 6);
         WorldFx.shockwave(feet.add(0, 0.05, 0), 1.6f, f.primary(), 9);
         for (int i = 0; i < f.count(6); i++) {
@@ -224,6 +221,8 @@ public final class BoonVfx {
             case "landing" -> 0.65f;
             case "sprint_start" -> 1.5f;
             case "element_hit" -> 0.9f;
+            case "hit" -> 1.4f;
+            case "interval" -> 0.7f;
             default -> 1.0f;
         };
     }

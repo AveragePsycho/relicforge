@@ -1,5 +1,5 @@
 {
-  "order": 383,
+  "order": 420,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["boon", "boon:stance"],
@@ -14,7 +14,7 @@
           "share": 0.05,
           "target": "allies",
           "scales": ["share"],
-          "cue": "bloom"
+          "cue": "life"
         }
       ]
     }

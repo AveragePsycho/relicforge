@@ -201,10 +201,17 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         SHOT,
         /**
-         * A themed cue (rf254, core.compose.ProcCues): a where it lands (a creature's middle, or a spot), b where it came
-         * from, radius the creature's height (0 for a spot), strength the cue's index.
+         * A newer power's small moment (rf256, core.visual.PowerCue): strength is the cue plus 256 times its theme; a,
+         * b and radius as each cue says. A resource cue's seed is the resource's colour.
          */
-        PROC
+        CUE,
+        /** The world primitives' own cues (rf254): strength says which (the WORKS_* codes in cast.Visuals, with their fields). */
+        WORKS,
+        /**
+         * A data element's hit (rf255, cast.ElementHits): a the creature's feet, b (its width, its height, the cue's index in
+         * ElementBook.HIT_CUES or -1), strength its entity id; the packet's one element is the element hitting.
+         */
+        ELEMENT_HIT
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

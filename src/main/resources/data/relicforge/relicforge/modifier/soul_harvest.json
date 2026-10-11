@@ -1,5 +1,5 @@
 {
-  "order": 278,
+  "order": 311,
   "weight": 3,
   "min_rarity": "uncommon",
   "requires_any": ["damage"],
@@ -7,7 +7,7 @@
     {
       "when": "kill",
       "do": [
-        {"type": "gain", "resource": "souls", "amount": 1, "target": "self", "cue": "soul"},
+        {"type": "gain", "resource": "souls", "amount": 1, "target": "self", "cue": "void"},
         {"type": "heal", "share": 0.1, "target": "self"}
       ]
     }

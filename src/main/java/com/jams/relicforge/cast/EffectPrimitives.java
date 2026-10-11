@@ -60,6 +60,8 @@ public final class EffectPrimitives {
 
     /** Effects aimed at the creature hit (and areas around it). Damage is part of the hit itself, so skipped here. */
     public static void applyToTarget(CastContext ctx, List<EffectSpec> effects, LivingEntity target) {
+        // rf254: nothing written as data lands on a player the caster may not harm (PvP off, the same team).
+        if (!com.jams.relicforge.support.Allies.pvp(ctx.caster(), target)) return;
         for (EffectSpec e : effects) {
             String t = e.target();
             if (!t.equals("target") && !t.equals("area")) continue;
@@ -106,6 +108,11 @@ public final class EffectPrimitives {
         };
     }
 
+    /** Attributes where less is better for whoever has them (rf254): a gravity or a fall's damage cut is a boon. */
+    private static boolean lowerIsBetter(String attribute) {
+        return attribute.endsWith("entity_gravity") || attribute.endsWith("fall_damage_multiplier");
+    }
+
     /** An effect a data boon keeps up (rf213, core.role.DataBoons#held): renewed every second, so it shows nothing. */
     private static boolean held(EffectSpec e) {
         return Boolean.TRUE.equals(e.params().get(com.jams.relicforge.core.role.DataBoons.HELD_FLAG));
@@ -125,12 +132,6 @@ public final class EffectPrimitives {
         LivingEntity caster = ctx.caster();
         ServerLevel level = ctx.level();
         double power = ctx.intensity();
-        // rf254: a themed cue the data asks for, on whoever it reaches (never on a boon's quiet renewals or a pulse's every tick).
-        if (e.params().get("cue") instanceof String cue && !held(e) && (!ctx.sustained() || caster.tickCount % 20 == 0)) {
-            String t = e.target();
-            LivingEntity on = t.equals("self") || t.equals("allies") ? caster : target;
-            Visuals.proc(ctx, on, point, cue);
-        }
         switch (e.type()) {
             case "damage" -> {
                 if (target != null && target != caster) AfflictionService.damage(ctx, target, ctx.profile().damage() * e.num("share", 0) * power);
@@ -274,7 +275,13 @@ public final class EffectPrimitives {
             }
             case "area" -> {
                 double radius = e.num("radius", 3);
-                Visuals.shockwave(ctx, point, radius);
+                if (e.children().stream().anyMatch(c -> c.type().equals("taunt"))) {
+                    // rf256: a war cry (an area of taunts) roars like the martial warcry does.
+                    Visuals.art(ctx, com.jams.relicforge.network.VfxPacket.Kind.ART_ROAR, point.add(0, caster.getEyeHeight(), 0), ctx.look(), radius, 0);
+                    com.jams.relicforge.effect.RelicSounds.play(level, point.x, point.y, point.z, SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 0.9f, 1.25f);
+                } else {
+                    Visuals.shockwave(ctx, point, radius);
+                }
                 List<LivingEntity> inside = Targeting.around(ctx, point.add(0, 0.5, 0), radius);
                 for (LivingEntity r : inside) {
                     if (!r.isAlive()) continue;
@@ -361,7 +368,9 @@ public final class EffectPrimitives {
                             e.str("operation", "add"), ticks, ctx.genome().seed());
                 }
                 if (any && !held(e) && (!ctx.sustained() || caster.tickCount % 20 == 0)) {
-                    for (LivingEntity r : recipients(ctx, e, target)) Visuals.burst(ctx, r.getBoundingBox().getCenter(), 6);
+                    // rf254: the body's own cue, rising for a boon and sinking for a curse (a lowered cost or wait counts as a boon).
+                    boolean up = (e.num("amount", 0) >= 0) != lowerIsBetter(e.str("attribute", ""));
+                    for (LivingEntity r : recipients(ctx, e, target)) Visuals.worksOn(ctx, Visuals.WORKS_BODY, r, up ? 1 : -1);
                     com.jams.relicforge.effect.RelicSounds.play(level, caster.getX(), caster.getY(), caster.getZ(),
                             e.num("amount", 0) >= 0 ? SoundEvents.ARMOR_EQUIP_NETHERITE : SoundEvents.ARMOR_EQUIP_CHAIN, SoundSource.PLAYERS, 0.7f, 1.1f);
                 }
@@ -399,8 +408,7 @@ public final class EffectPrimitives {
                     if (share < 0 ? r == caster || !Targeting.isValidTarget(ctx, r) : r != caster && !com.jams.relicforge.support.Allies.of(caster, r)) continue;
                     com.jams.relicforge.effect.DamageLinks.resist(r, words, share, ticks, ctx.genome().seed());
                     if (held(e)) continue;
-                    if (share > 0) Visuals.heal(ctx, r);
-                    else Visuals.marks(level, ctx.genome(), r, 1);
+                    Visuals.worksOn(ctx, Visuals.WORKS_WARD, r, share); // rf254: a ward's shell, or a weakness cracking it
                 }
             }
             case "guard" -> {

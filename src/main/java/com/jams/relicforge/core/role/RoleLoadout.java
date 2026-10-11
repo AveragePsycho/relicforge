@@ -70,7 +70,8 @@ public record RoleLoadout(Map<String, Boon> boons, Map<ResourceKind, Double> res
                 Boon b = new Boon(i, rp, g.elements());
                 Boon held = boons.get(g.boon());
                 if (held == null || stronger(b, held)) boons.put(g.boon(), b);
-                riders.addAll(ElementBook.bases(g.elements())); // a datapack element rides as its like (rf206)
+                // a datapack element rides as its like (rf206), unless it has a rider of its own (rf255)
+                for (String e : g.elements()) riders.add(ElementBook.ridesAs(e));
             }
             if (g.isReactive() && !g.trigger().isEmpty() && g.hasDelivery()) {
                 reactives.add(new Reactive(i, g.trigger(), RoleProfile.of(g, pool, book)));

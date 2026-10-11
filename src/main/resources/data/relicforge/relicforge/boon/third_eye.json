@@ -1,5 +1,5 @@
 {
-  "order": 382,
+  "order": 419,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["boon", "boon:senses"],
@@ -16,7 +16,7 @@
           "seconds": 8,
           "target": "self",
           "scales": ["radius"],
-          "cue": "watch"
+          "cue": "farsight"
         }
       ]
     }

@@ -927,7 +927,7 @@ def wing_bones(k):
 
 # (Only "wings" rolls by chance; the bigger ones are swapped in for a body big enough to need them.)
 for wid, k, wt in (("wings", 1.0, 6), ("wings_broad", 1.3, 0), ("wings_vast", 1.65, 0)):
-    part("growth", wid, wt, provides=["winged"], stats={"health": -2, "speed": 0.01}, affinity=["levitate", "dash_strike", "element:force"],
+    part("growth", wid, wt, provides=["winged"], stats={"health": -2, "speed": 0.01}, affinity=["levitate", "dash_strike", "element:wind"],
          attacks=["swoop"], attach=["back"], bones=wing_bones(k))
 
 # Gills: three slits cut across the flank, chest or belly, each under a flap of skin that lifts as it

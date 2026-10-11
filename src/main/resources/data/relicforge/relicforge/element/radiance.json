@@ -1,0 +1,29 @@
+{
+  "order": 332,
+  "weight": 5,
+  "provides": ["element:radiance"],
+  "words": ["Radiant", "Gilded", "Dawnlit"],
+  "element": {
+    "like": "fire",
+    "name": "Radiance",
+    "color": "#FFF3B0",
+    "damage_type": "radiant",
+    "particle": "minecraft:end_rod",
+    "look": {"body": "twinkle", "debris": "spark", "accent": "twinkle", "decal": "ripple"},
+    "cast_sound": "minecraft:block.beacon.activate",
+    "impact_sound": "minecraft:block.respawn_anchor.charge",
+    "stack_prefix": "Dazzling",
+    "stack_noun": "Glare",
+    "hit": {
+      "effects": [
+        {"type": "mob_effect", "effect": "minecraft:glowing", "seconds": 6},
+        {"type": "vulnerable", "seconds": 2, "amplifier": 0}
+      ],
+      "every": 6,
+      "cue": "flare"
+    },
+    "rider": [
+      {"type": "mob_effect", "effect": "minecraft:night_vision", "amplifier": 0, "target": "self"}
+    ]
+  }
+}

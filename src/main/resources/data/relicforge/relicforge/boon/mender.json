@@ -1,5 +1,5 @@
 {
-  "order": 380,
+  "order": 417,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["boon", "boon:work"],
@@ -15,7 +15,7 @@
           "slot": "all",
           "target": "self",
           "scales": ["share"],
-          "cue": "gold"
+          "cue": "sun"
         }
       ]
     }

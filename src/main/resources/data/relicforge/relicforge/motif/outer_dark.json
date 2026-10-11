@@ -1,0 +1,14 @@
+{
+  "order": 265,
+  "weight": 2,
+  "words": ["of the Void", "of the Outer Dark"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"dimension": "minecraft:the_end"},
+      "do": [
+        {"type": "power", "multiplier": 1.4}
+      ]
+    }
+  ]
+}

@@ -16,7 +16,7 @@
           "when": "interval",
           "if": {"seconds": 60},
           "do": [
-            {"type": "undying", "seconds": 60, "health": 0.25, "target": "self", "cue": "ward"}
+            {"type": "undying", "seconds": 60, "health": 0.25, "target": "self", "cue": "holy"}
           ]
         }
       ]

@@ -1,5 +1,5 @@
 {
-  "order": 379,
+  "order": 416,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["boon", "boon:stance"],
@@ -23,7 +23,7 @@
           "share": 0.08,
           "target": "self",
           "scales": ["share"],
-          "cue": "ember"
+          "cue": "fire"
         }
       ]
     }

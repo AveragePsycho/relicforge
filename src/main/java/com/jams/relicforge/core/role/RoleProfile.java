@@ -59,7 +59,7 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
     }
 
     /**
-     * rf254: however its modifiers hurry it, a reactive relic never answers sooner than its trigger's own least wait
+     * rf257: however its modifiers hurry it, a reactive relic never answers sooner than its trigger's own least wait
      * (last_breath's two minutes) or than casting the same relic would come back ({@code book} without the relic's own
      * tweaks: CastProfile adds those itself).
      */

@@ -31,7 +31,34 @@ public final class ElementBook {
 
     /** The damage an element may deal: the mod's damage types (each has its own death message and armour). */
     public static final List<String> DAMAGE_TYPES = List.of("slashing", "scalding", "cold", "piercing", "corrosive", "psychic",
-            "shock", "hemorrhage", "void", "kinetic", "spatial", "necrotic", "verdant");
+            "shock", "hemorrhage", "void", "kinetic", "spatial", "necrotic", "verdant",
+            // rf255: the shipped data elements' own (any element may name them)
+            "gale", "sonic", "rending", "radiant", "umbral");
+
+    /**
+     * rf255: which element's resistance stat a damage type that no built-in element deals is resisted by (gale is force,
+     * sonic psychic, rending earth, radiant fire, umbral void): the shipped data elements' likes.
+     */
+    private static final Map<String, String> RESISTED_AS = Map.of("gale", "force", "sonic", "psychic", "rending", "earth",
+            "radiant", "fire", "umbral", "void");
+
+    /** The built-in element whose resistance cuts {@code damageType}, or "" for none of the mod's. */
+    public static String resistedAs(String damageType) {
+        String own = RESISTED_AS.get(damageType);
+        if (own != null) return own;
+        for (Map.Entry<String, String> e : DAMAGE.entrySet()) if (e.getValue().equals(damageType)) return e.getKey();
+        return "";
+    }
+
+    /**
+     * rf255: what an element's {@code hit} may do to the creature struck: the composed primitives that work on a target and
+     * last a moment (no damage, no drains or world changes; those are payloads).
+     */
+    public static final List<String> HIT_EFFECTS = List.of("mob_effect", "knockback", "pull", "launch", "ignite", "root", "fear",
+            "confuse", "disarm", "stun", "vulnerable", "mark", "shred", "time_slow");
+
+    /** rf255: how an element's hit can show (client.vfx.ElementHitFx draws each); "" is a burst of its own particles. */
+    public static final List<String> HIT_CUES = List.of("gust", "peal", "shrapnel", "flare", "shroud");
 
     /** The mod's particles an element's look may name. */
     public static final List<String> PARTICLES = List.of("droplet", "flame", "ember", "frost", "shard", "rock", "bubble", "arc",
@@ -66,6 +93,21 @@ public final class ElementBook {
     /** Element blocks by id; null until first asked, then the default pool's (as RelicContent starts). */
     private static volatile Map<String, ElementSpec> specs;
 
+    /** The live synergy table (rf255: the guide's wheel draws a pack's elements and pairs too). */
+    private static volatile com.jams.relicforge.core.axis.SynergyTable synergies;
+
+    /** Takes the element blocks from {@code pool} and the pairs from {@code table}. */
+    public static void install(AxisPool pool, com.jams.relicforge.core.axis.SynergyTable table) {
+        install(pool);
+        synergies = table;
+    }
+
+    /** The live synergy table (the mod's own until a pool is installed with one). */
+    public static com.jams.relicforge.core.axis.SynergyTable synergies() {
+        com.jams.relicforge.core.axis.SynergyTable t = synergies;
+        return t != null ? t : com.jams.relicforge.core.axis.DefaultAxisPool.synergies();
+    }
+
     /** Takes the element blocks from {@code pool} (every element entry, built-in or not). */
     public static void install(AxisPool pool) {
         Map<String, ElementSpec> out = new HashMap<>();
@@ -84,6 +126,7 @@ public final class ElementBook {
     /** Back to the mod's own elements (tests). */
     public static void reset() {
         specs = null;
+        synergies = null;
         rolling = List.of();
     }
 
@@ -103,6 +146,7 @@ public final class ElementBook {
      * whatever picks an element at random (an artifact's "*" material, a forge essence) so pack elements roll there too.
      */
     public static List<String> all() {
+        specs(); // the default pool's until one is installed (rf255: the guide asks before anything else has)
         List<String> out = new java.util.ArrayList<>(BUILT_IN);
         out.addAll(rolling);
         return out;
@@ -195,6 +239,33 @@ public final class ElementBook {
         return NOUN.getOrDefault(base(element), "Marks");
     }
 
+    /**
+     * rf255: what a hit by {@code element} does besides its damage: its own {@code hit} block. Built-in elements have none here
+     * (verdant's vines are code, cast.Verdant), and a pack element without one borrows nothing: its like's hits are plain.
+     */
+    public static ElementSpec.Hit hit(String element) {
+        return spec(element).hit();
+    }
+
+    /** rf255: whether {@code element} rides with a rider of its own (its {@code rider} block) rather than as its like. */
+    public static boolean ownRider(String element) {
+        return !spec(element).rider().isEmpty();
+    }
+
+    /** What a passive relic of {@code element} rides as: itself if it has a rider of its own, else its like. */
+    public static String ridesAs(String element) {
+        return ownRider(element) ? element : base(element);
+    }
+
+    /**
+     * rf255: the lang key that names it on the guide's pages, or a literal ("=" + its name) for a pack element the mod has no
+     * key for. The mod's own elements, built-in and shipped as data (bare ids), have keys.
+     */
+    public static String guideKey(String element) {
+        if (element == null || element.isEmpty()) return "=";
+        return element.indexOf(':') < 0 ? "guide.relicforge.element." + element : "=" + name(element);
+    }
+
     // --- validation ---------------------------------------------------------------------------
 
     private static final java.util.regex.Pattern ID = java.util.regex.Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+|[a-z0-9_./-]+");
@@ -222,6 +293,23 @@ public final class ElementBook {
         }
         if (s.name().length() > 32 || s.stackPrefix().length() > 32 || s.stackNoun().length() > 32) {
             return "an element's name, stack_prefix and stack_noun are a word or two";
+        }
+        // rf255: its own hit and rider.
+        ElementSpec.Hit hit = s.hit();
+        if (!hit.cue().isEmpty() && !HIT_CUES.contains(hit.cue())) return "unknown hit cue \"" + hit.cue() + "\" (one of " + HIT_CUES + ")";
+        if (hit.every() < 0 || hit.every() > 60) return "a hit's \"every\" is the seconds a creature is spared after it, 0 to 60";
+        if (hit.isEmpty() && (!hit.cue().isEmpty() || hit.every() > 0)) return "a hit block needs \"effects\"";
+        for (com.jams.relicforge.core.compose.EffectSpec fx : hit.effects()) {
+            if (!HIT_EFFECTS.contains(fx.type())) {
+                return "an element's hit does " + HIT_EFFECTS + " to what it strikes; \"" + fx.type() + "\" belongs in a payload";
+            }
+            if (!fx.target().equals("target")) return "an element's hit lands on what it strikes (\"target\"), not \"" + fx.target() + "\"";
+        }
+        for (com.jams.relicforge.core.compose.EffectSpec fx : s.rider()) {
+            if (!com.jams.relicforge.core.role.DataBoons.HELD.contains(fx.type())) {
+                return "an element's rider keeps up " + com.jams.relicforge.core.role.DataBoons.HELD + " effects, not \"" + fx.type() + "\"";
+            }
+            if (!fx.target().equals("self")) return "an element's rider is on its wearer (\"target\": \"self\")";
         }
         return null;
     }

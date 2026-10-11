@@ -9,7 +9,7 @@
       "when": "struck",
       "if": {"chance": 0.3},
       "do": [
-        {"type": "taunt", "seconds": 6, "cue": "howl"}
+        {"type": "taunt", "seconds": 6, "cue": "wilds"}
       ]
     }
   ]

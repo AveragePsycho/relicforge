@@ -1,5 +1,5 @@
 {
-  "order": 377,
+  "order": 414,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["boon", "boon:stance"],
@@ -15,7 +15,7 @@
           "effects": [
             {"type": "damage", "share": 0.25}
           ],
-          "cue": "thorn"
+          "cue": "wilds"
         }
       ]
     }

@@ -1,5 +1,5 @@
 {
-  "order": 259,
+  "order": 292,
   "weight": 4,
   "requires_any": ["damage"],
   "rules": [
@@ -12,7 +12,7 @@
         {
           "type": "ignite",
           "seconds": {"base": 3, "per_tier": 0.5},
-          "cue": "ember"
+          "cue": "fire"
         }
       ]
     }

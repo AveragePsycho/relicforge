@@ -153,16 +153,22 @@ public final class Targeting {
                     if (second != null) picked.add(second);
                     scale = 0.5;
                 }
-                if ((delivery.equals("chain") || set.shape().equals("chain")) && !picked.isEmpty()) {
+                boolean chained = (delivery.equals("chain") || set.shape().equals("chain")) && !picked.isEmpty();
+                if (chained) {
                     // Chains jump from the first target to its neighbours instead of piercing.
                     picked = chainFrom(ctx, picked.get(0), Math.max(count, picked.size()),
                             set.num("hop", tier, com.jams.relicforge.core.cast.DeliveryRules.CHAIN_HOP));
                 }
                 int density = shape == Shape.BEAM ? 3 : 2;
                 if (picked.isEmpty()) Visuals.line(ctx, ctx.hand(), end, density);
+                Vec3 from = ctx.hand();
                 for (LivingEntity t : picked) {
-                    Visuals.line(ctx, ctx.hand(), t.getBoundingBox().getCenter(), density);
-                    Visuals.burst(ctx, t.getBoundingBox().getCenter(), 8);
+                    Vec3 to = t.getBoundingBox().getCenter();
+                    // rf256: a chain jumps creature to creature, crackling whatever its element.
+                    if (chained) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.ARC_HOP, from, to, 0, 0);
+                    else Visuals.line(ctx, ctx.hand(), to, density);
+                    Visuals.burst(ctx, to, 8);
+                    if (chained) from = to;
                 }
                 Vec3 point = picked.isEmpty() ? end : picked.get(0).position();
                 yield new Hit(picked, point, scale, false);
@@ -183,6 +189,7 @@ public final class Targeting {
                 double radius = ctx.profile().radius();
                 if (delivery.equals("rain_zone") || set.look().equals("rain")) Visuals.rain(ctx, point, radius);
                 else if (delivery.equals("ground_eruption") || set.look().equals("eruption")) Visuals.eruption(ctx, point, radius);
+                else if (set.look().equals("cataclysm")) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.CATACLYSM, point, point, (float) radius, 0);
                 else Visuals.ring(ctx, point, radius);
                 yield new Hit(inArea(ctx, point, radius), point, 1.0, false);
             }
@@ -195,6 +202,7 @@ public final class Targeting {
                 }
                 if (set.look().equals("rain")) Visuals.rain(ctx, feet, radius);
                 else if (set.look().equals("eruption")) Visuals.eruption(ctx, feet, radius);
+                else if (set.look().equals("cataclysm")) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.CATACLYSM, feet, feet, (float) radius, 0);
                 else Visuals.ring(ctx, feet.add(0, 0.2, 0), radius);
                 yield new Hit(inArea(ctx, feet, radius), feet, 1.0, true);
             }
@@ -251,7 +259,11 @@ public final class Targeting {
                     Vec3 to = new Vec3(e.getX() - feet.x, 0, e.getZ() - feet.z);
                     return to.lengthSqr() < 1.0 || to.normalize().dot(dir) > arcCos;
                 }).toList();
-                if (set.has("angle")) Visuals.sweep(ctx, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, radius, set.num("angle", tier, 140));
+                if (set.look().equals("swing")) {
+                    // rf256: a heavy weapon's swing (cleave), not the element's sweep.
+                    Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.SWING, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, (float) radius,
+                            (int) Math.round(set.num("angle", tier, 140)));
+                } else if (set.has("angle")) Visuals.sweep(ctx, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, radius, set.num("angle", tier, 140));
                 else Visuals.sweep(ctx, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, radius);
                 yield new Hit(hits, feet.add(dir.scale(radius * 0.6)), 1.0, true);
             }
@@ -312,7 +324,6 @@ public final class Targeting {
                     .min(Comparator.comparingDouble(e -> e.distanceToSqr(from)))
                     .orElse(null);
             if (next == null) break;
-            Visuals.line(ctx, from.getBoundingBox().getCenter(), next.getBoundingBox().getCenter(), 2);
             chain.add(next);
             current = next;
         }

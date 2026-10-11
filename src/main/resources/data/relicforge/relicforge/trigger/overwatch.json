@@ -1,5 +1,5 @@
 {
-  "order": 397,
+  "order": 434,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["trigger:overwatch"],
@@ -9,6 +9,6 @@
     "aim": "nearest",
     "every": 3,
     "if": {"foes_within": 12},
-    "cue": "watch"
+    "cue": "farsight"
   }
 }

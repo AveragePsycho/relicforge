@@ -1,0 +1,16 @@
+{
+  "order": 270,
+  "weight": 3,
+  "words": ["of Adrenaline", "of the Racing Heart"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {
+        "self_effect": ["minecraft:poison", "minecraft:wither", "minecraft:weakness", "minecraft:slowness", "minecraft:hunger"]
+      },
+      "do": [
+        {"type": "power", "multiplier": 1.4}
+      ]
+    }
+  ]
+}

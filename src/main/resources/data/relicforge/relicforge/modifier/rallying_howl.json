@@ -1,5 +1,5 @@
 {
-  "order": 281,
+  "order": 314,
   "weight": 2,
   "min_rarity": "uncommon",
   "requires_any": ["damage"],
@@ -14,7 +14,7 @@
           "operation": "multiply_total",
           "seconds": 6,
           "target": "allies",
-          "cue": "howl"
+          "cue": "wilds"
         },
         {"type": "attribute", "attribute": "minecraft:generic.attack_damage", "amount": 1, "seconds": 6, "target": "allies"}
       ]

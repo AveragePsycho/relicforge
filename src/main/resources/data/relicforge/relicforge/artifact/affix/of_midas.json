@@ -12,7 +12,7 @@
         {
           "type": "transmute",
           "radius": 2,
-          "cue": "gold",
+          "cue": "sun",
           "into": {"minecraft:rotten_flesh": "minecraft:gold_nugget", "minecraft:bone": "minecraft:gold_nugget", "minecraft:iron_nugget": "minecraft:gold_nugget", "minecraft:iron_ingot": "minecraft:gold_ingot"}
         }
       ]

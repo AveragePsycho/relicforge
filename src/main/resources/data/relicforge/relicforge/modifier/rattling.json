@@ -1,5 +1,5 @@
 {
-  "order": 279,
+  "order": 312,
   "weight": 3,
   "requires_any": ["damage"],
   "rules": [
@@ -9,7 +9,7 @@
         {
           "type": "fear",
           "seconds": {"base": 2, "per_tier": 0.5},
-          "cue": "rattle"
+          "cue": "stagger"
         }
       ]
     }

@@ -1,5 +1,5 @@
 {
-  "order": 273,
+  "order": 306,
   "weight": 3,
   "min_rarity": "uncommon",
   "requires_any": ["damage"],
@@ -16,7 +16,7 @@
               "share": {"base": 0.4, "per_tier": 0.1}
             }
           ],
-          "cue": "surge"
+          "cue": "storm"
         }
       ]
     }

@@ -9,7 +9,7 @@
       "when": "low_health",
       "if": {"cooldown": 300},
       "do": [
-        {"type": "undying", "seconds": 6, "health": 0.3, "target": "self", "cue": "ember"}
+        {"type": "undying", "seconds": 6, "health": 0.3, "target": "self", "cue": "fire"}
       ]
     }
   ]

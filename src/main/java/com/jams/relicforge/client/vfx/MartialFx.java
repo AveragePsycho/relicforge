@@ -69,7 +69,7 @@ public final class MartialFx {
     // --- client-side jobs ----------------------------------------------------------------------------
 
     @FunctionalInterface
-    private interface Job {
+    interface Job {
         /** One client tick; {@code age} counts from 0. False once finished. */
         boolean tick(int age);
     }
@@ -85,7 +85,8 @@ public final class MartialFx {
 
     private static final List<Running> JOBS = new ArrayList<>();
 
-    private static void start(Job job) {
+    /** Runs {@code job} once now and then once a client tick until it says it's done (PowerCueVfx uses it too). */
+    static void start(Job job) {
         if (job.tick(0)) {
             Running r = new Running(job);
             r.age = 1;

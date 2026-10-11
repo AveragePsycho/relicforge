@@ -1,5 +1,5 @@
 {
-  "order": 400,
+  "order": 437,
   "weight": 3,
   "provides": ["trigger:dawnbound"],
   "words": ["Dawnbound", "Sunlit", "Daybreak"],
@@ -8,6 +8,6 @@
     "if": {
       "world": ["dawn", "day"]
     },
-    "cue": "dawn"
+    "cue": "sun"
   }
 }

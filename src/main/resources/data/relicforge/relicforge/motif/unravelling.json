@@ -1,0 +1,15 @@
+{
+  "order": 269,
+  "weight": 3,
+  "requires_any": ["stacks"],
+  "words": ["of Unravelling", "of the Fraying"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target_stacks": 3},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.5}
+      ]
+    }
+  ]
+}

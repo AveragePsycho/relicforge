@@ -8,7 +8,6 @@ import com.jams.relicforge.core.bearer.BearerRules;
 import com.jams.relicforge.core.compose.Conditions;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MotifRule;
-import com.jams.relicforge.core.compose.ProcCues;
 import com.jams.relicforge.core.compose.ProfileModifier;
 import com.jams.relicforge.core.compose.Scaling;
 import com.jams.relicforge.core.data.AxisJson;
@@ -19,6 +18,7 @@ import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.role.DataBoons;
 import com.jams.relicforge.core.role.TriggerSpec;
 import com.jams.relicforge.core.role.Triggers;
+import com.jams.relicforge.core.visual.ProcTheme;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,30 +26,20 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf254: the player-side pass (package 10): cues, growing chances and tweaks, mob boons, caster level, new triggers. */
+/** rf257: the player-side pass (package 10): cues, growing chances and tweaks, mob boons, caster level, new triggers. */
 class PlayerSidePassTest {
     private final AxisPool pool = DefaultAxisPool.create();
 
     @Test
-    void aTriggersCueRidesBesideItsHappening() {
-        int struck = Triggers.EVENTS.indexOf("struck");
-        float plain = ProcCues.pack(struck, -1);
-        assertEquals(struck, ProcCues.event(plain));
-        assertEquals(-1, ProcCues.cue(plain), "no cue: the number it always sent");
-        for (String cue : ProcCues.CUES) {
-            float packed = ProcCues.pack(struck, ProcCues.index(cue));
-            assertEquals(struck, ProcCues.event(packed), cue);
-            assertEquals(cue, ProcCues.of(ProcCues.cue(packed)));
-        }
-        assertTrue(Triggers.EVENTS.size() <= ProcCues.SPREAD, "the happenings fit beside the cue");
-        assertEquals("tide", Triggers.of("tidebound", pool).cue());
-        assertEquals("night", Triggers.of("nocturnal", pool).cue(), "earlier data triggers got cues too");
-    }
-
-    @Test
-    void anUnknownCueIsALoadError() {
-        assertNotNull(ProcCues.problem(EffectSpec.of("ignite", "seconds", 3, "cue", "sparkles")));
-        assertNull(ProcCues.problem(EffectSpec.of("ignite", "seconds", 3, "cue", "ember")));
+    void dataNamesTheLookOfAFlash() {
+        MotifRule frost = pool.require(AxisType.MODIFIER, "rallying_howl").rules().get(0);
+        assertEquals(ProcTheme.WILDS, ProcTheme.of(frost), "the named look wins over what its actions suggest");
+        assertEquals(ProcTheme.TIDE, ProcTheme.ofTrigger("struck", Map.of(), 4, 4, Triggers.of("tidebound", pool).cue()));
+        assertEquals(ProcTheme.SHADOW, ProcTheme.ofTrigger("dodge", Map.of(), 4, 4, Triggers.of("substitution", pool).cue()));
+        assertEquals(ProcTheme.MOON, ProcTheme.ofTrigger("struck", Map.of("world", "night"), 4, 4, ""), "no name: read from its conditions");
+        assertNotNull(ProcTheme.cueProblem(EffectSpec.of("ignite", "seconds", 3, "cue", "sparkles")));
+        assertNotNull(ProcTheme.cueProblem(EffectSpec.of("ignite", "seconds", 3, "cue", "none")), "NONE is never named");
+        assertNull(ProcTheme.cueProblem(EffectSpec.of("ignite", "seconds", 3, "cue", "fire")));
         assertNotNull(TriggerSpec.problem("x", TriggerSpec.read(Map.of("on", "struck", "cue", "sparkles"))));
         assertNull(TriggerSpec.problem("x", TriggerSpec.read(Map.of("on", "struck", "cue", "tide"))));
     }

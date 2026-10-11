@@ -113,14 +113,14 @@ public final class DataBoons {
     }
 
     /**
-     * rf254: what a creature's interval rules can't do: the player-only primitives (the sky, items, shapes, taming, senses
+     * rf257: what a creature's interval rules can't do: the player-only primitives (the sky, items, shapes, taming, senses
      * and illusions, revival, data resources), restoring a pool a creature doesn't use, and summoning (a creature's helpers would be nobody's).
      */
     public static final Set<String> NOT_FOR_MOBS = Set.of("weather", "time", "steal", "transmute", "enchant", "repair", "give",
             "shape", "tame", "reveal", "scry", "decoy", "images", "revive", "spend", "gain", "aim", "restore", "drain", "recall",
             "teleport", "duel", "summon");
 
-    /** rf254: whether a relic-bearing creature can wear this data boon (and so may roll it): nothing in it is player-only. */
+    /** rf257: whether a relic-bearing creature can wear this data boon (and so may roll it): nothing in it is player-only. */
     public static boolean mobUsable(AxisEntry e) {
         if (e.effects().isEmpty() && e.rules().isEmpty()) return false;
         for (MotifRule r : e.rules()) {

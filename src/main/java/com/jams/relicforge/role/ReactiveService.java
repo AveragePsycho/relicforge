@@ -100,7 +100,7 @@ public final class ReactiveService {
     }
 
     /**
-     * rf254: the wearer slipped a blow (the evasion boon's dodge, or a dash): their dodge triggers answer, aimed at
+     * rf257: the wearer slipped a blow (the evasion boon's dodge, or a dash): their dodge triggers answer, aimed at
      * whoever swung ({@code attacker}, null after a dash).
      */
     public static void dodged(ServerPlayer player, @Nullable LivingEntity attacker) {
@@ -265,7 +265,7 @@ public final class ReactiveService {
         if (genome == null || profile == null || core.reactiveCooldown(slot) > 0) return;
         Triggers.Spec t = spec(r);
         if (!holds(t, player, source, genome.seed())) return;
-        // rf254: aimed at the nearest foe, it doesn't go off (or cost anything) with none about.
+        // rf257: aimed at the nearest foe, it doesn't go off (or cost anything) with none about.
         LivingEntity nearest = t.aim() == Triggers.Aim.NEAREST ? com.jams.relicforge.support.Allies.nearestFoe(player, Triggers.NEAREST_RANGE) : null;
         if (t.aim() == Triggers.Aim.NEAREST && nearest == null) return;
         ResourcePool pool = core.pool(rp.triggerResource());
@@ -293,6 +293,7 @@ public final class ReactiveService {
             EffectRunner.fire(firing);
         });
         // A flash on the bearer and the trigger's own chime (user's choice: no action-bar text).
-        Visuals.boon(player.serverLevel(), genome, BoonCue.TRIGGER, player.position(), Vec3.ZERO, t.cueNumber(), null);
+        Visuals.boon(player.serverLevel(), genome, BoonCue.TRIGGER, player.position(), Visuals.triggerTheme(t),
+                Triggers.ids().indexOf(t.event()), null);
     }
 }

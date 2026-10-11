@@ -1,5 +1,5 @@
 {
-  "order": 395,
+  "order": 432,
   "weight": 4,
   "min_rarity": "uncommon",
   "provides": ["trigger:executioners"],
@@ -7,6 +7,6 @@
   "settings": {
     "on": "hit",
     "if": {"target_health_below": 0.3},
-    "cue": "execute"
+    "cue": "blood"
   }
 }

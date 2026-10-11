@@ -29,14 +29,14 @@ import java.util.Set;
  *                   every (seconds between an interval trigger's pulses)
  * @param conditions the {@code "if"}: rule conditions that must hold as well
  * @param unknown    fields this block has that aren't settings (a typo), for the load log
- * @param cue        rf254: a themed cue (core.compose.ProcCues) layered over the reactive flash, "" for none
+ * @param cue        rf257: the look of its flash (a core.visual.ProcTheme name), over what its conditions suggest; "" for none
  */
 public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Map<String, Object> conditions, List<String> unknown,
                           String cue) {
 
     public static final TriggerSpec NONE = new TriggerSpec("", "", Map.of(), Map.of(), List.of(), "");
 
-    /** rf254: "nearest", the nearest foe in {@link Triggers#NEAREST_RANGE} blocks (nothing fires without one). */
+    /** rf257: "nearest", the nearest foe in {@link Triggers#NEAREST_RANGE} blocks (nothing fires without one). */
     public static final List<String> AIMS = List.of("source", "self", "ahead", "victim", "nearest");
     public static final List<String> NUMBERS = List.of("cooldown", "health", "fall", "every");
     public static final List<String> FIELDS = List.of("on", "aim", "cooldown", "health", "fall", "every", "if", "cue");
@@ -57,7 +57,7 @@ public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Ma
         this(on, aim, numbers, conditions, unknown, "");
     }
 
-    /** rf254: the same trigger with a themed cue (core.compose.ProcCues) layered over its flash. */
+    /** rf257: the same trigger with its flash in a named look (core.visual.ProcTheme). */
     public TriggerSpec withCue(String cue) {
         return new TriggerSpec(on, aim, numbers, conditions, unknown, cue);
     }
@@ -117,8 +117,8 @@ public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Ma
             return s.on().isEmpty() ? "a new trigger needs \"on\": one of " + Triggers.EVENTS : "unknown \"on\" \"" + s.on() + "\" (one of " + Triggers.EVENTS + ")";
         }
         if (!s.aim().isEmpty() && !AIMS.contains(s.aim())) return "a trigger's \"aim\" is one of " + AIMS;
-        if (!s.cue().isEmpty() && !com.jams.relicforge.core.compose.ProcCues.known(s.cue())) {
-            return "unknown trigger \"cue\" \"" + s.cue() + "\" (one of " + com.jams.relicforge.core.compose.ProcCues.CUES + ")";
+        if (!s.cue().isEmpty() && com.jams.relicforge.core.visual.ProcTheme.named(s.cue()) == null) {
+            return "unknown trigger \"cue\" \"" + s.cue() + "\" (one of " + com.jams.relicforge.core.visual.ProcTheme.names() + ")";
         }
         for (Map.Entry<String, Object> e : s.numbers().entrySet()) {
             if (!(e.getValue() instanceof Number n)) return "a trigger's \"" + e.getKey() + "\" is a number";
