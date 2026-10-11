@@ -1,0 +1,7 @@
+{
+  "order": 84,
+  "weight": 5,
+  "provides": ["angled", "area"],
+  "words": ["Thrust", "Lunge", "Spearhead"],
+  "settings": {"shape": "arc", "radius": 6, "angle": 70}
+}

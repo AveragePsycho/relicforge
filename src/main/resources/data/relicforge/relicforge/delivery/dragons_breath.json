@@ -1,0 +1,14 @@
+{
+  "order": 79,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["angled", "area"],
+  "words": ["Breath", "Gout", "Roar"],
+  "settings": {
+    "shape": "cone",
+    "range": {"base": 10, "per_tier": 1},
+    "cooldown": 3,
+    "angle": 45,
+    "look": "breath"
+  }
+}

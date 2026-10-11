@@ -1,5 +1,5 @@
 {
-  "order": 326,
+  "order": 344,
   "weight": 10,
   "provides": ["element:spatial"],
   "words": ["Folded", "Tesseract", "Pocketed"]

@@ -42,9 +42,10 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
      * trigger_cost, boon_magnitude (still capped) and reserve (a share of the reserve).
      */
     public static RoleProfile of(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book) {
+        // The cast profile adds the relic's own tweaks itself (rf257: adding them here too counted them twice).
         com.jams.relicforge.core.compose.RuleBook outside = book;
-        book = com.jams.relicforge.core.compose.RelicTweaks.with(book, g, pool); // its own entries' tweaks (rf213)
         RoleProfile p = base(g, pool, book);
+        book = com.jams.relicforge.core.compose.RelicTweaks.with(book, g, pool); // its own entries' tweaks (rf213)
         if (book.modifiers().isEmpty()) return p;
         java.util.Set<String> t = com.jams.relicforge.core.compose.RelicTags.of(g, pool);
         double magnitude = p.magnitude;
@@ -59,7 +60,7 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
     }
 
     /**
-     * rf257: however its modifiers hurry it, a reactive relic never answers sooner than its trigger's own least wait
+     * rf259: however its modifiers hurry it, a reactive relic never answers sooner than its trigger's own least wait
      * (last_breath's two minutes) or than casting the same relic would come back ({@code book} without the relic's own
      * tweaks: CastProfile adds those itself).
      */

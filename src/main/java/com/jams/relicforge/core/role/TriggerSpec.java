@@ -29,14 +29,14 @@ import java.util.Set;
  *                   every (seconds between an interval trigger's pulses)
  * @param conditions the {@code "if"}: rule conditions that must hold as well
  * @param unknown    fields this block has that aren't settings (a typo), for the load log
- * @param cue        rf257: the look of its flash (a core.visual.ProcTheme name), over what its conditions suggest; "" for none
+ * @param cue        rf259: the look of its flash (a core.visual.ProcTheme name), over what its conditions suggest; "" for none
  */
 public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Map<String, Object> conditions, List<String> unknown,
                           String cue) {
 
     public static final TriggerSpec NONE = new TriggerSpec("", "", Map.of(), Map.of(), List.of(), "");
 
-    /** rf257: "nearest", the nearest foe in {@link Triggers#NEAREST_RANGE} blocks (nothing fires without one). */
+    /** rf259: "nearest", the nearest foe in {@link Triggers#NEAREST_RANGE} blocks (nothing fires without one). */
     public static final List<String> AIMS = List.of("source", "self", "ahead", "victim", "nearest");
     public static final List<String> NUMBERS = List.of("cooldown", "health", "fall", "every");
     public static final List<String> FIELDS = List.of("on", "aim", "cooldown", "health", "fall", "every", "if", "cue");
@@ -57,7 +57,7 @@ public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Ma
         this(on, aim, numbers, conditions, unknown, "");
     }
 
-    /** rf257: the same trigger with its flash in a named look (core.visual.ProcTheme). */
+    /** rf259: the same trigger with its flash in a named look (core.visual.ProcTheme). */
     public TriggerSpec withCue(String cue) {
         return new TriggerSpec(on, aim, numbers, conditions, unknown, cue);
     }

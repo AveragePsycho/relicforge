@@ -2,7 +2,7 @@
   "order": 74,
   "weight": 5,
   "min_rarity": "uncommon",
-  "provides": ["area"],
+  "provides": ["angled", "area"],
   "words": ["Cleave", "Reap", "Swath"],
   "settings": {"shape": "arc", "radius": 4.5, "angle": 220, "look": "swing"}
 }

@@ -1,7 +1,7 @@
 {
   "order": 71,
   "weight": 6,
-  "provides": ["area"],
+  "provides": ["angled", "area"],
   "words": ["Fan", "Wave", "Breath"],
   "settings": {"shape": "cone", "range": 5.5, "cooldown": 2.5, "angle": 120}
 }

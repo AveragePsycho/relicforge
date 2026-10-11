@@ -4372,6 +4372,95 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf259: boons, triggers, modifiers and scaling at the bar (player-side plan package 10)
+
+Package 10 of relic-powers/player-side-plan.md (audit: relic-powers/player-side/boons-triggers-modifiers-scaling.md).
+Not playtested.
+- Named flash looks: any rule action may carry `"cue"` naming a core.visual.ProcTheme (fire, frost, holy, wilds...),
+  which wins over the look ProcTheme reads from the rule's conditions and actions; a trigger's settings may carry
+  `"cue"` too (Visuals.triggerTheme). An unknown word is a load error. Artifact rules and data boons' interval rules
+  (players' and creatures') now flash in their rule's look too, else the old burst; quiet "held" renewals show nothing.
+- Growing numbers: rule conditions may grow ("chance": {"base", "per_tier"}), resolved with the rules in EffectProfile;
+  tweaks take "per_tier" (ProfileModifier.at: the add, else the multiply, grows a tier; a multiply driven to 0 or below
+  by Mythic is refused). smouldering/thrifty/staggering now grow.
+- New condition "foes_within" (Allies.nearestFoe: a monster or anything hunting the caster, never an ally or a player
+  PvP spares). New trigger aim "nearest" (nearest foe within 16; nothing fires without one) and happening "dodge" (dash
+  boon or evasion; players only, like sprint_start and block).
+- Creatures: data boons on bearers (DataBoons.mobUsable: nothing player-only, no summons; DataBoonService.tickMob runs
+  interval rules only while the mob has a target), caster level from difficulty, distance from spawn and elite rank
+  (BearerRules.casterLevel, max 30) so per_level numbers grow on mobs too.
+- New modifiers: tweaks barrage (+1 shot, softer; eases per tier), far_reaching, lingering_hex, hair_trigger, frugal_boon
+  (rolls only on a boon held up, RelicComposer.relevantToBoon); rules chain_reacting, frostbitten, vampiric_echo,
+  stacking_hex, overflow, soul_harvest, rattling, bloodletting, rallying_howl, second_wind. Boons (held effects and
+  interval rules only): giants_blood, warded, battle_hymn, tireless, aura_of_thorns, fleetfoot, fireborn, mender,
+  beastfriend, third_eye, lifebloom. Triggers: executioners, desperate, overwatch, tidebound, infernal, dawnbound,
+  reapers, duellist, substitution (dodge), last_breath (Rare, 120 s). Every one has a name, flavour line and demo; most name their look.
+  ("barrage"/"tidebound" because motifs volley/riptide already exist.)
+- Artifacts: affixes of_smiting, of_ambush, of_provocation, of_farsight, of_the_phoenix, of_fury, of_midas; set
+  4-piece bonuses: Pale hits harder at night, Ironclad shrugs off blasts, Adamant undying once a minute.
+- Affinities (bearers and relic drops): blaze emberskin/fireborn/infernal, witch brittle/warded, phantom nocturne,
+  drowned tidebound, stray frostbitten, wither skeleton executioners, vindicator duellist/bloodletting, ravager
+  giants_blood, spider stacking_hex, pillager barrage, evoker battle_hymn; drops only: illusioner mirror_image,
+  enderman clairvoyance, zombie/husk horde_mask, zombie soul_harvest.
+- RoleProfile: modifiers never hurry a trigger below its own least wait or the relic's cast cooldown.
+- Left: resource max as a set/affix stat (needs client sync). Tests: PlayerSidePassTest.
+- In game to check: named looks on the new modifiers and triggers, overwatch picking the nearest monster, substitution on a dash,
+  aura_of_thorns only with a foe in 3 blocks, a bearer zombie with giants_blood, Adamant's minute save.
+
+## rf258: lasting status on the stack display, and press states on the core HUD (player-side package 2)
+
+Package 2 of relic-powers/player-side-plan.md. Not playtested.
+- Lasting status is a cell of the stack display (rf71), not a MobEffect, so it shows on creatures too (over their
+  heads, in the list for the one you look at) with its timer shade. Kinds: core.ui.LastingStatus (an enum: glyph,
+  gold STATUS or crimson HEX frame, `status.relicforge.<id>` line). Runtime: effect.Statuses, kept in Afflictions.
+  - `Statuses.show(ctx, on, kind, ticks, holds, args...)` for a relic's effect (keyed by kind and relic seed);
+    `show(on, key, kind, colour, ticks, name, holds)` for anything else; `hold(...)` for a held one with no timer
+    (data boons, lapses 50 ticks after its last renewal); `change` and `end`. The `holds` check is asked each sync,
+    so a status ends with what it shows however that ends.
+  - Names travel as `lang.key|arg|arg` (LastingStatus.text); an arg `#key` is translated (attribute, entity, entry).
+  - Wired: resist (resisting/immune/weak to the named damage), guard (guarding, guarded), link (soul-linked or
+    echo-linked on the linked, sharing wounds on a splitting caster), attribute (X raised / lowered), mend, undying
+    armed (re-shown on login), shape (and cover blown), taunted/lured/pacified on mobs, reveal, recall anchor, data
+    boons (on the wearer, and on allies their held effects reach, as the boon; stoneskin, sanctuary and regrowth
+    have their own glyphs).
+- Guards and links draw a faint thread every 5 ticks while they last (TETHER with strength 0: no sound or flash).
+- Core HUD (client.ClientPresses, network.PressStatePacket from cast.Presses): a timed press fills the relic box's
+  frame (lit once it counts as a hold, gold to going off by itself), a kit shows its steps as pips with its window
+  draining, an aim mark shows a corner badge and a reticle with seconds left where the mark lies.
+- Content packages: a new lasting power adds a LastingStatus kind (glyph in StackGlyphs, lang line;
+  LastingStatusTest checks both) and calls Statuses.show where it applies.
+- Preview: `python3 tools/preview_status_hud.py <dir>`; sheets in project files relic-powers/player-side/status-hud/.
+- In game to check: the reticle's place on slopes, the faint thread's look, a boon row on allies under sanctuary.
+## rf257: shots and deliveries put to use (player-side package 7)
+
+Package 7 of relic-powers/player-side-plan.md (Jams: use every closed gap, at the mod's bar). Not playtested.
+- **Shots** (core.cast.ProjectileSpec): new fields `drop` (falls from that high over the aim point, RelicProjectile.rain),
+  `trip` (a clinging shot bursts when a creature comes near, after ARMING_TICKS; one that strikes a creature goes off
+  at once) and `carom` (force gained per glance); new looks DART, ARROW, GLOBE, MINE drawn in RelicProjectileRenderer
+  and RelicVfx.trail (mineIdle), with SHOT_LOOSE/ARM/TRIP cues. ProjectileSpec.of(g, pool, book) adds BOOK_STATS
+  (pierce, bounces, fragments) from the caster's book and the relic's own tweaks; RelicProjectile.specFor(ctx) uses it.
+- **Delivery looks** (DeliverySpec.LOOKS + LOOK_SHAPES, refused on the wrong shape): breath (cone), nova and thorns
+  (around/area), rail (ray), searing (beam), rift (blink), meteor (area: StarfallFx's stone, lands after
+  DeliveryRules.METEOR_TICKS, then the hit; Targeting.meteor). Sent as VfxPacket.Kind.LOOK, drawn by
+  client.vfx.DeliveryLooks. Narrow arcs (under 100°) get a thrust in RelicVfx.sweep.
+- **CastProfile.angle / hop**: a cone's or arc's width and a chain's jump are profile numbers now, so ProfileModifier
+  stats `angle` and `hop` (and `pierce`, `bounces`, `fragments`) work in tweaks, affixes and sets. The built-in cone's
+  7 blocks is its profile range (was a cap in Targeting), so extended range and reach tweaks reach it; bearers cast
+  cones at their real reach.
+- **Shipped:** deliveries magic_missile, arrow_storm, death_orb, limpet_mine (shots) and dragons_breath, nova, railshot,
+  searing_lance, long_blink, tight_arc, thornring, meteor (settings; meteor Rare with a 20 s cooldown); motifs velocity,
+  hail, carom; modifiers narrowed, flared (tag `angled`) and leaping (tag `jumps`); artifact affixes of_ricochets,
+  of_splinters, of_skewering ("of Piercing" would read twice beside the Piercing prefix). homing now needs `missile`
+  (or `turret`: sentinels fire real shots). Meteor costs ×1.5 (×2 put Mythic meteors past the 200 cost bound).
+  Bearer affinities: pillager scattershot/arrow storm, skeletons piercing lance, drowned boomerang, ghast cluster shot,
+  shulker magic missile, evoker thornring (bearers and drops). Each has a lang name, explainer lines and a demo.
+- Fix: RoleProfile counted a relic's own tweaks twice for a reactive trigger's cooldown (overdrive's ×0.35 squared
+  let a struck trigger fire faster than the cast could).
+- Tests: ShotsAndDeliveriesTest.
+- In game, check: the arrow storm patch under low roofs, mines on walls (they lie flat), the death orb's size against
+  its hitbox, and whether the meteor's 0.8 s wait reads.
+
+
 ## rf256: cues and VFX at the bar (player-side package 3)
 
 Package 3 of relic-powers/player-side-plan.md. Not playtested; cues not previewed offline.

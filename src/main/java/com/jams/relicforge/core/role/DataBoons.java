@@ -34,6 +34,8 @@ public final class DataBoons {
     public static final int HELD_STATUS_SECONDS = 13;
     /** Marks an effect as a boon's renewal, so the runtime draws and plays nothing for it. */
     public static final String HELD_FLAG = "held";
+    /** Names the boon a held effect comes from (rf258), so whoever it's kept up on shows the boon on the stack display. */
+    public static final String BOON_KEY = "held_boon";
 
     /** Why a boon entry can't be used, or null. */
     public static String problem(AxisEntry e) {
@@ -81,9 +83,15 @@ public final class DataBoons {
 
     /** {@code fx} as it's kept up by a boon of {@code magnitude}: its scaled numbers grown, its time a short renewal. */
     public static EffectSpec held(EffectSpec fx, double magnitude) {
+        return held(fx, magnitude, null);
+    }
+
+    /** As {@link #held(EffectSpec, double)}, marked as boon {@code boon}'s. */
+    public static EffectSpec held(EffectSpec fx, double magnitude, String boon) {
         Map<String, Object> p = new LinkedHashMap<>(scaled(fx, magnitude).params());
         p.put("seconds", fx.type().equals("mob_effect") ? HELD_STATUS_SECONDS : HELD_SECONDS);
         p.put(HELD_FLAG, true);
+        if (boon != null) p.put(BOON_KEY, boon);
         return new EffectSpec(fx.type(), p);
     }
 
@@ -113,14 +121,14 @@ public final class DataBoons {
     }
 
     /**
-     * rf257: what a creature's interval rules can't do: the player-only primitives (the sky, items, shapes, taming, senses
+     * rf259: what a creature's interval rules can't do: the player-only primitives (the sky, items, shapes, taming, senses
      * and illusions, revival, data resources), restoring a pool a creature doesn't use, and summoning (a creature's helpers would be nobody's).
      */
     public static final Set<String> NOT_FOR_MOBS = Set.of("weather", "time", "steal", "transmute", "enchant", "repair", "give",
             "shape", "tame", "reveal", "scry", "decoy", "images", "revive", "spend", "gain", "aim", "restore", "drain", "recall",
             "teleport", "duel", "summon");
 
-    /** rf257: whether a relic-bearing creature can wear this data boon (and so may roll it): nothing in it is player-only. */
+    /** rf259: whether a relic-bearing creature can wear this data boon (and so may roll it): nothing in it is player-only. */
     public static boolean mobUsable(AxisEntry e) {
         if (e.effects().isEmpty() && e.rules().isEmpty()) return false;
         for (MotifRule r : e.rules()) {

@@ -1,0 +1,17 @@
+{
+  "kind": "relic",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["trinket", "weapon"],
+  "suffix": "of Splinters",
+  "modifiers": [
+    {
+      "stat": "fragments",
+      "add": 2,
+      "for": {
+        "any": ["missile"],
+        "none": ["returns"]
+      }
+    }
+  ]
+}

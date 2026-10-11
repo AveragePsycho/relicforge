@@ -24,7 +24,7 @@ public enum ProcTheme {
     }
 
     /**
-     * The theme of {@code rule}: one an action names ({@code "cue": "frost"}, rf257), else from the first condition that
+     * The theme of {@code rule}: one an action names ({@code "cue": "frost"}, rf259), else from the first condition that
      * has one, else from its first action that has one.
      */
     public static ProcTheme of(MotifRule rule) {
@@ -34,19 +34,19 @@ public enum ProcTheme {
         return t != NONE ? t : ofActions(rule.actions());
     }
 
-    /** rf257: a theme a datapack names ({@code "cue": "frost"}), or null for a word that isn't one (NONE is never named). */
+    /** rf259: a theme a datapack names ({@code "cue": "frost"}), or null for a word that isn't one (NONE is never named). */
     public static ProcTheme named(String word) {
         if (word == null || word.isEmpty()) return null;
         for (ProcTheme t : values()) if (t != NONE && t.name().toLowerCase(Locale.ROOT).equals(word)) return t;
         return null;
     }
 
-    /** rf257: every theme data may name. */
+    /** rf259: every theme data may name. */
     public static List<String> names() {
         return java.util.Arrays.stream(values()).filter(t -> t != NONE).map(t -> t.name().toLowerCase(Locale.ROOT)).toList();
     }
 
-    /** rf257: the first theme an action names with "cue", or NONE. */
+    /** rf259: the first theme an action names with "cue", or NONE. */
     public static ProcTheme named(List<EffectSpec> actions) {
         for (EffectSpec a : actions) {
             ProcTheme t = a.params().get("cue") instanceof String s ? named(s) : null;
@@ -55,7 +55,7 @@ public enum ProcTheme {
         return NONE;
     }
 
-    /** rf257: why an effect's "cue" can't be used, or null (none is fine). */
+    /** rf259: why an effect's "cue" can't be used, or null (none is fine). */
     public static String cueProblem(EffectSpec e) {
         Object v = e.params().get("cue");
         if (v == null) return null;
@@ -175,7 +175,7 @@ public enum ProcTheme {
         return ofTrigger(event, conditions, fall, defaultFall, "");
     }
 
-    /** rf257: the same, with a theme the trigger's settings name ({@code "cue"}) taking precedence. */
+    /** rf259: the same, with a theme the trigger's settings name ({@code "cue"}) taking precedence. */
     public static ProcTheme ofTrigger(String event, Map<String, Object> conditions, double fall, double defaultFall, String cue) {
         ProcTheme named = named(cue);
         if (named != null) return named;

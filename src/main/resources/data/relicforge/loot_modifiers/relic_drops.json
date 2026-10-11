@@ -38,7 +38,8 @@
       "affinity": [
         "element:fire",
         "lobbed_flask",
-        "burst_damage"
+        "burst_damage",
+        "cluster_shot"
       ]
     },
     {
@@ -75,7 +76,8 @@
         "#minecraft:skeletons"
       ],
       "affinity": [
-        "bolt"
+        "bolt",
+        "piercing_lance"
       ]
     },
     {
@@ -84,6 +86,8 @@
       ],
       "affinity": [
         "bolt",
+        "scattershot",
+        "arrow_storm",
         "barrage"
       ]
     },
@@ -94,6 +98,7 @@
       "affinity": [
         "element:water",
         "thrown_spear",
+        "boomerang",
         "tidebound"
       ]
     },
@@ -133,7 +138,8 @@
       ],
       "affinity": [
         "element:void",
-        "homing"
+        "homing",
+        "magic_missile"
       ]
     },
     {
@@ -202,6 +208,7 @@
       "affinity": [
         "element:psychic",
         "terrain_spikes",
+        "thornring",
         "battle_hymn"
       ]
     },

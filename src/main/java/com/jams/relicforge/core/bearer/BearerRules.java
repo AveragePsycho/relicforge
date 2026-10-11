@@ -103,7 +103,7 @@ public final class BearerRules {
     }
 
     /**
-     * rf257: the level a creature casts at, for numbers that grow with their caster's level (core.compose.Scaling's
+     * rf259: the level a creature casts at, for numbers that grow with their caster's level (core.compose.Scaling's
      * per_level): harder worlds, the far lands and elites field stronger casters. 7 at normal difficulty by spawn, 10 on
      * hard, up to 15 more with distance (a level per 400 blocks out to 6000), 5 more for an elite; never past
      * {@link #MAX_CASTER_LEVEL}, well short of what a player can reach.
@@ -135,7 +135,7 @@ public final class BearerRules {
     public static final java.util.Set<String> MOB_BOONS = java.util.Set.of(
             "glide", "slow_fall", "swiftness", "fireproof", "thorns", "bulwark", "evasion", "bloodthirst");
 
-    /** rf257: a boon written as data that a creature can wear (core.role.DataBoons#mobUsable); none without a pool to look in. */
+    /** rf259: a boon written as data that a creature can wear (core.role.DataBoons#mobUsable); none without a pool to look in. */
     public static boolean mobDataBoon(String boon, com.jams.relicforge.core.axis.AxisPool pool) {
         if (pool == null) return false;
         return pool.get(com.jams.relicforge.core.axis.AxisType.BOON, boon)

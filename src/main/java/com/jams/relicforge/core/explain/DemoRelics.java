@@ -285,6 +285,26 @@ public final class DemoRelics {
             spec("forking_chain", Rarity.RARE, "forking_chain", p("burst_damage"), none(), none(), e("lightning")),
             spec("cataclysm", Rarity.RARE, "cataclysm", p("burst_damage"), none(), none(), e("earth")),
             spec("cleave", Rarity.UNCOMMON, "cleave", p("burst_damage"), none(), none(), e("void")),
+            // rf257: shots and deliveries put to use (core.cast.ProjectileSpec looks, DeliverySpec looks), shot motifs and
+            // the modifiers that change a delivery's settings.
+            spec("magic_missile", Rarity.UNCOMMON, "magic_missile", p("burst_damage"), none(), none(), e("psychic")),
+            spec("arrow_storm", Rarity.UNCOMMON, "arrow_storm", p("burst_damage"), none(), none(), e("force")),
+            spec("death_orb", Rarity.RARE, "death_orb", p("burst_damage"), none(), none(), e("necrotic")),
+            spec("limpet_mine", Rarity.UNCOMMON, "limpet_mine", p("burst_damage"), none(), none(), e("fire")),
+            spec("dragons_breath", Rarity.UNCOMMON, "dragons_breath", p("burst_damage", "ignite"), none(), none(), e("fire")),
+            spec("nova", Rarity.UNCOMMON, "nova", p("burst_damage", "knockback"), none(), none(), e("lightning")),
+            spec("railshot", Rarity.UNCOMMON, "railshot", p("burst_damage"), none(), none(), e("force")),
+            spec("searing_lance", Rarity.RARE, "searing_lance", p("burst_damage"), none(), none(), e("fire")),
+            spec("long_blink", Rarity.UNCOMMON, "long_blink", p("burst_damage"), none(), none(), e("void")),
+            spec("tight_arc", Rarity.COMMON, "tight_arc", p("burst_damage"), none(), none(), e("ice")),
+            spec("thornring", Rarity.UNCOMMON, "thornring", p("burst_damage", "slow"), none(), none(), e("verdant")),
+            spec("meteor", Rarity.RARE, "meteor", p("burst_damage"), none(), none(), e("fire", "earth")),
+            spec("velocity", Rarity.UNCOMMON, "bolt", p("burst_damage"), mo("velocity"), none(), e("lightning")),
+            spec("hail", Rarity.UNCOMMON, "bolt", p("burst_damage"), mo("hail"), none(), e("ice")),
+            spec("carom", Rarity.UNCOMMON, "rebound_orb", p("burst_damage"), mo("carom"), none(), e("force")),
+            spec("narrowed", Rarity.UNCOMMON, "cone", p("burst_damage"), none(), m("narrowed"), e("fire")),
+            spec("flared", Rarity.UNCOMMON, "cleave", p("burst_damage"), none(), m("flared"), e("blood")),
+            spec("leaping", Rarity.UNCOMMON, "chain", p("burst_damage"), none(), m("leaping"), e("lightning")),
             // --- rf254: world, damage, sky and item payloads, and the motifs that ask what nothing asked yet ------------
             spec("vex_swarm", Rarity.RARE, "bolt", p("burst_damage", "vex_swarm"), none(), none(), e("void")),
             spec("iron_sentinel", Rarity.RARE, "bolt", p("burst_damage", "iron_sentinel"), none(), none(), e("earth")),
@@ -451,7 +471,7 @@ public final class DemoRelics {
             spec("blade_dance", Rarity.RARE, "blade_dance", p("burst_damage"), none(), none(), e("void")),
             spec("severance", Rarity.MYTHIC, "severance", p("burst_damage"), none(), none(), e("void")),
             spec("thousand_cuts", Rarity.MYTHIC, "thousand_cuts", p("burst_damage"), none(), none(), e("psychic")),
-            // --- rf257: the player-side pass (modifiers, data boons, data triggers) ------------------------
+            // --- rf259: the player-side pass (modifiers, data boons, data triggers) ------------------------
             spec("barrage", Rarity.RARE, "bolt", p("burst_damage"), none(), m("barrage"), e("ice")),
             spec("far_reaching", Rarity.RARE, "bolt", p("burst_damage"), none(), m("far_reaching"), e("lightning")),
             spec("lingering_hex", Rarity.RARE, "bolt", p("stacking_affliction"), mo("stack_threshold_payoff"), m("lingering_hex"), e("corrosive")),

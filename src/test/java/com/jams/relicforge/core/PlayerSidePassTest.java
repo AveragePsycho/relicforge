@@ -26,7 +26,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf257: the player-side pass (package 10): cues, growing chances and tweaks, mob boons, caster level, new triggers. */
+/** rf259: the player-side pass (package 10): cues, growing chances and tweaks, mob boons, caster level, new triggers. */
 class PlayerSidePassTest {
     private final AxisPool pool = DefaultAxisPool.create();
 

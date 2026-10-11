@@ -13,7 +13,7 @@ import java.util.Map;
  * base + per_tier x tier + per_level x (level - 1), then held between min and max
  * </pre>
  * tier is the relic's rarity counted from Common (0) to Mythic (4); level is its caster's level (a creature's comes from
- * the world's difficulty, its distance from spawn and whether it's an elite, rf257: core.bearer.BearerRules#casterLevel). Anything left unworked out (a check before a cast, say) reads as base. Every field but base is optional,
+ * the world's difficulty, its distance from spawn and whether it's an elite, rf259: core.bearer.BearerRules#casterLevel). Anything left unworked out (a check before a cast, say) reads as base. Every field but base is optional,
  * and a negative per_tier or per_level shrinks a number instead (a wait, a price).
  */
 public final class Scaling {
@@ -66,7 +66,7 @@ public final class Scaling {
         return out;
     }
 
-    /** {@code r} with its actions' numbers, and (rf257) its conditions' numbers ("chance"), worked out at {@code s}. */
+    /** {@code r} with its actions' numbers, and (rf259) its conditions' numbers ("chance"), worked out at {@code s}. */
     public static MotifRule resolve(MotifRule r, Scale s) {
         List<EffectSpec> actions = resolve(r.actions(), s);
         Map<String, Object> conditions = resolveConditions(r.conditions(), s);

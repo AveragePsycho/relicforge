@@ -89,6 +89,30 @@ public final class DamageLinks {
         LINKS.add(new Link(caster.getUUID(), linked.getUUID(), echo, share, caster.level().getGameTime() + Math.max(1, ticks), look));
     }
 
+    // --- what holds (rf258: the stack display asks, so a status ends with what it shows) ---------------
+
+    /** Whether {@code protector} still guards anyone. */
+    public static boolean guarding(UUID protector) {
+        for (List<Guard> l : GUARDS.values()) for (Guard g : l) if (g.protector.equals(protector)) return true;
+        return false;
+    }
+
+    public static boolean guarded(UUID ward, UUID protector) {
+        List<Guard> l = GUARDS.get(ward);
+        return l != null && l.stream().anyMatch(g -> g.protector.equals(protector));
+    }
+
+    public static boolean linked(UUID linked, UUID caster, boolean echo) {
+        for (Link l : LINKS) if (l.echo == echo && l.linked.equals(linked) && l.caster.equals(caster)) return true;
+        return false;
+    }
+
+    /** Whether {@code caster} still splits its wounds onto anything. */
+    public static boolean splitting(UUID caster) {
+        for (Link l : LINKS) if (!l.echo && l.caster.equals(caster)) return true;
+        return false;
+    }
+
     // --- resist ---------------------------------------------------------------------------------
 
     /** What a blow of {@code source} on {@code victim} is multiplied by (1 with no rules). */
@@ -278,9 +302,14 @@ public final class DamageLinks {
 
     // --- upkeep ---------------------------------------------------------------------------------
 
+    /** How often a guard's or link's tether is drawn again while it lasts (rf258), and in what reach of the eye. */
+    private static final int THREAD_EVERY = 5;
+
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 20 != 0) return;
+        if (event.phase != TickEvent.Phase.END) return;
+        if (event.getServer().getTickCount() % THREAD_EVERY == 0 && (!GUARDS.isEmpty() || !LINKS.isEmpty())) threads(event.getServer());
+        if (event.getServer().getTickCount() % 20 != 0) return;
         long now = event.getServer().overworld().getGameTime();
         for (Iterator<List<Resist>> it = RESISTS.values().iterator(); it.hasNext(); ) {
             List<Resist> l = it.next();
@@ -294,6 +323,37 @@ public final class DamageLinks {
         }
         LINKS.removeIf(l -> l.until <= now);
         SHRUGGED.values().removeIf(t -> now - t > 40);
+    }
+
+    /**
+     * rf258: guards and links stay drawn while they last, not only at the cast: a faint thread between the two ends,
+     * re-sent every {@link #THREAD_EVERY} ticks while they're in reach of each other (the bright one with its sound
+     * still marks each blow it moves).
+     */
+    private static void threads(net.minecraft.server.MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            if (level.players().isEmpty()) continue;
+            long now = level.getGameTime();
+            for (Map.Entry<UUID, List<Guard>> e : GUARDS.entrySet()) {
+                LivingEntity ward = null;
+                for (Guard g : e.getValue()) {
+                    if (g.until <= now) continue;
+                    if (ward == null && (ward = living(level, e.getKey())) == null) break;
+                    LivingEntity p = living(level, g.protector);
+                    if (p != null && p.distanceTo(ward) <= DamageRules.GUARD_RANGE) faint(level, g.look, p, ward);
+                }
+            }
+            for (Link l : LINKS) {
+                if (l.until <= now) continue;
+                LivingEntity caster = living(level, l.caster), linked = caster == null ? null : living(level, l.linked);
+                if (linked != null && linked.distanceTo(caster) <= DamageRules.LINK_RANGE) faint(level, l.look, caster, linked);
+            }
+        }
+    }
+
+    private static void faint(ServerLevel level, RelicGenome look, LivingEntity a, LivingEntity b) {
+        Vec3 from = a.position().add(0, a.getBbHeight() * 0.6, 0), to = b.position().add(0, b.getBbHeight() * 0.6, 0);
+        Visuals.send(level, VfxPacket.Kind.TETHER, look, from, to, 0, 0); // strength 0: the quiet, lasting thread
     }
 
     private static void forget(UUID id) {

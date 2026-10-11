@@ -1,0 +1,12 @@
+{
+  "order": 317,
+  "weight": 4,
+  "provides": ["flared"],
+  "requires_any": ["angled"],
+  "excludes": ["narrowed"],
+  "tweaks": [
+    {"stat": "angle", "multiply": 1.5},
+    {"stat": "range", "multiply": 0.8},
+    {"stat": "radius", "multiply": 0.85}
+  ]
+}

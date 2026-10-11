@@ -148,11 +148,11 @@ public final class ArtifactRules {
             for (EffectSpec a : r.actions()) {
                 if (MOTIF_ONLY.contains(a.type())) continue;
                 EffectPrimitives.apply(firing, a, t, point);
-                // rf257: a quiet renewal ("held", a set's kept-up resist) shows nothing
+                // rf259: a quiet renewal ("held", a set's kept-up resist) shows nothing
                 quiet |= Boolean.TRUE.equals(a.params().get(com.jams.relicforge.core.role.DataBoons.HELD_FLAG));
                 any = true;
             }
-            // rf257: a rule with a look of its own (core.visual.ProcTheme: named by "cue", or read from its conditions and
+            // rf259: a rule with a look of its own (core.visual.ProcTheme: named by "cue", or read from its conditions and
             // actions) flashes in it, on what it reached or on the wearer; anything else gets the plain burst and chime.
             com.jams.relicforge.core.visual.ProcTheme theme = com.jams.relicforge.core.visual.ProcTheme.of(r);
             if (any && !quiet && theme != com.jams.relicforge.core.visual.ProcTheme.NONE) {

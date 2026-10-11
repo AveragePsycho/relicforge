@@ -48,7 +48,7 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
     }
 
     /**
-     * A caster's level, for numbers that grow with it (rf239, core.compose.Scaling): a player's own; for a creature (rf257)
+     * A caster's level, for numbers that grow with it (rf239, core.compose.Scaling): a player's own; for a creature (rf259)
      * one from the world's difficulty, how far from spawn it is and whether it's an elite (core.bearer.BearerRules#casterLevel).
      */
     public static int level(LivingEntity caster) {

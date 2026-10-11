@@ -1,5 +1,5 @@
 {
-  "order": 209,
+  "order": 221,
   "weight": 6,
   "requires_any": ["construct", "ground", "projectile"],
   "words": ["of Patience", "of Fuses"]

@@ -1,0 +1,15 @@
+{
+  "order": 81,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["projectile"],
+  "words": ["Rail", "Slug", "Spindle"],
+  "settings": {
+    "shape": "ray",
+    "range": 48,
+    "cooldown": 4,
+    "cost": 1.3,
+    "targets": {"base": 2, "per_tier": 1},
+    "look": "rail"
+  }
+}
