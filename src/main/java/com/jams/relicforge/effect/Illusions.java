@@ -98,7 +98,7 @@ public final class Illusions {
         List<Doppelganger> mine = level.getEntitiesOfClass(Doppelganger.class, p.getBoundingBox().inflate(96),
                 d -> d.decoy() && d.ownerId().map(p.getUUID()::equals).orElse(false));
         mine.sort(Comparator.comparingInt(d -> -d.tickCount));
-        for (int i = 0; i <= mine.size() - (IllusionRules.MAX_DECOYS - count + 1); i++) shatter(mine.get(i));
+        for (int i = 0; i < mine.size() + count - IllusionRules.decoyCap(count); i++) shatter(mine.get(i));
 
         // RFN: with a count they stand in a ring round where it lands (hall_of_mirrors), the first facing you.
         List<Doppelganger> raised = new java.util.ArrayList<>();

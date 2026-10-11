@@ -944,7 +944,7 @@ first); only the first step pays, steps come 0.4 s apart, and the full cooldown 
 the window lapses (less the time since the last step). `aim` [range (4 to 64), window (at most 10)] makes the relic
 aim then confirm: the first press (affordable, nothing paid) marks the block looked at, telegraphed as a ring every
 half second; a second press within window pays and brings the power down there on everything within its radius;
-sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Modifiers with rules (rf243): a modifier entry may carry `"rules"` exactly like a motif's, run on its relic's casts, hits,
+sneak-cast lets the mark go. Mobs press too (RFN, core.bearer.BearerRules): a kit fires its steps 0.6 s apart, a relic with a sneak move uses it about a third of the time and one with a hold holds about two thirds of the rest (the wind-up is the hold), and an aimed relic marks the spot its target stands on, telegraphed by rings that quicken, and the power falls there 1.5 s later, so a player can step out of it. Finishers (RFN): a kit's last step, or a hold let go, is a finisher, and motif rules on `"when": "finisher"` go off with it (a cast's own moment, so allowed on actives); a payload with a kit or a hold provides the `finisher` tag that finisher motifs require. Modifiers with rules (rf243): a modifier entry may carry `"rules"` exactly like a motif's, run on its relic's casts, hits,
 crits, kills and stacks (not on being struck, blocking and the rest, which are reactive relics' work). Forms as data (rf242, core.conjure.FormSpec): a form entry may carry a `"settings"` block: `"like"` names the built-in
 form it is made like (its item, model, handling and the delivery it needs), `"trick"` gives a melee weapon another
 weapon's trick (flurry, cleave, shockwave, combo, backstab, rift, draw_cut, thrust, reap, crush, brace or none), and
@@ -977,7 +977,8 @@ power_per stronger, at most 3 times. `gain` [resource, amount] always goes to th
 creature hit on `target`, or in a motif rule). The conditions `resource_above` / `resource_below` take
 {"rage": 50}. A resource that reaches its most with overheat locks every relic that uses it while it vents evenly to
 nothing. Mobs cast free and gain nothing. Shipped: rage (fades, fills on blows), heat (overheats), souls (one a kill),
-charges (per relic, 3, one back every 5 s, kept). A set piece's cooldown floor now holds after tweaks too. Healing over time and coming back (rf226, core.compose.MendRules,
+charges (per relic, 3, one back every 5 s, kept), and since RFN combo points (5, one a blow, fading after 6 s) and
+arcane charge (4, one a cast, fading after 8 s); each resource has at least two relics that spend or read it. A set piece's cooldown floor now holds after tweaks too. Healing over time and coming back (rf226, core.compose.MendRules,
 effect.Mending, effect.Revival): `mend` [share (at most 3), seconds (1 to 30), interrupt] (target `target`, `self`
 or `allies`: share of the relic's damage heals back evenly once a second; with interrupt any hurt ends what's left;
 one mend per relic on each creature, a recast starts it over), `undying` [seconds (at most 60), health (share of
@@ -992,9 +993,9 @@ solid; their drops stay where they fell; souls rise over each spot while it wait
 creatures red, green or white, ores in their own colours, listed blocks in the relic's), `scry` [seconds (at most
 15)] (the caster's view goes into the creature hit, spider and enderman eyes included; they stand still and can't
 strike or use meanwhile; sneaking, being hurt, its death or 96 blocks between them ends it), `decoy` [seconds (at
-most 30), radius (at most 16), hits (1 to 5)] (target `self` or `point`: a double of the caster, in their skin, name
-and gear, stands there; mobs within radius hunting the caster, and monsters hunting no one, are held on it as a
-taunt holds them; hits blows from a creature or a shot break it, nothing else harms it; three at a time; Truesight
+most 30), radius (at most 16), hits (1 to 5), count (1 to 4)] (target `self` or `point`: a double of the caster, in their skin, name
+and gear, stands there, or with count a ring of them 2.5 blocks out, each holding the creatures nearest it; mobs within radius hunting the caster, and monsters hunting no one, are held on it as a
+taunt holds them; hits blows from a creature or a shot break it, nothing else harms it; five at a time; Truesight
 doesn't see it), `images` [count (1 to 5), seconds (at most 60)] (target `self`: copies of the caster circle them,
 drawn to everyone; each blow from a creature or a shot has count in count + 1 odds of breaking the nearest image
 instead). `target` is `target` (default), `self`, `allies` or `point`. Shares are of the

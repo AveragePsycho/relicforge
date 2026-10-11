@@ -86,13 +86,13 @@ public final class MotifRuntime {
         long now = ctx.level().getGameTime();
         Tally t = tally(p, ctx.genome());
         t.casts++;
-        MotifRule.Situation s = situation(ctx, t.casts, aimedIfAsked(ctx, rules, r -> r.when().equals("cast")));
+        MotifRule.Situation s = situation(ctx, t.casts, aimedIfAsked(ctx, rules, r -> r.when().equals("cast") || r.when().equals(PressRules.FINISHER)));
         t.refundable = costToHealth(ctx.effects()) > 0 ? 0 : ctx.profile().cost();
 
         double power = 1;
         CastContext out = ctx;
         // RFN: a kit's last step or a hold let go is a finisher, and the "finisher" rules go off with it.
-        boolean finisher = PressRules.finisher(ctx.press(), PressRules.steps(EffectPrimitives.payloadEffects(ctx.genome())));
+        boolean finisher = PressRules.finisher(ctx.press(), EffectPrimitives.payloadEffects(ctx.genome()));
         boolean finished = false;
         for (MotifRule r : rules) {
             boolean finishing = finisher && r.when().equals(PressRules.FINISHER);

@@ -5413,3 +5413,26 @@ Plan: /mnt/project-files/blight/blight-dimensions-and-errands.md part 1. Jams's 
   (`Summons.BOLT`) spares players the caster may not harm and their allies; summons don't pick such players.
 - Every entry has a name, a demo note and a demo relic; `WorldWorksContentTest` checks names, sky gating and roll validity.
 - Not playtested.
+
+## RFN: mobs, senses, healing, inputs and resources put to use (player-side package 9)
+
+- 23 payloads in `DefaultAxisPool` (RFN block): batform, creeper_cloak, endermask (shapes), peacebringer (area pacify),
+  soul_sight / debris_sense / spawner_sense (reveal players, ancient debris, spawners), hall_of_mirrors (decoy ring),
+  soothing_aura (toggled mend, requires `toggle`), final_stand, grim_bargain, blade_flurry (3-step kit), assassinate
+  (sneak behind, hold burst), meteor_strike and sanctum (aim), mending_hand (tap heal, hold mend), stomp (hold: burst,
+  launch, ring of stone), eviscerate, arcane_nova, berserk, reapers_toll, flashpoint, unload (resource spenders;
+  eviscerate, arcane_nova, reapers_toll and flashpoint spend on a hold, their tap building the resource, so a lone relic never deadlocks).
+  renewal now rolls on toggles (not channels: quarter-power pulses would make it a trickle).
+- Resources combo ("Combo Points", 5, +1 a hit) and arcane ("Arcane Charge", 4, +1 a cast). Every resource now has 2+ users.
+- Motifs: overclocked (gains heat each cast, +40% past 70), patient (first `resource_below`: hits +30% while rage < 15),
+  soul_eater, spellweaving, unrelenting, and the finisher motifs finale / thunderclap.
+- Finishers: `PressRules.finisher` / `FINISHER_TAG`; `MotifRuntime.onCast` runs `"finisher"` rules on a kit's last step or a
+  hold let go on a relic with hold moves (not an overcharged release), with `finisherCue` (ring, burst, anvil crack). `"finisher"` is in `Primitives.WHEN` and `LIVE_WHEN`.
+- Decoy `count` (1-4, `IllusionRules.decoyOffset`, MAX_DECOYS 5 for rings, single doubles keep 3 via `decoyCap`): `Illusions.decoy` raises a ring; each mob is lured to the
+  nearest double. Endermask: `Guises.stared` cancels `EnderManAngerEvent` for a shape endermen ignore.
+- Bearers press (`BearerService.pressInstant`, `tickKit`, `mark`/`tickMark`; `BearerRules.input`, KIT_GAP_TICKS,
+  AIM_FALL_TICKS): kits step on, holds/sneak moves are picked, aim is a telegraphed strike falling where the target stood.
+  `RelicBearer.busy()`/`pressing()` count a kit or mark in progress; `CastRelicGoal` waits on it; a stun or hard hit (`interrupt`) or a Mimic hiding breaks it off.
+- Explainer: decoy ring lines, `effect.area.self`, `effect.spend.all.power_each` (per point when power_per >= 0.05).
+- Every entry has a name, a demo relic and a demo note; `PutToUseContentTest` checks names, demos, rolls, finisher
+  gating, resource use counts, decoy ring geometry and bearer input picks. Not playtested.

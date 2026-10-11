@@ -5,7 +5,7 @@
   "provides": ["exotic", "support"],
   "excludes": ["channel", "toggle"],
   "effects": [
-    {"type": "self_damage", "share": 0.2},
+    {"type": "self_damage", "share": 0.2, "target": "self"},
     {"type": "undying", "seconds": 15, "health": 0.5, "target": "allies"}
   ]
 }

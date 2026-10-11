@@ -219,6 +219,15 @@ public final class BearerService {
     /** A hard enough hit during the wind-up breaks it: the light gutters out and half the cooldown is spent. */
     public static void interrupt(Mob mob, RelicBearer b) {
         int slot = b.windupSlot;
+        if (slot < 0 && b.pressing()) { // RFN: a kit's later steps or a marked strike break off
+            b.kitSlot = b.markSlot = -1;
+            if (mob.level() instanceof ServerLevel level) {
+                Vec3 hand = Casters.hand(mob);
+                level.sendParticles(ParticleTypes.SMOKE, hand.x, hand.y, hand.z, 12, 0.2, 0.2, 0.2, 0.02);
+                com.jams.relicforge.effect.RelicSounds.play(level, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.8f, 1.4f);
+            }
+            return;
+        }
         if (slot < 0) return;
         b.windupSlot = -1;
         b.setCooldown(slot, (int) (b.profile(slot).cooldownTicks() * BearerRules.COOLDOWN_SCALE * BearerRules.INTERRUPTED_COOLDOWN));
@@ -233,7 +242,10 @@ public final class BearerService {
 
     static void tick(Mob mob, RelicBearer b) {
         b.tickResources();
-        if (com.jams.relicforge.entity.MimicFacsimile.hiding(mob)) return; // a disguise shows no relic at work
+        if (com.jams.relicforge.entity.MimicFacsimile.hiding(mob)) {
+            b.kitSlot = b.markSlot = -1; // RFN: a disguise shows no relic at work, nor keeps a strike waiting
+            return;
+        }
         MotifRuntime.track(mob);
         Infusions.tick(mob);
         BearerArms.tick(mob, b);

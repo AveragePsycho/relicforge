@@ -108,9 +108,15 @@ public final class PressRules {
         return steps(effects) > 1 || holds(effects);
     }
 
-    /** Whether {@code press} of a relic whose kit has {@code steps} steps is its finisher. */
-    public static boolean finisher(Press press, int steps) {
-        return HOLD.equals(press.input()) || steps > 1 && press.step() >= steps;
+    /**
+     * Whether {@code press} of a relic with these payload effects is its finisher: the last step of a kit, or (on a relic
+     * that isn't a kit) a hold of one with hold moves. An overcharged or charged release reads as a hold too, but a relic
+     * without hold moves has no finisher there.
+     */
+    public static boolean finisher(Press press, List<EffectSpec> effects) {
+        int steps = steps(effects);
+        if (steps > 1) return press.step() >= steps;
+        return holds(effects) && HOLD.equals(press.input());
     }
 
     public static Set<String> excludes(List<EffectSpec> effects, Set<String> excludes) {

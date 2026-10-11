@@ -813,7 +813,7 @@ public final class DefaultAxisPool {
                 fx("resist", "damage", List.of("any"), "share", 0.25, "seconds", 6, "target", "self"));
         // ...and a bargain: your blood buys your allies a long, sure reprieve.
         p(pool, "grim_bargain", 1, Rarity.RARE, tags("support", "exotic"),
-                fx("self_damage", "share", 0.2),
+                fx("self_damage", "share", 0.2, "target", "self"),
                 fx("undying", "seconds", 15, "health", 0.5, "target", "allies"));
         // Kits and presses: a flurry of three blows...
         p(pool, "blade_flurry", 3, Rarity.UNCOMMON, tags("damage"),
@@ -847,14 +847,15 @@ public final class DefaultAxisPool {
         // Two more resources: combo points built blow by blow, and arcane charge built cast by cast...
         resource(pool, "combo", new ResourceSpec("Combo Points", 0xF5C542, 5, 0, -1, 6, Map.of("hit", 1.0), 0, false, false, List.of()));
         resource(pool, "arcane", new ResourceSpec("Arcane Charge", 0xB06CFF, 4, 0, -1, 8, Map.of("cast", 1.0), 0, false, false, List.of()));
-        // ...and what spends them: a finisher on every combo point...
+        // ...and what spends them. Most are a tap that hits (building it) and a hold that spends, so a relic alone can fill
+        // its own: a finisher on every combo point...
         p(pool, "eviscerate", 3, Rarity.UNCOMMON, tags("damage"),
-                fx("spend", "resource", "combo", "amount", 2, "all", true, "power_per", 0.3),
-                fx("shred", "seconds", 6, "amplifier", 1));
+                fx("spend", "resource", "combo", "amount", 2, "all", true, "power_per", 0.3, "input", "hold"),
+                fx("shred", "seconds", 6, "amplifier", 1, "input", "hold"));
         // ...a nova from all the charge built up...
         p(pool, "arcane_nova", 2, Rarity.RARE, tags("damage", "area"),
-                fx("spend", "resource", "arcane", "amount", 2, "all", true, "power_per", 0.25),
-                fx("area", "radius", 5, "target", "self", "effects", List.of(fx("damage", "share", 0.9), fx("knockback", "strength", 1.2))));
+                fx("spend", "resource", "arcane", "amount", 2, "all", true, "power_per", 0.25, "input", "hold"),
+                fx("area", "radius", 5, "target", "self", "input", "hold", "effects", List.of(fx("damage", "share", 0.9), fx("knockback", "strength", 1.2))));
         // ...the rest of rage at once...
         p(pool, "berserk", 2, Rarity.RARE, tags("buff", "damage"),
                 fx("spend", "resource", "rage", "amount", 30, "all", true, "power_per", 0.01),
@@ -865,12 +866,14 @@ public final class DefaultAxisPool {
                 fx("resist", "damage", List.of("any"), "share", -0.2, "seconds", 10, "target", "self"));
         // ...souls burnt to heal...
         p(pool, "reapers_toll", 3, Rarity.UNCOMMON, tags("heal"),
-                fx("spend", "resource", "souls", "amount", 2, "all", true, "power_per", 0.15),
-                fx("heal", "share", 0.8, "target", "self"));
-        // ...heat vented as a blast...
+                fx("spend", "resource", "souls", "amount", 2, "all", true, "power_per", 0.15, "input", "hold"),
+                fx("heal", "share", 0.8, "target", "self", "input", "hold"));
+        // ...heat stoked with a tap and vented with a hold...
         p(pool, "flashpoint", 2, Rarity.RARE, tags("damage", "area"),
-                fx("spend", "resource", "heat", "amount", 40, "all", true, "power_per", 0.008),
-                fx("burst", "radius", 3, "share", 1.0), fx("area", "radius", 3, "effects", List.of(fx("ignite", "seconds", 4))));
+                fx("gain", "resource", "heat", "amount", 25, "target", "self", "input", "tap"),
+                fx("spend", "resource", "heat", "amount", 40, "all", true, "power_per", 0.008, "input", "hold"),
+                fx("burst", "radius", 3, "share", 1.0, "input", "hold"),
+                fx("area", "radius", 3, "input", "hold", "effects", List.of(fx("ignite", "seconds", 4))));
         // ...and every charge in one shot.
         p(pool, "unload", 2, Rarity.UNCOMMON, tags("damage"),
                 fx("spend", "resource", "charges", "amount", 1, "all", true, "power_per", 0.35),

@@ -195,6 +195,11 @@ public final class RelicBearer {
         return windingUp() || channeling >= 0 || kitSlot >= 0 || markSlot >= 0;
     }
 
+    /** RFN: a kit stepping on or a marked strike waiting: a stun or a hard hit breaks it off, as it does a wind-up. */
+    public boolean pressing() {
+        return kitSlot >= 0 || markSlot >= 0;
+    }
+
     public boolean windingUp() {
         return windupSlot >= 0;
     }

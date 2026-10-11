@@ -87,10 +87,15 @@ class PutToUseContentTest {
 
     @Test
     void finishersAreTheLastStepOrAHold() {
-        assertTrue(PressRules.finisher(new Press(PressRules.TAP, 3), 3));
-        assertFalse(PressRules.finisher(new Press(PressRules.TAP, 2), 3));
-        assertTrue(PressRules.finisher(new Press(PressRules.HOLD, 1), 1));
-        assertFalse(PressRules.finisher(Press.PLAIN, 1), "a plain cast is no finisher");
+        List<EffectSpec> kit = pool.require(AxisType.PAYLOAD, "blade_flurry").effects();
+        List<EffectSpec> hold = pool.require(AxisType.PAYLOAD, "heavy_hand").effects();
+        List<EffectSpec> plain = pool.require(AxisType.PAYLOAD, "renewal").effects();
+        assertTrue(PressRules.finisher(new Press(PressRules.TAP, 3), kit));
+        assertFalse(PressRules.finisher(new Press(PressRules.TAP, 2), kit));
+        assertFalse(PressRules.finisher(new Press(PressRules.HOLD, 1), kit), "a hold on a kit's first step isn't its finisher");
+        assertTrue(PressRules.finisher(new Press(PressRules.HOLD, 1), hold));
+        assertFalse(PressRules.finisher(new Press(PressRules.HOLD, 1), plain), "an overcharged release on a relic without holds isn't one");
+        assertFalse(PressRules.finisher(Press.PLAIN, hold), "a plain cast is no finisher");
         assertTrue(pool.require(AxisType.PAYLOAD, "blade_flurry").provides().contains(PressRules.FINISHER_TAG));
         assertTrue(pool.require(AxisType.PAYLOAD, "heavy_hand").provides().contains(PressRules.FINISHER_TAG));
         assertFalse(pool.require(AxisType.PAYLOAD, "feint").provides().contains(PressRules.FINISHER_TAG), "a sneak move isn't a finisher");
@@ -120,6 +125,15 @@ class PutToUseContentTest {
             assertTrue(ex.contains("toggle") && ex.contains("channel"), id + " never pulses");
         }
         assertTrue(pool.require(AxisType.PAYLOAD, "peacebringer").excludes().contains("self_only"));
+        EffectSpec blood = pool.require(AxisType.PAYLOAD, "grim_bargain").effects().get(0);
+        assertEquals("self", blood.target(), "the bargain's price is paid once a cast, hit or miss");
+        // A spender that needs more than a relic alone could have gathered before its first cast waits on a hold, its tap
+        // building the resource.
+        for (String id : List.of("eviscerate", "arcane_nova", "reapers_toll", "flashpoint")) {
+            for (EffectSpec e : pool.require(AxisType.PAYLOAD, id).effects()) {
+                if (e.type().equals("spend")) assertEquals("hold", e.params().get("input"), id);
+            }
+        }
     }
 
     @Test
@@ -133,6 +147,8 @@ class PutToUseContentTest {
         assertEquals(IllusionRules.DECOY_RING * Math.sqrt(3), Math.hypot(a[0] - b[0], a[1] - b[1]), 1e-9);
         assertNotNull(IllusionRules.problem(EffectSpec.of("decoy", "count", 9, "target", "point")));
         assertNull(IllusionRules.problem(EffectSpec.of("decoy", "count", 3, "target", "point")));
+        assertEquals(3, IllusionRules.decoyCap(1), "single doubles keep their old cap");
+        assertEquals(IllusionRules.MAX_DECOYS, IllusionRules.decoyCap(3));
     }
 
     @Test

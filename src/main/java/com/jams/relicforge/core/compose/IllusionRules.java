@@ -33,6 +33,13 @@ public final class IllusionRules {
     public static final int MAX_HITS = 5, MAX_IMAGES = 5;
     /** Doubles one player can have standing at once; a new one sends the oldest away. */
     public static final int MAX_DECOYS = 5;
+    /** A single double (phantom_double, sleight) keeps the old cap of three standing at once. */
+    public static final int MAX_SINGLE_DECOYS = 3;
+
+    /** How many doubles a player may have standing once a decoy of {@code count} is raised. */
+    public static int decoyCap(int count) {
+        return count > 1 ? MAX_DECOYS : MAX_SINGLE_DECOYS;
+    }
     /** Most doubles one decoy effect raises at once (RFN), and how far from where it lands they stand. */
     public static final int MAX_DECOY_COUNT = 4;
     public static final double DECOY_RING = 2.5;
