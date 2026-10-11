@@ -1,0 +1,144 @@
+package com.jams.relicforge.core.cast;
+
+import com.jams.relicforge.core.compose.Scaling;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * A delivery's settings (rf240): the optional {@code "settings"} block of a delivery's JSON, so a new way of reaching
+ * the world is data rather than Java. Everything is optional; what's left out comes from the delivery's tags as
+ * before. Example, a wide short-range fan:
+ * <pre>
+ * "settings": {
+ *   "shape": "cone",
+ *   "angle": 120,
+ *   "range": 9,
+ *   "cooldown": 3
+ * }
+ * </pre>
+ * Numbers may grow with rarity like any effect's ({@code {"base": 9, "per_tier": 1}}, core.compose.Scaling; not with
+ * level, as a relic's reach is the same in every hand). A shot isn't a shape here: it's the {@code missile} tag and a
+ * {@code projectile} block (rf201).
+ *
+ * @param shape    how it reaches the world, one of {@link #SHAPES} ("" for its tags' shape)
+ * @param numbers  range, radius (blocks), cooldown (seconds), cost (times the usual), targets (more creatures), angle
+ *                 (degrees of a cone or arc), hop (blocks a chain jumps); plain or growing
+ * @param look     how an area or a ring around you is drawn: "ring", "rain" or "eruption" ("" for the usual)
+ * @param unknown  fields this block has that aren't settings (a typo), for the load log
+ */
+public record DeliverySpec(String shape, Map<String, Object> numbers, String look, List<String> unknown) {
+
+    public static final DeliverySpec NONE = new DeliverySpec("", Map.of(), "", List.of());
+
+    /**
+     * The shapes a delivery can be set to: a line that strikes ("ray"), a held "beam", a "chain" that jumps, a "cone",
+     * an "area" where the aim lands, all "around" you, an "arc" swept in front, charged hands ("touch"), a "dash", a
+     * "blink", on you alone ("self"), a "trap", a "wall", a "sentinel".
+     */
+    public static final List<String> SHAPES = List.of("ray", "beam", "chain", "cone", "area", "around", "arc", "touch", "dash", "blink",
+            "self", "trap", "wall", "sentinel");
+    public static final List<String> NUMBERS = List.of("range", "radius", "cooldown", "cost", "targets", "angle", "hop");
+    public static final List<String> FIELDS = List.of("shape", "range", "radius", "cooldown", "cost", "targets", "angle", "hop", "look");
+    public static final List<String> LOOKS = List.of("ring", "rain", "eruption");
+    /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
+    public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
+    public static final double MAX_RANGE = 64, MAX_RADIUS = 16, MAX_COOLDOWN = 120, MAX_TARGETS = 8, MAX_HOP = 12;
+
+    public DeliverySpec {
+        shape = shape == null ? "" : shape;
+        look = look == null ? "" : look;
+        numbers = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(numbers == null ? Map.of() : numbers));
+        unknown = List.copyOf(unknown == null ? List.of() : unknown);
+    }
+
+    /** Settings of {@code shape} drawn as {@code look} with these numbers, as name-value pairs (a plain number or a growing one). */
+    public static DeliverySpec of(String shape, String look, Object... numbers) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < numbers.length; i += 2) m.put((String) numbers[i], numbers[i + 1]);
+        return new DeliverySpec(shape, m, look, List.of());
+    }
+
+    public boolean isEmpty() {
+        return equals(NONE);
+    }
+
+    public boolean has(String number) {
+        return numbers.containsKey(number);
+    }
+
+    /** A number at {@code tier} (Common 0), or {@code fallback} when it isn't set. */
+    public double num(String number, int tier, double fallback) {
+        Object v = numbers.get(number);
+        if (v instanceof Number n) return n.doubleValue();
+        if (Scaling.scaled(v)) return Scaling.value((Map<?, ?>) v, new Scaling.Scale(tier, 1));
+        return fallback;
+    }
+
+    // --- JSON -------------------------------------------------------------------------------
+
+    public static DeliverySpec read(Object v) {
+        if (!(v instanceof Map<?, ?> m)) return NONE;
+        List<String> unknown = new ArrayList<>();
+        Map<String, Object> numbers = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> e : m.entrySet()) {
+            String k = String.valueOf(e.getKey());
+            if (!FIELDS.contains(k)) unknown.add(k);
+            else if (NUMBERS.contains(k)) numbers.put(k, e.getValue());
+        }
+        return new DeliverySpec(m.get("shape") instanceof String s ? s.toLowerCase(Locale.ROOT) : "", numbers,
+                m.get("look") instanceof String l ? l.toLowerCase(Locale.ROOT) : "", unknown);
+    }
+
+    public Map<String, Object> write() {
+        Map<String, Object> j = new LinkedHashMap<>();
+        if (!shape.isEmpty()) j.put("shape", shape);
+        for (String k : NUMBERS) if (numbers.containsKey(k)) j.put(k, numbers.get(k));
+        if (!look.isEmpty()) j.put("look", look);
+        return j;
+    }
+
+    /** Why a settings block can't be used, or null. */
+    public static String problem(DeliverySpec s) {
+        if (s.isEmpty()) return null;
+        if (!s.unknown().isEmpty()) return "unknown \"settings\" field(s) " + s.unknown() + " (fields: " + FIELDS + ")";
+        if (!s.shape().isEmpty() && !SHAPES.contains(s.shape())) {
+            return "unknown delivery shape \"" + s.shape() + "\" (one of " + SHAPES + "; a shot is the missile tag and a projectile block)";
+        }
+        if (!s.look().isEmpty() && !LOOKS.contains(s.look())) return "a delivery's \"look\" is " + LOOKS;
+        for (Map.Entry<String, Object> e : s.numbers().entrySet()) {
+            Object v = e.getValue();
+            if (Scaling.scaled(v)) {
+                Map<?, ?> m = (Map<?, ?>) v;
+                for (Object f : m.keySet()) {
+                    if (!Scaling.FIELDS.contains(String.valueOf(f))) return "unknown field \"" + f + "\" in \"" + e.getKey() + "\"";
+                    if (!(m.get(f) instanceof Number)) return "\"" + e.getKey() + "." + f + "\" needs a number";
+                }
+                if (m.containsKey("per_level")) return "a delivery's \"" + e.getKey() + "\" grows with rarity (per_tier), not level";
+            } else if (!(v instanceof Number)) {
+                return "\"" + e.getKey() + "\" is a number or {\"base\": n, \"per_tier\": n}";
+            }
+            for (int tier = 0; tier <= Scaling.MAX_TIER; tier++) {
+                String p = range(e.getKey(), s.num(e.getKey(), tier, 0));
+                if (p != null) return Scaling.scaled(v) ? p + " (at tier " + tier + ")" : p;
+            }
+        }
+        return null;
+    }
+
+    private static String range(String k, double v) {
+        return switch (k) {
+            case "range" -> v < 1 || v > MAX_RANGE ? "a delivery's range is 1 to " + (int) MAX_RANGE + " blocks" : null;
+            case "radius" -> v < 0.5 || v > MAX_RADIUS ? "a delivery's radius is 0.5 to " + (int) MAX_RADIUS + " blocks" : null;
+            case "cooldown" -> v < 0 || v > MAX_COOLDOWN ? "a delivery's cooldown is 0 to " + (int) MAX_COOLDOWN + " seconds" : null;
+            case "cost" -> v < 0 || v > 5 ? "a delivery's cost is 0 to 5 times the usual" : null;
+            case "targets" -> v < 0 || v > MAX_TARGETS ? "a delivery's targets is 0 to " + (int) MAX_TARGETS + " more" : null;
+            case "angle" -> v < 10 || v > 360 ? "a delivery's angle is 10 to 360 degrees" : null;
+            case "hop" -> v < 1 || v > MAX_HOP ? "a chain's hop is 1 to " + (int) MAX_HOP + " blocks" : null;
+            default -> null;
+        };
+    }
+}

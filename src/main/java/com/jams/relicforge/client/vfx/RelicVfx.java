@@ -62,7 +62,7 @@ public final class RelicVfx {
                 if (s < 0) WorldFx.edge(f.onGround(a), r, f.highlight(), 24);
                 else area(f, a, r);
             }
-            case CONE -> cone(f, a, b, r);
+            case CONE -> cone(f, a, b, r, s > 1 ? (float) Math.toRadians(s) / 2 : CONE_HALF_ANGLE); // rf240: a set width
             case RAIN -> rain(f, a, r, 1.0f, true);
             case ERUPTION -> eruption(f, a, r);
             case ORBIT -> OrbitRender.state(f, a, b, r);
@@ -97,7 +97,7 @@ public final class RelicVfx {
             case WALL -> wall(f, a, b, r);
             case TRAP -> trap(f, a, r, false);
             case TRAP_TRIGGER -> trap(f, a, r, true);
-            case SWEEP -> sweep(f, a, b, r);
+            case SWEEP -> sweep(f, a, b, r, s > 1 ? (float) Math.toRadians(s) : (float) Math.toRadians(140));
             case SUMMON -> {
                 if (s >= 0.5f) summon(f, a, r);
                 else sentinelIdle(f, a);
@@ -751,15 +751,16 @@ public final class RelicVfx {
     }
 
     /** A flat fan of light out to the exact reach, with the element blasting through it. */
-    private static void cone(Fx f, Vec3 eye, Vec3 look, float range) {
+    private static void cone(Fx f, Vec3 eye, Vec3 look, float range, float halfAngle) {
         Vec3 dir = look.normalize();
         Vec3 origin = eye.add(0, -0.3, 0).add(dir.scale(0.5));
-        WorldFx.fan(origin, dir, range, CONE_HALF_ANGLE, f.primary(), 12);
+        WorldFx.fan(origin, dir, range, halfAngle, f.primary(), 12);
         Vec3[] basis = perpendiculars(dir);
-        int n = f.count(14);
+        int n = f.count(14 * Math.max(1, halfAngle / CONE_HALF_ANGLE));
+        double wide = Math.tan(Math.min(1.4, halfAngle)) / Math.tan(CONE_HALF_ANGLE); // a wider fan throws wider
         for (int i = 0; i < n; i++) {
             ElementLook l = f.look(i);
-            Vec3 spread = basis[0].scale(jitter(0.7)).add(basis[1].scale(jitter(0.45)));
+            Vec3 spread = basis[0].scale(jitter(0.7 * wide)).add(basis[1].scale(jitter(0.45)));
             Vec3 motion = dir.add(spread).normalize().scale(range / 12.0 * (0.6 + RANDOM.nextDouble() * 0.5));
             f.body(l, 1.1f, 12).setMotion(motion).spawn(f.level, origin.x, origin.y, origin.z);
         }
@@ -1208,11 +1209,10 @@ public final class RelicVfx {
     }
 
     /** A sweeping arc: twin crescents fanning out in front, the element flung along the cut. */
-    private static void sweep(Fx f, Vec3 origin, Vec3 look, float radius) {
+    private static void sweep(Fx f, Vec3 origin, Vec3 look, float radius, float arc) {
         Vec3 dir = new Vec3(look.x, 0, look.z);
         if (dir.lengthSqr() < 1e-6) dir = new Vec3(1, 0, 0);
         dir = dir.normalize();
-        float arc = (float) Math.toRadians(140);
         WorldFx.crescent(origin, dir, radius, arc, 0.55f + 0.1f * f.grandeur(), f.primary(), 11);
         WorldFx.crescent(origin.add(0, 0.25, 0), dir, radius * 0.75f, arc * 0.9f, 0.3f, f.secondary(), 9);
         int n = f.count(12);

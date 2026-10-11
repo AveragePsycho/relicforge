@@ -92,6 +92,11 @@ public final class Visuals {
         send(ctx, Kind.SWEEP, origin, look, (float) radius, 1);
     }
 
+    /** An arc of a set width (rf240, a delivery's settings): {@code angle} degrees across. */
+    public static void sweep(CastContext ctx, Vec3 origin, Vec3 look, double radius, double angle) {
+        send(ctx, Kind.SWEEP, origin, look, (float) radius, (float) angle);
+    }
+
     /** A sentinel arriving or leaving ({@code burst}), or its idle shimmer every half second. */
     public static void summon(ServerLevel level, RelicGenome genome, Vec3 at, boolean burst) {
         send(level, Kind.SUMMON, genome, at, at, 1, burst ? 1 : 0);
@@ -112,6 +117,11 @@ public final class Visuals {
 
     public static void cone(CastContext ctx, Vec3 eye, Vec3 look, double range) {
         send(ctx, Kind.CONE, eye, look, (float) range, 1);
+    }
+
+    /** A cone of a set width (rf240, a delivery's settings): {@code angle} degrees across. */
+    public static void cone(CastContext ctx, Vec3 eye, Vec3 look, double range, double angle) {
+        send(ctx, Kind.CONE, eye, look, (float) range, (float) angle);
     }
 
     public static void rain(CastContext ctx, Vec3 center, double radius) {

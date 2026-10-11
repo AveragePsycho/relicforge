@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.axis;
 
+import com.jams.relicforge.core.cast.DeliverySpec;
 import com.jams.relicforge.core.cast.ProjectileSpec.Tweak;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.ProfileModifier;
@@ -493,6 +494,17 @@ public final class DefaultAxisPool {
         shotModifier(pool, "rebounding", 5, tags("clings"), Tweak.adds("bounces", 2));
         shotModifier(pool, "splintering", 4, tags("returns"), Tweak.adds("fragments", 3));
 
+        // --- rf240: deliveries as data (core.cast.DeliverySpec) ------------------------------------------
+        // A shape and its numbers in a "settings" block: four that are nothing but settings.
+        shaped(pool, "fan", 6, Rarity.COMMON, tags("area"), DeliverySpec.of("cone", "", "angle", 120, "range", 5.5,
+                "cooldown", 2.5), "Fan", "Wave", "Breath");
+        shaped(pool, "forking_chain", 4, Rarity.RARE, tags("projectile", "multi"), DeliverySpec.of("chain", "", "hop", 10,
+                "targets", grow("base", 2, "per_tier", 1), "cost", 1.4), "Cascade", "Fork", "Tempest");
+        shaped(pool, "cataclysm", 4, Rarity.RARE, tags("ground", "area"), DeliverySpec.of("area", "eruption", "range", 24,
+                "radius", grow("base", 4, "per_tier", 0.75), "cooldown", 8, "cost", 1.5), "Cataclysm", "Quake", "Rupture");
+        shaped(pool, "cleave", 5, Rarity.UNCOMMON, tags("area"), DeliverySpec.of("arc", "", "angle", 220, "radius", 4.5),
+                "Cleave", "Reap", "Swath");
+
         // --- rf203: rules that ask about the target and the world (core.compose.Conditions) ---------
         // Hits that land harder on the right prey...
         rule(pool, "smiting", 3, tags("damage"), none(), new String[]{"of Smiting", "of the Dawn"},
@@ -872,6 +884,11 @@ public final class DefaultAxisPool {
 
     private static void delivery(AxisPool p, String id, int w, Rarity min, Set<String> provides, String... nouns) {
         p.add(new AxisEntry(id, AxisType.DELIVERY, w, min, provides, none(), none(), List.of(nouns)));
+    }
+
+    /** A delivery that is nothing but its settings (rf240): the shape and numbers it reaches the world with. */
+    private static void shaped(AxisPool p, String id, int w, Rarity min, Set<String> provides, DeliverySpec settings, String... nouns) {
+        p.add(new AxisEntry(id, AxisType.DELIVERY, w, min, provides, none(), none(), List.of(nouns)).withSettings(settings));
     }
 
     private static void payload(AxisPool p, String id, int w, Set<String> provides, Set<String> requiresAny, Set<String> excludes) {

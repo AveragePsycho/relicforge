@@ -4372,6 +4372,24 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf240: delivery settings (a delivery's shape and numbers as data)
+
+Gap #12 of relic-powers/power-gaps.md (Jams: "Onto delivery settings"). Not playtested. Format in DESIGN.md.
+- **core.cast.DeliverySpec**: an optional `"settings"` block on delivery entries (AxisEntry.settings): shape (ray,
+  beam, chain, cone, area, around, arc, touch, dash, blink, self, trap, wall, sentinel), range, radius, cooldown (s),
+  cost (times the usual), targets (more), angle (cone/arc degrees), hop (chain), look (ring/rain/eruption). Numbers
+  may grow per_tier (Scaling), never per_level. AxisJson reads/writes/validates it at every tier.
+- CastProfile.base applies them before modifiers (extended_range, widened, quick_cast and the floors still apply).
+- cast.Targeting: shapeOf honours the settings shape before id/tag checks; chain hop, cone reach and angle, arc angle
+  and area/around looks come from the settings. Visuals.cone/sweep and RelicVfx take the angle (sent as strength).
+- PowerExplainer.shapeLine: one line per shape, used by settings deliveries and the built-in cone, chain and arc.
+- Shipped: fan (120° cone, 5.5 blocks, 2.5 s), forking_chain (hop 10, +2 +1/tier targets, x1.4 cost), cataclysm
+  (eruption area, range 24, radius 4 +0.75/tier, 8 s, x1.5 cost), cleave (220° arc, 4.5 blocks), each with a demo.
+  Tests: DeliverySpecTest.
+- Kept as tags: the cast mode (toggle/channel), physical, and shots (the missile tag plus a projectile block, rf201),
+  because payload and modifier exclusions read those tags.
+- Remaining gaps: triggers and forms as data (#13 rest).
+
 ## rf239: per-entry scaling (numbers that grow with rarity and level)
 
 Gap #17 of relic-powers/power-gaps.md (Jams: "On to per-entry scaling"). Not playtested. Format in DESIGN.md.

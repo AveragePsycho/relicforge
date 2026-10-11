@@ -11,6 +11,7 @@ import com.jams.relicforge.core.compose.Primitives;
 import com.jams.relicforge.core.cast.CastMode;
 import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.cast.DeliveryRules;
+import com.jams.relicforge.core.cast.DeliverySpec;
 import com.jams.relicforge.core.cast.ProjectileSpec;
 import com.jams.relicforge.core.cast.ResourceKind;
 import com.jams.relicforge.core.conjure.ConjuredSpec;
@@ -383,8 +384,8 @@ public final class PowerExplainer {
             case "touch" -> out.add(Line.of(Section.DELIVERY, "delivery.touch",
                     String.valueOf(DeliveryRules.TOUCH_BASE_STRIKES + cp.extraTargets()),
                     secs(DeliveryRules.TOUCH_DURATION_TICKS * dur), pct(DeliveryRules.STRIKE_INTENSITY)));
-            case "cone" -> out.add(Line.of(Section.DELIVERY, "delivery.cone", num(Math.min(cp.range(), 7))));
-            case "chain" -> out.add(Line.of(Section.DELIVERY, "delivery.chain", range, String.valueOf(shots - 1), num(DeliveryRules.CHAIN_HOP)));
+            case "cone" -> shapeLine(g, cp, fx, "cone", out);
+            case "chain" -> shapeLine(g, cp, fx, "chain", out);
             case "self_transform" -> out.add(Line.of(Section.DELIVERY, "delivery.self_transform"));
             case "dash_strike" -> out.add(Line.of(Section.DELIVERY, "delivery.dash_strike", range));
             case "telekinesis" -> out.add(Line.of(Section.DELIVERY, "delivery.telekinesis", range,
@@ -397,7 +398,7 @@ public final class PowerExplainer {
                     fx.permanentTerrain() ? new Key("explain.relicforge.never") : secs(DeliveryRules.TERRAIN_TICKS * dur)));
             case "ground_trap" -> out.add(Line.of(Section.DELIVERY, "delivery.ground_trap", range, radius,
                     secs(DeliveryRules.TRAP_TICKS * dur), String.valueOf(DeliveryRules.MAX_TRAPS)));
-            case "sweeping_arc" -> out.add(Line.of(Section.DELIVERY, "delivery.sweeping_arc", radius));
+            case "sweeping_arc" -> shapeLine(g, cp, fx, "arc", out);
             case "sentinel" -> out.add(Line.of(Section.DELIVERY, "delivery.sentinel", secs(DeliveryRules.SENTINEL_TICKS * dur),
                     num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
                     String.valueOf(DeliveryRules.MAX_SENTINELS)));
@@ -462,10 +463,59 @@ public final class PowerExplainer {
                     double share = shot.share() * (fx.split() ? 0.5 : 1);
                     if (share < 0.999) out.add(Line.of(Section.DELIVERY, "delivery.missile.share", String.valueOf(n), range, pct(share)));
                     else out.add(Line.of(Section.DELIVERY, "delivery.missile", String.valueOf(n), range));
+                } else if (!settings(g).shape().isEmpty()) {
+                    shapeLine(g, cp, fx, settings(g).shape(), out);
                 } else {
                     out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
                 }
             }
+        }
+    }
+
+    /** A delivery's settings (rf240, core.cast.DeliverySpec), or NONE. */
+    private static DeliverySpec settings(RelicGenome g) {
+        AxisPool pool = POOL.get();
+        return pool == null ? DeliverySpec.NONE : pool.get(AxisType.DELIVERY, g.delivery()).map(AxisEntry::settings).orElse(DeliverySpec.NONE);
+    }
+
+    /** rf240: what a delivery of {@code shape} does, with its settings' angle, hop and reach (a datapack's delivery's too). */
+    private static void shapeLine(RelicGenome g, CastProfile cp, EffectProfile fx, String shape, List<Line> out) {
+        DeliverySpec set = settings(g);
+        int tier = g.rarity().ordinal();
+        String range = num(cp.range());
+        String radius = num(cp.radius());
+        int shots = 1 + cp.extraTargets();
+        double dur = DeliveryRules.durationScale(g);
+        switch (shape) {
+            case "ray" -> out.add(Line.of(Section.DELIVERY, "delivery.shape.ray", range));
+            case "beam" -> out.add(Line.of(Section.DELIVERY, "delivery.beam", range, String.valueOf(shots)));
+            case "chain" -> out.add(Line.of(Section.DELIVERY, "delivery.chain", range, String.valueOf(shots - 1),
+                    num(set.num("hop", tier, DeliveryRules.CHAIN_HOP))));
+            case "cone" -> {
+                String reach = num(set.has("range") ? cp.range() : Math.min(cp.range(), 7));
+                if (set.has("angle")) out.add(Line.of(Section.DELIVERY, "delivery.shape.cone", num(set.num("angle", tier, DeliverySpec.CONE_ANGLE)), reach));
+                else out.add(Line.of(Section.DELIVERY, "delivery.cone", reach));
+            }
+            case "area" -> out.add(Line.of(Section.DELIVERY, "delivery.shape.area", range, radius));
+            case "around" -> out.add(Line.of(Section.DELIVERY, "delivery.shape.around", radius));
+            case "arc" -> {
+                if (set.has("angle")) out.add(Line.of(Section.DELIVERY, "delivery.shape.arc", num(set.num("angle", tier, DeliverySpec.ARC_ANGLE)), radius));
+                else out.add(Line.of(Section.DELIVERY, "delivery.sweeping_arc", radius));
+            }
+            case "touch" -> out.add(Line.of(Section.DELIVERY, "delivery.touch", String.valueOf(DeliveryRules.TOUCH_BASE_STRIKES + cp.extraTargets()),
+                    secs(DeliveryRules.TOUCH_DURATION_TICKS * dur), pct(DeliveryRules.STRIKE_INTENSITY)));
+            case "dash" -> out.add(Line.of(Section.DELIVERY, "delivery.dash_strike", range));
+            case "blink" -> out.add(Line.of(Section.DELIVERY, "delivery.blink", range, num(cp.radius() * DeliveryRules.BLINK_BURST_SHARE)));
+            case "self" -> out.add(Line.of(Section.DELIVERY, "delivery.self_transform"));
+            case "trap" -> out.add(Line.of(Section.DELIVERY, "delivery.ground_trap", range, radius,
+                    secs(DeliveryRules.TRAP_TICKS * dur), String.valueOf(DeliveryRules.MAX_TRAPS)));
+            case "wall" -> out.add(Line.of(Section.DELIVERY, "delivery.wall", String.valueOf(2 * (int) Math.round(cp.radius()) + 1),
+                    String.valueOf(DeliveryRules.wallHeight(g)), range,
+                    fx.permanentTerrain() ? new Key("explain.relicforge.never") : secs(DeliveryRules.TERRAIN_TICKS * dur)));
+            case "sentinel" -> out.add(Line.of(Section.DELIVERY, "delivery.sentinel", secs(DeliveryRules.SENTINEL_TICKS * dur),
+                    num(DeliveryRules.sentinelReach(cp)), String.valueOf(shots), secs(DeliveryRules.SENTINEL_INTERVAL),
+                    String.valueOf(DeliveryRules.MAX_SENTINELS)));
+            default -> out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
         }
     }
 

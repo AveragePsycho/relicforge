@@ -260,6 +260,11 @@ public final class DemoRelics {
             spec("quickdraw", Rarity.RARE, "bolt", p("burst_damage", "quickdraw"), none(), none(), e("force")),
             spec("overdrive", Rarity.RARE, "bolt", p("burst_damage", "overdrive"), none(), none(), e("fire")),
             spec("wrathful", Rarity.RARE, "bolt", p("burst_damage"), mo("wrathful"), none(), e("blood")),
+            // rf240: deliveries that are nothing but their settings (core.cast.DeliverySpec).
+            spec("fan", Rarity.UNCOMMON, "fan", p("burst_damage"), none(), none(), e("fire")),
+            spec("forking_chain", Rarity.RARE, "forking_chain", p("burst_damage"), none(), none(), e("lightning")),
+            spec("cataclysm", Rarity.RARE, "cataclysm", p("burst_damage"), none(), none(), e("earth")),
+            spec("cleave", Rarity.UNCOMMON, "cleave", p("burst_damage"), none(), none(), e("void")),
             // --- passive relics: one per boon ------------------------------------------------------
             passive("double_jump", Rarity.UNCOMMON, "double_jump", e("force")),
             passive("glide", Rarity.UNCOMMON, "glide", e("fire")),

@@ -1,5 +1,5 @@
 {
-  "order": 254,
+  "order": 258,
   "weight": 6,
   "requires_any": ["summon"]
 }

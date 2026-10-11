@@ -92,12 +92,14 @@ public record CastProfile(
         ResourceKind resource = tags.contains("physical") ? ResourceKind.STAMINA : ResourceKind.MANA;
 
         int tier = g.rarity().ordinal();
+        // rf240: a delivery's settings (core.cast.DeliverySpec) set its numbers before modifiers change them.
+        DeliverySpec set = pool.get(AxisType.DELIVERY, g.delivery()).map(AxisEntry::settings).orElse(DeliverySpec.NONE);
         int complexity = g.payloads().size() + motifs.size() + modifiers.size();
         double costScale = 1 + 0.1 * Math.max(0, complexity - 1);
         if (modifiers.contains("costly_amplify")) costScale *= 1.5;
         if (modifiers.contains("reduced_cost")) costScale *= 0.7;
         costScale *= Math.pow(0.85, g.activeCount(Mutation.Kind.EFFICIENCY));
-        double baseCost = BASE_COST[tier] * costScale;
+        double baseCost = BASE_COST[tier] * costScale * set.num("cost", tier, 1);
 
         double damage = BASE_DAMAGE[tier] * g.potency() * (1 + 0.1 * (g.level() - 1))
                 * Math.pow(1.25, g.activeCount(Mutation.Kind.POTENCY));
@@ -116,6 +118,7 @@ public record CastProfile(
             cost = perSecond;
             cooldown = mode == CastMode.TOGGLE ? 40 : 20;
         }
+        if (set.has("cooldown")) cooldown = (int) Math.round(20 * set.num("cooldown", tier, 1));
         // A martial art waits at least its own floor (a flurry can't be thrown back to back like a bolt).
         if (art != null) cooldown = com.jams.relicforge.core.martial.MartialRules.cooldown(art, cooldown);
         if (modifiers.contains("quick_cast")) cooldown = (int) Math.round(cooldown * 0.7);
@@ -133,6 +136,7 @@ public record CastProfile(
                 : tags.contains("dash") ? 9
                 : tags.contains("blink") ? 14
                 : 24;
+        range = set.num("range", tier, range);
         if (modifiers.contains("extended_range")) range *= 1.5;
 
         double radius;
@@ -143,11 +147,13 @@ public record CastProfile(
         else if (g.delivery().equals("wall") || g.delivery().equals("rampart")) radius = 3; // half the wall's length
         else if (tags.contains("trap")) radius = 2.5;
         else radius = 4;
+        radius = set.num("radius", tier, radius);
         if (modifiers.contains("widened")) radius *= 1.5;
 
         int extraTargets = (int) modifiers.stream().filter("extra_target"::equals).count()
                 + g.activeCount(Mutation.Kind.EXTRA_TARGET)
-                + (tags.contains("multi") ? 2 : 0);
+                + (tags.contains("multi") ? 2 : 0)
+                + (int) Math.round(set.num("targets", tier, 0));
 
         return new CastProfile(mode, resource, cost, perSecond, cooldown, damage, range, radius, extraTargets,
                 modifiers.contains("enemies_only"), modifiers.contains("lifesteal") ? 0.15 : 0.0);

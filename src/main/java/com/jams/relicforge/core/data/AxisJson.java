@@ -61,7 +61,9 @@ public final class AxisJson {
                 tweaks(j.get("tweaks")),
                 axis == AxisType.BOON ? com.jams.relicforge.core.role.Boons.readData(j.get("boon")) : null,
                 axis == AxisType.RESOURCE ? com.jams.relicforge.core.resource.ResourceSpec.read(j.get("resource"))
-                        : com.jams.relicforge.core.resource.ResourceSpec.NONE);
+                        : com.jams.relicforge.core.resource.ResourceSpec.NONE,
+                axis == AxisType.DELIVERY ? com.jams.relicforge.core.cast.DeliverySpec.read(j.get("settings"))
+                        : com.jams.relicforge.core.cast.DeliverySpec.NONE);
     }
 
     /** An entry's "tweaks": profile modifiers on its own relic (rf213). */
@@ -155,6 +157,9 @@ public final class AxisJson {
             String boon = com.jams.relicforge.core.role.DataBoons.problem(e);
             if (boon != null) return boon;
         }
+        // rf240: a delivery's shape and numbers as data.
+        String settings = com.jams.relicforge.core.cast.DeliverySpec.problem(e.settings());
+        if (settings != null) return settings;
         if (e.axis() == AxisType.RESOURCE) {
             String resource = com.jams.relicforge.core.resource.ResourceRules.problem(e.resource());
             if (resource != null) return resource;
@@ -268,6 +273,7 @@ public final class AxisJson {
         }
         if (e.boon() != null) j.put("boon", com.jams.relicforge.core.role.Boons.writeData(e.boon()));
         if (!e.resource().isEmpty()) j.put("resource", e.resource().write());
+        if (!e.settings().isEmpty()) j.put("settings", e.settings().write());
         return j;
     }
 

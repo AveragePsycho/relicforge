@@ -1,0 +1,15 @@
+{
+  "order": 73,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["area", "ground"],
+  "words": ["Cataclysm", "Quake", "Rupture"],
+  "settings": {
+    "shape": "area",
+    "range": 24,
+    "radius": {"base": 4, "per_tier": 0.75},
+    "cooldown": 8,
+    "cost": 1.5,
+    "look": "eruption"
+  }
+}

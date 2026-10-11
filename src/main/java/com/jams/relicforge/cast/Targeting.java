@@ -46,8 +46,31 @@ public final class Targeting {
     /** Sweeping arcs cut 140 degrees in front of the caster. */
     private static final double ARC_COS = Math.cos(Math.toRadians(70));
 
+    /** A delivery's settings (rf240, core.cast.DeliverySpec), or NONE. */
+    public static com.jams.relicforge.core.cast.DeliverySpec settings(String delivery) {
+        return RelicContent.pool().get(AxisType.DELIVERY, delivery).map(AxisEntry::settings)
+                .orElse(com.jams.relicforge.core.cast.DeliverySpec.NONE);
+    }
+
     public static Shape shapeOf(String delivery) {
         if (com.jams.relicforge.core.martial.MartialArt.is(delivery)) return Shape.MARTIAL; // Sweeping Arc included
+        // rf240: a delivery that names its shape in its settings has it, whatever its id or tags.
+        String set = settings(delivery).shape();
+        if (!set.isEmpty()) return switch (set) {
+            case "beam" -> Shape.BEAM;
+            case "cone" -> Shape.CONE;
+            case "area" -> Shape.AREA_AT_POINT;
+            case "around" -> Shape.AROUND_SELF;
+            case "arc" -> Shape.ARC;
+            case "touch" -> Shape.TOUCH;
+            case "dash" -> Shape.DASH;
+            case "blink" -> Shape.BLINK;
+            case "self" -> Shape.SELF;
+            case "trap" -> Shape.TRAP;
+            case "wall" -> Shape.WALL;
+            case "sentinel" -> Shape.SUMMON;
+            default -> Shape.HITSCAN; // ray, chain
+        };
         return switch (delivery) {
             case "bolt", "thrown_spear", "lobbed_flask" -> Shape.PROJECTILE;
             case "beam" -> Shape.BEAM;
@@ -99,6 +122,8 @@ public final class Targeting {
         String delivery = ctx.genome().delivery();
         Shape shape = shapeOf(delivery);
         boolean split = ctx.effects().split();
+        var set = settings(delivery);
+        int tier = ctx.genome().rarity().ordinal();
 
         // An afterimage only re-fires what leaves the hand; anything that acts on the caster's body stays with them.
         if (ctx.fromAfar() && (Conjured.conjures(ctx) || shape == Shape.TOUCH || shape == Shape.DASH || shape == Shape.BLINK
@@ -128,9 +153,10 @@ public final class Targeting {
                     if (second != null) picked.add(second);
                     scale = 0.5;
                 }
-                if (delivery.equals("chain") && !picked.isEmpty()) {
+                if ((delivery.equals("chain") || set.shape().equals("chain")) && !picked.isEmpty()) {
                     // Chains jump from the first target to its neighbours instead of piercing.
-                    picked = chainFrom(ctx, picked.get(0), Math.max(count, picked.size()));
+                    picked = chainFrom(ctx, picked.get(0), Math.max(count, picked.size()),
+                            set.num("hop", tier, com.jams.relicforge.core.cast.DeliveryRules.CHAIN_HOP));
                 }
                 int density = shape == Shape.BEAM ? 3 : 2;
                 if (picked.isEmpty()) Visuals.line(ctx, ctx.hand(), end, density);
@@ -142,18 +168,21 @@ public final class Targeting {
                 yield new Hit(picked, point, scale, false);
             }
             case CONE -> {
-                double r = Math.min(range, 7);
+                // rf240: a cone's reach and width can be set; the built-in cone stops at 7 blocks.
+                double r = set.has("range") ? range : Math.min(range, 7);
+                double cos = Math.cos(Math.toRadians(set.num("angle", tier, com.jams.relicforge.core.cast.DeliverySpec.CONE_ANGLE) / 2));
                 List<LivingEntity> hits = around(ctx, feet, r).stream()
-                        .filter(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) > 0.75)
+                        .filter(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) > cos)
                         .toList();
-                Visuals.cone(ctx, eye, look, r);
+                if (set.has("angle")) Visuals.cone(ctx, eye, look, r, set.num("angle", tier, com.jams.relicforge.core.cast.DeliverySpec.CONE_ANGLE));
+                else Visuals.cone(ctx, eye, look, r);
                 yield new Hit(hits, feet.add(look.multiply(1, 0, 1).scale(r * 0.6)), 1.0, false);
             }
             case AREA_AT_POINT -> {
                 Vec3 point = blockEnd(ctx, eye, look, range);
                 double radius = ctx.profile().radius();
-                if (delivery.equals("rain_zone")) Visuals.rain(ctx, point, radius);
-                else if (delivery.equals("ground_eruption")) Visuals.eruption(ctx, point, radius);
+                if (delivery.equals("rain_zone") || set.look().equals("rain")) Visuals.rain(ctx, point, radius);
+                else if (delivery.equals("ground_eruption") || set.look().equals("eruption")) Visuals.eruption(ctx, point, radius);
                 else Visuals.ring(ctx, point, radius);
                 yield new Hit(inArea(ctx, point, radius), point, 1.0, false);
             }
@@ -164,7 +193,9 @@ public final class Targeting {
                     Orbits.pulse(ctx);
                     yield new Hit(List.of(), feet, 1.0, true);
                 }
-                Visuals.ring(ctx, feet.add(0, 0.2, 0), radius);
+                if (set.look().equals("rain")) Visuals.rain(ctx, feet, radius);
+                else if (set.look().equals("eruption")) Visuals.eruption(ctx, feet, radius);
+                else Visuals.ring(ctx, feet.add(0, 0.2, 0), radius);
                 yield new Hit(inArea(ctx, feet, radius), feet, 1.0, true);
             }
             case SELF -> {
@@ -215,11 +246,13 @@ public final class Targeting {
                 double radius = ctx.profile().radius();
                 Vec3 flatLook = new Vec3(look.x, 0, look.z);
                 Vec3 dir = flatLook.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : flatLook.normalize();
+                double arcCos = set.has("angle") ? Math.cos(Math.toRadians(set.num("angle", tier, 140) / 2)) : ARC_COS;
                 List<LivingEntity> hits = inArea(ctx, feet, radius).stream().filter(e -> {
                     Vec3 to = new Vec3(e.getX() - feet.x, 0, e.getZ() - feet.z);
-                    return to.lengthSqr() < 1.0 || to.normalize().dot(dir) > ARC_COS;
+                    return to.lengthSqr() < 1.0 || to.normalize().dot(dir) > arcCos;
                 }).toList();
-                Visuals.sweep(ctx, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, radius);
+                if (set.has("angle")) Visuals.sweep(ctx, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, radius, set.num("angle", tier, 140));
+                else Visuals.sweep(ctx, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, radius);
                 yield new Hit(hits, feet.add(dir.scale(radius * 0.6)), 1.0, true);
             }
             case SUMMON -> {
@@ -268,13 +301,13 @@ public final class Targeting {
                 .orElse(null);
     }
 
-    private static List<LivingEntity> chainFrom(CastContext ctx, LivingEntity first, int count) {
+    private static List<LivingEntity> chainFrom(CastContext ctx, LivingEntity first, int count, double hop) {
         List<LivingEntity> chain = new ArrayList<>();
         chain.add(first);
         LivingEntity current = first;
         while (chain.size() < count) {
             final LivingEntity from = current;
-            LivingEntity next = around(ctx, from.position(), 6).stream()
+            LivingEntity next = around(ctx, from.position(), hop).stream()
                     .filter(e -> !chain.contains(e))
                     .min(Comparator.comparingDouble(e -> e.distanceToSqr(from)))
                     .orElse(null);

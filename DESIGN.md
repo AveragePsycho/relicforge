@@ -944,7 +944,12 @@ first); only the first step pays, steps come 0.4 s apart, and the full cooldown 
 the window lapses (less the time since the last step). `aim` [range (4 to 64), window (at most 10)] makes the relic
 aim then confirm: the first press (affordable, nothing paid) marks the block looked at, telegraphed as a ring every
 half second; a second press within window pays and brings the power down there on everything within its radius;
-sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Numbers that grow (rf239, core.compose.Scaling): any number an effect takes, in a payload, a motif's rule, a boon, a
+sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Delivery settings (rf240, core.cast.DeliverySpec): a delivery entry may carry a `"settings"` block naming its shape
+(ray, beam, chain, cone, area, around, arc, touch, dash, blink, self, trap, wall or sentinel) and its numbers: range
+and radius in blocks, cooldown in seconds, cost as a multiple of the usual, targets (more creatures), angle (of a cone
+or arc, degrees), hop (how far a chain jumps) and look (ring, rain or eruption, how an area is drawn). What's left out
+comes from its tags as before; modifiers change the numbers afterwards. Numbers may grow with rarity (per_tier), never
+with level. Numbers that grow (rf239, core.compose.Scaling): any number an effect takes, in a payload, a motif's rule, a boon, a
 trigger or nested in an area, may be written `{"base": n, "per_tier": n, "per_level": n, "min": n, "max": n}`; it is
 base + per_tier x tier (Common 0 to Mythic 4) + per_level x (caster level - 1), held between min and max (a creature
 counts as level 1). It is worked out where effects are applied (EffectPrimitives.apply, the relic's rules in
