@@ -1,0 +1,15 @@
+{
+  "kind": "gear",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["weapon"],
+  "suffix": "of Fury",
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "gain", "resource": "rage", "amount": 3, "target": "self"}
+      ]
+    }
+  ]
+}

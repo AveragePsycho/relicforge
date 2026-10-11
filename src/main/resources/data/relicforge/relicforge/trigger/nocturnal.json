@@ -1,10 +1,11 @@
 {
-  "order": 359,
+  "order": 385,
   "weight": 4,
   "provides": ["trigger:nocturnal"],
   "words": ["Nocturnal", "Moonlit", "Nightbound"],
   "settings": {
     "on": "struck",
-    "if": {"world": "night"}
+    "if": {"world": "night"},
+    "cue": "night"
   }
 }

@@ -1,8 +1,8 @@
 {
-  "order": 360,
+  "order": 386,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["trigger:cratering"],
   "words": ["Cratering", "Avalanche", "Skyfallen"],
-  "settings": {"on": "landing", "cooldown": 2, "fall": 10}
+  "settings": {"on": "landing", "cooldown": 2, "fall": 10, "cue": "crater"}
 }

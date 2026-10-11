@@ -1,0 +1,12 @@
+{
+  "order": 387,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["trigger:executioners"],
+  "words": ["Executioner's", "Headsman's", "Merciless"],
+  "settings": {
+    "on": "hit",
+    "if": {"target_health_below": 0.3},
+    "cue": "execute"
+  }
+}

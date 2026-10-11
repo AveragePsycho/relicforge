@@ -65,6 +65,7 @@ public record BoonPacket(Action action, float dx, float dy, float dz) {
                         show(player, core, l.boon("dash"), BoonCue.DASH, msg.dir());
                         com.jams.relicforge.artifact.ArtifactRules.fire(player, "boon_used", null, null);
                         com.jams.relicforge.artifact.ArtifactRules.fire(player, "dodge", null, null);
+                        com.jams.relicforge.role.ReactiveService.dodged(player, null);
                     }
                 }
                 // Starting is free; each tick of it is paid for (and only then forgives the fall) in BoonService.

@@ -199,7 +199,12 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * radius the fuse in ticks. Turn: a where it turns for home. Catch: a the caster's hand, b its motion. Split: a
          * the burst, b the normal it splits round, radius how many fragments. Fizzle: a where it gave out.
          */
-        SHOT
+        SHOT,
+        /**
+         * A themed cue (rf254, core.compose.ProcCues): a where it lands (a creature's middle, or a spot), b where it came
+         * from, radius the creature's height (0 for a spot), strength the cue's index.
+         */
+        PROC
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

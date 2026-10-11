@@ -5,7 +5,10 @@
     {
       "when": "kill",
       "do": [
-        {"type": "refund", "share": 0.3}
+        {
+          "type": "refund",
+          "share": {"base": 0.3, "per_tier": 0.05}
+        }
       ]
     }
   ]

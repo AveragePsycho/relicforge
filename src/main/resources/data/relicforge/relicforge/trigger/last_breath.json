@@ -1,0 +1,8 @@
+{
+  "order": 396,
+  "weight": 1,
+  "min_rarity": "rare",
+  "provides": ["trigger:last_breath"],
+  "words": ["Undying", "Last-Breath", "Defiant"],
+  "settings": {"on": "low_health", "aim": "self", "cooldown": 120, "health": 0.15, "cue": "last_breath"}
+}

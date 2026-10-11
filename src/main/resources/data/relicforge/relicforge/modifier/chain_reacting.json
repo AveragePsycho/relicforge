@@ -1,0 +1,24 @@
+{
+  "order": 273,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "requires_any": ["damage"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {
+          "type": "area",
+          "radius": 3,
+          "effects": [
+            {
+              "type": "damage",
+              "share": {"base": 0.4, "per_tier": 0.1}
+            }
+          ],
+          "cue": "surge"
+        }
+      ]
+    }
+  ]
+}

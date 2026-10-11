@@ -1,0 +1,16 @@
+{
+  "kind": "gear",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["armor"],
+  "suffix": "of Provocation",
+  "rules": [
+    {
+      "when": "struck",
+      "if": {"chance": 0.3},
+      "do": [
+        {"type": "taunt", "seconds": 6, "cue": "howl"}
+      ]
+    }
+  ]
+}

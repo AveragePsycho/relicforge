@@ -54,7 +54,16 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
         return new RoleProfile(p.roles, p.boon, p.usage, p.boonResource,
                 Math.min(MAX_RESERVE, Math.max(0, book.apply("reserve", p.reserveShare, t))), p.useCost, p.costPerSecond, magnitude,
                 p.trigger, p.triggerResource, Math.max(0, book.apply("trigger_cost", p.triggerCost, t)),
-                (int) Math.max(0, Math.round(book.apply("trigger_cooldown", p.triggerCooldownTicks, t))));
+                Math.max(triggerFloor(g, pool, book, p), (int) Math.round(book.apply("trigger_cooldown", p.triggerCooldownTicks, t))));
+    }
+
+    /**
+     * rf254: however its modifiers hurry it, a reactive relic never answers sooner than its trigger's own least wait
+     * (last_breath's two minutes) or than casting the same relic would come back.
+     */
+    private static int triggerFloor(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book, RoleProfile p) {
+        if (p.trigger.isEmpty() || !g.hasDelivery()) return 0;
+        return Math.max(Triggers.of(p.trigger, pool).minCooldown(), CastProfile.of(g, pool, book).cooldownTicks());
     }
 
     private static RoleProfile base(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book) {

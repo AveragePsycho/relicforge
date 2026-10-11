@@ -1,0 +1,16 @@
+{
+  "order": 367,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["boon", "boon:stance"],
+  "words": ["Battle Hymn", "War Chant"],
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.attack_damage",
+      "amount": 1,
+      "target": "allies",
+      "scales": ["amount"]
+    }
+  ]
+}

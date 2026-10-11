@@ -1,0 +1,20 @@
+{
+  "order": 277,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "requires_any": ["damage"],
+  "excludes": ["physical"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {
+          "type": "restore",
+          "resource": "mana",
+          "share": {"base": 0.6, "per_tier": 0.1},
+          "cue": "surge"
+        }
+      ]
+    }
+  ]
+}

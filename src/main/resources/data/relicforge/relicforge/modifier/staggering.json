@@ -6,7 +6,11 @@
     {
       "when": "crit",
       "do": [
-        {"type": "stun", "seconds": 1}
+        {
+          "type": "stun",
+          "seconds": {"base": 1, "per_tier": 0.25},
+          "cue": "spark"
+        }
       ]
     }
   ]

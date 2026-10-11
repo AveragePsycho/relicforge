@@ -1,0 +1,24 @@
+{
+  "order": 374,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["boon", "boon:senses"],
+  "words": ["Third Eye", "Inner Sight"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 20},
+      "do": [
+        {
+          "type": "reveal",
+          "what": "monsters",
+          "radius": 20,
+          "seconds": 8,
+          "target": "self",
+          "scales": ["radius"],
+          "cue": "watch"
+        }
+      ]
+    }
+  ]
+}

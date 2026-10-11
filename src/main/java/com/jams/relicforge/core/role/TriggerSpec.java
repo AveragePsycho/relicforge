@@ -29,14 +29,17 @@ import java.util.Set;
  *                   every (seconds between an interval trigger's pulses)
  * @param conditions the {@code "if"}: rule conditions that must hold as well
  * @param unknown    fields this block has that aren't settings (a typo), for the load log
+ * @param cue        rf254: a themed cue (core.compose.ProcCues) layered over the reactive flash, "" for none
  */
-public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Map<String, Object> conditions, List<String> unknown) {
+public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Map<String, Object> conditions, List<String> unknown,
+                          String cue) {
 
-    public static final TriggerSpec NONE = new TriggerSpec("", "", Map.of(), Map.of(), List.of());
+    public static final TriggerSpec NONE = new TriggerSpec("", "", Map.of(), Map.of(), List.of(), "");
 
-    public static final List<String> AIMS = List.of("source", "self", "ahead", "victim");
+    /** rf254: "nearest", the nearest foe in {@link Triggers#NEAREST_RANGE} blocks (nothing fires without one). */
+    public static final List<String> AIMS = List.of("source", "self", "ahead", "victim", "nearest");
     public static final List<String> NUMBERS = List.of("cooldown", "health", "fall", "every");
-    public static final List<String> FIELDS = List.of("on", "aim", "cooldown", "health", "fall", "every", "if");
+    public static final List<String> FIELDS = List.of("on", "aim", "cooldown", "health", "fall", "every", "if", "cue");
     /** Rule conditions a trigger can't use: they count casts, stillness or stacks, which a trigger has none of. */
     public static final Set<String> NOT_IN_TRIGGERS = Set.of("every", "still_for", "stacks", "seconds", "cooldown", "target_stacks");
     public static final double MAX_COOLDOWN = 300, MIN_EVERY = 2, MAX_EVERY = 120, MAX_FALL = 64;
@@ -47,6 +50,16 @@ public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Ma
         numbers = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(numbers == null ? Map.of() : numbers));
         conditions = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(conditions == null ? Map.of() : conditions));
         unknown = List.copyOf(unknown == null ? List.of() : unknown);
+        cue = cue == null ? "" : cue;
+    }
+
+    public TriggerSpec(String on, String aim, Map<String, Object> numbers, Map<String, Object> conditions, List<String> unknown) {
+        this(on, aim, numbers, conditions, unknown, "");
+    }
+
+    /** rf254: the same trigger with a themed cue (core.compose.ProcCues) layered over its flash. */
+    public TriggerSpec withCue(String cue) {
+        return new TriggerSpec(on, aim, numbers, conditions, unknown, cue);
     }
 
     /** A trigger on {@code on}, aimed {@code aim}, with these numbers and conditions as name-value pairs. */
@@ -81,7 +94,8 @@ public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Ma
             }
         }
         return new TriggerSpec(m.get("on") instanceof String s ? s.toLowerCase(Locale.ROOT) : "",
-                m.get("aim") instanceof String a ? a.toLowerCase(Locale.ROOT) : "", numbers, conditions, unknown);
+                m.get("aim") instanceof String a ? a.toLowerCase(Locale.ROOT) : "", numbers, conditions, unknown,
+                m.get("cue") instanceof String c ? c.toLowerCase(Locale.ROOT) : "");
     }
 
     public Map<String, Object> write() {
@@ -90,6 +104,7 @@ public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Ma
         if (!aim.isEmpty()) j.put("aim", aim);
         for (String k : NUMBERS) if (numbers.containsKey(k)) j.put(k, numbers.get(k));
         if (!conditions.isEmpty()) j.put("if", new LinkedHashMap<>(conditions));
+        if (!cue.isEmpty()) j.put("cue", cue);
         return j;
     }
 
@@ -102,6 +117,9 @@ public record TriggerSpec(String on, String aim, Map<String, Object> numbers, Ma
             return s.on().isEmpty() ? "a new trigger needs \"on\": one of " + Triggers.EVENTS : "unknown \"on\" \"" + s.on() + "\" (one of " + Triggers.EVENTS + ")";
         }
         if (!s.aim().isEmpty() && !AIMS.contains(s.aim())) return "a trigger's \"aim\" is one of " + AIMS;
+        if (!s.cue().isEmpty() && !com.jams.relicforge.core.compose.ProcCues.known(s.cue())) {
+            return "unknown trigger \"cue\" \"" + s.cue() + "\" (one of " + com.jams.relicforge.core.compose.ProcCues.CUES + ")";
+        }
         for (Map.Entry<String, Object> e : s.numbers().entrySet()) {
             if (!(e.getValue() instanceof Number n)) return "a trigger's \"" + e.getKey() + "\" is a number";
             double v = n.doubleValue();

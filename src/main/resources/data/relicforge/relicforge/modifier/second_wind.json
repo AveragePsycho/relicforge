@@ -1,0 +1,20 @@
+{
+  "order": 282,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "requires_any": ["damage"],
+  "rules": [
+    {
+      "when": "kill",
+      "if": {"health_below": 0.4},
+      "do": [
+        {
+          "type": "heal",
+          "share": {"base": 0.35, "per_tier": 0.05},
+          "target": "self",
+          "cue": "bloom"
+        }
+      ]
+    }
+  ]
+}

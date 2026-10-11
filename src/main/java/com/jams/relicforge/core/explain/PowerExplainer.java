@@ -282,7 +282,8 @@ public final class PowerExplainer {
         if (pool == null) return;
         java.util.Set<String> tags = com.jams.relicforge.core.compose.RelicTags.of(g, pool);
         for (AxisEntry e : com.jams.relicforge.core.compose.RelicTweaks.entries(g, pool)) {
-            for (com.jams.relicforge.core.compose.ProfileModifier t : e.tweaks()) {
+            for (com.jams.relicforge.core.compose.ProfileModifier raw : e.tweaks()) {
+                com.jams.relicforge.core.compose.ProfileModifier t = raw.at(g.rarity().ordinal()); // rf254: grown by rarity
                 // The profiles only apply a tweak whose "for" matches the relic, so only those get a line.
                 if (!t.scope().matches(tags)) continue;
                 Key stat = Key.of("tweak.stat." + t.stat());
@@ -903,7 +904,10 @@ public final class PowerExplainer {
             out.add(Line.of(section, "custom", new Literal(entry.description())));
             return;
         }
-        for (MotifRule r : entry.rules()) {
+        for (MotifRule raw : entry.rules()) {
+            // rf254: a chance (or any condition) that grows with rarity reads as this relic has it
+            MotifRule r = new MotifRule(raw.when(), com.jams.relicforge.core.compose.Scaling.resolveConditions(raw.conditions(), scale(g)),
+                    raw.actions(), raw.scope());
             Key when = whenPhrase(r);
             for (EffectSpec a : r.actions()) {
                 out.add(Line.of(section, "rule", when, actionPhrase(a, g, cp, fx)));
@@ -964,7 +968,7 @@ public final class PowerExplainer {
             case "health_below", "health_above", "target_health_below", "target_health_above" -> out.add(Key.of("if." + key, pct(number(v))));
             case "still_for" -> out.add(Key.of("if.still_for", secs(number(v))));
             case "target_stacks" -> out.add(Key.of("if.target_stacks", String.valueOf((int) Math.round(number(v)))));
-            case "distance_below", "distance_above", "light_below", "light_above", "y_below", "y_above" -> out.add(Key.of("if." + key, num(number(v))));
+            case "distance_below", "distance_above", "light_below", "light_above", "y_below", "y_above", "foes_within" -> out.add(Key.of("if." + key, num(number(v))));
             case "target", "self" -> {
                 if (!yes.isEmpty()) out.add(Key.of("if." + key, either(yes, PowerExplainer::creatureWord)));
                 if (!no.isEmpty()) out.add(Key.of("if." + key + "_not", either(no, PowerExplainer::creatureWord)));
@@ -992,7 +996,9 @@ public final class PowerExplainer {
     }
 
     private static double number(Object v) {
-        return v instanceof Number n ? n.doubleValue() : 0;
+        if (v instanceof Number n) return n.doubleValue();
+        return com.jams.relicforge.core.compose.Scaling.scaled(v)
+                ? com.jams.relicforge.core.compose.Scaling.value((Map<?, ?>) v, com.jams.relicforge.core.compose.Scaling.Scale.BASE) : 0;
     }
 
     /** Words as a list ending in "or": "undead", "undead or a boss", "rain, snow or a storm". */
@@ -1349,6 +1355,8 @@ public final class PowerExplainer {
     private static Object attributeName(String id) {
         String[] p = id.contains(":") ? id.split(":", 2) : new String[]{"minecraft", id};
         if (p[0].equals("minecraft")) return new Key("attribute.name." + p[1]);
+        // rf254: the mod's own attributes and Forge's step height have names of their own.
+        if (p[0].equals("relicforge") || id.equals("forge:step_height_addition")) return new Key("attribute.name." + p[0] + "." + p[1]);
         return new Literal(humane(p[1]).replace('.', ' '));
     }
 

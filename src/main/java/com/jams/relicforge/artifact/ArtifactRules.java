@@ -144,13 +144,15 @@ public final class ArtifactRules {
             if (!player.isAlive() || player.isRemoved() || player.level() != firing.level()) return;
             LivingEntity t = target != null && target.isAlive() && target.level() == player.level() ? target : null;
             Vec3 point = t != null ? t.position() : target != null ? target.position() : at != null ? at : player.position();
-            boolean any = false;
+            boolean any = false, ownCue = false;
             for (EffectSpec a : r.actions()) {
                 if (MOTIF_ONLY.contains(a.type())) continue;
                 EffectPrimitives.apply(firing, a, t, point);
+                // rf254: an action with its own themed cue shows itself; a quiet renewal ("held") shows nothing
+                ownCue |= a.params().containsKey("cue") || Boolean.TRUE.equals(a.params().get(com.jams.relicforge.core.role.DataBoons.HELD_FLAG));
                 any = true;
             }
-            if (any) {
+            if (any && !ownCue) {
                 Vec3 where = t != null ? t.getBoundingBox().getCenter() : player.position().add(0, 1, 0);
                 Visuals.burst(firing, where, 6);
                 player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME,

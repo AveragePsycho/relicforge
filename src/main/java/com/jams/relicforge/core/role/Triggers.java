@@ -19,7 +19,10 @@ public final class Triggers {
     private Triggers() {}
 
     /** Where the relic goes off: at what triggered it, at you, or ahead of you. */
-    public enum Aim { SOURCE, SELF, AHEAD, VICTIM }
+    public enum Aim { SOURCE, SELF, AHEAD, VICTIM, NEAREST }
+
+    /** rf254: how far a trigger aimed "nearest" looks for a foe. */
+    public static final double NEAREST_RANGE = 16;
 
     /**
      * A trigger as it plays.
@@ -31,15 +34,27 @@ public final class Triggers {
      * @param fall        for landing: from at least this many blocks
      * @param every       for interval: ticks between pulses
      * @param conditions  rule conditions that must hold as well ({@code "if"}, with its chance)
+     * @param cue         rf254: a themed cue layered over its flash (core.compose.ProcCues), "" for none
      */
     public record Spec(String id, String event, Aim aim, int minCooldown, double health, double fall, int every,
-                       Map<String, Object> conditions) {
+                       Map<String, Object> conditions, String cue) {
         public Spec {
             conditions = conditions == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(conditions));
+            cue = cue == null ? "" : cue;
+        }
+
+        public Spec(String id, String event, Aim aim, int minCooldown, double health, double fall, int every,
+                    Map<String, Object> conditions) {
+            this(id, event, aim, minCooldown, health, fall, every, conditions, "");
         }
 
         public Spec(String id, Aim aim, int minCooldown) {
             this(id, id, aim, minCooldown, LOW_HEALTH, LANDING_FALL, EVERY, Map.of());
+        }
+
+        /** What the TRIGGER boon cue carries: the happening's index, and its own cue beside it (core.compose.ProcCues#pack). */
+        public float cueNumber() {
+            return com.jams.relicforge.core.compose.ProcCues.pack(EVENTS.indexOf(event), com.jams.relicforge.core.compose.ProcCues.index(cue));
         }
 
         /** The conditions as a rule, to check them in a situation like any rule's. */
@@ -72,12 +87,16 @@ public final class Triggers {
             new Spec("element_hit", Aim.SOURCE, MIN_COOLDOWN),
             // rf241: happenings only a trigger written as data answers (no built-in trigger rolls them).
             new Spec("hit", Aim.SOURCE, MIN_COOLDOWN),
-            new Spec("interval", Aim.SELF, MIN_COOLDOWN));
+            new Spec("interval", Aim.SELF, MIN_COOLDOWN),
+            // rf254: slipping a blow (the evasion boon's dodge, or a dash), aimed at whoever swung.
+            new Spec("dodge", Aim.SOURCE, MIN_COOLDOWN));
 
     /** Every happening a trigger can answer. */
     public static final List<String> EVENTS = SPECS.stream().map(Spec::id).toList();
     /** The happenings that are about a creature (who struck you, what you hit or killed). */
     public static final Set<String> HAS_TARGET = Set.of("struck", "kill", "block", "element_hit", "hit");
+    /** Happenings a creature never has: it doesn't sprint, raise a shield or dodge (rf254) like a player does. */
+    public static final Set<String> PLAYER_ONLY = Set.of("sprint_start", "block", "dodge");
 
     /** A built-in trigger, or a happening's defaults. */
     public static Optional<Spec> get(String id) {
@@ -94,7 +113,7 @@ public final class Triggers {
         Aim aim = set.aim().isEmpty() ? base.aim() : Aim.valueOf(set.aim().toUpperCase(java.util.Locale.ROOT));
         int cooldown = set.numbers().containsKey("cooldown") ? (int) Math.round(20 * set.num("cooldown", 3)) : base.minCooldown();
         return new Spec(id, event, aim, cooldown, set.num("health", LOW_HEALTH), set.num("fall", LANDING_FALL),
-                (int) Math.round(20 * set.num("every", EVERY / 20.0)), set.conditions());
+                (int) Math.round(20 * set.num("every", EVERY / 20.0)), set.conditions(), set.cue());
     }
 
     public static List<String> ids() {

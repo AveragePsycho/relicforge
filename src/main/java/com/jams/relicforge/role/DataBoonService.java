@@ -52,4 +52,42 @@ public final class DataBoonService {
             }
         }
     }
+
+    /** When each creature's interval rules may next fire, by rule (rf254). */
+    private static final java.util.Map<net.minecraft.world.entity.Entity, java.util.Map<String, Long>> MOB_READY = new java.util.WeakHashMap<>();
+
+    /**
+     * rf254: a relic-bearing creature's data boons (only those core.role.DataBoons#mobUsable lets it roll): held effects
+     * kept up as on a player, interval rules only while it has a fight on, at its own cooldowns. Like its other boons,
+     * free: a creature's small pools are for casting.
+     */
+    public static void tickMob(net.minecraft.world.entity.Mob mob, com.jams.relicforge.bearer.RelicBearer bearer) {
+        RoleLoadout l = bearer.loadout();
+        if (mob.tickCount % 20 != 0 || !mob.isAlive() || l.boons().isEmpty()) return;
+        long now = mob.level().getGameTime();
+        for (Map.Entry<String, RoleLoadout.Boon> b : l.boons().entrySet()) {
+            if (!Boons.isData(b.getKey())) continue;
+            int slot = b.getValue().slot();
+            AxisEntry entry = RelicContent.pool().get(AxisType.BOON, b.getKey()).orElse(null);
+            if (entry == null || slot >= bearer.count() || !DataBoons.mobUsable(entry)) continue;
+            RelicGenome g = bearer.genome(slot);
+            CastProfile profile = bearer.profile(slot);
+            if (g == null || profile == null) continue;
+            double magnitude = b.getValue().magnitude();
+            CastContext ctx = CastContext.of(mob, g, profile, 1.0, false, 0);
+            for (EffectSpec fx : entry.effects()) EffectPrimitives.apply(ctx, DataBoons.held(fx, magnitude), null, mob.position());
+            if (mob.getTarget() == null) continue;
+            List<MotifRule> rules = entry.rules();
+            java.util.Map<String, Long> ready = MOB_READY.computeIfAbsent(mob, k -> new java.util.HashMap<>());
+            for (int i = 0; i < rules.size(); i++) {
+                MotifRule r = rules.get(i);
+                String key = b.getKey() + "/" + i;
+                if (ready.getOrDefault(key, Long.MIN_VALUE) > now) continue;
+                if (!r.passes(com.jams.relicforge.cast.RuleFacts.situation(mob, 0, 0, 0, null, g.seed()))) continue;
+                ready.put(key, now + Math.round(DataBoons.every(r) * 20));
+                for (EffectSpec a : r.actions()) EffectPrimitives.apply(ctx, DataBoons.scaled(a, magnitude), null, mob.position());
+                com.jams.relicforge.cast.Visuals.burst(ctx, mob.position().add(0, mob.getBbHeight() * 0.6, 0), 6);
+            }
+        }
+    }
 }

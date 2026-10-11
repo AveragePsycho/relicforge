@@ -1,0 +1,11 @@
+{
+  "order": 394,
+  "weight": 4,
+  "provides": ["trigger:duellist"],
+  "words": ["Duellist's", "Swordsman's", "Fencing"],
+  "settings": {
+    "on": "hit",
+    "if": {"distance_below": 3, "target_health_above": 0.5},
+    "cue": "duel"
+  }
+}

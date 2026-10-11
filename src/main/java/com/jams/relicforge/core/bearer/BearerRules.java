@@ -102,6 +102,20 @@ public final class BearerRules {
         return new Loadout(elite, List.of(picked), Math.min(level, 8));
     }
 
+    /**
+     * rf254: the level a creature casts at, for numbers that grow with their caster's level (core.compose.Scaling's
+     * per_level): harder worlds, the far lands and elites field stronger casters. 7 at normal difficulty by spawn, 10 on
+     * hard, up to 15 more with distance (a level per 400 blocks out to 6000), 5 more for an elite; never past
+     * {@link #MAX_CASTER_LEVEL}, well short of what a player can reach.
+     */
+    public static int casterLevel(int difficulty, double distance, boolean elite) {
+        int d = Math.max(0, Math.min(3, difficulty));
+        int far = (int) (Math.min(6000, Math.max(0, distance)) / 400);
+        return Math.min(MAX_CASTER_LEVEL, 1 + 3 * d + far + (elite ? 5 : 0));
+    }
+
+    public static final int MAX_CASTER_LEVEL = 30;
+
     public static double power(int difficulty) {
         return POWER_BY_DIFFICULTY[Math.max(0, Math.min(3, difficulty))];
     }
@@ -121,6 +135,14 @@ public final class BearerRules {
     public static final java.util.Set<String> MOB_BOONS = java.util.Set.of(
             "glide", "slow_fall", "swiftness", "fireproof", "thorns", "bulwark", "evasion", "bloodthirst");
 
+    /** rf254: a boon written as data that a creature can wear (core.role.DataBoons#mobUsable); none without a pool to look in. */
+    public static boolean mobDataBoon(String boon, com.jams.relicforge.core.axis.AxisPool pool) {
+        if (pool == null) return false;
+        return pool.get(com.jams.relicforge.core.axis.AxisType.BOON, boon)
+                .filter(e -> !e.effects().isEmpty() || !e.rules().isEmpty())
+                .map(com.jams.relicforge.core.role.DataBoons::mobUsable).orElse(false);
+    }
+
     /** Boons a creature of the water never carries (walking on the water is no gift to something that lives under it). */
     public static final java.util.Set<String> NOT_FOR_SWIMMERS = java.util.Set.of("water_walk");
 
@@ -139,11 +161,11 @@ public final class BearerRules {
      * trigger "on": "sprint_start" is kept off mobs as the built-in one is.
      */
     public static boolean rolesSuitMob(com.jams.relicforge.core.relic.RelicGenome g, com.jams.relicforge.core.axis.AxisPool pool) {
-        if (g.isPassive() && !g.boon().isEmpty() && !MOB_BOONS.contains(g.boon())) return false;
-        // Mobs don't sprint or raise shields: those triggers would never fire for them.
+        if (g.isPassive() && !g.boon().isEmpty() && !MOB_BOONS.contains(g.boon()) && !mobDataBoon(g.boon(), pool)) return false;
+        // Mobs don't sprint, raise shields or dodge: those triggers would never fire for them.
         if (g.isReactive()) {
             String event = com.jams.relicforge.core.role.Triggers.of(g.trigger(), pool).event();
-            if (event.equals("sprint_start") || event.equals("block")) return false;
+            if (com.jams.relicforge.core.role.Triggers.PLAYER_ONLY.contains(event)) return false;
         }
         return true;
     }

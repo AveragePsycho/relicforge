@@ -1,0 +1,23 @@
+{
+  "order": 365,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["boon", "boon:stance", "physical_boon"],
+  "words": ["Giant's Blood", "Titan's Frame"],
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.max_health",
+      "amount": 4,
+      "target": "self",
+      "scales": ["amount"]
+    },
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.knockback_resistance",
+      "amount": 0.15,
+      "target": "self",
+      "scales": ["amount"]
+    }
+  ]
+}

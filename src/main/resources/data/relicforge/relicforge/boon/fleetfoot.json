@@ -1,0 +1,17 @@
+{
+  "order": 370,
+  "weight": 4,
+  "provides": ["boon", "boon:movement", "physical_boon"],
+  "words": ["Fleetfoot", "Stride"],
+  "effects": [
+    {"type": "attribute", "attribute": "forge:step_height_addition", "amount": 0.6, "target": "self"},
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.movement_speed",
+      "amount": 0.08,
+      "operation": "multiply_total",
+      "target": "self",
+      "scales": ["amount"]
+    }
+  ]
+}

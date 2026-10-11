@@ -5,9 +5,15 @@
   "rules": [
     {
       "when": "hit",
-      "if": {"chance": 0.25},
+      "if": {
+        "chance": {"base": 0.25, "per_tier": 0.03}
+      },
       "do": [
-        {"type": "ignite", "seconds": 3}
+        {
+          "type": "ignite",
+          "seconds": {"base": 3, "per_tier": 0.5},
+          "cue": "ember"
+        }
       ]
     }
   ]

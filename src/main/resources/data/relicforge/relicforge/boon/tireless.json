@@ -1,0 +1,16 @@
+{
+  "order": 368,
+  "weight": 4,
+  "provides": ["boon", "boon:movement", "physical_boon"],
+  "words": ["Second Breath", "Stamina"],
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "relicforge:stamina_regen",
+      "amount": 0.25,
+      "operation": "multiply_total",
+      "target": "self",
+      "scales": ["amount"]
+    }
+  ]
+}

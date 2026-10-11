@@ -99,6 +99,18 @@ public final class ReactiveService {
         });
     }
 
+    /**
+     * rf254: the wearer slipped a blow (the evasion boon's dodge, or a dash): their dodge triggers answer, aimed at
+     * whoever swung ({@code attacker}, null after a dash).
+     */
+    public static void dodged(ServerPlayer player, @Nullable LivingEntity attacker) {
+        SpatialCore.get(player).ifPresent(core -> {
+            for (RoleLoadout.Reactive r : core.loadout().reactives()) {
+                if (spec(r).event().equals("dodge")) fire(player, core, r, attacker, null);
+            }
+        });
+    }
+
     @SubscribeEvent
     public static void blocked(ShieldBlockEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
@@ -253,6 +265,9 @@ public final class ReactiveService {
         if (genome == null || profile == null || core.reactiveCooldown(slot) > 0) return;
         Triggers.Spec t = spec(r);
         if (!holds(t, player, source, genome.seed())) return;
+        // rf254: aimed at the nearest foe, it doesn't go off (or cost anything) with none about.
+        LivingEntity nearest = t.aim() == Triggers.Aim.NEAREST ? com.jams.relicforge.support.Allies.nearestFoe(player, Triggers.NEAREST_RANGE) : null;
+        if (t.aim() == Triggers.Aim.NEAREST && nearest == null) return;
         ResourcePool pool = core.pool(rp.triggerResource());
         if (!pool.trySpend(rp.triggerCost())) return;
         core.setReactiveCooldown(slot, rp.triggerCooldownTicks());
@@ -270,6 +285,7 @@ public final class ReactiveService {
             case SELF -> ctx = ctx.aimed(new Vec3(0, -1, 0));
             case AHEAD -> ctx = ctx.aimed(flat);
             case VICTIM -> { if (at != null) ctx = ctx.from(at, flat); }
+            case NEAREST -> ctx = ctx.aimed(nearest.getBoundingBox().getCenter().subtract(player.getEyePosition()));
         }
         final CastContext firing = ctx;
         RelicScheduler.later(1, () -> {
@@ -277,7 +293,6 @@ public final class ReactiveService {
             EffectRunner.fire(firing);
         });
         // A flash on the bearer and the trigger's own chime (user's choice: no action-bar text).
-        Visuals.boon(player.serverLevel(), genome, BoonCue.TRIGGER, player.position(), Vec3.ZERO,
-                Triggers.ids().indexOf(t.event()), null);
+        Visuals.boon(player.serverLevel(), genome, BoonCue.TRIGGER, player.position(), Vec3.ZERO, t.cueNumber(), null);
     }
 }

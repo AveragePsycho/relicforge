@@ -56,6 +56,7 @@ public final class MobRoles {
             if (l.has("fireproof")) mob.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 260, 0, true, false, false));
         }
         if (l.isEmpty()) return;
+        com.jams.relicforge.role.DataBoonService.tickMob(mob, b); // rf254: boons written as data, on creatures too
         // Flyers aren't gliding or landing: they fly.
         boolean flies = mob.isNoGravity() || mob instanceof net.minecraft.world.entity.FlyingMob
                 || mob instanceof net.minecraft.world.entity.animal.FlyingAnimal;
@@ -103,6 +104,8 @@ public final class MobRoles {
         RelicGenome g = b.genome(slot);
         Triggers.Spec t = com.jams.relicforge.role.ReactiveService.spec(r);
         if (!com.jams.relicforge.role.ReactiveService.holds(t, mob, source, g.seed())) return;
+        LivingEntity nearest = t.aim() == Triggers.Aim.NEAREST ? com.jams.relicforge.support.Allies.nearestFoe(mob, Triggers.NEAREST_RANGE) : null;
+        if (t.aim() == Triggers.Aim.NEAREST && nearest == null) return; // rf254: nothing to aim at, nothing spent
         CastProfile p = b.profile(slot);
         ResourcePool pool = b.pool(r.profile().triggerResource());
         if (!pool.trySpend(r.profile().triggerCost() * BearerRules.COST_SCALE)) return;
@@ -120,8 +123,9 @@ public final class MobRoles {
             case SELF -> ctx = ctx.aimed(new Vec3(0, -1, 0));
             case AHEAD -> ctx = ctx.aimed(flat);
             case VICTIM -> { if (at != null) ctx = ctx.from(at, flat); }
+            case NEAREST -> ctx = ctx.aimed(BearerService.aim(mob, nearest, g, p));
         }
-        Visuals.boon(ctx.level(), g, BoonCue.TRIGGER, mob.position(), Vec3.ZERO, Triggers.ids().indexOf(t.event()), null);
+        Visuals.boon(ctx.level(), g, BoonCue.TRIGGER, mob.position(), Vec3.ZERO, t.cueNumber(), null);
         final CastContext firing = ctx;
         RelicScheduler.later(1, () -> {
             if (mob.isAlive() && !mob.isRemoved() && mob.level() == firing.level()) EffectRunner.fire(firing);

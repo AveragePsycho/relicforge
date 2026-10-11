@@ -1,0 +1,8 @@
+{
+  "order": 270,
+  "weight": 4,
+  "requires_any": ["stacks"],
+  "tweaks": [
+    {"stat": "stack_duration", "multiply": 1.75, "per_tier": 0.1}
+  ]
+}

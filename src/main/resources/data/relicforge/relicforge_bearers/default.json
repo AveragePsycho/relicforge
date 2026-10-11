@@ -72,7 +72,10 @@
       ],
       "affinity": [
         "element:fire",
-        "bolt"
+        "bolt",
+        "emberskin",
+        "fireborn",
+        "infernal"
       ]
     },
     {
@@ -96,7 +99,6 @@
     },
     {
       "entities": [
-        "minecraft:wither_skeleton",
         "minecraft:wither"
       ],
       "affinity": [
@@ -106,20 +108,39 @@
     },
     {
       "entities": [
-        "minecraft:stray"
+        "minecraft:wither_skeleton"
       ],
       "affinity": [
-        "element:ice",
-        "slow"
+        "element:void",
+        "damage_over_time",
+        "executioners"
       ]
     },
     {
       "entities": [
-        "#minecraft:skeletons",
-        "minecraft:pillager"
+        "minecraft:stray"
+      ],
+      "affinity": [
+        "element:ice",
+        "slow",
+        "frostbitten"
+      ]
+    },
+    {
+      "entities": [
+        "#minecraft:skeletons"
       ],
       "affinity": [
         "bolt"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:pillager"
+      ],
+      "affinity": [
+        "bolt",
+        "barrage"
       ]
     },
     {
@@ -128,7 +149,8 @@
       ],
       "affinity": [
         "element:water",
-        "thrown_spear"
+        "thrown_spear",
+        "tidebound"
       ]
     },
     {
@@ -163,7 +185,6 @@
     },
     {
       "entities": [
-        "minecraft:spider",
         "minecraft:cave_spider"
       ],
       "affinity": [
@@ -173,11 +194,23 @@
     },
     {
       "entities": [
+        "minecraft:spider"
+      ],
+      "affinity": [
+        "element:corrosive",
+        "stacking_affliction",
+        "stacking_hex"
+      ]
+    },
+    {
+      "entities": [
         "minecraft:witch"
       ],
       "affinity": [
         "element:corrosive",
-        "lobbed_flask"
+        "lobbed_flask",
+        "brittle",
+        "warded"
       ]
     },
     {
@@ -215,17 +248,27 @@
       ],
       "affinity": [
         "element:psychic",
-        "terrain_spikes"
+        "terrain_spikes",
+        "battle_hymn"
       ]
     },
     {
       "entities": [
-        "minecraft:vex",
-        "minecraft:phantom"
+        "minecraft:vex"
       ],
       "affinity": [
         "element:psychic",
         "phase"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:phantom"
+      ],
+      "affinity": [
+        "element:psychic",
+        "phase",
+        "nocturne"
       ]
     },
     {
@@ -239,7 +282,6 @@
     },
     {
       "entities": [
-        "minecraft:vindicator",
         "minecraft:piglin_brute"
       ],
       "affinity": [
@@ -249,13 +291,33 @@
     },
     {
       "entities": [
-        "minecraft:ravager",
+        "minecraft:vindicator"
+      ],
+      "affinity": [
+        "element:blood",
+        "touch",
+        "duellist",
+        "bloodletting"
+      ]
+    },
+    {
+      "entities": [
         "minecraft:hoglin",
         "minecraft:zoglin"
       ],
       "affinity": [
         "element:earth",
         "knockback"
+      ]
+    },
+    {
+      "entities": [
+        "minecraft:ravager"
+      ],
+      "affinity": [
+        "element:earth",
+        "knockback",
+        "giants_blood"
       ]
     },
     {

@@ -1,0 +1,21 @@
+{
+  "kind": "gear",
+  "weight": 2,
+  "min_rarity": "rare",
+  "categories": ["weapon"],
+  "suffix": "of Midas",
+  "rules": [
+    {
+      "when": "kill",
+      "if": {"chance": 0.1},
+      "do": [
+        {
+          "type": "transmute",
+          "radius": 2,
+          "cue": "gold",
+          "into": {"minecraft:rotten_flesh": "minecraft:gold_nugget", "minecraft:bone": "minecraft:gold_nugget", "minecraft:iron_nugget": "minecraft:gold_nugget", "minecraft:iron_ingot": "minecraft:gold_ingot"}
+        }
+      ]
+    }
+  ]
+}

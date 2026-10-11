@@ -1,0 +1,23 @@
+{
+  "order": 369,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["boon", "boon:stance"],
+  "words": ["Thorns", "Bramble"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 2, "foes_within": 3},
+      "do": [
+        {
+          "type": "area",
+          "radius": 3,
+          "effects": [
+            {"type": "damage", "share": 0.25}
+          ],
+          "cue": "thorn"
+        }
+      ]
+    }
+  ]
+}

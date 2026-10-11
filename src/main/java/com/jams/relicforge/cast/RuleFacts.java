@@ -218,6 +218,10 @@ public final class RuleFacts {
             public double y() {
                 return caster.getY();
             }
+
+            public boolean foesWithin(double radius) {
+                return com.jams.relicforge.support.Allies.nearestFoe(caster, radius) != null;
+            }
         };
     }
 }

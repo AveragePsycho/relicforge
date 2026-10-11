@@ -1,0 +1,12 @@
+{
+  "order": 391,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["trigger:infernal"],
+  "words": ["Infernal", "Hellborn", "Brimstone"],
+  "settings": {
+    "on": "struck",
+    "if": {"dimension": "minecraft:the_nether"},
+    "cue": "inferno"
+  }
+}

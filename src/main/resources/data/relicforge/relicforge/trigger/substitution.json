@@ -1,0 +1,8 @@
+{
+  "order": 395,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["trigger:substitution"],
+  "words": ["Evasive", "Slipping", "Shadowstep"],
+  "settings": {"on": "dodge", "aim": "self", "cue": "vanish"}
+}

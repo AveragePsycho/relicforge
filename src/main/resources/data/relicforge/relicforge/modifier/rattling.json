@@ -1,0 +1,17 @@
+{
+  "order": 279,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "rules": [
+    {
+      "when": "crit",
+      "do": [
+        {
+          "type": "fear",
+          "seconds": {"base": 2, "per_tier": 0.5},
+          "cue": "rattle"
+        }
+      ]
+    }
+  ]
+}

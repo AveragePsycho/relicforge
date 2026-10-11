@@ -1,0 +1,16 @@
+{
+  "order": 276,
+  "weight": 3,
+  "requires_any": ["stacks"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "chance": {"base": 0.3, "per_tier": 0.04}
+      },
+      "do": [
+        {"type": "add_stacks", "amount": 1, "cue": "hex"}
+      ]
+    }
+  ]
+}

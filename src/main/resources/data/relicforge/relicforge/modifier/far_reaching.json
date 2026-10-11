@@ -1,0 +1,9 @@
+{
+  "order": 269,
+  "weight": 4,
+  "requires_any": ["channel", "ground", "projectile"],
+  "tweaks": [
+    {"stat": "range", "multiply": 1.6, "per_tier": 0.05},
+    {"stat": "damage", "multiply": 0.85}
+  ]
+}

@@ -125,6 +125,12 @@ public final class EffectPrimitives {
         LivingEntity caster = ctx.caster();
         ServerLevel level = ctx.level();
         double power = ctx.intensity();
+        // rf254: a themed cue the data asks for, on whoever it reaches (never on a boon's quiet renewals or a pulse's every tick).
+        if (e.params().get("cue") instanceof String cue && !held(e) && (!ctx.sustained() || caster.tickCount % 20 == 0)) {
+            String t = e.target();
+            LivingEntity on = t.equals("self") || t.equals("allies") ? caster : target;
+            Visuals.proc(ctx, on, point, cue);
+        }
         switch (e.type()) {
             case "damage" -> {
                 if (target != null && target != caster) AfflictionService.damage(ctx, target, ctx.profile().damage() * e.num("share", 0) * power);

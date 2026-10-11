@@ -10,6 +10,15 @@
       "stats": [
         {"stat": "toughness", "value": 0.15},
         {"stat": "status_resist", "value": 0.1}
+      ],
+      "rules": [
+        {
+          "when": "interval",
+          "if": {"seconds": 60},
+          "do": [
+            {"type": "undying", "seconds": 60, "health": 0.25, "target": "self", "cue": "ward"}
+          ]
+        }
       ]
     }
   }

@@ -38,7 +38,7 @@ public final class RelicTweaks {
     /** {@code book} with the relic's own tweaks added. */
     public static RuleBook with(RuleBook book, RelicGenome g, AxisPool pool) {
         List<ProfileModifier> mods = new ArrayList<>();
-        for (AxisEntry e : entries(g, pool)) mods.addAll(e.tweaks());
+        for (AxisEntry e : entries(g, pool)) for (ProfileModifier t : e.tweaks()) mods.add(t.at(g.rarity().ordinal()));
         return mods.isEmpty() ? book : book.plus(new RuleBook(List.of(), mods));
     }
 }

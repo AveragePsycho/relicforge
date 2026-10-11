@@ -1,0 +1,23 @@
+{
+  "order": 372,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["boon", "boon:work"],
+  "words": ["Mending", "Tinker"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 10},
+      "do": [
+        {
+          "type": "repair",
+          "share": 0.02,
+          "slot": "all",
+          "target": "self",
+          "scales": ["share"],
+          "cue": "gold"
+        }
+      ]
+    }
+  ]
+}

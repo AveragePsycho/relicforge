@@ -1,0 +1,23 @@
+{
+  "order": 373,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["boon", "boon:stance"],
+  "words": ["Beastfriend", "Packleader"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 30, "foes_within": 12},
+      "do": [
+        {
+          "type": "summon",
+          "entity": "minecraft:wolf",
+          "count": 1,
+          "seconds": 30,
+          "target": "self",
+          "cue": "howl"
+        }
+      ]
+    }
+  ]
+}

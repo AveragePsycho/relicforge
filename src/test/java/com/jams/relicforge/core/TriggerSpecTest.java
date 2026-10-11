@@ -70,7 +70,7 @@ class TriggerSpecTest {
 
     @Test
     void badSettingsAreRefused() {
-        assertNotNull(problem("x", Map.of("on", "dodge")), "not a happening");
+        assertNotNull(problem("x", Map.of("on", "sneeze")), "not a happening");
         assertNotNull(problem("x", Map.of("aim", "self")), "a new trigger needs on");
         assertNotNull(problem("x", Map.of("on", "struck", "aim", "behind")));
         assertNotNull(problem("x", Map.of("on", "struck", "health", 0.5)), "health is for low_health");

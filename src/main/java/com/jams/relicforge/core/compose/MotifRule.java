@@ -34,9 +34,11 @@ public record MotifRule(String when, Map<String, Object> conditions, List<Effect
         return new MotifRule(when, conditions, List.of(actions));
     }
 
+    /** A condition's number; one that grows ({@link Scaling}) and isn't worked out yet reads as its base. */
     public double cond(String key, double fallback) {
         Object v = conditions.get(key);
-        return v instanceof Number n ? n.doubleValue() : fallback;
+        if (v instanceof Number n) return n.doubleValue();
+        return Scaling.scaled(v) ? Scaling.value((Map<?, ?>) v, Scaling.Scale.BASE) : fallback;
     }
 
     public boolean has(String key) {

@@ -1,0 +1,11 @@
+{
+  "order": 390,
+  "weight": 3,
+  "provides": ["trigger:tidebound"],
+  "words": ["Undertow", "Tidebound", "Tidecaller's"],
+  "settings": {
+    "on": "struck",
+    "if": {"self": "in_water"},
+    "cue": "tide"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "order": 268,
+  "weight": 3,
+  "requires_any": ["projectile"],
+  "tweaks": [
+    {"stat": "targets", "add": 1},
+    {"stat": "damage", "multiply": 0.75, "per_tier": 0.025}
+  ]
+}

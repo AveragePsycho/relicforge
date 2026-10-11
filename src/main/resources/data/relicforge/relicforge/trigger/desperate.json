@@ -1,0 +1,12 @@
+{
+  "order": 388,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["trigger:desperate"],
+  "words": ["Frantic", "Embattled", "Wounded"],
+  "settings": {
+    "on": "struck",
+    "if": {"health_below": 0.35},
+    "cue": "blood"
+  }
+}

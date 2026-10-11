@@ -32,6 +32,8 @@ import java.util.regex.Pattern;
  *       {@code y_below} / {@code y_above}: the caster's height</li>
  *   <li>{@code resource_above} / {@code resource_below} (rf238): what the caster holds of data resources,
  *       {@code {"rage": 50}} (core.resource.ResourceRules); every one named must hold</li>
+ *   <li>{@code foes_within} (rf254): a foe of the caster's (a monster, or anything hunting them) within this many
+ *       blocks; allies, pets and peaceful animals don't count</li>
  * </ul>
  *
  * A rule that asks about the target only holds when there is one: the creature hit, killed or
@@ -56,7 +58,7 @@ public final class Conditions {
     public static final Set<String> KEYS = Set.of("chance", "every", "health_below", "health_above", "still_for", "stacks",
             "seconds", "cooldown", "target", "target_health_below", "target_health_above", "target_effect", "target_stacks",
             "distance_below", "distance_above", "self", "self_effect", "world", "biome", "dimension", "light_below",
-            "light_above", "y_below", "y_above", "resource_above", "resource_below");
+            "light_above", "y_below", "y_above", "resource_above", "resource_below", "foes_within");
 
     /** Keys that need a target to hold. */
     public static final Set<String> TARGET_KEYS = Set.of("target", "target_health_below", "target_health_above", "target_effect",
@@ -111,6 +113,11 @@ public final class Conditions {
         /** The caster's height (NaN when unknown). */
         double y();
 
+        /** Whether a foe of the caster's is within {@code radius} blocks (rf254). */
+        default boolean foesWithin(double radius) {
+            return false;
+        }
+
         World UNKNOWN = new World() {
             public boolean is(String word) { return false; }
             public boolean inBiome(String idOrTag) { return false; }
@@ -142,6 +149,7 @@ public final class Conditions {
                 case "light_above" -> world.light() > num(v);
                 case "y_below" -> world.y() < num(v);
                 case "y_above" -> world.y() > num(v);
+                case "foes_within" -> world.foesWithin(num(v));
                 case "resource_above" -> resources(v, self, true);
                 case "resource_below" -> resources(v, self, false);
                 default -> true; // the caster-only checks, done by MotifRule
@@ -197,7 +205,8 @@ public final class Conditions {
     }
 
     private static double num(Object v) {
-        return v instanceof Number n ? n.doubleValue() : Double.NaN;
+        if (v instanceof Number n) return n.doubleValue();
+        return Scaling.scaled(v) ? Scaling.value((Map<?, ?>) v, Scaling.Scale.BASE) : Double.NaN;
     }
 
     /** Why a rule's conditions can't be used (an unknown key or word, a word where a number goes), or null. */
@@ -227,6 +236,10 @@ public final class Conditions {
                     boolean id = idsAllowed && ID.matcher(bare).matches() && (bare.startsWith("#") ? !k.equals("dimension") && !k.endsWith("_effect") : true);
                     if (!known && !id) return "unknown word \"" + w + "\" for \"" + k + "\"";
                 }
+            } else if (Scaling.scaled(v)) {
+                // rf254: a number that grows ({"base": 0.2, "per_tier": 0.05}), worked out where the rule is.
+                String p = Scaling.problem(EffectSpec.of("if", k, v));
+                if (p != null) return p;
             } else if (!(v instanceof Number)) {
                 return "\"" + k + "\" needs a number";
             }

@@ -1,0 +1,22 @@
+{
+  "order": 375,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["boon", "boon:stance"],
+  "words": ["Lifebloom", "Verdance"],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 6},
+      "do": [
+        {
+          "type": "heal",
+          "share": 0.05,
+          "target": "allies",
+          "scales": ["share"],
+          "cue": "bloom"
+        }
+      ]
+    }
+  ]
+}

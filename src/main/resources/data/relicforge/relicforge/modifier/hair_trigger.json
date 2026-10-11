@@ -1,0 +1,9 @@
+{
+  "order": 271,
+  "weight": 4,
+  "requires_any": ["role:reactive"],
+  "tweaks": [
+    {"stat": "trigger_cooldown", "multiply": 0.6, "per_tier": -0.03},
+    {"stat": "trigger_cost", "multiply": 1.3}
+  ]
+}

@@ -192,6 +192,8 @@ public final class RelicComposer {
             case "reduced_cost" -> true;
             case "widened", "extended_range" -> spec.radial();
             case "extended_duration" -> spec.usage() != com.jams.relicforge.core.role.Boons.Usage.ALWAYS;
+            // rf254: a boon held up always reserves its pool; the frugal one holds back less.
+            case "frugal_boon" -> spec.usage() == com.jams.relicforge.core.role.Boons.Usage.ALWAYS;
             default -> false;
         };
     }

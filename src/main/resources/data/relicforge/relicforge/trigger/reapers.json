@@ -1,0 +1,12 @@
+{
+  "order": 393,
+  "weight": 4,
+  "provides": ["trigger:reapers"],
+  "words": ["Reaper's", "Harvesting", "Scything"],
+  "settings": {
+    "on": "kill",
+    "cooldown": 1.5,
+    "if": {"distance_below": 4},
+    "cue": "reap"
+  }
+}

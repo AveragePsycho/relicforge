@@ -60,6 +60,31 @@ public final class Allies {
         return target != caster && pvp(caster, target) && !of(caster, target);
     }
 
+    /**
+     * rf254: the nearest creature within {@code radius} of the caster that is fighting them, or null: a monster, anything
+     * hunting the caster, or (for a creature caster) a player. A foe in {@link #foe}'s sense, so never an ally, a pet or
+     * a player PvP spares; peaceful animals going about their business don't count.
+     */
+    @Nullable
+    public static LivingEntity nearestFoe(LivingEntity caster, double radius) {
+        LivingEntity best = null;
+        double bestD = radius * radius;
+        for (LivingEntity e : caster.level().getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(radius),
+                e -> e != caster && e.isAlive() && !e.isSpectator())) {
+            double d = e.distanceToSqr(caster);
+            if (d > bestD || !hostile(caster, e) || !foe(caster, e)) continue;
+            best = e;
+            bestD = d;
+        }
+        return best;
+    }
+
+    private static boolean hostile(LivingEntity caster, LivingEntity e) {
+        if (e instanceof net.minecraft.world.entity.Mob m && m.getTarget() == caster) return true;
+        if (caster instanceof Player) return e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof Player;
+        return e instanceof Player p && !p.isCreative();
+    }
+
     /** The caster's allies within {@code radius} of {@code center} (the caster too, if it's in range). */
     public static List<LivingEntity> near(LivingEntity caster, Vec3 center, double radius) {
         List<LivingEntity> out = new ArrayList<>();

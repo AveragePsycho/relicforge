@@ -1,0 +1,31 @@
+{
+  "order": 371,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["boon", "boon:stance"],
+  "words": ["Fireborn", "Salamander"],
+  "effects": [
+    {
+      "type": "resist",
+      "damage": ["fire"],
+      "share": 0.3,
+      "target": "self",
+      "scales": ["share"]
+    }
+  ],
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 3, "self": "burning"},
+      "do": [
+        {
+          "type": "heal",
+          "share": 0.08,
+          "target": "self",
+          "scales": ["share"],
+          "cue": "ember"
+        }
+      ]
+    }
+  ]
+}

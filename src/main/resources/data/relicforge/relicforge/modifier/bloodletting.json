@@ -1,0 +1,17 @@
+{
+  "order": 280,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "requires_any": ["damage"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "chance": {"base": 0.25, "per_tier": 0.03}
+      },
+      "do": [
+        {"type": "vulnerable", "seconds": 4, "cue": "blood"}
+      ]
+    }
+  ]
+}

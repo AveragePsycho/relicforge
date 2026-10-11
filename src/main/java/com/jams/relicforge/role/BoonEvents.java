@@ -83,6 +83,7 @@ public final class BoonEvents {
             if (who instanceof ServerPlayer p) {
                 com.jams.relicforge.artifact.ArtifactRules.fire(p, "dodge",
                         source.getEntity() instanceof LivingEntity a ? a : null, null);
+                ReactiveService.dodged(p, source.getEntity() instanceof LivingEntity a ? a : null);
                 com.jams.relicforge.artifact.ArtifactRules.fire(p, "boon_used", null, null);
             }
         }

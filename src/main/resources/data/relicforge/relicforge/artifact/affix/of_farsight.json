@@ -1,0 +1,23 @@
+{
+  "kind": "gear",
+  "weight": 3,
+  "min_rarity": "rare",
+  "categories": ["trinket"],
+  "suffix": "of Farsight",
+  "rules": [
+    {
+      "when": "interval",
+      "if": {"seconds": 20},
+      "do": [
+        {
+          "type": "reveal",
+          "what": "monsters",
+          "radius": 24,
+          "seconds": 8,
+          "target": "self",
+          "cue": "watch"
+        }
+      ]
+    }
+  ]
+}

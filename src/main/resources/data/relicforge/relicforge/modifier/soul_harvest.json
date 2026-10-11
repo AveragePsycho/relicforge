@@ -1,0 +1,15 @@
+{
+  "order": 278,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "requires_any": ["damage"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "gain", "resource": "souls", "amount": 1, "target": "self", "cue": "soul"},
+        {"type": "heal", "share": 0.1, "target": "self"}
+      ]
+    }
+  ]
+}

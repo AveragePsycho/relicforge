@@ -1,0 +1,16 @@
+{
+  "order": 274,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {
+        "chance": {"base": 0.2, "per_tier": 0.03}
+      },
+      "do": [
+        {"type": "time_slow", "seconds": 2, "cue": "frost"}
+      ]
+    }
+  ]
+}

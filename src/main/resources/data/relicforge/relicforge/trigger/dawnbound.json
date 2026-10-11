@@ -1,0 +1,13 @@
+{
+  "order": 392,
+  "weight": 3,
+  "provides": ["trigger:dawnbound"],
+  "words": ["Dawnbound", "Sunlit", "Daybreak"],
+  "settings": {
+    "on": "struck",
+    "if": {
+      "world": ["dawn", "day"]
+    },
+    "cue": "dawn"
+  }
+}

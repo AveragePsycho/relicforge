@@ -107,6 +107,17 @@ public final class Visuals {
         send(ctx, density >= 3 ? Kind.BEAM : Kind.LINE, from, to, 0, density);
     }
 
+    /**
+     * rf254: a themed cue (core.compose.ProcCues) on {@code who} (or at {@code at} when there's no one): a modifier's proc,
+     * a boon's pulse. Nothing for an unknown cue.
+     */
+    public static void proc(CastContext ctx, @javax.annotation.Nullable LivingEntity who, Vec3 at, String cue) {
+        int i = com.jams.relicforge.core.compose.ProcCues.index(cue);
+        if (i < 0) return;
+        Vec3 where = who != null ? who.getBoundingBox().getCenter() : at;
+        send(ctx, Kind.PROC, where, ctx.hand(), who != null ? who.getBbHeight() : 0, i);
+    }
+
     public static void burst(CastContext ctx, Vec3 at, int count) {
         send(ctx, Kind.BURST, at, at, 0.4f, count);
     }

@@ -10,6 +10,15 @@
       "stats": [
         {"stat": "crit_chance", "value": 0.05},
         {"stat": "crit_damage", "value": 0.15}
+      ],
+      "rules": [
+        {
+          "when": "hit",
+          "if": {"world": "night"},
+          "do": [
+            {"type": "damage", "share": 0.4, "cue": "night"}
+          ]
+        }
       ]
     }
   }

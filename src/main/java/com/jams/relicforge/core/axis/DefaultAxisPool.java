@@ -244,9 +244,12 @@ public final class DefaultAxisPool {
         modifier(pool, "spacious", 6, none(), tags("realm"));
         modifier(pool, "mass_grave", 6, none(), tags("summon"));
         // rf243: modifiers written as data carry rules like a motif's (on cast, hit, crit, kill and stacks).
-        ruleModifier(pool, "smouldering", 4, tags("damage"), MotifRule.of("hit", Map.of("chance", 0.25), fx("ignite", "seconds", 3)));
-        ruleModifier(pool, "thrifty", 4, none(), MotifRule.of("kill", Map.of(), fx("refund", "share", 0.3)));
-        ruleModifier(pool, "staggering", 3, tags("damage"), MotifRule.of("crit", Map.of(), fx("stun", "seconds", 1)));
+        // rf254: their numbers grow with rarity, and each shows its own cue (core.compose.ProcCues).
+        ruleModifier(pool, "smouldering", 4, tags("damage"), MotifRule.of("hit", Map.of("chance", grow("base", 0.25, "per_tier", 0.03)),
+                fx("ignite", "seconds", grow("base", 3, "per_tier", 0.5), "cue", "ember")));
+        ruleModifier(pool, "thrifty", 4, none(), MotifRule.of("kill", Map.of(), fx("refund", "share", grow("base", 0.3, "per_tier", 0.05))));
+        ruleModifier(pool, "staggering", 3, tags("damage"), MotifRule.of("crit", Map.of(),
+                fx("stun", "seconds", grow("base", 1, "per_tier", 0.25), "cue", "spark")));
 
         // --- Elements ---------------------------------------------------------------------
         element(pool, "water", "Pressurised", "Tidal", "Drenching");
@@ -771,7 +774,154 @@ public final class DefaultAxisPool {
         // And a motif that reads one: past half rage, every blow lands harder.
         rule(pool, "wrathful", 3, tags("damage"), none(), new String[]{"of Wrath", "of the Red Mist"},
                 MotifRule.of("hit", Map.of("resource_above", Map.of("rage", 50)), fx("hit_power", "multiplier", grow("base", 1.3, "per_level", 0.004, "max", 1.55))));
+
+        // --- rf254: the player-side pass (relic-powers/player-side-plan.md, package 10) -------------------------
+        // Number-change modifiers, some growing with rarity ("per_tier"): more shots for less each...
+        tweaked(pool, "barrage", 3, none(), tags("projectile"), none(),
+                ProfileModifier.add("targets", 1, null), new ProfileModifier("damage", 0, 0.75, null, 0.025));
+        // ...further, a little softer...
+        tweaked(pool, "far_reaching", 4, none(), tags("projectile", "channel", "ground"), none(),
+                new ProfileModifier("range", 0, 1.6, null, 0.05), ProfileModifier.multiply("damage", 0.85, null));
+        // ...afflictions that linger...
+        tweaked(pool, "lingering_hex", 4, none(), tags("stacks"), none(),
+                new ProfileModifier("stack_duration", 0, 1.75, null, 0.1));
+        // ...a reactive relic that answers sooner, at a price...
+        tweaked(pool, "hair_trigger", 4, none(), tags("role:reactive"), none(),
+                new ProfileModifier("trigger_cooldown", 0, 0.6, null, -0.03), ProfileModifier.multiply("trigger_cost", 1.3, null));
+        // ...and a boon that holds back less of your pool, a touch weaker.
+        tweaked(pool, "frugal_boon", 4, none(), tags("role:passive"), none(),
+                new ProfileModifier("reserve", 0, 0.65, null, -0.03), ProfileModifier.multiply("boon_magnitude", 0.9, null));
+        // Rule modifiers (on cast, hit, crit, kill and stacks), each with its own cue: kills that blow up...
+        ruleModifier(pool, "chain_reacting", 3, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("kill", Map.of(),
+                fx("area", "radius", 3, "effects", List.of(fx("damage", "share", grow("base", 0.4, "per_tier", 0.1))), "cue", "surge")));
+        // ...blows that slow...
+        ruleModifier(pool, "frostbitten", 4, Rarity.COMMON, tags("damage"), none(), MotifRule.of("hit",
+                Map.of("chance", grow("base", 0.2, "per_tier", 0.03)), fx("time_slow", "seconds", 2, "cue", "frost")));
+        // ...criticals that feed you...
+        ruleModifier(pool, "vampiric_echo", 3, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("crit", Map.of(),
+                fx("heal", "share", grow("base", 0.3, "per_tier", 0.05), "target", "self", "cue", "blood")));
+        // ...afflictions that pile on...
+        ruleModifier(pool, "stacking_hex", 3, Rarity.COMMON, tags("stacks"), none(), MotifRule.of("hit",
+                Map.of("chance", grow("base", 0.3, "per_tier", 0.04)), fx("add_stacks", "amount", 1, "cue", "hex")));
+        // ...kills that pour back into your pool...
+        ruleModifier(pool, "overflow", 3, Rarity.UNCOMMON, tags("damage"), tags("physical"), MotifRule.of("kill", Map.of(),
+                fx("restore", "resource", "mana", "share", grow("base", 0.6, "per_tier", 0.1), "cue", "surge")));
+        // ...and reap souls...
+        ruleModifier(pool, "soul_harvest", 3, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("kill", Map.of(),
+                fx("gain", "resource", "souls", "amount", 1, "target", "self", "cue", "soul"),
+                fx("heal", "share", 0.1, "target", "self")));
+        // ...criticals that terrify, blows that open wounds...
+        ruleModifier(pool, "rattling", 3, Rarity.COMMON, tags("damage"), none(), MotifRule.of("crit", Map.of(),
+                fx("fear", "seconds", grow("base", 2, "per_tier", 0.5), "cue", "rattle")));
+        ruleModifier(pool, "bloodletting", 3, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("hit",
+                Map.of("chance", grow("base", 0.25, "per_tier", 0.03)), fx("vulnerable", "seconds", 4, "cue", "blood")));
+        // ...a kill that rallies your side, and one that brings you back from the brink.
+        ruleModifier(pool, "rallying_howl", 2, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("kill", Map.of(),
+                fx("attribute", "attribute", "minecraft:generic.movement_speed", "amount", 0.15, "operation", "multiply_total",
+                        "seconds", 6, "target", "allies", "cue", "howl"),
+                fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", 1, "seconds", 6, "target", "allies")));
+        ruleModifier(pool, "second_wind", 3, Rarity.UNCOMMON, tags("damage"), none(), MotifRule.of("kill", Map.of("health_below", 0.4),
+                fx("heal", "share", grow("base", 0.35, "per_tier", 0.05), "target", "self", "cue", "bloom")));
+
+        // Data boons: effects kept up, and interval rules. The blood of giants...
+        dataBoon(pool, "giants_blood", 3, Rarity.UNCOMMON, Boons.Group.STANCE, true, null,
+                List.of(fx("attribute", "attribute", "minecraft:generic.max_health", "amount", 4, "target", "self", "scales", List.of("amount")),
+                        fx("attribute", "attribute", "minecraft:generic.knockback_resistance", "amount", 0.15, "target", "self",
+                                "scales", List.of("amount"))),
+                List.of(), "Colossus", "Titan");
+        // ...a ward against spells...
+        dataBoon(pool, "warded", 4, Rarity.COMMON, Boons.Group.STANCE, false, null,
+                List.of(fx("resist", "damage", List.of("magic"), "share", 0.15, "target", "self", "scales", List.of("share"))),
+                List.of(), "Ward", "Hex-ward");
+        // ...a hymn your side fights harder to...
+        dataBoon(pool, "battle_hymn", 2, Rarity.RARE, Boons.Group.STANCE, false, null,
+                List.of(fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", 1, "target", "allies", "scales", List.of("amount"))),
+                List.of(), "Hymn", "Warsong");
+        // ...breath that comes back faster...
+        dataBoon(pool, "tireless", 4, Rarity.COMMON, Boons.Group.MOVEMENT, true, null,
+                List.of(fx("attribute", "attribute", "relicforge:stamina_regen", "amount", 0.25, "operation", "multiply_total", "target", "self",
+                        "scales", List.of("amount"))),
+                List.of(), "Wind", "Breath");
+        // ...thorns around you while a foe is close...
+        dataBoon(pool, "aura_of_thorns", 2, Rarity.RARE, Boons.Group.STANCE, false, null, List.of(),
+                List.of(MotifRule.of("interval", ordered("seconds", 2, "foes_within", 3),
+                        fx("area", "radius", 3, "effects", List.of(fx("damage", "share", 0.25)), "cue", "thorn"))),
+                "Thorns", "Bramble");
+        // ...light feet that step up blocks...
+        dataBoon(pool, "fleetfoot", 4, Rarity.COMMON, Boons.Group.MOVEMENT, true, null,
+                List.of(fx("attribute", "attribute", "forge:step_height_addition", "amount", 0.6, "target", "self"),
+                        fx("attribute", "attribute", "minecraft:generic.movement_speed", "amount", 0.08, "operation", "multiply_total",
+                                "target", "self", "scales", List.of("amount"))),
+                List.of(), "Fleetfoot", "Stride");
+        // ...fire that feeds you...
+        dataBoon(pool, "fireborn", 3, Rarity.UNCOMMON, Boons.Group.STANCE, false, null,
+                List.of(fx("resist", "damage", List.of("fire"), "share", 0.3, "target", "self", "scales", List.of("share"))),
+                List.of(MotifRule.of("interval", ordered("seconds", 3, "self", "burning"),
+                        fx("heal", "share", 0.08, "target", "self", "scales", List.of("share"), "cue", "ember"))),
+                "Fireborn", "Salamander");
+        // ...gear that mends itself...
+        dataBoon(pool, "mender", 3, Rarity.UNCOMMON, Boons.Group.WORK, false, null, List.of(),
+                List.of(MotifRule.of("interval", Map.of("seconds", 10),
+                        fx("repair", "share", 0.02, "slot", "all", "target", "self", "scales", List.of("share"), "cue", "gold"))),
+                "Mending", "Tinker");
+        // ...a wolf at your side when a fight starts...
+        dataBoon(pool, "beastfriend", 2, Rarity.RARE, Boons.Group.STANCE, false, null, List.of(),
+                List.of(MotifRule.of("interval", ordered("seconds", 30, "foes_within", 12),
+                        fx("summon", "entity", "minecraft:wolf", "count", 1, "seconds", 30, "target", "self", "cue", "howl"))),
+                "Beastfriend", "Packleader");
+        // ...an eye that sees monsters through walls...
+        dataBoon(pool, "third_eye", 2, Rarity.RARE, Boons.Group.SENSES, false, null, List.of(),
+                List.of(MotifRule.of("interval", Map.of("seconds", 20),
+                        fx("reveal", "what", "monsters", "radius", 20, "seconds", 8, "target", "self", "scales", List.of("radius"), "cue", "watch"))),
+                "Eye", "Sight");
+        // ...and a bloom that heals everyone near.
+        dataBoon(pool, "lifebloom", 2, Rarity.RARE, Boons.Group.STANCE, false, null, List.of(),
+                List.of(MotifRule.of("interval", Map.of("seconds", 6),
+                        fx("heal", "share", 0.05, "target", "allies", "scales", List.of("share"), "cue", "bloom"))),
+                "Lifebloom", "Verdance");
+
+        // Triggers written as data, each with its own cue: finishing the weak...
+        dataTrigger(pool, "executioners", 4, Rarity.UNCOMMON, TriggerSpec.of("hit", "", Map.of("target_health_below", 0.3)).withCue("execute"),
+                "Executioner's", "Headsman's", "Merciless");
+        // ...answering when badly hurt...
+        dataTrigger(pool, "desperate", 4, Rarity.UNCOMMON, TriggerSpec.of("struck", "", Map.of("health_below", 0.35)).withCue("blood"),
+                "Frantic", "Embattled", "Wounded");
+        // ...a watch that fires at whatever comes close...
+        dataTrigger(pool, "overwatch", 2, Rarity.RARE, TriggerSpec.of("interval", "nearest", Map.of("foes_within", 12), "every", 3).withCue("watch"),
+                "Watchful", "Sentinel's", "Vigilant");
+        // ...in water, in the Nether, at dawn...
+        dataTrigger(pool, "tidebound", 3, Rarity.COMMON, TriggerSpec.of("struck", "", Map.of("self", "in_water")).withCue("tide"),
+                "Undertow", "Tidebound", "Tidecaller's");
+        dataTrigger(pool, "infernal", 3, Rarity.UNCOMMON, TriggerSpec.of("struck", "", Map.of("dimension", "minecraft:the_nether")).withCue("inferno"),
+                "Infernal", "Hellborn", "Brimstone");
+        dataTrigger(pool, "dawnbound", 3, Rarity.COMMON, TriggerSpec.of("struck", "", Map.of("world", List.of("dawn", "day"))).withCue("dawn"),
+                "Dawnbound", "Sunlit", "Daybreak");
+        // ...close kills and close duels...
+        dataTrigger(pool, "reapers", 4, Rarity.COMMON, TriggerSpec.of("kill", "", Map.of("distance_below", 4), "cooldown", 1.5).withCue("reap"),
+                "Reaper's", "Harvesting", "Scything");
+        dataTrigger(pool, "duellist", 4, Rarity.COMMON, TriggerSpec.of("hit", "", ordered("distance_below", 3, "target_health_above", 0.5)).withCue("duel"),
+                "Duellist's", "Swordsman's", "Fencing");
+        // ...a dodge that leaves something behind...
+        dataTrigger(pool, "substitution", 3, Rarity.UNCOMMON, TriggerSpec.of("dodge", "self", Map.of()).withCue("vanish"),
+                "Evasive", "Slipping", "Shadowstep");
+        // ...and a last breath, once in a long while.
+        dataTrigger(pool, "last_breath", 1, Rarity.RARE, TriggerSpec.of("low_health", "self", Map.of(), "health", 0.15, "cooldown", 120).withCue("last_breath"),
+                "Undying", "Last-Breath", "Defiant");
+        // Earlier data triggers get cues of their own too.
+        cued(pool, "nocturnal", "night");
+        cued(pool, "cratering", "crater");
         return pool;
+    }
+
+    /** rf254: a data trigger already in the pool, with a themed cue over its flash. */
+    private static void cued(AxisPool p, String id, String cue) {
+        AxisEntry e = p.require(AxisType.TRIGGER, id);
+        p.replace(e.withTrigger(e.trigger().withCue(cue)));
+    }
+
+    /** rf254: a rule modifier that can be gated by rarity and excludes. */
+    private static void ruleModifier(AxisPool p, String id, int w, Rarity min, Set<String> requiresAny, Set<String> excludes, MotifRule... rules) {
+        p.add(new AxisEntry(id, AxisType.MODIFIER, w, min, none(), requiresAny, excludes, List.of(), List.of(), List.of(rules), ""));
     }
 
     /** A resource beside Mana and Stamina (rf238): not rolled, used by the relics that spend or gain it. */

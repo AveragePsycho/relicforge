@@ -1,0 +1,16 @@
+{
+  "kind": "gear",
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "categories": ["weapon"],
+  "suffix": "of Ambush",
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target": "behind"},
+      "do": [
+        {"type": "damage", "share": 0.6, "cue": "shadow"}
+      ]
+    }
+  ]
+}

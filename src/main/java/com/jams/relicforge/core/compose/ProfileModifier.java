@@ -18,12 +18,27 @@ import java.util.Set;
  *   <li>roles: trigger_cooldown, trigger_cost, boon_magnitude, reserve.</li>
  * </ul>
  */
-public record ProfileModifier(String stat, double add, double multiply, Scope scope) {
+public record ProfileModifier(String stat, double add, double multiply, Scope scope, double perTier) {
     public static final List<String> STATS = List.of("cost", "cooldown", "damage", "range", "radius", "targets",
             "stack_duration", "stacks_per_hit", "threshold", "trigger_cooldown", "trigger_cost", "boon_magnitude", "reserve");
 
     public ProfileModifier {
         scope = scope == null ? Scope.ALL : scope;
+    }
+
+    public ProfileModifier(String stat, double add, double multiply, Scope scope) {
+        this(stat, add, multiply, scope, 0);
+    }
+
+    /**
+     * rf254: {@code "per_tier"} grows the change with its relic's rarity (Common 0 to Mythic 4): the add, or else the
+     * multiply, goes up by that much a tier (negative to go down): {@code {"stat": "damage", "multiply": 1.2, "per_tier": 0.05}}
+     * is x1.2 at Common and x1.4 at Mythic. Only a relic's own tweaks grow; it reads as written anywhere else.
+     */
+    public ProfileModifier at(int tier) {
+        if (perTier == 0) return this;
+        double grow = perTier * Math.max(0, tier);
+        return add != 0 ? new ProfileModifier(stat, add + grow, multiply, scope) : new ProfileModifier(stat, add, Math.max(0, multiply + grow), scope);
     }
 
     public static ProfileModifier add(String stat, double amount, Scope scope) {
@@ -50,7 +65,8 @@ public record ProfileModifier(String stat, double add, double multiply, Scope sc
         String stat = j.get("stat") instanceof String s ? s : "";
         double add = j.get("add") instanceof Number n ? n.doubleValue() : 0;
         double mult = j.get("multiply") instanceof Number n ? n.doubleValue() : 1;
-        return new ProfileModifier(stat, add, mult, Scope.read(j.get("for")));
+        double perTier = j.get("per_tier") instanceof Number n ? n.doubleValue() : 0;
+        return new ProfileModifier(stat, add, mult, Scope.read(j.get("for")), perTier);
     }
 
     public Map<String, Object> write() {
@@ -58,6 +74,7 @@ public record ProfileModifier(String stat, double add, double multiply, Scope sc
         j.put("stat", stat);
         if (add != 0) j.put("add", add);
         if (multiply != 1) j.put("multiply", multiply);
+        if (perTier != 0) j.put("per_tier", perTier);
         if (!scope.isAll()) j.put("for", scope.write());
         return j;
     }

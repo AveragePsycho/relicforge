@@ -1,0 +1,9 @@
+{
+  "order": 272,
+  "weight": 4,
+  "requires_any": ["role:passive"],
+  "tweaks": [
+    {"stat": "reserve", "multiply": 0.65, "per_tier": -0.03},
+    {"stat": "boon_magnitude", "multiply": 0.9}
+  ]
+}

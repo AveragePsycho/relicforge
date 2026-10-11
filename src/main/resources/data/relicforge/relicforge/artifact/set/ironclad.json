@@ -10,6 +10,22 @@
       "stats": [
         {"stat": "resistance", "value": 0.06},
         {"stat": "armor", "value": 2}
+      ],
+      "rules": [
+        {
+          "when": "interval",
+          "if": {"seconds": 1},
+          "do": [
+            {
+              "type": "resist",
+              "damage": ["explosion"],
+              "share": 0.5,
+              "seconds": 2,
+              "target": "self",
+              "held": true
+            }
+          ]
+        }
       ]
     }
   }

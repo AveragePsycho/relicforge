@@ -157,6 +157,9 @@ public final class AxisJson {
                 return "unknown tweak stat \"" + t.stat() + "\" (one of " + com.jams.relicforge.core.compose.ProfileModifier.STATS + ")";
             }
             if (t.multiply() < 0) return "a tweak's \"multiply\" can't be negative";
+            if (t.add() == 0 && t.at(com.jams.relicforge.core.compose.Scaling.MAX_TIER).multiply() <= 0 && t.multiply() > 0) {
+                return "a tweak's \"per_tier\" takes its \"multiply\" to nothing by Mythic";
+            }
         }
         if (e.axis() == AxisType.BOON) {
             String boon = com.jams.relicforge.core.role.DataBoons.problem(e);
@@ -203,6 +206,8 @@ public final class AxisJson {
     }
 
     private static String problem(EffectSpec fx) {
+        String cue = com.jams.relicforge.core.compose.ProcCues.problem(fx); // rf254
+        if (cue != null) return cue;
         if (fx.type().equals("mob_effect") && !ID.matcher(fx.str("effect", "")).matches()) {
             return "bad status effect id \"" + fx.str("effect", "") + "\" (ids are lower case, like minecraft:slowness)";
         }

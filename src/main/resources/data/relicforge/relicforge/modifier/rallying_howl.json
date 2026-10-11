@@ -1,0 +1,23 @@
+{
+  "order": 281,
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "requires_any": ["damage"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {
+          "type": "attribute",
+          "attribute": "minecraft:generic.movement_speed",
+          "amount": 0.15,
+          "operation": "multiply_total",
+          "seconds": 6,
+          "target": "allies",
+          "cue": "howl"
+        },
+        {"type": "attribute", "attribute": "minecraft:generic.attack_damage", "amount": 1, "seconds": 6, "target": "allies"}
+      ]
+    }
+  ]
+}
