@@ -54,6 +54,7 @@ public final class Revival {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void died(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.server.isHardcore()) return;
+        if (DuelService.duelling(p)) return; // rf245: a duel is to the death, as undying knows
         FALLEN.put(p.getUUID(), new Fallen(p.level().dimension(), p.position(), p.getYRot(), now(p.server)));
     }
 

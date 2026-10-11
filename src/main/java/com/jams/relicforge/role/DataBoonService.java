@@ -22,7 +22,8 @@ import java.util.Map;
 /**
  * Runs boons written as data (rf213, core.role.DataBoons): once a second, each working data boon renews its
  * held effects on the wearer (or the wearer and allies) and offers its interval rules a chance to fire.
- * Held effects are short renewals, so taking the relic off (or muting it) lets them lapse in a moment.
+ * Held effects are short renewals, so taking the relic off (or muting it) lets them lapse: attributes and resists in
+ * about 2 s, status effects in up to 13 s (DataBoons.HELD_STATUS_SECONDS, so night vision doesn't flicker).
  */
 public final class DataBoonService {
     private DataBoonService() {}

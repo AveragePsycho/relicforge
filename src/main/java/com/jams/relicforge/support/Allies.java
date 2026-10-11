@@ -44,6 +44,22 @@ public final class Allies {
         return caster.isAlliedTo(other);
     }
 
+    /**
+     * rf245: whether a player caster's power may work against a player target at all: the server allows PvP and
+     * scoreboard teams don't forbid friendly fire ({@link Player#canHarmPlayer}, which the server player checks
+     * PvP in). Anything that isn't player against player passes; damage gets this from vanilla, but powers that
+     * take, move or wound without an attacker (steal, pain links) have to ask.
+     */
+    public static boolean pvp(LivingEntity caster, LivingEntity target) {
+        if (!(target instanceof Player victim) || !(caster instanceof Player by) || victim == by) return true;
+        return by.canHarmPlayer(victim);
+    }
+
+    /** rf245: {@link #pvp} and not one of the caster's allies: for powers that rob or betray, never a friend. */
+    public static boolean foe(LivingEntity caster, LivingEntity target) {
+        return target != caster && pvp(caster, target) && !of(caster, target);
+    }
+
     /** The caster's allies within {@code radius} of {@code center} (the caster too, if it's in range). */
     public static List<LivingEntity> near(LivingEntity caster, Vec3 center, double radius) {
         List<LivingEntity> out = new ArrayList<>();

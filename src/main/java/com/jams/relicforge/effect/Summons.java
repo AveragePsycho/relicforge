@@ -55,8 +55,9 @@ import java.util.UUID;
  * The {@code summon} primitive (rf204): creatures of any type called up by a power. A living summon is
  * its caster's for a while: it follows them, goes for whatever they fight (and never for them or their
  * allies), drops nothing, and fades when its time is up or its caster leaves. Each caster keeps at most
- * {@link Primitives#MAX_SUMMONS}; a new one sends the oldest away. Summons are remembered in memory
- * only, so after a restart (or a chunk reloading them once their caster is gone) they fade on sight.
+ * {@link Primitives#MAX_SUMMONS}; a new one sends the oldest away. Who owns which summon is kept in memory,
+ * but each summon also carries a {@value #TAG} tag (owner, until), so one met after a restart (or a chunk
+ * reloading it once its caster is gone or its time is up) is known and fades on sight.
  * Anything that isn't a creature (lightning, a falling anvil) simply arrives.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)

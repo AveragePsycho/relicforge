@@ -5,7 +5,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Mob control and shapes (rf223; runtime in effect.Allegiance and shape.Guises), beside fear, confusion and puppets:
+ * Mob control and shapes (rf223; runtime in effect.Allegiance and effect.Guises), beside fear, confusion and puppets:
  * <ul>
  *   <li>{@code taunt} [seconds]: the creature hit turns on you and won't be drawn off for seconds (wrap it in
  *   {@code area} for a war cry);</li>

@@ -83,6 +83,8 @@ public final class ItemWorks {
     public static void steal(CastContext ctx, EffectSpec e, @Nullable LivingEntity target) {
         ServerPlayer p = player(ctx);
         if (p == null || target == null || target == p || !target.isAlive() || EffectPrimitives.boss(target)) return;
+        // rf245: never from a friend, their pets or anyone PvP protects (no attacker shows up for vanilla to refuse).
+        if (!com.jams.relicforge.support.Allies.foe(p, target)) return;
         if (ctx.level().random.nextDouble() >= e.num("chance", 1)) return;
         List<ItemStack> got = e.str("mode", "held").equals("pickpocket") ? pickpocket(ctx.level(), p, target) : held(target);
         if (got.isEmpty()) return;
@@ -213,7 +215,7 @@ public final class ItemWorks {
         for (int i = 0; i < lent.size(); i++) if (lent.getCompound(i).getString("id").equals(id)) entry = lent.getCompound(i);
         int own = entry != null ? entry.getInt("was") : map.getOrDefault(ench, 0);
         if (entry == null) {
-            // Another enchantment it can't sit beside (Sharpness and Smite) stops it, unless that one was lent too.
+            // Any enchantment already on it that it can't sit beside (Sharpness and Smite) stops it, even one that was lent too.
             for (Enchantment other : map.keySet()) if (other != ench && !other.isCompatibleWith(ench)) return false;
             entry = new CompoundTag();
             entry.putString("id", id);

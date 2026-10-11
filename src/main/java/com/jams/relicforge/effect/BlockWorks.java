@@ -84,13 +84,25 @@ public final class BlockWorks {
     private static BlockState real(String id) {
         ResourceLocation rl = ResourceLocation.tryParse(id);
         Block b = rl == null || !ForgeRegistries.BLOCKS.containsKey(rl) ? null : ForgeRegistries.BLOCKS.getValue(rl);
-        if (b == null || b.defaultBlockState().isAir() || b instanceof EntityBlock || b instanceof FallingBlock) {
-            if (WARNED.add(id)) RelicForge.LOGGER.warn("set_block can't lend {} (unknown, air, a block with storage, or one that falls)", id);
+        if (b == null || b.defaultBlockState().isAir() || b instanceof EntityBlock || b instanceof FallingBlock || spreads(b)) {
+            if (WARNED.add(id)) RelicForge.LOGGER.warn("set_block can't lend {} (unknown, air, a block with storage, one that falls, or one that spreads)", id);
             return null;
         }
         BlockState s = b.defaultBlockState();
         if (s.hasProperty(LeavesBlock.PERSISTENT)) s = s.setValue(LeavesBlock.PERSISTENT, true); // no decay, no saplings
         return s;
+    }
+
+    /**
+     * rf245: blocks that leave the world changed after they're taken back: liquids and fire spread, ice melts into
+     * water, grass and vines creep, sponges drink water that never returns, TNT goes off. None can be lent.
+     */
+    private static boolean spreads(Block b) {
+        return b instanceof net.minecraft.world.level.block.LiquidBlock || b instanceof net.minecraft.world.level.block.BaseFireBlock
+                || b instanceof net.minecraft.world.level.block.IceBlock || b instanceof net.minecraft.world.level.block.SpreadingSnowyDirtBlock
+                || b instanceof net.minecraft.world.level.block.VineBlock || b instanceof net.minecraft.world.level.block.SpongeBlock
+                || b instanceof net.minecraft.world.level.block.TntBlock
+                || !b.defaultBlockState().getFluidState().isEmpty();
     }
 
     /** The block a shape is built from: for blocks into air, the open spot on the ground at (or just above) the landing. */
@@ -131,6 +143,9 @@ public final class BlockWorks {
         ServerPlayer p = ctx.player();
         if (p == null) return true;
         if (!p.mayBuild() || !level.mayInteract(p, pos)) return false;
+        // rf245: every placement asks the world's protections, as a block placed by hand would (claims, spawn protection).
+        if (MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent(
+                net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), level.getBlockState(pos.below()), p))) return false;
         // Changing real ground (not just open air or loose plants) asks the world's protections first.
         boolean ground = !here.canBeReplaced() || !here.getFluidState().isEmpty();
         if (!ground) return true;

@@ -72,13 +72,22 @@ public final class Anchors {
             default -> dest = point;
         }
         Vec3 fit = fit(ctx.level(), caster, dest);
-        if (fit == null || movedThisTick(caster)) return;
+        if (fit == null) return;
+        // rf245: beside a creature means on its side of any wall: never through a thin wall or a pane to get there.
+        if ((to.equals("target") || to.equals("behind")) && !clear(ctx.level(), caster, target.getBoundingBox().getCenter(), fit.add(0, caster.getBbHeight() / 2, 0))) return;
+        if (movedThisTick(caster)) return;
         Vec3 from = caster.position();
         caster.stopRiding();
         Movement.place(caster, ctx.level(), fit, yRot, xRot);
         Visuals.blink(ctx, from, fit, 0.6);
         RelicSounds.play(ctx.level(), from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.3f);
         RelicSounds.play(ctx.level(), fit.x, fit.y, fit.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 0.9f);
+    }
+
+    /** Whether nothing solid stands between two points. */
+    private static boolean clear(ServerLevel level, LivingEntity caster, Vec3 from, Vec3 to) {
+        return level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, caster)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
     /** A spot near {@code at} the caster's body fits, trying a little higher and lower; null for none. */
