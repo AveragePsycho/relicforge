@@ -215,7 +215,7 @@ public final class ItemWorks {
         for (int i = 0; i < lent.size(); i++) if (lent.getCompound(i).getString("id").equals(id)) entry = lent.getCompound(i);
         int own = entry != null ? entry.getInt("was") : map.getOrDefault(ench, 0);
         if (entry == null) {
-            // Another enchantment it can't sit beside (Sharpness and Smite) stops it, unless that one was lent too.
+            // Any enchantment already on it that it can't sit beside (Sharpness and Smite) stops it, even one that was lent too.
             for (Enchantment other : map.keySet()) if (other != ench && !other.isCompatibleWith(ench)) return false;
             entry = new CompoundTag();
             entry.putString("id", id);
