@@ -46,6 +46,8 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
     public static final List<String> LOOKS = List.of("ring", "rain", "eruption");
     /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
+    /** The shortest cooldown a delivery can set (rf246): 0 would let a relic go off every tick. */
+    public static final double MIN_COOLDOWN = 0.25;
     public static final double MAX_RANGE = 64, MAX_RADIUS = 16, MAX_COOLDOWN = 120, MAX_TARGETS = 8, MAX_HOP = 12;
 
     public DeliverySpec {
@@ -129,11 +131,28 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
         return null;
     }
 
+    /**
+     * Why a delivery entry's settings don't fit the entry itself, or null (rf246): a martial art strikes as its art
+     * says, so settings on one would be explained but never used; a held beam is the {@code channel} tag (without
+     * it, a "beam" would read as hits a second it never deals).
+     */
+    public static String problem(com.jams.relicforge.core.axis.AxisEntry e) {
+        DeliverySpec s = e.settings();
+        if (s.isEmpty()) return null;
+        if (com.jams.relicforge.core.martial.MartialArt.is(e.id())) {
+            return "a martial art strikes as its art says; it takes no \"settings\"";
+        }
+        if (s.shape().equals("beam") && !e.provides().contains("channel")) {
+            return "a beam is held down: it needs \"provides\": [\"channel\"] (or use \"shape\": \"ray\" for one strike)";
+        }
+        return null;
+    }
+
     private static String range(String k, double v) {
         return switch (k) {
             case "range" -> v < 1 || v > MAX_RANGE ? "a delivery's range is 1 to " + (int) MAX_RANGE + " blocks" : null;
             case "radius" -> v < 0.5 || v > MAX_RADIUS ? "a delivery's radius is 0.5 to " + (int) MAX_RADIUS + " blocks" : null;
-            case "cooldown" -> v < 0 || v > MAX_COOLDOWN ? "a delivery's cooldown is 0 to " + (int) MAX_COOLDOWN + " seconds" : null;
+            case "cooldown" -> v < MIN_COOLDOWN || v > MAX_COOLDOWN ? "a delivery's cooldown is " + MIN_COOLDOWN + " to " + (int) MAX_COOLDOWN + " seconds" : null;
             case "cost" -> v < 0 || v > 5 ? "a delivery's cost is 0 to 5 times the usual" : null;
             case "targets" -> v < 0 || v > MAX_TARGETS ? "a delivery's targets is 0 to " + (int) MAX_TARGETS + " more" : null;
             case "angle" -> v < 10 || v > 360 ? "a delivery's angle is 10 to 360 degrees" : null;

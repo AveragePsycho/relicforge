@@ -48,12 +48,24 @@ public final class Resources {
 
     private static final int SYNC_INTERVAL = 4;
     private static final Set<String> WARNED = new HashSet<>();
+    /** The pool {@link #WARNED} is about: a reload starts the warnings over. */
+    private static Object warnedFor;
 
-    /** The resource {@code id} is, or null (an id no entry has: said once in the log, then left alone). */
+    /**
+     * The resource {@code id} is, or null (an id no entry has: said once a pool in the log, then left alone). Loading
+     * refuses entries that name a missing resource (rf246), so this only happens to relics made under an older pool.
+     */
     @Nullable
     public static ResourceSpec spec(String id) {
-        ResourceSpec s = RelicContent.pool().get(AxisType.RESOURCE, id).map(AxisEntry::resource).filter(r -> !r.isEmpty()).orElse(null);
-        if (s == null && WARNED.add(id)) RelicForge.LOGGER.warn("A relic uses the resource \"{}\", but no resource entry has that id", id);
+        var pool = RelicContent.pool();
+        ResourceSpec s = pool.get(AxisType.RESOURCE, id).map(AxisEntry::resource).filter(r -> !r.isEmpty()).orElse(null);
+        if (s == null) {
+            if (warnedFor != pool) {
+                warnedFor = pool;
+                WARNED.clear();
+            }
+            if (WARNED.add(id)) RelicForge.LOGGER.warn("A relic uses the resource \"{}\", but no resource entry has that id", id);
+        }
         return s;
     }
 

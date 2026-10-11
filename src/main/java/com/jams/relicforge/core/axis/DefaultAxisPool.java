@@ -837,7 +837,8 @@ public final class DefaultAxisPool {
         Set<String> provides = new java.util.HashSet<>(e.provides());
         provides.add(tag);
         p.replace(new AxisEntry(e.id(), e.axis(), e.weight(), e.minRarity(), provides, e.requiresAny(), e.excludes(), e.words(),
-                e.effects(), e.rules(), e.description(), e.projectile(), e.element(), e.tweaks(), e.boon()));
+                e.effects(), e.rules(), e.description(), e.projectile(), e.element(), e.tweaks(), e.boon(), e.resource(), e.settings(),
+                e.trigger(), e.conjure()));
     }
 
     /** A delivery that is nothing but a shot: fired from the hand like a bolt, flying as its tweak says. */

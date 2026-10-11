@@ -123,6 +123,7 @@ public final class Presses {
      * and each mark still waiting is telegraphed where it lies; one left too long fades.
      */
     static void lapse(ServerPlayer p, SpatialCore core) {
+        if (COMBOS.isEmpty() && MARKS.isEmpty()) return; // nobody mid-kit or aiming: no keys to build
         long now = now(p);
         for (int slot = 0; slot < SpatialCore.SLOTS; slot++) {
             Key k = key(p, slot);
