@@ -58,7 +58,7 @@ public record ResourceSpec(String name, int color, double max, double start, dou
         return gains.getOrDefault(event, 0.0);
     }
 
-    /** The lang key of {@code id}'s name ("relicforge.resource.rage"), which wins over the entry's own name (rf252). */
+    /** The lang key of {@code id}'s name ("relicforge.resource.rage"), which wins over the entry's own name (rf253). */
     public static String langKey(String id) {
         return "relicforge.resource." + id.replace(':', '.');
     }

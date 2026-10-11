@@ -56,7 +56,7 @@ public final class RoleDemo extends Anim {
     }
 
     /**
-     * The reactive panel takes turns with three triggers (rf252): a creature walks in and strikes, and the relic
+     * The reactive panel takes turns with three triggers (rf253): a creature walks in and strikes, and the relic
      * answers with a burst that throws it back; you strike it yourself and your blow sets the relic off; or it
      * pulses by itself every few seconds while a foe is about.
      */

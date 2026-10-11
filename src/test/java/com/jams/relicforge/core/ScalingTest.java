@@ -112,7 +112,7 @@ class ScalingTest {
         assertNotEquals(args(PowerExplainer.explain(demo("respite"), pool, 1)), args(respite), "shown at the holder's level");
     }
 
-    /** rf252: a number that grows with rank says so, the way level growth does. */
+    /** rf253: a number that grows with rank says so, the way level growth does. */
     @Test
     void rankGrowthGetsALine() {
         List<PowerExplainer.Line> sight = PowerExplainer.explain(demo("hunters_sight"), pool);

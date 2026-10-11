@@ -63,7 +63,7 @@ public final class PowerExplainer {
     /** An argument that is shown as-is (generated names). */
     public record Literal(String text) {}
 
-    /** An argument that is a lang key's text, or {@code fallback} where the lang has no such key (a datapack's resource, rf252). */
+    /** An argument that is a lang key's text, or {@code fallback} where the lang has no such key (a datapack's resource, rf253). */
     public record Named(String key, String fallback) {}
 
     /** An argument that is an item, shown by the game's own name for it (rf220). */
@@ -103,7 +103,7 @@ public final class PowerExplainer {
             "strength", "health", "range", "chance", "multiplier", "hits", "window", "power", "delay");
 
     /**
-     * rf239: after an effect whose numbers grow with level, a line saying by how much; rf252: and one for the numbers
+     * rf239: after an effect whose numbers grow with level, a line saying by how much; rf253: and one for the numbers
      * that grow with rank, so a fusion's gain can be read off the tooltip.
      */
     private static void grows(EffectSpec raw, Section section, List<Line> out) {
@@ -162,7 +162,7 @@ public final class PowerExplainer {
         return pool.get(AxisType.RESOURCE, id).map(AxisEntry::resource).filter(r -> !r.isEmpty()).orElse(null);
     }
 
-    /** A data resource's name in a sentence: its lang name, else its own name, else its id made readable (rf252). */
+    /** A data resource's name in a sentence: its lang name, else its own name, else its id made readable (rf253). */
     static Named resourceName(String id) {
         var spec = resource(id);
         return new Named(com.jams.relicforge.core.resource.ResourceSpec.langKey(id),
@@ -725,12 +725,23 @@ public final class PowerExplainer {
             case "flask" -> out.add(Line.of(Section.DELIVERY, "form.flask", num(ConjuredSpec.FLASK_RADIUS), secs(fx.zoneTicks())));
             case "grenade" -> out.add(Line.of(Section.DELIVERY, "form.grenade", num(ConjuredSpec.GRENADE_RADIUS)));
             case "glyph" -> out.add(Line.of(Section.DELIVERY, "form.glyph", num(cp.radius()), secs(spec.deviceTicks())));
-            case "mine" -> out.add(Line.of(Section.DELIVERY, "form.mine", num(ConjuredSpec.MINE_RADIUS * widen), secs(spec.deviceTicks())));
+            case "mine" -> {
+                // rf252: a mine with a share of its own (the minefield's) doesn't hit at a mine's 130%.
+                if (Math.abs(spec.hitIntensity() - ConjuredSpec.MINE_SHARE) > 1e-9) {
+                    out.add(Line.of(Section.DELIVERY, "form.mine.share", num(ConjuredSpec.MINE_RADIUS * widen), pct(spec.hitIntensity()),
+                            secs(spec.deviceTicks())));
+                } else {
+                    out.add(Line.of(Section.DELIVERY, "form.mine", num(ConjuredSpec.MINE_RADIUS * widen), secs(spec.deviceTicks())));
+                }
+            }
             case "totem" -> out.add(Line.of(Section.DELIVERY, "form.totem", num(ConjuredSpec.TOTEM_RADIUS * widen),
                     secs(g.activeMotifs().contains("resonance") ? ConjuredSpec.TOTEM_INTERVAL / 2.0 : ConjuredSpec.TOTEM_INTERVAL),
                     secs(spec.deviceTicks())));
-            case "snare" -> out.add(Line.of(Section.DELIVERY, "form.snare", num(1.5 * widen), secs(ConjuredSpec.SNARE_ROOT_TICKS),
-                    secs(spec.deviceTicks())));
+            case "snare" -> {
+                // rf252: jaws hold one creature instead (trickLine says how long).
+                if (spec.trick().equals("jaws")) out.add(Line.of(Section.DELIVERY, "form.snare.jaws", num(1.5 * widen), secs(spec.deviceTicks())));
+                else out.add(Line.of(Section.DELIVERY, "form.snare", num(1.5 * widen), secs(ConjuredSpec.SNARE_ROOT_TICKS), secs(spec.deviceTicks())));
+            }
             case "pillar" -> out.add(Line.of(Section.DELIVERY, "form.pillar",
                     String.valueOf(ConjuredSpec.PILLAR_HEIGHT + (g.activeModifiers().contains("widened") ? 1 : 0))));
             case "barricade" -> out.add(Line.of(Section.DELIVERY, "form.barricade",
@@ -743,6 +754,8 @@ public final class PowerExplainer {
         }
         // A data form made like a shield, staff or claws keeps that weapon's right-click and may still carry a trick.
         if (own && OWN_HANDLING.contains(spec.form())) trickLine(spec, out);
+        // rf252: so may a trap.
+        if (own && spec.kind() == ConjuredSpec.Kind.TRAP) trickLine(spec, out);
     }
 
     /** Weapons whose right-click is their own: a form made like one is explained as that weapon. */
@@ -776,6 +789,13 @@ public final class PowerExplainer {
                     num(ConjuredSpec.REAP_HEAL / 2.0)));
             case "crush" -> out.add(Line.of(Section.DELIVERY, "form.trick.crush", secs(ConjuredSpec.CRUSH_STUN_TICKS)));
             case "brace" -> out.add(Line.of(Section.DELIVERY, "form.trick.brace", num(ConjuredSpec.BRACE_MULTIPLIER)));
+            // rf252: tricks of the forms written as data.
+            case "hook" -> out.add(Line.of(Section.DELIVERY, "form.trick.hook", num(ConjuredSpec.HOOK_STOP), secs(ConjuredSpec.HOOK_SLOW_TICKS),
+                    secs(ConjuredSpec.HOOK_COOLDOWN)));
+            case "pin" -> out.add(Line.of(Section.DELIVERY, "form.trick.pin", String.valueOf(ConjuredSpec.PIN_EVERY),
+                    num(ConjuredSpec.PIN_MULTIPLIER), secs(ConjuredSpec.PIN_TICKS)));
+            case "hobble" -> out.add(Line.of(Section.DELIVERY, "form.trick.hobble", secs(ConjuredSpec.HOBBLE_TICKS)));
+            case "jaws" -> out.add(Line.of(Section.DELIVERY, "form.trick.jaws", secs(ConjuredSpec.JAWS_TICKS)));
             default -> {}
         }
     }
@@ -1494,7 +1514,7 @@ public final class PowerExplainer {
     private static final List<String> EXPLAINED_MODIFIERS = List.of("armor_piercing", "enemies_only", "permanent_terrain",
             "touch_stat_check", "costly_amplify", "reduced_cost", "extended_range", "extended_duration", "extra_target",
             "homing", "widened", "quick_cast", "lifesteal", "shared_conjuring", "stockpiled", "honed",
-            // rf252: the shot, tweak and rule modifiers get a flavour line too; their numbers follow in the shot, tweak and rule lines.
+            // rf253: the shot, tweak and rule modifiers get a flavour line too; their numbers follow in the shot, tweak and rule lines.
             "piercing", "rebounding", "splintering", "overcharged", "featherweight", "broadened", "smouldering", "thrifty", "staggering");
 
     private static void modifierLines(RelicGenome g, List<Line> out) {

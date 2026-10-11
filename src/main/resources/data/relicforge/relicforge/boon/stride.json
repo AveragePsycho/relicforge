@@ -1,5 +1,5 @@
 {
-  "order": 327,
+  "order": 335,
   "weight": 7,
   "provides": ["boon", "boon:movement", "physical_boon"],
   "words": ["Stride", "Step", "Gait"]

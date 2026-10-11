@@ -29,12 +29,15 @@ class FormSpecTest {
 
     @Test
     void settingsSurviveTheDatapackRoundTrip() {
-        for (String id : List.of("nodachi", "war_fan", "hatchet", "caltrops")) {
+        for (String id : List.of("nodachi", "war_fan", "hatchet", "caltrops", "earthsplitter", "kusarigama", "sai", "cestus",
+                "throwing_knives", "shuriken", "bear_trap", "minefield")) {
             AxisEntry e = pool.require(AxisType.FORM, id);
             assertFalse(e.conjure().isEmpty(), id);
             AxisEntry back = AxisJson.read(AxisType.FORM, id, Json.parseObject(Json.write(AxisJson.write(e, 0))));
             assertEquals(e.conjure().like(), back.conjure().like(), id);
             assertEquals(e.conjure().trick(), back.conjure().trick(), id);
+            assertEquals(e.conjure().sound(), back.conjure().sound(), id);
+            assertEquals(e.conjure().spin(), back.conjure().spin(), id);
             for (int tier = 0; tier <= 4; tier++) {
                 for (String n : FormSpec.NUMBERS) assertEquals(e.conjure().num(n, tier, -1), back.conjure().num(n, tier, -1), 1e-9, id + " " + n);
             }
@@ -108,6 +111,59 @@ class FormSpecTest {
         assertTrue(lines.stream().noneMatch(l -> l.key().equals("explain.relicforge.form.katana")), "not the katana's draw cut");
         List<PowerExplainer.Line> hatchet = PowerExplainer.explain(demo("hatchet"), pool);
         assertTrue(hatchet.stream().anyMatch(l -> l.key().equals("explain.relicforge.form.javelin")), "thrown like a javelin");
+    }
+
+    @Test
+    void rf252FormsHaveTheirOwnLookSoundAndTricks() {
+        for (String id : List.of("nodachi", "war_fan", "hatchet", "caltrops", "earthsplitter", "kusarigama", "sai", "cestus",
+                "throwing_knives", "shuriken", "bear_trap", "minefield")) {
+            assertEquals("relicforge:item/conjured_form/" + id, FormSpec.modelOf(pool, id), id);
+            assertEquals("relicforge:form." + id, FormSpec.soundOf(pool, id), id);
+            assertNotNull(ConjuredSpec.of(demo(id), pool), id);
+        }
+        assertEquals("", FormSpec.modelOf(pool, "katana"), "a built-in form keeps its item's model");
+        assertEquals("tumble", FormSpec.spinOf(pool, "hatchet"));
+        assertEquals("flat", FormSpec.spinOf(pool, "shuriken"));
+        assertEquals("none", FormSpec.spinOf(pool, "javelin"));
+        assertEquals("hook", ConjuredSpec.of(demo("kusarigama"), pool).trick());
+        assertEquals("pin", ConjuredSpec.of(demo("sai"), pool).trick());
+        assertEquals("crush", ConjuredSpec.of(demo("cestus"), pool).trick());
+        assertEquals("rift", ConjuredSpec.of(demo("earthsplitter"), pool).trick());
+        assertEquals("hobble", ConjuredSpec.of(demo("caltrops"), pool).trick(), "a trap's trick");
+        assertEquals("jaws", ConjuredSpec.of(demo("bear_trap"), pool).trick());
+        assertEquals("none", ConjuredSpec.of(demo("glyph"), pool).trick(), "a built-in trap has none");
+        // The thrown ones fly their own way: the hatchet glances on, three knives a throw, the star bounces twice.
+        assertEquals(1, ProjectileSpec.of(demo("hatchet"), pool).bounces());
+        assertEquals(3, ProjectileSpec.of(demo("throwing_knives"), pool).count());
+        assertEquals(ProjectileSpec.Look.DISC, ProjectileSpec.of(demo("shuriken"), pool).look());
+        assertEquals(2, ProjectileSpec.of(demo("shuriken"), pool).bounces());
+        for (String id : List.of("hatchet", "throwing_knives", "shuriken")) {
+            assertTrue(pool.require(AxisType.FORM, id).provides().contains("missile"), id + " takes the shot modifiers");
+        }
+        // Each explains its trick.
+        assertTrue(PowerExplainer.explain(demo("kusarigama"), pool).stream().anyMatch(l -> l.key().equals("explain.relicforge.form.trick.hook")));
+        assertTrue(PowerExplainer.explain(demo("sai"), pool).stream().anyMatch(l -> l.key().equals("explain.relicforge.form.trick.pin")));
+        assertTrue(PowerExplainer.explain(demo("caltrops"), pool).stream().anyMatch(l -> l.key().equals("explain.relicforge.form.trick.hobble")));
+        List<PowerExplainer.Line> bear = PowerExplainer.explain(demo("bear_trap"), pool);
+        assertTrue(bear.stream().anyMatch(l -> l.key().equals("explain.relicforge.form.trick.jaws")));
+        assertTrue(bear.stream().noneMatch(l -> l.key().equals("explain.relicforge.form.snare")), "jaws hold one, not all");
+        assertTrue(PowerExplainer.explain(demo("minefield"), pool).stream().anyMatch(l -> l.key().equals("explain.relicforge.form.mine.share")));
+    }
+
+    @Test
+    void badLooksAreRefused() {
+        assertNull(problem("x", Set.of("hurled"), Map.of("like", "javelin", "model", "mypack:item/conjured_form/x", "sound", "mypack:x.throw",
+                "spin", "tumble")));
+        assertNotNull(problem("x", Set.of("hurled"), Map.of("like", "javelin", "model", "mypack:item/x")), "under conjured_form/");
+        assertNotNull(problem("x", Set.of("hurled"), Map.of("like", "javelin", "model", "Not An Id")));
+        assertNotNull(problem("x", Set.of("hurled"), Map.of("like", "javelin", "sound", "no namespace")));
+        assertNotNull(problem("x", Set.of("hurled"), Map.of("like", "javelin", "spin", "wobble")));
+        assertNotNull(problem("x", Set.of("wielded"), Map.of("like", "katana", "spin", "tumble")), "only thrown forms spin");
+        assertNotNull(problem("katana", Set.of("wielded"), Map.of("model", "relicforge:item/conjured_form/katana")), "a built-in keeps its model");
+        assertNull(problem("x", Set.of("placed"), Map.of("like", "snare", "trick", "jaws")));
+        assertNotNull(problem("x", Set.of("placed"), Map.of("like", "snare", "trick", "cleave")), "a weapon's trick isn't a trap's");
+        assertNotNull(problem("x", Set.of("wielded"), Map.of("like", "katana", "trick", "jaws")), "nor the other way");
+        assertNotNull(problem("x", Set.of("hurled"), Map.of("like", "javelin", "model", 3)), "text, not a number");
     }
 
     private String problem(String id, Set<String> requires, Map<String, Object> settings) {

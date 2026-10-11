@@ -61,7 +61,7 @@ class ExplainAndDemoTest {
         for (Object a : k.args()) checkArg(a, lang);
     }
 
-    /** rf252: every shipped entry has a lang name, so no tooltip falls back to a prettified id ("Hunters Sight"). */
+    /** rf253: every shipped entry has a lang name, so no tooltip falls back to a prettified id ("Hunters Sight"). */
     @Test
     void everyShippedEntryHasALangName() throws IOException {
         Map<String, String> lang = lang();

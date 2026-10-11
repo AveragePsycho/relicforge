@@ -100,7 +100,7 @@ public final class Scaling {
         return out;
     }
 
-    /** The numbers of {@code e} (not its children) that grow or shrink with rank, and by how much a rank (rf252). */
+    /** The numbers of {@code e} (not its children) that grow or shrink with rank, and by how much a rank (rf253). */
     public static Map<String, Double> byTier(EffectSpec e) {
         Map<String, Double> out = new LinkedHashMap<>();
         for (Map.Entry<String, Object> kv : e.params().entrySet()) {
