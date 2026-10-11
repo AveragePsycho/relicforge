@@ -2,9 +2,9 @@
   "order": 148,
   "weight": 2,
   "min_rarity": "rare",
-  "provides": ["exotic", "sky"],
-  "excludes": ["channel", "toggle"],
+  "provides": ["exotic", "sky", "sneak_move"],
+  "excludes": ["channel", "role:reactive", "sneak_bound", "toggle"],
   "effects": [
-    {"type": "time", "to": "dawn", "target": "self"}
+    {"type": "time", "to": "dawn", "target": "self", "input": "sneak"}
   ]
 }

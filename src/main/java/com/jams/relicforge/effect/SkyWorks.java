@@ -109,9 +109,19 @@ public final class SkyWorks {
         else if (!weatherCall && level.dimensionType().hasFixedTime()) why = "time";
         else if (!p.hasPermissions(2) && cooling(level, weatherCall)) why = "cooldown";
         if (why == null) return true;
-        p.displayClientMessage(Component.translatable("message.relicforge.sky." + why), true);
+        // rf253: one line per press at most, however many creatures it hits or how fast it's pressed.
+        long now = level.getGameTime();
+        Long told = TOLD.get(p.getUUID());
+        if (told == null || now - told >= TELL_GAP_TICKS || now < told) {
+            TOLD.put(p.getUUID(), now);
+            p.displayClientMessage(Component.translatable("message.relicforge.sky." + why), true);
+        }
         return false;
     }
+
+    /** When each player was last told why the sky wouldn't answer (rf253), so the action bar isn't spammed. */
+    private static final java.util.Map<java.util.UUID, Long> TOLD = new java.util.HashMap<>();
+    private static final int TELL_GAP_TICKS = 60;
 
     /** Whether a relic called this part of the sky too recently (rf245, SkyRules cooldowns). */
     private static boolean cooling(ServerLevel level, boolean weatherCall) {
@@ -287,6 +297,7 @@ public final class SkyWorks {
 
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent event) {
+        TOLD.clear();
         weather = null;
         time = null;
         weatherCalled = timeCalled = Long.MIN_VALUE;

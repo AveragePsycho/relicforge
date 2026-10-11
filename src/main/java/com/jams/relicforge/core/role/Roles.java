@@ -54,8 +54,19 @@ public final class Roles {
      */
     public static final Set<String> REACTIVE_EXCLUDES = Set.of("channel", "toggle", "conjured");
 
-    /** The only modifiers a pure passive rolls: the ones that change a boon. */
-    public static final Set<String> PASSIVE_MODIFIERS = Set.of("reduced_cost", "widened", "extended_range", "extended_duration");
+    /**
+     * rf253: what a modifier provides to say it changes a boon, so a pure passive rolls it (written as data, not a fixed
+     * list): {@link #BOON_MODIFIER} changes any boon, {@link #RADIAL_BOON_MODIFIER} one that reaches (its magnitude is a
+     * radius), {@link #TIMED_BOON_MODIFIER} one paid as it's used. A modifier whose tweaks change a stat in
+     * {@link #BOON_STATS} changes the boons that read it without a tag. A tag does what the built-in does (RoleProfile):
+     * boon_modifier costs 30% less, :radial reaches 50% further, :timed costs a quarter less while in use. Tagged
+     * modifiers carry an "explain...modifier.passive.&lt;id&gt;" line.
+     */
+    public static final String BOON_MODIFIER = "boon_modifier", RADIAL_BOON_MODIFIER = "boon_modifier:radial",
+            TIMED_BOON_MODIFIER = "boon_modifier:timed";
+    public static final Set<String> BOON_MODIFIER_TAGS = Set.of(BOON_MODIFIER, RADIAL_BOON_MODIFIER, TIMED_BOON_MODIFIER);
+    /** The profile stats a boon reads (core.role.RoleProfile). */
+    public static final Set<String> BOON_STATS = Set.of("boon_magnitude", "reserve");
 
     /** Tag on a relic that is passive and nothing else (no delivery, no payloads, no motifs). */
     public static final String PASSIVE_ONLY = "passive_only";

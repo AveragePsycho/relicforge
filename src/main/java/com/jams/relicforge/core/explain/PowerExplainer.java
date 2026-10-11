@@ -122,7 +122,7 @@ public final class PowerExplainer {
         boonLines(g, rp, out);
         if (!g.hasDelivery()) {
             // A pure passive: its boon, its price, and the modifiers that change it.
-            passiveModifierLines(g, out);
+            passiveModifierLines(g, pool, out);
             tweakLines(g, out);
             return out;
         }
@@ -341,10 +341,13 @@ public final class PowerExplainer {
         return ifs == null ? base : Key.of("when.if", base, ifs);
     }
 
-    private static void passiveModifierLines(RelicGenome g, List<Line> out) {
+    /** A line for each modifier tagged as changing a boon (rf253, Roles.BOON_MODIFIER_TAGS); tweak modifiers explain themselves. */
+    private static void passiveModifierLines(RelicGenome g, AxisPool pool, List<Line> out) {
         List<String> seen = new ArrayList<>();
         for (String m : g.activeModifiers()) {
-            if (seen.contains(m) || !com.jams.relicforge.core.role.Roles.PASSIVE_MODIFIERS.contains(m)) continue;
+            boolean tagged = pool.get(com.jams.relicforge.core.axis.AxisType.MODIFIER, m)
+                    .map(e -> e.provides().stream().anyMatch(com.jams.relicforge.core.role.Roles.BOON_MODIFIER_TAGS::contains)).orElse(false);
+            if (seen.contains(m) || !tagged) continue;
             seen.add(m);
             out.add(Line.of(Section.MODIFIER, "modifier.passive." + m));
         }
@@ -1266,8 +1269,11 @@ public final class PowerExplainer {
                 Object from = first.getKey().startsWith("#") ? Key.of("word.item_tag", new Literal(humane(first.getKey().substring(1))))
                         : new ItemName(com.jams.relicforge.core.compose.ItemRules.full(first.getKey()));
                 Object to = new ItemName(com.jams.relicforge.core.compose.ItemRules.full(first.getValue()));
-                yield into.size() == 1 ? Key.of("effect.transmute.into" + where, r, from, to)
+                Key turns = into.size() == 1 ? Key.of("effect.transmute.into" + where, r, from, to)
                         : Key.of("effect.transmute.many" + where, r, from, to, String.valueOf(into.size() - 1));
+                // rf253: turning things into other things has an allowance (smelting doesn't).
+                yield Key.of("effect.transmute.budget", turns, String.valueOf(com.jams.relicforge.core.compose.ItemRules.TRANSMUTE_BUDGET),
+                        secs(com.jams.relicforge.core.compose.ItemRules.TRANSMUTE_WINDOW_SECONDS * 20));
             }
             case "enchant" -> {
                 String id = com.jams.relicforge.core.compose.ItemRules.full(e.str("enchantment", "minecraft:sharpness"));
@@ -1282,8 +1288,11 @@ public final class PowerExplainer {
                 String share = pct(Math.max(0, Math.min(1, e.num("share", 0.1))));
                 yield t.equals("allies") ? Key.of("effect.repair." + slot + ".allies", share, allies) : Key.of("effect.repair." + slot, share);
             }
-            case "give" -> Key.of("effect.give", String.valueOf(Math.max(1, Math.min(com.jams.relicforge.core.compose.ItemRules.MAX_GIVE,
-                    e.integer("count", 1)))), new ItemName(com.jams.relicforge.core.compose.ItemRules.full(e.str("item", "minecraft:stick"))));
+            // rf253: a give tops you up (unless "top_up" is false), once in a while.
+            case "give" -> Key.of(Boolean.FALSE.equals(e.params().get("top_up")) ? "effect.give" : "effect.give.top_up",
+                    String.valueOf(Math.max(1, Math.min(com.jams.relicforge.core.compose.ItemRules.MAX_GIVE, e.integer("count", 1)))),
+                    new ItemName(com.jams.relicforge.core.compose.ItemRules.full(e.str("item", "minecraft:stick"))),
+                    secs(com.jams.relicforge.core.compose.ItemRules.GIVE_GAP_SECONDS * 20));
             case "weather" -> Key.of("effect.weather." + (com.jams.relicforge.core.compose.SkyRules.WEATHER.contains(e.str("to", ""))
                     ? e.str("to", "") : "clear"), num(e.num("seconds", 120)));
             case "time" -> {

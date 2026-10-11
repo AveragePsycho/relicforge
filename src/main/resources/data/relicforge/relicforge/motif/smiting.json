@@ -8,7 +8,10 @@
       "when": "hit",
       "if": {"target": "undead"},
       "do": [
-        {"type": "hit_power", "multiplier": 1.75}
+        {
+          "type": "hit_power",
+          "multiplier": {"base": 1.3, "per_tier": 0.05, "max": 1.5}
+        }
       ]
     }
   ]

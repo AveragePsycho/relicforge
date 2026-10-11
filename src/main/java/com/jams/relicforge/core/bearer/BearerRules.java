@@ -121,6 +121,69 @@ public final class BearerRules {
     public static final java.util.Set<String> MOB_BOONS = java.util.Set.of(
             "glide", "slow_fall", "swiftness", "fireproof", "thorns", "bulwark", "evasion", "bloodthirst");
 
+    /**
+     * rf253: effect primitives that only work for a player caster (the runtime does nothing for a bearer): the sky, items,
+     * shapes, taming, the senses and illusions, raising the fallen, and aiming then confirming.
+     */
+    public static final java.util.Set<String> PLAYER_ONLY_EFFECTS = java.util.Set.of(
+            "weather", "time", "steal", "transmute", "enchant", "repair", "give", "shape", "tame", "reveal", "scry", "decoy",
+            "images", "revive", "aim");
+
+    /**
+     * rf253: whether a relic is for players only, so a mob never carries it (it is re-rolled): a payload, motif or modifier
+     * with a {@link #PLAYER_ONLY_EFFECTS player-only effect}, a payload with moves a mob can't press (holds, sneak moves,
+     * kit steps, aim; a mob's cast is a plain tap), or anything that spends, gains or reads a resource beside Mana and
+     * Stamina (a bearer keeps none, so a spend would be free).
+     */
+    public static boolean forPlayers(com.jams.relicforge.core.relic.RelicGenome g, com.jams.relicforge.core.axis.AxisPool pool) {
+        if (pool == null) return false;
+        if (!com.jams.relicforge.core.resource.ResourceRules.uses(g, pool).isEmpty()) return true;
+        for (String id : g.payloads()) {
+            var e = pool.get(com.jams.relicforge.core.axis.AxisType.PAYLOAD, id).orElse(null);
+            if (e == null) continue;
+            if (com.jams.relicforge.core.cast.PressRules.pressed(e.effects()) || playerOnly(e.effects())) return true;
+            for (com.jams.relicforge.core.compose.MotifRule r : e.rules()) if (playerOnly(r.actions())) return true;
+        }
+        for (var axis : java.util.List.of(com.jams.relicforge.core.axis.AxisType.MOTIF, com.jams.relicforge.core.axis.AxisType.MODIFIER)) {
+            for (String id : axis == com.jams.relicforge.core.axis.AxisType.MOTIF ? g.activeMotifs() : g.activeModifiers()) {
+                var e = pool.get(axis, id).orElse(null);
+                if (e == null) continue;
+                if (playerOnly(e.effects())) return true;
+                for (com.jams.relicforge.core.compose.MotifRule r : e.rules()) if (playerOnly(r.actions())) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether any of these effects (or the effects inside them) works only for a player caster. */
+    public static boolean playerOnly(java.util.List<com.jams.relicforge.core.compose.EffectSpec> effects) {
+        for (com.jams.relicforge.core.compose.EffectSpec e : effects) {
+            if (PLAYER_ONLY_EFFECTS.contains(e.type()) || playerOnly(e.children())) return true;
+        }
+        return false;
+    }
+
+    /** Payloads a bearer casts on itself and its allies rather than at its foe (cast whenever ready, not aimed). */
+    public static final java.util.Set<String> SUPPORT = java.util.Set.of("heal", "barrier", "ward", "haste", "invisibility", "phase",
+            "cleanse", "rally", "bolster", "invigorate");
+    /** What a payload provides that makes it a blessing (rf253: the healers, buffs and guards written since), and a harm. */
+    private static final java.util.Set<String> BLESSING = java.util.Set.of("heal", "support", "buff", "defense");
+    private static final java.util.Set<String> HARM = java.util.Set.of("damage", "control", "debuff", "drain");
+
+    /**
+     * Whether a relic's payloads all bless rather than harm: in {@link #SUPPORT}, or (rf253) providing a {@link #BLESSING}
+     * tag and no harm, so renewal, deathless, bodyguard, emberskin and the like are cast on the bearer and its allies.
+     */
+    public static boolean supportive(java.util.List<String> payloads, com.jams.relicforge.core.axis.AxisPool pool) {
+        if (payloads.isEmpty()) return false;
+        for (String id : payloads) {
+            if (SUPPORT.contains(id)) continue;
+            var e = pool == null ? null : pool.get(com.jams.relicforge.core.axis.AxisType.PAYLOAD, id).orElse(null);
+            if (e == null || java.util.Collections.disjoint(e.provides(), BLESSING) || !java.util.Collections.disjoint(e.provides(), HARM)) return false;
+        }
+        return true;
+    }
+
     /** Boons a creature of the water never carries (walking on the water is no gift to something that lives under it). */
     public static final java.util.Set<String> NOT_FOR_SWIMMERS = java.util.Set.of("water_walk");
 

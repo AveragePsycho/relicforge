@@ -69,14 +69,15 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
             boonResource = physical ? ResourceKind.STAMINA : ResourceKind.MANA;
             List<String> mods = g.activeModifiers();
             double price = EFFICIENCY[g.rarity().ordinal()] * Math.pow(0.85, g.activeCount(Mutation.Kind.EFFICIENCY));
-            if (mods.contains("reduced_cost")) price *= 0.7;
-            if (mods.contains("extended_duration") && spec.usage() != Boons.Usage.ALWAYS) price *= 0.75;
+            // rf253: by the tags a modifier provides (Roles.BOON_MODIFIER...), so a pack modifier tagged so works the same.
+            if (taggedWith(mods, pool, Roles.BOON_MODIFIER)) price *= 0.7;
+            if (taggedWith(mods, pool, Roles.TIMED_BOON_MODIFIER) && spec.usage() != Boons.Usage.ALWAYS) price *= 0.75;
             switch (spec.usage()) {
                 case ALWAYS -> reserve = Math.min(MAX_RESERVE, spec.cost() * price);
                 case PER_USE -> use = spec.cost() * price;
                 case SUSTAINED -> perSecond = spec.cost() * price;
             }
-            magnitude = magnitude(spec, g);
+            magnitude = magnitude(spec, g, pool);
         }
 
         String trigger = g.isReactive() ? g.trigger() : "";
@@ -96,16 +97,33 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
 
     /** A boon's strength: up with rarity, level and potency (and its potency shifts), out with widened or extended range. */
     static double magnitude(Boons.Spec spec, RelicGenome g) {
+        return magnitude(spec, g, null);
+    }
+
+    /** As above, reading reach modifiers by their tag in {@code pool} (rf253; null: by the built-in ids). */
+    static double magnitude(Boons.Spec spec, RelicGenome g, AxisPool pool) {
         if (spec.perTier() == 0 && spec.cap() == spec.base()) return spec.base(); // on or off: nothing to grow
         double m = spec.base() + spec.perTier() * g.rarity().ordinal();
         m *= (1 + 0.05 * (g.level() - 1)) * g.potency() * Math.pow(1.15, g.activeCount(Mutation.Kind.POTENCY));
         if (spec.radial()) {
             List<String> mods = g.activeModifiers();
-            if (mods.contains("widened")) m *= 1.5;
-            if (mods.contains("extended_range")) m *= 1.5;
+            if (pool == null) {
+                if (mods.contains("widened")) m *= 1.5;
+                if (mods.contains("extended_range")) m *= 1.5;
+            } else {
+                for (String id : mods) {
+                    if (pool.get(AxisType.MODIFIER, id).map(e -> e.provides().contains(Roles.RADIAL_BOON_MODIFIER)).orElse(false)) m *= 1.5;
+                }
+            }
         }
         if (spec.unit().equals("count") || spec.unit().equals("level")) m = Math.floor(m);
         return Math.min(spec.cap(), m);
+    }
+
+    /** Whether any of {@code mods} provides {@code tag}. */
+    private static boolean taggedWith(List<String> mods, AxisPool pool, String tag) {
+        for (String id : mods) if (pool.get(AxisType.MODIFIER, id).map(e -> e.provides().contains(tag)).orElse(false)) return true;
+        return false;
     }
 
     /** Armour a bulwark adds besides its knockback resistance. */
