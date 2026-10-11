@@ -1,0 +1,28 @@
+{
+  "order": 316,
+  "weight": 5,
+  "provides": ["element:metal"],
+  "words": ["Ironclad", "Riveted", "Bladed"],
+  "element": {
+    "like": "earth",
+    "name": "Metal",
+    "color": "#A9B3BD",
+    "damage_type": "rending",
+    "particle": "minecraft:crit",
+    "look": {"body": "shard", "debris": "shard", "accent": "spark", "decal": "crack"},
+    "cast_sound": "minecraft:item.armor.equip_iron",
+    "impact_sound": "minecraft:block.anvil.place",
+    "stack_prefix": "Riven",
+    "stack_noun": "Shrapnel",
+    "hit": {
+      "effects": [
+        {"type": "shred", "seconds": 4, "amplifier": 0}
+      ],
+      "every": 5,
+      "cue": "shrapnel"
+    },
+    "rider": [
+      {"type": "attribute", "attribute": "minecraft:generic.armor", "amount": 2, "target": "self"}
+    ]
+  }
+}

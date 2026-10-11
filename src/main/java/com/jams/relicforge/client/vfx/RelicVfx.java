@@ -152,6 +152,7 @@ public final class RelicVfx {
             case SHOT -> shot(f, a, b, r, Math.round(s));
             case CUE -> PowerCueVfx.play(f, p);
             case WORKS -> WorksFx.play(f, a, b, r, Math.round(s));
+            case ELEMENT_HIT -> ElementHitFx.play(f, a, b.x, b.y, (int) Math.round(b.z), Math.round(s));
         }
     }
 
