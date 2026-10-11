@@ -107,7 +107,7 @@ public final class RelicVfx {
             case CHAKRAM -> chakram(f, a, b, r, s);
             case SHOCKWAVE -> shockwave(f, a, r);
             case RISE -> rise(f, a, s);
-            case TETHER -> tether(f, a, b);
+            case TETHER -> tether(f, a, b, s);
             case BOON -> BoonVfx.play(f, com.jams.relicforge.core.role.BoonCue.of((int) s), a, b, r);
             case STORM_CLOUD -> stormCloud(f, a, r);
             case STORM_STRIKE -> stormStrike(f, a, b);
@@ -315,7 +315,14 @@ public final class RelicVfx {
     }
 
     /** Binding lines: a taut, glowing cord with beads of the element running along it. */
-    private static void tether(Fx f, Vec3 from, Vec3 to) {
+    private static void tether(Fx f, Vec3 from, Vec3 to, float strength) {
+        if (strength <= 0) { // rf258: a guard or link while it lasts, re-sent every few ticks: a faint thread, no sound
+            WorldFx.beam(from, to, 0.025f, f.highlight(), f.primary(), 7, false);
+            Vec3 d = to.subtract(from);
+            Vec3 p = from.add(d.scale(f.level.random.nextDouble()));
+            f.accent(f.anyLook()).setMotion(0, 0.01, 0).spawn(f.level, p.x, p.y, p.z);
+            return;
+        }
         WorldFx.beam(from, to, 0.05f, f.highlight(), f.primary(), 14, false);
         Vec3 d = to.subtract(from);
         int beads = Math.max(3, (int) (d.length() * 2));

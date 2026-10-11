@@ -242,8 +242,23 @@ public final class StackHud {
 
     /** Its name, or for a state without one, what the state is called. */
     static Component name(StackEntry e) {
+        if (e.kind() == StackEntry.Kind.STATUS || e.kind() == StackEntry.Kind.HEX) return status(e.name());
         if (!e.name().isEmpty()) return Component.literal(e.name());
         return Component.translatable("stack.relicforge." + e.kind().name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** A lasting status's name (rf258, core.ui.LastingStatus): its lang line, with its arguments run together. */
+    static Component status(String text) {
+        java.util.List<String> parts = com.jams.relicforge.core.ui.LastingStatus.parts(text);
+        if (parts.size() == 1) return Component.translatableWithFallback(parts.get(0), com.jams.relicforge.core.ui.LastingStatus.fallback(parts.get(0)));
+        net.minecraft.network.chat.MutableComponent args = Component.empty();
+        for (int i = 1; i < parts.size(); i++) {
+            if (i > 1) args.append(", ");
+            String key = com.jams.relicforge.core.ui.LastingStatus.key(parts.get(i));
+            args.append(key == null ? Component.literal(parts.get(i))
+                    : Component.translatableWithFallback(key, com.jams.relicforge.core.ui.LastingStatus.fallback(key)));
+        }
+        return Component.translatable(parts.get(0), args);
     }
 
     /** Name plus "stacks/max" (and "ready" when a full stack waits to be spent). */

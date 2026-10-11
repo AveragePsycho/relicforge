@@ -8,6 +8,7 @@ import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.cast.EffectPrimitives;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MobRules;
+import com.jams.relicforge.core.ui.LastingStatus;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -59,8 +60,11 @@ public final class Allegiance {
         return false;
     }
 
-    private static void hold(Mob mob, String key, LivingEntity by, long until) {
+    private static void hold(Mob mob, String key, LivingEntity by, long until, LastingStatus kind, int colour) {
         long now = mob.level().getGameTime();
+        // rf258: over its head while it lasts; gone with the hold, however that ends (struck, out of reach, replaced).
+        Statuses.end(mob, TAUNT.equals(key) ? PACIFY : TAUNT);
+        Statuses.show(mob, key, kind, colour, (int) Math.max(1, until - now), kind.text(), m -> holder(m, key) != null);
         if (HELD.size() > 64) HELD.values().removeIf(t -> t <= now); // creatures that unloaded while held
         HELD.merge(mob.getUUID(), until, Math::max);
         CompoundTag tag = new CompoundTag();
@@ -100,7 +104,7 @@ public final class Allegiance {
         if (!takes(target, caster) || com.jams.relicforge.support.Allies.of(caster, target)) return;
         Mob mob = (Mob) target;
         mob.getPersistentData().remove(PACIFY);
-        hold(mob, TAUNT, caster, ctx.level().getGameTime() + ticks);
+        hold(mob, TAUNT, caster, ctx.level().getGameTime() + ticks, LastingStatus.TAUNTED, Statuses.colour(ctx.genome()));
         aim(mob, caster);
         Visuals.cue(ctx, PowerCue.TAUNT, mob.getEyePosition().add(0, 0.3, 0), caster.getEyePosition(), mob.getBbWidth(), 0); // rf256
         RelicSounds.play(ctx.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.35f, 1.6f);
@@ -113,7 +117,7 @@ public final class Allegiance {
     public static boolean lure(Mob mob, LivingEntity bait, int ticks) {
         if (!mob.isAlive() || EffectPrimitives.boss(mob) || mob == bait) return false;
         mob.getPersistentData().remove(PACIFY);
-        hold(mob, TAUNT, bait, mob.level().getGameTime() + ticks);
+        hold(mob, TAUNT, bait, mob.level().getGameTime() + ticks, LastingStatus.LURED, 0xC8B8FF);
         aim(mob, bait);
         return true;
     }
@@ -125,7 +129,7 @@ public final class Allegiance {
         if (!takes(target, caster)) return;
         Mob mob = (Mob) target;
         mob.getPersistentData().remove(TAUNT);
-        hold(mob, PACIFY, caster, ctx.level().getGameTime() + ticks);
+        hold(mob, PACIFY, caster, ctx.level().getGameTime() + ticks, LastingStatus.PACIFIED, Statuses.colour(ctx.genome()));
         mob.getPersistentData().getCompound(PACIFY).put("look", RelicLook.of(ctx.genome()).save()); // rf256: for its breaking
         LivingEntity hunted = target(mob);
         if (hunted != null && spared(caster, hunted)) forget(mob);

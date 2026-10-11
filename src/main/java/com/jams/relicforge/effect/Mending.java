@@ -76,10 +76,21 @@ public final class Mending {
         Mend old = mine.get(ctx.genome().seed());
         long next = old != null ? Math.min(old.next, now + 20) : now + 20;
         mine.put(ctx.genome().seed(), new Mend(who, MendRules.perSecond(total, pulses), pulses, interrupt, next, RelicLook.of(ctx.genome())));
+        // rf258: on the stack display while it heals; it goes when the mend is spent or broken.
+        long seed = ctx.genome().seed();
+        UUID id = who.getUUID();
+        Statuses.show(ctx, who, com.jams.relicforge.core.ui.LastingStatus.MEND, (int) (next - now) + (pulses - 1) * 20 + 1,
+                w -> mending(id, seed));
         if (!ctx.sustained() || ctx.caster().tickCount % 20 == 0) {
             Visuals.heal(ctx, who);
             RelicSounds.play(ctx.level(), who.getX(), who.getY(), who.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.3f);
         }
+    }
+
+    /** Whether the relic {@code seed}'s mend still heals {@code who}. */
+    public static boolean mending(UUID who, long seed) {
+        Map<Long, Mend> mine = MENDS.get(who);
+        return mine != null && mine.containsKey(seed);
     }
 
     @SubscribeEvent
@@ -136,7 +147,23 @@ public final class Mending {
         tag.putDouble("health", health);
         tag.put("look", RelicLook.of(ctx.genome()).save()); // rf256: the save is drawn in the relic's colours
         who.getPersistentData().put(UNDYING, tag);
+        showUndying(who, (int) Math.max(20, ticks), Statuses.colour(ctx.genome()));
         Visuals.cue(ctx, PowerCue.UNDYING_ARM, who.position(), who.position(), who.getBbHeight(), 0);
+    }
+
+    /** rf258: armed undying on the stack display, until it's spent or runs out. */
+    private static void showUndying(LivingEntity who, int ticks, int colour) {
+        com.jams.relicforge.core.ui.LastingStatus k = com.jams.relicforge.core.ui.LastingStatus.UNDYING;
+        Statuses.show(who, k.id(), k, colour, ticks, k.text(), w -> w.getPersistentData().contains(UNDYING));
+    }
+
+    /** Undying outlasts a relog; so does its cell. */
+    @SubscribeEvent
+    public static void loggedIn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        LivingEntity p = event.getEntity();
+        if (p.level().isClientSide() || !p.getPersistentData().contains(UNDYING)) return;
+        long left = p.getPersistentData().getCompound(UNDYING).getLong("until") - p.level().getGameTime();
+        if (left > 0) showUndying(p, (int) Math.min(Integer.MAX_VALUE, left), 0xFFE8A0);
     }
 
     /** The blow that would have killed doesn't: undying is spent and its bearer stands on what it left them. */

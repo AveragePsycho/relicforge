@@ -149,6 +149,7 @@ public final class EffectPrimitives {
                     // A boon's held effect (rf213) is quiet, like a beacon's: no swirl, no buff tablet.
                     if (held(e)) {
                         r.addEffect(new MobEffectInstance(effect, ticks, e.integer("amplifier", 0), true, false), caster);
+                        heldBoon(ctx, e, r);
                         continue;
                     }
                     r.addEffect(new MobEffectInstance(effect, ticks, e.integer("amplifier", 0), false, true), caster);
@@ -364,8 +365,13 @@ public final class EffectPrimitives {
                 int ticks = ticks(ctx, e, 10);
                 boolean any = false;
                 for (LivingEntity r : recipients(ctx, e, target)) {
-                    any |= com.jams.relicforge.effect.AttributeBuffs.apply(r, e.str("attribute", ""), e.num("amount", 0),
+                    boolean took = com.jams.relicforge.effect.AttributeBuffs.apply(r, e.str("attribute", ""), e.num("amount", 0),
                             e.str("operation", "add"), ticks, ctx.genome().seed());
+                    any |= took;
+                    if (!took) continue;
+                    // rf258: a raised or lowered attribute shows on the stack display while it lasts (a boon's, as the boon).
+                    if (held(e)) heldBoon(ctx, e, r);
+                    else attributeStatus(ctx, e, r, ticks);
                 }
                 if (any && !held(e) && (!ctx.sustained() || caster.tickCount % 20 == 0)) {
                     // rf254: the body's own cue, rising for a boon and sinking for a curse (a lowered cost or wait counts as a boon).
@@ -407,15 +413,28 @@ public final class EffectPrimitives {
                     // A weakness is a curse: only on what the caster may harm. A resistance is a blessing: never on a foe.
                     if (share < 0 ? r == caster || !Targeting.isValidTarget(ctx, r) : r != caster && !com.jams.relicforge.support.Allies.of(caster, r)) continue;
                     com.jams.relicforge.effect.DamageLinks.resist(r, words, share, ticks, ctx.genome().seed());
-                    if (held(e)) continue;
+                    if (held(e)) {
+                        heldBoon(ctx, e, r);
+                        continue;
+                    }
+                    // rf258: resisting (or weak to) the damage it names, on the stack display while it lasts.
+                    com.jams.relicforge.core.ui.LastingStatus kind = share >= 1 ? com.jams.relicforge.core.ui.LastingStatus.IMMUNE : share > 0 ? com.jams.relicforge.core.ui.LastingStatus.RESIST : com.jams.relicforge.core.ui.LastingStatus.WEAKNESS;
+                    com.jams.relicforge.effect.Statuses.show(r, "resist:" + ctx.genome().seed() + ":" + String.join(",", words), kind,
+                            com.jams.relicforge.effect.Statuses.colour(ctx.genome()), ticks, kind.text(com.jams.relicforge.core.ui.LastingStatus.damageArgs(words)), null);
                     Visuals.worksOn(ctx, Visuals.WORKS_WARD, r, share); // rf254: a ward's shell, or a weakness cracking it
                 }
             }
             case "guard" -> {
                 for (LivingEntity r : recipients(ctx, e, target)) {
                     if (r == caster || !com.jams.relicforge.support.Allies.of(caster, r)) continue;
-                    com.jams.relicforge.effect.DamageLinks.guard(caster, r, e.num("share", 0.5), ticks(ctx, e, 10), ctx.genome());
+                    int ticks = ticks(ctx, e, 10);
+                    com.jams.relicforge.effect.DamageLinks.guard(caster, r, e.num("share", 0.5), ticks, ctx.genome());
                     Visuals.tether(ctx, caster.position().add(0, caster.getBbHeight() * 0.6, 0), r.position().add(0, r.getBbHeight() * 0.6, 0));
+                    // rf258: both ends show it while it lasts (the guard's tether keeps being drawn: DamageLinks).
+                    java.util.UUID ward = r.getUUID(), protector = caster.getUUID();
+                    com.jams.relicforge.effect.Statuses.show(ctx, caster, com.jams.relicforge.core.ui.LastingStatus.GUARDING, ticks, p -> com.jams.relicforge.effect.DamageLinks.guarding(protector));
+                    com.jams.relicforge.effect.Statuses.show(r, "guarded:" + protector, com.jams.relicforge.core.ui.LastingStatus.GUARDED, com.jams.relicforge.effect.Statuses.colour(ctx.genome()), ticks,
+                            com.jams.relicforge.core.ui.LastingStatus.GUARDED.text(), w -> com.jams.relicforge.effect.DamageLinks.guarded(ward, protector));
                 }
             }
             case "link" -> {
@@ -423,12 +442,43 @@ public final class EffectPrimitives {
                 for (LivingEntity r : recipients(ctx, e, target)) {
                     // rf245: a link puts the caster's wounds on whoever it holds, so another player only with PvP on.
                     if (r == caster || !r.isAlive() || r.isSpectator() || !com.jams.relicforge.support.Allies.pvp(caster, r)) continue;
-                    com.jams.relicforge.effect.DamageLinks.link(caster, r, echo, e.num("share", 0.4), ticks(ctx, e, 10), ctx.genome());
+                    int ticks = ticks(ctx, e, 10);
+                    com.jams.relicforge.effect.DamageLinks.link(caster, r, echo, e.num("share", 0.4), ticks, ctx.genome());
                     Visuals.tether(ctx, caster.position().add(0, caster.getBbHeight() * 0.6, 0), r.position().add(0, r.getBbHeight() * 0.6, 0));
+                    // rf258: the linked creature shows the link while it lasts, and a caster splitting its wounds shows that.
+                    java.util.UUID linked = r.getUUID(), by = caster.getUUID();
+                    com.jams.relicforge.effect.Statuses.show(r, "linked:" + by + ":" + echo, echo ? com.jams.relicforge.core.ui.LastingStatus.ECHOED : com.jams.relicforge.core.ui.LastingStatus.LINKED, com.jams.relicforge.effect.Statuses.colour(ctx.genome()), ticks,
+                            (echo ? com.jams.relicforge.core.ui.LastingStatus.ECHOED : com.jams.relicforge.core.ui.LastingStatus.LINKED).text(), l -> com.jams.relicforge.effect.DamageLinks.linked(linked, by, echo));
+                    if (!echo) com.jams.relicforge.effect.Statuses.show(ctx, caster, com.jams.relicforge.core.ui.LastingStatus.LINKING, ticks, c -> com.jams.relicforge.effect.DamageLinks.splitting(by));
                 }
             }
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
+    }
+
+    /**
+     * rf258: a data boon's held effect shows as the boon on whoever it's kept up on (the wearer, and allies under a
+     * boon like sanctuary), not as the resist or attribute it is.
+     */
+    private static void heldBoon(CastContext ctx, EffectSpec e, LivingEntity r) {
+        String boon = e.str(com.jams.relicforge.core.role.DataBoons.BOON_KEY, "");
+        if (boon.isEmpty()) return;
+        com.jams.relicforge.effect.Statuses.hold(r, "boon:" + boon, com.jams.relicforge.core.ui.LastingStatus.BOON,
+                com.jams.relicforge.core.ui.LastingStatus.boonGlyph(boon), com.jams.relicforge.effect.Statuses.colour(ctx.genome()),
+                com.jams.relicforge.core.ui.LastingStatus.BOON.text("#relicforge.boon." + boon));
+    }
+
+    /** rf258: "Armor raised" or "Speed lowered" while an attribute change lasts. */
+    private static void attributeStatus(CastContext ctx, EffectSpec e, LivingEntity r, int ticks) {
+        ResourceLocation id = ResourceLocation.tryParse(e.str("attribute", ""));
+        net.minecraft.world.entity.ai.attributes.Attribute attribute = id == null ? null : ForgeRegistries.ATTRIBUTES.getValue(id);
+        if (attribute == null) return;
+        boolean up = e.num("amount", 0) >= 0, worse = lowerIsBetter(e.str("attribute", ""));
+        com.jams.relicforge.core.ui.LastingStatus kind = up
+                ? worse ? com.jams.relicforge.core.ui.LastingStatus.RAISED_HARM : com.jams.relicforge.core.ui.LastingStatus.RAISED
+                : worse ? com.jams.relicforge.core.ui.LastingStatus.LOWERED_GOOD : com.jams.relicforge.core.ui.LastingStatus.LOWERED;
+        com.jams.relicforge.effect.Statuses.show(r, "attribute:" + ctx.genome().seed() + ":" + id, kind,
+                com.jams.relicforge.effect.Statuses.colour(ctx.genome()), ticks, kind.text("#" + attribute.getDescriptionId()), null);
     }
 
     private static final java.util.Map<java.util.UUID, Long> LAST_RELAY = new java.util.HashMap<>();
