@@ -4372,6 +4372,32 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf246: data triggers, forms and shots at runtime (implementation review package 5)
+
+Fixes package 5 of relic-powers/implementation-review.md. Not playtested.
+- aftershock rides on a weapon whose form carries the "heavy" tag (`ConjuredForms.heavy`), not a list of looks, so
+  the nodachi (like a katana, tagged heavy) gets it.
+- No vanilla sword sweep on a conjured weapon whose trick is cleave (`ConjuredWeaponItem.canPerformAction`): the nodachi
+  cut two arcs.
+- Mobs never roll a reactive relic whose trigger answers sprint_start or block, read by the happening a data trigger
+  answers (`BearerRules.rolesSuitMob(g, pool)`), not its id.
+- Interval pulses are timed from the last pulse (`ReactiveService.pulseDue`, players and bearers): a pulse is due
+  `every` after the last one and once the slot is ready, so the period is max(every, cooldown) as the text reads, not
+  every rounded up to a multiple. The first pulse comes `every` after it's worn.
+- `ReactiveService.relicBlow(...)`: damage dealt inside it (martial-art strikes, metamorph arms' extra cuts and bleed)
+  is dealt as a player/mob attack but doesn't set off "hit" triggers. Use it for any new power that hurts with
+  playerAttack/mobAttack.
+- Bearers lead shots by the real launch speed (`shot.speed * range/24`, `BearerService.aim(..., profile)`).
+- Conjured shots (bow, throwables, staff, and mob bearers' throws via `ConjuredForms.throwShots`) fire the shot's
+  count and land its share (`ConjuredForms.loose`), so a form or modifier that sets count/share is honoured there too;
+  extra targets and split work as before. (rf201's note that bearers use `volley()` meant missile deliveries, which go
+  through Targeting; conjured weapons have their own fan.)
+- Pack elements roll where an element is picked at random: `ElementBook.all()` (built-in + pack elements with weight
+  above 0; wind ships at 0) for artifact "*" materials and elemental affixes and forge essences. A pack element has no
+  attributes of its own, so `StatLine.resolve` fills "{element}_power/_resistance" with its like's (which feed it as
+  kin). `Stats.ELEMENTS` stays the 13 built-ins (attributes are registered at start-up). The guide's element wheel
+  still shows the 13 (its text is lang keys only).
+
 ## rf245: PvP and griefing safety (implementation review package 1)
 
 Fixes package 1 of relic-powers/implementation-review.md. Not playtested.
