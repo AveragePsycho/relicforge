@@ -17,6 +17,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.monster.warden.AngerLevel;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -97,7 +99,7 @@ public final class Allegiance {
         Mob mob = (Mob) target;
         mob.getPersistentData().remove(PACIFY);
         hold(mob, TAUNT, caster, ctx.level().getGameTime() + ticks);
-        mob.setTarget(caster);
+        aim(mob, caster);
         ctx.level().sendParticles(ParticleTypes.ANGRY_VILLAGER, mob.getX(), mob.getEyeY() + 0.4, mob.getZ(), 3, 0.3, 0.2, 0.3, 0);
         RelicSounds.play(ctx.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.35f, 1.6f);
     }
@@ -110,7 +112,7 @@ public final class Allegiance {
         if (!mob.isAlive() || EffectPrimitives.boss(mob) || mob == bait) return false;
         mob.getPersistentData().remove(PACIFY);
         hold(mob, TAUNT, bait, mob.level().getGameTime() + ticks);
-        mob.setTarget(bait);
+        aim(mob, bait);
         return true;
     }
 
@@ -122,7 +124,8 @@ public final class Allegiance {
         Mob mob = (Mob) target;
         mob.getPersistentData().remove(TAUNT);
         hold(mob, PACIFY, caster, ctx.level().getGameTime() + ticks);
-        if (mob.getTarget() != null && spared(caster, mob.getTarget())) forget(mob);
+        LivingEntity hunted = target(mob);
+        if (hunted != null && spared(caster, hunted)) forget(mob);
         ctx.level().sendParticles(ParticleTypes.HEART, mob.getX(), mob.getEyeY() + 0.4, mob.getZ(), 3, 0.3, 0.2, 0.3, 0);
         RelicSounds.play(ctx.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 0.7f);
     }
@@ -132,10 +135,29 @@ public final class Allegiance {
         return com.jams.relicforge.support.Allies.of(pacifier, who);
     }
 
-    private static void forget(Mob mob) {
+    static void forget(Mob mob) {
+        if (mob instanceof Warden w && target(mob) != null) w.clearAnger(target(mob)); // else its anger picks them again
         mob.setTarget(null);
         mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
         mob.setLastHurtByMob(null);
+    }
+
+    /**
+     * Who {@code mob} is after. Creatures run by a brain (piglins, hoglins, zoglins, wardens) keep their quarry in
+     * its ATTACK_TARGET memory, which hoglins don't report through getTarget.
+     */
+    @Nullable
+    public static LivingEntity target(Mob mob) {
+        LivingEntity t = mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null);
+        return t != null ? t : mob.getTarget();
+    }
+
+    /** Sets {@code mob} on {@code at}, in its brain too: a brain-run creature only goes by its memory. */
+    static void aim(Mob mob, LivingEntity at) {
+        mob.setTarget(at);
+        mob.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, at); // a no-op for creatures without the memory
+        mob.getBrain().eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
+        if (mob instanceof Warden w) w.increaseAngerAt(at, AngerLevel.ANGRY.getMinimumAnger() + 20, false);
     }
 
     // --- tame --------------------------------------------------------------------------------------
@@ -172,13 +194,14 @@ public final class Allegiance {
         LivingEntity taunter = entity(mob, holder(mob, TAUNT));
         if (taunter != null) {
             if (taunter.level() == mob.level() && taunter.distanceTo(mob) <= MobRules.TAUNT_RANGE) {
-                if (mob.getTarget() != taunter) mob.setTarget(taunter);
+                if (target(mob) != taunter) aim(mob, taunter);
             } else {
                 mob.getPersistentData().remove(TAUNT);
             }
         }
         LivingEntity pacifier = entity(mob, holder(mob, PACIFY));
-        if (pacifier != null && mob.getTarget() != null && spared(pacifier, mob.getTarget())) forget(mob);
+        LivingEntity hunted = pacifier == null ? null : target(mob);
+        if (hunted != null && spared(pacifier, hunted)) forget(mob);
     }
 
     /** Striking a pacified creature (you or an ally) ends the peace. */

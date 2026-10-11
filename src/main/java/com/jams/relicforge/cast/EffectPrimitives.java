@@ -92,7 +92,8 @@ public final class EffectPrimitives {
             case "allies" -> {
                 // Spread from whoever the support went to (the ally being looked at, or the caster): them,
                 // and the caster's allies around them (rf80, support/Allies).
-                LivingEntity focus = com.jams.relicforge.support.SupportService.focus(ctx);
+                // A data boon's held effect has no support aimed anywhere: it spreads from the wearer (rf249).
+                LivingEntity focus = held(e) ? caster : com.jams.relicforge.support.SupportService.focus(ctx);
                 List<LivingEntity> out = new ArrayList<>();
                 out.add(focus);
                 if (focus != caster) out.add(caster);

@@ -6,6 +6,7 @@ import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.SkyRules;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -30,7 +32,7 @@ import javax.annotation.Nullable;
  * through) the relic lets go and leaves it be. Players only; off with the game rule relicforgeSkyPowers (off from the
  * start on dedicated servers, rf245), and after a call no relic may call that part of the sky again for a while
  * (SkyRules cooldowns; operators may). In memory
- * only: a server that stops mid-call keeps the sky as it was set, and its timers end it as usual.
+ * only: a server that stops mid-call gives the sky back as it shuts down (rf249).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class SkyWorks {
@@ -180,8 +182,14 @@ public final class SkyWorks {
             weather = null; // someone else turned the weather: theirs it is
             return;
         }
+        if (level.getGameTime() < w.until && level.getGameRules().getBoolean(RULE)) return;
+        giveBackWeather(level);
+    }
+
+    private static void giveBackWeather(ServerLevel level) {
+        Weather w = weather;
+        ServerLevelData data = (ServerLevelData) level.getLevelData();
         long now = level.getGameTime();
-        if (now < w.until && level.getGameRules().getBoolean(RULE)) return;
         int elapsed = (int) Math.min(Integer.MAX_VALUE, now - w.since);
         data.setRaining(w.raining);
         data.setThundering(w.thundering);
@@ -221,7 +229,12 @@ public final class SkyWorks {
             t.returning = true;
             set = t.from;
         }
-        for (ServerLevel l : server.getAllLevels()) l.setDayTime(set);
+        for (ServerLevel l : server.getAllLevels()) {
+            l.setDayTime(set);
+            // The server only tells clients the time once a second; a sweep told that seldom jumps. Every tick, then.
+            server.getPlayerList().broadcastAll(new ClientboundSetTimePacket(l.getGameTime(), l.getDayTime(),
+                    l.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)), l.dimension());
+        }
         t.last = set;
     }
 
@@ -243,6 +256,32 @@ public final class SkyWorks {
                 case THUNDER -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 1.2f, 0.7f);
                 case SUN -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0f, 0.6f);
             }
+        }
+    }
+
+    /**
+     * A server stopping mid-call gives the sky back before the world is saved (rf249): the weather from before and
+     * the sun where the day would be, so a held eclipse doesn't come back as the world's time.
+     */
+    @SubscribeEvent
+    public static void stopping(ServerStoppingEvent event) {
+        ServerLevel overworld = event.getServer().overworld();
+        if (overworld == null) return;
+        if (weather != null) {
+            ServerLevelData data = (ServerLevelData) overworld.getLevelData();
+            if (data.isRaining() == weather.setRain && data.isThundering() == weather.setThunder) giveBackWeather(overworld);
+            weather = null;
+        }
+        if (time != null) {
+            Time t = time;
+            long day = overworld.getDayTime();
+            boolean cycling = overworld.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
+            if (day >= t.last && day <= t.last + (cycling ? 1 : 0) + SkyRules.DRIFT) { // still ours
+                // A lasting shift lands where it was going; a hold goes back to where the day would be.
+                long back = t.holdUntil < 0 && !t.returning ? t.to : t.natural + (cycling ? overworld.getGameTime() - t.since : 0);
+                for (ServerLevel l : event.getServer().getAllLevels()) l.setDayTime(back);
+            }
+            time = null;
         }
     }
 
