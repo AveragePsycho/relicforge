@@ -230,7 +230,7 @@ public final class DefaultAxisPool {
         modifier(pool, "enemies_only", 6, none(), tags("area", "zone", "dash", "terrain"));
         modifier(pool, "permanent_terrain", 4, none(), tags("terrain"));
         modifier(pool, "touch_stat_check", 4, none(), tags("touch"));
-        // rf258: a built-in modifier and the data modifier that does the same (overcharged, featherweight, broadened) share a
+        // rf259: a built-in modifier and the data modifier that does the same (overcharged, featherweight, broadened) share a
         // "twin:" tag that each excludes, so a relic never stacks both; the boon_modifier tags let a pure passive roll the
         // ones that change its boon (core.role.Roles).
         modifier(pool, "costly_amplify", 6, tags("cost_up", "twin:amplified"), none(), tags("cost_down", "twin:amplified"));
@@ -238,7 +238,7 @@ public final class DefaultAxisPool {
         modifier(pool, "extended_range", 7, tags(Roles.RADIAL_BOON_MODIFIER), tags("projectile", "channel", "area", "dash", "blink", "ground", "summon"));
         modifier(pool, "extended_duration", 7, tags(Roles.TIMED_BOON_MODIFIER), tags("lingering", "zone", "control", "construct", "touch", "conjured"));
         modifier(pool, "extra_target", 5, none(), tags("projectile", "touch", "channel"));
-        // rf258: homing steers real shots only (missiles, a sentinel's bolts, a thrown chakram or a siege engine's), never a
+        // rf259: homing steers real shots only (missiles, a sentinel's bolts, a thrown chakram or a siege engine's), never a
         // hitscan ray or chain.
         modifier(pool, "homing", 5, none(), tags("missile", "turret", "steerable"));
         modifier(pool, "widened", 6, tags("twin:wider", Roles.RADIAL_BOON_MODIFIER), tags("area", "zone", "terrain"), tags("twin:wider"));
@@ -509,7 +509,7 @@ public final class DefaultAxisPool {
         // ...shots that fly like real missiles are tagged "missile" (the shot modifiers below need one)...
         for (String id : List.of("bolt", "lobbed_flask", "thrown_spear")) tag(pool, AxisType.DELIVERY, id, "missile");
         for (String id : List.of("bow", "javelin", "harpoon", "flask", "grenade")) tag(pool, AxisType.FORM, id, "missile");
-        // rf258: real shots that aren't missiles (a turret's bolts, a thrown chakram) take homing too.
+        // rf259: real shots that aren't missiles (a turret's bolts, a thrown chakram) take homing too.
         tag(pool, AxisType.DELIVERY, "siege_engine", "steerable");
         tag(pool, AxisType.FORM, "chakram", "steerable");
         // ...and six new deliveries are nothing but a shot.
@@ -544,7 +544,7 @@ public final class DefaultAxisPool {
 
         // --- rf203: rules that ask about the target and the world (core.compose.Conditions) ---------
         // Hits that land harder on the right prey...
-        // (rf258: undead and unaware prey are most of what you fight, so these two start lower and grow with rarity.)
+        // (rf259: undead and unaware prey are most of what you fight, so these two start lower and grow with rarity.)
         rule(pool, "smiting", 3, tags("damage"), none(), new String[]{"of Smiting", "of the Dawn"},
                 MotifRule.of("hit", Map.of("target", "undead"), fx("hit_power", "multiplier", grow("base", 1.3, "per_tier", 0.05, "max", 1.5))));
         rule(pool, "ambush", 3, tags("damage"), tags("area", "zone", "centered", "aura"), new String[]{"of Ambush", "of the Quiet Knife"},
@@ -582,7 +582,7 @@ public final class DefaultAxisPool {
         // Calling things up where it lands...
         composed(pool, "call_the_pack", 3, tags("summon", "exotic"), landing, tags("self_only", "centered", "toggle", "channel"),
                 fx("summon", "entity", "minecraft:wolf", "count", 2, "seconds", 20, "target", "point"));
-        // A bolt from the sky wherever it lands: Rare, as heaven's mark's aimed one is (rf258), and never from a pulse.
+        // A bolt from the sky wherever it lands: Rare, as heaven's mark's aimed one is (rf259), and never from a pulse.
         pool.add(new AxisEntry("thunderhead", AxisType.PAYLOAD, 2, Rarity.RARE, tags("damage", "exotic"), landing,
                 tags("self_only", "centered", "toggle", "channel"), List.of(),
                 List.of(fx("summon", "entity", "minecraft:lightning_bolt", "count", 1, "target", "point")), List.of(), ""));
@@ -667,7 +667,7 @@ public final class DefaultAxisPool {
                 "Regrowth", "Mending");
 
         // --- rf218: the sky (core.compose.SkyRules, effect.SkyWorks) -----------------------------------
-        // The whole world's weather and time, so never from a pulse (toggle, channel), and all Rare (rf258). On "self":
+        // The whole world's weather and time, so never from a pulse (toggle, channel), and all Rare (rf259). On "self":
         // once as it's cast, whether or not it hits anything. Each is a sneak move (sky() adds the gate), so a plain cast
         // never spends the world's sky cooldown.
         sky(pool, "rain_call", 2, Rarity.RARE, fx("weather", "to", "rain", "seconds", 180, "target", "self"));
@@ -678,7 +678,7 @@ public final class DefaultAxisPool {
 
         // --- rf220: items (core.compose.ItemRules, effect.ItemWorks) ------------------------------------
         // Thieves...
-        // (They take from what the power hits, so never from one that only touches its caster: rf258.)
+        // (They take from what the power hits, so never from one that only touches its caster: rf259.)
         items(pool, "pickpocket", 3, Rarity.UNCOMMON, tags("exotic"), tags("self_only"), fx("steal", "mode", "pickpocket"));
         items(pool, "snatch", 2, Rarity.RARE, tags("control"), tags("self_only"), fx("steal", "mode", "held", "chance", 0.35));
         // ...enchanters and smiths...
@@ -699,7 +699,7 @@ public final class DefaultAxisPool {
 
         // --- rf223: mob control and shapes (core.compose.MobRules, effect.Allegiance, effect.Guises) -------
         // Drawing a fight onto yourself, one creature or all around it...
-        // (Each acts on what the power hits, so never from a power that only touches its caster: rf258.)
+        // (Each acts on what the power hits, so never from a power that only touches its caster: rf259.)
         mobs(pool, "challenge", 3, Rarity.COMMON, tags("control"), tags("self_only"), fx("taunt", "seconds", 6));
         mobs(pool, "war_cry", 2, Rarity.UNCOMMON, tags("control"), tags("self_only"),
                 fx("area", "radius", 6, "effects", List.of(fx("taunt", "seconds", 5))));
@@ -747,7 +747,7 @@ public final class DefaultAxisPool {
 
         // --- rf236: more inputs (core.cast.PressRules: "input" and "step" gates, aim) ------------------------
         // A kit of three moves cast in turn...
-        // (Each move lands on what the power hits, so none rolls on a power that only touches its caster: rf258.)
+        // (Each move lands on what the power hits, so none rolls on a power that only touches its caster: rf259.)
         p(pool, "cadence", 3, Rarity.UNCOMMON, tags("control"), tags("self_only"),
                 fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 1, "step", 1),
                 fx("knockback", "strength", 1.5, "step", 2),
@@ -1083,7 +1083,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * A payload that changes the sky (rf218), cast as a sneak move (rf258, core.cast.PressRules): the world's sky is
+     * A payload that changes the sky (rf218), cast as a sneak move (rf259, core.cast.PressRules): the world's sky is
      * on a shared cooldown, so it answers a sneak-cast and every other press is the rest of the relic.
      */
     private static void sky(AxisPool p, String id, int w, Rarity min, EffectSpec effect) {

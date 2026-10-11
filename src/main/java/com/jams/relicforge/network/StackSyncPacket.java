@@ -18,6 +18,8 @@ import java.util.function.Supplier;
 public record StackSyncPacket(int entityId, List<StackEntry> entries) {
 
     private static final StackEntry.Kind[] KINDS = StackEntry.Kind.values();
+    /** Longest name sent: room for a lasting status's lang key and arguments (rf258). */
+    private static final int NAME = 160;
 
     public static void encode(StackSyncPacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.entityId);
@@ -28,7 +30,7 @@ public record StackSyncPacket(int entityId, List<StackEntry> entries) {
             buf.writeByte(e.kind().ordinal());
             buf.writeLong(e.key());
             buf.writeUtf(e.icon(), 32);
-            buf.writeUtf(e.name(), 64);
+            buf.writeUtf(e.name().length() > NAME ? e.name().substring(0, NAME) : e.name(), NAME);
             buf.writeInt(e.colour());
             buf.writeVarInt(e.stacks());
             buf.writeVarInt(e.max());
@@ -44,7 +46,7 @@ public record StackSyncPacket(int entityId, List<StackEntry> entries) {
         List<StackEntry> entries = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
             int kind = buf.readByte();
-            entries.add(new StackEntry(KINDS[Math.floorMod(kind, KINDS.length)], buf.readLong(), buf.readUtf(32), buf.readUtf(64),
+            entries.add(new StackEntry(KINDS[Math.floorMod(kind, KINDS.length)], buf.readLong(), buf.readUtf(32), buf.readUtf(NAME),
                     buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean()));
         }
         return new StackSyncPacket(id, entries);

@@ -303,7 +303,7 @@ public final class CastingService {
     private static void stepped(ServerPlayer player, SpatialCore core, int slot, RelicGenome genome, int step, int steps, int cooldown) {
         if (step < steps) {
             // A kit mid-way: the next step comes soon; the full wait comes after the last (or when it lapses).
-            Presses.stepped(player, slot, genome.seed(), step);
+            Presses.stepped(player, slot, genome.seed(), step, steps);
             core.setCooldown(slot, Math.min(cooldown, com.jams.relicforge.core.cast.PressRules.COMBO_GAP_TICKS));
             actionBar(player, Component.translatable("message.relicforge.kit_step", genome.name(), step, steps)
                     .withStyle(ChatFormatting.AQUA));

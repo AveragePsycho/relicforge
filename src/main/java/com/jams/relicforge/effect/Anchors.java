@@ -113,6 +113,7 @@ public final class Anchors {
         long now = level.getGameTime();
         if (a != null && now < a.until && a.dimension == level.dimension()) {
             ANCHORS.remove(key);
+            Statuses.end(caster, "recall:" + ctx.genome().seed());
             Vec3 fit = fit(level, caster, a.at);
             if (fit == null) return;
             Vec3 from = caster.position();
@@ -129,6 +130,8 @@ public final class Anchors {
         Visuals.summon(level, ctx.genome(), set.at.add(0, 0.2, 0), true);
         RelicSounds.play(level, set.at.x, set.at.y, set.at.z, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.PLAYERS, 0.6f, 1.5f);
         shimmer(level, ctx.genome(), key, set);
+        // rf258: the anchor waiting, and its time left, on your stack row; it goes when you return or it fades.
+        Statuses.show(ctx, caster, com.jams.relicforge.core.ui.LastingStatus.RECALL, (int) (set.until - now), c -> ANCHORS.get(key) == set);
     }
 
     /** An anchor glimmers where it waits until it's used or runs out. */

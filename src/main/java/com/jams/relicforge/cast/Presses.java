@@ -36,7 +36,7 @@ public final class Presses {
 
     public record Hold(long seed, long start) {}
 
-    private record Combo(long seed, int step, long at) {}
+    private record Combo(long seed, int step, int steps, long at) {}
 
     public record Mark(long seed, Vec3 at, long until) {}
 
@@ -58,6 +58,7 @@ public final class Presses {
 
     public static void startHold(ServerPlayer p, int slot, long seed) {
         HOLDS.put(key(p, slot), new Hold(seed, now(p)));
+        sync(p, slot);
     }
 
     @Nullable
@@ -67,7 +68,9 @@ public final class Presses {
 
     @Nullable
     public static Hold endHold(ServerPlayer p, int slot) {
-        return HOLDS.remove(key(p, slot));
+        Hold h = HOLDS.remove(key(p, slot));
+        if (h != null) sync(p, slot);
+        return h;
     }
 
     // --- kits --------------------------------------------------------------------------------------
@@ -79,12 +82,13 @@ public final class Presses {
         return PressRules.nextStep(c.step(), steps, now(p) - c.at());
     }
 
-    public static void stepped(ServerPlayer p, int slot, long seed, int step) {
-        COMBOS.put(key(p, slot), new Combo(seed, step, now(p)));
+    public static void stepped(ServerPlayer p, int slot, long seed, int step, int steps) {
+        COMBOS.put(key(p, slot), new Combo(seed, step, steps, now(p)));
+        sync(p, slot);
     }
 
     public static void endCombo(ServerPlayer p, int slot) {
-        COMBOS.remove(key(p, slot));
+        if (COMBOS.remove(key(p, slot)) != null) sync(p, slot);
     }
 
     // --- aim then confirm --------------------------------------------------------------------------
@@ -97,7 +101,7 @@ public final class Presses {
     }
 
     public static void unmark(ServerPlayer p, int slot) {
-        MARKS.remove(key(p, slot));
+        if (MARKS.remove(key(p, slot)) != null) sync(p, slot);
     }
 
     /** The first press of an aimed relic: marks the spot looked at within the aim's range, or says nothing's in reach. */
@@ -112,6 +116,7 @@ public final class Presses {
         }
         Vec3 at = hit.getLocation();
         MARKS.put(key(p, slot), new Mark(genome.seed(), at, now(p) + Math.round(aim.num("window", 5) * 20)));
+        sync(p, slot);
         CastContext ctx = CastContext.of(p, genome, profile, 1.0, false, 0);
         // rf256: a reticle locks onto the ground, with a light standing up from it and a sound of its own.
         Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.AIM_MARK, at, at, (float) Math.max(2, profile.radius()), 0);
@@ -130,6 +135,7 @@ public final class Presses {
             Combo c = COMBOS.get(k);
             if (c != null && now - c.at() > PressRules.COMBO_WINDOW_TICKS) {
                 COMBOS.remove(k);
+                sync(p, slot);
                 CastProfile profile = core.profile(slot);
                 RelicGenome genome = core.genome(slot);
                 if (profile != null && genome != null && genome.seed() == c.seed()) {
@@ -142,6 +148,7 @@ public final class Presses {
             CastProfile profile = core.profile(slot);
             if (m.until() <= now || genome == null || profile == null || genome.seed() != m.seed() || !p.isAlive()) {
                 MARKS.remove(k);
+                sync(p, slot);
                 continue;
             }
             if ((now - m.until()) % 10 == 0) {
@@ -177,7 +184,19 @@ public final class Presses {
     @SubscribeEvent
     public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         // A mark is a spot in the world left behind; holds and kits carry on.
-        MARKS.keySet().removeIf(k -> k.player().equals(event.getEntity().getUUID()));
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        for (int slot = 0; slot < SpatialCore.SLOTS; slot++) unmark(p, slot);
+    }
+
+    /** rf258: tells the player's core HUD where this slot's presses stand (network.PressStatePacket). */
+    private static void sync(ServerPlayer p, int slot) {
+        Key k = key(p, slot);
+        Hold h = HOLDS.get(k);
+        Combo c = COMBOS.get(k);
+        Mark m = MARKS.get(k);
+        com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
+                new com.jams.relicforge.network.PressStatePacket(slot, h == null ? -1 : h.start(), c == null ? 0 : c.step(),
+                        c == null ? 0 : c.steps(), c == null ? 0 : c.at(), m == null ? Vec3.ZERO : m.at(), m == null ? 0 : m.until()));
     }
 
     @SubscribeEvent

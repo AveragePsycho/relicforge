@@ -109,7 +109,7 @@ public final class SkyWorks {
         else if (!weatherCall && level.dimensionType().hasFixedTime()) why = "time";
         else if (!p.hasPermissions(2) && cooling(level, weatherCall)) why = "cooldown";
         if (why == null) return true;
-        // rf258: one line per press at most, however many creatures it hits or how fast it's pressed.
+        // rf259: one line per press at most, however many creatures it hits or how fast it's pressed.
         long now = level.getGameTime();
         Long told = TOLD.get(p.getUUID());
         if (told == null || now - told >= TELL_GAP_TICKS || now < told) {
@@ -119,7 +119,7 @@ public final class SkyWorks {
         return false;
     }
 
-    /** When each player was last told why the sky wouldn't answer (rf258), so the action bar isn't spammed. */
+    /** When each player was last told why the sky wouldn't answer (rf259), so the action bar isn't spammed. */
     private static final java.util.Map<java.util.UUID, Long> TOLD = new java.util.HashMap<>();
     private static final int TELL_GAP_TICKS = 60;
 

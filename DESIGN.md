@@ -2649,7 +2649,7 @@ the Sovereign falls the Hold collapses and you climb out. Holds dig new floors a
 floors left alone for two days regrow with new rooms.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
-## Valid rolls (rf258)
+## Valid rolls (rf259)
 
 A relic only rolls what can work where it lands:
 - Relic-bearing mobs never carry anything only a player can use: sky, item, shape, taming, sense and illusion powers,

@@ -53,7 +53,7 @@ public final class DataBoonService {
             double magnitude = b.getValue().magnitude();
             if (!entry.effects().isEmpty()) {
                 CastContext ctx = CastContext.of(player, g, profile, 1.0, false, 0);
-                for (EffectSpec fx : entry.effects()) EffectPrimitives.apply(ctx, DataBoons.held(fx, magnitude), null, player.position());
+                for (EffectSpec fx : entry.effects()) EffectPrimitives.apply(ctx, DataBoons.held(fx, magnitude, b.getKey()), null, player.position());
                 // rf256: a held boon shows, faintly, every few seconds: on the wearer, and on every ally it covers.
                 if (player.tickCount % CUE_TICKS == 0) {
                     boolean allies = entry.effects().stream().anyMatch(fx -> fx.target().equals("allies"));
@@ -63,6 +63,10 @@ public final class DataBoonService {
                     }
                 }
             }
+            // rf258: the boon on your stack row while it works (its held effects show it on allies they reach too).
+            com.jams.relicforge.effect.Statuses.hold(player, "boon:" + b.getKey(), com.jams.relicforge.core.ui.LastingStatus.BOON,
+                    com.jams.relicforge.core.ui.LastingStatus.boonGlyph(b.getKey()), com.jams.relicforge.effect.Statuses.colour(g),
+                    com.jams.relicforge.core.ui.LastingStatus.BOON.text("#relicforge.boon." + b.getKey()));
             List<MotifRule> rules = entry.rules();
             for (int i = 0; i < rules.size(); i++) {
                 MotifRule r = rules.get(i);

@@ -126,6 +126,8 @@ public final class Afflictions {
     public net.minecraft.world.phys.Vec3 lastPos;
     /** The anchor drag on it now (rf71), kept for fliers. */
     public double anchor;
+    /** Lasting status on it now (rf258, {@link Statuses}), by key. */
+    public final Map<String, Statuses.Status> statuses = new java.util.LinkedHashMap<>();
     /** What the stack display was last sent (rf71, {@link StackSync}). */
     public int syncKey;
     public boolean synced;

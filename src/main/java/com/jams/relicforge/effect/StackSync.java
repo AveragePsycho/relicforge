@@ -16,7 +16,8 @@ import java.util.Map;
 
 /**
  * Sends what is stacking on a creature to the clients that can see it (rf71), for the stack display:
- * signature afflictions and blessings, relic payoff stacks, damage over time, Prison and Sunder.
+ * signature afflictions and blessings, relic payoff stacks, damage over time, Prison and Sunder, and (rf258) the
+ * lasting status of powers (effect.Statuses).
  * Checked every {@link #CHECK_TICKS}; sent when something other than a timer changed, and every
  * {@link #REFRESH_TICKS} while anything is there, so timers stay true and newcomers catch up.
  */
@@ -29,7 +30,7 @@ public final class StackSync {
     /** From the living tick, server side. */
     public static void tick(LivingEntity entity, Afflictions a) {
         if (entity.tickCount % CHECK_TICKS != 0) return;
-        boolean empty = a.isEmpty() && !com.jams.relicforge.support.SupportService.hasBarrier(entity);
+        boolean empty = a.isEmpty() && a.statuses.isEmpty() && !com.jams.relicforge.support.SupportService.hasBarrier(entity);
         if (empty && !a.synced) return;
         List<StackEntry> entries = empty ? List.of() : entries(entity, a);
         int key = StackEntry.changeKey(entries);
@@ -56,7 +57,7 @@ public final class StackSync {
     /** A player started seeing {@code entity}: show them its stacks at once. */
     public static void sendTo(ServerPlayer player, LivingEntity entity) {
         Afflictions.get(entity).ifPresent(a -> {
-            if (a.isEmpty() && !com.jams.relicforge.support.SupportService.hasBarrier(entity)) return;
+            if (a.isEmpty() && a.statuses.isEmpty() && !com.jams.relicforge.support.SupportService.hasBarrier(entity)) return;
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StackSyncPacket(entity.getId(), entries(entity, a)));
         });
     }
@@ -68,6 +69,7 @@ public final class StackSync {
         signatures(out, a.blessings, StackEntry.Kind.BLESSING);
         signatures(out, a.marks, StackEntry.Kind.MARK);
         TenetService.entries(entity, a, out); // rf119: brands and held vows, one cell each, no count
+        Statuses.entries(entity, a, out); // rf258: lasting status (resists, guards, links, mends, shapes, taunts...)
         for (Map.Entry<Long, Afflictions.RelicStacks> e : a.stacks.entrySet()) {
             Afflictions.RelicStacks s = e.getValue();
             if (s.effects == null || s.state.stacks() <= 0) continue;
