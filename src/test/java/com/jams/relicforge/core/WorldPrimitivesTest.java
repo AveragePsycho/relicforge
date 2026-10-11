@@ -76,6 +76,9 @@ class WorldPrimitivesTest {
     void typosInTheWorldPrimitivesAreRefused() {
         assertNull(problem(EffectSpec.of("summon", "entity", "minecraft:wolf", "count", 2)));
         assertNotNull(problem(EffectSpec.of("summon")), "summon names what it calls");
+        assertNotNull(problem(EffectSpec.of("summon", "entity", "minecraft:falling_block")), "summoned things never leave items");
+        assertNotNull(problem(EffectSpec.of("summon", "entity", "minecraft:chest_boat")));
+        assertNull(problem(EffectSpec.of("summon", "entity", "minecraft:lightning_bolt")));
         assertNull(problem(EffectSpec.of("set_block", "block", "minecraft:packed_ice", "shape", "floor", "replace", List.of("water", "#minecraft:leaves"))));
         assertNull(problem(EffectSpec.of("set_block")), "the relic's own stone, one block, into air");
         assertNotNull(problem(EffectSpec.of("set_block", "shape", "pyramid")));
