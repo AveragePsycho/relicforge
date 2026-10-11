@@ -199,7 +199,16 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * radius the fuse in ticks. Turn: a where it turns for home. Catch: a the caster's hand, b its motion. Split: a
          * the burst, b the normal it splits round, radius how many fragments. Fizzle: a where it gave out.
          */
-        SHOT
+        SHOT,
+        /**
+         * A delivery's own look from its settings (rf252, cast.Visuals.look, client.vfx.DeliveryLooks); strength is the
+         * look's index in core.cast.DeliverySpec.LOOKS times 16 plus a variant. Breath: a the mouth, b the aim scaled
+         * by the cone's width in degrees, radius its reach. Nova and thorns: a the centre, radius the reach. Rail: a the
+         * hand, b where it ends, radius how many it struck. Searing: a the hand, b where the beam ends. Rift: a where the
+         * blink began, b where it ended. Meteor: variant 0 the warning (a where it lands, radius the blast, b.x the
+         * ticks until it does), variant 1 the landing (a where, radius the blast).
+         */
+        LOOK
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

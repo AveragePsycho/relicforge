@@ -37,6 +37,11 @@ import java.util.function.Consumer;
  *   <li>{@code splash} radius of the burst where it lands (0: only the creature it touched)</li>
  *   <li>{@code fragments} shards it bursts into, each landing {@code fragment_share} of a hit</li>
  *   <li>{@code homing} how hard it turns toward the nearest creature ahead each tick (0 to 1)</li>
+ *   <li>{@code drop} (rf252) blocks above the aim point the shots fall from, like arrows loosed high (0: from the
+ *       hand); they land scattered over a patch that widens with their count</li>
+ *   <li>{@code trip} (rf252) a clinging shot bursts early when a creature comes this close (0: only its fuse); one
+ *       that strikes a creature head on goes off at once</li>
+ *   <li>{@code carom} (rf252) force it gains each time it glances off a surface or creature (0.25: a quarter more)</li>
  * </ul>
  * Pure Java and unit tested; the runtime is entity.RelicProjectile.
  */
@@ -60,7 +65,10 @@ public record ProjectileSpec(
         double splash,
         int fragments,
         double fragmentShare,
-        double homing
+        double homing,
+        double drop,
+        double trip,
+        double carom
 ) {
     /** How a shot is drawn. The first four are the shots from before rf201. */
     public enum Look {
@@ -74,7 +82,15 @@ public record ProjectileSpec(
         /** A small hard pellet (scattershot, fragments). */
         PELLET,
         /** A charge that clings and pulses faster as its fuse runs down. */
-        CHARGE;
+        CHARGE,
+        /** rf252: a small faceted arcane dart that weaves as it seeks (magic missile). */
+        DART,
+        /** rf252: a shaft of light with a fletched tail, falling point first (arrow storm). */
+        ARROW,
+        /** rf252: a vast slow sphere that drinks the light round it (death orb). */
+        GLOBE,
+        /** rf252: a flat spiked mine with a blinking eye that waits where it sticks (limpet mine). */
+        MINE;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -117,11 +133,14 @@ public record ProjectileSpec(
         LIMITS.put("fragments", new double[] {0, 12});
         LIMITS.put("fragment_share", new double[] {0.05, 1});
         LIMITS.put("homing", new double[] {0, 1});
+        LIMITS.put("drop", new double[] {0, 24});
+        LIMITS.put("trip", new double[] {0, 4});
+        LIMITS.put("carom", new double[] {0, 1});
     }
 
     /** A plain relic bolt: what every shot was before it had a spec. */
     public static final ProjectileSpec BOLT = new ProjectileSpec(Look.BOLT, 1.6, 0, DRAG, 100, 0, 1, FAN_DEGREES, 0, 1,
-            0, 0.8, 0, 0.6, false, 0, 0, 0, 0.3, 0);
+            0, 0.8, 0, 0.6, false, 0, 0, 0, 0.3, 0, 0, 0, 0);
 
     /** Field names a tweak may use (the numeric ones, plus look and returns). */
     public static List<String> fields() {
@@ -151,6 +170,9 @@ public record ProjectileSpec(
         fragments = (int) clamp("fragments", fragments);
         fragmentShare = clamp("fragment_share", fragmentShare);
         homing = clamp("homing", homing);
+        drop = clamp("drop", drop);
+        trip = clamp("trip", trip);
+        carom = clamp("carom", carom);
     }
 
     private static double clamp(String field, double v) {
@@ -182,6 +204,9 @@ public record ProjectileSpec(
             case "fragments" -> fragments;
             case "fragment_share" -> fragmentShare;
             case "homing" -> homing;
+            case "drop" -> drop;
+            case "trip" -> trip;
+            case "carom" -> carom;
             case "returns" -> returns ? 1 : 0;
             default -> throw new IllegalArgumentException("no projectile field " + field);
         };
@@ -193,7 +218,7 @@ public record ProjectileSpec(
         if (field.equals("returns")) {
             boolean r = value instanceof Boolean b ? b : value instanceof Number n && n.doubleValue() > 0;
             return new ProjectileSpec(look, speed, gravity, drag, lifeTicks, size, count, spread, scatter, share, pierce, falloff,
-                    bounces, bounciness, r, fuseTicks, splash, fragments, fragmentShare, homing);
+                    bounces, bounciness, r, fuseTicks, splash, fragments, fragmentShare, homing, drop, trip, carom);
         }
         if (!(value instanceof Number n)) return this;
         double v = n.doubleValue();
@@ -205,7 +230,7 @@ public record ProjectileSpec(
                 (int) Math.round(m.get("count")), m.get("spread"), m.get("scatter"), m.get("share"),
                 (int) Math.round(m.get("pierce")), m.get("falloff"), (int) Math.round(m.get("bounces")), m.get("bounciness"),
                 returns, ticks(m.get("fuse")), m.get("splash"), (int) Math.round(m.get("fragments")), m.get("fragment_share"),
-                m.get("homing"));
+                m.get("homing"), m.get("drop"), m.get("trip"), m.get("carom"));
     }
 
     /** Every field by name, in a datapack's units: what {@link #fromValues} reads back (saves and network sync). */
@@ -224,7 +249,7 @@ public record ProjectileSpec(
 
     public ProjectileSpec withLook(Look newLook) {
         return new ProjectileSpec(newLook, speed, gravity, drag, lifeTicks, size, count, spread, scatter, share, pierce, falloff,
-                bounces, bounciness, returns, fuseTicks, splash, fragments, fragmentShare, homing);
+                bounces, bounciness, returns, fuseTicks, splash, fragments, fragmentShare, homing, drop, trip, carom);
     }
 
     private static int ticks(double seconds) {
@@ -243,13 +268,46 @@ public record ProjectileSpec(
         return Math.pow(falloff, Math.max(0, passed));
     }
 
+    /** rf252: falls on the aim point from above rather than flying from the hand. */
+    public boolean drops() {
+        return drop > 0;
+    }
+
+    /** rf252: a clinging shot that also bursts when a creature comes near (a mine). */
+    public boolean trips() {
+        return trip > 0 && clings();
+    }
+
+    /** rf252: a mine can't be set off until it has sat this long, so one dropped at your feet doesn't go off on you. */
+    public static final int ARMING_TICKS = 10;
+
+    /** rf252: force after glancing off {@code glanced} things, for a shot that gains with each glance. */
+    public double caromAfter(int glanced) {
+        return 1 + carom * Math.max(0, glanced);
+    }
+
+    /** rf252: how far from the aim point a falling volley of {@code shots} spreads, in blocks. */
+    public static double dropPatch(int shots) {
+        return 0.6 + 0.45 * Math.sqrt(Math.max(1, shots));
+    }
+
+    /**
+     * rf252: where shot {@code i} of {@code n} falling shots comes down, as {x, z} blocks from the aim point: a sunflower
+     * spiral over {@link #dropPatch}, so the patch is evenly covered and the same every cast.
+     */
+    public static double[] dropOffset(int i, int n) {
+        double r = dropPatch(n) * Math.sqrt((i + 0.5) / Math.max(1, n));
+        double a = i * Math.PI * (3 - Math.sqrt(5));
+        return new double[] {Math.cos(a) * r, Math.sin(a) * r};
+    }
+
     /**
      * The shard a shot bursts into: a small pellet flung out of the burst that lands {@link #fragmentShare} of a
      * hit and does nothing more (no splash, fragments, pierce, bounce or fuse of its own).
      */
     public ProjectileSpec fragment() {
         return new ProjectileSpec(Look.PELLET, 0.55, 0.05, 0.96, 18, 0.1, 1, 0, 0, fragmentShare, 0, falloff, 0, bounciness,
-                false, 0, 0, 0, fragmentShare, 0);
+                false, 0, 0, 0, fragmentShare, 0, 0, 0, 0);
     }
 
     /**
@@ -442,6 +500,30 @@ public record ProjectileSpec(
      * that order (motifs and modifiers include those its dormant shifts have unlocked).
      */
     public static ProjectileSpec of(RelicGenome g, AxisPool pool) {
+        return of(g, pool, com.jams.relicforge.core.compose.RuleBook.EMPTY);
+    }
+
+    /** Stats a profile modifier (an artifact affix, a set, a tweak) can change on a relic's shot (rf252). */
+    public static final List<String> BOOK_STATS = List.of("pierce", "bounces", "fragments");
+
+    /**
+     * As {@link #of(RelicGenome, AxisPool)}, then the profile modifiers in {@code book} and the relic's own tweaks
+     * (core.compose.RelicTweaks) whose scope matches it, for {@link #BOOK_STATS}: "your shots pierce one more" from a
+     * bow of Skewering (rf252). A boomerang already passes through everything and a clinging shot sticks to the first
+     * thing it hits, so pierce never changes them, nor bounces a clinging one, nor fragments a returning one.
+     */
+    public static ProjectileSpec of(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book) {
+        ProjectileSpec s = own(g, pool);
+        book = com.jams.relicforge.core.compose.RelicTweaks.with(book, g, pool);
+        if (book.modifiers().isEmpty()) return s;
+        java.util.Set<String> tags = com.jams.relicforge.core.compose.RelicTags.of(g, pool);
+        if (!s.returns() && !s.clings()) s = s.with("pierce", Math.round(book.apply("pierce", s.pierce(), tags)));
+        if (!s.clings()) s = s.with("bounces", Math.round(book.apply("bounces", s.bounces(), tags)));
+        if (!s.returns()) s = s.with("fragments", Math.round(book.apply("fragments", s.fragments(), tags)));
+        return s;
+    }
+
+    private static ProjectileSpec own(RelicGenome g, AxisPool pool) {
         int tier = g.rarity().ordinal();
         ProjectileSpec s = BOLT;
         s = tweak(pool, AxisType.DELIVERY, g.delivery()).apply(s, tier);

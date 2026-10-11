@@ -27,7 +27,9 @@ import java.util.Map;
  * @param shape    how it reaches the world, one of {@link #SHAPES} ("" for its tags' shape)
  * @param numbers  range, radius (blocks), cooldown (seconds), cost (times the usual), targets (more creatures), angle
  *                 (degrees of a cone or arc), hop (blocks a chain jumps); plain or growing
- * @param look     how an area or a ring around you is drawn: "ring", "rain" or "eruption" ("" for the usual)
+ * @param look     how it's drawn: "ring", "rain" or "eruption" for an area or a ring around you; rf252 "breath" (cone),
+ *                 "nova" and "thorns" (around you), "meteor" (an area, landing a moment later), "rail" (ray), "searing"
+ *                 (beam), "rift" (blink); "" for the usual (see {@link #LOOK_SHAPES})
  * @param unknown  fields this block has that aren't settings (a typo), for the load log
  */
 public record DeliverySpec(String shape, Map<String, Object> numbers, String look, List<String> unknown) {
@@ -43,7 +45,17 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             "self", "trap", "wall", "sentinel");
     public static final List<String> NUMBERS = List.of("range", "radius", "cooldown", "cost", "targets", "angle", "hop");
     public static final List<String> FIELDS = List.of("shape", "range", "radius", "cooldown", "cost", "targets", "angle", "hop", "look");
-    public static final List<String> LOOKS = List.of("ring", "rain", "eruption");
+    public static final List<String> LOOKS = List.of("ring", "rain", "eruption", "breath", "nova", "rail", "searing", "rift",
+            "thorns", "meteor");
+    /**
+     * rf252: the shapes each look can draw. ring, rain and eruption fit an area or all around you; breath is a cone from
+     * the mouth; nova a bright shell bursting out round you; thorns a ring of spikes; meteor a stone from the sky that
+     * lands a moment later; rail a straight hard line; searing a white-hot beam; rift a tear along a blink.
+     */
+    public static final Map<String, List<String>> LOOK_SHAPES = Map.of(
+            "ring", List.of("area", "around"), "rain", List.of("area", "around"), "eruption", List.of("area", "around"),
+            "breath", List.of("cone"), "nova", List.of("around", "area"), "thorns", List.of("around", "area"),
+            "meteor", List.of("area"), "rail", List.of("ray"), "searing", List.of("beam"), "rift", List.of("blink"));
     /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
     /** The shortest cooldown a delivery can set (rf246): 0 would let a relic go off every tick. */
@@ -111,6 +123,9 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             return "unknown delivery shape \"" + s.shape() + "\" (one of " + SHAPES + "; a shot is the missile tag and a projectile block)";
         }
         if (!s.look().isEmpty() && !LOOKS.contains(s.look())) return "a delivery's \"look\" is " + LOOKS;
+        if (!s.look().isEmpty() && !s.shape().isEmpty() && !LOOK_SHAPES.get(s.look()).contains(s.shape())) {
+            return "a \"" + s.look() + "\" look is drawn for a " + String.join(" or ", LOOK_SHAPES.get(s.look())) + " shape, not \"" + s.shape() + "\"";
+        }
         for (Map.Entry<String, Object> e : s.numbers().entrySet()) {
             Object v = e.getValue();
             if (Scaling.scaled(v)) {

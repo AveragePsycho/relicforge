@@ -1,0 +1,20 @@
+{
+  "order": 76,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["area", "missile", "projectile"],
+  "words": ["Storm", "Volley", "Deluge"],
+  "projectile": {
+    "look": "arrow",
+    "speed": 1.4,
+    "gravity": 0.04,
+    "life": 3,
+    "size": 0.15,
+    "count": 8,
+    "scatter": 3,
+    "share": 0.22,
+    "drop": 14,
+    "per_tier": {"count": 2}
+  },
+  "settings": {"cooldown": 3, "cost": 1.2}
+}

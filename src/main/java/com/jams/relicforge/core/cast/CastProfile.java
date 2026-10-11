@@ -26,6 +26,9 @@ import java.util.Set;
  * @param extraTargets     additional targets beyond the first for single-target deliveries
  * @param enemiesOnly      area effects skip allies
  * @param lifestealFraction fraction of damage dealt returned to the caster as health
+ * @param angle            degrees across a cone or arc (rf252: its settings', or the shape's own, then tweaks and
+ *                         affixes); 0 for a delivery with no width
+ * @param hop              blocks a chain jumps between creatures (rf252, likewise); 0 for one that doesn't jump
  */
 public record CastProfile(
         CastMode mode,
@@ -38,7 +41,9 @@ public record CastProfile(
         double radius,
         int extraTargets,
         boolean enemiesOnly,
-        double lifestealFraction
+        double lifestealFraction,
+        double angle,
+        double hop
 ) {
     private static final double[] BASE_COST = {5, 10, 15, 25, 40};
     private static final double[] BASE_DAMAGE = {15, 25, 40, 70, 110};
@@ -71,7 +76,17 @@ public record CastProfile(
                 Math.max(0, book.apply("range", base.range, t)),
                 Math.max(0, book.apply("radius", base.radius, t)),
                 (int) Math.max(0, Math.round(book.apply("targets", base.extraTargets, t))),
-                base.enemiesOnly, base.lifestealFraction);
+                base.enemiesOnly, base.lifestealFraction,
+                // rf252: a width or a jump only changes where there is one (a bolt has no angle to widen).
+                base.angle > 0 ? clamp(book.apply("angle", base.angle, t), MIN_ANGLE, 360) : 0,
+                base.hop > 0 ? clamp(book.apply("hop", base.hop, t), 1, DeliverySpec.MAX_HOP) : 0);
+    }
+
+    /** rf252: the narrowest a cone or arc can be tweaked to, in degrees. */
+    public static final double MIN_ANGLE = 10;
+
+    private static double clamp(double v, double lo, double hi) {
+        return Math.max(lo, Math.min(hi, v));
     }
 
     private static CastProfile base(RelicGenome g, AxisPool pool) {
@@ -135,6 +150,9 @@ public record CastProfile(
                 : tags.contains("touch") ? 3.5
                 : tags.contains("dash") ? 9
                 : tags.contains("blink") ? 14
+                // rf252: the built-in cone reaches 7 blocks as its own number (it was a cap in Targeting), so reach
+                // tweaks, extended range and a narrowed cone's longer reach change it like any other delivery's.
+                : g.delivery().equals("cone") && set.shape().isEmpty() ? 7
                 : 24;
         range = set.num("range", tier, range);
         if (modifiers.contains("extended_range")) range *= 1.5;
@@ -155,8 +173,16 @@ public record CastProfile(
                 + (tags.contains("multi") ? 2 : 0)
                 + (int) Math.round(set.num("targets", tier, 0));
 
+        // rf252: how wide a cone or arc sweeps and how far a chain jumps, from its settings or its shape's own.
+        String shape = set.shape();
+        boolean cone = shape.equals("cone") || shape.isEmpty() && g.delivery().equals("cone");
+        boolean arc = shape.equals("arc") || shape.isEmpty() && tags.contains("arc") && art == null;
+        double angle = cone ? set.num("angle", tier, DeliverySpec.CONE_ANGLE) : arc ? set.num("angle", tier, DeliverySpec.ARC_ANGLE) : 0;
+        boolean chain = shape.equals("chain") || shape.isEmpty() && g.delivery().equals("chain");
+        double hop = chain ? set.num("hop", tier, DeliveryRules.CHAIN_HOP) : 0;
+
         return new CastProfile(mode, resource, cost, perSecond, cooldown, damage, range, radius, extraTargets,
-                modifiers.contains("enemies_only"), modifiers.contains("lifesteal") ? 0.15 : 0.0);
+                modifiers.contains("enemies_only"), modifiers.contains("lifesteal") ? 0.15 : 0.0, angle, hop);
     }
 
     private static void addTags(AxisPool pool, AxisType axis, List<String> ids, Set<String> into) {

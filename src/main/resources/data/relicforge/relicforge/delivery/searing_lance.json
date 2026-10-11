@@ -1,0 +1,8 @@
+{
+  "order": 82,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["channel"],
+  "words": ["Lance", "Brand", "Sear"],
+  "settings": {"shape": "beam", "range": 20, "cost": 1.3, "look": "searing"}
+}

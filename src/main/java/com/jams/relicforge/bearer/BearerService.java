@@ -129,8 +129,9 @@ public final class BearerService {
                     range = Math.min(p.range(), 16);
                 }
                 case CONE -> {
+                    // rf252: a cone's reach is its profile's (the built-in one's 7 blocks, a dragon's breath's 10).
                     reach = BearerRules.Reach.RANGED;
-                    range = Math.min(p.range(), 7);
+                    range = p.range();
                 }
                 case AROUND_SELF, ARC -> {
                     reach = BearerRules.Reach.CLOSE;
@@ -414,7 +415,8 @@ public final class BearerService {
         }
         // rf201: lead and loft by how the relic's shot really flies (a bolt is quick and flat, an orb slow and heavy).
         com.jams.relicforge.core.cast.ProjectileSpec shot = com.jams.relicforge.entity.RelicProjectile.specFor(g);
-        lobbed |= shot.gravity() >= 0.03;
+        // rf252: a falling volley comes down on whatever the aim meets first, so it's aimed straight at the body.
+        lobbed |= shot.gravity() >= 0.03 && !shot.drops();
         double speed = Math.max(0.5, shot.speed() * profile.range() / 24.0);
         Vec3 point = ground ? target.position().add(0, 0.1, 0) : target.getBoundingBox().getCenter();
         double dist = eye.distanceTo(point);

@@ -286,6 +286,14 @@ public final class DefaultArtifactPool {
         relicMod(a, "of_vigilance", 5, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Vigilance", ProfileModifier.multiply("trigger_cooldown", 0.8, Scope.anyOf("role:reactive")));
         relicMod(a, "of_blessing", 5, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Blessing", ProfileModifier.multiply("boon_magnitude", 1.2, Scope.anyOf("role:passive")));
         relicMod(a, "of_deep_wells", 4, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Deep Wells", ProfileModifier.multiply("reserve", 0.8, Scope.anyOf("role:passive")));
+        // rf252: shot stats (core.cast.ProjectileSpec.BOOK_STATS) for the wearer's real shots. A boomerang already passes
+        // through everything, a clinging shot sticks to the first thing it meets, and a returning one never bursts.
+        relicMod(a, "of_ricochets", 4, Rarity.UNCOMMON, WEAPON_TRINKET, "", "of Ricochets",
+                ProfileModifier.add("bounces", 1, new Scope(Set.of("missile"), Set.of(), Set.of("clings"))));
+        relicMod(a, "of_splinters", 4, Rarity.UNCOMMON, WEAPON_TRINKET, "", "of Splinters",
+                ProfileModifier.add("fragments", 2, new Scope(Set.of("missile"), Set.of(), Set.of("returns"))));
+        relicMod(a, "of_skewering", 4, Rarity.UNCOMMON, WEAPON_TRINKET, "", "of Skewering",
+                ProfileModifier.add("pierce", 1, new Scope(Set.of("missile"), Set.of(), Set.of("pierces_all", "clings"))));
         relicRule(a, "of_harvest", 4, Rarity.UNCOMMON, WEAPON_TRINKET, "", "of Harvest",
                 new MotifRule("kill", Map.of(), List.of(EffectSpec.of("restore", "resource", "mana", "share", 0.1)), Scope.anyOf("relic")));
         relicRule(a, "festering", 4, Rarity.RARE, WEAPON_TRINKET, "Festering", "",

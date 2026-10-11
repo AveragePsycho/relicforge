@@ -1,0 +1,11 @@
+{
+  "order": 254,
+  "weight": 4,
+  "requires_any": ["missile"],
+  "excludes": ["clings", "returns"],
+  "words": ["of the Hail", "of Many Stones"],
+  "projectile": {
+    "add": {"scatter": 3, "count": 2},
+    "times": {"share": 0.8}
+  }
+}

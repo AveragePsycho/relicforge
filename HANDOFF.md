@@ -4372,6 +4372,32 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf252: shots and deliveries put to use (player-side package 7)
+
+Package 7 of relic-powers/player-side-plan.md (Jams: use every closed gap, at the mod's bar). Not playtested.
+- **Shots** (core.cast.ProjectileSpec): new fields `drop` (falls from that high over the aim point, RelicProjectile.rain),
+  `trip` (a clinging shot bursts when a creature comes near, after ARMING_TICKS; one that strikes a creature goes off
+  at once) and `carom` (force gained per glance); new looks DART, ARROW, GLOBE, MINE drawn in RelicProjectileRenderer
+  and RelicVfx.trail (mineIdle), with SHOT_LOOSE/ARM/TRIP cues. ProjectileSpec.of(g, pool, book) adds BOOK_STATS
+  (pierce, bounces, fragments) from the caster's book and the relic's own tweaks; RelicProjectile.specFor(ctx) uses it.
+- **Delivery looks** (DeliverySpec.LOOKS + LOOK_SHAPES, refused on the wrong shape): breath (cone), nova and thorns
+  (around/area), rail (ray), searing (beam), rift (blink), meteor (area: StarfallFx's stone, lands after
+  DeliveryRules.METEOR_TICKS, then the hit; Targeting.meteor). Sent as VfxPacket.Kind.LOOK, drawn by
+  client.vfx.DeliveryLooks. Narrow arcs (under 100°) get a thrust in RelicVfx.sweep.
+- **CastProfile.angle / hop**: a cone's or arc's width and a chain's jump are profile numbers now, so ProfileModifier
+  stats `angle` and `hop` (and `pierce`, `bounces`, `fragments`) work in tweaks, affixes and sets. The built-in cone's
+  7 blocks is its profile range (was a cap in Targeting), so extended range and reach tweaks reach it; bearers cast
+  cones at their real reach.
+- **Shipped:** deliveries magic_missile, arrow_storm, death_orb, limpet_mine (shots) and dragons_breath, nova, railshot,
+  searing_lance, long_blink, tight_arc, thornring, meteor (settings; meteor Rare with a 20 s cooldown); motifs velocity,
+  hail, carom; modifiers narrowed, flared (tag `angled`) and leaping (tag `jumps`); artifact affixes of_ricochets,
+  of_splinters, of_skewering ("of Piercing" would read twice beside the Piercing prefix). homing now needs `missile`.
+  Bearer affinities: pillager scattershot/arrow storm, skeletons piercing lance, drowned boomerang, ghast cluster shot,
+  shulker magic missile, evoker thornring (bearers and drops). Each has a lang name, explainer lines and a demo.
+- Tests: ShotsAndDeliveriesTest.
+- In game, check: the arrow storm patch under low roofs, mines on walls (they lie flat), the death orb's size against
+  its hitbox, and whether the meteor's 0.8 s wait reads.
+
 ## rf251: inputs and kits (implementation review package 3)
 
 Fixes from relic-powers/implementation-review.md section 3. Not playtested.

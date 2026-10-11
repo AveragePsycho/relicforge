@@ -13,13 +13,16 @@ import java.util.Set;
  *
  * <p>Stats ({@link #STATS}):
  * <ul>
- *   <li>cast: cost, cooldown, damage, range, radius, targets (extra targets / projectiles);</li>
+ *   <li>cast: cost, cooldown, damage, range, radius, targets (extra targets / projectiles), angle (degrees across a
+ *       cone or arc), hop (blocks a chain jumps);</li>
+ *   <li>shots (rf252, core.cast.ProjectileSpec): pierce, bounces, fragments;</li>
  *   <li>afflictions: stack_duration, stacks_per_hit, threshold (stacks a payoff needs);</li>
  *   <li>roles: trigger_cooldown, trigger_cost, boon_magnitude, reserve.</li>
  * </ul>
  */
 public record ProfileModifier(String stat, double add, double multiply, Scope scope) {
     public static final List<String> STATS = List.of("cost", "cooldown", "damage", "range", "radius", "targets",
+            "angle", "hop", "pierce", "bounces", "fragments",
             "stack_duration", "stacks_per_hit", "threshold", "trigger_cooldown", "trigger_cost", "boon_magnitude", "reserve");
 
     public ProfileModifier {

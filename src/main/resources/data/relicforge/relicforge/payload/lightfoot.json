@@ -1,5 +1,5 @@
 {
-  "order": 135,
+  "order": 147,
   "weight": 3,
   "provides": ["buff", "mobility"],
   "effects": [

@@ -47,6 +47,8 @@ public final class DeliveryRules {
 
     // Chains jump to creatures within this many blocks of the last one.
     public static final double CHAIN_HOP = 6;
+    /** rf252: ticks a meteor (a delivery with the "meteor" look) is seen falling before it lands (cast.Targeting). */
+    public static final int METEOR_TICKS = 16;
 
     // Secondary activation (sneak + cast).
     public static final int SECONDARY_COOLDOWN_TICKS = 100;
