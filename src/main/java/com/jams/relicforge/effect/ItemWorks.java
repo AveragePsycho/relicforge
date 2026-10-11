@@ -40,7 +40,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -108,9 +110,13 @@ public final class ItemWorks {
         return List.of();
     }
 
-    /** The creature's loot as if it had died, once per creature ever (players have none to pick). */
+    /**
+     * The creature's loot as if it had died, once per creature ever: players have none to pick, and nothing
+     * called up or bound to serve (summons, thralls, dominated mobs) carries any. A picked creature drops
+     * only its gear when it dies.
+     */
     private static List<ItemStack> pickpocket(ServerLevel level, ServerPlayer p, LivingEntity target) {
-        if (target instanceof Player || target.getPersistentData().getBoolean(ItemRules.PICKED)) return List.of();
+        if (target instanceof Player || target.getPersistentData().getBoolean(ItemRules.PICKED) || bound(target)) return List.of();
         target.getPersistentData().putBoolean(ItemRules.PICKED, true);
         LootTable table = level.getServer().getLootData().getLootTable(target.getLootTable());
         LootParams params = new LootParams.Builder(level)
@@ -128,9 +134,47 @@ public final class ItemWorks {
         return out;
     }
 
+    /** Whether {@code e} was called up by a power or serves someone through one: no loot to pick. */
+    private static boolean bound(LivingEntity e) {
+        return e.getPersistentData().contains(Summons.TAG) || Summons.ownerOf(e) != null
+                || e instanceof com.jams.relicforge.entity.Facsimile f && (f.isThrall() || f.isMinion())
+                || com.jams.relicforge.rite.DominionService.master(e) != null;
+    }
+
+    /** The gear a picked creature wore as it died, so its drops keep that and lose the loot it already gave. */
+    private static final Map<java.util.UUID, List<Item>> PICKED_GEAR = new java.util.HashMap<>();
+
+    @SubscribeEvent
+    public static void pickedDies(LivingDeathEvent event) {
+        LivingEntity e = event.getEntity();
+        if (e.level().isClientSide() || !e.getPersistentData().getBoolean(ItemRules.PICKED)) return;
+        List<Item> gear = new ArrayList<>();
+        for (EquipmentSlot slot : EquipmentSlot.values()) if (!e.getItemBySlot(slot).isEmpty()) gear.add(e.getItemBySlot(slot).getItem());
+        if (PICKED_GEAR.size() > 256) PICKED_GEAR.clear(); // only ever stale entries whose drops were cancelled
+        PICKED_GEAR.put(e.getUUID(), gear);
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOW)
+    public static void pickedDrops(LivingDropsEvent event) {
+        LivingEntity e = event.getEntity();
+        if (!e.getPersistentData().getBoolean(ItemRules.PICKED)) return;
+        List<Item> gear = new ArrayList<>(PICKED_GEAR.getOrDefault(e.getUUID(), List.of()));
+        PICKED_GEAR.remove(e.getUUID());
+        event.getDrops().removeIf(drop -> !gear.remove(drop.getItem().getItem()));
+    }
+
     // --- transmute -----------------------------------------------------------------------------------
 
-    /** A tick later (so a kill's drops are there to turn), items within radius of {@code point}, and the offhand. */
+    /** How old an item on the ground may be and still turn: a kill's drops, not a stash or a dead player's gear. */
+    static final int FRESH_TICKS = 60;
+    /** Marks a dead player's dropped belongings, which never turn. */
+    private static final String KEPT = "RelicforgeKept";
+
+    /**
+     * A tick later (so a kill's drops are there to turn), items within radius of {@code point}, and the offhand.
+     * Only plain stacks turn (no names, enchantments or contents), and on the ground only fresh drops; a stack
+     * that turns into something that stacks less comes out as several stacks.
+     */
     public static void transmute(CastContext ctx, EffectSpec e, Vec3 point) {
         ServerPlayer p = player(ctx);
         if (p == null) return;
@@ -141,17 +185,24 @@ public final class ItemWorks {
             double r = e.num("radius", 3);
             if (r > 0) {
                 for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(point, point).inflate(r))) {
-                    ItemStack turned = turn(level, e, item.getItem());
+                    if (item.getAge() > FRESH_TICKS || item.getPersistentData().getBoolean(KEPT)) continue;
+                    List<ItemStack> turned = turn(level, e, item.getItem());
                     if (turned == null) continue;
-                    item.setItem(turned);
+                    item.setItem(turned.get(0));
+                    for (int i = 1; i < turned.size(); i++) {
+                        ItemEntity more = new ItemEntity(level, item.getX(), item.getY(), item.getZ(), turned.get(i));
+                        more.setDeltaMovement(item.getDeltaMovement());
+                        level.addFreshEntity(more);
+                    }
                     level.sendParticles(ParticleTypes.WAX_ON, item.getX(), item.getY() + 0.3, item.getZ(), 6, 0.15, 0.15, 0.15, 0.4);
                     any = true;
                 }
             }
             if (Boolean.TRUE.equals(e.params().get("hand"))) {
-                ItemStack turned = turn(level, e, p.getOffhandItem());
+                List<ItemStack> turned = turn(level, e, p.getOffhandItem());
                 if (turned != null) {
-                    p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, turned);
+                    p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, turned.get(0));
+                    for (int i = 1; i < turned.size(); i++) hand(p, turned.get(i));
                     any = true;
                 }
             }
@@ -159,10 +210,13 @@ public final class ItemWorks {
         });
     }
 
-    /** What {@code stack} becomes, same count, or null if it doesn't change. Lent and conjured things don't. */
+    /**
+     * What {@code stack} becomes, the same count split into stacks it can hold, or null if it doesn't change.
+     * Only plain stacks turn: anything with NBT (named, enchanted, filled, lent or conjured) stays as it is.
+     */
     @Nullable
-    private static ItemStack turn(ServerLevel level, EffectSpec e, ItemStack stack) {
-        if (stack.isEmpty() || com.jams.relicforge.item.ConjuredItem.isConjured(stack) || lent(stack)) return null;
+    private static List<ItemStack> turn(ServerLevel level, EffectSpec e, ItemStack stack) {
+        if (stack.isEmpty() || stack.hasTag()) return null;
         Item into;
         if (Boolean.TRUE.equals(e.params().get("smelt"))) {
             ItemStack result = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SimpleContainer(stack.copyWithCount(1)), level)
@@ -178,7 +232,9 @@ public final class ItemWorks {
             if (into == null || into == net.minecraft.world.item.Items.AIR) return null;
         }
         if (into == stack.getItem()) return null;
-        return new ItemStack(into, Math.min(stack.getCount(), into.getMaxStackSize()));
+        List<ItemStack> out = new ArrayList<>();
+        for (int left = stack.getCount(); left > 0; left -= into.getMaxStackSize()) out.add(new ItemStack(into, Math.min(left, into.getMaxStackSize())));
+        return out;
     }
 
     // --- enchant -------------------------------------------------------------------------------------
@@ -264,6 +320,31 @@ public final class ItemWorks {
         expire(stack, Long.MAX_VALUE);
     }
 
+    /** {@link #expire} on {@code stack} and on whatever a bundle holds. True if any came off. */
+    private static boolean expireAll(ItemStack stack, long now) {
+        boolean changed = expire(stack, now);
+        if (!(stack.getItem() instanceof net.minecraft.world.item.BundleItem) || !stack.hasTag()) return changed;
+        ListTag items = stack.getTag().getList("Items", Tag.TAG_COMPOUND);
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack inner = ItemStack.of(items.getCompound(i));
+            if (expireAll(inner, now)) {
+                items.set(i, inner.save(new CompoundTag()));
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** Every lent enchantment off {@code stack} and anything packed inside it. */
+    public static void stripAll(ItemStack stack) {
+        expireAll(stack, Long.MAX_VALUE);
+    }
+
+    /** Whether {@code stack} or anything packed inside it holds a lent enchantment. */
+    private static boolean lentAnywhere(ItemStack stack) {
+        return expireAll(stack.copy(), Long.MAX_VALUE);
+    }
+
     // --- repair and give -----------------------------------------------------------------------------
 
     public static void repair(CastContext ctx, EffectSpec e, List<LivingEntity> who) {
@@ -310,7 +391,7 @@ public final class ItemWorks {
         long now = p.level().getGameTime();
         Inventory inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (expire(inv.getItem(i), now) && i == inv.selected) {
+            if (expireAll(inv.getItem(i), now) && i == inv.selected) {
                 RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.4f, 0.6f);
             }
         }
@@ -318,12 +399,35 @@ public final class ItemWorks {
 
     @SubscribeEvent
     public static void tossed(ItemTossEvent event) {
-        strip(event.getEntity().getItem());
+        stripAll(event.getEntity().getItem());
     }
 
     @SubscribeEvent
     public static void dropped(LivingDropsEvent event) {
-        for (ItemEntity e : event.getDrops()) strip(e.getItem());
+        boolean player = event.getEntity() instanceof Player;
+        for (ItemEntity e : event.getDrops()) {
+            stripAll(e.getItem());
+            if (player) e.getPersistentData().putBoolean(KEPT, true); // a dead player's things never transmute
+        }
+    }
+
+    /** Hung in a frame, put on an armour stand or handed to an allay: the lent enchantment stays behind. */
+    @SubscribeEvent
+    public static void handedOver(PlayerInteractEvent.EntityInteractSpecific event) {
+        handOver(event.getEntity(), event.getTarget(), event.getHand());
+    }
+
+    @SubscribeEvent
+    public static void handedOver(PlayerInteractEvent.EntityInteract event) {
+        handOver(event.getEntity(), event.getTarget(), event.getHand());
+    }
+
+    private static void handOver(Player p, net.minecraft.world.entity.Entity target, net.minecraft.world.InteractionHand hand) {
+        if (p.level().isClientSide()) return;
+        if (!(target instanceof net.minecraft.world.entity.decoration.ItemFrame || target instanceof net.minecraft.world.entity.decoration.ArmorStand
+                || target instanceof net.minecraft.world.entity.animal.allay.Allay)) return;
+        ItemStack held = p.getItemInHand(hand);
+        if (lentAnywhere(held)) stripAll(held);
     }
 
     @SubscribeEvent
@@ -331,8 +435,8 @@ public final class ItemWorks {
         for (Slot slot : event.getContainer().slots) {
             if (slot.container instanceof Inventory) continue;
             ItemStack s = slot.getItem();
-            if (lent(s)) {
-                strip(s);
+            if (lentAnywhere(s)) {
+                stripAll(s);
                 slot.setChanged();
             }
         }
@@ -341,7 +445,7 @@ public final class ItemWorks {
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         Container inv = event.getEntity().getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) strip(inv.getItem(i));
+        for (int i = 0; i < inv.getContainerSize(); i++) stripAll(inv.getItem(i));
     }
 
     @SubscribeEvent

@@ -148,7 +148,8 @@ public final class BlockWorks {
                 net.minecraftforge.common.util.BlockSnapshot.create(level.dimension(), level, pos), level.getBlockState(pos.below()), p))) return false;
         // Changing real ground (not just open air or loose plants) asks the world's protections first.
         boolean ground = !here.canBeReplaced() || !here.getFluidState().isEmpty();
-        if (!ground) return true;
+        // A spot already lent was cleared when it was lent, and probing it would give it back early.
+        if (!ground || LentBlocks.get(level).lent(pos)) return true;
         float hardness = here.getDestroySpeed(level, pos);
         if (!here.getFluidState().isEmpty() && here.getFluidState().isSource()) return true; // water and lava have no break event
         return hardness >= 0 && hardness < 50 && !MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, here, p));

@@ -88,7 +88,8 @@ public final class LentBlocks extends SavedData {
             BlockPos pos = BlockPos.of(p);
             if (!level.isLoaded(pos)) continue; // it goes back when its chunk is next loaded
             Entry e = data.entries.get(p);
-            if (level.getBlockState(pos) == e.lent) data.giveBack(level, pos, e, true);
+            // The same block, even if it has since changed shape (a pane joining its neighbours, snow on grass).
+            if (level.getBlockState(pos).is(e.lent.getBlock())) data.giveBack(level, pos, e, true);
             else {
                 data.entries.remove(p); // something else is there now: the lent block is already gone
                 data.setDirty();
@@ -144,7 +145,7 @@ public final class LentBlocks extends SavedData {
         if (data.entries.isEmpty()) return;
         BlockPos pos = item.blockPosition();
         Entry e = data.entries.get(pos.asLong());
-        if (e == null || level.getBlockState(pos) == e.lent) return;
+        if (e == null || level.getBlockState(pos).is(e.lent.getBlock())) return;
         if (!item.getItem().is(e.lent.getBlock().asItem())) return;
         event.setCanceled(true);
         data.giveBack(level, pos, e, false);

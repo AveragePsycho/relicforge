@@ -58,7 +58,9 @@ import java.util.UUID;
  * {@link Primitives#MAX_SUMMONS}; a new one sends the oldest away. Who owns which summon is kept in memory,
  * but each summon also carries a {@value #TAG} tag (owner, until), so one met after a restart (or a chunk
  * reloading it once its caster is gone or its time is up) is known and fades on sight.
- * Anything that isn't a creature (lightning, a falling anvil) simply arrives.
+ * Anything that isn't a creature (lightning, a fireball) simply arrives, and is gone after a restart or a
+ * chunk reload; things that would leave real items behind (boats, minecarts, armour stands, falling
+ * blocks) are never summoned.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Summons {
@@ -66,6 +68,8 @@ public final class Summons {
 
     /** Marks a summon on the entity itself, so one met after a restart is known and sent away. */
     static final String TAG = "RelicforgeSummon";
+    /** Marks a summoned thing that isn't a creature (it fades on its own clock, kept in memory only). */
+    static final String THING = "RelicforgeSummonedThing";
     static final int MAX_COUNT = 6, MAX_SECONDS = 300;
     /** How far summons spread out round the point, and how far they stray before closing back in. */
     static final double SPREAD = 1.6, LEASH = 14, FAR = 28;
@@ -100,7 +104,7 @@ public final class Summons {
             if (WARNED.add(id)) RelicForge.LOGGER.warn("Unknown entity {} in a relic's summon", id);
             return;
         }
-        // Never a player, a boss, or anything the world wouldn't let a spawn egg make.
+        // Never a player, a boss, anything the world wouldn't let a spawn egg make, or a thing that breaks into items.
         if (type == EntityType.PLAYER || type.is(Tags.EntityTypes.BOSSES) || !type.canSummon()) {
             if (WARNED.add(id)) RelicForge.LOGGER.warn("Relics can't summon {}", id);
             return;
@@ -116,6 +120,10 @@ public final class Summons {
                     : centre.add(Math.cos(a) * SPREAD, 0, Math.sin(a) * SPREAD);
             Entity made = type.create(level);
             if (made == null) return;
+            if (dropsItself(made)) {
+                if (WARNED.add(id)) RelicForge.LOGGER.warn("Relics can't summon {} (it would leave real items behind)", id);
+                return;
+            }
             Vec3 stand = standing(level, made, at);
             made.moveTo(stand.x, stand.y, stand.z, caster.getYRot() + (float) Math.toDegrees(a), 0);
             if (made instanceof LightningBolt bolt) {
@@ -125,12 +133,26 @@ public final class Summons {
             }
             if (!level.addFreshEntity(made)) continue;
             if (made instanceof LivingEntity living) bind(ctx, living, life, taunt);
-            else RelicScheduler.later(life, () -> {
-                if (!made.isRemoved() && !(made instanceof LightningBolt)) made.discard();
-            });
+            else if (!(made instanceof LightningBolt)) {
+                made.getPersistentData().putBoolean(THING, true); // never comes back from a save
+                RelicScheduler.later(life, () -> {
+                    if (!made.isRemoved()) made.discard();
+                });
+            }
             Visuals.summon(level, ctx.genome(), stand.add(0, made.getBbHeight() / 2, 0), true);
         }
         RelicSounds.play(level, centre.x, centre.y, centre.z, SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.PLAYERS, 0.7f, 1.2f);
+    }
+
+    /**
+     * Whether {@code e} is a thing that leaves real items behind when broken or landing (boats, minecarts,
+     * armour stands, falling blocks, frames, items and experience themselves): a summon of one would be a dupe.
+     */
+    private static boolean dropsItself(Entity e) {
+        return e instanceof net.minecraft.world.entity.vehicle.Boat || e instanceof net.minecraft.world.entity.vehicle.AbstractMinecart
+                || e instanceof net.minecraft.world.entity.decoration.ArmorStand || e instanceof net.minecraft.world.entity.decoration.HangingEntity
+                || e instanceof net.minecraft.world.entity.item.FallingBlockEntity || e instanceof net.minecraft.world.entity.item.ItemEntity
+                || e instanceof net.minecraft.world.entity.ExperienceOrb;
     }
 
     /** Where a creature can stand near {@code at}: the ground under it, or {@code at} itself if it flies or swims there. */
@@ -158,6 +180,7 @@ public final class Summons {
         }
         if (summon instanceof Mob mob) {
             mob.setPersistenceRequired(); // it leaves on its own clock, not the despawner's
+            mob.setCanPickUpLoot(false); // whatever it picked up would vanish with it
             obey(mob, owner);
             if (taunt) {
                 for (Mob foe : ctx.level().getEntitiesOfClass(Mob.class, summon.getBoundingBox().inflate(TAUNT_RANGE),
@@ -316,7 +339,12 @@ public final class Summons {
     /** A summon coming back into the world: still owned, it gets its orders back; otherwise it fades. */
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof LivingEntity e)) return;
+        if (event.getLevel().isClientSide()) return;
+        if (event.loadedFromDisk() && event.getEntity().getPersistentData().getBoolean(THING)) {
+            event.setCanceled(true); // its clock lived in memory only
+            return;
+        }
+        if (!(event.getEntity() instanceof LivingEntity e)) return;
         if (!e.getPersistentData().contains(TAG)) return;
         Summon s = SUMMONS.get(e.getUUID());
         if (s == null || !(event.getLevel() instanceof ServerLevel level) || level.getGameTime() >= s.until) {
@@ -356,7 +384,10 @@ public final class Summons {
         if (e.level().isClientSide()) return;
         forgetSummon(e.getUUID());
         Deque<UUID> mine = BY_OWNER.remove(e.getUUID());
-        if (mine != null && e.level() instanceof ServerLevel level) dismiss(level, mine);
+        if (mine == null || e.getServer() == null) return;
+        // Forgotten as well as sent away, so ones in unloaded chunks fade when they load instead of coming back uncounted.
+        for (ServerLevel level : e.getServer().getAllLevels()) dismiss(level, mine);
+        mine.forEach(SUMMONS::remove);
     }
 
     @SubscribeEvent
