@@ -188,7 +188,7 @@ public final class BoonVfx {
      */
     private static void trigger(Fx f, Vec3 feet, int triggerIndex, com.jams.relicforge.core.visual.ProcTheme theme) {
         Vec3 chest = feet.add(0, 1.1, 0);
-        // rf255: a trigger with conditions of its own (nocturnal, a big landing...) adds their look over the flash.
+        // rf256: a trigger with conditions of its own (nocturnal, a big landing...) adds their look over the flash.
         if (theme != com.jams.relicforge.core.visual.ProcTheme.NONE) PowerCueVfx.proc(f, theme, chest, chest.add(0, 0, -1), 0.9f, true);
         WorldFx.flash(chest, 0.9f + 0.2f * f.grandeur(), f.highlight(), 6);
         WorldFx.shockwave(feet.add(0, 0.05, 0), 1.6f, f.primary(), 9);

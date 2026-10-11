@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The look of a rule going off (rf255): a smiting hit flashes holy, an ambush is a cut out of shadow, a nocturne
+ * The look of a rule going off (rf256): a smiting hit flashes holy, an ambush is a cut out of shadow, a nocturne
  * cast glows like the moon. It is read from the rule itself, its conditions first and then what it does, so a
  * datapack's rule gets a fitting flash with no Java: a rule asking for undead targets is holy, one asking for the
  * Nether is infernal, one that ignites burns. NONE is the generic proc.

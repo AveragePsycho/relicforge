@@ -26,7 +26,7 @@ public final class Visuals {
                 packet);
     }
 
-    /** The same, for something that kept only the relic's look (rf255, RelicLook). */
+    /** The same, for something that kept only the relic's look (rf256, RelicLook). */
     public static void send(ServerLevel level, Kind kind, long seed, int rarity, String delivery, java.util.List<String> elements,
                             Vec3 a, Vec3 b, float radius, float strength) {
         VfxPacket packet = new VfxPacket(kind, seed, rarity, delivery, elements, a, b, radius, strength);
@@ -43,7 +43,7 @@ public final class Visuals {
                 packet);
     }
 
-    // --- the newer powers' moments (rf255, core.visual.PowerCue; drawn by client.vfx.PowerCueVfx) ----------------
+    // --- the newer powers' moments (rf256, core.visual.PowerCue; drawn by client.vfx.PowerCueVfx) ----------------
 
     /** Cues that repeat while something lasts: only seen up close. */
     private static final java.util.Set<PowerCue> IDLE = java.util.EnumSet.of(PowerCue.SUMMON_BOUND, PowerCue.VENTING, PowerCue.AIM_HELD,
@@ -341,7 +341,7 @@ public final class Visuals {
     }
 
     /**
-     * What a trigger's flash carries besides its happening (rf255): b.x is the look of its conditions or its kind
+     * What a trigger's flash carries besides its happening (rf256): b.x is the look of its conditions or its kind
      * (core.visual.ProcTheme; a nocturnal trigger glows like the moon, a cratering one breaks the ground).
      */
     public static Vec3 triggerTheme(com.jams.relicforge.core.role.Triggers.Spec t) {

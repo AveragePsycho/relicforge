@@ -4372,7 +4372,7 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
-## rf255: cues and VFX at the bar (player-side package 3)
+## rf256: cues and VFX at the bar (player-side package 3)
 
 Package 3 of relic-powers/player-side-plan.md. Not playtested; cues not previewed offline.
 - One cue system for the powers the gaps added: `core.visual.PowerCue` (35 cues), sent with

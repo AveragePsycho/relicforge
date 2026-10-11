@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a relic looks like, kept apart from the relic (rf255): enough for {@link Visuals} to draw a moment in its
+ * What a relic looks like, kept apart from the relic (rf256): enough for {@link Visuals} to draw a moment in its
  * colours long after the cast, by things that outlive it (a summon fading, a decoy breaking, undying spent after a
  * relog).
  */

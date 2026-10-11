@@ -217,7 +217,7 @@ public final class Summons {
         if (!Allies.foe(by, victim) || serves(victim, by)) event.setCanceled(true);
     }
 
-    /** Fades a summon out (rf255): it comes apart into soul-light in the relic's colours, no body left behind. */
+    /** Fades a summon out (rf256): it comes apart into soul-light in the relic's colours, no body left behind. */
     static void fade(LivingEntity e) {
         if (e.isRemoved()) return;
         if (e.level() instanceof ServerLevel level) {
@@ -350,7 +350,7 @@ public final class Summons {
                     fade(e);
                     gone.add(s.getKey());
                 } else {
-                    // rf255: its binding shows (soul-fire at its feet, a thread to its owner) and it flickers as its time runs out.
+                    // rf256: its binding shows (soul-fire at its feet, a thread to its owner) and it flickers as its time runs out.
                     Visuals.cue(level, s.getValue().look, PowerCue.SUMMON_BOUND, e.position(), owner.getBoundingBox().getCenter(),
                             e.getBbHeight(), (int) Math.min(100, s.getValue().until - now));
                 }

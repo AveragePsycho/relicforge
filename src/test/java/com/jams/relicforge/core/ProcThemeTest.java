@@ -16,7 +16,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The look a rule goes off in, read from the rule (rf255), and the cues' wire format. */
+/** The look a rule goes off in, read from the rule (rf256), and the cues' wire format. */
 class ProcThemeTest {
     private final AxisPool pool = DefaultAxisPool.create();
 

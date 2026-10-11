@@ -98,7 +98,7 @@ public final class Mending {
                 m.next = level.getGameTime() + 20;
                 if (who.getHealth() < who.getMaxHealth()) {
                     VariantHealth.heal(who, m.perSecond);
-                    // rf255: each pulse knits in as the cast did (heal chips), in the colours of the relic that gave it.
+                    // rf256: each pulse knits in as the cast did (heal chips), in the colours of the relic that gave it.
                     Visuals.send(level, VfxPacket.Kind.HEAL, m.look.seed(), m.look.rarity(), m.look.delivery(), m.look.elements(),
                             who.position(), who.position(), who.getBbWidth(), who.getBbHeight());
                 }
@@ -119,7 +119,7 @@ public final class Mending {
         mine.values().removeIf(m -> m.interrupt);
         LivingEntity e = event.getEntity();
         if (e.level() instanceof ServerLevel level) {
-            // rf255: its healing threads snap, with a sound of their own (PowerCueVfx).
+            // rf256: its healing threads snap, with a sound of their own (PowerCueVfx).
             Visuals.cue(level, broken.look, PowerCue.MEND_BREAK, e.getBoundingBox().getCenter(), e.position(), e.getBbWidth(), 0);
         }
         if (mine.isEmpty()) MENDS.remove(e.getUUID());
@@ -134,7 +134,7 @@ public final class Mending {
         CompoundTag tag = new CompoundTag();
         tag.putLong("until", ctx.level().getGameTime() + Math.max(20, ticks));
         tag.putDouble("health", health);
-        tag.put("look", RelicLook.of(ctx.genome()).save()); // rf255: the save is drawn in the relic's colours
+        tag.put("look", RelicLook.of(ctx.genome()).save()); // rf256: the save is drawn in the relic's colours
         who.getPersistentData().put(UNDYING, tag);
         Visuals.cue(ctx, PowerCue.UNDYING_ARM, who.position(), who.position(), who.getBbHeight(), 0);
     }
@@ -153,7 +153,7 @@ public final class Mending {
         e.invulnerableTime = MendRules.UNDYING_GRACE;
         e.clearFire();
         if (e.level() instanceof ServerLevel level) {
-            // rf255: the totem's own moment (its sound, its particles and, for a player, the token rising on screen),
+            // rf256: the totem's own moment (its sound, its particles and, for a player, the token rising on screen),
             // then the relic's light thrown off round it.
             level.broadcastEntityEvent(e, (byte) 35);
             RelicLook look = tag.contains("look") ? RelicLook.load(tag.getCompound("look")) : new RelicLook(0, 0, "", java.util.List.of());

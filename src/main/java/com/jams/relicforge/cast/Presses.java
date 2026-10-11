@@ -113,7 +113,7 @@ public final class Presses {
         Vec3 at = hit.getLocation();
         MARKS.put(key(p, slot), new Mark(genome.seed(), at, now(p) + Math.round(aim.num("window", 5) * 20)));
         CastContext ctx = CastContext.of(p, genome, profile, 1.0, false, 0);
-        // rf255: a reticle locks onto the ground, with a light standing up from it and a sound of its own.
+        // rf256: a reticle locks onto the ground, with a light standing up from it and a sound of its own.
         Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.AIM_MARK, at, at, (float) Math.max(2, profile.radius()), 0);
         p.displayClientMessage(Component.translatable("message.relicforge.aim.marked", genome.name()).withStyle(ChatFormatting.GOLD), true);
     }
@@ -145,7 +145,7 @@ public final class Presses {
                 continue;
             }
             if ((now - m.until()) % 10 == 0) {
-                // rf255: the reticle turns and closes in as the window runs out, ticking at the end.
+                // rf256: the reticle turns and closes in as the window runs out, ticking at the end.
                 Visuals.cue(CastContext.of(p, genome, profile, 1.0, false, 0), com.jams.relicforge.core.visual.PowerCue.AIM_HELD, m.at(), m.at(),
                         (float) Math.max(2, profile.radius()), (int) Math.min(100, m.until() - now));
             }
