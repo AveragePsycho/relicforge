@@ -299,7 +299,8 @@ public record ProjectileSpec(
      * What one axis entry does to a shot: values it sets, adds, multiplies, and adds per rank above Common. Read from
      * and written to the entry's {@code "projectile"} JSON object.
      */
-    public record Tweak(Map<String, Object> set, Map<String, Double> add, Map<String, Double> times, Map<String, Double> perTier) {
+    public record Tweak(Map<String, Object> set, Map<String, Double> add, Map<String, Double> times, Map<String, Double> perTier,
+                        List<String> malformed) {
         public static final Tweak NONE = new Tweak(Map.of(), Map.of(), Map.of(), Map.of());
 
         public Tweak {
@@ -307,6 +308,12 @@ public record ProjectileSpec(
             add = Collections.unmodifiableMap(new LinkedHashMap<>(add == null ? Map.of() : add));
             times = Collections.unmodifiableMap(new LinkedHashMap<>(times == null ? Map.of() : times));
             perTier = Collections.unmodifiableMap(new LinkedHashMap<>(perTier == null ? Map.of() : perTier));
+            malformed = List.copyOf(malformed == null ? List.of() : malformed);
+        }
+
+        /** A tweak read cleanly (everything but {@link #read}). */
+        public Tweak(Map<String, Object> set, Map<String, Double> add, Map<String, Double> times, Map<String, Double> perTier) {
+            this(set, add, times, perTier, List.of());
         }
 
         /** Values a delivery or form sets outright, as key-value pairs. */
@@ -368,31 +375,52 @@ public record ProjectileSpec(
 
         // --- JSON ---
 
-        /** Reads a {@code "projectile"} object; anything else (absent, malformed) is {@link #NONE}. */
+        /**
+         * Reads a {@code "projectile"} object; anything else (absent, malformed) is {@link #NONE}. A value of the wrong
+         * kind ({@code "pierce": "2"}, {@code "returns": "yes"}, a growing number) is kept in {@link #malformed} for
+         * the load check to refuse, rather than dropped (rf246).
+         */
         @SuppressWarnings("unchecked")
         public static Tweak read(Object v) {
             if (!(v instanceof Map<?, ?> raw)) return NONE;
             Map<String, Object> j = (Map<String, Object>) raw;
             Map<String, Object> set = new LinkedHashMap<>();
+            List<String> malformed = new ArrayList<>();
             for (Map.Entry<String, Object> e : j.entrySet()) {
-                switch (e.getKey()) {
+                String k = e.getKey();
+                Object val = e.getValue();
+                switch (k) {
                     case "add", "times", "per_tier" -> { }
+                    case "look" -> {
+                        if (val instanceof String) set.put(k, val);
+                        else malformed.add("\"look\" is a look's name, like \"spear\"");
+                    }
+                    case "returns" -> {
+                        if (val instanceof Boolean) set.put(k, val);
+                        else malformed.add("\"returns\" is true or false");
+                    }
                     default -> {
-                        if (e.getValue() instanceof Number || e.getValue() instanceof String || e.getValue() instanceof Boolean) {
-                            set.put(e.getKey(), e.getValue());
-                        }
+                        if (val instanceof Number) set.put(k, val);
+                        else if (LIMITS.containsKey(k)) malformed.add("\"" + k + "\" is a plain number (a shot's numbers don't grow; per_tier does that)");
+                        else set.put(k, val); // an unknown field: unknownFields() names it
                     }
                 }
             }
-            return new Tweak(set, numbers(j.get("add")), numbers(j.get("times")), numbers(j.get("per_tier")));
+            return new Tweak(set, numbers(j.get("add"), "add", malformed), numbers(j.get("times"), "times", malformed),
+                    numbers(j.get("per_tier"), "per_tier", malformed), malformed);
         }
 
-        private static Map<String, Double> numbers(Object v) {
+        private static Map<String, Double> numbers(Object v, String block, List<String> malformed) {
             Map<String, Double> out = new LinkedHashMap<>();
-            if (v instanceof Map<?, ?> m) {
-                for (Map.Entry<?, ?> e : m.entrySet()) {
-                    if (e.getKey() instanceof String k && e.getValue() instanceof Number n) out.put(k, n.doubleValue());
-                }
+            if (v == null) return out;
+            if (!(v instanceof Map<?, ?> m)) {
+                malformed.add("\"" + block + "\" is fields and numbers: {\"speed\": 0.5}");
+                return out;
+            }
+            for (Map.Entry<?, ?> e : m.entrySet()) {
+                String k = String.valueOf(e.getKey());
+                if (e.getValue() instanceof Number n) out.put(k, n.doubleValue());
+                else malformed.add("\"" + block + "." + k + "\" needs a plain number");
             }
             return out;
         }

@@ -232,7 +232,7 @@ public final class PowerExplainer {
         }
         String allies = num(Primitives.ALLY_RADIUS);
         for (EffectSpec raw : entry.effects()) {
-            EffectSpec e = com.jams.relicforge.core.role.DataBoons.scaled(raw, magnitude);
+            EffectSpec e = com.jams.relicforge.core.compose.Scaling.resolve(com.jams.relicforge.core.role.DataBoons.scaled(raw, magnitude), scale(g));
             boolean all = e.target().equals("allies");
             String who = all ? ".allies" : ".self";
             Key k = switch (e.type()) {

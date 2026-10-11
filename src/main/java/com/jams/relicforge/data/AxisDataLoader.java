@@ -70,6 +70,18 @@ public final class AxisDataLoader extends SimplePreparableReloadListener<List<Po
         if (applyFiles(files, "datapacks")) current = List.copyOf(files);
     }
 
+    /** The game's registries, for the ids relic data names (rf246): an unknown item or creature is refused at load. */
+    private static final com.jams.relicforge.core.data.KnownIds REGISTRIES = (kind, id) -> {
+        net.minecraft.resources.ResourceLocation rl = net.minecraft.resources.ResourceLocation.tryParse(id);
+        if (rl == null) return false;
+        return switch (kind) {
+            case ITEM -> net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(rl);
+            case BLOCK -> net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(rl);
+            case ENTITY -> net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.containsKey(rl);
+            case ENCHANTMENT -> net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.containsKey(rl);
+        };
+    };
+
     /** Builds and installs the pool; keeps the old one if the new one can't roll a relic. Shared with the client. */
     public static boolean applyFiles(List<PoolLoader.RawFile> files, String from) {
         // The Facsimile's parts ride along in the same files (relicforge/facsimile/...).
@@ -90,7 +102,7 @@ public final class AxisDataLoader extends SimplePreparableReloadListener<List<Po
         } else {
             RelicForge.LOGGER.error("Artifact data from {} has no bases or materials; keeping the previous set", from);
         }
-        PoolLoader.Result result = PoolLoader.load(files);
+        PoolLoader.Result result = PoolLoader.load(files, REGISTRIES);
         for (String error : result.errors()) RelicForge.LOGGER.error("Relic data error: {}", error);
         if (result.pool().entries(AxisType.DELIVERY).isEmpty() || result.pool().entries(AxisType.PAYLOAD).isEmpty()
                 || result.pool().entries(AxisType.ELEMENT).isEmpty()) {

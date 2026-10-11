@@ -81,14 +81,24 @@ public final class ResourceRules {
     /** The resources (by id) a relic's entries name in their effects, rules and conditions, in order. */
     public static Set<String> uses(RelicGenome g, AxisPool pool) {
         Set<String> out = new LinkedHashSet<>();
-        for (AxisEntry e : entries(g, pool)) {
-            collect(e.effects(), out);
-            for (MotifRule r : e.rules()) {
-                collect(r.actions(), out);
-                conditionResources(r.conditions(), out);
-            }
-        }
+        for (AxisEntry e : entries(g, pool)) named(e, out);
         return out;
+    }
+
+    /** The resources {@code e} names in its effects, its rules and their conditions, and its trigger's "if". */
+    public static Set<String> named(AxisEntry e) {
+        Set<String> out = new LinkedHashSet<>();
+        named(e, out);
+        return out;
+    }
+
+    private static void named(AxisEntry e, Set<String> out) {
+        collect(e.effects(), out);
+        for (MotifRule r : e.rules()) {
+            collect(r.actions(), out);
+            conditionResources(r.conditions(), out);
+        }
+        conditionResources(e.trigger().conditions(), out); // rf246: a trigger can ask resource_above too
     }
 
     /** A relic's own spend effects (its payloads'), in order. */
@@ -144,6 +154,37 @@ public final class ResourceRules {
             if (g.getValue() <= 0 || g.getValue() > s.max()) return "a resource's gain on " + g.getKey() + " is above 0 and at most its max";
         }
         return null;
+    }
+
+    /**
+     * Why {@code e} can't be used with the resources the pool has, or null (rf246): every resource it names must be
+     * an entry in the resource folder (a misspelt one would make the relic free), and a spend must fit in the
+     * resource's max at every rarity and level (more could never be paid).
+     */
+    public static String poolProblem(AxisEntry e, Map<String, ResourceSpec> resources) {
+        for (String id : named(e)) {
+            if (!resources.containsKey(id)) {
+                return "no resource entry has the id \"" + id + "\"" + (resources.isEmpty() ? "" : " (resources: " + new java.util.TreeSet<>(resources.keySet()) + ")");
+            }
+        }
+        List<EffectSpec> spends = new ArrayList<>();
+        for (EffectSpec raw : e.effects()) if (raw.type().equals(SPEND)) spends.add(raw);
+        for (EffectSpec raw : spends) {
+            ResourceSpec spec = resources.get(raw.str("resource", ""));
+            for (com.jams.relicforge.core.compose.Scaling.Scale at : com.jams.relicforge.core.compose.Scaling.EXTREMES) {
+                double amount = com.jams.relicforge.core.compose.Scaling.resolve(raw, at).num("amount", 1);
+                if (amount > spec.max() + 1e-9) {
+                    return "spend takes " + fmt(amount) + " " + raw.str("resource", "") + ", more than its max of " + fmt(spec.max())
+                            + (com.jams.relicforge.core.compose.Scaling.any(raw) ? " (at tier " + at.tier() + ", level " + at.level() + ")" : "")
+                            + ", so it could never be paid";
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String fmt(double v) {
+        return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v);
     }
 
     /** Why a spend or gain effect can't be used, or null. {@code top} is whether it's a payload's own effect. */

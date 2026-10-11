@@ -179,6 +179,10 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, L
                     + BUILT_IN.values();
         }
         if (!s.unknown().isEmpty()) return "unknown form \"settings\" field(s) " + s.unknown() + " (fields: " + FIELDS + ")";
+        // rf246: a built-in form keeps its own item and look, so "like" on one would be explained but never seen.
+        if (builtIn && !s.like().isEmpty() && !s.like().equals(e.id())) {
+            return "a built-in form keeps its own look; leave out \"like\", or give the new form an id of its own";
+        }
         String look = s.like().isEmpty() ? e.id() : s.like();
         String kind = kindOf(look);
         if (kind.isEmpty()) {
