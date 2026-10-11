@@ -3,7 +3,7 @@
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["exotic", "mobility", "sneak_move"],
-  "excludes": ["channel", "sneak_bound", "toggle"],
+  "excludes": ["channel", "role:reactive", "self_only", "sneak_bound", "toggle"],
   "effects": [
     {"type": "mob_effect", "effect": "minecraft:blindness", "seconds": 2, "amplifier": 0, "input": "tap"},
     {"type": "teleport", "to": "behind", "input": "sneak"}

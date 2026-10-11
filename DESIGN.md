@@ -2650,6 +2650,18 @@ the Sovereign falls the Hold collapses and you climb out. Holds dig new floors a
 floors left alone for two days regrow with new rooms.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
+## Valid rolls (rf259)
+
+A relic only rolls what can work where it lands:
+- Relic-bearing mobs never carry anything only a player can use: sky, item, shape, taming, sense and illusion powers,
+  raising the fallen, aimed powers, moves that need a hold, a sneak-cast or a kit, or Rage, Heat, Souls and Charges.
+  Their healing and buffing relics are cast on themselves and their allies.
+- Reactive relics never roll moves that need a particular press, or powers that spend or build those resources.
+- Powers that only act on what they hit never roll on powers that only touch their caster; homing only rolls on real shots.
+- A modifier never stacks with its twin (featherweight and reduced cost, overcharged and costly, broadened and widened).
+- Sky powers are Rare sneak moves. A conjured give refills what you carry (a quiver tops you up to 8 arrows), at most every
+  20 s; Midas-style transmutes turn at most 12 items a minute. Pulsing relics pulse only with a foe near.
+
 ## Open questions and known gaps
 
 - Stats, player level, artifacts and the forge workshop: built (rf33 to rf37); step 5 (polish) continues.

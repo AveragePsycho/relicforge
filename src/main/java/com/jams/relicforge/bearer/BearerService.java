@@ -32,7 +32,6 @@ import net.minecraftforge.network.PacketDistributor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * How a relic-bearing mob casts. The casting AI goal ({@link CastRelicGoal}) picks a relic with
@@ -47,7 +46,6 @@ public final class BearerService {
     private static final int TOGGLE_PULSE = 20;
     private static final int ORBIT_PULSE = 10;
     private static final double FIGHT_RANGE = 32;
-    private static final Set<String> SUPPORT = Set.of("heal", "barrier", "ward", "haste", "invisibility", "phase", "cleanse", "rally", "bolster", "invigorate");
 
     // --- choosing -------------------------------------------------------------------------------
 
@@ -69,6 +67,9 @@ public final class BearerService {
         // Reactive and passive relics (phase 3): only the boons a creature can use, and nothing
         // that needs hands it doesn't have.
         if (!BearerRules.rolesSuitMob(g, com.jams.relicforge.RelicContent.pool())) return false;
+        // rf259: nothing a mob can't work (the sky, items, shapes, illusions, revive), press (kits, holds, sneak moves,
+        // aim) or pay for (rage, heat, souls, charges).
+        if (BearerRules.forPlayers(g, com.jams.relicforge.RelicContent.pool())) return false;
         // A Sunken Facsimile (or anything else that lives in the water) never rolls water walking.
         if (mob instanceof com.jams.relicforge.entity.Facsimile f && f.traits().aquatic() && BearerRules.wrongForSwimmer(g)) return false;
         if (mob instanceof net.minecraft.world.entity.animal.WaterAnimal && BearerRules.wrongForSwimmer(g)) return false;
@@ -191,7 +192,7 @@ public final class BearerService {
         boolean ready = !blocked && b.cooldown(slot) == 0 && affordable(mob, b, g, p);
         boolean on = b.toggled == slot || b.channeling == slot;
         boolean supportive = reach == BearerRules.Reach.SELF
-                || (!g.payloads().isEmpty() && g.payloads().stream().allMatch(SUPPORT::contains));
+                || BearerRules.supportive(g.payloads(), com.jams.relicforge.RelicContent.pool());
         return new BearerRules.Option(slot, reach, range, ready, p.mode() == CastMode.TOGGLE, on, supportive);
     }
 

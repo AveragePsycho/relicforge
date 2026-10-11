@@ -2,6 +2,6 @@
   "order": 63,
   "weight": 3,
   "min_rarity": "fabled",
-  "provides": ["area", "construct", "projectile", "rite:siege_engine", "rite_cast", "set_piece"],
+  "provides": ["area", "construct", "projectile", "rite:siege_engine", "rite_cast", "set_piece", "steerable"],
   "words": ["Siege", "Engine", "Battery"]
 }

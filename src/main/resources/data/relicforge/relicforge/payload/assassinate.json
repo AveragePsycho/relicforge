@@ -3,7 +3,7 @@
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["damage", "finisher", "mobility", "sneak_move"],
-  "excludes": ["channel", "sneak_bound", "toggle"],
+  "excludes": ["channel", "role:reactive", "sneak_bound", "toggle"],
   "effects": [
     {"type": "teleport", "to": "behind", "input": "sneak"},
     {

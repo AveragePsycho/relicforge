@@ -3,7 +3,7 @@
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["damage", "finisher"],
-  "excludes": ["channel", "toggle"],
+  "excludes": ["channel", "role:reactive", "self_only", "toggle"],
   "effects": [
     {"type": "burst", "radius": 1.5, "share": 0.35, "step": 1},
     {"type": "burst", "radius": 1.5, "share": 0.45, "step": 2},

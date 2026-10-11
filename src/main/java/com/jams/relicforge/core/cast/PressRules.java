@@ -83,7 +83,8 @@ public final class PressRules {
      * rf251: tags that keep a payload's moves from rolling where they could never be pressed. A payload with a sneak
      * move (or an aim, which sneak-cast lets go) provides {@link #SNEAK_MOVE_TAG}, which the sneak-cast secondary
      * excludes; it won't join a delivery that always takes sneak-cast itself ({@link #SNEAK_BOUND_TAG}); and any
-     * gated or aimed payload stays off toggles and channels, whose pulses are plain taps.
+     * gated or aimed payload stays off toggles and channels, whose pulses are plain taps, and (rf259) off reactive
+     * relics, which fire by themselves as a plain tap on the first step.
      */
     public static final String SNEAK_MOVE_TAG = "sneak_move", SNEAK_BOUND_TAG = "sneak_bound";
 
@@ -119,13 +120,19 @@ public final class PressRules {
         return holds(effects) && HOLD.equals(press.input());
     }
 
-    public static Set<String> excludes(List<EffectSpec> effects, Set<String> excludes) {
+    /** Whether a payload's effects need more than a plain tap to all go off: an aim, a kit step, or a hold or sneak move. */
+    public static boolean pressed(List<EffectSpec> effects) {
         boolean pressed = aim(effects) != null;
         for (EffectSpec e : effects) pressed |= gated(e) && !TAP.equals(e.params().get("input")) || e.params().containsKey("step");
-        if (!pressed) return excludes;
+        return pressed;
+    }
+
+    public static Set<String> excludes(List<EffectSpec> effects, Set<String> excludes) {
+        if (!pressed(effects)) return excludes;
         Set<String> out = new java.util.LinkedHashSet<>(excludes);
         out.add("toggle");
         out.add("channel");
+        out.add(com.jams.relicforge.core.role.Roles.tag(com.jams.relicforge.core.role.Roles.REACTIVE));
         if (sneaks(effects) || aim(effects) != null) out.add(SNEAK_BOUND_TAG);
         return out;
     }

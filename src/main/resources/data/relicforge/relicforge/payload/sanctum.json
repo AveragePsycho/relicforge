@@ -3,7 +3,7 @@
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["heal", "sneak_move", "support"],
-  "excludes": ["channel", "sneak_bound", "toggle"],
+  "excludes": ["channel", "role:reactive", "sneak_bound", "toggle"],
   "effects": [
     {"type": "aim", "range": 32, "window": 8},
     {

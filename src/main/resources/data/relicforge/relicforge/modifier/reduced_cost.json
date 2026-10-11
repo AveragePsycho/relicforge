@@ -1,6 +1,6 @@
 {
   "order": 324,
   "weight": 7,
-  "provides": ["cost_down"],
-  "excludes": ["cost_up"]
+  "provides": ["boon_modifier", "cost_down", "twin:cheaper"],
+  "excludes": ["cost_up", "twin:cheaper"]
 }

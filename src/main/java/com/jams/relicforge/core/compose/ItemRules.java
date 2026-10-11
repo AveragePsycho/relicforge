@@ -62,6 +62,51 @@ public final class ItemRules {
         return null;
     }
 
+    // --- rf259: no farms --------------------------------------------------------------------------
+
+    /** How long a player waits before the same give works again (a quiver refills, it doesn't spill arrows). */
+    public static final double GIVE_GAP_SECONDS = 20;
+    /** How many items one player's transmutes into other items (gold from a kill) may turn in a window; smelting is free. */
+    public static final int TRANSMUTE_BUDGET = 12;
+    public static final double TRANSMUTE_WINDOW_SECONDS = 60;
+
+    /**
+     * How many a give hands over to someone carrying {@code have}: by default ("top_up", true) only what tops them up to
+     * {@code count}, so it refills rather than piles up; with "top_up": false the whole count.
+     */
+    public static int toGive(EffectSpec e, int have) {
+        int count = Math.max(1, Math.min(MAX_GIVE, e.integer("count", 1)));
+        return Boolean.FALSE.equals(e.params().get("top_up")) ? count : Math.max(0, count - Math.max(0, have));
+    }
+
+    /** Whether a give was last answered {@code since} ticks ago, too recently to answer again (any negative is a fresh world). */
+    public static boolean giveCooling(long since) {
+        return since >= 0 && since < GIVE_GAP_SECONDS * 20;
+    }
+
+    /** A running allowance, refilled when its window lapses: how many items a player's transmutes may still turn. */
+    public static final class Budget {
+        private long start = Long.MIN_VALUE;
+        private int used;
+
+        /** Takes up to {@code want} at game time {@code now}, returning how many it may have. */
+        public int take(long now, int want) {
+            long window = (long) (TRANSMUTE_WINDOW_SECONDS * 20);
+            if (start == Long.MIN_VALUE || now < start || now - start >= window) {
+                start = now;
+                used = 0;
+            }
+            int n = Math.max(0, Math.min(want, TRANSMUTE_BUDGET - used));
+            used += n;
+            return n;
+        }
+
+        /** Hands back {@code n} taken for something that didn't turn after all. */
+        public void give(int n) {
+            used = Math.max(0, used - Math.max(0, n));
+        }
+    }
+
     /** "stone" as "minecraft:stone". */
     public static String full(String id) {
         return id.contains(":") ? id : "minecraft:" + id;
@@ -124,6 +169,8 @@ public final class ItemRules {
                 if (id.isEmpty() || id.startsWith("#") || !ID.matcher(id).matches()) return "give needs an \"item\" id";
                 int count = e.integer("count", 1);
                 if (count < 1 || count > MAX_GIVE) return "give conjures 1 to " + MAX_GIVE + " items";
+                Object top = e.params().get("top_up");
+                if (top != null && !(top instanceof Boolean)) return "give's \"top_up\" is true or false";
             }
             default -> {}
         }

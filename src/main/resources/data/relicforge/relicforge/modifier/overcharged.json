@@ -1,7 +1,9 @@
 {
   "order": 343,
   "weight": 4,
+  "provides": ["twin:amplified"],
   "requires_any": ["damage"],
+  "excludes": ["twin:amplified"],
   "tweaks": [
     {"stat": "damage", "multiply": 1.3},
     {"stat": "cooldown", "multiply": 1.5}

@@ -3,7 +3,7 @@
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["exotic"],
-  "excludes": ["channel", "toggle"],
+  "excludes": ["channel", "self_only", "toggle"],
   "effects": [
     {"type": "steal", "mode": "pickpocket"}
   ]

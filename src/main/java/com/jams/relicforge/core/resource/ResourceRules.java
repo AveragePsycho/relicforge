@@ -101,6 +101,19 @@ public final class ResourceRules {
         conditionResources(e.trigger().conditions(), out); // rf246: a trigger can ask resource_above too
     }
 
+    /**
+     * rf259: a payload that spends or gains a resource stays off reactive relics, which fire by themselves without paying
+     * one (role.ReactiveService), so a spend would be free there. (Bearers keep none either: core.bearer.BearerRules.forPlayers.)
+     */
+    public static Set<String> excludes(List<EffectSpec> effects, Set<String> excludes) {
+        Set<String> named = new LinkedHashSet<>();
+        collect(effects, named);
+        if (named.isEmpty()) return excludes;
+        Set<String> out = new LinkedHashSet<>(excludes);
+        out.add(com.jams.relicforge.core.role.Roles.tag(com.jams.relicforge.core.role.Roles.REACTIVE));
+        return out;
+    }
+
     /** A relic's own spend effects (its payloads'), in order. */
     public static List<EffectSpec> spends(List<EffectSpec> payloadEffects) {
         List<EffectSpec> out = new ArrayList<>();

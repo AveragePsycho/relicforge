@@ -1,8 +1,8 @@
 {
   "order": 344,
   "weight": 4,
-  "provides": ["cost_down"],
-  "excludes": ["cost_up"],
+  "provides": ["cost_down", "twin:cheaper"],
+  "excludes": ["cost_up", "twin:cheaper"],
   "tweaks": [
     {"stat": "cost", "multiply": 0.6},
     {"stat": "damage", "multiply": 0.8}

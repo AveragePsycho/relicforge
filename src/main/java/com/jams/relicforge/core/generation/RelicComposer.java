@@ -163,8 +163,8 @@ public final class RelicComposer {
     }
 
     /**
-     * Fills a pure passive's modifiers: only those that change its boon (reduced cost always; widened
-     * and extended range for a boon that reaches; extended duration for one paid as it's used). Their
+     * Fills a pure passive's modifiers: only those that change its boon ({@link #relevantToBoon}: reduced cost always;
+     * widened and extended range for a boon that reaches; extended duration for one paid as it's used). Their
      * usual delivery requirements don't apply (a boon has no delivery), their exclusions do.
      */
     public void fillPassiveModifiers(List<AxisEntry> candidates, Rarity rarity, Set<String> tags, List<String> chosen, int slots,
@@ -174,7 +174,7 @@ public final class RelicComposer {
         while (chosen.size() < slots) {
             List<AxisEntry> open = new ArrayList<>();
             for (AxisEntry e : candidates) {
-                if (chosen.contains(e.id()) || !relevantToBoon(e.id(), spec) || !rarity.atLeast(e.minRarity())) continue;
+                if (chosen.contains(e.id()) || !relevantToBoon(e, spec) || !rarity.atLeast(e.minRarity())) continue;
                 boolean excluded = false;
                 for (String t : e.excludes()) if (tags.contains(t)) excluded = true;
                 if (!excluded) open.add(e);
@@ -186,14 +186,18 @@ public final class RelicComposer {
         }
     }
 
-    /** Whether a modifier changes this boon at all. */
-    public static boolean relevantToBoon(String modifier, com.jams.relicforge.core.role.Boons.Spec spec) {
-        return switch (modifier) {
-            case "reduced_cost" -> true;
-            case "widened", "extended_range" -> spec.radial();
-            case "extended_duration" -> spec.usage() != com.jams.relicforge.core.role.Boons.Usage.ALWAYS;
-            default -> false;
-        };
+    /** Whether a modifier changes this boon at all: by the tags it provides, or tweaks to a stat boons read (rf259). */
+    public static boolean relevantToBoon(AxisEntry modifier, com.jams.relicforge.core.role.Boons.Spec spec) {
+        java.util.Set<String> p = modifier.provides();
+        if (p.contains(com.jams.relicforge.core.role.Roles.BOON_MODIFIER)) return true;
+        if (p.contains(com.jams.relicforge.core.role.Roles.RADIAL_BOON_MODIFIER) && spec.radial()) return true;
+        if (p.contains(com.jams.relicforge.core.role.Roles.TIMED_BOON_MODIFIER) && spec.usage() != com.jams.relicforge.core.role.Boons.Usage.ALWAYS) return true;
+        for (com.jams.relicforge.core.compose.ProfileModifier t : modifier.tweaks()) {
+            // A reserve is only held by an always-on boon; a magnitude only grows on a boon that has one to grow.
+            if (t.stat().equals("reserve") && spec.usage() == com.jams.relicforge.core.role.Boons.Usage.ALWAYS) return true;
+            if (t.stat().equals("boon_magnitude") && spec.cap() > spec.base()) return true;
+        }
+        return false;
     }
 
     /**

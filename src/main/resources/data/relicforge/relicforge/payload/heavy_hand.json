@@ -3,7 +3,7 @@
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["control", "damage", "finisher"],
-  "excludes": ["channel", "toggle"],
+  "excludes": ["channel", "role:reactive", "self_only", "toggle"],
   "effects": [
     {"type": "mob_effect", "effect": "minecraft:weakness", "seconds": 4, "amplifier": 0, "input": "tap"},
     {"type": "burst", "radius": 3, "share": 1, "input": "hold"},

@@ -2,7 +2,7 @@
   "order": 167,
   "weight": 3,
   "provides": ["control"],
-  "excludes": ["channel", "toggle"],
+  "excludes": ["channel", "self_only", "toggle"],
   "effects": [
     {"type": "taunt", "seconds": 6}
   ]

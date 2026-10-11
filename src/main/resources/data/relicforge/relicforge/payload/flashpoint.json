@@ -3,7 +3,7 @@
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["area", "damage", "finisher"],
-  "excludes": ["channel", "toggle"],
+  "excludes": ["channel", "role:reactive", "toggle"],
   "effects": [
     {"type": "gain", "resource": "heat", "amount": 25, "target": "self", "input": "tap"},
     {

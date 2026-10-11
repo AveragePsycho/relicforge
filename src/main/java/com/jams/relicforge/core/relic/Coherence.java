@@ -48,7 +48,7 @@ public final class Coherence {
             if (!g.payloads().isEmpty() || !g.motifs().isEmpty()) return "a pure passive with payloads or motifs: " + g;
             com.jams.relicforge.core.role.Boons.Spec spec = com.jams.relicforge.core.role.Boons.get(g.boon()).orElseThrow();
             for (String m : g.modifiers()) {
-                if (!com.jams.relicforge.core.generation.RelicComposer.relevantToBoon(m, spec)) return "modifier " + m + " on boon " + g.boon();
+                if (!com.jams.relicforge.core.generation.RelicComposer.relevantToBoon(pool.require(AxisType.MODIFIER, m), spec)) return "modifier " + m + " on boon " + g.boon();
             }
         }
         if (bad == null) bad = check(pool, g, AxisType.ELEMENT, g.elements(), tags);

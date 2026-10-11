@@ -3,7 +3,7 @@
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["control", "earthwork", "finisher"],
-  "excludes": ["channel", "toggle"],
+  "excludes": ["channel", "role:reactive", "toggle"],
   "effects": [
     {"type": "knockback", "strength": 1.2, "input": "tap"},
     {"type": "burst", "radius": 3, "share": 0.9, "input": "hold"},

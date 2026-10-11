@@ -3,7 +3,7 @@
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["exotic", "sneak_move"],
-  "excludes": ["channel", "sneak_bound", "toggle"],
+  "excludes": ["channel", "role:reactive", "sneak_bound", "toggle"],
   "effects": [
     {"type": "aim", "range": 48, "window": 6},
     {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 1, "target": "point"}
