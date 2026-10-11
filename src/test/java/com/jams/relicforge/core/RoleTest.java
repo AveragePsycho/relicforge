@@ -68,7 +68,9 @@ class RoleTest {
         Set<String> all = new HashSet<>(Boons.ids());
         all.addAll(Boons.dataIds());
         assertEquals(all, boons, "every boon rolls");
-        assertEquals(new HashSet<>(Triggers.ids()), triggers, "every trigger rolls");
+        Set<String> allTriggers = new HashSet<>();
+        for (com.jams.relicforge.core.axis.AxisEntry e : pool.entries(com.jams.relicforge.core.axis.AxisType.TRIGGER)) allTriggers.add(e.id());
+        assertEquals(allTriggers, triggers, "every trigger rolls (rf241: the data ones too)");
     }
 
     @Test
@@ -129,7 +131,7 @@ class RoleTest {
             if (!g.isReactive()) continue;
             RoleProfile rp = RoleProfile.of(g, pool);
             CastProfile cp = CastProfile.of(g, pool);
-            int min = Triggers.get(g.trigger()).orElseThrow().minCooldown();
+            int min = Triggers.of(g.trigger(), pool).minCooldown();
             assertTrue(rp.triggerCooldownTicks() >= min && rp.triggerCooldownTicks() >= cp.cooldownTicks(), g.toString());
             assertTrue(rp.triggerCost() > 0);
         }

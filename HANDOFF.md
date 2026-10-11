@@ -4372,6 +4372,24 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf241: triggers as data (what sets a reactive relic off)
+
+Gap #13, the trigger half, of relic-powers/power-gaps.md (Jams: "Onto the last gap"). Not playtested. Format in DESIGN.md.
+- **core.role.TriggerSpec**: an optional `"settings"` block on trigger entries (AxisEntry.trigger): on (struck,
+  low_health, kill, block, landing, sprint_start, element_hit, and new: hit, interval), aim (source/self/ahead/victim),
+  cooldown (least seconds), health (low_health), fall (landing), every (interval seconds), and an `"if"` of rule
+  conditions (chance, target, world, self, biome...; nothing that counts casts or stacks). A trigger id the mod doesn't
+  know without settings is now refused at load instead of loading and never firing.
+- **core.role.Triggers.of(id, pool)** resolves a trigger to a Spec (event, aim, min cooldown, health, fall, every,
+  conditions); RoleProfile, ReactiveService, MobRoles and the explainer all use it. ReactiveService.holds checks the
+  "if" with RuleFacts.situation (the target is who struck, what was hit or killed).
+- New happenings: **hit** (your own melee blow lands: PLAYER_ATTACK / MOB_ATTACK only, so a relic can't set itself
+  off) and **interval** (a pulse every N seconds; mobs only pulse with a target). No built-in trigger rolls them.
+- PowerExplainer.triggerPhrase: the usual line, or "happening, aim" when a data trigger aims elsewhere, then chance
+  and conditions. BoonVfx chimes for hit and interval.
+- Shipped: pulsing (interval 8 s), opportune (hit, 35%), nocturnal (struck at night), cratering (landing from 10,
+  2 s), each with a demo. Tests: TriggerSpecTest; RoleTest now expects every trigger entry to roll.
+
 ## rf240: delivery settings (a delivery's shape and numbers as data)
 
 Gap #12 of relic-powers/power-gaps.md (Jams: "Onto delivery settings"). Not playtested. Format in DESIGN.md.

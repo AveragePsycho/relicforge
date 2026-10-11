@@ -300,6 +300,11 @@ public final class DemoRelics {
             reactive("on_landing", Rarity.UNCOMMON, "landing", "ground_eruption", p("burst_damage"), e("earth")),
             reactive("on_sprint", Rarity.UNCOMMON, "sprint_start", "cone", p("burst_damage"), e("lightning")),
             reactive("element_hit", Rarity.UNCOMMON, "element_hit", "cone", p("burst_damage"), e("fire")),
+            // rf241: triggers written as data.
+            reactive("pulsing", Rarity.UNCOMMON, "pulsing", "ground_eruption", p("burst_damage"), e("lightning")),
+            reactive("opportune", Rarity.UNCOMMON, "opportune", "bolt", p("burst_damage"), e("ice")),
+            reactive("nocturnal", Rarity.UNCOMMON, "nocturnal", "bolt", p("burst_damage"), e("void")),
+            reactive("cratering", Rarity.UNCOMMON, "cratering", "ground_eruption", p("burst_damage"), e("earth")),
             // --- signature rites (rf58) ----------------------------------------------------------------
             spec("fold", Rarity.RARE, "fold", p("barrier"), none(), none(), e("spatial")),
             spec("fold_mythic", Rarity.MYTHIC, "fold", p("barrier"), m("quilted"), m("spacious"), e("spatial")),

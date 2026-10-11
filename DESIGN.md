@@ -944,7 +944,12 @@ first); only the first step pays, steps come 0.4 s apart, and the full cooldown 
 the window lapses (less the time since the last step). `aim` [range (4 to 64), window (at most 10)] makes the relic
 aim then confirm: the first press (affordable, nothing paid) marks the block looked at, telegraphed as a ring every
 half second; a second press within window pays and brings the power down there on everything within its radius;
-sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Delivery settings (rf240, core.cast.DeliverySpec): a delivery entry may carry a `"settings"` block naming its shape
+sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Triggers as data (rf241, core.role.TriggerSpec): a trigger entry may carry a `"settings"` block saying what sets its
+reactive relic off: `"on"` a happening (struck, low_health, kill, block, landing, sprint_start, element_hit, hit for
+your own melee blows, interval for a pulse), `"aim"` (source, self, ahead or victim), `"cooldown"` in seconds,
+`"health"`, `"fall"` or `"every"` for the happenings that take a number, and an `"if"` of rule conditions (chance,
+target, world, self and the rest; "the target" is who struck you or what you hit or killed). A trigger the mod
+doesn't know by id must have one. Delivery settings (rf240, core.cast.DeliverySpec): a delivery entry may carry a `"settings"` block naming its shape
 (ray, beam, chain, cone, area, around, arc, touch, dash, blink, self, trap, wall or sentinel) and its numbers: range
 and radius in blocks, cooldown in seconds, cost as a multiple of the usual, targets (more creatures), angle (of a cone
 or arc, degrees), hop (how far a chain jumps) and look (ring, rain or eruption, how an area is drawn). What's left out

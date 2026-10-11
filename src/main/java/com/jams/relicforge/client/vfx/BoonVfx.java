@@ -203,6 +203,8 @@ public final class BoonVfx {
             case "landing" -> () -> SoundEvents.GENERIC_BIG_FALL;
             case "sprint_start" -> () -> SoundEvents.FIRECHARGE_USE;
             case "element_hit" -> () -> SoundEvents.ILLUSIONER_MIRROR_MOVE;
+            case "hit" -> () -> SoundEvents.PLAYER_ATTACK_SWEEP;
+            case "interval" -> () -> SoundEvents.BEACON_AMBIENT;
             default -> () -> SoundEvents.EVOKER_CAST_SPELL;
         };
         f.sound(layer, chest, trigger.equals("struck") ? 0.15f : 0.45f, trigger.equals("low_health") ? 0.7f : 1.3f);

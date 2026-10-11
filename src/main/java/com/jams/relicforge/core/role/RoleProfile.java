@@ -85,7 +85,7 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
         int triggerCooldown = 0;
         if (!trigger.isEmpty() && g.hasDelivery()) {
             CastProfile cp = CastProfile.of(g, pool, book);
-            Triggers.Spec t = Triggers.get(trigger).orElse(Triggers.fallback(trigger));
+            Triggers.Spec t = Triggers.of(trigger, pool);
             triggerResource = cp.resource();
             triggerCost = cp.mode() == CastMode.INSTANT ? cp.cost() : cp.costPerSecond();
             triggerCooldown = Math.max(t.minCooldown(), (int) Math.round(cp.cooldownTicks() * Triggers.COOLDOWN_SCALE));

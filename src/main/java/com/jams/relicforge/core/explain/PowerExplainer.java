@@ -295,15 +295,33 @@ public final class PowerExplainer {
     /** A reactive relic: what sets it off, what it costs and how soon it can go again. */
     private static void reactiveLine(RelicGenome g, RoleProfile rp, List<Line> out) {
         if (!g.isReactive() || rp.trigger().isEmpty()) return;
-        String t = rp.trigger();
-        Key when = switch (t) {
-            case "low_health" -> Key.of("trigger.low_health", pct(Triggers.LOW_HEALTH));
-            case "landing" -> Key.of("trigger.landing", num(Triggers.LANDING_FALL));
-            default -> Triggers.ids().contains(t) ? Key.of("trigger." + t) : Key.of("trigger.generic");
-        };
+        Key when = triggerPhrase(Triggers.of(rp.trigger(), POOL.get()));
         out.add(Line.of(Section.ROLE, "role.reactive", when, num(rp.triggerCost()), new Key(resourceKey(rp.triggerResource())),
                 secs(rp.triggerCooldownTicks())));
         if (g.isActive()) out.add(Line.of(Section.ROLE, "role.also_cast"));
+    }
+
+    /**
+     * What sets a reactive relic off and where it goes off, in words: the happening's usual phrase, or (rf241, a trigger
+     * written as data aimed elsewhere) the happening and its aim apart; then its chance and conditions.
+     */
+    static Key triggerPhrase(Triggers.Spec t) {
+        if (!Triggers.EVENTS.contains(t.event())) return Key.of("trigger.generic");
+        Object[] args = switch (t.event()) {
+            case "low_health" -> new Object[] {pct(t.health())};
+            case "landing" -> new Object[] {num(t.fall())};
+            case "interval" -> new Object[] {secs(t.every())};
+            default -> new Object[0];
+        };
+        boolean usualAim = Triggers.get(t.event()).map(b -> b.aim() == t.aim()).orElse(true);
+        Key base = usualAim ? Key.of("trigger." + t.event(), args)
+                : Key.of("trigger.aimed", Key.of("trigger.on." + t.event(), args), Key.of("trigger.aim." + t.aim().name().toLowerCase(Locale.ROOT)));
+        if (t.conditions().get("chance") instanceof Number c) base = Key.of("when.sometimes", base, pct(c.doubleValue()));
+        Key ifs = null;
+        for (Map.Entry<String, Object> c : t.conditions().entrySet()) {
+            for (Key k : clauses(c.getKey(), c.getValue())) ifs = ifs == null ? k : Key.of("if.and", ifs, k);
+        }
+        return ifs == null ? base : Key.of("when.if", base, ifs);
     }
 
     private static void passiveModifierLines(RelicGenome g, List<Line> out) {

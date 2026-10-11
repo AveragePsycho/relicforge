@@ -1,0 +1,10 @@
+{
+  "order": 351,
+  "weight": 5,
+  "provides": ["trigger:opportune"],
+  "words": ["Opportune", "Fencer's", "Striking"],
+  "settings": {
+    "on": "hit",
+    "if": {"chance": 0.35}
+  }
+}

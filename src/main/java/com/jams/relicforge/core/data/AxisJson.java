@@ -63,7 +63,9 @@ public final class AxisJson {
                 axis == AxisType.RESOURCE ? com.jams.relicforge.core.resource.ResourceSpec.read(j.get("resource"))
                         : com.jams.relicforge.core.resource.ResourceSpec.NONE,
                 axis == AxisType.DELIVERY ? com.jams.relicforge.core.cast.DeliverySpec.read(j.get("settings"))
-                        : com.jams.relicforge.core.cast.DeliverySpec.NONE);
+                        : com.jams.relicforge.core.cast.DeliverySpec.NONE,
+                axis == AxisType.TRIGGER ? com.jams.relicforge.core.role.TriggerSpec.read(j.get("settings"))
+                        : com.jams.relicforge.core.role.TriggerSpec.NONE);
     }
 
     /** An entry's "tweaks": profile modifiers on its own relic (rf213). */
@@ -160,6 +162,13 @@ public final class AxisJson {
         // rf240: a delivery's shape and numbers as data.
         String settings = com.jams.relicforge.core.cast.DeliverySpec.problem(e.settings());
         if (settings != null) return settings;
+        // rf241: what sets a trigger off, as data.
+        String trigger = com.jams.relicforge.core.role.TriggerSpec.problem(e.id(), e.trigger());
+        if (trigger != null) return trigger;
+        if (e.axis() == AxisType.TRIGGER && e.trigger().isEmpty() && com.jams.relicforge.core.role.Triggers.get(e.id()).isEmpty()) {
+            return "a trigger the mod doesn't know by id needs a \"settings\" block saying what sets it off (\"on\": one of "
+                    + com.jams.relicforge.core.role.Triggers.EVENTS + ")";
+        }
         if (e.axis() == AxisType.RESOURCE) {
             String resource = com.jams.relicforge.core.resource.ResourceRules.problem(e.resource());
             if (resource != null) return resource;
@@ -274,6 +283,7 @@ public final class AxisJson {
         if (e.boon() != null) j.put("boon", com.jams.relicforge.core.role.Boons.writeData(e.boon()));
         if (!e.resource().isEmpty()) j.put("resource", e.resource().write());
         if (!e.settings().isEmpty()) j.put("settings", e.settings().write());
+        if (!e.trigger().isEmpty()) j.put("settings", e.trigger().write());
         return j;
     }
 

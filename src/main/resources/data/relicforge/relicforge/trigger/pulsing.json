@@ -1,0 +1,8 @@
+{
+  "order": 350,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["trigger:pulsing"],
+  "words": ["Pulsing", "Throbbing", "Heartbeat"],
+  "settings": {"on": "interval", "every": 8}
+}

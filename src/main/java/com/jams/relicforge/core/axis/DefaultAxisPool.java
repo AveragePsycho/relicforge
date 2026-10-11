@@ -8,6 +8,7 @@ import com.jams.relicforge.core.resource.ResourceSpec;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.role.Boons;
+import com.jams.relicforge.core.role.TriggerSpec;
 import com.jams.relicforge.core.shape.ShapeRoll;
 
 import java.util.List;
@@ -296,6 +297,15 @@ public final class DefaultAxisPool {
         trigger(pool, "landing", 5, Rarity.COMMON, "Meteoric", "Falling", "Plummeting");
         trigger(pool, "sprint_start", 5, Rarity.COMMON, "Racing", "Bolting", "Headlong");
         trigger(pool, "element_hit", 4, Rarity.UNCOMMON, "Kindred", "Answering", "Echoing");
+        // rf241: triggers written as data (core.role.TriggerSpec): a happening, narrowed by rule conditions.
+        dataTrigger(pool, "pulsing", 4, Rarity.UNCOMMON, TriggerSpec.of("interval", "", Map.of(), "every", 8),
+                "Pulsing", "Throbbing", "Heartbeat");
+        dataTrigger(pool, "opportune", 5, Rarity.COMMON, TriggerSpec.of("hit", "", Map.of("chance", 0.35)),
+                "Opportune", "Fencer's", "Striking");
+        dataTrigger(pool, "nocturnal", 4, Rarity.COMMON, TriggerSpec.of("struck", "", Map.of("world", "night")),
+                "Nocturnal", "Moonlit", "Nightbound");
+        dataTrigger(pool, "cratering", 3, Rarity.UNCOMMON, TriggerSpec.of("landing", "", Map.of(), "fall", 10, "cooldown", 2),
+                "Cratering", "Avalanche", "Skyfallen");
 
         // --- Payoffs (what a stacking affliction does at its threshold), written as rules -----------
         // Order and weights match the old built-in roll, so every existing relic keeps its payoff.
@@ -884,6 +894,11 @@ public final class DefaultAxisPool {
 
     private static void delivery(AxisPool p, String id, int w, Rarity min, Set<String> provides, String... nouns) {
         p.add(new AxisEntry(id, AxisType.DELIVERY, w, min, provides, none(), none(), List.of(nouns)));
+    }
+
+    /** A trigger written as data (rf241): what sets it off is its settings, not its id. */
+    private static void dataTrigger(AxisPool p, String id, int w, Rarity min, TriggerSpec settings, String... adjectives) {
+        p.add(new AxisEntry(id, AxisType.TRIGGER, w, min, tags("trigger:" + id), none(), none(), List.of(adjectives)).withTrigger(settings));
     }
 
     /** A delivery that is nothing but its settings (rf240): the shape and numbers it reaches the world with. */

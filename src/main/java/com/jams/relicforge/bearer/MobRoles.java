@@ -80,11 +80,14 @@ public final class MobRoles {
             if (!Double.isNaN(b.airPeak)) fell = b.airPeak - mob.getY();
             b.airPeak = Double.NaN;
         }
-        boolean low = mob.getHealth() < mob.getMaxHealth() * Triggers.LOW_HEALTH && mob.hurtTime > 0;
+        double health = mob.getHealth() / Math.max(1f, mob.getMaxHealth());
         for (RoleLoadout.Reactive r : l.reactives()) {
-            switch (r.trigger()) {
-                case "low_health" -> { if (low) fire(mob, b, r, null, null); }
-                case "landing" -> { if (fell >= Triggers.LANDING_FALL) fire(mob, b, r, null, null); }
+            Triggers.Spec t = com.jams.relicforge.role.ReactiveService.spec(r);
+            switch (t.event()) {
+                case "low_health" -> { if (health < t.health() && mob.hurtTime > 0) fire(mob, b, r, null, null); }
+                case "landing" -> { if (fell >= t.fall()) fire(mob, b, r, null, null); }
+                // rf241: a pulse, but only with a fight on (a mob idling in the dark doesn't pulse at nothing).
+                case "interval" -> { if (mob.getTarget() != null && mob.tickCount % Math.max(1, t.every()) == 0) fire(mob, b, r, null, null); }
                 default -> { }
             }
         }
@@ -95,6 +98,8 @@ public final class MobRoles {
         int slot = r.slot();
         if (slot >= b.count() || b.reactiveCooldown(slot) > 0) return;
         RelicGenome g = b.genome(slot);
+        Triggers.Spec t = com.jams.relicforge.role.ReactiveService.spec(r);
+        if (!com.jams.relicforge.role.ReactiveService.holds(t, mob, source, g.seed())) return;
         CastProfile p = b.profile(slot);
         ResourcePool pool = b.pool(r.profile().triggerResource());
         if (!pool.trySpend(r.profile().triggerCost() * BearerRules.COST_SCALE)) return;
@@ -104,7 +109,7 @@ public final class MobRoles {
         CastContext ctx = CastContext.of(mob, g, p, BearerService.power(mob), false, 0);
         Vec3 look = mob.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0, look.z).lengthSqr() < 1e-6 ? look : new Vec3(look.x, 0, look.z).normalize();
-        switch (Triggers.get(r.trigger()).orElse(Triggers.fallback(r.trigger())).aim()) {
+        switch (t.aim()) {
             case SOURCE -> {
                 if (source instanceof LivingEntity target && target.isAlive()) ctx = ctx.aimed(BearerService.aim(mob, target, g));
                 else if (at != null) ctx = ctx.aimed(at.subtract(mob.getEyePosition()));
@@ -113,7 +118,7 @@ public final class MobRoles {
             case AHEAD -> ctx = ctx.aimed(flat);
             case VICTIM -> { if (at != null) ctx = ctx.from(at, flat); }
         }
-        Visuals.boon(ctx.level(), g, BoonCue.TRIGGER, mob.position(), Vec3.ZERO, Triggers.ids().indexOf(r.trigger()), null);
+        Visuals.boon(ctx.level(), g, BoonCue.TRIGGER, mob.position(), Vec3.ZERO, Triggers.ids().indexOf(t.event()), null);
         final CastContext firing = ctx;
         RelicScheduler.later(1, () -> {
             if (mob.isAlive() && !mob.isRemoved() && mob.level() == firing.level()) EffectRunner.fire(firing);
