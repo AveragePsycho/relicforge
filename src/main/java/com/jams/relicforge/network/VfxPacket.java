@@ -201,7 +201,7 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         SHOT,
         /**
-         * A delivery's own look from its settings (rf255, cast.Visuals.look, client.vfx.DeliveryLooks); strength is the
+         * A delivery's own look from its settings (rf257, cast.Visuals.look, client.vfx.DeliveryLooks); strength is the
          * look's index in core.cast.DeliverySpec.LOOKS times 16 plus a variant. Breath: a the mouth, b the aim scaled
          * by the cone's width in degrees, radius its reach. Nova and thorns: a the centre, radius the reach. Rail: a the
          * hand, b where it ends, radius how many it struck. Searing: a the hand, b where the beam ends. Rift: a where the
@@ -209,8 +209,18 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * ticks until it does), variant 1 the landing (a where, radius the blast).
          */
         LOOK,
+        /**
+         * A newer power's small moment (rf256, core.visual.PowerCue): strength is the cue plus 256 times its theme; a,
+         * b and radius as each cue says. A resource cue's seed is the resource's colour.
+         */
+        CUE,
         /** The world primitives' own cues (rf254): strength says which (the WORKS_* codes in cast.Visuals, with their fields). */
-        WORKS
+        WORKS,
+        /**
+         * A data element's hit (rf255, cast.ElementHits): a the creature's feet, b (its width, its height, the cue's index in
+         * ElementBook.HIT_CUES or -1), strength its entity id; the packet's one element is the element hitting.
+         */
+        ELEMENT_HIT
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

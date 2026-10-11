@@ -107,6 +107,12 @@ public final class DemoRelics {
             // rf96: the verdant element
             spec("verdant_bolt", Rarity.RARE, "bolt", p("burst_damage"), none(), none(), e("verdant")),
             spec("verdant_eruption", Rarity.RARE, "ground_eruption", p("burst_damage"), none(), none(), e("verdant", "earth")),
+            // rf255: the data elements' own hits (and, below, their riders)
+            spec("wind_bolt", Rarity.UNCOMMON, "bolt", p("burst_damage"), none(), none(), e("wind")),
+            spec("sound_cone", Rarity.UNCOMMON, "cone", p("burst_damage"), none(), none(), e("sound")),
+            spec("metal_scattershot", Rarity.UNCOMMON, "scattershot", p("burst_damage"), none(), none(), e("metal")),
+            spec("radiance_beam", Rarity.UNCOMMON, "beam", p("burst_damage"), none(), none(), e("radiance")),
+            spec("shadow_dash", Rarity.UNCOMMON, "dash_strike", p("burst_damage"), none(), none(), e("shadow")),
             // rf99: element kinesis, one per material
             spec("kinesis_earth", Rarity.RARE, "kinesis", p("burst_damage"), none(), none(), e("earth")),
             spec("kinesis_water", Rarity.RARE, "kinesis", p("burst_damage"), none(), none(), e("water")),
@@ -279,7 +285,7 @@ public final class DemoRelics {
             spec("forking_chain", Rarity.RARE, "forking_chain", p("burst_damage"), none(), none(), e("lightning")),
             spec("cataclysm", Rarity.RARE, "cataclysm", p("burst_damage"), none(), none(), e("earth")),
             spec("cleave", Rarity.UNCOMMON, "cleave", p("burst_damage"), none(), none(), e("void")),
-            // rf255: shots and deliveries put to use (core.cast.ProjectileSpec looks, DeliverySpec looks), shot motifs and
+            // rf257: shots and deliveries put to use (core.cast.ProjectileSpec looks, DeliverySpec looks), shot motifs and
             // the modifiers that change a delivery's settings.
             spec("magic_missile", Rarity.UNCOMMON, "magic_missile", p("burst_damage"), none(), none(), e("psychic")),
             spec("arrow_storm", Rarity.UNCOMMON, "arrow_storm", p("burst_damage"), none(), none(), e("force")),
@@ -340,6 +346,10 @@ public final class DemoRelics {
             passive("truesight", Rarity.UNCOMMON, "truesight", e("psychic")),
             passive("dash", Rarity.UNCOMMON, "dash", e("void")),
             passive("flight_wings", Rarity.RARE, "flight", e("fire")),
+            passive("wind_rider", Rarity.UNCOMMON, "double_jump", e("wind")),
+            passive("sound_rider", Rarity.UNCOMMON, "life_sense", e("sound")),
+            passive("metal_rider", Rarity.UNCOMMON, "bulwark", e("metal")),
+            passive("radiance_rider", Rarity.UNCOMMON, "lantern", e("radiance")),
             passive("flight_hover", Rarity.RARE, "flight", e("force")),
             passive("flight_soar", Rarity.FABLED, "flight", e("ice")),
             passive("slow_fall", Rarity.COMMON, "slow_fall", e("force")),

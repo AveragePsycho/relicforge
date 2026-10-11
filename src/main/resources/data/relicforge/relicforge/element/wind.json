@@ -1,17 +1,28 @@
 {
   "order": 332,
-  "weight": 0,
+  "weight": 6,
   "provides": ["element:wind"],
   "words": ["Gusting", "Windswept", "Squalling"],
   "element": {
     "like": "force",
     "name": "Wind",
     "color": "#CFEFE6",
+    "damage_type": "gale",
     "particle": "minecraft:cloud",
     "look": {"body": "wisp", "debris": "puff", "accent": "twinkle", "decal": "ripple"},
     "cast_sound": "minecraft:entity.phantom.flap",
     "impact_sound": "minecraft:entity.player.attack.sweep",
     "stack_prefix": "Gusting",
-    "stack_noun": "Windburn"
+    "stack_noun": "Windburn",
+    "hit": {
+      "effects": [
+        {"type": "launch", "strength": 0.6}
+      ],
+      "every": 4,
+      "cue": "gust"
+    },
+    "rider": [
+      {"type": "mob_effect", "effect": "minecraft:jump_boost", "amplifier": 0, "target": "self"}
+    ]
   }
 }

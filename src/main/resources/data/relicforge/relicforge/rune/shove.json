@@ -6,6 +6,7 @@
   "tier": 1,
   "requires_any": [
     "element:force",
+    "element:wind",
     "element:earth",
     "element:spatial"
   ]

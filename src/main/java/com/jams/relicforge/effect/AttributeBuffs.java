@@ -87,5 +87,6 @@ public final class AttributeBuffs {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         BUFFS.clear();
+        com.jams.relicforge.cast.ElementHits.clear(); // rf255: game times start over in the next world
     }
 }

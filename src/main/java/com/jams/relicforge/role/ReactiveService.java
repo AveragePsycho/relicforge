@@ -277,7 +277,7 @@ public final class ReactiveService {
             EffectRunner.fire(firing);
         });
         // A flash on the bearer and the trigger's own chime (user's choice: no action-bar text).
-        Visuals.boon(player.serverLevel(), genome, BoonCue.TRIGGER, player.position(), Vec3.ZERO,
+        Visuals.boon(player.serverLevel(), genome, BoonCue.TRIGGER, player.position(), Visuals.triggerTheme(t),
                 Triggers.ids().indexOf(t.event()), null);
     }
 }

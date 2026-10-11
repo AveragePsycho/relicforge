@@ -26,9 +26,9 @@ import java.util.Set;
  * @param extraTargets     additional targets beyond the first for single-target deliveries
  * @param enemiesOnly      area effects skip allies
  * @param lifestealFraction fraction of damage dealt returned to the caster as health
- * @param angle            degrees across a cone or arc (rf255: its settings', or the shape's own, then tweaks and
+ * @param angle            degrees across a cone or arc (rf257: its settings', or the shape's own, then tweaks and
  *                         affixes); 0 for a delivery with no width
- * @param hop              blocks a chain jumps between creatures (rf255, likewise); 0 for one that doesn't jump
+ * @param hop              blocks a chain jumps between creatures (rf257, likewise); 0 for one that doesn't jump
  */
 public record CastProfile(
         CastMode mode,
@@ -77,12 +77,12 @@ public record CastProfile(
                 Math.max(0, book.apply("radius", base.radius, t)),
                 (int) Math.max(0, Math.round(book.apply("targets", base.extraTargets, t))),
                 base.enemiesOnly, base.lifestealFraction,
-                // rf255: a width or a jump only changes where there is one (a bolt has no angle to widen).
+                // rf257: a width or a jump only changes where there is one (a bolt has no angle to widen).
                 base.angle > 0 ? clamp(book.apply("angle", base.angle, t), MIN_ANGLE, 360) : 0,
                 base.hop > 0 ? clamp(book.apply("hop", base.hop, t), 1, DeliverySpec.MAX_HOP) : 0);
     }
 
-    /** rf255: the narrowest a cone or arc can be tweaked to, in degrees. */
+    /** rf257: the narrowest a cone or arc can be tweaked to, in degrees. */
     public static final double MIN_ANGLE = 10;
 
     private static double clamp(double v, double lo, double hi) {
@@ -150,7 +150,7 @@ public record CastProfile(
                 : tags.contains("touch") ? 3.5
                 : tags.contains("dash") ? 9
                 : tags.contains("blink") ? 14
-                // rf255: the built-in cone reaches 7 blocks as its own number (it was a cap in Targeting), so reach
+                // rf257: the built-in cone reaches 7 blocks as its own number (it was a cap in Targeting), so reach
                 // tweaks, extended range and a narrowed cone's longer reach change it like any other delivery's.
                 : g.delivery().equals("cone") && set.shape().isEmpty() ? 7
                 : 24;
@@ -173,7 +173,7 @@ public record CastProfile(
                 + (tags.contains("multi") ? 2 : 0)
                 + (int) Math.round(set.num("targets", tier, 0));
 
-        // rf255: how wide a cone or arc sweeps and how far a chain jumps, from its settings or its shape's own.
+        // rf257: how wide a cone or arc sweeps and how far a chain jumps, from its settings or its shape's own.
         String shape = set.shape();
         boolean cone = shape.equals("cone") || shape.isEmpty() && g.delivery().equals("cone");
         boolean arc = shape.equals("arc") || shape.isEmpty() && tags.contains("arc") && art == null;

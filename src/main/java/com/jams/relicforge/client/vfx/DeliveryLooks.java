@@ -12,7 +12,7 @@ import static com.jams.relicforge.client.vfx.Fx.randomDir;
 import static com.jams.relicforge.client.vfx.Fx.upward;
 
 /**
- * A delivery's own look from its settings (rf255, core.cast.DeliverySpec.LOOKS, sent as VfxPacket.Kind.LOOK): what
+ * A delivery's own look from its settings (rf257, core.cast.DeliverySpec.LOOKS, sent as VfxPacket.Kind.LOOK): what
  * makes a delivery written as data read as its own power rather than the shape it borrows. Each is built from the
  * same three layers as RelicVfx (element substance, glowing shape, sound and punch) and scales with rarity.
  * <ul>

@@ -25,7 +25,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf255: the shots and delivery settings put to use (player-side package 7). */
+/** rf257: the shots and delivery settings put to use (player-side package 7). */
 class ShotsAndDeliveriesTest {
     private final AxisPool pool = DefaultAxisPool.create();
 

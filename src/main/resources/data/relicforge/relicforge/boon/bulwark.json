@@ -1,5 +1,5 @@
 {
-  "order": 401,
+  "order": 405,
   "weight": 7,
   "provides": ["boon", "boon:stance", "physical_boon"],
   "words": ["Bulwark", "Stance", "Anchor"]

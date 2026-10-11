@@ -152,19 +152,20 @@ public final class Targeting {
                     if (second != null) picked.add(second);
                     scale = 0.5;
                 }
-                if ((delivery.equals("chain") || set.shape().equals("chain")) && !picked.isEmpty()) {
+                boolean chained = (delivery.equals("chain") || set.shape().equals("chain")) && !picked.isEmpty();
+                if (chained) {
                     // Chains jump from the first target to its neighbours instead of piercing.
-                    // rf255: the hop is the profile's (settings, then tweaks and affixes).
+                    // rf257: the hop is the profile's (settings, then tweaks and affixes).
                     picked = chainFrom(ctx, picked.get(0), Math.max(count, picked.size()),
                             ctx.profile().hop() > 0 ? ctx.profile().hop() : com.jams.relicforge.core.cast.DeliveryRules.CHAIN_HOP);
                 }
                 int density = shape == Shape.BEAM ? 3 : 2;
                 if (set.look().equals("rail") && shape == Shape.HITSCAN) {
-                    // rf255: a railshot is one hard straight line to where the aim stops, through all it strikes.
+                    // rf257: a railshot is one hard straight line to where the aim stops, through all it strikes.
                     Visuals.look(ctx, "rail", ctx.hand(), end, picked.size(), 0);
                     for (LivingEntity t : picked) Visuals.burst(ctx, t.getBoundingBox().getCenter(), 8);
                 } else if (set.look().equals("searing") && shape == Shape.BEAM) {
-                    // rf255: a searing lance draws its own white-hot beam to each it holds.
+                    // rf257: a searing lance draws its own white-hot beam to each it holds.
                     if (picked.isEmpty()) Visuals.look(ctx, "searing", ctx.hand(), end, 0, 0);
                     for (LivingEntity t : picked) {
                         Visuals.look(ctx, "searing", ctx.hand(), t.getBoundingBox().getCenter(), 0, 1);
@@ -172,18 +173,23 @@ public final class Targeting {
                     }
                 } else {
                     if (picked.isEmpty()) Visuals.line(ctx, ctx.hand(), end, density);
+                    Vec3 from = ctx.hand();
                     for (LivingEntity t : picked) {
-                        Visuals.line(ctx, ctx.hand(), t.getBoundingBox().getCenter(), density);
-                        Visuals.burst(ctx, t.getBoundingBox().getCenter(), 8);
+                        Vec3 to = t.getBoundingBox().getCenter();
+                        // rf256: a chain jumps creature to creature, crackling whatever its element.
+                        if (chained) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.ARC_HOP, from, to, 0, 0);
+                        else Visuals.line(ctx, ctx.hand(), to, density);
+                        Visuals.burst(ctx, to, 8);
+                        if (chained) from = to;
                     }
                 }
                 Vec3 point = picked.isEmpty() ? end : picked.get(0).position();
                 yield new Hit(picked, point, scale, false);
             }
             case CONE -> {
-                // rf240: a cone's reach and width can be set (rf255: the built-in cone's 7 blocks is its profile range).
+                // rf240: a cone's reach and width can be set (rf257: the built-in cone's 7 blocks is its profile range).
                 double r = range;
-                // rf255: the width is the profile's (settings or the cone's own, then tweaks and affixes).
+                // rf257: the width is the profile's (settings or the cone's own, then tweaks and affixes).
                 double angle = ctx.profile().angle() > 0 ? ctx.profile().angle() : com.jams.relicforge.core.cast.DeliverySpec.CONE_ANGLE;
                 double cos = Math.cos(Math.toRadians(angle / 2));
                 List<LivingEntity> hits = around(ctx, feet, r).stream()
@@ -197,13 +203,14 @@ public final class Targeting {
                 Vec3 point = blockEnd(ctx, eye, look, range);
                 double radius = ctx.profile().radius();
                 if (set.look().equals("meteor")) {
-                    // rf255: a meteor is seen coming and lands a moment later; the hit waits for it.
+                    // rf257: a meteor is seen coming and lands a moment later; the hit waits for it.
                     meteor(ctx, point, radius);
                     yield Hit.none();
                 }
                 if (set.look().equals("nova") || set.look().equals("thorns")) Visuals.look(ctx, set.look(), point, point, radius, 0);
                 else if (delivery.equals("rain_zone") || set.look().equals("rain")) Visuals.rain(ctx, point, radius);
                 else if (delivery.equals("ground_eruption") || set.look().equals("eruption")) Visuals.eruption(ctx, point, radius);
+                else if (set.look().equals("cataclysm")) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.CATACLYSM, point, point, (float) radius, 0);
                 else Visuals.ring(ctx, point, radius);
                 yield new Hit(inArea(ctx, point, radius), point, 1.0, false);
             }
@@ -217,6 +224,7 @@ public final class Targeting {
                 if (set.look().equals("nova") || set.look().equals("thorns")) Visuals.look(ctx, set.look(), feet, feet, radius, 0);
                 else if (set.look().equals("rain")) Visuals.rain(ctx, feet, radius);
                 else if (set.look().equals("eruption")) Visuals.eruption(ctx, feet, radius);
+                else if (set.look().equals("cataclysm")) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.CATACLYSM, feet, feet, (float) radius, 0);
                 else Visuals.ring(ctx, feet.add(0, 0.2, 0), radius);
                 yield new Hit(inArea(ctx, feet, radius), feet, 1.0, true);
             }
@@ -274,7 +282,11 @@ public final class Targeting {
                     Vec3 to = new Vec3(e.getX() - feet.x, 0, e.getZ() - feet.z);
                     return to.lengthSqr() < 1.0 || to.normalize().dot(dir) > arcCos;
                 }).toList();
-                Visuals.sweep(ctx, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, radius, angle);
+                if (set.look().equals("swing")) {
+                    // rf256: a heavy weapon's swing (cleave), not the element's sweep (rf257: as wide as the profile's angle).
+                    Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.SWING, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, (float) radius,
+                            (int) Math.round(angle));
+                } else Visuals.sweep(ctx, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, radius, angle);
                 yield new Hit(hits, feet.add(dir.scale(radius * 0.6)), 1.0, true);
             }
             case SUMMON -> {
@@ -291,11 +303,11 @@ public final class Targeting {
         };
     }
 
-    /** rf255: ticks a meteor (the "meteor" look) is seen falling before it lands. */
+    /** rf257: ticks a meteor (the "meteor" look) is seen falling before it lands. */
     public static final int METEOR_TICKS = com.jams.relicforge.core.cast.DeliveryRules.METEOR_TICKS;
 
     /**
-     * rf255: a stone of the relic's own material comes down out of the sky behind the caster onto {@code point} and
+     * rf257: a stone of the relic's own material comes down out of the sky behind the caster onto {@code point} and
      * lands {@link #METEOR_TICKS} later: everything within {@code radius} then takes the cast, with its ground effects,
      * and is thrown up and out. A ring on the ground shows where while it falls. It needs no open sky: under a roof it
      * still comes down, a rite's meteor in small.
@@ -366,7 +378,6 @@ public final class Targeting {
                     .min(Comparator.comparingDouble(e -> e.distanceToSqr(from)))
                     .orElse(null);
             if (next == null) break;
-            Visuals.line(ctx, from.getBoundingBox().getCenter(), next.getBoundingBox().getCenter(), 2);
             chain.add(next);
             current = next;
         }

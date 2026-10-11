@@ -49,7 +49,7 @@ RUNES = {
     "signal":     ("what", "signal", "awaw", "", 0, [], {}),
     "pulse_out":  ("what", "pulse_out", "wwe", "wright", 0, [], {}),
     "latch":      ("what", "latch", "wwaw", "wright", 0, [], {}),
-    "shove":      ("what", "shove", "awwa", "wright", 1, ["element:force", "element:earth", "element:spatial"], {}),
+    "shove":      ("what", "shove", "awwa", "wright", 1, ["element:force", "element:wind", "element:earth", "element:spatial"], {}),
     "ferry":      ("what", "ferry", "qwwwq", "wright", 0, [], {}),
     "harvest":    ("what", "harvest", "aeaea", "verdant", 0, [], {}),
     "sow":        ("what", "sow", "eaeqe", "verdant", 0, [], {}),

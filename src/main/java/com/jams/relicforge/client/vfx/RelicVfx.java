@@ -151,7 +151,9 @@ public final class RelicVfx {
             case TWIN -> TwinFx.play(f, a, b, r, (int) s);
             case SHOT -> shot(f, a, b, r, Math.round(s));
             case LOOK -> DeliveryLooks.play(f, a, b, r, Math.round(s));
+            case CUE -> PowerCueVfx.play(f, p);
             case WORKS -> WorksFx.play(f, a, b, r, Math.round(s));
+            case ELEMENT_HIT -> ElementHitFx.play(f, a, b.x, b.y, (int) Math.round(b.z), Math.round(s));
         }
     }
 
@@ -421,14 +423,14 @@ public final class RelicVfx {
                 if (RANDOM.nextFloat() < 0.35f) f.glow(1.4f, 8).setMotion(jitter(0.01), jitter(0.01), jitter(0.01)).spawn(level, pos.x, pos.y, pos.z);
             }
             case DART -> {
-                // rf255: a seeking dart weaves: sparks peel off to either side in turn, with a faint chime now and then.
+                // rf257: a seeking dart weaves: sparks peel off to either side in turn, with a faint chime now and then.
                 Vec3[] side = perpendiculars(motion.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : motion.normalize());
                 Vec3 weave = side[0].scale(Math.sin(age * 0.9) * 0.06).add(side[1].scale(Math.cos(age * 0.9) * 0.06));
                 f.accent(f.anyLook()).setMotion(weave.add(back.scale(0.03))).spawn(level, pos.x, pos.y, pos.z);
                 if (age % 6 == 0) f.sound(() -> net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, pos, 0.25f, 1.6f + 0.1f * RANDOM.nextFloat());
             }
             case GLOBE -> {
-                // rf255: a death orb draws the air in: motes spiral down into it from all round, and it hums as it goes.
+                // rf257: a death orb draws the air in: motes spiral down into it from all round, and it hums as it goes.
                 double reach = 1.6 + spec.size();
                 for (int i = 0; i < f.count(2.5); i++) {
                     Vec3 from = pos.add(randomDir().scale(reach));
@@ -440,7 +442,7 @@ public final class RelicVfx {
                 if (age % 3 == 0) f.smoke(ColorMath.mix(f.secondary(), 0x100818, 0.6f), 2.5f, 0.3f, 24).setMotion(motion.scale(0.3)).spawn(level, pos.x, pos.y, pos.z);
             }
             case ARROW -> {
-                // rf255: a falling arrow hisses as it comes.
+                // rf257: a falling arrow hisses as it comes.
                 if (age == 3) f.sound(() -> net.minecraft.sounds.SoundEvents.ARROW_SHOOT, pos, 0.3f, 1.6f + 0.3f * RANDOM.nextFloat());
             }
             default -> { }
@@ -451,7 +453,7 @@ public final class RelicVfx {
     }
 
     /**
-     * rf255: a limpet mine stuck fast: quiet but for a soft blink and click, its eye's light on the ground round it; once
+     * rf257: a limpet mine stuck fast: quiet but for a soft blink and click, its eye's light on the ground round it; once
      * armed, a faint ring of its reach and a slow high ping, quickening as the fuse runs down.
      */
     private static void mineIdle(Fx f, ProjectileSpec spec, Vec3 pos, float fuse, int age) {
@@ -536,7 +538,7 @@ public final class RelicVfx {
                 f.sound(() -> net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST, a, 0.7f, 1.3f);
             }
             case Visuals.SHOT_LOOSE -> {
-                // rf255: loosed high: streaks climbing from the hand, and the patch they'll fall on marked on the ground.
+                // rf257: loosed high: streaks climbing from the hand, and the patch they'll fall on marked on the ground.
                 Vec3 ground = f.onGround(b);
                 for (int i = 0; i < f.count(8); i++) {
                     f.streak(0.6f, 0.5f, 8).setMotion(upward(0.25).scale(0.6 + RANDOM.nextDouble() * 0.3)).spawn(f.level, a.x, a.y, a.z);
@@ -548,14 +550,14 @@ public final class RelicVfx {
                 f.sound(() -> net.minecraft.sounds.SoundEvents.CROSSBOW_SHOOT, a, 0.6f, 1.3f);
             }
             case Visuals.SHOT_ARM -> {
-                // rf255: a mine arms: a blink, a click, and its reach drawn faintly on the ground.
+                // rf257: a mine arms: a blink, a click, and its reach drawn faintly on the ground.
                 WorldFx.flash(a, 0.4f, f.highlight(), 4);
                 WorldFx.edge(f.onGround(a), r, f.primary(), 16);
                 f.sound(() -> net.minecraft.sounds.SoundEvents.TRIPWIRE_CLICK_ON, a, 0.7f, 0.6f);
                 f.sound(() -> net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BIT.value(), a, 0.5f, 1.8f);
             }
             case Visuals.SHOT_TRIP -> {
-                // rf255: something stepped too close: a sharp alarm chirp and a line of light to what set it off.
+                // rf257: something stepped too close: a sharp alarm chirp and a line of light to what set it off.
                 WorldFx.beam(a, b, 0.06f, f.highlight(), f.primary(), 4, false);
                 WorldFx.flash(a, 0.8f, 0xFFFFFF, 3);
                 f.sound(() -> net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), a, 0.9f, 2.0f);
@@ -746,11 +748,16 @@ public final class RelicVfx {
      * lightning and chains), element stuff streaming along it, and a sputtering contact point.
      */
     private static void line(Fx f, Vec3 from, Vec3 to, boolean beam) {
+        line(f, from, to, beam, false);
+    }
+
+    /** A line or beam; {@code forceJagged} draws it crackling whatever the element (a chain's hops, rf256). */
+    static void line(Fx f, Vec3 from, Vec3 to, boolean beam, boolean forceJagged) {
         Vec3 delta = to.subtract(from);
         double length = delta.length();
         if (length < 1e-3) return;
         Vec3 dir = delta.scale(1 / length);
-        boolean jagged = f.is("lightning") || f.delivery.equals("chain");
+        boolean jagged = forceJagged || f.is("lightning") || f.delivery.equals("chain");
         float width = beam ? 0.32f + 0.06f * f.rarity : 0.16f + 0.03f * f.rarity;
         WorldFx.beam(from, to, width, f.highlight(), f.primary(), beam ? 7 : 9, jagged);
         if (jagged && f.looks.size() > 1) WorldFx.beam(from, to, width * 0.6f, f.secondary(), f.secondary(), beam ? 7 : 9, true);
@@ -907,7 +914,7 @@ public final class RelicVfx {
     }
 
     /** The ground breaks: a pillar of the element, a shockwave, debris hurled up, cracks and dust. */
-    private static void eruption(Fx f, Vec3 c, float radius) {
+    static void eruption(Fx f, Vec3 c, float radius) {
         Vec3 ground = f.onGround(c);
         WorldFx.shockwave(ground, radius, f.highlight(), 16);
         WorldFx.edge(ground, radius, f.primary(), 20);
@@ -1296,7 +1303,7 @@ public final class RelicVfx {
             f.body(f.look(i), 0.9f, 12).setMotion(tangent.scale(0.12).add(Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05)).spawn(f.level, p.x, p.y, p.z);
         }
         if (arc < Math.toRadians(100)) {
-            // rf255: a tight arc is a thrust as much as a cut: a spear of light driven along the middle, a sharper ring.
+            // rf257: a tight arc is a thrust as much as a cut: a spear of light driven along the middle, a sharper ring.
             Vec3 tip = origin.add(dir.scale(radius * 1.05));
             WorldFx.beam(origin.add(dir.scale(0.4)), tip, 0.14f + 0.03f * f.rarity, f.highlight(), f.primary(), 7, false);
             for (int i = 0; i < f.count(6); i++) {

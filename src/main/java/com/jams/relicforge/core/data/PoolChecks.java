@@ -27,6 +27,8 @@ public final class PoolChecks {
         if (resource != null) return resource;
         List<EffectSpec> all = new ArrayList<>(e.effects());
         for (MotifRule r : e.rules()) all.addAll(r.actions());
+        all.addAll(e.element().hit().effects()); // rf255: an element's own hit and rider
+        all.addAll(e.element().rider());
         for (EffectSpec fx : all) {
             String p = idProblem(fx, ids);
             if (p != null) return p;
