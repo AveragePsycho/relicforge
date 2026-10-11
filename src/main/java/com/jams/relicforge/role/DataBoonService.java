@@ -35,7 +35,9 @@ public final class DataBoonService {
             AxisEntry entry = RelicContent.pool().get(AxisType.BOON, b.getKey()).orElse(null);
             RelicGenome g = core.genome(b.getValue().slot());
             if (entry == null || g == null) continue;
-            CastProfile profile = CastProfile.of(g, RelicContent.pool());
+            // the core works the profile out once per equip (and on rule changes), with the same rules casts use
+            CastProfile profile = core.profile(b.getValue().slot());
+            if (profile == null) continue;
             double magnitude = b.getValue().magnitude();
             if (!entry.effects().isEmpty()) {
                 CastContext ctx = CastContext.of(player, g, profile, 1.0, false, 0);

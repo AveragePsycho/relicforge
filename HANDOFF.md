@@ -4372,7 +4372,7 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
-## rf246: data triggers, forms and shots at runtime (implementation review package 5)
+## rf250: data triggers, forms and shots at runtime (implementation review package 5)
 
 Fixes package 5 of relic-powers/implementation-review.md. Not playtested.
 - aftershock rides on a weapon whose form carries the "heavy" tag (`ConjuredForms.heavy`), not a list of looks, so
@@ -4397,6 +4397,25 @@ Fixes package 5 of relic-powers/implementation-review.md. Not playtested.
   attributes of its own, so `StatLine.resolve` fills "{element}_power/_resistance" with its like's (which feed it as
   kin). `Stats.ELEMENTS` stays the 13 built-ins (attributes are registered at start-up). The guide's element wheel
   still shows the 13 (its text is lang keys only).
+
+## rf246: load-time validation (packs that load but do nothing)
+
+Package 4 of relic-powers/implementation-review.md. Entries that used to load and then quietly do nothing (or make a
+relic free) are refused at load with a line in the log. Not playtested.
+- PoolLoader runs a second pass once every file is read (core.data.PoolChecks): every resource an entry names (spend,
+  gain, resource_above/below in rules and in a trigger's "if") must be a resource entry, and a spend must fit in the
+  resource's max at every rarity and level. Items, blocks, creatures and enchantments named by give, transmute,
+  enchant, shape (and ignored_by) and reveal are checked against the game's registries (core.data.KnownIds; the MC
+  side passes ForgeRegistries from AxisDataLoader, tests pass KnownIds.ANY). Tags (#...) aren't checked.
+- ProjectileSpec.Tweak keeps wrong-kind values ("pierce": "2", "returns": "yes", a {base, per_tier} number, a
+  non-number in add/times/per_tier) in `malformed`, and AxisJson refuses them.
+- DeliverySpec: cooldown at least 0.25 s; settings on a martial art are refused; "shape": "beam" needs the channel tag.
+- FormSpec: a built-in form can't take "like" (it keeps its own item and look).
+- DataBoons: "scales" accepts a growing number (every part is multiplied by the magnitude); a scaled resist share
+  times the boon's cap must stay below 1; a "boon" block with no effects or rules on a new id is refused.
+- ResourceRules.uses now counts a trigger's "if"; Resources.spec's missing-resource warning starts over each reload.
+- DefaultAxisPool.tag keeps resource, settings, trigger and form blocks. Explainer resolves growing boon numbers.
+- Tests: LoadValidationTest. In game: check the log after /reload with the shipped data (should be no relic data errors).
 
 ## rf245: PvP and griefing safety (implementation review package 1)
 

@@ -30,9 +30,15 @@ public final class PoolLoader {
 
     public record Result(AxisPool pool, SynergyTable synergies, List<String> errors, int entries) {}
 
+    /** {@link #load(List, KnownIds)} without the game's registries: every item, block and creature id passes. */
     public static Result load(List<RawFile> files) {
+        return load(files, KnownIds.ANY);
+    }
+
+    /** The pool and synergies in {@code files}, refusing entries that name what {@code ids} or the pool doesn't have. */
+    public static Result load(List<RawFile> files, KnownIds ids) {
         List<String> errors = new ArrayList<>();
-        record Pending(AxisEntry entry, double order) {}
+        record Pending(AxisEntry entry, double order, String source) {}
         Map<String, Pending> byKey = new LinkedHashMap<>();
         SynergyTable synergies = new SynergyTable();
 
@@ -71,11 +77,22 @@ public final class PoolLoader {
                     errors.add(f.namespace() + ":" + path + ": " + problem);
                     continue;
                 }
-                byKey.put(key, new Pending(entry, order));
+                byKey.put(key, new Pending(entry, order, f.namespace() + ":" + path));
             } catch (RuntimeException | StackOverflowError e) {
                 errors.add(f.namespace() + ":" + path + ": " + e.getMessage());
             }
         }
+
+        // rf246: what an entry names elsewhere (resources, the game's items and creatures) is checked once all are read.
+        Map<String, com.jams.relicforge.core.resource.ResourceSpec> resources = new LinkedHashMap<>();
+        for (Pending p : byKey.values()) {
+            if (p.entry().axis() == AxisType.RESOURCE) resources.put(p.entry().id(), p.entry().resource());
+        }
+        byKey.values().removeIf(p -> {
+            String problem = PoolChecks.problem(p.entry(), resources, ids);
+            if (problem != null) errors.add(p.source() + ": " + problem);
+            return problem != null;
+        });
 
         List<Pending> ordered = new ArrayList<>(byKey.values());
         ordered.sort(Comparator.comparingDouble(Pending::order).thenComparing(p -> p.entry().id()));

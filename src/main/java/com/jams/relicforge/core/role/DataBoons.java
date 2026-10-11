@@ -4,6 +4,7 @@ import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.compose.Conditions;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MotifRule;
+import com.jams.relicforge.core.compose.Scaling;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,12 +44,36 @@ public final class DataBoons {
             String t = fx.target();
             if (!t.equals("self") && !t.equals("allies")) return "a boon's effects are on \"self\" or \"allies\"";
             for (String key : Conditions.words(fx.params().get("scales"))) {
-                if (!(fx.params().get(key) instanceof Number)) return "a boon effect scales \"" + key + "\", which isn't one of its numbers";
+                Object v = fx.params().get(key);
+                if (!(v instanceof Number) && !Scaling.scaled(v)) return "a boon effect scales \"" + key + "\", which isn't one of its numbers";
             }
+            String resist = resistProblem(fx, e.boon());
+            if (resist != null) return resist;
+        }
+        // rf246: a "boon" block alone gives a new boon nothing to do.
+        if (e.boon() != null && e.effects().isEmpty() && e.rules().isEmpty() && !Boons.ids().contains(e.id())) {
+            return "a boon written as data needs \"effects\" it keeps up or \"rules\" it runs; a \"boon\" block alone does nothing";
         }
         for (MotifRule r : e.rules()) {
             if (!r.when().equals("interval")) {
                 return "a boon's rules run on \"interval\" (reactive triggers like \"" + r.when() + "\" are for reactive relics)";
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Why a resist a boon keeps up would turn into immunity, or null (rf246): a share the boon's magnitude grows must
+     * stay below 1 at the boon's cap (and above -1, double damage), at every rarity and level.
+     */
+    private static String resistProblem(EffectSpec fx, Boons.Spec spec) {
+        if (!fx.type().equals("resist") || !Conditions.words(fx.params().get("scales")).contains("share")) return null;
+        double cap = spec == null ? 1 : spec.cap();
+        for (Scaling.Scale at : Scaling.EXTREMES) {
+            double share = Scaling.resolve(fx, at).num("share", 1) * cap;
+            if (share >= 1 || share < -1) {
+                return "a boon's resist share grows with its magnitude: share times the boon's cap (" + cap
+                        + ") must stay below 1, or it's immunity";
             }
         }
         return null;
@@ -67,8 +92,24 @@ public final class DataBoons {
         List<String> keys = Conditions.words(fx.params().get("scales"));
         if (keys.isEmpty()) return fx;
         Map<String, Object> p = new LinkedHashMap<>(fx.params());
-        for (String k : keys) if (p.get(k) instanceof Number n) p.put(k, n.doubleValue() * magnitude);
+        for (String k : keys) {
+            if (p.get(k) instanceof Number n) p.put(k, n.doubleValue() * magnitude);
+            else if (Scaling.scaled(p.get(k))) p.put(k, grown((Map<?, ?>) p.get(k), magnitude));
+        }
         return new EffectSpec(fx.type(), p);
+    }
+
+    /**
+     * A growing number ({@code {base, per_tier, per_level, min, max}}) times {@code magnitude}, still growing (rf246):
+     * every part is multiplied, so it works out to magnitude times what it would have at any rarity and level
+     * (magnitudes are never negative, so min stays below max).
+     */
+    private static Map<String, Object> grown(Map<?, ?> scaled, double magnitude) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> f : scaled.entrySet()) {
+            out.put(String.valueOf(f.getKey()), f.getValue() instanceof Number n ? n.doubleValue() * magnitude : f.getValue());
+        }
+        return out;
     }
 
     /** Seconds between firings of a boon's interval rule. */

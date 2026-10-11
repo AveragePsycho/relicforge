@@ -141,6 +141,7 @@ public final class AxisJson {
                 if (p != null) return atScale(p, raw, at);
             }
         }
+        if (!e.projectile().malformed().isEmpty()) return e.projectile().malformed().get(0) + " in \"projectile\"";
         if (!e.projectile().unknownFields().isEmpty()) {
             return "unknown \"projectile\" field(s) " + e.projectile().unknownFields() + " (fields: "
                     + com.jams.relicforge.core.cast.ProjectileSpec.fields() + ")";
@@ -164,6 +165,10 @@ public final class AxisJson {
         // rf240: a delivery's shape and numbers as data.
         String settings = com.jams.relicforge.core.cast.DeliverySpec.problem(e.settings());
         if (settings != null) return settings;
+        if (e.axis() == AxisType.DELIVERY) {
+            String delivery = com.jams.relicforge.core.cast.DeliverySpec.problem(e);
+            if (delivery != null) return delivery;
+        }
         // rf241: what sets a trigger off, as data.
         String trigger = com.jams.relicforge.core.role.TriggerSpec.problem(e.id(), e.trigger());
         if (trigger != null) return trigger;
@@ -221,6 +226,9 @@ public final class AxisJson {
         switch (fx.type()) {
             case "summon" -> {
                 if (!ID.matcher(fx.str("entity", "")).matches()) return "summon needs an \"entity\" id, like minecraft:wolf";
+                if (com.jams.relicforge.core.compose.Primitives.LEAVES_ITEMS.contains(fx.str("entity", ""))) {
+                    return "summon can't bring " + fx.str("entity", "") + " (it would leave real items behind)";
+                }
             }
             case "set_block" -> {
                 String block = fx.str("block", "element");
