@@ -27,7 +27,7 @@ import java.util.Map;
  * @param shape    how it reaches the world, one of {@link #SHAPES} ("" for its tags' shape)
  * @param numbers  range, radius (blocks), cooldown (seconds), cost (times the usual), targets (more creatures), angle
  *                 (degrees of a cone or arc), hop (blocks a chain jumps); plain or growing
- * @param look     how it's drawn: "ring", "rain" or "eruption" for an area or a ring around you; rf252 "breath" (cone),
+ * @param look     how it's drawn: "ring", "rain" or "eruption" for an area or a ring around you; rf254 "breath" (cone),
  *                 "nova" and "thorns" (around you), "meteor" (an area, landing a moment later), "rail" (ray), "searing"
  *                 (beam), "rift" (blink); "" for the usual (see {@link #LOOK_SHAPES})
  * @param unknown  fields this block has that aren't settings (a typo), for the load log
@@ -48,7 +48,7 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
     public static final List<String> LOOKS = List.of("ring", "rain", "eruption", "breath", "nova", "rail", "searing", "rift",
             "thorns", "meteor");
     /**
-     * rf252: the shapes each look can draw. ring, rain and eruption fit an area or all around you; breath is a cone from
+     * rf254: the shapes each look can draw. ring, rain and eruption fit an area or all around you; breath is a cone from
      * the mouth; nova a bright shell bursting out round you; thorns a ring of spikes; meteor a stone from the sky that
      * lands a moment later; rail a straight hard line; searing a white-hot beam; rift a tear along a blink.
      */

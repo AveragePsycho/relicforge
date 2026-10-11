@@ -79,5 +79,53 @@
       {"name": "relicforge:backrooms/library_distant_1", "volume": 0.5},
       {"name": "relicforge:backrooms/library_distant_2", "volume": 0.35}
     ]
+  },
+  "form.nodachi": {
+    "subtitle": "subtitles.relicforge.form.nodachi",
+    "sounds": ["relicforge:form/nodachi1", "relicforge:form/nodachi2"]
+  },
+  "form.war_fan": {
+    "subtitle": "subtitles.relicforge.form.war_fan",
+    "sounds": ["relicforge:form/war_fan1", "relicforge:form/war_fan2"]
+  },
+  "form.hatchet": {
+    "subtitle": "subtitles.relicforge.form.hatchet",
+    "sounds": ["relicforge:form/hatchet1", "relicforge:form/hatchet2"]
+  },
+  "form.caltrops": {
+    "subtitle": "subtitles.relicforge.form.caltrops",
+    "sounds": ["relicforge:form/caltrops1", "relicforge:form/caltrops2"]
+  },
+  "form.earthsplitter": {
+    "subtitle": "subtitles.relicforge.form.earthsplitter",
+    "sounds": ["relicforge:form/earthsplitter1", "relicforge:form/earthsplitter2"]
+  },
+  "form.kusarigama": {
+    "subtitle": "subtitles.relicforge.form.kusarigama",
+    "sounds": ["relicforge:form/kusarigama1", "relicforge:form/kusarigama2"]
+  },
+  "form.sai": {
+    "subtitle": "subtitles.relicforge.form.sai",
+    "sounds": ["relicforge:form/sai1", "relicforge:form/sai2"]
+  },
+  "form.cestus": {
+    "subtitle": "subtitles.relicforge.form.cestus",
+    "sounds": ["relicforge:form/cestus1", "relicforge:form/cestus2"]
+  },
+  "form.throwing_knives": {
+    "subtitle": "subtitles.relicforge.form.throwing_knives",
+    "sounds": ["relicforge:form/throwing_knives1", "relicforge:form/throwing_knives2"]
+  },
+  "form.shuriken": {
+    "subtitle": "subtitles.relicforge.form.shuriken",
+    "sounds": ["relicforge:form/shuriken1", "relicforge:form/shuriken2"]
+  },
+  "form.bear_trap": {
+    "subtitle": "subtitles.relicforge.form.bear_trap",
+    "sounds": ["relicforge:form/bear_trap1", "relicforge:form/bear_trap2"]
+  },
+  "form.minefield": {
+    "subtitle": "subtitles.relicforge.form.minefield",
+    "sounds": ["relicforge:form/minefield1", "relicforge:form/minefield2"]
   }
 }

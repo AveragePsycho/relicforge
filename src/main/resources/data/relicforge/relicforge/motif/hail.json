@@ -5,7 +5,7 @@
   "excludes": ["clings", "returns"],
   "words": ["of the Hail", "of Many Stones"],
   "projectile": {
-    "add": {"scatter": 3, "count": 2},
+    "add": {"count": 2, "scatter": 3},
     "times": {"share": 0.8}
   }
 }

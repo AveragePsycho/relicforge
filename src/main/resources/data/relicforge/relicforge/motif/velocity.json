@@ -4,6 +4,6 @@
   "requires_any": ["missile"],
   "words": ["of Velocity", "of the Swift Wind"],
   "projectile": {
-    "times": {"gravity": 0.5, "speed": 1.5}
+    "times": {"speed": 1.5, "gravity": 0.5}
   }
 }

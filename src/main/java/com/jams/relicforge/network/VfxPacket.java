@@ -201,7 +201,7 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          */
         SHOT,
         /**
-         * A delivery's own look from its settings (rf252, cast.Visuals.look, client.vfx.DeliveryLooks); strength is the
+         * A delivery's own look from its settings (rf254, cast.Visuals.look, client.vfx.DeliveryLooks); strength is the
          * look's index in core.cast.DeliverySpec.LOOKS times 16 plus a variant. Breath: a the mouth, b the aim scaled
          * by the cone's width in degrees, radius its reach. Nova and thorns: a the centre, radius the reach. Rail: a the
          * hand, b where it ends, radius how many it struck. Searing: a the hand, b where the beam ends. Rift: a where the

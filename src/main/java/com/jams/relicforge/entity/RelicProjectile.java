@@ -82,7 +82,7 @@ public class RelicProjectile extends Projectile {
     /** Creatures passed through so far: each costs the spec's falloff. */
     private int passed;
     private int bouncesLeft;
-    /** rf252: surfaces and creatures glanced off so far (a carom shot gains force with each, saved). */
+    /** rf254: surfaces and creatures glanced off so far (a carom shot gains force with each, saved). */
     private int glanced;
     /** How far it has flown out (a returning shot turns at the relic's range). */
     private double travelled;
@@ -110,7 +110,7 @@ public class RelicProjectile extends Projectile {
         return ProjectileSpec.of(genome, RelicContent.pool());
     }
 
-    /** rf252: the shot as its caster fires it: with their artifacts' and sets' shot stats (a bow of Ricochets). */
+    /** rf254: the shot as its caster fires it: with their artifacts' and sets' shot stats (a bow of Ricochets). */
     public static ProjectileSpec specFor(CastContext ctx) {
         return ProjectileSpec.of(ctx.genome(), RelicContent.pool(), CastContext.book(ctx.caster()));
     }
@@ -137,7 +137,7 @@ public class RelicProjectile extends Projectile {
     }
 
     /**
-     * rf252: a falling volley (a spec with a drop): loosed high, the shots come down point first over a patch round
+     * rf254: a falling volley (a spec with a drop): loosed high, the shots come down point first over a patch round
      * where the caster aims (the first creature in the aim, else the first block), each from up to the spec's drop
      * above it, or from just under a roof. A few start higher, so they patter in rather than land as one.
      */
@@ -264,7 +264,7 @@ public class RelicProjectile extends Projectile {
         return State.values()[Math.max(0, Math.min(State.values().length - 1, i))];
     }
 
-    /** rf252: a mine stuck fast that has sat long enough to be set off by a creature coming near (synced). */
+    /** rf254: a mine stuck fast that has sat long enough to be set off by a creature coming near (synced). */
     public boolean armed() {
         ProjectileSpec s = spec();
         return state() == State.CLINGING && s.trips() && s.fuseTicks() - entityData.get(FUSE) >= ProjectileSpec.ARMING_TICKS;
@@ -354,7 +354,7 @@ public class RelicProjectile extends Projectile {
             LivingEntity e = (LivingEntity) hit.getEntity();
             Vec3 at = hit.getLocation();
             if (spec.trips()) {
-                // rf252: a mine that meets a creature head on goes off then and there.
+                // rf254: a mine that meets a creature head on goes off then and there.
                 burst(ctx, at, e, motion.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : motion.normalize().scale(-1));
                 return;
             }
@@ -452,7 +452,7 @@ public class RelicProjectile extends Projectile {
         Entity on = clingTo >= 0 ? level().getEntity(clingTo) : null;
         if (on != null && on.isAlive()) setPos(on.position().add(clingOffset));
         if (spec.trips() && on == null) {
-            // rf252: a mine arms a moment after it sticks, then bursts on the first creature that comes near.
+            // rf254: a mine arms a moment after it sticks, then bursts on the first creature that comes near.
             int sat = spec.fuseTicks() - left;
             if (sat == ProjectileSpec.ARMING_TICKS) Visuals.shot(ctx, position(), clingNormal, (float) spec.trip(), Visuals.SHOT_ARM);
             if (sat >= ProjectileSpec.ARMING_TICKS && left > 0) {

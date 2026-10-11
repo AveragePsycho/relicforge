@@ -70,7 +70,7 @@ public final class Resources {
     }
 
     public static Component name(String id, ResourceSpec spec) {
-        Component c = Component.literal(spec.displayName(id));
+        Component c = Component.translatableWithFallback(ResourceSpec.langKey(id), spec.displayName(id));
         return spec.color() >= 0 ? c.copy().withStyle(st -> st.withColor(TextColor.fromRgb(spec.color()))) : c;
     }
 

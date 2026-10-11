@@ -51,11 +51,11 @@ public final class Visuals {
     /** What a shot is doing when it sends {@link Kind#SHOT} (rf201): see VfxPacket.Kind.SHOT for each one's fields. */
     public static final int SHOT_BOUNCE = 0, SHOT_GLANCE = 1, SHOT_STICK = 2, SHOT_TURN = 3, SHOT_CATCH = 4, SHOT_SPLIT = 5,
             SHOT_FIZZLE = 6,
-            /** rf252: a falling volley loosed high (a the hand, b the aim point, radius the patch). */
+            /** rf254: a falling volley loosed high (a the hand, b the aim point, radius the patch). */
             SHOT_LOOSE = 7,
-            /** rf252: a mine arming (a where, b its surface's normal, radius how near sets it off). */
+            /** rf254: a mine arming (a where, b its surface's normal, radius how near sets it off). */
             SHOT_ARM = 8,
-            /** rf252: a mine set off by a creature coming near (a where, b the creature, radius its trip reach). */
+            /** rf254: a mine set off by a creature coming near (a where, b the creature, radius its trip reach). */
             SHOT_TRIP = 9;
 
     /** A shot bouncing, glancing, clinging, turning for home, caught, splitting or giving out (rf201). */
@@ -64,7 +64,7 @@ public final class Visuals {
     }
 
     /**
-     * rf252: a delivery's own look from its settings (core.cast.DeliverySpec.LOOKS), drawn by client.vfx.DeliveryLooks.
+     * rf254: a delivery's own look from its settings (core.cast.DeliverySpec.LOOKS), drawn by client.vfx.DeliveryLooks.
      * What {@code a}, {@code b} and {@code radius} mean is the look's (see VfxPacket.Kind.LOOK); {@code variant} picks a
      * moment of it (a meteor's warning, then its landing).
      */

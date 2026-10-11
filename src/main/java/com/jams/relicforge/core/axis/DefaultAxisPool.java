@@ -233,7 +233,7 @@ public final class DefaultAxisPool {
         modifier(pool, "extended_range", 7, none(), tags("projectile", "channel", "area", "dash", "blink", "ground", "summon"));
         modifier(pool, "extended_duration", 7, none(), tags("lingering", "zone", "control", "construct", "touch", "conjured"));
         modifier(pool, "extra_target", 5, none(), tags("projectile", "touch", "channel"));
-        modifier(pool, "homing", 5, none(), tags("missile", "turret")); // rf252: only a real shot can steer (not a ray or chain); sentinels fire real shots
+        modifier(pool, "homing", 5, none(), tags("missile", "turret")); // rf254: only a real shot can steer (not a ray or chain); sentinels fire real shots
         modifier(pool, "widened", 6, none(), tags("area", "zone", "terrain"));
         modifier(pool, "quick_cast", 7, none(), none());
         modifier(pool, "lifesteal", 4, none(), tags("damage"));
@@ -349,14 +349,15 @@ public final class DefaultAxisPool {
         form(pool, "staff", 6, tags("wielded"), tags("melee", "focus"), "Staff", "Quarterstaff", "Crook");
         form(pool, "claws", 6, tags("wielded"), tags("melee", "combo"), "Claws", "Talons", "Katars");
         // rf242: forms written as data (core.conjure.FormSpec): made like a built-in form, with their own numbers and trick.
+        // rf252: each with its own model (client.form.FormModels) and sound; the hatchet tumbles and ricochets, the caltrops hobble.
         dataForm(pool, "nodachi", 4, tags("wielded"), tags("melee", "heavy"), FormSpec.of("katana", "cleave", "damage", 7, "speed", 1.1,
-                "reach", 0.75), "Nodachi", "Longblade", "Zanbato");
-        dataForm(pool, "war_fan", 4, tags("wielded"), tags("melee", "finesse"), FormSpec.of("dagger", "flurry", "damage", 2, "speed", 2.4),
-                "Warfan", "Tessen", "Fan");
-        dataForm(pool, "hatchet", 4, tags("hurled"), tags("reach"), FormSpec.of("javelin", "", "charges", grow("base", 4, "per_tier", 1),
-                "share", 0.45), "Hatchet", "Tomahawk", "Francisca");
-        dataForm(pool, "caltrops", 4, tags("placed"), tags("sigil"), FormSpec.of("glyph", "", "charges", 4, "share", 0.5, "lifetime", 60),
-                "Caltrops", "Spikes", "Tacks");
+                "reach", 0.75).looking("", "relicforge:form.nodachi", ""), "Nodachi", "Longblade", "Zanbato");
+        dataForm(pool, "war_fan", 4, tags("wielded"), tags("melee", "finesse"), FormSpec.of("dagger", "flurry", "damage", 2, "speed", 2.4)
+                .looking("", "relicforge:form.war_fan", ""), "Warfan", "Tessen", "Fan");
+        dataForm(pool, "hatchet", 4, tags("hurled"), tags("reach", "missile"), FormSpec.of("javelin", "", "charges", grow("base", 4, "per_tier", 1),
+                "share", 0.45).looking("", "relicforge:form.hatchet", "tumble"), "Hatchet", "Tomahawk", "Francisca");
+        dataForm(pool, "caltrops", 4, tags("placed"), tags("sigil"), FormSpec.of("glyph", "hobble", "charges", 4, "share", 0.5, "lifetime", 60)
+                .looking("", "relicforge:form.caltrops", ""), "Caltrops", "Spikes", "Tacks");
         // Support (rf86), added last so every earlier entry keeps its order.
         composed(pool, "bolster", 4, tags("support", "defense"), none(), none(),
                 fx("mob_effect", "effect", "minecraft:resistance", "seconds", 8, "amplifier", 0, "target", "allies"),
@@ -771,12 +772,44 @@ public final class DefaultAxisPool {
         // And a motif that reads one: past half rage, every blow lands harder.
         rule(pool, "wrathful", 3, tags("damage"), none(), new String[]{"of Wrath", "of the Red Mist"},
                 MotifRule.of("hit", Map.of("resource_above", Map.of("rage", 50)), fx("hit_power", "multiplier", grow("base", 1.3, "per_level", 0.004, "max", 1.55))));
+
+        // --- rf252: new forms written as data, each with its own model, sound and (some) trick ---------------------
+        // The hatchet flies end over end and glances off what it hits to the next one.
+        shot(pool, AxisType.FORM, "hatchet", Tweak.sets("look", "spear", "speed", 1.9, "gravity", 0.03, "bounces", 1, "bounciness", 0.6));
+        // A splitting maul whose full swing splits the ground ahead.
+        dataForm(pool, "earthsplitter", 3, tags("wielded"), tags("melee", "heavy"), FormSpec.of("hammer", "rift", "damage", 8, "speed", 0.8,
+                "reach", 0.5).looking("", "relicforge:form.earthsplitter", ""), "Earthsplitter", "Splitting Maul", "Faultbreaker");
+        // A sickle on a chain: long reach, and a full swing hooks the creature and hauls it in.
+        dataForm(pool, "kusarigama", 3, tags("wielded"), tags("melee", "reach"), FormSpec.of("scythe", "hook", "damage", 4, "speed", 1.4,
+                "reach", 1.5).looking("", "relicforge:form.kusarigama", ""), "Kusarigama", "Chain Sickle", "Kama");
+        // Twin-tined truncheon: fast, and the third hit on one creature pins it.
+        dataForm(pool, "sai", 4, tags("wielded"), tags("melee", "finesse"), FormSpec.of("dagger", "pin", "damage", 3, "speed", 2.0)
+                .looking("", "relicforge:form.sai", ""), "Sai", "Jutte", "Tines");
+        // Bound fists: quick, and a full-strength punch stuns.
+        dataForm(pool, "cestus", 4, tags("wielded"), tags("melee"), FormSpec.of("gauntlet", "crush", "damage", 3, "speed", 2.2)
+                .looking("", "relicforge:form.cestus", ""), "Cestus", "Knuckles", "Caestus");
+        // Three knives a throw, each a light hit.
+        dataForm(pool, "throwing_knives", 4, tags("hurled"), tags("missile"), FormSpec.of("javelin", "", "charges", grow("base", 4, "per_tier", 1),
+                "share", 0.3).looking("", "relicforge:form.throwing_knives", "tumble"), "Knives", "Kunai", "Darts");
+        shot(pool, AxisType.FORM, "throwing_knives", Tweak.sets("look", "spear", "speed", 2.6, "gravity", 0.015, "count", 3, "spread", 6));
+        // A spinning star that bounces from wall to wall and creature to creature.
+        dataForm(pool, "shuriken", 3, Rarity.UNCOMMON, tags("hurled"), tags("missile"), FormSpec.of("javelin", "", "charges",
+                grow("base", 5, "per_tier", 0.75), "share", 0.35).looking("", "relicforge:form.shuriken", "flat"), "Shuriken", "Star", "Shaken");
+        shot(pool, AxisType.FORM, "shuriken", Tweak.sets("look", "disc", "speed", 2.3, "gravity", 0.005, "life", 2.5, "bounces", 2,
+                "bounciness", 0.8));
+        // Set jaws: the one creature that steps in is held fast and takes a heavy hit.
+        dataForm(pool, "bear_trap", 3, tags("placed"), tags("control"), FormSpec.of("snare", "jaws", "charges", 2, "share", 1.2, "lifetime", 90)
+                .looking("", "relicforge:form.bear_trap", ""), "Beartrap", "Jaws", "Mantrap");
+        // Many small mines, each a lighter blast.
+        dataForm(pool, "minefield", 3, Rarity.UNCOMMON, tags("placed"), tags("volatile"), FormSpec.of("mine", "", "charges",
+                grow("base", 5, "per_tier", 0.75), "share", 0.5, "lifetime", 60).looking("", "relicforge:form.minefield", ""),
+                "Minefield", "Mines", "Charges");
         shotsAndDeliveries(pool);
         return pool;
     }
 
     /**
-     * rf252 (player-side package 7): the shot and delivery primitives of rf201 and rf240 put to use. Each new entry has
+     * rf254 (player-side package 7): the shot and delivery primitives of rf201 and rf240 put to use. Each new entry has
      * a look of its own (core.cast.ProjectileSpec.Look, DeliverySpec.LOOKS), a demo relic, an explanation and a name.
      */
     private static void shotsAndDeliveries(AxisPool pool) {
@@ -816,9 +849,9 @@ public final class DefaultAxisPool {
 
         // Motifs that change how a relic's shots fly.
         shotMotif(pool, "velocity", 4, tags("missile"), none(), new String[]{"of Velocity", "of the Swift Wind"},
-                new Tweak(Map.of(), Map.of(), Map.of("speed", 1.5, "gravity", 0.5), Map.of()));
+                new Tweak(Map.of(), Map.of(), Tweak.doubles("speed", 1.5, "gravity", 0.5), Map.of()));
         shotMotif(pool, "hail", 4, tags("missile"), tags("returns", "clings"), new String[]{"of the Hail", "of Many Stones"},
-                new Tweak(Map.of(), Map.of("count", 2.0, "scatter", 3.0), Map.of("share", 0.8), Map.of()));
+                new Tweak(Map.of(), Tweak.doubles("count", 2.0, "scatter", 3.0), Map.of("share", 0.8), Map.of()));
         shotMotif(pool, "carom", 4, tags("missile"), tags("clings"), new String[]{"of Carom", "of the Bank Shot"},
                 Tweak.adds("bounces", 1, "carom", 0.3));
 
@@ -834,12 +867,12 @@ public final class DefaultAxisPool {
         tweaked(pool, "leaping", 4, none(), tags("jumps"), none(), ProfileModifier.add("hop", 4, null));
     }
 
-    /** Gives a delivery already in the pool a settings block (rf252: a shot's cooldown and cost). */
+    /** Gives a delivery already in the pool a settings block (rf254: a shot's cooldown and cost). */
     private static void withSettings(AxisPool p, String id, DeliverySpec settings) {
         p.replace(p.require(AxisType.DELIVERY, id).withSettings(settings));
     }
 
-    /** A motif that only changes how the relic's shots fly (rf252). */
+    /** A motif that only changes how the relic's shots fly (rf254). */
     private static void shotMotif(AxisPool p, String id, int w, Set<String> requiresAny, Set<String> excludes, String[] phrases, Tweak t) {
         p.add(new AxisEntry(id, AxisType.MOTIF, w, Rarity.COMMON, none(), requiresAny, excludes, List.of(phrases)).withProjectile(t));
     }
@@ -985,7 +1018,12 @@ public final class DefaultAxisPool {
 
     /** A form written as data (rf242): made like a built-in form, with its own numbers and trick. */
     private static void dataForm(AxisPool p, String id, int w, Set<String> requiresAny, Set<String> provides, FormSpec settings, String... nouns) {
-        p.add(new AxisEntry(id, AxisType.FORM, w, Rarity.COMMON, provides, requiresAny, none(), List.of(nouns)).withConjure(settings));
+        dataForm(p, id, w, Rarity.COMMON, requiresAny, provides, settings, nouns);
+    }
+
+    private static void dataForm(AxisPool p, String id, int w, Rarity min, Set<String> requiresAny, Set<String> provides, FormSpec settings,
+                                 String... nouns) {
+        p.add(new AxisEntry(id, AxisType.FORM, w, min, provides, requiresAny, none(), List.of(nouns)).withConjure(settings));
     }
 
     /** A trigger written as data (rf241): what sets it off is its settings, not its id. */

@@ -4,5 +4,12 @@
   "provides": ["sigil"],
   "requires_any": ["placed"],
   "words": ["Caltrops", "Spikes", "Tacks"],
-  "settings": {"like": "glyph", "share": 0.5, "lifetime": 60, "charges": 4}
+  "settings": {
+    "like": "glyph",
+    "trick": "hobble",
+    "share": 0.5,
+    "lifetime": 60,
+    "charges": 4,
+    "sound": "relicforge:form.caltrops"
+  }
 }
