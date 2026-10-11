@@ -4372,7 +4372,7 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
-## rf254: shots and deliveries put to use (player-side package 7)
+## rf255: shots and deliveries put to use (player-side package 7)
 
 Package 7 of relic-powers/player-side-plan.md (Jams: use every closed gap, at the mod's bar). Not playtested.
 - **Shots** (core.cast.ProjectileSpec): new fields `drop` (falls from that high over the aim point, RelicProjectile.rain),
@@ -4391,9 +4391,12 @@ Package 7 of relic-powers/player-side-plan.md (Jams: use every closed gap, at th
 - **Shipped:** deliveries magic_missile, arrow_storm, death_orb, limpet_mine (shots) and dragons_breath, nova, railshot,
   searing_lance, long_blink, tight_arc, thornring, meteor (settings; meteor Rare with a 20 s cooldown); motifs velocity,
   hail, carom; modifiers narrowed, flared (tag `angled`) and leaping (tag `jumps`); artifact affixes of_ricochets,
-  of_splinters, of_skewering ("of Piercing" would read twice beside the Piercing prefix). homing now needs `missile`.
+  of_splinters, of_skewering ("of Piercing" would read twice beside the Piercing prefix). homing now needs `missile`
+  (or `turret`: sentinels fire real shots). Meteor costs ×1.5 (×2 put Mythic meteors past the 200 cost bound).
   Bearer affinities: pillager scattershot/arrow storm, skeletons piercing lance, drowned boomerang, ghast cluster shot,
   shulker magic missile, evoker thornring (bearers and drops). Each has a lang name, explainer lines and a demo.
+- Fix: RoleProfile counted a relic's own tweaks twice for a reactive trigger's cooldown (overdrive's ×0.35 squared
+  let a struck trigger fire faster than the cast could).
 - Tests: ShotsAndDeliveriesTest.
 - In game, check: the arrow storm patch under low roofs, mines on walls (they lie flat), the death orb's size against
   its hitbox, and whether the meteor's 0.8 s wait reads.
@@ -5423,3 +5426,19 @@ Plan: /mnt/project-files/blight/blight-dimensions-and-errands.md part 1. Jams's 
 - **Shuffles**: `BackroomsShuffle.pinned` also holds still any region with a living outpost Heart within 16 (`Outposts.pins`). After the Hive dies the pin lifts and shuffling clears the room.
 - **Holds**: `Hold.outpost()` (dim is a Backrooms level). Floor 0 goes to the pocket at cell slot 0 (no shaft, no stair, no REFILL); its way up is a pocket UP seal; the way in is `Hold.gate` (saved "Gate"): an always-open DOWN seal set into the room's floor next to the Heart with its SealFrame pillars/crown, placed at dig time (`Holds.gate`). `travel` handles gate→floor 0 and floor 0→gate; `Hold.surface()` is where people are brought up (collapse, Crucible abandon). On collapse the gate turns to chitin. Outpost Holds have Facsimiles among their creatures and crown a Facsimile Sovereign.
 - Tests: `OutpostRoomTest`. Renders: /mnt/project-files/blight/works/rf235/ (scratch tools build/outpost/). Not playtested. Outposts started before rf235 keep their old dug floor 0.
+
+## rf254: world, damage, sky and item content (player-side package 8)
+
+- 22 new payloads in `DefaultAxisPool` (rf254 block): vex_swarm, iron_sentinel, earthen_pillar (pillar shape), bulwark_wall (wall),
+  dome_of_stone (dome), blink_bolt (teleport point), titans_grip, swift_hands, leaden, waystone (recall as a sneak move),
+  featherfall, lightning_rod, witchward, hex_of_ruin, martyr, blood_oath, moonrise (time on sneak), day_of_reckoning (aim + storm),
+  fortunes_favour, keen_edge, frost_stride, philosophers_stone. Helpers `landed` and `skyMove`.
+- 11 condition motifs: underdark (y), inferno/outer_dark (dimension), dunes/tundra (biome), hunters_moon, unravelling
+  (target_stacks), adrenal (self_effect), vigour (health_above), bounty (emerald on kill), tempest (lightning in storms).
+- `full_moon`/`new_moon` now only hold at night (RuleFacts).
+- Cues: one new `VfxPacket.Kind.WORKS` (codes `Visuals.WORKS_*`, client `WorksFx`): sky calls, lent enchantments,
+  attribute boons/curses, resist shells/weaknesses.
+- PvP: data effects never land on a player the caster may not harm (`EffectPrimitives.applyToTarget`); relic lightning
+  (`Summons.BOLT`) spares players the caster may not harm and their allies; summons don't pick such players.
+- Every entry has a name, a demo note and a demo relic; `WorldWorksContentTest` checks names, sky gating and roll validity.
+- Not playtested.

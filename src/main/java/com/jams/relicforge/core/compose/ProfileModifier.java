@@ -15,7 +15,7 @@ import java.util.Set;
  * <ul>
  *   <li>cast: cost, cooldown, damage, range, radius, targets (extra targets / projectiles), angle (degrees across a
  *       cone or arc), hop (blocks a chain jumps);</li>
- *   <li>shots (rf254, core.cast.ProjectileSpec): pierce, bounces, fragments;</li>
+ *   <li>shots (rf255, core.cast.ProjectileSpec): pierce, bounces, fragments;</li>
  *   <li>afflictions: stack_duration, stacks_per_hit, threshold (stacks a payoff needs);</li>
  *   <li>roles: trigger_cooldown, trigger_cost, boon_magnitude, reserve.</li>
  * </ul>

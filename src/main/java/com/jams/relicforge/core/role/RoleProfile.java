@@ -42,8 +42,9 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
      * trigger_cost, boon_magnitude (still capped) and reserve (a share of the reserve).
      */
     public static RoleProfile of(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book) {
-        book = com.jams.relicforge.core.compose.RelicTweaks.with(book, g, pool); // its own entries' tweaks (rf213)
+        // The cast profile adds the relic's own tweaks itself (rf255: adding them here too counted them twice).
         RoleProfile p = base(g, pool, book);
+        book = com.jams.relicforge.core.compose.RelicTweaks.with(book, g, pool); // its own entries' tweaks (rf213)
         if (book.modifiers().isEmpty()) return p;
         java.util.Set<String> t = com.jams.relicforge.core.compose.RelicTags.of(g, pool);
         double magnitude = p.magnitude;

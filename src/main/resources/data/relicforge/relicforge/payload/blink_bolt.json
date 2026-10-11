@@ -1,0 +1,11 @@
+{
+  "order": 198,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["mobility"],
+  "requires_any": ["missile", "projectile"],
+  "excludes": ["area", "centered", "chain", "channel", "multi", "self_only", "toggle", "zone"],
+  "effects": [
+    {"type": "teleport", "to": "point"}
+  ]
+}

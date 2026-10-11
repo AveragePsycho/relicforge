@@ -1,0 +1,16 @@
+{
+  "order": 205,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["defense", "support"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "resist",
+      "damage": ["magic", "wither"],
+      "share": {"base": 0.5, "per_tier": 0.1, "max": 0.8},
+      "seconds": 12,
+      "target": "allies"
+    }
+  ]
+}

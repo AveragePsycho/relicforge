@@ -1,0 +1,15 @@
+{
+  "order": 203,
+  "weight": 3,
+  "provides": ["buff", "defense", "mobility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "resist",
+      "damage": ["fall"],
+      "share": 1,
+      "seconds": {"base": 20, "per_tier": 5},
+      "target": "self"
+    }
+  ]
+}

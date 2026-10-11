@@ -233,7 +233,7 @@ public final class DefaultAxisPool {
         modifier(pool, "extended_range", 7, none(), tags("projectile", "channel", "area", "dash", "blink", "ground", "summon"));
         modifier(pool, "extended_duration", 7, none(), tags("lingering", "zone", "control", "construct", "touch", "conjured"));
         modifier(pool, "extra_target", 5, none(), tags("projectile", "touch", "channel"));
-        modifier(pool, "homing", 5, none(), tags("missile", "turret")); // rf254: only a real shot can steer (not a ray or chain); sentinels fire real shots
+        modifier(pool, "homing", 5, none(), tags("missile", "turret")); // rf255: only a real shot can steer (not a ray or chain); sentinels fire real shots
         modifier(pool, "widened", 6, none(), tags("area", "zone", "terrain"));
         modifier(pool, "quick_cast", 7, none(), none());
         modifier(pool, "lifesteal", 4, none(), tags("damage"));
@@ -773,6 +773,108 @@ public final class DefaultAxisPool {
         rule(pool, "wrathful", 3, tags("damage"), none(), new String[]{"of Wrath", "of the Red Mist"},
                 MotifRule.of("hit", Map.of("resource_above", Map.of("rage", 50)), fx("hit_power", "multiplier", grow("base", 1.3, "per_level", 0.004, "max", 1.55))));
 
+        // --- rf254: more powers from the world, damage, sky and item primitives, and the conditions nothing asked yet ---
+        // Calling up help: a swarm round you, or a golem that draws the fight where it lands...
+        p(pool, "vex_swarm", 2, Rarity.RARE, tags("summon", "exotic"),
+                fx("summon", "entity", "minecraft:vex", "count", grow("base", 2, "per_tier", 0.5, "max", 4), "seconds", 15, "target", "self"));
+        landed(pool, "iron_sentinel", 1, Rarity.RARE, tags("summon", "defense"),
+                fx("summon", "entity", "minecraft:iron_golem", "count", 1, "seconds", 25, "target", "point", "taunt", true));
+        // ...the ground itself: a pillar that throws, a wall across the way, a dome over your head...
+        landed(pool, "earthen_pillar", 3, Rarity.UNCOMMON, tags("control", "earthwork"),
+                fx("launch", "strength", 1.3),
+                fx("set_block", "block", "element", "shape", "pillar", "height", 3, "seconds", 6, "target", "point"));
+        landed(pool, "bulwark_wall", 3, Rarity.UNCOMMON, tags("defense", "earthwork"),
+                fx("set_block", "block", "element", "shape", "wall", "width", grow("base", 5, "per_tier", 1, "max", 9), "height", 3,
+                        "seconds", 8, "target", "point"));
+        p(pool, "dome_of_stone", 2, Rarity.RARE, tags("defense", "earthwork"),
+                fx("set_block", "block", "element", "shape", "dome", "radius", 3, "seconds", 6, "target", "self"));
+        // ...going where the shot went...
+        pool.add(new AxisEntry("blink_bolt", AxisType.PAYLOAD, 3, Rarity.UNCOMMON, tags("mobility"), tags("projectile", "missile"),
+                tags("area", "zone", "centered", "self_only", "multi", "toggle", "channel", "chain"), List.of(),
+                List.of(fx("teleport", "to", "point")), List.of(), ""));
+        // ...bodies made stronger, quicker or heavier...
+        p(pool, "titans_grip", 3, Rarity.UNCOMMON, tags("buff", "damage"),
+                fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", grow("base", 0.2, "per_tier", 0.05), "operation",
+                        "multiply_total", "seconds", 12, "target", "self"),
+                fx("attribute", "attribute", "minecraft:generic.attack_knockback", "amount", 1, "seconds", 12, "target", "self"));
+        p(pool, "swift_hands", 3, Rarity.COMMON, tags("buff"),
+                fx("attribute", "attribute", "minecraft:generic.attack_speed", "amount", grow("base", 0.3, "per_tier", 0.05), "operation",
+                        "multiply_total", "seconds", 12, "target", "self"));
+        p(pool, "leaden", 3, Rarity.COMMON, tags("control", "debuff"), tags("self_only"),
+                fx("attribute", "attribute", "minecraft:generic.movement_speed", "amount", -0.35, "operation", "multiply_total", "seconds", 6),
+                fx("attribute", "attribute", "forge:entity_gravity", "amount", 1.0, "operation", "multiply_total", "seconds", 6));
+        // ...and a stone you can always find your way back to: sneak-cast to set it, sneak-cast again to go home.
+        p(pool, "waystone", 3, Rarity.UNCOMMON, tags("mobility", "utility"), none(),
+                fx("recall", "seconds", 120, "target", "self", "input", "sneak"));
+
+        // Damage turned aside: falls, lightning drawn to the foe, witchcraft, everything at once...
+        p(pool, "featherfall", 3, Rarity.COMMON, tags("buff", "defense", "mobility"),
+                fx("resist", "damage", List.of("fall"), "share", 1.0, "seconds", grow("base", 20, "per_tier", 5), "target", "self"));
+        p(pool, "lightning_rod", 2, Rarity.RARE, tags("damage", "exotic"), tags("self_only"),
+                fx("resist", "damage", List.of("lightning"), "share", 1.0, "seconds", 6, "target", "self"),
+                fx("summon", "entity", "minecraft:lightning_bolt", "count", 1));
+        p(pool, "witchward", 3, Rarity.UNCOMMON, tags("support", "defense"),
+                fx("resist", "damage", List.of("magic", "wither"), "share", grow("base", 0.5, "per_tier", 0.1, "max", 0.8), "seconds", 12,
+                        "target", "allies"));
+        p(pool, "hex_of_ruin", 2, Rarity.RARE, tags("debuff", "exotic"), tags("self_only"),
+                fx("resist", "damage", List.of("any"), "share", grow("base", -0.2, "per_tier", -0.05, "min", -0.4), "seconds", 8));
+        // ...and taking it on yourself: a martyr's guard, or a blood oath that sends your wounds on.
+        p(pool, "martyr", 2, Rarity.RARE, tags("support", "defense"),
+                fx("guard", "share", 0.8, "seconds", 12, "target", "allies"),
+                fx("resist", "damage", List.of("any"), "share", 0.25, "seconds", 12, "target", "self"));
+        p(pool, "blood_oath", 2, Rarity.RARE, tags("debuff", "exotic"), tags("self_only"),
+                fx("self_damage", "share", 0.08),
+                fx("link", "mode", "split", "share", 0.6, "seconds", 12));
+
+        // The sky, as a sneak move or an aimed strike, so every other cast is still a cast: the moon called up...
+        skyMove(pool, "moonrise", 2, tags("utility"),
+                fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 30, "amplifier", 0, "target", "self", "input", "tap"),
+                fx("time", "to", "dusk", "target", "self", "input", "sneak"));
+        // ...or a storm brought down on the spot you marked.
+        skyMove(pool, "day_of_reckoning", 1, tags("damage"),
+                fx("aim", "range", 48, "window", 6),
+                fx("weather", "to", "thunder", "seconds", 90, "target", "self"),
+                fx("summon", "entity", "minecraft:lightning_bolt", "count", 3, "target", "point"));
+
+        // Items: luck, an edge, frost underfoot, and lead to gold.
+        items(pool, "fortunes_favour", 2, Rarity.RARE, tags("buff", "utility"),
+                fx("enchant", "enchantment", "minecraft:looting", "level", 2, "seconds", 30, "target", "self"));
+        items(pool, "keen_edge", 3, Rarity.UNCOMMON, tags("buff", "damage"),
+                fx("enchant", "enchantment", "minecraft:sharpness", "level", grow("base", 2, "per_tier", 0.5, "max", 4), "seconds", 20,
+                        "target", "self"));
+        items(pool, "frost_stride", 3, Rarity.UNCOMMON, tags("buff", "mobility"),
+                fx("enchant", "enchantment", "minecraft:frost_walker", "level", 2, "seconds", 30, "slot", "armor", "target", "self"));
+        items(pool, "philosophers_stone", 1, Rarity.RARE, tags("exotic", "utility"),
+                fx("transmute", "radius", 3, "hand", true, "target", "self", "into", ordered(
+                        "minecraft:iron_nugget", "minecraft:gold_nugget", "minecraft:raw_iron", "minecraft:raw_gold",
+                        "minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:cobblestone", "minecraft:stone",
+                        "minecraft:rotten_flesh", "minecraft:leather")));
+
+        // Motifs that ask what nothing asked yet: depth, dimension, biome, the moon, stacks, your own state, a bounty, a storm.
+        rule(pool, "underdark", 3, none(), none(), new String[]{"of the Underdark", "of the Depths"},
+                MotifRule.of("cast", Map.of("y_below", 0), fx("power", "multiplier", 1.35)));
+        rule(pool, "inferno", 2, none(), none(), new String[]{"of the Inferno", "of Brimstone"},
+                MotifRule.of("cast", Map.of("dimension", "minecraft:the_nether"), fx("power", "multiplier", 1.3)));
+        rule(pool, "outer_dark", 2, none(), none(), new String[]{"of the Void", "of the Outer Dark"},
+                MotifRule.of("cast", Map.of("dimension", "minecraft:the_end"), fx("power", "multiplier", 1.4)));
+        rule(pool, "dunes", 3, none(), none(), new String[]{"of the Dunes", "of the Sands"},
+                MotifRule.of("cast", Map.of("biome", List.of("minecraft:desert", "#minecraft:is_badlands")), fx("power", "multiplier", 1.35)));
+        rule(pool, "tundra", 3, none(), none(), new String[]{"of the Tundra", "of the Frost"},
+                MotifRule.of("cast", Map.of("biome", "#forge:is_snowy"), fx("power", "multiplier", 1.35)));
+        rule(pool, "hunters_moon", 3, tags("damage"), none(), new String[]{"of the Hunter's Moon", "of the Harvest Moon"},
+                MotifRule.of("hit", ordered("world", "full_moon", "target", "monster"), fx("hit_power", "multiplier", 1.6)));
+        rule(pool, "unravelling", 3, tags("stacks"), none(), new String[]{"of Unravelling", "of the Fraying"},
+                MotifRule.of("hit", Map.of("target_stacks", 3), fx("hit_power", "multiplier", 1.5)));
+        rule(pool, "adrenal", 3, none(), none(), new String[]{"of Adrenaline", "of the Racing Heart"},
+                MotifRule.of("cast", Map.of("self_effect", List.of("minecraft:poison", "minecraft:wither", "minecraft:weakness",
+                        "minecraft:slowness", "minecraft:hunger")), fx("power", "multiplier", 1.4)));
+        rule(pool, "vigour", 3, none(), none(), new String[]{"of Vigour", "of the Hale"},
+                MotifRule.of("cast", Map.of("health_above", 0.9), fx("power", "multiplier", 1.25)));
+        rule(pool, "bounty", 2, tags("damage"), tags("toggle", "channel"), new String[]{"of Bounties", "of the Reward"},
+                MotifRule.of("kill", ordered("target", List.of("monster", "illager"), "chance", 0.15),
+                        fx("give", "item", "minecraft:emerald", "count", 1, "target", "self")));
+        rule(pool, "tempest", 2, tags("damage"), tags("toggle", "channel", "area", "zone", "aura"), new String[]{"of the Tempest", "of Thunderheads"},
+                MotifRule.of("hit", ordered("world", "thunder", "chance", 0.25), fx("summon", "entity", "minecraft:lightning_bolt", "count", 1)));
         // --- rf252: new forms written as data, each with its own model, sound and (some) trick ---------------------
         // The hatchet flies end over end and glances off what it hits to the next one.
         shot(pool, AxisType.FORM, "hatchet", Tweak.sets("look", "spear", "speed", 1.9, "gravity", 0.03, "bounces", 1, "bounciness", 0.6));
@@ -809,7 +911,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * rf254 (player-side package 7): the shot and delivery primitives of rf201 and rf240 put to use. Each new entry has
+     * rf255 (player-side package 7): the shot and delivery primitives of rf201 and rf240 put to use. Each new entry has
      * a look of its own (core.cast.ProjectileSpec.Look, DeliverySpec.LOOKS), a demo relic, an explanation and a name.
      */
     private static void shotsAndDeliveries(AxisPool pool) {
@@ -867,12 +969,12 @@ public final class DefaultAxisPool {
         tweaked(pool, "leaping", 4, none(), tags("jumps"), none(), ProfileModifier.add("hop", 4, null));
     }
 
-    /** Gives a delivery already in the pool a settings block (rf254: a shot's cooldown and cost). */
+    /** Gives a delivery already in the pool a settings block (rf255: a shot's cooldown and cost). */
     private static void withSettings(AxisPool p, String id, DeliverySpec settings) {
         p.replace(p.require(AxisType.DELIVERY, id).withSettings(settings));
     }
 
-    /** A motif that only changes how the relic's shots fly (rf254). */
+    /** A motif that only changes how the relic's shots fly (rf255). */
     private static void shotMotif(AxisPool p, String id, int w, Set<String> requiresAny, Set<String> excludes, String[] phrases, Tweak t) {
         p.add(new AxisEntry(id, AxisType.MOTIF, w, Rarity.COMMON, none(), requiresAny, excludes, List.of(phrases)).withProjectile(t));
     }
@@ -902,6 +1004,24 @@ public final class DefaultAxisPool {
     private static void items(AxisPool p, String id, int w, Rarity min, Set<String> provides, EffectSpec effect) {
         p.add(new AxisEntry(id, AxisType.PAYLOAD, w, min, provides, none(), tags("toggle", "channel"), List.of(),
                 List.of(effect), List.of(), ""));
+    }
+
+    /**
+     * A payload that lands where the power did (rf254): only from deliveries that land somewhere, never from the
+     * caster outward, a pulse or a toggle.
+     */
+    private static void landed(AxisPool p, String id, int w, Rarity min, Set<String> provides, EffectSpec... effects) {
+        p.add(new AxisEntry(id, AxisType.PAYLOAD, w, min, provides, tags("area", "zone", "projectile", "missile", "ground"),
+                tags("self_only", "centered", "toggle", "channel"), List.of(), List.of(effects), List.of(), ""));
+    }
+
+    /** A sky payload whose sky only comes on a sneak move or an aimed press (rf254): Rare, never from a pulse. */
+    private static void skyMove(AxisPool p, String id, int w, Set<String> more, EffectSpec... effects) {
+        Set<String> provides = new java.util.HashSet<>(more);
+        provides.add("sky");
+        provides.add("exotic");
+        p.add(new AxisEntry(id, AxisType.PAYLOAD, w, Rarity.RARE, provides, none(), tags("toggle", "channel"), List.of(),
+                List.of(effects), List.of(), ""));
     }
 
     /** A payload that changes the sky (rf218). */

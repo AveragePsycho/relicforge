@@ -68,6 +68,8 @@ public final class Summons {
 
     /** Marks a summon on the entity itself, so one met after a restart is known and sent away. */
     static final String TAG = "RelicforgeSummon";
+    /** Marks lightning a relic called down (rf254): it strikes no player the caster may not harm, and none of their allies. */
+    static final String BOLT = "RelicforgeBolt";
     /** Marks a summoned thing that isn't a creature (it fades on its own clock, kept in memory only). */
     static final String THING = "RelicforgeSummonedThing";
     static final int MAX_COUNT = 6, MAX_SECONDS = 300;
@@ -128,6 +130,7 @@ public final class Summons {
             made.moveTo(stand.x, stand.y, stand.z, caster.getYRot() + (float) Math.toDegrees(a), 0);
             if (made instanceof LightningBolt bolt) {
                 if (ctx.player() != null) bolt.setCause(ctx.player());
+                bolt.getPersistentData().putBoolean(BOLT, true); // rf254: it spares whoever the caster may not harm
             } else if (made instanceof Mob mob) {
                 mob.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(stand)), MobSpawnType.MOB_SUMMONED, null, null);
             }
@@ -199,6 +202,19 @@ public final class Summons {
         if (mob.getTarget() != null && (mob.getTarget() == owner || Allies.of(owner, mob.getTarget()))) mob.setTarget(null);
     }
 
+    /**
+     * rf254: a relic's lightning (thunderhead, lightning rod, the tempest, a day of reckoning) never strikes a player the
+     * caster may not harm (PvP off, the same team) or one of the caster's allies; the caster themselves it may.
+     */
+    @SubscribeEvent
+    public static void struck(net.minecraftforge.event.entity.EntityStruckByLightningEvent event) {
+        LightningBolt bolt = event.getLightning();
+        if (!bolt.getPersistentData().getBoolean(BOLT) || !(event.getEntity() instanceof LivingEntity victim)) return;
+        net.minecraft.server.level.ServerPlayer by = bolt.getCause();
+        if (by == null || victim == by) return;
+        if (!Allies.foe(by, victim) || serves(victim, by)) event.setCanceled(true);
+    }
+
     /** Fades a summon out: a puff of the relic's colour, no body left behind. */
     static void fade(LivingEntity e) {
         if (e.isRemoved()) return;
@@ -242,7 +258,7 @@ public final class Summons {
 
         private LivingEntity pick(LivingEntity o) {
             for (LivingEntity c : new LivingEntity[]{o.getLastHurtByMob(), o.getLastHurtMob(), o instanceof Mob m ? m.getTarget() : null}) {
-                if (c != null && c != mob && c.isAlive() && !Allies.of(o, c) && !serves(c, o) && c.distanceToSqr(mob) < FAR * FAR) return c;
+                if (c != null && c != mob && c.isAlive() && !Allies.of(o, c) && Allies.pvp(o, c) && !serves(c, o) && c.distanceToSqr(mob) < FAR * FAR) return c;
             }
             // Otherwise, monsters close by that are after the owner (or after this summon).
             List<Mob> near = mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(10),

@@ -154,17 +154,17 @@ public final class Targeting {
                 }
                 if ((delivery.equals("chain") || set.shape().equals("chain")) && !picked.isEmpty()) {
                     // Chains jump from the first target to its neighbours instead of piercing.
-                    // rf254: the hop is the profile's (settings, then tweaks and affixes).
+                    // rf255: the hop is the profile's (settings, then tweaks and affixes).
                     picked = chainFrom(ctx, picked.get(0), Math.max(count, picked.size()),
                             ctx.profile().hop() > 0 ? ctx.profile().hop() : com.jams.relicforge.core.cast.DeliveryRules.CHAIN_HOP);
                 }
                 int density = shape == Shape.BEAM ? 3 : 2;
                 if (set.look().equals("rail") && shape == Shape.HITSCAN) {
-                    // rf254: a railshot is one hard straight line to where the aim stops, through all it strikes.
+                    // rf255: a railshot is one hard straight line to where the aim stops, through all it strikes.
                     Visuals.look(ctx, "rail", ctx.hand(), end, picked.size(), 0);
                     for (LivingEntity t : picked) Visuals.burst(ctx, t.getBoundingBox().getCenter(), 8);
                 } else if (set.look().equals("searing") && shape == Shape.BEAM) {
-                    // rf254: a searing lance draws its own white-hot beam to each it holds.
+                    // rf255: a searing lance draws its own white-hot beam to each it holds.
                     if (picked.isEmpty()) Visuals.look(ctx, "searing", ctx.hand(), end, 0, 0);
                     for (LivingEntity t : picked) {
                         Visuals.look(ctx, "searing", ctx.hand(), t.getBoundingBox().getCenter(), 0, 1);
@@ -181,9 +181,9 @@ public final class Targeting {
                 yield new Hit(picked, point, scale, false);
             }
             case CONE -> {
-                // rf240: a cone's reach and width can be set (rf254: the built-in cone's 7 blocks is its profile range).
+                // rf240: a cone's reach and width can be set (rf255: the built-in cone's 7 blocks is its profile range).
                 double r = range;
-                // rf254: the width is the profile's (settings or the cone's own, then tweaks and affixes).
+                // rf255: the width is the profile's (settings or the cone's own, then tweaks and affixes).
                 double angle = ctx.profile().angle() > 0 ? ctx.profile().angle() : com.jams.relicforge.core.cast.DeliverySpec.CONE_ANGLE;
                 double cos = Math.cos(Math.toRadians(angle / 2));
                 List<LivingEntity> hits = around(ctx, feet, r).stream()
@@ -197,7 +197,7 @@ public final class Targeting {
                 Vec3 point = blockEnd(ctx, eye, look, range);
                 double radius = ctx.profile().radius();
                 if (set.look().equals("meteor")) {
-                    // rf254: a meteor is seen coming and lands a moment later; the hit waits for it.
+                    // rf255: a meteor is seen coming and lands a moment later; the hit waits for it.
                     meteor(ctx, point, radius);
                     yield Hit.none();
                 }
@@ -291,11 +291,11 @@ public final class Targeting {
         };
     }
 
-    /** rf254: ticks a meteor (the "meteor" look) is seen falling before it lands. */
+    /** rf255: ticks a meteor (the "meteor" look) is seen falling before it lands. */
     public static final int METEOR_TICKS = com.jams.relicforge.core.cast.DeliveryRules.METEOR_TICKS;
 
     /**
-     * rf254: a stone of the relic's own material comes down out of the sky behind the caster onto {@code point} and
+     * rf255: a stone of the relic's own material comes down out of the sky behind the caster onto {@code point} and
      * lands {@link #METEOR_TICKS} later: everything within {@code radius} then takes the cast, with its ground effects,
      * and is thrown up and out. A ring on the ground shows where while it falls. It needs no open sky: under a roof it
      * still comes down, a rite's meteor in small.

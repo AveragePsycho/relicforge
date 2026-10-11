@@ -1,0 +1,16 @@
+{
+  "order": 193,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["exotic", "summon"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "summon",
+      "entity": "minecraft:vex",
+      "count": {"base": 2, "per_tier": 0.5, "max": 4},
+      "seconds": 15,
+      "target": "self"
+    }
+  ]
+}

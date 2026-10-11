@@ -1,5 +1,5 @@
 {
-  "order": 383,
+  "order": 416,
   "weight": 4,
   "min_rarity": "uncommon",
   "provides": ["trigger:pulsing"],

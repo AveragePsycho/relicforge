@@ -37,11 +37,11 @@ import java.util.function.Consumer;
  *   <li>{@code splash} radius of the burst where it lands (0: only the creature it touched)</li>
  *   <li>{@code fragments} shards it bursts into, each landing {@code fragment_share} of a hit</li>
  *   <li>{@code homing} how hard it turns toward the nearest creature ahead each tick (0 to 1)</li>
- *   <li>{@code drop} (rf254) blocks above the aim point the shots fall from, like arrows loosed high (0: from the
+ *   <li>{@code drop} (rf255) blocks above the aim point the shots fall from, like arrows loosed high (0: from the
  *       hand); they land scattered over a patch that widens with their count</li>
- *   <li>{@code trip} (rf254) a clinging shot bursts early when a creature comes this close (0: only its fuse); one
+ *   <li>{@code trip} (rf255) a clinging shot bursts early when a creature comes this close (0: only its fuse); one
  *       that strikes a creature head on goes off at once</li>
- *   <li>{@code carom} (rf254) force it gains each time it glances off a surface or creature (0.25: a quarter more)</li>
+ *   <li>{@code carom} (rf255) force it gains each time it glances off a surface or creature (0.25: a quarter more)</li>
  * </ul>
  * Pure Java and unit tested; the runtime is entity.RelicProjectile.
  */
@@ -83,13 +83,13 @@ public record ProjectileSpec(
         PELLET,
         /** A charge that clings and pulses faster as its fuse runs down. */
         CHARGE,
-        /** rf254: a small faceted arcane dart that weaves as it seeks (magic missile). */
+        /** rf255: a small faceted arcane dart that weaves as it seeks (magic missile). */
         DART,
-        /** rf254: a shaft of light with a fletched tail, falling point first (arrow storm). */
+        /** rf255: a shaft of light with a fletched tail, falling point first (arrow storm). */
         ARROW,
-        /** rf254: a vast slow sphere that drinks the light round it (death orb). */
+        /** rf255: a vast slow sphere that drinks the light round it (death orb). */
         GLOBE,
-        /** rf254: a flat spiked mine with a blinking eye that waits where it sticks (limpet mine). */
+        /** rf255: a flat spiked mine with a blinking eye that waits where it sticks (limpet mine). */
         MINE;
 
         public String id() {
@@ -268,31 +268,31 @@ public record ProjectileSpec(
         return Math.pow(falloff, Math.max(0, passed));
     }
 
-    /** rf254: falls on the aim point from above rather than flying from the hand. */
+    /** rf255: falls on the aim point from above rather than flying from the hand. */
     public boolean drops() {
         return drop > 0;
     }
 
-    /** rf254: a clinging shot that also bursts when a creature comes near (a mine). */
+    /** rf255: a clinging shot that also bursts when a creature comes near (a mine). */
     public boolean trips() {
         return trip > 0 && clings();
     }
 
-    /** rf254: a mine can't be set off until it has sat this long, so one dropped at your feet doesn't go off on you. */
+    /** rf255: a mine can't be set off until it has sat this long, so one dropped at your feet doesn't go off on you. */
     public static final int ARMING_TICKS = 10;
 
-    /** rf254: force after glancing off {@code glanced} things, for a shot that gains with each glance. */
+    /** rf255: force after glancing off {@code glanced} things, for a shot that gains with each glance. */
     public double caromAfter(int glanced) {
         return 1 + carom * Math.max(0, glanced);
     }
 
-    /** rf254: how far from the aim point a falling volley of {@code shots} spreads, in blocks. */
+    /** rf255: how far from the aim point a falling volley of {@code shots} spreads, in blocks. */
     public static double dropPatch(int shots) {
         return 0.6 + 0.45 * Math.sqrt(Math.max(1, shots));
     }
 
     /**
-     * rf254: where shot {@code i} of {@code n} falling shots comes down, as {x, z} blocks from the aim point: a sunflower
+     * rf255: where shot {@code i} of {@code n} falling shots comes down, as {x, z} blocks from the aim point: a sunflower
      * spiral over {@link #dropPatch}, so the patch is evenly covered and the same every cast.
      */
     public static double[] dropOffset(int i, int n) {
@@ -503,13 +503,13 @@ public record ProjectileSpec(
         return of(g, pool, com.jams.relicforge.core.compose.RuleBook.EMPTY);
     }
 
-    /** Stats a profile modifier (an artifact affix, a set, a tweak) can change on a relic's shot (rf254). */
+    /** Stats a profile modifier (an artifact affix, a set, a tweak) can change on a relic's shot (rf255). */
     public static final List<String> BOOK_STATS = List.of("pierce", "bounces", "fragments");
 
     /**
      * As {@link #of(RelicGenome, AxisPool)}, then the profile modifiers in {@code book} and the relic's own tweaks
      * (core.compose.RelicTweaks) whose scope matches it, for {@link #BOOK_STATS}: "your shots pierce one more" from a
-     * bow of Skewering (rf254). A boomerang already passes through everything and a clinging shot sticks to the first
+     * bow of Skewering (rf255). A boomerang already passes through everything and a clinging shot sticks to the first
      * thing it hits, so pierce never changes them, nor bounces a clinging one, nor fragments a returning one.
      */
     public static ProjectileSpec of(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book) {

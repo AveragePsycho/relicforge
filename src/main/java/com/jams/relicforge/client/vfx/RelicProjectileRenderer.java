@@ -86,7 +86,7 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
             if (lance) d.ribbon(beam, shaft, 0.1f, 0.42f, v.primary(), 0.2f, 0.6f, -time * 0.5f, 1.5f);
         }
 
-        // rf254: the falling arrows, seeking darts, death orbs and mines have shapes of their own.
+        // rf255: the falling arrows, seeking darts, death orbs and mines have shapes of their own.
         if (!ownModel) {
             switch (look) {
                 case DART -> {
@@ -260,7 +260,7 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         d.billboard(glow, pos, size * 0.9f, v.highlight(), 0.45f);
     }
 
-    /** rf254: a magic missile: a short faceted arrowhead of light that flickers, its point white-hot. */
+    /** rf255: a magic missile: a short faceted arrowhead of light that flickers, its point white-hot. */
     private static void dart(WorldFx.Draw d, Vec3 pos, Vec3 heading, VisualProfile v, float time, int rarity) {
         Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(0, 0, 1);
         float flicker = 0.8f + 0.2f * Mth.sin(time * 2.3f);
@@ -273,7 +273,7 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         d.billboard(glow, pos.add(dir.scale(0.2)), 0.12f, 0xFFFFFF, 1f);
     }
 
-    /** rf254: a falling arrow of light: a long thin shaft, its head bright, and two fletching vanes at the tail. */
+    /** rf255: a falling arrow of light: a long thin shaft, its head bright, and two fletching vanes at the tail. */
     private static void arrow(WorldFx.Draw d, Vec3 pos, Vec3 heading, VisualProfile v, int rarity) {
         Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(0, -1, 0);
         VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
@@ -293,7 +293,7 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
     }
 
     /**
-     * rf254: a death orb: a vast slow sphere with a dim heart and a bright rim, three rings of light turning round it
+     * rf255: a death orb: a vast slow sphere with a dim heart and a bright rim, three rings of light turning round it
      * on different axes like a gyroscope, and a wide faint halo.
      */
     private static void globe(WorldFx.Draw d, Vec3 pos, ProjectileSpec spec, VisualProfile v, float time, int rarity) {
@@ -322,7 +322,7 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
     }
 
     /**
-     * rf254: a limpet mine: a flat ring with four short spikes and an eye in the middle. In flight it spins; stuck fast it
+     * rf255: a limpet mine: a flat ring with four short spikes and an eye in the middle. In flight it spins; stuck fast it
      * lies still and its eye blinks, faster and whiter as its fuse runs down, and brighter once it's armed.
      */
     private static void mine(WorldFx.Draw d, Vec3 pos, VisualProfile v, float time, int rarity, boolean stuck, float fuseLeft, boolean armed) {

@@ -286,7 +286,7 @@ public final class DefaultArtifactPool {
         relicMod(a, "of_vigilance", 5, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Vigilance", ProfileModifier.multiply("trigger_cooldown", 0.8, Scope.anyOf("role:reactive")));
         relicMod(a, "of_blessing", 5, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Blessing", ProfileModifier.multiply("boon_magnitude", 1.2, Scope.anyOf("role:passive")));
         relicMod(a, "of_deep_wells", 4, Rarity.UNCOMMON, ARMOR_TRINKET, "", "of Deep Wells", ProfileModifier.multiply("reserve", 0.8, Scope.anyOf("role:passive")));
-        // rf254: shot stats (core.cast.ProjectileSpec.BOOK_STATS) for the wearer's real shots. A boomerang already passes
+        // rf255: shot stats (core.cast.ProjectileSpec.BOOK_STATS) for the wearer's real shots. A boomerang already passes
         // through everything, a clinging shot sticks to the first thing it meets, and a returning one never bursts.
         relicMod(a, "of_ricochets", 4, Rarity.UNCOMMON, WEAPON_TRINKET, "", "of Ricochets",
                 ProfileModifier.add("bounces", 1, new Scope(Set.of("missile"), Set.of(), Set.of("clings"))));

@@ -1,0 +1,14 @@
+{
+  "order": 283,
+  "weight": 3,
+  "words": ["of Vigour", "of the Hale"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"health_above": 0.9},
+      "do": [
+        {"type": "power", "multiplier": 1.25}
+      ]
+    }
+  ]
+}

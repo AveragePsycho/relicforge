@@ -1,0 +1,19 @@
+{
+  "order": 195,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["control", "earthwork"],
+  "requires_any": ["area", "ground", "missile", "projectile", "zone"],
+  "excludes": ["centered", "channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "launch", "strength": 1.3},
+    {
+      "type": "set_block",
+      "block": "element",
+      "shape": "pillar",
+      "height": 3,
+      "seconds": 6,
+      "target": "point"
+    }
+  ]
+}

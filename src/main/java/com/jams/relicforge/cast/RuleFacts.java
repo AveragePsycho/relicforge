@@ -185,8 +185,9 @@ public final class RuleFacts {
                     case "rain" -> level.isRaining() && precipitation() == Biome.Precipitation.RAIN;
                     case "snow" -> level.isRaining() && precipitation() == Biome.Precipitation.SNOW;
                     case "thunder" -> level.isThundering();
-                    case "full_moon" -> clock && level.getMoonPhase() == 0;
-                    case "new_moon" -> clock && level.getMoonPhase() == 4;
+                    // rf254: the moon only counts while it's up (night), not all through that day.
+                    case "full_moon" -> clock && t >= NIGHT && t < DAWN && level.getMoonPhase() == 0;
+                    case "new_moon" -> clock && t >= NIGHT && t < DAWN && level.getMoonPhase() == 4;
                     case "open_sky" -> level.canSeeSky(head);
                     case "underground" -> level.dimensionType().hasSkyLight() && !level.canSeeSky(head) && feet.getY() < level.getSeaLevel();
                     default -> false;

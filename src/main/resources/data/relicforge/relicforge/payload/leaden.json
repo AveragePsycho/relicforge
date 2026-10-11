@@ -1,0 +1,10 @@
+{
+  "order": 201,
+  "weight": 3,
+  "provides": ["control", "debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "attribute", "attribute": "minecraft:generic.movement_speed", "amount": -0.35, "operation": "multiply_total", "seconds": 6},
+    {"type": "attribute", "attribute": "forge:entity_gravity", "amount": 1, "operation": "multiply_total", "seconds": 6}
+  ]
+}

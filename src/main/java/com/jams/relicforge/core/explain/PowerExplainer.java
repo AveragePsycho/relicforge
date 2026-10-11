@@ -514,7 +514,7 @@ public final class PowerExplainer {
                     else out.add(Line.of(Section.DELIVERY, "delivery.missile", String.valueOf(n), range));
                 } else if (!settings(g).shape().isEmpty()) {
                     shapeLine(g, cp, fx, settings(g).shape(), out);
-                    // rf254: a meteor waits to land.
+                    // rf255: a meteor waits to land.
                     if (settings(g).look().equals("meteor")) out.add(Line.of(Section.DELIVERY, "delivery.look.meteor",
                             secs(DeliveryRules.METEOR_TICKS)));
                 } else {
@@ -540,7 +540,7 @@ public final class PowerExplainer {
         double dur = DeliveryRules.durationScale(g);
         switch (shape) {
             case "ray" -> {
-                // rf254: a ray with extra targets strikes that many in a line (a railshot), not only the first.
+                // rf255: a ray with extra targets strikes that many in a line (a railshot), not only the first.
                 if (shots > 1) out.add(Line.of(Section.DELIVERY, "delivery.shape.ray.line", String.valueOf(shots), range));
                 else out.add(Line.of(Section.DELIVERY, "delivery.shape.ray", range));
             }
@@ -548,7 +548,7 @@ public final class PowerExplainer {
             case "chain" -> out.add(Line.of(Section.DELIVERY, "delivery.chain", range, String.valueOf(shots - 1),
                     num(cp.hop() > 0 ? cp.hop() : DeliveryRules.CHAIN_HOP)));
             case "cone" -> {
-                // rf254: the profile's reach and width (settings, then tweaks).
+                // rf255: the profile's reach and width (settings, then tweaks).
                 String reach = num(cp.range());
                 if (set.has("angle") || Math.abs(cp.angle() - DeliverySpec.CONE_ANGLE) > 0.5) {
                     out.add(Line.of(Section.DELIVERY, "delivery.shape.cone", num(cp.angle()), reach));
@@ -604,12 +604,12 @@ public final class PowerExplainer {
         if (s.bounces() > 0) out.add(Line.of(Section.DELIVERY, "shot.bounce", String.valueOf(s.bounces())));
         if (s.returns()) out.add(Line.of(Section.DELIVERY, "shot.returns", num(cp.range())));
         if (s.drops()) {
-            // rf254: a falling volley; the patch widens with how many fall (RelicProjectile.rain).
+            // rf255: a falling volley; the patch widens with how many fall (RelicProjectile.rain).
             int n = s.count() + cp.extraTargets();
             out.add(Line.of(Section.DELIVERY, "shot.drop", num(s.drop()), num(2 * ProjectileSpec.dropPatch(n))));
         }
         if (s.trips()) {
-            // rf254: a mine.
+            // rf255: a mine.
             out.add(Line.of(Section.DELIVERY, "shot.trip", secs(ProjectileSpec.ARMING_TICKS), num(s.trip()), secs(s.fuseTicks()),
                     num(s.splash())));
         } else if (s.clings()) {
@@ -624,7 +624,7 @@ public final class PowerExplainer {
         if (s.carom() > 0 && s.bounces() > 0) out.add(Line.of(Section.DELIVERY, "shot.carom", pct(s.carom())));
     }
 
-    /** rf254: the motifs that change how a relic's shots fly, with their numbers from their tweaks. */
+    /** rf255: the motifs that change how a relic's shots fly, with their numbers from their tweaks. */
     private static void shotMotifLines(RelicGenome g, List<Line> out) {
         AxisPool pool = POOL.get();
         if (pool == null || !firesShots(g, pool)) return;

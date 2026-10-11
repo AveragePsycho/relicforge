@@ -1,0 +1,15 @@
+{
+  "order": 206,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["debuff", "exotic"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {
+      "type": "resist",
+      "damage": ["any"],
+      "share": {"base": -0.2, "per_tier": -0.05, "min": -0.4},
+      "seconds": 8
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "order": 196,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["defense", "earthwork"],
+  "requires_any": ["area", "ground", "missile", "projectile", "zone"],
+  "excludes": ["centered", "channel", "self_only", "toggle"],
+  "effects": [
+    {
+      "type": "set_block",
+      "block": "element",
+      "shape": "wall",
+      "width": {"base": 5, "per_tier": 1, "max": 9},
+      "height": 3,
+      "seconds": 8,
+      "target": "point"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "order": 280,
+  "weight": 3,
+  "requires_any": ["damage"],
+  "words": ["of the Hunter's Moon", "of the Harvest Moon"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"world": "full_moon", "target": "monster"},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.6}
+      ]
+    }
+  ]
+}
