@@ -30,7 +30,11 @@ import com.jams.relicforge.core.guide.visual.BodyDemo;
 import com.jams.relicforge.core.guide.visual.MachineDemo;
 import com.jams.relicforge.core.guide.visual.RuneTable;
 import com.jams.relicforge.core.guide.visual.SlateDemo;
+import com.jams.relicforge.core.guide.visual.CastWays;
 import com.jams.relicforge.core.guide.visual.CoreHudDemo;
+import com.jams.relicforge.core.guide.visual.ResourceStrips;
+import com.jams.relicforge.core.guide.visual.ReviveDemo;
+import com.jams.relicforge.core.guide.visual.SkyDemo;
 import com.jams.relicforge.core.guide.visual.Cover;
 import com.jams.relicforge.core.guide.visual.CraftGrid;
 import com.jams.relicforge.core.guide.visual.CreatureShowcase;
@@ -192,8 +196,11 @@ final class GuideContent {
                 .page(RadialDemo::new, cap("relics", "cast"))
                 .page(RelicAnatomy::new, cap("relics", "anatomy"))
                 .page(RoleDemo::new, cap("relics", "roles"))
+                .page(CastWays::new, cap("relics", "ways"))
                 .page(ElementWheel::new, cap("relics", "elements"))
                 .page(CoreHudDemo::new, cap("relics", "hud"))
+                .page(ResourceStrips::new, cap("relics", "resources"))
+                .page(SkyDemo::new, cap("relics", "sky"))
                 .page(ShardFuseDemo::new, cap("relics", "fuse"))
                 .page(SacrificeDemo::new, cap("relics", "level"))
                 .page(MetamorphDemo::new, cap("relics", "metamorph"));
@@ -298,6 +305,7 @@ final class GuideContent {
 
         book.addChapter("death", Icon.of("minecraft:totem_of_undying"))
                 .page(DeathSplit::new, cap("death", "split"))
+                .page(ReviveDemo::new, cap("death", "revive"))
                 .page(VoidRescue::new, cap("death", "keepsakes"));
     }
 

@@ -112,6 +112,15 @@ class ScalingTest {
         assertNotEquals(args(PowerExplainer.explain(demo("respite"), pool, 1)), args(respite), "shown at the holder's level");
     }
 
+    /** rf252: a number that grows with rank says so, the way level growth does. */
+    @Test
+    void rankGrowthGetsALine() {
+        List<PowerExplainer.Line> sight = PowerExplainer.explain(demo("hunters_sight"), pool);
+        assertTrue(sight.stream().anyMatch(l -> l.key().equals("explain.relicforge.scale.ranks")), "says it grows with rank");
+        List<PowerExplainer.Line> respite = PowerExplainer.explain(demo("respite"), pool, 30);
+        assertFalse(respite.stream().anyMatch(l -> l.key().equals("explain.relicforge.scale.ranks")), "respite grows only with level");
+    }
+
     private RelicGenome demo(String id) {
         for (DemoRelics.Demo d : DemoRelics.all(pool)) if (d.id().equals(id)) return d.genome();
         throw new AssertionError(id);

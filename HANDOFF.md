@@ -4372,6 +4372,24 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf252: names and the Smith's Guide (player-side package 4)
+
+Package 4 of relic-powers/player-side-plan.md. Not playtested.
+- Lang names for all 162 shipped entries that had none (old and new: deliveries, payloads, motifs, modifiers,
+  elements, boons, payoffs, resources), so no tooltip shows a prettified id. ExplainAndDemoTest
+  .everyShippedEntryHasALangName fails on any new entry without `relicforge.<axis>.<id>`.
+- Resource names: `relicforge.resource.<id>` (ResourceSpec.langKey) wins over the JSON name in messages, the
+  explanation (PowerExplainer.Named, rendered with translatableWithFallback) and the HUD strip's initial.
+- EXPLAINED_MODIFIERS gives the shot, tweak and rule modifiers (piercing, rebounding, splintering, overcharged,
+  featherweight, broadened, smouldering, thrifty, staggering) a "Name: flavour" line; numbers stay in the shot,
+  tweak and rule lines.
+- Rank growth line: Scaling.byTier + "scale.ranks" ("Better at a higher rank: its radius +4 a rank"), beside the
+  level line.
+- Guide pages: relics "ways" (CastWays: tap/hold, sneak, kit, aim), "resources" (ResourceStrips: the four HUD
+  strips), "sky" (SkyDemo: time and weather, the 20:00/5:00 waits, the game rule); death "revive" (ReviveDemo:
+  undying and revive). RoleDemo's reactive panel takes turns with struck, hit (opportune) and pulse. The anatomy
+  modifier line and the reactive tip name the new kinds.
+- Previews: project files smiths-guide/rf252/.
 ## rf251: inputs and kits (implementation review package 3)
 
 Fixes from relic-powers/implementation-review.md section 3. Not playtested.

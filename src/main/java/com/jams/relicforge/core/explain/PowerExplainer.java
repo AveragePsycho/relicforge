@@ -63,6 +63,9 @@ public final class PowerExplainer {
     /** An argument that is shown as-is (generated names). */
     public record Literal(String text) {}
 
+    /** An argument that is a lang key's text, or {@code fallback} where the lang has no such key (a datapack's resource, rf252). */
+    public record Named(String key, String fallback) {}
+
     /** An argument that is an item, shown by the game's own name for it (rf220). */
     public record ItemName(String id) {}
 
@@ -99,21 +102,29 @@ public final class PowerExplainer {
     private static final java.util.Set<String> NAMED = java.util.Set.of("seconds", "radius", "share", "amplifier", "count", "amount",
             "strength", "health", "range", "chance", "multiplier", "hits", "window", "power", "delay");
 
-    /** rf239: after an effect whose numbers grow with level, a line saying by how much. */
+    /**
+     * rf239: after an effect whose numbers grow with level, a line saying by how much; rf252: and one for the numbers
+     * that grow with rank, so a fusion's gain can be read off the tooltip.
+     */
     private static void grows(EffectSpec raw, Section section, List<Line> out) {
-        Map<String, Double> per = com.jams.relicforge.core.compose.Scaling.byLevel(raw);
+        growth(com.jams.relicforge.core.compose.Scaling.byLevel(raw), 10, "scale.per_level", "scale.grows", section, out);
+        growth(com.jams.relicforge.core.compose.Scaling.byTier(raw), 1, "scale.per_tier", "scale.ranks", section, out);
+    }
+
+    /** One growth line: each number's step, said per {@code steps} levels or ranks so small steps don't round away. */
+    private static void growth(Map<String, Double> per, int steps, String each, String line, Section section, List<Line> out) {
         if (per.isEmpty()) return;
         Object list = null;
         for (Map.Entry<String, Double> e : per.entrySet()) {
-            double per10 = Math.abs(e.getValue()) * 10; // said per ten levels, so small steps don't round away
+            double step = Math.abs(e.getValue()) * steps;
             String k = e.getKey();
-            String amount = (e.getValue() > 0 ? "+" : "-") + (SHARES.contains(k) || k.equals("multiplier") ? pct(per10) + "%"
-                    : num(per10) + (java.util.Set.of("seconds", "delay", "window").contains(k) ? "s" : ""));
+            String amount = (e.getValue() > 0 ? "+" : "-") + (SHARES.contains(k) || k.equals("multiplier") ? pct(step) + "%"
+                    : num(step) + (java.util.Set.of("seconds", "delay", "window").contains(k) ? "s" : ""));
             Object word = NAMED.contains(e.getKey()) ? Key.of("scale.param." + e.getKey()) : new Literal(e.getKey().replace('_', ' '));
-            Key one = Key.of("scale.per_level", word, amount);
+            Key one = Key.of(each, word, amount);
             list = list == null ? one : Key.of("if.list", list, one);
         }
-        out.add(Line.of(section, "scale.grows", list));
+        out.add(Line.of(section, line, list));
     }
 
     private static List<Line> explainWith(RelicGenome g, AxisPool pool) {
@@ -151,10 +162,11 @@ public final class PowerExplainer {
         return pool.get(AxisType.RESOURCE, id).map(AxisEntry::resource).filter(r -> !r.isEmpty()).orElse(null);
     }
 
-    /** A data resource's name in a sentence: its own name, or its id made readable. */
-    static Literal resourceName(String id) {
+    /** A data resource's name in a sentence: its lang name, else its own name, else its id made readable (rf252). */
+    static Named resourceName(String id) {
         var spec = resource(id);
-        return new Literal((spec == null ? com.jams.relicforge.core.resource.ResourceSpec.NONE : spec).displayName(id));
+        return new Named(com.jams.relicforge.core.resource.ResourceSpec.langKey(id),
+                (spec == null ? com.jams.relicforge.core.resource.ResourceSpec.NONE : spec).displayName(id));
     }
 
     /** What each data resource the relic uses is: how much it holds, how it fills and empties. */
@@ -1092,7 +1104,7 @@ public final class PowerExplainer {
                     num(e.num("range", 32)), num(e.num("window", 5)));
             // rf238: data resources.
             case "spend" -> {
-                Literal name = resourceName(e.str("resource", ""));
+                Named name = resourceName(e.str("resource", ""));
                 String amount = num(e.num("amount", 1));
                 if (!com.jams.relicforge.core.resource.ResourceRules.all(e)) yield Key.of("effect.spend", amount, name);
                 double per = e.num("power_per", 0);
@@ -1481,7 +1493,9 @@ public final class PowerExplainer {
 
     private static final List<String> EXPLAINED_MODIFIERS = List.of("armor_piercing", "enemies_only", "permanent_terrain",
             "touch_stat_check", "costly_amplify", "reduced_cost", "extended_range", "extended_duration", "extra_target",
-            "homing", "widened", "quick_cast", "lifesteal", "shared_conjuring", "stockpiled", "honed");
+            "homing", "widened", "quick_cast", "lifesteal", "shared_conjuring", "stockpiled", "honed",
+            // rf252: the shot, tweak and rule modifiers get a flavour line too; their numbers follow in the shot, tweak and rule lines.
+            "piercing", "rebounding", "splintering", "overcharged", "featherweight", "broadened", "smouldering", "thrifty", "staggering");
 
     private static void modifierLines(RelicGenome g, List<Line> out) {
         List<String> seen = new ArrayList<>();
