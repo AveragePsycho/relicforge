@@ -1,0 +1,17 @@
+{
+  "order": 224,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["buff", "mobility"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "enchant",
+      "enchantment": "minecraft:frost_walker",
+      "level": 2,
+      "seconds": 30,
+      "slot": "armor",
+      "target": "self"
+    }
+  ]
+}

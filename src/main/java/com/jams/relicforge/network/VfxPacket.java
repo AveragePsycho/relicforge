@@ -199,7 +199,9 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * radius the fuse in ticks. Turn: a where it turns for home. Catch: a the caster's hand, b its motion. Split: a
          * the burst, b the normal it splits round, radius how many fragments. Fizzle: a where it gave out.
          */
-        SHOT
+        SHOT,
+        /** The world primitives' own cues (rf254): strength says which (the WORKS_* codes in cast.Visuals, with their fields). */
+        WORKS
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

@@ -1,0 +1,23 @@
+{
+  "order": 387,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["missile"],
+  "requires_any": ["hurled"],
+  "words": ["Shuriken", "Star", "Shaken"],
+  "projectile": {
+    "look": "disc",
+    "speed": 2.3,
+    "gravity": 0.005,
+    "life": 2.5,
+    "bounces": 2,
+    "bounciness": 0.8
+  },
+  "settings": {
+    "like": "javelin",
+    "share": 0.35,
+    "charges": {"base": 5, "per_tier": 0.75},
+    "sound": "relicforge:form.shuriken",
+    "spin": "flat"
+  }
+}

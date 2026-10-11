@@ -1,0 +1,14 @@
+{
+  "order": 294,
+  "weight": 2,
+  "words": ["of the Inferno", "of Brimstone"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"dimension": "minecraft:the_nether"},
+      "do": [
+        {"type": "power", "multiplier": 1.3}
+      ]
+    }
+  ]
+}

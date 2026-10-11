@@ -1,0 +1,16 @@
+{
+  "order": 303,
+  "weight": 2,
+  "requires_any": ["damage"],
+  "excludes": ["area", "aura", "channel", "toggle", "zone"],
+  "words": ["of the Tempest", "of Thunderheads"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"world": "thunder", "chance": 0.25},
+      "do": [
+        {"type": "summon", "entity": "minecraft:lightning_bolt", "count": 1}
+      ]
+    }
+  ]
+}

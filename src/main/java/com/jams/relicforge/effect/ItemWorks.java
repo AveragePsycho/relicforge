@@ -255,7 +255,7 @@ public final class ItemWorks {
         for (ItemStack s : on) any |= lend(s, ench, level, until);
         if (any) {
             RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.9f, 1.2f);
-            ctx.level().sendParticles(ParticleTypes.ENCHANT, p.getX(), p.getY() + 1.2, p.getZ(), 30, 0.4, 0.6, 0.4, 0.8);
+            Visuals.works(ctx, Visuals.WORKS_ENCHANT, p.position(), p.getLookAngle(), e.str("slot", "hand").equals("armor") ? 1 : 0);
         } else {
             p.displayClientMessage(Component.translatable("message.relicforge.items.cant_enchant", ench.getFullname(level)), true);
         }

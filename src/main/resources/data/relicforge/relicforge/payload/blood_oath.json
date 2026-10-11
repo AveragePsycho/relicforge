@@ -1,0 +1,11 @@
+{
+  "order": 219,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["debuff", "exotic"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "self_damage", "share": 0.08},
+    {"type": "link", "mode": "split", "share": 0.6, "seconds": 12}
+  ]
+}

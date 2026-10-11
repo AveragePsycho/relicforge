@@ -1,0 +1,14 @@
+{
+  "order": 297,
+  "weight": 3,
+  "words": ["of the Tundra", "of the Frost"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"biome": "#forge:is_snowy"},
+      "do": [
+        {"type": "power", "multiplier": 1.35}
+      ]
+    }
+  ]
+}

@@ -107,7 +107,7 @@ class LoadValidationTest {
     void idsMustBeInTheGame() {
         // The game here has every id but these misspellings.
         List<String> missing = List.of("minecraft:sharpnes", "minecraft:diamnod", "minecraft:dimond", "minecraft:wolff", "minecraft:chets",
-                "minecraft:emerald");
+                "minecraft:emerld");
         KnownIds game = (kind, id) -> !missing.contains(id);
         assertNull(only(game, "payload/edge.json", "{\"effects\": [{\"type\": \"enchant\", \"enchantment\": \"sharpness\", \"seconds\": 10, \"target\": \"self\"}]}"));
         assertNotNull(only(game, "payload/edge.json", "{\"effects\": [{\"type\": \"enchant\", \"enchantment\": \"sharpnes\", \"seconds\": 10, \"target\": \"self\"}]}"));
@@ -117,7 +117,7 @@ class LoadValidationTest {
         assertNotNull(only(game, "payload/wolfskin.json", "{\"effects\": [{\"type\": \"shape\", \"entity\": \"wolff\", \"seconds\": 10, \"target\": \"self\"}]}"));
         assertNotNull(only(game, "payload/seek.json", "{\"effects\": [{\"type\": \"reveal\", \"what\": \"blocks\", \"blocks\": [\"chets\"], \"radius\": 8, \"seconds\": 5}]}"));
         // Ids inside a rule's effects are checked too.
-        assertNotNull(only(game, "motif/bounty.json", "{\"rules\": [{\"when\": \"kill\", \"do\": [{\"type\": \"give\", \"item\": \"emerald\", \"target\": \"self\"}]}]}"));
+        assertNotNull(only(game, "motif/windfall.json", "{\"rules\": [{\"when\": \"kill\", \"do\": [{\"type\": \"give\", \"item\": \"emerld\", \"target\": \"self\"}]}]}"));
     }
 
     @Test

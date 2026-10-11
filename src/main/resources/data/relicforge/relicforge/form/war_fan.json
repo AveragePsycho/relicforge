@@ -1,8 +1,8 @@
 {
-  "order": 342,
+  "order": 375,
   "weight": 4,
   "provides": ["finesse", "melee"],
   "requires_any": ["wielded"],
   "words": ["Warfan", "Tessen", "Fan"],
-  "settings": {"like": "dagger", "trick": "flurry", "damage": 2, "speed": 2.4}
+  "settings": {"like": "dagger", "trick": "flurry", "damage": 2, "speed": 2.4, "sound": "relicforge:form.war_fan"}
 }

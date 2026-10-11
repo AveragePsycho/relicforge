@@ -95,6 +95,18 @@ public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charge
     /** "Full strength" for the forms whose trick needs a charged swing. */
     public static final float FULL_SWING = 0.9f;
 
+    // --- rf252: the tricks of the forms written as data ------------------------------------------
+    /** Kusarigama: a full swing hooks the creature and hauls it to {@code HOOK_STOP} blocks in front of you, slowed. */
+    public static final double HOOK_STOP = 1.6;
+    public static final int HOOK_SLOW_TICKS = 30, HOOK_COOLDOWN = 40;
+    /** Sai: every {@code PIN_EVERY}th hit in a row on one creature pins it in place and lands harder. */
+    public static final int PIN_EVERY = 3, PIN_TICKS = 25;
+    public static final double PIN_MULTIPLIER = 1.6;
+    /** Caltrops: what steps in is slowed (Slowness II) and can't sprint. */
+    public static final int HOBBLE_TICKS = 100;
+    /** Bear trap: the nearest creature is held fast. */
+    public static final int JAWS_TICKS = 80;
+
     // --- form motif numbers -------------------------------------------------------------------
     public static final double MOMENTUM_STEP = 0.15, MOMENTUM_MAX = 0.6;
     public static final double RICOCHET_HOP = 6, RICOCHET_SHARE = 0.6;
@@ -124,7 +136,8 @@ public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charge
         // rf242: a form written as data looks and works like a built-in one, then sets its own numbers and trick.
         String f = FormSpec.look(pool, g.form());
         FormSpec set = FormSpec.of(pool, g.form());
-        String trick = kind == Kind.WIELDED ? FormSpec.trick(pool, g.form()) : "none";
+        // rf252: a trap written as data may have a trick of its own too (FormSpec.TRAP_TRICKS).
+        String trick = kind == Kind.WIELDED || kind == Kind.TRAP ? FormSpec.trick(pool, g.form()) : "none";
 
         ConjuredSpec base = switch (kind) {
             case WIELDED -> {

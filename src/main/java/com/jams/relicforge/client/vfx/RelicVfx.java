@@ -150,6 +150,7 @@ public final class RelicVfx {
             case SLIP -> SlipFx.play(f, a, b, r, (int) s);
             case TWIN -> TwinFx.play(f, a, b, r, (int) s);
             case SHOT -> shot(f, a, b, r, Math.round(s));
+            case WORKS -> WorksFx.play(f, a, b, r, Math.round(s));
         }
     }
 

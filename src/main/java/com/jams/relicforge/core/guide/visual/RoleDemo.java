@@ -6,8 +6,8 @@ import com.jams.relicforge.core.guide.Draw;
 
 /**
  * The three ways a relic is used, side by side on one clock: cast (the key lights, a bolt flies and lands),
- * reactive (a creature strikes you and the relic answers by itself with a burst) and passive (always on: a
- * second jump in mid-air, no key at all).
+ * reactive (the relic answers by itself: when you're struck, when your blow lands, or on its own pulse) and
+ * passive (always on: a second jump in mid-air, no key at all).
  */
 public final class RoleDemo extends Anim {
     private static final String[] ROLES = {"active", "reactive", "passive"};
@@ -55,8 +55,20 @@ public final class RoleDemo extends Anim {
         }
     }
 
-    /** A creature walks in and strikes; the relic fires a burst on its own and throws it back. */
+    /**
+     * The reactive panel takes turns with three triggers (rf253): a creature walks in and strikes, and the relic
+     * answers with a burst that throws it back; you strike it yourself and your blow sets the relic off; or it
+     * pulses by itself every few seconds while a foe is about.
+     */
     private static void reactive(Canvas c, int px, int pw, int ground, float k, float t) {
+        switch ((int) (t / PERIOD) % 3) {
+            case 1 -> onHit(c, px, pw, ground, k);
+            case 2 -> pulsing(c, px, pw, ground, k);
+            default -> struck(c, px, pw, ground, k);
+        }
+    }
+
+    private static void struck(Canvas c, int px, int pw, int ground, float k) {
         int me = px + pw / 2 - 8;
         double approach = Math.min(1, k / 0.35);
         double thrown = k > 0.45 ? Math.min(1, (k - 0.45) / 0.15) : 0;
@@ -71,6 +83,37 @@ public final class RoleDemo extends Anim {
             Draw.ring(c, me, ground - 12, r, Draw.alpha(BURST, 1 - (k - 0.4) / 0.3), 2);
             Draw.pill(c, "relicforge.trigger.struck", px + pw / 2, ground - 44, BURST);
         }
+    }
+
+    /** You swing at the creature; the blow lands and the relic answers it with a flash at the target. */
+    private static void onHit(Canvas c, int px, int pw, int ground, float k) {
+        int me = px + pw / 2 - 12, foe = me + 16;
+        Draw.player(c, me, ground, 24);
+        boolean swing = k > 0.3 && k < 0.4;
+        // The arm out on the swing.
+        if (swing) c.fill(me + 2, ground - 17, me + 9, ground - 15, 0xFFC69680);
+        boolean hit = k > 0.38 && k < 0.6;
+        foe(c, foe, ground, hit);
+        if (k > 0.38 && k < 0.7) {
+            double f = (k - 0.38) / 0.32;
+            for (int j = 0; j < 6; j++) {
+                double a = j * Math.PI / 3 + f * 2;
+                int sx = (int) (foe + Math.cos(a) * (3 + f * 12)), sy = (int) (ground - 11 + Math.sin(a) * (3 + f * 12));
+                c.fill(sx, sy, sx + 2, sy + 2, Draw.alpha(BURST, 1 - f));
+            }
+            Draw.pill(c, "relicforge.trigger.opportune", px + pw / 2, ground - 44, BURST);
+        }
+    }
+
+    /** No key and no blow: a ring goes out from you on its own beat, catching the creature nearby. */
+    private static void pulsing(Canvas c, int px, int pw, int ground, float k) {
+        int me = px + pw / 2 - 8, foe = me + 22;
+        Draw.player(c, me, ground, 24);
+        double beat = (k * 2) % 1;
+        double r = beat * 26;
+        Draw.ring(c, me, ground - 12, r, Draw.alpha(BURST, 1 - beat), 2);
+        foe(c, foe, ground, r > 18 && r < 24);
+        Draw.pill(c, "relicforge.trigger.pulsing", px + pw / 2, ground - 44, BURST);
     }
 
     /** Always on: a hop, and a second jump in mid-air with a puff under the feet. */

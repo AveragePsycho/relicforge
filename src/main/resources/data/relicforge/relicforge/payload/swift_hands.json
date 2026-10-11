@@ -1,0 +1,16 @@
+{
+  "order": 211,
+  "weight": 3,
+  "provides": ["buff"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.attack_speed",
+      "amount": {"base": 0.3, "per_tier": 0.05},
+      "operation": "multiply_total",
+      "seconds": 12,
+      "target": "self"
+    }
+  ]
+}

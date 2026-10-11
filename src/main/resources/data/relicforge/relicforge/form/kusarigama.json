@@ -1,0 +1,15 @@
+{
+  "order": 383,
+  "weight": 3,
+  "provides": ["melee", "reach"],
+  "requires_any": ["wielded"],
+  "words": ["Kusarigama", "Chain Sickle", "Kama"],
+  "settings": {
+    "like": "scythe",
+    "trick": "hook",
+    "damage": 4,
+    "speed": 1.4,
+    "reach": 1.5,
+    "sound": "relicforge:form.kusarigama"
+  }
+}

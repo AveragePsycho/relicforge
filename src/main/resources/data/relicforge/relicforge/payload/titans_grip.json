@@ -1,0 +1,18 @@
+{
+  "order": 210,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["buff", "damage"],
+  "excludes": ["channel", "toggle"],
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.attack_damage",
+      "amount": {"base": 0.2, "per_tier": 0.05},
+      "operation": "multiply_total",
+      "seconds": 12,
+      "target": "self"
+    },
+    {"type": "attribute", "attribute": "minecraft:generic.attack_knockback", "amount": 1, "seconds": 12, "target": "self"}
+  ]
+}
