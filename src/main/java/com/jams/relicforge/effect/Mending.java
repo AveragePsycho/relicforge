@@ -2,10 +2,12 @@ package com.jams.relicforge.effect;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.RelicLook;
 import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.visual.PowerCue;
+import com.jams.relicforge.network.VfxPacket;
 import com.jams.relicforge.core.compose.MendRules;
 import com.jams.relicforge.variant.VariantHealth;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -46,15 +48,17 @@ public final class Mending {
         final LivingEntity who;
         final double perSecond;
         final boolean interrupt;
+        final RelicLook look;
         int left;
         long next;
 
-        Mend(LivingEntity who, double perSecond, int pulses, boolean interrupt, long next) {
+        Mend(LivingEntity who, double perSecond, int pulses, boolean interrupt, long next, RelicLook look) {
             this.who = who;
             this.perSecond = perSecond;
             this.left = pulses;
             this.interrupt = interrupt;
             this.next = next;
+            this.look = look;
         }
     }
 
@@ -71,7 +75,7 @@ public final class Mending {
         // had going: pushing it a second on each time would mean a held mend never healed.
         Mend old = mine.get(ctx.genome().seed());
         long next = old != null ? Math.min(old.next, now + 20) : now + 20;
-        mine.put(ctx.genome().seed(), new Mend(who, MendRules.perSecond(total, pulses), pulses, interrupt, next));
+        mine.put(ctx.genome().seed(), new Mend(who, MendRules.perSecond(total, pulses), pulses, interrupt, next, RelicLook.of(ctx.genome())));
         if (!ctx.sustained() || ctx.caster().tickCount % 20 == 0) {
             Visuals.heal(ctx, who);
             RelicSounds.play(ctx.level(), who.getX(), who.getY(), who.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 1.3f);
@@ -94,8 +98,9 @@ public final class Mending {
                 m.next = level.getGameTime() + 20;
                 if (who.getHealth() < who.getMaxHealth()) {
                     VariantHealth.heal(who, m.perSecond);
-                    level.sendParticles(ParticleTypes.HAPPY_VILLAGER, who.getX(), who.getY() + who.getBbHeight() * 0.6, who.getZ(),
-                            3, who.getBbWidth() * 0.4, who.getBbHeight() * 0.3, who.getBbWidth() * 0.4, 0);
+                    // rf252: each pulse knits in as the cast did (heal chips), in the colours of the relic that gave it.
+                    Visuals.send(level, VfxPacket.Kind.HEAL, m.look.seed(), m.look.rarity(), m.look.delivery(), m.look.elements(),
+                            who.position(), who.position(), who.getBbWidth(), who.getBbHeight());
                 }
                 if (--m.left <= 0) it.remove();
             }
@@ -108,10 +113,14 @@ public final class Mending {
     public static void hurt(LivingHurtEvent event) {
         if (event.getAmount() <= 0) return;
         Map<Long, Mend> mine = MENDS.get(event.getEntity().getUUID());
-        if (mine == null || !mine.values().removeIf(m -> m.interrupt)) return;
+        if (mine == null) return;
+        Mend broken = mine.values().stream().filter(m -> m.interrupt).findFirst().orElse(null);
+        if (broken == null) return;
+        mine.values().removeIf(m -> m.interrupt);
         LivingEntity e = event.getEntity();
         if (e.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.SMOKE, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 6, 0.2, 0.3, 0.2, 0.01);
+            // rf252: its healing threads snap, with a sound of their own (PowerCueVfx).
+            Visuals.cue(level, broken.look, PowerCue.MEND_BREAK, e.getBoundingBox().getCenter(), e.position(), e.getBbWidth(), 0);
         }
         if (mine.isEmpty()) MENDS.remove(e.getUUID());
     }
@@ -125,10 +134,9 @@ public final class Mending {
         CompoundTag tag = new CompoundTag();
         tag.putLong("until", ctx.level().getGameTime() + Math.max(20, ticks));
         tag.putDouble("health", health);
+        tag.put("look", RelicLook.of(ctx.genome()).save()); // rf252: the save is drawn in the relic's colours
         who.getPersistentData().put(UNDYING, tag);
-        ctx.level().sendParticles(ParticleTypes.END_ROD, who.getX(), who.getY() + who.getBbHeight() / 2, who.getZ(), 16,
-                who.getBbWidth() * 0.6, who.getBbHeight() * 0.4, who.getBbWidth() * 0.6, 0.02);
-        RelicSounds.play(ctx.level(), who.getX(), who.getY(), who.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6f, 1.5f);
+        Visuals.cue(ctx, PowerCue.UNDYING_ARM, who.position(), who.position(), who.getBbHeight(), 0);
     }
 
     /** The blow that would have killed doesn't: undying is spent and its bearer stands on what it left them. */
@@ -145,8 +153,12 @@ public final class Mending {
         e.invulnerableTime = MendRules.UNDYING_GRACE;
         e.clearFire();
         if (e.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 40, 0.4, 0.6, 0.4, 0.4);
-            RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1f, 1.6f);
+            // rf252: the totem's own moment (its sound, its particles and, for a player, the token rising on screen),
+            // then the relic's light thrown off round it.
+            level.broadcastEntityEvent(e, (byte) 35);
+            RelicLook look = tag.contains("look") ? RelicLook.load(tag.getCompound("look")) : new RelicLook(0, 0, "", java.util.List.of());
+            Visuals.cue(level, look, PowerCue.UNDYING_SAVE, e.position(), e.position(), e.getBbHeight(), 0);
+            RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7f, 1.6f);
         }
         if (e instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.relicforge.undying"), true);
     }

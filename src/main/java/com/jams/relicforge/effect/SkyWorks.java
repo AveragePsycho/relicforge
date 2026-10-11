@@ -10,8 +10,6 @@ import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
@@ -242,20 +240,16 @@ public final class SkyWorks {
 
     private enum Cue { CLEAR, RAIN, THUNDER, SUN }
 
-    /** A column of the relic's sparks into the sky and a sound for the change; nothing when the sky already was so. */
+    /**
+     * A column of the relic's light into the sky and, at its top, what was called (rf252, PowerCueVfx.sky: the sun
+     * breaking through, a cloud gathering, forked light, a disc of light arcing over), with a sound for the change;
+     * nothing when the sky already was so.
+     */
     private static final class LivingCue {
         static void call(CastContext ctx, @Nullable Cue cue) {
             if (cue == null) return;
             Vec3 feet = ctx.caster().position();
-            Visuals.line(ctx, feet.add(0, 1, 0), feet.add(0, 28, 0), 3);
-            Visuals.ring(ctx, feet.add(0, 0.1, 0), 2.5);
-            ServerLevel level = ctx.level();
-            switch (cue) {
-                case CLEAR -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0f, 1.2f);
-                case RAIN -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.WEATHER_RAIN_ABOVE, SoundSource.WEATHER, 1.0f, 0.8f);
-                case THUNDER -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 1.2f, 0.7f);
-                case SUN -> RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0f, 0.6f);
-            }
+            Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.SKY, feet, feet, 0, cue.ordinal());
         }
     }
 

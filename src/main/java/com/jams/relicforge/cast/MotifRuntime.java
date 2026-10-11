@@ -10,6 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import com.jams.relicforge.core.visual.ProcTheme;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -88,13 +89,21 @@ public final class MotifRuntime {
         MotifRule.Situation s = situation(ctx, t.casts, aimedIfAsked(ctx, rules, r -> r.when().equals("cast")));
         t.refundable = costToHealth(ctx.effects()) > 0 ? 0 : ctx.profile().cost();
 
-        double power = 1;
+        double power = 1, strongest = 1;
+        ProcTheme theme = ProcTheme.NONE;
         CastContext out = ctx;
         for (MotifRule r : rules) {
             if (!r.when().equals("cast") || !r.passes(s)) continue;
             for (EffectSpec a : r.actions()) {
                 switch (a.type()) {
-                    case "power" -> power *= a.num("multiplier", 1);
+                    case "power" -> {
+                        power *= a.num("multiplier", 1);
+                        // rf252: the swell shows in the look of the rule that gave the most (the moon for a nocturne...).
+                        if (a.num("multiplier", 1) > strongest) {
+                            strongest = a.num("multiplier", 1);
+                            theme = ProcTheme.ofConditions(r.conditions());
+                        }
+                    }
                     case "crescendo" -> {
                         double per = a.num("per", 0.15), max = a.num("max", 0.6);
                         int cap = (int) Math.round(max / Math.max(0.01, per));
@@ -121,7 +130,8 @@ public final class MotifRuntime {
         t.lastCast = now;
         if (power > 1.001) {
             Visuals.charge(ctx, ctx.hand(), (float) Math.min(1, power - 1));
-            com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 0.7f);
+            if (theme != ProcTheme.NONE) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.EMPOWER, p.position(), p.position(), 0, theme.ordinal());
+            else com.jams.relicforge.effect.RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 0.7f);
         }
         return power == 1 ? out : out.withIntensity(out.intensity() * power);
     }
@@ -169,7 +179,10 @@ public final class MotifRuntime {
         if (ctx.sustained() || t.refundable <= 0) return;
         EffectPrimitives.restore(ctx.caster(), ctx.profile().resource(), t.refundable * share);
         t.refundable = 0;
-        Visuals.heal(ctx, ctx.caster());
+        // rf252: what comes back is mana (or stamina) gathering into the chest, not a heal.
+        LivingEntity c = ctx.caster();
+        Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.REFUND, c.getBoundingBox().getCenter(), c.position(),
+                ctx.profile().resource() == com.jams.relicforge.core.cast.ResourceKind.STAMINA ? 1 : 0, 0);
     }
 
     /** Pays a health cost if the caster can survive it. */
@@ -198,16 +211,28 @@ public final class MotifRuntime {
 
     /** Multiplier for this hit from "hit" rules with hit_power (precision's criticals). */
     public static double hitMultiplier(CastContext ctx, LivingEntity target) {
-        double mult = 1;
+        double mult = 1, strongest = 1;
+        ProcTheme theme = ProcTheme.NONE;
         rolledFor = null; // a fresh hit: roll anew
         for (MotifRule r : ctx.effects().rules()) {
             if (!r.when().equals("hit") || r.actions().stream().noneMatch(a -> a.type().equals("hit_power"))) continue;
             if (!hitPasses(ctx, r, target)) continue;
-            for (EffectSpec a : r.actions()) if (a.type().equals("hit_power")) mult *= a.num("multiplier", 1);
+            double m = 1;
+            for (EffectSpec a : r.actions()) if (a.type().equals("hit_power")) m *= a.num("multiplier", 1);
+            mult *= m;
+            if (m > strongest) {
+                strongest = m;
+                theme = ProcTheme.of(r);
+            }
         }
         if (mult > 1) {
-            Visuals.burst(ctx, target.getBoundingBox().getCenter(), 10);
-            com.jams.relicforge.effect.RelicSounds.play(ctx.level(), target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.2f);
+            if (theme == ProcTheme.NONE) {
+                Visuals.burst(ctx, target.getBoundingBox().getCenter(), 10);
+                com.jams.relicforge.effect.RelicSounds.play(ctx.level(), target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.2f);
+            } else {
+                // rf252: a rule's hit flashes in its own look (holy on the undead, a cut out of shadow from behind...).
+                Visuals.proc(ctx, target, ctx.caster().getEyePosition(), theme);
+            }
             onCrit(ctx, target);
         }
         return mult;
@@ -217,11 +242,20 @@ public final class MotifRuntime {
     public static void onCrit(CastContext ctx, LivingEntity target) {
         for (MotifRule r : ctx.effects().rules()) {
             if (!r.when().equals("crit") || !r.passes(situation(ctx, 0, target))) continue;
+            boolean applied = false;
             for (EffectSpec a : r.actions()) {
                 if (MOTIF_ONLY.contains(a.type())) continue;
                 EffectPrimitives.apply(ctx, a, target, target.position());
+                applied = true;
             }
+            if (applied) procFlash(ctx, r, target);
         }
+    }
+
+    /** rf252: a rule that did something to a creature flashes on it in its look, when it has one (core.visual.ProcTheme). */
+    private static void procFlash(CastContext ctx, MotifRule r, LivingEntity target) {
+        ProcTheme theme = ProcTheme.of(r);
+        if (theme != ProcTheme.NONE) Visuals.proc(ctx, target, ctx.caster().getEyePosition(), theme);
     }
 
     /** Actions that only mean something to the motif runtime itself (never applied to a target). */
@@ -239,13 +273,18 @@ public final class MotifRuntime {
             else if (killed && r.when().equals("kill")) passes = r.passes(situation(ctx, 0, target));
             else continue;
             if (!passes) continue;
+            boolean applied = false;
             for (EffectSpec a : r.actions()) {
                 switch (a.type()) {
                     case "hit_power", "power", "crescendo", "cycle_element", "afterimage", "rewind", "cost_to_health", "sacrifice_thrall" -> {}
                     case "refund" -> refund(ctx, t, a.num("share", 0.5));
-                    default -> EffectPrimitives.apply(ctx, a, target, target.position());
+                    default -> {
+                        EffectPrimitives.apply(ctx, a, target, target.position());
+                        applied = true;
+                    }
                 }
             }
+            if (applied) procFlash(ctx, r, target);
         }
     }
 

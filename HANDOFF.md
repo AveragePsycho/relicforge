@@ -4372,6 +4372,28 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf252: cues and VFX at the bar (player-side package 3)
+
+Package 3 of relic-powers/player-side-plan.md. Not playtested; cues not previewed offline.
+- One cue system for the powers the gaps added: `core.visual.PowerCue` (37 cues), sent with
+  `Visuals.cue(level|ctx|look, cue, theme, a, b, radius)` as `VfxPacket.Kind.CUE` (strength packs cue + 256*theme)
+  and drawn by `client.vfx.PowerCueVfx` in the relic's colours. Idle cues (bound summons, venting, held aim,
+  boons, resource gain) go out to 32 blocks, the rest to 72. Content packages: use these, not vanilla particles.
+- Replaced vanilla fallbacks: taunt (war cry area roars), pacify (+ break when struck), tame, reveal, scry,
+  mirror images (relic-coloured shimmer over every figure, real one too; break uses DOPPELGANGER), decoys,
+  guises (take/shed), mend pulses (HEAL) and interruption, undying arm/save (totem event + beacon), revive,
+  bound summons (tether pulse with time left, fade), transmute/enchant/repair/steal (victim gets a message),
+  sky calls (clear/rain/thunder/sun).
+- Resources: `Visuals.resource` in the resource's colour for gain (throttled), spend, full, overheat, venting.
+- Presses: HOLD_READY on a gathered hold, KIT_STEP/KIT_FINISH, AIM_MARK and AIM_HELD.
+- Rule procs: `ProcTheme` reads a rule's look from its conditions then actions (undead HOLY, behind SHADOW,
+  night MOON, rain STORM, nether INFERNO, y_below DEEP, ignite FIRE, refund MANA...), so datapack rules get
+  one with no Java. `MotifRuntime` uses it for hit multipliers, crit/after-hit actions, empower and refunds;
+  data boons pulse a BOON cue every 3 s (on allies too); data triggers flash in their theme (cratering CRATER).
+- `RelicLook` (seed, rarity, delivery, elements; saves to NBT) keeps a lasting effect in its relic's look.
+- Deliveries: chains draw ARC_HOP between targets; new looks "swing" (cleave) and "cataclysm".
+- Left: immune-blow chime (package 2), fallen-soul marker in Revival. Tests: ProcThemeTest (6).
+
 ## rf251: inputs and kits (implementation review package 3)
 
 Fixes from relic-powers/implementation-review.md section 3. Not playtested.

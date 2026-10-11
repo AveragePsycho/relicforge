@@ -3985,6 +3985,7 @@
   "explain.relicforge.word.item_tag": "anything tagged %s",
   "message.relicforge.items.empty_pockets": "Nothing in its pockets.",
   "message.relicforge.items.cant_enchant": "Nothing you hold can take %s.",
+  "message.relicforge.items.stolen": "%s took your %s.",
   "tooltip.relicforge.items.lent": "%s lent by a relic (%ss)",
   "explain.relicforge.effect.weather.clear": "Clears the Overworld's sky for %ss, then the weather that was there comes back.",
   "explain.relicforge.effect.weather.rain": "Brings rain (snow where it's cold) over the Overworld for %ss, then the weather that was there comes back.",

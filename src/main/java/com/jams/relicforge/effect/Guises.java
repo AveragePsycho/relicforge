@@ -2,16 +2,16 @@ package com.jams.relicforge.effect;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.RelicLook;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MobRules;
 import com.jams.relicforge.network.GuisePacket;
 import com.jams.relicforge.network.ModNetwork;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,12 +50,14 @@ public final class Guises {
         final String entity;
         final List<String> ignoredBy;
         final long until;
+        final RelicLook look;
         boolean blown;
 
-        Guise(String entity, List<String> ignoredBy, long until) {
+        Guise(String entity, List<String> ignoredBy, long until, RelicLook look) {
             this.entity = entity;
             this.ignoredBy = ignoredBy;
             this.until = until;
+            this.look = look;
         }
     }
 
@@ -75,14 +77,14 @@ public final class Guises {
         if (type == null || MobRules.NO_SHAPE.contains(id) || !(type.create(p.level()) instanceof LivingEntity)) return;
         Guise old = GUISES.get(p.getUUID());
         long until = p.level().getGameTime() + Math.max(20, ticks);
-        Guise g = new Guise(id, MobRules.ignoredBy(e), until);
+        Guise g = new Guise(id, MobRules.ignoredBy(e), until, RelicLook.of(ctx.genome()));
         // A fresh cast is a fresh cover; only a channel or toggle renewing the same shape keeps it blown.
         g.blown = ctx.sustained() && old != null && old.entity.equals(id) && old.blown;
         GUISES.put(p.getUUID(), g);
         if (!g.blown) shake(p, g);
         if (old == null || !old.entity.equals(id)) {
             send(p, id);
-            puff(p.serverLevel(), p);
+            puff(p.serverLevel(), p, g.look, true);
         }
     }
 
@@ -90,15 +92,16 @@ public final class Guises {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new GuisePacket(p.getId(), id));
     }
 
-    private static void puff(ServerLevel level, ServerPlayer p) {
-        level.sendParticles(ParticleTypes.POOF, p.getX(), p.getY() + p.getBbHeight() / 2, p.getZ(), 24, 0.4, 0.6, 0.4, 0.05);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.8f, 0.9f);
+    /** rf252: ink swallows the body as the shape goes on, and peels away as it comes off (PowerCueVfx, with its sound). */
+    private static void puff(ServerLevel level, ServerPlayer p, RelicLook look, boolean takes) {
+        Visuals.cue(level, look, PowerCue.SHAPE, p.getBoundingBox().getCenter(), p.position(), p.getBbHeight(), takes ? 1 : 0);
     }
 
     private static void end(ServerPlayer p) {
-        if (GUISES.remove(p.getUUID()) == null) return;
+        Guise g = GUISES.remove(p.getUUID());
+        if (g == null) return;
         send(p, "");
-        if (p.isAlive()) puff(p.serverLevel(), p);
+        if (p.isAlive()) puff(p.serverLevel(), p, g.look, false);
     }
 
     /** Whether a creature of {@code mob}'s kind leaves {@code g} be. */

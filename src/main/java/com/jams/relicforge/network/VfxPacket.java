@@ -199,7 +199,12 @@ public record VfxPacket(Kind kind, long seed, int rarity, String delivery, List<
          * radius the fuse in ticks. Turn: a where it turns for home. Catch: a the caster's hand, b its motion. Split: a
          * the burst, b the normal it splits round, radius how many fragments. Fizzle: a where it gave out.
          */
-        SHOT
+        SHOT,
+        /**
+         * A newer power's small moment (rf252, core.visual.PowerCue): strength is the cue plus 256 times its theme; a,
+         * b and radius as each cue says. A resource cue's seed is the resource's colour.
+         */
+        CUE
     }
 
     public static void encode(VfxPacket msg, FriendlyByteBuf buf) {

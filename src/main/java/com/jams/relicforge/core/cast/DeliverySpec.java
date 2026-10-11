@@ -27,7 +27,8 @@ import java.util.Map;
  * @param shape    how it reaches the world, one of {@link #SHAPES} ("" for its tags' shape)
  * @param numbers  range, radius (blocks), cooldown (seconds), cost (times the usual), targets (more creatures), angle
  *                 (degrees of a cone or arc), hop (blocks a chain jumps); plain or growing
- * @param look     how an area or a ring around you is drawn: "ring", "rain" or "eruption" ("" for the usual)
+ * @param look     how it is drawn: an area or a ring around you as "ring", "rain", "eruption" or "cataclysm" (rf252: the
+ *                 ground splitting far and wide), an arc as "swing" (rf252: a heavy weapon's swing); "" for the usual
  * @param unknown  fields this block has that aren't settings (a typo), for the load log
  */
 public record DeliverySpec(String shape, Map<String, Object> numbers, String look, List<String> unknown) {
@@ -43,7 +44,7 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             "self", "trap", "wall", "sentinel");
     public static final List<String> NUMBERS = List.of("range", "radius", "cooldown", "cost", "targets", "angle", "hop");
     public static final List<String> FIELDS = List.of("shape", "range", "radius", "cooldown", "cost", "targets", "angle", "hop", "look");
-    public static final List<String> LOOKS = List.of("ring", "rain", "eruption");
+    public static final List<String> LOOKS = List.of("ring", "rain", "eruption", "cataclysm", "swing");
     /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
     /** The shortest cooldown a delivery can set (rf246): 0 would let a relic go off every tick. */

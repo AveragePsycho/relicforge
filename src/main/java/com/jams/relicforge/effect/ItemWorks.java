@@ -4,10 +4,10 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
 import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.ItemRules;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -90,10 +90,16 @@ public final class ItemWorks {
         if (ctx.level().random.nextDouble() >= e.num("chance", 1)) return;
         List<ItemStack> got = e.str("mode", "held").equals("pickpocket") ? pickpocket(ctx.level(), p, target) : held(target);
         if (got.isEmpty()) return;
+        // rf252: whoever it was taken from is told what went (a creature can't be, a player can).
+        if (target instanceof ServerPlayer victim) {
+            for (ItemStack s : got) {
+                victim.displayClientMessage(Component.translatable("message.relicforge.items.stolen", p.getDisplayName(), s.getHoverName())
+                        .withStyle(net.minecraft.ChatFormatting.RED), true);
+            }
+        }
         for (ItemStack s : got) hand(p, s);
         Vec3 at = target.getBoundingBox().getCenter();
-        Visuals.line(ctx, at, p.getBoundingBox().getCenter(), 2);
-        RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.8f, 0.7f);
+        Visuals.cue(ctx, PowerCue.STEAL, at, p.getBoundingBox().getCenter(), 0, 0); // with its pickup sound
         RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.6f, 1.4f);
     }
 
@@ -194,7 +200,6 @@ public final class ItemWorks {
                         more.setDeltaMovement(item.getDeltaMovement());
                         level.addFreshEntity(more);
                     }
-                    level.sendParticles(ParticleTypes.WAX_ON, item.getX(), item.getY() + 0.3, item.getZ(), 6, 0.15, 0.15, 0.15, 0.4);
                     any = true;
                 }
             }
@@ -203,10 +208,11 @@ public final class ItemWorks {
                 if (turned != null) {
                     p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, turned.get(0));
                     for (int i = 1; i < turned.size(); i++) hand(p, turned.get(i));
-                    any = true;
+                    Visuals.cue(ctx, PowerCue.TRANSMUTE, p.position(), p.position(), 0.8f, 0);
                 }
             }
-            if (any) RelicSounds.play(level, point.x, point.y, point.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9f, 1.6f);
+            // rf252: a ring of glyphs where they turned, light drawn in and a gilded flash, with its sound.
+            if (any) Visuals.cue(ctx, PowerCue.TRANSMUTE, point, point, (float) r, 0);
         });
     }
 
@@ -254,8 +260,7 @@ public final class ItemWorks {
                 : List.of(p.getMainHandItem());
         for (ItemStack s : on) any |= lend(s, ench, level, until);
         if (any) {
-            RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.9f, 1.2f);
-            ctx.level().sendParticles(ParticleTypes.ENCHANT, p.getX(), p.getY() + 1.2, p.getZ(), 30, 0.4, 0.6, 0.4, 0.8);
+            Visuals.cue(ctx, PowerCue.ENCHANT, p.getBoundingBox().getCenter(), p.position(), 0, 0); // rf252, with its sound
         } else {
             p.displayClientMessage(Component.translatable("message.relicforge.items.cant_enchant", ench.getFullname(level)), true);
         }
@@ -361,10 +366,7 @@ public final class ItemWorks {
                 st.setDamageValue(st.getDamageValue() - ItemRules.repaired(st.getMaxDamage(), st.getDamageValue(), share));
                 any = true;
             }
-            if (any) {
-                ctx.level().sendParticles(ParticleTypes.WAX_OFF, l.getX(), l.getY() + 1, l.getZ(), 10, 0.3, 0.5, 0.3, 0.6);
-                RelicSounds.play(ctx.level(), l.getX(), l.getY(), l.getZ(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.35f, 1.6f);
-            }
+            if (any) Visuals.cue(ctx, PowerCue.REPAIR, l.getBoundingBox().getCenter(), l.position(), 0, 0); // rf252, with its sound
         }
     }
 

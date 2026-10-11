@@ -526,9 +526,9 @@ public final class DefaultAxisPool {
                 "cooldown", 2.5), "Fan", "Wave", "Breath");
         shaped(pool, "forking_chain", 4, Rarity.RARE, tags("projectile", "multi"), DeliverySpec.of("chain", "", "hop", 10,
                 "targets", grow("base", 2, "per_tier", 1), "cost", 1.4), "Cascade", "Fork", "Tempest");
-        shaped(pool, "cataclysm", 4, Rarity.RARE, tags("ground", "area"), DeliverySpec.of("area", "eruption", "range", 24,
+        shaped(pool, "cataclysm", 4, Rarity.RARE, tags("ground", "area"), DeliverySpec.of("area", "cataclysm", "range", 24,
                 "radius", grow("base", 4, "per_tier", 0.75), "cooldown", 8, "cost", 1.5), "Cataclysm", "Quake", "Rupture");
-        shaped(pool, "cleave", 5, Rarity.UNCOMMON, tags("area"), DeliverySpec.of("arc", "", "angle", 220, "radius", 4.5),
+        shaped(pool, "cleave", 5, Rarity.UNCOMMON, tags("area"), DeliverySpec.of("arc", "swing", "angle", 220, "radius", 4.5),
                 "Cleave", "Reap", "Swath");
 
         // --- rf203: rules that ask about the target and the world (core.compose.Conditions) ---------

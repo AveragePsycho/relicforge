@@ -150,6 +150,7 @@ public final class RelicVfx {
             case SLIP -> SlipFx.play(f, a, b, r, (int) s);
             case TWIN -> TwinFx.play(f, a, b, r, (int) s);
             case SHOT -> shot(f, a, b, r, Math.round(s));
+            case CUE -> PowerCueVfx.play(f, p);
         }
     }
 
@@ -674,11 +675,16 @@ public final class RelicVfx {
      * lightning and chains), element stuff streaming along it, and a sputtering contact point.
      */
     private static void line(Fx f, Vec3 from, Vec3 to, boolean beam) {
+        line(f, from, to, beam, false);
+    }
+
+    /** A line or beam; {@code forceJagged} draws it crackling whatever the element (a chain's hops, rf252). */
+    static void line(Fx f, Vec3 from, Vec3 to, boolean beam, boolean forceJagged) {
         Vec3 delta = to.subtract(from);
         double length = delta.length();
         if (length < 1e-3) return;
         Vec3 dir = delta.scale(1 / length);
-        boolean jagged = f.is("lightning") || f.delivery.equals("chain");
+        boolean jagged = forceJagged || f.is("lightning") || f.delivery.equals("chain");
         float width = beam ? 0.32f + 0.06f * f.rarity : 0.16f + 0.03f * f.rarity;
         WorldFx.beam(from, to, width, f.highlight(), f.primary(), beam ? 7 : 9, jagged);
         if (jagged && f.looks.size() > 1) WorldFx.beam(from, to, width * 0.6f, f.secondary(), f.secondary(), beam ? 7 : 9, true);
@@ -835,7 +841,7 @@ public final class RelicVfx {
     }
 
     /** The ground breaks: a pillar of the element, a shockwave, debris hurled up, cracks and dust. */
-    private static void eruption(Fx f, Vec3 c, float radius) {
+    static void eruption(Fx f, Vec3 c, float radius) {
         Vec3 ground = f.onGround(c);
         WorldFx.shockwave(ground, radius, f.highlight(), 16);
         WorldFx.edge(ground, radius, f.primary(), 20);
