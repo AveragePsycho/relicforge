@@ -713,12 +713,23 @@ public final class PowerExplainer {
             case "flask" -> out.add(Line.of(Section.DELIVERY, "form.flask", num(ConjuredSpec.FLASK_RADIUS), secs(fx.zoneTicks())));
             case "grenade" -> out.add(Line.of(Section.DELIVERY, "form.grenade", num(ConjuredSpec.GRENADE_RADIUS)));
             case "glyph" -> out.add(Line.of(Section.DELIVERY, "form.glyph", num(cp.radius()), secs(spec.deviceTicks())));
-            case "mine" -> out.add(Line.of(Section.DELIVERY, "form.mine", num(ConjuredSpec.MINE_RADIUS * widen), secs(spec.deviceTicks())));
+            case "mine" -> {
+                // rf252: a mine with a share of its own (the minefield's) doesn't hit at a mine's 130%.
+                if (Math.abs(spec.hitIntensity() - ConjuredSpec.MINE_SHARE) > 1e-9) {
+                    out.add(Line.of(Section.DELIVERY, "form.mine.share", num(ConjuredSpec.MINE_RADIUS * widen), pct(spec.hitIntensity()),
+                            secs(spec.deviceTicks())));
+                } else {
+                    out.add(Line.of(Section.DELIVERY, "form.mine", num(ConjuredSpec.MINE_RADIUS * widen), secs(spec.deviceTicks())));
+                }
+            }
             case "totem" -> out.add(Line.of(Section.DELIVERY, "form.totem", num(ConjuredSpec.TOTEM_RADIUS * widen),
                     secs(g.activeMotifs().contains("resonance") ? ConjuredSpec.TOTEM_INTERVAL / 2.0 : ConjuredSpec.TOTEM_INTERVAL),
                     secs(spec.deviceTicks())));
-            case "snare" -> out.add(Line.of(Section.DELIVERY, "form.snare", num(1.5 * widen), secs(ConjuredSpec.SNARE_ROOT_TICKS),
-                    secs(spec.deviceTicks())));
+            case "snare" -> {
+                // rf252: jaws hold one creature instead (trickLine says how long).
+                if (spec.trick().equals("jaws")) out.add(Line.of(Section.DELIVERY, "form.snare.jaws", num(1.5 * widen), secs(spec.deviceTicks())));
+                else out.add(Line.of(Section.DELIVERY, "form.snare", num(1.5 * widen), secs(ConjuredSpec.SNARE_ROOT_TICKS), secs(spec.deviceTicks())));
+            }
             case "pillar" -> out.add(Line.of(Section.DELIVERY, "form.pillar",
                     String.valueOf(ConjuredSpec.PILLAR_HEIGHT + (g.activeModifiers().contains("widened") ? 1 : 0))));
             case "barricade" -> out.add(Line.of(Section.DELIVERY, "form.barricade",
@@ -731,6 +742,8 @@ public final class PowerExplainer {
         }
         // A data form made like a shield, staff or claws keeps that weapon's right-click and may still carry a trick.
         if (own && OWN_HANDLING.contains(spec.form())) trickLine(spec, out);
+        // rf252: so may a trap.
+        if (own && spec.kind() == ConjuredSpec.Kind.TRAP) trickLine(spec, out);
     }
 
     /** Weapons whose right-click is their own: a form made like one is explained as that weapon. */
@@ -764,6 +777,13 @@ public final class PowerExplainer {
                     num(ConjuredSpec.REAP_HEAL / 2.0)));
             case "crush" -> out.add(Line.of(Section.DELIVERY, "form.trick.crush", secs(ConjuredSpec.CRUSH_STUN_TICKS)));
             case "brace" -> out.add(Line.of(Section.DELIVERY, "form.trick.brace", num(ConjuredSpec.BRACE_MULTIPLIER)));
+            // rf252: tricks of the forms written as data.
+            case "hook" -> out.add(Line.of(Section.DELIVERY, "form.trick.hook", num(ConjuredSpec.HOOK_STOP), secs(ConjuredSpec.HOOK_SLOW_TICKS),
+                    secs(ConjuredSpec.HOOK_COOLDOWN)));
+            case "pin" -> out.add(Line.of(Section.DELIVERY, "form.trick.pin", String.valueOf(ConjuredSpec.PIN_EVERY),
+                    num(ConjuredSpec.PIN_MULTIPLIER), secs(ConjuredSpec.PIN_TICKS)));
+            case "hobble" -> out.add(Line.of(Section.DELIVERY, "form.trick.hobble", secs(ConjuredSpec.HOBBLE_TICKS)));
+            case "jaws" -> out.add(Line.of(Section.DELIVERY, "form.trick.jaws", secs(ConjuredSpec.JAWS_TICKS)));
             default -> {}
         }
     }

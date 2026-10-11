@@ -72,6 +72,7 @@ public final class ConjuredForms {
         STREAKS.remove(id);
         ATTACK_CHARGE.remove(id);
         LAST_BASH.remove(id);
+        LAST_HOOK.remove(id);
     }
 
     /** A mob caster leaving takes its streaks with it. */
@@ -79,6 +80,7 @@ public final class ConjuredForms {
         STREAKS.remove(id);
         ATTACK_CHARGE.remove(id);
         LAST_BASH.remove(id);
+        LAST_HOOK.remove(id);
     }
 
     private static CastContext context(LivingEntity p, ItemStack stack, double intensity) {
@@ -146,10 +148,13 @@ public final class ConjuredForms {
         boolean draw = form.equals("katana") && firstOfSwing && streak.swingGap >= ConjuredSpec.SHEATHE_TICKS;
         boolean thrust = form.equals("rapier") && streak.sameTarget % ConjuredSpec.THRUST_EVERY == 0;
         boolean braced = form.equals("halberd") && comingAt(target, p);
+        // rf252: the sai pins every third hit in a row on one creature.
+        boolean pin = form.equals("pin") && streak.sameTarget % ConjuredSpec.PIN_EVERY == 0;
         if (backstab) intensity *= ConjuredSpec.BACKSTAB_MULTIPLIER;
         if (draw) intensity *= ConjuredSpec.DRAW_MULTIPLIER;
         if (thrust) intensity *= ConjuredSpec.THRUST_MULTIPLIER;
         if (braced) intensity *= ConjuredSpec.BRACE_MULTIPLIER;
+        if (pin) intensity *= ConjuredSpec.PIN_MULTIPLIER;
 
         CastContext ctx = context(p, stack, intensity);
         if (!Targeting.isValidTarget(ctx, target)) return;
@@ -160,15 +165,26 @@ public final class ConjuredForms {
         if (backstab || thrust) {
             p.level().playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, backstab ? 0.8f : 1.4f);
             Visuals.burst(ctx, target.getBoundingBox().getCenter(), 8);
+            ownSound(ctx, at);
         }
+        if (pin) pin(ctx, p, target);
         if (form.equals("scythe")) reap(p, ctx, target);
         if (!firstOfSwing) return;
         switch (form) {
             case "greatsword" -> {
-                if (full) rift(ctx, p, target);
+                if (full) {
+                    rift(ctx, p, target);
+                    ownSound(ctx, at);
+                }
             }
             case "katana" -> {
-                if (draw) drawCut(ctx, p, target);
+                if (draw) {
+                    drawCut(ctx, p, target);
+                    ownSound(ctx, at);
+                }
+            }
+            case "hook" -> {
+                if (full) hook(ctx, p, target);
             }
             case "scythe" -> {
                 if (BetterCombatCompat.loaded() && spec.form().equals("scythe")) break; // Better Combat's scythe swing already reaps the arc
@@ -178,6 +194,7 @@ public final class ConjuredForms {
                         .stream().filter(e -> e.position().subtract(p.position()).multiply(1, 0, 1).normalize().dot(look) > -0.4).toList();
                 for (LivingEntity e : others) reap(p, arc, e);
                 Visuals.sweep(arc, p.position().add(0, p.getBbHeight() * 0.45, 0), look, ConjuredSpec.REAP_RADIUS);
+                ownSound(ctx, at);
                 deliver(arc, others, at);
             }
             case "mace" -> {
@@ -188,6 +205,7 @@ public final class ConjuredForms {
                     }
                     Visuals.shockwave(ctx, at, 1.5);
                     p.level().playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.5f, 0.7f);
+                    ownSound(ctx, at);
                 }
             }
             case "halberd" -> {
@@ -197,6 +215,7 @@ public final class ConjuredForms {
                     target.hurtMarked = true;
                     p.level().playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, 0.6f);
                     Visuals.strike(ctx, target, p.getEyePosition());
+                    ownSound(ctx, at);
                 }
             }
             case "blade" -> {
@@ -204,6 +223,7 @@ public final class ConjuredForms {
                     CastContext sweep = ctx.withIntensity(ctx.intensity() * ConjuredSpec.FLURRY_SHARE);
                     List<LivingEntity> others = others(Targeting.around(sweep, target.getBoundingBox().getCenter(), ConjuredSpec.FLURRY_RADIUS), target);
                     Visuals.sweep(sweep, target.getBoundingBox().getCenter(), p.getLookAngle(), ConjuredSpec.FLURRY_RADIUS);
+                    ownSound(ctx, at);
                     deliver(sweep, others, at);
                 }
             }
@@ -214,9 +234,13 @@ public final class ConjuredForms {
                 List<LivingEntity> others = others(Targeting.inArea(cleave, p.position(), ConjuredSpec.CLEAVE_RADIUS + spec.reachBonus()), target)
                         .stream().filter(e -> e.position().subtract(p.position()).multiply(1, 0, 1).normalize().dot(look) > 0.3).toList();
                 Visuals.sweep(cleave, p.position().add(0, p.getBbHeight() * 0.55, 0), look, ConjuredSpec.CLEAVE_RADIUS);
+                ownSound(ctx, at);
                 deliver(cleave, others, at);
             }
-            case "hammer" -> shockwave(ctx, target, at, ConjuredSpec.SHOCKWAVE_RADIUS, ConjuredSpec.SHOCKWAVE_SHARE);
+            case "hammer" -> {
+                shockwave(ctx, target, at, ConjuredSpec.SHOCKWAVE_RADIUS, ConjuredSpec.SHOCKWAVE_SHARE);
+                ownSound(ctx, at);
+            }
             case "gauntlet" -> {
                 if (finisher) {
                     Vec3 push = target.position().subtract(p.position()).multiply(1, 0, 1).normalize();
@@ -224,6 +248,7 @@ public final class ConjuredForms {
                     target.hurtMarked = true;
                     Visuals.shockwave(ctx, at, 2.0);
                     com.jams.relicforge.effect.RelicSounds.play(p.level(), at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 0.6f);
+                    ownSound(ctx, at);
                 }
             }
             default -> {}
@@ -231,6 +256,65 @@ public final class ConjuredForms {
         if (g.activeMotifs().contains("aftershock") && heavy(g.form())) {
             aftershock(ctx, at);
         }
+    }
+
+    // --- rf252: the forms written as data -------------------------------------------------------
+
+    /** Last hook per wielder, so a kusarigama can't haul something in on every swing. */
+    private static final Map<UUID, Long> LAST_HOOK = new HashMap<>();
+
+    /**
+     * The sound a form written as data plays at its own moment (FormSpec "sound"): its trick going off, a throw leaving
+     * the hand, a trap springing. A built-in form has none beyond its trick's own.
+     */
+    public static void ownSound(CastContext ctx, Vec3 at) {
+        ownSound(ctx.level(), ctx.genome(), at, 1f);
+    }
+
+    public static void ownSound(net.minecraft.world.level.Level level, RelicGenome g, Vec3 at, float volume) {
+        if (!g.hasForm()) return;
+        String id = com.jams.relicforge.core.conjure.FormSpec.soundOf(com.jams.relicforge.RelicContent.pool(), g.form());
+        net.minecraft.resources.ResourceLocation rl = id.isEmpty() ? null : net.minecraft.resources.ResourceLocation.tryParse(id);
+        if (rl == null) return;
+        net.minecraft.sounds.SoundEvent sound = net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(rl);
+        if (sound == null) sound = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(rl); // a pack's own sound, by its sounds.json alone
+        float pitch = 0.92f + 0.16f * level.getRandom().nextFloat();
+        com.jams.relicforge.effect.RelicSounds.play(level, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    /**
+     * Kusarigama: a full swing throws the chain round the creature and hauls it in to stand in front of you, slowed for
+     * a moment. Not a boss, and only so often.
+     */
+    private static void hook(CastContext ctx, LivingEntity p, LivingEntity target) {
+        long now = p.level().getGameTime();
+        Long last = LAST_HOOK.get(p.getUUID());
+        if (last != null && now - last < ConjuredSpec.HOOK_COOLDOWN) return;
+        LAST_HOOK.put(p.getUUID(), now);
+        Vec3 hand = Targeting.handPos(p);
+        Visuals.tether(ctx, hand, target.getBoundingBox().getCenter());
+        ownSound(ctx, target.position());
+        if (EffectPrimitives.boss(target)) return;
+        Vec3 pull = p.position().subtract(target.position()).multiply(1, 0, 1);
+        double d = pull.length();
+        if (d > ConjuredSpec.HOOK_STOP) {
+            Vec3 v = pull.normalize().scale(Math.min(1.5, 0.3 + (d - ConjuredSpec.HOOK_STOP) * 0.32));
+            target.setDeltaMovement(v.x, 0.3, v.z);
+            target.hurtMarked = true;
+        }
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ConjuredSpec.HOOK_SLOW_TICKS, 2, false, true), p);
+    }
+
+    /** Sai: the third hit in a row on one creature catches it between the tines and pins it where it stands. */
+    private static void pin(CastContext ctx, LivingEntity p, LivingEntity target) {
+        Vec3 c = target.getBoundingBox().getCenter();
+        Visuals.burst(ctx, c, 10);
+        Visuals.tether(ctx, target.position().add(0, 0.05, 0), c);
+        ownSound(ctx, c);
+        if (EffectPrimitives.boss(target)) return;
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ConjuredSpec.PIN_TICKS, 6, false, true), p);
+        target.setDeltaMovement(0, Math.min(0, target.getDeltaMovement().y), 0);
+        target.hurtMarked = true;
     }
 
     /**
@@ -433,6 +517,7 @@ public final class ConjuredForms {
         boolean lobbed = spec.form().equals("flask") || spec.form().equals("grenade");
         com.jams.relicforge.effect.RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), lobbed ? SoundEvents.SPLASH_POTION_THROW : SoundEvents.TRIDENT_THROW,
                 SoundSource.PLAYERS, 1f, 0.9f + 0.3f * charge);
+        ownSound(ctx, p.position());
         Visuals.cast(ctx, Targeting.handPos(p), look);
         return true;
     }
