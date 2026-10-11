@@ -324,7 +324,6 @@ public final class Targeting {
                     .min(Comparator.comparingDouble(e -> e.distanceToSqr(from)))
                     .orElse(null);
             if (next == null) break;
-            Visuals.line(ctx, from.getBoundingBox().getCenter(), next.getBoundingBox().getCenter(), 2);
             chain.add(next);
             current = next;
         }

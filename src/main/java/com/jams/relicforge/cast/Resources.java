@@ -149,7 +149,7 @@ public final class Resources {
     }
 
     /** rf252: when each player last showed a gain, so a flurry of hits doesn't send a cue each. */
-    private static final java.util.Map<java.util.UUID, Integer> LAST_GAIN = new java.util.HashMap<>();
+    private static final java.util.Map<ServerPlayer, Integer> LAST_GAIN = new java.util.WeakHashMap<>();
 
     private static int color(ResourceSpec spec) {
         return spec.color() >= 0 ? spec.color() : 0xC8C8D8;
@@ -174,9 +174,9 @@ public final class Resources {
         if (after >= spec.max() - 1e-9 && before < spec.max() - 1e-9) {
             Visuals.resource(p.serverLevel(), color(spec), PowerCue.RESOURCE_FULL, chest(p), 0);
         } else if (after > before && (spec.pips() ? Math.floor(after) > Math.floor(before) : after - before >= 1)) {
-            Integer last = LAST_GAIN.get(p.getUUID());
+            Integer last = LAST_GAIN.get(p);
             if (last == null || p.tickCount - last >= 6 || p.tickCount < last) {
-                LAST_GAIN.put(p.getUUID(), p.tickCount);
+                LAST_GAIN.put(p, p.tickCount);
                 Visuals.resource(p.serverLevel(), color(spec), PowerCue.RESOURCE_GAIN, chest(p), 0);
             }
         }

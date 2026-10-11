@@ -284,7 +284,8 @@ public final class MotifRuntime {
                     }
                 }
             }
-            if (applied) procFlash(ctx, r, target);
+            // A rule that also raised the hit already flashed in hitMultiplier.
+            if (applied && r.actions().stream().noneMatch(a -> a.type().equals("hit_power"))) procFlash(ctx, r, target);
         }
     }
 
