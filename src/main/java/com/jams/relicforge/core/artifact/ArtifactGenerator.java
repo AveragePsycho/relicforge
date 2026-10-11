@@ -2,7 +2,6 @@ package com.jams.relicforge.core.artifact;
 
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.relic.Rarity;
-import com.jams.relicforge.core.stats.Stats;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -98,7 +97,7 @@ public final class ArtifactGenerator {
             element = req.element();
         } else if (material.elemental()) {
             SeededRandom er = root.fork("element");
-            List<String> options = material.elements().contains("*") ? Stats.ELEMENTS : material.elements();
+            List<String> options = material.elements().contains("*") ? com.jams.relicforge.core.element.ElementBook.all() : material.elements();
             element = er.pick(options);
         }
         Quality quality = req.quality() != null ? req.quality()
@@ -123,7 +122,7 @@ public final class ArtifactGenerator {
             if (a == null) break;
             open.remove(a);
             if (!taken.add(a.id())) continue;
-            String e = a.elemental() ? (element.isEmpty() ? r.pick(Stats.ELEMENTS) : element) : "";
+            String e = a.elemental() ? (element.isEmpty() ? r.pick(com.jams.relicforge.core.element.ElementBook.all()) : element) : "";
             out.add(new ArtifactGenome.Affix(a.id(), e, rolls(r, a.stats().size())));
         }
         return out;
@@ -147,7 +146,7 @@ public final class ArtifactGenerator {
             ArtifactAffix a = r.pickWeighted(open, ArtifactAffix::weight);
             if (a == null) break;
             open.remove(a);
-            String e = a.elemental() ? (g.element().isEmpty() ? r.pick(Stats.ELEMENTS) : g.element()) : "";
+            String e = a.elemental() ? (g.element().isEmpty() ? r.pick(com.jams.relicforge.core.element.ElementBook.all()) : g.element()) : "";
             out.add(new ArtifactGenome.Affix(a.id(), e, rolls(r, a.stats().size())));
         }
         return out;
@@ -183,7 +182,7 @@ public final class ArtifactGenerator {
             ArtifactAffix a = pool.affixes().stream().filter(x -> x.id().equals(want)).findFirst().orElse(null);
             if (a == null || a.flaw() || !a.fits(g.kind(), g.rarity())) continue;
             SeededRandom r = new SeededRandom(g.seed()).fork("pick:" + i);
-            String e = a.elemental() ? (g.element().isEmpty() ? r.pick(Stats.ELEMENTS) : g.element()) : "";
+            String e = a.elemental() ? (g.element().isEmpty() ? r.pick(com.jams.relicforge.core.element.ElementBook.all()) : g.element()) : "";
             affixes.set(i, new ArtifactGenome.Affix(a.id(), e, rolls(r, a.stats().size())));
         }
         if (!strengths.isEmpty()) {

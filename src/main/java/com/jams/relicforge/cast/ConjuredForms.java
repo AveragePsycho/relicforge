@@ -228,13 +228,19 @@ public final class ConjuredForms {
             }
             default -> {}
         }
-        if (g.activeMotifs().contains("aftershock") && HEAVY.contains(spec.form())) {
+        if (g.activeMotifs().contains("aftershock") && heavy(g.form())) {
             aftershock(ctx, at);
         }
     }
 
-    /** The forms aftershock rides on: the heavy swingers. */
-    private static final Set<String> HEAVY = Set.of("hammer", "greataxe", "greatsword", "mace", "halberd", "scythe");
+    /**
+     * The forms aftershock rides on: the heavy swingers, by the relic's own form's "heavy" tag, so a data form
+     * made like a light weapon (nodachi, like a katana) still counts when it says it's heavy.
+     */
+    static boolean heavy(String form) {
+        return com.jams.relicforge.RelicContent.pool().get(com.jams.relicforge.core.axis.AxisType.FORM, form)
+                .map(e -> e.provides().contains("heavy")).orElse(false);
+    }
 
     /** Dagger: the target has its back to you. */
     private static boolean behind(LivingEntity p, LivingEntity target) {
@@ -378,20 +384,40 @@ public final class ConjuredForms {
         if (spec == null) return;
         CastContext ctx = context(p, stack, spec.hitIntensity() * draw);
         RelicGenome g = ctx.genome();
-        int arrows = (g.activeMotifs().contains("volley") && draw >= 1f ? ConjuredSpec.VOLLEY_ARROWS : 1) + ctx.profile().extraTargets();
+        int volley = g.activeMotifs().contains("volley") && draw >= 1f ? ConjuredSpec.VOLLEY_ARROWS - 1 : 0;
         Vec3 look = p.getLookAngle();
-        double spread = Math.toRadians(6);
-        for (int i = 0; i < arrows; i++) {
-            double offset = (i - (arrows - 1) / 2.0) * spread;
-            if (ctx.effects().split()) {
-                RelicProjectile.launch(ctx, look.yRot((float) (offset + 0.1)), ctx.intensity() * 0.5, 0.5 + 0.5 * draw);
-                RelicProjectile.launch(ctx, look.yRot((float) (offset - 0.1)), ctx.intensity() * 0.5, 0.5 + 0.5 * draw);
-            } else {
-                RelicProjectile.launch(ctx, look.yRot((float) offset), ctx.intensity(), 0.5 + 0.5 * draw);
-            }
-        }
+        int arrows = RelicProjectile.specFor(g).count() + volley + ctx.profile().extraTargets();
+        loose(ctx, look, ctx.intensity(), 0.5 + 0.5 * draw, arrows, Math.toRadians(6), ctx.effects().split(), 0.1);
         Visuals.cast(ctx, Targeting.handPos(p), look);
         com.jams.relicforge.effect.RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1f, 1.2f + 0.3f * draw);
+    }
+
+    /**
+     * A conjured weapon's shots: {@code shots} fanned {@code spread} radians apart, each landing its relic's shot share
+     * (rf201, ProjectileSpec: a form or modifier may set count and share, as for any missile) of {@code intensity}; a
+     * split cast looses each as two, {@code splitOff} radians either side, at half.
+     */
+    static void loose(CastContext ctx, Vec3 look, double intensity, double speedScale, int shots, double spread, boolean split, double splitOff) {
+        double each = intensity * RelicProjectile.specFor(ctx.genome()).share();
+        for (int i = 0; i < shots; i++) {
+            double offset = (i - (shots - 1) / 2.0) * spread;
+            if (split) {
+                RelicProjectile.launch(ctx, look.yRot((float) (offset + splitOff)), each * 0.5, speedScale);
+                RelicProjectile.launch(ctx, look.yRot((float) (offset - splitOff)), each * 0.5, speedScale);
+            } else {
+                RelicProjectile.launch(ctx, look.yRot((float) offset), each, speedScale);
+            }
+        }
+    }
+
+    /**
+     * A throw's shots, by a player or a relic-bearing mob: the shot's count plus extra targets, 7 degrees apart; a split
+     * throw looses the shot's count twice over at half (extra targets don't add to a split, as for any missile).
+     */
+    public static void throwShots(CastContext ctx, Vec3 look, double intensity, double speedScale) {
+        int count = RelicProjectile.specFor(ctx.genome()).count();
+        if (ctx.effects().split()) loose(ctx, look, intensity, speedScale, count, Math.toRadians(7), true, 0.12);
+        else loose(ctx, look, intensity, speedScale, count + ctx.profile().extraTargets(), Math.toRadians(7), false, 0);
     }
 
     // --- throwables ---------------------------------------------------------------------------
@@ -403,16 +429,7 @@ public final class ConjuredForms {
         double strength = 0.5 + 0.5 * charge;
         CastContext ctx = context(p, stack, spec.hitIntensity() * strength);
         Vec3 look = p.getLookAngle();
-        int count = 1 + ctx.profile().extraTargets();
-        if (ctx.effects().split()) {
-            RelicProjectile.launch(ctx, look.yRot(0.12f), ctx.intensity() * 0.5, strength);
-            RelicProjectile.launch(ctx, look.yRot(-0.12f), ctx.intensity() * 0.5, strength);
-        } else {
-            for (int i = 0; i < count; i++) {
-                double offset = (i - (count - 1) / 2.0) * Math.toRadians(7);
-                RelicProjectile.launch(ctx, look.yRot((float) offset), ctx.intensity(), strength);
-            }
-        }
+        throwShots(ctx, look, ctx.intensity(), strength);
         boolean lobbed = spec.form().equals("flask") || spec.form().equals("grenade");
         com.jams.relicforge.effect.RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), lobbed ? SoundEvents.SPLASH_POTION_THROW : SoundEvents.TRIDENT_THROW,
                 SoundSource.PLAYERS, 1f, 0.9f + 0.3f * charge);
@@ -469,12 +486,7 @@ public final class ConjuredForms {
         if (spec == null) return;
         CastContext ctx = context(p, stack, ConjuredSpec.FOCUS_SHARE);
         Vec3 look = p.getLookAngle();
-        if (ctx.effects().split()) {
-            RelicProjectile.launch(ctx, look.yRot(0.1f), ctx.intensity() * 0.5, 1.0);
-            RelicProjectile.launch(ctx, look.yRot(-0.1f), ctx.intensity() * 0.5, 1.0);
-        } else {
-            RelicProjectile.launch(ctx, look, ctx.intensity(), 1.0);
-        }
+        loose(ctx, look, ctx.intensity(), 1.0, RelicProjectile.specFor(ctx.genome()).count(), Math.toRadians(7), ctx.effects().split(), 0.1);
         p.getCooldowns().addCooldown(stack.getItem(), ConjuredSpec.FOCUS_COOLDOWN);
         Visuals.cast(ctx, Targeting.handPos(p), look);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.6f, 1.4f);

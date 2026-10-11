@@ -63,7 +63,7 @@ public final class ReactiveService {
                 case "sprint_start" -> { if (sprintStarted) fire(player, core, r, null, null); }
                 case "landing" -> { if (fell >= t.fall()) fire(player, core, r, null, null); }
                 // rf241: a pulse, every so often while it's worn.
-                case "interval" -> { if (player.tickCount % Math.max(1, t.every()) == 0) fire(player, core, r, null, null); }
+                case "interval" -> { if (pulseDue(player, r.slot(), t.every(), core.reactiveCooldown(r.slot()) <= 0)) fire(player, core, r, null, null); }
                 default -> { }
             }
         }
@@ -151,7 +151,7 @@ public final class ReactiveService {
      * {@code victim}: the striker's hit triggers answer, aimed at it.
      */
     private static void hit(LivingEntity victim, DamageSource source) {
-        if (victim.level().isClientSide() || source.getDirectEntity() != source.getEntity()) return;
+        if (victim.level().isClientSide() || relicBlows > 0 || source.getDirectEntity() != source.getEntity()) return;
         if (source.getEntity() instanceof ServerPlayer player && player != victim && source.is(DamageTypes.PLAYER_ATTACK)) {
             SpatialCore.get(player).ifPresent(core -> {
                 for (RoleLoadout.Reactive r : core.loadout().reactives()) {
@@ -166,6 +166,42 @@ public final class ReactiveService {
             });
         }
     }
+
+    /** How deep we are in {@link #relicBlow}: damage dealt meanwhile is a relic's, not a blow of your own. */
+    private static int relicBlows;
+
+    /**
+     * Deals damage that is a relic's own work, not your own blow landing (a martial-art strike, a shaped arm's extra
+     * cut, a bleed): it is dealt as a player or mob attack, but it doesn't set off "hit" triggers.
+     */
+    public static void relicBlow(Runnable blow) {
+        relicBlows++;
+        try {
+            blow.run();
+        } finally {
+            relicBlows--;
+        }
+    }
+
+    /**
+     * An interval trigger's pulse is due (rf241): {@code every} ticks since its last one and the slot ready to fire,
+     * timed from the last pulse rather than the clock, so a cooldown longer than the pulse doesn't round it up to a
+     * whole number of pulses. The first comes {@code every} ticks after it's worn.
+     */
+    public static boolean pulseDue(Entity bearer, int slot, int every, boolean ready) {
+        long now = bearer.level().getGameTime();
+        java.util.Map<Integer, Long> last = PULSES.computeIfAbsent(bearer, k -> new java.util.HashMap<>());
+        Long then = last.get(slot);
+        if (then == null || now < then) {
+            last.put(slot, now);
+            return false;
+        }
+        if (!ready || now - then < Math.max(1, every)) return false;
+        last.put(slot, now);
+        return true;
+    }
+
+    private static final java.util.Map<Entity, java.util.Map<Integer, Long>> PULSES = new java.util.WeakHashMap<>();
 
     /**
      * Whether a trigger's own conditions (rf241, its settings' "if") hold for {@code bearer}, about {@code about} (who

@@ -54,6 +54,17 @@ class ElementDataTest {
         return r.pool();
     }
 
+    @Test
+    void packElementsRollOnArtifactsWithTheirLikesStats() {
+        withLight();
+        List<String> all = ElementBook.all();
+        assertEquals(ElementBook.BUILT_IN, all.subList(0, ElementBook.BUILT_IN.size()));
+        assertTrue(all.contains("mypack:light"));
+        // No attribute of its own: its stat lines are its like's, which feed it as kin.
+        assertEquals("psychic_power", com.jams.relicforge.core.artifact.StatLine.of("{element}_power", 0.1, 0.2).resolve("mypack:light"));
+        assertEquals("fire_resistance", com.jams.relicforge.core.artifact.StatLine.of("{element}_resistance", 0.1, 0.2).resolve("fire"));
+    }
+
     private static List<PoolLoader.RawFile> raw(Map<String, String> files) {
         List<PoolLoader.RawFile> out = new ArrayList<>();
         files.forEach((path, text) -> out.add(new PoolLoader.RawFile("relicforge", path, text)));

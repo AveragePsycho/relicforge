@@ -635,7 +635,7 @@ public final class ShapeService {
             dealing = true;
             try {
                 t.invulnerableTime = 0;
-                t.hurt(src, (float) (b.stacks * ShapeRules.BLEED_PER_STACK));
+                com.jams.relicforge.role.ReactiveService.relicBlow(() -> t.hurt(src, (float) (b.stacks * ShapeRules.BLEED_PER_STACK)));
             } finally {
                 dealing = false;
             }
@@ -955,7 +955,7 @@ public final class ShapeService {
         dealing = true;
         try {
             e.invulnerableTime = 0;
-            e.hurt(p.damageSources().playerAttack(p), amount);
+            com.jams.relicforge.role.ReactiveService.relicBlow(() -> e.hurt(p.damageSources().playerAttack(p), amount));
         } finally {
             dealing = false;
         }

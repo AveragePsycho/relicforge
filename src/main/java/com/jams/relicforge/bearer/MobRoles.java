@@ -87,7 +87,10 @@ public final class MobRoles {
                 case "low_health" -> { if (health < t.health() && mob.hurtTime > 0) fire(mob, b, r, null, null); }
                 case "landing" -> { if (fell >= t.fall()) fire(mob, b, r, null, null); }
                 // rf241: a pulse, but only with a fight on (a mob idling in the dark doesn't pulse at nothing).
-                case "interval" -> { if (mob.getTarget() != null && mob.tickCount % Math.max(1, t.every()) == 0) fire(mob, b, r, null, null); }
+                case "interval" -> {
+                    if (com.jams.relicforge.role.ReactiveService.pulseDue(mob, r.slot(), t.every(),
+                            mob.getTarget() != null && r.slot() < b.count() && b.reactiveCooldown(r.slot()) <= 0)) fire(mob, b, r, null, null);
+                }
                 default -> { }
             }
         }
@@ -111,7 +114,7 @@ public final class MobRoles {
         Vec3 flat = new Vec3(look.x, 0, look.z).lengthSqr() < 1e-6 ? look : new Vec3(look.x, 0, look.z).normalize();
         switch (t.aim()) {
             case SOURCE -> {
-                if (source instanceof LivingEntity target && target.isAlive()) ctx = ctx.aimed(BearerService.aim(mob, target, g));
+                if (source instanceof LivingEntity target && target.isAlive()) ctx = ctx.aimed(BearerService.aim(mob, target, g, p));
                 else if (at != null) ctx = ctx.aimed(at.subtract(mob.getEyePosition()));
             }
             case SELF -> ctx = ctx.aimed(new Vec3(0, -1, 0));

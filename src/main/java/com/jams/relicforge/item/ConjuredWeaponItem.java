@@ -115,8 +115,12 @@ public class ConjuredWeaponItem extends ConjuredItem {
     @Override
     public boolean canPerformAction(ItemStack stack, ToolAction action) {
         if (form().equals("shield")) return ToolActions.DEFAULT_SHIELD_ACTIONS.contains(action);
-        // The bladed swingers sweep like a sword without Better Combat (as ArtifactKind.sweeps does).
-        return action == ToolActions.SWORD_SWEEP && switch (form()) {
+        // The bladed swingers sweep like a sword without Better Combat (as ArtifactKind.sweeps does), unless the
+        // weapon's trick is a cleave (a data form like the nodachi): that already cuts the arc, so no second sweep.
+        if (action != ToolActions.SWORD_SWEEP) return false;
+        ConjuredSpec spec = ConjuredItem.spec(stack);
+        if (spec != null && spec.trick().equals("cleave")) return false;
+        return switch (form()) {
             case "blade", "greatsword", "katana", "scythe" -> true;
             default -> false;
         };

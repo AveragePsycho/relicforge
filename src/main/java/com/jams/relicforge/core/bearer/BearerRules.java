@@ -131,9 +131,20 @@ public final class BearerRules {
 
     /** Whether a mob could use this relic's roles at all (whether it can cast it is decided by the runtime). */
     public static boolean rolesSuitMob(com.jams.relicforge.core.relic.RelicGenome g) {
+        return rolesSuitMob(g, null);
+    }
+
+    /**
+     * As above, reading a trigger written as data (rf241) by the happening it answers in {@code pool}, so a pack
+     * trigger "on": "sprint_start" is kept off mobs as the built-in one is.
+     */
+    public static boolean rolesSuitMob(com.jams.relicforge.core.relic.RelicGenome g, com.jams.relicforge.core.axis.AxisPool pool) {
         if (g.isPassive() && !g.boon().isEmpty() && !MOB_BOONS.contains(g.boon())) return false;
         // Mobs don't sprint or raise shields: those triggers would never fire for them.
-        if (g.isReactive() && (g.trigger().equals("sprint_start") || g.trigger().equals("block"))) return false;
+        if (g.isReactive()) {
+            String event = com.jams.relicforge.core.role.Triggers.of(g.trigger(), pool).event();
+            if (event.equals("sprint_start") || event.equals("block")) return false;
+        }
         return true;
     }
 

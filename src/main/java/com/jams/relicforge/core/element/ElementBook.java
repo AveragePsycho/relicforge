@@ -69,13 +69,22 @@ public final class ElementBook {
     /** Takes the element blocks from {@code pool} (every element entry, built-in or not). */
     public static void install(AxisPool pool) {
         Map<String, ElementSpec> out = new HashMap<>();
-        for (AxisEntry e : pool.entries(AxisType.ELEMENT)) out.put(e.id(), e.element());
+        java.util.Set<String> rolls = new java.util.TreeSet<>();
+        for (AxisEntry e : pool.entries(AxisType.ELEMENT)) {
+            out.put(e.id(), e.element());
+            if (e.weight() > 0 && !builtIn(e.id())) rolls.add(e.id());
+        }
         specs = Map.copyOf(out);
+        rolling = List.copyOf(rolls);
     }
+
+    /** The datapack elements that roll (weight above 0; wind ships at 0), by id. */
+    private static volatile List<String> rolling = List.of();
 
     /** Back to the mod's own elements (tests). */
     public static void reset() {
         specs = null;
+        rolling = List.of();
     }
 
     private static Map<String, ElementSpec> specs() {
@@ -87,6 +96,16 @@ public final class ElementBook {
             }
         }
         return s;
+    }
+
+    /**
+     * Every element that rolls: the built-in ones in the mod's order, then a datapack's that have a weight (by id), for
+     * whatever picks an element at random (an artifact's "*" material, a forge essence) so pack elements roll there too.
+     */
+    public static List<String> all() {
+        List<String> out = new java.util.ArrayList<>(BUILT_IN);
+        out.addAll(rolling);
+        return out;
     }
 
     public static boolean builtIn(String element) {
