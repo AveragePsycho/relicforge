@@ -5466,9 +5466,9 @@ Plan: /mnt/project-files/blight/blight-dimensions-and-errands.md part 1. Jams's 
 - Every entry has a name, a demo note and a demo relic; `WorldWorksContentTest` checks names, sky gating and roll validity.
 - Not playtested.
 
-## rf258: mobs, senses, healing, inputs and resources put to use (player-side package 9)
+## rf259: mobs, senses, healing, inputs and resources put to use (player-side package 9)
 
-- 23 payloads in `DefaultAxisPool` (rf258 block): batform, creeper_cloak, endermask (shapes), peacebringer (area pacify),
+- 23 payloads in `DefaultAxisPool` (rf259 block): batform, creeper_cloak, endermask (shapes), peacebringer (area pacify),
   soul_sight / debris_sense / spawner_sense (reveal players, ancient debris, spawners), hall_of_mirrors (decoy ring),
   soothing_aura (toggled mend, requires `toggle`), final_stand, grim_bargain, blade_flurry (3-step kit), assassinate
   (sneak behind, hold burst), meteor_strike and sanctum (aim), mending_hand (tap heal, hold mend), stomp (hold: burst,

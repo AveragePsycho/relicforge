@@ -102,7 +102,7 @@ public final class Illusions {
         mine.sort(Comparator.comparingInt(d -> -d.tickCount));
         for (int i = 0; i < mine.size() + count - IllusionRules.decoyCap(count); i++) shatter(mine.get(i));
 
-        // rf258: with a count they stand in a ring round where it lands (hall_of_mirrors), the first facing you.
+        // rf259: with a count they stand in a ring round where it lands (hall_of_mirrors), the first facing you.
         List<Doppelganger> raised = new java.util.ArrayList<>();
         double yaw = Math.toRadians(p.getYRot());
         for (int i = 0; i < count; i++) {

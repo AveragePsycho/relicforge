@@ -33,7 +33,7 @@ public final class BearerRules {
     /** A channelled beam lasts at most this long for a mob before it lets go. */
     public static final int CHANNEL_TICKS = 60;
     /**
-     * rf258: how a bearer presses a relic with more inputs (core.cast.PressRules). A kit's steps come this many ticks
+     * rf259: how a bearer presses a relic with more inputs (core.cast.PressRules). A kit's steps come this many ticks
      * apart; an aimed relic marks where its target stands and the strike falls there after {@link #AIM_FALL_TICKS},
      * telegraphed all the while, so a player can step out of it. A relic with a sneak move uses it
      * {@link #SNEAK_CHANCE} of the time, one with a hold holds {@link #HOLD_CHANCE} of the rest (the wind-up is the hold).
