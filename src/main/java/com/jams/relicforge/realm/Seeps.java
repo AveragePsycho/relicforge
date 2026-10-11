@@ -67,6 +67,14 @@ public final class Seeps extends SavedData {
         setDirty();
     }
 
+    /** Drops any seep in this ground (rf237: a room folded back over it), so it never fades over the room. */
+    void forget(ResourceKey<Level> dimension, java.util.Set<BlockPos> ground) {
+        if (seeps.removeIf(s -> s.dimension().equals(dimension)
+                && java.util.Arrays.stream(s.positions()).anyMatch(p -> ground.contains(BlockPos.of(p))))) {
+            setDirty();
+        }
+    }
+
     /** What a seep is made of: what fading it may take away again (and nothing else). */
     static boolean seepBlock(BlockState state) {
         Block b = state.getBlock();

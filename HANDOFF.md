@@ -4400,6 +4400,20 @@ Stamina stay as they were (ResourceKind, attributes, every relic's cost); data r
   real fight, charges pips on a narrow window.
 - Remaining gaps: per-entry scaling (#17), delivery parameters (#12), triggers and forms as data (#13 rest).
 
+## rf237: unfolding a regrown room puts it back (bug fix)
+
+Jams: the fold relic deleted rooms on unfold instead of putting them back. Cause: since rf64 regrowth is on by default,
+and `RealmSpec.returns()` (moved and not regrown) gated the return in `RealmService.unfold`, so every regrown room was
+just closed: its blocks cleared from the pocket, only container contents dropped at the threshold. Not playtested.
+- `RealmSpec.goesBack()` (any moved space) now gates the return; `returns()` still only means "left an open hole"
+  (the threshold sits in the floor layer).
+- Unfold over regrown ground: cancels any regrowth still running in the volume and forgets a seep there
+  (`Seeps.forget`), clears regrown blocks where the room has air (top down), then places the room over regrown
+  blocks. `regrown(...)`: not in `PlacedBlocks`, a block a fold could take, and the caster may break it. Player builds
+  since still win (the room's block drops there); contents of any overwritten container drop.
+- A copy (`capture: copy`) still just closes its pocket.
+- Lang: the regrow rite line and the fold demo say sneak-cast folds the room back.
+
 ## rf236: more inputs (tap/hold, sneak moves, kits, aim then confirm)
 
 Gap #19 of relic-powers/power-gaps.md (Jams: "Great onto more inputs"). Not playtested. Format in DESIGN.md.
