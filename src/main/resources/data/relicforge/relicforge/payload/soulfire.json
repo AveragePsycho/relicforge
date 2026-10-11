@@ -6,7 +6,11 @@
   "excludes": ["channel", "toggle"],
   "effects": [
     {"type": "spend", "resource": "souls", "amount": 3},
-    {"type": "burst", "radius": 4, "share": 1.2},
+    {
+      "type": "burst",
+      "radius": 4,
+      "share": {"base": 1, "per_tier": 0.1}
+    },
     {
       "type": "area",
       "radius": 4,

@@ -5,6 +5,12 @@
   "provides": ["heal"],
   "excludes": ["channel", "toggle"],
   "effects": [
-    {"type": "mend", "share": 1.2, "seconds": 12, "interrupt": true, "target": "self"}
+    {
+      "type": "mend",
+      "share": {"base": 1.2, "per_level": 0.01, "max": 1.8},
+      "seconds": 12,
+      "interrupt": true,
+      "target": "self"
+    }
   ]
 }

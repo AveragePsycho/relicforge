@@ -24,9 +24,11 @@ public record EffectSpec(String type, Map<String, Object> params) {
         return new EffectSpec(type, m);
     }
 
+    /** A number; a scaled one ({@link Scaling}) not yet worked out reads as its base, at Common and level 1. */
     public double num(String key, double fallback) {
         Object v = params.get(key);
-        return v instanceof Number n ? n.doubleValue() : fallback;
+        if (v instanceof Number n) return n.doubleValue();
+        return Scaling.scaled(v) ? Scaling.value((Map<?, ?>) v, Scaling.Scale.BASE) : fallback;
     }
 
     public int integer(String key, int fallback) {

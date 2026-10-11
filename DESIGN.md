@@ -944,7 +944,13 @@ first); only the first step pays, steps come 0.4 s apart, and the full cooldown 
 the window lapses (less the time since the last step). `aim` [range (4 to 64), window (at most 10)] makes the relic
 aim then confirm: the first press (affordable, nothing paid) marks the block looked at, telegraphed as a ring every
 half second; a second press within window pays and brings the power down there on everything within its radius;
-sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Resources beside Mana and Stamina (rf238,
+sneak-cast lets the mark go. Mobs press plainly: a tap, step 1. Numbers that grow (rf239, core.compose.Scaling): any number an effect takes, in a payload, a motif's rule, a boon, a
+trigger or nested in an area, may be written `{"base": n, "per_tier": n, "per_level": n, "min": n, "max": n}`; it is
+base + per_tier x tier (Common 0 to Mythic 4) + per_level x (caster level - 1), held between min and max (a creature
+counts as level 1). It is worked out where effects are applied (EffectPrimitives.apply, the relic's rules in
+EffectProfile, the hit's damage share, resource spends) and anything else reads its base. The loader checks it at
+the far corners (Common and Mythic, level 1 and 60) against the primitive's own limits; tooltips show it at the
+relic's rarity and the holder's level, with a line saying what grows every 10 levels. Resources beside Mana and Stamina (rf238,
 core.resource, cast.Resources): an entry in the `resource` folder carries a `resource` block [name, color, max (1 to
 1000), start, regen (per second; below 0 it fades), delay (seconds still before regen or fading), gain {hit, kill,
 struck, cast}, overheat (seconds), keep (through death), per_relic (each relic its own)]; it is never rolled, and

@@ -4372,6 +4372,26 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
+## rf239: per-entry scaling (numbers that grow with rarity and level)
+
+Gap #17 of relic-powers/power-gaps.md (Jams: "On to per-entry scaling"). Not playtested. Format in DESIGN.md.
+- **core.compose.Scaling**: `{"base", "per_tier", "per_level", "min", "max"}` on any effect number (the words rites
+  and data boons use); Scale(tier, level); resolve effect / list / rule / rules (deep, returns the same object when
+  nothing grows); byLevel for explanations; problem for malformed blocks. EffectSpec.num reads an unresolved one as
+  its base.
+- Resolved in EffectPrimitives.apply (CastContext.scale(): rarity ordinal, the caster's PlayerStats level, 1 for
+  mobs), EffectProfile.of(g, pool, book, level) for the relic's rules (CastContext passes the caster's level; other
+  callers get level 1), EffectProfile.hitShare(payloads, pool, scale) for the hit, Resources.pay for spends.
+- AxisJson validates every effect and rule action at Scaling.EXTREMES and says the tier/level where a limit breaks.
+- PowerExplainer.explain(g, pool, level): numbers at the relic's tier and the level given (RelicItem tooltips pass
+  ClientHooks.level()), plus "Grows as you level: its X +N every 10 levels" lines.
+- Shipped data now grows: hunters_sight radius (28 +4/tier, max 48), mirror_image count (2 +0.5/tier), renewal share
+  (0.5 +0.1/tier), deathless seconds (6 +2/tier), soulfire burst share (1.0 +0.1/tier); by level: respite share
+  (1.2 +0.01/level, max 1.8), wrathful multiplier (1.3 +0.004/level, max 1.55). At each one's lowest rarity they
+  match the old numbers; wrathful starts at 1.3 (was 1.4) and passes it at level 26. Tests: ScalingTest.
+- Not covered: rule conditions and tweak numbers stay flat (projectile tweaks and data boons had per_tier already).
+- Remaining gaps: delivery parameters (#12), triggers and forms as data (#13 rest).
+
 ## rf238: more resources (rage, heat, souls, charges; spend and gain)
 
 Gap #20 of relic-powers/power-gaps.md (Jams: "Onto more resources"). Not playtested. Format in DESIGN.md. Mana and

@@ -91,7 +91,8 @@ public final class Resources {
             }
         }
         List<EffectSpec> spends = new ArrayList<>();
-        for (EffectSpec e : ResourceRules.spends(EffectPrimitives.payloadEffects(genome))) {
+        var scale = new com.jams.relicforge.core.compose.Scaling.Scale(genome.rarity().ordinal(), CastContext.level(player));
+        for (EffectSpec e : ResourceRules.spends(com.jams.relicforge.core.compose.Scaling.resolve(EffectPrimitives.payloadEffects(genome), scale))) {
             if (press == null ? !PressRules.gated(e) : PressRules.fires(e, press)) spends.add(e);
         }
         // Everything is checked before anything is taken, so a cast that can't pay its second spend keeps its first.

@@ -5,6 +5,11 @@
   "provides": ["defense"],
   "excludes": ["channel", "toggle"],
   "effects": [
-    {"type": "undying", "seconds": 10, "health": 0.3, "target": "self"}
+    {
+      "type": "undying",
+      "seconds": {"base": 6, "per_tier": 2},
+      "health": 0.3,
+      "target": "self"
+    }
   ]
 }

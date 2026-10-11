@@ -5,6 +5,11 @@
   "provides": ["heal"],
   "excludes": ["channel", "toggle"],
   "effects": [
-    {"type": "mend", "share": 0.6, "seconds": 10, "target": "allies"}
+    {
+      "type": "mend",
+      "share": {"base": 0.5, "per_tier": 0.1},
+      "seconds": 10,
+      "target": "allies"
+    }
   ]
 }

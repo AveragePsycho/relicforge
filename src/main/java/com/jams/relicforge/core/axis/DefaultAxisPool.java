@@ -659,7 +659,7 @@ public final class DefaultAxisPool {
         // --- rf225: senses and illusions (core.compose.IllusionRules, effect.Illusions) --------------------
         // Seeing through walls: what hunts you, what's in the stone, what's hoarded...
         p(pool, "hunters_sight", 3, Rarity.UNCOMMON, tags("utility", "sense"),
-                fx("reveal", "what", "monsters", "radius", 32, "seconds", 15, "target", "self"));
+                fx("reveal", "what", "monsters", "radius", grow("base", 28, "per_tier", 4, "max", 48), "seconds", 15, "target", "self"));
         p(pool, "deep_sight", 3, Rarity.UNCOMMON, tags("utility", "sense"),
                 fx("reveal", "what", "ores", "radius", 12, "seconds", 20, "target", "self"));
         p(pool, "hoard_sense", 2, Rarity.RARE, tags("utility", "sense"),
@@ -672,14 +672,16 @@ public final class DefaultAxisPool {
                 fx("decoy", "seconds", 8, "radius", 10, "target", "self"),
                 fx("mob_effect", "effect", "minecraft:invisibility", "seconds", 6, "amplifier", 0, "target", "self"));
         p(pool, "phantom_double", 2, Rarity.RARE, tags("control"), fx("decoy", "seconds", 10, "radius", 12, "hits", 2, "target", "point"));
-        p(pool, "mirror_image", 2, Rarity.RARE, tags("defense"), fx("images", "count", 3, "seconds", 20, "target", "self"));
+        p(pool, "mirror_image", 2, Rarity.RARE, tags("defense"), fx("images", "count", grow("base", 2, "per_tier", 0.5), "seconds", 20, "target", "self"));
 
+        // rf239: some of these numbers grow (core.compose.Scaling): with rarity ("per_tier", hunters_sight, mirror_image,
+        // renewal, deathless, soulfire) or with the caster's level ("per_level", respite, wrathful).
         // --- rf226: healing over time and coming back (core.compose.MendRules, effect.Mending, effect.Revival) ---
         // Healing that takes its time: shared about, or a long rest that a blow breaks...
-        p(pool, "renewal", 3, Rarity.UNCOMMON, tags("heal"), fx("mend", "share", 0.6, "seconds", 10, "target", "allies"));
-        p(pool, "respite", 3, Rarity.UNCOMMON, tags("heal"), fx("mend", "share", 1.2, "seconds", 12, "interrupt", true, "target", "self"));
+        p(pool, "renewal", 3, Rarity.UNCOMMON, tags("heal"), fx("mend", "share", grow("base", 0.5, "per_tier", 0.1), "seconds", 10, "target", "allies"));
+        p(pool, "respite", 3, Rarity.UNCOMMON, tags("heal"), fx("mend", "share", grow("base", 1.2, "per_level", 0.01, "max", 1.8), "seconds", 12, "interrupt", true, "target", "self"));
         // ...refusing to fall...
-        p(pool, "deathless", 2, Rarity.RARE, tags("defense"), fx("undying", "seconds", 10, "health", 0.3, "target", "self"));
+        p(pool, "deathless", 2, Rarity.RARE, tags("defense"), fx("undying", "seconds", grow("base", 6, "per_tier", 2), "health", 0.3, "target", "self"));
         p(pool, "guardian_angel", 1, Rarity.RARE, tags("defense", "heal"), fx("undying", "seconds", 8, "health", 0.25, "target", "allies"));
         // ...and raising the fallen.
         p(pool, "resurrection", 1, Rarity.RARE, tags("heal", "exotic"), fx("revive", "radius", 4, "window", 60, "health", 0.5, "target", "point"));
@@ -719,7 +721,7 @@ public final class DefaultAxisPool {
         // ...a few for a big moment...
         p(pool, "soulfire", 2, Rarity.RARE, tags("damage", "area"),
                 fx("spend", "resource", "souls", "amount", 3),
-                fx("burst", "radius", 4, "share", 1.2), fx("area", "radius", 4, "effects", List.of(fx("ignite", "seconds", 4))));
+                fx("burst", "radius", 4, "share", grow("base", 1.0, "per_tier", 0.1)), fx("area", "radius", 4, "effects", List.of(fx("ignite", "seconds", 4))));
         // ...or one charge a shot, with almost no wait between.
         pool.add(new AxisEntry("quickdraw", AxisType.PAYLOAD, 3, Rarity.UNCOMMON, tags("utility"), none(), tags("toggle", "channel"),
                 List.of(), List.of(fx("spend", "resource", "charges", "amount", 1)), List.of(), "")
@@ -730,7 +732,7 @@ public final class DefaultAxisPool {
                 .withTweaks(List.of(ProfileModifier.multiply("cooldown", 0.35, null), ProfileModifier.multiply("cost", 0.25, null))));
         // And a motif that reads one: past half rage, every blow lands harder.
         rule(pool, "wrathful", 3, tags("damage"), none(), new String[]{"of Wrath", "of the Red Mist"},
-                MotifRule.of("hit", Map.of("resource_above", Map.of("rage", 50)), fx("hit_power", "multiplier", 1.4)));
+                MotifRule.of("hit", Map.of("resource_above", Map.of("rage", 50)), fx("hit_power", "multiplier", grow("base", 1.3, "per_level", 0.004, "max", 1.55))));
         return pool;
     }
 
@@ -849,6 +851,16 @@ public final class DefaultAxisPool {
     }
 
     // --- helpers ----------------------------------------------------------------------------
+
+    /**
+     * A number that grows (rf239, core.compose.Scaling): {@code grow("base", 2, "per_tier", 0.5)}. Written as data in the
+     * order given, so the shipped JSON reads the same way.
+     */
+    private static Map<String, Object> grow(Object... kv) {
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        for (int i = 0; i + 1 < kv.length; i += 2) m.put((String) kv[i], ((Number) kv[i + 1]).doubleValue());
+        return m;
+    }
 
     private static Set<String> tags(String... t) {
         return Set.of(t);

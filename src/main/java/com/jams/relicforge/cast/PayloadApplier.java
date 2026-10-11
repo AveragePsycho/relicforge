@@ -97,7 +97,7 @@ public final class PayloadApplier {
         int stacksBefore = AfflictionService.stacksFrom(target, ctx.genome().seed());
 
         // --- the hit ---------------------------------------------------------------------
-        double share = EffectProfile.hitShare(payloads, com.jams.relicforge.RelicContent.pool());
+        double share = EffectProfile.hitShare(payloads, com.jams.relicforge.RelicContent.pool(), ctx.scale());
         double dealt = 0;
         if (share > 0) {
             double amount = ctx.profile().damage() * share * ctx.intensity();

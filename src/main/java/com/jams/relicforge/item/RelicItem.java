@@ -141,7 +141,9 @@ public class RelicItem extends Item {
             return;
         }
         tooltip.add(Component.translatable("tooltip.relicforge.explain_header").withStyle(ChatFormatting.WHITE, ChatFormatting.UNDERLINE));
-        for (PowerExplainer.Line line : PowerExplainer.explain(g, RelicContent.pool())) {
+        // rf239: numbers that grow with level are shown at the holder's own.
+        Integer level = DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> ClientHooks::level);
+        for (PowerExplainer.Line line : PowerExplainer.explain(g, RelicContent.pool(), level == null ? 1 : level)) {
             Object[] args = line.args().stream().map(RelicItem::argument).toArray();
             wrap(tooltip, Component.translatable(line.key(), args).getString(), "• ", colour(line.section()));
         }

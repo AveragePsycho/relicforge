@@ -120,6 +120,7 @@ public final class EffectPrimitives {
     }
 
     public static void apply(CastContext ctx, EffectSpec e, @Nullable LivingEntity target, Vec3 point) {
+        e = com.jams.relicforge.core.compose.Scaling.resolve(e, ctx.scale()); // rf239: numbers that grow
         LivingEntity caster = ctx.caster();
         ServerLevel level = ctx.level();
         double power = ctx.intensity();

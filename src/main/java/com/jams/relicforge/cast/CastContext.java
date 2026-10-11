@@ -39,12 +39,25 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
         }
         // rf126: under a Second Sky its caster's relics hit harder.
         intensity *= com.jams.relicforge.rank.SecondSky.boost(caster);
-        return new CastContext(caster, (ServerLevel) caster.level(), genome, profile, EffectProfile.of(genome, RelicContent.pool(), book(caster)),
+        return new CastContext(caster, (ServerLevel) caster.level(), genome, profile, EffectProfile.of(genome, RelicContent.pool(), book(caster), level(caster)),
                 intensity, sustained, 0, false, pulseTicks, styles, null, null, com.jams.relicforge.core.cast.PressRules.Press.PLAIN);
     }
 
     public static CastContext of(LivingEntity caster, RelicGenome genome, double intensity) {
         return of(caster, genome, CastProfile.of(genome, RelicContent.pool(), book(caster)), intensity, false, 0);
+    }
+
+    /** A caster's level, for numbers that grow with it (rf239, core.compose.Scaling): a player's own, 1 for a creature. */
+    public static int level(LivingEntity caster) {
+        if (caster instanceof net.minecraft.world.entity.player.Player p) {
+            return com.jams.relicforge.spatial.SpatialCore.get(p).map(c -> c.stats().level()).orElse(1);
+        }
+        return 1;
+    }
+
+    /** Where this cast's relic and caster stand, for numbers that grow (rf239). */
+    public com.jams.relicforge.core.compose.Scaling.Scale scale() {
+        return new com.jams.relicforge.core.compose.Scaling.Scale(genome.rarity().ordinal(), level(caster));
     }
 
     /**

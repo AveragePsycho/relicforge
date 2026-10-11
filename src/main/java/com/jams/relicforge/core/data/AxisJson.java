@@ -119,15 +119,21 @@ public final class AxisJson {
 
     /** Why an entry can't be used (a malformed status effect id, an unknown "when"), or null if it's fine. */
     public static String problem(AxisEntry e) {
-        for (EffectSpec fx : e.effects()) {
-            // rf236: input and step gates, and aim, are for a payload's own effects.
-            String gate = com.jams.relicforge.core.cast.PressRules.problem(fx, e.axis() == AxisType.PAYLOAD);
-            if (gate != null) return gate;
-            // rf238: spend is paid at the cast, so it's a payload's own effect too.
-            String resource = com.jams.relicforge.core.resource.ResourceRules.problem(fx, e.axis() == AxisType.PAYLOAD);
-            if (resource != null) return resource;
-            String p = problem(fx);
-            if (p != null) return p;
+        for (EffectSpec raw : e.effects()) {
+            // rf239: a number that grows is checked where it starts and where it ends up.
+            String scaling = com.jams.relicforge.core.compose.Scaling.problem(raw);
+            if (scaling != null) return scaling;
+            for (com.jams.relicforge.core.compose.Scaling.Scale at : com.jams.relicforge.core.compose.Scaling.EXTREMES) {
+                EffectSpec fx = com.jams.relicforge.core.compose.Scaling.resolve(raw, at);
+                // rf236: input and step gates, and aim, are for a payload's own effects.
+                String gate = com.jams.relicforge.core.cast.PressRules.problem(fx, e.axis() == AxisType.PAYLOAD);
+                if (gate != null) return atScale(gate, raw, at);
+                // rf238: spend is paid at the cast, so it's a payload's own effect too.
+                String resource = com.jams.relicforge.core.resource.ResourceRules.problem(fx, e.axis() == AxisType.PAYLOAD);
+                if (resource != null) return atScale(resource, raw, at);
+                String p = problem(fx);
+                if (p != null) return atScale(p, raw, at);
+            }
         }
         if (!e.projectile().unknownFields().isEmpty()) {
             return "unknown \"projectile\" field(s) " + e.projectile().unknownFields() + " (fields: "
@@ -289,15 +295,26 @@ public final class AxisJson {
         if (!com.jams.relicforge.core.compose.Primitives.WHEN.contains(r.when())) return "unknown \"when\": " + r.when();
         String c = com.jams.relicforge.core.compose.Conditions.problem(r.conditions());
         if (c != null) return c;
-        for (EffectSpec fx : r.actions()) {
-            String gate = com.jams.relicforge.core.cast.PressRules.problem(fx, false);
-            if (gate != null) return gate;
-            String resource = com.jams.relicforge.core.resource.ResourceRules.problem(fx, false);
-            if (resource != null) return resource;
-            String p = problem(fx);
-            if (p != null) return p;
+        for (EffectSpec raw : r.actions()) {
+            String scaling = com.jams.relicforge.core.compose.Scaling.problem(raw);
+            if (scaling != null) return scaling;
+            for (com.jams.relicforge.core.compose.Scaling.Scale at : com.jams.relicforge.core.compose.Scaling.EXTREMES) {
+                EffectSpec fx = com.jams.relicforge.core.compose.Scaling.resolve(raw, at);
+                String gate = com.jams.relicforge.core.cast.PressRules.problem(fx, false);
+                if (gate != null) return atScale(gate, raw, at);
+                String resource = com.jams.relicforge.core.resource.ResourceRules.problem(fx, false);
+                if (resource != null) return atScale(resource, raw, at);
+                String p = problem(fx);
+                if (p != null) return atScale(p, raw, at);
+            }
         }
         return null;
+    }
+
+    /** A problem found with a scaled number worked out at {@code at}: says where, so a pack author can find it. */
+    private static String atScale(String problem, EffectSpec raw, com.jams.relicforge.core.compose.Scaling.Scale at) {
+        if (!com.jams.relicforge.core.compose.Scaling.any(raw)) return problem;
+        return problem + " (at tier " + at.tier() + ", level " + at.level() + ")";
     }
 
     public static List<Object> writeEffects(List<EffectSpec> effects) {

@@ -5,6 +5,11 @@
   "provides": ["defense"],
   "excludes": ["channel", "toggle"],
   "effects": [
-    {"type": "images", "count": 3, "seconds": 20, "target": "self"}
+    {
+      "type": "images",
+      "count": {"base": 2, "per_tier": 0.5},
+      "seconds": 20,
+      "target": "self"
+    }
   ]
 }

@@ -21,6 +21,11 @@ public final class ClientHooks {
         return Screen.hasShiftDown();
     }
 
+    /** The local player's level (rf239: tooltips show numbers that grow with level at it). */
+    public static int level() {
+        return Math.max(1, ClientStats.level());
+    }
+
     /** A Mutant Facsimile's weight landing near the local player: the camera jolts, falling off with distance. */
     public static void mutantImpact(net.minecraft.world.entity.Entity mutant, float power, double range) {
         com.jams.relicforge.client.vfx.ScreenFx.impact(mutant.position(), 0x3A0E10, power, range);

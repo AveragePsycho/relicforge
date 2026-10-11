@@ -94,10 +94,15 @@ public record EffectProfile(
 
     /** As {@link #hitShare(List)}, counting the "damage" primitives of payloads written as data too. */
     public static double hitShare(List<String> payloads, AxisPool pool) {
+        return hitShare(payloads, pool, com.jams.relicforge.core.compose.Scaling.Scale.BASE);
+    }
+
+    /** As {@link #hitShare(List, AxisPool)}, a damage share that grows worked out at {@code at} (rf239). */
+    public static double hitShare(List<String> payloads, AxisPool pool, com.jams.relicforge.core.compose.Scaling.Scale at) {
         double share = 0;
         for (String p : payloads) {
             share += hitShare(p);
-            share += pool.get(AxisType.PAYLOAD, p).map(e -> Primitives.hitShare(e.effects())).orElse(0.0);
+            share += pool.get(AxisType.PAYLOAD, p).map(e -> Primitives.hitShare(com.jams.relicforge.core.compose.Scaling.resolve(e.effects(), at))).orElse(0.0);
         }
         return share;
     }
@@ -139,6 +144,11 @@ public record EffectProfile(
      * stacks_per_hit apply.
      */
     public static EffectProfile of(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book) {
+        return of(g, pool, book, 1);
+    }
+
+    /** As {@link #of(RelicGenome, AxisPool, com.jams.relicforge.core.compose.RuleBook)}, its rules' numbers grown for a caster of {@code level} (rf239). */
+    public static EffectProfile of(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book, int level) {
         book = com.jams.relicforge.core.compose.RelicTweaks.with(book, g, pool); // its own entries' tweaks (rf213)
         List<String> motifs = g.activeMotifs();
         // Grenades burst instead of leaving a puddle.
@@ -172,6 +182,8 @@ public record EffectProfile(
             rules = new ArrayList<>(rules);
             rules.addAll(book.rulesFor(tags));
         }
+        // rf239: numbers that grow with the relic's rarity and its caster's level (core.compose.Scaling).
+        rules = com.jams.relicforge.core.compose.Scaling.resolveRules(rules, new com.jams.relicforge.core.compose.Scaling.Scale(g.rarity().ordinal(), level));
 
         SecondaryKind secondary = null;
         if (motifs.contains("secondary_activation")) {

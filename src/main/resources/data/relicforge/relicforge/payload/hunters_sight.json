@@ -5,6 +5,12 @@
   "provides": ["sense", "utility"],
   "excludes": ["channel", "toggle"],
   "effects": [
-    {"type": "reveal", "what": "monsters", "radius": 32, "seconds": 15, "target": "self"}
+    {
+      "type": "reveal",
+      "what": "monsters",
+      "radius": {"base": 28, "per_tier": 4, "max": 48},
+      "seconds": 15,
+      "target": "self"
+    }
   ]
 }

@@ -69,12 +69,50 @@ public final class PowerExplainer {
     private static final ThreadLocal<AxisPool> POOL = new ThreadLocal<>();
 
     public static List<Line> explain(RelicGenome g, AxisPool pool) {
+        return explain(g, pool, 1);
+    }
+
+    /** The lines for a relic held by someone of {@code level}: numbers that grow with level (rf239) are shown at it. */
+    public static List<Line> explain(RelicGenome g, AxisPool pool, int level) {
         POOL.set(pool);
+        LEVEL.set(Math.max(1, level));
         try {
             return explainWith(g, pool);
         } finally {
             POOL.remove();
+            LEVEL.remove();
         }
+    }
+
+    /** The level of the explanation in progress (rf239; 1 when nobody's holding it). */
+    private static final ThreadLocal<Integer> LEVEL = ThreadLocal.withInitial(() -> 1);
+
+    /** Where a relic stands for numbers that grow: its rarity and the explanation's level. */
+    static com.jams.relicforge.core.compose.Scaling.Scale scale(RelicGenome g) {
+        return new com.jams.relicforge.core.compose.Scaling.Scale(g.rarity().ordinal(), LEVEL.get());
+    }
+
+    /** Fractions among the numbers that grow, said as percentages. */
+    private static final java.util.Set<String> SHARES = java.util.Set.of("share", "chance", "health", "power", "per", "max");
+    /** Numbers that have their own word in a "grows" line. */
+    private static final java.util.Set<String> NAMED = java.util.Set.of("seconds", "radius", "share", "amplifier", "count", "amount",
+            "strength", "health", "range", "chance", "multiplier", "hits", "window", "power", "delay");
+
+    /** rf239: after an effect whose numbers grow with level, a line saying by how much. */
+    private static void grows(EffectSpec raw, Section section, List<Line> out) {
+        Map<String, Double> per = com.jams.relicforge.core.compose.Scaling.byLevel(raw);
+        if (per.isEmpty()) return;
+        Object list = null;
+        for (Map.Entry<String, Double> e : per.entrySet()) {
+            double per10 = Math.abs(e.getValue()) * 10; // said per ten levels, so small steps don't round away
+            String k = e.getKey();
+            String amount = (e.getValue() > 0 ? "+" : "-") + (SHARES.contains(k) || k.equals("multiplier") ? pct(per10) + "%"
+                    : num(per10) + (java.util.Set.of("seconds", "delay", "window").contains(k) ? "s" : ""));
+            Object word = NAMED.contains(e.getKey()) ? Key.of("scale.param." + e.getKey()) : new Literal(e.getKey().replace('_', ' '));
+            Key one = Key.of("scale.per_level", word, amount);
+            list = list == null ? one : Key.of("if.list", list, one);
+        }
+        out.add(Line.of(section, "scale.grows", list));
     }
 
     private static List<Line> explainWith(RelicGenome g, AxisPool pool) {
@@ -412,7 +450,7 @@ public final class PowerExplainer {
                 com.jams.relicforge.core.form.VeilForm form = com.jams.relicforge.core.form.VeilForm.of(g.elements());
                 out.add(Line.of(Section.DELIVERY, "delivery.veil." + form.id(), secs(com.jams.relicforge.core.form.VeilForm.parryTicks(g.rarity()))));
                 out.add(Line.of(Section.DELIVERY, "delivery.veil.ends", secs(com.jams.relicforge.core.form.VeilForm.PARRY_COOLDOWN)));
-                double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get());
+                double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get(), scale(g));
                 if (share > 0) out.add(Line.of(Section.DELIVERY, "delivery.veil.touch"));
             }
             case "raise_dead" -> out.add(Line.of(Section.DELIVERY, "delivery.raise_dead", range, num(DeliveryRules.RAISE_RADIUS)));
@@ -590,7 +628,7 @@ public final class PowerExplainer {
 
     private static void damageLine(RelicGenome g, CastProfile cp, List<Line> out) {
         Key type = new Key("explain.relicforge.damage_type." + damageType(g.elements().isEmpty() ? "" : g.elements().get(0)));
-        double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get());
+        double share = POOL.get() == null ? EffectProfile.hitShare(g.payloads()) : EffectProfile.hitShare(g.payloads(), POOL.get(), scale(g));
         if (share <= 0) {
             if (!g.delivery().equals("self_transform") && !g.delivery().equals("veil")) out.add(Line.of(Section.DAMAGE, "damage.none"));
             return;
@@ -693,6 +731,7 @@ public final class PowerExplainer {
             if (e.type().equals("damage") && e.target().equals("target")) continue; // in the damage line
             Key k = gated(e, effectPhrase(e, g, cp, fx));
             out.add(new Line(Section.EFFECT, k.key(), k.args()));
+            grows(e, Section.EFFECT, out);
         }
     }
 
@@ -708,7 +747,10 @@ public final class PowerExplainer {
             }
             for (MotifRule r : entry.rules()) {
                 Key when = whenPhrase(r);
-                for (EffectSpec a : r.actions()) out.add(Line.of(Section.MOTIF, "rule", when, actionPhrase(a, g, cp, fx)));
+                for (EffectSpec a : r.actions()) {
+                    out.add(Line.of(Section.MOTIF, "rule", when, actionPhrase(a, g, cp, fx)));
+                    grows(a, Section.MOTIF, out);
+                }
             }
         }
     }
@@ -835,6 +877,7 @@ public final class PowerExplainer {
     }
 
     private static Key actionPhrase(EffectSpec a, RelicGenome g, CastProfile cp, EffectProfile fx) {
+        a = com.jams.relicforge.core.compose.Scaling.resolve(a, scale(g)); // rf239: numbers that grow
         return switch (a.type()) {
             case "power" -> Key.of("do.power", pct(a.num("multiplier", 1) - 1));
             case "hit_power" -> Key.of("do.hit_power", num(a.num("multiplier", 1)));
@@ -860,6 +903,7 @@ public final class PowerExplainer {
 
     /** One effect primitive in plain words. */
     static Key effectPhrase(EffectSpec e, RelicGenome g, CastProfile cp, EffectProfile fx) {
+        e = com.jams.relicforge.core.compose.Scaling.resolve(e, scale(g)); // rf239: numbers that grow
         boolean sus = cp.sustained();
         String t = e.target();
         String allies = num(Primitives.ALLY_RADIUS);
