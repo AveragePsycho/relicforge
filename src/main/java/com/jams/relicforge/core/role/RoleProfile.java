@@ -69,7 +69,7 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
             boonResource = physical ? ResourceKind.STAMINA : ResourceKind.MANA;
             List<String> mods = g.activeModifiers();
             double price = EFFICIENCY[g.rarity().ordinal()] * Math.pow(0.85, g.activeCount(Mutation.Kind.EFFICIENCY));
-            // rf256: by the tags a modifier provides (Roles.BOON_MODIFIER...), so a pack modifier tagged so works the same.
+            // rf257: by the tags a modifier provides (Roles.BOON_MODIFIER...), so a pack modifier tagged so works the same.
             if (taggedWith(mods, pool, Roles.BOON_MODIFIER)) price *= 0.7;
             if (taggedWith(mods, pool, Roles.TIMED_BOON_MODIFIER) && spec.usage() != Boons.Usage.ALWAYS) price *= 0.75;
             switch (spec.usage()) {
@@ -100,7 +100,7 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
         return magnitude(spec, g, null);
     }
 
-    /** As above, reading reach modifiers by their tag in {@code pool} (rf256; null: by the built-in ids). */
+    /** As above, reading reach modifiers by their tag in {@code pool} (rf257; null: by the built-in ids). */
     static double magnitude(Boons.Spec spec, RelicGenome g, AxisPool pool) {
         if (spec.perTier() == 0 && spec.cap() == spec.base()) return spec.base(); // on or off: nothing to grow
         double m = spec.base() + spec.perTier() * g.rarity().ordinal();

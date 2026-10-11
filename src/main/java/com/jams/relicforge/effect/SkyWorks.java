@@ -5,13 +5,13 @@ import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.SkyRules;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
@@ -109,7 +109,7 @@ public final class SkyWorks {
         else if (!weatherCall && level.dimensionType().hasFixedTime()) why = "time";
         else if (!p.hasPermissions(2) && cooling(level, weatherCall)) why = "cooldown";
         if (why == null) return true;
-        // rf256: one line per press at most, however many creatures it hits or how fast it's pressed.
+        // rf257: one line per press at most, however many creatures it hits or how fast it's pressed.
         long now = level.getGameTime();
         Long told = TOLD.get(p.getUUID());
         if (told == null || now - told >= TELL_GAP_TICKS || now < told) {
@@ -119,7 +119,7 @@ public final class SkyWorks {
         return false;
     }
 
-    /** When each player was last told why the sky wouldn't answer (rf256), so the action bar isn't spammed. */
+    /** When each player was last told why the sky wouldn't answer (rf257), so the action bar isn't spammed. */
     private static final java.util.Map<java.util.UUID, Long> TOLD = new java.util.HashMap<>();
     private static final int TELL_GAP_TICKS = 60;
 

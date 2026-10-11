@@ -10,17 +10,14 @@ import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.resource.ResourceRules;
 import com.jams.relicforge.core.resource.ResourceSpec;
 import com.jams.relicforge.core.resource.ResourceStore;
-import com.jams.relicforge.effect.RelicSounds;
+import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.ResourcesPacket;
 import com.jams.relicforge.spatial.SpatialCore;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -132,6 +129,8 @@ public final class Resources {
             double cost = ResourceRules.cost(e, store.get(key, spec));
             if (cost < 0 || !store.spend(key, spec, cost)) return -1; // checked above: can't happen
             if (ResourceRules.all(e)) power *= ResourceRules.power(cost, e.num("power_per", 0));
+            // rf256: it bursts out of the chest in its colour (all of it at once throws a ring).
+            if (cost > 0) Visuals.resource(player.serverLevel(), color(spec), PowerCue.RESOURCE_SPEND, chest(player), ResourceRules.all(e) ? 1 : 0);
         }
         if (!spends.isEmpty()) core.markResourcesDirty();
         return Math.min(ResourceRules.MAX_POWER, power);
@@ -149,15 +148,38 @@ public final class Resources {
         add(p, core, id, spec, ResourceRules.key(id, spec, ctx.genome().seed()), e.num("amount", 1));
     }
 
+    /** rf256: when each player last showed a gain, so a flurry of hits doesn't send a cue each. */
+    private static final java.util.Map<ServerPlayer, Integer> LAST_GAIN = new java.util.WeakHashMap<>();
+
+    private static int color(ResourceSpec spec) {
+        return spec.color() >= 0 ? spec.color() : 0xC8C8D8;
+    }
+
+    private static net.minecraft.world.phys.Vec3 chest(Player p) {
+        return p.position().add(0, p.getBbHeight() * 0.62, 0);
+    }
+
     private static void add(ServerPlayer p, SpatialCore core, String id, ResourceSpec spec, String key, double amount) {
         double before = core.resources().get(key, spec);
         boolean overheated = core.resources().gain(key, spec, amount);
-        if (core.resources().get(key, spec) != before) core.markResourcesDirty();
-        if (!overheated) return;
-        p.displayClientMessage(Component.translatable("message.relicforge.resource.overheat", name(id, spec),
-                String.format(Locale.ROOT, "%.0f", spec.overheat())).withStyle(ChatFormatting.GOLD), true);
-        RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.9f, 0.8f);
-        p.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, p.getX(), p.getY() + 1.2, p.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+        double after = core.resources().get(key, spec);
+        if (after != before) core.markResourcesDirty();
+        if (overheated) {
+            p.displayClientMessage(Component.translatable("message.relicforge.resource.overheat", name(id, spec),
+                    String.format(Locale.ROOT, "%.0f", spec.overheat())).withStyle(ChatFormatting.GOLD), true);
+            Visuals.resource(p.serverLevel(), color(spec), PowerCue.OVERHEAT, chest(p), 0); // rf256: steam, embers, a hiss
+            return;
+        }
+        // rf256: filling up shows. The top flares once; otherwise a few motes, at most every few ticks.
+        if (after >= spec.max() - 1e-9 && before < spec.max() - 1e-9) {
+            Visuals.resource(p.serverLevel(), color(spec), PowerCue.RESOURCE_FULL, chest(p), 0);
+        } else if (after > before && (spec.pips() ? Math.floor(after) > Math.floor(before) : after - before >= 1)) {
+            Integer last = LAST_GAIN.get(p);
+            if (last == null || p.tickCount - last >= 6 || p.tickCount < last) {
+                LAST_GAIN.put(p, p.tickCount);
+                Visuals.resource(p.serverLevel(), color(spec), PowerCue.RESOURCE_GAIN, chest(p), 0);
+            }
+        }
     }
 
     /** What the player did ({@link ResourceRules#EVENTS}): every resource in use that gains from it does. */
@@ -195,9 +217,14 @@ public final class Resources {
             String id = ResourceRules.idOf(key);
             ResourceSpec spec = spec(id);
             if (spec == null) continue;
+            double before = store.get(key, spec);
             moved |= store.tick(key, spec);
             if (store.locked(key) > 0 && player.tickCount % 5 == 0) {
-                player.serverLevel().sendParticles(ParticleTypes.SMOKE, player.getX(), player.getY() + 1.1, player.getZ(), 2, 0.25, 0.3, 0.25, 0.01);
+                Visuals.resource(player.serverLevel(), color(spec), PowerCue.VENTING, chest(player), 0); // rf256
+            } else if (spec.pips() && Math.floor(store.get(key, spec)) > Math.floor(before)) {
+                // rf256: a charge coming back (pips that refill on their own) shows as it does.
+                Visuals.resource(player.serverLevel(), color(spec), store.get(key, spec) >= spec.max() - 1e-9
+                        ? PowerCue.RESOURCE_FULL : PowerCue.RESOURCE_GAIN, chest(player), 0);
             }
         }
         // rf251: an overheated relic taken out of the core still cools down, rather than staying locked until it's back.

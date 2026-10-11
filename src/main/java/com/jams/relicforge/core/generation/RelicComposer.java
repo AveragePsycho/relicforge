@@ -186,7 +186,7 @@ public final class RelicComposer {
         }
     }
 
-    /** Whether a modifier changes this boon at all: by the tags it provides, or tweaks to a stat boons read (rf256). */
+    /** Whether a modifier changes this boon at all: by the tags it provides, or tweaks to a stat boons read (rf257). */
     public static boolean relevantToBoon(AxisEntry modifier, com.jams.relicforge.core.role.Boons.Spec spec) {
         java.util.Set<String> p = modifier.provides();
         if (p.contains(com.jams.relicforge.core.role.Roles.BOON_MODIFIER)) return true;

@@ -3,7 +3,9 @@ package com.jams.relicforge.effect;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.Casters;
+import com.jams.relicforge.cast.RelicLook;
 import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.Primitives;
 import com.jams.relicforge.support.Allies;
@@ -78,7 +80,7 @@ public final class Summons {
     /** Monsters this close that are after the caster turn on a taunting summon. */
     static final double TAUNT_RANGE = 16;
 
-    private record Summon(UUID owner, long until) {}
+    private record Summon(UUID owner, long until, RelicLook look) {}
 
     private static final Map<UUID, Summon> SUMMONS = new HashMap<>();
     private static final Map<UUID, Deque<UUID>> BY_OWNER = new HashMap<>();
@@ -169,7 +171,7 @@ public final class Summons {
     private static void bind(CastContext ctx, LivingEntity summon, int life, boolean taunt) {
         LivingEntity owner = ctx.caster();
         long until = ctx.level().getGameTime() + life;
-        SUMMONS.put(summon.getUUID(), new Summon(owner.getUUID(), until));
+        SUMMONS.put(summon.getUUID(), new Summon(owner.getUUID(), until, RelicLook.of(ctx.genome())));
         CompoundTag tag = new CompoundTag();
         tag.putUUID("Owner", owner.getUUID());
         tag.putLong("Until", until);
@@ -215,13 +217,13 @@ public final class Summons {
         if (!Allies.foe(by, victim) || serves(victim, by)) event.setCanceled(true);
     }
 
-    /** Fades a summon out: a puff of the relic's colour, no body left behind. */
+    /** Fades a summon out (rf256): it comes apart into soul-light in the relic's colours, no body left behind. */
     static void fade(LivingEntity e) {
         if (e.isRemoved()) return;
         if (e.level() instanceof ServerLevel level) {
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(),
-                    12, e.getBbWidth() / 2, e.getBbHeight() / 3, e.getBbWidth() / 2, 0.02);
-            RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.NEUTRAL, 0.6f, 1.3f);
+            Summon s = SUMMONS.get(e.getUUID());
+            RelicLook look = s != null ? s.look : new RelicLook(0, 0, "", List.of());
+            Visuals.cue(level, look, PowerCue.SUMMON_FADE, e.position(), e.position(), e.getBbHeight(), 0);
         }
         e.discard();
     }
@@ -343,9 +345,14 @@ public final class Summons {
             long now = level.getGameTime();
             for (Map.Entry<UUID, Summon> s : SUMMONS.entrySet()) {
                 if (!(level.getEntity(s.getKey()) instanceof LivingEntity e)) continue;
-                if (now >= s.getValue().until || owner(level, s.getValue().owner) == null) {
+                LivingEntity owner = owner(level, s.getValue().owner);
+                if (now >= s.getValue().until || owner == null) {
                     fade(e);
                     gone.add(s.getKey());
+                } else {
+                    // rf256: its binding shows (soul-fire at its feet, a thread to its owner) and it flickers as its time runs out.
+                    Visuals.cue(level, s.getValue().look, PowerCue.SUMMON_BOUND, e.position(), owner.getBoundingBox().getCenter(),
+                            e.getBbHeight(), (int) Math.min(100, s.getValue().until - now));
                 }
             }
         }

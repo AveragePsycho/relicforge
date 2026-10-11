@@ -2,10 +2,12 @@ package com.jams.relicforge.effect;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.RelicLook;
+import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.cast.EffectPrimitives;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MobRules;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -100,7 +102,7 @@ public final class Allegiance {
         mob.getPersistentData().remove(PACIFY);
         hold(mob, TAUNT, caster, ctx.level().getGameTime() + ticks);
         aim(mob, caster);
-        ctx.level().sendParticles(ParticleTypes.ANGRY_VILLAGER, mob.getX(), mob.getEyeY() + 0.4, mob.getZ(), 3, 0.3, 0.2, 0.3, 0);
+        Visuals.cue(ctx, PowerCue.TAUNT, mob.getEyePosition().add(0, 0.3, 0), caster.getEyePosition(), mob.getBbWidth(), 0); // rf256
         RelicSounds.play(ctx.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.35f, 1.6f);
     }
 
@@ -124,10 +126,10 @@ public final class Allegiance {
         Mob mob = (Mob) target;
         mob.getPersistentData().remove(TAUNT);
         hold(mob, PACIFY, caster, ctx.level().getGameTime() + ticks);
+        mob.getPersistentData().getCompound(PACIFY).put("look", RelicLook.of(ctx.genome()).save()); // rf256: for its breaking
         LivingEntity hunted = target(mob);
         if (hunted != null && spared(caster, hunted)) forget(mob);
-        ctx.level().sendParticles(ParticleTypes.HEART, mob.getX(), mob.getEyeY() + 0.4, mob.getZ(), 3, 0.3, 0.2, 0.3, 0);
-        RelicSounds.play(ctx.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 0.7f);
+        Visuals.cue(ctx, PowerCue.PACIFY, mob.getEyePosition().add(0, 0.3, 0), mob.getEyePosition(), mob.getBbWidth(), 0); // rf256
     }
 
     /** Whether a pacifier's peace covers {@code who}: the pacifier, their allies, their pets. */
@@ -148,7 +150,7 @@ public final class Allegiance {
      */
     @Nullable
     public static LivingEntity target(Mob mob) {
-        // rf256: getMemory throws for a memory the brain never registered (every goal-run mob), so ask first.
+        // rf257: getMemory throws for a memory the brain never registered (every goal-run mob), so ask first.
         net.minecraft.world.entity.ai.Brain<?> brain = mob.getBrain();
         LivingEntity t = brain.checkMemory(MemoryModuleType.ATTACK_TARGET, net.minecraft.world.entity.ai.memory.MemoryStatus.REGISTERED)
                 ? brain.getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null) : null;
@@ -184,6 +186,7 @@ public final class Allegiance {
         }
         forget((Mob) target);
         level.broadcastEntityEvent(target, (byte) 7); // hearts
+        Visuals.cue(ctx, PowerCue.TAME, target.getBoundingBox().getCenter(), target.position(), target.getBbWidth(), 0); // rf256
         RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.6f);
         p.displayClientMessage(Component.translatable("message.relicforge.mobs.tamed", target.getDisplayName()), true);
     }
@@ -213,7 +216,15 @@ public final class Allegiance {
         LivingEntity e = event.getEntity();
         if (!(e instanceof Mob) || !held(e) || !e.getPersistentData().contains(PACIFY) || !(event.getSource().getEntity() instanceof LivingEntity by)) return;
         LivingEntity pacifier = entity(e, holder(e, PACIFY));
-        if (pacifier != null && spared(pacifier, by)) e.getPersistentData().remove(PACIFY);
+        if (pacifier != null && spared(pacifier, by)) {
+            CompoundTag tag = e.getPersistentData().getCompound(PACIFY);
+            e.getPersistentData().remove(PACIFY);
+            // rf256: the peace visibly breaks.
+            if (e.level() instanceof ServerLevel level) {
+                RelicLook look = tag.contains("look") ? RelicLook.load(tag.getCompound("look")) : new RelicLook(0, 0, "", java.util.List.of());
+                Visuals.cue(level, look, PowerCue.PACIFY_BREAK, e.getEyePosition().add(0, 0.3, 0), e.getEyePosition(), e.getBbWidth(), 0);
+            }
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)

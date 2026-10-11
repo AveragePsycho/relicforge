@@ -4,10 +4,10 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
 import com.jams.relicforge.cast.Visuals;
+import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.ItemRules;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -90,10 +90,16 @@ public final class ItemWorks {
         if (ctx.level().random.nextDouble() >= e.num("chance", 1)) return;
         List<ItemStack> got = e.str("mode", "held").equals("pickpocket") ? pickpocket(ctx.level(), p, target) : held(target);
         if (got.isEmpty()) return;
+        // rf256: whoever it was taken from is told what went (a creature can't be, a player can).
+        if (target instanceof ServerPlayer victim) {
+            for (ItemStack s : got) {
+                victim.displayClientMessage(Component.translatable("message.relicforge.items.stolen", p.getDisplayName(), s.getHoverName())
+                        .withStyle(net.minecraft.ChatFormatting.RED), true);
+            }
+        }
         for (ItemStack s : got) hand(p, s);
         Vec3 at = target.getBoundingBox().getCenter();
-        Visuals.line(ctx, at, p.getBoundingBox().getCenter(), 2);
-        RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.8f, 0.7f);
+        Visuals.cue(ctx, PowerCue.STEAL, at, p.getBoundingBox().getCenter(), 0, 0); // with its pickup sound
         RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.6f, 1.4f);
     }
 
@@ -202,7 +208,6 @@ public final class ItemWorks {
                         more.setDeltaMovement(item.getDeltaMovement());
                         level.addFreshEntity(more);
                     }
-                    level.sendParticles(ParticleTypes.WAX_ON, item.getX(), item.getY() + 0.3, item.getZ(), 6, 0.15, 0.15, 0.15, 0.4);
                     any = true;
                 }
             }
@@ -220,17 +225,18 @@ public final class ItemWorks {
                         p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, rest);
                         for (ItemStack t : turned) hand(p, t);
                     }
-                    any = true;
+                    Visuals.cue(ctx, PowerCue.TRANSMUTE, p.position(), p.position(), 0.8f, 0);
                 } else if (n > 0) {
                     refund(p, e, n);
                 }
             }
-            if (any) RelicSounds.play(level, point.x, point.y, point.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9f, 1.6f);
+            // rf256: a ring of glyphs where they turned, light drawn in and a gilded flash, with its sound.
+            if (any) Visuals.cue(ctx, PowerCue.TRANSMUTE, point, point, (float) r, 0);
         });
     }
 
     /**
-     * How much of {@code stack} a transmute may turn (rf256): all of it when smelting, else what's left of the player's
+     * How much of {@code stack} a transmute may turn (rf257): all of it when smelting, else what's left of the player's
      * {@link ItemRules#TRANSMUTE_BUDGET}, so a kill farm with a Midas relic isn't a gold mine.
      */
     private static int allowance(ServerPlayer p, EffectSpec e, ItemStack stack) {
@@ -397,16 +403,13 @@ public final class ItemWorks {
                 st.setDamageValue(st.getDamageValue() - ItemRules.repaired(st.getMaxDamage(), st.getDamageValue(), share));
                 any = true;
             }
-            if (any) {
-                ctx.level().sendParticles(ParticleTypes.WAX_OFF, l.getX(), l.getY() + 1, l.getZ(), 10, 0.3, 0.5, 0.3, 0.6);
-                RelicSounds.play(ctx.level(), l.getX(), l.getY(), l.getZ(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.35f, 1.6f);
-            }
+            if (any) Visuals.cue(ctx, PowerCue.REPAIR, l.getBoundingBox().getCenter(), l.position(), 0, 0); // rf256, with its sound
         }
     }
 
-    /** When each player was last handed each item by a give (rf256, ItemRules.GIVE_GAP_SECONDS). */
+    /** When each player was last handed each item by a give (rf257, ItemRules.GIVE_GAP_SECONDS). */
     private static final Map<java.util.UUID, Map<Item, Long>> GIVEN = new java.util.HashMap<>();
-    /** Each player's allowance for transmuting into other items (rf256, ItemRules.TRANSMUTE_BUDGET). */
+    /** Each player's allowance for transmuting into other items (rf257, ItemRules.TRANSMUTE_BUDGET). */
     private static final Map<java.util.UUID, ItemRules.Budget> TURNED = new java.util.HashMap<>();
 
     public static void give(CastContext ctx, EffectSpec e) {
@@ -414,7 +417,7 @@ public final class ItemWorks {
         if (p == null) return;
         Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(ItemRules.full(e.str("item", ""))));
         if (item == null || item == net.minecraft.world.item.Items.AIR) return;
-        // rf256: a give refills what you carry, and not again for a while, so it's never a farm.
+        // rf257: a give refills what you carry, and not again for a while, so it's never a farm.
         long now = ctx.level().getGameTime();
         Map<Item, Long> given = GIVEN.computeIfAbsent(p.getUUID(), k -> new java.util.HashMap<>());
         Long last = given.get(item);
@@ -445,7 +448,7 @@ public final class ItemWorks {
         }
     }
 
-    /** A new world starts every give gap and transmute allowance afresh (rf256). */
+    /** A new world starts every give gap and transmute allowance afresh (rf257). */
     @SubscribeEvent
     public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
         GIVEN.clear();

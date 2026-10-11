@@ -22,7 +22,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf256: rolls that would do nothing never happen, and the balance fixes from the player-side audit. */
+/** rf257: rolls that would do nothing never happen, and the balance fixes from the player-side audit. */
 class DeadRollsTest {
     private final AxisPool pool = DefaultAxisPool.create();
     private final RelicGenerator gen = new RelicGenerator(pool);

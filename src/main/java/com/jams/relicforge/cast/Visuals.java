@@ -1,6 +1,7 @@
 package com.jams.relicforge.cast;
 
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.VfxPacket;
 import com.jams.relicforge.network.VfxPacket.Kind;
@@ -25,6 +26,14 @@ public final class Visuals {
                 packet);
     }
 
+    /** The same, for something that kept only the relic's look (rf256, RelicLook). */
+    public static void send(ServerLevel level, Kind kind, long seed, int rarity, String delivery, java.util.List<String> elements,
+                            Vec3 a, Vec3 b, float radius, float strength) {
+        VfxPacket packet = new VfxPacket(kind, seed, rarity, delivery, elements, a, b, radius, strength);
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(a.x, a.y, a.z, VIEW_RANGE, level.dimension())),
+                packet);
+    }
+
     /** A conjured block crumbling (rf82). Needs no relic: the block's state says what it was made of. */
     public static void crumble(ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         Vec3 c = Vec3.atCenterOf(pos);
@@ -32,6 +41,43 @@ public final class Visuals {
                 net.minecraft.world.level.block.Block.getId(state));
         ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(c.x, c.y, c.z, VIEW_RANGE, level.dimension())),
                 packet);
+    }
+
+    // --- the newer powers' moments (rf256, core.visual.PowerCue; drawn by client.vfx.PowerCueVfx) ----------------
+
+    /** Cues that repeat while something lasts: only seen up close. */
+    private static final java.util.Set<PowerCue> IDLE = java.util.EnumSet.of(PowerCue.SUMMON_BOUND, PowerCue.VENTING, PowerCue.AIM_HELD,
+            PowerCue.BOON, PowerCue.RESOURCE_GAIN);
+
+    private static void cue(ServerLevel level, long seed, int rarity, String delivery, java.util.List<String> elements, PowerCue cue,
+                            Vec3 a, Vec3 b, float radius, int theme) {
+        VfxPacket packet = new VfxPacket(Kind.CUE, seed, rarity, delivery, elements, a, b, radius, cue.ordinal() + 256f * Math.max(0, theme));
+        double range = IDLE.contains(cue) ? 32 : VIEW_RANGE;
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(PacketDistributor.TargetPoint.p(a.x, a.y, a.z, range, level.dimension())), packet);
+    }
+
+    /** A power's moment in the colours of the relic it comes from; {@code theme} as the cue says (0 when it has none). */
+    public static void cue(ServerLevel level, RelicGenome genome, PowerCue cue, Vec3 a, Vec3 b, float radius, int theme) {
+        cue(level, genome.seed(), genome.rarity().ordinal(), genome.delivery(), genome.elements(), cue, a, b, radius, theme);
+    }
+
+    public static void cue(CastContext ctx, PowerCue cue, Vec3 a, Vec3 b, float radius, int theme) {
+        cue(ctx.level(), ctx.genome(), cue, a, b, radius, theme);
+    }
+
+    /** The same, for something that outlived its cast and kept only the relic's look. */
+    public static void cue(ServerLevel level, RelicLook look, PowerCue cue, Vec3 a, Vec3 b, float radius, int theme) {
+        cue(level, look.seed(), look.rarity(), look.delivery(), look.elements(), cue, a, b, radius, theme);
+    }
+
+    /** A resource's moment ({@code PowerCue.RESOURCE_*}, OVERHEAT, VENTING), in the resource's own colour. */
+    public static void resource(ServerLevel level, int rgb, PowerCue cue, Vec3 a, float radius) {
+        cue(level, rgb & 0xFFFFFFL, 0, "", java.util.List.of(), cue, a, a, radius, 0);
+    }
+
+    /** A rule going off in its look (core.visual.ProcTheme): on a creature struck from {@code from}. */
+    public static void proc(CastContext ctx, LivingEntity target, Vec3 from, com.jams.relicforge.core.visual.ProcTheme theme) {
+        cue(ctx, PowerCue.PROC, target.getBoundingBox().getCenter(), from, target.getBbWidth(), theme.ordinal());
     }
 
     private static void send(CastContext ctx, Kind kind, Vec3 a, Vec3 b, float radius, float strength) {
@@ -292,6 +338,15 @@ public final class Visuals {
                 a, b, r, cue.ordinal());
         ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(
                 () -> new PacketDistributor.TargetPoint(except, a.x, a.y, a.z, range, level.dimension())), packet);
+    }
+
+    /**
+     * What a trigger's flash carries besides its happening (rf256): b.x is the look of its conditions or its kind
+     * (core.visual.ProcTheme; a nocturnal trigger glows like the moon, a cratering one breaks the ground).
+     */
+    public static Vec3 triggerTheme(com.jams.relicforge.core.role.Triggers.Spec t) {
+        return new Vec3(com.jams.relicforge.core.visual.ProcTheme.ofTrigger(t.event(), t.conditions(), t.fall(),
+                com.jams.relicforge.core.role.Triggers.LANDING_FALL).ordinal(), 0, 0);
     }
 
         // --- visuals without a live cast (afflictions, zones) ---------------------------------

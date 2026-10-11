@@ -364,7 +364,7 @@ public final class PowerExplainer {
         return ifs == null ? base : Key.of("when.if", base, ifs);
     }
 
-    /** A line for each modifier tagged as changing a boon (rf256, Roles.BOON_MODIFIER_TAGS); tweak modifiers explain themselves. */
+    /** A line for each modifier tagged as changing a boon (rf257, Roles.BOON_MODIFIER_TAGS); tweak modifiers explain themselves. */
     private static void passiveModifierLines(RelicGenome g, AxisPool pool, List<Line> out) {
         List<String> seen = new ArrayList<>();
         for (String m : g.activeModifiers()) {
@@ -1343,7 +1343,7 @@ public final class PowerExplainer {
                 Object to = new ItemName(com.jams.relicforge.core.compose.ItemRules.full(first.getValue()));
                 Key turns = into.size() == 1 ? Key.of("effect.transmute.into" + where, r, from, to)
                         : Key.of("effect.transmute.many" + where, r, from, to, String.valueOf(into.size() - 1));
-                // rf256: turning things into other things has an allowance (smelting doesn't).
+                // rf257: turning things into other things has an allowance (smelting doesn't).
                 yield Key.of("effect.transmute.budget", turns, String.valueOf(com.jams.relicforge.core.compose.ItemRules.TRANSMUTE_BUDGET),
                         secs(com.jams.relicforge.core.compose.ItemRules.TRANSMUTE_WINDOW_SECONDS * 20));
             }
@@ -1360,7 +1360,7 @@ public final class PowerExplainer {
                 String share = pct(Math.max(0, Math.min(1, e.num("share", 0.1))));
                 yield t.equals("allies") ? Key.of("effect.repair." + slot + ".allies", share, allies) : Key.of("effect.repair." + slot, share);
             }
-            // rf256: a give tops you up (unless "top_up" is false), once in a while.
+            // rf257: a give tops you up (unless "top_up" is false), once in a while.
             case "give" -> Key.of(Boolean.FALSE.equals(e.params().get("top_up")) ? "effect.give" : "effect.give.top_up",
                     String.valueOf(Math.max(1, Math.min(com.jams.relicforge.core.compose.ItemRules.MAX_GIVE, e.integer("count", 1)))),
                     new ItemName(com.jams.relicforge.core.compose.ItemRules.full(e.str("item", "minecraft:stick"))),
