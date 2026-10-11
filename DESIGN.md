@@ -967,7 +967,12 @@ doesn't know by id must have one. Delivery settings (rf240, core.cast.DeliverySp
 and radius in blocks, cooldown in seconds, cost as a multiple of the usual, targets (more creatures), angle (of a cone
 or arc, degrees), hop (how far a chain jumps) and look (ring, rain or eruption, how an area is drawn). What's left out
 comes from its tags as before; modifiers change the numbers afterwards. Numbers may grow with rarity (per_tier), never
-with level. Numbers that grow (rf239, core.compose.Scaling): any number an effect takes, in a payload, a motif's rule, a boon, a
+with level. rf257: looks also breath (cone), nova and thorns (around or area), rail (ray), searing (beam), rift
+(blink) and meteor (area: a stone falls and the hit waits 0.8 s for it); a look on the wrong shape is refused. A cone's
+or arc's width and a chain's jump are profile numbers (CastProfile.angle, hop), so tweaks, affixes and sets can change
+them with the stats `angle` and `hop`; shots take `pierce`, `bounces` and `fragments` the same way. Shot fields (rf257):
+`drop` (blocks above the aim point a volley falls from), `trip` (a clinging shot bursts when a creature comes within it,
+after half a second), `carom` (force gained per glance). Numbers that grow (rf239, core.compose.Scaling): any number an effect takes, in a payload, a motif's rule, a boon, a
 trigger or nested in an area, may be written `{"base": n, "per_tier": n, "per_level": n, "min": n, "max": n}`; it is
 base + per_tier x tier (Common 0 to Mythic 4) + per_level x (caster level - 1), held between min and max (a creature
 counts as level 1). It is worked out where effects are applied (EffectPrimitives.apply, the relic's rules in
@@ -2644,7 +2649,7 @@ the Sovereign falls the Hold collapses and you climb out. Holds dig new floors a
 floors left alone for two days regrow with new rooms.
 The Mythic calamity M7 is now shown as Encroachment (id `blight` kept).
 
-## Valid rolls (rf257)
+## Valid rolls (rf258)
 
 A relic only rolls what can work where it lands:
 - Relic-bearing mobs never carry anything only a player can use: sky, item, shape, taming, sense and illusion powers,

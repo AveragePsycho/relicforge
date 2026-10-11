@@ -1,0 +1,13 @@
+{
+  "order": 85,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["area", "centered"],
+  "words": ["Thorns", "Briar", "Bramble"],
+  "settings": {
+    "shape": "around",
+    "radius": {"base": 3.5, "per_tier": 0.25},
+    "cooldown": 4,
+    "look": "thorns"
+  }
+}

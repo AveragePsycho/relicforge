@@ -1,5 +1,5 @@
 {
-  "order": 400,
+  "order": 418,
   "weight": 5,
   "provides": ["trigger:sprint_start"],
   "words": ["Racing", "Bolting", "Headlong"]

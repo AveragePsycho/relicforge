@@ -78,6 +78,8 @@ public final class Movement {
         com.jams.relicforge.effect.RelicSounds.play(level, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6f, 1.4f);
         land(p, dest, Vec3.ZERO);
         Visuals.blink(ctx, from, dest, radius);
+        // rf257: a long blink (a delivery with the "rift" look) leaves a tear in the air all the way along.
+        if (Targeting.settings(ctx.genome().delivery()).look().equals("rift")) Visuals.look(ctx, "rift", from, dest, 0, 0);
         return new Targeting.Hit(Targeting.inArea(ctx, dest, radius), dest, 1.0, true);
     }
 

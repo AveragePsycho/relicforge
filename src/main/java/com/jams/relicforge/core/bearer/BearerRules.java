@@ -122,7 +122,7 @@ public final class BearerRules {
             "glide", "slow_fall", "swiftness", "fireproof", "thorns", "bulwark", "evasion", "bloodthirst");
 
     /**
-     * rf257: effect primitives that only work for a player caster (the runtime does nothing for a bearer): the sky, items,
+     * rf258: effect primitives that only work for a player caster (the runtime does nothing for a bearer): the sky, items,
      * shapes, taming, the senses and illusions, raising the fallen, and aiming then confirming.
      */
     public static final java.util.Set<String> PLAYER_ONLY_EFFECTS = java.util.Set.of(
@@ -130,7 +130,7 @@ public final class BearerRules {
             "images", "revive", "aim");
 
     /**
-     * rf257: whether a relic is for players only, so a mob never carries it (it is re-rolled): a payload, motif or modifier
+     * rf258: whether a relic is for players only, so a mob never carries it (it is re-rolled): a payload, motif or modifier
      * with a {@link #PLAYER_ONLY_EFFECTS player-only effect}, a payload with moves a mob can't press (holds, sneak moves,
      * kit steps, aim; a mob's cast is a plain tap), or anything that spends, gains or reads a resource beside Mana and
      * Stamina (a bearer keeps none, so a spend would be free).
@@ -166,12 +166,12 @@ public final class BearerRules {
     /** Payloads a bearer casts on itself and its allies rather than at its foe (cast whenever ready, not aimed). */
     public static final java.util.Set<String> SUPPORT = java.util.Set.of("heal", "barrier", "ward", "haste", "invisibility", "phase",
             "cleanse", "rally", "bolster", "invigorate");
-    /** What a payload provides that makes it a blessing (rf257: the healers, buffs and guards written since), and a harm. */
+    /** What a payload provides that makes it a blessing (rf258: the healers, buffs and guards written since), and a harm. */
     private static final java.util.Set<String> BLESSING = java.util.Set.of("heal", "support", "buff", "defense");
     private static final java.util.Set<String> HARM = java.util.Set.of("damage", "control", "debuff", "drain");
 
     /**
-     * Whether a relic's payloads all bless rather than harm: in {@link #SUPPORT}, or (rf257) providing a {@link #BLESSING}
+     * Whether a relic's payloads all bless rather than harm: in {@link #SUPPORT}, or (rf258) providing a {@link #BLESSING}
      * tag and no harm, so renewal, deathless, bodyguard, emberskin and the like are cast on the bearer and its allies.
      */
     public static boolean supportive(java.util.List<String> payloads, com.jams.relicforge.core.axis.AxisPool pool) {

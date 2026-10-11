@@ -364,7 +364,7 @@ public final class PowerExplainer {
         return ifs == null ? base : Key.of("when.if", base, ifs);
     }
 
-    /** A line for each modifier tagged as changing a boon (rf257, Roles.BOON_MODIFIER_TAGS); tweak modifiers explain themselves. */
+    /** A line for each modifier tagged as changing a boon (rf258, Roles.BOON_MODIFIER_TAGS); tweak modifiers explain themselves. */
     private static void passiveModifierLines(RelicGenome g, AxisPool pool, List<Line> out) {
         List<String> seen = new ArrayList<>();
         for (String m : g.activeModifiers()) {
@@ -528,6 +528,9 @@ public final class PowerExplainer {
                     else out.add(Line.of(Section.DELIVERY, "delivery.missile", String.valueOf(n), range));
                 } else if (!settings(g).shape().isEmpty()) {
                     shapeLine(g, cp, fx, settings(g).shape(), out);
+                    // rf257: a meteor waits to land.
+                    if (settings(g).look().equals("meteor")) out.add(Line.of(Section.DELIVERY, "delivery.look.meteor",
+                            secs(DeliveryRules.METEOR_TICKS)));
                 } else {
                     out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
                 }
@@ -550,20 +553,31 @@ public final class PowerExplainer {
         int shots = 1 + cp.extraTargets();
         double dur = DeliveryRules.durationScale(g);
         switch (shape) {
-            case "ray" -> out.add(Line.of(Section.DELIVERY, "delivery.shape.ray", range));
+            case "ray" -> {
+                // rf257: a ray with extra targets strikes that many in a line (a railshot), not only the first.
+                if (shots > 1) out.add(Line.of(Section.DELIVERY, "delivery.shape.ray.line", String.valueOf(shots), range));
+                else out.add(Line.of(Section.DELIVERY, "delivery.shape.ray", range));
+            }
             case "beam" -> out.add(Line.of(Section.DELIVERY, "delivery.beam", range, String.valueOf(shots)));
             case "chain" -> out.add(Line.of(Section.DELIVERY, "delivery.chain", range, String.valueOf(shots - 1),
-                    num(set.num("hop", tier, DeliveryRules.CHAIN_HOP))));
+                    num(cp.hop() > 0 ? cp.hop() : DeliveryRules.CHAIN_HOP)));
             case "cone" -> {
-                String reach = num(set.has("range") ? cp.range() : Math.min(cp.range(), 7));
-                if (set.has("angle")) out.add(Line.of(Section.DELIVERY, "delivery.shape.cone", num(set.num("angle", tier, DeliverySpec.CONE_ANGLE)), reach));
-                else out.add(Line.of(Section.DELIVERY, "delivery.cone", reach));
+                // rf257: the profile's reach and width (settings, then tweaks).
+                String reach = num(cp.range());
+                if (set.has("angle") || Math.abs(cp.angle() - DeliverySpec.CONE_ANGLE) > 0.5) {
+                    out.add(Line.of(Section.DELIVERY, "delivery.shape.cone", num(cp.angle()), reach));
+                } else {
+                    out.add(Line.of(Section.DELIVERY, "delivery.cone", reach));
+                }
             }
             case "area" -> out.add(Line.of(Section.DELIVERY, "delivery.shape.area", range, radius));
             case "around" -> out.add(Line.of(Section.DELIVERY, "delivery.shape.around", radius));
             case "arc" -> {
-                if (set.has("angle")) out.add(Line.of(Section.DELIVERY, "delivery.shape.arc", num(set.num("angle", tier, DeliverySpec.ARC_ANGLE)), radius));
-                else out.add(Line.of(Section.DELIVERY, "delivery.sweeping_arc", radius));
+                if (set.has("angle") || Math.abs(cp.angle() - DeliverySpec.ARC_ANGLE) > 0.5) {
+                    out.add(Line.of(Section.DELIVERY, "delivery.shape.arc", num(cp.angle()), radius));
+                } else {
+                    out.add(Line.of(Section.DELIVERY, "delivery.sweeping_arc", radius));
+                }
             }
             case "touch" -> out.add(Line.of(Section.DELIVERY, "delivery.touch", String.valueOf(DeliveryRules.TOUCH_BASE_STRIKES + cp.extraTargets()),
                     secs(DeliveryRules.TOUCH_DURATION_TICKS * dur), pct(DeliveryRules.STRIKE_INTENSITY)));
@@ -603,7 +617,16 @@ public final class PowerExplainer {
         }
         if (s.bounces() > 0) out.add(Line.of(Section.DELIVERY, "shot.bounce", String.valueOf(s.bounces())));
         if (s.returns()) out.add(Line.of(Section.DELIVERY, "shot.returns", num(cp.range())));
-        if (s.clings()) {
+        if (s.drops()) {
+            // rf257: a falling volley; the patch widens with how many fall (RelicProjectile.rain).
+            int n = s.count() + cp.extraTargets();
+            out.add(Line.of(Section.DELIVERY, "shot.drop", num(s.drop()), num(2 * ProjectileSpec.dropPatch(n))));
+        }
+        if (s.trips()) {
+            // rf257: a mine.
+            out.add(Line.of(Section.DELIVERY, "shot.trip", secs(ProjectileSpec.ARMING_TICKS), num(s.trip()), secs(s.fuseTicks()),
+                    num(s.splash())));
+        } else if (s.clings()) {
             // Without a splash the burst hits only what it clung to (RelicProjectile.burst).
             if (s.splash() > 0) out.add(Line.of(Section.DELIVERY, "shot.cling", secs(s.fuseTicks()), num(s.splash())));
             else out.add(Line.of(Section.DELIVERY, "shot.cling.single", secs(s.fuseTicks())));
@@ -612,6 +635,25 @@ public final class PowerExplainer {
         }
         if (s.fragments() > 0) out.add(Line.of(Section.DELIVERY, "shot.fragments", String.valueOf(s.fragments()), pct(s.fragmentShare())));
         if (s.homing() > 0 && !g.activeModifiers().contains("homing")) out.add(Line.of(Section.DELIVERY, "shot.homing"));
+        if (s.carom() > 0 && s.bounces() > 0) out.add(Line.of(Section.DELIVERY, "shot.carom", pct(s.carom())));
+    }
+
+    /** rf257: the motifs that change how a relic's shots fly, with their numbers from their tweaks. */
+    private static void shotMotifLines(RelicGenome g, List<Line> out) {
+        AxisPool pool = POOL.get();
+        if (pool == null || !firesShots(g, pool)) return;
+        for (String m : g.activeMotifs()) {
+            ProjectileSpec.Tweak t = pool.get(AxisType.MOTIF, m).map(AxisEntry::projectile).orElse(ProjectileSpec.Tweak.NONE);
+            switch (m) {
+                case "velocity" -> out.add(Line.of(Section.MOTIF, "motif.velocity", pct(t.times().getOrDefault("speed", 1.0) - 1),
+                        pct(1 - t.times().getOrDefault("gravity", 1.0))));
+                case "hail" -> out.add(Line.of(Section.MOTIF, "motif.hail", num(t.add().getOrDefault("count", 0.0)),
+                        pct(t.times().getOrDefault("share", 1.0))));
+                case "carom" -> out.add(Line.of(Section.MOTIF, "motif.carom", num(t.add().getOrDefault("bounces", 0.0)),
+                        pct(t.add().getOrDefault("carom", 0.0))));
+                default -> { }
+            }
+        }
     }
 
     /** Flasks and grenades say how wide they burst in their own lines. */
@@ -1343,7 +1385,7 @@ public final class PowerExplainer {
                 Object to = new ItemName(com.jams.relicforge.core.compose.ItemRules.full(first.getValue()));
                 Key turns = into.size() == 1 ? Key.of("effect.transmute.into" + where, r, from, to)
                         : Key.of("effect.transmute.many" + where, r, from, to, String.valueOf(into.size() - 1));
-                // rf257: turning things into other things has an allowance (smelting doesn't).
+                // rf258: turning things into other things has an allowance (smelting doesn't).
                 yield Key.of("effect.transmute.budget", turns, String.valueOf(com.jams.relicforge.core.compose.ItemRules.TRANSMUTE_BUDGET),
                         secs(com.jams.relicforge.core.compose.ItemRules.TRANSMUTE_WINDOW_SECONDS * 20));
             }
@@ -1360,7 +1402,7 @@ public final class PowerExplainer {
                 String share = pct(Math.max(0, Math.min(1, e.num("share", 0.1))));
                 yield t.equals("allies") ? Key.of("effect.repair." + slot + ".allies", share, allies) : Key.of("effect.repair." + slot, share);
             }
-            // rf257: a give tops you up (unless "top_up" is false), once in a while.
+            // rf258: a give tops you up (unless "top_up" is false), once in a while.
             case "give" -> Key.of(Boolean.FALSE.equals(e.params().get("top_up")) ? "effect.give" : "effect.give.top_up",
                     String.valueOf(Math.max(1, Math.min(com.jams.relicforge.core.compose.ItemRules.MAX_GIVE, e.integer("count", 1)))),
                     new ItemName(com.jams.relicforge.core.compose.ItemRules.full(e.str("item", "minecraft:stick"))),
@@ -1532,6 +1574,7 @@ public final class PowerExplainer {
         if (g.activeMotifs().contains(com.jams.relicforge.core.rank.ForgeHeart.ID)) out.add(Line.of(Section.MOTIF, "motif.forge_heart",
                 String.valueOf(com.jams.relicforge.core.rank.ForgeHeart.CAP))); // rf126
         formMotifLines(g, out);
+        shotMotifLines(g, out);
         ruleLines(g, cp, fx, out);
     }
 

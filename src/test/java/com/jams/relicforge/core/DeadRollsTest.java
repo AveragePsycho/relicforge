@@ -22,7 +22,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf257: rolls that would do nothing never happen, and the balance fixes from the player-side audit. */
+/** rf258: rolls that would do nothing never happen, and the balance fixes from the player-side audit. */
 class DeadRollsTest {
     private final AxisPool pool = DefaultAxisPool.create();
     private final RelicGenerator gen = new RelicGenerator(pool);
@@ -106,7 +106,7 @@ class DeadRollsTest {
             if (!g.modifiers().contains("homing")) continue;
             Set<String> tags = new java.util.HashSet<>(pool.require(AxisType.DELIVERY, g.delivery()).provides());
             if (g.hasForm()) tags.addAll(pool.require(AxisType.FORM, g.form()).provides());
-            assertTrue(tags.contains("missile") || tags.contains("steerable"), "homing on " + g.delivery() + "/" + g.form());
+            assertTrue(tags.contains("missile") || tags.contains("turret") || tags.contains("steerable"), "homing on " + g.delivery() + "/" + g.form());
         }
         assertTrue(pool.require(AxisType.FORM, "chakram").provides().contains("steerable"), "a thrown chakram is a real shot");
         for (String id : List.of("chain", "forking_chain")) {

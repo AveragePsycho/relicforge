@@ -1,0 +1,10 @@
+{
+  "order": 288,
+  "weight": 4,
+  "requires_any": ["missile"],
+  "excludes": ["clings"],
+  "words": ["of Carom", "of the Bank Shot"],
+  "projectile": {
+    "add": {"bounces": 1, "carom": 0.3}
+  }
+}

@@ -4372,7 +4372,7 @@ and DESIGN.md; datapack typos are load errors (AxisJson.worldProblem).
   stone_cage holding a zombie, lent block mined in survival (nothing drops), lightfoot gravity attribute present.
 - Next gap: elements as data.
 
-## rf257: rolls that do nothing, and balance (player-side package 1)
+## rf258: rolls that do nothing, and balance (player-side package 1)
 
 Package 1 of relic-powers/player-side-plan.md. Not playtested. Content packages: use these filters, don't hand-roll new ones.
 - Bearers: `BearerRules.forPlayers(g, pool)` (checked in BearerService.usable, so arming re-rolls) keeps off mobs any relic
@@ -4385,7 +4385,7 @@ Package 1 of relic-powers/player-side-plan.md. Not playtested. Content packages:
   gains a resource (ResourceRules.excludes), datapacks included. Undo when ReactiveService pays data resources.
 - self_only excludes: challenge, lull, beast_bond, phantom_double, pickpocket, snatch, cadence, heavy_hand, feint
   (DeadRollsTest fails for any payload whose effects only touch the hit and lacks it; "sense" is exempt).
-- homing requires `missile` or `steerable` (sentinel, siege_engine, the chakram form). Twin tags (`twin:cheaper`, `twin:amplified`,
+- homing requires `missile`, `turret` (sentinel) or `steerable` (siege_engine, the chakram form). Twin tags (`twin:cheaper`, `twin:amplified`,
   `twin:wider`) keep featherweight/reduced_cost, overcharged/costly_amplify, broadened/widened apart.
 - Pure passives: modifiers roll on them by tag (`Roles.BOON_MODIFIER`, `:radial`, `:timed`) or by tweaking a stat in
   `Roles.BOON_STATS` (boon_magnitude, reserve); `Roles.PASSIVE_MODIFIERS` is gone. Tagged ones need an
@@ -4401,6 +4401,35 @@ Package 1 of relic-powers/player-side-plan.md. Not playtested. Content packages:
 - Balance: smiting x1.3 (+0.05/tier, max 1.5), ambush x1.35 (+0.05/tier, max 1.55), thunderhead Rare weight 2 and never
   from a channel, bearer throws no longer apply the bow/throw share twice (it's already in hitIntensity).
 - Tests: DeadRollsTest (10). Shipped data re-exported.
+
+## rf257: shots and deliveries put to use (player-side package 7)
+
+Package 7 of relic-powers/player-side-plan.md (Jams: use every closed gap, at the mod's bar). Not playtested.
+- **Shots** (core.cast.ProjectileSpec): new fields `drop` (falls from that high over the aim point, RelicProjectile.rain),
+  `trip` (a clinging shot bursts when a creature comes near, after ARMING_TICKS; one that strikes a creature goes off
+  at once) and `carom` (force gained per glance); new looks DART, ARROW, GLOBE, MINE drawn in RelicProjectileRenderer
+  and RelicVfx.trail (mineIdle), with SHOT_LOOSE/ARM/TRIP cues. ProjectileSpec.of(g, pool, book) adds BOOK_STATS
+  (pierce, bounces, fragments) from the caster's book and the relic's own tweaks; RelicProjectile.specFor(ctx) uses it.
+- **Delivery looks** (DeliverySpec.LOOKS + LOOK_SHAPES, refused on the wrong shape): breath (cone), nova and thorns
+  (around/area), rail (ray), searing (beam), rift (blink), meteor (area: StarfallFx's stone, lands after
+  DeliveryRules.METEOR_TICKS, then the hit; Targeting.meteor). Sent as VfxPacket.Kind.LOOK, drawn by
+  client.vfx.DeliveryLooks. Narrow arcs (under 100°) get a thrust in RelicVfx.sweep.
+- **CastProfile.angle / hop**: a cone's or arc's width and a chain's jump are profile numbers now, so ProfileModifier
+  stats `angle` and `hop` (and `pierce`, `bounces`, `fragments`) work in tweaks, affixes and sets. The built-in cone's
+  7 blocks is its profile range (was a cap in Targeting), so extended range and reach tweaks reach it; bearers cast
+  cones at their real reach.
+- **Shipped:** deliveries magic_missile, arrow_storm, death_orb, limpet_mine (shots) and dragons_breath, nova, railshot,
+  searing_lance, long_blink, tight_arc, thornring, meteor (settings; meteor Rare with a 20 s cooldown); motifs velocity,
+  hail, carom; modifiers narrowed, flared (tag `angled`) and leaping (tag `jumps`); artifact affixes of_ricochets,
+  of_splinters, of_skewering ("of Piercing" would read twice beside the Piercing prefix). homing now needs `missile`
+  (or `turret`: sentinels fire real shots). Meteor costs ×1.5 (×2 put Mythic meteors past the 200 cost bound).
+  Bearer affinities: pillager scattershot/arrow storm, skeletons piercing lance, drowned boomerang, ghast cluster shot,
+  shulker magic missile, evoker thornring (bearers and drops). Each has a lang name, explainer lines and a demo.
+- Fix: RoleProfile counted a relic's own tweaks twice for a reactive trigger's cooldown (overdrive's ×0.35 squared
+  let a struck trigger fire faster than the cast could).
+- Tests: ShotsAndDeliveriesTest.
+- In game, check: the arrow storm patch under low roofs, mines on walls (they lie flat), the death orb's size against
+  its hitbox, and whether the meteor's 0.8 s wait reads.
 
 
 ## rf256: cues and VFX at the bar (player-side package 3)

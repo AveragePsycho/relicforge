@@ -1,7 +1,7 @@
 {
-  "order": 283,
+  "order": 298,
   "weight": 5,
-  "requires_any": ["missile", "steerable"],
+  "requires_any": ["missile", "steerable", "turret"],
   "projectile": {
     "add": {"homing": 0.2}
   }

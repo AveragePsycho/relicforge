@@ -236,7 +236,7 @@ public final class ItemWorks {
     }
 
     /**
-     * How much of {@code stack} a transmute may turn (rf257): all of it when smelting, else what's left of the player's
+     * How much of {@code stack} a transmute may turn (rf258): all of it when smelting, else what's left of the player's
      * {@link ItemRules#TRANSMUTE_BUDGET}, so a kill farm with a Midas relic isn't a gold mine.
      */
     private static int allowance(ServerPlayer p, EffectSpec e, ItemStack stack) {
@@ -407,9 +407,9 @@ public final class ItemWorks {
         }
     }
 
-    /** When each player was last handed each item by a give (rf257, ItemRules.GIVE_GAP_SECONDS). */
+    /** When each player was last handed each item by a give (rf258, ItemRules.GIVE_GAP_SECONDS). */
     private static final Map<java.util.UUID, Map<Item, Long>> GIVEN = new java.util.HashMap<>();
-    /** Each player's allowance for transmuting into other items (rf257, ItemRules.TRANSMUTE_BUDGET). */
+    /** Each player's allowance for transmuting into other items (rf258, ItemRules.TRANSMUTE_BUDGET). */
     private static final Map<java.util.UUID, ItemRules.Budget> TURNED = new java.util.HashMap<>();
 
     public static void give(CastContext ctx, EffectSpec e) {
@@ -417,7 +417,7 @@ public final class ItemWorks {
         if (p == null) return;
         Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(ItemRules.full(e.str("item", ""))));
         if (item == null || item == net.minecraft.world.item.Items.AIR) return;
-        // rf257: a give refills what you carry, and not again for a while, so it's never a farm.
+        // rf258: a give refills what you carry, and not again for a while, so it's never a farm.
         long now = ctx.level().getGameTime();
         Map<Item, Long> given = GIVEN.computeIfAbsent(p.getUUID(), k -> new java.util.HashMap<>());
         Long last = given.get(item);
@@ -448,7 +448,7 @@ public final class ItemWorks {
         }
     }
 
-    /** A new world starts every give gap and transmute allowance afresh (rf257). */
+    /** A new world starts every give gap and transmute allowance afresh (rf258). */
     @SubscribeEvent
     public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
         GIVEN.clear();

@@ -1,0 +1,19 @@
+{
+  "order": 77,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["area", "missile", "pierces_all", "projectile"],
+  "words": ["Orb", "Doom", "Eclipse"],
+  "projectile": {
+    "look": "globe",
+    "speed": 0.35,
+    "drag": 1,
+    "life": 4.5,
+    "size": 1,
+    "pierce": 16,
+    "falloff": 0.95,
+    "share": 0.8,
+    "splash": 2.5
+  },
+  "settings": {"cooldown": 7, "cost": 1.6}
+}

@@ -96,7 +96,13 @@ public final class Visuals {
 
     /** What a shot is doing when it sends {@link Kind#SHOT} (rf201): see VfxPacket.Kind.SHOT for each one's fields. */
     public static final int SHOT_BOUNCE = 0, SHOT_GLANCE = 1, SHOT_STICK = 2, SHOT_TURN = 3, SHOT_CATCH = 4, SHOT_SPLIT = 5,
-            SHOT_FIZZLE = 6;
+            SHOT_FIZZLE = 6,
+            /** rf257: a falling volley loosed high (a the hand, b the aim point, radius the patch). */
+            SHOT_LOOSE = 7,
+            /** rf257: a mine arming (a where, b its surface's normal, radius how near sets it off). */
+            SHOT_ARM = 8,
+            /** rf257: a mine set off by a creature coming near (a where, b the creature, radius its trip reach). */
+            SHOT_TRIP = 9;
 
     /**
      * What a {@link Kind#WORKS} cue shows (rf254): the sky called (radius the sky it turns to: 0 clear, 1 rain, 2 thunder,
@@ -119,6 +125,20 @@ public final class Visuals {
     /** A shot bouncing, glancing, clinging, turning for home, caught, splitting or giving out (rf201). */
     public static void shot(CastContext ctx, Vec3 a, Vec3 b, float radius, int what) {
         send(ctx, Kind.SHOT, a, b, radius, what);
+    }
+
+    /**
+     * rf257: a delivery's own look from its settings (core.cast.DeliverySpec.LOOKS), drawn by client.vfx.DeliveryLooks.
+     * What {@code a}, {@code b} and {@code radius} mean is the look's (see VfxPacket.Kind.LOOK); {@code variant} picks a
+     * moment of it (a meteor's warning, then its landing).
+     */
+    public static void look(CastContext ctx, String look, Vec3 a, Vec3 b, double radius, int variant) {
+        send(ctx, Kind.LOOK, a, b, (float) radius, lookCode(look, variant));
+    }
+
+    /** {@code look} and {@code variant} packed into a packet's strength. */
+    public static int lookCode(String look, int variant) {
+        return com.jams.relicforge.core.cast.DeliverySpec.LOOKS.indexOf(look) * 16 + Math.max(0, Math.min(15, variant));
     }
 
     /** A projectile landing; {@code splash} is its area radius (0 for a direct hit). */

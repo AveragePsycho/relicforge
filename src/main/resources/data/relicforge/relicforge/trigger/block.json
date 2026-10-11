@@ -1,5 +1,5 @@
 {
-  "order": 398,
+  "order": 416,
   "weight": 5,
   "provides": ["trigger:block"],
   "words": ["Answering", "Parrying", "Riposting"]

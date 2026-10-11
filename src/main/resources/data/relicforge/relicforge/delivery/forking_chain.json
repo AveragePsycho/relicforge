@@ -2,7 +2,7 @@
   "order": 72,
   "weight": 4,
   "min_rarity": "rare",
-  "provides": ["multi", "projectile"],
+  "provides": ["jumps", "multi", "projectile"],
   "words": ["Cascade", "Fork", "Tempest"],
   "settings": {
     "shape": "chain",

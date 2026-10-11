@@ -1,0 +1,8 @@
+{
+  "order": 318,
+  "weight": 4,
+  "requires_any": ["jumps"],
+  "tweaks": [
+    {"stat": "hop", "add": 4}
+  ]
+}

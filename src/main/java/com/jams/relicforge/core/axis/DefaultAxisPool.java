@@ -70,7 +70,7 @@ public final class DefaultAxisPool {
         delivery(pool, "ground_trap", 5, Rarity.COMMON, tags("ground", "area", "construct", "trap"), "Snare", "Mine", "Sigil");
         // A martial art since the martial set (Jams): it swings your weapon and costs Stamina (core.martial.MartialArt).
         delivery(pool, "sweeping_arc", 7, Rarity.COMMON, com.jams.relicforge.core.martial.MartialArt.SWEEPING_ARC.tags(), "Sweep", "Crescent", "Scythe");
-        delivery(pool, "sentinel", 3, Rarity.RARE, tags("construct", "summon", "projectile"), "Sentinel", "Turret", "Totem");
+        delivery(pool, "sentinel", 3, Rarity.RARE, tags("construct", "summon", "projectile", "turret"), "Sentinel", "Turret", "Totem");
         // Conjuration: the cast hands you the power as an item; its form decides what the item is.
         delivery(pool, "conjured_armament", 8, Rarity.COMMON, tags("conjured", "wielded", "physical"), "Armament", "Arsenal");
         delivery(pool, "conjured_trap", 5, Rarity.COMMON, tags("conjured", "placed", "trap", "ground", "area", "construct"), "Device", "Contraption");
@@ -230,7 +230,7 @@ public final class DefaultAxisPool {
         modifier(pool, "enemies_only", 6, none(), tags("area", "zone", "dash", "terrain"));
         modifier(pool, "permanent_terrain", 4, none(), tags("terrain"));
         modifier(pool, "touch_stat_check", 4, none(), tags("touch"));
-        // rf257: a built-in modifier and the data modifier that does the same (overcharged, featherweight, broadened) share a
+        // rf258: a built-in modifier and the data modifier that does the same (overcharged, featherweight, broadened) share a
         // "twin:" tag that each excludes, so a relic never stacks both; the boon_modifier tags let a pure passive roll the
         // ones that change its boon (core.role.Roles).
         modifier(pool, "costly_amplify", 6, tags("cost_up", "twin:amplified"), none(), tags("cost_down", "twin:amplified"));
@@ -238,9 +238,9 @@ public final class DefaultAxisPool {
         modifier(pool, "extended_range", 7, tags(Roles.RADIAL_BOON_MODIFIER), tags("projectile", "channel", "area", "dash", "blink", "ground", "summon"));
         modifier(pool, "extended_duration", 7, tags(Roles.TIMED_BOON_MODIFIER), tags("lingering", "zone", "control", "construct", "touch", "conjured"));
         modifier(pool, "extra_target", 5, none(), tags("projectile", "touch", "channel"));
-        // rf257: homing steers real shots only (missiles, a thrown chakram, a sentinel's or siege engine's bolts), never a
-        // hitscan chain.
-        modifier(pool, "homing", 5, none(), tags("missile", "steerable"));
+        // rf258: homing steers real shots only (missiles, a sentinel's bolts, a thrown chakram or a siege engine's), never a
+        // hitscan ray or chain.
+        modifier(pool, "homing", 5, none(), tags("missile", "turret", "steerable"));
         modifier(pool, "widened", 6, tags("twin:wider", Roles.RADIAL_BOON_MODIFIER), tags("area", "zone", "terrain"), tags("twin:wider"));
         modifier(pool, "quick_cast", 7, none(), none());
         modifier(pool, "lifesteal", 4, none(), tags("damage"));
@@ -509,8 +509,8 @@ public final class DefaultAxisPool {
         // ...shots that fly like real missiles are tagged "missile" (the shot modifiers below need one)...
         for (String id : List.of("bolt", "lobbed_flask", "thrown_spear")) tag(pool, AxisType.DELIVERY, id, "missile");
         for (String id : List.of("bow", "javelin", "harpoon", "flask", "grenade")) tag(pool, AxisType.FORM, id, "missile");
-        // rf257: real shots that aren't missiles (a turret's bolts, a thrown chakram) take homing too.
-        for (String id : List.of("sentinel", "siege_engine")) tag(pool, AxisType.DELIVERY, id, "steerable");
+        // rf258: real shots that aren't missiles (a turret's bolts, a thrown chakram) take homing too.
+        tag(pool, AxisType.DELIVERY, "siege_engine", "steerable");
         tag(pool, AxisType.FORM, "chakram", "steerable");
         // ...and six new deliveries are nothing but a shot.
         missile(pool, "piercing_lance", 6, Rarity.UNCOMMON, tags(), Tweak.sets("look", "lance", "speed", 2.8, "size", 0.05,
@@ -544,7 +544,7 @@ public final class DefaultAxisPool {
 
         // --- rf203: rules that ask about the target and the world (core.compose.Conditions) ---------
         // Hits that land harder on the right prey...
-        // (rf257: undead and unaware prey are most of what you fight, so these two start lower and grow with rarity.)
+        // (rf258: undead and unaware prey are most of what you fight, so these two start lower and grow with rarity.)
         rule(pool, "smiting", 3, tags("damage"), none(), new String[]{"of Smiting", "of the Dawn"},
                 MotifRule.of("hit", Map.of("target", "undead"), fx("hit_power", "multiplier", grow("base", 1.3, "per_tier", 0.05, "max", 1.5))));
         rule(pool, "ambush", 3, tags("damage"), tags("area", "zone", "centered", "aura"), new String[]{"of Ambush", "of the Quiet Knife"},
@@ -582,7 +582,7 @@ public final class DefaultAxisPool {
         // Calling things up where it lands...
         composed(pool, "call_the_pack", 3, tags("summon", "exotic"), landing, tags("self_only", "centered", "toggle", "channel"),
                 fx("summon", "entity", "minecraft:wolf", "count", 2, "seconds", 20, "target", "point"));
-        // A bolt from the sky wherever it lands: Rare, as heaven's mark's aimed one is (rf257), and never from a pulse.
+        // A bolt from the sky wherever it lands: Rare, as heaven's mark's aimed one is (rf258), and never from a pulse.
         pool.add(new AxisEntry("thunderhead", AxisType.PAYLOAD, 2, Rarity.RARE, tags("damage", "exotic"), landing,
                 tags("self_only", "centered", "toggle", "channel"), List.of(),
                 List.of(fx("summon", "entity", "minecraft:lightning_bolt", "count", 1, "target", "point")), List.of(), ""));
@@ -667,7 +667,7 @@ public final class DefaultAxisPool {
                 "Regrowth", "Mending");
 
         // --- rf218: the sky (core.compose.SkyRules, effect.SkyWorks) -----------------------------------
-        // The whole world's weather and time, so never from a pulse (toggle, channel), and all Rare (rf257). On "self":
+        // The whole world's weather and time, so never from a pulse (toggle, channel), and all Rare (rf258). On "self":
         // once as it's cast, whether or not it hits anything. Each is a sneak move (sky() adds the gate), so a plain cast
         // never spends the world's sky cooldown.
         sky(pool, "rain_call", 2, Rarity.RARE, fx("weather", "to", "rain", "seconds", 180, "target", "self"));
@@ -678,7 +678,7 @@ public final class DefaultAxisPool {
 
         // --- rf220: items (core.compose.ItemRules, effect.ItemWorks) ------------------------------------
         // Thieves...
-        // (They take from what the power hits, so never from one that only touches its caster: rf257.)
+        // (They take from what the power hits, so never from one that only touches its caster: rf258.)
         items(pool, "pickpocket", 3, Rarity.UNCOMMON, tags("exotic"), tags("self_only"), fx("steal", "mode", "pickpocket"));
         items(pool, "snatch", 2, Rarity.RARE, tags("control"), tags("self_only"), fx("steal", "mode", "held", "chance", 0.35));
         // ...enchanters and smiths...
@@ -699,7 +699,7 @@ public final class DefaultAxisPool {
 
         // --- rf223: mob control and shapes (core.compose.MobRules, effect.Allegiance, effect.Guises) -------
         // Drawing a fight onto yourself, one creature or all around it...
-        // (Each acts on what the power hits, so never from a power that only touches its caster: rf257.)
+        // (Each acts on what the power hits, so never from a power that only touches its caster: rf258.)
         mobs(pool, "challenge", 3, Rarity.COMMON, tags("control"), tags("self_only"), fx("taunt", "seconds", 6));
         mobs(pool, "war_cry", 2, Rarity.UNCOMMON, tags("control"), tags("self_only"),
                 fx("area", "radius", 6, "effects", List.of(fx("taunt", "seconds", 5))));
@@ -747,7 +747,7 @@ public final class DefaultAxisPool {
 
         // --- rf236: more inputs (core.cast.PressRules: "input" and "step" gates, aim) ------------------------
         // A kit of three moves cast in turn...
-        // (Each move lands on what the power hits, so none rolls on a power that only touches its caster: rf257.)
+        // (Each move lands on what the power hits, so none rolls on a power that only touches its caster: rf258.)
         p(pool, "cadence", 3, Rarity.UNCOMMON, tags("control"), tags("self_only"),
                 fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 1, "step", 1),
                 fx("knockback", "strength", 1.5, "step", 2),
@@ -958,7 +958,77 @@ public final class DefaultAxisPool {
                         .with(new ElementSpec.Hit(List.of(fx("mob_effect", "effect", "minecraft:weakness", "seconds", 4),
                                         fx("mob_effect", "effect", "minecraft:darkness", "seconds", 3)), 6, "shroud"), List.of()),
                 "Shadowed", "Duskbound", "Lightless");
+        shotsAndDeliveries(pool);
         return pool;
+    }
+
+    /**
+     * rf257 (player-side package 7): the shot and delivery primitives of rf201 and rf240 put to use. Each new entry has
+     * a look of its own (core.cast.ProjectileSpec.Look, DeliverySpec.LOOKS), a demo relic, an explanation and a name.
+     */
+    private static void shotsAndDeliveries(AxisPool pool) {
+        // Shots: darts that seek, arrows that fall from the sky, a slow orb that passes through everything, a mine.
+        missile(pool, "magic_missile", 6, Rarity.COMMON, tags(), Tweak.sets("look", "dart", "speed", 1.1, "life", 3.0, "size", 0.1,
+                "count", 3, "spread", 14, "share", 0.4, "homing", 0.35).perTierToo("count", 1), "Missile", "Dart", "Seeker");
+        missile(pool, "arrow_storm", 5, Rarity.UNCOMMON, tags("area"), Tweak.sets("look", "arrow", "speed", 1.4, "gravity", 0.04,
+                "life", 3.0, "size", 0.15, "count", 8, "scatter", 3, "share", 0.22, "drop", 14).perTierToo("count", 2),
+                "Storm", "Volley", "Deluge");
+        missile(pool, "death_orb", 3, Rarity.RARE, tags("area", "pierces_all"), Tweak.sets("look", "globe", "speed", 0.35, "drag", 1.0,
+                "life", 4.5, "size", 1.0, "pierce", 16, "falloff", 0.95, "share", 0.8, "splash", 2.5), "Orb", "Doom", "Eclipse");
+        missile(pool, "limpet_mine", 4, Rarity.UNCOMMON, tags("area", "clings"), Tweak.sets("look", "mine", "speed", 0.9, "gravity", 0.05,
+                "fuse", 12, "trip", 2.5, "splash", 3.0, "share", 1.3).perTierToo("splash", 0.25), "Mine", "Limpet", "Snare");
+        // A slow orb and a mine are big moments, not a stream: they wait and cost more.
+        withSettings(pool, "death_orb", DeliverySpec.of("", "", "cooldown", 7, "cost", 1.6));
+        withSettings(pool, "arrow_storm", DeliverySpec.of("", "", "cooldown", 3, "cost", 1.2));
+        withSettings(pool, "limpet_mine", DeliverySpec.of("", "", "cooldown", 2.5));
+
+        // Shapes with looks of their own: a gout of breath, a nova, a rail, a searing lance, a long blink, a thrust, a ring
+        // of thorns and (rare, slow to come back) a meteor.
+        shaped(pool, "dragons_breath", 5, Rarity.UNCOMMON, tags("area", "angled"), DeliverySpec.of("cone", "breath", "angle", 45,
+                "range", grow("base", 10, "per_tier", 1), "cooldown", 3), "Breath", "Gout", "Roar");
+        shaped(pool, "nova", 5, Rarity.UNCOMMON, tags("area", "centered"), DeliverySpec.of("around", "nova",
+                "radius", grow("base", 5.5, "per_tier", 0.5), "cooldown", 5, "cost", 1.3), "Nova", "Flare", "Starburst");
+        shaped(pool, "railshot", 5, Rarity.UNCOMMON, tags("projectile"), DeliverySpec.of("ray", "rail", "range", 48,
+                "targets", grow("base", 2, "per_tier", 1), "cooldown", 4, "cost", 1.3), "Rail", "Slug", "Spindle");
+        shaped(pool, "searing_lance", 4, Rarity.RARE, tags("channel"), DeliverySpec.of("beam", "searing", "range", 20, "cost", 1.3),
+                "Lance", "Brand", "Sear");
+        shaped(pool, "long_blink", 4, Rarity.UNCOMMON, tags("blink", "area", "mobility"), DeliverySpec.of("blink", "rift", "range", 32,
+                "cooldown", 8), "Rift", "Leap", "Stride");
+        shaped(pool, "tight_arc", 5, Rarity.COMMON, tags("area", "angled"), DeliverySpec.of("arc", "", "angle", 70, "radius", 6),
+                "Thrust", "Lunge", "Spearhead");
+        shaped(pool, "thornring", 5, Rarity.UNCOMMON, tags("area", "centered"), DeliverySpec.of("around", "thorns",
+                "radius", grow("base", 3.5, "per_tier", 0.25), "cooldown", 4), "Thorns", "Briar", "Bramble");
+        shaped(pool, "meteor", 3, Rarity.RARE, tags("area", "ground"), DeliverySpec.of("area", "meteor", "range", 32,
+                "radius", grow("base", 3.5, "per_tier", 0.5), "cooldown", 20, "cost", 1.5), "Meteor", "Falling Star", "Skyfall");
+
+        // Motifs that change how a relic's shots fly.
+        shotMotif(pool, "velocity", 4, tags("missile"), none(), new String[]{"of Velocity", "of the Swift Wind"},
+                new Tweak(Map.of(), Map.of(), Tweak.doubles("speed", 1.5, "gravity", 0.5), Map.of()));
+        shotMotif(pool, "hail", 4, tags("missile"), tags("returns", "clings"), new String[]{"of the Hail", "of Many Stones"},
+                new Tweak(Map.of(), Tweak.doubles("count", 2.0, "scatter", 3.0), Map.of("share", 0.8), Map.of()));
+        shotMotif(pool, "carom", 4, tags("missile"), tags("clings"), new String[]{"of Carom", "of the Bank Shot"},
+                Tweak.adds("bounces", 1, "carom", 0.3));
+
+        // Modifiers that change a delivery's settings: how wide a cone or arc sweeps, how far a chain jumps.
+        for (String id : List.of("cone", "fan", "cleave")) tag(pool, AxisType.DELIVERY, id, "angled");
+        for (String id : List.of("chain", "forking_chain")) tag(pool, AxisType.DELIVERY, id, "jumps");
+        tweaked(pool, "narrowed", 4, tags("narrowed"), tags("angled"), tags("flared"),
+                ProfileModifier.multiply("angle", 0.6, null), ProfileModifier.multiply("range", 1.4, null),
+                ProfileModifier.multiply("radius", 1.25, null));
+        tweaked(pool, "flared", 4, tags("flared"), tags("angled"), tags("narrowed"),
+                ProfileModifier.multiply("angle", 1.5, null), ProfileModifier.multiply("range", 0.8, null),
+                ProfileModifier.multiply("radius", 0.85, null));
+        tweaked(pool, "leaping", 4, none(), tags("jumps"), none(), ProfileModifier.add("hop", 4, null));
+    }
+
+    /** Gives a delivery already in the pool a settings block (rf257: a shot's cooldown and cost). */
+    private static void withSettings(AxisPool p, String id, DeliverySpec settings) {
+        p.replace(p.require(AxisType.DELIVERY, id).withSettings(settings));
+    }
+
+    /** A motif that only changes how the relic's shots fly (rf257). */
+    private static void shotMotif(AxisPool p, String id, int w, Set<String> requiresAny, Set<String> excludes, String[] phrases, Tweak t) {
+        p.add(new AxisEntry(id, AxisType.MOTIF, w, Rarity.COMMON, none(), requiresAny, excludes, List.of(phrases)).withProjectile(t));
     }
 
     /** A resource beside Mana and Stamina (rf238): not rolled, used by the relics that spend or gain it. */
@@ -1013,7 +1083,7 @@ public final class DefaultAxisPool {
     }
 
     /**
-     * A payload that changes the sky (rf218), cast as a sneak move (rf257, core.cast.PressRules): the world's sky is
+     * A payload that changes the sky (rf218), cast as a sneak move (rf258, core.cast.PressRules): the world's sky is
      * on a shared cooldown, so it answers a sneak-cast and every other press is the rest of the relic.
      */
     private static void sky(AxisPool p, String id, int w, Rarity min, EffectSpec effect) {

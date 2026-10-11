@@ -66,7 +66,7 @@ public final class BearerService {
         // Reactive and passive relics (phase 3): only the boons a creature can use, and nothing
         // that needs hands it doesn't have.
         if (!BearerRules.rolesSuitMob(g, com.jams.relicforge.RelicContent.pool())) return false;
-        // rf257: nothing a mob can't work (the sky, items, shapes, illusions, revive), press (kits, holds, sneak moves,
+        // rf258: nothing a mob can't work (the sky, items, shapes, illusions, revive), press (kits, holds, sneak moves,
         // aim) or pay for (rage, heat, souls, charges).
         if (BearerRules.forPlayers(g, com.jams.relicforge.RelicContent.pool())) return false;
         // A Sunken Facsimile (or anything else that lives in the water) never rolls water walking.
@@ -130,8 +130,9 @@ public final class BearerService {
                     range = Math.min(p.range(), 16);
                 }
                 case CONE -> {
+                    // rf257: a cone's reach is its profile's (the built-in one's 7 blocks, a dragon's breath's 10).
                     reach = BearerRules.Reach.RANGED;
-                    range = Math.min(p.range(), 7);
+                    range = p.range();
                 }
                 case AROUND_SELF, ARC -> {
                     reach = BearerRules.Reach.CLOSE;
@@ -415,7 +416,8 @@ public final class BearerService {
         }
         // rf201: lead and loft by how the relic's shot really flies (a bolt is quick and flat, an orb slow and heavy).
         com.jams.relicforge.core.cast.ProjectileSpec shot = com.jams.relicforge.entity.RelicProjectile.specFor(g);
-        lobbed |= shot.gravity() >= 0.03;
+        // rf257: a falling volley comes down on whatever the aim meets first, so it's aimed straight at the body.
+        lobbed |= shot.gravity() >= 0.03 && !shot.drops();
         double speed = Math.max(0.5, shot.speed() * profile.range() / 24.0);
         Vec3 point = ground ? target.position().add(0, 0.1, 0) : target.getBoundingBox().getCenter();
         double dist = eye.distanceTo(point);

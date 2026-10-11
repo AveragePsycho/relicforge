@@ -42,8 +42,9 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
      * trigger_cost, boon_magnitude (still capped) and reserve (a share of the reserve).
      */
     public static RoleProfile of(RelicGenome g, AxisPool pool, com.jams.relicforge.core.compose.RuleBook book) {
-        book = com.jams.relicforge.core.compose.RelicTweaks.with(book, g, pool); // its own entries' tweaks (rf213)
+        // The cast profile adds the relic's own tweaks itself (rf257: adding them here too counted them twice).
         RoleProfile p = base(g, pool, book);
+        book = com.jams.relicforge.core.compose.RelicTweaks.with(book, g, pool); // its own entries' tweaks (rf213)
         if (book.modifiers().isEmpty()) return p;
         java.util.Set<String> t = com.jams.relicforge.core.compose.RelicTags.of(g, pool);
         double magnitude = p.magnitude;
@@ -69,7 +70,7 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
             boonResource = physical ? ResourceKind.STAMINA : ResourceKind.MANA;
             List<String> mods = g.activeModifiers();
             double price = EFFICIENCY[g.rarity().ordinal()] * Math.pow(0.85, g.activeCount(Mutation.Kind.EFFICIENCY));
-            // rf257: by the tags a modifier provides (Roles.BOON_MODIFIER...), so a pack modifier tagged so works the same.
+            // rf258: by the tags a modifier provides (Roles.BOON_MODIFIER...), so a pack modifier tagged so works the same.
             if (taggedWith(mods, pool, Roles.BOON_MODIFIER)) price *= 0.7;
             if (taggedWith(mods, pool, Roles.TIMED_BOON_MODIFIER) && spec.usage() != Boons.Usage.ALWAYS) price *= 0.75;
             switch (spec.usage()) {
@@ -100,7 +101,7 @@ public record RoleProfile(List<String> roles, String boon, Boons.Usage usage, Re
         return magnitude(spec, g, null);
     }
 
-    /** As above, reading reach modifiers by their tag in {@code pool} (rf257; null: by the built-in ids). */
+    /** As above, reading reach modifiers by their tag in {@code pool} (rf258; null: by the built-in ids). */
     static double magnitude(Boons.Spec spec, RelicGenome g, AxisPool pool) {
         if (spec.perTier() == 0 && spec.cap() == spec.base()) return spec.base(); // on or off: nothing to grow
         double m = spec.base() + spec.perTier() * g.rarity().ordinal();
