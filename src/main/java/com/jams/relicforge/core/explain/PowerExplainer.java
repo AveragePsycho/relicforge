@@ -868,7 +868,7 @@ public final class PowerExplainer {
             out.add(Line.of(Section.EFFECT, "custom", new Literal(entry.description())));
             return;
         }
-        // rf248: only the moves that can be pressed. A toggle's or channel's pulses are plain taps, so its kit, holds,
+        // rf251: only the moves that can be pressed. A toggle's or channel's pulses are plain taps, so its kit, holds,
         // sneak moves and aim never go off; a sneak move something else always takes sneak-cast from never does.
         boolean pulses = cp.sustained();
         var clash = com.jams.relicforge.core.cast.PressRules.sneakClash(g.delivery(), fx.secondary());

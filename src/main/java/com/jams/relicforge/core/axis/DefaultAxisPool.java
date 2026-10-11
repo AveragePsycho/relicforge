@@ -157,7 +157,7 @@ public final class DefaultAxisPool {
 
         // --- Motifs -----------------------------------------------------------------------
         motif(pool, "stack_threshold_payoff", 10, tags("stacks"), none(), "of Erosion", "of Accumulation");
-        // rf248: the secondary takes sneak-cast, so it never joins a payload with a sneak move of its own (core.cast.PressRules).
+        // rf251: the secondary takes sneak-cast, so it never joins a payload with a sneak move of its own (core.cast.PressRules).
         pool.add(new AxisEntry("secondary_activation", AxisType.MOTIF, 7, Rarity.COMMON, none(), tags("zone", "channel", "construct", "terrain"),
                 tags(com.jams.relicforge.core.cast.PressRules.SNEAK_MOVE_TAG), List.of("of Two Minds", "of Afterthought")));
         motif(pool, "on_shatter_trigger", 6, none(), tags("construct", "terrain"), "of Shattering", "of Splinters");

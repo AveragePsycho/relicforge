@@ -64,7 +64,7 @@ public record AxisEntry(
 ) {
     public AxisEntry {
         if (axis == AxisType.PAYLOAD && effects != null) {
-            // rf248: a payload's press gates say what it can't join (core.cast.PressRules), written as data or not.
+            // rf251: a payload's press gates say what it can't join (core.cast.PressRules), written as data or not.
             provides = com.jams.relicforge.core.cast.PressRules.provides(effects, provides);
             excludes = com.jams.relicforge.core.cast.PressRules.excludes(effects, excludes);
         }
